@@ -28,10 +28,5 @@ export const XX_NO_ORDERS: StatePack = xxPackWith({
   manifest: { rules: NO_ORDER_RULES },
   pack: {
     ruleAreas: [{ title: 'All rules', rules: NO_ORDER_RULES }],
-    buildingCodes: {
-      choices: [{ key: 'xx.code.a', label: 'Vellmora Code A' }],
-      defaultChoice: 'xx.code.a',
-      requiredAbove: null,
-    },
   },
 })

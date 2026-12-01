@@ -34,11 +34,6 @@ const NO_ORDER_CURE: StatePack = xxPackWith({
   manifest: { rules: NO_ORDER_CURE_RULES },
   pack: {
     ruleAreas: [{ title: 'All rules', rules: NO_ORDER_CURE_RULES }],
-    buildingCodes: {
-      choices: [{ key: 'xx.code.a', label: 'Vellmora Code A' }],
-      defaultChoice: 'xx.code.a',
-      requiredAbove: null,
-    },
   },
 })
 

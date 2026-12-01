@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { resolveCodeEdition } from '@/features/building/codeEdition'
-import { buildingProgramIssues } from '@/features/buildingProgram/checks'
-import type { BuildingProgramBody } from '@/features/buildingProgram/schema'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack, packById, withPackForTest } from '@/features/packs/registry'
 import { PackManifestSchema } from '@/features/packs/schema'
@@ -116,26 +114,6 @@ describe('me pack', () => {
     })
     expect(ME_ABUTTER_PARAMS.tolerancesLabel).toContain('(Chiban limit)')
     expect(ME_ABUTTER_PARAMS.citation.label).toBe('30-A MRSA §4403(3)(A)')
-  })
-
-  it('refuses a building program over 4000 residents that does not enforce MUBEC', () => {
-    withPackForTest(ME_PACK, () => {
-      const codes = activePack().buildingCodes
-      const refusal = [
-        'codeChoice: towns over 4000 residents must enforce Maine Uniform Building and Energy Code',
-      ]
-      const body = (codeChoice: string | null, residents: number): BuildingProgramBody => ({
-        key: 'default',
-        permitsEnabled: true,
-        codeChoice,
-        residents,
-      })
-      expect(buildingProgramIssues(body('me.code.mubc', 4001), codes)).toEqual(refusal)
-      expect(buildingProgramIssues(body(null, 4001), codes)).toEqual(refusal)
-      expect(buildingProgramIssues(body('me.code.mubec', 4001), codes)).toEqual([])
-      expect(buildingProgramIssues(body('me.code.mubc', 4000), codes)).toEqual([])
-      expect(buildingProgramIssues(body(null, 4000), codes)).toEqual([])
-    })
   })
 
   it('declares permits, the three codes and the MUBEC rule above 4000 residents', () => {

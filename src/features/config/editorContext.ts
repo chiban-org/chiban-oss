@@ -16,7 +16,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import { packRoles } from '@/features/packs/roles'
 import { policyText, ruleSummary } from '@/features/packs/ruleSummary'
-import type { BoardKind, ClockRule, PackRule, StatePack } from '@/features/packs/schema'
+import type { BoardKind, ClockRule, PackRule } from '@/features/packs/schema'
 import type { TemplateBuilderData } from '@/features/templates/builderData'
 import { MERGE_FIELDS } from '@/features/templates/mergeFields'
 import { lowerFirst, words } from '@/lib/words'
@@ -37,7 +37,6 @@ export interface EditorContext {
     boardKind: string | null
   }[]
   mergeFields: string[]
-  buildingCodes?: StatePack['buildingCodes']
   localOptions?: LocalOptionField[]
   ruleGroups?: RuleChoiceGroups
   boards: EditorBoard[]
@@ -177,7 +176,6 @@ export function editorContext(
       boardKind: c.boardKind ?? null,
     })),
     mergeFields: [...MERGE_FIELDS],
-    buildingCodes: activePack().buildingCodes,
     localOptions: localOptionEditorModel(activePack().manifest.localOptions),
     ruleGroups: {
       building: packRoles().ruleGroups.building,

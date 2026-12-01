@@ -129,7 +129,7 @@ export const SETTINGS_MENU_ITEMS: readonly SettingsMenuItem[] = [
     access: config,
   },
   {
-    href: kind('building_program'),
+    href: kind('local_options'),
     label: 'Building permits and code',
     group: 'townRules',
     access: config,

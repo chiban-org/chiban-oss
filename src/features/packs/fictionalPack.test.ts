@@ -113,7 +113,7 @@ describe('a fictional pack with no building permit', () => {
 
   it('offers no code edition record', () => {
     withPackForTest(XX_NO_BUILDING, () =>
-      expect(codeEditionApplies(undefined, { codeChoice: 'state_code' })).toBe(false),
+      expect(codeEditionApplies(undefined, { building_code_choice: 'state_code' })).toBe(false),
     )
   })
 })

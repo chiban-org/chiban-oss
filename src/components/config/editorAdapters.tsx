@@ -3,7 +3,6 @@
 import { useEffect, useMemo } from 'react'
 import { ApplicationTypeEditor } from '@/components/config/ApplicationTypeEditor'
 import { BoardSettingsEditor } from '@/components/config/BoardSettingsEditor'
-import { BuildingProgramEditor } from '@/components/config/BuildingProgramEditor'
 import { ChecklistEditor } from '@/components/config/ChecklistEditor'
 import { ConditionsEditor } from '@/components/config/ConditionsEditor'
 import { useEditorContext } from '@/components/config/EditorContextProvider'
@@ -22,7 +21,6 @@ import { TownRuleEditor } from '@/components/config/TownRuleEditor'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import type { BoardSettingsBody } from '@/features/boards/boardSettings'
 import type { StoredRegionalContacts } from '@/features/boards/regionalContactsSchema'
-import type { BuildingProgramBody } from '@/features/buildingProgram/schema'
 import type { ConditionLibraryBody } from '@/features/conditions/conditionSchema'
 import type {
   ConfigIssue,
@@ -125,16 +123,6 @@ export function InspectionAdapter({ body, onChange, issues }: EditorProps) {
   return (
     <InspectionSettingsEditor
       body={body as InspectionSettingsBody}
-      onChange={onChange}
-      errors={errorsOf(issues)}
-    />
-  )
-}
-
-export function BuildingProgramAdapter({ body, onChange, issues }: EditorProps) {
-  return (
-    <BuildingProgramEditor
-      body={body as BuildingProgramBody}
       onChange={onChange}
       errors={errorsOf(issues)}
     />

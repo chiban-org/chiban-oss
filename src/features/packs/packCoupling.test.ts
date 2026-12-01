@@ -16,6 +16,8 @@ const NH_IMPORT = /['"]@packs\/nh[/'"]/
 const NH_KEY_LITERAL = /['"`]nh\./
 const ME_IMPORT = /['"]@packs\/me[/'"]/
 const ME_KEY_LITERAL = /['"`]me\./
+const DELETED_BUILDING_PROGRAM =
+  /building_program|buildingProgram|BuildingProgram|codeChoice|permitsEnabled|buildingCodes|['"`]building_permits['"`]|['"`]building_code_choice['"`]/
 
 function sourceFiles(dir: string, acc: string[] = []): string[] {
   for (const entry of readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
@@ -49,6 +51,10 @@ describe('engine coupling to the New Hampshire pack', () => {
 
   it('no engine file imports @packs/me or names an me. key', () => {
     expect(couplingHits((line) => ME_IMPORT.test(line) || ME_KEY_LITERAL.test(line))).toEqual([])
+  })
+
+  it('no engine file names the deleted building program', () => {
+    expect(couplingHits((line) => DELETED_BUILDING_PROGRAM.test(line))).toEqual([])
   })
 
   it('detects an import and a key literal', () => {

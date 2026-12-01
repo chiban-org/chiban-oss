@@ -35,7 +35,6 @@ function starterOrDefaultBody(kind: ConfigKind): unknown {
     case 'payment_settings':
     case 'inspection_settings':
     case 'local_options':
-    case 'building_program':
     case 'board_settings':
     case 'regional_contacts':
     case 'town_profile':

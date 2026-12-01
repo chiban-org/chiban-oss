@@ -89,17 +89,16 @@ async function rolesOf(local: string) {
 }
 
 describe('the Fernhollow demo town', () => {
-  it('is a Maine town with its building program, boards and parcels', async () => {
+  it('is a Maine town with its local options, boards and parcels', async () => {
     const town = await getTownSettings(handle.db, signal)
     expect(town.ok && town.value).toMatchObject({
       name: 'Town of Fernhollow',
       stateCode: 'ME',
     })
-    const program = await getPublished(handle.db, 'building_program', 'default', signal)
-    expect(program?.body).toMatchObject({
-      permitsEnabled: true,
-      codeChoice: 'me.code.mubec',
-      residents: 5200,
+    const options = await getPublished(handle.db, 'local_options', 'default', signal)
+    expect(options?.body).toMatchObject({
+      values: { building_permits: true, building_code_choice: 'me.code.mubec' },
+      facts: { residents: 5200 },
     })
     const profile = await getPublished(handle.db, 'town_profile', 'default', signal)
     expect((profile?.body as { addressLines: string[] }).addressLines.join(' ')).toContain(

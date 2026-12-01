@@ -1,20 +1,20 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { BuildingProgramEditor } from '@/components/config/BuildingProgramEditor'
 import { EditorContextProvider } from '@/components/config/EditorContextProvider'
+import { LocalOptionsEditor } from '@/components/config/LocalOptionsEditor'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { loadApplicationContext } from '@/features/applications/context'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
 import { editorContext } from '@/features/config/editorContext'
-import { KIND_DESCRIPTIONS, KIND_LABELS } from '@/features/config/kindLabels'
+import { configKindDescription, configKindLabel } from '@/features/config/kindLabels'
 import { publishConfig } from '@/features/config/publish'
 import { fieldErrorsFor } from '@/features/config/publishErrors'
 import { saveDraft } from '@/features/config/store'
 import { listCounterTypes } from '@/features/counter/directIssueTypes'
 import { evaluateGates } from '@/features/gates/evaluateGates'
+import type { LocalOptionsBody } from '@/features/localOptions/schema'
 import { listPortalTypes } from '@/features/portal/drafts'
-import { publishLocalOptions } from '@/test/localOptionFixtures'
 import { atSuiteTime } from '@/test/packSuite/clock'
 import type {
   LocalOptionCase,
@@ -32,8 +32,12 @@ const date = (iso: string): CivilDate => iso as CivilDate
 const FILED_ON = date('2027-03-02')
 const CHANGED_ON = date('2027-03-09')
 
-function programBody(program: ProgramFixture) {
-  return { key: 'default' as const, ...program }
+function programBody(program: ProgramFixture): LocalOptionsBody {
+  return {
+    key: 'default',
+    values: { building_permits: program.permitsEnabled, building_code_choice: program.codeChoice },
+    facts: { residents: program.residents },
+  }
 }
 
 function visibleLines(html: string): string[] {
@@ -59,7 +63,7 @@ function editorLines(program: ProgramFixture): string[] {
   const html = renderToStaticMarkup(
     createElement(EditorContextProvider, {
       value: editorContext(),
-      children: createElement(BuildingProgramEditor, {
+      children: createElement(LocalOptionsEditor, {
         body: programBody(program),
         onChange: () => undefined,
         errors: {},
@@ -73,10 +77,10 @@ async function publishProgram(db: Db, world: SuiteWorld, program: ProgramFixture
   const saved = await saveDraft(
     db,
     world.admin,
-    { kind: 'building_program', key: 'default', body: programBody(program) },
+    { kind: 'local_options', key: 'default', body: programBody(program) },
     signal,
   )
-  if (!saved.ok) throw new AppError(ErrorIds.DB_INVARIANT, 'building program draft failed')
+  if (!saved.ok) throw new AppError(ErrorIds.DB_INVARIANT, 'local options draft failed')
   return await publishConfig(db, world.admin, saved.value.versionId, signal)
 }
 
@@ -85,12 +89,6 @@ async function mustPublish(db: Db, world: SuiteWorld, program: ProgramFixture): 
   if (!published.ok) {
     throw new AppError(ErrorIds.DB_INVARIANT, `program: ${JSON.stringify(published.error)}`)
   }
-  await publishLocalOptions(
-    db,
-    world.admin,
-    { building_permits: program.permitsEnabled, building_code_choice: program.codeChoice },
-    { residents: program.residents },
-  )
 }
 
 export async function settingsPin(
@@ -101,7 +99,7 @@ export async function settingsPin(
   const sections: PinSection[] = [
     {
       title: 'Settings entry',
-      rows: [[KIND_LABELS.building_program], [KIND_DESCRIPTIONS.building_program]],
+      rows: [[configKindLabel('local_options')], [configKindDescription('local_options')]],
     },
   ]
   for (const [index, program] of plan.settingsShown.entries()) {

@@ -50,15 +50,6 @@ export const ME_PACK: StatePack = {
   classificationKeys: ME_CLASSIFICATIONS.map((c) => c.key),
   starters: ME_STARTERS,
   inspectionSettingsDefault: ME_INSPECTION_SETTINGS_DEFAULT,
-  buildingCodes: {
-    choices: [
-      { key: 'me.code.mubc', label: 'Maine Uniform Building Code' },
-      { key: 'me.code.muec', label: 'Maine Uniform Energy Code' },
-      { key: 'me.code.mubec', label: 'Maine Uniform Building and Energy Code' },
-    ],
-    defaultChoice: null,
-    requiredAbove: { residents: 4000, choice: 'me.code.mubec' },
-  },
   holidays: (year) => meLegalHolidays(year),
   countingCitations: ME_COUNTING_CITATIONS,
   licenseTypes: ME_LICENSE_TYPES,

@@ -169,11 +169,10 @@ export async function seedMaineConfig(
   await renameBoards(db, admin, signal)
   const publish = publisher(db, admin, signal)
   await publish('town_profile', townProfile())
-  await publish('building_program', {
+  await publish('local_options', {
     key: 'default',
-    permitsEnabled: true,
-    codeChoice: FERNHOLLOW.code,
-    residents: FERNHOLLOW.residents,
+    values: { building_permits: true, building_code_choice: FERNHOLLOW.code },
+    facts: { residents: FERNHOLLOW.residents },
   })
   await publish('regional_contacts', FERNHOLLOW_CONTACTS)
   await publish('board_settings', await boardSettings(db, layersConfirmedOn))
