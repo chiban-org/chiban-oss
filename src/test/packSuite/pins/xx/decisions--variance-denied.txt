@@ -7,7 +7,7 @@ none
 ## Appeal graph
 zba board decision | April 15, 2027 | Denied | none | none | none
 ## Clocks
-Variance hearing deadline | Vellmora Permit Act 7 | Application received | 2027-03-25 | 2027-05-09 | 2027-05-09 | none | 45 calendar days after 2027-03-25. Start day excluded, last day included (Vellmora Calendar Act 2). Does not move for weekends or holidays. | The application shows as overdue. | The act provides no extension. | met
+Variance hearing deadline | Vellmora Permit Act 7 | Application received | 2027-03-25 | 2027-05-10 | 2027-05-10 | 2027-05-09 | 45 calendar days after 2027-03-25. Start day excluded, last day included (Vellmora Calendar Act 2). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (Vellmora Calendar Act 7). | The application shows as overdue. | The act provides no extension. | met
 ## State
 Applicant sees | Denied
 Application type | VAR
