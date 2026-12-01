@@ -12,6 +12,7 @@ import { discardOffer } from '@/features/config/discardOffer'
 import { getEditorState } from '@/features/config/settingsViews'
 import { loadPack } from '@/features/packs/loadPack'
 import { getTownSettings } from '@/features/town/settings'
+import { previewDeterminations } from '@/features/workflow/previewDeterminations'
 import { requireStaffContext } from '@/server/requireStaff'
 import { discardDraftAction, publishAction, rollbackAction, saveDraftAction } from '../../actions'
 import { previewWorkflowAction } from '../../previewActions'
@@ -57,6 +58,7 @@ export default async function WorkflowPage({ params }: Props) {
         typeKey={key}
         initialBody={parsed.data}
         classification={classification}
+        previewDeterminations={previewDeterminations()}
         saveAction={saveDraftAction}
         publishAction={publishAction}
         previewAction={previewWorkflowAction}

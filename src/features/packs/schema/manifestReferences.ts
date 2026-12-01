@@ -1,5 +1,6 @@
 import { ENGINE_RECIPIENT_ROLES } from '@/features/abutters/roles'
 import { UNIQUE_BOARD_FUNCTIONS } from './boardTypes'
+import { clockFactConditions } from './clockFacts'
 import type { PackManifestData } from './manifest'
 
 const engineRecipientRoles: readonly string[] = ENGINE_RECIPIENT_ROLES
@@ -86,6 +87,19 @@ export function conditionReferenceIssues(m: PackManifestData): string[] {
   return [...notices, ...roles]
 }
 
+export function determinationFactIssues(m: PackManifestData): string[] {
+  const declared = new Set(m.determinations.map((d) => d.key))
+  return m.rules.flatMap((r) =>
+    r.kind !== 'clock'
+      ? []
+      : clockFactConditions(r).flatMap((c) =>
+          c.fact === 'determination' && !declared.has(c.key)
+            ? [`clock ${r.key} names determination ${c.key}, which the pack does not declare`]
+            : [],
+        ),
+  )
+}
+
 function agencyIssues(m: PackManifestData): string[] {
   return m.agencyRecipients
     .filter((a) => engineRecipientRoles.includes(a.key))
@@ -110,6 +124,7 @@ export function contractReferenceIssues(m: PackManifestData): string[] {
     ...determinationReferenceIssues(m),
     ...regionalImpactWorkflowIssues(m),
     ...conditionReferenceIssues(m),
+    ...determinationFactIssues(m),
     ...agencyIssues(m),
   ]
 }

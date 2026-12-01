@@ -1,6 +1,5 @@
 import type { DbOrTx } from '@/db/client'
-import { satisfactionOf } from '@/features/determinations/answers'
-import { regionalImpactDetermination } from '@/features/determinations/declared'
+import { recordedFlags } from '@/features/determinations/flags'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 
 export async function factsWithDeterminations(
@@ -8,6 +7,11 @@ export async function factsWithDeterminations(
   applicationId: string,
   facts: ProjectFacts,
 ): Promise<ProjectFacts> {
-  const satisfied = await satisfactionOf(db, applicationId, regionalImpactDetermination())
-  return { ...facts, regionalImpact: satisfied === true }
+  const recorded = await recordedFlags(db, applicationId)
+  const determinations = Object.fromEntries(
+    Object.entries(recorded).flatMap(([key, satisfied]) =>
+      satisfied === null ? [] : [[key, satisfied] as const],
+    ),
+  )
+  return { ...facts, determinations }
 }

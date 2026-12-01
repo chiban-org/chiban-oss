@@ -22,6 +22,7 @@ function renderEditor(body: ApplicationTypeBody, classification = BOARD) {
         typeKey="VAR"
         initialBody={body}
         classification={classification}
+        previewDeterminations={[{ key: 'nh.regional_impact', label: 'Regional impact' }]}
         saveAction={vi.fn()}
         publishAction={vi.fn()}
         previewAction={vi.fn()}

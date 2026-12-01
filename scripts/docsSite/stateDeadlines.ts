@@ -3,6 +3,7 @@ import { closedDayMoveWording, shortPeriodApplies } from '@/features/clocks/coun
 import { extensionPolicyText } from '@/features/clocks/explainClock'
 import { onlyWhenConditions } from '@/features/clocks/ruleEngine'
 import { OUTCOME_LABELS } from '@/features/decisions/labels'
+import { determinationByKey } from '@/features/determinations/declared'
 import { activePack } from '@/features/packs/registry'
 import type {
   ClockLength,
@@ -77,8 +78,8 @@ function factText(fact: FactCondition): string {
       return `the work is ${listInWords([...fact.in], 'or')}`
     case 'dwellingUnits':
       return `there are more than ${fact.gt} dwelling units`
-    case 'regionalImpact':
-      return 'the board finds regional impact'
+    case 'determination':
+      return `the board ${fact.is ? 'finds' : 'does not find'} ${determinationByKey(fact.key).label.toLowerCase()}`
     case 'decisionFiledLate':
       return 'the decision was filed late'
     case 'outcome':

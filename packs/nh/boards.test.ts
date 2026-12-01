@@ -119,7 +119,10 @@ describe('nh board rules', () => {
     const plain = { classification: null, dwellingUnits: null, afterTheFact: false }
     expect(dueFor('nh.pb.decision', '2027-04-14', plain as never)).toBe('2027-06-18')
     expect(
-      dueFor('nh.pb.decision', '2027-04-14', { ...plain, regionalImpact: true } as never),
+      dueFor('nh.pb.decision', '2027-04-14', {
+        ...plain,
+        determinations: { 'nh.regional_impact': true },
+      } as never),
     ).toBe('2027-07-18')
   })
 

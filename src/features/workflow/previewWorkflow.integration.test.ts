@@ -47,7 +47,10 @@ async function preview(
     actor,
     {
       versionId,
-      sampleFacts: { ...FACTS, regionalImpact: overrides.regionalImpact ?? false },
+      sampleFacts: {
+        ...FACTS,
+        determinations: { 'nh.regional_impact': overrides.regionalImpact ?? false },
+      },
       sampleDates: {
         received: d('2027-03-24'),
         accepted: d('2027-04-14'),

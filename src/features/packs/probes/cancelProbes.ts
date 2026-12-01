@@ -12,7 +12,7 @@ const FACT_SETS: ProjectFacts[] = [
   BASE,
   { ...BASE, outcome: 'rehearing_granted' },
   { ...BASE, outcome: 'rehearing_denied' },
-  { ...BASE, outcome: 'rehearing_granted', regionalImpact: true },
+  { ...BASE, outcome: 'rehearing_granted', determinations: { 'nh.regional_impact': true } },
   { ...BASE, decisionFiledLate: true },
   { ...BASE, dwellingUnits: 3 },
   { ...BASE, significantDecision: true },
@@ -39,7 +39,7 @@ export function cancelProbes(): Record<string, FieldProbe> {
       ...by,
       onlyWhen: [
         { fact: 'outcome', in: ['rehearing_granted'] },
-        { fact: 'regionalImpact', is: true },
+        { fact: 'determination', key: 'nh.regional_impact', is: true },
       ],
     })),
     'clock.cancelledBy.onlyWhen.fact': cancelProbe((by) => ({
@@ -53,6 +53,10 @@ export function cancelProbes(): Record<string, FieldProbe> {
     'clock.cancelledBy.onlyWhen.in': cancelProbe((by) => ({
       ...by,
       onlyWhen: { fact: 'outcome', in: ['rehearing_denied'] },
+    })),
+    'clock.cancelledBy.onlyWhen.key': cancelProbe((by) => ({
+      ...by,
+      onlyWhen: { fact: 'determination', key: 'nh.regional_impact', is: true },
     })),
     'clock.cancelledBy.onlyWhen.is': cancelProbe((by) => ({
       ...by,

@@ -40,6 +40,7 @@ interface Props {
   typeKey: string
   initialBody: ApplicationTypeBody
   classification: WorkflowClassification
+  previewDeterminations: readonly { key: string; label: string }[]
   saveAction: (formData: FormData) => Promise<ActionResult>
   publishAction: (formData: FormData) => Promise<ActionResult>
   previewAction: (formData: FormData) => Promise<PreviewActionResult>
@@ -129,6 +130,7 @@ export function WorkflowEditor({
   typeKey,
   initialBody,
   classification,
+  previewDeterminations,
   saveAction,
   publishAction,
   previewAction,
@@ -205,7 +207,9 @@ export function WorkflowEditor({
         <Input label="Received on" type="date" name="previewReceived" defaultValue="2027-03-24" />
         <Input label="Accepted on" type="date" name="previewAccepted" defaultValue="2027-04-14" />
         <Input label="Meeting on" type="date" name="previewMeeting" defaultValue="2027-04-14" />
-        <Check label="Regional impact" name="previewRegionalImpact" />
+        {previewDeterminations.map((d) => (
+          <Check key={d.key} label={d.label} name="previewDeterminations" value={d.key} />
+        ))}
       </fieldset>
       <FieldError errors={fieldErrors} name="workflow" />
       <FieldError errors={fieldErrors} name="_form" />

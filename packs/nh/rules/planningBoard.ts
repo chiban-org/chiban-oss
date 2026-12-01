@@ -70,7 +70,7 @@ export const PLANNING_BOARD_RULES: PackRule[] = [
     startEvent: 'application_accepted',
     length: {
       unit: 'days',
-      cases: [{ when: { fact: 'regionalImpact', is: true }, value: 95 }],
+      cases: [{ when: { fact: 'determination', key: 'nh.regional_impact', is: true }, value: 95 }],
       otherwise: 65,
     },
     direction: 'after',

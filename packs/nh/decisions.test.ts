@@ -86,13 +86,12 @@ describe('nh decision and appeal clocks', () => {
 
   it('transmittal clock starts only with regional impact', () => {
     const bound = ['nh.board.decision_filing', 'nh.ri.transmittal']
-    expect(started('board_vote', { regionalImpact: false }, bound)).toEqual([
-      'nh.board.decision_filing',
-    ])
-    expect(started('board_vote', { regionalImpact: true }, bound)).toEqual([
-      'nh.board.decision_filing',
-      'nh.ri.transmittal',
-    ])
+    expect(
+      started('board_vote', { determinations: { 'nh.regional_impact': false } }, bound),
+    ).toEqual(['nh.board.decision_filing'])
+    expect(
+      started('board_vote', { determinations: { 'nh.regional_impact': true } }, bound),
+    ).toEqual(['nh.board.decision_filing', 'nh.ri.transmittal'])
   })
 
   it('amendment window starts only when filing was late', () => {

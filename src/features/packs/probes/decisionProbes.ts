@@ -85,7 +85,7 @@ const BOARD_KINDS_LAST = ['planning_board', 'zba'] as const
 
 const FACT_VARIANTS = [
   {},
-  { regionalImpact: true },
+  { determinations: { 'nh.regional_impact': true } },
   { decisionFiledLate: true },
   { dwellingUnits: 3 },
   { significantDecision: true },
@@ -171,9 +171,13 @@ export function decisionProbes(): Record<string, FieldProbe> {
       ...r,
       onlyWhen: { fact: 'decisionFiledLate', is: true },
     })),
+    'clock.onlyWhen.key': gatedProbe('nh.ri.transmittal', (r) => ({
+      ...r,
+      onlyWhen: { fact: 'determination', key: 'nh.des_proximity', is: true },
+    })),
     'clock.onlyWhen.is': gatedProbe('nh.ri.transmittal', (r) => ({
       ...r,
-      onlyWhen: { fact: 'regionalImpact', is: false as never },
+      onlyWhen: { fact: 'determination', key: 'nh.regional_impact', is: false },
     })),
     'clock.onlyWhen.in': everyProbeChanges([
       gatedProbe('nh.appeal.zba_court', (r) => ({

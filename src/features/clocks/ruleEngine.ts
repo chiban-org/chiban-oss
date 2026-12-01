@@ -36,7 +36,7 @@ export function factMatches(when: CaseCondition, facts: ProjectFacts): boolean {
   if (when.fact === 'classification') {
     return facts.classification !== null && when.in.includes(facts.classification)
   }
-  if (when.fact === 'regionalImpact') return facts.regionalImpact === when.is
+  if (when.fact === 'determination') return (facts.determinations?.[when.key] ?? false) === when.is
   if (when.fact === 'decisionFiledLate') return facts.decisionFiledLate === when.is
   if (when.fact === 'outcome') return facts.outcome !== undefined && when.in.includes(facts.outcome)
   if (when.fact === 'significantDecision') return (facts.significantDecision ?? false) === when.is

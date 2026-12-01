@@ -44,7 +44,12 @@ const FACT_SETS: ProjectFacts[] = [
   { classification: 'residential', dwellingUnits: 1, afterTheFact: false },
   { classification: 'residential', dwellingUnits: 5, afterTheFact: false },
   { classification: 'residential', dwellingUnits: 11, afterTheFact: false },
-  { classification: 'residential', dwellingUnits: 1, afterTheFact: false, regionalImpact: true },
+  {
+    classification: 'residential',
+    dwellingUnits: 1,
+    afterTheFact: false,
+    determinations: { 'nh.regional_impact': true },
+  },
 ]
 const START_DATES = ['2026-10-04', '2027-03-04', '2027-06-04', '2027-11-25'].map(d)
 const EVENTS = Object.keys(START_EVENT_LABELS) as StartEvent[]
@@ -178,8 +183,17 @@ export function clockProbes(): Record<string, FieldProbe> {
         i === 0 ? { ...c, when: { fact: 'classification', in: ['residential'] } } : c,
       ),
     ),
+    'clock.length.cases.when.key': clockProbe('nh.pb.decision', (r) =>
+      mapCases(r, (c, i) =>
+        i === 0 ? { ...c, when: { fact: 'determination', key: 'nh.des_proximity', is: true } } : c,
+      ),
+    ),
     'clock.length.cases.when.is': clockProbe('nh.pb.decision', (r) =>
-      mapCases(r, (c, i) => (i === 0 ? { ...c, when: { fact: 'regionalImpact', is: false } } : c)),
+      mapCases(r, (c, i) =>
+        i === 0
+          ? { ...c, when: { fact: 'determination', key: 'nh.regional_impact', is: false } }
+          : c,
+      ),
     ),
     'clock.length.earlierOfNextRegularMeeting.boardKind': clockProbe('nh.pb.completeness', (r) =>
       'earlierOfNextRegularMeeting' in r.length

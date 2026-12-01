@@ -71,7 +71,7 @@ export const FactConditionSchema = z.union([
     in: z.array(z.enum(['residential', 'nonresidential'])).min(1),
   }),
   z.object({ fact: z.literal('dwellingUnits'), gt: z.number() }),
-  z.object({ fact: z.literal('regionalImpact'), is: z.literal(true) }),
+  z.object({ fact: z.literal('determination'), key: z.string().min(1), is: z.boolean() }),
   z.object({ fact: z.literal('decisionFiledLate'), is: z.literal(true) }),
   z.object({ fact: z.literal('outcome'), in: z.array(DecisionOutcomeSchema).min(1) }),
   z.object({ fact: z.literal('significantDecision'), is: z.boolean() }),
