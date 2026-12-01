@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { applicationConditions } from '@/db/schema'
 import { recordAppeal, resolveAppeal } from '@/features/appeals/appeals'
-import { recordDecisionNotice } from '@/features/applications/deemedRefusal'
+import { recordDecisionNotice } from '@/features/applications/decisionNotice'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
 import type { Actor } from '@/features/auth/actor'
 import { recordCodeEdition } from '@/features/building/codeEdition'

@@ -2,6 +2,7 @@ import type { clocks } from '@/db/schema'
 import { checkAdjustment } from '@/features/clocks/adjustClock'
 import { explainClock, START_EVENT_LABELS } from '@/features/clocks/explainClock'
 import { meetingBoundSpec } from '@/features/clocks/meetingBound'
+import { operationOfLawEffects } from '@/features/clocks/operationOfLawRule'
 import { relianceFloorDue } from '@/features/clocks/relianceFloor'
 import {
   computeRuleDue,
@@ -16,12 +17,25 @@ import {
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import { packTownCalendar } from '@/features/packs/holidays'
 import { loadPack } from '@/features/packs/loadPack'
-import type { ClockRule, PackRule, StartEvent } from '@/features/packs/schema'
+import type {
+  ClockConsequence,
+  ClockRule,
+  OperationOfLawConsequence,
+  PackRule,
+  StartEvent,
+} from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 import { attempt, clockRule, type FieldProbe, packRule, probe } from './probe'
 import { observeRule, ruleProbes } from './ruleProbes'
 
 const DECISION = 'nh.bp.decision'
+const MAINE_SHAPE = {
+  kind: 'by_operation_of_law',
+  trigger: 'automatic',
+  result: 'refused',
+  satisfiedBy: 'decision_notice',
+  showsOutcomeAndAppeal: true,
+} as const
 
 export const ALL_POLICY_FIELDS = ['policy', 'floor', 'ceiling', 'default', 'range.min', 'range.max']
 const d = (s: string) => s as CivilDate
@@ -90,6 +104,7 @@ function observeClock(rule: ClockRule, original: ClockRule): unknown {
     hearingScheduled: keysOnlyIfHearingScheduled([rule]).length,
     meetingBound: attempt(() => meetingBoundSpec(rule, loadPack())),
     started: EVENTS.map((e) => rulesForEvent([rule], e, new Set([original.key])).length),
+    operationOfLaw: operationOfLawEffects(rule),
     adjustments: [
       checkAdjustment(rule, { kind: 'extension' }),
       checkAdjustment(rule, { kind: 'extension', applicantConsent: true }),
@@ -102,6 +117,15 @@ type Mutator = (r: ClockRule) => ClockRule
 
 function clockProbe(baseKey: string, mutate: Mutator): FieldProbe {
   return probe<ClockRule>({ base: () => clockRule(baseKey), mutate, observe: observeClock })
+}
+
+function operationOfLawProbe(change: Partial<OperationOfLawConsequence>): FieldProbe {
+  return probe<ClockRule>({
+    base: () => clockRule(DECISION),
+    prepare: (r) => ({ ...r, consequence: { ...MAINE_SHAPE, text: r.consequence.text } }),
+    mutate: (r) => ({ ...r, consequence: { ...r.consequence, ...change } as ClockConsequence }),
+    observe: observeClock,
+  })
 }
 
 function mapCases(
@@ -192,8 +216,21 @@ export function clockProbes(): Record<string, FieldProbe> {
     ),
     'clock.consequence.kind': clockProbe(DECISION, (r) => ({
       ...r,
-      consequence: { ...r.consequence, kind: 'deemed_refused' },
+      consequence: {
+        kind: 'by_operation_of_law',
+        text: r.consequence.text,
+        trigger: 'automatic',
+        result: 'refused',
+        satisfiedBy: 'decision_notice',
+        showsOutcomeAndAppeal: true,
+      },
     })),
+    'clock.consequence.trigger': operationOfLawProbe({ trigger: 'on_request' }),
+    'clock.consequence.result': operationOfLawProbe({ result: 'approved' }),
+    'clock.consequence.satisfiedBy': operationOfLawProbe({ satisfiedBy: 'decision' }),
+    'clock.consequence.showsOutcomeAndAppeal': operationOfLawProbe({
+      showsOutcomeAndAppeal: false,
+    }),
     'clock.consequence.text': clockProbe(DECISION, (r) => ({
       ...r,
       consequence: { ...r.consequence, text: 'Changed' },

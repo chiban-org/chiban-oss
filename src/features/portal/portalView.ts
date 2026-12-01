@@ -3,7 +3,6 @@ import type { Db } from '@/db/client'
 import {
   applicationConditions,
   clocks,
-  deemedRefusals,
   ledgerAllocations,
   ledgerEntries,
   parcels,
@@ -14,6 +13,7 @@ import { canViewApplication, isProjectParty } from '@/features/access/queries'
 import { boardKindOf } from '@/features/applications/applicationTypeSchema'
 import { completenessStepFor } from '@/features/applications/completenessStep'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
+import { shownOutcomeOf } from '@/features/applications/firedOutcomes'
 import { stateLabel } from '@/features/applications/stateLabel'
 import type { CoreState } from '@/features/applications/states'
 import { attestationHash } from '@/features/applications/submitApplication'
@@ -107,11 +107,8 @@ const REFUSED_BY_LAW_LABEL = 'Refused by operation of law'
 
 async function portalStateLabel(db: Db, applicationId: string, state: CoreState): Promise<string> {
   if (state !== 'denied') return stateLabel(state)
-  const [refusal] = await db
-    .select({ id: deemedRefusals.applicationId })
-    .from(deemedRefusals)
-    .where(eq(deemedRefusals.applicationId, applicationId))
-  return refusal === undefined ? stateLabel(state) : REFUSED_BY_LAW_LABEL
+  const shown = await shownOutcomeOf(db, applicationId)
+  return shown?.result === 'refused' ? REFUSED_BY_LAW_LABEL : stateLabel(state)
 }
 
 const DECISION_PENDING_STATES = ['submitted', 'under_review']

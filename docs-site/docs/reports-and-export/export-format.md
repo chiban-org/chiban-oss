@@ -1027,20 +1027,6 @@ References:
 - `decision_id` refers to `board_decisions`
 - `certificate_document_id` refers to `documents`
 
-### deemed_refusals
-
-File: `data/deemed_refusals.ndjson`. Ordered by application_id.
-
-- `application_id`: uuid
-- `rule_key`: text
-- `rule_version`: integer
-- `due_on`: date
-- `fired_on`: date
-- `created_at`: timestamp with time zone
-
-References:
-- `application_id` refers to `applications`
-
 ### des_proximity_determinations
 
 File: `data/des_proximity_determinations.ndjson`. Ordered by application_id.
@@ -1857,6 +1843,22 @@ File: `data/office_closures.ndjson`. Ordered by id.
 References:
 - `added_by` refers to `users`
 - `removed_by` refers to `users`
+
+### operation_of_law_outcomes
+
+File: `data/operation_of_law_outcomes.ndjson`. Ordered by application_id.
+
+- `application_id`: uuid
+- `rule_key`: text
+- `rule_version`: integer
+- `trigger`: text
+- `result`: text
+- `due_on`: date
+- `fired_on`: date
+- `created_at`: timestamp with time zone
+
+References:
+- `application_id` refers to `applications`
 
 ### order_court_steps
 

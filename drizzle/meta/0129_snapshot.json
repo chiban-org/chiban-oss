@@ -1,5 +1,5 @@
 {
-  "id": "bfd9fb8e-6cdf-4b9c-9b93-273dc3e8e4c4",
+  "id": "2481ea50-e151-4bf0-9067-0a4b157c2d65",
   "prevId": "a675572d-93b9-4d28-b446-b6c114a625d8",
   "version": "7",
   "dialect": "postgresql",
@@ -4619,129 +4619,6 @@
           "tableFrom": "board_decisions",
           "tableTo": "board_meetings",
           "columnsFrom": ["meeting_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.decision_notices": {
-      "name": "decision_notices",
-      "schema": "",
-      "columns": {
-        "application_id": {
-          "name": "application_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "document_id": {
-          "name": "document_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mailed_on": {
-          "name": "mailed_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recorded_by": {
-          "name": "recorded_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recorded_at": {
-          "name": "recorded_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "decision_notices_application_id_applications_id_fk": {
-          "name": "decision_notices_application_id_applications_id_fk",
-          "tableFrom": "decision_notices",
-          "tableTo": "applications",
-          "columnsFrom": ["application_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "decision_notices_document_id_documents_id_fk": {
-          "name": "decision_notices_document_id_documents_id_fk",
-          "tableFrom": "decision_notices",
-          "tableTo": "documents",
-          "columnsFrom": ["document_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.deemed_refusals": {
-      "name": "deemed_refusals",
-      "schema": "",
-      "columns": {
-        "application_id": {
-          "name": "application_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "rule_key": {
-          "name": "rule_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "rule_version": {
-          "name": "rule_version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "due_on": {
-          "name": "due_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fired_on": {
-          "name": "fired_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "deemed_refusals_application_id_applications_id_fk": {
-          "name": "deemed_refusals_application_id_applications_id_fk",
-          "tableFrom": "deemed_refusals",
-          "tableTo": "applications",
-          "columnsFrom": ["application_id"],
           "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -11663,64 +11540,102 @@
       },
       "isRLSEnabled": false
     },
-    "public.office_closures": {
-      "name": "office_closures",
+    "public.decision_notices": {
+      "name": "decision_notices",
       "schema": "",
       "columns": {
-        "id": {
-          "name": "id",
+        "application_id": {
+          "name": "application_id",
           "type": "uuid",
           "primaryKey": true,
+          "notNull": true
+        },
+        "document_id": {
+          "name": "document_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mailed_on": {
+          "name": "mailed_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recorded_by": {
+          "name": "recorded_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recorded_at": {
+          "name": "recorded_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
           "notNull": true,
-          "default": "gen_random_uuid()"
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "decision_notices_application_id_applications_id_fk": {
+          "name": "decision_notices_application_id_applications_id_fk",
+          "tableFrom": "decision_notices",
+          "tableTo": "applications",
+          "columnsFrom": ["application_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "closed_on": {
-          "name": "closed_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "holiday_key": {
-          "name": "holiday_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "added_on": {
-          "name": "added_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "added_by": {
-          "name": "added_by",
+        "decision_notices_document_id_documents_id_fk": {
+          "name": "decision_notices_document_id_documents_id_fk",
+          "tableFrom": "decision_notices",
+          "tableTo": "documents",
+          "columnsFrom": ["document_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.deemed_refusals": {
+      "name": "deemed_refusals",
+      "schema": "",
+      "columns": {
+        "application_id": {
+          "name": "application_id",
           "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "rule_key": {
+          "name": "rule_key",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "removed_on": {
-          "name": "removed_on",
+        "rule_version": {
+          "name": "rule_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "due_on": {
+          "name": "due_on",
           "type": "date",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
-        "removed_by": {
-          "name": "removed_by",
-          "type": "uuid",
+        "fired_on": {
+          "name": "fired_on",
+          "type": "date",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "created_at": {
           "name": "created_at",
@@ -11730,55 +11645,13 @@
           "default": "now()"
         }
       },
-      "indexes": {
-        "office_closures_active_day_uq": {
-          "name": "office_closures_active_day_uq",
-          "columns": [
-            {
-              "expression": "closed_on",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"office_closures\".\"kind\" = 'one_off' AND \"office_closures\".\"removed_on\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "office_closures_active_holiday_uq": {
-          "name": "office_closures_active_holiday_uq",
-          "columns": [
-            {
-              "expression": "holiday_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"office_closures\".\"kind\" = 'observed_holiday' AND \"office_closures\".\"removed_on\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
-        "office_closures_added_by_users_id_fk": {
-          "name": "office_closures_added_by_users_id_fk",
-          "tableFrom": "office_closures",
-          "tableTo": "users",
-          "columnsFrom": ["added_by"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "office_closures_removed_by_users_id_fk": {
-          "name": "office_closures_removed_by_users_id_fk",
-          "tableFrom": "office_closures",
-          "tableTo": "users",
-          "columnsFrom": ["removed_by"],
+        "deemed_refusals_application_id_applications_id_fk": {
+          "name": "deemed_refusals_application_id_applications_id_fk",
+          "tableFrom": "deemed_refusals",
+          "tableTo": "applications",
+          "columnsFrom": ["application_id"],
           "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -11787,16 +11660,79 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "office_closures_shape": {
-          "name": "office_closures_shape",
-          "value": "(\"office_closures\".\"kind\" = 'one_off' AND \"office_closures\".\"closed_on\" IS NOT NULL AND \"office_closures\".\"holiday_key\" IS NULL AND \"office_closures\".\"reason\" IS NOT NULL) OR (\"office_closures\".\"kind\" = 'observed_holiday' AND \"office_closures\".\"holiday_key\" IS NOT NULL AND \"office_closures\".\"closed_on\" IS NULL)"
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.operation_of_law_outcomes": {
+      "name": "operation_of_law_outcomes",
+      "schema": "",
+      "columns": {
+        "application_id": {
+          "name": "application_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
         },
-        "office_closures_removed_after_added": {
-          "name": "office_closures_removed_after_added",
-          "value": "\"office_closures\".\"removed_on\" IS NULL OR \"office_closures\".\"removed_on\" >= \"office_closures\".\"added_on\""
+        "rule_key": {
+          "name": "rule_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rule_version": {
+          "name": "rule_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "trigger": {
+          "name": "trigger",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "result": {
+          "name": "result",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "due_on": {
+          "name": "due_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fired_on": {
+          "name": "fired_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
         }
       },
+      "indexes": {},
+      "foreignKeys": {
+        "operation_of_law_outcomes_application_id_applications_id_fk": {
+          "name": "operation_of_law_outcomes_application_id_applications_id_fk",
+          "tableFrom": "operation_of_law_outcomes",
+          "tableTo": "applications",
+          "columnsFrom": ["application_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.parcel_record_carry_forwards": {

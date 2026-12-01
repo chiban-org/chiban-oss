@@ -4,6 +4,7 @@ import { CORE_STATES } from '@/features/applications/states'
 import { NOTICE_CHANNELS } from '@/features/notices/channels'
 import { type CivilDate, parseCivilDate } from '@/types/civilDate'
 import { BoardKindSchema } from './boards'
+import { ConsequenceSchema } from './consequence'
 
 export const civilDateSchema = z
   .string()
@@ -119,22 +120,7 @@ export const ClockRuleSchema = z
     startEvent: StartEventSchema,
     length: LengthSchema,
     direction: z.enum(['after', 'before']),
-    consequence: z.object({
-      kind: z.enum([
-        'none_stated',
-        'issuance_blocked',
-        'lapse',
-        'selectmen_certification',
-        'not_accepted_at_meeting',
-        'notice_defective',
-        'amendment_window_opens',
-        'appeal_untimely',
-        'enforcement_step_opens',
-        'deemed_refused',
-        'void_unless_recorded',
-      ]),
-      text: z.string().min(1),
-    }),
+    consequence: ConsequenceSchema,
     extension: z.union([
       z.object({ allowed: z.literal(false), note: z.string().min(1) }),
       z.object({

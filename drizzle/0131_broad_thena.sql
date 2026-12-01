@@ -1,0 +1,1 @@
+DROP TABLE "deemed_refusals" CASCADE;

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { classifyTests } from './vitest.classify.ts'
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url))
-const FORBIDDEN_IN_UNIT = /@\/test\/db|@testcontainers\//
+const FORBIDDEN_IN_UNIT = /@\/test\/db|@\/test\/operationOfLawFixtures|@testcontainers\//
 
 describe('classifyTests', () => {
   const { unit } = classifyTests(ROOT)

@@ -20,6 +20,8 @@ const DELETED_COUNTING_NAMES =
   /\b(countingCitations|CountingCitations|packCountingCitations|rollsToNextBusinessDay)\b/
 const PACK_CALENDAR_CALL = /\bpack(Holiday|Town)Calendar\(/
 const THIS_FILE = 'src/features/packs/packCoupling.test.ts'
+const DELETED_MECHANISM =
+  /'deemed_refused'|'selectmen_certification'|deemed_refusals|\bdeemedRefusals?\b|refuseBySilence|offersCertification|certificationClock/
 
 function sourceFiles(dir: string, acc: string[] = []): string[] {
   for (const entry of readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
@@ -63,6 +65,24 @@ describe('engine coupling to the New Hampshire pack', () => {
     expect(
       couplingHits((line) => PACK_CALENDAR_CALL.test(line), ['src/features/packs/holidays.ts']),
     ).toEqual([])
+  })
+
+  it('no engine file names a deleted operation-of-law mechanism', () => {
+    expect(couplingHits((line) => DELETED_MECHANISM.test(line))).toEqual([])
+  })
+
+  it('detects the deleted names and lets the kept stored names through', () => {
+    expect(DELETED_MECHANISM.test("kind: 'deemed_refused'")).toBe(true)
+    expect(DELETED_MECHANISM.test("kind: 'selectmen_certification'")).toBe(true)
+    expect(DELETED_MECHANISM.test('.from(deemedRefusals)')).toBe(true)
+    expect(DELETED_MECHANISM.test("pgTable('deemed_refusals'")).toBe(true)
+    expect(
+      DELETED_MECHANISM.test("import { x } from '@/features/applications/deemedRefusal'"),
+    ).toBe(true)
+    expect(DELETED_MECHANISM.test('deemedRefusal: true')).toBe(true)
+    expect(DELETED_MECHANISM.test('.from(selectmenCertifications)')).toBe(false)
+    expect(DELETED_MECHANISM.test("pgTable('selectmen_certifications'")).toBe(false)
+    expect(DELETED_MECHANISM.test("action: 'application.deemed_refusal'")).toBe(false)
   })
 
   it('detects an import and a key literal', () => {

@@ -1,0 +1,16 @@
+## Notice of decision
+none
+## Decision letter
+none
+## Delivery
+## Filing
+## Appeal graph
+zba board decision | April 15, 2027 | Denied | none | none | none
+## Clocks
+Variance hearing deadline | Vellmora Permit Act 7 | Application received | 2027-03-25 | 2027-05-09 | 2027-05-09 | none | 45 calendar days after 2027-03-25. Start day excluded, last day included (Vellmora Calendar Act 2). Does not move for weekends or holidays. | If the board does not hear the variance in time, the governing body may certify approval on request. | The act provides no extension. | met
+## State
+Applicant sees | Denied
+Application type | VAR
+Completed | 2027-03-25
+Received | 2027-03-25
+Staff step | none

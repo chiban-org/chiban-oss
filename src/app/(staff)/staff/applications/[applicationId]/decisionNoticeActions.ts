@@ -1,7 +1,7 @@
 'use server'
 
 import { z } from 'zod'
-import { recordDecisionNotice } from '@/features/applications/deemedRefusal'
+import { recordDecisionNotice } from '@/features/applications/decisionNotice'
 import { civilDate, recordId } from '@/features/input/schemas'
 import { type ActionResult, errorCopy } from '@/server/actionRunner'
 import { refuseField, runStaffForm } from '@/server/formInput'

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Tx } from '@/db/client'
-import { refuseBySilence } from '@/features/applications/deemedRefusal'
+import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
 import { startClocksWhenPackUses } from '@/features/clocks/startClocks'
 import { planDeliveries } from '@/features/decisions/delivery'
 import { loadDeliveryGroups } from '@/features/decisions/deliveryView'
@@ -24,9 +24,9 @@ describe('legal features under the New Hampshire pack', () => {
     expect(activePack().manifest.id).toBe('nh')
   })
 
-  it('refuses nothing by silence without a query', async () => {
-    expect(await refuseBySilence(unqueryable, today, signal)).toEqual({
-      refused: [],
+  it('fires nothing by operation of law without a query', async () => {
+    expect(await fireAutomaticOutcomes(unqueryable, today, signal)).toEqual({
+      fired: [],
       noticeOverdue: [],
       failures: [],
     })

@@ -2,7 +2,8 @@ import { eq } from 'drizzle-orm'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applications, clocks, documents } from '@/db/schema'
-import { recordDecisionNotice, refuseBySilence } from '@/features/applications/deemedRefusal'
+import { recordDecisionNotice } from '@/features/applications/decisionNotice'
+import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
 import { STAFF_DECISION_LETTER_TITLE } from '@/features/applications/staffDecision'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -11,6 +12,7 @@ import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { sectionOf } from '@/test/htmlSections'
 import { XX_PACK } from '@/test/packs/xx'
+import { XX_AUTOMATIC_CONSEQUENCE } from '@/test/packs/xx/operationOfLaw'
 import { xxPackWith } from '@/test/packs/xx/variants'
 import { addDays, type CivilDate } from '@/types/civilDate'
 
@@ -50,10 +52,7 @@ const refusingRules = XX_PACK.manifest.rules.map((r) =>
   r.key === RULE && r.kind === 'clock'
     ? {
         ...r,
-        consequence: {
-          kind: 'deemed_refused' as const,
-          text: 'Failure to decide within the period is a refusal.',
-        },
+        consequence: XX_AUTOMATIC_CONSEQUENCE,
       }
     : r,
 )
@@ -183,7 +182,7 @@ describe('the written decision notice section', () => {
   })
 
   it('shows the refusal by operation of law after the sweep', async () => {
-    await handle.db.transaction((tx) => refuseBySilence(tx, addDays(ROLLED_DUE, 1), signal))
+    await handle.db.transaction((tx) => fireAutomaticOutcomes(tx, addDays(ROLLED_DUE, 1), signal))
     const section = sectionOf(await page(), LABEL)
     expect(section).toContain(
       'Refused by operation of law on March 24, 2099 (Vellmora Permit Act 4).',
@@ -192,7 +191,7 @@ describe('the written decision notice section', () => {
   })
 
   it('keeps the form open after a refusal and shows a notice mailed afterwards', async () => {
-    await handle.db.transaction((tx) => refuseBySilence(tx, addDays(ROLLED_DUE, 1), signal))
+    await handle.db.transaction((tx) => fireAutomaticOutcomes(tx, addDays(ROLLED_DUE, 1), signal))
     const documentId = await addDocument('Notice of decision letter')
     const open = sectionOf(await page(), LABEL)
     expect(open).toContain('name="documentId"')
