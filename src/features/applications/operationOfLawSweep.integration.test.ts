@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import {
   appealNodes,
@@ -12,7 +12,6 @@ import {
 import { recordDecisionNotice } from '@/features/applications/decisionNotice'
 import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
-import { transitionApplication } from '@/features/applications/transition'
 import { getPortalApplicationView } from '@/features/portal/portalView'
 import { clocksDailyJob } from '@/jobs/clocksDaily'
 import { runJob } from '@/jobs/defineJob'
@@ -24,6 +23,7 @@ import {
   DUE,
   d,
   handle,
+  issue,
   NOW,
   noticeDocument,
   RULE,
@@ -33,7 +33,6 @@ import {
   sweep,
   world,
 } from '@/test/operationOfLawFixtures'
-import { signedOffReview } from '@/test/reviewFixtures'
 import { addDays } from '@/types/civilDate'
 
 setupRefusalWorld()
@@ -58,6 +57,16 @@ describe('refusal by silence', () => {
       firedOn: DAY_AFTER,
     })
     expect((await clockOf(applicationId))?.status).toBe('lapsed')
+    const [audit] = await handle.db
+      .select()
+      .from(auditLog)
+      .where(
+        and(
+          eq(auditLog.entityId, applicationId),
+          eq(auditLog.action, 'application.deemed_refusal'),
+        ),
+      )
+    expect(audit).toMatchObject({ actorKind: 'system', entityType: 'application' })
   })
 
   it('a notice mailed on the due day meets the clock and nothing fires', async () => {
@@ -94,25 +103,7 @@ describe('refusal by silence', () => {
 
   it('issuing without a notice leaves the clock running and lists it as notice overdue, without refusing', async () => {
     const { applicationId } = await clockedApp('under_review')
-    await signedOffReview(handle.db, world, applicationId, signal)
-    for (const to of ['decided', 'issued'] as const) {
-      const row = await appOf(applicationId)
-      const moved = await handle.db.transaction((tx) =>
-        transitionApplication(
-          tx,
-          world.staff,
-          {
-            applicationId,
-            to,
-            expectedRowVersion: row?.rowVersion ?? 0,
-            onDate: d('2027-03-10'),
-          },
-          signal,
-          NOW,
-        ),
-      )
-      expect(moved.ok).toBe(true)
-    }
+    await issue(applicationId)
     expect((await clockOf(applicationId))?.status).toBe('running')
     const result = await sweep(DAY_AFTER)
     expect(result).toEqual({ fired: [], noticeOverdue: [applicationId] })

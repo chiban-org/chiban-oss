@@ -1,14 +1,17 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, expect } from 'vitest'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import { applications, clocks, documents } from '@/db/schema'
 import { recordDecisionNotice } from '@/features/applications/decisionNotice'
 import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
+import { transitionApplication } from '@/features/applications/transition'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { XX_OPERATION_OF_LAW } from '@/test/packs/xx/operationOfLaw'
+import { signedOffReview } from '@/test/reviewFixtures'
 import { addDays, type CivilDate } from '@/types/civilDate'
 
 export const signal = new AbortController().signal
@@ -24,7 +27,10 @@ const current: { handle: TestDb | null; world: PermitWorld | null } = { handle: 
 function liveOf<T extends object>(read: () => T | null): T {
   return new Proxy({} as T, {
     get: (_, key) => {
-      return Reflect.get(read() ?? {}, key) as unknown
+      const target = read()
+      if (target === null)
+        throw new AppError(ErrorIds.DB_INVARIANT, 'setupRefusalWorld() has not run yet')
+      return Reflect.get(target, key) as unknown
     },
   })
 }
@@ -109,3 +115,20 @@ export const sweep = (today: CivilDate) =>
     expect(failures).toEqual([])
     return rest
   })
+
+export async function issue(applicationId: string) {
+  await signedOffReview(handle.db, world, applicationId, signal)
+  for (const to of ['decided', 'issued'] as const) {
+    const row = await appOf(applicationId)
+    const moved = await handle.db.transaction((tx) =>
+      transitionApplication(
+        tx,
+        world.staff,
+        { applicationId, to, expectedRowVersion: row?.rowVersion ?? 0, onDate: d('2027-03-10') },
+        signal,
+        NOW,
+      ),
+    )
+    expect(moved.ok).toBe(true)
+  }
+}

@@ -1,7 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { appealNodes } from '@/db/schema'
-import { transitionApplication } from '@/features/applications/transition'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { getPortalApplicationView } from '@/features/portal/portalView'
 import {
@@ -9,35 +8,16 @@ import {
   clockedApp,
   clockOf,
   DAY_AFTER,
-  d,
   handle,
-  NOW,
+  issue,
   setupRefusalWorld,
   signal,
   sweep,
   world,
 } from '@/test/operationOfLawFixtures'
 import { withOperationOfLaw, XX_AUTOMATIC_CONSEQUENCE } from '@/test/packs/xx/operationOfLaw'
-import { signedOffReview } from '@/test/reviewFixtures'
 
 setupRefusalWorld()
-
-async function issue(applicationId: string) {
-  await signedOffReview(handle.db, world, applicationId, signal)
-  for (const to of ['decided', 'issued'] as const) {
-    const row = await appOf(applicationId)
-    const moved = await handle.db.transaction((tx) =>
-      transitionApplication(
-        tx,
-        world.staff,
-        { applicationId, to, expectedRowVersion: row?.rowVersion ?? 0, onDate: d('2027-03-10') },
-        signal,
-        NOW,
-      ),
-    )
-    expect(moved.ok).toBe(true)
-  }
-}
 
 describe('operation-of-law parameters', () => {
   it('with showsOutcomeAndAppeal off, fires the refusal without an appeal node or the portal label', async () => {
@@ -69,5 +49,16 @@ describe('operation-of-law parameters', () => {
     await issue(applicationId)
     expect((await clockOf(applicationId))?.status).toBe('met')
     expect(await sweep(DAY_AFTER)).toEqual({ fired: [], noticeOverdue: [] })
+  })
+
+  it('with satisfiedBy decision, an open clock on a decided application is never owed a notice', async () => {
+    setActivePackForTest(
+      withOperationOfLaw({
+        'xx.bp.decision': { ...XX_AUTOMATIC_CONSEQUENCE, satisfiedBy: 'decision' },
+      }),
+    )
+    const { applicationId } = await clockedApp('decided')
+    expect(await sweep(DAY_AFTER)).toEqual({ fired: [], noticeOverdue: [] })
+    expect((await appOf(applicationId))?.state).toBe('decided')
   })
 })
