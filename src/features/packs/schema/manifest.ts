@@ -10,6 +10,7 @@ import {
   CivilPenaltyRuleSchema,
   CureNoticeRuleSchema,
 } from './enforcement'
+import { operationOfLawIssues } from './operationOfLawIssues'
 import {
   type CodeEditionEntry,
   CodeEditionEntrySchema,
@@ -207,6 +208,7 @@ export const PackManifestSchema = z
       ...receiptStageIssues(m.rules),
       ...cureIssues(m.rules),
       ...penaltyRoleIssues(m.roles, m.rules),
+      ...operationOfLawIssues(m.rules),
     ]
     for (const message of issues) ctx.addIssue({ code: 'custom', message })
   })
