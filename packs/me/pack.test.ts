@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { resolveCodeEdition } from '@/features/building/codeEdition'
 import { buildingProgramIssues } from '@/features/buildingProgram/checks'
 import type { BuildingProgramBody } from '@/features/buildingProgram/schema'
-import { loadPack } from '@/features/packs/loadPack'
+import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack, packById, withPackForTest } from '@/features/packs/registry'
 import { PackManifestSchema } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
@@ -202,5 +202,16 @@ describe('me pack', () => {
     expect(current?.citation.url).toBe(
       'https://www.maine.gov/dps/fmo/sites/maine.gov.dps.fmo/files/inline-files/MUBEC%20Standards%20and%20Amendments.pdf',
     )
+  })
+
+  it('applies the code edition gate under any Maine code', () => {
+    withPackForTest(ME_PACK, () => {
+      expect(ruleByKey(loadPack(), 'me.bp.code_edition_recorded')).toMatchObject({
+        appliesWhen: {
+          option: 'building_code_choice',
+          in: ['me.code.mubc', 'me.code.muec', 'me.code.mubec'],
+        },
+      })
+    })
   })
 })

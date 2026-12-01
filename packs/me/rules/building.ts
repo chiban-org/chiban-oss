@@ -50,6 +50,10 @@ export const BUILDING_RULES: PackRule[] = [
     gateKind: 'statutory',
     appliesTo: ['issued'],
     overridePolicy: { policy: 'fixed' },
+    appliesWhen: {
+      option: 'building_code_choice',
+      in: ['me.code.mubc', 'me.code.muec', 'me.code.mubec'],
+    },
   },
   {
     kind: 'town_setting',

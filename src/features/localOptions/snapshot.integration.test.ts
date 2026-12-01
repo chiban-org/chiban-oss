@@ -11,6 +11,7 @@ import { makeApplication, type PermitWorld } from '@/test/applicationFixtures'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { setupTradeWorld, submittedTrade } from '@/test/ledgerFixtures'
+import { publishLocalOptions } from '@/test/localOptionFixtures'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -21,11 +22,9 @@ let handle: TestDb
 let world: PermitWorld
 
 function publishProgram(codeChoice: string | null, permitsEnabled = true) {
-  return saveAndPublish(handle.db, world.admin, 'building_program', 'default', {
-    key: 'default',
-    permitsEnabled,
-    codeChoice,
-    residents: null,
+  return publishLocalOptions(handle.db, world.admin, {
+    building_permits: permitsEnabled,
+    building_code_choice: codeChoice,
   })
 }
 
@@ -69,13 +68,16 @@ afterAll(async () => {
   await handle.drop()
 })
 
-describe('applicability snapshot', () => {
-  it('captures the code choice at submission', async () => {
+describe('local option snapshot', () => {
+  it('captures every option value at submission', async () => {
     await publishProgram('state_code')
     const app = await makeApplication(handle.db, world, {}, NOW)
     expect(await stored(app.applicationId)).toBeNull()
     await submit(app.applicationId)
-    expect(await stored(app.applicationId)).toEqual({ codeChoice: 'state_code' })
+    expect(await stored(app.applicationId)).toEqual({
+      building_permits: true,
+      building_code_choice: 'state_code',
+    })
   })
 
   it('keeps the code edition gate on an open application after the town drops its code', async () => {
@@ -98,7 +100,10 @@ describe('applicability snapshot', () => {
     await publishProgram(null)
     const app = await makeApplication(handle.db, world, {}, NOW)
     await submit(app.applicationId)
-    expect(await stored(app.applicationId)).toEqual({ codeChoice: null })
+    expect(await stored(app.applicationId)).toEqual({
+      building_permits: true,
+      building_code_choice: null,
+    })
     expect(await codeGate(app.applicationId)).toBeUndefined()
     const view = await getStaffApplicationView(
       handle.db,
@@ -115,7 +120,10 @@ describe('applicability snapshot', () => {
     const app = await makeApplication(handle.db, world, {}, NOW)
     await publishProgram('state_code', false)
     await submit(app.applicationId)
-    expect(await stored(app.applicationId)).toEqual({ codeChoice: 'state_code' })
+    expect(await stored(app.applicationId)).toEqual({
+      building_permits: false,
+      building_code_choice: 'state_code',
+    })
     expect((await codeGate(app.applicationId))?.effective).toBe('blocked')
   })
 
@@ -161,7 +169,10 @@ describe('applicability snapshot', () => {
       { now: NOW },
     )
     if (!r.ok) throw new Error(JSON.stringify(r.error))
-    expect(await stored(r.value.applicationId)).toEqual({ codeChoice: 'state_code' })
+    expect(await stored(r.value.applicationId)).toEqual({
+      building_permits: true,
+      building_code_choice: 'state_code',
+    })
   })
 })
 

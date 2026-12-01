@@ -10,7 +10,6 @@ import { applyTransition } from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
-import { captureApplicability } from '@/features/buildingProgram/applicability'
 import { getVersion } from '@/features/config/store'
 import { holdBlocksApplication, holdsEnabled } from '@/features/enforcement/holdReads'
 import type { FormBody } from '@/features/forms/formSchema'
@@ -21,6 +20,7 @@ import {
   validateSubmission,
 } from '@/features/forms/validateSubmission'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { captureLocalOptions } from '@/features/localOptions/snapshot'
 import { queueForParties } from '@/features/notifications/queue'
 import { hasFullRecordAccess, isActiveParty } from '@/features/projects/access'
 import { captureSnapshot } from '@/features/snapshots/captureSnapshot'
@@ -158,7 +158,7 @@ export async function submitApplication(
     if (!moved.ok) {
       return err(typeof moved.error === 'object' ? moved.error : 'invalid_transition')
     }
-    await captureApplicability(tx, input.applicationId, signal)
+    await captureLocalOptions(tx, input.applicationId, signal)
     await captureSnapshot(tx, input.applicationId, 'submission', actor, signal, store, now)
     if (cutover === undefined) {
       await queueForParties(

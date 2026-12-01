@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { localOptionManifestIssues } from '@/features/packs/localOptionChecks'
 import { packById } from '@/features/packs/registry'
-import type { ChoiceOption, LocalOptionsDeclaration } from '@/features/packs/schema'
+import type {
+  ChoiceOption,
+  GateRule,
+  LocalOptionCondition,
+  LocalOptionsDeclaration,
+} from '@/features/packs/schema'
 import { PackManifestSchema } from '@/features/packs/schema'
 import { XX_PACK } from '@/test/packs/xx'
 import {
@@ -20,6 +25,24 @@ function withCode(patch: Partial<ChoiceOption>) {
   return withDeclaration({
     ...XX_LOCAL_OPTIONS,
     options: [XX_PERMITS_OPTION, { ...XX_CODE_OPTION, ...patch }],
+  })
+}
+
+function issuesForGate(appliesWhen: LocalOptionCondition): string[] {
+  const gate: GateRule = {
+    kind: 'gate',
+    key: 'xx.g',
+    version: 1,
+    label: 'Gate',
+    citation: { label: 'Vellmora Permit Act 14', url: null },
+    gateKind: 'statutory',
+    appliesTo: ['issued'],
+    overridePolicy: { policy: 'fixed' },
+    appliesWhen,
+  }
+  return localOptionManifestIssues({
+    ...XX_PACK.manifest,
+    rules: [...XX_PACK.manifest.rules, gate],
   })
 }
 
@@ -104,5 +127,21 @@ describe('local option declarations', () => {
 
   it('makes the manifest schema fail on any of these', () => {
     expect(PackManifestSchema.safeParse(withCode({ default: 'xx.code.z' })).success).toBe(false)
+  })
+
+  it('refuses a gate condition on an unknown option, the wrong form, or a value that is not a choice', () => {
+    expect(issuesForGate({ option: 'xx.nope', is: true })).toEqual([
+      'gate xx.g appliesWhen names unknown option xx.nope',
+    ])
+    expect(issuesForGate({ option: 'xx.code', is: true })).toEqual([
+      'gate xx.g appliesWhen uses is on choice option xx.code',
+    ])
+    expect(issuesForGate({ option: 'xx.permits_issued', in: ['xx.code.a'] })).toEqual([
+      'gate xx.g appliesWhen uses in on on_off option xx.permits_issued',
+    ])
+    expect(issuesForGate({ option: 'xx.code', in: ['xx.code.z'] })).toEqual([
+      'gate xx.g appliesWhen value xx.code.z is not a choice of xx.code',
+    ])
+    expect(issuesForGate({ option: 'xx.code', in: ['xx.code.b'] })).toEqual([])
   })
 })

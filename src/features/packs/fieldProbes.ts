@@ -5,6 +5,7 @@ import { clockProbes } from '@/features/packs/probes/clockProbes'
 import { decisionProbes } from '@/features/packs/probes/decisionProbes'
 import { deliveryProbes } from '@/features/packs/probes/deliveryProbes'
 import { enforcementProbes } from '@/features/packs/probes/enforcementProbes'
+import { gateConditionProbes } from '@/features/packs/probes/gateConditionProbes'
 import { otherProbes } from '@/features/packs/probes/otherProbes'
 import { penaltyProbes } from '@/features/packs/probes/penaltyProbes'
 import type { FieldProbe } from '@/features/packs/probes/probe'
@@ -23,4 +24,5 @@ export const FIELD_PROBES: Record<string, FieldProbe> = {
   ...seriesProbes(),
   ...enforcementProbes(),
   ...penaltyProbes(),
+  ...gateConditionProbes(),
 }

@@ -29,7 +29,6 @@ import {
   amendmentEntries,
   codeEditionPanelRows,
 } from '@/features/building/editionPanelRows'
-import { applicabilityOf } from '@/features/buildingProgram/applicability'
 import { type ClockExplanation, explainClock } from '@/features/clocks/explainClock'
 import type { ConditionLibraryBody } from '@/features/conditions/conditionSchema'
 import { effectiveBindings } from '@/features/config/bindings'
@@ -41,6 +40,7 @@ import { holdBlocksApplication } from '@/features/enforcement/holdReads'
 import type { FeeComputation } from '@/features/fees/computeFees'
 import { previewFees } from '@/features/fees/preview'
 import { loadNoticeDeadlines, type NoticeDeadline } from '@/features/hearings/noticeDeadlines'
+import { optionSnapshotOf } from '@/features/localOptions/snapshot'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { isBuildingPermit, packRoles } from '@/features/packs/roles'
 import type { ClockRule } from '@/features/packs/schema'
@@ -231,7 +231,7 @@ export async function getStaffApplicationView(
     conditionLibrary: library,
     classification: app.typeBody.classification ?? null,
     isBuildingPermit: isBuildingPermit(app.typeBody.classification),
-    codeEditionApplies: codeEditionApplies(app.typeBody.classification, applicabilityOf(app)),
+    codeEditionApplies: codeEditionApplies(app.typeBody.classification, optionSnapshotOf(app)),
     conditions: await db
       .select()
       .from(applicationConditions)

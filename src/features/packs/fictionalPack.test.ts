@@ -52,10 +52,12 @@ describe('a fictional pack with every optional role absent', () => {
 
   it('offers no code edition record for its building permits', () => {
     withPackForTest(XX_PACK, () =>
-      expect(codeEditionApplies('xx.building_permit', { codeChoice: 'state_code' })).toBe(false),
+      expect(codeEditionApplies('xx.building_permit', { 'xx.code': 'xx.code.a' })).toBe(false),
     )
-    expect(codeEditionApplies('nh.building_permit', { codeChoice: 'state_code' })).toBe(true)
-    expect(codeEditionApplies('nh.building_permit', { codeChoice: null })).toBe(false)
+    expect(codeEditionApplies('nh.building_permit', { building_code_choice: 'state_code' })).toBe(
+      true,
+    )
+    expect(codeEditionApplies('nh.building_permit', { building_code_choice: null })).toBe(false)
   })
 
   it('sends no gate to the regional impact panel', () => {

@@ -1,6 +1,9 @@
 import type { Tx } from '@/db/client'
 import type { ApplicationContext } from '@/features/applications/context'
 import type { CoreState } from '@/features/applications/states'
+import { conditionHolds } from '@/features/localOptions/evaluate'
+import { optionSnapshotOf } from '@/features/localOptions/snapshot'
+import { loadPack } from '@/features/packs/loadPack'
 import type { GateRule } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -36,6 +39,16 @@ export function buildGateDefinition(rule: GateRule, evaluate: GateEvaluator): Ga
     appliesTo: [...rule.appliesTo],
     boundBy: rule.key,
     evaluate,
+    ...(rule.appliesWhen === undefined
+      ? {}
+      : {
+          relevantTo: (app: ApplicationContext) =>
+            conditionHolds(
+              rule.appliesWhen as NonNullable<GateRule['appliesWhen']>,
+              optionSnapshotOf(app),
+              loadPack().localOptions,
+            ),
+        }),
   }
 }
 

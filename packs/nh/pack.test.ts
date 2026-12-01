@@ -4,7 +4,7 @@ import { NH_CODE_EDITIONS } from '@packs/nh/codeEditions'
 import { NH_PACK_MANIFEST } from '@packs/nh/manifest'
 import { describe, expect, it } from 'vitest'
 import { resolveCodeEdition } from '@/features/building/codeEdition'
-import { loadPack } from '@/features/packs/loadPack'
+import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { PackManifestSchema, PackRuleSchema } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 import { todayInTimeZone } from '@/types/civilDate'
@@ -151,5 +151,12 @@ describe('nh pack', () => {
     }
     expect(keyOn('2026-06-30')).toBe('nh.edition.2024_07_01')
     expect(keyOn('2026-07-01')).toBe('nh.edition.2026_07_01')
+  })
+
+  it('applies the code edition gate only under the state code', () => {
+    expect(ruleByKey(loadPack(), 'nh.bp.code_edition_recorded')).toMatchObject({
+      version: 1,
+      appliesWhen: { option: 'building_code_choice', in: ['state_code'] },
+    })
   })
 })

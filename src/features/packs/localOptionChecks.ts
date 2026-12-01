@@ -1,4 +1,9 @@
-import type { LocalOption, LocalOptionConstraint } from '@/features/packs/schema/localOptions'
+import type { PackRule } from '@/features/packs/schema'
+import type {
+  LocalOption,
+  LocalOptionCondition,
+  LocalOptionConstraint,
+} from '@/features/packs/schema/localOptions'
 import type { PackManifest } from '@/features/packs/schema/manifest'
 
 function duplicates(keys: string[]): string[] {
@@ -59,8 +64,36 @@ function constraintIssues(
   return issues
 }
 
+function gateConditionIssues(
+  gateKey: string,
+  condition: LocalOptionCondition,
+  options: Map<string, LocalOption>,
+): string[] {
+  const where = `gate ${gateKey} appliesWhen`
+  const option = options.get(condition.option)
+  if (!option) return [`${where} names unknown option ${condition.option}`]
+  if ('is' in condition) {
+    return option.kind === 'on_off'
+      ? []
+      : [`${where} uses is on ${option.kind} option ${option.key}`]
+  }
+  if (option.kind !== 'choice') return [`${where} uses in on ${option.kind} option ${option.key}`]
+  const choiceKeys = new Set(option.choices.map((c) => c.key))
+  return condition.in
+    .filter((value) => !choiceKeys.has(value))
+    .map((value) => `${where} value ${value} is not a choice of ${option.key}`)
+}
+
+function gateIssues(rules: PackRule[], options: Map<string, LocalOption>): string[] {
+  return rules.flatMap((rule) =>
+    rule.kind === 'gate' && rule.appliesWhen !== undefined
+      ? gateConditionIssues(rule.key, rule.appliesWhen, options)
+      : [],
+  )
+}
+
 export function localOptionManifestIssues(
-  m: Pick<PackManifest, 'localOptions' | 'classifications'>,
+  m: Pick<PackManifest, 'localOptions' | 'classifications' | 'rules'>,
 ): string[] {
   const { options, townFacts, constraints } = m.localOptions
   const classificationKeys = new Set(m.classifications.map((c) => c.key))
@@ -71,5 +104,6 @@ export function localOptionManifestIssues(
     ...duplicates(townFacts.map((f) => f.key)).map((k) => `town fact ${k} is declared twice`),
     ...options.flatMap((o) => optionIssues(o, classificationKeys)),
     ...constraints.flatMap((c) => constraintIssues(c, byKey, factKeys)),
+    ...gateIssues(m.rules, byKey),
   ]
 }

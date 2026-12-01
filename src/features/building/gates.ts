@@ -6,7 +6,6 @@ import {
   regionalImpactDeterminations,
   regionalImpactNotices,
 } from '@/db/schema'
-import { applicabilityOf } from '@/features/buildingProgram/applicability'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import {
   buildGateDefinition,
@@ -98,9 +97,6 @@ const regionalImpactCleared: GateEvaluator = async (tx, app, today) => {
   return { status: 'pass' }
 }
 
-const codeEditionRelevant: GateDefinition['relevantTo'] = (app) =>
-  applicabilityOf(app).codeChoice !== null
-
 export function buildingGateDefinitions(): GateDefinition[] {
   const { rules } = packRoles()
   const gates: [string | null, GateEvaluator][] = [
@@ -109,12 +105,7 @@ export function buildingGateDefinitions(): GateDefinition[] {
   ]
   return gates.flatMap(([key, evaluate]) => {
     if (key === null) return []
-    const definition = buildGateDefinition(gateRule(key), evaluate)
-    return [
-      key === rules.codeEditionGate
-        ? { ...definition, relevantTo: codeEditionRelevant }
-        : definition,
-    ]
+    return [buildGateDefinition(gateRule(key), evaluate)]
   })
 }
 

@@ -58,6 +58,7 @@ export const BUILDING_RULES: PackRule[] = [
     gateKind: 'statutory',
     appliesTo: ['issued'],
     overridePolicy: { policy: 'fixed' },
+    appliesWhen: { option: 'building_code_choice', in: ['state_code'] },
   },
   {
     kind: 'gate',

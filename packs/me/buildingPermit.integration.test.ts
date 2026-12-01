@@ -14,6 +14,7 @@ import { formatCivilDate } from '@/lib/formatDate'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { publishLocalOptions } from '@/test/localOptionFixtures'
 import type { CivilDate } from '@/types/civilDate'
 import { ME_CLASSIFICATIONS } from './classifications'
 import { ME_PACK } from './index'
@@ -29,12 +30,12 @@ let handle: TestDb
 let world: PermitWorld
 
 function publishProgram(codeChoice: string | null, residents: number) {
-  return saveAndPublish(handle.db, world.admin, 'building_program', 'default', {
-    key: 'default',
-    permitsEnabled: true,
-    codeChoice,
-    residents,
-  })
+  return publishLocalOptions(
+    handle.db,
+    world.admin,
+    { building_code_choice: codeChoice },
+    { residents },
+  )
 }
 
 async function submitted() {

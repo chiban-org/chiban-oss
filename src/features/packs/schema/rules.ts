@@ -4,6 +4,7 @@ import { CORE_STATES } from '@/features/applications/states'
 import { NOTICE_CHANNELS } from '@/features/notices/channels'
 import { type CivilDate, parseCivilDate } from '@/types/civilDate'
 import { BoardKindSchema } from './boards'
+import { LocalOptionConditionSchema } from './localOptions'
 
 export const civilDateSchema = z
   .string()
@@ -170,6 +171,7 @@ export const GateRuleSchema = z.object({
   gateKind: z.literal('statutory'),
   appliesTo: z.array(CoreStateSchema).min(1),
   overridePolicy: z.object({ policy: z.literal('fixed') }),
+  appliesWhen: LocalOptionConditionSchema.optional(),
 })
 export type GateRule = z.infer<typeof GateRuleSchema>
 
