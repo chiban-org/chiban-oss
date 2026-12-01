@@ -1,0 +1,11 @@
+## Filed 2027-06-30
+Applicant sees | Submitted
+Application type | Building or demolition permit
+Completed | none
+Detail | The decision clock starts when the application is marked complete.
+Pending | The application has not been marked complete, so the decision clock has not started.
+Received | 2027-06-30
+Staff step | none
+## Complete 2027-06-30
+Building permit decision deadline | RSA 155-A:4 IX | Application completed | 2027-06-30 | 2027-07-30 | 2027-07-30 | none | 30 calendar days after 2027-06-30. Start day excluded, last day included (RSA 21:35 I). Does not move for weekends or holidays. | RSA 155-A:4 IX states no consequence for a missed deadline. The application shows as overdue. | RSA 155-A:4 IX provides no extension. | running
+Marked | Marked complete. The decision clock is running.

@@ -15,6 +15,8 @@ afterEach(async () => {
   await handle.drop()
 })
 
+const HOLIDAY_PROBE_PACKS = ['me']
+
 describe.each(suiteCases())('due dates under %s', (id, suite) => {
   it('pins the due date of every clock rule for periods ending on closed and open days', async () => {
     await selectSuitePack(suite)
@@ -31,6 +33,28 @@ describe.each(suiteCases())('due dates under %s', (id, suite) => {
     expectPinSet(
       id,
       'dueDates',
+      pins.map((pin) => pin.caseLabel),
+    )
+  })
+})
+
+describe.each(
+  suiteCases().filter(([, suite]) => HOLIDAY_PROBE_PACKS.includes(suite.scenarios.packId)),
+)('holiday probes under %s', (id, suite) => {
+  it('pins due dates for periods ending on a holiday that falls on a weekday only in the probe year', async () => {
+    await selectSuitePack(suite)
+    const { HOLIDAY_PROBES, holidayProbePins } = await import('@/test/packSuite/dueDates')
+    const { suiteGateLines, suiteWorld } = await import('@/test/packSuite/world')
+    const world = await suiteWorld(handle.db, suite)
+    const probes = HOLIDAY_PROBES.get(suite.scenarios.packId)
+    if (probes === undefined) throw new Error('no holiday probes')
+    const pins = await holidayProbePins(handle.db, world, probes)
+    const gates = suiteGateLines(world)
+    expect(gates.registered).toEqual(gates.expected)
+    for (const pin of pins) await expectPin(id, 'dueDatesProbe', pin.text, pin.caseLabel)
+    expectPinSet(
+      id,
+      'dueDatesProbe',
       pins.map((pin) => pin.caseLabel),
     )
   })

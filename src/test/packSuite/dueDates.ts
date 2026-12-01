@@ -12,6 +12,7 @@ import { dueTargets, startFor } from '@/test/packSuite/dueTargets'
 import { renderPin } from '@/test/packSuite/pins'
 import { clockRows } from '@/test/packSuite/renderApplication'
 import type { SuiteWorld } from '@/test/packSuite/world'
+import { type CivilDate, dayOfWeek } from '@/types/civilDate'
 
 const signal = new AbortController().signal
 
@@ -24,15 +25,33 @@ const CLOCK_TYPE_LABELS: Record<ClockRule['clockType'], string> = {
   exercise_by: 'exercise by',
 }
 
-export async function dueDatePins(
+export interface HolidayProbe {
+  readonly year: number
+  readonly holiday: string
+}
+
+export const HOLIDAY_PROBES: ReadonlyMap<string, readonly HolidayProbe[]> = new Map([
+  ['me', [{ year: 2028, holiday: 'Juneteenth' }]],
+])
+
+function probeTarget(world: SuiteWorld, probe: HolidayProbe): CivilDate {
+  const found = world.suite.pack.holidays(probe.year).find((h) => h.name === probe.holiday)
+  if (found === undefined || dayOfWeek(found.date) < 1 || dayOfWeek(found.date) > 5) {
+    throw new AppError(ErrorIds.DB_INVARIANT, `${probe.holiday} is not a weekday in ${probe.year}`)
+  }
+  return found.date
+}
+
+async function dueDatePinsFor(
   db: Db,
   world: SuiteWorld,
+  targets: readonly CivilDate[],
+  labelSuffix: string,
 ): Promise<{ caseLabel: string; text: string }[]> {
   const pack = loadPack()
   const clockRules = pack.rules.flatMap((rule) =>
     rule.kind === 'clock' && rule.length.unit !== 'stated_date' ? [rule] : [],
   )
-  const targets = dueTargets(world.suite.pack, 2027)
   const made = await makeApplication(db, world, { state: 'under_review' }, new Date(), 'BP')
   const typeByClockKey = new Map<string, ClockRule['clockType']>()
   for (const rule of clockRules) typeByClockKey.set(rule.key, rule.clockType)
@@ -74,7 +93,33 @@ export async function dueDatePins(
   return [...groups.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([type, clocks]) => ({
-      caseLabel: CLOCK_TYPE_LABELS[type],
+      caseLabel: `${CLOCK_TYPE_LABELS[type]}${labelSuffix}`,
       text: renderPin([{ title: 'Clocks', rows: clockRows(clocks) }]),
     }))
+}
+
+export async function dueDatePins(
+  db: Db,
+  world: SuiteWorld,
+): Promise<{ caseLabel: string; text: string }[]> {
+  return await dueDatePinsFor(db, world, dueTargets(world.suite.pack, 2027), '')
+}
+
+export async function holidayProbePins(
+  db: Db,
+  world: SuiteWorld,
+  probes: readonly HolidayProbe[],
+): Promise<{ caseLabel: string; text: string }[]> {
+  const pins: { caseLabel: string; text: string }[] = []
+  for (const probe of probes) {
+    pins.push(
+      ...(await dueDatePinsFor(
+        db,
+        world,
+        [probeTarget(world, probe)],
+        ` ${probe.holiday} ${probe.year}`,
+      )),
+    )
+  }
+  return pins
 }
