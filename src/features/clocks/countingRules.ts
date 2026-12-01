@@ -17,8 +17,17 @@ export function closedDayMove(
   return scope === 'after_filing_windows' && input.clockType === 'filing_window' ? 'next' : 'stay'
 }
 
-export function rollsForward(policy: CountingPolicy, input: PeriodKind): boolean {
-  return closedDayMove(policy, input) === 'next'
+export function closedDayMoveWording(
+  policy: CountingPolicy,
+  input: PeriodKind,
+): { target: string; citation: string } | null {
+  const move = closedDayMove(policy, input)
+  if (move === 'stay') return null
+  return {
+    target: move === 'next' ? 'next business day' : 'business day before',
+    citation:
+      input.direction === 'after' ? policy.rollForward.citation : policy.beforeDirection.citation,
+  }
 }
 
 export function shortPeriodApplies(policy: CountingPolicy, length: DueInput['length']): boolean {

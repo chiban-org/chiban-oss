@@ -98,3 +98,18 @@ describe('counting policy branches', () => {
     ).toEqual({ due: '2027-04-03', rolledFrom: null })
   })
 })
+
+describe('before-direction short periods', () => {
+  it('count business days backwards past closed days', () => {
+    expect(
+      computeDue({
+        start: d('2027-03-08'),
+        length: days(3),
+        direction: 'before',
+        clockType: 'notice_lead',
+        holidays,
+        policy: XX_COUNTING,
+      }),
+    ).toEqual({ due: '2027-03-02', rolledFrom: null })
+  })
+})

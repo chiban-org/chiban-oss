@@ -199,6 +199,7 @@ export async function createClock(
       ? resolved
       : { ...resolved, value: input.lengthOverrideDays, source: 'town_setting' }
   const holidays = packHolidayCalendar()
+  const counting = activePack().counting
   const bound = await meetingBoundTiming(
     {
       rule,
@@ -210,14 +211,13 @@ export async function createClock(
     },
     signal,
   )
-  const due: DueResult =
-    bound ?? computeRuleDue(rule, length, onDate, holidays, activePack().counting)
+  const due: DueResult = bound ?? computeRuleDue(rule, length, onDate, holidays, counting)
   const packDue = computeRuleDue(
     rule,
     { unit: length.unit, value: length.packDefault },
     onDate,
     holidays,
-    activePack().counting,
+    counting,
   )
   const [row] = await tx
     .insert(clocks)
@@ -239,7 +239,7 @@ export async function createClock(
                 direction: rule.direction,
                 clockType: rule.clockType,
                 holidays,
-                policy: activePack().counting,
+                policy: counting,
               },
               due,
             )

@@ -56,7 +56,8 @@ export function planRequirement(
     input.townLeadDays[lead.key],
   )
   const holidays = packHolidayCalendar()
-  const { due } = computeRuleDue(lead, length, input.hearingDate, holidays, activePack().counting)
+  const counting = activePack().counting
+  const { due } = computeRuleDue(lead, length, input.hearingDate, holidays, counting)
   return {
     countingMethod: describeCounting(
       {
@@ -65,7 +66,7 @@ export function planRequirement(
         direction: lead.direction,
         clockType: lead.clockType,
         holidays,
-        policy: activePack().counting,
+        policy: counting,
       },
       { due, rolledFrom: null },
     ),

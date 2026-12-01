@@ -1,5 +1,5 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import { rollsForward, shortPeriodApplies } from '@/features/clocks/countingRules'
+import { closedDayMoveWording, shortPeriodApplies } from '@/features/clocks/countingRules'
 import { extensionPolicyText } from '@/features/clocks/explainClock'
 import { onlyWhenConditions } from '@/features/clocks/ruleEngine'
 import { OUTCOME_LABELS } from '@/features/decisions/labels'
@@ -139,8 +139,9 @@ function countingText(rule: ClockRule): string {
     return `Calendar days: the start day is not counted. Periods under ${policy.shortPeriod.underDays} days skip Saturdays, Sundays and legal holidays (${policy.shortPeriod.citation}).`
   }
   const base = `Calendar ${length.unit}: the start day is not counted and the last day is (${policy.dayCounting.citation}).`
-  if (rollsForward(policy, rule)) {
-    return `${base} A last day that falls on a Saturday, Sunday or legal holiday moves to the next business day (${policy.rollForward.citation}).`
+  const wording = closedDayMoveWording(policy, rule)
+  if (wording !== null) {
+    return `${base} A last day that falls on a Saturday, Sunday or legal holiday moves to the ${wording.target} (${wording.citation}).`
   }
   if (rule.clockType === 'action_due') return `${base} It does not move for weekends or holidays.`
   return base

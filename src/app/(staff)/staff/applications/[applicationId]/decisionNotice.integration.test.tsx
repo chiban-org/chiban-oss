@@ -43,7 +43,7 @@ const { default: ApplicationPage } = await import(
 const signal = new AbortController().signal
 const RULE = 'xx.bp.decision'
 const STARTED = '2099-03-01' as CivilDate
-const DUE = addDays(STARTED, 22)
+const ROLLED_DUE = addDays(STARTED, 22)
 const LABEL = 'Written decision notice'
 
 const refusingRules = XX_PACK.manifest.rules.map((r) =>
@@ -183,7 +183,7 @@ describe('the written decision notice section', () => {
   })
 
   it('shows the refusal by operation of law after the sweep', async () => {
-    await handle.db.transaction((tx) => refuseBySilence(tx, addDays(DUE, 1), signal))
+    await handle.db.transaction((tx) => refuseBySilence(tx, addDays(ROLLED_DUE, 1), signal))
     const section = sectionOf(await page(), LABEL)
     expect(section).toContain(
       'Refused by operation of law on March 24, 2099 (Vellmora Permit Act 4).',
@@ -192,7 +192,7 @@ describe('the written decision notice section', () => {
   })
 
   it('keeps the form open after a refusal and shows a notice mailed afterwards', async () => {
-    await handle.db.transaction((tx) => refuseBySilence(tx, addDays(DUE, 1), signal))
+    await handle.db.transaction((tx) => refuseBySilence(tx, addDays(ROLLED_DUE, 1), signal))
     const documentId = await addDocument('Notice of decision letter')
     const open = sectionOf(await page(), LABEL)
     expect(open).toContain('name="documentId"')
