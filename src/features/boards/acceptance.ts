@@ -19,6 +19,7 @@ import { boardForKind } from '@/features/boards/townBoards'
 import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
 import { createClock, markClockMet, startClocksFor } from '@/features/clocks/startClocks'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import type { BoardKind } from '@/features/packs/schema'
 import { addDays, type CivilDate, compareCivil } from '@/types/civilDate'
@@ -173,8 +174,12 @@ export async function setAcceptanceMeeting(
 ): Promise<Result<{ lastFilingDay: CivilDate | null }, AcceptanceError>> {
   signal.throwIfAborted()
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
-  return await transactionResult<{ lastFilingDay: CivilDate | null }, AcceptanceError>(db, (tx) =>
-    setAcceptanceMeetingTx(tx, actor, input, signal),
+  return await transactionResult<{ lastFilingDay: CivilDate | null }, AcceptanceError>(
+    db,
+    async (tx) => {
+      await lockClosuresShared(tx)
+      return await setAcceptanceMeetingTx(tx, actor, input, signal)
+    },
   )
 }
 

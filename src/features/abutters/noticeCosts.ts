@@ -8,6 +8,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { feeBalance } from '@/features/ledger/feeBalance'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { err, ok, type Result } from '@/types/result'
 import { issuedRecipientCount } from './queries'
 
@@ -68,6 +69,7 @@ export async function terminateForUnpaidNoticeCosts(
     void,
     'forbidden' | 'not_found' | 'reason_required' | 'notice_costs_paid' | 'invalid_state'
   >(db, async (tx) => {
+    await lockClosuresShared(tx)
     await tx
       .select({ id: applications.id })
       .from(applications)

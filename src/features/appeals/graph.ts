@@ -16,6 +16,7 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { markClockMet, startClocksFor } from '@/features/clocks/startClocks'
 import { planAppealDecisionDelivery } from '@/features/decisions/appealDelivery'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import type { AppealNodeKind, BoardKind, DecisionOutcome } from '@/features/packs/schema'
 import { isAfterTownToday } from '@/features/town/today'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
@@ -109,9 +110,7 @@ async function startWindowClocks(
       signal,
       undefined,
       undefined,
-      {
-        outcome: denied ? 'rehearing_denied' : 'rehearing_granted',
-      },
+      { outcome: denied ? 'rehearing_denied' : 'rehearing_granted' },
     )
     return
   }
@@ -124,9 +123,7 @@ async function startWindowClocks(
       signal,
       undefined,
       undefined,
-      {
-        outcome: input.outcome as DecisionOutcome,
-      },
+      { outcome: input.outcome as DecisionOutcome },
     )
   }
   void parent
@@ -211,6 +208,7 @@ export async function addAppealNode(
     return err('wrong_outcome')
   }
   return await transactionResult<{ nodeId: string }, AppealError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const suspended = await maybeSuspendIssuedPermit(tx, actor, parent, input, signal)
     if (!suspended.ok) return suspended
     const clockApplicationId = parent.applicationId

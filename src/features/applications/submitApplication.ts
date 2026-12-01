@@ -22,6 +22,7 @@ import {
 import type { GateResult } from '@/features/gates/evaluateGates'
 import { captureLocalOptions } from '@/features/localOptions/snapshot'
 import { queueForParties } from '@/features/notifications/queue'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { hasFullRecordAccess, isActiveParty } from '@/features/projects/access'
 import { captureSnapshot } from '@/features/snapshots/captureSnapshot'
 import { getObjectStore, type ObjectStore } from '@/features/storage/objectStore'
@@ -128,6 +129,7 @@ export async function submitApplication(
     : keepStaffOnlyValues(formBody, app.values, checked.value.values)
   const facts = staff ? checked.value.facts : extractFacts(formBody, values)
   return await transactionResult<{ state: 'submitted' }, SubmitError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     if (cutover === undefined && (await heldAfterLock(tx, app.id, signal))) {
       return err('parcel_held')
     }

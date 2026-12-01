@@ -21,6 +21,7 @@ import { lockCase } from '@/features/enforcement/cases'
 import { lockedRemedyOpen, type RemedyError } from '@/features/enforcement/civilActions'
 import { holdSuspends } from '@/features/enforcement/holdReads'
 import { fineDueCents } from '@/features/ledger/fineDue'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -220,6 +221,7 @@ export async function releaseDevelopmentHold(
   const allowed = await requireCapability(db, actor.userId, 'enforcement.manage', signal)
   if (!allowed.ok) return err('forbidden')
   return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
     const hold = await lockHoldWithCase(tx, input.holdId)
     if (hold === undefined) return err('not_found')
     if (hold.releasedOn !== null) return err('already_released')

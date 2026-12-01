@@ -20,6 +20,7 @@ import { type MotionBlock, motionBlocks } from '@/features/enforcement/motionGat
 import { enforcementRulesFor } from '@/features/enforcement/ruleLinks'
 import { loadServiceState, orderRule, statusOf } from '@/features/enforcement/service'
 import { type StayState, stayFor } from '@/features/enforcement/stay'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
 import { type ClockRule, civilDateSchema } from '@/features/packs/schema'
@@ -155,6 +156,7 @@ export async function recordCourtStep(
   if (!parsed.success) return err('invalid')
   const value = parsed.data
   return await transactionResult<{ stepId: string }, CourtStepError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const [order] = await tx
       .select()
       .from(enforcementOrders)

@@ -4,6 +4,7 @@ import { loadApplicationContext } from '@/features/applications/context'
 import type { CoreState } from '@/features/applications/states'
 import { type TransitionError, transitionApplication } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { err, ok, type Result } from '@/types/result'
 
 export type Ending = 'withdraw' | 'delete_draft'
@@ -32,8 +33,9 @@ export async function endApplication(
     return err('forbidden')
   }
   if (!ENDABLE_FROM[input.ending].includes(app.state)) return err('invalid_transition')
-  const moved = await db.transaction((tx) =>
-    transitionApplication(
+  const moved = await db.transaction(async (tx) => {
+    await lockClosuresShared(tx)
+    return await transitionApplication(
       tx,
       actor,
       {
@@ -42,7 +44,7 @@ export async function endApplication(
         expectedRowVersion: input.expectedRowVersion,
       },
       signal,
-    ),
-  )
+    )
+  })
   return moved.ok ? ok(undefined) : err(moved.error)
 }

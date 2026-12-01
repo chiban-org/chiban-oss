@@ -25,6 +25,7 @@ import type { GateResult } from '@/features/gates/evaluateGates'
 import { lockHearingAfterApplication } from '@/features/hearings/lockHearing'
 import { deriveNoticeItems } from '@/features/notices/deriveItems'
 import { type NoticeStatusItem, noticeStatus } from '@/features/notices/noticeStatus'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { packRoles } from '@/features/packs/roles'
 import type { BoardKind } from '@/features/packs/schema'
 import { isAfterTownToday, townToday } from '@/features/town/today'
@@ -120,6 +121,7 @@ export async function scheduleHearing(
   signal.throwIfAborted()
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
   return await transactionResult<{ hearingId: string }, ScheduleError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     await tx
       .select({ id: applications.id })
       .from(applications)
@@ -233,6 +235,7 @@ export async function markHearingHeld(
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
   if (await isAfterTownToday(db, input.heldOn, now, signal)) return err('future_date')
   return await transactionResult<void, HeldError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const hearing = await lockHearingAfterApplication(tx, input.hearingId)
     if (hearing === null) return err('not_found')
     if (hearing.status !== 'scheduled' || hearing.properlyNoticedAt === null) {

@@ -8,6 +8,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { mayUseCounter } from '@/features/counter/counterAccess'
 import { userName } from '@/features/inspections/inspectionView'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { getObjectStore, type ObjectStore } from '@/features/storage/objectStore'
 import { err, ok, type Result } from '@/types/result'
 
@@ -41,6 +42,7 @@ export async function submitCounterIntake(
   if (!input.signedOnPaper) return err('paper_attestation_required')
   const recordedBy = (await userName(db, actor.userId)) ?? 'Town staff'
   return await transactionResult<{ state: 'submitted' }, SubmitIntakeError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     await lockApplication(tx, input.applicationId)
     const values = await draftValues(tx, input.applicationId)
     if (values === null) return err('not_found')

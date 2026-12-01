@@ -14,6 +14,7 @@ import {
   settleService,
 } from '@/features/enforcement/service'
 import type { ServiceStatus } from '@/features/enforcement/serviceStatus'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { type CeaseAndDesistRule, civilDateSchema } from '@/features/packs/schema'
 import { townToday } from '@/features/town/today'
 import { err, ok, type Result } from '@/types/result'
@@ -83,6 +84,7 @@ export async function recordServiceEvent(
   return await transactionResult<{ eventId: string; status: ServiceStatus }, ServiceEventError>(
     db,
     async (tx) => {
+      await lockClosuresShared(tx)
       const order = await issuedOrderForUpdate(tx, value.orderId)
       if (order === undefined) return err('not_found')
       if (order.status === 'draft') return err('order_not_issued')

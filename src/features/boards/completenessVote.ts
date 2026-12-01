@@ -26,6 +26,7 @@ import {
 } from '@/features/clocks/startClocks'
 import { effectiveBindings } from '@/features/config/bindings'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
 import type { BoardKind } from '@/features/packs/schema'
@@ -147,6 +148,7 @@ export async function recordCompletenessVote(
   if (input.outcome === 'not_accepted' && reason === '') return err('reason_required')
   if (await isAfterTownToday(db, input.votedOn, now, signal)) return err('future_date')
   return await transactionResult<void, VoteError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     await tx
       .select({ id: applications.id })
       .from(applications)

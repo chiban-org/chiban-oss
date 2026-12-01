@@ -9,6 +9,7 @@ import { type TransitionError, transitionApplication } from '@/features/applicat
 import type { Actor } from '@/features/auth/actor'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { buildPermitPdf } from '@/features/permits/permitDocuments'
 import { getObjectStore, type ObjectStore } from '@/features/storage/objectStore'
 import { err, ok, type Result } from '@/types/result'
@@ -108,5 +109,8 @@ export async function issueApplication(
   deps: IssueDeps = {},
 ): Promise<Result<{ documentId: string }, TransitionError>> {
   signal.throwIfAborted()
-  return await transactionResult(db, (tx) => issueInTransaction(tx, actor, input, signal, deps))
+  return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
+    return await issueInTransaction(tx, actor, input, signal, deps)
+  })
 }
