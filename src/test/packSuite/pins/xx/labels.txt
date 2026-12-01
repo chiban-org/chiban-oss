@@ -1,14 +1,14 @@
 ## Pack words
 acknowledgement | no
-board agricultural_commission | Vellmora agricultural_commission body | agricultural_commission board | agricultural_commission abbr | Vellmora agricultural_commission body
-board building_code_board_of_appeals | Vellmora building_code_board_of_appeals body | building_code_board_of_appeals board | building_code_board_of_appeals abbr | Vellmora building_code_board_of_appeals body
-board conservation_commission | Vellmora conservation_commission body | conservation_commission board | conservation_commission abbr | Vellmora conservation_commission body
-board heritage_commission | Vellmora heritage_commission body | heritage_commission board | heritage_commission abbr | Vellmora heritage_commission body
-board historic_district_commission | Vellmora historic_district_commission body | historic_district_commission board | historic_district_commission abbr | Vellmora historic_district_commission body
-board housing_commission | Vellmora housing_commission body | housing_commission board | housing_commission abbr | Vellmora housing_commission body
-board other | Vellmora other body | other board | other abbr | Vellmora other body
-board planning_board | Vellmora planning_board body | planning_board board | planning_board abbr | Vellmora planning_board body
-board zba | Vellmora zba body | zba board | zba abbr | Vellmora zba body
+board | Vellmora agricultural_commission body | agricultural_commission board | agricultural_commission abbr | Vellmora agricultural_commission body
+board | Vellmora building_code_board_of_appeals body | building_code_board_of_appeals board | building_code_board_of_appeals abbr | Vellmora building_code_board_of_appeals body
+board | Vellmora conservation_commission body | conservation_commission board | conservation_commission abbr | Vellmora conservation_commission body
+board | Vellmora heritage_commission body | heritage_commission board | heritage_commission abbr | Vellmora heritage_commission body
+board | Vellmora historic_district_commission body | historic_district_commission board | historic_district_commission abbr | Vellmora historic_district_commission body
+board | Vellmora housing_commission body | housing_commission board | housing_commission abbr | Vellmora housing_commission body
+board | Vellmora other body | other board | other abbr | Vellmora other body
+board | Vellmora planning_board body | planning_board board | planning_board abbr | Vellmora planning_board body
+board | Vellmora zba body | zba board | zba abbr | Vellmora zba body
 governing body | town council
 records law | Open Records
 records request | Open Records request
@@ -25,83 +25,83 @@ overdue 2 | Open Records requests past their response day
 portal section heading | Your Open Records requests
 received thanks | Thank you. The town has your Open Records request.
 records custodian persona | Answers Open Records requests, redacts records and manages holds and retention.
-redact purpose | public | The public website
-redact purpose | rtk_release | A Open Records request
+records manage capability | Log Open Records requests, respond, withhold, and release records
+redact purpose | A Open Records request
+redact purpose | The public website
 release hint for request | A copy for this Open Records request is approved in the release step on the
 release hint without request | A copy for a Open Records request is approved in the release step on the request page.
 requests title | Open Records requests
-rtk.manage capability | Log Open Records requests, respond, withhold, and release records
 ## Engine labels
-appeal words | appealPointer | To appeal a decision by the permit warden to the zba board,
-appeal words | appealResultLabel | Result, for a zba board or reconsideration decision
-appeal words | appealStepHint | For an appeal to the zba board. An appeal of an issued permit suspends it.
-appeal words | appealStepResultLabel | Result, for a reconsideration decision or a decision after appeal
-appeal words | appealToBoard | Appeal to the zba board
-appeal words | appealsLead | Decisions by the permit warden or another town official that can be appealed to the zba board.
-appeal words | boardDecision | zba board decision
-appeal words | linkedPlanningDecisionLabel | Is this the zba board part of a planning_board board decision?
-appeal words | motionForRehearing | Motion for reconsideration
-appeal words | officialsOr | the permit warden
-appeal words | officialsOrAnother | the permit warden or another town official
-appeal words | recordDecisionDescription | A decision by the permit warden or another town official on an application or permit. Recording it starts the time to appeal it to the zba board.
-appeal words | rehearingDecision | Reconsideration decision
-appeal words | rehearingGrantedLabel | Reconsideration granted
-certification option | certified | Certified by the town council
-certification option | pending | Requested, waiting
-certification option | refused | The town council refused
+appeal words | A decision by the permit warden or another town official on an application or permit. Recording it starts the time to appeal it to the zba board.
+appeal words | Appeal to the zba board
+appeal words | Decisions by the permit warden or another town official that can be appealed to the zba board.
+appeal words | For an appeal to the zba board. An appeal of an issued permit suspends it.
+appeal words | Is this the zba board part of a planning_board board decision?
+appeal words | Motion for reconsideration
+appeal words | Reconsideration decision
+appeal words | Reconsideration granted
+appeal words | Result, for a reconsideration decision or a decision after appeal
+appeal words | Result, for a zba board or reconsideration decision
+appeal words | To appeal a decision by the permit warden to the zba board,
+appeal words | the permit warden
+appeal words | the permit warden or another town official
+appeal words | zba board decision
+certification option | Certified by the town council
+certification option | Requested, waiting
+certification option | The town council refused
 certification request | Record a request to the town council
-certification | certified | certified by the town council | Recorded the town council certifying the request
-certification | pending | requested, waiting on the town council | Recorded a request to the town council
-certification | refused | the town council refused | Recorded the town council refusing the request
-outcome | approved | Approved
-outcome | approved_with_conditions | Approved with conditions
-outcome | denied | Denied
-outcome | rehearing_denied | Reconsideration denied
-outcome | rehearing_granted | Reconsideration granted
-recipient role | abutter_owner | Abutting owner
-recipient role | affected_municipality | Affected municipality
-recipient role | applicant | Applicant
-recipient role | condo_association_officer | Condominium association officer
-recipient role | mhp_owner | Manufactured housing park owner
-recipient role | mhp_tenant | Manufactured housing tenant
-recipient role | municipal_clerk | Municipal clerk
-recipient role | municipal_officers | Town council
-recipient role | municipal_reviewing_authority | Municipal reviewing authority
-recipient role | nh_des | Vellmora Water Office
-recipient role | planning_board | Vellmora planning_board body
-recipient role | regional_planning_commission | Regional planning commission
-recipient role | restriction_holder | Easement or restriction holder
-recipient role | sealed_professional | Professional whose seal is on the plat
-recipient role | water_supplier | Public water supplier
-start event | acceptance_meeting_set | Meeting set
-start event | administrative_decision | Administrative decision
-start event | application_accepted | Application accepted as complete
-start event | application_completed | Application completed
-start event | application_received | Application received
-start event | board_vote | Board vote
-start event | cure_notice_sent | Cure notice sent
-start event | decision_filed | Decision filed
-start event | final_approval | Final approval
-start event | final_written_approval | Final written approval
-start event | hearing_held | Hearing held
-start event | judgment_entered | Judgment entered
-start event | order_served | Order served
-start event | permit_issued | Permit issued
-start event | project_final_approval | Final municipal approval of the project
-start event | regional_impact_notice_mailed | Regional impact notice mailed
-start event | rehearing_vote | Reconsideration vote
-start event | rtk_request_received | Request received
-start event | rtk_time_statement | Time statement made
-state | closed | Closed
-state | decided | Decided
-state | denied | Denied
-state | draft | Draft
-state | expired | Expired
-state | issued | Issued
-state | submitted | Submitted
-state | suspended | Suspended
-state | under_review | Under review
-state | withdrawn | Withdrawn
+certification | certified by the town council | Recorded the town council certifying the request
+certification | requested, waiting on the town council | Recorded a request to the town council
+certification | the town council refused | Recorded the town council refusing the request
+outcome | Approved
+outcome | Approved with conditions
+outcome | Denied
+outcome | Reconsideration denied
+outcome | Reconsideration granted
+recipient role | Abutting owner
+recipient role | Affected municipality
+recipient role | Applicant
+recipient role | Condominium association officer
+recipient role | Easement or restriction holder
+recipient role | Manufactured housing park owner
+recipient role | Manufactured housing tenant
+recipient role | Municipal clerk
+recipient role | Municipal reviewing authority
+recipient role | Professional whose seal is on the plat
+recipient role | Public water supplier
+recipient role | Regional planning commission
+recipient role | Town council
+recipient role | Vellmora Water Office
+recipient role | Vellmora planning_board body
+start event | Administrative decision
+start event | Application accepted as complete
+start event | Application completed
+start event | Application received
+start event | Board vote
+start event | Cure notice sent
+start event | Decision filed
+start event | Final approval
+start event | Final municipal approval of the project
+start event | Final written approval
+start event | Hearing held
+start event | Judgment entered
+start event | Meeting set
+start event | Order served
+start event | Permit issued
+start event | Reconsideration vote
+start event | Regional impact notice mailed
+start event | Request received
+start event | Time statement made
+state | Closed
+state | Decided
+state | Denied
+state | Draft
+state | Expired
+state | Issued
+state | Submitted
+state | Suspended
+state | Under review
+state | Withdrawn
 ## Exemptions
-other_law | Made confidential by another law
-xx.rtk.personal | Vellmora Records Act 5: Personal records
+exemption | Made confidential by another law
+exemption | Vellmora Records Act 5: Personal records

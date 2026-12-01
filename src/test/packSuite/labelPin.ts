@@ -51,24 +51,13 @@ const ONE_REQUEST: PortalRecordsRequest = {
   endedOn: null,
 }
 
-const APPEAL_WORDS = [
-  'officialsOrAnother',
-  'officialsOr',
-  'appealToBoard',
-  'boardDecision',
-  'appealStepHint',
-  'appealResultLabel',
-  'linkedPlanningDecisionLabel',
-  'recordDecisionDescription',
-  'appealsLead',
-  'appealPointer',
-  'motionForRehearing',
-  'rehearingDecision',
-  'rehearingGrantedLabel',
-  'appealStepResultLabel',
-] as const
-
 const CERTIFICATION_OUTCOMES = ['pending', 'certified', 'refused'] as const
+
+function appealWordTexts(): string[] {
+  return Object.values(appealWords)
+    .filter((entry): entry is () => string => typeof entry === 'function' && entry.length === 0)
+    .map((word) => word())
+}
 
 function headingOf(html: string): string {
   const heading = /<h2[^>]*>(.*?)<\/h2>/.exec(html)
@@ -90,7 +79,7 @@ function packWords(): string[][] {
     ['rehearing capitalised', rehearing.capitalised],
     ['acknowledgement', acknowledgementEnabled() ? 'yes' : 'no'],
     ...BOARD_KINDS.map((kind) => [
-      `board ${kind}`,
+      'board',
       vocabulary.boardLabel[kind],
       boardShort(kind),
       boardAbbrev(kind),
@@ -101,7 +90,7 @@ function packWords(): string[][] {
 
 function recordsCopy(): string[][] {
   return [
-    ['rtk.manage capability', CAPABILITIES['rtk.manage']],
+    ['records manage capability', CAPABILITIES['rtk.manage']],
     ['records custodian persona', recordsCustodianSummary()],
     ['overdue 1', overdueRequestsLabel(1)],
     ['overdue 2', overdueRequestsLabel(2)],
@@ -112,7 +101,7 @@ function recordsCopy(): string[][] {
     ['no permission action', requestsNoPermissionAction()],
     ['received thanks', receivedThanks()],
     ['log request title', logRequestTitle()],
-    ...redactPurposeOptions().map(([key, label]) => ['redact purpose', key, label]),
+    ...redactPurposeOptions().map(([, label]) => ['redact purpose', label]),
     ['release hint without request', releaseHintWithoutRequest()],
     ['release hint for request', releaseHintForRequest()],
     [
@@ -126,26 +115,25 @@ function recordsCopy(): string[][] {
 
 function engineLabels(): string[][] {
   return [
-    ...CORE_STATES.map((state) => ['state', state, stateLabel(state)]),
-    ...Object.entries(START_EVENT_LABELS).map(([key, label]) => ['start event', key, label]),
-    ...Object.entries(OUTCOME_LABELS).map(([key, label]) => ['outcome', key, label]),
-    ...RECIPIENT_ROLES.map((role) => ['recipient role', role, recipientRoleLabel(role)]),
-    ...APPEAL_WORDS.map((name) => ['appeal words', name, appealWords[name]()]),
+    ...CORE_STATES.map((state) => ['state', stateLabel(state)]),
+    ...Object.values(START_EVENT_LABELS).map((label) => ['start event', label]),
+    ...Object.values(OUTCOME_LABELS).map((label) => ['outcome', label]),
+    ...RECIPIENT_ROLES.map((role) => ['recipient role', recipientRoleLabel(role)]),
+    ...appealWordTexts().map((text) => ['appeal words', text]),
     ['certification request', certificationWords.requestToGoverningBody()],
     ...CERTIFICATION_OUTCOMES.map((outcome) => [
       'certification',
-      outcome,
       certificationWords.certificationPhrase(outcome),
       certificationWords.certificationActivity(outcome),
     ]),
     ...certificationWords
       .certificationOptions()
-      .map(([key, label]) => ['certification option', key, label]),
+      .map(([, label]) => ['certification option', label]),
   ]
 }
 
 function exemptions(): string[][] {
-  return exemptionChoices().map((choice) => [choice.key, choice.label])
+  return exemptionChoices().map((choice) => ['exemption', choice.label])
 }
 
 export function labelPin(pack: StatePack): string {
