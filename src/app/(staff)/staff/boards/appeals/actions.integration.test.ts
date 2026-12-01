@@ -101,7 +101,7 @@ describe('starting the appeal to the Zoning Board', () => {
     const result = await addAppealNodeAction(
       h.form({
         parentId: root?.id ?? '',
-        kind: 'zba_appeal',
+        kind: 'board_appeal',
         occurredOn: '2026-01-20',
         outcome: '',
         linked: 'no',

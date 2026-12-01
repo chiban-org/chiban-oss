@@ -321,7 +321,7 @@ describe('staff and public pages', () => {
     expect(findUuids(html)).toEqual([])
     expect(findIsoDates(html)).toEqual([])
     expect(
-      findRawKeys(html, ['approved_with_conditions', 'zba_decision', 'rehearing_motion']),
+      findRawKeys(html, ['approved_with_conditions', 'appeals_decision', 'rehearing_motion']),
     ).toEqual([])
   })
 

@@ -199,9 +199,9 @@ describe('New Hampshire vocabulary through the pack', () => {
     const nodes = await toGraphNodes(
       {} as never,
       [
-        { id: 'a', kind: 'zba_decision', occurredOn: '2026-01-02' },
-        { id: 'b', kind: 'zba_appeal', occurredOn: '2026-01-03' },
-        { id: 'c', kind: 'pb_decision', occurredOn: '2026-01-04' },
+        { id: 'a', kind: 'appeals_decision', occurredOn: '2026-01-02' },
+        { id: 'b', kind: 'board_appeal', occurredOn: '2026-01-03' },
+        { id: 'c', kind: 'planning_decision', occurredOn: '2026-01-04' },
       ] as never,
       new AbortController().signal,
       packTownCalendar(),

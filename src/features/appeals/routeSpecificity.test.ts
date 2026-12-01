@@ -6,7 +6,7 @@ const CITATION = { label: 'Vellmora Permit Act 23', url: 'https://laws.example/v
 
 function route(key: string, when?: AppealRoute['when']): AppealRoute {
   return {
-    from: 'pb_decision',
+    from: 'planning_decision',
     ...(when === undefined ? {} : { when }),
     to: 'court_petition',
     windowRuleKey: key,

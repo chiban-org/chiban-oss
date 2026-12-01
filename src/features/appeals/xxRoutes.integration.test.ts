@@ -55,15 +55,15 @@ const COURT_AFTER = window(
 )
 
 const ROUTES: AppealRoute[] = [
-  { from: 'zba_appeal', to: 'zba_decision', windowRuleKey: null, citation: CITATION },
+  { from: 'board_appeal', to: 'appeals_decision', windowRuleKey: null, citation: CITATION },
   {
-    from: 'zba_decision',
+    from: 'appeals_decision',
     to: 'court_petition',
     windowRuleKey: COURT_DIRECT.key,
     citation: CITATION,
   },
   {
-    from: 'zba_decision',
+    from: 'appeals_decision',
     to: 'rehearing_motion',
     windowRuleKey: RECONSIDER.key,
     citation: CITATION,
@@ -79,7 +79,7 @@ const ROUTES: AppealRoute[] = [
   {
     from: 'rehearing_outcome',
     when: { outcome: 'granted', label: 'reconsideration allowed' },
-    to: 'zba_decision',
+    to: 'appeals_decision',
     windowRuleKey: null,
     citation: CITATION,
   },
@@ -116,7 +116,7 @@ async function decisionNode(occurredOn = '2027-04-15'): Promise<string> {
   const [row] = await handle.db
     .insert(appealNodes)
     .values({
-      kind: 'zba_decision',
+      kind: 'appeals_decision',
       applicationId,
       occurredOn,
       outcome: 'approved',
@@ -196,7 +196,7 @@ describe('an appeal chain under a fictional pack', () => {
       ok: false,
       error: 'route_not_allowed',
     })
-    const again = await add(outcome.value.nodeId, 'zba_decision', '2027-05-20', {
+    const again = await add(outcome.value.nodeId, 'appeals_decision', '2027-05-20', {
       outcome: 'approved',
     })
     expect(again.ok).toBe(true)

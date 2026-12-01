@@ -63,7 +63,7 @@ async function appealOn(parentId: string, on: string) {
   const result = await addAppealNode(
     handle.db,
     world.staff,
-    { parentId, kind: 'zba_appeal', occurredOn: d(on), appellantName: 'Lee Abbott' },
+    { parentId, kind: 'board_appeal', occurredOn: d(on), appellantName: 'Lee Abbott' },
     signal,
     BOARD_FIXTURE_NOW,
   )

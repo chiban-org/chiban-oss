@@ -85,8 +85,8 @@ export function deliveryPack(rule: DecisionDeliveryRule = deliveryRule, withFili
       ruleAreas: [{ title: 'All rules', rules }],
       appealRoutes: [
         {
-          from: 'zba_appeal',
-          to: 'zba_decision',
+          from: 'board_appeal',
+          to: 'appeals_decision',
           windowRuleKey: null,
           citation: { label: 'Vellmora Permit Act 12', url: ACT },
         },

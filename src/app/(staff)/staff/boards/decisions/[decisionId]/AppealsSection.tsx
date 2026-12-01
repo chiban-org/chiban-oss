@@ -15,8 +15,8 @@ const STEP_ORDER = [
   'rehearing_motion',
   'rehearing_outcome',
   'court_petition',
-  'zba_appeal',
-  'zba_decision',
+  'board_appeal',
+  'appeals_decision',
 ] as const
 
 export function AppealsSection({ view, today }: { view: DecisionView; today: string }) {

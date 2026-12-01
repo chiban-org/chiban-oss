@@ -48,7 +48,7 @@ async function appealNode(applicationId: string | null): Promise<string> {
   const [row] = await fw.handle.db
     .insert(appealNodes)
     .values({
-      kind: 'zba_appeal',
+      kind: 'board_appeal',
       applicationId,
       occurredOn: '2027-04-01',
       createdBy: fw.world.staff.userId,
@@ -146,7 +146,7 @@ describe('board decisions on an appeal', () => {
 
   it('declares the last approval from the appeal step', async () => {
     const variance = await underReview(fw.world.zbaTypeKey)
-    const added = await addStep(await appealNode(variance), 'zba_decision', '2027-04-20', {
+    const added = await addStep(await appealNode(variance), 'appeals_decision', '2027-04-20', {
       outcome: 'approved',
       finalMunicipalApproval: true,
     })
@@ -174,7 +174,7 @@ describe('board decisions on an appeal', () => {
     await decide(variance, 'zba')
     await decide(plan, 'planning_board', { finalMunicipalApproval: true })
     expect(await petitionUntimely(await decisionNodeOf(variance), '2027-05-10')).toBe(false)
-    const added = await addStep(await appealNode(variance), 'zba_decision', '2027-05-12', {
+    const added = await addStep(await appealNode(variance), 'appeals_decision', '2027-05-12', {
       outcome: 'approved',
     })
     expect(added.ok).toBe(true)
@@ -183,10 +183,10 @@ describe('board decisions on an appeal', () => {
   })
 
   it('counts the window from the decision when the appeal has no application', async () => {
-    const timely = await addStep(await appealNode(null), 'zba_decision', '2027-04-20', {
+    const timely = await addStep(await appealNode(null), 'appeals_decision', '2027-04-20', {
       outcome: 'approved',
     })
-    const late = await addStep(await appealNode(null), 'zba_decision', '2027-04-20', {
+    const late = await addStep(await appealNode(null), 'appeals_decision', '2027-04-20', {
       outcome: 'approved',
     })
     if (!timely.ok || !late.ok)

@@ -57,8 +57,8 @@ const WINDOW_KEYS = WINDOW_RULES.map((r) => r.key)
 const RULES = [...XX_PACK.manifest.rules, ...WINDOW_RULES]
 
 const APPEAL_TO_BOARD: AppealRoute = {
-  from: 'zba_appeal',
-  to: 'zba_decision',
+  from: 'board_appeal',
+  to: 'appeals_decision',
   windowRuleKey: null,
   citation: CITATION,
 }
@@ -66,13 +66,13 @@ const APPEAL_TO_BOARD: AppealRoute = {
 const GENERAL_ROUTES: AppealRoute[] = [
   APPEAL_TO_BOARD,
   {
-    from: 'zba_decision',
+    from: 'appeals_decision',
     to: 'court_petition',
     windowRuleKey: XX_FINAL_APPROVAL_WINDOW.key,
     citation: CITATION,
   },
   {
-    from: 'pb_decision',
+    from: 'planning_decision',
     to: 'court_petition',
     windowRuleKey: XX_FINAL_APPROVAL_WINDOW.key,
     citation: CITATION,
@@ -80,7 +80,7 @@ const GENERAL_ROUTES: AppealRoute[] = [
 ]
 
 const PLANNING_FINAL_ROUTE: AppealRoute = {
-  from: 'zba_decision',
+  from: 'appeals_decision',
   when: { finalReviewBoard: 'land_board', label: 'planning body gave the final approval' },
   to: 'court_petition',
   windowRuleKey: XX_PB_FINAL_WINDOW.key,
@@ -111,21 +111,21 @@ export const XX_PROJECT_FINALITY_BY_BOARD = finalityPack([...GENERAL_ROUTES, PLA
 const BY_OUTCOME_ROUTES: AppealRoute[] = [
   APPEAL_TO_BOARD,
   {
-    from: 'zba_decision',
+    from: 'appeals_decision',
     when: { outcome: 'granted', label: 'approved' },
     to: 'court_petition',
     windowRuleKey: XX_FINAL_APPROVAL_WINDOW.key,
     citation: CITATION,
   },
   {
-    from: 'zba_decision',
+    from: 'appeals_decision',
     when: { outcome: 'denied', label: 'denied' },
     to: 'court_petition',
     windowRuleKey: XX_DENIAL_WINDOW.key,
     citation: CITATION,
   },
   {
-    from: 'pb_decision',
+    from: 'planning_decision',
     to: 'court_petition',
     windowRuleKey: XX_FINAL_APPROVAL_WINDOW.key,
     citation: CITATION,

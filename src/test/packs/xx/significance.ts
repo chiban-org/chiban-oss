@@ -46,19 +46,19 @@ const SIGNIFICANT = { significant: true, label: 'significant land use decision' 
 
 const ROUTES: AppealRoute[] = [
   {
-    from: 'pb_decision',
+    from: 'planning_decision',
     to: 'court_petition',
     windowRuleKey: XX_BOARD_COURT.key,
     citation: CITATION,
   },
   {
-    from: 'pb_decision',
+    from: 'planning_decision',
     when: SIGNIFICANT,
     to: 'court_petition',
     windowRuleKey: XX_SIGNIFICANT_COURT.key,
     citation: CITATION,
   },
-  { from: 'pb_decision', to: 'rehearing_motion', windowRuleKey: null, citation: CITATION },
+  { from: 'planning_decision', to: 'rehearing_motion', windowRuleKey: null, citation: CITATION },
   { from: 'rehearing_motion', to: 'rehearing_outcome', windowRuleKey: null, citation: CITATION },
   {
     from: 'rehearing_outcome',

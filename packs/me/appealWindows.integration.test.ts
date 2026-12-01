@@ -118,14 +118,14 @@ async function decisionNodeOf(applicationId: string) {
   const nodes = await handle.db.query.appealNodes.findMany({
     where: (n, { eq: same }) => same(n.applicationId, applicationId),
   })
-  const node = nodes.find((n) => n.kind === 'pb_decision')
+  const node = nodes.find((n) => n.kind === 'planning_decision')
   if (node === undefined) throw new Error('no decision node')
   return node.id
 }
 
 async function shownWindow(applicationId: string) {
   const rows = await loadGraphNodeRows(handle.db, applicationId)
-  const node = rows.find((n) => n.kind === 'pb_decision')
+  const node = rows.find((n) => n.kind === 'planning_decision')
   if (node === undefined) throw new Error('no decision node')
   return await nodeWindow(handle.db, node, signal)
 }

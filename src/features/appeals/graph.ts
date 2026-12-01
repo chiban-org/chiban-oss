@@ -3,6 +3,7 @@ import type { Db, Tx } from '@/db/client'
 import { appealNodes } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { acceptsIssuanceAppeal, recordAppealAuthorizedByCaller } from '@/features/appeals/appeals'
+import { linkedNodeFor, statusFor } from '@/features/appeals/decisionNodes'
 import { declareFinalApproval } from '@/features/appeals/projectFinality'
 import {
   chooseRoute,
@@ -14,11 +15,11 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
-import { boardBehaviour, requiredBoardTypeFor } from '@/features/boards/boardFunctions'
+import { requiredBoardTypeFor } from '@/features/boards/boardFunctions'
 import { markClockMet, startClocksFor } from '@/features/clocks/startClocks'
 import { planAppealDecisionDelivery } from '@/features/decisions/appealDelivery'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
-import type { AppealNodeKind, BoardKind, DecisionOutcome } from '@/features/packs/schema'
+import type { AppealNodeKind, DecisionOutcome } from '@/features/packs/schema'
 import { isAfterTownToday } from '@/features/town/today'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -50,43 +51,11 @@ export interface AddNodeInput {
 
 type NodeRow = typeof appealNodes.$inferSelect
 
-export async function recordDecisionNode(
-  tx: Tx,
-  input: {
-    applicationId: string
-    decisionId: string
-    boardKind: BoardKind
-    outcome: DecisionOutcome
-    occurredOn: CivilDate
-    createdBy: string
-  },
-): Promise<void> {
-  await tx.insert(appealNodes).values({
-    kind: boardBehaviour(input.boardKind).hearsAppeals ? 'zba_decision' : 'pb_decision',
-    applicationId: input.applicationId,
-    decisionId: input.decisionId,
-    occurredOn: input.occurredOn,
-    outcome: input.outcome,
-    createdBy: input.createdBy,
-  })
-}
-
-function linkedNodeFor(parent: NodeRow, input: AddNodeInput): string | null {
-  if (input.kind === 'zba_appeal' && parent.kind === 'pb_decision') return parent.id
-  if (parent.kind === 'rehearing_outcome' && input.kind === 'court_petition') return null
-  return parent.linkedPbNodeId
-}
-
-function statusFor(kind: AppealNodeKind, stayed: boolean): NodeRow['status'] {
-  if (stayed) return 'stayed'
-  return kind === 'rehearing_outcome' ? 'resolved' : 'open'
-}
-
 async function hasOpenLinkedComponent(tx: Tx, pbNodeId: string): Promise<boolean> {
   const rows = await tx
     .select({ id: appealNodes.id })
     .from(appealNodes)
-    .where(and(eq(appealNodes.linkedPbNodeId, pbNodeId), eq(appealNodes.status, 'open')))
+    .where(and(eq(appealNodes.linkedPlanningNodeId, pbNodeId), eq(appealNodes.status, 'open')))
     .limit(1)
   return rows.length > 0
 }
@@ -115,7 +84,7 @@ async function startWindowClocks(
     )
     return
   }
-  if (input.kind === 'zba_decision' && !linked && input.outcome !== undefined) {
+  if (input.kind === 'appeals_decision' && !linked && input.outcome !== undefined) {
     await startClocksFor(
       tx,
       applicationId,
@@ -137,7 +106,8 @@ async function maybeSuspendIssuedPermit(
   input: AddNodeInput,
   signal: AbortSignal,
 ): Promise<Result<void, AppealError>> {
-  if (parent.kind !== 'administrative_decision' || input.kind !== 'zba_appeal') return ok(undefined)
+  if (parent.kind !== 'administrative_decision' || input.kind !== 'board_appeal')
+    return ok(undefined)
   if (parent.applicationId === null) return ok(undefined)
   const app = await loadApplicationContext(tx, parent.applicationId, signal)
   if (app === null || !(await acceptsIssuanceAppeal(tx, app, signal))) return ok(undefined)
@@ -165,7 +135,7 @@ async function finishAppealDecision(
   signal: AbortSignal,
 ): Promise<Result<void, AppealError>> {
   const { input } = node
-  if (input.kind !== 'zba_decision' || node.nodeId === undefined) return ok(undefined)
+  if (input.kind !== 'appeals_decision' || node.nodeId === undefined) return ok(undefined)
   await planAppealDecisionDelivery(tx, node.nodeId, node.linked, input, signal)
   return await declareFinalApproval(
     tx,
@@ -214,12 +184,12 @@ export async function addAppealNode(
     if (!suspended.ok) return suspended
     const clockApplicationId = parent.applicationId
     const applicationId = input.applicationId ?? parent.applicationId
-    const linkedPbNodeId = linkedNodeFor(parent, input)
+    const linkedPlanningNodeId = linkedNodeFor(parent, input)
     const toPbDecision =
       input.kind === 'court_petition' &&
       parent.kind === 'rehearing_outcome' &&
-      parent.linkedPbNodeId !== null
-    const followedId = toPbDecision ? parent.linkedPbNodeId : parent.id
+      parent.linkedPlanningNodeId !== null
+    const followedId = toPbDecision ? parent.linkedPlanningNodeId : parent.id
     if (input.kind === 'court_petition' && followedId !== null) {
       const [existing] = await tx
         .select({ id: appealNodes.id })
@@ -253,7 +223,7 @@ export async function addAppealNode(
     }
     const stayed =
       input.kind === 'court_petition' &&
-      parent.kind === 'pb_decision' &&
+      parent.kind === 'planning_decision' &&
       (await hasOpenLinkedComponent(tx, parent.id))
     const [row] = await tx
       .insert(appealNodes)
@@ -261,7 +231,7 @@ export async function addAppealNode(
         kind: input.kind,
         applicationId,
         parentId: followedId,
-        linkedPbNodeId,
+        linkedPlanningNodeId,
         occurredOn: input.occurredOn,
         outcome: input.outcome ?? null,
         status: statusFor(input.kind, stayed),
@@ -271,14 +241,21 @@ export async function addAppealNode(
       .returning({ id: appealNodes.id })
     if (
       parent.kind === 'rehearing_motion' ||
-      (parent.kind === 'zba_appeal' && input.kind === 'zba_decision')
+      (parent.kind === 'board_appeal' && input.kind === 'appeals_decision')
     ) {
       await tx.update(appealNodes).set({ status: 'resolved' }).where(eq(appealNodes.id, parent.id))
     }
-    await startWindowClocks(tx, parent, input, clockApplicationId, linkedPbNodeId !== null, signal)
+    await startWindowClocks(
+      tx,
+      parent,
+      input,
+      clockApplicationId,
+      linkedPlanningNodeId !== null,
+      signal,
+    )
     const finished = await finishAppealDecision(
       tx,
-      { actor, nodeId: row?.id, applicationId, linked: linkedPbNodeId !== null, input },
+      { actor, nodeId: row?.id, applicationId, linked: linkedPlanningNodeId !== null, input },
       signal,
     )
     if (!finished.ok) return finished

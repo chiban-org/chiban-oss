@@ -124,7 +124,7 @@ export async function resolveSource(
   if (node?.applicationId === null || node === undefined) return null
   return {
     applicationId: node.applicationId,
-    boardKind: node.kind === 'zba_decision' ? boardTypeFor('appeals') : null,
+    boardKind: node.kind === 'appeals_decision' ? boardTypeFor('appeals') : null,
     happenedOn: node.occurredOn as CivilDate,
     where: eq(decisionDeliveries.appealNodeId, node.id),
     columns: { decisionId: null, appealNodeId: node.id },

@@ -30,8 +30,8 @@ import type { AppealNodeKind } from '@/features/packs/schema'
 import { formatCivilDate } from '@/lib/formatDate'
 
 const DECISION_KINDS: readonly AppealNodeKind[] = [
-  'zba_decision',
-  'pb_decision',
+  'appeals_decision',
+  'planning_decision',
   'administrative_decision',
 ]
 

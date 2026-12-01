@@ -1,5 +1,9 @@
 import { activePack } from '@/features/packs/registry'
-import { functionBoardShort, rehearingWords } from '@/features/packs/vocabulary'
+import {
+  functionBoardArticle,
+  functionBoardShort,
+  rehearingWords,
+} from '@/features/packs/vocabulary'
 
 function officials(): readonly string[] {
   return activePack().labels.administrativeOfficials
@@ -29,11 +33,11 @@ export function appealStepHint(): string {
 }
 
 export function appealResultLabel(): string {
-  return `Result, for a ${functionBoardShort('appeals')} or ${rehearingWords().noun} decision`
+  return `Result, for ${functionBoardArticle('appeals')} ${functionBoardShort('appeals')} or ${rehearingWords().noun} decision`
 }
 
 export function linkedPlanningDecisionLabel(): string {
-  return `Is this the ${functionBoardShort('appeals')} part of a ${functionBoardShort('planning')} decision?`
+  return `Is this the ${functionBoardShort('appeals')} part of ${functionBoardArticle('planning')} ${functionBoardShort('planning')} decision?`
 }
 
 export function recordDecisionDescription(): string {
@@ -66,17 +70,17 @@ export function appealStepResultLabel(): string {
 }
 
 export type AppealStepKey =
-  | 'zba_appeal'
-  | 'zba_decision'
+  | 'board_appeal'
+  | 'appeals_decision'
   | 'rehearing_motion'
   | 'rehearing_outcome'
   | 'court_petition'
 
 function appealStepLabel(key: AppealStepKey): string {
   switch (key) {
-    case 'zba_appeal':
+    case 'board_appeal':
       return appealToBoard()
-    case 'zba_decision':
+    case 'appeals_decision':
       return boardDecision()
     case 'rehearing_motion':
       return motionForRehearing()

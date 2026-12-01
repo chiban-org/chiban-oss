@@ -57,7 +57,7 @@ beforeAll(async () => {
   const [appeal] = await handle.db
     .insert(appealNodes)
     .values({
-      kind: 'zba_appeal',
+      kind: 'board_appeal',
       applicationId,
       occurredOn: '2027-04-01',
       createdBy: world.staff.userId,
@@ -68,7 +68,7 @@ beforeAll(async () => {
     world.staff,
     {
       parentId: appeal?.id ?? '',
-      kind: 'zba_decision',
+      kind: 'appeals_decision',
       occurredOn: '2027-04-10' as CivilDate,
       outcome: 'approved',
     },

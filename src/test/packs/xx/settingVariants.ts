@@ -49,7 +49,7 @@ export const XX_TOWN_SET_APPEAL_WINDOW: StatePack = xxPackWith({
     appealRoutes: [
       {
         from: 'administrative_decision',
-        to: 'zba_appeal',
+        to: 'board_appeal',
         windowRuleKey: XX_APPEAL_PERIOD_KEY,
         citation: CITATION,
       },

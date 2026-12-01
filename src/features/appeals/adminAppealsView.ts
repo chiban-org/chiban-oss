@@ -85,7 +85,7 @@ export async function loadAdministrativeAppeals(
       : await db
           .select()
           .from(appealNodes)
-          .where(and(inArray(appealNodes.parentId, ids), eq(appealNodes.kind, 'zba_appeal')))
+          .where(and(inArray(appealNodes.parentId, ids), eq(appealNodes.kind, 'board_appeal')))
   const today = await townToday(db, now, signal)
   const lines: AdministrativeAppealLine[] = []
   const endsFor = await appealWindowEnds(db, signal)

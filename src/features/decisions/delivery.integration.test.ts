@@ -65,7 +65,7 @@ describe('two decisions on one application', () => {
     const [node] = await handle.db
       .insert(appealNodes)
       .values({
-        kind: 'zba_decision',
+        kind: 'appeals_decision',
         applicationId: made.applicationId,
         occurredOn: '2027-04-25',
         outcome: 'approved',
@@ -103,7 +103,7 @@ describe('an appeal decision during the original delivery period', () => {
     const [pb] = await handle.db
       .insert(appealNodes)
       .values({
-        kind: 'pb_decision',
+        kind: 'planning_decision',
         applicationId: made.applicationId,
         occurredOn: '2027-04-01',
         createdBy: world.staff.userId,
@@ -112,10 +112,10 @@ describe('an appeal decision during the original delivery period', () => {
     const [appeal] = await handle.db
       .insert(appealNodes)
       .values({
-        kind: 'zba_appeal',
+        kind: 'board_appeal',
         applicationId: made.applicationId,
         parentId: pb?.id,
-        linkedPbNodeId: pb?.id,
+        linkedPlanningNodeId: pb?.id,
         occurredOn: '2027-04-05',
         createdBy: world.staff.userId,
       })
@@ -125,7 +125,7 @@ describe('an appeal decision during the original delivery period', () => {
       world.staff,
       {
         parentId: appeal?.id ?? '',
-        kind: 'zba_decision',
+        kind: 'appeals_decision',
         occurredOn: d('2027-04-18'),
         outcome: 'approved',
       },
@@ -192,7 +192,7 @@ describe('a linked component decision on the appeal chain', () => {
     const [pb] = await handle.db
       .insert(appealNodes)
       .values({
-        kind: 'pb_decision',
+        kind: 'planning_decision',
         applicationId,
         occurredOn: '2027-03-20',
         createdBy: world.staff.userId,
@@ -201,10 +201,10 @@ describe('a linked component decision on the appeal chain', () => {
     const [appeal] = await handle.db
       .insert(appealNodes)
       .values({
-        kind: 'zba_appeal',
+        kind: 'board_appeal',
         applicationId,
         parentId: pb?.id,
-        linkedPbNodeId: pb?.id,
+        linkedPlanningNodeId: pb?.id,
         occurredOn: '2027-04-01',
         createdBy: world.staff.userId,
       })
@@ -214,7 +214,7 @@ describe('a linked component decision on the appeal chain', () => {
       world.staff,
       {
         parentId: appeal?.id ?? '',
-        kind: 'zba_decision',
+        kind: 'appeals_decision',
         occurredOn: d('2027-04-10'),
         outcome: 'approved',
       },
@@ -241,7 +241,7 @@ describe('a decision recorded on the appeal chain', () => {
     const [appeal] = await handle.db
       .insert(appealNodes)
       .values({
-        kind: 'zba_appeal',
+        kind: 'board_appeal',
         applicationId,
         occurredOn: '2027-04-01',
         createdBy: world.staff.userId,
@@ -257,7 +257,7 @@ describe('a decision recorded on the appeal chain', () => {
       world.staff,
       {
         parentId: appealId,
-        kind: 'zba_decision',
+        kind: 'appeals_decision',
         occurredOn: d('2027-04-10'),
         outcome: 'approved',
       },

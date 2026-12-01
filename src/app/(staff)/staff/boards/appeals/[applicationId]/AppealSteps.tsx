@@ -10,8 +10,8 @@ import { addAppealNodeAction } from '../../hearings/decisionActions'
 import { LastApprovalCheck } from '../../hearings/LastApprovalCheck'
 
 const STEP_ORDER = [
-  'zba_appeal',
-  'zba_decision',
+  'board_appeal',
+  'appeals_decision',
   'rehearing_motion',
   'rehearing_outcome',
   'court_petition',

@@ -266,7 +266,7 @@ describe('decision documents', () => {
       expect(findIsoDates(text)).toEqual([])
       expect(findUuids(text)).toEqual([])
       expect(
-        findRawKeys(text, ['approved_with_conditions', 'nh.zba_variance', 'zba_decision']),
+        findRawKeys(text, ['approved_with_conditions', 'nh.zba_variance', 'appeals_decision']),
       ).toEqual([])
     }
   })

@@ -20,37 +20,37 @@ function windowFor(from: AppealNodeKind, to: AppealNodeKind, facts: Partial<Rout
 
 describe('Maine appeal routes', () => {
   it('sends an administrative decision to the board and the board to a decision', () => {
-    expect(windowFor('administrative_decision', 'zba_appeal')).toBe('me.appeal.admin_to_boa')
-    expect(windowFor('zba_appeal', 'zba_decision')).toBeNull()
+    expect(windowFor('administrative_decision', 'board_appeal')).toBe('me.appeal.admin_to_boa')
+    expect(windowFor('board_appeal', 'appeals_decision')).toBeNull()
     expect(windowFor('rehearing_motion', 'rehearing_outcome')).toBeNull()
   })
 
   it('gives a board of appeals decision 45 days unless the planning board approves last', () => {
-    expect(windowFor('zba_decision', 'court_petition', { outcome: 'denied' })).toBe(
+    expect(windowFor('appeals_decision', 'court_petition', { outcome: 'denied' })).toBe(
       'me.appeal.boa_court',
     )
-    expect(windowFor('zba_decision', 'court_petition', { outcome: 'granted' })).toBe(
+    expect(windowFor('appeals_decision', 'court_petition', { outcome: 'granted' })).toBe(
       'me.appeal.boa_court',
     )
     expect(
-      windowFor('zba_decision', 'court_petition', {
+      windowFor('appeals_decision', 'court_petition', {
         outcome: 'granted',
         finalReviewBoard: 'zba',
       }),
     ).toBe('me.appeal.boa_court')
     expect(
-      windowFor('zba_decision', 'court_petition', {
+      windowFor('appeals_decision', 'court_petition', {
         outcome: 'granted',
         finalReviewBoard: 'planning_board',
       }),
     ).toBe('me.appeal.boa_court_after_planning_board')
     expect(
-      windowFor('zba_decision', 'court_petition', {
+      windowFor('appeals_decision', 'court_petition', {
         outcome: 'denied',
         finalReviewBoard: 'planning_board',
       }),
     ).toBe('me.appeal.boa_court')
-    expect(windowFor('zba_decision', 'rehearing_motion')).toBe('me.appeal.boa_reconsideration')
+    expect(windowFor('appeals_decision', 'rehearing_motion')).toBe('me.appeal.boa_reconsideration')
   })
 
   it('gives a reconsidered decision 15 days whatever the final review board', () => {
@@ -83,7 +83,9 @@ describe('Maine appeal routes', () => {
 
   it('never returns a reconsideration to the board decision', () => {
     expect(
-      ME_PACK.appealRoutes.filter((r) => r.from === 'rehearing_outcome' && r.to === 'zba_decision'),
+      ME_PACK.appealRoutes.filter(
+        (r) => r.from === 'rehearing_outcome' && r.to === 'appeals_decision',
+      ),
     ).toEqual([])
   })
 
@@ -97,7 +99,7 @@ describe('Maine appeal routes', () => {
       [{ outcome: 'granted', significant: true }, 'me.appeal.significant_final'],
     ] as const
     for (const [facts, key] of cases) {
-      expect(windowFor('pb_decision', 'court_petition', facts)).toBe(key)
+      expect(windowFor('planning_decision', 'court_petition', facts)).toBe(key)
     }
   })
 

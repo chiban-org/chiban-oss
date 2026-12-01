@@ -16,11 +16,11 @@ import { err, ok } from '@/types/result'
 import { optionalRecordId, valueList } from '../formFields'
 
 const APPEAL_KINDS = [
-  'zba_appeal',
+  'board_appeal',
   'rehearing_motion',
   'rehearing_outcome',
   'court_petition',
-  'zba_decision',
+  'appeals_decision',
 ] as const
 
 const hearingId = () => recordId('a hearing')

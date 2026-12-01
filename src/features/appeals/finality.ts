@@ -12,12 +12,12 @@ export interface Finality {
 }
 
 const DECISION_KINDS = [
-  'zba_decision',
-  'pb_decision',
+  'appeals_decision',
+  'planning_decision',
   'administrative_decision',
   'rehearing_outcome',
 ]
-const FINAL_DECISION_KINDS = ['zba_decision', 'pb_decision']
+const FINAL_DECISION_KINDS = ['appeals_decision', 'planning_decision']
 const APPROVING = ['approved', 'approved_with_conditions']
 
 async function windowClocks(db: DbOrTx, applicationId: string) {

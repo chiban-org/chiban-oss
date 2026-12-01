@@ -182,11 +182,6 @@ export async function townAppealRightsFromRoutes(
   return appealRightsFromRoutes(decision.kind, decision.outcome, decision.significant, lengths)
 }
 
-export function decisionNodeKind(boardKind: BoardKind | null): AppealNodeKind {
-  if (boardKind === null) return 'administrative_decision'
-  return boardBehaviour(boardKind).hearsAppeals ? 'zba_decision' : 'pb_decision'
-}
-
 export async function appealRightsForDecision(
   db: DbOrTx,
   classificationKey: string,

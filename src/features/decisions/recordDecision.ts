@@ -8,7 +8,7 @@ import {
   type DecisionVotes,
 } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
-import { recordDecisionNode } from '@/features/appeals/graph'
+import { recordDecisionNode } from '@/features/appeals/decisionNodes'
 import { declareFinalApproval } from '@/features/appeals/projectFinality'
 import { loadApplicationContext } from '@/features/applications/context'
 import { transitionApplication } from '@/features/applications/transition'

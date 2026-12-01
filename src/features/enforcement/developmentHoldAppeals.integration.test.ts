@@ -41,7 +41,7 @@ const HOLD_APPEAL_PACK: StatePack = {
   appealRoutes: [
     {
       from: 'administrative_decision',
-      to: 'zba_appeal',
+      to: 'board_appeal',
       windowRuleKey: null,
       citation: { label: 'Vellmora Permit Act 9', url: 'https://laws.example/vellmora/permit-act' },
     },
@@ -180,7 +180,7 @@ describe('an appeal of issuance on a permit suspended by a hold', () => {
       world.permit.admin,
       {
         parentId: decision?.id ?? '',
-        kind: 'zba_appeal',
+        kind: 'board_appeal',
         occurredOn: d('2027-03-14'),
         appellantName: 'Pat Abutter',
       },

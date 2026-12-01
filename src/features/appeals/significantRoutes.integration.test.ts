@@ -151,7 +151,7 @@ describe('appeal routes for significant land use decisions', () => {
       .select({ kind: appealNodes.kind })
       .from(appealNodes)
       .where(eq(appealNodes.decisionId, decisionId))
-    expect(node?.kind).toBe('zba_decision')
+    expect(node?.kind).toBe('appeals_decision')
   })
 
   it('starts both court windows on the date of the vote', async () => {

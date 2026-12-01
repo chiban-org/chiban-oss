@@ -31,7 +31,7 @@ describe('recording a step after an administrative decision', () => {
   it('starts with the appeal to the Zoning Board and asks who appealed', () => {
     renderSteps()
     const step = screen.getByLabelText<HTMLSelectElement>(/^Step( \*)?$/)
-    expect(step.value).toBe('zba_appeal')
+    expect(step.value).toBe('board_appeal')
     expect(
       within(step)
         .getAllByRole('option')

@@ -16,7 +16,7 @@ import { addDays, type CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
 
-const DECISION_NODE_KINDS = ['zba_decision', 'pb_decision']
+const DECISION_NODE_KINDS = ['appeals_decision', 'planning_decision']
 
 function decisionCaseOf(world: SuiteWorld, c: AppealFilingCase): ScenarioDecisionCase {
   const found = world.suite.scenarios.decisions.find((each) => each.label === c.decision.label)

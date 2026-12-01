@@ -164,7 +164,7 @@ describe('the appeal route after a refusal by silence', () => {
     const routes: AppealRoute[] = [
       {
         from: 'administrative_decision',
-        to: 'zba_appeal',
+        to: 'board_appeal',
         windowRuleKey: general.key,
         citation: CITATION,
       },

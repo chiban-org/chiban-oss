@@ -52,7 +52,7 @@ describe('appealing an issued permit to the Zoning Board', () => {
         world.staff,
         {
           parentId: root.value.nodeId,
-          kind: 'zba_appeal',
+          kind: 'board_appeal',
           occurredOn: d('2027-03-20'),
           appellantName: 'Lee Abbott',
         },

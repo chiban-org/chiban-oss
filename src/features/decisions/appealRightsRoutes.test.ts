@@ -20,7 +20,7 @@ function sentencesOf(text: string): string[] {
 describe('appeal rights stated from the pack routes', () => {
   it('a Board of Appeals denial states the reconsideration and court windows', () => {
     const text = withPackForTest(ME_PACK, () =>
-      appealRightsFromRoutes('zba_decision', 'denied', null),
+      appealRightsFromRoutes('appeals_decision', 'denied', null),
     )
     expect(sentencesOf(text)).toEqual([COURT, RECONSIDER, AFTER_RECONSIDERATION, REFUSED])
     expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}|20\d\d/)
@@ -28,7 +28,7 @@ describe('appeal rights stated from the pack routes', () => {
 
   it('a Board of Appeals approval adds the last municipal approval windows', () => {
     const text = withPackForTest(ME_PACK, () =>
-      appealRightsFromRoutes('zba_decision', 'approved', null),
+      appealRightsFromRoutes('appeals_decision', 'approved', null),
     )
     const sentences = sentencesOf(text)
     expect(sentences).toContain(COURT)
@@ -42,7 +42,7 @@ describe('appeal rights stated from the pack routes', () => {
 
   it('a significant Planning Board approval states only the significant route', () => {
     const text = withPackForTest(ME_PACK, () =>
-      appealRightsFromRoutes('pb_decision', 'approved', true),
+      appealRightsFromRoutes('planning_decision', 'approved', true),
     )
     expect(sentencesOf(text)).toEqual([
       'Court appeal of a significant approval: within 30 days after the project has its last municipal approval (30-A MRSA §4482(3); M.R. Civ. P. 80B(b)).',
@@ -51,7 +51,7 @@ describe('appeal rights stated from the pack routes', () => {
 
   it('a Planning Board approval that is not significant states the approval route', () => {
     const text = withPackForTest(ME_PACK, () =>
-      appealRightsFromRoutes('pb_decision', 'approved', false),
+      appealRightsFromRoutes('planning_decision', 'approved', false),
     )
     expect(sentencesOf(text)).toEqual([
       'Court appeal of an approval: within 30 days after the project has its last municipal approval (30-A MRSA §4482-A, §4482-B).',

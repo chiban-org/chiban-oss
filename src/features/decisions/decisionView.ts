@@ -44,9 +44,9 @@ import { formatCivilDate } from '@/lib/formatDate'
 function nodeLabels() {
   return {
     administrative_decision: 'Administrative decision',
-    zba_decision: boardDecision(),
-    pb_decision: `${functionBoardShort('planning')} decision`,
-    zba_appeal: appealToBoard(),
+    appeals_decision: boardDecision(),
+    planning_decision: `${functionBoardShort('planning')} decision`,
+    board_appeal: appealToBoard(),
     rehearing_motion: motionForRehearing(),
     rehearing_outcome: rehearingDecision(),
     court_petition: 'Court petition',

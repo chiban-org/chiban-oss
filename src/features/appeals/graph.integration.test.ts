@@ -38,8 +38,8 @@ async function nodesOf(applicationId: string) {
 
 async function zbaDecisionNode() {
   const made = await decidedZba(handle.db, world, store, { documents: false })
-  const [node] = (await nodesOf(made.applicationId)).filter((n) => n.kind === 'zba_decision')
-  if (node === undefined) throw new Error('no zba_decision node')
+  const [node] = (await nodesOf(made.applicationId)).filter((n) => n.kind === 'appeals_decision')
+  if (node === undefined) throw new Error('no appeals_decision node')
   return { ...made, nodeId: node.id }
 }
 
@@ -65,10 +65,10 @@ async function nodeOf(id: string) {
 }
 
 describe('decision nodes', () => {
-  it('recording a zba decision creates a zba_decision node on the vote date', async () => {
+  it('recording a zba decision creates a appeals_decision node on the vote date', async () => {
     const made = await zbaDecisionNode()
     expect(await nodeOf(made.nodeId)).toMatchObject({
-      kind: 'zba_decision',
+      kind: 'appeals_decision',
       occurredOn: '2027-04-15',
       outcome: 'approved',
       status: 'open',
@@ -76,7 +76,7 @@ describe('decision nodes', () => {
     })
   })
 
-  it('recording a planning board decision creates a pb_decision node', async () => {
+  it('recording a planning board decision creates a planning_decision node', async () => {
     const held = await heldPbHearing(handle.db, world)
     await recordDecision(
       handle.db,
@@ -93,7 +93,7 @@ describe('decision nodes', () => {
       signal,
       BOARD_FIXTURE_NOW,
     )
-    expect((await nodesOf(held.applicationId)).map((n) => n.kind)).toEqual(['pb_decision'])
+    expect((await nodesOf(held.applicationId)).map((n) => n.kind)).toEqual(['planning_decision'])
   })
 })
 
@@ -158,7 +158,7 @@ describe('zba rehearing and court', () => {
       ok: false,
       error: 'route_not_allowed',
     })
-    const again = await add(outcome.value.nodeId, 'zba_decision', '2027-06-24', {
+    const again = await add(outcome.value.nodeId, 'appeals_decision', '2027-06-24', {
       outcome: 'approved',
     })
     if (!again.ok) throw new Error(again.error)
@@ -251,10 +251,10 @@ describe('planning board routes', () => {
 
   it('court petition while a linked zba component is open is stayed', async () => {
     const { nodeId } = await pbDecision()
-    const linked = await add(nodeId, 'zba_appeal', '2027-06-20', { linkedComponent: true })
+    const linked = await add(nodeId, 'board_appeal', '2027-06-20', { linkedComponent: true })
     if (!linked.ok) throw new Error(linked.error)
     expect(await nodeOf(linked.value.nodeId)).toMatchObject({
-      linkedPbNodeId: nodeId,
+      linkedPlanningNodeId: nodeId,
       status: 'open',
     })
     const petition = await add(nodeId, 'court_petition', '2027-07-01')
@@ -264,7 +264,7 @@ describe('planning board routes', () => {
 
   it('an unlinked zba appeal of a planning board decision is not a route', async () => {
     const { nodeId } = await pbDecision()
-    expect(await add(nodeId, 'zba_appeal', '2027-06-20')).toEqual({
+    expect(await add(nodeId, 'board_appeal', '2027-06-20')).toEqual({
       ok: false,
       error: 'route_not_allowed',
     })
@@ -272,9 +272,9 @@ describe('planning board routes', () => {
 
   it('linked component rehearing denied 2027-08-19 opens the planning board court window due 2027-09-20', async () => {
     const { nodeId, applicationId } = await pbDecision()
-    const linked = await add(nodeId, 'zba_appeal', '2027-06-20', { linkedComponent: true })
+    const linked = await add(nodeId, 'board_appeal', '2027-06-20', { linkedComponent: true })
     if (!linked.ok) throw new Error(linked.error)
-    const decision = await add(linked.value.nodeId, 'zba_decision', '2027-07-15', {
+    const decision = await add(linked.value.nodeId, 'appeals_decision', '2027-07-15', {
       outcome: 'denied',
     })
     if (!decision.ok) throw new Error(decision.error)
@@ -319,7 +319,7 @@ describe('administrative decisions and issued permits', () => {
       signal,
     )
     if (!root.ok) throw new Error(root.error)
-    const appeal = await add(root.value.nodeId, 'zba_appeal', '2027-03-20')
+    const appeal = await add(root.value.nodeId, 'board_appeal', '2027-03-20')
     if (!appeal.ok) throw new Error(appeal.error)
     const [row] = await handle.db
       .select()
@@ -338,7 +338,7 @@ describe('administrative decisions and issued permits', () => {
       signal,
     )
     if (!root.ok) throw new Error(root.error)
-    const appeal = await add(root.value.nodeId, 'zba_appeal', '2027-04-01')
+    const appeal = await add(root.value.nodeId, 'board_appeal', '2027-04-01')
     if (!appeal.ok) throw new Error(appeal.error)
     expect((await nodeOf(appeal.value.nodeId)).untimely).toBe(true)
   })
@@ -415,7 +415,7 @@ describe('finality and the daily job', () => {
       outcome: 'granted',
     })
     if (!outcome.ok) throw new Error(outcome.error)
-    const replacement = await add(outcome.value.nodeId, 'zba_decision', '2027-06-24', {
+    const replacement = await add(outcome.value.nodeId, 'appeals_decision', '2027-06-24', {
       outcome: 'denied',
     })
     if (!replacement.ok) throw new Error(replacement.error)

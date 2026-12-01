@@ -284,7 +284,7 @@ A permit can sit on two held parcels. Each hold may suspend it: the second recor
 
 ```
 {
-  from: 'zba_decision',
+  from: 'appeals_decision',
   when: { outcome: 'granted', finalReviewBoard: 'planning_board', label: 'Approval, reviewed by the Planning Board' },
   to: 'court_petition',
   windowRuleKey: 'xx.appeal.window',

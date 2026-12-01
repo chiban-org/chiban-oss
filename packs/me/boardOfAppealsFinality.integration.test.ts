@@ -43,7 +43,7 @@ afterEach(async () => {
 
 async function decisionNode(applicationId: string) {
   const rows = await loadGraphNodeRows(handle.db, applicationId)
-  const node = rows.find((n) => n.kind === 'zba_decision')
+  const node = rows.find((n) => n.kind === 'appeals_decision')
   if (node === undefined) throw new Error('no decision node')
   return node
 }

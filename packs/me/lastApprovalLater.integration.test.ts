@@ -56,7 +56,7 @@ async function petitionOn(applicationId: string, on: string) {
   const nodes = await handle.db.query.appealNodes.findMany({
     where: (n, { eq: same }) => same(n.applicationId, applicationId),
   })
-  const parent = nodes.find((n) => n.kind === 'pb_decision')
+  const parent = nodes.find((n) => n.kind === 'planning_decision')
   if (parent === undefined) throw new Error('no decision node')
   return await addAppealNode(
     handle.db,

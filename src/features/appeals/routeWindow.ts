@@ -87,8 +87,8 @@ export async function finalityForRoute(
 }
 
 const DECISION_PARENTS: readonly AppealNodeKind[] = [
-  'zba_decision',
-  'pb_decision',
+  'appeals_decision',
+  'planning_decision',
   'administrative_decision',
 ]
 
@@ -123,7 +123,9 @@ export function routeFacts(
   const afterRehearing = parent.kind === 'rehearing_outcome'
   return {
     outcome: outcomeFact(parent),
-    linkedComponent: afterRehearing ? parent.linkedPbNodeId !== null : linkedComponent === true,
+    linkedComponent: afterRehearing
+      ? parent.linkedPlanningNodeId !== null
+      : linkedComponent === true,
     finalReviewBoard: finality?.finalReviewBoard ?? null,
     significant,
   }

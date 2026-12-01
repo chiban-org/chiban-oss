@@ -4,18 +4,18 @@ import type { AppealRoute } from '@/features/packs/schema'
 export const NH_APPEAL_ROUTES: AppealRoute[] = [
   {
     from: 'administrative_decision',
-    to: 'zba_appeal',
+    to: 'board_appeal',
     windowRuleKey: 'nh.appeal.admin_to_zba',
     citation: { label: 'RSA 676:5 I', url: RSA_676_5 },
   },
   {
-    from: 'zba_appeal',
-    to: 'zba_decision',
+    from: 'board_appeal',
+    to: 'appeals_decision',
     windowRuleKey: null,
     citation: { label: 'RSA 676:5', url: RSA_676_5 },
   },
   {
-    from: 'zba_decision',
+    from: 'appeals_decision',
     to: 'rehearing_motion',
     windowRuleKey: 'nh.appeal.zba_rehearing',
     citation: { label: 'RSA 677:2', url: RSA_677_2 },
@@ -36,20 +36,20 @@ export const NH_APPEAL_ROUTES: AppealRoute[] = [
   {
     from: 'rehearing_outcome',
     when: { outcome: 'granted', label: 'granted' },
-    to: 'zba_decision',
+    to: 'appeals_decision',
     windowRuleKey: null,
     citation: { label: 'RSA 677:2', url: RSA_677_2 },
   },
   {
-    from: 'pb_decision',
+    from: 'planning_decision',
     to: 'court_petition',
     windowRuleKey: 'nh.appeal.pb_court',
     citation: { label: 'RSA 677:15 I', url: RSA_677_15 },
   },
   {
-    from: 'pb_decision',
+    from: 'planning_decision',
     when: { linkedComponent: true, label: 'zoning matters appealable under RSA 676:5 III' },
-    to: 'zba_appeal',
+    to: 'board_appeal',
     windowRuleKey: 'nh.appeal.admin_to_zba',
     citation: { label: 'RSA 677:15 I-a', url: RSA_677_15 },
   },

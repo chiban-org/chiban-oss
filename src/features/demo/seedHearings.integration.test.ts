@@ -297,7 +297,7 @@ describe('hearing demo data', () => {
       .select()
       .from(appealNodes)
       .where(eq(appealNodes.applicationId, denial?.applicationId ?? ''))
-    expect(nodes.map((n) => n.kind).sort()).toEqual(['rehearing_motion', 'zba_decision'])
+    expect(nodes.map((n) => n.kind).sort()).toEqual(['appeals_decision', 'rehearing_motion'])
   })
 
   it('has three Technical Review Committee departments with one sign-off', async () => {

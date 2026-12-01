@@ -2,9 +2,9 @@ import type { BoardKind } from '@/features/packs/schema/boards'
 
 export const APPEAL_NODE_KINDS = [
   'administrative_decision',
-  'zba_decision',
-  'pb_decision',
-  'zba_appeal',
+  'appeals_decision',
+  'planning_decision',
+  'board_appeal',
   'rehearing_motion',
   'rehearing_outcome',
   'court_petition',

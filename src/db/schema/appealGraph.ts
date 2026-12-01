@@ -9,9 +9,9 @@ export const appealNodes = pgTable(
     kind: text('kind', {
       enum: [
         'administrative_decision',
-        'zba_decision',
-        'pb_decision',
-        'zba_appeal',
+        'appeals_decision',
+        'planning_decision',
+        'board_appeal',
         'rehearing_motion',
         'rehearing_outcome',
         'court_petition',
@@ -20,7 +20,7 @@ export const appealNodes = pgTable(
     applicationId: uuid('application_id').references(() => applications.id),
     decisionId: uuid('decision_id').references(() => boardDecisions.id),
     parentId: uuid('parent_id'),
-    linkedPbNodeId: uuid('linked_pb_node_id'),
+    linkedPlanningNodeId: uuid('linked_pb_node_id'),
     occurredOn: date('occurred_on', { mode: 'string' }).notNull(),
     outcome: text('outcome'),
     status: text('status', { enum: ['open', 'resolved', 'withdrawn', 'stayed'] })

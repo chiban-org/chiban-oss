@@ -5,6 +5,7 @@ import {
   appealResultLabel,
   appealStepResultLabel,
   appealToBoard,
+  linkedPlanningDecisionLabel,
   motionForRehearing,
   rehearingDecision,
 } from '@/features/appeals/appealWords'
@@ -66,6 +67,16 @@ describe('vocabulary under a fictional pack', () => {
       expect(OUTCOME_LABELS.rehearing_granted).toBe('Appeal rehearing granted')
       expect(OUTCOME_LABELS.rehearing_denied).toBe('Appeal rehearing denied')
       expect(START_EVENT_LABELS.rehearing_vote).toBe('Appeal rehearing vote')
+    })
+  })
+
+  it('puts the appeals board article before its name in appeal labels', () => {
+    const boardTypes = XX_PACK.manifest.boardTypes.map((t) =>
+      t.function === 'appeals' || t.function === 'planning' ? { ...t, article: 'an' as const } : t,
+    )
+    withPackForTest({ ...XX_PACK, manifest: { ...XX_PACK.manifest, boardTypes } }, () => {
+      expect(appealResultLabel()).toBe('Result, for an Review Panel or appeal rehearing decision')
+      expect(linkedPlanningDecisionLabel()).toContain('part of an ')
     })
   })
 
