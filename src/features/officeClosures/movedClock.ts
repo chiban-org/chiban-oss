@@ -5,7 +5,7 @@ import { describeCounting } from '@/features/clocks/describeCounting'
 import { dueInputFor } from '@/features/clocks/ruleEngine'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import type { ClockRule } from '@/features/packs/schema'
-import { addDays, type CivilDate, compareCivil, daysBetween } from '@/types/civilDate'
+import { type CivilDate, compareCivil } from '@/types/civilDate'
 
 export interface ClockMove {
   computedDue: CivilDate
@@ -35,12 +35,12 @@ export function movedClock(
   const storedComputed = clock.computedDue as CivilDate
   const baseMoved = compareCivil(recomputed.due, storedComputed) > 0
   const stored = clock.currentDue as CivilDate
-  const shifted = baseMoved ? addDays(stored, daysBetween(storedComputed, recomputed.due)) : stored
   const closedByChange =
     isNonBusinessDay(stored, input.holidays) &&
     !isNonBusinessDay(stored, calendars.before.asOf(input.start))
-  const rolls = closedDayMove(calendar.policy, rule) === 'next' && (baseMoved || closedByChange)
-  const currentDue = rolls ? rollToOpenDay(shifted, 1, input.holidays) : shifted
+  const rolls = closedDayMove(calendar.policy, rule) === 'next' && closedByChange
+  const kept = rolls ? rollToOpenDay(stored, 1, input.holidays) : stored
+  const currentDue = baseMoved && compareCivil(recomputed.due, kept) > 0 ? recomputed.due : kept
   if (!baseMoved && compareCivil(currentDue, stored) === 0) return null
   return {
     computedDue: baseMoved ? recomputed.due : storedComputed,

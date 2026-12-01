@@ -87,15 +87,15 @@ describe('movedClock', () => {
     ).toBe('2027-07-12')
   })
 
-  it('an extended clock keeps its extension on top of the move', () => {
+  it('an extended clock keeps its extended due when the moved base due stays earlier', () => {
     expect(
       movedClock(
         row({ ...rtk, currentDue: '2027-07-19' }),
         rtkResponse,
         closedOn('2027-07-07'),
         d('2027-07-02'),
-      )?.currentDue,
-    ).toBe('2027-07-22')
+      ),
+    ).toMatchObject({ computedDue: '2027-07-12', currentDue: '2027-07-19' })
   })
 
   it('a calendar-day action deadline does not move under the NH policy', () => {
@@ -132,34 +132,6 @@ describe('movedClock', () => {
     expect(movedClock(row(rtk), rtkResponse, closedOn('2027-07-14'), d('2027-07-02'))).toBeNull()
   })
 
-  it('a shifted due that lands on a weekend rolls to the next open day', () => {
-    const clock = row({
-      ruleKey: 'nh.appeal.zba_rehearing',
-      startDate: '2027-01-06',
-      lengthUnit: 'days',
-      lengthValue: 30,
-      computedDue: '2027-02-05',
-      currentDue: '2027-03-03',
-    })
-    expect(
-      movedClock(clock, zbaRehearing, closedOn('2027-02-05'), d('2027-01-20'))?.currentDue,
-    ).toBe('2027-03-08')
-  })
-
-  it('a shifted due that lands on a legal holiday rolls past it', () => {
-    const clock = row({
-      ruleKey: 'nh.appeal.zba_rehearing',
-      startDate: '2027-01-06',
-      lengthUnit: 'days',
-      lengthValue: 30,
-      computedDue: '2027-02-05',
-      currentDue: '2027-02-12',
-    })
-    expect(
-      movedClock(clock, zbaRehearing, closedOn('2027-02-05'), d('2027-01-20'))?.currentDue,
-    ).toBe('2027-02-16')
-  })
-
   it('a closure in force at the start but since removed still closes its day for the roll', () => {
     const flood = {
       kind: 'one_off',
@@ -170,7 +142,7 @@ describe('movedClock', () => {
     const calendars = {
       before: buildTownCalendar(nh, [flood]),
       after: buildTownCalendar(nh, [
-        { kind: 'one_off', closedOn: d('2027-02-05'), reason: 'Storm', removedOn: null },
+        { kind: 'one_off', closedOn: d('2027-03-05'), reason: 'Storm', removedOn: null },
         flood,
       ]),
     }
@@ -180,7 +152,7 @@ describe('movedClock', () => {
       lengthUnit: 'days',
       lengthValue: 30,
       computedDue: '2027-02-05',
-      currentDue: '2027-03-03',
+      currentDue: '2027-03-05',
     })
     expect(movedClock(clock, zbaRehearing, calendars, d('2027-01-20'))?.currentDue).toBe(
       '2027-03-09',
