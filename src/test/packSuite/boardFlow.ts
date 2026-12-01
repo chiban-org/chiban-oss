@@ -5,12 +5,14 @@ import { boardMeetings, hearings } from '@/db/schema'
 import { RecipientRoleSchema } from '@/features/abutters/roles'
 import { recordCompletenessVote, setAcceptanceMeeting } from '@/features/boards/acceptance'
 import { boardIdOf } from '@/features/boards/townBoards'
-import { scheduleHearing } from '@/features/hearings/hearings'
+import { recordDecision } from '@/features/decisions/recordDecision'
+import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
 import { prepareReceiptNotices } from '@/features/notices/receiptNotices'
 import { hasReceiptNotices } from '@/features/notices/requirementsFor'
 import { loadPack } from '@/features/packs/loadPack'
-import type { ScenarioBoardCase } from '@/features/packs/schema'
-import { issueListWithRecipients, recipient } from '@/test/noticeFixtures'
+import type { ScenarioBoardCase, ScenarioDecisionCase } from '@/features/packs/schema'
+import { FIXTURE_VOTES } from '@/test/hearingFixtures'
+import { issueListWithRecipients, proveEverything, recipient } from '@/test/noticeFixtures'
 import { atSuiteTime } from '@/test/packSuite/clock'
 import { recordScenarioDeterminations } from '@/test/packSuite/determinations'
 import {
@@ -136,4 +138,61 @@ export async function scheduledBoardCase(
     noticeSetId: hearing.noticeSetId,
     receiptSetId,
   }
+}
+
+export interface DecidedBoardCase extends ScheduledBoardCase {
+  readonly decisionId: string
+}
+
+const NOTICE_PROOF_EFFECTIVE_ON = '2027-03-30' as CivilDate
+
+export async function decidedBoardCase(
+  db: Db,
+  world: SuiteWorld,
+  c: ScenarioDecisionCase,
+): Promise<DecidedBoardCase> {
+  const scheduled = await scheduledBoardCase(db, world, c.board)
+  const heldOn = c.board.hearing.meetingOn
+  const now = atSuiteTime(heldOn)
+  await proveEverything(
+    db,
+    world,
+    scheduled.applicationId,
+    scheduled.noticeSetId,
+    NOTICE_PROOF_EFFECTIVE_ON,
+    now,
+  )
+  const noticed = await markProperlyNoticed(db, world.staff, scheduled.hearingId, signal, now)
+  if (!noticed.ok) throw new AppError(ErrorIds.DB_INVARIANT, `noticed: ${JSON.stringify(noticed)}`)
+  const held = await markHearingHeld(
+    db,
+    world.staff,
+    { hearingId: scheduled.hearingId, heldOn },
+    signal,
+    now,
+  )
+  if (!held.ok) throw new AppError(ErrorIds.DB_INVARIANT, `held: ${JSON.stringify(held)}`)
+  const decided = await recordDecision(
+    db,
+    world.staff,
+    {
+      applicationId: scheduled.applicationId,
+      hearingId: scheduled.hearingId,
+      votedOn: heldOn,
+      outcome: c.outcome,
+      motion: 'Move to act as presented.',
+      votes: FIXTURE_VOTES,
+      findings: 'The proposal meets each criterion of the ordinance.',
+      finalMunicipalApproval: c.finalMunicipalApproval,
+      ...(c.significant === null ? {} : { significant: c.significant }),
+      ...(c.outcome === 'denied'
+        ? { reasonsForDisapproval: 'The hardship criterion is not met.' }
+        : {}),
+    },
+    signal,
+    now,
+  )
+  if (!decided.ok)
+    throw new AppError(ErrorIds.DB_INVARIANT, `decision: ${JSON.stringify(decided.error)}`)
+  return { ...scheduled, decisionId: decided.value.decisionId }
 }

@@ -81,7 +81,7 @@ const VARIANCE_DECISION_BOARD: ScenarioBoardCase = {
   typeKey: 'VAR',
   receivedOn: date('2027-03-25'),
   values: VARIANCE_VALUES,
-  determinations: [],
+  determinations: [{ key: 'regional_impact', answer: 'no', supplierKey: null }],
   recipients: [abutter(1), abutter(2)],
   acceptanceOn: null,
   hearing: { meetingOn: date('2027-04-15'), kind: 'public_hearing' },

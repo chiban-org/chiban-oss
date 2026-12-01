@@ -1,5 +1,7 @@
+import type { GraphNode } from '@/components/appeals/AppealGraph'
 import { recipientRoleLabel } from '@/features/abutters/recipientRoleLabels'
 import { RecipientRoleSchema } from '@/features/abutters/roles'
+import type { DeliveryGroupView } from '@/features/decisions/deliveryView'
 import { channelLabel } from '@/features/notices/channels'
 import { type Pack, ruleByKey } from '@/features/packs/loadPack'
 
@@ -32,4 +34,32 @@ export function noticeRows(items: readonly NoticeItemRow[], pack: Pack): string[
     item.dueOn,
     item.countingMethod,
   ])
+}
+
+export function graphRows(nodes: readonly GraphNode[]): string[][] {
+  return nodes.map((node) => [
+    node.kindLabel,
+    node.dateText,
+    node.outcomeText ?? 'none',
+    node.window?.label ?? 'none',
+    node.window?.dueText ?? 'none',
+    node.window?.consequence ?? 'none',
+  ])
+}
+
+export function deliveryRows(groups: readonly DeliveryGroupView[]): string[][] {
+  return groups.flatMap((group) =>
+    group.rows.map((row) => [
+      group.title,
+      group.dueText ?? 'none',
+      group.methods.map((method) => method.label).join(', '),
+      row.roleLabel,
+      row.name,
+      row.delivered ?? 'none',
+    ]),
+  )
+}
+
+export function documentRows(text: string): string[][] {
+  return text.split('\n').map((line) => [line])
 }

@@ -1,6 +1,6 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { orderRuleKeyForKind } from '@/features/enforcement/orderAvailability'
-import type { ClockRule, PackRule } from '@/features/packs/schema'
+import type { ClockRule, PackRule, StatePack } from '@/features/packs/schema'
 import type { SuitePack } from './suitePacks'
 
 export type CoverageRoute = 'run_out' | 'decisions' | 'permit' | 'enforcement' | 'records'
@@ -108,4 +108,17 @@ export function uncoveredRules(suite: SuitePack): string[] {
     return false
   })
   return [...new Set(uncovered)].sort()
+}
+
+export function windowShown(text: string, pack: StatePack, ruleKey: string): boolean {
+  const rule = [...latestByKey(pack.manifest.rules).values()].find((r) => r.key === ruleKey)
+  if (rule?.kind !== 'clock') return false
+  let inGraph = false
+  for (const line of text.split('\n')) {
+    if (line.startsWith('## ')) inGraph = line === '## Appeal graph'
+    else if (inGraph && line.includes(rule.label) && line.includes(rule.consequence.text)) {
+      return true
+    }
+  }
+  return false
 }
