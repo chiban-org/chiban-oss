@@ -116,7 +116,13 @@ export default tseslint.config(
   },
 
   {
-    files: ['src/config/env.ts', 'vitest.setup.ts', 'vitest.globalSetup.ts', 'scripts/termGate.ts', 'src/test/packSuite/pins.ts'],
+    files: [
+      'src/config/env.ts',
+      'vitest.setup.ts',
+      'vitest.globalSetup.ts',
+      'scripts/termGate.ts',
+      'src/test/packSuite/pins.ts',
+    ],
     rules: {
       'no-restricted-properties': 'off',
       'no-console': 'off',
