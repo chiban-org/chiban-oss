@@ -4,7 +4,7 @@ generated_by: "pnpm docs:generate"
 generated_from:
   - "packs/nh/manifest.ts"
   - "packs/nh/rules"
-  - "packs/nh/countingCitations.ts"
+  - "packs/nh/counting.ts"
   - "src/features/clocks/explainClock.ts"
 ---
 

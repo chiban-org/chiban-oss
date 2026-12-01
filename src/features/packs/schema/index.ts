@@ -1,6 +1,7 @@
 export * from './appeals'
 export * from './boards'
 export * from './codeSections'
+export * from './counting'
 export * from './enforcement'
 export * from './licenses'
 export * from './manifest'

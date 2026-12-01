@@ -2,7 +2,7 @@ import { ME_APPEAL_ROUTES } from '@packs/me/appealRoutes'
 import { ME_BOARD_KINDS } from '@packs/me/boardSchema'
 import { ME_STATE_CODE_SECTIONS } from '@packs/me/buildingCodeSections'
 import { ME_CLASSIFICATIONS } from '@packs/me/classifications'
-import { ME_COUNTING_CITATIONS } from '@packs/me/countingCitations'
+import { ME_COUNTING } from '@packs/me/counting'
 import { meLegalHolidays } from '@packs/me/holidays'
 import { ME_LICENSE_LOOKUP, ME_LICENSE_TYPES, meDefaultLicenseType } from '@packs/me/licenseTypes'
 import { ME_PACK_MANIFEST } from '@packs/me/manifest'
@@ -59,8 +59,13 @@ export const ME_PACK: StatePack = {
     defaultChoice: null,
     requiredAbove: { residents: 4000, choice: 'me.code.mubec' },
   },
-  holidays: (year) => meLegalHolidays(year),
-  countingCitations: ME_COUNTING_CITATIONS,
+  holidays: (year) =>
+    meLegalHolidays(year).map((holiday) => ({ ...holiday, status: 'closed_by_law' as const })),
+  counting: ME_COUNTING,
+  countingCitations: {
+    dayCounting: ME_COUNTING.dayCounting.citation,
+    businessDayRoll: ME_COUNTING.rollForward.citation,
+  },
   licenseTypes: ME_LICENSE_TYPES,
   defaultLicenseType: meDefaultLicenseType,
   licenseLookup: ME_LICENSE_LOOKUP,

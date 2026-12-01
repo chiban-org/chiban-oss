@@ -181,7 +181,7 @@ function packSources(): string[] {
   return [
     `${root}/manifest.ts`,
     `${root}/rules`,
-    `${root}/countingCitations.ts`,
+    `${root}/counting.ts`,
     'src/features/clocks/explainClock.ts',
   ]
 }

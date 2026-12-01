@@ -5,6 +5,7 @@ import {
   type StatePack,
 } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
+import { XX_COUNTING, xxHolidays } from './calendar'
 import { XX_PACK_MANIFEST } from './manifest'
 
 const BOARD_KIND_NAMES = Object.fromEntries(
@@ -46,16 +47,11 @@ export const XX_PACK: StatePack = {
     phoneRequestHours: { days: [2, 4], startMinute: 540, endMinute: 660 },
     portalRequestsEnabled: false,
   },
-  holidays: (year) => [
-    {
-      date: `${String(year)}-03-03` as CivilDate,
-      name: 'Founding Day',
-      citation: 'Vellmora Calendar Act 1',
-    },
-  ],
+  holidays: xxHolidays,
+  counting: XX_COUNTING,
   countingCitations: {
-    dayCounting: 'Vellmora Calendar Act 2',
-    businessDayRoll: 'Vellmora Calendar Act 3',
+    dayCounting: XX_COUNTING.dayCounting.citation,
+    businessDayRoll: XX_COUNTING.rollForward.citation,
   },
   licenseTypes: [],
   defaultLicenseType: () => null,

@@ -4,16 +4,15 @@ import type { CivilDate } from '@/types/civilDate'
 import type { AppealRoute } from './appeals'
 import type { BoardKind } from './boards'
 import type { StateCodeSection } from './codeSections'
+import type { CountingPolicy } from './counting'
 import type { LicenseLookup, LicenseTypeGroup } from './licenses'
 import type { PackManifest, PackRule } from './manifest'
 import type { RtkExemption } from './rtk'
 import type { StarterBundle } from './starterBundle'
 
-export interface PackHoliday {
-  date: CivilDate
-  name: string
-  citation: string
-}
+export type PackHoliday =
+  | { date: CivilDate; name: string; citation: string; status: 'closed_by_law' }
+  | { date: CivilDate; name: string; citation: string; status: 'office_may_close'; key: string }
 
 export interface CountingCitations {
   dayCounting: string
@@ -106,6 +105,7 @@ export interface StatePack {
     requiredAbove: { residents: number; choice: string } | null
   }
   holidays(year: number): PackHoliday[]
+  counting: CountingPolicy
   countingCitations: CountingCitations
   licenseTypes: readonly LicenseTypeGroup[]
   defaultLicenseType(applicationTypeKey: string): string | null
