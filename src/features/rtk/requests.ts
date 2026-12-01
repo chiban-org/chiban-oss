@@ -15,6 +15,7 @@ import { type AuditActor, writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { computeSubjectDue, type SubjectDue } from '@/features/clocks/subjectDue'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import { packRoles } from '@/features/packs/roles'
@@ -64,6 +65,7 @@ export async function logRequest(
   if (!parsed.success) return err('invalid')
   const value = parsed.data
   return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
     const today = await townToday(tx, now, signal)
     if (daysBetween(today, value.receivedOn) > 0) return err('future_date')
     return ok(

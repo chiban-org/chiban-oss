@@ -8,7 +8,11 @@ function metByDeciding(key: string): boolean {
 }
 
 function satisfiedByDecisionKeys(): string[] {
-  return keysSatisfiedByDecision(loadPack().rules)
+  const { rules } = loadPack()
+  const operationOfLawKeys = rules
+    .filter((rule) => operationOfLawEffects(rule)?.metByDecisionNotice === false)
+    .map((rule) => rule.key)
+  return [...new Set([...keysSatisfiedByDecision(rules), ...operationOfLawKeys])]
 }
 
 function withSatisfiedByDecision(keys: string[]): string[] {

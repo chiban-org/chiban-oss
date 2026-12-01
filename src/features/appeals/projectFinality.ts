@@ -9,6 +9,7 @@ import { hasCapability } from '@/features/authz/capabilities'
 import { isPackBoardKind } from '@/features/boards/boardFunctions'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { startClocksFor } from '@/features/clocks/startClocks'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, type Pack } from '@/features/packs/loadPack'
 import type { BoardKind } from '@/features/packs/schema'
 import { isAfterTownToday } from '@/features/town/today'
@@ -225,6 +226,7 @@ export async function markLastMunicipalApproval(
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
   if (await isAfterTownToday(db, input.approvedOn, now, signal)) return err('future_date')
   return await transactionResult<void, MarkFinalApprovalError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const [decision] = await tx
       .select()
       .from(boardDecisions)

@@ -7,6 +7,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { MAX_ADJUSTMENT_DAYS } from '@/features/clocks/adjustmentKinds'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
 import { addDays, type CivilDate } from '@/types/civilDate'
@@ -27,6 +28,7 @@ export interface AdjustInput {
 export type AdjustError =
   | 'forbidden'
   | 'not_found'
+  | 'clock_not_open'
   | 'not_extendable'
   | 'not_waivable'
   | 'authority_required'
@@ -131,6 +133,7 @@ export async function adjustClock(
   const reason = input.reason.trim()
   if (reason === '') return err('reason_required')
   if (clock === undefined || rule?.kind !== 'clock') return err('not_found')
+  if (clock.status !== 'running' && clock.status !== 'overdue') return err('clock_not_open')
   const ruleError = checkAdjustment(rule, input)
   if (ruleError !== null) return err(ruleError)
   const citation = input.legalAuthority?.citation.trim() ?? ''
@@ -140,15 +143,21 @@ export async function adjustClock(
   }
   if (input.days !== undefined && !daysInRange(input.days)) return err('days_out_of_range')
   const movesDue = input.kind !== 'waiver'
-  const newDue =
-    input.newDue ??
-    (input.days === undefined ? null : addDays(clock.currentDue as CivilDate, input.days))
-  if (movesDue && newDue === null) return err('due_required')
-  return await transactionResult(db, async (tx) => {
+  if (movesDue && input.newDue === undefined && input.days === undefined) {
+    return err('due_required')
+  }
+  return await transactionResult<{ newDue: CivilDate | null }, AdjustError>(db, async (tx) => {
+    await lockClosuresShared(tx)
+    const [fresh] = await tx.select().from(clocks).where(eq(clocks.id, input.clockId)).for('update')
+    if (fresh === undefined) return err('not_found')
+    if (fresh.status !== 'running' && fresh.status !== 'overdue') return err('clock_not_open')
+    const newDue =
+      input.newDue ??
+      (input.days === undefined ? null : addDays(fresh.currentDue as CivilDate, input.days))
     await recordAdjustment(
       tx,
       actor,
-      clock,
+      fresh,
       {
         kind: input.kind,
         days: input.days ?? null,

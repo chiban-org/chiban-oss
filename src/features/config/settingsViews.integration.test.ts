@@ -138,4 +138,19 @@ describe('settings views', () => {
       ],
     })
   })
+
+  it('hands the local options editor the body filled in with the pack defaults', async () => {
+    const admin = await staffActor(handle.db, 'admin')
+    await saveAndPublish(handle.db, admin, 'local_options', 'default', {
+      key: 'default',
+      values: {},
+      facts: {},
+    })
+    const state = await getEditorState(handle.db, 'local_options', 'default', signal)
+    expect(state.body).toEqual({
+      key: 'default',
+      values: { building_permits: true, building_code_choice: 'state_code' },
+      facts: {},
+    })
+  })
 })

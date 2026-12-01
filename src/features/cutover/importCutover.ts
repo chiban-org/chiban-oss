@@ -6,6 +6,7 @@ import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { importRow } from '@/features/cutover/importRow'
 import { type CutoverParseError, parseCutoverCsv } from '@/features/cutover/parseRows'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { err, ok, type Result } from '@/types/result'
 
 export interface CutoverReport {
@@ -64,9 +65,10 @@ async function runRows(
     const outcome =
       row.errors.length > 0
         ? err(row.errors)
-        : await transactionResult(db, (tx) =>
-            importRow(tx, actor, row, parsed.value.sourceSha256, signal, now),
-          )
+        : await transactionResult(db, async (tx) => {
+            await lockClosuresShared(tx)
+            return await importRow(tx, actor, row, parsed.value.sourceSha256, signal, now)
+          })
     if (outcome.ok) {
       imported.add(row.legacyNumber)
       report.rows.push({

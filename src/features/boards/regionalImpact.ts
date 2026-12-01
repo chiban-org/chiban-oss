@@ -16,6 +16,7 @@ import {
 import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import { createClock } from '@/features/clocks/startClocks'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
 import { townToday } from '@/features/town/today'
@@ -107,6 +108,7 @@ export async function recordBoardRegionalImpact(
   const keys = [...new Set(input.municipalityKeys)]
   if (input.determination === 'yes' && keys.length === 0) return err('municipality_required')
   return await transactionResult<void, BoardRegionalImpactError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const app = await loadApplicationContext(tx, input.applicationId, signal)
     if (app === null) return err('not_found')
     if (boardOfApplication(app) === null) return err('not_board')

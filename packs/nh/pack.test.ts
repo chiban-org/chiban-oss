@@ -26,6 +26,7 @@ describe('nh pack', () => {
           kind: 'on_off',
           key: 'building_permits',
           label: 'The town issues building permits',
+          historyLabel: 'Permits enabled',
           citation: {
             label: 'RSA 155-A:3',
             url: 'https://gc.nh.gov/rsa/html/XII/155-A/155-A-3.htm',
@@ -37,6 +38,7 @@ describe('nh pack', () => {
           kind: 'choice',
           key: 'building_code_choice',
           label: 'Building code the town enforces',
+          historyLabel: 'Code choice',
           citation: {
             label: 'RSA 155-A:2',
             url: 'https://gc.nh.gov/rsa/html/XII/155-A/155-A-2.htm',

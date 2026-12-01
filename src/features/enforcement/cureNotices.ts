@@ -20,6 +20,7 @@ import {
   cureRuleByKey,
 } from '@/features/enforcement/cureRules'
 import { cureStanding } from '@/features/enforcement/cureStanding'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
 import type { CureNoticeRule } from '@/features/packs/schema'
@@ -125,6 +126,7 @@ export async function sendCureNotice(
   const findingIds = [...new Set(input.findingIds)]
   const today = await townToday(db, now, signal)
   return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
     const [caseRow] = await tx
       .select()
       .from(enforcementCases)

@@ -11,6 +11,7 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { clockOperationOfLawEffects } from '@/features/clocks/operationOfLawRule'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -74,6 +75,7 @@ export async function recordSelectmenCertification(
   signal.throwIfAborted()
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
   return await transactionResult<void, CertificationError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     await tx
       .select({ id: applications.id })
       .from(applications)

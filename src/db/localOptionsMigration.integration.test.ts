@@ -14,6 +14,7 @@ import { makeEmptyDb, type TestDb } from '@/test/db'
 import {
   type ConfigSeed,
   insertConfigVersion,
+  SEED_ACTOR,
   seedApplicationType,
   seedFiledApplication,
 } from '@/test/migrationSeeds'
@@ -39,6 +40,8 @@ const V3_PROGRAM = {
   codeChoice: 'me.code.mubec',
   residents: 5200,
 }
+const SUBMITTED_WHILE_ON = new Date('2027-03-02T15:00:00Z')
+const SUBMITTED_WHILE_OFF = new Date('2027-03-02T17:00:00Z')
 const FILED_WITH_STATE_CODE = { codeChoice: 'state_code' }
 const FILED_WITH_NO_CODE = { codeChoice: null }
 const FILED_WITH_MUBEC = { codeChoice: 'me.code.mubec' }
@@ -110,6 +113,22 @@ async function filedUnder(
     ids.push(await seedFiledApplication(handle, { pins, typeKey: type.key, number, snapshot }))
   }
   return ids
+}
+
+async function submittedAt(handle: TestDb, applicationId: string, at: Date): Promise<void> {
+  await handle.db.execute(
+    sql`insert into application_snapshots
+        (application_id, sequence, reason, body, body_sha256, created_by, created_at)
+      values (${applicationId}, 1, 'submission', '{}'::jsonb, 'seed', ${SEED_ACTOR}, ${at.toISOString()})`,
+  )
+}
+
+async function permitsAfterMigration(handle: TestDb, applicationId: string): Promise<unknown> {
+  const [row] = await rows<{ permits: unknown }>(
+    handle,
+    sql`select applicability->'building_permits' as permits from applications where id = ${applicationId}`,
+  )
+  return row?.permits
 }
 
 async function codeGateAfterMigration(handle: TestDb, applicationId: string, gateKey: string) {
@@ -198,6 +217,36 @@ describe('local options migration', () => {
       { building_permits: true, building_code_choice: null },
       null,
     ])
+  })
+
+  it('records building permits off for an application submitted while the town had them off', async () => {
+    const handle = await dbBeforeLocalOptions()
+    for (const program of [PROGRAM_V1, PROGRAM_V2]) await insertConfigVersion(handle, program)
+    const [id = ''] = await filedUnder(handle, NH_TYPE, [FILED_WITH_STATE_CODE])
+    await submittedAt(handle, id, SUBMITTED_WHILE_OFF)
+    await migrate(handle)
+    expect(await permitsAfterMigration(handle, id)).toBe(false)
+  })
+
+  it('records building permits on for an application submitted while the town had them on', async () => {
+    const handle = await dbBeforeLocalOptions()
+    for (const program of [PROGRAM_V1, PROGRAM_V2]) await insertConfigVersion(handle, program)
+    const [id = ''] = await filedUnder(handle, NH_TYPE, [FILED_WITH_STATE_CODE])
+    await submittedAt(handle, id, SUBMITTED_WHILE_ON)
+    await migrate(handle)
+    expect(await permitsAfterMigration(handle, id)).toBe(true)
+  })
+
+  it('records building permits on when no building program was published before submission', async () => {
+    const handle = await dbBeforeLocalOptions()
+    const [noConfig = '', beforeFirst = ''] = await filedUnder(handle, NH_TYPE, [
+      FILED_WITH_STATE_CODE,
+      FILED_WITH_STATE_CODE,
+    ])
+    await submittedAt(handle, noConfig, SUBMITTED_WHILE_ON)
+    await migrate(handle)
+    expect(await permitsAfterMigration(handle, noConfig)).toBe(true)
+    expect(await permitsAfterMigration(handle, beforeFirst)).toBe(true)
   })
 
   it('keeps the code edition gate blocking an NH application filed under the state code', async () => {

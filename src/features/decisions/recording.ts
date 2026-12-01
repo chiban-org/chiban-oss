@@ -9,6 +9,7 @@ import { hasCapability } from '@/features/authz/capabilities'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { classificationOfApplication } from '@/features/decisions/hearingOptional'
 import { recordingIsRequired, type VarianceValidity } from '@/features/decisions/recordingRequired'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import { townToday } from '@/features/town/today'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
@@ -79,6 +80,7 @@ export async function recordFinalWrittenApproval(
   signal.throwIfAborted()
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
   return await transactionResult<void, FinalWrittenApprovalError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const decision = await lockedDecision(tx, input.decisionId)
     if (decision === null) return err('not_found')
     if (!(await recordingRequiredFor(tx, decision.applicationId, signal))) return err('not_found')

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   auditLog,
   clocks,
+  enforcementOrders,
   officeClosures,
   operationOfLawOutcomes,
   orderCourtSteps,
@@ -162,6 +163,28 @@ describe('moveOpenSubjectDues', () => {
     expect(await runMove()).toBe(1)
     expect(await answerDueOf(served.ownerId)).toBe('2027-07-08')
     expect(await answerDueOf(answered?.id ?? '')).toBe('2027-07-07')
+  })
+
+  it('leaves the unanswered recipient of an annulled order and audits no move', async () => {
+    const served = await completeService(
+      handle.db,
+      store,
+      world,
+      await issuedOrder(handle.db, store, world),
+      '2027-06-17',
+    )
+    await handle.db
+      .update(enforcementOrders)
+      .set({ status: 'annulled' })
+      .where(eq(enforcementOrders.id, served.orderId))
+    await closureRow({ closedOn: '2027-07-07', removedOn: null })
+    expect(await runMove()).toBe(0)
+    expect(await answerDueOf(served.ownerId)).toBe('2027-07-07')
+    const audits = await handle.db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.action, 'subject_due.office_closure'))
+    expect(audits).toHaveLength(0)
   })
 
   it('moves a stored judgment appeal due from 2027-07-06 to 2027-07-07', async () => {

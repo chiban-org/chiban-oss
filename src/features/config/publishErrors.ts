@@ -16,6 +16,7 @@ const POLICY_COPY: Record<string, string> = {
 }
 
 const FORM_FIELD = '_form'
+const FULL_PATH_ROOTS: ReadonlySet<string> = new Set(['values', 'facts'])
 
 const REFERENCE_NAMES: ReadonlyMap<string, string> = new Map([
   ['form', 'the form'],
@@ -46,7 +47,7 @@ function fromIssues(issues: { path: string; message: string }[]): FieldErrors {
   const out: FieldErrors = {}
   for (const issue of issues) {
     const first = issue.path.split('.')[0] ?? ''
-    const field = first === '' ? FORM_FIELD : first
+    const field = first === '' ? FORM_FIELD : FULL_PATH_ROOTS.has(first) ? issue.path : first
     const held = out[field]
     if (held?.includes(issue.message) === true) continue
     out[field] = held === undefined ? issue.message : `${held} ${issue.message}`

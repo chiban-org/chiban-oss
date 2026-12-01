@@ -24,6 +24,7 @@ import { planDeliveries } from '@/features/decisions/delivery'
 import { classificationOfApplication } from '@/features/decisions/hearingOptional'
 import { storedSignificance } from '@/features/decisions/significance'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import type { DecisionOutcome } from '@/features/packs/schema'
 import { isAfterTownToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
@@ -92,6 +93,7 @@ export async function recordDecision(
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
   if (await isAfterTownToday(db, input.votedOn, now, signal)) return err('future_date')
   return await transactionResult<{ decisionId: string }, DecisionError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     await tx
       .select({ id: applications.id })
       .from(applications)

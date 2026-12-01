@@ -33,6 +33,36 @@ export async function holdOpen(
   }
 }
 
+export interface CommitGate {
+  db: Db
+  written: Promise<void>
+  commit(): void
+}
+
+export function heldBeforeCommit(db: Db): CommitGate {
+  let release: () => void = () => undefined
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let ready: () => void = () => undefined
+  const written = new Promise<void>((resolve) => {
+    ready = resolve
+  })
+  const held = new Proxy(db, {
+    get(target, prop, receiver) {
+      if (prop !== 'transaction') return Reflect.get(target, prop, receiver) as unknown
+      return (work: (tx: Tx) => Promise<unknown>) =>
+        target.transaction(async (tx) => {
+          const result = await work(tx)
+          ready()
+          await gate
+          return result
+        })
+    },
+  })
+  return { db: held, written, commit: release }
+}
+
 async function lockWaiters(db: Db): Promise<number> {
   const result = await db.execute<{ waiting: number }>(sql`
     select count(*)::int as waiting from pg_stat_activity

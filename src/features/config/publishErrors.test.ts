@@ -4,6 +4,16 @@ import { fieldErrorsFor } from '@/features/config/publishErrors'
 import { validateBody } from '@/features/config/store'
 
 describe('fieldErrorsFor', () => {
+  it('keys a local options issue by its full path', () => {
+    const refusal = 'towns over 4000 residents must enforce Maine Uniform Building and Energy Code'
+    expect(
+      fieldErrorsFor({ invalid: [{ path: 'values.building_code_choice', message: refusal }] }),
+    ).toEqual({ 'values.building_code_choice': refusal })
+    expect(
+      fieldErrorsFor({ invalid: [{ path: 'facts.residents', message: 'Too high.' }] }),
+    ).toEqual({ 'facts.residents': 'Too high.' })
+  })
+
   it('a workflow step with no name asks to name every step, once', () => {
     const type = NH_STARTERS.find((s) => s.applicationType.workflow.substeps.length > 0)
     if (type === undefined) throw new Error('no starter with steps')

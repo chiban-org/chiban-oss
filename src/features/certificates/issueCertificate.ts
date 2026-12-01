@@ -13,6 +13,7 @@ import { buildCertificatePdf } from '@/features/certificates/certificatePdf'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { recordSystemEvent } from '@/features/records/recordEvents'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { townToday } from '@/features/town/today'
@@ -191,7 +192,8 @@ export async function issueCertificateOfOccupancy(
     return err('forbidden')
   }
   const today = await townToday(db, deps.now ?? new Date(), signal)
-  return await transactionResult(db, (tx) =>
-    issueInTransaction(tx, store, actor, input, today, signal),
-  )
+  return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
+    return await issueInTransaction(tx, store, actor, input, today, signal)
+  })
 }
