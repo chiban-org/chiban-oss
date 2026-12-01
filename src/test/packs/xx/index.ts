@@ -92,7 +92,7 @@ export const XX_PACK: StatePack = {
   },
   labels: {
     environmentalAgency: 'Vellmora Water Office',
-    environmentalAgencyShort: 'Water Office',
+    environmentalAgencyShort: 'the Water Office',
     stateLicenseNumber: 'Vellmora license number',
     recordsLaw: 'Open Records',
     recordsRequest: {
