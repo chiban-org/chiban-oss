@@ -1,0 +1,28 @@
+## Settings entry
+Building permits and code
+Whether the town issues building permits and which building code it enforces.
+## Editor view 1
+Checked: yes
+The town issues building permits
+Building code the town enforces
+(chosen) No building code
+Maine Uniform Building Code
+Maine Uniform Energy Code
+Maine Uniform Building and Energy Code
+Residents
+Value entered: none
+## Editor view 2
+Checked: no
+The town issues building permits
+Building code the town enforces
+No building code
+(chosen) Maine Uniform Building Code
+Maine Uniform Energy Code
+Maine Uniform Building and Energy Code
+Residents
+Value entered: 4001
+## Publishing
+a code the state does not offer | not a code this state allows
+building and energy code at 4001 residents | published
+building code at 4001 residents | towns over 4000 residents must enforce Maine Uniform Building and Energy Code
+no code at 4000 residents | published

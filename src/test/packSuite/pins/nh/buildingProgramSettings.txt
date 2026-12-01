@@ -1,0 +1,17 @@
+## Settings entry
+Building permits and code
+Whether the town issues building permits and which building code it enforces.
+## Editor view 1
+Checked: yes
+The town issues building permits
+Building code the town enforces:
+State building code
+## Editor view 2
+Checked: no
+The town issues building permits
+Building code the town enforces:
+No building code
+## Publishing
+a code the state does not offer | not a code this state allows
+no code | published
+the state code | published
