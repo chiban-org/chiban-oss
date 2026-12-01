@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { withPackForTest } from '@/features/packs/registry'
 import { uncoveredRules } from '@/test/packSuite/coverage'
+import { dueTargets } from '@/test/packSuite/dueTargets'
 import { scenarioIssues } from '@/test/packSuite/fixtureChecks'
 import { SUITE_PACKS, suiteCases } from '@/test/packSuite/suitePacks'
 
@@ -31,5 +32,12 @@ describe('the shared pack suite fixtures', () => {
       scenarios: { ...nh.scenarios, permit: { ...nh.scenarios.permit, typeKey: 'NOPE' } },
     }
     expect(scenarioIssues(broken)).toContain('permit.typeKey NOPE is not a fixture type')
+  })
+
+  it('probes NH periods that end on the observed Independence Day', () => {
+    const nh = SUITE_PACKS[0]
+    if (nh === undefined) throw new Error('no nh')
+    expect(dueTargets(nh.pack, 2027)).toContain('2027-07-05')
+    expect(dueTargets(nh.pack, 2027)).not.toContain('2027-07-04')
   })
 })
