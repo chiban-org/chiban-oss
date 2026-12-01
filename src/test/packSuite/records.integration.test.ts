@@ -2,11 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { useSuiteClock } from '@/test/packSuite/clock'
 import { expectPin, expectPinSet } from '@/test/packSuite/pins'
-import {
-  expectGatesOfSelectedPack,
-  releaseSuitePack,
-  selectSuitePack,
-} from '@/test/packSuite/selectPack'
+import { releaseSuitePack, selectSuitePack } from '@/test/packSuite/selectPack'
 import { suiteCases } from '@/test/packSuite/suitePacks'
 
 useSuiteClock()
@@ -38,9 +34,11 @@ describe.each(suiteCases())('records requests under %s', (id, suite) => {
   it('pins numbers, response dates, statements and exemptions', async () => {
     await selectSuitePack(suite)
     const { recordsPin } = await import('@/test/packSuite/records')
-    const { suiteWorld } = await import('@/test/packSuite/world')
-    const text = await recordsPin(handle.db, await suiteWorld(handle.db, suite))
-    await expectGatesOfSelectedPack(suite)
+    const { suiteGateLines, suiteWorld } = await import('@/test/packSuite/world')
+    const world = await suiteWorld(handle.db, suite)
+    const text = await recordsPin(handle.db, world)
+    const gates = suiteGateLines(world)
+    expect(gates.registered).toEqual(gates.expected)
     for (const shown of MUST_SHOW.get(suite.scenarios.packId) ?? []) {
       expect(text.replace(/\s+/g, ' ')).toContain(shown)
     }

@@ -2,11 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { useSuiteClock } from '@/test/packSuite/clock'
 import { expectPin, expectPinSet } from '@/test/packSuite/pins'
-import {
-  expectGatesOfSelectedPack,
-  releaseSuitePack,
-  selectSuitePack,
-} from '@/test/packSuite/selectPack'
+import { releaseSuitePack, selectSuitePack } from '@/test/packSuite/selectPack'
 import { suiteCases } from '@/test/packSuite/suitePacks'
 
 useSuiteClock()
@@ -32,9 +28,11 @@ describe.each(suiteCases())('enforcement under %s', (id, suite) => {
     it(`pins next steps, the order or notice and the penalty display: ${c.label}`, async () => {
       await selectSuitePack(suite)
       const { enforcementPin } = await import('@/test/packSuite/enforcement')
-      const { suiteWorld } = await import('@/test/packSuite/world')
-      const text = await enforcementPin(handle.db, await suiteWorld(handle.db, suite), c)
-      await expectGatesOfSelectedPack(suite)
+      const { suiteGateLines, suiteWorld } = await import('@/test/packSuite/world')
+      const world = await suiteWorld(handle.db, suite)
+      const text = await enforcementPin(handle.db, world, c)
+      const gates = suiteGateLines(world)
+      expect(gates.registered).toEqual(gates.expected)
       for (const shown of MUST_SHOW.get(suite.scenarios.packId)?.get(c.label) ?? [])
         expect(text).toContain(shown)
       await expectPin(id, 'enforcement', text, c.label)

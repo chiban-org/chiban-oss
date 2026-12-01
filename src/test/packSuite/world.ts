@@ -19,6 +19,7 @@ import { type BoardWorld, boardTypeBody, setupBoardWorld } from '@/test/boardFix
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestStore } from '@/test/objectStore'
 import { atSuiteTime } from '@/test/packSuite/clock'
+import { packGateLines } from '@/test/packSuite/packGates'
 import type { SuitePack } from '@/test/packSuite/suitePacks'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -81,6 +82,10 @@ export async function suiteWorld(db: Db, suite: SuitePack): Promise<SuiteWorld> 
   }
   const { store } = await makeTestStore()
   return { ...board, suite, store }
+}
+
+export function suiteGateLines(world: SuiteWorld): { expected: string[]; registered: string[] } {
+  return packGateLines(world.suite.pack)
 }
 
 export async function publishedTypeBody(db: Db, key: string): Promise<ApplicationTypeBody | null> {

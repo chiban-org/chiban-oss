@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { makeTestDb } from '@/test/db'
 import { useSuiteClock } from '@/test/packSuite/clock'
 import { expectPin, expectPinSet } from '@/test/packSuite/pins'
-import { gatesOfSelectedPack, releaseSuitePack, selectSuitePack } from '@/test/packSuite/selectPack'
+import { releaseSuitePack, selectSuitePack } from '@/test/packSuite/selectPack'
 import { suiteCases } from '@/test/packSuite/suitePacks'
 
 useSuiteClock()
@@ -26,9 +26,10 @@ describe.each(suiteCases())('decisions under %s', (id, suite) => {
       try {
         await selectSuitePack(suite)
         const { decisionPin } = await import('@/test/packSuite/decisions')
-        const { suiteWorld } = await import('@/test/packSuite/world')
-        const text = await decisionPin(handle.db, await suiteWorld(handle.db, suite), c)
-        built.set(c.label, { text, gates: await gatesOfSelectedPack(suite) })
+        const { suiteGateLines, suiteWorld } = await import('@/test/packSuite/world')
+        const world = await suiteWorld(handle.db, suite)
+        const text = await decisionPin(handle.db, world, c)
+        built.set(c.label, { text, gates: suiteGateLines(world) })
       } finally {
         await releaseSuitePack()
         await handle.drop()

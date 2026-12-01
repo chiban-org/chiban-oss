@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applicationDocumentItems } from '@/db/schema'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { useSuiteClock } from '@/test/packSuite/clock'
-import { gatesOfSelectedPack, releaseSuitePack, selectSuitePack } from '@/test/packSuite/selectPack'
+import { releaseSuitePack, selectSuitePack } from '@/test/packSuite/selectPack'
 import { suiteCases } from '@/test/packSuite/suitePacks'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -20,9 +20,8 @@ afterEach(async () => {
 describe.each(suiteCases())('the suite world under %s', (id, suite) => {
   it('registers the gates of the selected pack and no other', async () => {
     await selectSuitePack(suite)
-    const { suiteWorld } = await import('@/test/packSuite/world')
-    await suiteWorld(handle.db, suite)
-    const gates = await gatesOfSelectedPack(suite)
+    const { suiteGateLines, suiteWorld } = await import('@/test/packSuite/world')
+    const gates = suiteGateLines(await suiteWorld(handle.db, suite))
     expect(gates.registered).toEqual(gates.expected)
     const { codeEditionGate } = suite.pack.manifest.roles.rules
     if (codeEditionGate !== null) {
