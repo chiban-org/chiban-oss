@@ -6,7 +6,6 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
-import { buildingCodeOpenFor } from '@/features/enforcement/buildingCodeCutoff'
 import {
   type FindingRow,
   findingInUse,
@@ -16,6 +15,7 @@ import {
   returnCaseIfAllWithdrawn,
   settleCompliedOrders,
 } from '@/features/enforcement/findingSettle'
+import { provisionKindOpenFor } from '@/features/enforcement/provisionKindCutoff'
 import { civilDateSchema } from '@/features/packs/schema'
 import { err, ok, type Result } from '@/types/result'
 
@@ -95,7 +95,7 @@ export async function editFinding(
     if (
       values.provisionKind === 'building_code' &&
       finding.provisionKind !== 'building_code' &&
-      !(await buildingCodeOpenFor(tx, caseRow.createdAt, signal))
+      !(await provisionKindOpenFor(tx, 'building_code', caseRow.createdAt, signal))
     ) {
       return err('building_code_not_enforced')
     }

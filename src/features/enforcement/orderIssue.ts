@@ -14,10 +14,10 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { attachDocument } from '@/features/documents/attach'
-import { buildingCodeOpenFor } from '@/features/enforcement/buildingCodeCutoff'
 import { designationOn } from '@/features/enforcement/designations'
 import { contentProblem, issueBlock } from '@/features/enforcement/orderIssueChecks'
 import { renderOrderPdf } from '@/features/enforcement/orderPdf'
+import { provisionKindOpenFor } from '@/features/enforcement/provisionKindCutoff'
 import { stayFor } from '@/features/enforcement/stay'
 import { storeGeneratedBytes } from '@/features/files/ingest'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
@@ -101,7 +101,7 @@ export async function issueOrder(
     }
     if (
       order.ruleKey === packRoles().rules.buildingCodeOrder &&
-      !(await buildingCodeOpenFor(tx, caseRow.createdAt, signal))
+      !(await provisionKindOpenFor(tx, 'building_code', caseRow.createdAt, signal))
     ) {
       return err('building_code_not_enforced')
     }

@@ -6,8 +6,8 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
-import { buildingCodeOpenFor } from '@/features/enforcement/buildingCodeCutoff'
 import { mayRecordFinding } from '@/features/enforcement/caseTransitions'
+import { provisionKindOpenFor } from '@/features/enforcement/provisionKindCutoff'
 import { civilDateSchema } from '@/features/packs/schema'
 import { townToday } from '@/features/town/today'
 import { err, ok, type Result } from '@/types/result'
@@ -52,7 +52,7 @@ export async function recordFinding(
     }
     if (
       value.provisionKind === 'building_code' &&
-      !(await buildingCodeOpenFor(tx, row.createdAt, signal))
+      !(await provisionKindOpenFor(tx, 'building_code', row.createdAt, signal))
     ) {
       return err('building_code_not_enforced')
     }

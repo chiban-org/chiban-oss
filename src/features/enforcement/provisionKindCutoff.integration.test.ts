@@ -10,9 +10,9 @@ import { draftOrder, issueOrder, reviseDraftOrder } from '@/features/enforcement
 import { loadSectionListView } from '@/features/enforcement/sections/sectionListView'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { ObjectStore } from '@/features/storage/objectStore'
-import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { sendFixtureNotice } from '@/test/enforcementNoticeFixture'
+import { publishLocalOptions } from '@/test/localOptionFixtures'
 import { makeTestStore } from '@/test/objectStore'
 import { XX_NO_BUILDING } from '@/test/packs/xx/variants'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
@@ -79,19 +79,19 @@ async function insertedFinding(caseId: string, kind: Kind): Promise<string> {
 }
 
 async function publishProgram(codeChoice: string | null, residents: number | null = null) {
-  await saveAndPublish(handle.db, admin, 'building_program', 'default', {
-    key: 'default',
-    permitsEnabled: true,
-    codeChoice,
-    residents,
-  })
+  await publishLocalOptions(
+    handle.db,
+    admin,
+    { building_code_choice: codeChoice },
+    residents === null ? {} : { residents },
+  )
 }
 
 async function setPublishedAgo(interval: string) {
   await handle.db
     .update(configVersions)
     .set({ publishedAt: sql`now() - ${interval}::interval` })
-    .where(and(eq(configVersions.kind, 'building_program'), eq(configVersions.status, 'published')))
+    .where(and(eq(configVersions.kind, 'local_options'), eq(configVersions.status, 'published')))
 }
 
 async function setCaseCreated(caseId: string, at: ReturnType<typeof sql>) {

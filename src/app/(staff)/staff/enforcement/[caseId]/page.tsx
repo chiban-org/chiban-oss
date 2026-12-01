@@ -5,13 +5,13 @@ import { RecordLayout } from '@/components/layout/RecordLayout'
 import { SeePublicLink } from '@/components/SeePublicLink'
 import { StatusChip } from '@/components/StatusChip'
 import { NoPermission } from '@/components/staff/NoPermission'
-import { buildingCodeOpenFor } from '@/features/enforcement/buildingCodeCutoff'
 import { assigneeChoices, caseAssignee } from '@/features/enforcement/caseAssignment'
 import { loadCaseDetail } from '@/features/enforcement/caseDetail'
 import { type CaseView, caseViewFor } from '@/features/enforcement/caseView'
 import { caseChipStatus } from '@/features/enforcement/chipStatus'
 import { attachableComplaints } from '@/features/enforcement/complaintCandidates'
 import { CASE_STATUS_LABELS } from '@/features/enforcement/labels'
+import { provisionKindOpenFor } from '@/features/enforcement/provisionKindCutoff'
 import { loadFindingSuggestions } from '@/features/enforcement/sections/suggestionInputs'
 import { planCaseWork } from '@/features/enforcement/workPlan'
 import { hostedActions } from '@/features/enforcement/workPlanTypes'
@@ -106,8 +106,9 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
           { parcelId: loaded.value.staff.row.parcelId, today },
           ctx.signal,
         ),
-        buildingCodeOffered: await buildingCodeOpenFor(
+        buildingCodeOffered: await provisionKindOpenFor(
           ctx.db,
+          'building_code',
           loaded.value.staff.row.createdAt,
           ctx.signal,
         ),

@@ -18,7 +18,6 @@ import type { Actor } from '@/features/auth/actor'
 import { resolveCodeEdition } from '@/features/building/codeEdition'
 import { loadPanelDocuments, type PanelDocument } from '@/features/documents/panelData'
 import { getCase, type StaffCaseView } from '@/features/enforcement/access'
-import { buildingCodeEnforced } from '@/features/enforcement/buildingCodeCutoff'
 import {
   casePenaltyExposure,
   casePenaltyOf,
@@ -30,6 +29,7 @@ import { cureRuleByKey, cureRules, earliestReturnReceipt } from '@/features/enfo
 import { fineBalance } from '@/features/enforcement/fines'
 import { loadOrderDetail, type OrderDetail } from '@/features/enforcement/orderDetail'
 import type { PenaltyExposure } from '@/features/enforcement/penaltyExposure'
+import { provisionKindEnforced } from '@/features/enforcement/provisionKindCutoff'
 import { enforcementRulesFor } from '@/features/enforcement/ruleLinks'
 import type { SuggestionsByKind } from '@/features/enforcement/sections/suggestions'
 import { type StayState, stayBanner, stayFor } from '@/features/enforcement/stay'
@@ -103,7 +103,7 @@ async function withEditions(
   signal: AbortSignal,
 ): Promise<Finding[]> {
   if (!findings.some((f) => f.provisionKind === 'building_code')) return findings
-  if (!(await buildingCodeEnforced(db, signal))) return findings
+  if (!(await provisionKindEnforced(db, 'building_code', signal))) return findings
   const table = loadPack().codeEditions
   return findings.map((f) => {
     if (f.provisionKind !== 'building_code') return f

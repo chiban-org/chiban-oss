@@ -10,7 +10,7 @@ import {
   violationFindings,
 } from '@/db/schema'
 import { resolveCodeEdition } from '@/features/building/codeEdition'
-import { getBuildingProgram } from '@/features/buildingProgram/settings'
+import { provisionKindEnforced } from '@/features/enforcement/provisionKindCutoff'
 import {
   stateCodeReference,
   stateCodeSectionsFor,
@@ -157,10 +157,9 @@ export async function loadSuggestionInputs(
     used: await loadUsedRefs(db, signal),
     town: await loadTownRefs(db, signal),
     conditions: await loadConditionRefs(db, scope.parcelId, signal),
-    stateCode:
-      (await getBuildingProgram(db, signal)).codeChoice === null
-        ? []
-        : stateCodeRefs(await suggestedEditions(db, scope, signal)),
+    stateCode: (await provisionKindEnforced(db, 'building_code', signal))
+      ? stateCodeRefs(await suggestedEditions(db, scope, signal))
+      : [],
   }
 }
 

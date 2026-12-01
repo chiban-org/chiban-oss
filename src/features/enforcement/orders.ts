@@ -6,9 +6,9 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
-import { buildingCodeOpenFor } from '@/features/enforcement/buildingCodeCutoff'
 import { nextEnforcementNumber } from '@/features/enforcement/numbering'
 import { orderRuleKeyForKind } from '@/features/enforcement/orderAvailability'
+import { provisionKindOpenFor } from '@/features/enforcement/provisionKindCutoff'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { civilDateSchema } from '@/features/packs/schema'
 import { err, ok, type Result } from '@/types/result'
@@ -86,7 +86,7 @@ export async function draftOrder(
     if (findings.length !== new Set(value.findingIds).size) return err('findings_invalid')
     const resolved = orderRuleKeyFor(
       findings.map((f) => f.provisionKind),
-      await buildingCodeOpenFor(tx, caseRow.createdAt, signal),
+      await provisionKindOpenFor(tx, 'building_code', caseRow.createdAt, signal),
     )
     if (resolved.kind === 'split') return err('split_required')
     if (resolved.kind === 'not_enforced') return err('building_code_not_enforced')

@@ -6,8 +6,8 @@ import { loadCaseDetail } from '@/features/enforcement/caseDetail'
 import { openCase, setCaseStatus } from '@/features/enforcement/cases'
 import { recordFinding } from '@/features/enforcement/findings'
 import { setActivePackForTest } from '@/features/packs/registry'
-import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { publishLocalOptions } from '@/test/localOptionFixtures'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -31,12 +31,7 @@ afterEach(async () => {
 })
 
 async function publishProgram(codeChoice: string | null) {
-  await saveAndPublish(handle.db, admin, 'building_program', 'default', {
-    key: 'default',
-    permitsEnabled: true,
-    codeChoice,
-    residents: null,
-  })
+  await publishLocalOptions(handle.db, admin, { building_code_choice: codeChoice })
 }
 
 async function caseWith(

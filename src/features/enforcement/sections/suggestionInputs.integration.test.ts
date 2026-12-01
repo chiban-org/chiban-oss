@@ -15,9 +15,9 @@ import { loadSectionListView } from '@/features/enforcement/sections/sectionList
 import { loadFindingSuggestions } from '@/features/enforcement/sections/suggestionInputs'
 import { addTownSection } from '@/features/enforcement/sections/townSections'
 import { setupBoardWorld } from '@/test/boardFixtures'
-import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { decidedZba } from '@/test/hearingFixtures'
+import { publishLocalOptions } from '@/test/localOptionFixtures'
 import { makeTestStore } from '@/test/objectStore'
 import { makeParcel, seedParcelWorld, staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
@@ -252,12 +252,7 @@ describe('typed in findings, not on the list', () => {
 
 describe('a town that enforces no building code', () => {
   async function publishNoCode() {
-    await saveAndPublish(handle.db, admin, 'building_program', 'default', {
-      key: 'default',
-      permitsEnabled: true,
-      codeChoice: null,
-      residents: null,
-    })
+    await publishLocalOptions(handle.db, admin, { building_code_choice: null })
   }
 
   it('offers no state building code suggestions', async () => {
