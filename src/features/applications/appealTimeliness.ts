@@ -2,10 +2,11 @@ import type { DbOrTx } from '@/db/client'
 import type { ApplicationContext } from '@/features/applications/context'
 import { type LengthOf, resolvedLength } from '@/features/clocks/resolvedLength'
 import { computeRuleDue, resolveRuleLength } from '@/features/clocks/ruleEngine'
+import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { getVersion } from '@/features/config/store'
 import type { FormBody } from '@/features/forms/formSchema'
 import type { FieldValue, ProjectFacts } from '@/features/forms/validateSubmission'
-import { packHolidayCalendar } from '@/features/packs/holidays'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
 import type { ClockRule } from '@/features/packs/schema'
@@ -19,6 +20,7 @@ export interface AppealTimelinessInput {
   values: Record<string, FieldValue>
   receivedDate: CivilDate | null
   length?: LengthOf
+  calendar: TownCalendar
 }
 
 function appealWindowRule(): ClockRule | null {
@@ -48,7 +50,7 @@ export function lateAppealWarning(input: AppealTimelinessInput): string | null {
   const rule = appealWindowRule()
   if (decidedOn === null || input.receivedDate === null || rule === null) return null
   const length = input.length ?? packLength(rule)
-  const closes = computeRuleDue(rule, length, decidedOn, packHolidayCalendar()).due
+  const closes = computeRuleDue(rule, length, decidedOn, input.calendar).due
   if (compareCivil(input.receivedDate, closes) <= 0) return null
   return `Filed after the appeal window closed on ${formatCivilDate(closes)}.`
 }
@@ -68,5 +70,6 @@ export async function loadLateAppealWarning(
     values: app.values,
     receivedDate: app.receivedDate,
     length: await resolvedLength(db, rule, signal),
+    calendar: await loadTownCalendar(db, signal),
   })
 }

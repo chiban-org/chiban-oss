@@ -61,7 +61,8 @@ export function rehearingGrantedLabel(): string {
 }
 
 export function appealStepResultLabel(): string {
-  return `Result, for a ${rehearingWords().noun} decision or a decision after appeal`
+  const { article, noun } = rehearingWords()
+  return `Result, for ${article} ${noun} decision or a decision after appeal`
 }
 
 export type AppealStepKey =

@@ -15,7 +15,7 @@ import type { InspectionSettingsBody } from '@/features/inspections/settingsSche
 import { schedulingDates, slotStarts } from '@/features/inspections/slots'
 import { PORTAL_PARTY_ROLES } from '@/features/inspections/types'
 import { localToUtc, utcToLocal } from '@/features/inspections/zonedTime'
-import { packHolidayCalendar } from '@/features/packs/holidays'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { getTownSettings } from '@/features/town/settings'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
@@ -62,11 +62,12 @@ async function loadRules(db: Db, now: Date, signal: AbortSignal): Promise<Rules>
   const settings = await getInspectionSettings(db, signal)
   const today = await townToday(db, now, signal)
   const town = await getTownSettings(db, signal)
+  const calendar = (await loadTownCalendar(db, signal)).current
   return {
     settings,
     today,
     zone: town.ok ? town.value.timeZone : 'America/New_York',
-    openDates: new Set(schedulingDates(settings, packHolidayCalendar(), today)),
+    openDates: new Set(schedulingDates(settings, calendar, today)),
     grid: new Set(slotStarts(settings)),
   }
 }

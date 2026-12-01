@@ -1,4 +1,4 @@
-import { recordsRequest } from '@/features/packs/vocabulary'
+import { recordsRequests } from '@/features/packs/vocabulary'
 
 export const CAPABILITIES = {
   'permit.issue': 'Issue a permit or certificate',
@@ -45,7 +45,7 @@ export const CAPABILITIES = {
   'fine.record': 'Record a court-imposed fine on the ledger',
   'anonymous_intake.enable': 'Verify and enable anonymous complaint intake',
   get 'rtk.manage'() {
-    return `Log ${recordsRequest()}s, respond, withhold, and release records`
+    return `Log ${recordsRequests()}, respond, withhold, and release records`
   },
   'redaction.create': 'Draw redactions on a document version and run them',
   'disposition.propose': 'Propose a disposition batch from the retention worklist',

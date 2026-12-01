@@ -4,21 +4,15 @@ import type { CivilDate } from '@/types/civilDate'
 import type { AppealRoute } from './appeals'
 import type { BoardKind } from './boards'
 import type { StateCodeSection } from './codeSections'
+import type { CountingPolicy } from './counting'
 import type { LicenseLookup, LicenseTypeGroup } from './licenses'
 import type { PackManifest, PackRule } from './manifest'
 import type { RtkExemption } from './rtk'
 import type { StarterBundle } from './starterBundle'
 
-export interface PackHoliday {
-  date: CivilDate
-  name: string
-  citation: string
-}
-
-export interface CountingCitations {
-  dayCounting: string
-  businessDayRoll: string
-}
+export type PackHoliday =
+  | { date: CivilDate; name: string; citation: string; status: 'closed_by_law' }
+  | { date: CivilDate; name: string; citation: string; status: 'office_may_close'; key: string }
 
 interface PackParcelIdFormatBase {
   key: string
@@ -52,14 +46,20 @@ export interface PackCitations {
   abutterListIssued: { label: string; url: string | null }
 }
 
+export interface LabelForms {
+  singular: string
+  plural: string
+  article: 'a' | 'an'
+}
+
 export interface PackLabels {
   environmentalAgency: string
   environmentalAgencyShort: string
   stateLicenseNumber: string
   recordsLaw: string
-  recordsRequest: string
+  recordsRequest: LabelForms
   governingBody: string
-  rehearing: { noun: string; capitalised: string }
+  rehearing: { noun: string; capitalised: string; article: 'a' | 'an' }
   significantDecisionQuestion: string | null
   significantDecisionHelp: string | null
   administrativeOfficials: readonly [string, ...string[]]
@@ -102,7 +102,7 @@ export interface StatePack {
   starters: readonly StarterBundle[]
   inspectionSettingsDefault: InspectionSettingsBody
   holidays(year: number): PackHoliday[]
-  countingCitations: CountingCitations
+  counting: CountingPolicy
   licenseTypes: readonly LicenseTypeGroup[]
   defaultLicenseType(applicationTypeKey: string): string | null
   licenseLookup: LicenseLookup | null

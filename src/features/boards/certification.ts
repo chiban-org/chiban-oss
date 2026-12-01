@@ -3,14 +3,14 @@ import type { Db, Tx } from '@/db/client'
 import { applications, clocks, selectmenCertifications } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
+import { recordFiredOutcome } from '@/features/applications/firedOutcomes'
+import type { CoreState } from '@/features/applications/states'
 import { setSubstep, transitionApplication } from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
-import { offersCertification } from '@/features/boards/certificationClock'
-import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
+import { clockOperationOfLawEffects } from '@/features/clocks/operationOfLawRule'
 import type { GateResult } from '@/features/gates/evaluateGates'
-import { packRoles } from '@/features/packs/roles'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -27,12 +27,18 @@ async function certify(
   actor: Actor,
   app: ApplicationContext,
   decidedOn: CivilDate,
+  resultState: CoreState,
   signal: AbortSignal,
 ): Promise<Result<void, CertificationError>> {
   const moved = await transitionApplication(
     tx,
     actor,
-    { applicationId: app.id, to: 'decided', expectedRowVersion: app.rowVersion, onDate: decidedOn },
+    {
+      applicationId: app.id,
+      to: resultState,
+      expectedRowVersion: app.rowVersion,
+      onDate: decidedOn,
+    },
     signal,
   )
   if (!moved.ok) {
@@ -76,24 +82,40 @@ export async function recordSelectmenCertification(
     const app = await loadApplicationContext(tx, input.applicationId, signal)
     if (app === null) return err('not_found')
     if (app.state !== 'under_review') return err('not_under_review')
-    const [overdue] = await tx
-      .select({ ruleKey: clocks.ruleKey, ruleVersion: clocks.ruleVersion })
+    const overdueClocks = await tx
+      .select({
+        ruleKey: clocks.ruleKey,
+        ruleVersion: clocks.ruleVersion,
+        currentDue: clocks.currentDue,
+      })
       .from(clocks)
       .where(
         and(
           eq(clocks.applicationId, app.id),
-          clockRuleIs(packRoles().rules.planningBoardDecision),
           inArray(clocks.status, ['running', 'overdue']),
           lt(clocks.currentDue, input.requestedOn),
         ),
       )
       .orderBy(desc(clocks.createdAt))
-      .limit(1)
-    if (overdue === undefined || !offersCertification(overdue)) return err('clock_not_overdue')
+    const offering = overdueClocks
+      .map((clock) => ({ clock, effects: clockOperationOfLawEffects(clock) }))
+      .find((c) => c.effects?.offersRequest === true)
+    const resultState = offering?.effects?.resultState ?? null
+    if (offering?.effects == null || resultState === null) return err('clock_not_overdue')
+    const { clock: overdue, effects } = offering
     const decidedOn = input.decidedOn ?? input.requestedOn
     if (input.outcome === 'certified') {
-      const certified = await certify(tx, actor, app, decidedOn, signal)
+      const certified = await certify(tx, actor, app, decidedOn, resultState, signal)
       if (!certified.ok) return certified
+      await recordFiredOutcome(tx, {
+        applicationId: app.id,
+        ruleKey: overdue.ruleKey,
+        ruleVersion: overdue.ruleVersion,
+        trigger: 'on_request',
+        result: effects.result,
+        dueOn: overdue.currentDue as CivilDate,
+        firedOn: decidedOn,
+      })
     }
     await tx.insert(selectmenCertifications).values({
       applicationId: app.id,

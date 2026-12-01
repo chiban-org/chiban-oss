@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { recipientRolesFor } from '@/features/abutters/roles'
-import { offersCertification } from '@/features/boards/certificationClock'
 import { incompleteVoteDenies } from '@/features/boards/completenessVote'
+import { clockOffersRequest } from '@/features/clocks/operationOfLawRule'
 import { computeRuleDue, resolveRuleLength } from '@/features/clocks/ruleEngine'
 import { boardDecisionDeadlineKeys } from '@/features/decisions/decisionClocks'
 import { planRequirement } from '@/features/notices/requirementPlan'
 import { requirementsFor } from '@/features/notices/requirementsFor'
-import { packHolidayCalendar } from '@/features/packs/holidays'
+import { packTownCalendar } from '@/features/packs/holidays'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { withPackForTest } from '@/features/packs/registry'
 import type { ProceedingClassification } from '@/features/packs/schema'
@@ -32,7 +32,7 @@ function clockDue(key: string, start: string): string {
     if (rule.kind !== 'clock') throw new Error(`${key} is not a clock`)
     const setting = 'fromSetting' in rule.length ? ruleByKey(pack, rule.length.fromSetting) : null
     const length = resolveRuleLength(rule, EMPTY_FACTS, setting, undefined)
-    return computeRuleDue(rule, length, d(start), packHolidayCalendar()).due
+    return computeRuleDue(rule, length, d(start), packTownCalendar()).due
   })
 }
 
@@ -42,6 +42,7 @@ function noticeDue(key: string, anchor: string, stage: 'on_receipt' | 'before_he
     if (rule.kind !== 'notice_requirement') throw new Error(`${key} is not a requirement`)
     return planRequirement(rule, {
       hearingDate: d(anchor),
+      calendar: packTownCalendar(),
       flags: { regionalImpact: false, desWithin: false, sourceWaterArea: true },
       townLeadDays: {},
       publicChoice: null,
@@ -269,10 +270,10 @@ describe('the Planning Board classifications', () => {
 
 describe('board follow-up that only the NH pack models', () => {
   it('offers selectmen certification only for an NH decision clock', () => {
-    expect(offersCertification({ ruleKey: 'nh.pb.decision', ruleVersion: 1 })).toBe(true)
+    expect(clockOffersRequest({ ruleKey: 'nh.pb.decision', ruleVersion: 1 })).toBe(true)
     expect(
       withPackForTest(ME_PACK, () =>
-        offersCertification({ ruleKey: 'me.pb.decision_no_hearing', ruleVersion: 1 }),
+        clockOffersRequest({ ruleKey: 'me.pb.decision_no_hearing', ruleVersion: 1 }),
       ),
     ).toBe(false)
   })

@@ -9,8 +9,6 @@ import {
   findReinspectionTarget,
 } from '@/features/inspections/lookup'
 import { describePhoneHours } from '@/features/inspections/phoneHours'
-import { schedulingDates } from '@/features/inspections/slots'
-import { packHolidayCalendar } from '@/features/packs/holidays'
 import type { StaffContext } from '@/server/requireStaff'
 import { requestInspectionAction } from './actions'
 
@@ -95,7 +93,7 @@ function Outcome({ data, board }: { data: TakeRequestData; board: ScheduleBoardD
       applicationId={target.id}
       types={data.offered}
       {...(data.reinspectionOf === null ? {} : { reinspectionOf: data.reinspectionOf })}
-      dates={schedulingDates(board.settings, packHolidayCalendar(), board.today)}
+      dates={board.openDates}
       action={requestInspectionAction}
       channels={[
         { value: 'phone', label: 'Phone' },

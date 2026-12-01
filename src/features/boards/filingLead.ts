@@ -6,7 +6,7 @@ import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
 import { computeRuleDue } from '@/features/clocks/ruleEngine'
 import { resolveClockLength } from '@/features/clocks/startClocks'
 import { effectiveBindings } from '@/features/config/bindings'
-import { packHolidayCalendar } from '@/features/packs/holidays'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles, requireRuleRole } from '@/features/packs/roles'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
@@ -42,10 +42,10 @@ export async function filingLeadFor(
   const leadDays =
     settings.boards.find((b) => b.boardId === boardId)?.filingLeadDays ?? resolved.value
   const length = { unit: 'days' as const, value: leadDays }
+  const calendar = await loadTownCalendar(db, signal)
   return {
     leadDays,
-    lastFilingDay: (meetingDate) =>
-      computeRuleDue(rule, length, meetingDate, packHolidayCalendar()).due,
+    lastFilingDay: (meetingDate) => computeRuleDue(rule, length, meetingDate, calendar).due,
   }
 }
 

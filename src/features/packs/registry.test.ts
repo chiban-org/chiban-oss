@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { ErrorIds } from '@/constants/errorIds'
-import { packCountingCitations, packHolidayCalendar } from '@/features/packs/holidays'
+import { packHolidayCalendar } from '@/features/packs/holidays'
 import { loadPack } from '@/features/packs/loadPack'
 import { packInfo } from '@/features/packs/packInfo'
 import {
@@ -58,7 +58,7 @@ describe('pack registry', () => {
       expect(loadPack().id).toBe('xx')
       expect(loadPack().rules.map((r) => r.key)).toContain('xx.bp.decision')
       expect(packInfo()).toMatchObject({ id: 'xx', version: '0.1.0' })
-      expect(packCountingCitations().dayCounting).toBe('Vellmora Calendar Act 2')
+      expect(activePack().counting.dayCounting.citation).toBe('Vellmora Calendar Act 2')
       expect(packHolidayCalendar().holidayName('2027-03-03' as CivilDate)).toBe('Founding Day')
     })
     expect(loadPack().id).toBe('nh')

@@ -11,7 +11,7 @@ import { reinspectableFailureIds } from '@/features/inspections/lookup'
 import { describePhoneHours } from '@/features/inspections/phoneHours'
 import { schedulingDates } from '@/features/inspections/slots'
 import { PORTAL_PARTY_ROLES } from '@/features/inspections/types'
-import { packHolidayCalendar } from '@/features/packs/holidays'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { townToday } from '@/features/town/today'
 import { err, ok, type Result } from '@/types/result'
 
@@ -46,6 +46,7 @@ export async function loadPortalInspections(
   const paused = app.state === 'suspended' || (await isSuspended(db, applicationId, signal))
   const issued = app.state === 'issued'
   const types = await requestableTypes(db, applicationId, signal)
+  const calendar = (await loadTownCalendar(db, signal)).current
   return ok({
     applicationId,
     number: app.number,
@@ -53,7 +54,7 @@ export async function loadPortalInspections(
     requestsEnabled: settings.portalRequestsEnabled,
     canRequest: party && issued && !paused && settings.portalRequestsEnabled,
     types: types.map((t) => ({ checklistVersionId: t.checklistVersionId, label: t.label })),
-    dates: schedulingDates(settings, packHolidayCalendar(), today),
+    dates: schedulingDates(settings, calendar, today),
     phoneHoursText: describePhoneHours(settings),
     history: await listInspectionHistory(db, actor, applicationId, signal),
     reinspectableIds: [...(await reinspectableFailureIds(db, applicationId))],

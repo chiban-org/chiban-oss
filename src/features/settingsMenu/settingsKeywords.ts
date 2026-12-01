@@ -3,6 +3,7 @@ export const SETTINGS_KEYWORDS: ReadonlyMap<string, string> = new Map([
     '/staff/settings/town-profile',
     'office name address phone email website office hours logo contact details',
   ],
+  ['/staff/settings/office-closures', 'snow day closed holiday closure office hours deadlines'],
   [
     '/staff/settings/parcel-id-formats',
     'parcel id map lot cama gis assessor number digits width import display identifier',

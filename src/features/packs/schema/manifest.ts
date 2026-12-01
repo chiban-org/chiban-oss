@@ -12,6 +12,7 @@ import {
   CureNoticeRuleSchema,
 } from './enforcement'
 import { type LocalOptionsDeclaration, LocalOptionsDeclarationSchema } from './localOptions'
+import { operationOfLawIssues } from './operationOfLawIssues'
 import {
   type CodeEditionEntry,
   CodeEditionEntrySchema,
@@ -129,9 +130,6 @@ function settingClockIssues(rules: PackRule[]): string[] {
   const issues: string[] = []
   for (const r of rules) {
     if (r.kind !== 'clock') continue
-    if (r.consequence.kind === 'deemed_refused' && r.clockType !== 'action_due') {
-      issues.push(`clock ${r.key} is deemed_refused and must be an action_due clock`)
-    }
     if (r.consequence.kind === 'void_unless_recorded' && r.clockType !== 'action_due') {
       issues.push(`clock ${r.key} is void_unless_recorded and must be an action_due clock`)
     }
@@ -211,6 +209,7 @@ export const PackManifestSchema = z
       ...cureIssues(m.rules),
       ...penaltyRoleIssues(m.roles, m.rules),
       ...localOptionManifestIssues(m),
+      ...operationOfLawIssues(m.rules),
     ]
     for (const message of issues) ctx.addIssue({ code: 'custom', message })
   })

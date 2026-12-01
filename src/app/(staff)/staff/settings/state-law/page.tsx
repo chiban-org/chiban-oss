@@ -10,6 +10,7 @@ import {
 } from '@/features/config/settingsTableView'
 import { publishedTownRuleValues } from '@/features/config/townRuleValues'
 import { type RawSearchParams, readTableParams } from '@/features/dataTable/params'
+import { loadOfficeClosuresView } from '@/features/officeClosures/closuresView'
 import { loadPack } from '@/features/packs/loadPack'
 import { packInfo } from '@/features/packs/packInfo'
 import { ruleSummary } from '@/features/packs/ruleSummary'
@@ -37,9 +38,9 @@ export default async function StateLawPage({
   const townValues = await publishedTownRuleValues(ctx.db, ctx.signal)
   const info = packInfo()
   const town = await getTownSettings(ctx.db, ctx.signal)
-  const year = civilYear(
-    todayInTimeZone(town.ok ? town.value.timeZone : 'America/New_York', new Date()),
-  )
+  const today = todayInTimeZone(town.ok ? town.value.timeZone : 'America/New_York', new Date())
+  const year = civilYear(today)
+  const view = await loadOfficeClosuresView(ctx.db, today, ctx.signal)
   return (
     <main>
       <SettingsHeader
@@ -47,7 +48,7 @@ export default async function StateLawPage({
         lead="The rules Chiban follows from state law, and what the town can change in each."
       />
       <PackRules rules={rules} links={ruleSort.links} townValues={townValues} />
-      <Holidays year={year} />
+      <Holidays year={year} view={view} />
       <p className="text-sm text-muted-foreground">{`Jurisdiction pack ${info.id} version ${info.version}, fingerprint ${info.hash.slice(0, 12)}.`}</p>
     </main>
   )

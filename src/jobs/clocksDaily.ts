@@ -2,7 +2,7 @@ import { and, eq, inArray, isNull, lt } from 'drizzle-orm'
 import { JOB_NAMES } from '@/constants/jobNames'
 import type { Tx } from '@/db/client'
 import { applications, clocks, relianceLinks } from '@/db/schema'
-import { refuseBySilence } from '@/features/applications/deemedRefusal'
+import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
 import { transitionApplication } from '@/features/applications/transition'
 import {
   isActionDue,
@@ -160,7 +160,7 @@ export const clocksDailyJob = defineJob<DailyPayload>({
   handler: async (payload, ctx) => {
     const today = payload.today ?? (await townToday(ctx.db, new Date(), ctx.signal))
     const overdue = await markOverdue(ctx.db, today)
-    const refusal = await refuseBySilence(ctx.db, today, ctx.signal)
+    const refusal = await fireAutomaticOutcomes(ctx.db, today, ctx.signal)
     await markUnrecordedVoid(ctx.db, today, ctx.signal)
     await noticeOverdueClocks(ctx.db, overdue, ctx.signal)
     await warnClocksDueSoon(ctx.db, today, ctx.signal)

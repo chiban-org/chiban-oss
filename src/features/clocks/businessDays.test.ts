@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { computeDue } from '@/features/clocks/computeDue'
 import { describeCounting } from '@/features/clocks/describeCounting'
 import { makeHolidayCalendar } from '@/features/clocks/holidayCalendar'
+import { packById } from '@/features/packs/registry'
 import type { CivilDate } from '@/types/civilDate'
 
 const holidays = makeHolidayCalendar((y) => nhLegalHolidays(y))
+const policy = packById('nh').counting
 const d = (s: string) => s as CivilDate
-const citations = { dayCounting: 'RSA 21:35 I', businessDayRoll: 'RSA 21:35 II' }
 
 function businessDays(start: string, value: number) {
   return computeDue({
@@ -16,6 +17,7 @@ function businessDays(start: string, value: number) {
     direction: 'after',
     clockType: 'action_due',
     holidays,
+    policy,
   })
 }
 
@@ -44,8 +46,9 @@ describe('business-day counting', () => {
       direction: 'after' as const,
       clockType: 'action_due' as const,
       holidays,
+      policy,
     }
-    const text = describeCounting(input, computeDue(input), citations)
+    const text = describeCounting(input, computeDue(input))
     expect(text).toContain('5 business days after 2027-07-01')
     expect(text).toContain('Saturdays, Sundays, and legal holidays')
   })
@@ -59,6 +62,7 @@ describe('thirty-day filing windows', () => {
       direction: 'after',
       clockType: 'filing_window',
       holidays,
+      policy,
     })
 
   it('rehearing due 2027-05-15 rolls to 2027-05-17', () => {

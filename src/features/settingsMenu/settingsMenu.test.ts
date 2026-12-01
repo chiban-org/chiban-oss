@@ -33,14 +33,27 @@ describe('settings menu', () => {
   it('shows an admin every settings page, the town group first', () => {
     const labels = labelsFor('admin')
     expect(labels).toHaveLength(SETTINGS_MENU_ITEMS.length)
-    expect(labels.slice(0, 6)).toEqual([
+    expect(labels.slice(0, 7)).toEqual([
       'Town profile',
+      'Office closures',
       'Parcel ID formats',
       'Letterhead',
       'Signers',
       'Notification wording',
       'Application types',
     ])
+  })
+
+  it('lists Office closures in the town section with its search keywords', () => {
+    const sections = groupSettingsMenu(settingsMenuFor(viewerOf('admin')))
+    const town = sections.find((s) => s.key === 'town')
+    expect(town?.items.find((i) => i.href === '/staff/settings/office-closures')?.label).toBe(
+      'Office closures',
+    )
+    expect(SETTINGS_KEYWORDS.get('/staff/settings/office-closures')).toBe(
+      'snow day closed holiday closure office hours deadlines',
+    )
+    expect(labelsFor('staff')).not.toContain('Office closures')
   })
 
   it('groups the admin menu in the fixed order', () => {

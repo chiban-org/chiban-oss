@@ -2,7 +2,7 @@ import { ME_APPEAL_ROUTES } from '@packs/me/appealRoutes'
 import { ME_BOARD_KINDS } from '@packs/me/boardSchema'
 import { ME_STATE_CODE_SECTIONS } from '@packs/me/buildingCodeSections'
 import { ME_CLASSIFICATIONS } from '@packs/me/classifications'
-import { ME_COUNTING_CITATIONS } from '@packs/me/countingCitations'
+import { ME_COUNTING } from '@packs/me/counting'
 import { meLegalHolidays } from '@packs/me/holidays'
 import { ME_LICENSE_LOOKUP, ME_LICENSE_TYPES, meDefaultLicenseType } from '@packs/me/licenseTypes'
 import { ME_PACK_MANIFEST } from '@packs/me/manifest'
@@ -50,8 +50,9 @@ export const ME_PACK: StatePack = {
   classificationKeys: ME_CLASSIFICATIONS.map((c) => c.key),
   starters: ME_STARTERS,
   inspectionSettingsDefault: ME_INSPECTION_SETTINGS_DEFAULT,
-  holidays: (year) => meLegalHolidays(year),
-  countingCitations: ME_COUNTING_CITATIONS,
+  holidays: (year) =>
+    meLegalHolidays(year).map((holiday) => ({ ...holiday, status: 'closed_by_law' as const })),
+  counting: ME_COUNTING,
   licenseTypes: ME_LICENSE_TYPES,
   defaultLicenseType: meDefaultLicenseType,
   licenseLookup: ME_LICENSE_LOOKUP,
@@ -82,9 +83,9 @@ export const ME_PACK: StatePack = {
     environmentalAgencyShort: 'Maine DEP',
     stateLicenseNumber: 'Maine license number',
     recordsLaw: 'FOAA',
-    recordsRequest: 'FOAA request',
+    recordsRequest: { singular: 'FOAA request', plural: 'FOAA requests', article: 'a' },
     governingBody: 'municipal officers',
-    rehearing: { noun: 'reconsideration', capitalised: 'Reconsideration' },
+    rehearing: { noun: 'reconsideration', capitalised: 'Reconsideration', article: 'a' },
     significantDecisionQuestion:
       'Is this a significant land use decision (large buildings, more than 3 acres, or 10 or more lots)?',
     significantDecisionHelp: SIGNIFICANT_DECISION_HELP,

@@ -45,7 +45,7 @@ export interface TransitionInput {
     | 'revoked_under_hold'
   cutover?: boolean
   boardVote?: boolean
-  deemedRefusal?: true
+  byOperationOfLaw?: true
   holdId?: string
 }
 
@@ -67,7 +67,7 @@ export interface TransitionOutcome {
   rowVersion: number
 }
 
-const NO_FLAGS = { cutover: false, deemedRefusal: false, underHold: false }
+const NO_FLAGS = { cutover: false, byOperationOfLaw: false, underHold: false }
 const NEEDS_ISSUE_CAPABILITY: readonly CoreState[] = ['issued', 'decided', 'denied']
 const BOARD_RECORD_STATES: readonly CoreState[] = ['under_review', 'decided', 'denied']
 
@@ -76,10 +76,11 @@ async function isAllowedActor(
   actor: AnyActor,
   app: ApplicationContext,
   to: CoreState,
-  flags: { cutover: boolean; deemedRefusal: boolean; underHold: boolean },
+  flags: { cutover: boolean; byOperationOfLaw: boolean; underHold: boolean },
   signal: AbortSignal,
 ): Promise<boolean> {
-  if (actor.kind === 'system') return to === 'expired' || (to === 'denied' && flags.deemedRefusal)
+  if (actor.kind === 'system')
+    return to === 'expired' || (to === 'denied' && flags.byOperationOfLaw)
   if (flags.cutover) return await hasCapability(tx, actor.userId, 'cutover.import', signal)
   if (flags.underHold && (await isHoldMove(tx, app, to, signal))) {
     return await hasCapability(tx, actor.userId, 'enforcement.manage', signal)
@@ -130,7 +131,7 @@ async function gateResultsFor(
   skipGates: boolean,
   signal: AbortSignal,
 ): Promise<GateResult[]> {
-  if (skipGates || input.cutover === true || input.deemedRefusal === true) return []
+  if (skipGates || input.cutover === true || input.byOperationOfLaw === true) return []
   const results = await evaluateGates(tx, app, input.to, today, signal)
   const reason = input.closureReason
   if (reason === undefined) return results
@@ -141,7 +142,7 @@ async function gateResultsFor(
 }
 
 function notifiesParties(input: TransitionInput, from: CoreState): boolean {
-  if (input.cutover === true || input.deemedRefusal === true) return false
+  if (input.cutover === true || input.byOperationOfLaw === true) return false
   return input.to === 'denied' || (input.to === 'issued' && from !== 'suspended')
 }
 
@@ -234,7 +235,7 @@ export async function transitionApplication(
       input.to,
       {
         cutover: input.cutover === true,
-        deemedRefusal: input.deemedRefusal === true,
+        byOperationOfLaw: input.byOperationOfLaw === true,
         underHold: input.holdId !== undefined,
       },
       signal,

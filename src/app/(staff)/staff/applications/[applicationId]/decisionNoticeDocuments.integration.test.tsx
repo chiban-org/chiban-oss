@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applicationDocumentLinks, applications, documents, users } from '@/db/schema'
-import { recordDecisionNotice } from '@/features/applications/deemedRefusal'
+import { recordDecisionNotice } from '@/features/applications/decisionNotice'
 import { STAFF_DECISION_LETTER_TITLE } from '@/features/applications/staffDecision'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -11,6 +11,7 @@ import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { sectionOf } from '@/test/htmlSections'
 import { XX_PACK } from '@/test/packs/xx'
+import { XX_AUTOMATIC_CONSEQUENCE } from '@/test/packs/xx/operationOfLaw'
 import { xxPackWith } from '@/test/packs/xx/variants'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -49,10 +50,7 @@ const refusingRules = XX_PACK.manifest.rules.map((r) =>
   r.key === RULE && r.kind === 'clock'
     ? {
         ...r,
-        consequence: {
-          kind: 'deemed_refused' as const,
-          text: 'Failure to decide within the period is a refusal.',
-        },
+        consequence: XX_AUTOMATIC_CONSEQUENCE,
       }
     : r,
 )

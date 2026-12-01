@@ -6,9 +6,10 @@ import {
   sourceWaterDeterminations,
 } from '@/db/schema'
 import type { ApplicationContext } from '@/features/applications/context'
-import { townLeads } from '@/features/notices/deriveItems'
 import { planRequirement, type RequirementFlags } from '@/features/notices/requirementPlan'
 import { requirementsFor } from '@/features/notices/requirementsFor'
+import { townLeads } from '@/features/notices/townLeads'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
 import type { ProceedingClassification } from '@/features/packs/schema'
@@ -71,11 +72,13 @@ export async function earliestNoticeDue(
   const flags = await strictestFlags(db, app.id, classification)
   const rules = requirementsFor(classification, flags, 'before_hearing')
   const leads = await townLeads(db, rules, signal)
+  const calendar = await loadTownCalendar(db, signal)
   return (hearingDate) =>
     rules
       .map((rule) =>
         planRequirement(rule, {
           hearingDate,
+          calendar,
           flags,
           townLeadDays: leads,
           publicChoice: null,

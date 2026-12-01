@@ -3,6 +3,7 @@ import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import { lateAppealWarning } from '@/features/applications/appealTimeliness'
 import { planWork } from '@/features/applications/workPlan'
+import { buildTownCalendar, type TownCalendar } from '@/features/clocks/townCalendar'
 import { withPackForTest } from '@/features/packs/registry'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -23,6 +24,7 @@ describe('a late administrative appeal', () => {
         form,
         values: { decision_date: '2026-10-01' },
         receivedDate: d('2026-11-22'),
+        calendar: buildTownCalendar(ME_PACK, []),
       }),
     )
     expect(warning).toBe('Filed after the appeal window closed on November 2, 2026.')
@@ -34,6 +36,7 @@ describe('a late administrative appeal', () => {
         form,
         values: { decision_date: '2026-10-01' },
         receivedDate: d('2026-10-20'),
+        calendar: buildTownCalendar(ME_PACK, []),
       }),
     )
     expect(warning).toBeNull()
@@ -46,6 +49,7 @@ describe('a late administrative appeal', () => {
         values: { decision_date: '2026-10-01' },
         receivedDate: d('2026-10-20'),
         length: { unit: 'days', value: 14 },
+        calendar: buildTownCalendar(ME_PACK, []),
       }),
     )
     expect(warning).toBe('Filed after the appeal window closed on October 15, 2026.')
@@ -53,9 +57,17 @@ describe('a late administrative appeal', () => {
 
   it('says nothing without a decision date or a received date', () => {
     withPackForTest(ME_PACK, () => {
-      expect(lateAppealWarning({ form, values: {}, receivedDate: d('2026-11-22') })).toBeNull()
+      const calendar = buildTownCalendar(ME_PACK, [])
       expect(
-        lateAppealWarning({ form, values: { decision_date: '2026-10-01' }, receivedDate: null }),
+        lateAppealWarning({ form, values: {}, receivedDate: d('2026-11-22'), calendar }),
+      ).toBeNull()
+      expect(
+        lateAppealWarning({
+          form,
+          values: { decision_date: '2026-10-01' },
+          receivedDate: null,
+          calendar,
+        }),
       ).toBeNull()
     })
   })
@@ -66,9 +78,42 @@ describe('a late administrative appeal', () => {
         form: formOf(NH_PACK, 'nh.starter.zba_administrative_appeal'),
         values: { decision_date: '2026-10-01' },
         receivedDate: d('2026-11-22'),
+        calendar: buildTownCalendar(NH_PACK, []),
       }),
     )
     expect(warning).toMatch(/^Filed after the appeal window closed on /)
+  })
+})
+
+describe('a late administrative appeal with a town closure', () => {
+  const form = formOf(ME_PACK, 'me.starter.boa_admin_appeal')
+  const late = (calendar: TownCalendar) =>
+    withPackForTest(ME_PACK, () =>
+      lateAppealWarning({
+        form,
+        values: { decision_date: '2026-10-01' },
+        receivedDate: d('2026-10-16'),
+        length: { unit: 'days', value: 14 },
+        calendar,
+      }),
+    )
+  const storm = (removedOn: CivilDate | null) =>
+    buildTownCalendar(ME_PACK, [
+      { kind: 'one_off', closedOn: d('2026-10-15'), reason: 'Storm', removedOn },
+    ])
+
+  it('a town closure on the last day moves the window to the next business day', () => {
+    expect(late(storm(null))).toBeNull()
+  })
+
+  it('a closure removed before the decision does not count', () => {
+    expect(late(storm(d('2026-09-30')))).toBe(
+      'Filed after the appeal window closed on October 15, 2026.',
+    )
+  })
+
+  it('a closure removed on the decision day still counts', () => {
+    expect(late(storm(d('2026-10-01')))).toBeNull()
   })
 })
 

@@ -1,0 +1,10 @@
+## Clocks
+Building permit decision deadline | Vellmora Permit Act 4 | Application completed | 2027-03-02 | 2027-03-23 | 2027-03-23 | none | 21 calendar days after 2027-03-02. Start day excluded, last day included (Vellmora Calendar Act 2). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (Vellmora Calendar Act 7). | Failure to decide within the period is a refusal. | The act provides no extension. | lapsed
+## State
+Applicant sees | Refused by operation of law
+Application type | Building permit
+Completed | none
+Received | 2027-03-02
+Staff step | none
+## Appeal graph
+Administrative decision | March 24, 2027 | Denied | none | none | none

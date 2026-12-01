@@ -1,18 +1,19 @@
-import { type HolidayCalendar, makeHolidayCalendar } from '@/features/clocks/holidayCalendar'
+import type { HolidayCalendar } from '@/features/clocks/holidayCalendar'
+import { buildTownCalendar, type TownCalendar } from '@/features/clocks/townCalendar'
 import { activePack } from '@/features/packs/registry'
-import type { CountingCitations, StatePack } from '@/features/packs/schema'
+import type { StatePack } from '@/features/packs/schema'
 
-const calendars = new WeakMap<StatePack, HolidayCalendar>()
+const calendars = new WeakMap<StatePack, TownCalendar>()
 
-export function packHolidayCalendar(): HolidayCalendar {
+export function packTownCalendar(): TownCalendar {
   const pack = activePack()
   const cached = calendars.get(pack)
   if (cached !== undefined) return cached
-  const built = makeHolidayCalendar((year) => pack.holidays(year))
+  const built = buildTownCalendar(pack, [])
   calendars.set(pack, built)
   return built
 }
 
-export function packCountingCitations(): CountingCitations {
-  return activePack().countingCitations
+export function packHolidayCalendar(): HolidayCalendar {
+  return packTownCalendar().current
 }

@@ -1,12 +1,21 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { applications, clocks } from '@/db/schema'
+import {
+  appealNodes,
+  applications,
+  clocks,
+  operationOfLawOutcomes,
+  selectmenCertifications,
+} from '@/db/schema'
+import { shownOutcomeOf } from '@/features/applications/firedOutcomes'
 import { summarizeApplications } from '@/features/applications/recordSource'
 import { recordCompletenessVote, setAcceptanceMeeting } from '@/features/boards/acceptance'
 import { BOARD_SETTINGS_DEFAULT } from '@/features/boards/boardSettings'
 import { recordSelectmenCertification } from '@/features/boards/certification'
 import { scheduleMeeting } from '@/features/boards/meetings'
+import { boardPanelClocks } from '@/features/boards/panelClocks'
 import { adjustClock } from '@/features/clocks/adjustClock'
+import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import {
   BOARD_FIXTURE_NOW,
   type BoardWorld,
@@ -144,5 +153,79 @@ describe('selectmen certification', () => {
       signal,
     )
     expect(result).toEqual({ ok: false, error: 'forbidden' })
+  })
+
+  it('certified writes one fired outcome and no appeal node, and shows nothing', async () => {
+    const id = await accepted()
+    await recordSelectmenCertification(
+      handle.db,
+      world.staff,
+      {
+        applicationId: id,
+        requestedOn: d('2027-06-19'),
+        outcome: 'certified',
+        decidedOn: d('2027-06-25'),
+      },
+      signal,
+    )
+    expect(await handle.db.select().from(operationOfLawOutcomes)).toEqual([
+      expect.objectContaining({
+        applicationId: id,
+        ruleKey: 'nh.pb.decision',
+        ruleVersion: 1,
+        trigger: 'on_request',
+        result: 'approved',
+        dueOn: '2027-06-18',
+        firedOn: '2027-06-25',
+      }),
+    ])
+    expect(
+      await handle.db.select().from(appealNodes).where(eq(appealNodes.applicationId, id)),
+    ).toEqual([])
+    expect(await shownOutcomeOf(handle.db, id)).toBeNull()
+  })
+
+  it('refused records the request and fires nothing', async () => {
+    const id = await accepted()
+    await recordSelectmenCertification(
+      handle.db,
+      world.staff,
+      { applicationId: id, requestedOn: d('2027-06-19'), outcome: 'refused' },
+      signal,
+    )
+    expect((await handle.db.select().from(selectmenCertifications)).map((r) => r.outcome)).toEqual([
+      'refused',
+    ])
+    expect(await handle.db.select().from(operationOfLawOutcomes)).toEqual([])
+  })
+
+  it('pending records the request and fires nothing', async () => {
+    const id = await accepted()
+    await recordSelectmenCertification(
+      handle.db,
+      world.staff,
+      { applicationId: id, requestedOn: d('2027-06-19'), outcome: 'pending' },
+      signal,
+    )
+    expect((await handle.db.select().from(selectmenCertifications)).map((r) => r.outcome)).toEqual([
+      'pending',
+    ])
+    expect(await handle.db.select().from(operationOfLawOutcomes)).toEqual([])
+  })
+
+  it('a variance application offers no request', async () => {
+    const id = await submitBoardApplication(handle.db, world, world.zbaTypeKey, '2027-03-24')
+    expect((await boardPanelClocks(handle.db, id)).decisionOpen).toBe(false)
+  })
+
+  it('the board panel offers the request on the site plan application', async () => {
+    expect((await boardPanelClocks(handle.db, await accepted())).decisionOpen).toBe(true)
+  })
+
+  it('keeps the planning board decision consequence text', () => {
+    const rule = ruleByKey(loadPack(), 'nh.pb.decision', 1)
+    expect(rule.kind === 'clock' && rule.consequence.text).toBe(
+      "If the board does not act in time, the selectmen certify approval on the application; if they fail to, the superior court may order approval on the applicant's petition (RSA 676:4 I(c)).",
+    )
   })
 })

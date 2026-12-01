@@ -153,7 +153,7 @@ describe('a clock cancelled by the hearing held event', () => {
     const applicationId = await acceptedApplication()
     const rows = await clockRows(applicationId)
     const first = rows.find((c) => c.ruleKey === NO_HEARING)
-    expect(first).toMatchObject({ status: 'running', currentDue: '2027-05-01' })
+    expect(first).toMatchObject({ status: 'running', currentDue: '2027-05-03' })
     expect(rows.find((c) => c.ruleKey === AFTER_HEARING)).toBeUndefined()
   })
 
@@ -169,7 +169,7 @@ describe('a clock cancelled by the hearing held event', () => {
       status: 'running',
       startEvent: 'hearing_held',
       startDate: MEETING_DATE,
-      currentDue: '2027-05-15',
+      currentDue: '2027-05-17',
     })
   })
 

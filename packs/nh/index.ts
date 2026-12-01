@@ -1,7 +1,7 @@
 import { NH_APPEAL_ROUTES } from '@packs/nh/appealRoutes'
 import { CLASSIFICATION_KEYS, NH_BOARD_KINDS } from '@packs/nh/boardSchema'
 import { NH_STATE_CODE_SECTIONS } from '@packs/nh/buildingCodeSections'
-import { NH_COUNTING_CITATIONS } from '@packs/nh/countingCitations'
+import { NH_COUNTING } from '@packs/nh/counting'
 import { nhLegalHolidays } from '@packs/nh/holidays'
 import { NH_LICENSE_LOOKUP, NH_LICENSE_TYPES, nhDefaultLicenseType } from '@packs/nh/licenseTypes'
 import { NH_PACK_MANIFEST } from '@packs/nh/manifest'
@@ -49,8 +49,9 @@ export const NH_PACK: StatePack = {
   classificationKeys: CLASSIFICATION_KEYS,
   starters: NH_STARTERS,
   inspectionSettingsDefault: NH_INSPECTION_SETTINGS_DEFAULT,
-  holidays: (year) => nhLegalHolidays(year),
-  countingCitations: NH_COUNTING_CITATIONS,
+  holidays: (year) =>
+    nhLegalHolidays(year).map((holiday) => ({ ...holiday, status: 'closed_by_law' as const })),
+  counting: NH_COUNTING,
   licenseTypes: NH_LICENSE_TYPES,
   defaultLicenseType: nhDefaultLicenseType,
   licenseLookup: NH_LICENSE_LOOKUP,
@@ -72,9 +73,13 @@ export const NH_PACK: StatePack = {
     environmentalAgencyShort: 'NH DES',
     stateLicenseNumber: 'NH license number',
     recordsLaw: 'Right-to-Know',
-    recordsRequest: 'Right-to-Know request',
+    recordsRequest: {
+      singular: 'Right-to-Know request',
+      plural: 'Right-to-Know requests',
+      article: 'a',
+    },
     governingBody: 'selectmen',
-    rehearing: { noun: 'rehearing', capitalised: 'Rehearing' },
+    rehearing: { noun: 'rehearing', capitalised: 'Rehearing', article: 'a' },
     significantDecisionQuestion: null,
     significantDecisionHelp: null,
     administrativeOfficials: ['building inspector', 'zoning administrator'],

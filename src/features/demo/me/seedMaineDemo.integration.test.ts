@@ -11,12 +11,12 @@ import {
   clocks,
   cureNotices,
   decisionDeliveries,
-  deemedRefusals,
   enforcementCases,
   enforcementDesignations,
   hearings,
   inspections,
   noticeSets,
+  operationOfLawOutcomes,
   parcelAliases,
   projects,
   rtkRequests,
@@ -152,9 +152,13 @@ describe('the Fernhollow stories', () => {
     expect(app.state).toBe('denied')
     const [refusal] = await handle.db
       .select()
-      .from(deemedRefusals)
-      .where(eq(deemedRefusals.applicationId, app.id))
-    expect(refusal?.ruleKey).toBe('me.bp.decision')
+      .from(operationOfLawOutcomes)
+      .where(eq(operationOfLawOutcomes.applicationId, app.id))
+    expect(refusal).toMatchObject({
+      ruleKey: 'me.bp.decision',
+      trigger: 'automatic',
+      result: 'refused',
+    })
   })
 
   it('has an issued shoreland permit with its decision date met', async () => {

@@ -147,9 +147,9 @@ const TOP_UPS: { table: string; statement: ReturnType<typeof sql> }[] = [
       select id, '2027-03-19', 'Coverage reason', gen_random_uuid() from applications limit 1`,
   },
   {
-    table: 'deemed_refusals',
-    statement: sql`insert into deemed_refusals (application_id, rule_key, rule_version, due_on, fired_on)
-      select id, 'export.coverage', 1, '2027-03-20', '2027-03-21' from applications limit 1`,
+    table: 'operation_of_law_outcomes',
+    statement: sql`insert into operation_of_law_outcomes (application_id, rule_key, rule_version, trigger, result, due_on, fired_on)
+      select id, 'export.coverage', 1, 'automatic', 'refused', '2027-03-20', '2027-03-21' from applications limit 1`,
   },
   {
     table: 'trc_routings',
@@ -233,6 +233,12 @@ const TOP_UPS: { table: string; statement: ReturnType<typeof sql> }[] = [
     statement: sql`insert into counter_intakes (application_id, applicant_party_id, taken_by)
       select a.id, pp.id, a.created_by from applications a
       join project_parties pp on pp.project_id = a.project_id limit 1`,
+  },
+  {
+    table: 'office_closures',
+    statement: sql`insert into office_closures (kind, closed_on, reason, added_on, added_by)
+      select 'one_off', '2027-02-05', 'Export coverage closure', '2027-01-04', id
+      from users order by email limit 1`,
   },
   {
     table: 'processor_events',

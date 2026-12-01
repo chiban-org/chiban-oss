@@ -1,12 +1,25 @@
 import { activePack } from '@/features/packs/registry'
-import { BOARD_KINDS, type BoardKind, type BoardKindNames } from '@/features/packs/schema'
+import {
+  BOARD_KINDS,
+  type BoardKind,
+  type BoardKindNames,
+  type LabelForms,
+} from '@/features/packs/schema'
 
 export function recordsLaw(): string {
   return activePack().labels.recordsLaw
 }
 
-export function recordsRequest(): string {
+export function recordsRequestForms(): LabelForms {
   return activePack().labels.recordsRequest
+}
+
+export function recordsRequest(): string {
+  return recordsRequestForms().singular
+}
+
+export function recordsRequests(): string {
+  return recordsRequestForms().plural
 }
 
 export function acknowledgementEnabled(): boolean {
@@ -17,7 +30,7 @@ export function governingBody(): string {
   return activePack().labels.governingBody
 }
 
-export function rehearingWords(): { noun: string; capitalised: string } {
+export function rehearingWords(): { noun: string; capitalised: string; article: 'a' | 'an' } {
   return activePack().labels.rehearing
 }
 

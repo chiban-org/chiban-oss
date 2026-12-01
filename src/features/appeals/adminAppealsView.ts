@@ -11,7 +11,7 @@ import { hasCapability } from '@/features/authz/capabilities'
 import { hasWindowLength, resolvedLength } from '@/features/clocks/resolvedLength'
 import { computeRuleDue } from '@/features/clocks/ruleEngine'
 import { toGraphNodes } from '@/features/decisions/decisionView'
-import { packHolidayCalendar } from '@/features/packs/holidays'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
 import { boardShort } from '@/features/packs/vocabulary'
@@ -46,7 +46,8 @@ async function appealWindowEnds(db: Db, signal: AbortSignal): Promise<WindowEnds
   const rule = ruleByKey(loadPack(), key)
   if (rule.kind !== 'clock' || !hasWindowLength(rule)) return (decidedOn) => decidedOn
   const length = await resolvedLength(db, rule, signal)
-  return (decidedOn) => computeRuleDue(rule, length, decidedOn, packHolidayCalendar()).due
+  const calendar = await loadTownCalendar(db, signal)
+  return (decidedOn) => computeRuleDue(rule, length, decidedOn, calendar).due
 }
 
 export function appealStatusText(

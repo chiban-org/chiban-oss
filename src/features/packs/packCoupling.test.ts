@@ -18,6 +18,12 @@ const ME_IMPORT = /['"]@packs\/me[/'"]/
 const ME_KEY_LITERAL = /['"`]me\./
 const DELETED_BUILDING_PROGRAM =
   /building_program|buildingProgram|BuildingProgram|codeChoice|permitsEnabled|buildingCodes|['"`]building_permits['"`]|['"`]building_code_choice['"`]/
+const DELETED_COUNTING_NAMES =
+  /\b(countingCitations|CountingCitations|packCountingCitations|rollsToNextBusinessDay)\b/
+const PACK_CALENDAR_CALL = /\bpack(Holiday|Town)Calendar\(/
+const THIS_FILE = 'src/features/packs/packCoupling.test.ts'
+const DELETED_MECHANISM =
+  /'deemed_refused'|'selectmen_certification'|deemed_refusals|\bdeemedRefusals?\b|refuseBySilence|offersCertification|certificationClock/
 
 function sourceFiles(dir: string, acc: string[] = []): string[] {
   for (const entry of readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
@@ -28,14 +34,18 @@ function sourceFiles(dir: string, acc: string[] = []): string[] {
   return acc
 }
 
-function scanned(rel: string): boolean {
+function scanned(rel: string, extraAllowed: readonly string[] = []): boolean {
+  if (extraAllowed.includes(rel)) return false
   if (ALLOWED_FILES.has(rel) || TEST_FILE.test(rel)) return false
   return !ALLOWED_PREFIXES.some((prefix) => rel.startsWith(prefix))
 }
 
-function couplingHits(matches: (line: string) => boolean): string[] {
+function couplingHits(
+  matches: (line: string) => boolean,
+  extraAllowed: readonly string[] = [],
+): string[] {
   return SCANNED_DIRS.flatMap((dir) => sourceFiles(dir))
-    .filter(scanned)
+    .filter((rel) => scanned(rel, extraAllowed))
     .flatMap((rel) => {
       const text = readFileSync(path.join(ROOT, rel), 'utf8')
       return text
@@ -57,6 +67,30 @@ describe('engine coupling to the New Hampshire pack', () => {
     expect(couplingHits((line) => DELETED_BUILDING_PROGRAM.test(line))).toEqual([])
   })
 
+  it('engine files count with the town calendar, not the pack-only one', () => {
+    expect(
+      couplingHits((line) => PACK_CALENDAR_CALL.test(line), ['src/features/packs/holidays.ts']),
+    ).toEqual([])
+  })
+
+  it('no engine file names a deleted operation-of-law mechanism', () => {
+    expect(couplingHits((line) => DELETED_MECHANISM.test(line))).toEqual([])
+  })
+
+  it('detects the deleted names and lets the kept stored names through', () => {
+    expect(DELETED_MECHANISM.test("kind: 'deemed_refused'")).toBe(true)
+    expect(DELETED_MECHANISM.test("kind: 'selectmen_certification'")).toBe(true)
+    expect(DELETED_MECHANISM.test('.from(deemedRefusals)')).toBe(true)
+    expect(DELETED_MECHANISM.test("pgTable('deemed_refusals'")).toBe(true)
+    expect(
+      DELETED_MECHANISM.test("import { x } from '@/features/applications/deemedRefusal'"),
+    ).toBe(true)
+    expect(DELETED_MECHANISM.test('deemedRefusal: true')).toBe(true)
+    expect(DELETED_MECHANISM.test('.from(selectmenCertifications)')).toBe(false)
+    expect(DELETED_MECHANISM.test("pgTable('selectmen_certifications'")).toBe(false)
+    expect(DELETED_MECHANISM.test("action: 'application.deemed_refusal'")).toBe(false)
+  })
+
   it('detects an import and a key literal', () => {
     expect(NH_IMPORT.test(`import { X } from '@packs/nh/manifest'`)).toBe(true)
     expect(NH_IMPORT.test(`import '@packs/nh'`)).toBe(true)
@@ -69,5 +103,30 @@ describe('engine coupling to the New Hampshire pack', () => {
     expect(ME_IMPORT.test(`import { X } from '@packs/me'`)).toBe(true)
     expect(ME_KEY_LITERAL.test("ruleByKey(pack, 'me.bp.decision')")).toBe(true)
     expect(ME_KEY_LITERAL.test("const k = 'xx.bp.decision'")).toBe(false)
+  })
+
+  it('no file names a deleted counting citation or roll helper', () => {
+    const hits = [...SCANNED_DIRS, 'packs']
+      .flatMap((dir) => sourceFiles(dir))
+      .filter((rel) => rel !== THIS_FILE)
+      .flatMap((rel) =>
+        readFileSync(path.join(ROOT, rel), 'utf8')
+          .split('\n')
+          .flatMap((line, i) =>
+            DELETED_COUNTING_NAMES.test(line) ? [`${rel}:${i + 1}: ${line.trim()}`] : [],
+          ),
+      )
+    expect(hits).toEqual([])
+  })
+
+  it('detects each deleted counting name', () => {
+    for (const name of [
+      'countingCitations',
+      'CountingCitations',
+      'packCountingCitations',
+      'rollsToNextBusinessDay',
+    ])
+      expect(DELETED_COUNTING_NAMES.test(`use ${name}(x)`)).toBe(true)
+    expect(DELETED_COUNTING_NAMES.test('countingPolicy')).toBe(false)
   })
 })

@@ -11,6 +11,7 @@ import { effectiveNoticeLeadDays } from '@/features/clocks/noticeLead'
 import { townSettingValue } from '@/features/clocks/resolvedLength'
 import {
   computeRuleDue,
+  dueInputFor,
   eventMovesClocks,
   hasLocalBound,
   hearingDependentRulesForEvent,
@@ -21,10 +22,11 @@ import {
   rulesForEvent,
 } from '@/features/clocks/ruleEngine'
 import { significanceFact } from '@/features/clocks/significanceFact'
+import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { effectiveBindings } from '@/features/config/bindings'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import { electedHearing } from '@/features/hearings/electedHearing'
-import { packCountingCitations, packHolidayCalendar } from '@/features/packs/holidays'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule, StartEvent } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
@@ -103,11 +105,16 @@ export async function startClocksFor(
     .where(and(eq(clocks.applicationId, applicationId), started))
   const existingKeys = new Set(existing.map((c) => c.ruleKey))
   const perSource = deliveryDueKeys(pack)
+  const townCalendar = await loadTownCalendar(tx, signal)
   for (const rule of rules) {
     if (perSource.has(rule.key)) {
       if (await clockStartedOn(tx, applicationId, rule.key, onDate)) continue
     } else if (existingKeys.has(rule.key)) continue
-    await createClock(tx, { applicationId, rule, facts, event, onDate, pack, calendar }, signal)
+    await createClock(
+      tx,
+      { applicationId, rule, facts, event, onDate, pack, calendar, townCalendar },
+      signal,
+    )
   }
   await meetIfHearingHeld(tx, applicationId, hearing, signal)
 }
@@ -183,6 +190,7 @@ export interface NewClockInput {
   onDate: CivilDate
   pack: Pack
   calendar?: MeetingCalendar
+  townCalendar?: TownCalendar
   lengthOverrideDays?: number
 }
 
@@ -197,7 +205,7 @@ export async function createClock(
     input.lengthOverrideDays === undefined
       ? resolved
       : { ...resolved, value: input.lengthOverrideDays, source: 'town_setting' }
-  const holidays = packHolidayCalendar()
+  const townCalendar = input.townCalendar ?? (await loadTownCalendar(tx, signal))
   const bound = await meetingBoundTiming(
     {
       rule,
@@ -209,12 +217,12 @@ export async function createClock(
     },
     signal,
   )
-  const due: DueResult = bound ?? computeRuleDue(rule, length, onDate, holidays)
+  const due: DueResult = bound ?? computeRuleDue(rule, length, onDate, townCalendar)
   const packDue = computeRuleDue(
     rule,
     { unit: length.unit, value: length.packDefault },
     onDate,
-    holidays,
+    townCalendar,
   )
   const [row] = await tx
     .insert(clocks)
@@ -229,17 +237,7 @@ export async function createClock(
       lengthUnit: length.unit,
       countingMethod:
         bound === null
-          ? describeCounting(
-              {
-                start: onDate,
-                length,
-                direction: rule.direction,
-                clockType: rule.clockType,
-                holidays,
-              },
-              due,
-              packCountingCitations(),
-            )
+          ? describeCounting(dueInputFor(rule, length, onDate, townCalendar), due)
           : describeMeetingBound(bound, onDate, length.value),
       computedDue: due.due,
       currentDue: due.due,

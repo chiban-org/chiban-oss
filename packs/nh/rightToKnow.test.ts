@@ -2,7 +2,7 @@ import { NH_RTK_EXEMPTIONS } from '@packs/nh/rtkExemptions'
 import { describe, expect, it } from 'vitest'
 import { START_EVENT_LABELS } from '@/features/clocks/explainClock'
 import { computeSubjectDue } from '@/features/clocks/subjectDue'
-import { packCountingCitations, packHolidayCalendar } from '@/features/packs/holidays'
+import { packTownCalendar } from '@/features/packs/holidays'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { OTHER_LAW_EXEMPTION_KEY } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
@@ -14,9 +14,8 @@ describe('right-to-know rules', () => {
     const rule = ruleByKey(loadPack(), 'nh.rtk.response')
     if (rule.kind !== 'clock') throw new Error('not a clock')
     const due = computeSubjectDue(rule, d('2027-07-02'), {
-      holidays: packHolidayCalendar(),
+      calendar: packTownCalendar(),
       packVersion: loadPack().version,
-      citations: packCountingCitations(),
     })
     expect(due.due).toBe('2027-07-12')
     expect(due.countingMethod).toContain('5 business days after 2027-07-02')

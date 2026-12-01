@@ -6,7 +6,7 @@ import { suiteCases } from '@/test/packSuite/suitePacks'
 const RECORDS_TITLE: Readonly<Record<string, string>> = {
   nh: 'Right-to-Know requests',
   me: 'FOAA requests',
-  xx: 'Open Records requests',
+  xx: 'Open Records inquiries',
 }
 
 describe.each(suiteCases())('labels under %s', (id, suite) => {

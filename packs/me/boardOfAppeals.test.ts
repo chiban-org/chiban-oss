@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { recipientRolesFor } from '@/features/abutters/roles'
 import { computeRuleDue, resolveRuleLength, rulesForEvent } from '@/features/clocks/ruleEngine'
 import { planRequirement } from '@/features/notices/requirementPlan'
-import { packHolidayCalendar } from '@/features/packs/holidays'
+import { packTownCalendar } from '@/features/packs/holidays'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { withPackForTest } from '@/features/packs/registry'
 import type { ProceedingClassification } from '@/features/packs/schema'
@@ -38,7 +38,7 @@ function clockDue(key: string, start: string): string {
     if (found.kind !== 'clock') throw new Error(`${key} is not a clock`)
     const setting = 'fromSetting' in found.length ? ruleByKey(pack, found.length.fromSetting) : null
     const length = resolveRuleLength(found, EMPTY_FACTS, setting, undefined)
-    return computeRuleDue(found, length, d(start), packHolidayCalendar()).due
+    return computeRuleDue(found, length, d(start), packTownCalendar()).due
   })
 }
 
@@ -146,6 +146,7 @@ describe('Board of Appeals hearing notice', () => {
       if (found.kind !== 'notice_requirement') throw new Error(`${key} is not a requirement`)
       return planRequirement(found, {
         hearingDate: d('2027-04-15'),
+        calendar: packTownCalendar(),
         flags: { regionalImpact: false, desWithin: false, sourceWaterArea: null },
         townLeadDays: {},
         publicChoice: null,

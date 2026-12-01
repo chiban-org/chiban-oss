@@ -11,37 +11,37 @@ board | Vellmora planning_board body | planning_board board | planning_board abb
 board | Vellmora zba body | zba board | zba abbr | Vellmora zba body
 governing body | town council
 records law | Open Records
-records request | Open Records request
-rehearing capitalised | Reconsideration
-rehearing noun | reconsideration
+records request | Open Records inquiry
+rehearing capitalised | Appeal rehearing
+rehearing noun | appeal rehearing
 ## Records request copy
-due this week 1 | Open Records request due this week
-due this week 2 | Open Records requests due this week
-log request title | Log a Open Records request
-no permission action | see Open Records requests
+due this week 1 | Open Records inquiry due this week
+due this week 2 | Open Records inquiries due this week
+log request title | Log an Open Records inquiry
+no permission action | see Open Records inquiries
 open records | Open Open Records
-overdue 1 | Open Records request past its response day
-overdue 2 | Open Records requests past their response day
-portal section heading | Your Open Records requests
-received thanks | Thank you. The town has your Open Records request.
-records custodian persona | Answers Open Records requests, redacts records and manages holds and retention.
-records manage capability | Log Open Records requests, respond, withhold, and release records
-redact purpose | A Open Records request
+overdue 1 | Open Records inquiry past its response day
+overdue 2 | Open Records inquiries past their response day
+portal section heading | Your Open Records inquiries
+received thanks | Thank you. The town has your Open Records inquiry.
+records custodian persona | Answers Open Records inquiries, redacts records and manages holds and retention.
+records manage capability | Log Open Records inquiries, respond, withhold, and release records
+redact purpose | An Open Records inquiry
 redact purpose | The public website
-release hint for request | A copy for this Open Records request is approved in the release step on the
-release hint without request | A copy for a Open Records request is approved in the release step on the request page.
-requests title | Open Records requests
+release hint for request | A copy for this Open Records inquiry is approved in the release step on the
+release hint without request | A copy for an Open Records inquiry is approved in the release step on the request page.
+requests title | Open Records inquiries
 ## Engine labels
 appeal words | A decision by the permit warden or another town official on an application or permit. Recording it starts the time to appeal it to the zba board.
+appeal words | Appeal rehearing decision
+appeal words | Appeal rehearing granted
 appeal words | Appeal to the zba board
 appeal words | Decisions by the permit warden or another town official that can be appealed to the zba board.
 appeal words | For an appeal to the zba board. An appeal of an issued permit suspends it.
 appeal words | Is this the zba board part of a planning_board board decision?
-appeal words | Motion for reconsideration
-appeal words | Reconsideration decision
-appeal words | Reconsideration granted
-appeal words | Result, for a reconsideration decision or a decision after appeal
-appeal words | Result, for a zba board or reconsideration decision
+appeal words | Motion for appeal rehearing
+appeal words | Result, for a zba board or appeal rehearing decision
+appeal words | Result, for an appeal rehearing decision or a decision after appeal
 appeal words | To appeal a decision by the permit warden to the zba board,
 appeal words | the permit warden
 appeal words | the permit warden or another town official
@@ -53,11 +53,11 @@ certification request | Record a request to the town council
 certification | certified by the town council | Recorded the town council certifying the request
 certification | requested, waiting on the town council | Recorded a request to the town council
 certification | the town council refused | Recorded the town council refusing the request
+outcome | Appeal rehearing denied
+outcome | Appeal rehearing granted
 outcome | Approved
 outcome | Approved with conditions
 outcome | Denied
-outcome | Reconsideration denied
-outcome | Reconsideration granted
 recipient role | Abutting owner
 recipient role | Affected municipality
 recipient role | Applicant
@@ -74,6 +74,7 @@ recipient role | Town council
 recipient role | Vellmora Water Office
 recipient role | Vellmora planning_board body
 start event | Administrative decision
+start event | Appeal rehearing vote
 start event | Application accepted as complete
 start event | Application completed
 start event | Application received
@@ -88,7 +89,6 @@ start event | Judgment entered
 start event | Meeting set
 start event | Order served
 start event | Permit issued
-start event | Reconsideration vote
 start event | Regional impact notice mailed
 start event | Request received
 start event | Time statement made

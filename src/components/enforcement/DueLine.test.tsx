@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { DueLine } from '@/components/enforcement/DueLine'
 import { computeSubjectDue } from '@/features/clocks/subjectDue'
-import { packCountingCitations, packHolidayCalendar } from '@/features/packs/holidays'
+import { packTownCalendar } from '@/features/packs/holidays'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -16,9 +16,8 @@ const rule = (() => {
   return found
 })()
 const due = computeSubjectDue(rule, d('2027-03-01'), {
-  holidays: packHolidayCalendar(),
+  calendar: packTownCalendar(),
   packVersion: loadPack().version,
-  citations: packCountingCitations(),
 })
 
 describe('DueLine', () => {

@@ -56,7 +56,13 @@ describe('me pack', () => {
     if (rule?.kind !== 'clock') throw new Error('not a clock')
     expect(rule.startEvent).toBe('application_received')
     expect(rule.length).toEqual({ unit: 'days', value: 30 })
-    expect(rule.consequence.kind).toBe('deemed_refused')
+    expect(rule.consequence).toMatchObject({
+      kind: 'by_operation_of_law',
+      trigger: 'automatic',
+      result: 'refused',
+      satisfiedBy: 'decision_notice',
+      showsOutcomeAndAppeal: true,
+    })
     expect(rule.citation.label).toBe('30-A MRSA §4103(3)')
   })
 

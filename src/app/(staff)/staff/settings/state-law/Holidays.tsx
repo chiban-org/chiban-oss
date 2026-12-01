@@ -1,10 +1,44 @@
 import { SectionHeader } from '@/components/layout/ListHeader'
+import type { OfficeClosuresView } from '@/features/officeClosures/closuresView'
 import { activePack } from '@/features/packs/registry'
 import { formatCivilDate } from '@/lib/formatDate'
+import { civilYear, compareCivil } from '@/types/civilDate'
 
-export function Holidays({ year }: { year: number }) {
+interface HolidayRow {
+  date: string
+  holiday: string
+  source: string
+}
+
+function holidayRows(year: number, view: OfficeClosuresView): HolidayRow[] {
   const pack = activePack()
-  const holidays = [...pack.holidays(year), ...pack.holidays(year + 1)]
+  const observedKeys = new Set(view.observedKeys)
+  const packRows = [...pack.holidays(year), ...pack.holidays(year + 1)].flatMap((holiday) => {
+    if (holiday.status === 'closed_by_law') {
+      return [{ date: holiday.date, holiday: holiday.name, source: holiday.citation }]
+    }
+    if (!observedKeys.has(holiday.key)) return []
+    return [
+      {
+        date: holiday.date,
+        holiday: holiday.name,
+        source: `${holiday.citation}, observed by the town`,
+      },
+    ]
+  })
+  const closureRows = view.closures
+    .filter((closure) => [year, year + 1].includes(civilYear(closure.closedOn)))
+    .sort((a, b) => compareCivil(a.closedOn, b.closedOn))
+    .map((closure) => ({
+      date: closure.closedOn,
+      holiday: `Office closed: ${closure.reason}`,
+      source: 'Town closure',
+    }))
+  return [...packRows, ...closureRows]
+}
+
+export function Holidays({ year, view }: { year: number; view: OfficeClosuresView }) {
+  const rows = holidayRows(year, view)
   return (
     <section aria-labelledby="holidays-skipped">
       <SectionHeader
@@ -23,11 +57,11 @@ export function Holidays({ year }: { year: number }) {
             </tr>
           </thead>
           <tbody>
-            {holidays.map((holiday) => (
-              <tr key={holiday.date}>
-                <td>{formatCivilDate(holiday.date)}</td>
-                <td>{holiday.name}</td>
-                <td>{holiday.citation}</td>
+            {rows.map((row, index) => (
+              <tr key={`${row.date}-${String(index)}`}>
+                <td>{formatCivilDate(row.date)}</td>
+                <td>{row.holiday}</td>
+                <td>{row.source}</td>
               </tr>
             ))}
           </tbody>

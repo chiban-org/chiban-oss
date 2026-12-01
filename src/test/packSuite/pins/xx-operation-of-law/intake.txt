@@ -1,0 +1,44 @@
+## Filed 2027-03-02
+Applicant sees | Submitted
+Application type | Building permit
+Completed | none
+Detail | The decision clock starts when the application is marked complete.
+Pending | The application has not been marked complete, so the decision clock has not started.
+Received | 2027-03-02
+Staff step | none
+## Complete 2027-03-02
+Building permit decision deadline | Vellmora Permit Act 4 | Application completed | 2027-03-02 | 2027-03-23 | 2027-03-23 | none | 21 calendar days after 2027-03-02. Start day excluded, last day included (Vellmora Calendar Act 2). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (Vellmora Calendar Act 7). | Failure to decide within the period is a refusal. | The act provides no extension. | running
+Marked | Marked complete. The decision clock is running.
+## Filed 2027-06-30
+Applicant sees | Submitted
+Application type | Building permit
+Completed | none
+Detail | The decision clock starts when the application is marked complete.
+Pending | The application has not been marked complete, so the decision clock has not started.
+Received | 2027-06-30
+Staff step | none
+## Complete 2027-06-30
+Building permit decision deadline | Vellmora Permit Act 4 | Application completed | 2027-06-30 | 2027-07-21 | 2027-07-21 | none | 21 calendar days after 2027-06-30. Start day excluded, last day included (Vellmora Calendar Act 2). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (Vellmora Calendar Act 7). | Failure to decide within the period is a refusal. | The act provides no extension. | running
+Marked | Marked complete. The decision clock is running.
+## Filed 2027-07-02
+Applicant sees | Submitted
+Application type | Building permit
+Completed | none
+Detail | The decision clock starts when the application is marked complete.
+Pending | The application has not been marked complete, so the decision clock has not started.
+Received | 2027-07-02
+Staff step | none
+## Complete 2027-07-02
+Building permit decision deadline | Vellmora Permit Act 4 | Application completed | 2027-07-02 | 2027-07-23 | 2027-07-23 | none | 21 calendar days after 2027-07-02. Start day excluded, last day included (Vellmora Calendar Act 2). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (Vellmora Calendar Act 7). | Failure to decide within the period is a refusal. | The act provides no extension. | running
+Marked | Marked complete. The decision clock is running.
+## Filed 2027-07-03
+Applicant sees | Submitted
+Application type | Building permit
+Completed | none
+Detail | The decision clock starts when the application is marked complete.
+Pending | The application has not been marked complete, so the decision clock has not started.
+Received | 2027-07-03
+Staff step | none
+## Complete 2027-07-03
+Building permit decision deadline | Vellmora Permit Act 4 | Application completed | 2027-07-03 | 2027-07-26 | 2027-07-26 | 2027-07-24 | 21 calendar days after 2027-07-03. Start day excluded, last day included (Vellmora Calendar Act 2). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (Vellmora Calendar Act 7). | Failure to decide within the period is a refusal. | The act provides no extension. | running
+Marked | Marked complete. The decision clock is running.

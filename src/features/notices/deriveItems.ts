@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import type { DbOrTx, Tx } from '@/db/client'
+import type { Tx } from '@/db/client'
 import {
   desProximityDeterminations,
   noticeItems,
@@ -12,7 +12,7 @@ import { currentIssuedList } from '@/features/abutters/queries'
 import { loadApplicationContext } from '@/features/applications/context'
 import type { BoardSettingsBody } from '@/features/boards/boardSettingsSchema'
 import { boardForKind } from '@/features/boards/townBoards'
-import { townSettingValue } from '@/features/clocks/resolvedLength'
+import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { getPublished } from '@/features/config/store'
 import type { NoticeChannel } from '@/features/notices/channels'
 import {
@@ -22,7 +22,9 @@ import {
   type RequirementFlags,
 } from '@/features/notices/requirementPlan'
 import { requirementsFor } from '@/features/notices/requirementsFor'
-import { loadPack, ruleByKey } from '@/features/packs/loadPack'
+import { townLeads } from '@/features/notices/townLeads'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
+import { loadPack } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
 import type { NoticeRequirementRule, ProceedingClassification } from '@/features/packs/schema'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
@@ -47,23 +49,6 @@ type PublicNotice = BoardSettingsBody['boards'][number]['publicNotice']
 
 const BULLETIN_KEY = 'town.notice.bulletin_board'
 const WEBSITE_KEY = 'town.notice.website'
-
-export async function townLeads(
-  tx: DbOrTx,
-  requirements: NoticeRequirementRule[],
-  signal: AbortSignal,
-): Promise<Record<string, number>> {
-  const out: Record<string, number> = {}
-  const pack = loadPack()
-  for (const key of new Set(requirements.map((r) => r.leadRuleKey))) {
-    const lead = ruleByKey(pack, key)
-    const settingKey =
-      lead.kind === 'clock' && 'fromSetting' in lead.length ? lead.length.fromSetting : key
-    const value = await townSettingValue(tx, settingKey, signal)
-    if (value !== undefined) out[key] = value
-  }
-  return out
-}
 
 async function flagsFor(
   tx: Tx,
@@ -130,6 +115,7 @@ interface Context {
   flags: RequirementFlags
   notice: PublicNotice | null
   leads: Record<string, number>
+  calendar: TownCalendar
   all: NoticeRequirementRule[]
 }
 
@@ -166,7 +152,9 @@ async function loadContext(
       ? null
       : await boardForKind(tx, classification.boardKind, signal)
   const notice = entries.find((b) => b.boardId === board?.id)?.publicNotice ?? null
-  return ok({ classification, list, flags, notice, leads: await townLeads(tx, all, signal), all })
+  const leads = await townLeads(tx, all, signal)
+  const calendar = await loadTownCalendar(tx, signal)
+  return ok({ classification, list, flags, notice, leads, calendar, all })
 }
 
 function rowsForRequirement(
@@ -181,6 +169,7 @@ function rowsForRequirement(
   for (const publicChoice of choices) {
     const plan = planRequirement(rule, {
       hearingDate: input.anchorDate,
+      calendar: ctx.calendar,
       flags: ctx.flags,
       townLeadDays: ctx.leads,
       publicChoice,

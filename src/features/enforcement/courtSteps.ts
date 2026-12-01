@@ -14,12 +14,13 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { computeSubjectDue, type SubjectDue } from '@/features/clocks/subjectDue'
+import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { answerDueOf } from '@/features/enforcement/answers'
 import { type MotionBlock, motionBlocks } from '@/features/enforcement/motionGate'
 import { enforcementRulesFor } from '@/features/enforcement/ruleLinks'
 import { loadServiceState, orderRule, statusOf } from '@/features/enforcement/service'
 import { type StayState, stayFor } from '@/features/enforcement/stay'
-import { packCountingCitations, packHolidayCalendar } from '@/features/packs/holidays'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
 import { type ClockRule, civilDateSchema } from '@/features/packs/schema'
 import { townToday } from '@/features/town/today'
@@ -104,12 +105,8 @@ async function validCourtDocument(tx: Tx, caseId: string, documentId: string): P
   return doc !== undefined
 }
 
-function judgmentAppealDue(rule: ClockRule, on: CivilDate): SubjectDue {
-  return computeSubjectDue(rule, on, {
-    holidays: packHolidayCalendar(),
-    packVersion: loadPack().version,
-    citations: packCountingCitations(),
-  })
+function judgmentAppealDue(rule: ClockRule, on: CivilDate, calendar: TownCalendar): SubjectDue {
+  return computeSubjectDue(rule, on, { calendar, packVersion: loadPack().version })
 }
 
 interface StepContext {
@@ -186,7 +183,11 @@ export async function recordCourtStep(
     if (refusal !== null) return err(refusal)
     const appealDue =
       value.kind === 'judgment'
-        ? judgmentAppealDue(enforcementRulesFor(rule).judgmentAppeal, value.occurredOn)
+        ? judgmentAppealDue(
+            enforcementRulesFor(rule).judgmentAppeal,
+            value.occurredOn,
+            await loadTownCalendar(tx, signal),
+          )
         : null
     const [row] = await tx
       .insert(orderCourtSteps)

@@ -90,7 +90,7 @@ describe('the appeal step of a recorded decision', () => {
     )
     expect(html).toContain('Delivery')
     expect(html).toContain('Decision after appeal, April 10, 2027')
-    expect(html).toContain('Due April 17, 2027.')
+    expect(html).toContain('Due April 19, 2027.')
     expect(html).toContain('Pat Agent')
     expect(html).toContain('Record delivery to Pat Agent')
     expect(html).toContain('Date delivered')

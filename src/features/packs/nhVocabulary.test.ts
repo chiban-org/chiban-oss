@@ -49,6 +49,7 @@ import { actorLabel } from '@/features/enforcement/workPlan'
 import { stayStepTask } from '@/features/enforcement/workPlanSteps'
 import { gateByKey } from '@/features/gates/registry'
 import { HEARING_KIND_LABELS } from '@/features/hearings/labels'
+import { packTownCalendar } from '@/features/packs/holidays'
 import { activePack } from '@/features/packs/registry'
 import { roleCitationSuffix } from '@/features/packs/roles'
 import {
@@ -203,6 +204,7 @@ describe('New Hampshire vocabulary through the pack', () => {
         { id: 'c', kind: 'pb_decision', occurredOn: '2026-01-04' },
       ] as never,
       new AbortController().signal,
+      packTownCalendar(),
     )
     expect(nodes.map((n) => n.kindLabel)).toEqual([
       'Zoning Board decision',

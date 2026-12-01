@@ -1,5 +1,5 @@
 ## Clocks
-Variance hearing notice lead | Vellmora Permit Act 8 | Meeting set | 2027-04-15 | 2027-04-05 | 2027-04-05 | none | 10 calendar days before 2027-04-15. Start day excluded, last day included (Vellmora Calendar Act 2). | Notice later than this is defective. | The act sets the minimum notice period. | running
+Variance hearing notice lead | Vellmora Permit Act 8 | Meeting set | 2027-04-15 | 2027-04-05 | 2027-04-05 | none | 10 calendar days before 2027-04-15. Start day excluded, last day included (Vellmora Calendar Act 2). A last day on a Saturday, Sunday, or legal holiday moves to the business day before (Vellmora Calendar Act 4). | Notice later than this is defective. | The act sets the minimum notice period. | running
 ## State
 Applicant sees | Submitted
 Application type | VAR

@@ -5,6 +5,7 @@ import { requiredDecisionFields } from '@/features/decisions/requiredFields'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import { planRequirement, type RequirementFlags } from '@/features/notices/requirementPlan'
 import { requirementsFor } from '@/features/notices/requirementsFor'
+import { packTownCalendar } from '@/features/packs/holidays'
 import { ALL_POLICY_FIELDS } from '@/features/packs/probes/clockProbes'
 import {
   classificationOf,
@@ -60,6 +61,7 @@ function observeNotice(rule: NoticeRequirementRule, original: NoticeRequirementR
         [{}, { [rule.leadRuleKey]: 21 }].map((townLeadDays) =>
           planRequirement(rule, {
             hearingDate: d('2027-04-14'),
+            calendar: packTownCalendar(),
             flags,
             townLeadDays,
             publicChoice,

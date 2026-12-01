@@ -1,6 +1,6 @@
 import { packHasPlumbingScope } from '@/features/authz/classificationScope'
 import { appealsMemberLocal, DEMO_DOMAIN } from '@/features/demo/domain'
-import { boardShort, recordsRequest } from '@/features/packs/vocabulary'
+import { boardShort, recordsRequests } from '@/features/packs/vocabulary'
 
 export interface DemoPersona {
   email: string
@@ -49,7 +49,7 @@ function basePersonas(): DemoPersona[] {
     {
       email: demo('records'),
       role: 'Town records custodian',
-      summary: `Answers ${recordsRequest()}s, redacts records and manages holds and retention.`,
+      summary: `Answers ${recordsRequests()}, redacts records and manages holds and retention.`,
       kind: 'staff',
       home: '/staff',
     },

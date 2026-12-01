@@ -12,7 +12,8 @@ import { originalDecision, windowAnchor } from '@/features/appeals/windowAnchor'
 import { WAITING_START_EVENTS } from '@/features/appeals/windowStart'
 import { hasWindowLength, resolvedLength } from '@/features/clocks/resolvedLength'
 import { computeRuleDue } from '@/features/clocks/ruleEngine'
-import { packHolidayCalendar } from '@/features/packs/holidays'
+import type { TownCalendar } from '@/features/clocks/townCalendar'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import type { AppealNodeKind, AppealRoute, BoardKind } from '@/features/packs/schema'
@@ -199,22 +200,17 @@ export function clockedWindowDue(
 export async function ruleWindowDue(
   db: DbOrTx,
   anchor: NodeRow,
-  ruleKey: string,
-  finality: ProjectFinality | null,
+  window: { ruleKey: string; finality: ProjectFinality | null; calendar: TownCalendar },
   signal: AbortSignal,
 ): Promise<CivilDate> {
+  const { ruleKey, finality, calendar } = window
   const rule = ruleByKey(loadPack(), ruleKey)
   const startOn =
     ruleWaitsForFinalApproval(ruleKey) && finality !== null
       ? finality.finalOn
       : (anchor.occurredOn as CivilDate)
   if (rule.kind !== 'clock' || !hasWindowLength(rule)) return anchor.occurredOn as CivilDate
-  return computeRuleDue(
-    rule,
-    await resolvedLength(db, rule, signal),
-    startOn,
-    packHolidayCalendar(),
-  ).due
+  return computeRuleDue(rule, await resolvedLength(db, rule, signal), startOn, calendar).due
 }
 
 async function startedClockDue(
@@ -254,5 +250,6 @@ export async function windowDue(
     const due = await startedClockDue(tx, applicationId, ruleKey, started)
     if (due !== null) return due
   }
-  return await ruleWindowDue(tx, anchor, ruleKey, finality, signal)
+  const calendar = await loadTownCalendar(tx, signal)
+  return await ruleWindowDue(tx, anchor, { ruleKey, finality, calendar }, signal)
 }
