@@ -1,0 +1,58 @@
+## Permit
+Town of Alder Pond
+
+Temporary structure permit
+
+TS-2027-0001
+
+Town of Alder Pond Temporary structure permit TS-2027-0001. Parcel 007001000000, Not recorded.
+Applicant Not recorded. Issued March 2, 2027, remove by August 29, 2027. Conditions: Not recorded.
+Fees: $30.00.
+
+Number
+TS-2027-0001
+
+Type
+Temporary structure permit
+
+Parcel
+007001000000
+
+Site address
+
+Owner
+
+Contractor
+
+Issued
+March 2, 2027
+
+Expires
+August 29, 2027
+
+Fees
+$30.00, paid in full
+
+Authorized signature
+
+Page 1 of 1
+
+
+## Issued clocks
+Temporary structure removal date | Town rule | Permit issued | 2027-03-02 | 2027-08-29 | 2027-08-29 | none | 180 calendar days after 2027-03-02. Start day excluded, last day included (RSA 21:35 I). | The temporary structure must be removed by this date. | May be extended by renewal. | running
+## Issued state
+Applicant sees | Issued
+Application type | Temporary structure permit
+Completed | none
+Received | 2027-03-01
+Staff step | none
+## Appeal graph
+Administrative decision | March 2, 2027 | Approved | Appeal of an administrative decision to the ZBA | April 1, 2027 | An appeal filed after this date is untimely (RSA 676:5 I).
+## Expired clocks
+Temporary structure removal date | Town rule | Permit issued | 2027-03-02 | 2027-08-29 | 2027-08-29 | none | 180 calendar days after 2027-03-02. Start day excluded, last day included (RSA 21:35 I). | The temporary structure must be removed by this date. | May be extended by renewal. | lapsed
+## Expired state
+Applicant sees | Expired
+Application type | Temporary structure permit
+Completed | none
+Received | 2027-03-01
+Staff step | none

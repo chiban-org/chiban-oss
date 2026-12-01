@@ -1,0 +1,57 @@
+## Permit
+Town of Alder Pond
+
+Sign permit
+
+SG-2027-0001
+
+Town of Alder Pond Sign permit SG-2027-0001. Parcel 007001000000, Not recorded. Owner Not
+recorded. Issued March 2, 2027, expires March 2, 2028. Fees: $0.00.
+
+Number
+SG-2027-0001
+
+Type
+Sign permit
+
+Parcel
+007001000000
+
+Site address
+
+Owner
+
+Contractor
+
+Issued
+March 2, 2027
+
+Expires
+March 2, 2028
+
+Fees
+None assessed
+
+Authorized signature
+
+Page 1 of 1
+
+
+## Issued clocks
+Local permit exercise-by date | Town rule | Permit issued | 2027-03-02 | 2028-03-02 | 2028-03-02 | none | 12 calendar months after 2027-03-02. Start day excluded, last day included (M.R. Civ. P. 6(a); 1 MRSA §71(12)). | The permit expires unless renewed. | May be extended by renewal. | running
+## Issued state
+Applicant sees | Issued
+Application type | Sign permit
+Completed | none
+Received | 2027-03-01
+Staff step | none
+## Appeal graph
+Administrative decision | March 2, 2027 | Approved | Appeal of an administrative decision to the Board of Appeals | April 1, 2027 | 30-A MRSA §4353 and §2691 set no period for an appeal to the board. The town ordinance sets it, and an appeal filed after this date is untimely under the town rule.
+## Expired clocks
+Local permit exercise-by date | Town rule | Permit issued | 2027-03-02 | 2028-03-02 | 2028-03-02 | none | 12 calendar months after 2027-03-02. Start day excluded, last day included (M.R. Civ. P. 6(a); 1 MRSA §71(12)). | The permit expires unless renewed. | May be extended by renewal. | lapsed
+## Expired state
+Applicant sees | Expired
+Application type | Sign permit
+Completed | none
+Received | 2027-03-01
+Staff step | none
