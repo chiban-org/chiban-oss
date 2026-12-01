@@ -7,7 +7,6 @@ const ROOT = path.resolve(__dirname, '../../..')
 const ROLES_SCHEMA = 'src/features/packs/schema/roles.ts'
 const EXCLUDED_PREFIXES = ['src/test/', 'src/features/demo/', 'src/features/packs/probes/']
 const TEST_FILE = /\.test\.tsx?$/
-const ROLES_AWAITING_TASK_4_4 = new Set(['determinations.regionalImpact'])
 
 function engineFiles(dir: string, acc: string[] = []): string[] {
   for (const entry of readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
@@ -63,7 +62,6 @@ describe('pack role consumers', () => {
     const unused = declaredRoles()
       .filter(({ section, name }) => !referenced(source, section, name))
       .map(({ section, name }) => `${section}.${name}`)
-      .filter((role) => !ROLES_AWAITING_TASK_4_4.has(role))
     expect(unused, `roles no engine code reads: ${unused.join(', ')}`).toEqual([])
   })
 

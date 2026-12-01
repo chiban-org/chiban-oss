@@ -144,7 +144,7 @@ describe('nh board rules', () => {
     expect(planning?.abutters?.roles).toContain('sealed_professional')
     expect(NH_CLASSIFICATIONS.find((c) => c.key === 'nh.zba_rehearing_motion')?.abutters).toBeNull()
     expect(variance?.abutters?.conditionalRoles.map((c) => c.when)).not.toContain(
-      'des_within_500ft',
+      'nh.des_proximity',
     )
   })
 })

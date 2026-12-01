@@ -4,7 +4,6 @@ import { applicantParcelIds } from '@/features/abutters/applicantParcels'
 import { applicantRecipient } from '@/features/abutters/applicantRecipient'
 import { makeRecipient } from '@/features/abutters/recipientBasis'
 import type { Provenance } from '@/features/abutters/resolution'
-import type { ConditionalRoleTrigger } from '@/features/abutters/roles'
 import { getRegionalContacts } from '@/features/boards/regionalContacts'
 import { answerFor } from '@/features/determinations/answers'
 import { professionalsFor } from '@/features/rosters/professionals'
@@ -88,8 +87,8 @@ function contactProvenance(ctx: Context, ref: string) {
   return rosterProvenance('regional_contacts', ref, null, ctx.today, 'entered')
 }
 
-function asks(ctx: Context, when: ConditionalRoleTrigger): boolean {
-  return ctx.input.conditionalRoles.some((c) => c.when === when)
+function asks(ctx: Context, determinationKey: string): boolean {
+  return ctx.input.conditionalRoles.some((c) => c.when === determinationKey)
 }
 
 async function resolveRegional(ctx: Context, contacts: Contacts): Promise<void> {
@@ -170,6 +169,6 @@ async function resolveDes(ctx: Context, contacts: Contacts): Promise<void> {
 
 export async function resolveConditional(ctx: Context, signal: AbortSignal): Promise<void> {
   const contacts = await getRegionalContacts(ctx.tx, signal)
-  if (asks(ctx, 'regional_impact_yes')) await resolveRegional(ctx, contacts)
-  if (asks(ctx, 'des_within_500ft')) await resolveDes(ctx, contacts)
+  if (asks(ctx, 'nh.regional_impact')) await resolveRegional(ctx, contacts)
+  if (asks(ctx, 'nh.des_proximity')) await resolveDes(ctx, contacts)
 }

@@ -42,10 +42,10 @@ function observeProximity(rule: ProximityRule, original: ProximityRule): unknown
 function observeClassification(c: ProceedingClassification): unknown {
   const spec = c.abutters
   const flags = [
-    { regionalImpact: false, desWithin: false },
-    { regionalImpact: true, desWithin: false },
-    { regionalImpact: false, desWithin: true },
-    { regionalImpact: true, desWithin: true },
+    { 'nh.regional_impact': false, 'nh.des_proximity': false },
+    { 'nh.regional_impact': true, 'nh.des_proximity': false },
+    { 'nh.regional_impact': false, 'nh.des_proximity': true },
+    { 'nh.regional_impact': true, 'nh.des_proximity': true },
   ]
   return {
     boardKind: c.boardKind,
@@ -135,7 +135,7 @@ export function boardProbes(): Record<string, FieldProbe> {
     'classification.abutters.conditionalRoles.when': abuttersProbe((c) =>
       withAbutters(c, (a) => {
         const first = a.conditionalRoles[0]
-        if (first !== undefined) first.when = 'des_within_500ft'
+        if (first !== undefined) first.when = 'nh.des_proximity'
       }),
     ),
   }

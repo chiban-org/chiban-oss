@@ -15,8 +15,8 @@ const ZBA_ROLES: RecipientRole[] = [
 const PB_ROLES: RecipientRole[] = [...ZBA_ROLES, 'sealed_professional']
 
 const REGIONAL_CONDITIONAL = [
-  { role: 'regional_planning_commission', when: 'regional_impact_yes' },
-  { role: 'affected_municipality', when: 'regional_impact_yes' },
+  { role: 'regional_planning_commission', when: 'nh.regional_impact' },
+  { role: 'affected_municipality', when: 'nh.regional_impact' },
 ] as const
 
 function planningAbutters(): NonNullable<ProceedingClassification['abutters']> {
@@ -24,7 +24,7 @@ function planningAbutters(): NonNullable<ProceedingClassification['abutters']> {
     strategyKey: STRATEGY_KEY,
     resolverKey: RESOLVER_KEY,
     roles: PB_ROLES,
-    conditionalRoles: [...REGIONAL_CONDITIONAL, { role: 'nh_des', when: 'des_within_500ft' }],
+    conditionalRoles: [...REGIONAL_CONDITIONAL, { role: 'nh_des', when: 'nh.des_proximity' }],
   }
 }
 

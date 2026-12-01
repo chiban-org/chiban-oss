@@ -15,6 +15,7 @@ import {
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { effectiveBindings } from '@/features/config/bindings'
 import { getVersion } from '@/features/config/store'
+import { regionalImpactDetermination } from '@/features/determinations/declared'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import { evaluateGates } from '@/features/gates/evaluateGates'
 import { NOTICE_CHANNEL_LABELS } from '@/features/notices/channels'
@@ -160,7 +161,8 @@ function noticesFor(
   const classification = loadPack().classifications.find((c) => c.key === body.classification)
   const meeting = dates.meeting
   if (classification === undefined || meeting === undefined) return []
-  const flags = { regionalImpact: facts.regionalImpact === true, desWithin: false }
+  const regional = regionalImpactDetermination()
+  const flags = regional === null ? {} : { [regional.key]: facts.regionalImpact === true }
   return requirementsFor(classification, flags, 'before_hearing').flatMap((rule) => {
     const plan = planRequirement(rule, {
       hearingDate: meeting,

@@ -175,7 +175,7 @@ describe('municipal offices', () => {
 
 describe('the water supplier', () => {
   const water: AbuttersSpec['conditionalRoles'] = [
-    { role: 'water_supplier', when: 'source_water_area' },
+    { role: 'water_supplier', when: 'me.source_water' },
   ]
 
   it('reports a missing determination and lists no supplier', async () => {

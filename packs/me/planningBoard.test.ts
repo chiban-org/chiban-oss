@@ -43,7 +43,7 @@ function noticeDue(key: string, anchor: string, stage: 'on_receipt' | 'before_he
     return planRequirement(rule, {
       hearingDate: d(anchor),
       calendar: packTownCalendar(),
-      flags: { regionalImpact: false, desWithin: false, sourceWaterArea: true },
+      flags: { 'me.source_water': true },
       townLeadDays: {},
       publicChoice: null,
       stage,
@@ -57,11 +57,7 @@ function clock(key: string) {
   return rule
 }
 
-const flags = (sourceWaterArea: boolean | null) => ({
-  regionalImpact: false,
-  desWithin: false,
-  sourceWaterArea,
-})
+const flags = (sourceWaterArea: boolean | null) => ({ 'me.source_water': sourceWaterArea })
 
 describe('Planning Board due dates under 30-A MRSA §4403', () => {
   it('answers completeness within 30 days of receipt', () => {
@@ -234,7 +230,7 @@ describe('the Planning Board classifications', () => {
   it('notices the subdivision receipt recipients but not on a site plan', () => {
     expect(classification('me.pb_subdivision').abutters).toMatchObject({
       roles: ['applicant', 'abutter_owner', 'municipal_clerk', 'municipal_reviewing_authority'],
-      conditionalRoles: [{ role: 'water_supplier', when: 'source_water_area' }],
+      conditionalRoles: [{ role: 'water_supplier', when: 'me.source_water' }],
     })
     expect(classification('me.pb_site_plan')).toMatchObject({
       abutters: { roles: ['applicant', 'abutter_owner'], conditionalRoles: [] },

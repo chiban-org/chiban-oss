@@ -147,7 +147,7 @@ describe('Board of Appeals hearing notice', () => {
       return planRequirement(found, {
         hearingDate: d('2027-04-15'),
         calendar: packTownCalendar(),
-        flags: { regionalImpact: false, desWithin: false, sourceWaterArea: null },
+        flags: { 'me.source_water': null },
         townLeadDays: {},
         publicChoice: null,
         stage: 'before_hearing',
@@ -180,7 +180,7 @@ describe('Board of Appeals hearing notice', () => {
         strategyKey: 'me.adjacent_buffer.v1',
         resolverKey: 'me.recipients.v1',
       })
-      const flags = { regionalImpact: false, desWithin: false, sourceWaterArea: null }
+      const flags = { 'me.source_water': null }
       expect(recipientRolesFor(spec, flags)).toEqual([
         'applicant',
         'abutter_owner',

@@ -67,6 +67,25 @@ export function regionalImpactWorkflowIssues(m: PackManifestData): string[] {
       ]
 }
 
+export function conditionReferenceIssues(m: PackManifestData): string[] {
+  const declared = new Set(m.determinations.map((d) => d.key))
+  const notices = m.rules.flatMap((r) =>
+    r.kind === 'notice_requirement' && r.onlyWhen !== undefined && !declared.has(r.onlyWhen)
+      ? [`notice_requirement ${r.key} onlyWhen ${r.onlyWhen} is not a declared determination`]
+      : [],
+  )
+  const roles = m.classifications.flatMap((c) =>
+    (c.abutters?.conditionalRoles ?? []).flatMap((conditional) =>
+      declared.has(conditional.when)
+        ? []
+        : [
+            `classification ${c.key} conditional role ${conditional.role} waits on ${conditional.when}, which is not a declared determination`,
+          ],
+    ),
+  )
+  return [...notices, ...roles]
+}
+
 function agencyIssues(m: PackManifestData): string[] {
   return m.agencyRecipients
     .filter((a) => engineRecipientRoles.includes(a.key))
@@ -90,6 +109,7 @@ export function contractReferenceIssues(m: PackManifestData): string[] {
     ...uniqueFunctionIssues(m),
     ...determinationReferenceIssues(m),
     ...regionalImpactWorkflowIssues(m),
+    ...conditionReferenceIssues(m),
     ...agencyIssues(m),
   ]
 }

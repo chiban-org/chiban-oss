@@ -2,8 +2,9 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import { rulesForEvent } from '@/features/clocks/ruleEngine'
 import { appealRightsOf } from '@/features/decisions/appealRights'
 import { requiredDecisionFields } from '@/features/decisions/requiredFields'
+import type { DeterminationFlags } from '@/features/determinations/flags'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
-import { planRequirement, type RequirementFlags } from '@/features/notices/requirementPlan'
+import { planRequirement } from '@/features/notices/requirementPlan'
 import { requirementsFor } from '@/features/notices/requirementsFor'
 import { packTownCalendar } from '@/features/packs/holidays'
 import { ALL_POLICY_FIELDS } from '@/features/packs/probes/clockProbes'
@@ -34,10 +35,10 @@ const OUTCOMES: DecisionOutcome[] = [
   'rehearing_granted',
   'rehearing_denied',
 ]
-const FLAG_SETS: RequirementFlags[] = [
-  { regionalImpact: false, desWithin: false },
-  { regionalImpact: true, desWithin: false },
-  { regionalImpact: false, desWithin: true },
+const FLAG_SETS: DeterminationFlags[] = [
+  { 'nh.regional_impact': false, 'nh.des_proximity': false },
+  { 'nh.regional_impact': true, 'nh.des_proximity': false },
+  { 'nh.regional_impact': false, 'nh.des_proximity': true },
 ]
 const CHOICES = [null, 'public_posting', 'newspaper'] as const
 
@@ -239,7 +240,7 @@ export function decisionProbes(): Record<string, FieldProbe> {
     'notice_requirement.stage': noticeProbe(ZBA_MAIL, (r) => ({ ...r, stage: 'on_receipt' })),
     'notice_requirement.onlyWhen': noticeProbe(ZBA_MAIL, (r) => ({
       ...r,
-      onlyWhen: 'regional_impact_yes',
+      onlyWhen: 'nh.regional_impact',
     })),
     'classification.noticeRequirementKeys': classProbe('nh.pb_site_plan', (c) => ({
       ...c,

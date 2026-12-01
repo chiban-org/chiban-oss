@@ -163,7 +163,7 @@ describe('pack roles', () => {
     )
   })
 
-  it('accepts the receipt recipient roles and the source water condition', () => {
+  it('accepts the receipt recipient roles and a determination condition', () => {
     const manifest = withReceiptRule(
       {},
       {
@@ -175,7 +175,7 @@ describe('pack roles', () => {
             'water_supplier',
           ],
         },
-        onlyWhen: 'source_water_area',
+        onlyWhen: 'xx.wetland_buffer',
       },
     )
     expect(issuesOf(manifest)).toEqual([])

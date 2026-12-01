@@ -10,6 +10,7 @@ import {
   proximityDetermination,
   regionalImpactDetermination,
 } from '@/features/determinations/declared'
+import { loadPack } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
 import type { ProceedingClassification } from '@/features/packs/schema'
 
@@ -56,6 +57,23 @@ async function loadRegional(
   }
 }
 
+function namedByBeforeHearingRequirement(
+  classification: ProceedingClassification | undefined,
+  determinationKey: string,
+): boolean {
+  const rules = loadPack().rules
+  return (
+    classification?.noticeRequirementKeys.some((key) => {
+      const rule = rules.find((r) => r.key === key)
+      return (
+        rule?.kind === 'notice_requirement' &&
+        rule.stage === 'before_hearing' &&
+        rule.onlyWhen === determinationKey
+      )
+    }) === true
+  )
+}
+
 async function loadDes(
   db: DbOrTx,
   applicationId: string,
@@ -66,7 +84,7 @@ async function loadDes(
   const answer = await answerOf(db, applicationId, proximity?.determination ?? null)
   const applies =
     proximity !== null &&
-    classification?.abutters?.conditionalRoles.some((r) => r.when === 'des_within_500ft') === true
+    namedByBeforeHearingRequirement(classification, proximity.determination.key)
   const suggested = applies
     ? await suggestDesProximity(db, applicationId, new Date(), signal)
     : { state: 'unknown' as const }

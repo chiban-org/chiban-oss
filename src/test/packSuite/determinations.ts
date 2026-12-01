@@ -2,6 +2,11 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { recordSourceWaterDetermination } from '@/features/boards/sourceWater'
 import { recordRegionalImpactDetermination } from '@/features/building/regionalImpact'
+import {
+  proximityDetermination,
+  regionalImpactDetermination,
+  supplierDetermination,
+} from '@/features/determinations/declared'
 import type { ScenarioDetermination } from '@/features/packs/schema'
 import { recordDesProximity } from '@/test/noticeFixtures'
 import { atSuiteTime } from '@/test/packSuite/clock'
@@ -35,7 +40,7 @@ export async function recordScenarioDeterminations(
   on: CivilDate,
 ): Promise<void> {
   for (const determination of determinations) {
-    if (determination.key === 'regional_impact') {
+    if (determination.key === regionalImpactDetermination()?.key) {
       const answer = answerOf(determination, REGIONAL_ANSWERS)
       const recorded = await recordRegionalImpactDetermination(
         db,
@@ -49,9 +54,9 @@ export async function recordScenarioDeterminations(
         signal,
       )
       if (!recorded.ok) throw new AppError(ErrorIds.DB_INVARIANT, 'regional impact failed')
-    } else if (determination.key === 'des_proximity') {
+    } else if (determination.key === proximityDetermination()?.determination.key) {
       await recordDesProximity(db, world, applicationId, answerOf(determination, DES_ANSWERS), on)
-    } else if (determination.key === 'source_water') {
+    } else if (determination.key === supplierDetermination()?.key) {
       const recorded = await recordSourceWaterDetermination(
         db,
         world.staff,

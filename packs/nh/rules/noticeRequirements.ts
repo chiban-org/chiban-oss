@@ -42,7 +42,7 @@ export const NOTICE_REQUIREMENT_RULES: PackRule[] = [
     channel: 'first_class_mail',
     recipients: { roles: ['nh_des'] },
     leadRuleKey: 'nh.pb.notice.mail',
-    onlyWhen: 'des_within_500ft',
+    onlyWhen: 'nh.des_proximity',
     citation: { label: 'RSA 676:4 I(d)(2)', url: RSA_676_4 },
   }),
   requirement({
@@ -76,7 +76,7 @@ export const NOTICE_REQUIREMENT_RULES: PackRule[] = [
     channel: 'certified_mail',
     recipients: { roles: ['regional_planning_commission', 'affected_municipality'] },
     leadRuleKey: 'nh.ri.notice.certified',
-    onlyWhen: 'regional_impact_yes',
+    onlyWhen: 'nh.regional_impact',
     citation: { label: 'RSA 36:57 III', url: RSA_36_57_URL },
   }),
 ]

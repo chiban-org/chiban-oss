@@ -3,7 +3,10 @@ import { requirementsFor } from '@/features/notices/requirementsFor'
 import { classificationOf } from '@/features/packs/probes/probe'
 
 const keys = (classification: string, regionalImpact: boolean, desWithin: boolean) =>
-  requirementsFor(classificationOf(classification), { regionalImpact, desWithin }).map((r) => r.key)
+  requirementsFor(classificationOf(classification), {
+    'nh.regional_impact': regionalImpact,
+    'nh.des_proximity': desWithin,
+  }).map((r) => r.key)
 
 describe('requirementsFor', () => {
   it('a site plan with no flags needs verified mail and public notice', () => {

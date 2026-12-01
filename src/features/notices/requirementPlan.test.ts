@@ -5,7 +5,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
 
 const d = (s: string) => s as CivilDate
-const NO_FLAGS = { regionalImpact: false, desWithin: false }
+const NO_FLAGS = { 'nh.regional_impact': false, 'nh.des_proximity': false }
 
 function requirement(key: string) {
   const rule = loadPack().rules.find((r) => r.key === key)
@@ -49,7 +49,7 @@ describe('planRequirement', () => {
     expect(plan('nh.ri.notice_req.certified', '2027-04-14')).toBeNull()
     expect(
       plan('nh.ri.notice_req.certified', '2027-04-14', {
-        flags: { regionalImpact: true, desWithin: false },
+        flags: { 'nh.regional_impact': true, 'nh.des_proximity': false },
       }),
     ).toMatchObject({ channel: 'certified_mail', dueOn: '2027-03-31' })
   })
@@ -58,7 +58,7 @@ describe('planRequirement', () => {
     expect(plan('nh.pb.notice_req.des', '2027-04-14')).toBeNull()
     expect(
       plan('nh.pb.notice_req.des', '2027-04-14', {
-        flags: { regionalImpact: false, desWithin: true },
+        flags: { 'nh.regional_impact': false, 'nh.des_proximity': true },
       }),
     ).toMatchObject({ channel: 'first_class_mail', dueOn: '2027-04-04' })
   })

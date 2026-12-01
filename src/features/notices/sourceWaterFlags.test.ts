@@ -14,15 +14,11 @@ const RULE: NoticeRequirementRule = {
   recipients: { roles: ['water_supplier'] },
   leadRuleKey: 'xx.receipt.lead',
   stage: 'on_receipt',
-  onlyWhen: 'source_water_area',
+  onlyWhen: 'xx.source_water',
   overridePolicy: { policy: 'fixed' },
 }
 
-const flags = (sourceWaterArea: boolean | null) => ({
-  regionalImpact: false,
-  desWithin: false,
-  sourceWaterArea,
-})
+const flags = (sourceWaterArea: boolean | null) => ({ 'xx.source_water': sourceWaterArea })
 
 describe('a source water requirement', () => {
   it('applies only inside a source water area', () => {
@@ -32,7 +28,7 @@ describe('a source water requirement', () => {
   })
 
   it('applies to no one when the flag is absent', () => {
-    expect(applies(RULE, { regionalImpact: false, desWithin: false }, 'on_receipt')).toBe(false)
+    expect(applies(RULE, {}, 'on_receipt')).toBe(false)
   })
 
   it('is left out of the requirements due before a hearing', () => {
@@ -44,14 +40,10 @@ describe('a source water requirement', () => {
       strategyKey: 's',
       resolverKey: 'r',
       roles: ['applicant' as const],
-      conditionalRoles: [{ role: 'water_supplier' as const, when: 'source_water_area' as const }],
+      conditionalRoles: [{ role: 'water_supplier' as const, when: 'xx.source_water' }],
     }
-    expect(recipientRolesFor(spec, { regionalImpact: false, desWithin: false })).toEqual([
-      'applicant',
-    ])
-    expect(
-      recipientRolesFor(spec, { regionalImpact: false, desWithin: false, sourceWaterArea: true }),
-    ).toEqual(['applicant', 'water_supplier'])
+    expect(recipientRolesFor(spec, {})).toEqual(['applicant'])
+    expect(recipientRolesFor(spec, flags(true))).toEqual(['applicant', 'water_supplier'])
   })
 })
 

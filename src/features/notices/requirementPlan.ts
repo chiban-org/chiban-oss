@@ -2,6 +2,7 @@ import type { RecipientRole } from '@/features/abutters/roles'
 import { describeCounting } from '@/features/clocks/describeCounting'
 import { computeRuleDue, dueInputFor, resolveRuleLength } from '@/features/clocks/ruleEngine'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
+import type { DeterminationFlags } from '@/features/determinations/flags'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import type { NoticeChannel } from '@/features/notices/channels'
 import { applies } from '@/features/notices/requirementsFor'
@@ -10,12 +11,6 @@ import type { NoticeRequirementRule } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 
 const EMPTY_FACTS: ProjectFacts = { classification: null, dwellingUnits: null, afterTheFact: false }
-
-export interface RequirementFlags {
-  regionalImpact: boolean
-  desWithin: boolean
-  sourceWaterArea?: boolean | null
-}
 
 export interface PlannedRequirement {
   channel: NoticeChannel
@@ -29,7 +24,7 @@ export interface PlannedRequirement {
 export interface PlanInput {
   hearingDate: CivilDate
   calendar: TownCalendar
-  flags: RequirementFlags
+  flags: DeterminationFlags
   townLeadDays: Record<string, number>
   publicChoice: 'public_posting' | 'newspaper' | null
   stage?: NoticeRequirementRule['stage']

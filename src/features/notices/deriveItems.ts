@@ -8,24 +8,21 @@ import type { BoardSettingsBody } from '@/features/boards/boardSettingsSchema'
 import { boardForKind } from '@/features/boards/townBoards'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { getPublished } from '@/features/config/store'
-import { satisfactionOf } from '@/features/determinations/answers'
 import {
-  proximityDetermination,
-  regionalImpactDetermination,
-  supplierDetermination,
-} from '@/features/determinations/declared'
+  type DeterminationFlags,
+  neededDeterminations,
+  requiredFlags,
+} from '@/features/determinations/flags'
 import type { NoticeChannel } from '@/features/notices/channels'
 import {
   type PlanInput,
   type PlannedRequirement,
   planRequirement,
-  type RequirementFlags,
 } from '@/features/notices/requirementPlan'
 import { requirementsFor } from '@/features/notices/requirementsFor'
 import { townLeads } from '@/features/notices/townLeads'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
-import { packRoles } from '@/features/packs/roles'
 import type { NoticeRequirementRule, ProceedingClassification } from '@/features/packs/schema'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -49,29 +46,6 @@ type PublicNotice = BoardSettingsBody['boards'][number]['publicNotice']
 
 const BULLETIN_KEY = 'town.notice.bulletin_board'
 const WEBSITE_KEY = 'town.notice.website'
-
-async function flagsFor(
-  tx: Tx,
-  applicationId: string,
-  needs: { regionalImpact: boolean; des: boolean; sourceWater: boolean },
-): Promise<RequirementFlags | null> {
-  const ri = await satisfactionOf(tx, applicationId, regionalImpactDetermination())
-  const hasRegionalImpact = packRoles().rules.regionalImpactDetermination !== null
-  if (ri === null && hasRegionalImpact && needs.regionalImpact) return null
-  const des = await satisfactionOf(
-    tx,
-    applicationId,
-    proximityDetermination()?.determination ?? null,
-  )
-  if (needs.des && des === null) return null
-  const sourceWater = await satisfactionOf(tx, applicationId, supplierDetermination())
-  if (needs.sourceWater && sourceWater === null) return null
-  return {
-    regionalImpact: ri === true,
-    desWithin: des === true,
-    sourceWaterArea: sourceWater,
-  }
-}
 
 function publicChoices(notice: PublicNotice | null): PlanInput['publicChoice'][] {
   if (notice === null) return [null]
@@ -107,7 +81,7 @@ function rowFor(
 interface Context {
   classification: ProceedingClassification
   list: NonNullable<Awaited<ReturnType<typeof currentIssuedList>>>
-  flags: RequirementFlags
+  flags: DeterminationFlags
   notice: PublicNotice | null
   leads: Record<string, number>
   calendar: TownCalendar
@@ -132,13 +106,7 @@ async function loadContext(
     const rule = pack.rules.find((r) => r.key === key)
     return rule?.kind === 'notice_requirement' ? [rule] : []
   })
-  const staged = all.filter((r) => r.stage === stage)
-  const flags = await flagsFor(tx, applicationId, {
-    regionalImpact:
-      stage === 'before_hearing' || staged.some((r) => r.onlyWhen === 'regional_impact_yes'),
-    des: staged.some((r) => r.onlyWhen === 'des_within_500ft'),
-    sourceWater: staged.some((r) => r.onlyWhen === 'source_water_area'),
-  })
+  const flags = await requiredFlags(tx, applicationId, neededDeterminations(all, stage))
   if (flags === null) return err('determination_missing')
   const settings = await getPublished(tx, 'board_settings', 'default', signal)
   const entries = (settings?.body as BoardSettingsBody | undefined)?.boards ?? []
