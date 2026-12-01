@@ -39,7 +39,6 @@ const MEETINGS = [
 
 const PLANNING: PlanBoard = {
   boardKind: 'planning_board',
-  boardFunction: 'planning',
   boardName: 'Planning Board',
   missingBoard: null,
   acceptanceMeetingId: 'm25',

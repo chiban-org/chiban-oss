@@ -5,7 +5,6 @@ import type { CoreState } from './states'
 export type PlanBoard = Pick<
   BoardPanelData,
   | 'boardKind'
-  | 'boardFunction'
   | 'boardName'
   | 'missingBoard'
   | 'acceptanceMeetingId'

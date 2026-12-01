@@ -40,7 +40,6 @@ const CLERK = extras(['assign_reviewer', 'record_code_edition', 'record_payment'
 
 const ZONING: PlanBoard = {
   boardKind: 'zba',
-  boardFunction: 'appeals',
   boardName: 'Zoning Board',
   missingBoard: null,
   acceptanceMeetingId: null,
