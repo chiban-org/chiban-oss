@@ -5,7 +5,7 @@ import { PLACEHOLDER_PARTY_NAME } from '@/features/applications/applicantName'
 import { planDeliveries } from '@/features/decisions/delivery'
 import { loadDeliveryGroups } from '@/features/decisions/deliveryView'
 import { setActivePackForTest } from '@/features/packs/registry'
-import { boardLabel } from '@/features/packs/vocabulary'
+import { functionBoardLabel } from '@/features/packs/vocabulary'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
@@ -51,7 +51,7 @@ describe('planning delivery of a recorded board decision', () => {
       ['agent', 'Pat Agent'],
       ['applicant', expect.any(String)],
       ['municipal_officers', 'Town council'],
-      ['planning_board', boardLabel('planning_board')],
+      ['planning_board', functionBoardLabel('planning')],
     ])
     expect(rows.every((r) => r.decisionId === made.decisionId && r.appealNodeId === null)).toBe(
       true,

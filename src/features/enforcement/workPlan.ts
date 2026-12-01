@@ -1,6 +1,6 @@
 import type { EnforcementStatus } from '@/db/schema'
 import { CASE_TRANSITIONS, noViolationAllowed } from '@/features/enforcement/caseTransitions'
-import { boardLabel } from '@/features/packs/vocabulary'
+import { functionBoardLabel } from '@/features/packs/vocabulary'
 import { daysLeftPhrase } from '@/lib/dayCount'
 import { formatCivilDate } from '@/lib/formatDate'
 import { type CivilDate, daysBetween } from '@/types/civilDate'
@@ -72,7 +72,7 @@ export function actorLabel(step: Step, responsible: string | null): string {
     case 'respondent':
       return step.actorName === null ? 'Respondent' : `Respondent (${step.actorName})`
     case 'zba':
-      return boardLabel('zba')
+      return functionBoardLabel('appeals')
     case 'court':
       return 'Court'
     case 'counsel':

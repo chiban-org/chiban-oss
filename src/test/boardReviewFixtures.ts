@@ -2,6 +2,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { boards } from '@/db/schema'
 import { type Actor, loadActor } from '@/features/auth/actor'
+import { functionOfBoard } from '@/features/boards/boardFunctions'
 import { inviteBoardMember } from '@/features/boards/members'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
 import type { BoardKind } from '@/features/packs/schema'
@@ -13,7 +14,10 @@ export async function addBoard(
   db: Db,
   input: { kind: BoardKind; name: string; shortName: string },
 ): Promise<string> {
-  const [row] = await db.insert(boards).values(input).returning({ id: boards.id })
+  const [row] = await db
+    .insert(boards)
+    .values({ ...input, boardFunction: functionOfBoard(input.kind) })
+    .returning({ id: boards.id })
   if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'board not inserted')
   return row.id
 }

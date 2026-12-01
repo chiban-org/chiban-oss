@@ -1,9 +1,9 @@
-import { boardAbbrev } from '@/features/packs/vocabulary'
+import { functionBoardAbbrev } from '@/features/packs/vocabulary'
 
 export const DEMO_DOMAIN = 'alderpond.example'
 
 export function appealsMemberLocal(): string {
-  return `${boardAbbrev('zba')
+  return `${functionBoardAbbrev('appeals')
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '')}.member`
 }

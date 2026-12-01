@@ -13,13 +13,16 @@ import { demoBoardSettings } from '@/features/demo/demoBoardNotices'
 import type { StatePack } from '@/features/packs/schema'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
+import {
+  adoptPackBoardKeys,
+  boardIdSql,
+  type FixtureBoard,
+  fixtureBoardKey,
+  scheduleMeetings,
+} from '@/test/packBoards'
 import type { CivilDate } from '@/types/civilDate'
 
-export { boardIdOf }
-
-export function boardIdSql(kind: 'planning_board' | 'zba') {
-  return sql`(select id from boards where kind = ${kind} and archived_at is null)`
-}
+export { boardIdOf, boardIdSql, scheduleMeetings }
 
 const signal = new AbortController().signal
 
@@ -99,27 +102,6 @@ export function boardTypeBody(
   })
 }
 
-export async function scheduleMeetings(
-  db: Db,
-  actor: Actor,
-  board: 'planning_board' | 'zba',
-  dates: string[],
-): Promise<void> {
-  for (const meetingDate of dates) {
-    const made = await scheduleMeeting(
-      db,
-      actor,
-      {
-        boardId: await boardIdOf(db, board),
-        meetingDate: meetingDate as CivilDate,
-        kind: 'regular',
-      },
-      signal,
-    )
-    if (!made.ok) throw new AppError(ErrorIds.DB_INVARIANT, `meeting ${meetingDate} failed`)
-  }
-}
-
 export const FIXTURE_MEMBER_NAMES = [
   'Avery Stone',
   'Robin Vale',
@@ -135,10 +117,10 @@ async function seatFixtureMembers(db: Db, createdBy: string): Promise<void> {
       .insert(users)
       .values({ email: `member${index + 1}@alderpond.example`, displayName, kind: 'public' })
       .returning({ id: users.id })
-    for (const board of ['planning_board', 'zba'] as const) {
+    for (const board of ['planning', 'appeals'] as const) {
       await db.insert(boardMemberships).values({
         userId: user?.id ?? '',
-        boardId: await boardIdOf(db, board),
+        boardId: await boardIdOf(db, fixtureBoardKey(board)),
         title: 'member',
         termStart: '2026-01-01',
         createdBy,
@@ -150,7 +132,7 @@ async function seatFixtureMembers(db: Db, createdBy: string): Promise<void> {
 export async function endFixtureTerm(
   db: Db,
   displayName: string,
-  board: 'planning_board' | 'zba',
+  board: FixtureBoard,
   termEnd: string,
 ): Promise<void> {
   const [user] = await db.select().from(users).where(eq(users.displayName, displayName))
@@ -160,7 +142,7 @@ export async function endFixtureTerm(
     .where(
       and(
         eq(boardMemberships.userId, user?.id ?? ''),
-        eq(boardMemberships.boardId, await boardIdOf(db, board)),
+        eq(boardMemberships.boardId, await boardIdOf(db, fixtureBoardKey(board))),
       ),
     )
 }
@@ -182,6 +164,7 @@ export async function setupBoardWorld(
         ? undefined
         : { classification: 'xx.building_permit', bindings: ['xx.bp.decision'] }),
   })
+  if (options.pack !== undefined) await adoptPackBoardKeys(db, options.pack)
   await saveAndPublish(db, world.admin, 'fee_schedule', 'board-fees', BOARD_FEES)
   await saveAndPublish(
     db,
@@ -214,10 +197,10 @@ export async function setupBoardWorld(
       options.pack,
     ),
   )
-  await scheduleMeetings(db, world.staff, 'planning_board', options.pbMeetings ?? PB_MEETINGS)
+  await scheduleMeetings(db, world.staff, 'planning', options.pbMeetings ?? PB_MEETINGS)
   await seatFixtureMembers(db, world.admin.userId)
   if (options.zbaMeetings !== undefined) {
-    await scheduleMeetings(db, world.staff, 'zba', options.zbaMeetings)
+    await scheduleMeetings(db, world.staff, 'appeals', options.zbaMeetings)
   }
   return { ...world, pbTypeKey, zbaTypeKey }
 }

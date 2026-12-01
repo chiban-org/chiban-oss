@@ -127,7 +127,7 @@ describe('staff decision kinds', () => {
 
   it('knows every new merge field and gives it a plain label', () => {
     const labels = new Map(
-      Object.entries(mergeFieldLabelsFor({ boardLabel: { zba: 'Appeals board' } as never })),
+      Object.entries(mergeFieldLabelsFor({ appealsBoardLabel: 'Appeals board' })),
     )
     for (const f of NEW_FIELDS) {
       expect(isMergeField(f), f).toBe(true)
@@ -156,9 +156,7 @@ describe('staff decision kinds', () => {
   })
 
   it('groups the incomplete notice fields with the application', () => {
-    const groups = fieldGroups('incomplete_notice', {
-      boardLabel: { zba: 'Appeals board' } as never,
-    })
+    const groups = fieldGroups('incomplete_notice', { appealsBoardLabel: 'Appeals board' })
     const application = groups.find((g) => g.title === 'Application')
     expect(application?.fields.map((f) => f.name)).toEqual(
       expect.arrayContaining(['incomplete.reason', 'incomplete.sentOn']),

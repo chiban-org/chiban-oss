@@ -2,20 +2,8 @@ import { z } from 'zod'
 import { RecipientRoleSchema } from '@/features/abutters/roles'
 import { CORE_STATES } from '@/features/applications/states'
 
-export const BOARD_KINDS = [
-  'planning_board',
-  'zba',
-  'historic_district_commission',
-  'building_code_board_of_appeals',
-  'conservation_commission',
-  'heritage_commission',
-  'agricultural_commission',
-  'housing_commission',
-  'other',
-] as const
-
-export const BoardKindSchema = z.enum(BOARD_KINDS)
-export type BoardKind = z.infer<typeof BoardKindSchema>
+export const BoardKindSchema = z.string().min(1)
+export type BoardKind = string
 
 export const AbuttersSpecSchema = z.object({
   strategyKey: z.string().min(1),

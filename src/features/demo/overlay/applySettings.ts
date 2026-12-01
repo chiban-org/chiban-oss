@@ -78,7 +78,7 @@ async function currentBoardSettings(run: OverlayRun): Promise<BoardSettingsBody>
 
 async function applyBoardNotices(run: OverlayRun, ids: BoardIds): Promise<void> {
   const notices = Object.entries(run.overlay.boards ?? {}).flatMap(([kind, board]) =>
-    board.notice === undefined ? [] : [{ kind: kind as BoardKind, notice: board.notice }],
+    board.notice === undefined ? [] : [{ kind, notice: board.notice }],
   )
   if (notices.length === 0) return
   const body = await currentBoardSettings(run)

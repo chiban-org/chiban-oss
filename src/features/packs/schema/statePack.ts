@@ -2,7 +2,6 @@ import type { InspectionSettingsBody } from '@/features/inspections/settingsSche
 import type { RuleTransition } from '@/features/packs/ruleTransitions'
 import type { CivilDate } from '@/types/civilDate'
 import type { AppealRoute } from './appeals'
-import type { BoardKind } from './boards'
 import type { StateCodeSection } from './codeSections'
 import type { CountingPolicy } from './counting'
 import type { LicenseLookup, LicenseTypeGroup } from './licenses'
@@ -24,14 +23,6 @@ interface PackParcelIdFormatBase {
 export type PackParcelIdFormat =
   | (PackParcelIdFormatBase & { kind: 'digits'; width: number })
   | (PackParcelIdFormatBase & { kind: 'free_text'; width: null })
-
-export interface BoardKindNames {
-  label: string
-  defaultShortName: string
-  shortLabel: string
-  abbreviation: string
-  description: string
-}
 
 export interface OrderTexts {
   motionNotice: string
@@ -97,7 +88,6 @@ export interface RuleArea {
 export interface StatePack {
   manifest: PackManifest
   docsSlug: string
-  boardKinds: Readonly<Record<BoardKind, BoardKindNames>>
   classificationKeys: readonly string[]
   starters: readonly StarterBundle[]
   inspectionSettingsDefault: InspectionSettingsBody

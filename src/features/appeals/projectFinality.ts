@@ -6,11 +6,12 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { isPackBoardKind } from '@/features/boards/boardFunctions'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, type Pack } from '@/features/packs/loadPack'
-import { type BoardKind, BoardKindSchema } from '@/features/packs/schema'
+import type { BoardKind } from '@/features/packs/schema'
 import { isAfterTownToday } from '@/features/town/today'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -43,9 +44,9 @@ function finalityOf(row: {
   finalApprovalOn: string | null
   finalReviewBoard: string | null
 }): ProjectFinality | null {
-  const board = BoardKindSchema.safeParse(row.finalReviewBoard)
-  if (row.finalApprovalOn === null || !board.success) return null
-  return { finalOn: row.finalApprovalOn as CivilDate, finalReviewBoard: board.data }
+  const board = row.finalReviewBoard
+  if (row.finalApprovalOn === null || board === null || !isPackBoardKind(board)) return null
+  return { finalOn: row.finalApprovalOn as CivilDate, finalReviewBoard: board }
 }
 
 export async function projectFinality(

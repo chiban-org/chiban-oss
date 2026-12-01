@@ -7,7 +7,7 @@ import { NoPermission } from '@/components/staff/NoPermission'
 import { appealPointer } from '@/features/appeals/appealWords'
 import { applicationChipStatus } from '@/features/applications/chipStatus'
 import { arrangeBoardLines, boardFacets } from '@/features/boards/boardApplicationList'
-import { BOARD_KIND_BEHAVIOUR } from '@/features/boards/boardKindBehaviour'
+import { boardBehaviour } from '@/features/boards/boardFunctions'
 import { boardChipGroups } from '@/features/boards/boardListChips'
 import {
   BOARD_FILTER_PARAMS,
@@ -84,7 +84,7 @@ function SectionApplications({
 function CommentRequests({ section }: { section: BoardSection }) {
   const requests: CommentRequestLine[] = section.commentRequests
   if (requests.length === 0) {
-    if (BOARD_KIND_BEHAVIOUR[section.boardKind].decidesApplications) return null
+    if (boardBehaviour(section.boardKind).decidesApplications) return null
     return (
       <p>
         This board comments on applications and does not decide them. Nothing has been sent to it
@@ -145,7 +145,7 @@ export default async function BoardsPage({
       {view.sections.map((section) => (
         <section key={section.boardId} aria-label={section.label}>
           <h2>{section.label}</h2>
-          {BOARD_KIND_BEHAVIOUR[section.boardKind].decidesApplications ? (
+          {boardBehaviour(section.boardKind).decidesApplications ? (
             <SectionApplications
               section={section}
               lines={arrangeBoardLines(section.applications, sort, filters, today)}

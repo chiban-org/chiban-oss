@@ -10,6 +10,7 @@ import {
 } from '@/features/applications/documentChecklist'
 import { statePermitAtFiling } from '@/features/applications/documentItemIssues'
 import { type DocumentItem, documentItemsOf } from '@/features/applications/documentItemSchema'
+import { packById, withPackForTest } from '@/features/packs/registry'
 import { appTypeBody } from '@/test/configFixtures'
 
 const plotPlan: DocumentItem = {
@@ -183,5 +184,13 @@ describe('the type validator', () => {
     )
     const twice = appTypeBody({ documents: [plotPlan, plotPlan] })
     expect(ApplicationTypeBodySchema.safeParse(twice).success).toBe(false)
+  })
+})
+
+describe('the state permit wording', () => {
+  it('keeps the New Hampshire sentence', () => {
+    expect(withPackForTest(packById('nh'), () => statePermitAtFiling())).toBe(
+      'A Planning Board or ZBA application cannot require a state or federal permit to file. Move this document to before the decision.',
+    )
   })
 })

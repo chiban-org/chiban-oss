@@ -15,6 +15,7 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { boardTypeFor } from '@/features/boards/boardFunctions'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { markDeliveryClockMetForSource } from '@/features/decisions/deliveryClocks'
 import { loadPack, type Pack } from '@/features/packs/loadPack'
@@ -24,7 +25,7 @@ import type {
   DeliveryMethod,
   DeliveryRecipient,
 } from '@/features/packs/schema'
-import { boardLabel, governingBody } from '@/features/packs/vocabulary'
+import { functionBoardLabel, governingBody } from '@/features/packs/vocabulary'
 import { townToday } from '@/features/town/today'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -123,7 +124,7 @@ export async function resolveSource(
   if (node?.applicationId === null || node === undefined) return null
   return {
     applicationId: node.applicationId,
-    boardKind: node.kind === 'zba_decision' ? 'zba' : null,
+    boardKind: node.kind === 'zba_decision' ? boardTypeFor('appeals') : null,
     happenedOn: node.occurredOn as CivilDate,
     where: eq(decisionDeliveries.appealNodeId, node.id),
     columns: { decisionId: null, appealNodeId: node.id },
@@ -168,7 +169,7 @@ export async function planDeliveries(
     p.role === 'applicant' ? { ...p, name: namedParty(p.name) ?? applicant ?? p.name } : p,
   )
   const planned = plannedRecipients(rule, named, {
-    planningBoard: boardLabel('planning_board'),
+    planningBoard: functionBoardLabel('planning'),
     municipalOfficers: capitalised(governingBody()),
   })
   if (planned.length === 0) return

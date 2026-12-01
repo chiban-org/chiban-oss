@@ -9,6 +9,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { type AcceptanceError, setAcceptanceMeetingTx } from '@/features/boards/acceptance'
+import { boardBehaviour } from '@/features/boards/boardFunctions'
 import { boardOfApplication, declaresSubstep } from '@/features/boards/boardOf'
 import { getMeeting } from '@/features/boards/meetings'
 import { boardForKind } from '@/features/boards/townBoards'
@@ -106,7 +107,8 @@ async function bringToHearing(
     return input.kind === 'submission_and_hearing' ? err('invalid_state') : ok(undefined)
   }
   if (state !== 'submitted') return err('invalid_state')
-  if (boardKind === 'zba') return await openZbaHearing(tx, actor, input.applicationId, signal)
+  if (!boardBehaviour(boardKind).acceptanceBeforeHearing)
+    return await openZbaHearing(tx, actor, input.applicationId, signal)
   if (input.kind !== 'submission_and_hearing') return err('invalid_state')
   const set = await setAcceptanceMeetingTx(tx, actor, input, signal)
   return set.ok ? ok(undefined) : err(acceptanceFailure(set.error))
@@ -252,7 +254,8 @@ export async function markHearingHeld(
       .set({ status: 'held', heldOn: input.heldOn })
       .where(eq(hearings.id, hearing.id))
     const app = await loadApplicationContext(tx, hearing.applicationId, signal)
-    if (app !== null && boardOfApplication(app) === 'zba') {
+    const appBoard = app === null ? null : boardOfApplication(app)
+    if (app !== null && appBoard !== null && !boardBehaviour(appBoard).acceptanceBeforeHearing) {
       await markClockMet(tx, app.id, packRoles().rules.zbaHearing, input.heldOn, signal)
     }
     if (hearing.kind !== 'rehearing') {

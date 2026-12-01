@@ -3,10 +3,10 @@ import type { Db } from '@/db/client'
 import { boardMeetings, boardMemberships } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
-import { BOARD_KIND_BEHAVIOUR } from '@/features/boards/boardKindBehaviour'
+import { boardBehaviour, boardType, packBoardTypes } from '@/features/boards/boardFunctions'
 import { allBoards, type BoardRow } from '@/features/boards/townBoards'
 import { activePack } from '@/features/packs/registry'
-import { BOARD_KINDS, type BoardKind } from '@/features/packs/schema'
+import type { BoardKind } from '@/features/packs/schema'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
 
@@ -35,8 +35,8 @@ export interface BoardsAdminView {
 
 function disabledReason(kind: BoardKind, boards: readonly BoardRow[]): string | null {
   const held = boards.some((b) => b.kind === kind && b.archivedAt === null)
-  return BOARD_KIND_BEHAVIOUR[kind].uniquePerTown && held
-    ? `The town already has an active ${activePack().boardKinds[kind].label}. Archive it first to add another.`
+  return boardBehaviour(kind).uniquePerTown && held
+    ? `The town already has an active ${boardType(kind).label}. Archive it first to add another.`
     : null
 }
 
@@ -83,7 +83,7 @@ export async function loadBoardsAdminView(
       id: b.id,
       name: b.name,
       shortName: b.shortName,
-      kindText: activePack().boardKinds[b.kind].label,
+      kindText: boardType(b.kind).label,
       seated: seated.get(b.id) ?? 0,
       nextMeetingText: nextOn === undefined ? null : formatCivilDate(nextOn),
       active: b.archivedAt === null,
@@ -91,12 +91,12 @@ export async function loadBoardsAdminView(
   })
   return {
     rows: [...rows.filter((r) => r.active), ...rows.filter((r) => !r.active)],
-    kinds: BOARD_KINDS.map((kind) => ({
-      kind,
-      label: activePack().boardKinds[kind].label,
-      description: activePack().boardKinds[kind].description,
-      defaultShortName: activePack().boardKinds[kind].defaultShortName,
-      disabledReason: disabledReason(kind, boards),
+    kinds: packBoardTypes().map((type) => ({
+      kind: type.key,
+      label: type.label,
+      description: type.description,
+      defaultShortName: type.defaultShortName,
+      disabledReason: disabledReason(type.key, boards),
     })),
   }
 }

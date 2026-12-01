@@ -61,7 +61,7 @@ export const XX_OPTIONAL_HEARING: StatePack = xxPackWith({
         key: XX_PB_SUBDIVISION_KEY,
         label: 'Subdivision',
         mandatoryRuleKeys: [],
-        boardKind: 'planning_board',
+        boardKind: 'land_board',
         abutters: null,
         noticeRequirementKeys: [],
         requiredSubsteps: [],

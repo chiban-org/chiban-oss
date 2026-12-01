@@ -9,14 +9,15 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { BOARD_KINDS } from '@/features/packs/schema'
+import { BOARD_FUNCTIONS } from '@/features/packs/schema/boardTypes'
 import { applications } from './projects'
 
 export const boards = pgTable(
   'boards',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    kind: text('kind', { enum: BOARD_KINDS }).notNull(),
+    kind: text('kind').notNull(),
+    boardFunction: text('board_function', { enum: BOARD_FUNCTIONS }).notNull(),
     name: text('name').notNull(),
     shortName: text('short_name').notNull(),
     archivedAt: timestamp('archived_at', { withTimezone: true }),
@@ -24,9 +25,9 @@ export const boards = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    uniqueIndex('boards_one_active_unique_kind_idx')
-      .on(t.kind)
-      .where(sql`${t.archivedAt} is null and ${t.kind} in ('planning_board', 'zba')`),
+    uniqueIndex('boards_one_active_per_function_idx')
+      .on(t.boardFunction)
+      .where(sql`${t.archivedAt} is null and ${t.boardFunction} in ('planning', 'appeals')`),
   ],
 )
 
