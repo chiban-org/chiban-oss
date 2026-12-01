@@ -12,8 +12,8 @@ board | Vellmora zba body | zba board | zba abbr | Vellmora zba body
 governing body | town council
 records law | Open Records
 records request | Open Records inquiry
-rehearing capitalised | Reconsideration
-rehearing noun | reconsideration
+rehearing capitalised | Appeal rehearing
+rehearing noun | appeal rehearing
 ## Records request copy
 due this week 1 | Open Records inquiry due this week
 due this week 2 | Open Records inquiries due this week
@@ -33,15 +33,15 @@ release hint without request | A copy for an Open Records inquiry is approved in
 requests title | Open Records inquiries
 ## Engine labels
 appeal words | A decision by the permit warden or another town official on an application or permit. Recording it starts the time to appeal it to the zba board.
+appeal words | Appeal rehearing decision
+appeal words | Appeal rehearing granted
 appeal words | Appeal to the zba board
 appeal words | Decisions by the permit warden or another town official that can be appealed to the zba board.
 appeal words | For an appeal to the zba board. An appeal of an issued permit suspends it.
 appeal words | Is this the zba board part of a planning_board board decision?
-appeal words | Motion for reconsideration
-appeal words | Reconsideration decision
-appeal words | Reconsideration granted
-appeal words | Result, for a reconsideration decision or a decision after appeal
-appeal words | Result, for a zba board or reconsideration decision
+appeal words | Motion for appeal rehearing
+appeal words | Result, for a zba board or appeal rehearing decision
+appeal words | Result, for an appeal rehearing decision or a decision after appeal
 appeal words | To appeal a decision by the permit warden to the zba board,
 appeal words | the permit warden
 appeal words | the permit warden or another town official
@@ -53,11 +53,11 @@ certification request | Record a request to the town council
 certification | certified by the town council | Recorded the town council certifying the request
 certification | requested, waiting on the town council | Recorded a request to the town council
 certification | the town council refused | Recorded the town council refusing the request
+outcome | Appeal rehearing denied
+outcome | Appeal rehearing granted
 outcome | Approved
 outcome | Approved with conditions
 outcome | Denied
-outcome | Reconsideration denied
-outcome | Reconsideration granted
 recipient role | Abutting owner
 recipient role | Affected municipality
 recipient role | Applicant
@@ -74,6 +74,7 @@ recipient role | Town council
 recipient role | Vellmora Water Office
 recipient role | Vellmora planning_board body
 start event | Administrative decision
+start event | Appeal rehearing vote
 start event | Application accepted as complete
 start event | Application completed
 start event | Application received
@@ -88,7 +89,6 @@ start event | Judgment entered
 start event | Meeting set
 start event | Order served
 start event | Permit issued
-start event | Reconsideration vote
 start event | Regional impact notice mailed
 start event | Request received
 start event | Time statement made
