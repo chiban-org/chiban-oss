@@ -6,7 +6,7 @@ export const NH_LOCAL_OPTIONS: LocalOptionsDeclaration = {
       kind: 'on_off',
       key: 'building_permits',
       label: 'The town issues building permits',
-      citation: { label: 'RSA 674:51', url: 'https://gc.nh.gov/rsa/html/LXIV/674/674-51.htm' },
+      citation: { label: 'RSA 155-A:3', url: 'https://gc.nh.gov/rsa/html/XII/155-A/155-A-3.htm' },
       default: true,
       gates: { classifications: ['nh.building_permit'], provisionKinds: [] },
     },
