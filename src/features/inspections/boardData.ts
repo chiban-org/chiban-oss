@@ -159,13 +159,16 @@ export async function loadScheduleBoard(
   const today = await townToday(db, now, signal)
   const town = await getTownSettings(db, signal)
   const zone = town.ok ? town.value.timeZone : 'America/New_York'
-  const holidays = (await loadTownCalendar(db, signal)).current
+  const townCalendar = await loadTownCalendar(db, signal)
+  const holidays = townCalendar.current
   const open = schedulingDates(settings, holidays, today)
   const last = open[Math.min(open.length, BOARD_DAYS) - 1]
   const inspectorRows = await listInspectors(db, signal)
   const targets = await db.select().from(inspectorCalendars)
   const days =
-    last === undefined ? [] : await availability(db, { from: today, to: last }, today, signal)
+    last === undefined
+      ? []
+      : await availability(db, { from: today, to: last }, today, signal, townCalendar)
   const { requests, bookings } = await loadEntries(db, actor, signal, {
     now,
     today,

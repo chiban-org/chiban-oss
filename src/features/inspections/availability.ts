@@ -2,6 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { inspections, userRoles, users } from '@/db/schema'
 import { plumbingInspectorOwns } from '@/features/authz/classificationScope'
+import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { getInspectionSettings } from '@/features/inspections/inspectionSettings'
 import { schedulingDates, slotStarts } from '@/features/inspections/slots'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
@@ -49,10 +50,11 @@ export async function availability(
   range: { inspectorUserId?: string; from: CivilDate; to: CivilDate },
   today: CivilDate,
   signal: AbortSignal,
+  townCalendar?: TownCalendar,
 ): Promise<DayAvailability[]> {
   signal.throwIfAborted()
   const settings = await getInspectionSettings(db, signal)
-  const calendar = (await loadTownCalendar(db, signal)).current
+  const calendar = (townCalendar ?? (await loadTownCalendar(db, signal))).current
   const dates = schedulingDates(settings, calendar, today).filter(
     (d) => d >= range.from && d <= range.to,
   )
