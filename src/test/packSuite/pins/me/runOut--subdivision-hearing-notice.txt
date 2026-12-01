@@ -12,5 +12,4 @@ Staff step | none
 Acceptance | none
 Board | Fernhollow Planning Board
 Certification offered | no
-Determination | none
 Exercise | none
