@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { documents } from '@/db/schema'
 import { buildCounselPacket } from '@/features/enforcement/counselPacket'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -12,32 +13,6 @@ import {
 import { makeTestStore } from '@/test/objectStore'
 import { pdfWording } from '@/test/pdfWording'
 import type { CivilDate } from '@/types/civilDate'
-
-const REAL_TODAY_ZONES = ['UTC', 'America/New_York', 'Pacific/Kiritimati', 'Pacific/Pago_Pago']
-
-function maskRealToday(text: string): string {
-  const now = new Date()
-  const labels = new Set(
-    REAL_TODAY_ZONES.map((timeZone) =>
-      new Intl.DateTimeFormat('en-US', {
-        timeZone,
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      }).format(now),
-    ),
-  )
-  const forms = [...labels].flatMap(wrappedForms)
-  return forms.reduce((acc, form) => acc.replaceAll(form, '<TODAY>'), text)
-}
-
-function wrappedForms(label: string): string[] {
-  const [first = '', ...rest] = label.split(' ')
-  return rest.reduce<string[]>(
-    (forms, word) => forms.flatMap((form) => [`${form} ${word}`, `${form}\n${word}`]),
-    [first],
-  )
-}
 
 const signal = new AbortController().signal
 const NOW = new Date('2027-07-20T15:00:00Z')
@@ -59,6 +34,7 @@ describe('counsel packet wording', () => {
     const order = await issuedOrder(handle.db, store, world)
     await completeService(handle.db, store, world, order, '2027-03-01')
     await uploadProof(handle.db, store, world.staff, order.caseId, 'Affidavit of posting')
+    await handle.db.update(documents).set({ createdAt: NOW })
     const bytes = await buildCounselPacket(
       handle.db,
       order.caseId,
@@ -66,7 +42,7 @@ describe('counsel packet wording', () => {
       NOW,
       signal,
     )
-    expect(maskRealToday(await pdfWording(bytes))).toMatchInlineSnapshot(`
+    expect(await pdfWording(bytes)).toMatchInlineSnapshot(`
       "Town of Alder Pond
 
       Packet for town counsel
@@ -155,17 +131,6 @@ describe('counsel packet wording', () => {
       Served by
       Proof
 
-      Page 1 of 2
-
-
-      Town of Alder Pond
-
-      Served
-      Method
-      Recipient
-      Served by
-      Proof
-
       March 1, 2027
       Handed to the
       recipient
@@ -173,7 +138,12 @@ describe('counsel packet wording', () => {
       Pat Owner
       Sheriff Dale, Sheriff Return of service,
 
-      <TODAY>
+      July 20, 2027
+
+      Page 1 of 2
+
+
+      Town of Alder Pond
 
       Pat Owner: answer due March 22, 2027 (moved from March 21, 2027). 20 calendar days after March 1,
       2027. Start day excluded, last day included (RSA 21:35 I). A last day on a Saturday, Sunday, or legal
@@ -184,9 +154,9 @@ describe('counsel packet wording', () => {
       Added
 
       Return of service
-      <TODAY>
+      July 20, 2027
       Affidavit of posting
-      <TODAY>
+      July 20, 2027
 
       Appeals and stays
 
