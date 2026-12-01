@@ -1,4 +1,4 @@
-import type { suggestDesProximity } from '@/features/boards/des500'
+import type { suggestProximity } from '@/features/boards/proximitySuggestion'
 import { activePack } from '@/features/packs/registry'
 
 export function desText(determination: string): string {
@@ -12,7 +12,7 @@ export function desText(determination: string): string {
 }
 
 export function suggestionText(
-  s: Awaited<ReturnType<typeof suggestDesProximity>>,
+  s: Awaited<ReturnType<typeof suggestProximity>>,
   distanceFt: number,
 ): {
   suggestion: string

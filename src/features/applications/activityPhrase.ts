@@ -5,6 +5,7 @@ import {
   type CertificationOutcome,
   certificationActivity,
 } from '@/features/boards/certificationWords'
+import { packDeterminations } from '@/features/determinations/declared'
 import { gateByKey } from '@/features/gates/registry'
 import { activePack } from '@/features/packs/registry'
 
@@ -103,6 +104,12 @@ function overridePhrase(after: unknown): string {
     : named
 }
 
+export function determinationActivity(after: unknown): string | null {
+  const key = field(after, 'key')
+  if (typeof key !== 'string') return null
+  return packDeterminations().find((d) => d.key === key)?.activityPhrase ?? null
+}
+
 export function activityPhrase(action: string, after: unknown, board = true): string {
   if (action === 'gate.override') return overridePhrase(after)
   if (action === 'application.transition') {
@@ -117,6 +124,7 @@ export function activityPhrase(action: string, after: unknown, board = true): st
       ? 'Cleared who is responsible'
       : 'Changed who is responsible'
   }
+  if (action === 'determination.record') return determinationActivity(after) ?? UNKNOWN_PHRASE
   if (action === 'board.des_determination.record') {
     return `Recorded the ${activePack().labels.environmentalAgencyShort} determination`
   }

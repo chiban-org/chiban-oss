@@ -1,7 +1,9 @@
 'use server'
 
 import { setApplicationMunicipalities } from '@/features/boards/applicationMunicipalities'
-import { recordSourceWaterDetermination } from '@/features/boards/sourceWater'
+import { boardErrorCopy } from '@/features/boards/errorCopy'
+import { supplierDetermination } from '@/features/determinations/declared'
+import { recordDetermination } from '@/features/determinations/record'
 import { prepareReceiptNotices } from '@/features/notices/receiptNotices'
 import type { ActionResult } from '@/server/actionRunner'
 import { runStaffForm } from '@/server/formInput'
@@ -29,13 +31,28 @@ export async function prepareReceiptNoticesAction(formData: FormData): Promise<A
 }
 
 export async function sourceWaterDeterminationAction(formData: FormData): Promise<ActionResult> {
-  return await runStaffForm(formData, SOURCE_WATER_FORM, async ({ db, actor, signal }, input) =>
-    errorOrField(
-      await recordSourceWaterDetermination(db, actor, input, signal),
+  return await runStaffForm(formData, SOURCE_WATER_FORM, async ({ db, actor, signal }, input) => {
+    const declared = supplierDetermination()
+    if (declared === null) {
+      return { ok: false, error: boardErrorCopy('no_source_water_determination') }
+    }
+    return errorOrField(
+      await recordDetermination(
+        db,
+        actor,
+        {
+          applicationId: input.applicationId,
+          key: declared.key,
+          answer: input.determination,
+          reason: '',
+          supplierKey: input.supplierKey,
+        },
+        signal,
+      ),
       'Source water protection area determination recorded. Draw and issue a new list.',
       { supplier_required: 'supplierKey', unknown_supplier: 'supplierKey' },
-    ),
-  )
+    )
+  })
 }
 
 export async function applicationMunicipalitiesAction(formData: FormData): Promise<ActionResult> {

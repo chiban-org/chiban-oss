@@ -1,9 +1,9 @@
 import { eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { regionalImpactParties } from '@/db/schema'
-import { suggestDesProximity } from '@/features/boards/des500'
 import { desText, suggestionText } from '@/features/boards/desPanelText'
 import type { BoardPanelData } from '@/features/boards/panelData'
+import { suggestProximity } from '@/features/boards/proximitySuggestion'
 import { getRegionalContacts } from '@/features/boards/regionalContacts'
 import { answerOf } from '@/features/determinations/answers'
 import {
@@ -81,7 +81,7 @@ async function loadDes(
     proximity !== null &&
     namedByBeforeHearingRequirement(classification, proximity.determination.key)
   const suggested = applies
-    ? await suggestDesProximity(db, applicationId, new Date(), signal)
+    ? await suggestProximity(db, applicationId, new Date(), signal)
     : { state: 'unknown' as const }
   const text = suggestionText(suggested, proximity?.rule.distanceFt ?? 0)
   return {

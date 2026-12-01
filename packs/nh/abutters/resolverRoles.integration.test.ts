@@ -10,8 +10,8 @@ import {
   restrictionHoldings,
 } from '@/db/schema'
 import { type ResolverOutput, recipientResolver } from '@/features/abutters/resolution'
-import { recordDesDetermination } from '@/features/boards/des500'
 import { recordBoardRegionalImpact } from '@/features/boards/regionalImpact'
+import { recordDetermination } from '@/features/determinations/record'
 import { upsertAssociation } from '@/features/rosters/associations'
 import { upsertPark } from '@/features/rosters/parks'
 import { addProfessional } from '@/features/rosters/professionals'
@@ -59,13 +59,15 @@ beforeEach(async () => {
     signal,
     NOW,
   )
-  await recordDesDetermination(
+  await recordDetermination(
     handle.db,
     world.staff,
     {
       applicationId,
-      determination: 'not_applicable',
+      key: 'nh.des_proximity',
+      answer: 'not_applicable',
       reason: 'No water body near the building site',
+      supplierKey: null,
     },
     signal,
     NOW,
@@ -230,25 +232,29 @@ describe('other roles', () => {
   })
 
   it('des within adds NH DES with a first class hint', async () => {
-    await recordDesDetermination(
+    await recordDetermination(
       handle.db,
       world.staff,
       {
         applicationId,
-        determination: 'not_applicable',
+        key: 'nh.des_proximity',
+        answer: 'not_applicable',
         reason: 'No water body near the building site',
+        supplierKey: null,
       },
       signal,
       NOW,
     )
     expect((await resolve([])).recipients.map((r) => r.roles[0])).not.toContain('nh_des')
-    await recordDesDetermination(
+    await recordDetermination(
       handle.db,
       world.staff,
       {
         applicationId,
-        determination: 'within_500ft',
+        key: 'nh.des_proximity',
+        answer: 'within_500ft',
         reason: 'The pond is 300 feet from the site',
+        supplierKey: null,
       },
       signal,
       NOW,

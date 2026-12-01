@@ -1,12 +1,12 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
-import { recordSourceWaterDetermination } from '@/features/boards/sourceWater'
 import { recordRegionalImpactDetermination } from '@/features/building/regionalImpact'
 import {
   proximityDetermination,
   regionalImpactDetermination,
   supplierDetermination,
 } from '@/features/determinations/declared'
+import { recordDetermination } from '@/features/determinations/record'
 import type { ScenarioDetermination } from '@/features/packs/schema'
 import { recordDesProximity } from '@/test/noticeFixtures'
 import { atSuiteTime } from '@/test/packSuite/clock'
@@ -17,7 +17,6 @@ const signal = new AbortController().signal
 
 const REGIONAL_ANSWERS = ['yes', 'no', 'previously_determined'] as const
 const DES_ANSWERS = ['within_500ft', 'not_within', 'not_applicable'] as const
-const SOURCE_WATER_ANSWERS = ['within', 'not_within'] as const
 
 function answerOf<T extends string>(
   determination: ScenarioDetermination,
@@ -57,12 +56,14 @@ export async function recordScenarioDeterminations(
     } else if (determination.key === proximityDetermination()?.determination.key) {
       await recordDesProximity(db, world, applicationId, answerOf(determination, DES_ANSWERS), on)
     } else if (determination.key === supplierDetermination()?.key) {
-      const recorded = await recordSourceWaterDetermination(
+      const recorded = await recordDetermination(
         db,
         world.staff,
         {
           applicationId,
-          determination: answerOf(determination, SOURCE_WATER_ANSWERS),
+          key: determination.key,
+          answer: determination.answer,
+          reason: '',
           supplierKey: determination.supplierKey,
         },
         signal,

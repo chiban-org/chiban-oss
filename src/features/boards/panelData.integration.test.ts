@@ -2,10 +2,10 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { hearings } from '@/db/schema'
 import { setAcceptanceMeeting } from '@/features/boards/acceptance'
-import { recordDesDetermination } from '@/features/boards/des500'
 import { scheduleMeeting } from '@/features/boards/meetings'
 import { loadBoardPanel } from '@/features/boards/panelData'
 import { recordBoardRegionalImpact } from '@/features/boards/regionalImpact'
+import { recordDetermination } from '@/features/determinations/record'
 import { loadApplicationHearingsPanel } from '@/features/hearings/applicationPanel'
 import { scheduleHearing } from '@/features/hearings/hearings'
 import { townToday } from '@/features/town/today'
@@ -143,10 +143,16 @@ describe('meetings too soon to mail notice for', () => {
       { applicationId: id, determination: 'no', municipalityKeys: [] },
       signal,
     )
-    await recordDesDetermination(
+    await recordDetermination(
       handle.db,
       world.staff,
-      { applicationId: id, determination: 'not_applicable', reason: 'No water body anywhere near' },
+      {
+        applicationId: id,
+        key: 'nh.des_proximity',
+        answer: 'not_applicable',
+        reason: 'No water body anywhere near',
+        supplierKey: null,
+      },
       signal,
     )
     await issueFixtureList(handle.db, world, id, addDays(today, -40))
@@ -188,10 +194,16 @@ describe('issued list currency', () => {
   it('an issued list reads as out of date after a determination changes', async () => {
     const id = await submitBoardApplication(handle.db, world, world.pbTypeKey, '2027-03-24')
     await issueFixtureList(handle.db, world, id, '2027-03-24')
-    await recordDesDetermination(
+    await recordDetermination(
       handle.db,
       world.staff,
-      { applicationId: id, determination: 'not_applicable', reason: 'No water body anywhere near' },
+      {
+        applicationId: id,
+        key: 'nh.des_proximity',
+        answer: 'not_applicable',
+        reason: 'No water body anywhere near',
+        supplierKey: null,
+      },
       signal,
     )
     const panel = await loadBoardPanel(handle.db, world.staff, id, signal)

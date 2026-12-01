@@ -6,7 +6,6 @@ import { generateList } from '@/features/abutters/lists'
 import { currentIssuedList } from '@/features/abutters/queries'
 import { addAgendaItem, buildAgenda, publishAgenda } from '@/features/agendas/agendas'
 import { createMeetingPacket, meetingPacketId } from '@/features/agendas/meetingPacket'
-import { recordDesDetermination } from '@/features/boards/des500'
 import { sendPacketLink } from '@/features/boards/packetLinks'
 import { recordBoardRegionalImpact } from '@/features/boards/regionalImpact'
 import { DEMO_DOMAIN } from '@/features/demo/domain'
@@ -17,6 +16,7 @@ import { meetingId as meetingOn } from '@/features/demo/seedHearings'
 import { removeStaleDemoPacket, seedCancelledMeeting } from '@/features/demo/seedMeetingCleanup'
 import { packetWithUnsentChange, sentPacketWithReads } from '@/features/demo/seedPacketStates'
 import { findApplication, must, open } from '@/features/demo/seedPermitSupport'
+import { recordDetermination } from '@/features/determinations/record'
 import { scheduleHearing } from '@/features/hearings/hearings'
 
 interface HearingApp {
@@ -88,13 +88,15 @@ async function hearingApplication(ctx: CoverageContext, app: HearingApp): Promis
     `regional impact ${app.title}`,
   )
   must(
-    await recordDesDetermination(
+    await recordDetermination(
       ctx.db,
       ctx.cast.staff,
       {
         ...input,
-        determination: 'not_within',
+        key: 'nh.des_proximity',
+        answer: 'not_within',
         reason: 'The surveyed plan shows the work more than 500 feet from the pond.',
+        supplierKey: null,
       },
       ctx.signal,
       ctx.now,

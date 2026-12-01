@@ -4,7 +4,6 @@ import { addApplicantParcel } from '@/features/abutters/applicantParcels'
 import { terminateForUnpaidNoticeCosts } from '@/features/abutters/noticeCosts'
 import { recordCompletenessVote, setAcceptanceMeeting } from '@/features/boards/acceptance'
 import { recordSelectmenCertification } from '@/features/boards/certification'
-import { recordDesDetermination } from '@/features/boards/des500'
 import { boardErrorCopy } from '@/features/boards/errorCopy'
 import { recordFinalApproval } from '@/features/boards/exercise'
 import {
@@ -14,6 +13,8 @@ import {
 } from '@/features/boards/meetings'
 import { tellPacketRecipientsCancelled } from '@/features/boards/packetCancel'
 import { recordBoardRegionalImpact } from '@/features/boards/regionalImpact'
+import { proximityDetermination } from '@/features/determinations/declared'
+import { recordDetermination } from '@/features/determinations/record'
 import { getMailTransport } from '@/features/mail/transport'
 import { resolveParcelId } from '@/features/parcels/resolveParcelId'
 import type { ActionResult } from '@/server/actionRunner'
@@ -146,10 +147,16 @@ export async function boardRegionalImpactAction(formData: FormData): Promise<Act
 
 export async function desDeterminationAction(formData: FormData): Promise<ActionResult> {
   return await runStaffForm(formData, DES_FORM, async ({ db, actor, signal }, input) => {
-    const recorded = await recordDesDetermination(
+    const recorded = await recordDetermination(
       db,
       actor,
-      { ...input, reason: input.reason ?? '' },
+      {
+        applicationId: input.applicationId,
+        key: proximityDetermination()?.determination.key ?? '',
+        answer: input.determination,
+        reason: input.reason ?? '',
+        supplierKey: null,
+      },
       signal,
     )
     return errorOrField(recorded, 'Determination recorded.', { reason_required: 'reason' })

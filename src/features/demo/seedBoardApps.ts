@@ -3,12 +3,12 @@ import { issueList } from '@/features/abutters/issue'
 import { generateList } from '@/features/abutters/lists'
 import { recordCompletenessVote, setAcceptanceMeeting } from '@/features/boards/acceptance'
 import { recordSelectmenCertification } from '@/features/boards/certification'
-import { recordDesDetermination } from '@/features/boards/des500'
 import { linkReliance, recordFinalApproval } from '@/features/boards/exercise'
 import { recordBoardRegionalImpact } from '@/features/boards/regionalImpact'
 import { boardIdOf } from '@/features/boards/townBoards'
 import { storyDay } from '@/features/demo/seedCalendar'
 import { type Cast, d, must, open, type Scenario } from '@/features/demo/seedPermitSupport'
+import { recordDetermination } from '@/features/determinations/record'
 import { addProfessional } from '@/features/rosters/professionals'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -87,10 +87,16 @@ export async function seedSitePlan(db: Db, cast: Cast, signal: AbortSignal, now:
     'regional impact',
   )
   must(
-    await recordDesDetermination(
+    await recordDetermination(
       db,
       cast.staff,
-      { applicationId: s.applicationId, determination: 'not_within', reason: '' },
+      {
+        applicationId: s.applicationId,
+        key: 'nh.des_proximity',
+        answer: 'not_within',
+        reason: '',
+        supplierKey: null,
+      },
       signal,
       now,
     ),
@@ -124,10 +130,16 @@ export async function seedMinorSitePlan(db: Db, cast: Cast, signal: AbortSignal,
     'regional impact',
   )
   must(
-    await recordDesDetermination(
+    await recordDetermination(
       db,
       cast.staff,
-      { applicationId: s.applicationId, determination: 'within_500ft', reason: '' },
+      {
+        applicationId: s.applicationId,
+        key: 'nh.des_proximity',
+        answer: 'within_500ft',
+        reason: '',
+        supplierKey: null,
+      },
       signal,
       now,
     ),

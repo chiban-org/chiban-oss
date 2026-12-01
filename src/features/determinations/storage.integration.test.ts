@@ -1,8 +1,7 @@
 import { ME_PACK } from '@packs/me'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { recordDesDetermination } from '@/features/boards/des500'
-import { recordSourceWaterDetermination } from '@/features/boards/sourceWater'
 import { answerFor, answersFor } from '@/features/determinations/answers'
+import { recordDetermination } from '@/features/determinations/record'
 import { setActivePackForTest } from '@/features/packs/registry'
 import {
   recordNoRegionalImpact,
@@ -29,10 +28,16 @@ describe('determination answers written by the recorders', () => {
     const world = await setupBoardWorld(handle.db)
     const appId = await submitBoardApplication(handle.db, world, world.pbTypeKey, '2027-02-22')
     await recordNoRegionalImpact(handle.db, world, appId, 'yes')
-    await recordDesDetermination(
+    await recordDetermination(
       handle.db,
       world.staff,
-      { applicationId: appId, determination: 'within_500ft', reason: '' },
+      {
+        applicationId: appId,
+        key: 'nh.des_proximity',
+        answer: 'within_500ft',
+        reason: '',
+        supplierKey: null,
+      },
       signal,
     )
     expect(await answersFor(handle.db, appId)).toMatchObject([
@@ -56,10 +61,16 @@ describe('determination answers written by the recorders', () => {
     const appId = await submitBoardApplication(handle.db, world, world.pbTypeKey, '2027-03-24')
     await saveAndPublish(handle.db, world.admin, 'regional_contacts', 'default', ME_TEST_CONTACTS)
     setActivePackForTest(ME_PACK)
-    await recordSourceWaterDetermination(
+    await recordDetermination(
       handle.db,
       world.staff,
-      { applicationId: appId, determination: 'within', supplierKey: 'fernhollow_water' },
+      {
+        applicationId: appId,
+        key: 'me.source_water',
+        answer: 'within',
+        reason: '',
+        supplierKey: 'fernhollow_water',
+      },
       signal,
     )
     expect(await answerFor(handle.db, appId, 'me.source_water')).toMatchObject({
