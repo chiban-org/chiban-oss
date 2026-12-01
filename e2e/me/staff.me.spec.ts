@@ -21,7 +21,7 @@ test.describe('the Fernhollow staff area', () => {
     db,
   }) => {
     await signInAs(page, 'admin')
-    await page.goto('/staff/settings/building_program/default')
+    await page.goto('/staff/settings/local_options/default')
     await expect(page.getByLabel('The town issues building permits')).toBeChecked()
     await expect(page.getByLabel('Residents')).toHaveValue('5200')
     const code = page.getByLabel('Building code the town enforces')
@@ -39,9 +39,12 @@ test.describe('the Fernhollow staff area', () => {
     ).toBeVisible()
     await expectNoNhTerms(page)
 
-    const published = await db.one<{ body: { codeChoice: string; permitsEnabled: boolean } }>(
-      "select body from config_versions where kind = 'building_program' and key = 'default' and status = 'published'",
+    const published = await db.one<{ body: { values: Record<string, unknown> } }>(
+      "select body from config_versions where kind = 'local_options' and key = 'default' and status = 'published'",
     )
-    expect(published.body).toMatchObject({ codeChoice: 'me.code.mubec', permitsEnabled: true })
+    expect(published.body.values).toMatchObject({
+      building_code_choice: 'me.code.mubec',
+      building_permits: true,
+    })
   })
 })

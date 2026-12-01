@@ -10,6 +10,20 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: `${SERVER_ACTION_BODY_LIMIT_MB}mb` },
     proxyClientMaxBodySize: `${SERVER_ACTION_BODY_LIMIT_MB}mb`,
   },
+  redirects() {
+    return Promise.resolve([
+      {
+        source: '/staff/settings/building_program',
+        destination: '/staff/settings/local_options',
+        permanent: false,
+      },
+      {
+        source: '/staff/settings/building_program/:key',
+        destination: '/staff/settings/local_options/:key',
+        permanent: false,
+      },
+    ])
+  },
   headers() {
     return Promise.resolve([
       {

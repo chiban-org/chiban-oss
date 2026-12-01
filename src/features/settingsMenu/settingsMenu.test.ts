@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { Capability } from '@/constants/capabilities'
 import type { Role } from '@/constants/roles'
 import { DEFAULT_GRANTS } from '@/features/authz/defaultGrants'
+import { withPackForTest } from '@/features/packs/registry'
+import { SETTINGS_KEYWORDS } from '@/features/settingsMenu/settingsKeywords'
 import {
   filterSettingsSections,
   groupSettingsMenu,
@@ -10,6 +12,7 @@ import {
 } from '@/features/settingsMenu/settingsMenu'
 import { activeHref } from '@/features/staffNav/access'
 import { mayOpen } from '@/features/staffNav/navItems'
+import { XX_PACK } from '@/test/packs/xx'
 
 const GRANTS = new Map(Object.entries(DEFAULT_GRANTS))
 
@@ -132,5 +135,24 @@ describe('settings menu', () => {
     expect(found('alert')).toEqual(['Health'])
     expect(found('invite')).toEqual(['Users'])
     expect(filterSettingsSections(sections, '')).toEqual(sections)
+  })
+})
+
+describe('local options in settings', () => {
+  const href = '/staff/settings/local_options'
+  const localOptionsItem = () => settingsMenuFor(viewerOf('admin')).find((i) => i.href === href)
+
+  it('lists local options under town rules with the pack title', () => {
+    expect(localOptionsItem()).toMatchObject({
+      label: 'Building permits and code',
+      group: 'townRules',
+    })
+    withPackForTest(XX_PACK, () => expect(localOptionsItem()?.label).toBe('Local options'))
+  })
+
+  it('finds local options by the old words', () => {
+    expect(SETTINGS_KEYWORDS.get(href)).toBe(
+      'building permits enabled issue code residents threshold local options ordinance',
+    )
   })
 })

@@ -71,3 +71,21 @@ describe('next config externals', () => {
     expect(nextConfig.serverExternalPackages).toContain('mupdf')
   })
 })
+
+describe('next config redirects', () => {
+  it('sends the old building program settings paths to local options', async () => {
+    const redirects = nextConfig.redirects
+    if (redirects === undefined) throw new Error('redirects missing')
+    const rules = await redirects()
+    expect(rules).toContainEqual({
+      source: '/staff/settings/building_program',
+      destination: '/staff/settings/local_options',
+      permanent: false,
+    })
+    expect(rules).toContainEqual({
+      source: '/staff/settings/building_program/:key',
+      destination: '/staff/settings/local_options/:key',
+      permanent: false,
+    })
+  })
+})

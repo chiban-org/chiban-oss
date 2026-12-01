@@ -32,6 +32,7 @@ vi.mock('@/app/(staff)/staff/settings/starterActions', () => ({
 const { default: SettingsPage } = await import('./page')
 const { default: StateLawPage } = await import('./state-law/page')
 const { default: StartersPage } = await import('./starters/page')
+const { default: SettingsKeyPage } = await import('./[kind]/[key]/page')
 
 let handle: TestDb
 let admin: Actor
@@ -143,5 +144,17 @@ describe('starter templates page', () => {
       expect(html).not.toContain('Adopt this starter')
     }
     state.actor = admin
+  })
+})
+
+describe('local options page', () => {
+  it('shows the pack title and lead on the default item', async () => {
+    const html = renderToStaticMarkup(
+      await SettingsKeyPage({ params: Promise.resolve({ kind: 'local_options', key: 'default' }) }),
+    )
+    expect(html).toContain('Building permits and code')
+    expect(html).toContain(
+      'Whether the town issues building permits and which building code it enforces.',
+    )
   })
 })

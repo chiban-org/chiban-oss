@@ -1,4 +1,5 @@
 import type { Capability } from '@/constants/capabilities'
+import { configKindLabel } from '@/features/config/kindLabels'
 import { SETTINGS_KEYWORDS } from '@/features/settingsMenu/settingsKeywords'
 import { accessAllows } from '@/features/staffNav/access'
 import type { BaseNavAccess, NavViewer } from '@/features/staffNav/navTypes'
@@ -130,7 +131,9 @@ export const SETTINGS_MENU_ITEMS: readonly SettingsMenuItem[] = [
   },
   {
     href: kind('local_options'),
-    label: 'Building permits and code',
+    get label() {
+      return configKindLabel('local_options')
+    },
     group: 'townRules',
     access: config,
   },
