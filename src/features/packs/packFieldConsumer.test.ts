@@ -11,11 +11,14 @@ import {
   EffectRuleSchema,
   GateRuleSchema,
   ListAgeRuleSchema,
+  LocalOptionConstraintSchema,
+  LocalOptionSchema,
   NoticeRequirementRuleSchema,
   ProceedingClassificationSchema,
   ProximityRuleSchema,
   RecordRuleSchema,
   RecordSeriesSchema,
+  TownFactSchema,
   TownSettingRuleSchema,
 } from '@/features/packs/schema'
 import { leafPaths } from '@/features/packs/schemaPaths'
@@ -37,6 +40,9 @@ const KIND_SCHEMAS = {
   code_edition: CodeEditionEntrySchema,
   record_series: RecordSeriesSchema,
   abutter_params: AbutterParamsSchema,
+  local_option: LocalOptionSchema,
+  town_fact: TownFactSchema,
+  local_option_constraint: LocalOptionConstraintSchema,
 } as const
 
 const DISCRIMINATOR = 'kind'
@@ -70,6 +76,8 @@ describe('pack field consumers', () => {
         'classification.mandatoryRuleKeys',
         'code_edition.electionWindow.until',
         'code_edition.components.code',
+        'local_option.gates.classifications',
+        'local_option_constraint.refusal',
       ]),
     )
   })
