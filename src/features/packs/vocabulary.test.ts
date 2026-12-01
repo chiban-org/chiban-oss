@@ -31,7 +31,7 @@ describe('vocabulary under a fictional pack', () => {
   it('reads every word from the active pack', () => {
     withPackForTest(XX_PACK, () => {
       expect(recordsLaw()).toBe('Open Records')
-      expect(recordsRequest()).toBe('Open Records request')
+      expect(recordsRequest()).toBe('Open Records inquiry')
       expect(governingBody()).toBe('town council')
       expect(boardLabel('zba')).toBe('Vellmora zba body')
       expect(boardShort('zba')).toBe('zba board')
@@ -67,11 +67,11 @@ describe('vocabulary under a fictional pack', () => {
 
   it('builds client-side words from a vocabulary value, not from the active pack', () => {
     const words = withPackForTest(XX_PACK, () => packVocabulary())
-    expect(exactDetail('request', words)).toBe('Open Records request')
+    expect(exactDetail('request', words)).toBe('Open Records inquiry')
     expect(mergeFieldLabel('signer.zba_chair.name', words)).toBe('Vellmora zba body chair name')
     expect(
       defaultWordingFor({ ...words, recordsAcknowledgement: false }).rtk_letter_sent.subject,
-    ).toBe('Letter about Open Records request {{request.number}}')
+    ).toBe('Letter about Open Records inquiry {{request.number}}')
     expect(mergeFieldLabel('signer.zba_chair.name', packVocabulary())).toBe(
       'Zoning Board of Adjustment chair name',
     )

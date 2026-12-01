@@ -78,7 +78,11 @@ export const NH_PACK: StatePack = {
     environmentalAgencyShort: 'NH DES',
     stateLicenseNumber: 'NH license number',
     recordsLaw: 'Right-to-Know',
-    recordsRequest: 'Right-to-Know request',
+    recordsRequest: {
+      singular: 'Right-to-Know request',
+      plural: 'Right-to-Know requests',
+      article: 'a',
+    },
     governingBody: 'selectmen',
     rehearing: { noun: 'rehearing', capitalised: 'Rehearing' },
     significantDecisionQuestion: null,

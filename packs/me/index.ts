@@ -92,7 +92,7 @@ export const ME_PACK: StatePack = {
     environmentalAgencyShort: 'Maine DEP',
     stateLicenseNumber: 'Maine license number',
     recordsLaw: 'FOAA',
-    recordsRequest: 'FOAA request',
+    recordsRequest: { singular: 'FOAA request', plural: 'FOAA requests', article: 'a' },
     governingBody: 'municipal officers',
     rehearing: { noun: 'reconsideration', capitalised: 'Reconsideration' },
     significantDecisionQuestion:

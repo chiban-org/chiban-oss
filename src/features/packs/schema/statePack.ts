@@ -46,12 +46,18 @@ export interface PackCitations {
   abutterListIssued: { label: string; url: string | null }
 }
 
+export interface LabelForms {
+  singular: string
+  plural: string
+  article: 'a' | 'an'
+}
+
 export interface PackLabels {
   environmentalAgency: string
   environmentalAgencyShort: string
   stateLicenseNumber: string
   recordsLaw: string
-  recordsRequest: string
+  recordsRequest: LabelForms
   governingBody: string
   rehearing: { noun: string; capitalised: string }
   significantDecisionQuestion: string | null

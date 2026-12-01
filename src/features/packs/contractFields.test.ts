@@ -10,16 +10,19 @@ import { XX_PACK } from '@/test/packs/xx'
 const EXPECTED_LABELS = {
   nh: {
     administrativeOfficials: ['building inspector', 'zoning administrator'],
+    recordsRequestPlural: 'Right-to-Know requests',
     recordsRequestPrefix: 'RK',
     timeStatementDateLabel: 'Response by',
   },
   me: {
     administrativeOfficials: ['code enforcement officer'],
+    recordsRequestPlural: 'FOAA requests',
     recordsRequestPrefix: 'FOAA',
     timeStatementDateLabel: 'Estimated response date (a good faith, nonbinding estimate)',
   },
   xx: {
     administrativeOfficials: ['permit warden'],
+    recordsRequestPlural: 'Open Records inquiries',
     recordsRequestPrefix: 'VR',
     timeStatementDateLabel: 'Answer expected by',
   },
@@ -42,6 +45,7 @@ describe('contract 0.10.0 pack fields', () => {
         const pack = load()
         withPackForTest(pack, () => {
           expect(pack.labels.administrativeOfficials).toEqual(expected.administrativeOfficials)
+          expect(pack.labels.recordsRequest.plural).toBe(expected.recordsRequestPlural)
           expect(pack.labels.recordsRequestPrefix).toBe(expected.recordsRequestPrefix)
           expect(pack.labels.timeStatementDateLabel).toBe(expected.timeStatementDateLabel)
           expect(pack.labels.recordsRequestPrefix).toMatch(/^[A-Z]{2,4}$/)

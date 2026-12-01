@@ -95,7 +95,11 @@ export const XX_PACK: StatePack = {
     environmentalAgencyShort: 'the Water Office',
     stateLicenseNumber: 'Vellmora license number',
     recordsLaw: 'Open Records',
-    recordsRequest: 'Open Records request',
+    recordsRequest: {
+      singular: 'Open Records inquiry',
+      plural: 'Open Records inquiries',
+      article: 'an',
+    },
     governingBody: 'town council',
     rehearing: { noun: 'reconsideration', capitalised: 'Reconsideration' },
     significantDecisionQuestion: null,
