@@ -13,6 +13,7 @@ import { markClockMet } from '@/features/clocks/startClocks'
 import { type DeriveError, deriveNoticeItems } from '@/features/notices/deriveItems'
 import { type NoticeStatus, noticeStatus } from '@/features/notices/noticeStatus'
 import { hasReceiptNotices } from '@/features/notices/requirementsFor'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -43,6 +44,7 @@ export async function prepareReceiptNotices(
   signal.throwIfAborted()
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
   return await transactionResult<{ noticeSetId: string }, ReceiptNoticeError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     if ((await lockApplication(tx, input.applicationId)) === null) return err('not_found')
     const app = await loadApplicationContext(tx, input.applicationId, signal)
     if (app === null || app.receivedDate === null) return err('not_found')
