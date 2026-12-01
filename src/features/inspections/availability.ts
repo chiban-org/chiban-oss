@@ -4,7 +4,7 @@ import { inspections, userRoles, users } from '@/db/schema'
 import { plumbingInspectorOwns } from '@/features/authz/classificationScope'
 import { getInspectionSettings } from '@/features/inspections/inspectionSettings'
 import { schedulingDates, slotStarts } from '@/features/inspections/slots'
-import { packHolidayCalendar } from '@/features/packs/holidays'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import type { CivilDate } from '@/types/civilDate'
 
 const INSPECTOR_ROLES = ['inspector', 'plumbing_inspector']
@@ -52,7 +52,8 @@ export async function availability(
 ): Promise<DayAvailability[]> {
   signal.throwIfAborted()
   const settings = await getInspectionSettings(db, signal)
-  const dates = schedulingDates(settings, packHolidayCalendar(), today).filter(
+  const calendar = (await loadTownCalendar(db, signal)).current
+  const dates = schedulingDates(settings, calendar, today).filter(
     (d) => d >= range.from && d <= range.to,
   )
   const inspectors =

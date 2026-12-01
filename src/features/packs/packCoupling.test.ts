@@ -18,6 +18,7 @@ const ME_IMPORT = /['"]@packs\/me[/'"]/
 const ME_KEY_LITERAL = /['"`]me\./
 const DELETED_COUNTING_NAMES =
   /\b(countingCitations|CountingCitations|packCountingCitations|rollsToNextBusinessDay)\b/
+const PACK_CALENDAR_CALL = /\bpack(Holiday|Town)Calendar\(/
 const THIS_FILE = 'src/features/packs/packCoupling.test.ts'
 
 function sourceFiles(dir: string, acc: string[] = []): string[] {
@@ -29,14 +30,18 @@ function sourceFiles(dir: string, acc: string[] = []): string[] {
   return acc
 }
 
-function scanned(rel: string): boolean {
+function scanned(rel: string, extraAllowed: readonly string[] = []): boolean {
+  if (extraAllowed.includes(rel)) return false
   if (ALLOWED_FILES.has(rel) || TEST_FILE.test(rel)) return false
   return !ALLOWED_PREFIXES.some((prefix) => rel.startsWith(prefix))
 }
 
-function couplingHits(matches: (line: string) => boolean): string[] {
+function couplingHits(
+  matches: (line: string) => boolean,
+  extraAllowed: readonly string[] = [],
+): string[] {
   return SCANNED_DIRS.flatMap((dir) => sourceFiles(dir))
-    .filter(scanned)
+    .filter((rel) => scanned(rel, extraAllowed))
     .flatMap((rel) => {
       const text = readFileSync(path.join(ROOT, rel), 'utf8')
       return text
@@ -52,6 +57,12 @@ describe('engine coupling to the New Hampshire pack', () => {
 
   it('no engine file imports @packs/me or names an me. key', () => {
     expect(couplingHits((line) => ME_IMPORT.test(line) || ME_KEY_LITERAL.test(line))).toEqual([])
+  })
+
+  it('engine files count with the town calendar, not the pack-only one', () => {
+    expect(
+      couplingHits((line) => PACK_CALENDAR_CALL.test(line), ['src/features/packs/holidays.ts']),
+    ).toEqual([])
   })
 
   it('detects an import and a key literal', () => {

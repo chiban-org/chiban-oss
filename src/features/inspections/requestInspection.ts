@@ -17,7 +17,7 @@ import {
   type RequestInspectionError,
   type RequestInspectionInput,
 } from '@/features/inspections/types'
-import { packHolidayCalendar } from '@/features/packs/holidays'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { linkRecordToParcel } from '@/features/parcels/recordLinks'
 import { townToday } from '@/features/town/today'
 import { err, ok, type Result } from '@/types/result'
@@ -94,7 +94,8 @@ export async function requestInspection(
   if (type === undefined) return err('not_a_pinned_checklist')
   if (input.preferredDate !== undefined) {
     const today = await townToday(db, now, signal)
-    const open = schedulingDates(settings, packHolidayCalendar(), today)
+    const calendar = (await loadTownCalendar(db, signal)).current
+    const open = schedulingDates(settings, calendar, today)
     if (!open.includes(input.preferredDate)) return err('preferred_date_unavailable')
   }
   return await transactionResult<{ inspectionId: string }, RequestInspectionError>(
