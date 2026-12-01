@@ -63,6 +63,23 @@ const rtk = {
 } as const
 
 describe('movedClock', () => {
+  it('an adjusted due on a newly closed day rolls to the next open day while the base due stays', () => {
+    const clock = row({
+      ruleKey: 'nh.appeal.zba_rehearing',
+      startDate: '2027-01-06',
+      lengthUnit: 'days',
+      lengthValue: 30,
+      computedDue: '2027-02-05',
+      currentDue: '2027-02-12',
+      status: 'running',
+    })
+    expect(movedClock(clock, zbaRehearing, closedOn('2027-02-12'), d('2027-01-20'))).toMatchObject({
+      computedDue: '2027-02-05',
+      currentDue: '2027-02-16',
+      status: 'running',
+    })
+  })
+
   it('a filing window due on a newly closed Friday moves to Monday', () => {
     const clock = row({
       ruleKey: 'nh.appeal.zba_rehearing',

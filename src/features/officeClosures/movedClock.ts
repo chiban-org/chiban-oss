@@ -27,13 +27,12 @@ export function movedClock(
   const input = dueInputFor(rule, length, clock.startDate as CivilDate, calendar)
   const recomputed = computeDue(input)
   const storedComputed = clock.computedDue as CivilDate
-  if (compareCivil(recomputed.due, storedComputed) <= 0) return null
-  const shifted = addDays(
-    clock.currentDue as CivilDate,
-    daysBetween(storedComputed, recomputed.due),
-  )
+  const baseMoved = compareCivil(recomputed.due, storedComputed) > 0
+  const stored = clock.currentDue as CivilDate
+  const shifted = baseMoved ? addDays(stored, daysBetween(storedComputed, recomputed.due)) : stored
   const rolls = closedDayMove(calendar.policy, rule) === 'next'
   const currentDue = rolls ? rollToOpenDay(shifted, 1, input.holidays) : shifted
+  if (!baseMoved && compareCivil(currentDue, stored) === 0) return null
   return {
     computedDue: recomputed.due,
     currentDue,
