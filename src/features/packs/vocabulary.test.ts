@@ -33,9 +33,9 @@ describe('vocabulary under a fictional pack', () => {
       expect(recordsLaw()).toBe('Open Records')
       expect(recordsRequest()).toBe('Open Records inquiry')
       expect(governingBody()).toBe('town council')
-      expect(boardLabel('zba')).toBe('Vellmora zba body')
-      expect(boardShort('zba')).toBe('zba board')
-      expect(boardAbbrev('zba')).toBe('zba abbr')
+      expect(boardLabel('review_panel')).toBe('Vellmora Review Panel')
+      expect(boardShort('review_panel')).toBe('Review Panel')
+      expect(boardAbbrev('review_panel')).toBe('Review Panel')
     })
   })
 
@@ -44,9 +44,9 @@ describe('vocabulary under a fictional pack', () => {
       expect(CAPABILITIES['rtk.manage']).toBe(
         'Log Open Records inquiries, respond, withhold, and release records',
       )
-      expect(appealToBoard()).toBe('Appeal to the zba board')
+      expect(appealToBoard()).toBe('Appeal to the Review Panel')
       expect(certificationPhrase('certified')).toBe('certified by the town council')
-      expect(restraintIssuer('zba')).toBe('the zba abbr')
+      expect(restraintIssuer('zba')).toBe('the Review Panel')
     })
   })
 
@@ -59,7 +59,7 @@ describe('vocabulary under a fictional pack', () => {
       })
       expect(motionForRehearing()).toBe('Motion for appeal rehearing')
       expect(rehearingDecision()).toBe('Appeal rehearing decision')
-      expect(appealResultLabel()).toBe('Result, for a zba board or appeal rehearing decision')
+      expect(appealResultLabel()).toBe('Result, for a Review Panel or appeal rehearing decision')
       expect(appealStepResultLabel()).toBe(
         'Result, for an appeal rehearing decision or a decision after appeal',
       )
@@ -72,7 +72,7 @@ describe('vocabulary under a fictional pack', () => {
   it('builds client-side words from a vocabulary value, not from the active pack', () => {
     const words = withPackForTest(XX_PACK, () => packVocabulary())
     expect(exactDetail('request', words)).toBe('Open Records inquiry')
-    expect(mergeFieldLabel('signer.zba_chair.name', words)).toBe('Vellmora zba body chair name')
+    expect(mergeFieldLabel('signer.zba_chair.name', words)).toBe('Vellmora Review Panel chair name')
     expect(
       defaultWordingFor({ ...words, recordsAcknowledgement: false }).rtk_letter_sent.subject,
     ).toBe('Letter about Open Records inquiry {{request.number}}')

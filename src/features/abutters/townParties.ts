@@ -2,8 +2,9 @@ import type { ResolverContext } from '@/features/abutters/municipalOffices'
 import { capitalised } from '@/features/abutters/recipientRoleLabels'
 import type { Provenance, Recipient } from '@/features/abutters/resolution'
 import type { RecipientRole } from '@/features/abutters/roles'
+import { boardTypeFor } from '@/features/boards/boardFunctions'
 import { boardForKind } from '@/features/boards/townBoards'
-import { boardLabel, governingBody } from '@/features/packs/vocabulary'
+import { functionBoardLabel, governingBody } from '@/features/packs/vocabulary'
 import { loadTownProfile } from '@/features/pdf/documentFrame'
 
 const TOWN_PARTY_ROLES = ['planning_board', 'municipal_officers'] as const
@@ -17,8 +18,9 @@ function isTownPartyRole(role: RecipientRole): role is TownPartyRole {
 
 async function partyName(ctx: ResolverContext, role: TownPartyRole): Promise<string> {
   if (role === 'municipal_officers') return capitalised(governingBody())
-  const board = await boardForKind(ctx.tx, 'planning_board', ctx.signal)
-  return board?.name ?? boardLabel('planning_board')
+  const planningKind = boardTypeFor('planning')
+  const board = planningKind === null ? null : await boardForKind(ctx.tx, planningKind, ctx.signal)
+  return board?.name ?? functionBoardLabel('planning')
 }
 
 async function townOfficeAddress(ctx: ResolverContext): Promise<string | null> {

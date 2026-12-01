@@ -43,7 +43,7 @@ export const XX_PACK_MANIFEST: PackManifest = {
       key: 'xx.board_variance',
       label: 'Variance',
       mandatoryRuleKeys: ['xx.zba.hearing', 'xx.zba.notice_lead'],
-      boardKind: 'zba',
+      boardKind: 'review_panel',
       abutters: {
         strategyKey: 'nh.abutters.adjacency_projection',
         resolverKey: 'nh.recipients.v1',

@@ -3,7 +3,7 @@ import { type DocumentItem, documentStageLabel } from '@/features/applications/d
 import { activePack } from '@/features/packs/registry'
 import { presentKeys } from '@/features/packs/roles'
 import type { ProceedingClassification, StarterBundle } from '@/features/packs/schema'
-import { boardLabel } from '@/features/packs/vocabulary'
+import { boardLabel, functionBoardLabel } from '@/features/packs/vocabulary'
 import { generatedFrontMatter } from '@/lib/generatedFrontMatter'
 import { feeLineText, fieldLabels } from './feeText'
 import { escapeText, joinBlocks } from './markdown'
@@ -36,10 +36,13 @@ function groups(): readonly StarterGroup[] {
     { title: 'Building and trade permits', includes: buildingOrTrade },
     { title: 'Plumbing permits', includes: plumbingInspectorOwns },
     {
-      title: `${boardLabel('planning_board')} applications`,
+      title: `${functionBoardLabel('planning')} applications`,
       includes: (c) => c.boardKind === 'planning_board',
     },
-    { title: `${boardLabel('zba')} applications`, includes: (c) => c.boardKind === 'zba' },
+    {
+      title: `${functionBoardLabel('appeals')} applications`,
+      includes: (c) => c.boardKind === 'zba',
+    },
     { title: 'Local permits and registrations', includes: localPermit },
   ]
 }

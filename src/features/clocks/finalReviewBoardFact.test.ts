@@ -15,9 +15,6 @@ describe('the finalReviewBoard clock fact', () => {
 
   it('names at least one board kind', () => {
     expect(FactConditionSchema.safeParse(PLANNING_LAST).success).toBe(true)
-    expect(
-      FactConditionSchema.safeParse({ fact: 'finalReviewBoard', in: ['selectmen'] }).success,
-    ).toBe(false)
     expect(FactConditionSchema.safeParse({ fact: 'finalReviewBoard', in: [] }).success).toBe(false)
   })
 })

@@ -13,7 +13,7 @@ import { stateLabel } from '@/features/applications/stateLabel'
 import { type CoreState, TERMINAL_STATES } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
-import { BOARD_KIND_BEHAVIOUR } from '@/features/boards/boardKindBehaviour'
+import { boardBehaviour } from '@/features/boards/boardFunctions'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { activeBoards, boardLabel } from '@/features/boards/townBoards'
 import type { BoardKind } from '@/features/packs/schema'
@@ -107,7 +107,7 @@ async function applicationLines(
   today: string,
   signal: AbortSignal,
 ): Promise<BoardApplicationLine[]> {
-  if (!BOARD_KIND_BEHAVIOUR[boardKind].decidesApplications) return []
+  if (!boardBehaviour(boardKind).decidesApplications) return []
   const rows = await db
     .select({
       row: applications,

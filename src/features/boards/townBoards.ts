@@ -3,24 +3,34 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx } from '@/db/client'
 import { type BoardRow, boardMemberships, boards, users } from '@/db/schema'
 import { TOWN_TODAY } from '@/features/access/predicates'
-import { BOARD_KIND_BEHAVIOUR } from '@/features/boards/boardKindBehaviour'
+import {
+  BOARD_FUNCTION_BEHAVIOUR,
+  boardBehaviour,
+  boardType,
+  packBoardTypes,
+} from '@/features/boards/boardFunctions'
 import { activePack } from '@/features/packs/registry'
 import type { BoardKind } from '@/features/packs/schema'
 
 export type { BoardRow }
 
-const KIND_ORDER = sql`case ${boards.kind} when 'planning_board' then 0 when 'zba' then 1 else 2 end`
+function kindOrder() {
+  const whens = packBoardTypes().map(
+    (t) => sql`when ${t.key} then ${BOARD_FUNCTION_BEHAVIOUR[t.function].sortOrder}`,
+  )
+  return sql`case ${boards.kind} ${sql.join(whens, sql` `)} else ${BOARD_FUNCTION_BEHAVIOUR.advisory.sortOrder} end`
+}
 
 export async function activeBoards(db: DbOrTx): Promise<BoardRow[]> {
   return await db
     .select()
     .from(boards)
     .where(isNull(boards.archivedAt))
-    .orderBy(KIND_ORDER, asc(boards.name))
+    .orderBy(kindOrder(), asc(boards.name))
 }
 
 export async function allBoards(db: DbOrTx): Promise<BoardRow[]> {
-  return await db.select().from(boards).orderBy(KIND_ORDER, asc(boards.name))
+  return await db.select().from(boards).orderBy(kindOrder(), asc(boards.name))
 }
 
 export async function getBoard(db: DbOrTx, id: string): Promise<BoardRow | null> {
@@ -65,11 +75,11 @@ export function boardLabel(board: Pick<BoardRow, 'name'>): string {
 }
 
 export function missingBoardMessage(kind: BoardKind): string {
-  return `This town has no ${activePack().boardKinds[kind].label} set up. Add one in Settings, Boards.`
+  return `This town has no ${boardType(kind).label} set up. Add one in Settings, Boards.`
 }
 
 export function boardDecidesApplications(kind: BoardKind): boolean {
-  return BOARD_KIND_BEHAVIOUR[kind].decidesApplications
+  return boardBehaviour(kind).decidesApplications
 }
 
 export interface BoardMergeValues {

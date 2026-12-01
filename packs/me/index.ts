@@ -1,5 +1,4 @@
 import { ME_APPEAL_ROUTES } from '@packs/me/appealRoutes'
-import { ME_BOARD_KINDS } from '@packs/me/boardSchema'
 import { ME_STATE_CODE_SECTIONS } from '@packs/me/buildingCodeSections'
 import { ME_CLASSIFICATIONS } from '@packs/me/classifications'
 import { ME_COUNTING } from '@packs/me/counting'
@@ -46,7 +45,6 @@ const SIGNIFICANT_DECISION_HELP =
 export const ME_PACK: StatePack = {
   manifest: ME_PACK_MANIFEST,
   docsSlug: 'maine',
-  boardKinds: ME_BOARD_KINDS,
   classificationKeys: ME_CLASSIFICATIONS.map((c) => c.key),
   starters: ME_STARTERS,
   inspectionSettingsDefault: ME_INSPECTION_SETTINGS_DEFAULT,

@@ -57,7 +57,7 @@ export const deliveryRule: DecisionDeliveryRule = {
   version: 1,
   label: 'Deliver the board decision',
   citation: { label: 'Vellmora Permit Act 12', url: ACT },
-  boardKinds: ['zba'],
+  boardKinds: ['review_panel'],
   recipients: ['applicant', 'agent', 'planning_board', 'municipal_officers'],
   methods: ['mail', 'hand'],
   dueRuleKey: DUE_KEY,

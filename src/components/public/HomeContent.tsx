@@ -2,7 +2,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { ParcelSearch } from '@/components/public/ParcelSearch'
 import { withArticle } from '@/features/packs/labelForms'
-import { boardShort, recordsRequestForms } from '@/features/packs/vocabulary'
+import { functionBoardShort, recordsRequestForms } from '@/features/packs/vocabulary'
 import type { SearchExample } from '@/features/parcels/searchExample'
 
 export type HomeAudience = 'visitor' | 'resident' | 'staff'
@@ -60,7 +60,7 @@ interface HomeContentProps {
 }
 
 export function meetingsTaskText(): string {
-  return `Upcoming ${boardShort('planning_board')} and ${boardShort('zba')} meetings, their agendas, minutes, and decisions.`
+  return `Upcoming ${functionBoardShort('planning')} and ${functionBoardShort('appeals')} meetings, their agendas, minutes, and decisions.`
 }
 
 export function recordsTaskText(): string {

@@ -21,7 +21,7 @@ import {
 import { PENALTY_EXPOSURE_LABEL, penaltyRangeLines } from '@/features/enforcement/penaltyExposure'
 import { stayBanner, stayFor } from '@/features/enforcement/stay'
 import type { CivilPenaltyRule } from '@/features/packs/schema'
-import { boardAbbrev } from '@/features/packs/vocabulary'
+import { functionBoardAbbrev } from '@/features/packs/vocabulary'
 import type { PdfBlock } from '@/features/pdf/renderPdf'
 import { formatCivilDate } from '@/lib/formatDate'
 import { formatCents } from '@/lib/money'
@@ -52,7 +52,7 @@ export function appealedToBoardText(
   filedOn: string,
   outcome: string,
 ): string {
-  return `${target} appealed to the ${boardAbbrev('zba')} by ${appellantName} on ${formatCivilDate(filedOn)}, ${outcome}.`
+  return `${target} appealed to the ${functionBoardAbbrev('appeals')} by ${appellantName} on ${formatCivilDate(filedOn)}, ${outcome}.`
 }
 
 export async function appealBlocks(

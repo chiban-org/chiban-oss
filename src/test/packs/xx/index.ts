@@ -1,30 +1,11 @@
-import {
-  BOARD_KINDS,
-  type BoardKind,
-  type BoardKindNames,
-  type StatePack,
-} from '@/features/packs/schema'
+import type { StatePack } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 import { XX_COUNTING, xxHolidays } from './calendar'
 import { XX_PACK_MANIFEST } from './manifest'
 
-const BOARD_KIND_NAMES = Object.fromEntries(
-  BOARD_KINDS.map((kind) => [
-    kind,
-    {
-      label: `Vellmora ${kind} body`,
-      defaultShortName: `${kind} body`,
-      shortLabel: `${kind} board`,
-      abbreviation: `${kind} abbr`,
-      description: 'Fictional.',
-    },
-  ]),
-) as Record<BoardKind, BoardKindNames>
-
 export const XX_PACK: StatePack = {
   manifest: XX_PACK_MANIFEST,
   docsSlug: 'xx',
-  boardKinds: BOARD_KIND_NAMES,
   classificationKeys: XX_PACK_MANIFEST.classifications.map((c) => c.key),
   starters: [],
   inspectionSettingsDefault: {

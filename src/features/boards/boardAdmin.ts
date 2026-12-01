@@ -7,7 +7,7 @@ import { TERMINAL_STATES } from '@/features/applications/states'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
-import { BOARD_KIND_BEHAVIOUR } from '@/features/boards/boardKindBehaviour'
+import { boardBehaviour, boardType } from '@/features/boards/boardFunctions'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { activeBoards, type BoardRow, getBoardLocked } from '@/features/boards/townBoards'
 import { activePack } from '@/features/packs/registry'
@@ -54,10 +54,7 @@ export async function createBoard(
     await lockBoardNames(tx)
     const active = await activeBoards(tx)
     if (nameTaken(active, input.name)) return err('name_taken')
-    if (
-      BOARD_KIND_BEHAVIOUR[input.kind].uniquePerTown &&
-      active.some((b) => b.kind === input.kind)
-    ) {
+    if (boardBehaviour(input.kind).uniquePerTown && active.some((b) => b.kind === input.kind)) {
       return err('kind_taken')
     }
     const [row] = await tx
@@ -180,7 +177,7 @@ async function applicationBlocker(
   board: BoardRow,
   signal: AbortSignal,
 ): Promise<string[]> {
-  if (!BOARD_KIND_BEHAVIOUR[board.kind].decidesApplications) return []
+  if (!boardBehaviour(board.kind).decidesApplications) return []
   const rows = await db
     .select({ id: applications.id })
     .from(applications)
@@ -192,7 +189,7 @@ async function applicationBlocker(
   }
   return open === 0
     ? []
-    : [`${activePack().boardKinds[board.kind].label} applications still open: ${String(open)}.`]
+    : [`${boardType(board.kind).label} applications still open: ${String(open)}.`]
 }
 
 export async function archiveBlockers(

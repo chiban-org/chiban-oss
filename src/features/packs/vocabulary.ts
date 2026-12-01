@@ -1,10 +1,6 @@
+import { boardType, boardTypeFor, packBoardTypes } from '@/features/boards/boardFunctions'
 import { activePack } from '@/features/packs/registry'
-import {
-  BOARD_KINDS,
-  type BoardKind,
-  type BoardKindNames,
-  type LabelForms,
-} from '@/features/packs/schema'
+import type { BoardType, LabelForms, UNIQUE_BOARD_FUNCTIONS } from '@/features/packs/schema'
 
 export function recordsLaw(): string {
   return activePack().labels.recordsLaw
@@ -34,31 +30,54 @@ export function rehearingWords(): { noun: string; capitalised: string; article: 
   return activePack().labels.rehearing
 }
 
-export function boardLabel(kind: BoardKind): string {
-  return activePack().boardKinds[kind].label
+export function boardLabel(kind: string): string {
+  return boardType(kind).label
 }
 
-export function boardShort(kind: BoardKind): string {
-  return activePack().boardKinds[kind].shortLabel
+export function boardShort(kind: string): string {
+  return boardType(kind).shortLabel
 }
 
-export function boardAbbrev(kind: BoardKind): string {
-  return activePack().boardKinds[kind].abbreviation
+export function boardAbbrev(kind: string): string {
+  return boardType(kind).abbreviation
+}
+
+type UniqueFunction = (typeof UNIQUE_BOARD_FUNCTIONS)[number]
+
+const FUNCTION_FALLBACK: Readonly<Record<UniqueFunction, string>> = {
+  planning: 'Planning board',
+  appeals: 'Appeals board',
+}
+
+function ofFunction(fn: UniqueFunction, pick: (type: BoardType) => string): string {
+  const key = boardTypeFor(fn)
+  return key === null ? FUNCTION_FALLBACK[fn] : pick(boardType(key))
+}
+
+export function functionBoardLabel(fn: UniqueFunction): string {
+  return ofFunction(fn, (t) => t.label)
+}
+
+export function functionBoardShort(fn: UniqueFunction): string {
+  return ofFunction(fn, (t) => t.shortLabel)
+}
+
+export function functionBoardAbbrev(fn: UniqueFunction): string {
+  return ofFunction(fn, (t) => t.abbreviation)
 }
 
 export interface Vocabulary {
   recordsLaw: string
   recordsRequest: string
   governingBody: string
-  boardLabel: Readonly<Record<BoardKind, string>>
-  boardShort: Readonly<Record<BoardKind, string>>
-  boardAbbrev: Readonly<Record<BoardKind, string>>
+  appealsBoardLabel: string
+  boardLabel: Readonly<Record<string, string>>
+  boardShort: Readonly<Record<string, string>>
+  boardAbbrev: Readonly<Record<string, string>>
 }
 
-function byBoard(pick: (names: BoardKindNames) => string): Record<BoardKind, string> {
-  return Object.fromEntries(
-    BOARD_KINDS.map((kind) => [kind, pick(activePack().boardKinds[kind])]),
-  ) as Record<BoardKind, string>
+function byBoard(pick: (type: BoardType) => string): Record<string, string> {
+  return Object.fromEntries(packBoardTypes().map((type) => [type.key, pick(type)]))
 }
 
 export function packVocabulary(): Vocabulary {
@@ -66,8 +85,9 @@ export function packVocabulary(): Vocabulary {
     recordsLaw: recordsLaw(),
     recordsRequest: recordsRequest(),
     governingBody: governingBody(),
-    boardLabel: byBoard((n) => n.label),
-    boardShort: byBoard((n) => n.shortLabel),
-    boardAbbrev: byBoard((n) => n.abbreviation),
+    appealsBoardLabel: functionBoardLabel('appeals'),
+    boardLabel: byBoard((t) => t.label),
+    boardShort: byBoard((t) => t.shortLabel),
+    boardAbbrev: byBoard((t) => t.abbreviation),
   }
 }

@@ -1,6 +1,7 @@
 import type { Role } from '@/constants/roles'
 import type { EnforcementStatus, InspectionStatus } from '@/db/schema'
 import type { CoreState } from '@/features/applications/states'
+import { functionOfBoard } from '@/features/boards/boardFunctions'
 import { VALIDITY_LABELS, type VarianceValidity } from '@/features/decisions/recordingRequired'
 import type { Status } from '@/features/design/tokens'
 import type { DecisionOutcome } from '@/features/packs/schema'
@@ -104,7 +105,13 @@ export function decisionOutcome(
   const unrecorded = VALIDITY_WORDS.get(validity)
   if (unrecorded !== undefined && APPROVING_OUTCOMES.includes(outcome)) return unrecorded
   const words = outcomeWords().get(outcome) ?? { label: 'Decided', chip: 'neutral' }
-  if (boardKind !== 'zba' || !APPROVING_OUTCOMES.includes(outcome)) return words
+  if (
+    boardKind === null ||
+    functionOfBoard(boardKind) !== 'appeals' ||
+    !APPROVING_OUTCOMES.includes(outcome)
+  ) {
+    return words
+  }
   return { ...words, label: words.label.replace('Approved', 'Granted') }
 }
 

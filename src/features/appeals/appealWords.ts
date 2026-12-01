@@ -1,5 +1,5 @@
 import { activePack } from '@/features/packs/registry'
-import { boardShort, rehearingWords } from '@/features/packs/vocabulary'
+import { functionBoardShort, rehearingWords } from '@/features/packs/vocabulary'
 
 function officials(): readonly string[] {
   return activePack().labels.administrativeOfficials
@@ -17,35 +17,35 @@ export function officialsOr(): string {
 }
 
 export function appealToBoard(): string {
-  return `Appeal to the ${boardShort('zba')}`
+  return `Appeal to the ${functionBoardShort('appeals')}`
 }
 
 export function boardDecision(): string {
-  return `${boardShort('zba')} decision`
+  return `${functionBoardShort('appeals')} decision`
 }
 
 export function appealStepHint(): string {
-  return `For an appeal to the ${boardShort('zba')}. An appeal of an issued permit suspends it.`
+  return `For an appeal to the ${functionBoardShort('appeals')}. An appeal of an issued permit suspends it.`
 }
 
 export function appealResultLabel(): string {
-  return `Result, for a ${boardShort('zba')} or ${rehearingWords().noun} decision`
+  return `Result, for a ${functionBoardShort('appeals')} or ${rehearingWords().noun} decision`
 }
 
 export function linkedPlanningDecisionLabel(): string {
-  return `Is this the ${boardShort('zba')} part of a ${boardShort('planning_board')} decision?`
+  return `Is this the ${functionBoardShort('appeals')} part of a ${functionBoardShort('planning')} decision?`
 }
 
 export function recordDecisionDescription(): string {
-  return `A decision by ${officialsOrAnother()} on an application or permit. Recording it starts the time to appeal it to the ${boardShort('zba')}.`
+  return `A decision by ${officialsOrAnother()} on an application or permit. Recording it starts the time to appeal it to the ${functionBoardShort('appeals')}.`
 }
 
 export function appealsLead(): string {
-  return `Decisions by ${officialsOrAnother()} that can be appealed to the ${boardShort('zba')}.`
+  return `Decisions by ${officialsOrAnother()} that can be appealed to the ${functionBoardShort('appeals')}.`
 }
 
 export function appealPointer(): string {
-  return `To appeal a decision by ${officialsOr()} to the ${boardShort('zba')},`
+  return `To appeal a decision by ${officialsOr()} to the ${functionBoardShort('appeals')},`
 }
 
 export function motionForRehearing(): string {

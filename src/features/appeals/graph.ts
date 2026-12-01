@@ -14,6 +14,7 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { functionOfBoard, requiredBoardTypeFor } from '@/features/boards/boardFunctions'
 import { markClockMet, startClocksFor } from '@/features/clocks/startClocks'
 import { planAppealDecisionDelivery } from '@/features/decisions/appealDelivery'
 import type { AppealNodeKind, BoardKind, DecisionOutcome } from '@/features/packs/schema'
@@ -60,7 +61,7 @@ export async function recordDecisionNode(
   },
 ): Promise<void> {
   await tx.insert(appealNodes).values({
-    kind: input.boardKind === 'zba' ? 'zba_decision' : 'pb_decision',
+    kind: functionOfBoard(input.boardKind) === 'appeals' ? 'zba_decision' : 'pb_decision',
     applicationId: input.applicationId,
     decisionId: input.decisionId,
     occurredOn: input.occurredOn,
@@ -176,7 +177,7 @@ async function finishAppealDecision(
       applicationId: node.applicationId,
       outcome: input.outcome ?? null,
       votedOn: input.occurredOn,
-      boardKind: 'zba',
+      boardKind: requiredBoardTypeFor('appeals'),
       actorUserId: node.actor.userId,
       decisionId: null,
       appealNodeId: node.nodeId,

@@ -46,6 +46,49 @@ function agencyIssues(m: PackManifestData): string[] {
     .map((a) => `agency recipient ${a.key} reuses an engine recipient role`)
 }
 
+interface BoardNaming {
+  field: string
+  kinds: readonly string[]
+}
+
+function boardNamings(node: unknown): BoardNaming[] {
+  if (Array.isArray(node)) return node.flatMap(boardNamings)
+  if (typeof node !== 'object' || node === null) return []
+  const record = node as Record<string, unknown>
+  const own: BoardNaming[] = []
+  if (record.fact === 'finalReviewBoard' && Array.isArray(record.in)) {
+    own.push({ field: 'finalReviewBoard', kinds: record.in as string[] })
+  }
+  if (Array.isArray(record.boardKinds)) {
+    own.push({ field: 'boardKinds', kinds: record.boardKinds as string[] })
+  }
+  const earlier = record.earlierOfNextRegularMeeting
+  if (typeof earlier === 'object' && earlier !== null) {
+    const kind = (earlier as { boardKind?: unknown }).boardKind
+    if (typeof kind === 'string') {
+      own.push({ field: 'earlierOfNextRegularMeeting.boardKind', kinds: [kind] })
+    }
+  }
+  return [...own, ...Object.values(record).flatMap(boardNamings)]
+}
+
+function boardReferenceIssues(m: PackManifestData): string[] {
+  const declared = new Set(m.boardTypes.map((b) => b.key))
+  const classifications = m.classifications.flatMap((c) =>
+    c.boardKind !== null && !declared.has(c.boardKind)
+      ? [`classification ${c.key} boardKind ${c.boardKind} is not a declared board type`]
+      : [],
+  )
+  const rules = m.rules.flatMap((r) =>
+    boardNamings(r).flatMap((n) =>
+      n.kinds
+        .filter((kind) => !declared.has(kind))
+        .map((kind) => `rule ${r.key} ${n.field} ${kind} is not a declared board type`),
+    ),
+  )
+  return [...classifications, ...rules]
+}
+
 export function contractReferenceIssues(m: PackManifestData): string[] {
   return [
     ...duplicateKeys(
@@ -63,5 +106,6 @@ export function contractReferenceIssues(m: PackManifestData): string[] {
     ...uniqueFunctionIssues(m),
     ...determinationReferenceIssues(m),
     ...agencyIssues(m),
+    ...boardReferenceIssues(m),
   ]
 }

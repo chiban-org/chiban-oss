@@ -9,14 +9,13 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { BOARD_KINDS } from '@/features/packs/schema'
 import { applications } from './projects'
 
 export const boards = pgTable(
   'boards',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    kind: text('kind', { enum: BOARD_KINDS }).notNull(),
+    kind: text('kind').notNull(),
     name: text('name').notNull(),
     shortName: text('short_name').notNull(),
     archivedAt: timestamp('archived_at', { withTimezone: true }),

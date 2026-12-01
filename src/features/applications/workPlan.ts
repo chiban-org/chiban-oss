@@ -1,4 +1,5 @@
 import { completenessCopy, offersCompleteness } from '@/features/applications/completenessStep'
+import { functionOfBoard } from '@/features/boards/boardFunctions'
 import { HELD_ISSUE_COPY } from '@/features/enforcement/holdCopy'
 import { loadPack } from '@/features/packs/loadPack'
 import { boardMeetingRow, boardVoteRow, meetingStep } from './boardRequirements'
@@ -125,7 +126,8 @@ function groupRows(view: PlanView, board: PlanBoard | null, to: CoreState, extra
   const rows = results.map((gate) => gateRow(gate, facts))
   if (board === null || view.state !== 'submitted' || to !== 'under_review') return rows
   const unmet = rows.some((r) => !r.done)
-  if (board.boardKind === 'zba') return [...rows, boardMeetingRow(board, extras.abilities)]
+  if (functionOfBoard(board.boardKind) === 'appeals')
+    return [...rows, boardMeetingRow(board, extras.abilities)]
   return [
     boardMeetingRow(board, extras.abilities),
     ...rows,
