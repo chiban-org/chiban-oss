@@ -122,7 +122,7 @@ export async function loadApplicationHearingsPanel(
   const summary = await trcSummary(db, actor, applicationId, signal)
   const eligible = await meetingEligibility(db, app, boardRow?.id ?? '', today, signal)
   const kinds: [string, string][] =
-    app.state === 'submitted' && boardKind !== null && functionOfBoard(boardKind) === 'planning'
+    app.state === 'submitted' && functionOfBoard(boardKind) === 'planning'
       ? [['submission_and_hearing', HEARING_KIND_LABELS.submission_and_hearing]]
       : [
           ['public_hearing', HEARING_KIND_LABELS.public_hearing],
