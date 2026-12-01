@@ -10,5 +10,4 @@ Staff step | none
 Acceptance | none
 Board | Alder Pond Appeals Panel
 Certification offered | no
-Determination | none
 Exercise | none
