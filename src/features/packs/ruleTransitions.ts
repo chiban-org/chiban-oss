@@ -9,6 +9,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import { hasCapability } from '@/features/authz/capabilities'
 import { computeRuleDue } from '@/features/clocks/ruleEngine'
 import { createClock, resolveClockLength } from '@/features/clocks/startClocks'
+import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
@@ -61,6 +62,7 @@ async function recomputedDue(
   rule: ClockRule,
   facts: ApplicationContext['facts'],
   pack: Pack,
+  calendar: TownCalendar,
   signal: AbortSignal,
 ): Promise<CivilDate> {
   const length = await resolveClockLength(tx, rule, facts, pack, signal)
@@ -68,7 +70,7 @@ async function recomputedDue(
     rule,
     { unit: length.unit, value: length.value },
     clock.startDate as CivilDate,
-    await loadTownCalendar(tx, signal),
+    calendar,
   ).due
 }
 
@@ -82,6 +84,7 @@ export async function previewRuleTransition(
   signal.throwIfAborted()
   const toRule = clockRuleOf(pack, t.ruleKey, t.toVersion)
   const affected: TransitionPreviewRow[] = []
+  const calendar = await loadTownCalendar(db, signal)
   for (const clock of await affectedClocks(db, t)) {
     const app = await loadApplicationContext(db, clock.applicationId, signal)
     if (app === null) continue
@@ -91,7 +94,7 @@ export async function previewRuleTransition(
       oldDue: clock.currentDue as CivilDate,
       newDue:
         t.policy === 'switch'
-          ? await recomputedDue(db, clock, toRule, app.facts, pack, signal)
+          ? await recomputedDue(db, clock, toRule, app.facts, pack, calendar, signal)
           : null,
       remediation: (t.remediation?.(app) ?? []).map((r) => r.description),
     })
@@ -121,11 +124,12 @@ export async function applyRuleTransition(
         .returning({ id: ruleTransitionsApplied.id })
       if (claimed.length === 0) return err('already_applied')
       const targets = await affectedClocks(tx, t)
+      const calendar = await loadTownCalendar(tx, signal)
       for (const clock of targets) {
         const app = await loadApplicationContext(tx, clock.applicationId, signal)
         if (app === null) continue
         if (t.policy === 'switch') {
-          await switchClock(tx, t, clock, toRule, app, pack, signal)
+          await switchClock(tx, t, clock, toRule, app, { pack, calendar }, signal)
         }
         const declared = t.remediation?.(app) ?? []
         if (declared.length > 0) {
@@ -160,7 +164,7 @@ async function switchClock(
   clock: ClockRow,
   toRule: ClockRule,
   app: ApplicationContext,
-  pack: Pack,
+  scope: { pack: Pack; calendar: TownCalendar },
   signal: AbortSignal,
 ): Promise<void> {
   const freshId = await createClock(
@@ -171,7 +175,8 @@ async function switchClock(
       facts: app.facts,
       event: clock.startEvent as ClockRule['startEvent'],
       onDate: clock.startDate as CivilDate,
-      pack,
+      pack: scope.pack,
+      townCalendar: scope.calendar,
     },
     signal,
   )

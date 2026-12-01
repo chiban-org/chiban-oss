@@ -4,7 +4,6 @@ import { computeRuleDue, resolveRuleLength } from '@/features/clocks/ruleEngine'
 import { packTownCalendar } from '@/features/packs/holidays'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { checkTownValue } from '@/features/packs/overridePolicy'
-import { activePack } from '@/features/packs/registry'
 import { PackManifestSchema, PackRuleSchema } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 

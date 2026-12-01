@@ -4,7 +4,7 @@ import { computeRuleDue, resolveRuleLength, rulesForEvent } from '@/features/clo
 import { planRequirement } from '@/features/notices/requirementPlan'
 import { packTownCalendar } from '@/features/packs/holidays'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
-import { activePack, withPackForTest } from '@/features/packs/registry'
+import { withPackForTest } from '@/features/packs/registry'
 import type { ProceedingClassification } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 import { ME_PACK } from './index'

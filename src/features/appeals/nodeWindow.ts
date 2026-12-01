@@ -23,6 +23,8 @@ import {
   waitingText,
 } from '@/features/appeals/windowStart'
 import { hasWindowLength } from '@/features/clocks/resolvedLength'
+import type { TownCalendar } from '@/features/clocks/townCalendar'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { AppealNodeKind } from '@/features/packs/schema'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -45,6 +47,7 @@ async function dueText(
   node: GraphNodeRow,
   ruleKey: string,
   finality: Awaited<ReturnType<typeof finalityForRoutes>>,
+  calendar: TownCalendar,
   signal: AbortSignal,
 ): Promise<string> {
   const waiting =
@@ -58,13 +61,16 @@ async function dueText(
     node.applicationId === null ? null : clockedWindowDue(node.windowClocks ?? [], anchor, ruleKey)
   const startsLater = clocked === null ? notStartedText(node, ruleKey) : null
   if (startsLater !== null) return startsLater
-  return formatCivilDate(clocked ?? (await ruleWindowDue(db, anchor, ruleKey, finality, signal)))
+  return formatCivilDate(
+    clocked ?? (await ruleWindowDue(db, anchor, { ruleKey, finality, calendar }, signal)),
+  )
 }
 
 export async function nodeWindow(
   db: DbOrTx,
   node: GraphNodeRow,
   signal: AbortSignal,
+  townCalendar?: TownCalendar,
 ): Promise<GraphNode['window']> {
   const routes = windowRoutesFrom(node)
   const finality = await finalityForRoutes(db, node, routes, signal)
@@ -86,7 +92,14 @@ export async function nodeWindow(
   if (rule.kind !== 'clock' || !hasWindowLength(rule)) return null
   return {
     label: rule.label,
-    dueText: await dueText(db, node, rule.key, finality, signal),
+    dueText: await dueText(
+      db,
+      node,
+      rule.key,
+      finality,
+      townCalendar ?? (await loadTownCalendar(db, signal)),
+      signal,
+    ),
     consequence: rule.consequence.text,
   }
 }

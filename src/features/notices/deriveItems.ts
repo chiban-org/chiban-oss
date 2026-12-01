@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import type { DbOrTx, Tx } from '@/db/client'
+import type { Tx } from '@/db/client'
 import {
   desProximityDeterminations,
   noticeItems,
@@ -12,7 +12,6 @@ import { currentIssuedList } from '@/features/abutters/queries'
 import { loadApplicationContext } from '@/features/applications/context'
 import type { BoardSettingsBody } from '@/features/boards/boardSettingsSchema'
 import { boardForKind } from '@/features/boards/townBoards'
-import { townSettingValue } from '@/features/clocks/resolvedLength'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { getPublished } from '@/features/config/store'
 import type { NoticeChannel } from '@/features/notices/channels'
@@ -25,7 +24,7 @@ import {
 import { requirementsFor } from '@/features/notices/requirementsFor'
 import { townLeads } from '@/features/notices/townLeads'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
-import { loadPack, ruleByKey } from '@/features/packs/loadPack'
+import { loadPack } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
 import type { NoticeRequirementRule, ProceedingClassification } from '@/features/packs/schema'
 import { type CivilDate, compareCivil } from '@/types/civilDate'

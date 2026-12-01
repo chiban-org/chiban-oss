@@ -27,6 +27,7 @@ import { loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
+import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { OUTCOME_LABELS } from '@/features/decisions/labels'
 import { loadRecordingView, type RecordingView } from '@/features/decisions/recordingView'
 import { TRANSMITTAL_SUBJECT } from '@/features/decisions/regionalTransmittal'
@@ -34,6 +35,7 @@ import { evidenceOf, noticeProofDocumentIds } from '@/features/documents/evidenc
 import { channelLabel } from '@/features/notices/channels'
 import { noticeStatus } from '@/features/notices/noticeStatus'
 import { proofMethodLabel } from '@/features/notices/proofMethods'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
 import { boardShort } from '@/features/packs/vocabulary'
@@ -113,9 +115,11 @@ export async function toGraphNodes(
   db: DbOrTx,
   rows: GraphNodeRow[],
   signal: AbortSignal,
+  townCalendar?: TownCalendar,
 ): Promise<GraphNode[]> {
   const labels = nodeLabels()
   const nodes: GraphNode[] = []
+  const calendar = townCalendar ?? (await loadTownCalendar(db, signal))
   for (const n of rows) {
     nodes.push({
       nodeId: n.id,
@@ -125,7 +129,7 @@ export async function toGraphNodes(
       status: n.status,
       untimely: n.untimely,
       parentId: n.parentId,
-      window: await nodeWindow(db, n, signal),
+      window: await nodeWindow(db, n, signal, calendar),
     })
   }
   return nodes

@@ -235,6 +235,12 @@ const TOP_UPS: { table: string; statement: ReturnType<typeof sql> }[] = [
       join project_parties pp on pp.project_id = a.project_id limit 1`,
   },
   {
+    table: 'office_closures',
+    statement: sql`insert into office_closures (kind, closed_on, reason, added_on, added_by)
+      select 'one_off', '2027-02-05', 'Export coverage closure', '2027-01-04', id
+      from users order by email limit 1`,
+  },
+  {
     table: 'processor_events',
     statement: sql`insert into processor_events (processor_account_id, event_id, type, raw)
       select id, 'evt_export', 'charge.succeeded', '{}'::jsonb from processor_accounts limit 1`,

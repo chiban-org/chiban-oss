@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray } from 'drizzle-orm'
-import type { Db, DbOrTx } from '@/db/client'
+import type { Db, DbOrTx, Tx } from '@/db/client'
 import {
   acceptanceSchedules,
   boardMeetings,
@@ -62,6 +62,23 @@ async function meetingDateFor(
   return (accept?.date as CivilDate | undefined) ?? null
 }
 
+async function commentDueBefore(
+  tx: Tx,
+  meetingDate: CivilDate,
+  days: number,
+  signal: AbortSignal,
+): Promise<CivilDate> {
+  const calendar = await loadTownCalendar(tx, signal)
+  return computeDue({
+    start: meetingDate,
+    length: { unit: 'days', value: days },
+    direction: 'before',
+    clockType: 'notice_lead',
+    holidays: calendar.asOf(meetingDate),
+    policy: calendar.policy,
+  }).due
+}
+
 export async function routeToTrc(
   db: Db,
   actor: Actor,
@@ -101,18 +118,10 @@ export async function routeToTrc(
     const missing = chosen.filter((c) => c.reviewerId === undefined).map((c) => c.department.label)
     if (missing.length > 0) return err({ departmentWithoutReviewer: missing })
     const meetingDate = await meetingDateFor(tx, app.id, input.meetingId)
-    const calendar = await loadTownCalendar(tx, signal)
     const commentDue =
       meetingDate === null
         ? null
-        : computeDue({
-            start: meetingDate,
-            length: { unit: 'days', value: route.commentDueDaysBeforeMeeting },
-            direction: 'before',
-            clockType: 'notice_lead',
-            holidays: calendar.asOf(meetingDate),
-            policy: calendar.policy,
-          }).due
+        : await commentDueBefore(tx, meetingDate, route.commentDueDaysBeforeMeeting, signal)
     for (const { department, reviewerId } of chosen) {
       const assigned = await assignReviewer(
         tx,

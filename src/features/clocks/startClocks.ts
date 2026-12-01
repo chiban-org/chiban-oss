@@ -28,7 +28,6 @@ import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import { electedHearing } from '@/features/hearings/electedHearing'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
-import { activePack } from '@/features/packs/registry'
 import type { ClockRule, StartEvent } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -106,11 +105,16 @@ export async function startClocksFor(
     .where(and(eq(clocks.applicationId, applicationId), started))
   const existingKeys = new Set(existing.map((c) => c.ruleKey))
   const perSource = deliveryDueKeys(pack)
+  const townCalendar = await loadTownCalendar(tx, signal)
   for (const rule of rules) {
     if (perSource.has(rule.key)) {
       if (await clockStartedOn(tx, applicationId, rule.key, onDate)) continue
     } else if (existingKeys.has(rule.key)) continue
-    await createClock(tx, { applicationId, rule, facts, event, onDate, pack, calendar }, signal)
+    await createClock(
+      tx,
+      { applicationId, rule, facts, event, onDate, pack, calendar, townCalendar },
+      signal,
+    )
   }
   await meetIfHearingHeld(tx, applicationId, hearing, signal)
 }
