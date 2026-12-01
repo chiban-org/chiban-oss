@@ -15,6 +15,7 @@ import { FIXTURE_VOTES } from '@/test/hearingFixtures'
 import { issueListWithRecipients, proveEverything, recipient } from '@/test/noticeFixtures'
 import { atSuiteTime } from '@/test/packSuite/clock'
 import { recordScenarioDeterminations } from '@/test/packSuite/determinations'
+import { determineAndIssueResolved, type ResolvedSource } from '@/test/packSuite/resolvedRecipients'
 import {
   applicationTypeClassification,
   type SuiteWorld,
@@ -35,12 +36,17 @@ export async function receivedBoardCase(
   db: Db,
   world: SuiteWorld,
   c: ScenarioBoardCase,
+  resolved: ResolvedSource | null = null,
 ): Promise<string> {
   const applicationId = await submitScenario(db, world, {
     typeKey: c.typeKey,
     receivedOn: c.receivedOn,
     values: c.values,
   })
+  if (resolved !== null) {
+    await determineAndIssueResolved(db, world, applicationId, c, resolved)
+    return applicationId
+  }
   await recordScenarioDeterminations(db, world, applicationId, c.determinations, c.receivedOn)
   await issueListWithRecipients(
     db,
@@ -88,8 +94,9 @@ export async function scheduledBoardCase(
   db: Db,
   world: SuiteWorld,
   c: ScenarioBoardCase,
+  resolved: ResolvedSource | null = null,
 ): Promise<ScheduledBoardCase> {
-  const applicationId = await receivedBoardCase(db, world, c)
+  const applicationId = await receivedBoardCase(db, world, c, resolved)
   const classification = await classificationOf(db, c.typeKey)
   atSuiteTime(c.receivedOn)
   let receiptSetId: string | null = null

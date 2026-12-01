@@ -11,6 +11,7 @@ import { atSuiteTime } from '@/test/packSuite/clock'
 import { type PinSection, renderPin } from '@/test/packSuite/pins'
 import { clockRows, panelRows } from '@/test/packSuite/renderApplication'
 import { noticeRows } from '@/test/packSuite/renderBoard'
+import type { ResolvedSource } from '@/test/packSuite/resolvedRecipients'
 import type { SuiteWorld } from '@/test/packSuite/world'
 
 const signal = new AbortController().signal
@@ -19,8 +20,13 @@ async function itemsOf(db: Db, setId: string) {
   return await db.select().from(noticeItems).where(eq(noticeItems.setId, setId))
 }
 
-export async function noticePin(db: Db, world: SuiteWorld, c: ScenarioBoardCase): Promise<string> {
-  const scheduled = await scheduledBoardCase(db, world, c)
+export async function noticePin(
+  db: Db,
+  world: SuiteWorld,
+  c: ScenarioBoardCase,
+  resolved: ResolvedSource | null = null,
+): Promise<string> {
+  const scheduled = await scheduledBoardCase(db, world, c, resolved)
   const now = atSuiteTime(c.hearing.meetingOn)
   const view = await getStaffApplicationView(db, world.staff, scheduled.applicationId, now, signal)
   const panel = await loadBoardPanel(db, world.staff, scheduled.applicationId, signal)

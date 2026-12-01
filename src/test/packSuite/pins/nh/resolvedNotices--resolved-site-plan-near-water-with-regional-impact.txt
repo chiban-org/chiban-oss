@@ -1,0 +1,20 @@
+## Receipt notices
+## Hearing notices
+Planning Board mailed notice to the parties | Verified mail | Recipient 0 | Applicant | 2027-04-04 | 10 calendar days before 2027-04-14. Start day excluded, last day included (RSA 21:35 I).
+Planning Board notice to NH DES | First class mail | NH Department of Environmental Services | NH Department of Environmental Services | 2027-04-04 | 10 calendar days before 2027-04-14. Start day excluded, last day included (RSA 21:35 I).
+Planning Board public notice | Public posting | none | none | 2027-04-04 | 10 calendar days before 2027-04-14. Start day excluded, last day included (RSA 21:35 I).
+Regional impact certified notice | Certified mail | Alder Valley Regional Planning Commission | Regional planning commission | 2027-03-31 | 14 calendar days before 2027-04-14. Start day excluded, last day included (RSA 21:35 I).
+Regional impact certified notice | Certified mail | Town of Dunmore | Affected municipality | 2027-03-31 | 14 calendar days before 2027-04-14. Start day excluded, last day included (RSA 21:35 I).
+Regional impact certified notice | Certified mail | Town of Pine River | Affected municipality | 2027-03-31 | 14 calendar days before 2027-04-14. Start day excluded, last day included (RSA 21:35 I).
+Town notice setting | Bulletin board | Alder Pond Public Library | none | 2027-04-04 | 10 calendar days before 2027-04-14. Start day excluded, last day included (RSA 21:35 I).
+Town notice setting | Bulletin board | Alder Pond Town Hall bulletin board | none | 2027-04-04 | 10 calendar days before 2027-04-14. Start day excluded, last day included (RSA 21:35 I).
+## Clocks
+Planning Board completeness determination | RSA 676:4 I(c)(1) | Application received | 2027-03-15 | 2027-03-25 | 2027-03-25 | none | 30 calendar days after 2027-03-15 is 2027-04-14. The next regular meeting that can be noticed in time is 2027-03-25. The meeting comes first, so it is due then, 2027-03-25. Does not move for weekends or holidays. | RSA 676:4 I(c)(1) states no consequence for a late completeness determination. The application shows as overdue. | RSA 676:4 I(c)(1) provides no extension. | running
+Planning Board filing deadline before the acceptance meeting | RSA 676:4 I(b) | Meeting set | 2027-04-14 | 2027-03-24 | 2027-03-24 | none | 21 calendar days before 2027-04-14. Start day excluded, last day included (RSA 21:35 I). Does not move for weekends or holidays. | An application filed after this date cannot be accepted at this meeting (RSA 676:4 I(b)). | RSA 676:4 I(b) sets the period; only the board's procedural rules may shorten it. | met
+## Board panel
+Acceptance | April 14, 2027
+Board | Alder Pond Planning Board
+Certification offered | no
+Determination | Within the distance of a water body: NH DES receives notice
+Exercise | none
+Regional impact | Regional impact: yes. Affected municipalities: Town of Dunmore and Town of Pine River.
