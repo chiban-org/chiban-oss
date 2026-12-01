@@ -84,6 +84,7 @@ export async function moveOpenSubjectDues(
     .where(
       and(isNull(orderServiceRecipients.answeredOn), isNotNull(orderServiceRecipients.answerDue)),
     )
+    .for('update')
   for (const row of recipients) {
     const stored = row.answerDue as SubjectDue
     const due = movedWith(stored, calendar, pack)
