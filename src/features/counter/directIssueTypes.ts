@@ -3,9 +3,10 @@ import type { DbOrTx } from '@/db/client'
 import { configVersions } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import type { Actor } from '@/features/auth/actor'
-import { intakeOpen } from '@/features/buildingProgram/intake'
-import { getBuildingProgram } from '@/features/buildingProgram/settings'
 import { mayUseCounterFor } from '@/features/counter/counterAccess'
+import { classificationOpen } from '@/features/localOptions/evaluate'
+import { getLocalOptions } from '@/features/localOptions/settings'
+import { loadPack } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
 
 export interface DirectIssueType {
@@ -69,9 +70,10 @@ export async function listCounterTypes(
   signal: AbortSignal,
   actor?: Actor,
 ): Promise<CounterTypes> {
-  const program = await getBuildingProgram(db, signal)
+  const options = await getLocalOptions(db, signal)
+  const decl = loadPack().localOptions
   const types = (await publishedTypes(db, signal)).filter((r) =>
-    intakeOpen(r.body.classification, program),
+    classificationOpen(r.body.classification, options.values, decl),
   )
   const today = new Set<string>()
   for (const r of types) if (await issuesToday(db, actor, r.body, signal)) today.add(r.key)

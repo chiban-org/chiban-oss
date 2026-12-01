@@ -8,8 +8,6 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { createApplication } from '@/features/applications/createApplication'
 import { keepStaffOnlyValues } from '@/features/applications/submitApplication'
 import type { Actor } from '@/features/auth/actor'
-import { intakeOpen } from '@/features/buildingProgram/intake'
-import { getBuildingProgram } from '@/features/buildingProgram/settings'
 import { getVersion } from '@/features/config/store'
 import { activeHoldFor } from '@/features/enforcement/holdReads'
 import type { FormBody } from '@/features/forms/formSchema'
@@ -18,6 +16,9 @@ import {
   type FieldError,
   validateSubmission,
 } from '@/features/forms/validateSubmission'
+import { classificationOpen } from '@/features/localOptions/evaluate'
+import { getLocalOptions } from '@/features/localOptions/settings'
+import { loadPack } from '@/features/packs/loadPack'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { hasFullRecordAccess, isActiveParty } from '@/features/projects/access'
 import { createProject } from '@/features/projects/projects'
@@ -35,13 +36,14 @@ export async function listPortalTypes(db: Db, signal: AbortSignal): Promise<Port
     .select()
     .from(configVersions)
     .where(and(eq(configVersions.kind, 'application_type'), eq(configVersions.status, 'published')))
-  const program = await getBuildingProgram(db, signal)
+  const options = await getLocalOptions(db, signal)
+  const decl = loadPack().localOptions
   return rows
     .map((r) => {
       const body = r.body as ApplicationTypeBody
       return { key: r.key, label: body.label, classification: body.classification }
     })
-    .filter((t) => intakeOpen(t.classification, program))
+    .filter((t) => classificationOpen(t.classification, options.values, decl))
     .sort((a, b) => a.label.localeCompare(b.label))
 }
 

@@ -14,6 +14,7 @@ import { saveDraft } from '@/features/config/store'
 import { listCounterTypes } from '@/features/counter/directIssueTypes'
 import { evaluateGates } from '@/features/gates/evaluateGates'
 import { listPortalTypes } from '@/features/portal/drafts'
+import { publishLocalOptions } from '@/test/localOptionFixtures'
 import { atSuiteTime } from '@/test/packSuite/clock'
 import type {
   LocalOptionCase,
@@ -84,6 +85,12 @@ async function mustPublish(db: Db, world: SuiteWorld, program: ProgramFixture): 
   if (!published.ok) {
     throw new AppError(ErrorIds.DB_INVARIANT, `program: ${JSON.stringify(published.error)}`)
   }
+  await publishLocalOptions(
+    db,
+    world.admin,
+    { building_permits: program.permitsEnabled, building_code_choice: program.codeChoice },
+    { residents: program.residents },
+  )
 }
 
 export async function settingsPin(

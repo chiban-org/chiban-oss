@@ -8,6 +8,7 @@ import { listPortalTypes, startApplication } from '@/features/portal/drafts'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { publishLocalOptions } from '@/test/localOptionFixtures'
 import { staffActor } from '@/test/parcels'
 
 const signal = new AbortController().signal
@@ -39,11 +40,9 @@ beforeAll(async () => {
   world = await setupPermitWorld(handle.db)
   await saveAndPublish(handle.db, world.admin, 'application_type', 'BD', directBody)
   existing = await makeApplication(handle.db, world, {}, NOW)
-  await saveAndPublish(handle.db, world.admin, 'building_program', 'default', {
-    key: 'default',
-    permitsEnabled: false,
-    codeChoice: null,
-    residents: null,
+  await publishLocalOptions(handle.db, world.admin, {
+    building_permits: false,
+    building_code_choice: null,
   })
 })
 afterAll(async () => {
