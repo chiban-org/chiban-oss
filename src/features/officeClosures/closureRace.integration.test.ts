@@ -5,9 +5,11 @@ import { officeClosures, rtkRequests } from '@/db/schema'
 import { addOneOffClosure, setHolidayObserved } from '@/features/officeClosures/changeClosures'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { logRequest } from '@/features/rtk/requests'
+import { recordFirstResponse } from '@/features/rtk/responses'
 import { type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { blockedOrSettled } from '@/test/lockWait'
+import { blockedOrSettled, heldBeforeCommit } from '@/test/lockWait'
+import { makeTestStore } from '@/test/objectStore'
 import { XX_PACK } from '@/test/packs/xx'
 import { staffActor } from '@/test/parcels'
 import { pausedAfterFirstRead } from '@/test/pausedRead'
@@ -154,5 +156,45 @@ describe('two closures on different days added at once', () => {
     expect(await second.running).toEqual(ok({ movedClocks: 0, movedDeadlines: 1 }))
     expect(await openDueOf(requestId)).toBe('2027-07-13')
     expect(waited.outcome).toBe('blocked')
+  })
+})
+
+describe('a time statement recorded while a closure is being added', () => {
+  it('keeps the stated date as the open due', async () => {
+    const requestId = await loggedOnFirstOfJuly()
+    const custodian = await staffActor(handle.db, 'records_custodian')
+    const { store } = await makeTestStore()
+    const gate = heldBeforeCommit(handle.db)
+    const statement = recordFirstResponse(
+      gate.db,
+      store,
+      custodian,
+      {
+        requestId,
+        kind: 'time_statement',
+        respondedOn: '2027-07-02',
+        timeStatement: {
+          statedDate: '2027-07-30',
+          delayReason: 'Counsel review.',
+          costEstimate: [],
+        },
+      },
+      signal,
+      at('2027-07-02'),
+    )
+    await Promise.race([gate.written, statement])
+    const closure = addOneOffClosure(
+      handle.db,
+      world.admin,
+      { closedOn: '2027-07-06' as CivilDate, reason: 'Snow' },
+      signal,
+      at('2027-07-02'),
+    )
+    const waited = await blockedOrSettled(handle.db, closure)
+    gate.commit()
+    expect((await statement).ok).toBe(true)
+    expect(await closure).toEqual(ok({ movedClocks: 0, movedDeadlines: 0 }))
+    expect(await openDueOf(requestId)).toBe('2027-07-30')
+    expect(waited).toBe('blocked')
   })
 })

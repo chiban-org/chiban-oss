@@ -63,7 +63,11 @@ export async function moveOpenSubjectDues(
     )
   }
 
-  const requests = await tx.select().from(rtkRequests).where(eq(rtkRequests.status, 'open'))
+  const requests = await tx
+    .select()
+    .from(rtkRequests)
+    .where(eq(rtkRequests.status, 'open'))
+    .for('update')
   for (const row of requests) {
     const due = movedWith(row.responseDue, calendar, pack)
     if (due === null || row.openDueOn !== row.responseDue.due) continue
