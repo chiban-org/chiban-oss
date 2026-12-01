@@ -80,7 +80,7 @@ export const ME_SCENARIOS: PackScenarios = {
       classification: 'residential',
       dwelling_units: 1,
     },
-    startDates: dates('2027-03-02', '2027-03-05'),
+    startDates: dates('2027-04-16'),
   },
   notices: ME_NOTICE_CASES,
   decisions: ME_DECISION_CASES,

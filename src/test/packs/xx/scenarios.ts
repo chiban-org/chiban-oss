@@ -40,7 +40,7 @@ export const XX_SCENARIOS: PackScenarios = {
   intake: {
     typeKey: 'BP',
     values: { classification: 'residential' },
-    startDates: dates('2027-03-02', '2027-03-05'),
+    startDates: dates('2027-03-02'),
   },
   notices: [VARIANCE_CASE],
   decisions: [

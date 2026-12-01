@@ -1,0 +1,67 @@
+import { AppError, ErrorIds } from '@/constants/errorIds'
+import type { Db } from '@/db/client'
+import { completenessCopy } from '@/features/applications/completenessStep'
+import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
+import { markComplete, markedCompleteMessage } from '@/features/building/completeness'
+import { getPortalApplicationView } from '@/features/portal/portalView'
+import { atSuiteTime } from '@/test/packSuite/clock'
+import { type PinSection, renderPin } from '@/test/packSuite/pins'
+import { clockRows, completenessRows, stateRows } from '@/test/packSuite/renderApplication'
+import { type SuiteWorld, submitScenario } from '@/test/packSuite/world'
+import type { CivilDate } from '@/types/civilDate'
+
+const signal = new AbortController().signal
+
+export const SHARED_INTAKE_DATES: readonly CivilDate[] = [
+  '2027-06-30' as CivilDate,
+  '2027-07-02' as CivilDate,
+  '2027-07-03' as CivilDate,
+]
+
+async function staffViewOf(db: Db, world: SuiteWorld, applicationId: string, now: Date) {
+  const view = await getStaffApplicationView(db, world.staff, applicationId, now, signal)
+  if (view === null) throw new AppError(ErrorIds.DB_INVARIANT, 'no staff view for the intake')
+  return view
+}
+
+export async function intakePin(db: Db, world: SuiteWorld): Promise<string> {
+  const { typeKey, values, startDates } = world.suite.scenarios.intake
+  const dates = [...new Set([...SHARED_INTAKE_DATES, ...startDates])].sort()
+  const sections: PinSection[] = []
+  for (const date of dates) {
+    const now = atSuiteTime(date)
+    const applicationId = await submitScenario(db, world, { typeKey, receivedOn: date, values })
+    const filed = await staffViewOf(db, world, applicationId, now)
+    const portal = await getPortalApplicationView(db, world.applicant, applicationId, signal, now)
+    sections.push({
+      title: `Filed ${date}`,
+      rows: [
+        ...stateRows(filed, portal.ok ? portal.value : null),
+        ...clockRows(filed.clocks),
+        ...completenessRows(completenessCopy(filed), null),
+      ],
+    })
+    const completed = await markComplete(
+      db,
+      world.staff,
+      { applicationId, completedDate: date },
+      signal,
+      now,
+    )
+    if (!completed.ok) {
+      throw new AppError(ErrorIds.DB_INVARIANT, `mark complete failed: ${completed.error}`)
+    }
+    const after = await staffViewOf(db, world, applicationId, now)
+    sections.push({
+      title: `Complete ${date}`,
+      rows: [
+        ...clockRows(after.clocks),
+        ...completenessRows(
+          completenessCopy(after),
+          await markedCompleteMessage(db, applicationId, signal),
+        ),
+      ],
+    })
+  }
+  return renderPin(sections)
+}

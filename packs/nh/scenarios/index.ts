@@ -75,7 +75,7 @@ export const NH_SCENARIOS: PackScenarios = {
       classification: 'residential',
       dwelling_units: 1,
     },
-    startDates: dates('2027-03-02', '2027-03-05'),
+    startDates: dates('2027-11-24', '2027-12-23'),
   },
   notices: NH_NOTICE_CASES,
   decisions: NH_DECISION_CASES,
