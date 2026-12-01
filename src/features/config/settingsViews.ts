@@ -5,6 +5,8 @@ import { FIELD_LABELS } from '@/features/config/fieldLabels'
 import { type ConfigKind, TownRuleSettingBodySchema } from '@/features/config/kinds'
 import { skeletonBodyFor } from '@/features/config/skeletons'
 import { type FieldChange, versionChanges } from '@/features/config/versionChanges'
+import { normaliseLocalOptions } from '@/features/localOptions/evaluate'
+import type { LocalOptionsBody } from '@/features/localOptions/schema'
 import { loadPack } from '@/features/packs/loadPack'
 import { DOCUMENT_KINDS } from '@/features/templates/kinds/documentKinds'
 import { TEMPLATE_KINDS, type TemplateKind } from '@/features/templates/templateSchema'
@@ -98,6 +100,11 @@ export interface VersionRowView {
   changes?: { from: number; items: FieldChange[] }
 }
 
+function editorBody(kind: ConfigKind, body: unknown): unknown {
+  if (kind !== 'local_options') return body
+  return normaliseLocalOptions(body as LocalOptionsBody, loadPack().localOptions)
+}
+
 export interface EditorState {
   body: unknown
   versions: VersionRowView[]
@@ -142,5 +149,5 @@ export async function getEditorState(
   const draft = rows.find((r) => r.v.status === 'draft')
   const published = rows.find((r) => r.v.status === 'published')
   const body = draft?.v.body ?? published?.v.body ?? (await skeletonBodyFor(db, kind, key))
-  return { body, versions }
+  return { body: editorBody(kind, body), versions }
 }
