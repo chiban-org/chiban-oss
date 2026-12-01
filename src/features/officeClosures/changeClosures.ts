@@ -17,7 +17,7 @@ import {
 } from '@/features/officeClosures/uniqueClash'
 import { activePack } from '@/features/packs/registry'
 import { townToday } from '@/features/town/today'
-import { type CivilDate, civilYear, dayOfWeek } from '@/types/civilDate'
+import { type CivilDate, civilYear } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
 export type ClosureError =
@@ -69,8 +69,6 @@ function alreadyClosed(
   closedOn: CivilDate,
   active: Awaited<ReturnType<typeof activeRows>>,
 ): boolean {
-  const weekday = dayOfWeek(closedOn)
-  if (weekday === 0 || weekday === 6) return true
   const holidays = activePack().holidays(civilYear(closedOn))
   const observedKeys = new Set(
     active.flatMap((row) => (row.holidayKey === null ? [] : [row.holidayKey])),

@@ -1,11 +1,15 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { inspections, officeClosures } from '@/db/schema'
+import { publishConfig } from '@/features/config/publish'
+import { saveDraft } from '@/features/config/store'
 import { availability } from '@/features/inspections/availability'
 import { loadScheduleBoard } from '@/features/inspections/boardData'
 import { loadPortalInspections } from '@/features/inspections/portalInspections'
 import { requestInspection } from '@/features/inspections/requestInspection'
 import { scheduleInspection } from '@/features/inspections/schedule'
+import { addOneOffClosure } from '@/features/officeClosures/changeClosures'
+import { activePack } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   checklistIdFor,
@@ -146,5 +150,44 @@ describe('town closures block inspection slots', () => {
       { now: INSPECTION_NOW },
     )
     expect(result).toEqual(err('preferred_date_unavailable'))
+  })
+})
+
+describe('a town that inspects on Saturdays', () => {
+  it('accepts a Saturday closure and offers no inspection date that day', async () => {
+    const saved = await saveDraft(
+      handle.db,
+      w.world.admin,
+      {
+        kind: 'inspection_settings',
+        key: 'default',
+        body: {
+          ...activePack().inspectionSettingsDefault,
+          schedulingDays: [6],
+          minNoticeDays: 0,
+          horizonDays: 30,
+        },
+      },
+      signal,
+    )
+    if (!saved.ok) throw new Error(saved.error)
+    expect((await publishConfig(handle.db, w.world.admin, saved.value.versionId, signal)).ok).toBe(
+      true,
+    )
+    const range = { from: civil('2027-07-05'), to: civil('2027-07-18') }
+    const offered = async () =>
+      (await availability(handle.db, range, civil('2027-07-01'), signal)).map((x) => x.date)
+    expect(await offered()).toContain('2027-07-10')
+    const closed = await addOneOffClosure(
+      handle.db,
+      w.world.admin,
+      { closedOn: civil('2027-07-10'), reason: 'Fair day' },
+      signal,
+      new Date('2027-07-01T12:00:00Z'),
+    )
+    expect(closed.ok).toBe(true)
+    const dates = await offered()
+    expect(dates).not.toContain('2027-07-10')
+    expect(dates).toContain('2027-07-17')
   })
 })
