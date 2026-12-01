@@ -1,14 +1,8 @@
 ## Pack words
 acknowledgement | no
-board | Vellmora agricultural_commission body | agricultural_commission board | agricultural_commission abbr | Vellmora agricultural_commission body
-board | Vellmora building_code_board_of_appeals body | building_code_board_of_appeals board | building_code_board_of_appeals abbr | Vellmora building_code_board_of_appeals body
-board | Vellmora conservation_commission body | conservation_commission board | conservation_commission abbr | Vellmora conservation_commission body
-board | Vellmora heritage_commission body | heritage_commission board | heritage_commission abbr | Vellmora heritage_commission body
-board | Vellmora historic_district_commission body | historic_district_commission board | historic_district_commission abbr | Vellmora historic_district_commission body
-board | Vellmora housing_commission body | housing_commission board | housing_commission abbr | Vellmora housing_commission body
-board | Vellmora other body | other board | other abbr | Vellmora other body
-board | Vellmora planning_board body | planning_board board | planning_board abbr | Vellmora planning_board body
-board | Vellmora zba body | zba board | zba abbr | Vellmora zba body
+board | Vellmora Land Board | Land Board | Land Board | Vellmora Land Board
+board | Vellmora Review Panel | Review Panel | Review Panel | Vellmora Review Panel
+board | Vellmora Tree Council | Tree Council | Tree Council | Vellmora Tree Council
 governing body | town council
 records law | Open Records
 records request | Open Records inquiry
@@ -32,20 +26,20 @@ release hint for request | A copy for this Open Records inquiry is approved in t
 release hint without request | A copy for an Open Records inquiry is approved in the release step on the request page.
 requests title | Open Records inquiries
 ## Engine labels
-appeal words | A decision by the permit warden or another town official on an application or permit. Recording it starts the time to appeal it to the zba board.
+appeal words | A decision by the permit warden or another town official on an application or permit. Recording it starts the time to appeal it to the Review Panel.
 appeal words | Appeal rehearing decision
 appeal words | Appeal rehearing granted
-appeal words | Appeal to the zba board
-appeal words | Decisions by the permit warden or another town official that can be appealed to the zba board.
-appeal words | For an appeal to the zba board. An appeal of an issued permit suspends it.
-appeal words | Is this the zba board part of a planning_board board decision?
+appeal words | Appeal to the Review Panel
+appeal words | Decisions by the permit warden or another town official that can be appealed to the Review Panel.
+appeal words | For an appeal to the Review Panel. An appeal of an issued permit suspends it.
+appeal words | Is this the Review Panel part of a Land Board decision?
 appeal words | Motion for appeal rehearing
-appeal words | Result, for a zba board or appeal rehearing decision
+appeal words | Result, for a Review Panel or appeal rehearing decision
 appeal words | Result, for an appeal rehearing decision or a decision after appeal
-appeal words | To appeal a decision by the permit warden to the zba board,
+appeal words | Review Panel decision
+appeal words | To appeal a decision by the permit warden to the Review Panel,
 appeal words | the permit warden
 appeal words | the permit warden or another town official
-appeal words | zba board decision
 certification option | Certified by the town council
 certification option | Requested, waiting
 certification option | The town council refused
@@ -71,8 +65,8 @@ recipient role | Professional whose seal is on the plat
 recipient role | Public water supplier
 recipient role | Regional planning commission
 recipient role | Town council
+recipient role | Vellmora Land Board
 recipient role | Vellmora Water Office
-recipient role | Vellmora planning_board body
 start event | Administrative decision
 start event | Appeal rehearing vote
 start event | Application accepted as complete
