@@ -1,4 +1,5 @@
 import { and, eq, isNull } from 'drizzle-orm'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db, Tx } from '@/db/client'
 import { officeClosures } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
@@ -26,6 +27,35 @@ export interface ClosureMoves {
 }
 
 const NO_MOVES: ClosureMoves = { movedClocks: 0, movedDeadlines: 0 }
+const UNIQUE_VIOLATION = '23505'
+const ACTIVE_DAY_INDEX = 'office_closures_active_day_uq'
+
+function pgCode(e: unknown): string | undefined {
+  if (typeof e !== 'object' || e === null) return undefined
+  const direct = (e as { code?: unknown }).code
+  if (typeof direct === 'string') return direct
+  const cause = (e as { cause?: unknown }).cause
+  return cause === undefined ? undefined : pgCode(cause)
+}
+
+function pgConstraint(e: unknown): string | undefined {
+  if (typeof e !== 'object' || e === null) return undefined
+  const named = (e as { constraint?: unknown }).constraint
+  if (typeof named === 'string') return named
+  const cause = (e as { cause?: unknown }).cause
+  return cause === undefined ? undefined : pgConstraint(cause)
+}
+
+function isDayClash(e: unknown): boolean {
+  return pgCode(e) === UNIQUE_VIOLATION && pgConstraint(e) === ACTIVE_DAY_INDEX
+}
+
+function insertedId(row: { id: string } | undefined, what: string): string {
+  if (row === undefined) {
+    throw new AppError(ErrorIds.DB_INVARIANT, `Inserting ${what} returned no row`)
+  }
+  return row.id
+}
 
 function optionalHolidayDate(holidayKey: string, year: number): CivilDate | null {
   const found = activePack()
@@ -81,6 +111,22 @@ export async function addOneOffClosure(
   if (!allowed.ok) return err('forbidden')
   const reason = input.reason.trim()
   if (reason === '') return err('reason_required')
+  try {
+    return await insertOneOffClosure(db, actor, { closedOn: input.closedOn, reason }, signal, now)
+  } catch (e) {
+    if (isDayClash(e)) return err('already_closed')
+    throw e
+  }
+}
+
+async function insertOneOffClosure(
+  db: Db,
+  actor: Actor,
+  input: { closedOn: CivilDate; reason: string },
+  signal: AbortSignal,
+  now: Date,
+): Promise<Result<ClosureMoves, ClosureError>> {
+  const { reason } = input
   return await transactionResult<ClosureMoves, ClosureError>(db, async (tx) => {
     const today = await townToday(tx, now, signal)
     if (alreadyClosed(input.closedOn, await activeRows(tx))) return err('already_closed')
@@ -100,7 +146,7 @@ export async function addOneOffClosure(
         actor: { kind: 'user', userId: actor.userId },
         action: 'office_closure.added',
         entityType: 'office_closure',
-        entityId: row?.id ?? '',
+        entityId: insertedId(row, 'an office closure'),
         after: { closedOn: input.closedOn, reason },
       },
       signal,
@@ -204,7 +250,7 @@ export async function setHolidayObserved(
         addedBy: actor.userId,
       })
       .returning({ id: officeClosures.id })
-    await audit('office_holiday.observed', row?.id ?? '')
+    await audit('office_holiday.observed', insertedId(row, 'an observed holiday'))
     return ok(await moveForNewClosure(tx, actor, today, signal))
   })
 }

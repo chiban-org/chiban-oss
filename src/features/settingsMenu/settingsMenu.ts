@@ -56,6 +56,12 @@ export const SETTINGS_MENU_ITEMS: readonly SettingsMenuItem[] = [
     match: [kind('town_profile')],
   },
   {
+    href: '/staff/settings/office-closures',
+    label: 'Office closures',
+    group: 'town',
+    access: config,
+  },
+  {
     href: '/staff/settings/parcel-id-formats',
     label: 'Parcel ID formats',
     group: 'town',
