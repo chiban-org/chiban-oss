@@ -1,18 +1,10 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applicationDocumentItems } from '@/db/schema'
-import { itemApplies, unmetItems } from '@/features/applications/documentChecklist'
-import { documentItemsOf } from '@/features/applications/documentItemSchema'
-import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { useSuiteClock } from '@/test/packSuite/clock'
+import { gatesOfSelectedPack, releaseSuitePack, selectSuitePack } from '@/test/packSuite/selectPack'
 import { suiteCases } from '@/test/packSuite/suitePacks'
-import {
-  applicationTypeClassification,
-  publishedTypeBody,
-  submitScenario,
-  suiteWorld,
-} from '@/test/packSuite/world'
 import type { CivilDate } from '@/types/civilDate'
 
 useSuiteClock()
@@ -21,12 +13,26 @@ beforeEach(async () => {
   handle = await makeTestDb()
 })
 afterEach(async () => {
-  setActivePackForTest(null)
+  await releaseSuitePack()
   await handle.drop()
 })
 
 describe.each(suiteCases())('the suite world under %s', (id, suite) => {
+  it('registers the gates of the selected pack and no other', async () => {
+    await selectSuitePack(suite)
+    const { suiteWorld } = await import('@/test/packSuite/world')
+    await suiteWorld(handle.db, suite)
+    const gates = await gatesOfSelectedPack(suite)
+    expect(gates.registered).toEqual(gates.expected)
+    const { codeEditionGate } = suite.pack.manifest.roles.rules
+    if (codeEditionGate !== null) {
+      expect(gates.registered.some((line) => line.startsWith(`${codeEditionGate} |`))).toBe(true)
+    }
+  })
+
   it('publishes every fixture type under its own pack', async () => {
+    await selectSuitePack(suite)
+    const { applicationTypeClassification, suiteWorld } = await import('@/test/packSuite/world')
     const world = await suiteWorld(handle.db, suite)
     const keys = ['BP', 'VAR', ...suite.scenarios.types.map((t) => t.key)]
     for (const key of keys) {
@@ -37,6 +43,8 @@ describe.each(suiteCases())('the suite world under %s', (id, suite) => {
   })
 
   it('submits the intake type with the fixture values', async () => {
+    await selectSuitePack(suite)
+    const { submitScenario, suiteWorld } = await import('@/test/packSuite/world')
     const world = await suiteWorld(handle.db, suite)
     const { typeKey, values, startDates } = suite.scenarios.intake
     const id = await submitScenario(handle.db, world, {
@@ -48,6 +56,10 @@ describe.each(suiteCases())('the suite world under %s', (id, suite) => {
   })
 
   it('files only the documents a real submission would block on', async () => {
+    await selectSuitePack(suite)
+    const { publishedTypeBody, submitScenario, suiteWorld } = await import('@/test/packSuite/world')
+    const { itemApplies, unmetItems } = await import('@/features/applications/documentChecklist')
+    const { documentItemsOf } = await import('@/features/applications/documentItemSchema')
     const world = await suiteWorld(handle.db, suite)
     const { typeKey, values, receivedOn } = suite.scenarios.permit
     const id = await submitScenario(handle.db, world, {

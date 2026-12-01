@@ -1,12 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb } from '@/test/db'
 import { useSuiteClock } from '@/test/packSuite/clock'
-import { windowShown } from '@/test/packSuite/coverage'
-import { decisionPin } from '@/test/packSuite/decisions'
-import { expectPin } from '@/test/packSuite/pins'
+import { expectPin, expectPinSet } from '@/test/packSuite/pins'
+import { gatesOfSelectedPack, releaseSuitePack, selectSuitePack } from '@/test/packSuite/selectPack'
 import { suiteCases } from '@/test/packSuite/suitePacks'
-import { suiteWorld } from '@/test/packSuite/world'
 
 useSuiteClock()
 
@@ -14,41 +11,57 @@ const MUST_SHOW: Readonly<Record<string, readonly string[]>> = {
   'variance approved': ['within 30 days after the vote (RSA 677:2)'],
 }
 
+interface BuiltDecision {
+  readonly text: string
+  readonly gates: { expected: string[]; registered: string[] }
+}
+
 describe.each(suiteCases())('decisions under %s', (id, suite) => {
-  const pins = new Map<string, string>()
+  const built = new Map<string, BuiltDecision>()
+  let windowsMissing: string[] = []
 
   beforeAll(async () => {
     for (const c of suite.scenarios.decisions) {
       const handle = await makeTestDb()
       try {
-        pins.set(c.label, await decisionPin(handle.db, await suiteWorld(handle.db, suite), c))
+        await selectSuitePack(suite)
+        const { decisionPin } = await import('@/test/packSuite/decisions')
+        const { suiteWorld } = await import('@/test/packSuite/world')
+        const text = await decisionPin(handle.db, await suiteWorld(handle.db, suite), c)
+        built.set(c.label, { text, gates: await gatesOfSelectedPack(suite) })
       } finally {
-        setActivePackForTest(null)
+        await releaseSuitePack()
         await handle.drop()
       }
     }
+    const { windowShown } = await import('@/test/packSuite/coverage')
+    const all = [...built.values()].map((each) => each.text).join('\n')
+    windowsMissing = suite.scenarios.windowsShownBy.decisions.filter(
+      (key) => !windowShown(all, suite.pack, key),
+    )
   }, 600_000)
 
-  afterAll(() => {
-    setActivePackForTest(null)
+  afterAll(async () => {
+    await releaseSuitePack()
   })
 
   for (const c of suite.scenarios.decisions) {
     it(`pins documents, delivery and appeal windows: ${c.label}`, async () => {
-      const text = pins.get(c.label)
-      if (text === undefined) throw new Error(`no pin built for ${c.label}`)
+      const decision = built.get(c.label)
+      if (decision === undefined) throw new Error(`no pin built for ${c.label}`)
+      expect(decision.gates.registered).toEqual(decision.gates.expected)
       if (suite.scenarios.packId === 'nh') {
-        for (const shown of MUST_SHOW[c.label] ?? []) expect(text).toContain(shown)
+        for (const shown of MUST_SHOW[c.label] ?? []) expect(decision.text).toContain(shown)
       }
-      await expectPin(id, 'decisions', text, c.label)
+      await expectPin(id, 'decisions', decision.text, c.label)
     })
   }
 
+  it('has a case for every recorded decisions pin', () => {
+    expectPinSet(id, 'decisions', [...built.keys()])
+  })
+
   it('shows every appeal window the fixture routes to decisions', () => {
-    const all = [...pins.values()].join('\n')
-    const missing = suite.scenarios.windowsShownBy.decisions.filter(
-      (key) => !windowShown(all, suite.pack, key),
-    )
-    expect(missing).toEqual([])
+    expect(windowsMissing).toEqual([])
   })
 })

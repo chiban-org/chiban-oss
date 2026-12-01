@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect } from 'vitest'
@@ -27,9 +27,41 @@ export function caseSlug(label: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
-export function pinPath(packId: string, scenario: string, caseLabel?: string): string {
+function pinFileName(scenario: string, caseLabel: string | undefined): string {
   const name = caseLabel === undefined ? scenario : `${scenario}--${caseSlug(caseLabel)}`
-  return join(dirname(fileURLToPath(import.meta.url)), 'pins', packId, `${name}.txt`)
+  return `${name}.txt`
+}
+
+function pinDirectory(packId: string): string {
+  return join(dirname(fileURLToPath(import.meta.url)), 'pins', packId)
+}
+
+export function pinPath(packId: string, scenario: string, caseLabel?: string): string {
+  return join(pinDirectory(packId), pinFileName(scenario, caseLabel))
+}
+
+export function pinSetIssues(
+  scenario: string,
+  fileNames: readonly string[],
+  caseLabels: readonly (string | undefined)[],
+): string[] {
+  const rendered = new Set(caseLabels.map((label) => pinFileName(scenario, label)))
+  const orphans = fileNames
+    .filter((name) => name === `${scenario}.txt` || name.startsWith(`${scenario}--`))
+    .filter((name) => !rendered.has(name))
+    .sort()
+    .map((name) => `${name} is recorded but nothing rendered it.`)
+  return caseLabels.length === 0 ? [`Nothing rendered a ${scenario} pin.`, ...orphans] : orphans
+}
+
+export function expectPinSet(
+  packId: string,
+  scenario: string,
+  caseLabels: readonly (string | undefined)[],
+): void {
+  const directory = pinDirectory(packId)
+  const fileNames = existsSync(directory) ? readdirSync(directory) : []
+  expect(pinSetIssues(scenario, fileNames, caseLabels)).toEqual([])
 }
 
 export function pinGuardMessage(

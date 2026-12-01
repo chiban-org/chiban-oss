@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { useSuiteClock } from '@/test/packSuite/clock'
-import { noticePin } from '@/test/packSuite/notices'
-import { expectPin } from '@/test/packSuite/pins'
+import { expectPin, expectPinSet } from '@/test/packSuite/pins'
+import {
+  expectGatesOfSelectedPack,
+  releaseSuitePack,
+  selectSuitePack,
+} from '@/test/packSuite/selectPack'
 import { suiteCases } from '@/test/packSuite/suitePacks'
-import { suiteWorld } from '@/test/packSuite/world'
 
 useSuiteClock()
 let handle: TestDb
@@ -13,7 +15,7 @@ beforeEach(async () => {
   handle = await makeTestDb()
 })
 afterEach(async () => {
-  setActivePackForTest(null)
+  await releaseSuitePack()
   await handle.drop()
 })
 
@@ -29,9 +31,21 @@ const MUST_SHOW: Readonly<Record<string, readonly string[]>> = {
 describe.each(suiteCases())('notices under %s', (id, suite) => {
   for (const c of suite.scenarios.notices) {
     it(`pins recipients, channels and lead dates: ${c.label}`, async () => {
+      await selectSuitePack(suite)
+      const { noticePin } = await import('@/test/packSuite/notices')
+      const { suiteWorld } = await import('@/test/packSuite/world')
       const text = await noticePin(handle.db, await suiteWorld(handle.db, suite), c)
+      await expectGatesOfSelectedPack(suite)
       for (const shown of MUST_SHOW[c.label] ?? []) expect(text).toContain(shown)
       await expectPin(id, 'notices', text, c.label)
     })
   }
+
+  it('has a case for every recorded notices pin', () => {
+    expectPinSet(
+      id,
+      'notices',
+      suite.scenarios.notices.map((c) => c.label),
+    )
+  })
 })

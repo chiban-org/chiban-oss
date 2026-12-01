@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { caseSlug, pinGuardMessage, pinPath, renderPin } from '@/test/packSuite/pins'
+import { caseSlug, pinGuardMessage, pinPath, pinSetIssues, renderPin } from '@/test/packSuite/pins'
 
 describe('pin text', () => {
   it('sorts rows, writes none for empty fields and ends in one newline', () => {
@@ -59,5 +59,30 @@ describe('pin text', () => {
       'p.txt would have 251 lines. Split this case.',
     )
     expect(pinGuardMessage('p.txt', false, true, 250)).toBeNull()
+  })
+
+  it('names every recorded pin of a scenario that nothing rendered', () => {
+    const files = [
+      'dueDates--action-due.txt',
+      'dueDates--exercise-by.txt',
+      'dueDates--notice-lead.txt',
+      'intake.txt',
+      'notices--variance.txt',
+    ]
+    expect(pinSetIssues('dueDates', files, ['action due', 'notice lead'])).toEqual([
+      'dueDates--exercise-by.txt is recorded but nothing rendered it.',
+    ])
+    expect(pinSetIssues('dueDates', files, ['action due', 'exercise by', 'notice lead'])).toEqual(
+      [],
+    )
+    expect(pinSetIssues('intake', files, [undefined])).toEqual([])
+  })
+
+  it('refuses an empty rendered set', () => {
+    expect(pinSetIssues('notices', ['notices--variance.txt'], [])).toEqual([
+      'Nothing rendered a notices pin.',
+      'notices--variance.txt is recorded but nothing rendered it.',
+    ])
+    expect(pinSetIssues('records', [], [])).toEqual(['Nothing rendered a records pin.'])
   })
 })

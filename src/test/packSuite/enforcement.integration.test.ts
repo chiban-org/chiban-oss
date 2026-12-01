@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { useSuiteClock } from '@/test/packSuite/clock'
-import { enforcementPin } from '@/test/packSuite/enforcement'
-import { expectPin } from '@/test/packSuite/pins'
+import { expectPin, expectPinSet } from '@/test/packSuite/pins'
+import {
+  expectGatesOfSelectedPack,
+  releaseSuitePack,
+  selectSuitePack,
+} from '@/test/packSuite/selectPack'
 import { suiteCases } from '@/test/packSuite/suitePacks'
-import { suiteWorld } from '@/test/packSuite/world'
 
 useSuiteClock()
 
@@ -14,8 +17,7 @@ beforeEach(async () => {
   handle = await makeTestDb()
 })
 afterEach(async () => {
-  const { setActivePackForTest } = await import('@/features/packs/registry')
-  setActivePackForTest(null)
+  await releaseSuitePack()
   await handle.drop()
 })
 
@@ -28,10 +30,22 @@ const MUST_SHOW = new Map<string, ReadonlyMap<string, readonly string[]>>([
 describe.each(suiteCases())('enforcement under %s', (id, suite) => {
   for (const c of suite.scenarios.enforcement) {
     it(`pins next steps, the order or notice and the penalty display: ${c.label}`, async () => {
+      await selectSuitePack(suite)
+      const { enforcementPin } = await import('@/test/packSuite/enforcement')
+      const { suiteWorld } = await import('@/test/packSuite/world')
       const text = await enforcementPin(handle.db, await suiteWorld(handle.db, suite), c)
+      await expectGatesOfSelectedPack(suite)
       for (const shown of MUST_SHOW.get(suite.scenarios.packId)?.get(c.label) ?? [])
         expect(text).toContain(shown)
       await expectPin(id, 'enforcement', text, c.label)
     })
   }
+
+  it('has a case for every recorded enforcement pin', () => {
+    expectPinSet(
+      id,
+      'enforcement',
+      suite.scenarios.enforcement.map((c) => c.label),
+    )
+  })
 })

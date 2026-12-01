@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { useSuiteClock } from '@/test/packSuite/clock'
-import { expectPin } from '@/test/packSuite/pins'
-import { recordsPin } from '@/test/packSuite/records'
+import { expectPin, expectPinSet } from '@/test/packSuite/pins'
+import {
+  expectGatesOfSelectedPack,
+  releaseSuitePack,
+  selectSuitePack,
+} from '@/test/packSuite/selectPack'
 import { suiteCases } from '@/test/packSuite/suitePacks'
-import { suiteWorld } from '@/test/packSuite/world'
 
 useSuiteClock()
 
@@ -28,16 +30,21 @@ beforeEach(async () => {
   handle = await makeTestDb()
 })
 afterEach(async () => {
-  setActivePackForTest(null)
+  await releaseSuitePack()
   await handle.drop()
 })
 
 describe.each(suiteCases())('records requests under %s', (id, suite) => {
   it('pins numbers, response dates, statements and exemptions', async () => {
+    await selectSuitePack(suite)
+    const { recordsPin } = await import('@/test/packSuite/records')
+    const { suiteWorld } = await import('@/test/packSuite/world')
     const text = await recordsPin(handle.db, await suiteWorld(handle.db, suite))
+    await expectGatesOfSelectedPack(suite)
     for (const shown of MUST_SHOW.get(suite.scenarios.packId) ?? []) {
       expect(text.replace(/\s+/g, ' ')).toContain(shown)
     }
     await expectPin(id, 'records', text)
+    expectPinSet(id, 'records', [undefined])
   })
 })

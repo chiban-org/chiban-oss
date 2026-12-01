@@ -1,6 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { useSuiteClock } from '@/test/packSuite/clock'
+import { expectPin, expectPinSet } from '@/test/packSuite/pins'
+import {
+  expectGatesOfSelectedPack,
+  releaseSuitePack,
+  selectSuitePack,
+} from '@/test/packSuite/selectPack'
 import { suiteCases } from '@/test/packSuite/suitePacks'
 
 useSuiteClock()
@@ -11,8 +17,7 @@ beforeEach(async () => {
   handle = await makeTestDb()
 })
 afterEach(async () => {
-  const { setActivePackForTest } = await import('@/features/packs/registry')
-  setActivePackForTest(null)
+  await releaseSuitePack()
   await handle.drop()
 })
 
@@ -23,16 +28,21 @@ const MUST_SHOW = new Map<string, readonly string[]>([
 
 describe.each(suiteCases())('deadlines run out under %s', (id, suite) => {
   it('pins what each deadline does when it passes unanswered', async () => {
-    vi.resetModules()
+    await selectSuitePack(suite)
     const { runOutPin } = await import('@/test/packSuite/runOut')
     const { suiteWorld } = await import('@/test/packSuite/world')
-    const { expectPin } = await import('@/test/packSuite/pins')
     const { routeOf, rulesNeedingCoverage } = await import('@/test/packSuite/coverage')
     const { withPackForTest } = await import('@/features/packs/registry')
     const result = await runOutPin(handle.db, await suiteWorld(handle.db, suite))
+    await expectGatesOfSelectedPack(suite)
     for (const shown of MUST_SHOW.get(suite.scenarios.packId) ?? [])
       expect(result.text).toContain(shown)
     for (const each of result.cases) await expectPin(id, 'runOut', each.text, each.label)
+    expectPinSet(
+      id,
+      'runOut',
+      result.cases.map((each) => each.label),
+    )
     const required = withPackForTest(suite.pack, () =>
       rulesNeedingCoverage(suite).filter((key) => routeOf(suite, key) === 'run_out'),
     )
