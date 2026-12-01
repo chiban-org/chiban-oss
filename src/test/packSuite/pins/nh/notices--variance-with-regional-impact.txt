@@ -1,0 +1,18 @@
+## Receipt notices
+## Hearing notices
+Regional impact certified notice | Certified mail | Recipient 3 | Regional planning commission | 2027-04-01 | 14 calendar days before 2027-04-15. Start day excluded, last day included (RSA 21:35 I).
+Regional impact certified notice | Certified mail | Recipient 4 | Affected municipality | 2027-04-01 | 14 calendar days before 2027-04-15. Start day excluded, last day included (RSA 21:35 I).
+Town notice setting | Bulletin board | Alder Pond Town Hall bulletin board | none | 2027-04-10 | 5 calendar days before 2027-04-15. Start day excluded, last day included (RSA 21:35 I).
+ZBA mailed notice to the parties | Verified mail | Recipient 1 | Abutting owner | 2027-04-10 | 5 calendar days before 2027-04-15. Start day excluded, last day included (RSA 21:35 I).
+ZBA mailed notice to the parties | Verified mail | Recipient 2 | Abutting owner | 2027-04-10 | 5 calendar days before 2027-04-15. Start day excluded, last day included (RSA 21:35 I).
+ZBA published notice | Newspaper | Alder Pond Ledger | none | 2027-04-10 | 5 calendar days before 2027-04-15. Start day excluded, last day included (RSA 21:35 I).
+## Clocks
+ZBA decision deadline | RSA 674:33 VIII | Application received | 2027-03-25 | 2027-06-23 | 2027-06-23 | none | 90 calendar days after 2027-03-25. Start day excluded, last day included (RSA 21:35 I). Does not move for weekends or holidays. | RSA 674:33 VIII states no consequence for a late decision. The application shows as overdue. | May be extended with the applicant’s consent. | running
+ZBA hearing deadline | RSA 676:7 II | Application received | 2027-03-25 | 2027-05-09 | 2027-05-09 | none | 45 calendar days after 2027-03-25. Start day excluded, last day included (RSA 21:35 I). Does not move for weekends or holidays. | RSA 676:7 II states no consequence for a late hearing. The application shows as overdue. | RSA 676:7 provides no extension. | running
+## Board panel
+Acceptance | none
+Board | Alder Pond Zoning Board of Adjustment
+Certification offered | no
+Determination | none
+Exercise | none
+Regional impact | Regional impact: yes.

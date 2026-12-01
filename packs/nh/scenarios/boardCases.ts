@@ -61,7 +61,12 @@ export const NH_SITE_PLAN_WATER_CASE: ScenarioBoardCase = {
     { key: 'regional_impact', answer: 'yes', supplierKey: null },
     { key: 'des_proximity', answer: 'within_500ft', supplierKey: null },
   ],
-  recipients: [abutter(1), { name: 'Recipient 2', roles: ['nh_des'] }],
+  recipients: [
+    abutter(1),
+    { name: 'Recipient 2', roles: ['nh_des'] },
+    { name: 'Recipient 3', roles: ['regional_planning_commission'] },
+    { name: 'Recipient 4', roles: ['affected_municipality'] },
+  ],
   acceptanceOn: null,
   hearing: { meetingOn: date('2027-04-14'), kind: 'submission_and_hearing' },
 }

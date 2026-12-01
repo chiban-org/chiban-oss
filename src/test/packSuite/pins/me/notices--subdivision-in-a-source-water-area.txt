@@ -1,0 +1,22 @@
+## Receipt notices
+Subdivision receipt notice to abutters and neighboring municipalities | First class mail | Recipient 1 | Municipal clerk | 2027-03-09 | 7 calendar days after 2027-03-02. Start day excluded, last day included (M.R. Civ. P. 6(a); 1 MRSA §71(12)).
+Subdivision receipt notice to abutters and neighboring municipalities | First class mail | Recipient 2 | Municipal reviewing authority | 2027-03-09 | 7 calendar days after 2027-03-02. Start day excluded, last day included (M.R. Civ. P. 6(a); 1 MRSA §71(12)).
+Subdivision receipt notice to the public water supplier | First class mail | Recipient 4 | Public water supplier | 2027-03-09 | 7 calendar days after 2027-03-02. Start day excluded, last day included (M.R. Civ. P. 6(a); 1 MRSA §71(12)).
+## Hearing notices
+Subdivision hearing notice to the applicant | First class mail | Recipient 3 | Applicant | 2027-04-07 | 7 calendar days before 2027-04-14. Start day excluded, last day included (M.R. Civ. P. 6(a); 1 MRSA §71(12)).
+Subdivision hearing notice, first publication | Newspaper | none | none | 2027-04-07 | 7 calendar days before 2027-04-14. Start day excluded, last day included (M.R. Civ. P. 6(a); 1 MRSA §71(12)).
+Subdivision hearing notice, second publication | Newspaper | none | none | 2027-04-13 | 1 calendar days before 2027-04-14. Start day excluded, last day included (M.R. Civ. P. 6(a); 1 MRSA §71(12)).
+Town notice setting | Bulletin board | Alder Pond Public Library | none | 2027-04-07 | 7 calendar days before 2027-04-14. Start day excluded, last day included (M.R. Civ. P. 6(a); 1 MRSA §71(12)).
+Town notice setting | Bulletin board | Alder Pond Town Hall bulletin board | none | 2027-04-07 | 7 calendar days before 2027-04-14. Start day excluded, last day included (M.R. Civ. P. 6(a); 1 MRSA §71(12)).
+## Clocks
+Hold the subdivision hearing | 30-A MRSA §4403(4) | Application accepted as complete | 2027-03-24 | 2027-04-23 | 2027-04-23 | none | 30 calendar days after 2027-03-24. Start day excluded, last day included (M.R. Civ. P. 6(a); 1 MRSA §71(12)). Does not move for weekends or holidays. | When the board decides to hold a hearing, 30-A MRSA §4403(4) requires it within 30 days of a complete application and states no consequence for a late hearing. | 30-A MRSA §4403(4) provides no extension. | running
+Mail the subdivision receipt notices | 30-A MRSA §4403(3)(A) | Application received | 2027-03-02 | 2027-03-09 | 2027-03-09 | none | 7 calendar days after 2027-03-02. Start day excluded, last day included (M.R. Civ. P. 6(a); 1 MRSA §71(12)). | 30-A MRSA §4403(3)(A) requires the notices when an application is received and sets no day count. The town sets this date. | The town rule sets the period. | running
+Subdivision completeness notice to the applicant | 30-A MRSA §4403(3)(B) | Application received | 2027-03-02 | 2027-04-01 | 2027-04-01 | none | 30 calendar days after 2027-03-02. Start day excluded, last day included (M.R. Civ. P. 6(a); 1 MRSA §71(12)). Does not move for weekends or holidays. | 30-A MRSA §4403(3)(B) states no consequence for a late completeness notice. The application shows as overdue. | 30-A MRSA §4403(3)(B) provides no extension. | met
+Subdivision decision when no hearing is held | 30-A MRSA §4403(5) | Application accepted as complete | 2027-03-24 | 2027-05-23 | 2027-05-23 | none | 60 calendar days after 2027-03-24. Start day excluded, last day included (M.R. Civ. P. 6(a); 1 MRSA §71(12)). Does not move for weekends or holidays. | 30-A MRSA §4403(5) requires the order by this date, or within any other time limit that is otherwise mutually agreed to, and states no consequence for a late order. The application shows as overdue. | May be extended with the applicant’s consent. | running
+## Board panel
+Acceptance | March 24, 2027
+Board | Alder Pond Planning Board
+Certification offered | no
+Determination | none
+Exercise | none
+Regional impact | Regional impact has not been determined.

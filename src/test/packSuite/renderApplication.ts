@@ -1,5 +1,6 @@
 import type { CompletenessCopy } from '@/features/applications/completenessStep'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
+import type { BoardPanelData } from '@/features/boards/panelData'
 import type { PortalApplicationView } from '@/features/portal/portalView'
 
 export function clockRows(clocks: StaffApplicationView['clocks']): string[][] {
@@ -37,5 +38,17 @@ export function completenessRows(copy: CompletenessCopy, marked: string | null):
   return [
     ['Pending', copy.pending],
     ['Detail', copy.detail],
+  ]
+}
+
+export function panelRows(panel: BoardPanelData): string[][] {
+  return [
+    ['Board', panel.boardName],
+    ['Acceptance', panel.acceptanceText ?? 'none'],
+    ['Regional impact', panel.regional.summary],
+    ['Determination', panel.des.determinationText ?? 'none'],
+    ['Certification offered', panel.certification.offered ? 'yes' : 'no'],
+    ...panel.certification.history.map((entry) => ['Certification history', entry]),
+    ['Exercise', panel.exerciseText ?? 'none'],
   ]
 }

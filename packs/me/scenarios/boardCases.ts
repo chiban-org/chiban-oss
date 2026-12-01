@@ -35,7 +35,7 @@ const abutter = (index: number) => ({
 export const ME_SUBDIVISION_SOURCE_WATER_CASE: ScenarioBoardCase = {
   label: 'subdivision in a source water area',
   typeKey: 'SUB',
-  receivedOn: date('2027-03-10'),
+  receivedOn: date('2027-03-02'),
   values: SUBDIVISION_VALUES,
   determinations: [{ key: 'source_water', answer: 'within', supplierKey: 'fernhollow_water' }],
   recipients: [
