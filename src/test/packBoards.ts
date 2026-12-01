@@ -6,7 +6,7 @@ import type { Actor } from '@/features/auth/actor'
 import { boardTypeFor } from '@/features/boards/boardFunctions'
 import { scheduleMeeting } from '@/features/boards/meetings'
 import { boardIdOf } from '@/features/boards/townBoards'
-import type { StatePack } from '@/features/packs/schema'
+import { type StatePack, UNIQUE_BOARD_FUNCTIONS } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -28,18 +28,13 @@ export function fixtureBoardKey(board: FixtureBoard): string {
 }
 
 export async function adoptPackBoardKeys(db: DbOrTx, pack: StatePack): Promise<void> {
-  const types = pack.manifest.boardTypes
-  const seeded = [
-    { seededKey: 'planning_board', fn: 'planning' },
-    { seededKey: 'zba', fn: 'appeals' },
-  ] as const
-  for (const { seededKey, fn } of seeded) {
-    const target = types.find((t) => t.function === fn)
-    if (target === undefined || target.key === seededKey) continue
+  for (const fn of UNIQUE_BOARD_FUNCTIONS) {
+    const target = pack.manifest.boardTypes.find((t) => t.function === fn)
+    if (target === undefined) continue
     await db
       .update(boards)
       .set({ kind: target.key })
-      .where(and(eq(boards.kind, seededKey), isNull(boards.archivedAt)))
+      .where(and(eq(boards.boardFunction, fn), isNull(boards.archivedAt)))
   }
 }
 

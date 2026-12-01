@@ -236,14 +236,14 @@ describe('town boards migration', () => {
     await applyMigrations(seeded.handle.db, signal)
     await expect(
       seeded.handle.db.execute(
-        sql`insert into boards (kind, name, short_name) values ('zba', 'Second', 'Second')`,
+        sql`insert into boards (kind, board_function, name, short_name) values ('zba', 'appeals', 'Second', 'Second')`,
       ),
     ).rejects.toThrow()
     await seeded.handle.db.execute(
-      sql`insert into boards (kind, name, short_name) values ('conservation_commission', 'A', 'A')`,
+      sql`insert into boards (kind, board_function, name, short_name) values ('conservation_commission', 'advisory', 'A', 'A')`,
     )
     await seeded.handle.db.execute(
-      sql`insert into boards (kind, name, short_name) values ('conservation_commission', 'B', 'B')`,
+      sql`insert into boards (kind, board_function, name, short_name) values ('conservation_commission', 'advisory', 'B', 'B')`,
     )
   })
 })

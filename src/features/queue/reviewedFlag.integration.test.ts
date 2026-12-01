@@ -42,7 +42,12 @@ beforeAll(async () => {
   await underReview('boardWaiting', ['signed_off'])
   const [board] = await handle.db
     .insert(boards)
-    .values({ kind: 'conservation_commission', name: 'Conservation', shortName: 'Conservation' })
+    .values({
+      kind: 'conservation_commission',
+      boardFunction: 'advisory',
+      name: 'Conservation',
+      shortName: 'Conservation',
+    })
     .returning({ id: boards.id })
   await handle.db.insert(reviewAssignments).values({
     applicationId: ids.get('boardWaiting') ?? '',

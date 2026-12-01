@@ -7,7 +7,7 @@ import { TERMINAL_STATES } from '@/features/applications/states'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
-import { boardBehaviour, boardType } from '@/features/boards/boardFunctions'
+import { boardBehaviour, boardType, functionOfBoard } from '@/features/boards/boardFunctions'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { activeBoards, type BoardRow, getBoardLocked } from '@/features/boards/townBoards'
 import { activePack } from '@/features/packs/registry'
@@ -61,6 +61,7 @@ export async function createBoard(
       .insert(boards)
       .values({
         kind: input.kind,
+        boardFunction: functionOfBoard(input.kind),
         name: input.name.trim(),
         shortName: input.shortName.trim(),
         createdBy: actor.userId,
