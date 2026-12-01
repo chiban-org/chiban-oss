@@ -52,4 +52,28 @@ describe('localOptionChanges', () => {
       'The town issues building permits',
     )
   })
+
+  it('reports no residents change when a missing population is saved back as null', () => {
+    const before = {
+      key: 'default',
+      values: { building_permits: true, building_code_choice: 'me.code.mubc' },
+      facts: {},
+    }
+    const after = {
+      key: 'default',
+      values: { building_permits: false, building_code_choice: 'me.code.mubc' },
+      facts: { residents: null },
+    }
+    expect(localOptionChanges(before, after, ME).map((c) => [c.label, c.before, c.after])).toEqual([
+      ['Permits enabled', 'Yes', 'No'],
+    ])
+  })
+
+  it('still reports a population entered where none was stored', () => {
+    const before = { key: 'default', values: { building_permits: true }, facts: {} }
+    const after = { key: 'default', values: { building_permits: true }, facts: { residents: 3100 } }
+    expect(localOptionChanges(before, after, ME).map((c) => [c.label, c.before, c.after])).toEqual([
+      ['Residents', 'nothing', '3100'],
+    ])
+  })
 })

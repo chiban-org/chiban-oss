@@ -12,12 +12,23 @@ export function localOptionHistoryLabels(decl: LocalOptionsDeclaration): Record<
   }
 }
 
+function nullsAsMissing(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return value
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([key, entry]) =>
+      entry === null ? [] : [[key, nullsAsMissing(entry)]],
+    ),
+  )
+}
+
 export function localOptionChanges(
   previous: unknown,
   next: unknown,
   decl: LocalOptionsDeclaration,
 ): FieldChange[] {
-  return versionChanges(previous, next, localOptionHistoryLabels(decl)).sort(
-    (a, b) => a.label.localeCompare(b.label) || a.path.localeCompare(b.path),
-  )
+  return versionChanges(
+    nullsAsMissing(previous),
+    nullsAsMissing(next),
+    localOptionHistoryLabels(decl),
+  ).sort((a, b) => a.label.localeCompare(b.label) || a.path.localeCompare(b.path))
 }
