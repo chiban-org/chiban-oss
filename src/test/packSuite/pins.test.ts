@@ -18,6 +18,17 @@ describe('pin text', () => {
     )
   })
 
+  it('renders an unordered section identically for two different input orders', () => {
+    const rows = [
+      ['Zoning decision', '2027-04-15'],
+      ['Appeal window', '2027-05-17'],
+      ['Appeal window', '2027-05-15'],
+    ]
+    const forward = renderPin([{ title: 'Clocks', rows }])
+    const backward = renderPin([{ title: 'Clocks', rows: [...rows].reverse() }])
+    expect(backward).toBe(forward)
+  })
+
   it('keeps ordered sections in the given order', () => {
     expect(
       renderPin([
