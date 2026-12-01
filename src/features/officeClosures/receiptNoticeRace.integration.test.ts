@@ -1,11 +1,13 @@
+import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { officeClosures } from '@/db/schema'
+import { clocks, noticeItems, officeClosures } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { addOneOffClosure, type ClosureMoves } from '@/features/officeClosures/changeClosures'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { blockedOrSettled } from '@/test/lockWait'
-import { XX_RECEIPT_NOTICES } from '@/test/packs/xx/variants'
+import { proveEverything } from '@/test/noticeFixtures'
+import { XX_RECEIPT_LEAD_KEY, XX_RECEIPT_NOTICES } from '@/test/packs/xx/variants'
 import { pausedAfterFirstRead } from '@/test/pausedRead'
 import {
   preparedReceiptSet,
@@ -13,7 +15,7 @@ import {
   receiptNoticeApplication,
 } from '@/test/receiptNoticeWorld'
 import type { CivilDate } from '@/types/civilDate'
-import type { Result } from '@/types/result'
+import { ok, type Result } from '@/types/result'
 
 const signal = new AbortController().signal
 let handle: TestDb
@@ -57,5 +59,42 @@ describe('receipt notices prepared while a closure is being added', () => {
       '2027-03-10',
     ])
     expect(waited).toBe('blocked')
+  })
+})
+
+describe('the last on-time receipt proof recorded while a closure is being added', () => {
+  it('finishes before the closure starts, so neither side deadlocks', async () => {
+    const app = await receiptNoticeApplication(handle.db)
+    const setId = await preparedReceiptSet(handle.db, app)
+    let closure: Promise<Result<ClosureMoves, unknown>> = Promise.resolve({
+      ok: false,
+      error: 'not started',
+    })
+    const paused = pausedAfterFirstRead(handle.db, noticeItems, async () => {
+      closure = closeMarch9(app.world.admin)
+      await blockedOrSettled(handle.db, closure)
+    })
+    const proved = proveEverything(
+      handle.db,
+      app.world,
+      app.applicationId,
+      setId,
+      '2027-03-09' as CivilDate,
+      new Date('2027-03-09T16:00:00Z'),
+      paused,
+    )
+    const [proof, closed] = await Promise.allSettled([proved, proved.then(() => closure)])
+    expect(proof.status).toBe('fulfilled')
+    expect(closed).toEqual({
+      status: 'fulfilled',
+      value: ok({ movedClocks: 0, movedDeadlines: 0 }),
+    })
+    const [lead] = await handle.db
+      .select()
+      .from(clocks)
+      .where(
+        and(eq(clocks.applicationId, app.applicationId), eq(clocks.ruleKey, XX_RECEIPT_LEAD_KEY)),
+      )
+    expect(lead).toMatchObject({ status: 'met', metOn: '2027-03-09', currentDue: '2027-03-09' })
   })
 })

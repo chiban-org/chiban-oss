@@ -17,6 +17,7 @@ import { isEvidenceKind } from '@/features/documents/types'
 import { channelLabel, type NoticeChannel } from '@/features/notices/channels'
 import { methodAllowed, type ProofMethod, referenceRequired } from '@/features/notices/proofMethods'
 import { RECEIPT_SUBJECT, syncReceiptClocks } from '@/features/notices/receiptNotices'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { townToday } from '@/features/town/today'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -75,6 +76,7 @@ export async function recordProof(
   if (itemIds.length === 0) return err('item_not_found')
   const reference = input.reference?.trim() ?? ''
   return await transactionResult<{ proofIds: string[] }, ProofError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const items = await tx
       .select({
         id: noticeItems.id,
