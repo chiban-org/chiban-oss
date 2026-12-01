@@ -1,0 +1,70 @@
+## Plan on 2027-03-05
+Banner | Enforcement stayed by appeal to the ZBA filed March 5, 2027 (RSA 676:6).
+Summary | Waiting on: Zoning Board of Adjustment. Decide the appeal.
+Now | Wait for the ZBA decision | Decide the appeal | Zoning Board of Adjustment | none | Enforcement stayed by appeal to the ZBA filed March 5, 2027 (RSA 676:6).
+Due | none
+Before the motion to enforce | No appeal stay in effect | open | Enforcement stayed by appeal to the ZBA filed March 5, 2027 (RSA 676:6).
+Before the motion to enforce | Service on the owner of record | done | 
+Before the motion to enforce | Service on the taxpayer | done | 
+Before the motion to enforce | Service on the occupying tenant | done | 
+Before the motion to enforce | Service on the person in control of the property | done | 
+Before the motion to enforce | Service on the mortgagee of record | done | 
+Before the motion to enforce | Filed with the court clerk | open | 
+Before the motion to enforce | Answer period over | open | Answer due March 22, 2027.
+Before the motion to enforce | No answer received | done | 
+Before the motion to enforce | Five days since filing with the clerk | open | 
+Held | none
+Exposure | Estimated statutory exposure for counsel. Nothing is owed unless a court imposes it. | none | 0 | $0.00
+Queue | ZBA: decide the appeal
+## Plan on 2027-03-22
+Banner | Enforcement stayed by appeal to the ZBA filed March 5, 2027 (RSA 676:6).
+Summary | Waiting on: Zoning Board of Adjustment. Decide the appeal.
+Now | Wait for the ZBA decision | Decide the appeal | Zoning Board of Adjustment | none | Enforcement stayed by appeal to the ZBA filed March 5, 2027 (RSA 676:6).
+Due | none
+Before the motion to enforce | No appeal stay in effect | open | Enforcement stayed by appeal to the ZBA filed March 5, 2027 (RSA 676:6).
+Before the motion to enforce | Service on the owner of record | done | 
+Before the motion to enforce | Service on the taxpayer | done | 
+Before the motion to enforce | Service on the occupying tenant | done | 
+Before the motion to enforce | Service on the person in control of the property | done | 
+Before the motion to enforce | Service on the mortgagee of record | done | 
+Before the motion to enforce | Filed with the court clerk | open | 
+Before the motion to enforce | Answer period over | open | Answer due March 22, 2027.
+Before the motion to enforce | No answer received | done | 
+Before the motion to enforce | Five days since filing with the clerk | open | 
+Held | none
+Exposure | Estimated statutory exposure for counsel. Nothing is owed unless a court imposes it. | none | 0 | $0.00
+Queue | ZBA: decide the appeal
+## Plan on 2027-04-01
+Banner | none
+Summary | Waiting on: Town. File order CD-2027-0001 with the court clerk. Corrective action due April 15, 2027, 14 days left.
+Now | File order CD-2027-0001 with the court clerk | File order CD-2027-0001 with the court clerk | Town | none
+Due | Corrective action due | 2027-04-15 | 14
+Before the motion to enforce | Service on the owner of record | done | 
+Before the motion to enforce | Service on the taxpayer | done | 
+Before the motion to enforce | Service on the occupying tenant | done | 
+Before the motion to enforce | Service on the person in control of the property | done | 
+Before the motion to enforce | Service on the mortgagee of record | done | 
+Before the motion to enforce | Filed with the court clerk | open | 
+Before the motion to enforce | Answer period over | done | 
+Before the motion to enforce | No answer received | done | 
+Before the motion to enforce | Five days since filing with the clerk | open | 
+Held | none
+Exposure | Estimated statutory exposure for counsel. Nothing is owed unless a court imposes it. | none | 0 | $0.00
+Queue | Town: file order CD-2027-0001 with the court clerk
+## Plan on 2027-04-02
+Banner | none
+Summary | Waiting on: Town. File order CD-2027-0001 with the court clerk. Corrective action due April 15, 2027, 13 days left.
+Now | File order CD-2027-0001 with the court clerk | File order CD-2027-0001 with the court clerk | Town | none
+Due | Corrective action due | 2027-04-15 | 13
+Before the motion to enforce | Service on the owner of record | done | 
+Before the motion to enforce | Service on the taxpayer | done | 
+Before the motion to enforce | Service on the occupying tenant | done | 
+Before the motion to enforce | Service on the person in control of the property | done | 
+Before the motion to enforce | Service on the mortgagee of record | done | 
+Before the motion to enforce | Filed with the court clerk | open | 
+Before the motion to enforce | Answer period over | done | 
+Before the motion to enforce | No answer received | done | 
+Before the motion to enforce | Five days since filing with the clerk | open | 
+Held | none
+Exposure | Estimated statutory exposure for counsel. Nothing is owed unless a court imposes it. | none | 0 | $0.00
+Queue | Town: file order CD-2027-0001 with the court clerk

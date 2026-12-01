@@ -34,14 +34,17 @@ export { exposureRows, planRows } from '@/test/packSuite/renderCases'
 const OFFICER_NAME = 'Ira Inspector'
 const signal = new AbortController().signal
 
-function must<T>(result: { ok: true; value: T } | { ok: false; error: unknown }, what: string): T {
+export function must<T>(
+  result: { ok: true; value: T } | { ok: false; error: unknown },
+  what: string,
+): T {
   if (!result.ok) {
     throw new AppError(ErrorIds.DB_INVARIANT, `${what} failed: ${JSON.stringify(result.error)}`)
   }
   return result.value
 }
 
-async function enforcementWorldOf(db: Db, world: SuiteWorld): Promise<EnforcementWorld> {
+export async function enforcementWorldOf(db: Db, world: SuiteWorld): Promise<EnforcementWorld> {
   await db.update(users).set({ displayName: OFFICER_NAME }).where(eq(users.id, world.staff.userId))
   return {
     staff: world.staff,
@@ -83,15 +86,20 @@ async function foundCase(
   return caseId
 }
 
-async function detailOn(db: Db, actor: Actor, caseId: string, today: CivilDate) {
+export async function detailOn(db: Db, actor: Actor, caseId: string, today: CivilDate) {
   return must(await loadCaseDetail(db, actor, caseId, today, signal), 'case detail')
 }
 
-function planOf(detail: CaseDetail) {
+export function planOf(detail: CaseDetail) {
   return planCaseWork(detail, { abilities: EVERY_CASE_ABILITY, responsible: null })
 }
 
-async function queueAsk(db: Db, actor: Actor, caseId: string, today: CivilDate): Promise<string[]> {
+export async function queueAsk(
+  db: Db,
+  actor: Actor,
+  caseId: string,
+  today: CivilDate,
+): Promise<string[]> {
   const queue = await listCaseQueue(db, actor, { filters: {}, limit: 50, offset: 0 }, today, signal)
   const row = queue.rows.find((candidate) => candidate.caseId === caseId)
   if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'case not in the queue')
