@@ -42,7 +42,7 @@ describe('vocabulary under a fictional pack', () => {
   it('carries those words into engine copy', () => {
     withPackForTest(XX_PACK, () => {
       expect(CAPABILITIES['rtk.manage']).toBe(
-        'Log Open Records requests, respond, withhold, and release records',
+        'Log Open Records inquiries, respond, withhold, and release records',
       )
       expect(appealToBoard()).toBe('Appeal to the zba board')
       expect(certificationPhrase('certified')).toBe('certified by the town council')

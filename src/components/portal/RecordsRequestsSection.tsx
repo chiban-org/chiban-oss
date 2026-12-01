@@ -1,4 +1,4 @@
-import { recordsRequest } from '@/features/packs/vocabulary'
+import { recordsRequests } from '@/features/packs/vocabulary'
 import type { PortalRecordsRequest } from '@/features/portal/recordsRequests'
 import { formatCivilDate } from '@/lib/formatDate'
 
@@ -12,7 +12,7 @@ export function RecordsRequestsSection({ requests }: { requests: PortalRecordsRe
   if (requests.length === 0) return null
   return (
     <section aria-labelledby="records-requests-heading">
-      <h2 id="records-requests-heading">{`Your ${recordsRequest()}s`}</h2>
+      <h2 id="records-requests-heading">{`Your ${recordsRequests()}`}</h2>
       <ul className="list-none divide-y p-0">
         {requests.map((request) => (
           <li key={request.number} className="flex flex-col gap-0.5 py-3">

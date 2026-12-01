@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { ParcelSearch } from '@/components/public/ParcelSearch'
-import { boardShort, recordsRequest } from '@/features/packs/vocabulary'
+import { withArticle } from '@/features/packs/labelForms'
+import { boardShort, recordsRequestForms } from '@/features/packs/vocabulary'
 import type { SearchExample } from '@/features/parcels/searchExample'
 
 export type HomeAudience = 'visitor' | 'resident' | 'staff'
@@ -63,7 +64,7 @@ export function meetingsTaskText(): string {
 }
 
 export function recordsTaskText(): string {
-  return `Make a ${recordsRequest()} for public records the town keeps.`
+  return `Make ${withArticle(recordsRequestForms())} for public records the town keeps.`
 }
 
 export function HomeContent({

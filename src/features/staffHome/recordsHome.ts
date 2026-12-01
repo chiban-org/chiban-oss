@@ -1,7 +1,8 @@
 import { and, count, eq, isNull, type SQL } from 'drizzle-orm'
 import type { PgTable } from 'drizzle-orm/pg-core'
 import { dispositionBatches, exportsTable, legalHolds, preservationRecords } from '@/db/schema'
-import { recordsLaw, recordsRequest } from '@/features/packs/vocabulary'
+import { countedLabel } from '@/features/packs/labelForms'
+import { recordsLaw, recordsRequestForms } from '@/features/packs/vocabulary'
 import { rtkRequestFacets } from '@/features/rtk/requestList'
 import type { HomeContext, HomeRow, HomeSection } from '@/features/staffHome/homeTypes'
 import { mayOpen } from '@/features/staffNav/navItems'
@@ -9,13 +10,12 @@ import { mayOpen } from '@/features/staffNav/navItems'
 const REQUESTS = '/staff/records/requests'
 
 export function overdueRequestsLabel(count?: number): string {
-  return count === 1
-    ? `${recordsRequest()} past its response day`
-    : `${recordsRequest()}s past their response day`
+  const noun = countedLabel(recordsRequestForms(), count)
+  return count === 1 ? `${noun} past its response day` : `${noun} past their response day`
 }
 
 export function dueThisWeekLabel(count?: number): string {
-  return count === 1 ? `${recordsRequest()} due this week` : `${recordsRequest()}s due this week`
+  return `${countedLabel(recordsRequestForms(), count)} due this week`
 }
 
 export function openRecordsLabel(): string {
