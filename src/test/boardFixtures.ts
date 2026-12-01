@@ -172,14 +172,16 @@ export async function setupBoardWorld(
     zbaMeetings?: string[]
     pack?: StatePack
     classificationKey?: string
+    buildingType?: Partial<ApplicationTypeBody>
   } = {},
 ): Promise<BoardWorld> {
-  const world = await setupPermitWorld(
-    db,
-    options.pack === undefined
-      ? {}
-      : { buildingType: { classification: 'xx.building_permit', bindings: ['xx.bp.decision'] } },
-  )
+  const world = await setupPermitWorld(db, {
+    buildingType:
+      options.buildingType ??
+      (options.pack === undefined
+        ? undefined
+        : { classification: 'xx.building_permit', bindings: ['xx.bp.decision'] }),
+  })
   await saveAndPublish(db, world.admin, 'fee_schedule', 'board-fees', BOARD_FEES)
   await saveAndPublish(
     db,
