@@ -30,6 +30,19 @@ describe.each(suiteCases())('the suite world under %s', (id, suite) => {
     }
   })
 
+  it('names the boards from the pack fixture', async () => {
+    await selectSuitePack(suite)
+    const { suiteWorld } = await import('@/test/packSuite/world')
+    const { activeBoards } = await import('@/features/boards/townBoards')
+    await suiteWorld(handle.db, suite)
+    const named = (await activeBoards(handle.db)).map((board) => ({
+      kind: board.kind,
+      name: board.name,
+      shortName: board.shortName,
+    }))
+    for (const wanted of suite.scenarios.world.boardNames) expect(named).toContainEqual(wanted)
+  })
+
   it('publishes every fixture type under its own pack', async () => {
     await selectSuitePack(suite)
     const { applicationTypeClassification, suiteWorld } = await import('@/test/packSuite/world')

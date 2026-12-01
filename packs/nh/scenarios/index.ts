@@ -59,6 +59,14 @@ export const NH_SCENARIOS: PackScenarios = {
       '2027-07-14',
     ),
     configs: [{ kind: 'regional_contacts', key: 'default', body: ALDER_POND_CONTACTS }],
+    boardNames: [
+      { kind: 'planning_board', name: 'Alder Pond Planning Board', shortName: 'Planning Board' },
+      {
+        kind: 'zba',
+        name: 'Alder Pond Zoning Board of Adjustment',
+        shortName: 'Zoning Board of Adjustment',
+      },
+    ],
   },
   types: [
     { key: 'BP', source: { starterId: 'nh.starter.building' } },

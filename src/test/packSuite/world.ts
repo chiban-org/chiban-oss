@@ -7,10 +7,12 @@ import { unmetItems } from '@/features/applications/documentChecklist'
 import { documentItemsOf } from '@/features/applications/documentItemSchema'
 import { acceptWithoutDocument } from '@/features/applications/documentItems'
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
+import { renameBoard } from '@/features/boards/boardAdmin'
+import { activeBoards } from '@/features/boards/townBoards'
 import { adoptStarter } from '@/features/config/adoptStarter'
 import type { ConfigKind } from '@/features/config/kindNames'
 import { setActivePackForTest } from '@/features/packs/registry'
-import type { ScenarioValues } from '@/features/packs/schema'
+import type { ScenarioBoardName, ScenarioValues } from '@/features/packs/schema'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeApplication } from '@/test/applicationFixtures'
 import { type BoardWorld, boardTypeBody, setupBoardWorld } from '@/test/boardFixtures'
@@ -27,6 +29,30 @@ export interface SuiteWorld extends BoardWorld {
   readonly store: ObjectStore
 }
 
+async function nameBoards(
+  db: Db,
+  world: BoardWorld,
+  names: readonly ScenarioBoardName[],
+): Promise<void> {
+  const current = await activeBoards(db)
+  for (const wanted of names) {
+    const board = current.find((candidate) => candidate.kind === wanted.kind)
+    if (board === undefined) {
+      throw new AppError(ErrorIds.DB_INVARIANT, `no active ${wanted.kind} board to name`)
+    }
+    if (board.name === wanted.name && board.shortName === wanted.shortName) continue
+    const renamed = await renameBoard(
+      db,
+      world.admin,
+      { boardId: board.id, name: wanted.name, shortName: wanted.shortName },
+      signal,
+    )
+    if (!renamed.ok) {
+      throw new AppError(ErrorIds.DB_INVARIANT, `naming ${wanted.kind} failed: ${renamed.error}`)
+    }
+  }
+}
+
 export async function suiteWorld(db: Db, suite: SuitePack): Promise<SuiteWorld> {
   setActivePackForTest(suite.pack)
   const { world } = suite.scenarios
@@ -37,6 +63,7 @@ export async function suiteWorld(db: Db, suite: SuitePack): Promise<SuiteWorld> 
     pbMeetings: [...world.meetingDates],
     zbaMeetings: [...world.meetingDates],
   })
+  await nameBoards(db, board, world.boardNames)
   for (const config of world.configs) {
     await saveAndPublish(db, board.admin, config.kind as ConfigKind, config.key, config.body)
   }

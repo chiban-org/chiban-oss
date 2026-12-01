@@ -69,6 +69,11 @@ export interface ScenarioEnforcementCase {
   readonly procedure: ScenarioProcedure
   readonly planDates: readonly CivilDate[]
 }
+export interface ScenarioBoardName {
+  readonly kind: string
+  readonly name: string
+  readonly shortName: string
+}
 export interface PackScenarios {
   readonly packId: string
   readonly world: {
@@ -76,6 +81,7 @@ export interface PackScenarios {
     readonly boardClassificationKey: string
     readonly meetingDates: readonly CivilDate[]
     readonly configs: readonly ScenarioConfig[]
+    readonly boardNames: readonly ScenarioBoardName[]
   }
   readonly types: readonly ScenarioType[]
   readonly intake: {

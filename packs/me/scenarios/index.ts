@@ -63,6 +63,10 @@ export const ME_SCENARIOS: PackScenarios = {
       '2027-07-14',
     ),
     configs: [{ kind: 'regional_contacts', key: 'default', body: ME_TEST_CONTACTS }],
+    boardNames: [
+      { kind: 'planning_board', name: 'Fernhollow Planning Board', shortName: 'Planning Board' },
+      { kind: 'zba', name: 'Fernhollow Board of Appeals', shortName: 'Board of Appeals' },
+    ],
   },
   types: [
     { key: 'BP', source: { starterId: 'me.starter.building' } },

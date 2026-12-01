@@ -35,6 +35,10 @@ export const XX_SCENARIOS: PackScenarios = {
       '2027-07-14',
     ),
     configs: [],
+    boardNames: [
+      { kind: 'planning_board', name: 'Alder Pond Land Use Board', shortName: 'Land Use Board' },
+      { kind: 'zba', name: 'Alder Pond Appeals Panel', shortName: 'Appeals Panel' },
+    ],
   },
   types: [],
   intake: {
