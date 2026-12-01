@@ -11,6 +11,7 @@ describe('the shared pack suite fixtures', () => {
       ['nh', 'nh', 'nh'],
       ['me', 'me', 'me'],
       ['xx', 'xx', 'xx'],
+      ['xx-operation-of-law', 'xx', 'xx'],
     ])
   })
 
