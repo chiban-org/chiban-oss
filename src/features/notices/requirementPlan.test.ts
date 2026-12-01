@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { planRequirement } from '@/features/notices/requirementPlan'
+import { packTownCalendar } from '@/features/packs/holidays'
 import { loadPack } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -19,6 +20,7 @@ function plan(
 ) {
   return planRequirement(requirement(key), {
     hearingDate: d(hearingDate),
+    calendar: packTownCalendar(),
     flags: NO_FLAGS,
     townLeadDays: {},
     publicChoice: null,

@@ -1,12 +1,12 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
+import type { DueInput } from '@/features/clocks/computeDue'
 import { computeDue, type DueResult } from '@/features/clocks/computeDue'
-import type { HolidayCalendar } from '@/features/clocks/holidayCalendar'
+import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { evaluateCondition } from '@/features/forms/condition'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import type {
   ClockLength,
   ClockRule,
-  CountingPolicy,
   FactCondition,
   OnlyWhen,
   PackRule,
@@ -94,21 +94,29 @@ export function hasLocalBound(rule: ClockRule): boolean {
   return rule.overridePolicy.policy === 'minimum' || rule.overridePolicy.policy === 'maximum'
 }
 
-export function computeRuleDue(
+export function dueInputFor(
   rule: ClockRule,
   length: { unit: 'days' | 'months' | 'business_days'; value: number },
   start: CivilDate,
-  holidays: HolidayCalendar,
-  policy: CountingPolicy,
-): DueResult {
-  return computeDue({
+  calendar: TownCalendar,
+): DueInput {
+  return {
     start,
     length,
     direction: rule.direction,
     clockType: rule.clockType,
-    holidays,
-    policy,
-  })
+    holidays: calendar.asOf(start),
+    policy: calendar.policy,
+  }
+}
+
+export function computeRuleDue(
+  rule: ClockRule,
+  length: { unit: 'days' | 'months' | 'business_days'; value: number },
+  start: CivilDate,
+  calendar: TownCalendar,
+): DueResult {
+  return computeDue(dueInputFor(rule, length, start, calendar))
 }
 
 interface EventSelection {

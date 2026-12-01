@@ -7,11 +7,10 @@ import { type ApplicationContext, loadApplicationContext } from '@/features/appl
 import { type AnyActor, actorLabel, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import { hasCapability } from '@/features/authz/capabilities'
-import { computeDue } from '@/features/clocks/computeDue'
+import { computeRuleDue } from '@/features/clocks/ruleEngine'
 import { createClock, resolveClockLength } from '@/features/clocks/startClocks'
-import { packHolidayCalendar } from '@/features/packs/holidays'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
-import { activePack } from '@/features/packs/registry'
 import type { ClockRule } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -65,14 +64,12 @@ async function recomputedDue(
   signal: AbortSignal,
 ): Promise<CivilDate> {
   const length = await resolveClockLength(tx, rule, facts, pack, signal)
-  return computeDue({
-    start: clock.startDate as CivilDate,
-    length: { unit: length.unit, value: length.value },
-    direction: rule.direction,
-    clockType: rule.clockType,
-    holidays: packHolidayCalendar(),
-    policy: activePack().counting,
-  }).due
+  return computeRuleDue(
+    rule,
+    { unit: length.unit, value: length.value },
+    clock.startDate as CivilDate,
+    await loadTownCalendar(tx, signal),
+  ).due
 }
 
 export async function previewRuleTransition(

@@ -12,7 +12,7 @@ import { originalDecision, windowAnchor } from '@/features/appeals/windowAnchor'
 import { WAITING_START_EVENTS } from '@/features/appeals/windowStart'
 import { hasWindowLength, resolvedLength } from '@/features/clocks/resolvedLength'
 import { computeRuleDue } from '@/features/clocks/ruleEngine'
-import { packHolidayCalendar } from '@/features/packs/holidays'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import type { AppealNodeKind, AppealRoute, BoardKind } from '@/features/packs/schema'
@@ -213,8 +213,7 @@ export async function ruleWindowDue(
     rule,
     await resolvedLength(db, rule, signal),
     startOn,
-    packHolidayCalendar(),
-    activePack().counting,
+    await loadTownCalendar(db, signal),
   ).due
 }
 

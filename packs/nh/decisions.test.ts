@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { START_EVENT_LABELS } from '@/features/clocks/explainClock'
 import { computeRuleDue, resolveRuleLength, rulesForEvent } from '@/features/clocks/ruleEngine'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
-import { packHolidayCalendar } from '@/features/packs/holidays'
+import { packTownCalendar } from '@/features/packs/holidays'
 import { loadPack } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import type { ClockRule, DecisionOutcome } from '@/features/packs/schema'
@@ -23,7 +23,7 @@ function clock(key: string): ClockRule {
 function dueFor(key: string, start: string) {
   const rule = clock(key)
   const length = resolveRuleLength(rule, BASE_FACTS, null, undefined)
-  return computeRuleDue(rule, length, d(start), packHolidayCalendar(), activePack().counting).due
+  return computeRuleDue(rule, length, d(start), packTownCalendar()).due
 }
 
 function started(

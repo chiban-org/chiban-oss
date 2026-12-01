@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { abutterLists, applications, clocks, noticeItems, noticeSets } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { loadBoardPanel } from '@/features/boards/panelData'
+import { buildTownCalendar } from '@/features/clocks/townCalendar'
 import { recordDecision } from '@/features/decisions/recordDecision'
 import { continueHearing } from '@/features/hearings/continuations'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
@@ -310,6 +311,7 @@ describe('planRequirement for the receipt stage', () => {
   const rule = XX_RECEIPT_NOTICES.manifest.rules.find((r) => r.key === XX_RECEIPT_MAIL_KEY)
   const input = {
     hearingDate: d(RECEIVED),
+    calendar: buildTownCalendar(XX_RECEIPT_NOTICES, []),
     flags: { regionalImpact: false, desWithin: false },
     townLeadDays: {},
     publicChoice: null,

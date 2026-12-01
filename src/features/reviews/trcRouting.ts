@@ -14,8 +14,7 @@ import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { computeDue } from '@/features/clocks/computeDue'
 import { getPublished } from '@/features/config/store'
-import { packHolidayCalendar } from '@/features/packs/holidays'
-import { activePack } from '@/features/packs/registry'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { assignReviewer } from '@/features/reviews/assignments'
 import type { ReviewRoutesBody } from '@/features/reviews/routesSchema'
 import type { CivilDate } from '@/types/civilDate'
@@ -102,6 +101,7 @@ export async function routeToTrc(
     const missing = chosen.filter((c) => c.reviewerId === undefined).map((c) => c.department.label)
     if (missing.length > 0) return err({ departmentWithoutReviewer: missing })
     const meetingDate = await meetingDateFor(tx, app.id, input.meetingId)
+    const calendar = await loadTownCalendar(tx, signal)
     const commentDue =
       meetingDate === null
         ? null
@@ -110,8 +110,8 @@ export async function routeToTrc(
             length: { unit: 'days', value: route.commentDueDaysBeforeMeeting },
             direction: 'before',
             clockType: 'notice_lead',
-            holidays: packHolidayCalendar(),
-            policy: activePack().counting,
+            holidays: calendar.asOf(meetingDate),
+            policy: calendar.policy,
           }).due
     for (const { department, reviewerId } of chosen) {
       const assigned = await assignReviewer(

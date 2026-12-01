@@ -12,6 +12,7 @@ import {
   resolveRuleLength,
   rulesForEvent,
 } from '@/features/clocks/ruleEngine'
+import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { effectiveBindings } from '@/features/config/bindings'
 import { getVersion } from '@/features/config/store'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
@@ -19,9 +20,8 @@ import { evaluateGates } from '@/features/gates/evaluateGates'
 import { NOTICE_CHANNEL_LABELS } from '@/features/notices/channels'
 import { planRequirement } from '@/features/notices/requirementPlan'
 import { requirementsFor } from '@/features/notices/requirementsFor'
-import { packHolidayCalendar } from '@/features/packs/holidays'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
-import { activePack } from '@/features/packs/registry'
 import { type ClockRule, StartEventSchema } from '@/features/packs/schema'
 import { validateWorkflow, type WorkflowIssue } from '@/features/workflow/validateWorkflow'
 import type { CivilDate } from '@/types/civilDate'
@@ -95,7 +95,13 @@ function eventPlacement(
   }
 }
 
-function dueOf(rule: ClockRule, facts: ProjectFacts, start: CivilDate, dates: Dates): CivilDate {
+function dueOf(
+  rule: ClockRule,
+  facts: ProjectFacts,
+  start: CivilDate,
+  dates: Dates,
+  calendar: TownCalendar,
+): CivilDate {
   const pack = loadPack()
   const settingKey = 'fromSetting' in rule.length ? rule.length.fromSetting : null
   const setting = settingKey === null ? null : ruleByKey(pack, settingKey)
@@ -109,10 +115,15 @@ function dueOf(rule: ClockRule, facts: ProjectFacts, start: CivilDate, dates: Da
       nextRegularMeetingOnOrAfter: dates.meeting ?? null,
     }).due
   }
-  return computeRuleDue(rule, length, start, packHolidayCalendar(), activePack().counting).due
+  return computeRuleDue(rule, length, start, calendar).due
 }
 
-function clocksFor(body: ApplicationTypeBody, facts: ProjectFacts, dates: Dates) {
+function clocksFor(
+  body: ApplicationTypeBody,
+  facts: ProjectFacts,
+  dates: Dates,
+  calendar: TownCalendar,
+) {
   const pack = loadPack()
   const bound = new Set(effectiveBindings(body, pack))
   const byState = new Map<CoreState, WorkflowPreviewStep['clocks']>()
@@ -131,7 +142,7 @@ function clocksFor(body: ApplicationTypeBody, facts: ProjectFacts, dates: Dates)
       list.push({
         ruleKey: rule.key,
         label: rule.label,
-        due: dueOf(rule, facts, on, dates),
+        due: dueOf(rule, facts, on, dates, calendar),
         consequence: rule.consequence.text,
       })
       byState.set(state, list)
@@ -140,7 +151,12 @@ function clocksFor(body: ApplicationTypeBody, facts: ProjectFacts, dates: Dates)
   return byState
 }
 
-function noticesFor(body: ApplicationTypeBody, facts: ProjectFacts, dates: Dates) {
+function noticesFor(
+  body: ApplicationTypeBody,
+  facts: ProjectFacts,
+  dates: Dates,
+  calendar: TownCalendar,
+) {
   const classification = loadPack().classifications.find((c) => c.key === body.classification)
   const meeting = dates.meeting
   if (classification === undefined || meeting === undefined) return []
@@ -148,6 +164,7 @@ function noticesFor(body: ApplicationTypeBody, facts: ProjectFacts, dates: Dates
   return requirementsFor(classification, flags, 'before_hearing').flatMap((rule) => {
     const plan = planRequirement(rule, {
       hearingDate: meeting,
+      calendar,
       flags,
       townLeadDays: {},
       publicChoice: null,
@@ -237,8 +254,9 @@ async function buildPreview(
 ): Promise<WorkflowPreview> {
   const facts = input.sampleFacts ?? BASE_FACTS
   const app = await sampleContext(tx, body, facts, input, signal)
-  const clocks = clocksFor(body, facts, input.sampleDates)
-  const notices = noticesFor(body, facts, input.sampleDates)
+  const calendar = await loadTownCalendar(tx, signal)
+  const clocks = clocksFor(body, facts, input.sampleDates, calendar)
+  const notices = noticesFor(body, facts, input.sampleDates, calendar)
   const today = input.sampleDates.accepted ?? input.sampleDates.received
   const steps: WorkflowPreviewStep[] = []
   for (const state of PATH) {

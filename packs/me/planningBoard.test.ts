@@ -6,7 +6,7 @@ import { computeRuleDue, resolveRuleLength } from '@/features/clocks/ruleEngine'
 import { boardDecisionDeadlineKeys } from '@/features/decisions/decisionClocks'
 import { planRequirement } from '@/features/notices/requirementPlan'
 import { requirementsFor } from '@/features/notices/requirementsFor'
-import { packHolidayCalendar } from '@/features/packs/holidays'
+import { packTownCalendar } from '@/features/packs/holidays'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack, withPackForTest } from '@/features/packs/registry'
 import type { ProceedingClassification } from '@/features/packs/schema'
@@ -32,7 +32,7 @@ function clockDue(key: string, start: string): string {
     if (rule.kind !== 'clock') throw new Error(`${key} is not a clock`)
     const setting = 'fromSetting' in rule.length ? ruleByKey(pack, rule.length.fromSetting) : null
     const length = resolveRuleLength(rule, EMPTY_FACTS, setting, undefined)
-    return computeRuleDue(rule, length, d(start), packHolidayCalendar(), activePack().counting).due
+    return computeRuleDue(rule, length, d(start), packTownCalendar()).due
   })
 }
 
@@ -42,6 +42,7 @@ function noticeDue(key: string, anchor: string, stage: 'on_receipt' | 'before_he
     if (rule.kind !== 'notice_requirement') throw new Error(`${key} is not a requirement`)
     return planRequirement(rule, {
       hearingDate: d(anchor),
+      calendar: packTownCalendar(),
       flags: { regionalImpact: false, desWithin: false, sourceWaterArea: true },
       townLeadDays: {},
       publicChoice: null,

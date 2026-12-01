@@ -195,8 +195,9 @@ describe('New Hampshire vocabulary through the pack', () => {
     )
     expect(appealToBoard()).toBe('Appeal to the Zoning Board')
     expect(boardDecision()).toBe('Zoning Board decision')
+    const noClosures = { select: () => ({ from: () => Promise.resolve([]) }) }
     const nodes = await toGraphNodes(
-      {} as never,
+      noClosures as never,
       [
         { id: 'a', kind: 'zba_decision', occurredOn: '2026-01-02' },
         { id: 'b', kind: 'zba_appeal', occurredOn: '2026-01-03' },
