@@ -3,6 +3,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { configVersions } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
+import { unmetItems } from '@/features/applications/documentChecklist'
 import { documentItemsOf } from '@/features/applications/documentItemSchema'
 import { acceptWithoutDocument } from '@/features/applications/documentItems'
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
@@ -55,7 +56,7 @@ export async function suiteWorld(db: Db, suite: SuitePack): Promise<SuiteWorld> 
   return { ...board, suite, store }
 }
 
-async function publishedTypeBody(db: Db, key: string): Promise<ApplicationTypeBody | null> {
+export async function publishedTypeBody(db: Db, key: string): Promise<ApplicationTypeBody | null> {
   const [row] = await db
     .select({ body: configVersions.body })
     .from(configVersions)
@@ -78,10 +79,10 @@ async function acceptDocumentsToFile(
   world: SuiteWorld,
   applicationId: string,
   typeKey: string,
+  values: ScenarioValues,
 ): Promise<void> {
   const body = await publishedTypeBody(db, typeKey)
-  for (const item of documentItemsOf(body ?? {})) {
-    if (item.stage !== 'to_file') continue
+  for (const item of unmetItems(documentItemsOf(body ?? {}), ['to_file'], values)) {
     const accepted = await acceptWithoutDocument(
       db,
       world.staff,
@@ -120,7 +121,7 @@ export async function submitScenario(
 ): Promise<string> {
   const now = atSuiteTime(input.receivedOn)
   const made = await makeApplication(db, world, {}, now, input.typeKey)
-  await acceptDocumentsToFile(db, world, made.applicationId, input.typeKey)
+  await acceptDocumentsToFile(db, world, made.applicationId, input.typeKey, input.values)
   const submitted = await submitApplication(
     db,
     world.applicant,

@@ -57,6 +57,7 @@ export async function recordDesProximity(
   world: BoardWorld,
   applicationId: string,
   determination: 'within_500ft' | 'not_within' | 'not_applicable',
+  determinedOn = '2027-03-01',
 ): Promise<void> {
   await db.insert(desProximityDeterminations).values({
     applicationId,
@@ -64,7 +65,7 @@ export async function recordDesProximity(
     determination,
     reason: 'fixture',
     determinedBy: world.staff.userId,
-    determinedOn: '2027-03-01',
+    determinedOn,
   })
 }
 

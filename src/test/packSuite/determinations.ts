@@ -50,7 +50,7 @@ export async function recordScenarioDeterminations(
       )
       if (!recorded.ok) throw new AppError(ErrorIds.DB_INVARIANT, 'regional impact failed')
     } else if (determination.key === 'des_proximity') {
-      await recordDesProximity(db, world, applicationId, answerOf(determination, DES_ANSWERS))
+      await recordDesProximity(db, world, applicationId, answerOf(determination, DES_ANSWERS), on)
     } else if (determination.key === 'source_water') {
       const recorded = await recordSourceWaterDetermination(
         db,
