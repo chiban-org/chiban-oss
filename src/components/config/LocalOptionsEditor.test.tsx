@@ -4,7 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EditorContextProvider } from '@/components/config/EditorContextProvider'
 import { LocalOptionsEditor } from '@/components/config/LocalOptionsEditor'
 import type { EditorContext } from '@/features/config/editorContext'
+import { fieldErrorsFor } from '@/features/config/publishErrors'
 import { localOptionEditorModel } from '@/features/localOptions/editorModel'
+import { normaliseLocalOptions } from '@/features/localOptions/evaluate'
 import { packById } from '@/features/packs/registry'
 import type { LocalOptionValue } from '@/features/packs/schema'
 
@@ -87,13 +89,30 @@ describe('LocalOptionsEditor', () => {
       ME,
       { building_permits: true, building_code_choice: 'me.code.mubc' },
       { residents: 5200 },
-      {
-        'values.building_code_choice':
-          'towns over 4000 residents must enforce Maine Uniform Building and Energy Code',
-      },
+      fieldErrorsFor({
+        invalid: [
+          {
+            path: 'values.building_code_choice',
+            message:
+              'towns over 4000 residents must enforce Maine Uniform Building and Energy Code',
+          },
+        ],
+      }),
     )
     expect(screen.getByRole('alert').textContent).toBe(
       'towns over 4000 residents must enforce Maine Uniform Building and Energy Code',
     )
+  })
+
+  it('shows the NH defaults for a stored body with empty values', () => {
+    const filled = normaliseLocalOptions(
+      { key: 'default', values: {}, facts: {} },
+      packById('nh').manifest.localOptions,
+    )
+    renderEditor(NH, filled.values, filled.facts)
+    expect(
+      screen.getByLabelText('The town issues building permits').getAttribute('aria-checked'),
+    ).toBe('true')
+    expect(screen.getByText('State building code')).toBeTruthy()
   })
 })

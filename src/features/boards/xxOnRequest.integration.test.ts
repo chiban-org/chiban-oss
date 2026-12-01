@@ -1,6 +1,6 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { applications, operationOfLawOutcomes } from '@/db/schema'
+import { applications, clocks, operationOfLawOutcomes } from '@/db/schema'
 import { recordSelectmenCertification } from '@/features/boards/certification'
 import { boardPanelClocks } from '@/features/boards/panelClocks'
 import { scheduleHearing } from '@/features/hearings/hearings'
@@ -87,6 +87,25 @@ describe('an on-request operation-of-law rule on the variance hearing deadline',
         firedOn: '2027-04-20',
       }),
     ])
+  })
+
+  it('marks the hearing clock met when the certification decides the application', async () => {
+    await recordSelectmenCertification(
+      handle.db,
+      world.staff,
+      {
+        applicationId,
+        requestedOn: d('2027-04-19'),
+        outcome: 'certified',
+        decidedOn: d('2027-04-20'),
+      },
+      signal,
+    )
+    const [hearing] = await handle.db
+      .select()
+      .from(clocks)
+      .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, 'xx.zba.hearing')))
+    expect(hearing).toMatchObject({ status: 'met', metOn: '2027-04-20' })
   })
 
   it('refuses a request before the hearing deadline runs out', async () => {

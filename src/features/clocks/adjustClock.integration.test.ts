@@ -54,6 +54,28 @@ describe('adjustClock', () => {
     return { app, clock: await clockOf(app.applicationId, 'nh.bp.decision') }
   }
 
+  it.each([
+    'met',
+    'stopped',
+    'superseded',
+    'lapsed',
+  ] as const)('refuses a %s clock and changes nothing', async (status) => {
+    const { app, clock } = await decisionClock()
+    await handle.db.update(clocks).set({ status }).where(eq(clocks.id, clock.id))
+    const r = await adjustClock(
+      handle.db,
+      world.staff,
+      { clockId: clock.id, kind: 'extension', days: 5, reason: 'x', applicantConsent: true },
+      signal,
+    )
+    expect(r).toEqual({ ok: false, error: 'clock_not_open' })
+    expect(await clockOf(app.applicationId, 'nh.bp.decision')).toMatchObject({
+      status,
+      currentDue: clock.currentDue,
+    })
+    expect(await handle.db.select().from(clockAdjustments)).toEqual([])
+  })
+
   it('extension on nh.bp.decision is not_extendable', async () => {
     const { clock } = await decisionClock()
     const r = await adjustClock(

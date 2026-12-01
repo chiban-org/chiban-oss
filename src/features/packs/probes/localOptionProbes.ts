@@ -5,6 +5,7 @@ import {
   defaultOptionValues,
   provisionKindOpen,
 } from '@/features/localOptions/evaluate'
+import { localOptionHistoryLabels } from '@/features/localOptions/historyLabels'
 import type { LocalOptionsBody } from '@/features/localOptions/schema'
 import type {
   ChoiceOption,
@@ -66,6 +67,9 @@ const mapConstraint = (
 
 const observeModel = (decl: LocalOptionsDeclaration): unknown => localOptionEditorModel(decl)
 
+const observeHistoryLabels = (decl: LocalOptionsDeclaration): unknown =>
+  localOptionHistoryLabels(decl)
+
 const observeDefaults = (decl: LocalOptionsDeclaration): unknown => defaultOptionValues(decl)
 
 const observeClassifications = (decl: LocalOptionsDeclaration): unknown =>
@@ -101,6 +105,14 @@ export function localOptionProbes(): Record<string, FieldProbe> {
     ),
     'local_option.label': modelProbe((decl) =>
       mapOption(decl, CODE_KEY, (option) => ({ ...option, label: 'Vellmora code in force' })),
+    ),
+    'local_option.historyLabel': declarationProbe(
+      (decl) =>
+        mapOption(decl, CODE_KEY, (option) => ({
+          ...option,
+          historyLabel: 'Vellmora code choice',
+        })),
+      observeHistoryLabels,
     ),
     'local_option.citation.label': modelProbe((decl) =>
       mapOption(decl, CODE_KEY, (option) => ({
@@ -152,6 +164,10 @@ export function localOptionProbes(): Record<string, FieldProbe> {
     'town_fact.key': issuesProbe((decl) => mapFact(decl, (fact) => ({ ...fact, key: 'xx.homes' }))),
     'town_fact.label': modelProbe((decl) =>
       mapFact(decl, (fact) => ({ ...fact, label: 'Households on the grand list' })),
+    ),
+    'town_fact.historyLabel': declarationProbe(
+      (decl) => mapFact(decl, (fact) => ({ ...fact, historyLabel: 'Homes on the roll' })),
+      observeHistoryLabels,
     ),
     'local_option_constraint.fact': issuesProbe((decl) =>
       mapConstraint(decl, (constraint) => ({ ...constraint, fact: 'xx.homes' })),
