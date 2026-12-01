@@ -241,11 +241,19 @@ describe('a closure that lands inside open and closed deadlines', () => {
       .set({ status: 'responded', openDueOn: null })
       .where(eq(rtkRequests.id, responded))
     const open = await requestReceived('2027-07-01')
+    const before = await loadTownCalendar(handle.db, signal)
     await closureRow({ closedOn: '2027-07-06', removedOn: null })
     const closedOn = '2027-07-06' as CivilDate
     await handle.db.transaction(async (tx) => {
       const calendar = await loadTownCalendar(tx, signal)
-      await moveOpenClocks(tx, systemActor, calendar, '2027-07-15' as CivilDate, signal, closedOn)
+      await moveOpenClocks(
+        tx,
+        systemActor,
+        { before, after: calendar },
+        '2027-07-15' as CivilDate,
+        signal,
+        closedOn,
+      )
       await moveOpenSubjectDues(tx, systemActor, calendar, signal, closedOn)
     })
     const [after] = await handle.db

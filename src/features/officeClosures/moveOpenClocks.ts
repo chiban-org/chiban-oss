@@ -5,8 +5,7 @@ import { clocks } from '@/db/schema'
 import { type AnyActor, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import { meetingBoundSpec } from '@/features/clocks/meetingBound'
-import type { TownCalendar } from '@/features/clocks/townCalendar'
-import { movedClock } from '@/features/officeClosures/movedClock'
+import { type ClosureCalendars, movedClock } from '@/features/officeClosures/movedClock'
 import { moveReceiptNoticeItems } from '@/features/officeClosures/moveNoticeItems'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
@@ -14,7 +13,7 @@ import type { CivilDate } from '@/types/civilDate'
 export async function moveOpenClocks(
   tx: Tx,
   actor: AnyActor,
-  calendar: TownCalendar,
+  calendars: ClosureCalendars,
   today: CivilDate,
   signal: AbortSignal,
   closedOn?: CivilDate,
@@ -39,7 +38,7 @@ export async function moveOpenClocks(
       )
     }
     if (meetingBoundSpec(rule, pack) !== null) continue
-    const move = movedClock(clock, rule, calendar, today)
+    const move = movedClock(clock, rule, calendars, today)
     if (move === null) continue
     await tx.update(clocks).set(move).where(eq(clocks.id, clock.id))
     await writeAudit(

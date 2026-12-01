@@ -86,6 +86,7 @@ describe('moveOpenClocks', () => {
       currentDue: '2027-02-05',
       status: 'running',
     })
+    const before = await loadTownCalendar(handle.db, signal)
     await handle.db.insert(officeClosures).values({
       kind: 'one_off',
       closedOn: '2027-07-07',
@@ -99,7 +100,7 @@ describe('moveOpenClocks', () => {
         await moveOpenClocks(
           tx,
           systemActor,
-          await loadTownCalendar(tx, signal),
+          { before, after: await loadTownCalendar(tx, signal) },
           d('2027-07-02'),
           signal,
           d('2027-07-07'),

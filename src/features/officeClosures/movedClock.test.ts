@@ -1,55 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import type { ClockRow } from '@/features/clocks/adjustClock'
 import { buildTownCalendar } from '@/features/clocks/townCalendar'
 import { movedClock } from '@/features/officeClosures/movedClock'
-import { ruleByKey } from '@/features/packs/loadPack'
 import { packById } from '@/features/packs/registry'
-import { type ClockRule, PackManifestSchema } from '@/features/packs/schema'
+import { nhClockRule, nhClosing, clockRow as row } from '@/test/clockRow'
 import type { CivilDate } from '@/types/civilDate'
 
 const d = (s: string) => s as CivilDate
 const nh = packById('nh')
-const manifest = PackManifestSchema.parse(nh.manifest)
-
-function clockRule(key: string): ClockRule {
-  const rule = ruleByKey(manifest, key)
-  if (rule.kind !== 'clock') throw new Error('not a clock')
-  return rule
-}
-
-const rtkResponse = clockRule('nh.rtk.response')
-const zbaRehearing = clockRule('nh.appeal.zba_rehearing')
+const rtkResponse = nhClockRule('nh.rtk.response')
+const zbaRehearing = nhClockRule('nh.appeal.zba_rehearing')
 
 function closedOn(day: string) {
-  return buildTownCalendar(nh, [
-    { kind: 'one_off', closedOn: d(day), reason: 'Storm', removedOn: null },
-  ])
-}
-
-function row(overrides: Partial<ClockRow>): ClockRow {
-  return {
-    id: 'clock-1',
-    applicationId: 'application-1',
-    ruleKey: 'nh.rtk.response',
-    ruleVersion: 1,
-    packVersion: '1',
-    startEvent: 'records_request_received',
-    startDate: '2027-07-01',
-    lengthValue: 5,
-    lengthUnit: 'business_days',
-    countingMethod: 'stored',
-    computedDue: '2027-07-09',
-    currentDue: '2027-07-09',
-    rolledFrom: null,
-    status: 'running',
-    metOn: null,
-    source: 'pack_rule',
-    replacedDue: null,
-    supersededBy: null,
-    supersededReason: null,
-    createdAt: new Date('2027-07-01T00:00:00Z'),
-    ...overrides,
-  }
+  return nhClosing([day])
 }
 
 const rtk = {
@@ -199,10 +161,19 @@ describe('movedClock', () => {
   })
 
   it('a closure in force at the start but since removed still closes its day for the roll', () => {
-    const calendar = buildTownCalendar(nh, [
-      { kind: 'one_off', closedOn: d('2027-02-05'), reason: 'Storm', removedOn: null },
-      { kind: 'one_off', closedOn: d('2027-03-08'), reason: 'Flood', removedOn: d('2027-03-01') },
-    ])
+    const flood = {
+      kind: 'one_off',
+      closedOn: d('2027-03-08'),
+      reason: 'Flood',
+      removedOn: d('2027-03-01'),
+    } as const
+    const calendars = {
+      before: buildTownCalendar(nh, [flood]),
+      after: buildTownCalendar(nh, [
+        { kind: 'one_off', closedOn: d('2027-02-05'), reason: 'Storm', removedOn: null },
+        flood,
+      ]),
+    }
     const clock = row({
       ruleKey: 'nh.appeal.zba_rehearing',
       startDate: '2027-01-06',
@@ -211,7 +182,7 @@ describe('movedClock', () => {
       computedDue: '2027-02-05',
       currentDue: '2027-03-03',
     })
-    expect(movedClock(clock, zbaRehearing, calendar, d('2027-01-20'))?.currentDue).toBe(
+    expect(movedClock(clock, zbaRehearing, calendars, d('2027-01-20'))?.currentDue).toBe(
       '2027-03-09',
     )
   })
