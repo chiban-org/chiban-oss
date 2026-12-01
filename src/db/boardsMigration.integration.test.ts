@@ -1,31 +1,16 @@
-import { cp, mkdtemp, readFile, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import path from 'node:path'
 import { sql } from 'drizzle-orm'
 import { afterAll, describe, expect, it } from 'vitest'
 import { applyMigrations } from '@/db/migrate'
 import { makeEmptyDb, type TestDb } from '@/test/db'
+import { migrationsBefore } from '@/test/migrationsBefore'
 
 const signal = new AbortController().signal
 const opened: TestDb[] = []
 const ACTOR = '00000000-0000-4000-8000-000000000001'
-const LAST_OLD_INDEX = 93
 
 afterAll(async () => {
   await Promise.all(opened.map((h) => h.drop()))
 })
-
-async function foldersUpTo(index: number): Promise<string> {
-  const target = await mkdtemp(path.join(tmpdir(), 'migrations-'))
-  await cp(path.resolve(process.cwd(), 'drizzle'), target, { recursive: true })
-  const journalPath = path.join(target, 'meta', '_journal.json')
-  const journal = JSON.parse(await readFile(journalPath, 'utf8')) as {
-    entries: { idx: number }[]
-  }
-  journal.entries = journal.entries.filter((e) => e.idx <= index)
-  await writeFile(journalPath, JSON.stringify(journal))
-  return target
-}
 
 interface Seeded {
   handle: TestDb
@@ -37,7 +22,7 @@ interface Seeded {
 async function seedBefore(publishedLabels: boolean): Promise<Seeded> {
   const handle = await makeEmptyDb()
   opened.push(handle)
-  const old = await applyMigrations(handle.db, signal, await foldersUpTo(LAST_OLD_INDEX))
+  const old = await applyMigrations(handle.db, signal, await migrationsBefore('_town_boards'))
   expect(old.ok).toBe(true)
   const q = async (text: ReturnType<typeof sql>) => (await handle.db.execute(text)).rows
   const [pbMeeting] = (await q(

@@ -55,12 +55,17 @@ export const GateRolesSchema = z.object({
   varianceRecorded: absentOr,
 })
 
+export const DeterminationRolesSchema = z.object({
+  regionalImpact: absentOr,
+})
+
 export const PackRolesSchema = z.object({
   classifications: ClassificationRolesSchema,
   rules: RuleRolesSchema,
   recordSeries: RecordSeriesRolesSchema,
   ruleGroups: RuleGroupRolesSchema,
   gates: GateRolesSchema,
+  determinations: DeterminationRolesSchema,
 })
 export type PackRoles = z.infer<typeof PackRolesSchema>
 export type RuleRole = keyof PackRoles['rules']

@@ -202,6 +202,7 @@ export const ProximityRuleSchema = z.object({
   distanceFt: z.number().positive(),
   layer: z.literal('water'),
   recipientRole: z.literal('nh_des'),
+  determinationKey: z.string().min(1),
   overridePolicy: z.object({ policy: z.literal('fixed') }),
 })
 export type ProximityRule = z.infer<typeof ProximityRuleSchema>

@@ -1,6 +1,3 @@
-import { cp, mkdtemp, readFile, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import path from 'node:path'
 import { ME_PACK } from '@packs/me'
 import { ME_CLASSIFICATIONS } from '@packs/me/classifications'
 import { asc, inArray, sql } from 'drizzle-orm'
@@ -21,12 +18,12 @@ import {
   seedApplicationType,
   seedFiledApplication,
 } from '@/test/migrationSeeds'
+import { migrationsBefore } from '@/test/migrationsBefore'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
 const opened: TestDb[] = []
 const TODAY = '2027-03-02' as CivilDate
-const LOCAL_OPTIONS_TAG = /^\d+_local_options$/
 
 const V1_PUBLISHED_AT = new Date('2027-03-02T14:00:00Z')
 const V2_PUBLISHED_AT = new Date('2027-03-02T16:00:00Z')
@@ -88,24 +85,10 @@ afterAll(async () => {
   await Promise.all(opened.map((h) => h.drop()))
 })
 
-async function migrationsBeforeLocalOptions(): Promise<string> {
-  const target = await mkdtemp(path.join(tmpdir(), 'migrations-'))
-  await cp(path.resolve(process.cwd(), 'drizzle'), target, { recursive: true })
-  const journalPath = path.join(target, 'meta', '_journal.json')
-  const journal = JSON.parse(await readFile(journalPath, 'utf8')) as {
-    entries: { idx: number; tag: string }[]
-  }
-  const localOptions = journal.entries.find((e) => LOCAL_OPTIONS_TAG.test(e.tag))
-  if (localOptions === undefined) throw new Error('no local_options migration in the journal')
-  journal.entries = journal.entries.filter((e) => e.idx < localOptions.idx)
-  await writeFile(journalPath, JSON.stringify(journal))
-  return target
-}
-
 async function dbBeforeLocalOptions(): Promise<TestDb> {
   const handle = await makeEmptyDb()
   opened.push(handle)
-  const old = await applyMigrations(handle.db, signal, await migrationsBeforeLocalOptions())
+  const old = await applyMigrations(handle.db, signal, await migrationsBefore('_local_options'))
   expect(old).toEqual({ ok: true, value: { applied: true } })
   return handle
 }

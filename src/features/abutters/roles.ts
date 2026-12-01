@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const RECIPIENT_ROLES = [
+export const ENGINE_RECIPIENT_ROLES = [
   'applicant',
   'abutter_owner',
   'condo_association_officer',
@@ -10,13 +10,14 @@ export const RECIPIENT_ROLES = [
   'sealed_professional',
   'regional_planning_commission',
   'affected_municipality',
-  'nh_des',
   'municipal_clerk',
   'municipal_reviewing_authority',
   'water_supplier',
   'planning_board',
   'municipal_officers',
 ] as const
+
+export const RECIPIENT_ROLES = [...ENGINE_RECIPIENT_ROLES, 'nh_des'] as const
 
 export const RecipientRoleSchema = z.enum(RECIPIENT_ROLES)
 export type RecipientRole = z.infer<typeof RecipientRoleSchema>

@@ -114,6 +114,7 @@ export const PLANNING_BOARD_RULES: PackRule[] = [
     distanceFt: 500,
     layer: 'water',
     recipientRole: 'nh_des',
+    determinationKey: 'nh.des_proximity',
     overridePolicy: { policy: 'fixed' },
   },
 ]

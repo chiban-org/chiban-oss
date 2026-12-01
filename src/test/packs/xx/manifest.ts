@@ -1,5 +1,6 @@
 import type { PackManifest } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
+import { XX_AGENCY_RECIPIENTS, XX_BOARD_TYPES, XX_DETERMINATIONS } from './determinations'
 import { XX_ENFORCEMENT_RULES } from './enforcementRules'
 import { XX_LOCAL_OPTIONS } from './localOptions'
 import { XX_ROLES } from './roles'
@@ -117,4 +118,7 @@ export const XX_PACK_MANIFEST: PackManifest = {
   ],
   roles: XX_ROLES,
   localOptions: XX_LOCAL_OPTIONS,
+  determinations: XX_DETERMINATIONS,
+  agencyRecipients: XX_AGENCY_RECIPIENTS,
+  boardTypes: XX_BOARD_TYPES,
 }

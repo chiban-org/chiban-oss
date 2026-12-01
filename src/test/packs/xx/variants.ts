@@ -18,6 +18,7 @@ export function xxPackWith(patch: PackPatch): StatePack {
     recordSeries: { ...base.roles.recordSeries, ...patch.roles?.recordSeries },
     ruleGroups: { ...base.roles.ruleGroups, ...patch.roles?.ruleGroups },
     gates: { ...base.roles.gates, ...patch.roles?.gates },
+    determinations: { ...base.roles.determinations, ...patch.roles?.determinations },
   }
   const manifest: PackManifest = { ...base, ...patch.manifest, roles }
   return {

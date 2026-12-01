@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
+import type { Db } from '@/db/client'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import type { ConfigPins } from '@/features/config/bindings'
 import { CONDITIONS_BODY, FEE_BODY, FORM_BODY, TEMPLATE_BODY } from '@/test/configFixtures'
@@ -23,8 +24,8 @@ export interface FiledApplicationSeed {
   snapshot: unknown
 }
 
-async function insertedId(handle: TestDb, text: ReturnType<typeof sql>): Promise<string> {
-  const [row] = (await handle.db.execute(text)).rows as { id: string }[]
+export async function insertedId(db: Db, text: ReturnType<typeof sql>): Promise<string> {
+  const [row] = (await db.execute(text)).rows as { id: string }[]
   if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'insert returned no id')
   return row.id
 }
@@ -32,7 +33,7 @@ async function insertedId(handle: TestDb, text: ReturnType<typeof sql>): Promise
 export async function insertConfigVersion(handle: TestDb, seed: ConfigSeed): Promise<string> {
   const { kind, key, version, status, publishedAt, body } = seed
   return await insertedId(
-    handle,
+    handle.db,
     sql`insert into config_versions (kind, key, version, status, body, created_by, published_at)
       values (${kind}, ${key}, ${version}, ${status}, ${JSON.stringify(body)}::jsonb, ${SEED_ACTOR},
         ${publishedAt === null ? null : publishedAt.toISOString()})
@@ -65,19 +66,26 @@ export async function seedApplicationType(
   }
 }
 
+export async function seedProject(db: Db): Promise<string> {
+  const parcelId = await insertedId(
+    db,
+    sql`insert into parcels (status) values ('active') returning id`,
+  )
+  return await insertedId(
+    db,
+    sql`insert into projects (parcel_id, title, created_by)
+      values (${parcelId}, 'Garage addition', ${SEED_ACTOR}) returning id`,
+  )
+}
+
 export async function seedFiledApplication(
   handle: TestDb,
   seed: FiledApplicationSeed,
 ): Promise<string> {
-  const parcelId = await insertedId(handle, sql`insert into parcels default values returning id`)
-  const projectId = await insertedId(
-    handle,
-    sql`insert into projects (parcel_id, title, created_by)
-      values (${parcelId}, 'Garage addition', ${SEED_ACTOR}) returning id`,
-  )
+  const projectId = await seedProject(handle.db)
   const snapshot = seed.snapshot === null ? null : JSON.stringify(seed.snapshot)
   return await insertedId(
-    handle,
+    handle.db,
     sql`insert into applications
         (project_id, number, application_type_key, config_pins, state, applicability, created_by)
       values (${projectId}, ${seed.number}, ${seed.typeKey}, ${JSON.stringify(seed.pins)}::jsonb,

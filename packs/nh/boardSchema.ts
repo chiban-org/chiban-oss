@@ -1,70 +1,99 @@
-import type { BoardKind, BoardKindNames } from '@/features/packs/schema'
+import { type BoardType, boardKindNamesOf } from '@/features/packs/schema'
 
-export const NH_BOARD_KINDS: Record<BoardKind, BoardKindNames> = {
-  planning_board: {
+export const NH_BOARD_TYPES: BoardType[] = [
+  {
+    key: 'planning_board',
+    function: 'planning',
+    article: 'a',
     label: 'Planning Board',
     defaultShortName: 'Planning Board',
     shortLabel: 'Planning Board',
     abbreviation: 'Planning Board',
     description: 'Decides site plans, subdivisions and conditional uses under RSA 676:4.',
   },
-  zba: {
+  {
+    key: 'zba',
+    function: 'appeals',
+    article: 'a',
     label: 'Zoning Board of Adjustment',
     defaultShortName: 'Zoning Board of Adjustment',
     shortLabel: 'Zoning Board',
     abbreviation: 'ZBA',
     description: 'Decides variances, special exceptions and appeals of administrative decisions.',
   },
-  historic_district_commission: {
+  {
+    key: 'historic_district_commission',
+    function: 'advisory',
+    article: 'a',
     label: 'Historic District Commission',
     defaultShortName: 'Historic District Commission',
     shortLabel: 'Historic District Commission',
     abbreviation: 'Historic District Commission',
     description: 'Reviews changes inside a historic district. A town may have more than one.',
   },
-  building_code_board_of_appeals: {
+  {
+    key: 'building_code_board_of_appeals',
+    function: 'advisory',
+    article: 'a',
     label: 'Building Code Board of Appeals',
     defaultShortName: 'Building Code Board of Appeals',
     shortLabel: 'Building Code Board of Appeals',
     abbreviation: 'Building Code Board of Appeals',
     description: 'Hears appeals of building code decisions, separate from the ZBA.',
   },
-  conservation_commission: {
+  {
+    key: 'conservation_commission',
+    function: 'advisory',
+    article: 'a',
     label: 'Conservation Commission',
     defaultShortName: 'Conservation Commission',
     shortLabel: 'Conservation Commission',
     abbreviation: 'Conservation Commission',
     description: 'Advises on wetlands, open space and conservation land.',
   },
-  heritage_commission: {
+  {
+    key: 'heritage_commission',
+    function: 'advisory',
+    article: 'a',
     label: 'Heritage Commission',
     defaultShortName: 'Heritage Commission',
     shortLabel: 'Heritage Commission',
     abbreviation: 'Heritage Commission',
     description: 'Advises on historic buildings, landmarks and town heritage.',
   },
-  agricultural_commission: {
+  {
+    key: 'agricultural_commission',
+    function: 'advisory',
+    article: 'a',
     label: 'Agricultural Commission',
     defaultShortName: 'Agricultural Commission',
     shortLabel: 'Agricultural Commission',
     abbreviation: 'Agricultural Commission',
     description: 'Advises on farmland and agricultural use.',
   },
-  housing_commission: {
+  {
+    key: 'housing_commission',
+    function: 'advisory',
+    article: 'a',
     label: 'Housing Commission',
     defaultShortName: 'Housing Commission',
     shortLabel: 'Housing Commission',
     abbreviation: 'Housing Commission',
     description: 'Advises on housing needs and affordable housing.',
   },
-  other: {
+  {
+    key: 'other',
+    function: 'advisory',
+    article: 'a',
     label: 'Other board or committee',
     defaultShortName: 'Board',
     shortLabel: 'Board',
     abbreviation: 'Board',
     description: 'Any other town body that meets and keeps minutes.',
   },
-}
+]
+
+export const NH_BOARD_KINDS = boardKindNamesOf(NH_BOARD_TYPES)
 
 export const CLASSIFICATION_KEYS = [
   'nh.building_permit',

@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { FIELD_PROBES } from '@/features/packs/fieldProbes'
 import {
   AbutterParamsSchema,
+  AgencyRecipientSchema,
+  BoardTypeSchema,
   CeaseAndDesistRuleSchema,
   CivilPenaltyRuleSchema,
   ClockRuleSchema,
   CodeEditionEntrySchema,
   CureNoticeRuleSchema,
   DecisionDeliveryRuleSchema,
+  DeterminationSchema,
   EffectRuleSchema,
   GateRuleSchema,
   ListAgeRuleSchema,
@@ -43,6 +46,9 @@ const KIND_SCHEMAS = {
   local_option: LocalOptionSchema,
   town_fact: TownFactSchema,
   local_option_constraint: LocalOptionConstraintSchema,
+  determination: DeterminationSchema,
+  agency_recipient: AgencyRecipientSchema,
+  board_type: BoardTypeSchema,
 } as const
 
 const DISCRIMINATOR = 'kind'
