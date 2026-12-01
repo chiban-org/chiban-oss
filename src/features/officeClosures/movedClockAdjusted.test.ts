@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { ClockRow } from '@/features/clocks/adjustClock'
+import { buildTownCalendar } from '@/features/clocks/townCalendar'
 import { movedClock } from '@/features/officeClosures/movedClock'
 import { nhClockRule, nhClosing, zbaRehearingRow } from '@/test/clockRow'
+import { XX_COUNTING, xxHolidays } from '@/test/packs/xx/calendar'
 import type { CivilDate } from '@/types/civilDate'
 
 const zbaRehearing = nhClockRule('nh.appeal.zba_rehearing')
@@ -44,5 +46,20 @@ describe('movedClock on a staff-adjusted due', () => {
   it('leaves an adjusted Saturday due alone when the closure is on an unrelated day', () => {
     const clock = zbaRehearingRow('2027-02-05', '2027-02-13')
     expect(movedClock(clock, zbaRehearing, nhClosing(['2027-08-10']), today)).toBe(null)
+  })
+
+  it('rolls an adjusted due on an optional holiday the town now observes', () => {
+    const xx = { holidays: xxHolidays, counting: XX_COUNTING }
+    const calendars = {
+      before: buildTownCalendar(xx, []),
+      after: buildTownCalendar(xx, [
+        { kind: 'observed_holiday', holidayKey: 'lantern_day', removedOn: null },
+      ]),
+    }
+    const clock = zbaRehearingRow('2027-02-05', '2027-10-14')
+    expect(movedClock(clock, zbaRehearing, calendars, today)).toMatchObject({
+      computedDue: '2027-02-05',
+      currentDue: '2027-10-15',
+    })
   })
 })
