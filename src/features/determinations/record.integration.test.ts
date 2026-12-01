@@ -9,7 +9,7 @@ import {
   type RecordDeterminationInput,
   recordDetermination,
 } from '@/features/determinations/record'
-import { packById, setActivePackForTest } from '@/features/packs/registry'
+import { setActivePackForTest } from '@/features/packs/registry'
 import {
   type BoardWorld,
   publishRegionalContacts,
@@ -171,7 +171,6 @@ describe('recordDetermination under the Maine pack', () => {
   })
 
   it('requires a known water supplier for a within answer', async () => {
-    setActivePackForTest(packById('me'))
     expect(
       await recordDetermination(handle.db, world.staff, water('within', null), signal),
     ).toEqual(err('supplier_required'))
@@ -223,7 +222,16 @@ describe('recordDetermination under the Maine pack', () => {
     await recordDetermination(handle.db, world.staff, water('not_within', null), signal, NOW)
     const [audit] = await auditRowsFor(appId, 'determination.record')
     expect(activityPhrase(audit?.action ?? '', audit?.after)).toBe(
-      ME_PACK.manifest.determinations[0]?.activityPhrase,
+      'Recorded the source water protection area determination',
     )
+  })
+
+  it('still reads an old source water audit row as a changed record', () => {
+    expect(
+      activityPhrase('board.source_water_determination.record', {
+        determination: 'within',
+        supplierKey: 'fernhollow_water',
+      }),
+    ).toBe('Changed the record')
   })
 })
