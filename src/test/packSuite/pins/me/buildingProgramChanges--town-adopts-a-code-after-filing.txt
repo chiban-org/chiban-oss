@@ -1,11 +1,13 @@
 ## Filed under
 Checked: yes
 The town issues building permits
+10 MRSA §9724
 Building code the town enforces
 (chosen) No building code
 Maine Uniform Building Code
 Maine Uniform Energy Code
 Maine Uniform Building and Energy Code
+10 MRSA §9724
 Residents
 Value entered: 3000
 ## Offered before the change
@@ -32,11 +34,13 @@ Gate before issuing | Fees paid | none | pass
 ## Changed to
 Checked: yes
 The town issues building permits
+10 MRSA §9724
 Building code the town enforces
 No building code
 Maine Uniform Building Code
 Maine Uniform Energy Code
 (chosen) Maine Uniform Building and Energy Code
+10 MRSA §9724
 Residents
 Value entered: 3000
 ## Offered after the change
