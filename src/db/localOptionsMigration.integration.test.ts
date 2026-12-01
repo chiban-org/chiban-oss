@@ -12,14 +12,18 @@ import { buildingGateDefinitions } from '@/features/building/gates'
 import { evaluateGates } from '@/features/gates/evaluateGates'
 import { registerGate } from '@/features/gates/registry'
 import { setActivePackForTest } from '@/features/packs/registry'
-import { makeApplication, setupPermitWorld } from '@/test/applicationFixtures'
-import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
+import { appTypeBody } from '@/test/configFixtures'
 import { makeEmptyDb, type TestDb } from '@/test/db'
+import {
+  type ConfigSeed,
+  insertConfigVersion,
+  seedApplicationType,
+  seedFiledApplication,
+} from '@/test/migrationSeeds'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
 const opened: TestDb[] = []
-const ACTOR = '00000000-0000-4000-8000-000000000001'
 const TODAY = '2027-03-02' as CivilDate
 const LOCAL_OPTIONS_TAG = /^\d+_local_options$/
 
@@ -43,9 +47,36 @@ const FILED_WITH_NO_CODE = { codeChoice: null }
 const FILED_WITH_MUBEC = { codeChoice: 'me.code.mubec' }
 const NH_CODE_GATE = 'nh.bp.code_edition_recorded'
 const ME_CODE_GATE = 'me.bp.code_edition_recorded'
-const ME_TYPE_KEY = 'MEBP'
-const ME_BUILDING_BINDINGS =
-  ME_CLASSIFICATIONS.find((c) => c.key === 'me.building_permit')?.mandatoryRuleKeys ?? []
+const NH_TYPE = appTypeBody()
+const ME_TYPE = appTypeBody({
+  key: 'MEBP',
+  prefix: 'MB',
+  classification: 'me.building_permit',
+  bindings: ME_CLASSIFICATIONS.find((c) => c.key === 'me.building_permit')?.mandatoryRuleKeys ?? [],
+  workflow: { allowsDirectIssue: true, substeps: [], closesOn: 'certificate_of_occupancy' },
+})
+const PROGRAM_V1: ConfigSeed = {
+  kind: 'building_program',
+  key: 'default',
+  version: 1,
+  status: 'superseded',
+  publishedAt: V1_PUBLISHED_AT,
+  body: V1_PROGRAM,
+}
+const PROGRAM_V2: ConfigSeed = {
+  ...PROGRAM_V1,
+  version: 2,
+  status: 'published',
+  publishedAt: V2_PUBLISHED_AT,
+  body: V2_PROGRAM,
+}
+const PROGRAM_V3: ConfigSeed = {
+  ...PROGRAM_V1,
+  version: 3,
+  status: 'draft',
+  publishedAt: null,
+  body: V3_PROGRAM,
+}
 
 afterEach(() => {
   setActivePackForTest(null)
@@ -84,32 +115,18 @@ async function rows<T>(handle: TestDb, text: ReturnType<typeof sql>): Promise<T[
   return (await handle.db.execute(text)).rows as T[]
 }
 
-interface ProgramVersion {
-  version: number
-  status: string
-  publishedAt: Date | null
-  body: unknown
-}
-
-async function insertProgram(handle: TestDb, program: ProgramVersion): Promise<void> {
-  const { version, status, publishedAt, body } = program
-  await handle.db.execute(
-    sql`insert into config_versions (kind, key, version, status, body, created_by, published_at)
-      values ('building_program', 'default', ${version}, ${status}, ${JSON.stringify(body)}::jsonb,
-        ${ACTOR}, ${publishedAt === null ? null : publishedAt.toISOString()})`,
-  )
-}
-
-async function fileWithStoredSnapshot(
+async function filedUnder(
   handle: TestDb,
-  applicationId: string,
-  snapshot: unknown,
-): Promise<void> {
-  await handle.db.execute(
-    sql`update applications set state = 'under_review',
-      applicability = ${snapshot === null ? null : JSON.stringify(snapshot)}::jsonb
-      where id = ${applicationId}`,
-  )
+  type: typeof NH_TYPE,
+  snapshots: readonly unknown[],
+): Promise<string[]> {
+  const pins = await seedApplicationType(handle, type)
+  const ids: string[] = []
+  for (const [index, snapshot] of snapshots.entries()) {
+    const number = `${type.prefix}-2027-${String(index + 1).padStart(4, '0')}`
+    ids.push(await seedFiledApplication(handle, { pins, typeKey: type.key, number, snapshot }))
+  }
+  return ids
 }
 
 async function codeGateAfterMigration(handle: TestDb, applicationId: string, gateKey: string) {
@@ -124,24 +141,9 @@ async function codeGateAfterMigration(handle: TestDb, applicationId: string, gat
 describe('local options migration', () => {
   it('moves every building program version to local options, keeping history', async () => {
     const handle = await dbBeforeLocalOptions()
-    await insertProgram(handle, {
-      version: 1,
-      status: 'superseded',
-      publishedAt: V1_PUBLISHED_AT,
-      body: V1_PROGRAM,
-    })
-    await insertProgram(handle, {
-      version: 2,
-      status: 'published',
-      publishedAt: V2_PUBLISHED_AT,
-      body: V2_PROGRAM,
-    })
-    await insertProgram(handle, {
-      version: 3,
-      status: 'draft',
-      publishedAt: null,
-      body: V3_PROGRAM,
-    })
+    for (const program of [PROGRAM_V1, PROGRAM_V2, PROGRAM_V3]) {
+      await insertConfigVersion(handle, program)
+    }
     await migrate(handle)
     const versions = await handle.db
       .select({
@@ -198,14 +200,7 @@ describe('local options migration', () => {
 
   it('rewrites submitted snapshots and leaves null ones null', async () => {
     const handle = await dbBeforeLocalOptions()
-    const world = await setupPermitWorld(handle.db)
-    const filed = [FILED_WITH_STATE_CODE, FILED_WITH_NO_CODE, null]
-    const ids: string[] = []
-    for (const snapshot of filed) {
-      const app = await makeApplication(handle.db, world)
-      await fileWithStoredSnapshot(handle, app.applicationId, snapshot)
-      ids.push(app.applicationId)
-    }
+    const ids = await filedUnder(handle, NH_TYPE, [FILED_WITH_STATE_CODE, FILED_WITH_NO_CODE, null])
     await migrate(handle)
     const snapshots = []
     for (const id of ids) {
@@ -222,37 +217,28 @@ describe('local options migration', () => {
     ])
   })
 
+  it('keeps the code edition gate blocking an NH application filed under the state code', async () => {
+    const handle = await dbBeforeLocalOptions()
+    const [applicationId = ''] = await filedUnder(handle, NH_TYPE, [FILED_WITH_STATE_CODE])
+    await migrate(handle)
+    const gate = await codeGateAfterMigration(handle, applicationId, NH_CODE_GATE)
+    expect(gate?.effective).toBe('blocked')
+  })
+
   it('drops the code edition gate from an NH application filed with no code', async () => {
     const handle = await dbBeforeLocalOptions()
-    const world = await setupPermitWorld(handle.db)
-    const app = await makeApplication(handle.db, world)
-    await fileWithStoredSnapshot(handle, app.applicationId, FILED_WITH_NO_CODE)
+    const [applicationId = ''] = await filedUnder(handle, NH_TYPE, [FILED_WITH_NO_CODE])
     await migrate(handle)
-    expect(await codeGateAfterMigration(handle, app.applicationId, NH_CODE_GATE)).toBeUndefined()
+    expect(await codeGateAfterMigration(handle, applicationId, NH_CODE_GATE)).toBeUndefined()
   })
 
   it('still blocks a Maine application filed under MUBEC on the code edition', async () => {
     const handle = await dbBeforeLocalOptions()
-    const world = await setupPermitWorld(handle.db)
+    const [applicationId = ''] = await filedUnder(handle, ME_TYPE, [FILED_WITH_MUBEC])
+    await migrate(handle)
     setActivePackForTest(ME_PACK)
     for (const gate of buildingGateDefinitions()) registerGate(gate)
-    await saveAndPublish(
-      handle.db,
-      world.admin,
-      'application_type',
-      ME_TYPE_KEY,
-      appTypeBody({
-        key: ME_TYPE_KEY,
-        prefix: 'MB',
-        classification: 'me.building_permit',
-        bindings: ME_BUILDING_BINDINGS,
-        workflow: { allowsDirectIssue: true, substeps: [], closesOn: 'certificate_of_occupancy' },
-      }),
-    )
-    const app = await makeApplication(handle.db, world, {}, undefined, ME_TYPE_KEY)
-    await fileWithStoredSnapshot(handle, app.applicationId, FILED_WITH_MUBEC)
-    await migrate(handle)
-    const gate = await codeGateAfterMigration(handle, app.applicationId, ME_CODE_GATE)
+    const gate = await codeGateAfterMigration(handle, applicationId, ME_CODE_GATE)
     expect(gate?.effective).toBe('blocked')
   })
 })
