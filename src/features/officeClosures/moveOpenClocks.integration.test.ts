@@ -98,6 +98,7 @@ describe('moveOpenClocks', () => {
           await loadTownCalendar(tx, signal),
           d('2027-07-02'),
           signal,
+          d('2027-07-07'),
         ),
     )
     expect(moved).toEqual([runningRtkId])
@@ -105,5 +106,10 @@ describe('moveOpenClocks', () => {
     expect(await currentDueOf(lapsedRtkId)).toBe('2027-07-09')
     expect(await currentDueOf(meetingBoundId)).toBe(meetingBoundBefore)
     expect(await auditCount('clock.office_closure')).toBe(1)
+    const [audit] = await handle.db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.action, 'clock.office_closure'))
+    expect(audit?.after).toMatchObject({ closedOn: '2027-07-07', currentDue: '2027-07-12' })
   })
 })

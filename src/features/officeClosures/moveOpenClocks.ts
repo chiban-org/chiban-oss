@@ -1,4 +1,5 @@
 import { eq, inArray } from 'drizzle-orm'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
 import { type AnyActor, toAuditActor } from '@/features/audit/actorRef'
@@ -6,8 +7,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import { meetingBoundSpec } from '@/features/clocks/meetingBound'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { movedClock } from '@/features/officeClosures/movedClock'
-import { loadPack } from '@/features/packs/loadPack'
-import type { ClockRule } from '@/features/packs/schema'
+import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
 
 export async function moveOpenClocks(
@@ -16,6 +16,7 @@ export async function moveOpenClocks(
   calendar: TownCalendar,
   today: CivilDate,
   signal: AbortSignal,
+  closedOn?: CivilDate,
 ): Promise<string[]> {
   signal.throwIfAborted()
   const pack = loadPack()
@@ -25,13 +26,17 @@ export async function moveOpenClocks(
     .where(inArray(clocks.status, ['running', 'overdue']))
   const movedIds: string[] = []
   for (const clock of open) {
-    const rule = pack.rules.find(
-      (candidate): candidate is ClockRule =>
-        candidate.kind === 'clock' &&
-        candidate.key === clock.ruleKey &&
-        candidate.version === clock.ruleVersion,
-    )
-    if (rule === undefined || meetingBoundSpec(rule, pack) !== null) continue
+    const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
+    if (rule.kind !== 'clock') {
+      throw new AppError(
+        ErrorIds.PACK_UNKNOWN_RULE,
+        'A stored clock names a rule that is not a clock',
+        {
+          ruleKey: clock.ruleKey,
+        },
+      )
+    }
+    if (meetingBoundSpec(rule, pack) !== null) continue
     const move = movedClock(clock, rule, calendar, today)
     if (move === null) continue
     await tx.update(clocks).set(move).where(eq(clocks.id, clock.id))
@@ -50,6 +55,7 @@ export async function moveOpenClocks(
         after: {
           clockId: clock.id,
           ruleKey: clock.ruleKey,
+          closedOn: closedOn ?? null,
           computedDue: move.computedDue,
           currentDue: move.currentDue,
           status: move.status,

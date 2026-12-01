@@ -131,4 +131,61 @@ describe('movedClock', () => {
   it('returns nothing when the closure falls after the due date', () => {
     expect(movedClock(row(rtk), rtkResponse, closedOn('2027-07-14'), d('2027-07-02'))).toBeNull()
   })
+
+  it('a shifted due that lands on a weekend rolls to the next open day', () => {
+    const clock = row({
+      ruleKey: 'nh.appeal.zba_rehearing',
+      startDate: '2027-01-06',
+      lengthUnit: 'days',
+      lengthValue: 30,
+      computedDue: '2027-02-05',
+      currentDue: '2027-03-03',
+    })
+    expect(
+      movedClock(clock, zbaRehearing, closedOn('2027-02-05'), d('2027-01-20'))?.currentDue,
+    ).toBe('2027-03-08')
+  })
+
+  it('a shifted due that lands on a legal holiday rolls past it', () => {
+    const clock = row({
+      ruleKey: 'nh.appeal.zba_rehearing',
+      startDate: '2027-01-06',
+      lengthUnit: 'days',
+      lengthValue: 30,
+      computedDue: '2027-02-05',
+      currentDue: '2027-02-12',
+    })
+    expect(
+      movedClock(clock, zbaRehearing, closedOn('2027-02-05'), d('2027-01-20'))?.currentDue,
+    ).toBe('2027-02-16')
+  })
+
+  it('a closure in force at the start but since removed still closes its day for the roll', () => {
+    const calendar = buildTownCalendar(nh, [
+      { kind: 'one_off', closedOn: d('2027-02-05'), reason: 'Storm', removedOn: null },
+      { kind: 'one_off', closedOn: d('2027-03-08'), reason: 'Flood', removedOn: d('2027-03-01') },
+    ])
+    const clock = row({
+      ruleKey: 'nh.appeal.zba_rehearing',
+      startDate: '2027-01-06',
+      lengthUnit: 'days',
+      lengthValue: 30,
+      computedDue: '2027-02-05',
+      currentDue: '2027-03-03',
+    })
+    expect(movedClock(clock, zbaRehearing, calendar, d('2027-01-20'))?.currentDue).toBe(
+      '2027-03-09',
+    )
+  })
+
+  it('an overdue clock whose new due is still before today stays overdue', () => {
+    expect(
+      movedClock(
+        row({ ...rtk, status: 'overdue' }),
+        rtkResponse,
+        closedOn('2027-07-07'),
+        d('2027-07-20'),
+      )?.status,
+    ).toBe('overdue')
+  })
 })

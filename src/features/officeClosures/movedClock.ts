@@ -1,12 +1,11 @@
 import type { ClockRow } from '@/features/clocks/adjustClock'
-import { computeDue } from '@/features/clocks/computeDue'
+import { computeDue, rollToOpenDay } from '@/features/clocks/computeDue'
 import { closedDayMove } from '@/features/clocks/countingRules'
 import { describeCounting } from '@/features/clocks/describeCounting'
-import type { HolidayCalendar } from '@/features/clocks/holidayCalendar'
 import { dueInputFor } from '@/features/clocks/ruleEngine'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import type { ClockRule } from '@/features/packs/schema'
-import { addDays, type CivilDate, compareCivil, dayOfWeek, daysBetween } from '@/types/civilDate'
+import { addDays, type CivilDate, compareCivil, daysBetween } from '@/types/civilDate'
 
 export interface ClockMove {
   computedDue: CivilDate
@@ -14,17 +13,6 @@ export interface ClockMove {
   rolledFrom: CivilDate | null
   countingMethod: string
   status: 'running' | 'overdue'
-}
-
-function isClosed(day: CivilDate, holidays: HolidayCalendar): boolean {
-  const weekday = dayOfWeek(day)
-  return weekday === 0 || weekday === 6 || holidays.isHoliday(day)
-}
-
-function nextOpenDay(day: CivilDate, holidays: HolidayCalendar): CivilDate {
-  let open = day
-  while (isClosed(open, holidays)) open = addDays(open, 1)
-  return open
 }
 
 export function movedClock(
@@ -45,7 +33,7 @@ export function movedClock(
     daysBetween(storedComputed, recomputed.due),
   )
   const rolls = closedDayMove(calendar.policy, rule) === 'next'
-  const currentDue = rolls ? nextOpenDay(shifted, calendar.current) : shifted
+  const currentDue = rolls ? rollToOpenDay(shifted, 1, input.holidays) : shifted
   return {
     computedDue: recomputed.due,
     currentDue,

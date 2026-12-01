@@ -19,7 +19,7 @@ export interface DueResult {
   rolledFrom: CivilDate | null
 }
 
-function isNonBusinessDay(d: CivilDate, holidays: HolidayCalendar): boolean {
+export function isNonBusinessDay(d: CivilDate, holidays: HolidayCalendar): boolean {
   const dow = dayOfWeek(d)
   return dow === 0 || dow === 6 || holidays.isHoliday(d)
 }
@@ -39,6 +39,12 @@ function stepBusinessDays(
   return due
 }
 
+export function rollToOpenDay(from: CivilDate, step: 1 | -1, holidays: HolidayCalendar): CivilDate {
+  let day = from
+  while (isNonBusinessDay(day, holidays)) day = addDays(day, step)
+  return day
+}
+
 export function computeDue(input: DueInput): DueResult {
   const step = input.direction === 'after' ? 1 : -1
   if (input.length.unit === 'business_days' || shortPeriodApplies(input.policy, input.length)) {
@@ -55,8 +61,5 @@ export function computeDue(input: DueInput): DueResult {
   const move = closedDayMove(input.policy, input)
   if (move === 'stay' || !isNonBusinessDay(raw, input.holidays))
     return { due: raw, rolledFrom: null }
-  const direction = move === 'next' ? 1 : -1
-  let due = raw
-  while (isNonBusinessDay(due, input.holidays)) due = addDays(due, direction)
-  return { due, rolledFrom: raw }
+  return { due: rollToOpenDay(raw, move === 'next' ? 1 : -1, input.holidays), rolledFrom: raw }
 }
