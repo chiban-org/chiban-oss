@@ -50,6 +50,14 @@ async function ruleKeysOf(db: Db, applicationId: string): Promise<string[]> {
   return rows.map((clock) => clock.ruleKey)
 }
 
+function outcomeOf(outcome: string) {
+  const found = DECISION_OUTCOMES.find((candidate) => candidate === outcome)
+  if (found === undefined) {
+    throw new AppError(ErrorIds.DB_INVARIANT, `unknown decision outcome ${outcome}`)
+  }
+  return found
+}
+
 function decisionFactsOf(c: ScenarioRunOutCase) {
   const { finalReviewBoard, outcome, ...rest } = c.decisionFacts
   return {
@@ -57,7 +65,7 @@ function decisionFactsOf(c: ScenarioRunOutCase) {
     ...(finalReviewBoard === undefined
       ? {}
       : { finalReviewBoard: BoardKindSchema.parse(finalReviewBoard) }),
-    ...(outcome === undefined ? {} : { outcome: DECISION_OUTCOMES.find((o) => o === outcome) }),
+    ...(outcome === undefined ? {} : { outcome: outcomeOf(outcome) }),
   }
 }
 

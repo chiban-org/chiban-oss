@@ -16,11 +16,10 @@ afterEach(async () => {
   await handle.drop()
 })
 
-const MUST_SHOW: Readonly<Record<string, readonly string[]>> = {
-  nh: ['| 2027-06-18 | 2027-06-18 |', '| 2027-07-18 | 2027-07-18 |'],
-  me: ['Refused by operation of law'],
-  xx: [],
-}
+const MUST_SHOW = new Map<string, readonly string[]>([
+  ['nh', ['| 2027-06-18 | 2027-06-18 |', '| 2027-07-18 | 2027-07-18 |']],
+  ['me', ['Refused by operation of law']],
+])
 
 describe.each(suiteCases())('deadlines run out under %s', (id, suite) => {
   it('pins what each deadline does when it passes unanswered', async () => {
@@ -31,7 +30,8 @@ describe.each(suiteCases())('deadlines run out under %s', (id, suite) => {
     const { routeOf, rulesNeedingCoverage } = await import('@/test/packSuite/coverage')
     const { withPackForTest } = await import('@/features/packs/registry')
     const result = await runOutPin(handle.db, await suiteWorld(handle.db, suite))
-    for (const shown of MUST_SHOW[id] ?? []) expect(result.text).toContain(shown)
+    for (const shown of MUST_SHOW.get(suite.scenarios.packId) ?? [])
+      expect(result.text).toContain(shown)
     for (const each of result.cases) await expectPin(id, 'runOut', each.text, each.label)
     const required = withPackForTest(suite.pack, () =>
       rulesNeedingCoverage(suite).filter((key) => routeOf(suite, key) === 'run_out'),
