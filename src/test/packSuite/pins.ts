@@ -51,9 +51,10 @@ export async function expectPin(
   caseLabel?: string,
 ): Promise<void> {
   const path = pinPath(packId, scenario, caseLabel)
+  // eslint-disable-next-line no-restricted-properties
   const record = process.env.PACK_SUITE_RECORD === '1'
   const lineCount = text.split('\n').length - 1
   const message = pinGuardMessage(path, record, existsSync(path), lineCount)
-  if (message !== null) throw new Error(message)
+  if (message !== null) expect.fail(message)
   await expect(text).toMatchFileSnapshot(path)
 }
