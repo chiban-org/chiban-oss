@@ -1,11 +1,18 @@
-import { and, eq, isNotNull, isNull } from 'drizzle-orm'
+import { and, eq, getTableColumns, isNotNull, isNull, notInArray } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Tx } from '@/db/client'
-import { cureNotices, orderCourtSteps, orderServiceRecipients, rtkRequests } from '@/db/schema'
+import {
+  cureNotices,
+  enforcementOrders,
+  orderCourtSteps,
+  orderServiceRecipients,
+  rtkRequests,
+} from '@/db/schema'
 import { type AnyActor, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import { computeSubjectDue, type SubjectDue } from '@/features/clocks/subjectDue'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
+import { NOT_LIVE_ORDER } from '@/features/enforcement/workPlanInput'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 
@@ -79,12 +86,17 @@ export async function moveOpenSubjectDues(
   }
 
   const recipients = await tx
-    .select()
+    .select(getTableColumns(orderServiceRecipients))
     .from(orderServiceRecipients)
+    .innerJoin(enforcementOrders, eq(enforcementOrders.id, orderServiceRecipients.orderId))
     .where(
-      and(isNull(orderServiceRecipients.answeredOn), isNotNull(orderServiceRecipients.answerDue)),
+      and(
+        isNull(orderServiceRecipients.answeredOn),
+        isNotNull(orderServiceRecipients.answerDue),
+        notInArray(enforcementOrders.status, [...NOT_LIVE_ORDER]),
+      ),
     )
-    .for('update')
+    .for('update', { of: orderServiceRecipients })
   for (const row of recipients) {
     const stored = row.answerDue as SubjectDue
     const due = movedWith(stored, calendar, pack)
