@@ -1839,6 +1839,22 @@ References:
 - `application_id` refers to `applications`
 - `recipient_party_id` refers to `project_parties`
 
+### operation_of_law_outcomes
+
+File: `data/operation_of_law_outcomes.ndjson`. Ordered by application_id.
+
+- `application_id`: uuid
+- `rule_key`: text
+- `rule_version`: integer
+- `trigger`: text
+- `result`: text
+- `due_on`: date
+- `fired_on`: date
+- `created_at`: timestamp with time zone
+
+References:
+- `application_id` refers to `applications`
+
 ### order_court_steps
 
 File: `data/order_court_steps.ndjson`. Ordered by id.
