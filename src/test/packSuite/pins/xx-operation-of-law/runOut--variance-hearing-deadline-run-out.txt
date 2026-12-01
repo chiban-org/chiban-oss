@@ -9,5 +9,5 @@ Staff step | none
 ## Board panel
 Acceptance | none
 Board | Kestrel Hollow Appeals Panel
-Certification offered | yes
+Certification offered | no
 Exercise | none
