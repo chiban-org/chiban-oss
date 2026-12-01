@@ -12,6 +12,7 @@ export interface OfficeClosuresView {
     nextDate: CivilDate
     observed: boolean
   }[]
+  observedKeys: string[]
   closures: { id: string; closedOn: CivilDate; reason: string }[]
 }
 
@@ -51,6 +52,7 @@ export async function loadOfficeClosuresView(
     ),
   )
   return {
+    observedKeys: [...observedKeys],
     optionalHolidays: nextOptionalHolidays(today).map((holiday) => ({
       ...holiday,
       observed: observedKeys.has(holiday.key),

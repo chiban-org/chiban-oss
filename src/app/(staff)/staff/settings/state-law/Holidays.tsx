@@ -12,9 +12,7 @@ interface HolidayRow {
 
 function holidayRows(year: number, view: OfficeClosuresView): HolidayRow[] {
   const pack = activePack()
-  const observedKeys = new Set(
-    view.optionalHolidays.flatMap((holiday) => (holiday.observed ? [holiday.key] : [])),
-  )
+  const observedKeys = new Set(view.observedKeys)
   const packRows = [...pack.holidays(year), ...pack.holidays(year + 1)].flatMap((holiday) => {
     if (holiday.status === 'closed_by_law') {
       return [{ date: holiday.date, holiday: holiday.name, source: holiday.citation }]

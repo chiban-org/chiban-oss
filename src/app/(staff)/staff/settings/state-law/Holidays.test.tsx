@@ -11,11 +11,14 @@ import { XX_PACK } from '@/test/packs/xx'
 import type { CivilDate } from '@/types/civilDate'
 import { Holidays } from './Holidays'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  setActivePackForTest(ME_PACK)
+})
 beforeAll(() => setActivePackForTest(ME_PACK))
 afterAll(() => setActivePackForTest(null))
 
-const EMPTY_VIEW: OfficeClosuresView = { optionalHolidays: [], closures: [] }
+const EMPTY_VIEW: OfficeClosuresView = { optionalHolidays: [], observedKeys: [], closures: [] }
 
 function lanternView(observed: boolean): OfficeClosuresView {
   return {
@@ -28,6 +31,7 @@ function lanternView(observed: boolean): OfficeClosuresView {
         observed,
       },
     ],
+    observedKeys: observed ? ['lantern_day'] : [],
     closures: [{ id: 'c1', closedOn: '2027-12-08' as CivilDate, reason: 'Snow' }],
   }
 }
@@ -64,7 +68,6 @@ describe('Holidays', () => {
     expect(first).toEqual(
       [...nhLegalHolidays(2027), ...nhLegalHolidays(2028)].map((h) => formatCivilDate(h.date)),
     )
-    setActivePackForTest(ME_PACK)
   })
 
   it('shows an observed optional holiday and the one-off closures last', () => {
@@ -81,7 +84,6 @@ describe('Holidays', () => {
       .getAllByRole('cell')
       .map((cell) => cell.textContent)
     expect(last).toEqual(['December 8, 2027', 'Office closed: Snow', 'Town closure'])
-    setActivePackForTest(ME_PACK)
   })
 
   it('omits an optional holiday the town does not observe', () => {
@@ -90,6 +92,17 @@ describe('Holidays', () => {
     const section = screen.getByRole('region', { name: 'Holidays Chiban skips' })
     expect(within(section).queryByText('Lantern Day')).toBeNull()
     expect(within(section).getAllByText('Founding Day').length).toBe(2)
-    setActivePackForTest(ME_PACK)
+  })
+
+  it('shows an observed holiday that has no upcoming occurrence', () => {
+    setActivePackForTest(XX_PACK)
+    const view: OfficeClosuresView = {
+      optionalHolidays: [],
+      observedKeys: ['lantern_day'],
+      closures: [],
+    }
+    render(<Holidays year={2027} view={view} />)
+    const section = screen.getByRole('region', { name: 'Holidays Chiban skips' })
+    expect(within(section).getAllByText('Lantern Day').length).toBe(2)
   })
 })
