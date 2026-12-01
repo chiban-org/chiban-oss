@@ -45,6 +45,13 @@ function ruleOf(ruleKey: string, ruleVersion: number): PackRule | undefined {
   return rules.find((r) => r.version === ruleVersion) ?? latest
 }
 
+export function clockOperationOfLawEffects(clock: {
+  ruleKey: string
+  ruleVersion: number
+}): OperationOfLawEffects | null {
+  return operationOfLawEffects(ruleOf(clock.ruleKey, clock.ruleVersion))
+}
+
 export function clockOffersRequest(clock: { ruleKey: string; ruleVersion: number }): boolean {
-  return operationOfLawEffects(ruleOf(clock.ruleKey, clock.ruleVersion))?.offersRequest ?? false
+  return clockOperationOfLawEffects(clock)?.offersRequest ?? false
 }

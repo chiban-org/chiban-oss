@@ -1,7 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import { clocks } from '@/db/schema'
-import { offersCertification } from '@/features/boards/certificationClock'
+import { clockOffersRequest } from '@/features/clocks/operationOfLawRule'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import { packRoles } from '@/features/packs/roles'
 
@@ -12,15 +12,11 @@ export interface BoardPanelClocks {
 
 export async function boardPanelClocks(db: Db, applicationId: string): Promise<BoardPanelClocks> {
   const { rules } = packRoles()
-  const [decision] = await db
+  const open = await db
     .select({ ruleKey: clocks.ruleKey, ruleVersion: clocks.ruleVersion })
     .from(clocks)
     .where(
-      and(
-        eq(clocks.applicationId, applicationId),
-        clockRuleIs(rules.planningBoardDecision),
-        inArray(clocks.status, ['running', 'overdue']),
-      ),
+      and(eq(clocks.applicationId, applicationId), inArray(clocks.status, ['running', 'overdue'])),
     )
   const [exercise] = await db
     .select({ currentDue: clocks.currentDue })
@@ -33,7 +29,7 @@ export async function boardPanelClocks(db: Db, applicationId: string): Promise<B
       ),
     )
   return {
-    decisionOpen: decision !== undefined && offersCertification(decision),
+    decisionOpen: open.some(clockOffersRequest),
     exerciseDue: exercise?.currentDue ?? null,
   }
 }

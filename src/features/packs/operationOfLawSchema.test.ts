@@ -1,4 +1,5 @@
 import { ME_PACK_MANIFEST } from '@packs/me/manifest'
+import { NH_PACK_MANIFEST } from '@packs/nh/manifest'
 import { describe, expect, it } from 'vitest'
 import { type ClockConsequence, type ClockRule, PackManifestSchema } from '@/features/packs/schema'
 import { XX_PACK_MANIFEST } from '@/test/packs/xx/manifest'
@@ -28,6 +29,7 @@ function xxWith(consequence: unknown, overrides: Partial<ClockRule> = {}): unkno
 }
 
 describe('by_operation_of_law consequence', () => {
+  it('accepts the nh manifest', () => expect(issuesOf(NH_PACK_MANIFEST)).toEqual([]))
   it('accepts a Maine-shaped automatic refusal', () => {
     expect(issuesOf(xxWith(MAINE))).toEqual([])
   })

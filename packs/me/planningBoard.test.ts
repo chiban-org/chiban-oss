@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { recipientRolesFor } from '@/features/abutters/roles'
-import { offersCertification } from '@/features/boards/certificationClock'
 import { incompleteVoteDenies } from '@/features/boards/completenessVote'
+import { clockOffersRequest } from '@/features/clocks/operationOfLawRule'
 import { computeRuleDue, resolveRuleLength } from '@/features/clocks/ruleEngine'
 import { boardDecisionDeadlineKeys } from '@/features/decisions/decisionClocks'
 import { planRequirement } from '@/features/notices/requirementPlan'
@@ -269,10 +269,10 @@ describe('the Planning Board classifications', () => {
 
 describe('board follow-up that only the NH pack models', () => {
   it('offers selectmen certification only for an NH decision clock', () => {
-    expect(offersCertification({ ruleKey: 'nh.pb.decision', ruleVersion: 1 })).toBe(true)
+    expect(clockOffersRequest({ ruleKey: 'nh.pb.decision', ruleVersion: 1 })).toBe(true)
     expect(
       withPackForTest(ME_PACK, () =>
-        offersCertification({ ruleKey: 'me.pb.decision_no_hearing', ruleVersion: 1 }),
+        clockOffersRequest({ ruleKey: 'me.pb.decision_no_hearing', ruleVersion: 1 }),
       ),
     ).toBe(false)
   })
