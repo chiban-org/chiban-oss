@@ -1,0 +1,8 @@
+## Clocks
+Building permit exercise-by date | Town rule | Permit issued | 2027-03-02 | 2028-03-02 | 2028-03-02 | none | 12 calendar months after 2027-03-02. Start day excluded, last day included (RSA 21:35 I). | The permit expires unless renewed. | May be extended by renewal. | lapsed
+## State
+Applicant sees | Expired
+Application type | Building or demolition permit
+Completed | none
+Received | 2027-03-02
+Staff step | none

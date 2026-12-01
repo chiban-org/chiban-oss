@@ -1,0 +1,17 @@
+## Clocks
+Regional impact certified notice | RSA 36:57 III | Meeting set | 2027-04-15 | 2027-04-01 | 2027-04-01 | none | 14 calendar days before 2027-04-15. Start day excluded, last day included (RSA 21:35 I). | Certified notice later than this does not meet RSA 36:57 III. | RSA 36:57 III sets the minimum notice period. | running
+ZBA mailed notice | RSA 676:7 I(a) | Meeting set | 2027-04-15 | 2027-04-10 | 2027-04-10 | none | 5 calendar days before 2027-04-15. Start day excluded, last day included (RSA 21:35 I). | Notice later than this does not meet RSA 676:7 I(a). | RSA 676:7 I(a) sets the minimum notice period. | running
+ZBA published notice | RSA 676:7 I(b) | Meeting set | 2027-04-15 | 2027-04-10 | 2027-04-10 | none | 5 calendar days before 2027-04-15. Start day excluded, last day included (RSA 21:35 I). | Notice later than this does not meet RSA 676:7 I(b). | RSA 676:7 I(b) sets the minimum notice period. | running
+## State
+Applicant sees | Submitted
+Application type | Variance
+Completed | none
+Received | 2027-04-15
+Staff step | none
+## Board panel
+Acceptance | none
+Board | Alder Pond Zoning Board of Adjustment
+Certification offered | no
+Determination | none
+Exercise | none
+Regional impact | Regional impact has not been determined.

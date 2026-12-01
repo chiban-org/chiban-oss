@@ -1,0 +1,16 @@
+## Clocks
+Minutes and written decision filing deadline | RSA 676:3 II | Board vote | 2027-04-15 | 2027-04-22 | 2027-04-22 | none | 5 business days after 2027-04-15. Start day excluded. Saturdays, Sundays, and legal holidays are not counted (RSA 21:35 II). Does not move after counting. | If minutes and the written decision are filed later, a party may amend a rehearing motion or court petition within 30 days after actual filing (RSA 677:2, 677:4, 677:15 I). | RSA 676:3 II provides no extension. | overdue
+Motion for rehearing of a ZBA decision | RSA 677:2 | Board vote | 2027-04-15 | 2027-05-17 | 2027-05-17 | 2027-05-15 | 30 calendar days after 2027-04-15. Start day excluded, last day included (RSA 21:35 I). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (RSA 21:35 II). | An appeal filed after this date is untimely (RSA 677:2). | RSA 677:2 provides no extension. | running
+## State
+Applicant sees | Decided
+Application type | Variance
+Completed | none
+Received | 2027-04-15
+Staff step | none
+## Board panel
+Acceptance | none
+Board | Alder Pond Zoning Board of Adjustment
+Certification offered | no
+Determination | none
+Exercise | none
+Regional impact | Regional impact has not been determined.

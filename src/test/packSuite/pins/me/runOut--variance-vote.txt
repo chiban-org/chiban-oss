@@ -1,0 +1,17 @@
+## Clocks
+Court appeal of a Board of Appeals decision | 30-A MRSA §2691(3)(G), (H) | Board vote | 2027-04-15 | 2027-06-01 | 2027-06-01 | 2027-05-30 | 45 calendar days after 2027-04-15. Start day excluded, last day included (M.R. Civ. P. 6(a); 1 MRSA §71(12)). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (M.R. Civ. P. 6(a); 1 MRSA §71(12)). | An appeal filed after this date is untimely (30-A MRSA §2691(3)(G), (H)). | Only the Superior Court may extend this period, on motion for good cause shown (30-A MRSA §2691(3)(G)). | running
+Mail or hand deliver notice of the Board of Appeals decision | 30-A MRSA §2691(3)(E) | Board vote | 2027-04-15 | 2027-04-22 | 2027-04-22 | none | 7 calendar days after 2027-04-15. Start day excluded, last day included (M.R. Civ. P. 6(a); 1 MRSA §71(12)). Does not move for weekends or holidays. | 30-A MRSA §2691(3)(E) requires notice of the decision within 7 days and states no consequence for late notice. The decision shows as overdue for delivery. | 30-A MRSA §2691(3)(E) provides no extension. | overdue
+Request to the Board of Appeals to reconsider its decision | 30-A MRSA §2691(3)(F) | Board vote | 2027-04-15 | 2027-04-26 | 2027-04-26 | 2027-04-25 | 10 calendar days after 2027-04-15. Start day excluded, last day included (M.R. Civ. P. 6(a); 1 MRSA §71(12)). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (M.R. Civ. P. 6(a); 1 MRSA §71(12)). | A reconsideration request filed after this date is untimely (30-A MRSA §2691(3)(F)). | 30-A MRSA §2691(3)(F) provides no extension. | running
+## State
+Applicant sees | Decided
+Application type | Variance
+Completed | none
+Received | 2027-04-15
+Staff step | none
+## Board panel
+Acceptance | none
+Board | Alder Pond Zoning Board of Adjustment
+Certification offered | no
+Determination | none
+Exercise | none
+Regional impact | Regional impact has not been determined.

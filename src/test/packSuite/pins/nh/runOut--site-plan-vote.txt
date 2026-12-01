@@ -1,0 +1,16 @@
+## Clocks
+Court appeal of a Planning Board decision | RSA 677:15 I | Board vote | 2027-05-12 | 2027-06-11 | 2027-06-11 | none | 30 calendar days after 2027-05-12. Start day excluded, last day included (RSA 21:35 I). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (RSA 21:35 II). | An appeal filed after this date is untimely (RSA 677:15 I). | RSA 677:15 I provides no extension. | running
+Minutes and written decision filing deadline | RSA 676:3 II | Board vote | 2027-05-12 | 2027-05-19 | 2027-05-19 | none | 5 business days after 2027-05-12. Start day excluded. Saturdays, Sundays, and legal holidays are not counted (RSA 21:35 II). Does not move after counting. | If minutes and the written decision are filed later, a party may amend a rehearing motion or court petition within 30 days after actual filing (RSA 677:2, 677:4, 677:15 I). | RSA 676:3 II provides no extension. | overdue
+## State
+Applicant sees | Decided
+Application type | Site plan review (major)
+Completed | none
+Received | 2027-05-12
+Staff step | none
+## Board panel
+Acceptance | none
+Board | Alder Pond Planning Board
+Certification offered | no
+Determination | none
+Exercise | none
+Regional impact | Regional impact has not been determined.

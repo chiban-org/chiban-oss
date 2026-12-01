@@ -1,0 +1,8 @@
+## Clocks
+Local permit exercise-by date | Town rule | Permit issued | 2027-03-02 | 2028-03-02 | 2028-03-02 | none | 12 calendar months after 2027-03-02. Start day excluded, last day included (M.R. Civ. P. 6(a); 1 MRSA §71(12)). | The permit expires unless renewed. | May be extended by renewal. | lapsed
+## State
+Applicant sees | Expired
+Application type | Sign permit
+Completed | none
+Received | 2027-03-02
+Staff step | none

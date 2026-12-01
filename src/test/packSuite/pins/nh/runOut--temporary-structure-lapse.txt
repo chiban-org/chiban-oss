@@ -1,0 +1,8 @@
+## Clocks
+Temporary structure removal date | Town rule | Permit issued | 2027-03-02 | 2027-08-29 | 2027-08-29 | none | 180 calendar days after 2027-03-02. Start day excluded, last day included (RSA 21:35 I). | The temporary structure must be removed by this date. | May be extended by renewal. | lapsed
+## State
+Applicant sees | Expired
+Application type | Temporary structure permit
+Completed | none
+Received | 2027-03-02
+Staff step | none

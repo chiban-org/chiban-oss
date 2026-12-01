@@ -1,0 +1,17 @@
+## Clocks
+Planning Board filing deadline before the acceptance meeting | RSA 676:4 I(b) | Meeting set | 2027-04-14 | 2027-03-24 | 2027-03-24 | none | 21 calendar days before 2027-04-14. Start day excluded, last day included (RSA 21:35 I). Does not move for weekends or holidays. | An application filed after this date cannot be accepted at this meeting (RSA 676:4 I(b)). | RSA 676:4 I(b) sets the period; only the board's procedural rules may shorten it. | running
+Planning Board mailed notice | RSA 676:4 I(d)(1) | Meeting set | 2027-04-14 | 2027-04-04 | 2027-04-04 | none | 10 calendar days before 2027-04-14. Start day excluded, last day included (RSA 21:35 I). | Mailed notice later than this does not meet RSA 676:4 I(d)(1). | RSA 676:4 I(d)(1) sets the minimum notice period. | running
+Regional impact certified notice | RSA 36:57 III | Meeting set | 2027-04-14 | 2027-03-31 | 2027-03-31 | none | 14 calendar days before 2027-04-14. Start day excluded, last day included (RSA 21:35 I). | Certified notice later than this does not meet RSA 36:57 III. | RSA 36:57 III sets the minimum notice period. | running
+## State
+Applicant sees | Submitted
+Application type | Site plan review (major)
+Completed | none
+Received | 2027-04-14
+Staff step | none
+## Board panel
+Acceptance | none
+Board | Alder Pond Planning Board
+Certification offered | no
+Determination | none
+Exercise | none
+Regional impact | Regional impact has not been determined.
