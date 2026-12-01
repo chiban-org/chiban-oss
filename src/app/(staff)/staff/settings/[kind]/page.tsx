@@ -4,7 +4,7 @@ import { SettingsEmpty } from '@/components/settings/SettingsEmpty'
 import { SettingsHeader } from '@/components/settings/SettingsHeader'
 import { NoPermission } from '@/components/staff/NoPermission'
 import { hasCapability } from '@/features/authz/capabilities'
-import { emptyKindCopy, KIND_DESCRIPTIONS, KIND_LABELS } from '@/features/config/kindLabels'
+import { configKindDescription, configKindLabel, emptyKindCopy } from '@/features/config/kindLabels'
 import { isConfigKind, isPinnedKind, isSingletonKind, SINGLETON_KEY } from '@/features/config/kinds'
 import { choicesFromRows, namedKeyRows } from '@/features/config/referenceChoices'
 import { loadReferenceRows } from '@/features/config/referenceRows'
@@ -42,8 +42,8 @@ export default async function SettingsKindPage({ params, searchParams }: Props) 
   return (
     <main>
       <SettingsHeader
-        title={KIND_LABELS[kind]}
-        lead={KIND_DESCRIPTIONS[kind]}
+        title={configKindLabel(kind)}
+        lead={configKindDescription(kind)}
         versioned={isPinnedKind(kind)}
         action={empty ? undefined : action}
       />

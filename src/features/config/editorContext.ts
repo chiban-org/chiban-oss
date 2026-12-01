@@ -11,6 +11,7 @@ import type { RuleChoiceGroups } from '@/features/config/ruleChoices'
 import { TOWN_RULE_BOUNDS } from '@/features/config/townRuleBounds'
 import type { FormBuilderData } from '@/features/forms/formReferences'
 import type { FormField } from '@/features/forms/formSchema'
+import { type LocalOptionField, localOptionEditorModel } from '@/features/localOptions/editorModel'
 import { loadPack } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import { packRoles } from '@/features/packs/roles'
@@ -37,6 +38,7 @@ export interface EditorContext {
   }[]
   mergeFields: string[]
   buildingCodes?: StatePack['buildingCodes']
+  localOptions?: LocalOptionField[]
   ruleGroups?: RuleChoiceGroups
   boards: EditorBoard[]
   reviewers: { id: string; name: string }[]
@@ -176,6 +178,7 @@ export function editorContext(
     })),
     mergeFields: [...MERGE_FIELDS],
     buildingCodes: activePack().buildingCodes,
+    localOptions: localOptionEditorModel(activePack().manifest.localOptions),
     ruleGroups: {
       building: packRoles().ruleGroups.building,
       board: packRoles().ruleGroups.board,

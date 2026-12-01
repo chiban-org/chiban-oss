@@ -1,6 +1,10 @@
 import type { ConfigKind } from '@/features/config/kinds'
+import { activePack } from '@/features/packs/registry'
 
-export const KIND_LABELS: Record<ConfigKind, string> = {
+type PackSectionKind = 'local_options'
+type FixedKind = Exclude<ConfigKind, PackSectionKind>
+
+export const KIND_LABELS: Record<FixedKind, string> = {
   application_type: 'Application types',
   form: 'Forms',
   fee_schedule: 'Fee schedules',
@@ -19,7 +23,7 @@ export const KIND_LABELS: Record<ConfigKind, string> = {
   notification_wording: 'Notification wording',
 }
 
-export const KIND_DESCRIPTIONS: Record<ConfigKind, string> = {
+export const KIND_DESCRIPTIONS: Record<FixedKind, string> = {
   application_type:
     'The kinds of application the town accepts, each with its form, fees and workflow steps.',
   form: 'The questions an applicant answers for each kind of application.',
@@ -43,6 +47,16 @@ export const KIND_DESCRIPTIONS: Record<ConfigKind, string> = {
     'The subject and wording of each email Chiban sends to applicants, contractors, staff, reviewers, boards and records requesters.',
 }
 
+export function configKindLabel(kind: ConfigKind): string {
+  return kind === 'local_options' ? activePack().labels.localOptions.title : KIND_LABELS[kind]
+}
+
+export function configKindDescription(kind: ConfigKind): string {
+  return kind === 'local_options'
+    ? activePack().labels.localOptions.description
+    : KIND_DESCRIPTIONS[kind]
+}
+
 const START_SETTINGS = 'Start the settings'
 
 export const KIND_NEW_LABELS: Record<ConfigKind, string> = {
@@ -57,6 +71,7 @@ export const KIND_NEW_LABELS: Record<ConfigKind, string> = {
   payment_settings: START_SETTINGS,
   inspection_settings: START_SETTINGS,
   building_program: START_SETTINGS,
+  local_options: START_SETTINGS,
   board_settings: START_SETTINGS,
   regional_contacts: START_SETTINGS,
   review_routes: START_SETTINGS,
@@ -80,7 +95,7 @@ const EMPTY_COPY: Partial<Record<ConfigKind, { title: string; description: strin
 export function emptyKindCopy(kind: ConfigKind): { title: string; description: string } {
   return (
     EMPTY_COPY[kind] ?? {
-      title: `No ${KIND_LABELS[kind].toLowerCase()} yet`,
+      title: `No ${configKindLabel(kind).toLowerCase()} yet`,
       description: 'Nothing is set up here yet.',
     }
   )

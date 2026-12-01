@@ -1,4 +1,4 @@
-import { KIND_LABELS } from '@/features/config/kindLabels'
+import { configKindLabel } from '@/features/config/kindLabels'
 import type { HomeContext, HomeRow, HomeSection } from '@/features/staffHome/homeTypes'
 import {
   draftsByKind,
@@ -37,7 +37,7 @@ async function userRows(ctx: HomeContext): Promise<HomeRow[]> {
 async function draftRows(ctx: HomeContext): Promise<HomeRow[]> {
   const drafts = await draftsByKind(ctx.db, ctx.signal)
   return drafts.map((d) => ({
-    label: `${KIND_LABELS[d.kind]}: drafts not yet in use`,
+    label: `${configKindLabel(d.kind)}: drafts not yet in use`,
     count: d.count,
     href: `/staff/settings/${d.kind}?draft=draft`,
   }))

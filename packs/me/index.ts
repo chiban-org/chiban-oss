@@ -104,5 +104,9 @@ export const ME_PACK: StatePack = {
       exerciseFloorAuthority: 'town ordinance',
       abutterListIssued: { label: '30-A MRSA §4403(3)(A)', url: ME_URLS.title30Asec4403 },
     },
+    localOptions: {
+      title: 'Building permits and code',
+      description: 'Whether the town issues building permits and which building code it enforces.',
+    },
   },
 }

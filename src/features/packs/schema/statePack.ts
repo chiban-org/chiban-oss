@@ -66,6 +66,7 @@ export interface PackLabels {
   recordsRequestPrefix: string
   timeStatementDateLabel: string
   citations: PackCitations
+  localOptions: { title: string; description: string }
 }
 
 export interface PackCommonJob {

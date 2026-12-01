@@ -3,7 +3,7 @@ import { ActionForm } from '@/components/ActionForm'
 import { NewItemDialog } from '@/components/settings/NewItemDialog'
 import { SelectField, TextField } from '@/components/staff/fields'
 import { isSettableTownRule } from '@/features/config/editorContext'
-import { KIND_DESCRIPTIONS, KIND_NEW_LABELS } from '@/features/config/kindLabels'
+import { configKindDescription, KIND_NEW_LABELS } from '@/features/config/kindLabels'
 import type { ConfigKind } from '@/features/config/kinds'
 import { loadPack } from '@/features/packs/loadPack'
 import { startDraftAction } from '../actions'
@@ -44,7 +44,7 @@ function NameFields({ kind }: { kind: ConfigKind }) {
 
 export function NewConfigItem({ kind }: { kind: ConfigKind }) {
   return (
-    <NewItemDialog label={KIND_NEW_LABELS[kind]} description={KIND_DESCRIPTIONS[kind]}>
+    <NewItemDialog label={KIND_NEW_LABELS[kind]} description={configKindDescription(kind)}>
       {kind === 'application_type' ? (
         <p className="m-0 text-sm">
           Most towns start from a <Link href="/staff/settings/starters">starter template</Link>,

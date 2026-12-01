@@ -10,6 +10,7 @@ import { useEditorContext } from '@/components/config/EditorContextProvider'
 import { FeeLinesEditor } from '@/components/config/FeeLinesEditor'
 import { FormBuilder } from '@/components/config/formBuilder/FormBuilder'
 import { InspectionSettingsEditor } from '@/components/config/InspectionSettingsEditor'
+import { LocalOptionsEditor } from '@/components/config/LocalOptionsEditor'
 import { LetterBuilder } from '@/components/config/letterBuilder/LetterBuilder'
 import { NotificationWordingEditor } from '@/components/config/notificationWording/NotificationWordingEditor'
 import { PaymentSettingsEditor } from '@/components/config/PaymentSettingsEditor'
@@ -33,6 +34,7 @@ import { NO_FORM_BUILDER_DATA } from '@/features/forms/formReferences'
 import type { FormBody } from '@/features/forms/formSchema'
 import type { ChecklistBody } from '@/features/inspections/checklistSchema'
 import type { InspectionSettingsBody } from '@/features/inspections/settingsSchema'
+import type { LocalOptionsBody } from '@/features/localOptions/schema'
 import type { NotificationWordingBody } from '@/features/notifications/wording/wordingSchema'
 import type { PaymentSettingsBody } from '@/features/payments/settingsSchema'
 import type { ReviewRoutesBody } from '@/features/reviews/routesSchema'
@@ -133,6 +135,16 @@ export function BuildingProgramAdapter({ body, onChange, issues }: EditorProps) 
   return (
     <BuildingProgramEditor
       body={body as BuildingProgramBody}
+      onChange={onChange}
+      errors={errorsOf(issues)}
+    />
+  )
+}
+
+export function LocalOptionsAdapter({ body, onChange, issues }: EditorProps) {
+  return (
+    <LocalOptionsEditor
+      body={body as LocalOptionsBody}
       onChange={onChange}
       errors={errorsOf(issues)}
     />

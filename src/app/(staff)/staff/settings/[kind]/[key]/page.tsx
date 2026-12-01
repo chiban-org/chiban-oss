@@ -14,7 +14,7 @@ import {
 import { activeBoards } from '@/features/boards/townBoards'
 import { discardOffer } from '@/features/config/discardOffer'
 import { type EditorContext, editorContext, feeUsedByLabels } from '@/features/config/editorContext'
-import { KIND_DESCRIPTIONS, KIND_LABELS } from '@/features/config/kindLabels'
+import { configKindDescription, configKindLabel } from '@/features/config/kindLabels'
 import {
   type ConfigKind,
   isConfigKind,
@@ -61,12 +61,16 @@ const SINGLETON_HOMES: Partial<Record<ConfigKind, SettingsBackLink>> = {
 
 function headerFor(kind: ConfigKind, title: string) {
   if (isSingletonKind(kind)) {
-    return { title: KIND_LABELS[kind], lead: KIND_DESCRIPTIONS[kind], back: SINGLETON_HOMES[kind] }
+    return {
+      title: configKindLabel(kind),
+      lead: configKindDescription(kind),
+      back: SINGLETON_HOMES[kind],
+    }
   }
   return {
     title,
-    lead: KIND_DESCRIPTIONS[kind],
-    back: { href: `/staff/settings/${kind}`, label: KIND_LABELS[kind] },
+    lead: configKindDescription(kind),
+    back: { href: `/staff/settings/${kind}`, label: configKindLabel(kind) },
   }
 }
 

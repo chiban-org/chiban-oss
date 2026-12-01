@@ -1,0 +1,99 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { EditorContextProvider } from '@/components/config/EditorContextProvider'
+import { LocalOptionsEditor } from '@/components/config/LocalOptionsEditor'
+import type { EditorContext } from '@/features/config/editorContext'
+import { localOptionEditorModel } from '@/features/localOptions/editorModel'
+import { packById } from '@/features/packs/registry'
+import type { LocalOptionValue } from '@/features/packs/schema'
+
+afterEach(cleanup)
+
+const NH = localOptionEditorModel(packById('nh').manifest.localOptions)
+const ME = localOptionEditorModel(packById('me').manifest.localOptions)
+
+function renderEditor(
+  model: ReturnType<typeof localOptionEditorModel>,
+  values: Record<string, LocalOptionValue>,
+  facts: Record<string, number | null>,
+  errors: Record<string, string> = {},
+) {
+  const context: EditorContext = {
+    packRules: [],
+    classifications: [],
+    mergeFields: [],
+    boards: [],
+    reviewers: [],
+    townRules: {},
+    localOptions: model,
+  }
+  render(
+    <EditorContextProvider value={context}>
+      <LocalOptionsEditor
+        body={{ key: 'default', values, facts }}
+        onChange={vi.fn()}
+        errors={errors}
+      />
+    </EditorContextProvider>,
+  )
+}
+
+describe('LocalOptionsEditor', () => {
+  it('shows the NH permits switch and the fixed state code, worded as before', () => {
+    renderEditor(NH, { building_permits: true, building_code_choice: 'state_code' }, {})
+    expect(
+      screen.getByLabelText('The town issues building permits').getAttribute('aria-checked'),
+    ).toBe('true')
+    expect(screen.getByText('Building code the town enforces:', { exact: false })).toBeTruthy()
+    expect(screen.getByText('State building code')).toBeTruthy()
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.queryByLabelText('Residents')).toBeNull()
+  })
+
+  it('shows No building code when the NH choice is null', () => {
+    renderEditor(NH, { building_permits: true, building_code_choice: null }, {})
+    expect(screen.getByText('No building code')).toBeTruthy()
+    expect(screen.queryByText('State building code')).toBeNull()
+  })
+
+  it('offers Maine the three codes after No building code, and the residents field', () => {
+    renderEditor(
+      ME,
+      { building_permits: true, building_code_choice: 'me.code.mubec' },
+      { residents: 5200 },
+    )
+    const select = screen.getByLabelText('Building code the town enforces')
+    expect([...select.querySelectorAll('option')].map((o) => o.textContent)).toEqual([
+      'No building code',
+      'Maine Uniform Building Code',
+      'Maine Uniform Energy Code',
+      'Maine Uniform Building and Energy Code',
+    ])
+    expect(screen.getByLabelText<HTMLInputElement>('Residents').value).toBe('5200')
+  })
+
+  it('shows each option citation', () => {
+    renderEditor(
+      ME,
+      { building_permits: true, building_code_choice: 'me.code.mubec' },
+      { residents: 5200 },
+    )
+    expect(screen.getAllByText('10 MRSA §9724')).toHaveLength(2)
+  })
+
+  it('shows a field error under the option it names', () => {
+    renderEditor(
+      ME,
+      { building_permits: true, building_code_choice: 'me.code.mubc' },
+      { residents: 5200 },
+      {
+        'values.building_code_choice':
+          'towns over 4000 residents must enforce Maine Uniform Building and Energy Code',
+      },
+    )
+    expect(screen.getByRole('alert').textContent).toBe(
+      'towns over 4000 residents must enforce Maine Uniform Building and Energy Code',
+    )
+  })
+})

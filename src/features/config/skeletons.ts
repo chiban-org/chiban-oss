@@ -11,6 +11,7 @@ import {
   PLACEHOLDER_CODE_SECTION,
 } from '@/features/config/placeholderChecks'
 import { slugKey } from '@/features/forms/fieldKeys'
+import { defaultLocalOptionsBody } from '@/features/localOptions/evaluate'
 import { EMPTY_NOTIFICATION_WORDING } from '@/features/notifications/wording/wordingSchema'
 import { loadPack } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
@@ -99,6 +100,8 @@ export function skeletonBody(kind: ConfigKind, key: string, label: string = key)
         codeChoice: activePack().buildingCodes.defaultChoice,
         residents: null,
       }
+    case 'local_options':
+      return defaultLocalOptionsBody(activePack().manifest.localOptions)
     case 'board_settings':
       return BOARD_SETTINGS_DEFAULT
     case 'regional_contacts':

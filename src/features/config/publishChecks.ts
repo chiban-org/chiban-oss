@@ -20,6 +20,8 @@ import { townRuleValueIssue } from '@/features/config/townRuleBounds'
 import { exprFieldRefs, type FeeScheduleBody } from '@/features/fees/feeSchema'
 import type { FormBody } from '@/features/forms/formSchema'
 import { type ChecklistBody, isFinalChecklist } from '@/features/inspections/checklistSchema'
+import { localOptionIssues } from '@/features/localOptions/checks'
+import type { LocalOptionsBody } from '@/features/localOptions/schema'
 import { loadPack } from '@/features/packs/loadPack'
 import { checkTownValue } from '@/features/packs/overridePolicy'
 import { activePack } from '@/features/packs/registry'
@@ -147,6 +149,11 @@ export async function runPublishChecks(
         const at = line.indexOf(': ')
         return { path: line.slice(0, at), message: line.slice(at + 2) }
       }),
+    )
+  }
+  if (kind === 'local_options') {
+    return placeholderError(
+      localOptionIssues(body as LocalOptionsBody, activePack().manifest.localOptions),
     )
   }
   if (kind === 'town_profile') return checkTownProfile(body as TownProfileBody)

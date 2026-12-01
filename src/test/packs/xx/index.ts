@@ -115,5 +115,9 @@ export const XX_PACK: StatePack = {
       exerciseFloorAuthority: 'Vellmora Land Act 12',
       abutterListIssued: { label: 'Vellmora Land Act 9', url: null },
     },
+    localOptions: {
+      title: 'Local options',
+      description: 'Choices Vellmora law leaves to the town.',
+    },
   },
 }

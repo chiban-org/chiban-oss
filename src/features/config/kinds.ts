@@ -10,6 +10,7 @@ import { FeeScheduleBodySchema } from '@/features/fees/feeSchema'
 import { FormBodySchema } from '@/features/forms/formSchema'
 import { ChecklistBodySchema } from '@/features/inspections/checklistSchema'
 import { InspectionSettingsBodySchema } from '@/features/inspections/settingsSchema'
+import { LocalOptionsBodySchema } from '@/features/localOptions/schema'
 import { NotificationWordingBodySchema } from '@/features/notifications/wording/wordingSchema'
 import { civilDateSchema } from '@/features/packs/schema'
 import { PaymentSettingsBodySchema } from '@/features/payments/settingsSchema'
@@ -57,6 +58,7 @@ export const CONFIG_SCHEMAS: Record<ConfigKind, ZodType> = {
   payment_settings: PaymentSettingsBodySchema,
   inspection_settings: InspectionSettingsBodySchema,
   building_program: BuildingProgramBodySchema,
+  local_options: LocalOptionsBodySchema,
   board_settings: BoardSettingsBodySchema,
   regional_contacts: RegionalContactsBodySchema,
   review_routes: ReviewRoutesBodySchema,

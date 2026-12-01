@@ -92,5 +92,9 @@ export const NH_PACK: StatePack = {
         url: 'https://gc.nh.gov/rsa/html/LXIV/676/676-4.htm',
       },
     },
+    localOptions: {
+      title: 'Building permits and code',
+      description: 'Whether the town issues building permits and which building code it enforces.',
+    },
   },
 }

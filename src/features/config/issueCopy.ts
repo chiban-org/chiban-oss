@@ -1,6 +1,8 @@
 import type { z } from 'zod'
 import type { ConfigKind } from '@/features/config/kinds'
 import { MAX_FEE_CENTS, MAX_FEE_MULTIPLIER } from '@/features/fees/feeSchema'
+import { localOptionNoun } from '@/features/localOptions/editorModel'
+import { activePack } from '@/features/packs/registry'
 import { words } from '@/lib/words'
 
 type Issue = z.core.$ZodIssue
@@ -155,6 +157,10 @@ function rowPrefix(kind: ConfigKind, path: readonly PropertyKey[]): string {
 }
 
 function nounFor(kind: ConfigKind, path: readonly PropertyKey[]): string {
+  if (kind === 'local_options') {
+    const noun = localOptionNoun(activePack().manifest.localOptions, path)
+    if (noun !== undefined) return noun
+  }
   let trimmed = path
   while (trimmed.length > 0) {
     const noun = lookup(NOUNS, kind, patternOf(trimmed))
