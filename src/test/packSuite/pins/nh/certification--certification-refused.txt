@@ -1,0 +1,22 @@
+## Clocks
+Planning Board decision deadline | RSA 676:4 I(c)(1) and (f) | Application accepted as complete | 2027-04-14 | 2027-07-18 | 2027-07-18 | none | 95 calendar days after 2027-04-14. Start day excluded, last day included (RSA 21:35 I). Does not move for weekends or holidays. | If the board does not act in time, the selectmen certify approval on the application; if they fail to, the superior court may order approval on the applicant's petition (RSA 676:4 I(c)). | May be extended with the applicant’s consent. | running
+## State
+Applicant sees | Under review
+Application type | Site plan review (major)
+Completed | none
+Received | 2027-04-14
+Staff step | none
+## Board panel
+Acceptance | none
+Board | Alder Pond Planning Board
+Certification history | July 19, 2027: the selectmen refused
+Certification offered | yes
+Determination | none
+Exercise | none
+Regional impact | Regional impact: yes.
+## Activity
+Decided whether the project has regional impact
+Recorded the selectmen refusing the request
+Started the application
+## Appeal graph
+none

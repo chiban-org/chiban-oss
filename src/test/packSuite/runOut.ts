@@ -39,7 +39,7 @@ export interface RunOutResult {
   readonly startedRuleKeys: readonly string[]
 }
 
-interface StartedCase {
+export interface StartedCase {
   readonly c: ScenarioRunOutCase
   readonly applicationId: string
   readonly ruleKeys: readonly string[]
@@ -69,7 +69,11 @@ function decisionFactsOf(c: ScenarioRunOutCase) {
   }
 }
 
-async function startCase(db: Db, world: SuiteWorld, c: ScenarioRunOutCase): Promise<StartedCase> {
+export async function startCase(
+  db: Db,
+  world: SuiteWorld,
+  c: ScenarioRunOutCase,
+): Promise<StartedCase> {
   const made = await makeApplication(
     db,
     world,
