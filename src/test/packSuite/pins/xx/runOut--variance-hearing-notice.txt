@@ -8,6 +8,6 @@ Received | 2027-04-15
 Staff step | none
 ## Board panel
 Acceptance | none
-Board | Alder Pond Appeals Panel
+Board | Kestrel Hollow Appeals Panel
 Certification offered | no
 Exercise | none
