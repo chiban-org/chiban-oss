@@ -7,6 +7,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { MAX_ADJUSTMENT_DAYS } from '@/features/clocks/adjustmentKinds'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
 import { addDays, type CivilDate } from '@/types/civilDate'
@@ -140,15 +141,20 @@ export async function adjustClock(
   }
   if (input.days !== undefined && !daysInRange(input.days)) return err('days_out_of_range')
   const movesDue = input.kind !== 'waiver'
-  const newDue =
-    input.newDue ??
-    (input.days === undefined ? null : addDays(clock.currentDue as CivilDate, input.days))
-  if (movesDue && newDue === null) return err('due_required')
-  return await transactionResult(db, async (tx) => {
+  if (movesDue && input.newDue === undefined && input.days === undefined) {
+    return err('due_required')
+  }
+  return await transactionResult<{ newDue: CivilDate | null }, AdjustError>(db, async (tx) => {
+    await lockClosuresShared(tx)
+    const [fresh] = await tx.select().from(clocks).where(eq(clocks.id, input.clockId)).for('update')
+    if (fresh === undefined) return err('not_found')
+    const newDue =
+      input.newDue ??
+      (input.days === undefined ? null : addDays(fresh.currentDue as CivilDate, input.days))
     await recordAdjustment(
       tx,
       actor,
-      clock,
+      fresh,
       {
         kind: input.kind,
         days: input.days ?? null,

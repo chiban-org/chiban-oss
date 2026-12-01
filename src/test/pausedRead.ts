@@ -32,25 +32,25 @@ function wrapBuilder(builder: Builder, pause: Pause, reading: boolean): Builder 
   })
 }
 
-function wrapTx(tx: Tx, pause: Pause): Tx {
-  return new Proxy(tx, {
+type Call = (...args: unknown[]) => unknown
+
+function wrapReads<T extends object>(conn: T, pause: Pause): T {
+  return new Proxy(conn, {
     get(target, prop, receiver) {
-      if (prop !== 'select') return Reflect.get(target, prop, receiver) as unknown
-      return (...args: unknown[]) => {
-        const builder = (target.select as unknown as (...a: unknown[]) => Builder)(...args)
-        return wrapBuilder(builder, pause, false)
+      const value: unknown = Reflect.get(target, prop, receiver)
+      if (prop === 'select') {
+        return (...args: unknown[]) =>
+          wrapBuilder((value as Call).apply(target, args) as Builder, pause, false)
       }
+      if (prop === 'transaction') {
+        return (work: (tx: Tx) => Promise<unknown>) =>
+          (value as Call).call(target, (tx: Tx) => work(wrapReads(tx, pause)))
+      }
+      return value
     },
   })
 }
 
 export function pausedAfterFirstRead(db: Db, table: unknown, whilePaused: () => Promise<void>): Db {
-  const pause: Pause = { fired: false, table, whilePaused }
-  return new Proxy(db, {
-    get(target, prop, receiver) {
-      if (prop !== 'transaction') return Reflect.get(target, prop, receiver) as unknown
-      return (work: (tx: Tx) => Promise<unknown>) =>
-        target.transaction((tx) => work(wrapTx(tx, pause)))
-    },
-  })
+  return wrapReads(db, { fired: false, table, whilePaused })
 }
