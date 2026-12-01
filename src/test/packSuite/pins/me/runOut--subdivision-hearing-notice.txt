@@ -10,7 +10,7 @@ Received | 2027-04-14
 Staff step | none
 ## Board panel
 Acceptance | none
-Board | Alder Pond Planning Board
+Board | Fernhollow Planning Board
 Certification offered | no
 Determination | none
 Exercise | none
