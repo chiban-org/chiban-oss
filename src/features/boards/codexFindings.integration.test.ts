@@ -179,7 +179,7 @@ describe('review: issuing re-resolves the recipients', () => {
     if (!made.ok) throw new Error('generate failed')
     await handle.db.execute(
       (await import('drizzle-orm'))
-        .sql`update regional_impact_determinations set determination = 'yes' where application_id = ${lw.applicationId}`,
+        .sql`update determination_answers set answer = 'yes' where application_id = ${lw.applicationId} and determination_key = 'nh.regional_impact'`,
     )
     const issued = await issueList(
       handle.db,

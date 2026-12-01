@@ -103,7 +103,7 @@ function regionalView(state: string): StaffApplicationView {
     permissions: { canDetermineRegionalImpact: true },
     regionalImpact: {
       applies: true,
-      determination: { determination: 'yes', determinedOn: '2027-05-01', previousBoardRef: null },
+      answer: { answer: 'yes', determinedOn: '2027-05-01', reference: null },
       notices: [],
     },
   } as unknown as StaffApplicationView

@@ -20,4 +20,7 @@ SELECT "application_id", 'nh.des_proximity', "determination", "suggested", "reas
 FROM "des_proximity_determinations";--> statement-breakpoint
 INSERT INTO "determination_answers" ("application_id", "determination_key", "answer", "supplier_key", "determined_on", "determined_by")
 SELECT "application_id", 'me.source_water', "determination", "supplier_key", "determined_on", "determined_by"
-FROM "source_water_determinations";
+FROM "source_water_determinations";--> statement-breakpoint
+DROP TABLE "regional_impact_determinations" CASCADE;--> statement-breakpoint
+DROP TABLE "des_proximity_determinations" CASCADE;--> statement-breakpoint
+DROP TABLE "source_water_determinations" CASCADE;

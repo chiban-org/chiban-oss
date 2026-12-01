@@ -1,12 +1,9 @@
 import { and, desc, eq, ne } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import {
-  clocks,
-  codeEditionRecords,
-  regionalImpactDeterminations,
-  regionalImpactNotices,
-} from '@/db/schema'
+import { clocks, codeEditionRecords, regionalImpactNotices } from '@/db/schema'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
+import { satisfactionOf } from '@/features/determinations/answers'
+import { regionalImpactDetermination } from '@/features/determinations/declared'
 import {
   buildGateDefinition,
   type GateDefinition,
@@ -48,17 +45,14 @@ const codeEditionRecorded: GateEvaluator = async (tx, app) => {
 }
 
 const regionalImpactCleared: GateEvaluator = async (tx, app, today) => {
-  const [determination] = await tx
-    .select()
-    .from(regionalImpactDeterminations)
-    .where(eq(regionalImpactDeterminations.applicationId, app.id))
-  if (determination === undefined) {
+  const satisfied = await satisfactionOf(tx, app.id, regionalImpactDetermination())
+  if (satisfied === null) {
     return {
       status: 'unknown',
       reason: regionalDeterminationMissingReason(),
     }
   }
-  if (determination.determination !== 'yes') return { status: 'pass' }
+  if (!satisfied) return { status: 'pass' }
   const commission = await tx
     .select({ id: regionalImpactNotices.id })
     .from(regionalImpactNotices)

@@ -40,6 +40,33 @@ function determinationReferenceIssues(m: PackManifestData): string[] {
   return [...role, ...proximity]
 }
 
+const REGIONAL_IMPACT_WORKFLOW_ANSWERS = [
+  { key: 'yes', satisfies: true, requires: null },
+  { key: 'no', satisfies: false, requires: null },
+  { key: 'previously_determined', satisfies: false, requires: 'reference' },
+] as const
+
+export function regionalImpactWorkflowIssues(m: PackManifestData): string[] {
+  const key = m.roles.determinations.regionalImpact
+  const determination = m.determinations.find((d) => d.key === key)
+  if (determination === undefined) return []
+  const matches =
+    determination.answers.length === REGIONAL_IMPACT_WORKFLOW_ANSWERS.length &&
+    REGIONAL_IMPACT_WORKFLOW_ANSWERS.every((wanted) =>
+      determination.answers.some(
+        (a) =>
+          a.key === wanted.key &&
+          a.satisfies === wanted.satisfies &&
+          a.requires === wanted.requires,
+      ),
+    )
+  return matches
+    ? []
+    : [
+        `the regional impact workflow needs answers yes, no and previously_determined on ${determination.key}`,
+      ]
+}
+
 function agencyIssues(m: PackManifestData): string[] {
   return m.agencyRecipients
     .filter((a) => engineRecipientRoles.includes(a.key))
@@ -62,6 +89,7 @@ export function contractReferenceIssues(m: PackManifestData): string[] {
     ),
     ...uniqueFunctionIssues(m),
     ...determinationReferenceIssues(m),
+    ...regionalImpactWorkflowIssues(m),
     ...agencyIssues(m),
   ]
 }

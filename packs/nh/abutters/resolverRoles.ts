@@ -1,15 +1,12 @@
 import { eq } from 'drizzle-orm'
-import {
-  desProximityDeterminations,
-  regionalImpactDeterminations,
-  regionalImpactParties,
-} from '@/db/schema'
+import { regionalImpactParties } from '@/db/schema'
 import { applicantParcelIds } from '@/features/abutters/applicantParcels'
 import { applicantRecipient } from '@/features/abutters/applicantRecipient'
 import { makeRecipient } from '@/features/abutters/recipientBasis'
 import type { Provenance } from '@/features/abutters/resolution'
 import type { ConditionalRoleTrigger } from '@/features/abutters/roles'
 import { getRegionalContacts } from '@/features/boards/regionalContacts'
+import { answerFor } from '@/features/determinations/answers'
 import { professionalsFor } from '@/features/rosters/professionals'
 import { isDue } from '@/features/rosters/recheck'
 import { activeRestrictions } from '@/features/rosters/restrictions'
@@ -96,18 +93,15 @@ function asks(ctx: Context, when: ConditionalRoleTrigger): boolean {
 }
 
 async function resolveRegional(ctx: Context, contacts: Contacts): Promise<void> {
-  const [determination] = await ctx.tx
-    .select()
-    .from(regionalImpactDeterminations)
-    .where(eq(regionalImpactDeterminations.applicationId, ctx.input.applicationId))
-  if (determination === undefined) {
+  const determination = await answerFor(ctx.tx, ctx.input.applicationId, 'nh.regional_impact')
+  if (determination === null) {
     ctx.incomplete.push({
       code: 'determination_missing',
       detail: 'The regional impact determination has not been recorded.',
     })
     return
   }
-  if (determination.determination !== 'yes') return
+  if (determination.answer !== 'yes') return
   if (contacts.commission === null) {
     ctx.incomplete.push({
       code: 'regional_contacts_missing',
@@ -148,18 +142,15 @@ async function resolveRegional(ctx: Context, contacts: Contacts): Promise<void> 
 }
 
 async function resolveDes(ctx: Context, contacts: Contacts): Promise<void> {
-  const [des] = await ctx.tx
-    .select()
-    .from(desProximityDeterminations)
-    .where(eq(desProximityDeterminations.applicationId, ctx.input.applicationId))
-  if (des === undefined) {
+  const des = await answerFor(ctx.tx, ctx.input.applicationId, 'nh.des_proximity')
+  if (des === null) {
     ctx.incomplete.push({
       code: 'determination_missing',
       detail: 'The NH DES 500-foot determination has not been recorded.',
     })
     return
   }
-  if (des.determination !== 'within_500ft') return
+  if (des.answer !== 'within_500ft') return
   if (contacts.nhDes === null) {
     ctx.incomplete.push({
       code: 'des_contact_missing',

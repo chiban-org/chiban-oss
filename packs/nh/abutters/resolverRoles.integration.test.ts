@@ -208,8 +208,9 @@ describe('other roles', () => {
   })
 
   it('a missing determination is determination_missing', async () => {
-    await handle.db.execute(sql`delete from regional_impact_determinations`)
-    await handle.db.execute(sql`delete from des_proximity_determinations`)
+    await handle.db.execute(
+      sql`delete from determination_answers where determination_key in ('nh.regional_impact', 'nh.des_proximity')`,
+    )
     const output = await resolve([])
     expect(output.incomplete.map((i) => i.code)).toEqual(
       expect.arrayContaining(['determination_missing']),

@@ -1,15 +1,12 @@
 import { and, asc, eq } from 'drizzle-orm'
 import type { ChecklistItem } from '@/components/notices/NoticeChecklist'
 import type { Db } from '@/db/client'
-import {
-  applicationMunicipalities,
-  documents,
-  noticeSets,
-  sourceWaterDeterminations,
-} from '@/db/schema'
+import { applicationMunicipalities, documents, noticeSets } from '@/db/schema'
 import { currentIssuedList } from '@/features/abutters/queries'
 import { getRegionalContacts } from '@/features/boards/regionalContacts'
 import { checklistFor } from '@/features/decisions/decisionView'
+import { answerOf, type DeterminationAnswerRow } from '@/features/determinations/answers'
+import { supplierDetermination } from '@/features/determinations/declared'
 import { evidenceOf } from '@/features/documents/evidence'
 import { RECEIPT_SUBJECT, receiptSetOutOfDate } from '@/features/notices/receiptNotices'
 import { hasReceiptNotices } from '@/features/notices/requirementsFor'
@@ -38,15 +35,18 @@ export interface ReceiptPanel {
   }
 }
 
-function sourceWaterText(
-  row: { determination: 'within' | 'not_within'; supplierKey: string | null } | undefined,
-  supplierName: string | null,
-): string {
-  if (row === undefined)
-    return 'The source water protection area determination has not been recorded.'
-  if (row.determination === 'not_within')
+function sourceWaterText(row: DeterminationAnswerRow | null, supplierName: string | null): string {
+  if (row === null) return 'The source water protection area determination has not been recorded.'
+  if (row.answer === 'not_within')
     return 'The project is not within a source water protection area.'
   return `The project is within a source water protection area. Supplier: ${supplierName ?? row.supplierKey ?? 'not named'}.`
+}
+
+function sourceWaterAnswer(
+  row: DeterminationAnswerRow | null,
+): ReceiptPanel['sourceWater']['determination'] {
+  if (row?.answer === 'within' || row?.answer === 'not_within') return row.answer
+  return ''
 }
 
 export async function loadReceiptPanel(
@@ -62,10 +62,7 @@ export async function loadReceiptPanel(
   const { applicationId, classification } = input
   if (classification === undefined || !hasReceiptNotices(classification)) return null
   const contacts = await getRegionalContacts(db, signal)
-  const [water] = await db
-    .select()
-    .from(sourceWaterDeterminations)
-    .where(eq(sourceWaterDeterminations.applicationId, applicationId))
+  const water = await answerOf(db, applicationId, supplierDetermination())
   const listed = await db
     .select()
     .from(applicationMunicipalities)
@@ -101,7 +98,7 @@ export async function loadReceiptPanel(
         water,
         contacts.waterSuppliers.find((s) => s.key === water?.supplierKey)?.name ?? null,
       ),
-      determination: water?.determination ?? '',
+      determination: sourceWaterAnswer(water),
       supplierKey: water?.supplierKey ?? '',
       suppliers: contacts.waterSuppliers.map((s) => ({ key: s.key, name: s.name })),
     },

@@ -4,11 +4,10 @@ import {
   acceptanceSchedules,
   applications,
   clocks,
-  desProximityDeterminations,
-  regionalImpactDeterminations,
   regionalImpactParties,
   trcRoutings,
 } from '@/db/schema'
+import { answerFor } from '@/features/determinations/answers'
 import type { ReviewRoutesBody } from '@/features/reviews/routesSchema'
 import { CHECK_PASSED, refuseField } from '@/server/formInput'
 import { dateMessage, idMessage, textMessage } from '@/test/boardCases'
@@ -92,11 +91,8 @@ describeActionCases(h, 'desDeterminationAction', {
   refusals: { ...STAFF_REFUSALS, invalid: desRefusal, checkOnly: CHECK_PASSED },
   accepted: async (result, { db, input }) => {
     expect(result).toEqual({ ok: true, message: 'Determination recorded.' })
-    const [row] = await db
-      .select({ determination: desProximityDeterminations.determination })
-      .from(desProximityDeterminations)
-      .where(eq(desProximityDeterminations.applicationId, String(input.applicationId)))
-    expect(row).toEqual({ determination: 'not_applicable' })
+    const row = await answerFor(db, String(input.applicationId), 'nh.des_proximity')
+    expect(row?.answer).toBe('not_applicable')
   },
 })
 

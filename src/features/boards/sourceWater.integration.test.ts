@@ -1,8 +1,11 @@
+import { ME_PACK } from '@packs/me'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { applicationMunicipalities, applications, sourceWaterDeterminations } from '@/db/schema'
+import { applicationMunicipalities, applications } from '@/db/schema'
 import { setApplicationMunicipalities } from '@/features/boards/applicationMunicipalities'
 import { recordSourceWaterDetermination } from '@/features/boards/sourceWater'
+import { answersFor } from '@/features/determinations/answers'
+import { setActivePackForTest } from '@/features/packs/registry'
 import {
   ALDER_POND_CONTACTS,
   type BoardWorld,
@@ -32,8 +35,10 @@ beforeEach(async () => {
       },
     ],
   })
+  setActivePackForTest(ME_PACK)
 })
 afterEach(async () => {
+  setActivePackForTest(null)
   await handle.drop()
 })
 
@@ -47,10 +52,11 @@ describe('recordSourceWaterDetermination', () => {
       NOW,
     )
     expect(result.ok).toBe(true)
-    const [row] = await handle.db.select().from(sourceWaterDeterminations)
+    const [row] = await answersFor(handle.db, applicationId)
     expect(row).toMatchObject({
       applicationId,
-      determination: 'within',
+      determinationKey: 'me.source_water',
+      answer: 'within',
       supplierKey: 'lakeside_water',
       determinedOn: '2027-03-24',
       determinedBy: world.staff.userId,
@@ -67,7 +73,7 @@ describe('recordSourceWaterDetermination', () => {
         NOW,
       ),
     ).toEqual({ ok: false, error: 'supplier_required' })
-    expect(await handle.db.select().from(sourceWaterDeterminations)).toHaveLength(0)
+    expect(await answersFor(handle.db, applicationId)).toHaveLength(0)
   })
 
   it('within with a supplier the town has not listed is refused', async () => {
@@ -80,7 +86,7 @@ describe('recordSourceWaterDetermination', () => {
         NOW,
       ),
     ).toEqual({ ok: false, error: 'unknown_supplier' })
-    expect(await handle.db.select().from(sourceWaterDeterminations)).toHaveLength(0)
+    expect(await answersFor(handle.db, applicationId)).toHaveLength(0)
   })
 
   it('not_within drops any supplier named', async () => {
@@ -91,8 +97,8 @@ describe('recordSourceWaterDetermination', () => {
       signal,
       NOW,
     )
-    const [row] = await handle.db.select().from(sourceWaterDeterminations)
-    expect(row).toMatchObject({ determination: 'not_within', supplierKey: null })
+    const [row] = await answersFor(handle.db, applicationId)
+    expect(row).toMatchObject({ answer: 'not_within', supplierKey: null })
   })
 
   it('recording again replaces the determination', async () => {
@@ -105,9 +111,9 @@ describe('recordSourceWaterDetermination', () => {
         NOW,
       )
     }
-    const rows = await handle.db.select().from(sourceWaterDeterminations)
+    const rows = await answersFor(handle.db, applicationId)
     expect(rows).toHaveLength(1)
-    expect(rows[0]?.determination).toBe('within')
+    expect(rows[0]?.answer).toBe('within')
   })
 
   it('a reviewer without abutter rights is forbidden', async () => {

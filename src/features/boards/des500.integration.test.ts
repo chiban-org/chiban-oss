@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { parcels } from '@/db/schema'
 import { setApplicantParcels } from '@/features/abutters/applicantParcels'
 import { recordDesDetermination, suggestDesProximity } from '@/features/boards/des500'
+import { answersFor } from '@/features/determinations/answers'
 import { importScenario } from '@/test/abutterWorld'
 import { type BoardWorld, setupBoardWorld, submitBoardApplication } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -172,8 +173,12 @@ describe('recordDesDetermination', () => {
       NOW,
     )
     expect(result.ok).toBe(true)
-    const [row] = await handle.db.query.desProximityDeterminations.findMany()
-    expect(row).toMatchObject({ determination: 'within_500ft', determinedOn: '2027-03-24' })
+    const [row] = await answersFor(handle.db, id)
+    expect(row).toMatchObject({
+      determinationKey: 'nh.des_proximity',
+      answer: 'within_500ft',
+      determinedOn: '2027-03-24',
+    })
     expect(row?.suggested).toMatchObject({ state: 'known' })
   })
 
@@ -245,6 +250,6 @@ describe('recordDesDetermination', () => {
         NOW,
       )
     }
-    expect(await handle.db.query.desProximityDeterminations.findMany()).toHaveLength(1)
+    expect(await answersFor(handle.db, id)).toHaveLength(1)
   })
 })

@@ -1,12 +1,6 @@
 import { eq } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
-import {
-  desProximityDeterminations,
-  noticeItems,
-  noticeSets,
-  regionalImpactDeterminations,
-  sourceWaterDeterminations,
-} from '@/db/schema'
+import { noticeItems, noticeSets } from '@/db/schema'
 import { drawnForCurrentParcels } from '@/features/abutters/listCurrency'
 import { currentIssuedList } from '@/features/abutters/queries'
 import { loadApplicationContext } from '@/features/applications/context'
@@ -14,6 +8,12 @@ import type { BoardSettingsBody } from '@/features/boards/boardSettingsSchema'
 import { boardForKind } from '@/features/boards/townBoards'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { getPublished } from '@/features/config/store'
+import { satisfactionOf } from '@/features/determinations/answers'
+import {
+  proximityDetermination,
+  regionalImpactDetermination,
+  supplierDetermination,
+} from '@/features/determinations/declared'
 import type { NoticeChannel } from '@/features/notices/channels'
 import {
   type PlanInput,
@@ -55,26 +55,21 @@ async function flagsFor(
   applicationId: string,
   needs: { regionalImpact: boolean; des: boolean; sourceWater: boolean },
 ): Promise<RequirementFlags | null> {
-  const [ri] = await tx
-    .select({ determination: regionalImpactDeterminations.determination })
-    .from(regionalImpactDeterminations)
-    .where(eq(regionalImpactDeterminations.applicationId, applicationId))
+  const ri = await satisfactionOf(tx, applicationId, regionalImpactDetermination())
   const hasRegionalImpact = packRoles().rules.regionalImpactDetermination !== null
-  if (ri === undefined && hasRegionalImpact && needs.regionalImpact) return null
-  const [des] = await tx
-    .select({ determination: desProximityDeterminations.determination })
-    .from(desProximityDeterminations)
-    .where(eq(desProximityDeterminations.applicationId, applicationId))
-  if (needs.des && des === undefined) return null
-  const [sourceWater] = await tx
-    .select({ determination: sourceWaterDeterminations.determination })
-    .from(sourceWaterDeterminations)
-    .where(eq(sourceWaterDeterminations.applicationId, applicationId))
-  if (needs.sourceWater && sourceWater === undefined) return null
+  if (ri === null && hasRegionalImpact && needs.regionalImpact) return null
+  const des = await satisfactionOf(
+    tx,
+    applicationId,
+    proximityDetermination()?.determination ?? null,
+  )
+  if (needs.des && des === null) return null
+  const sourceWater = await satisfactionOf(tx, applicationId, supplierDetermination())
+  if (needs.sourceWater && sourceWater === null) return null
   return {
-    regionalImpact: ri?.determination === 'yes',
-    desWithin: des?.determination === 'within_500ft',
-    sourceWaterArea: sourceWater === undefined ? null : sourceWater.determination === 'within',
+    regionalImpact: ri === true,
+    desWithin: des === true,
+    sourceWaterArea: sourceWater,
   }
 }
 

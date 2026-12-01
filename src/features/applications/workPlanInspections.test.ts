@@ -44,7 +44,7 @@ function view(o: Partial<PlanView> = {}): PlanView {
     gatesAhead: [{ to: 'issued', results: [EDITION, FEES] }],
     allowsDirectIssue: false,
     clocks: [CLOCK],
-    regionalImpact: { applies: false, determination: null, notices: [] },
+    regionalImpact: { applies: false, answer: null, notices: [] },
     ...o,
   } as PlanView
 }

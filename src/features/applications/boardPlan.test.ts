@@ -36,7 +36,7 @@ function filed(o: Partial<PlanView> = {}): PlanView {
     ],
     allowsDirectIssue: false,
     clocks: [COMPLETENESS],
-    regionalImpact: { applies: false, determination: null, notices: [] },
+    regionalImpact: { applies: false, answer: null, notices: [] },
     ...o,
   } as PlanView
 }

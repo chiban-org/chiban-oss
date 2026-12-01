@@ -1,16 +1,6 @@
 import { date, index, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { applications } from './projects'
 
-export const regionalImpactDeterminations = pgTable('regional_impact_determinations', {
-  applicationId: uuid('application_id')
-    .primaryKey()
-    .references(() => applications.id),
-  determination: text('determination', { enum: ['yes', 'no', 'previously_determined'] }).notNull(),
-  previousBoardRef: text('previous_board_ref'),
-  determinedOn: date('determined_on', { mode: 'string' }).notNull(),
-  determinedBy: uuid('determined_by').notNull(),
-})
-
 export const regionalImpactNotices = pgTable(
   'regional_impact_notices',
   {
@@ -43,29 +33,6 @@ export const regionalImpactParties = pgTable(
   },
   (t) => [primaryKey({ columns: [t.applicationId, t.municipalityKey] })],
 )
-
-export const desProximityDeterminations = pgTable('des_proximity_determinations', {
-  applicationId: uuid('application_id')
-    .primaryKey()
-    .references(() => applications.id),
-  suggested: jsonb('suggested').notNull(),
-  determination: text('determination', {
-    enum: ['within_500ft', 'not_within', 'not_applicable'],
-  }).notNull(),
-  reason: text('reason').notNull().default(''),
-  determinedBy: uuid('determined_by').notNull(),
-  determinedOn: date('determined_on', { mode: 'string' }).notNull(),
-})
-
-export const sourceWaterDeterminations = pgTable('source_water_determinations', {
-  applicationId: uuid('application_id')
-    .primaryKey()
-    .references(() => applications.id),
-  determination: text('determination', { enum: ['within', 'not_within'] }).notNull(),
-  supplierKey: text('supplier_key'),
-  determinedBy: uuid('determined_by').notNull(),
-  determinedOn: date('determined_on', { mode: 'string' }).notNull(),
-})
 
 export const applicationMunicipalities = pgTable(
   'application_municipalities',

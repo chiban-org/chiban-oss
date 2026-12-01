@@ -65,5 +65,10 @@ describe('pack_determinations migration', () => {
         determined_by: ACTOR,
       },
     ])
+    expect(
+      await q(sql`select to_regclass('regional_impact_determinations') as a,
+        to_regclass('des_proximity_determinations') as b,
+        to_regclass('source_water_determinations') as c`),
+    ).toEqual([{ a: null, b: null, c: null }])
   })
 })

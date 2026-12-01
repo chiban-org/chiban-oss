@@ -9,7 +9,6 @@ import {
   feeAssessments,
   feeOverrides,
   projects,
-  regionalImpactDeterminations,
   regionalImpactNotices,
 } from '@/db/schema'
 import { acceptsIssuanceAppeal } from '@/features/appeals/appeals'
@@ -36,6 +35,8 @@ import { getVersion } from '@/features/config/store'
 import { varianceValidity } from '@/features/decisions/recording'
 import type { VarianceValidity } from '@/features/decisions/recordingRequired'
 import { loadRelianceView, type RelianceView } from '@/features/decisions/relianceView'
+import { answerOf, type DeterminationAnswerRow } from '@/features/determinations/answers'
+import { regionalImpactDetermination } from '@/features/determinations/declared'
 import { holdBlocksApplication } from '@/features/enforcement/holdReads'
 import type { FeeComputation } from '@/features/fees/computeFees'
 import { previewFees } from '@/features/fees/preview'
@@ -101,7 +102,7 @@ export interface StaffApplicationView {
   } | null
   regionalImpact: {
     applies: boolean
-    determination: typeof regionalImpactDeterminations.$inferSelect | null
+    answer: DeterminationAnswerRow | null
     notices: (typeof regionalImpactNotices.$inferSelect)[]
   }
   appeals: (typeof appeals.$inferSelect)[]
@@ -194,10 +195,7 @@ export async function getStaffApplicationView(
     record === undefined ? undefined : pack.codeEditions.find((e) => e.key === record.editionKey)
   const roles = packRoles()
   const recordRule = pack.rules.find((r) => r.key === roles.rules.codeEditionRecord)
-  const [determination] = await db
-    .select()
-    .from(regionalImpactDeterminations)
-    .where(eq(regionalImpactDeterminations.applicationId, applicationId))
+  const regionalAnswer = await answerOf(db, applicationId, regionalImpactDetermination())
   return {
     id: app.id,
     number: app.number,
@@ -251,7 +249,7 @@ export async function getStaffApplicationView(
       applies:
         roles.rules.regionalImpactGate !== null &&
         effectiveBindings(app.typeBody, pack).includes(roles.rules.regionalImpactGate),
-      determination: determination ?? null,
+      answer: regionalAnswer,
       notices: await db
         .select()
         .from(regionalImpactNotices)

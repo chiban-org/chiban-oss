@@ -47,7 +47,7 @@ async function resolve(tx: Tx, input: ResolverInput, signal: AbortSignal): Promi
       ? await resolveOwners(tx, input, incomplete, signal)
       : []),
     ...(await officeRecipients(ctx, input.roles)),
-    ...(wantsWater(input) ? await resolveWaterSupplier(ctx) : []),
+    ...(wantsWater(input) ? await resolveWaterSupplier(ctx, 'me.source_water') : []),
     ...(await resolveTownParties(ctx, input.roles)),
   ]
   return { recipients: mergeRecipients(recipients), incomplete }

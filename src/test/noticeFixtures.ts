@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
-import { abutterLists, desProximityDeterminations, files } from '@/db/schema'
+import { abutterLists, files } from '@/db/schema'
 import type { Recipient } from '@/features/abutters/resolution'
 import type { RecipientRole } from '@/features/abutters/roles'
+import { saveAnswer } from '@/features/determinations/answers'
 import { attachDocument } from '@/features/documents/attach'
 import { noticeStatus } from '@/features/notices/noticeStatus'
 import { type ProofMethod, referenceRequired } from '@/features/notices/proofMethods'
@@ -59,13 +60,16 @@ export async function recordDesProximity(
   determination: 'within_500ft' | 'not_within' | 'not_applicable',
   determinedOn = '2027-03-01',
 ): Promise<void> {
-  await db.insert(desProximityDeterminations).values({
-    applicationId,
-    suggested: {},
-    determination,
-    reason: 'fixture',
-    determinedBy: world.staff.userId,
-    determinedOn,
+  await db.transaction(async (tx) => {
+    await saveAnswer(tx, {
+      applicationId,
+      determinationKey: 'nh.des_proximity',
+      answer: determination,
+      suggested: {},
+      reason: 'fixture',
+      determinedBy: world.staff.userId,
+      determinedOn,
+    })
   })
 }
 

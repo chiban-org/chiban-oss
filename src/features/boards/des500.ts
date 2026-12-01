@@ -1,7 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db, DbOrTx } from '@/db/client'
-import { desProximityDeterminations } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { uuidArray } from '@/db/uuidList'
 import { applicantParcelIds } from '@/features/abutters/applicantParcels'
@@ -11,10 +10,10 @@ import { flagIssuedListStale } from '@/features/abutters/staleList'
 import { lockedAndFinished } from '@/features/applications/lockApplication'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
+import { saveAnswer } from '@/features/determinations/answers'
+import { proximityDetermination } from '@/features/determinations/declared'
 import { getLayerStatus } from '@/features/gis/layerStatus'
 import { type HonestValue, honestFromLayer } from '@/features/honest/honest'
-import { loadPack, ruleByKey } from '@/features/packs/loadPack'
-import { packRoles, requireRuleRole } from '@/features/packs/roles'
 import type { ProximityRule } from '@/features/packs/schema'
 import { mayManageAbutters } from '@/features/rosters/manage'
 import { townToday } from '@/features/town/today'
@@ -24,23 +23,18 @@ const MIN_REASON_LENGTH = 10
 
 export type DesSuggestion = HonestValue<{ within: boolean; withinFt: number | null }>
 
-function proximityRule(key: string): ProximityRule {
-  const rule = ruleByKey(loadPack(), key)
-  if (rule.kind !== 'proximity') {
-    throw new AppError(ErrorIds.PACK_UNKNOWN_RULE, 'The DES notice rule is not a proximity rule', {
-      key,
+function requireProximity(): NonNullable<ReturnType<typeof proximityDetermination>> {
+  const proximity = proximityDetermination()
+  if (proximity === null) {
+    throw new AppError(ErrorIds.PACK_UNKNOWN_RULE, 'The jurisdiction pack has no rule for this', {
+      role: 'desProximity',
     })
   }
-  return rule
+  return proximity
 }
 
 export function desRule(): ProximityRule {
-  return proximityRule(requireRuleRole('desProximity'))
-}
-
-export function desRuleIfPresent(): ProximityRule | null {
-  const key = packRoles().rules.desProximity
-  return key === null ? null : proximityRule(key)
+  return requireProximity().rule
 }
 
 async function anyUnmapped(db: DbOrTx, parcelIds: string[]): Promise<boolean> {
@@ -106,18 +100,15 @@ export async function recordDesDetermination(
     if (needsReason(input.determination, suggested) && reason.length < MIN_REASON_LENGTH) {
       return err('reason_required')
     }
-    const values = {
+    await saveAnswer(tx, {
       applicationId: input.applicationId,
+      determinationKey: requireProximity().determination.key,
+      answer: input.determination,
       suggested,
-      determination: input.determination,
       reason,
       determinedBy: actor.userId,
       determinedOn: await townToday(tx, now, signal),
-    }
-    await tx
-      .insert(desProximityDeterminations)
-      .values(values)
-      .onConflictDoUpdate({ target: desProximityDeterminations.applicationId, set: values })
+    })
     await flagIssuedListStale(tx, input.applicationId, signal)
     await writeAudit(
       tx,

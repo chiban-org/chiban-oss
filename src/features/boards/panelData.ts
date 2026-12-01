@@ -4,9 +4,6 @@ import {
   acceptanceSchedules,
   applicationProfessionals,
   boardMeetings,
-  desProximityDeterminations,
-  regionalImpactDeterminations,
-  regionalImpactParties,
   selectmenCertifications,
 } from '@/db/schema'
 import { applicantParcelIds } from '@/features/abutters/applicantParcels'
@@ -20,13 +17,11 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { certificationPhrase } from '@/features/boards/certificationWords'
-import { desRuleIfPresent, suggestDesProximity } from '@/features/boards/des500'
-import { desText, suggestionText } from '@/features/boards/desPanelText'
 import { type MeetingEligibility, meetingEligibility } from '@/features/boards/meetingEligibility'
 import { boardPanelClocks, boundByClassification } from '@/features/boards/panelClocks'
 import { loadReceiptPanel, type ReceiptPanel } from '@/features/boards/receiptPanel'
-import { getRegionalContacts } from '@/features/boards/regionalContacts'
 import { boardForKind, missingBoardMessage } from '@/features/boards/townBoards'
+import { loadDeterminationPanel } from '@/features/determinations/panelView'
 import { loadPack } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import { packRoles } from '@/features/packs/roles'
@@ -92,22 +87,6 @@ const PROFESSION_TEXT = {
   soil_scientist: 'Soil scientist',
 } as const
 
-const DETERMINATION_TEXT = {
-  yes: 'Regional impact: yes',
-  no: 'Regional impact: no',
-  previously_determined: 'Regional impact: previously determined by another board',
-} as const
-
-function joinNames(names: string[]): string {
-  if (names.length <= 1) return names.join('')
-  return `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`
-}
-
-function regionalSummary(text: string | null, names: string[]): string {
-  if (text === null) return 'Regional impact has not been determined.'
-  return names.length === 0 ? `${text}.` : `${text}. Affected municipalities: ${joinNames(names)}.`
-}
-
 const STALE_ISSUED = 'Issued, out of date. Draw and issue a new list.'
 
 const LIST_STATUS = {
@@ -145,7 +124,6 @@ export async function loadBoardPanel(
   const today = await townToday(db, new Date(), signal)
   const pack = loadPack()
   const classification = pack.classifications.find((c) => c.key === app.typeBody.classification)
-  const contacts = await getRegionalContacts(db, signal)
   const meetings =
     boardRow === null
       ? []
@@ -166,28 +144,8 @@ export async function loadBoardPanel(
     .from(acceptanceSchedules)
     .innerJoin(boardMeetings, eq(boardMeetings.id, acceptanceSchedules.meetingId))
     .where(eq(acceptanceSchedules.applicationId, applicationId))
-  const [determination] = await db
-    .select()
-    .from(regionalImpactDeterminations)
-    .where(eq(regionalImpactDeterminations.applicationId, applicationId))
-  const parties = await db
-    .select()
-    .from(regionalImpactParties)
-    .where(eq(regionalImpactParties.applicationId, applicationId))
-  const [des] = await db
-    .select()
-    .from(desProximityDeterminations)
-    .where(eq(desProximityDeterminations.applicationId, applicationId))
   const { rules } = packRoles()
-  const proximity = desRuleIfPresent()
-  const desApplies =
-    proximity !== null &&
-    classification?.abutters?.conditionalRoles.some((r) => r.when === 'des_within_500ft') === true
-  const distanceFt = proximity?.distanceFt ?? 0
-  const suggested = desApplies
-    ? await suggestDesProximity(db, applicationId, new Date(), signal)
-    : { state: 'unknown' as const }
-  const text = suggestionText(suggested, distanceFt)
+  const determinations = await loadDeterminationPanel(db, applicationId, classification, signal)
   const versions = await listVersions(db, applicationId, signal)
   const stale = await hasOpenRegeneration(db, applicationId)
   const people = await db
@@ -222,26 +180,7 @@ export async function loadBoardPanel(
       text: `${formatCivilDate(m.meetingDate)}, ${m.kind === 'special' ? 'special' : 'regular'} meeting`,
     })),
     today,
-    regional: {
-      applies: rules.regionalImpactDetermination !== null,
-      text: determination === undefined ? null : DETERMINATION_TEXT[determination.determination],
-      summary: regionalSummary(
-        determination === undefined ? null : DETERMINATION_TEXT[determination.determination],
-        contacts.municipalities
-          .filter((m) => parties.some((p) => p.municipalityKey === m.key))
-          .map((m) => m.name)
-          .sort(),
-      ),
-      options: contacts.municipalities.map((m) => ({ key: m.key, name: m.name })),
-      chosen: parties.map((p) => p.municipalityKey),
-    },
-    des: {
-      applies: desApplies,
-      suggestion: text.suggestion,
-      distanceText: text.distance,
-      suggestedDetermination: text.determination,
-      determinationText: des === undefined ? null : desText(des.determination),
-    },
+    ...determinations,
     lists: versions.map((v) => ({
       id: v.id,
       version: v.version,

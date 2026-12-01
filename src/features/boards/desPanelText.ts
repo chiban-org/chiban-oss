@@ -1,7 +1,7 @@
-import type { DesDetermination, suggestDesProximity } from '@/features/boards/des500'
+import type { suggestDesProximity } from '@/features/boards/des500'
 import { activePack } from '@/features/packs/registry'
 
-export function desText(determination: DesDetermination): string {
+export function desText(determination: string): string {
   const agency = activePack().labels.environmentalAgencyShort
   if (determination === 'within_500ft') {
     return `Within the distance of a water body: ${agency} receives notice`

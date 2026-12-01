@@ -23,7 +23,7 @@ function conditionsOffered(view: StaffApplicationView): boolean {
 }
 
 function regionalEmpty(view: StaffApplicationView): boolean {
-  return view.regionalImpact.determination === null && view.regionalImpact.notices.length === 0
+  return view.regionalImpact.answer === null && view.regionalImpact.notices.length === 0
 }
 
 function moneyPanels({ view, payments, inspections, hosted, license }: RecordPanelsInput): Panel[] {

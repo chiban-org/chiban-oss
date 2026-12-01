@@ -47,7 +47,7 @@ function input(o: Options = {}): RecordPanelsInput {
     reliance: null,
     parties: many(o.parties, (i) => ({ id: `p${i}`, name: 'Pat', role: 'owner' })),
     codeEdition: null,
-    regionalImpact: { applies: false, determination: null, notices: [] },
+    regionalImpact: { applies: false, answer: null, notices: [] },
     permissions: { canIssue: o.canIssue === true },
   } as unknown as StaffApplicationView
   return {

@@ -1,11 +1,11 @@
-import { eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
-import {
-  desProximityDeterminations,
-  regionalImpactDeterminations,
-  sourceWaterDeterminations,
-} from '@/db/schema'
 import type { ApplicationContext } from '@/features/applications/context'
+import { satisfactionOf } from '@/features/determinations/answers'
+import {
+  proximityDetermination,
+  regionalImpactDetermination,
+  supplierDetermination,
+} from '@/features/determinations/declared'
 import { planRequirement, type RequirementFlags } from '@/features/notices/requirementPlan'
 import { requirementsFor } from '@/features/notices/requirementsFor'
 import { townLeads } from '@/features/notices/townLeads'
@@ -27,36 +27,22 @@ function asksSourceWater(classification: ProceedingClassification): boolean {
   )
 }
 
-async function sourceWaterRow(db: DbOrTx, applicationId: string, asked: boolean) {
-  if (!asked) return []
-  return await db
-    .select({ determination: sourceWaterDeterminations.determination })
-    .from(sourceWaterDeterminations)
-    .where(eq(sourceWaterDeterminations.applicationId, applicationId))
-}
-
 async function strictestFlags(
   db: DbOrTx,
   applicationId: string,
   classification: ProceedingClassification,
 ): Promise<RequirementFlags> {
   const asked = asksSourceWater(classification)
-  const [[ri], [des], [sourceWater]] = await Promise.all([
-    db
-      .select({ determination: regionalImpactDeterminations.determination })
-      .from(regionalImpactDeterminations)
-      .where(eq(regionalImpactDeterminations.applicationId, applicationId)),
-    db
-      .select({ determination: desProximityDeterminations.determination })
-      .from(desProximityDeterminations)
-      .where(eq(desProximityDeterminations.applicationId, applicationId)),
-    sourceWaterRow(db, applicationId, asked),
+  const [ri, des, sourceWater] = await Promise.all([
+    satisfactionOf(db, applicationId, regionalImpactDetermination()),
+    satisfactionOf(db, applicationId, proximityDetermination()?.determination ?? null),
+    asked ? satisfactionOf(db, applicationId, supplierDetermination()) : null,
   ])
   const hasRegionalImpact = packRoles().rules.regionalImpactDetermination !== null
   return {
-    regionalImpact: hasRegionalImpact && (ri === undefined || ri.determination === 'yes'),
-    desWithin: des === undefined || des.determination === 'within_500ft',
-    sourceWaterArea: asked && (sourceWater === undefined || sourceWater.determination === 'within'),
+    regionalImpact: hasRegionalImpact && ri !== false,
+    desWithin: des !== false,
+    sourceWaterArea: asked && sourceWater !== false,
   }
 }
 

@@ -1,9 +1,10 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { clocks, regionalImpactDeterminations, regionalImpactParties } from '@/db/schema'
+import { clocks, regionalImpactParties } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { recordCompletenessVote, setAcceptanceMeeting } from '@/features/boards/acceptance'
 import { recordBoardRegionalImpact } from '@/features/boards/regionalImpact'
+import { answerFor } from '@/features/determinations/answers'
 import { evaluateGates } from '@/features/gates/evaluateGates'
 import {
   BOARD_FIXTURE_NOW,
@@ -180,10 +181,7 @@ describe('recordBoardRegionalImpact', () => {
         NOW,
       ),
     ).toEqual({ ok: false, error: 'forbidden' })
-    const [row] = await handle.db
-      .select()
-      .from(regionalImpactDeterminations)
-      .where(eq(regionalImpactDeterminations.applicationId, id))
-    expect(row?.determination).toBe('no')
+    const row = await answerFor(handle.db, id, 'nh.regional_impact')
+    expect(row?.answer).toBe('no')
   })
 })

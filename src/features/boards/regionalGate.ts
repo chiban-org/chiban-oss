@@ -1,6 +1,6 @@
-import { eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import { regionalImpactDeterminations } from '@/db/schema'
+import { answerOf } from '@/features/determinations/answers'
+import { regionalImpactDetermination } from '@/features/determinations/declared'
 import {
   buildGateDefinition,
   type GateDefinition,
@@ -24,11 +24,8 @@ export function determinationMissingReason(): string {
 }
 
 const determinationRecorded: GateEvaluator = async (tx, app) => {
-  const [row] = await tx
-    .select({ id: regionalImpactDeterminations.applicationId })
-    .from(regionalImpactDeterminations)
-    .where(eq(regionalImpactDeterminations.applicationId, app.id))
-  return row === undefined
+  const row = await answerOf(tx, app.id, regionalImpactDetermination())
+  return row === null
     ? {
         status: 'unknown',
         reason: determinationMissingReason(),

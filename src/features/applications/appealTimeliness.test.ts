@@ -132,7 +132,7 @@ describe('the late filing warning in the work plan', () => {
         gatesAhead: [],
         allowsDirectIssue: false,
         clocks: [],
-        regionalImpact: { applies: false, determination: null, notices: [] },
+        regionalImpact: { applies: false, answer: null, notices: [] },
       },
       null,
       { reviewers: 0, abilities: new Set(), responsible: null, lateAppeal: text },
