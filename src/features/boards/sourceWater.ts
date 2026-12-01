@@ -7,7 +7,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { getRegionalContacts } from '@/features/boards/regionalContacts'
 import { saveAnswer } from '@/features/determinations/answers'
-import { requireSupplierDetermination } from '@/features/determinations/declared'
+import { supplierDetermination } from '@/features/determinations/declared'
 import { mayManageAbutters } from '@/features/rosters/manage'
 import { townToday } from '@/features/town/today'
 import { err, ok, type Result } from '@/types/result'
@@ -20,6 +20,7 @@ export type SourceWaterError =
   | 'supplier_required'
   | 'unknown_supplier'
   | 'application_closed'
+  | 'no_source_water_determination'
 
 export async function recordSourceWaterDetermination(
   db: Db,
@@ -34,6 +35,8 @@ export async function recordSourceWaterDetermination(
 ): Promise<Result<void, SourceWaterError>> {
   signal.throwIfAborted()
   if (!(await mayManageAbutters(db, actor.userId, signal))) return err('forbidden')
+  const declared = supplierDetermination()
+  if (declared === null) return err('no_source_water_determination')
   const supplierKey = input.determination === 'within' ? (input.supplierKey?.trim() ?? '') : ''
   if (input.determination === 'within' && supplierKey === '') return err('supplier_required')
   return await transactionResult<void, SourceWaterError>(db, async (tx) => {
@@ -47,7 +50,7 @@ export async function recordSourceWaterDetermination(
     }
     const values = {
       applicationId: input.applicationId,
-      determinationKey: requireSupplierDetermination().key,
+      determinationKey: declared.key,
       answer: input.determination,
       supplierKey: supplierKey === '' ? null : supplierKey,
       determinedBy: actor.userId,

@@ -73,14 +73,16 @@ export function ReceiptSection({ data, today }: { data: ReceiptPanel; today: str
         Notice is due after the application is received, before any hearing. Issue the abutter list,
         then prepare the notices.
       </p>
-      <p>{data.sourceWater.text}</p>
+      {data.sourceWater === null ? null : <p>{data.sourceWater.text}</p>}
       <p>{data.municipalities.text}</p>
       {data.canDetermine ? (
         <>
-          <details>
-            <summary>Record the source water protection area determination</summary>
-            <SourceWaterForm data={data} />
-          </details>
+          {data.sourceWater === null ? null : (
+            <details>
+              <summary>Record the source water protection area determination</summary>
+              <SourceWaterForm applicationId={data.applicationId} sourceWater={data.sourceWater} />
+            </details>
+          )}
           <details>
             <summary>Record the abutting or included municipalities</summary>
             <MunicipalitiesForm data={data} />

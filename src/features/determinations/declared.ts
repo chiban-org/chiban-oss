@@ -56,17 +56,6 @@ export function supplierDetermination(): Determination | null {
   return packDeterminations().find((d) => d.answers.some((a) => a.requires === 'supplier')) ?? null
 }
 
-export function requireSupplierDetermination(): Determination {
-  const determination = supplierDetermination()
-  if (determination === null) {
-    throw new AppError(
-      ErrorIds.PACK_UNKNOWN_RULE,
-      'The jurisdiction pack has no supplier determination',
-    )
-  }
-  return determination
-}
-
 export function answerSatisfies(
   determination: Determination,
   answer: string | null,

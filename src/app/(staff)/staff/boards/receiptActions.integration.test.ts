@@ -2,6 +2,9 @@ import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { remediationTasks } from '@/db/schema'
 import { STALE_LIST_TASK_KIND } from '@/features/abutters/staleList'
+import { loadReceiptPanel } from '@/features/boards/receiptPanel'
+import { answersFor } from '@/features/determinations/answers'
+import { loadPack } from '@/features/packs/loadPack'
 import { setActivePackForTest } from '@/features/packs/registry'
 import {
   type BoardWorld,
@@ -68,5 +71,40 @@ describe('receipt notices after the municipalities change', () => {
       error:
         'The abutter list was drawn before the municipalities or water supplier changed. Draw and issue a new list first.',
     })
+  })
+})
+
+describe('the source water determination in a pack without one', () => {
+  it('hides the source water block of the receipt panel', async () => {
+    const panel = await loadReceiptPanel(
+      h.db,
+      {
+        applicationId,
+        classification: loadPack().classifications.find((c) => c.key === XX_PB_SUBDIVISION_KEY),
+        canRecord: true,
+        canManage: true,
+      },
+      new AbortController().signal,
+    )
+    expect(panel).not.toBeNull()
+    expect(panel?.sourceWater).toBeNull()
+  })
+
+  it('refuses the action under New Hampshire with a plain error and stores nothing', async () => {
+    h.signIn(world.staff)
+    setActivePackForTest(null)
+    try {
+      expect(
+        await actions.sourceWaterDeterminationAction(
+          h.form({ applicationId, determination: 'not_within' }),
+        ),
+      ).toEqual({
+        ok: false,
+        error: 'This jurisdiction does not record a source water protection area determination.',
+      })
+    } finally {
+      setActivePackForTest(XX_RECEIPT_NOTICES)
+    }
+    expect(await answersFor(h.db, applicationId)).toEqual([])
   })
 })

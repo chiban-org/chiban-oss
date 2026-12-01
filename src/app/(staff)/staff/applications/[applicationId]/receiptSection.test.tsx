@@ -91,6 +91,15 @@ describe('the receipt notices section', () => {
     expect(screen.getByText('Record proof of notice')).toBeTruthy()
   })
 
+  it('shows no source water block when the pack has no source water determination', () => {
+    show(panel({ sourceWater: null }))
+    expect(screen.queryByText('Record the source water protection area determination')).toBeNull()
+    expect(
+      screen.queryByText('The source water protection area determination has not been recorded.'),
+    ).toBeNull()
+    expect(screen.getByText('Record the abutting or included municipalities')).toBeTruthy()
+  })
+
   it('records the source water determination with the chosen supplier', async () => {
     show(panel())
     fireEvent.click(screen.getByText('Record the source water protection area determination'))

@@ -12,6 +12,13 @@ import { RECEIPT_SUBJECT, receiptSetOutOfDate } from '@/features/notices/receipt
 import { hasReceiptNotices } from '@/features/notices/requirementsFor'
 import type { ProceedingClassification } from '@/features/packs/schema'
 
+export interface SourceWaterPanel {
+  text: string
+  determination: 'within' | 'not_within' | ''
+  supplierKey: string
+  suppliers: { key: string; name: string }[]
+}
+
 export interface ReceiptPanel {
   applicationId: string
   canPrepare: boolean
@@ -21,12 +28,7 @@ export interface ReceiptPanel {
   itemChoices: { id: string; label: string }[]
   proofChoices: { id: string; label: string }[]
   canDetermine: boolean
-  sourceWater: {
-    text: string
-    determination: 'within' | 'not_within' | ''
-    supplierKey: string
-    suppliers: { key: string; name: string }[]
-  }
+  sourceWater: SourceWaterPanel | null
   municipalities: {
     text: string
     options: { key: string; name: string }[]
@@ -42,9 +44,7 @@ function sourceWaterText(row: DeterminationAnswerRow | null, supplierName: strin
   return `The project is within a source water protection area. Supplier: ${supplierName ?? row.supplierKey ?? 'not named'}.`
 }
 
-function sourceWaterAnswer(
-  row: DeterminationAnswerRow | null,
-): ReceiptPanel['sourceWater']['determination'] {
+function sourceWaterAnswer(row: DeterminationAnswerRow | null): SourceWaterPanel['determination'] {
   if (row?.answer === 'within' || row?.answer === 'not_within') return row.answer
   return ''
 }
@@ -62,7 +62,8 @@ export async function loadReceiptPanel(
   const { applicationId, classification } = input
   if (classification === undefined || !hasReceiptNotices(classification)) return null
   const contacts = await getRegionalContacts(db, signal)
-  const water = await answerOf(db, applicationId, supplierDetermination())
+  const supplier = supplierDetermination()
+  const water = await answerOf(db, applicationId, supplier)
   const listed = await db
     .select()
     .from(applicationMunicipalities)
@@ -93,15 +94,18 @@ export async function loadReceiptPanel(
     itemChoices: checklist.map((i) => ({ id: i.itemId, label: i.recipientName ?? i.channel })),
     proofChoices: docs.map((d) => ({ id: d.id, label: d.title })),
     canDetermine: input.canManage,
-    sourceWater: {
-      text: sourceWaterText(
-        water,
-        contacts.waterSuppliers.find((s) => s.key === water?.supplierKey)?.name ?? null,
-      ),
-      determination: sourceWaterAnswer(water),
-      supplierKey: water?.supplierKey ?? '',
-      suppliers: contacts.waterSuppliers.map((s) => ({ key: s.key, name: s.name })),
-    },
+    sourceWater:
+      supplier === null
+        ? null
+        : {
+            text: sourceWaterText(
+              water,
+              contacts.waterSuppliers.find((s) => s.key === water?.supplierKey)?.name ?? null,
+            ),
+            determination: sourceWaterAnswer(water),
+            supplierKey: water?.supplierKey ?? '',
+            suppliers: contacts.waterSuppliers.map((s) => ({ key: s.key, name: s.name })),
+          },
     municipalities: {
       text:
         listed.length === 0

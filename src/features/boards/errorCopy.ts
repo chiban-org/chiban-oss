@@ -113,6 +113,8 @@ const COPY: Record<string, string> = {
   already_recorded: 'The delivery to this recipient is already recorded.',
   supplier_required: 'Choose the water supplier for the protection area.',
   unknown_supplier: 'That water supplier has no contact on file. Add it in Settings first.',
+  no_source_water_determination:
+    'This jurisdiction does not record a source water protection area determination.',
   no_receipt_requirements: 'This kind of application has no notices due on receipt.',
   already_prepared: 'The receipt notices are already prepared.',
   not_approving: 'Only an approval can be recorded at the registry.',

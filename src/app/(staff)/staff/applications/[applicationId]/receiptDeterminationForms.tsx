@@ -1,21 +1,26 @@
 import { ActionForm } from '@/components/ActionForm'
 import { GroupFieldError } from '@/components/fieldErrors'
 import { CheckField, SelectField } from '@/components/staff/fields'
-import type { ReceiptPanel } from '@/features/boards/receiptPanel'
+import type { ReceiptPanel, SourceWaterPanel } from '@/features/boards/receiptPanel'
 import {
   applicationMunicipalitiesAction,
   sourceWaterDeterminationAction,
 } from '../../boards/receiptActions'
 
-export function SourceWaterForm({ data }: { data: ReceiptPanel }) {
-  const { sourceWater } = data
+export function SourceWaterForm({
+  applicationId,
+  sourceWater,
+}: {
+  applicationId: string
+  sourceWater: SourceWaterPanel
+}) {
   return (
     <ActionForm
       action={sourceWaterDeterminationAction}
       submitLabel="Record determination"
       className="max-w-md"
     >
-      <input type="hidden" name="applicationId" value={data.applicationId} />
+      <input type="hidden" name="applicationId" value={applicationId} />
       <SelectField
         label="Source water protection area"
         name="determination"
