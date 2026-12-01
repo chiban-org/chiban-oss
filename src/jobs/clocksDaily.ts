@@ -9,6 +9,7 @@ import {
   noticeOverdueClocks,
   warnClocksDueSoon,
 } from '@/features/notifications/clockNotices'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
 import { recordSystemEvent } from '@/features/records/recordEvents'
@@ -158,6 +159,7 @@ export const clocksDailyJob = defineJob<DailyPayload>({
       ? `clocks.daily.scheduled:${todayInTimeZone('UTC', new Date())}`
       : `clocks.daily:${p.today}`,
   handler: async (payload, ctx) => {
+    await lockClosuresShared(ctx.db)
     const today = payload.today ?? (await townToday(ctx.db, new Date(), ctx.signal))
     const overdue = await markOverdue(ctx.db, today)
     const refusal = await fireAutomaticOutcomes(ctx.db, today, ctx.signal)
