@@ -19,7 +19,7 @@ import {
   type PlannedRequirement,
   planRequirement,
 } from '@/features/notices/requirementPlan'
-import { requirementsFor } from '@/features/notices/requirementsFor'
+import { noticeRequirementRules, requirementsFor } from '@/features/notices/requirementsFor'
 import { townLeads } from '@/features/notices/townLeads'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
@@ -102,10 +102,7 @@ async function loadContext(
   const list = await currentIssuedList(tx, applicationId, signal)
   if (list === null) return err('no_issued_list')
   if (!(await drawnForCurrentParcels(tx, list, signal))) return err('list_out_of_date')
-  const all = classification.noticeRequirementKeys.flatMap((key) => {
-    const rule = pack.rules.find((r) => r.key === key)
-    return rule?.kind === 'notice_requirement' ? [rule] : []
-  })
+  const all = noticeRequirementRules(classification)
   const flags = await requiredFlags(tx, applicationId, neededDeterminations(all, stage))
   if (flags === null) return err('determination_missing')
   const settings = await getPublished(tx, 'board_settings', 'default', signal)

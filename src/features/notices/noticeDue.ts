@@ -2,7 +2,7 @@ import type { DbOrTx } from '@/db/client'
 import type { ApplicationContext } from '@/features/applications/context'
 import { neededDeterminations, strictestFlags } from '@/features/determinations/flags'
 import { planRequirement } from '@/features/notices/requirementPlan'
-import { requirementsFor } from '@/features/notices/requirementsFor'
+import { noticeRequirementRules, requirementsFor } from '@/features/notices/requirementsFor'
 import { townLeads } from '@/features/notices/townLeads'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
@@ -17,10 +17,7 @@ export async function earliestNoticeDue(
     (c) => c.key === app.typeBody.classification,
   )
   if (classification === undefined) return () => null
-  const staged = classification.noticeRequirementKeys.flatMap((key) => {
-    const rule = loadPack().rules.find((r) => r.key === key)
-    return rule?.kind === 'notice_requirement' ? [rule] : []
-  })
+  const staged = noticeRequirementRules(classification)
   const flags = await strictestFlags(db, app.id, neededDeterminations(staged, 'before_hearing'))
   const rules = requirementsFor(classification, flags, 'before_hearing')
   const leads = await townLeads(db, rules, signal)

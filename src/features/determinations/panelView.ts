@@ -10,7 +10,7 @@ import {
   proximityDetermination,
   regionalImpactDetermination,
 } from '@/features/determinations/declared'
-import { loadPack } from '@/features/packs/loadPack'
+import { noticeRequirementRules } from '@/features/notices/requirementsFor'
 import { packRoles } from '@/features/packs/roles'
 import type { ProceedingClassification } from '@/features/packs/schema'
 
@@ -61,16 +61,11 @@ function namedByBeforeHearingRequirement(
   classification: ProceedingClassification | undefined,
   determinationKey: string,
 ): boolean {
-  const rules = loadPack().rules
   return (
-    classification?.noticeRequirementKeys.some((key) => {
-      const rule = rules.find((r) => r.key === key)
-      return (
-        rule?.kind === 'notice_requirement' &&
-        rule.stage === 'before_hearing' &&
-        rule.onlyWhen === determinationKey
-      )
-    }) === true
+    classification !== undefined &&
+    noticeRequirementRules(classification).some(
+      (rule) => rule.stage === 'before_hearing' && rule.onlyWhen === determinationKey,
+    )
   )
 }
 

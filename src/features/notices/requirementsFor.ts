@@ -10,24 +10,24 @@ export function applies(
   return rule.stage === stage && (rule.onlyWhen === undefined || flags[rule.onlyWhen] === true)
 }
 
+export function noticeRequirementRules(
+  classification: ProceedingClassification,
+): NoticeRequirementRule[] {
+  const rules = loadPack().rules
+  return classification.noticeRequirementKeys.flatMap((key) => {
+    const rule = rules.find((r) => r.key === key)
+    return rule?.kind === 'notice_requirement' ? [rule] : []
+  })
+}
+
 export function requirementsFor(
   classification: ProceedingClassification,
   flags: DeterminationFlags,
   stage: NoticeRequirementRule['stage'] = 'before_hearing',
 ): NoticeRequirementRule[] {
-  const rules = loadPack().rules
-  return classification.noticeRequirementKeys.flatMap((key) => {
-    const rule = rules.find((r) => r.key === key)
-    return rule !== undefined && rule.kind === 'notice_requirement' && applies(rule, flags, stage)
-      ? [rule]
-      : []
-  })
+  return noticeRequirementRules(classification).filter((rule) => applies(rule, flags, stage))
 }
 
 export function hasReceiptNotices(classification: ProceedingClassification): boolean {
-  const rules = loadPack().rules
-  return classification.noticeRequirementKeys.some((key) => {
-    const rule = rules.find((r) => r.key === key)
-    return rule !== undefined && rule.kind === 'notice_requirement' && rule.stage === 'on_receipt'
-  })
+  return noticeRequirementRules(classification).some((rule) => rule.stage === 'on_receipt')
 }
