@@ -1,10 +1,15 @@
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Db } from '@/db/client'
-import { officeClosures } from '@/db/schema'
+import { officeClosures, rtkRequests } from '@/db/schema'
 import { addOneOffClosure, setHolidayObserved } from '@/features/officeClosures/changeClosures'
 import { setActivePackForTest } from '@/features/packs/registry'
+import { logRequest } from '@/features/rtk/requests'
 import { type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { blockedOrSettled } from '@/test/lockWait'
+import { staffActor } from '@/test/parcels'
+import { pausedAfterFirstRead } from '@/test/pausedRead'
 import { XX_PACK } from '@/test/packs/xx'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok } from '@/types/result'
@@ -103,5 +108,51 @@ describe('a rival closure written between the check and the insert', () => {
       ),
     ).toEqual(ok({ movedClocks: 0, movedDeadlines: 0 }))
     expect(await handle.db.select().from(officeClosures)).toHaveLength(1)
+  })
+})
+
+async function loggedOnFirstOfJuly(): Promise<string> {
+  const custodian = await staffActor(handle.db, 'records_custodian')
+  const logged = await logRequest(
+    handle.db,
+    custodian,
+    { receivedOn: '2027-07-01', receivedVia: 'email', description: 'Minutes' },
+    signal,
+    at('2027-07-02'),
+  )
+  if (!logged.ok) throw new Error(logged.error)
+  return logged.value.requestId
+}
+
+async function openDueOf(requestId: string): Promise<string | null | undefined> {
+  const [row] = await handle.db.select().from(rtkRequests).where(eq(rtkRequests.id, requestId))
+  return row?.openDueOn
+}
+
+describe('two closures on different days added at once', () => {
+  it('waits for the first and moves a records deadline past both', async () => {
+    const requestId = await loggedOnFirstOfJuly()
+    const second: { running: Promise<unknown> } = { running: Promise.resolve() }
+    const waited: { outcome: string } = { outcome: '' }
+    const first = await addOneOffClosure(
+      pausedAfterFirstRead(handle.db, rtkRequests, async () => {
+        second.running = addOneOffClosure(
+          handle.db,
+          world.admin,
+          { closedOn: '2027-07-07' as CivilDate, reason: 'Storm' },
+          signal,
+          at('2027-07-02'),
+        )
+        waited.outcome = await blockedOrSettled(handle.db, second.running)
+      }),
+      world.admin,
+      { closedOn: '2027-07-06' as CivilDate, reason: 'Snow' },
+      signal,
+      at('2027-07-02'),
+    )
+    expect(first.ok).toBe(true)
+    expect(await second.running).toEqual(ok({ movedClocks: 0, movedDeadlines: 1 }))
+    expect(await openDueOf(requestId)).toBe('2027-07-13')
+    expect(waited.outcome).toBe('blocked')
   })
 })

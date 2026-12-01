@@ -6,6 +6,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import { lockClosuresExclusive } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { moveOpenClocks } from '@/features/officeClosures/moveOpenClocks'
 import { moveOpenSubjectDues } from '@/features/officeClosures/moveSubjectDues'
@@ -111,6 +112,7 @@ async function insertOneOffClosure(
 ): Promise<Result<ClosureMoves, ClosureError>> {
   const { reason } = input
   return await transactionResult<ClosureMoves, ClosureError>(db, async (tx) => {
+    await lockClosuresExclusive(tx)
     const today = await townToday(tx, now, signal)
     if (alreadyClosed(input.closedOn, await activeRows(tx))) return err('already_closed')
     const [row] = await tx
@@ -149,6 +151,7 @@ export async function removeOneOffClosure(
   const allowed = await requireCapability(db, actor.userId, 'config.edit', signal)
   if (!allowed.ok) return err('forbidden')
   return await transactionResult<null, ClosureError>(db, async (tx) => {
+    await lockClosuresExclusive(tx)
     const today = await townToday(tx, now, signal)
     const [removed] = await tx
       .update(officeClosures)
@@ -203,6 +206,7 @@ async function applyHolidayObserved(
   now: Date,
 ): Promise<Result<ClosureMoves, ClosureError>> {
   return await transactionResult<ClosureMoves, ClosureError>(db, async (tx) => {
+    await lockClosuresExclusive(tx)
     const today = await townToday(tx, now, signal)
     if (optionalHolidayDate(input.holidayKey, civilYear(today)) === null) {
       return err('not_optional_holiday')
