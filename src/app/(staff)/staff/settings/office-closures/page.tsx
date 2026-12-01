@@ -68,6 +68,11 @@ export default async function OfficeClosuresPage() {
                   action={removeClosureAction}
                   submitLabel="Remove"
                   submitAccessibleLabel={`Remove the closure on ${formatCivilDate(closure.closedOn)}`}
+                  confirm={{
+                    title: `Remove the closure on ${formatCivilDate(closure.closedOn)}?`,
+                    body: 'Deadlines that were already moved stay where they are. Only new deadlines count that day as an open day.',
+                    confirmLabel: 'Remove closure',
+                  }}
                   compact
                 >
                   <input type="hidden" name="closureId" value={closure.id} />

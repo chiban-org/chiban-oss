@@ -54,6 +54,7 @@ const DESTRUCTIVE_ACTIONS = [
   'setCaseStatusAction',
   'recordDecisionAction',
   'completenessVoteAction',
+  'removeClosureAction',
 ]
 
 const DESTRUCTIVE_WORDS =
