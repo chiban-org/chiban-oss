@@ -1,6 +1,8 @@
+import { ME_PACK_MANIFEST } from '@packs/me/manifest'
 import { describe, expect, it } from 'vitest'
 import { type ClockConsequence, type ClockRule, PackManifestSchema } from '@/features/packs/schema'
 import { XX_PACK_MANIFEST } from '@/test/packs/xx/manifest'
+import { XX_OPERATION_OF_LAW } from '@/test/packs/xx/operationOfLaw'
 
 function issuesOf(manifest: unknown): string[] {
   const parsed = PackManifestSchema.safeParse(manifest)
@@ -115,5 +117,12 @@ describe('by_operation_of_law consequence', () => {
   it('refuses a by_operation_of_law consequence missing a parameter', () => {
     const { trigger: _trigger, ...noTrigger } = MAINE
     expect(issuesOf(xxWith(noTrigger))).not.toEqual([])
+  })
+})
+
+describe('shipped manifests', () => {
+  it('accepts the me manifest and the operation-of-law variant', () => {
+    expect(issuesOf(ME_PACK_MANIFEST)).toEqual([])
+    expect(issuesOf(XX_OPERATION_OF_LAW.manifest)).toEqual([])
   })
 })

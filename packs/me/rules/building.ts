@@ -17,8 +17,12 @@ export const BUILDING_RULES: PackRule[] = [
     length: { unit: 'days', value: 30 },
     direction: 'after',
     consequence: {
-      kind: 'deemed_refused',
+      kind: 'by_operation_of_law',
       text: 'Under 30-A MRSA §4103(3), no written decision to the applicant within 30 days of filing is a refusal of the permit.',
+      trigger: 'automatic',
+      result: 'refused',
+      satisfiedBy: 'decision_notice',
+      showsOutcomeAndAppeal: true,
     },
     extension: { allowed: false, note: '30-A MRSA §4103(3) provides no extension.' },
     waivable: false,

@@ -2,7 +2,7 @@ import { noticeStatusText } from '@/app/(staff)/staff/applications/[applicationI
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { loadGraphNodeRows } from '@/features/appeals/graphNodeRows'
-import { recordDecisionNotice } from '@/features/applications/deemedRefusal'
+import { recordDecisionNotice } from '@/features/applications/decisionNotice'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
 import type { CoreState } from '@/features/applications/states'
 import { toGraphNodes } from '@/features/decisions/decisionView'
