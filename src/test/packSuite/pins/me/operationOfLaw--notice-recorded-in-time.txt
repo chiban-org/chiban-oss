@@ -1,0 +1,12 @@
+## Clocks
+Building permit decision deadline | 30-A MRSA §4103(3) | Application received | 2027-03-02 | 2027-04-01 | 2027-04-01 | none | 30 calendar days after 2027-03-02. Start day excluded, last day included (M.R. Civ. P. 6(a); 1 MRSA §71(12)). Does not move for weekends or holidays. | Under 30-A MRSA §4103(3), no written decision to the applicant within 30 days of filing is a refusal of the permit. | 30-A MRSA §4103(3) provides no extension. | met
+## State
+Applicant sees | Decided
+Application type | Building permit
+Completed | none
+Received | 2027-03-02
+Staff step | none
+## Decision notice panel
+Written decision notice mailed on March 30, 2027.
+## Appeal graph
+none
