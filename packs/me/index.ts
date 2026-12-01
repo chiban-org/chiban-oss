@@ -94,7 +94,7 @@ export const ME_PACK: StatePack = {
     recordsLaw: 'FOAA',
     recordsRequest: { singular: 'FOAA request', plural: 'FOAA requests', article: 'a' },
     governingBody: 'municipal officers',
-    rehearing: { noun: 'reconsideration', capitalised: 'Reconsideration' },
+    rehearing: { noun: 'reconsideration', capitalised: 'Reconsideration', article: 'a' },
     significantDecisionQuestion:
       'Is this a significant land use decision (large buildings, more than 3 acres, or 10 or more lots)?',
     significantDecisionHelp: SIGNIFICANT_DECISION_HELP,

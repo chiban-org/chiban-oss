@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { RecordsRequestsSection } from '@/components/portal/RecordsRequestsSection'
 import { recordsTaskText } from '@/components/public/HomeContent'
 import { CAPABILITIES } from '@/constants/capabilities'
+import { appealStepResultLabel } from '@/features/appeals/appealWords'
 import { demoPersonas } from '@/features/demo/personas'
 import { capitalisedWithArticle, countedLabel, withArticle } from '@/features/packs/labelForms'
 import { packById, withPackForTest } from '@/features/packs/registry'
@@ -117,6 +118,20 @@ describe.each(
         }),
       )
       expect(html).toContain(`Your ${plural}`)
+    })
+  })
+})
+
+describe.each([
+  ['nh', 'a rehearing'],
+  ['me', 'a reconsideration'],
+  ['xx', 'an appeal rehearing'],
+] as const)('rehearing article under %s', (id, phrase) => {
+  it('puts the pack article before the rehearing word', () => {
+    withPackForTest(id === 'xx' ? XX_PACK : packById(id), () => {
+      expect(appealStepResultLabel()).toBe(
+        `Result, for ${phrase} decision or a decision after appeal`,
+      )
     })
   })
 })

@@ -1,7 +1,7 @@
 import { ME_PACK } from '@packs/me'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { setActivePackForTest } from '@/features/packs/registry'
-import { recordsRequest } from '@/features/packs/vocabulary'
+import { recordsRequest, recordsRequests } from '@/features/packs/vocabulary'
 import { dueThisWeekLabel, overdueRequestsLabel } from '@/features/staffHome/recordsHome'
 
 beforeAll(() => {
@@ -19,8 +19,8 @@ describe('records rows on Today', () => {
 
   it('reads plural at any other count and with no count', () => {
     for (const count of [0, 2, undefined]) {
-      expect(overdueRequestsLabel(count)).toBe(`${recordsRequest()}s past their response day`)
-      expect(dueThisWeekLabel(count)).toBe(`${recordsRequest()}s due this week`)
+      expect(overdueRequestsLabel(count)).toBe(`${recordsRequests()} past their response day`)
+      expect(dueThisWeekLabel(count)).toBe(`${recordsRequests()} due this week`)
     }
   })
 })

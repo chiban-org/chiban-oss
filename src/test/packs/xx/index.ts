@@ -101,7 +101,7 @@ export const XX_PACK: StatePack = {
       article: 'an',
     },
     governingBody: 'town council',
-    rehearing: { noun: 'reconsideration', capitalised: 'Reconsideration' },
+    rehearing: { noun: 'appeal rehearing', capitalised: 'Appeal rehearing', article: 'an' },
     significantDecisionQuestion: null,
     significantDecisionHelp: null,
     administrativeOfficials: ['permit warden'],

@@ -52,16 +52,20 @@ describe('vocabulary under a fictional pack', () => {
 
   it('takes the rehearing word from the pack', () => {
     withPackForTest(XX_PACK, () => {
-      expect(rehearingWords()).toEqual({ noun: 'reconsideration', capitalised: 'Reconsideration' })
-      expect(motionForRehearing()).toBe('Motion for reconsideration')
-      expect(rehearingDecision()).toBe('Reconsideration decision')
-      expect(appealResultLabel()).toBe('Result, for a zba board or reconsideration decision')
+      expect(rehearingWords()).toEqual({
+        noun: 'appeal rehearing',
+        capitalised: 'Appeal rehearing',
+        article: 'an',
+      })
+      expect(motionForRehearing()).toBe('Motion for appeal rehearing')
+      expect(rehearingDecision()).toBe('Appeal rehearing decision')
+      expect(appealResultLabel()).toBe('Result, for a zba board or appeal rehearing decision')
       expect(appealStepResultLabel()).toBe(
-        'Result, for a reconsideration decision or a decision after appeal',
+        'Result, for an appeal rehearing decision or a decision after appeal',
       )
-      expect(OUTCOME_LABELS.rehearing_granted).toBe('Reconsideration granted')
-      expect(OUTCOME_LABELS.rehearing_denied).toBe('Reconsideration denied')
-      expect(START_EVENT_LABELS.rehearing_vote).toBe('Reconsideration vote')
+      expect(OUTCOME_LABELS.rehearing_granted).toBe('Appeal rehearing granted')
+      expect(OUTCOME_LABELS.rehearing_denied).toBe('Appeal rehearing denied')
+      expect(START_EVENT_LABELS.rehearing_vote).toBe('Appeal rehearing vote')
     })
   })
 

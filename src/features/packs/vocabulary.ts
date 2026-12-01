@@ -30,7 +30,7 @@ export function governingBody(): string {
   return activePack().labels.governingBody
 }
 
-export function rehearingWords(): { noun: string; capitalised: string } {
+export function rehearingWords(): { noun: string; capitalised: string; article: 'a' | 'an' } {
   return activePack().labels.rehearing
 }
 

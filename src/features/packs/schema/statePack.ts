@@ -59,7 +59,7 @@ export interface PackLabels {
   recordsLaw: string
   recordsRequest: LabelForms
   governingBody: string
-  rehearing: { noun: string; capitalised: string }
+  rehearing: { noun: string; capitalised: string; article: 'a' | 'an' }
   significantDecisionQuestion: string | null
   significantDecisionHelp: string | null
   administrativeOfficials: readonly [string, ...string[]]

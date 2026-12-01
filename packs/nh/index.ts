@@ -84,7 +84,7 @@ export const NH_PACK: StatePack = {
       article: 'a',
     },
     governingBody: 'selectmen',
-    rehearing: { noun: 'rehearing', capitalised: 'Rehearing' },
+    rehearing: { noun: 'rehearing', capitalised: 'Rehearing', article: 'a' },
     significantDecisionQuestion: null,
     significantDecisionHelp: null,
     administrativeOfficials: ['building inspector', 'zoning administrator'],
