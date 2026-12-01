@@ -63,11 +63,11 @@ async function receiptDueDates(): Promise<string[]> {
 
 describe('a receipt notice lead set by the town', () => {
   it('follows the setting default when nothing is published', async () => {
-    expect(await receiptDueDates()).toEqual(['2027-03-07'])
+    expect(await receiptDueDates()).toEqual(['2027-03-10'])
   })
 
   it('follows the published value', async () => {
     await publishDays(25)
-    expect(await receiptDueDates()).toEqual(['2027-03-27'])
+    expect(await receiptDueDates()).toEqual(['2027-03-29'])
   })
 })

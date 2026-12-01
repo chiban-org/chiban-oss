@@ -140,12 +140,12 @@ describe('an appeal decision during the original delivery period', () => {
         .sort((a, b) => a.startDate.localeCompare(b.startDate))
     expect(await dueClocks()).toEqual([
       { startDate: HEARING_DATE, status: 'running', currentDue: '2027-04-22' },
-      { startDate: '2027-04-18', status: 'running', currentDue: '2027-04-25' },
+      { startDate: '2027-04-18', status: 'running', currentDue: '2027-04-26' },
     ])
     const groups = await loadDeliveryGroups(handle.db, made.applicationId, signal)
     expect(groups.map((g) => [g.source, g.dueText])).toEqual([
       ['decision', 'April 22, 2027'],
-      ['appeal', 'April 25, 2027'],
+      ['appeal', 'April 26, 2027'],
     ])
     const rows = await deliveriesOf(handle.db, made.applicationId)
     for (const row of rows.filter((r) => r.appealNodeId === added.value.nodeId)) {
@@ -153,7 +153,7 @@ describe('an appeal decision during the original delivery period', () => {
     }
     expect(await dueClocks()).toEqual([
       { startDate: HEARING_DATE, status: 'running', currentDue: '2027-04-22' },
-      { startDate: '2027-04-18', status: 'met', currentDue: '2027-04-25' },
+      { startDate: '2027-04-18', status: 'met', currentDue: '2027-04-26' },
     ])
   })
 })
@@ -225,7 +225,7 @@ describe('a linked component decision on the appeal chain', () => {
     expect(await deliveriesOf(handle.db, applicationId)).toHaveLength(4)
     expect(await dueClockOf(handle.db, applicationId)).toMatchObject({
       status: 'running',
-      currentDue: '2027-04-17',
+      currentDue: '2027-04-19',
     })
   })
 })
@@ -270,7 +270,7 @@ describe('a decision recorded on the appeal chain', () => {
     expect(rows.every((r) => r.appealNodeId === added.value.nodeId && r.decisionId === null)).toBe(
       true,
     )
-    expect((await dueClockOf(handle.db, applicationId))?.currentDue).toBe('2027-04-17')
+    expect((await dueClockOf(handle.db, applicationId))?.currentDue).toBe('2027-04-19')
     for (const [i, row] of rows.entries()) {
       expect((await deliver(handle.db, world.staff, row.id, `2027-04-${12 + i}`)).ok).toBe(true)
     }

@@ -358,7 +358,7 @@ describe('hearing notices beside a receipt set', () => {
     })
     const items = await itemsOf(hearing?.noticeSetId ?? '')
     expect(items.map((i) => i.requirementKey)).toEqual([XX_HEARING_MAIL_KEY, XX_HEARING_MAIL_KEY])
-    expect(items.every((i) => i.dueOn === '2027-04-04')).toBe(true)
+    expect(items.every((i) => i.dueOn === '2027-04-02')).toBe(true)
   })
 
   it('continuing a hearing derives only the before-hearing requirements', async () => {
@@ -387,7 +387,7 @@ describe('hearing notices beside a receipt set', () => {
     })
     const items = await itemsOf(next?.noticeSetId ?? '')
     expect(items.map((i) => i.requirementKey)).toEqual([XX_HEARING_MAIL_KEY, XX_HEARING_MAIL_KEY])
-    expect(items.every((i) => i.dueOn === '2027-04-18')).toBe(true)
+    expect(items.every((i) => i.dueOn === '2027-04-16')).toBe(true)
   })
 
   it('marks the hearing noticed and held while the receipt set has unproved items', async () => {
@@ -429,7 +429,7 @@ describe('hearing notices beside a receipt set', () => {
     const app = await loadApplicationContext(handle.db, id, signal)
     if (app === null) throw new Error('no application')
     const due = await earliestNoticeDue(handle.db, app, signal)
-    expect(due(d('2027-04-14'))).toBe('2027-04-04')
+    expect(due(d('2027-04-14'))).toBe('2027-04-02')
     expect(due(d('2027-03-01'))).toBe('2027-02-19')
   })
 

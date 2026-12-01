@@ -52,8 +52,8 @@ async function file(made: { decisionId: string }, minutesId: string, filedOn: st
 
 describe('filing a decision whose pack gives the filing clock its own length', () => {
   it.each([
-    ['on the due Monday, a Sunday rolled forward', '2027-04-19', false],
-    ['on the day after the due Monday', '2027-04-20', true],
+    ['on the due Tuesday, counted in business days', '2027-04-20', false],
+    ['on the day after the due Tuesday', '2027-04-21', true],
   ])('with no clock row, takes the length from the rule and files %s', async (_, filedOn, late) => {
     const made = await decideUnderXx(handle.db, world)
     const { minutesId } = await readyToFile(handle.db, made)
