@@ -150,6 +150,7 @@ export async function adjustClock(
     await lockClosuresShared(tx)
     const [fresh] = await tx.select().from(clocks).where(eq(clocks.id, input.clockId)).for('update')
     if (fresh === undefined) return err('not_found')
+    if (fresh.status !== 'running' && fresh.status !== 'overdue') return err('clock_not_open')
     const newDue =
       input.newDue ??
       (input.days === undefined ? null : addDays(fresh.currentDue as CivilDate, input.days))
