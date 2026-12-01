@@ -36,12 +36,24 @@ export async function saveAnswer(
   tx: Tx,
   row: typeof determinationAnswers.$inferInsert,
 ): Promise<void> {
-  const { applicationId, determinationKey, ...replaced } = row
+  const columns = {
+    answer: row.answer,
+    reference: row.reference ?? null,
+    suggested: row.suggested ?? null,
+    reason: row.reason ?? null,
+    supplierKey: row.supplierKey ?? null,
+    determinedOn: row.determinedOn,
+    determinedBy: row.determinedBy,
+  }
   await tx
     .insert(determinationAnswers)
-    .values({ applicationId, determinationKey, ...replaced })
+    .values({
+      applicationId: row.applicationId,
+      determinationKey: row.determinationKey,
+      ...columns,
+    })
     .onConflictDoUpdate({
       target: [determinationAnswers.applicationId, determinationAnswers.determinationKey],
-      set: replaced,
+      set: columns,
     })
 }

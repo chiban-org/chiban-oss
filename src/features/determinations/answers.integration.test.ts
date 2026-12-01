@@ -25,10 +25,23 @@ afterEach(async () => {
 describe('determination answers store', () => {
   it('replaces an answer on a second save', async () => {
     await handle.db.transaction(async (tx) => {
-      await saveAnswer(tx, { ...base, determinationKey: 'nh.regional_impact', answer: 'no' })
+      await saveAnswer(tx, {
+        ...base,
+        determinationKey: 'nh.regional_impact',
+        answer: 'previously_determined',
+        reference: 'ZBA case 2026-14',
+        reason: 'Earlier ruling.',
+        supplierKey: 'fernhollow_water',
+        suggested: { state: 'known' },
+      })
       await saveAnswer(tx, { ...base, determinationKey: 'nh.regional_impact', answer: 'yes' })
     })
-    expect((await answerFor(handle.db, APP, 'nh.regional_impact'))?.answer).toBe('yes')
+    const row = await answerFor(handle.db, APP, 'nh.regional_impact')
+    expect(row?.answer).toBe('yes')
+    expect(row?.reference).toBeNull()
+    expect(row?.reason).toBeNull()
+    expect(row?.supplierKey).toBeNull()
+    expect(row?.suggested).toBeNull()
   })
 
   it('returns null when no answer exists', async () => {
