@@ -1,18 +1,14 @@
 import { eq } from 'drizzle-orm'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { auditLog, clocks, officeClosures, rtkRequests } from '@/db/schema'
-import { createClock } from '@/features/clocks/startClocks'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { auditLog, officeClosures, rtkRequests } from '@/db/schema'
 import {
   addOneOffClosure,
   removeOneOffClosure,
   setHolidayObserved,
 } from '@/features/officeClosures/changeClosures'
-import { loadPack, ruleByKey } from '@/features/packs/loadPack'
-import { setActivePackForTest } from '@/features/packs/registry'
 import { insertRequest } from '@/features/rtk/requests'
-import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
+import { type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { XX_PACK } from '@/test/packs/xx'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok } from '@/types/result'
 

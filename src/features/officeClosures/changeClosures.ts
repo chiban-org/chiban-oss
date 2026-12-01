@@ -9,6 +9,11 @@ import { requireCapability } from '@/features/authz/capabilities'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { moveOpenClocks } from '@/features/officeClosures/moveOpenClocks'
 import { moveOpenSubjectDues } from '@/features/officeClosures/moveSubjectDues'
+import {
+  ACTIVE_DAY_INDEX,
+  ACTIVE_HOLIDAY_INDEX,
+  isUniqueClash,
+} from '@/features/officeClosures/uniqueClash'
 import { activePack } from '@/features/packs/registry'
 import { townToday } from '@/features/town/today'
 import { type CivilDate, civilYear, dayOfWeek } from '@/types/civilDate'
@@ -27,28 +32,6 @@ export interface ClosureMoves {
 }
 
 const NO_MOVES: ClosureMoves = { movedClocks: 0, movedDeadlines: 0 }
-const UNIQUE_VIOLATION = '23505'
-const ACTIVE_DAY_INDEX = 'office_closures_active_day_uq'
-
-function pgCode(e: unknown): string | undefined {
-  if (typeof e !== 'object' || e === null) return undefined
-  const direct = (e as { code?: unknown }).code
-  if (typeof direct === 'string') return direct
-  const cause = (e as { cause?: unknown }).cause
-  return cause === undefined ? undefined : pgCode(cause)
-}
-
-function pgConstraint(e: unknown): string | undefined {
-  if (typeof e !== 'object' || e === null) return undefined
-  const named = (e as { constraint?: unknown }).constraint
-  if (typeof named === 'string') return named
-  const cause = (e as { cause?: unknown }).cause
-  return cause === undefined ? undefined : pgConstraint(cause)
-}
-
-function isDayClash(e: unknown): boolean {
-  return pgCode(e) === UNIQUE_VIOLATION && pgConstraint(e) === ACTIVE_DAY_INDEX
-}
 
 function insertedId(row: { id: string } | undefined, what: string): string {
   if (row === undefined) {
@@ -114,7 +97,7 @@ export async function addOneOffClosure(
   try {
     return await insertOneOffClosure(db, actor, { closedOn: input.closedOn, reason }, signal, now)
   } catch (e) {
-    if (isDayClash(e)) return err('already_closed')
+    if (isUniqueClash(e, ACTIVE_DAY_INDEX)) return err('already_closed')
     throw e
   }
 }
@@ -204,6 +187,21 @@ export async function setHolidayObserved(
   signal.throwIfAborted()
   const allowed = await requireCapability(db, actor.userId, 'config.edit', signal)
   if (!allowed.ok) return err('forbidden')
+  try {
+    return await applyHolidayObserved(db, actor, input, signal, now)
+  } catch (e) {
+    if (input.observed && isUniqueClash(e, ACTIVE_HOLIDAY_INDEX)) return ok(NO_MOVES)
+    throw e
+  }
+}
+
+async function applyHolidayObserved(
+  db: Db,
+  actor: Actor,
+  input: { holidayKey: string; observed: boolean },
+  signal: AbortSignal,
+  now: Date,
+): Promise<Result<ClosureMoves, ClosureError>> {
   return await transactionResult<ClosureMoves, ClosureError>(db, async (tx) => {
     const today = await townToday(tx, now, signal)
     if (optionalHolidayDate(input.holidayKey, civilYear(today)) === null) {

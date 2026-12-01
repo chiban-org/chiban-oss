@@ -93,11 +93,12 @@ describe('office closure actions', () => {
     const [row] = (await handle.db.select().from(officeClosures)).filter(
       (r) => r.closedOn === '2027-12-13',
     )
-    expect(await actions.removeClosureAction(form({ closureId: row?.id ?? '' }))).toEqual({
+    if (row === undefined) throw new Error('the closure was not stored')
+    expect(await actions.removeClosureAction(form({ closureId: row.id }))).toEqual({
       ok: true,
       message: 'Removed the closure.',
     })
-    const again = await actions.removeClosureAction(form({ closureId: row?.id ?? '' }))
+    const again = await actions.removeClosureAction(form({ closureId: row.id }))
     expect(again.ok).toBe(false)
   })
 
