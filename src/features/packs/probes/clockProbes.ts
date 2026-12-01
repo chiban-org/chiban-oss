@@ -216,7 +216,14 @@ export function clockProbes(): Record<string, FieldProbe> {
     ),
     'clock.consequence.kind': clockProbe(DECISION, (r) => ({
       ...r,
-      consequence: { ...r.consequence, kind: 'deemed_refused' },
+      consequence: {
+        kind: 'by_operation_of_law',
+        text: r.consequence.text,
+        trigger: 'automatic',
+        result: 'refused',
+        satisfiedBy: 'decision_notice',
+        showsOutcomeAndAppeal: true,
+      },
     })),
     'clock.consequence.trigger': operationOfLawProbe({ trigger: 'on_request' }),
     'clock.consequence.result': operationOfLawProbe({ result: 'approved' }),

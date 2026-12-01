@@ -29,6 +29,13 @@ function xxWith(consequence: unknown, overrides: Partial<ClockRule> = {}): unkno
 }
 
 describe('by_operation_of_law consequence', () => {
+  it.each([
+    'deemed_refused',
+    'selectmen_certification',
+  ])('no longer parses the %s consequence', (kind) => {
+    expect(issuesOf(xxWith({ kind, text: 'Old.' }))).not.toEqual([])
+  })
+
   it('accepts the nh manifest', () => expect(issuesOf(NH_PACK_MANIFEST)).toEqual([]))
   it('accepts a Maine-shaped automatic refusal', () => {
     expect(issuesOf(xxWith(MAINE))).toEqual([])

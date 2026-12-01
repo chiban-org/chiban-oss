@@ -11,7 +11,7 @@ const STATE_VOCABULARY = /Right-to-Know|Right to Know|\bZBA\b|Zoning Board|selec
 const MAINE_VOCABULARY = /\bFOAA\b|Freedom of Access|\bMRSA\b|M\.R\.S\.|\bMUBEC\b|Board of Appeals/
 const REHEARING_WORD = /\brehearing\b/i
 const STORED_IDENTIFIERS =
-  /selectmenCertifications|selectmen_certifications?|certified_by_selectmen|'rehearing'|\.rehearing\b|get rehearing\(\)|rehearing: \{/g
+  /selectmenCertifications|selectmen_certifications|certified_by_selectmen|'rehearing'|\.rehearing\b|get rehearing\(\)|rehearing: \{/g
 
 function sourceFiles(dir: string, acc: string[] = []): string[] {
   for (const entry of readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
@@ -67,6 +67,7 @@ describe('engine vocabulary comes from the pack', () => {
     expect(STATE_VOCABULARY.test(stripped("'selectmen_certifications'"))).toBe(false)
     expect(STATE_VOCABULARY.test(stripped("substep: 'certified_by_selectmen'"))).toBe(false)
     expect(STATE_VOCABULARY.test(stripped('Certified by the selectmen'))).toBe(true)
+    expect(STATE_VOCABULARY.test(stripped("kind: 'selectmen_certification'"))).toBe(true)
   })
 
   it('detects the rehearing word and lets its stored identifiers through', () => {

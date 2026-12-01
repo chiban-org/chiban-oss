@@ -18,17 +18,6 @@ export const decisionNotices = pgTable('decision_notices', {
   recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
-export const deemedRefusals = pgTable('deemed_refusals', {
-  applicationId: uuid('application_id')
-    .primaryKey()
-    .references(() => applications.id),
-  ruleKey: text('rule_key').notNull(),
-  ruleVersion: integer('rule_version').notNull(),
-  dueOn: date('due_on', { mode: 'string' }).notNull(),
-  firedOn: date('fired_on', { mode: 'string' }).notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-})
-
 export const operationOfLawOutcomes = pgTable('operation_of_law_outcomes', {
   applicationId: uuid('application_id')
     .primaryKey()

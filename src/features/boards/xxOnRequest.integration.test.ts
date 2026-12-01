@@ -103,4 +103,10 @@ describe('an on-request operation-of-law rule on the variance hearing deadline',
   it('offers the request on the board panel', async () => {
     expect((await boardPanelClocks(handle.db, applicationId)).decisionOpen).toBe(true)
   })
+
+  it('offers no request on a submitted application whose clock is running', async () => {
+    const submitted = await submitBoardApplication(handle.db, world, world.zbaTypeKey, '2027-03-03')
+    expect((await appOf(submitted))?.state).toBe('submitted')
+    expect((await boardPanelClocks(handle.db, submitted)).decisionOpen).toBe(false)
+  })
 })

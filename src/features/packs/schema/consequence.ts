@@ -4,13 +4,11 @@ export const STATED_CONSEQUENCE_KINDS = [
   'none_stated',
   'issuance_blocked',
   'lapse',
-  'selectmen_certification',
   'not_accepted_at_meeting',
   'notice_defective',
   'amendment_window_opens',
   'appeal_untimely',
   'enforcement_step_opens',
-  'deemed_refused',
   'void_unless_recorded',
 ] as const
 export type StatedConsequenceKind = (typeof STATED_CONSEQUENCE_KINDS)[number]

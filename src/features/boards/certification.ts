@@ -9,10 +9,7 @@ import { setSubstep, transitionApplication } from '@/features/applications/trans
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
-import {
-  clockOffersRequest,
-  clockOperationOfLawEffects,
-} from '@/features/clocks/operationOfLawRule'
+import { clockOperationOfLawEffects } from '@/features/clocks/operationOfLawRule'
 import type { GateResult } from '@/features/gates/evaluateGates'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -100,14 +97,15 @@ export async function recordSelectmenCertification(
         ),
       )
       .orderBy(desc(clocks.createdAt))
-    const overdue = overdueClocks.find(clockOffersRequest)
-    const effects = overdue === undefined ? null : clockOperationOfLawEffects(overdue)
-    if (overdue === undefined || effects === null || effects.resultState === null) {
-      return err('clock_not_overdue')
-    }
+    const offering = overdueClocks
+      .map((clock) => ({ clock, effects: clockOperationOfLawEffects(clock) }))
+      .find((c) => c.effects?.offersRequest === true)
+    const resultState = offering?.effects?.resultState ?? null
+    if (offering?.effects == null || resultState === null) return err('clock_not_overdue')
+    const { clock: overdue, effects } = offering
     const decidedOn = input.decidedOn ?? input.requestedOn
     if (input.outcome === 'certified') {
-      const certified = await certify(tx, actor, app, decidedOn, effects.resultState, signal)
+      const certified = await certify(tx, actor, app, decidedOn, resultState, signal)
       if (!certified.ok) return certified
       await recordFiredOutcome(tx, {
         applicationId: app.id,
