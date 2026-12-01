@@ -63,6 +63,27 @@ const rtk = {
 } as const
 
 describe('movedClock', () => {
+  it('never lowers the stored computed due when a closure was added, removed, then a closure lands on the adjusted due', () => {
+    const clock = row({
+      ruleKey: 'nh.appeal.zba_rehearing',
+      startDate: '2027-01-06',
+      lengthUnit: 'days',
+      lengthValue: 30,
+      computedDue: '2027-02-08',
+      currentDue: '2027-02-16',
+      rolledFrom: '2027-02-05',
+      countingMethod: 'stored counting',
+      status: 'running',
+    })
+    expect(movedClock(clock, zbaRehearing, closedOn('2027-02-16'), d('2027-01-20'))).toEqual({
+      computedDue: '2027-02-08',
+      currentDue: '2027-02-17',
+      rolledFrom: '2027-02-05',
+      countingMethod: 'stored counting',
+      status: 'running',
+    })
+  })
+
   it('an adjusted due on a newly closed day rolls to the next open day while the base due stays', () => {
     const clock = row({
       ruleKey: 'nh.appeal.zba_rehearing',

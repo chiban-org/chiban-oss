@@ -34,10 +34,10 @@ export function movedClock(
   const currentDue = rolls ? rollToOpenDay(shifted, 1, input.holidays) : shifted
   if (!baseMoved && compareCivil(currentDue, stored) === 0) return null
   return {
-    computedDue: recomputed.due,
+    computedDue: baseMoved ? recomputed.due : storedComputed,
     currentDue,
-    rolledFrom: recomputed.rolledFrom,
-    countingMethod: describeCounting(input, recomputed),
+    rolledFrom: baseMoved ? recomputed.rolledFrom : (clock.rolledFrom as CivilDate | null),
+    countingMethod: baseMoved ? describeCounting(input, recomputed) : clock.countingMethod,
     status:
       clock.status === 'overdue' && compareCivil(currentDue, today) < 0 ? 'overdue' : 'running',
   }

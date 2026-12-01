@@ -5,7 +5,7 @@ import { type AnyActor, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import { RECEIPT_SUBJECT } from '@/features/notices/receiptNotices'
 import { loadPack } from '@/features/packs/loadPack'
-import type { CivilDate } from '@/types/civilDate'
+import { type CivilDate, compareCivil } from '@/types/civilDate'
 
 export async function moveReceiptNoticeItems(
   tx: Tx,
@@ -20,7 +20,7 @@ export async function moveReceiptNoticeItems(
   signal: AbortSignal,
 ): Promise<number> {
   signal.throwIfAborted()
-  if (input.from === input.to) return 0
+  if (compareCivil(input.to, input.from) <= 0) return 0
   const requirementKeys = loadPack().rules.flatMap((rule) =>
     rule.kind === 'notice_requirement' && rule.leadRuleKey === input.leadRuleKey ? [rule.key] : [],
   )
