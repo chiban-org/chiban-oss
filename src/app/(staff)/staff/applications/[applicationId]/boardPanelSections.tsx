@@ -4,6 +4,7 @@ import { AddressTextField } from '@/components/address/AddressTextField'
 import { GroupFieldError } from '@/components/fieldErrors'
 import { ParcelPicker } from '@/components/parcels/picker/ParcelPicker'
 import { AreaField, CheckField, SelectField, TextField } from '@/components/staff/fields'
+import { determinationVisibility } from '@/features/boards/determinationVisibility'
 import type { BoardPanelData } from '@/features/boards/panelData'
 import { activePack } from '@/features/packs/registry'
 import { addProfessionalAction, generateListAction } from '../../abutters/actions'
@@ -22,8 +23,9 @@ export function DeterminationSection({
   formElsewhere?: boolean
 }) {
   const agency = activePack().labels.environmentalAgencyShort
-  const regional = data.regional.applies
-  if (!regional && !data.des.applies) return null
+  const shown = determinationVisibility(data)
+  if (shown === null) return null
+  const regional = shown.regional
   return (
     <section aria-label="Determinations">
       <h3>{regional ? 'Regional impact and water bodies' : 'Water bodies'}</h3>
@@ -34,7 +36,7 @@ export function DeterminationSection({
           <BoardRegionalForm data={data} />
         </details>
       ) : null}
-      {data.des.applies ? (
+      {shown.waterBodies ? (
         <>
           <p>{data.des.suggestion}</p>
           {data.des.distanceText === '' ? null : <p>{data.des.distanceText}</p>}

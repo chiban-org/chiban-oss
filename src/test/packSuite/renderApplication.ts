@@ -1,5 +1,6 @@
 import type { CompletenessCopy } from '@/features/applications/completenessStep'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
+import { determinationVisibility } from '@/features/boards/determinationVisibility'
 import type { BoardPanelData } from '@/features/boards/panelData'
 import type { PortalApplicationView } from '@/features/portal/portalView'
 
@@ -47,11 +48,14 @@ type PanelShown = Pick<
 >
 
 export function panelRows(panel: PanelShown): string[][] {
+  const shown = determinationVisibility(panel)
   return [
     ['Board', panel.boardName],
     ['Acceptance', panel.acceptanceText ?? 'none'],
-    ...(panel.regional.applies ? [['Regional impact', panel.regional.summary]] : []),
-    ['Determination', panel.des.determinationText ?? 'none'],
+    ...(shown?.regional === true ? [['Regional impact', panel.regional.summary]] : []),
+    ...(shown?.waterBodies === true
+      ? [['Determination', panel.des.determinationText ?? 'none']]
+      : []),
     ['Certification offered', panel.certification.offered ? 'yes' : 'no'],
     ...panel.certification.history.map((entry) => ['Certification history', entry]),
     ['Exercise', panel.exerciseText ?? 'none'],
