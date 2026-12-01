@@ -1,0 +1,130 @@
+## Pack words
+acknowledgement | yes
+board agricultural_commission | Agricultural Commission | Agricultural Commission | Agricultural Commission | Agricultural Commission
+board building_code_board_of_appeals | Building Code Appeals Board | Building Code Appeals Board | Building Code Appeals Board | Building Code Appeals Board
+board conservation_commission | Conservation Commission | Conservation Commission | Conservation Commission | Conservation Commission
+board heritage_commission | Heritage Commission | Heritage Commission | Heritage Commission | Heritage Commission
+board historic_district_commission | Historic Preservation Commission | Historic Preservation Commission | Historic Preservation Commission | Historic Preservation Commission
+board housing_commission | Housing Commission | Housing Commission | Housing Commission | Housing Commission
+board other | Other board or committee | Board | Board | Other board or committee
+board planning_board | Planning Board | Planning Board | Planning Board | Planning Board
+board zba | Board of Appeals | Board of Appeals | BOA | Board of Appeals
+governing body | municipal officers
+records law | FOAA
+records request | FOAA request
+rehearing capitalised | Reconsideration
+rehearing noun | reconsideration
+## Records request copy
+due this week 1 | FOAA request due this week
+due this week 2 | FOAA requests due this week
+log request title | Log a FOAA request
+no permission action | see FOAA requests
+open records | Open FOAA
+overdue 1 | FOAA request past its response day
+overdue 2 | FOAA requests past their response day
+portal section heading | Your FOAA requests
+received thanks | Thank you. The town has your FOAA request.
+records custodian persona | Answers FOAA requests, redacts records and manages holds and retention.
+redact purpose | public | The public website
+redact purpose | rtk_release | A FOAA request
+release hint for request | A copy for this FOAA request is approved in the release step on the
+release hint without request | A copy for a FOAA request is approved in the release step on the request page.
+requests title | FOAA requests
+rtk.manage capability | Log FOAA requests, respond, withhold, and release records
+## Engine labels
+appeal words | appealPointer | To appeal a decision by the code enforcement officer to the Board of Appeals,
+appeal words | appealResultLabel | Result, for a Board of Appeals or reconsideration decision
+appeal words | appealStepHint | For an appeal to the Board of Appeals. An appeal of an issued permit suspends it.
+appeal words | appealStepResultLabel | Result, for a reconsideration decision or a decision after appeal
+appeal words | appealToBoard | Appeal to the Board of Appeals
+appeal words | appealsLead | Decisions by the code enforcement officer or another town official that can be appealed to the Board of Appeals.
+appeal words | boardDecision | Board of Appeals decision
+appeal words | linkedPlanningDecisionLabel | Is this the Board of Appeals part of a Planning Board decision?
+appeal words | motionForRehearing | Motion for reconsideration
+appeal words | officialsOr | the code enforcement officer
+appeal words | officialsOrAnother | the code enforcement officer or another town official
+appeal words | recordDecisionDescription | A decision by the code enforcement officer or another town official on an application or permit. Recording it starts the time to appeal it to the Board of Appeals.
+appeal words | rehearingDecision | Reconsideration decision
+appeal words | rehearingGrantedLabel | Reconsideration granted
+certification option | certified | Certified by the municipal officers
+certification option | pending | Requested, waiting
+certification option | refused | The municipal officers refused
+certification request | Record a request to the municipal officers
+certification | certified | certified by the municipal officers | Recorded the municipal officers certifying the request
+certification | pending | requested, waiting on the municipal officers | Recorded a request to the municipal officers
+certification | refused | the municipal officers refused | Recorded the municipal officers refusing the request
+outcome | approved | Approved
+outcome | approved_with_conditions | Approved with conditions
+outcome | denied | Denied
+outcome | rehearing_denied | Reconsideration denied
+outcome | rehearing_granted | Reconsideration granted
+recipient role | abutter_owner | Abutting owner
+recipient role | affected_municipality | Affected municipality
+recipient role | applicant | Applicant
+recipient role | condo_association_officer | Condominium association officer
+recipient role | mhp_owner | Manufactured housing park owner
+recipient role | mhp_tenant | Manufactured housing tenant
+recipient role | municipal_clerk | Municipal clerk
+recipient role | municipal_officers | Municipal officers
+recipient role | municipal_reviewing_authority | Municipal reviewing authority
+recipient role | nh_des | Maine Department of Environmental Protection
+recipient role | planning_board | Planning Board
+recipient role | regional_planning_commission | Regional planning commission
+recipient role | restriction_holder | Easement or restriction holder
+recipient role | sealed_professional | Professional whose seal is on the plat
+recipient role | water_supplier | Public water supplier
+start event | acceptance_meeting_set | Meeting set
+start event | administrative_decision | Administrative decision
+start event | application_accepted | Application accepted as complete
+start event | application_completed | Application completed
+start event | application_received | Application received
+start event | board_vote | Board vote
+start event | cure_notice_sent | Cure notice sent
+start event | decision_filed | Decision filed
+start event | final_approval | Final approval
+start event | final_written_approval | Final written approval
+start event | hearing_held | Hearing held
+start event | judgment_entered | Judgment entered
+start event | order_served | Order served
+start event | permit_issued | Permit issued
+start event | project_final_approval | Final municipal approval of the project
+start event | regional_impact_notice_mailed | Regional impact notice mailed
+start event | rehearing_vote | Reconsideration vote
+start event | rtk_request_received | Request received
+start event | rtk_time_statement | Time statement made
+state | closed | Closed
+state | decided | Decided
+state | denied | Denied
+state | draft | Draft
+state | expired | Expired
+state | issued | Issued
+state | submitted | Submitted
+state | suspended | Suspended
+state | under_review | Under review
+state | withdrawn | Withdrawn
+## Exemptions
+me.foaa.402_3.a | 1 MRSA §402(3)(A): Records designated confidential by statute
+me.foaa.402_3.b | 1 MRSA §402(3)(B): Records privileged against discovery or use as evidence
+me.foaa.402_3.c | 1 MRSA §402(3)(C): Legislative papers, working papers and drafts
+me.foaa.402_3.c-1 | 1 MRSA §402(3)(C-1): Personal information in a communication between a constituent and an elected official
+me.foaa.402_3.d | 1 MRSA §402(3)(D): Material prepared for collective bargaining negotiations
+me.foaa.402_3.e | 1 MRSA §402(3)(E): Confidential records of faculty and administrative committees of the Maine Maritime Academy, the Maine Community College System and the University of Maine System
+me.foaa.402_3.f | 1 MRSA §402(3)(F): Confidential records held by a municipal association
+me.foaa.402_3.g | 1 MRSA §402(3)(G): An association's legislative positions and insurance materials
+me.foaa.402_3.h | 1 MRSA §402(3)(H): Medical records of municipal ambulance, rescue and emergency medical units
+me.foaa.402_3.i | 1 MRSA §402(3)(I): Fire department records on a juvenile fire setter
+me.foaa.402_3.j | 1 MRSA §402(3)(J): Working papers of an advisory organization
+me.foaa.402_3.k | 1 MRSA §402(3)(K): Identifying information about minors in municipal recreation or education programs
+me.foaa.402_3.l | 1 MRSA §402(3)(L): Security plans and risk assessments prepared against terrorism
+me.foaa.402_3.m | 1 MRSA §402(3)(M): Information technology security records
+me.foaa.402_3.n | 1 MRSA §402(3)(N): Social Security numbers
+me.foaa.402_3.o | 1 MRSA §402(3)(O): Personal contact information of public employees
+me.foaa.402_3.p | 1 MRSA §402(3)(P): Geographic information on recreational trails over private land
+me.foaa.402_3.q | 1 MRSA §402(3)(Q): Corrections and county jail security records
+me.foaa.402_3.s | 1 MRSA §402(3)(S): Email addresses collected only to send notifications
+me.foaa.402_3.t | 1 MRSA §402(3)(T): Department of Marine Resources processing and depuration research
+me.foaa.402_3.u | 1 MRSA §402(3)(U): Railroad hazardous materials records
+me.foaa.402_3.v | 1 MRSA §402(3)(V): Participant information in a community well-being check program
+me.foaa.402_3.w | 1 MRSA §402(3)(W): Confidential information about an individual utility customer
+me.foaa.402_3.x | 1 MRSA §402(3)(X): Information about an individual customer of a public sewer system
+other_law | Made confidential by another law
