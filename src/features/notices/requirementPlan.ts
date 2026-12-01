@@ -4,8 +4,9 @@ import { computeRuleDue, resolveRuleLength } from '@/features/clocks/ruleEngine'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import type { NoticeChannel } from '@/features/notices/channels'
 import { applies } from '@/features/notices/requirementsFor'
-import { packCountingCitations, packHolidayCalendar } from '@/features/packs/holidays'
+import { packHolidayCalendar } from '@/features/packs/holidays'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
+import { activePack } from '@/features/packs/registry'
 import type { NoticeRequirementRule } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -55,7 +56,7 @@ export function planRequirement(
     input.townLeadDays[lead.key],
   )
   const holidays = packHolidayCalendar()
-  const { due } = computeRuleDue(lead, length, input.hearingDate, holidays)
+  const { due } = computeRuleDue(lead, length, input.hearingDate, holidays, activePack().counting)
   return {
     countingMethod: describeCounting(
       {
@@ -64,9 +65,9 @@ export function planRequirement(
         direction: lead.direction,
         clockType: lead.clockType,
         holidays,
+        policy: activePack().counting,
       },
       { due, rolledFrom: null },
-      packCountingCitations(),
     ),
     channel: channelOf(rule, input.publicChoice),
     recipients: rule.recipients,

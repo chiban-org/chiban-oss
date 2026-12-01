@@ -3,8 +3,9 @@ import { computeSubjectDue } from '@/features/clocks/subjectDue'
 import { motionGate } from '@/features/enforcement/motionGate'
 import type { ServiceStatus } from '@/features/enforcement/serviceStatus'
 import { NOT_STAYED } from '@/features/enforcement/stay'
-import { packCountingCitations, packHolidayCalendar } from '@/features/packs/holidays'
+import { packHolidayCalendar } from '@/features/packs/holidays'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
+import { activePack } from '@/features/packs/registry'
 import type { CivilDate } from '@/types/civilDate'
 
 const d = (s: string) => s as CivilDate
@@ -23,7 +24,7 @@ const dueFor = (served: string) =>
   computeSubjectDue(answerRule, d(served), {
     holidays: packHolidayCalendar(),
     packVersion: pack.version,
-    citations: packCountingCitations(),
+    policy: activePack().counting,
   })
 const COMPLETE: ServiceStatus = {
   complete: true,

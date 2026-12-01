@@ -5,6 +5,7 @@ import { computeRuleDue, resolveRuleLength, rulesForEvent } from '@/features/clo
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import { packHolidayCalendar } from '@/features/packs/holidays'
 import { loadPack } from '@/features/packs/loadPack'
+import { activePack } from '@/features/packs/registry'
 import type { ClockRule, DecisionOutcome } from '@/features/packs/schema'
 import { StartEventSchema } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
@@ -22,7 +23,7 @@ function clock(key: string): ClockRule {
 function dueFor(key: string, start: string) {
   const rule = clock(key)
   const length = resolveRuleLength(rule, BASE_FACTS, null, undefined)
-  return computeRuleDue(rule, length, d(start), packHolidayCalendar()).due
+  return computeRuleDue(rule, length, d(start), packHolidayCalendar(), activePack().counting).due
 }
 
 function started(

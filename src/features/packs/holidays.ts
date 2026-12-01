@@ -1,6 +1,6 @@
 import { type HolidayCalendar, makeHolidayCalendar } from '@/features/clocks/holidayCalendar'
 import { activePack } from '@/features/packs/registry'
-import type { CountingCitations, StatePack } from '@/features/packs/schema'
+import type { StatePack } from '@/features/packs/schema'
 
 const calendars = new WeakMap<StatePack, HolidayCalendar>()
 
@@ -13,8 +13,4 @@ export function packHolidayCalendar(): HolidayCalendar {
   )
   calendars.set(pack, built)
   return built
-}
-
-export function packCountingCitations(): CountingCitations {
-  return activePack().countingCitations
 }

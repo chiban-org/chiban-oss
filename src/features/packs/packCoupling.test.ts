@@ -16,6 +16,9 @@ const NH_IMPORT = /['"]@packs\/nh[/'"]/
 const NH_KEY_LITERAL = /['"`]nh\./
 const ME_IMPORT = /['"]@packs\/me[/'"]/
 const ME_KEY_LITERAL = /['"`]me\./
+const DELETED_COUNTING_NAMES =
+  /\b(countingCitations|CountingCitations|packCountingCitations|rollsToNextBusinessDay)\b/
+const THIS_FILE = 'src/features/packs/packCoupling.test.ts'
 
 function sourceFiles(dir: string, acc: string[] = []): string[] {
   for (const entry of readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
@@ -63,5 +66,30 @@ describe('engine coupling to the New Hampshire pack', () => {
     expect(ME_IMPORT.test(`import { X } from '@packs/me'`)).toBe(true)
     expect(ME_KEY_LITERAL.test("ruleByKey(pack, 'me.bp.decision')")).toBe(true)
     expect(ME_KEY_LITERAL.test("const k = 'xx.bp.decision'")).toBe(false)
+  })
+
+  it('no file names a deleted counting citation or roll helper', () => {
+    const hits = [...SCANNED_DIRS, 'packs']
+      .flatMap((dir) => sourceFiles(dir))
+      .filter((rel) => rel !== THIS_FILE)
+      .flatMap((rel) =>
+        readFileSync(path.join(ROOT, rel), 'utf8')
+          .split('\n')
+          .flatMap((line, i) =>
+            DELETED_COUNTING_NAMES.test(line) ? [`${rel}:${i + 1}: ${line.trim()}`] : [],
+          ),
+      )
+    expect(hits).toEqual([])
+  })
+
+  it('detects each deleted counting name', () => {
+    for (const name of [
+      'countingCitations',
+      'CountingCitations',
+      'packCountingCitations',
+      'rollsToNextBusinessDay',
+    ])
+      expect(DELETED_COUNTING_NAMES.test(`use ${name}(x)`)).toBe(true)
+    expect(DELETED_COUNTING_NAMES.test('countingPolicy')).toBe(false)
   })
 })

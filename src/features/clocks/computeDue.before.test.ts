@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { type ClockType, computeDue } from '@/features/clocks/computeDue'
 import { describeCounting } from '@/features/clocks/describeCounting'
 import { makeHolidayCalendar } from '@/features/clocks/holidayCalendar'
+import { packById } from '@/features/packs/registry'
 import type { CivilDate } from '@/types/civilDate'
 
 const holidays = makeHolidayCalendar((y) => nhLegalHolidays(y))
+const policy = packById('nh').counting
 const CLOCK_TYPES: ClockType[] = ['action_due', 'filing_window', 'notice_lead', 'exercise_by']
 
 describe('computeDue before', () => {
@@ -18,6 +20,7 @@ describe('computeDue before', () => {
       direction: 'before',
       clockType,
       holidays,
+      policy,
     })
     expect(result).toEqual({ due: '2027-06-05', rolledFrom: null })
   })
@@ -29,6 +32,7 @@ describe('computeDue before', () => {
       direction: 'before',
       clockType: 'filing_window',
       holidays,
+      policy,
     })
     expect(result).toEqual({ due: '2027-07-04', rolledFrom: null })
   })
@@ -40,11 +44,9 @@ describe('computeDue before', () => {
       direction: 'before' as const,
       clockType: 'filing_window' as const,
       holidays,
+      policy,
     }
-    const text = describeCounting(input, computeDue(input), {
-      dayCounting: 'RSA 21:35 I',
-      businessDayRoll: 'RSA 21:35 II',
-    })
+    const text = describeCounting(input, computeDue(input))
     expect(text).not.toContain('next business day')
     expect(text).toContain('Does not move for weekends or holidays.')
   })

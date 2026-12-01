@@ -3,8 +3,9 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { DueLine } from '@/components/enforcement/DueLine'
 import { computeSubjectDue } from '@/features/clocks/subjectDue'
-import { packCountingCitations, packHolidayCalendar } from '@/features/packs/holidays'
+import { packHolidayCalendar } from '@/features/packs/holidays'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
+import { activePack } from '@/features/packs/registry'
 import type { CivilDate } from '@/types/civilDate'
 
 afterEach(cleanup)
@@ -18,7 +19,7 @@ const rule = (() => {
 const due = computeSubjectDue(rule, d('2027-03-01'), {
   holidays: packHolidayCalendar(),
   packVersion: loadPack().version,
-  citations: packCountingCitations(),
+  policy: activePack().counting,
 })
 
 describe('DueLine', () => {

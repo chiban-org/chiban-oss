@@ -8,7 +8,7 @@ import { decideStaffApplication } from '@/features/applications/staffDecision'
 import { computeRuleDue } from '@/features/clocks/ruleEngine'
 import { packHolidayCalendar } from '@/features/packs/holidays'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
-import { setActivePackForTest } from '@/features/packs/registry'
+import { activePack, setActivePackForTest } from '@/features/packs/registry'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { documentKind } from '@/features/templates/kinds/documentKinds'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -148,7 +148,13 @@ describe('a staff decision on a permit without a board', () => {
     expect(node.occurredOn).toBe(DECIDED_ON)
     const rule = ruleByKey(loadPack(), 'me.appeal.admin_to_boa')
     if (rule.kind !== 'clock') throw new Error('not a clock')
-    const due = computeRuleDue(rule, { unit: 'days', value: 30 }, DECIDED_ON, packHolidayCalendar())
+    const due = computeRuleDue(
+      rule,
+      { unit: 'days', value: 30 },
+      DECIDED_ON,
+      packHolidayCalendar(),
+      activePack().counting,
+    )
     const window = await nodeWindow(handle.db, node, signal)
     expect(window?.dueText).toContain(formatCivilDate(due.due))
   })

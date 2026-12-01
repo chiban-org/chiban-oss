@@ -49,13 +49,6 @@ describe('pack counting policy and holiday status', () => {
     expect(XX_PACK.counting.shortPeriod.citation).toBe('Vellmora Calendar Act 5')
   })
 
-  it('the xx citation shim takes the business day sentence from the business days field', () => {
-    expect(XX_PACK.countingCitations).toEqual({
-      dayCounting: 'Vellmora Calendar Act 2',
-      businessDayRoll: 'Vellmora Calendar Act 3',
-    })
-  })
-
   it('New Hampshire and Maine mark every holiday closed by law', () => {
     for (const id of ['nh', 'me'])
       for (const year of [2026, 2027, 2028, 2029])

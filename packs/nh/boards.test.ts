@@ -4,6 +4,7 @@ import { computeRuleDue, resolveRuleLength } from '@/features/clocks/ruleEngine'
 import { packHolidayCalendar } from '@/features/packs/holidays'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { checkTownValue } from '@/features/packs/overridePolicy'
+import { activePack } from '@/features/packs/registry'
 import { PackManifestSchema, PackRuleSchema } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -23,7 +24,7 @@ function dueFor(
 ) {
   const rule = clock(key)
   const length = resolveRuleLength(rule, facts, null, undefined)
-  return computeRuleDue(rule, length, d(start), packHolidayCalendar()).due
+  return computeRuleDue(rule, length, d(start), packHolidayCalendar(), activePack().counting).due
 }
 
 const BOARD_CLASSIFICATIONS = NH_CLASSIFICATIONS.filter((c) => c.boardKind !== null)
@@ -67,6 +68,7 @@ describe('nh board rules', () => {
       { unit: 'days', value: 21 },
       d('2027-06-26'),
       packHolidayCalendar(),
+      activePack().counting,
     )
     expect(result).toEqual({ due: '2027-06-05', rolledFrom: null })
   })

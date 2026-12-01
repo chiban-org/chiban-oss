@@ -9,6 +9,7 @@ import { actorFor, must } from '@/features/demo/seedPermitSupport'
 import { seedLetterDocument, seedRedactedVersion } from '@/features/demo/seedRedaction'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
 import { packHolidayCalendar } from '@/features/packs/holidays'
+import { activePack } from '@/features/packs/registry'
 import { approveRendition } from '@/features/renditions/approvals'
 import { createRelease } from '@/features/rtk/releases'
 import { closeRequest, logRequest } from '@/features/rtk/requests'
@@ -35,6 +36,7 @@ export function businessDaysBefore(today: CivilDate, days: number): CivilDate {
     direction: 'before',
     clockType: 'notice_lead',
     holidays: packHolidayCalendar(),
+    policy: activePack().counting,
   }).due
 }
 

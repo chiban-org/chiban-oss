@@ -3,12 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { computeDue } from '@/features/clocks/computeDue'
 import { describeCounting } from '@/features/clocks/describeCounting'
 import { makeHolidayCalendar } from '@/features/clocks/holidayCalendar'
+import { packById } from '@/features/packs/registry'
 import type { CivilDate } from '@/types/civilDate'
 
 const holidays = makeHolidayCalendar((y) => nhLegalHolidays(y))
+const policy = packById('nh').counting
 const d = (s: string) => s as CivilDate
 const days = (value: number) => ({ unit: 'days' as const, value })
-const citations = { dayCounting: 'RSA 21:35 I', businessDayRoll: 'RSA 21:35 II' }
 
 function action(start: string, length: number) {
   return computeDue({
@@ -17,6 +18,7 @@ function action(start: string, length: number) {
     direction: 'after',
     clockType: 'action_due',
     holidays,
+    policy,
   })
 }
 
@@ -40,6 +42,7 @@ describe('computeDue', () => {
       direction: 'after',
       clockType: 'filing_window',
       holidays,
+      policy,
     })
     expect(r).toEqual({ due: '2027-04-05', rolledFrom: '2027-04-03' })
   })
@@ -51,6 +54,7 @@ describe('computeDue', () => {
       direction: 'after',
       clockType: 'filing_window',
       holidays,
+      policy,
     })
     expect(r).toEqual({ due: '2027-07-06', rolledFrom: '2027-07-04' })
   })
@@ -62,6 +66,7 @@ describe('computeDue', () => {
       direction: 'after',
       clockType: 'filing_window',
       holidays,
+      policy,
     })
     expect(r.due).toBe('2027-12-27')
   })
@@ -73,6 +78,7 @@ describe('computeDue', () => {
       direction: 'after',
       clockType: 'filing_window',
       holidays,
+      policy,
     })
     expect(r).toEqual({ due: '2026-11-04', rolledFrom: '2026-11-03' })
   })
@@ -84,6 +90,7 @@ describe('computeDue', () => {
       direction: 'after',
       clockType: 'exercise_by',
       holidays,
+      policy,
     })
     expect(r.due).toBe('2028-03-15')
   })
@@ -95,6 +102,7 @@ describe('computeDue', () => {
       direction: 'before',
       clockType: 'notice_lead',
       holidays,
+      policy,
     })
     expect(r.due).toBe('2027-05-10')
   })
@@ -108,8 +116,9 @@ describe('describeCounting', () => {
       direction: 'after' as const,
       clockType: 'filing_window' as const,
       holidays,
+      policy,
     }
-    const text = describeCounting(input, computeDue(input), citations)
+    const text = describeCounting(input, computeDue(input))
     expect(text).toContain('30 calendar days after 2027-03-04')
     expect(text).toContain('RSA 21:35 I')
     expect(text).toContain('next business day (RSA 21:35 II)')
@@ -122,8 +131,9 @@ describe('describeCounting', () => {
       direction: 'after' as const,
       clockType: 'action_due' as const,
       holidays,
+      policy,
     }
-    expect(describeCounting(input, computeDue(input), citations)).toContain(
+    expect(describeCounting(input, computeDue(input))).toContain(
       'Does not move for weekends or holidays.',
     )
   })
@@ -137,6 +147,7 @@ describe('right-to-know business days', () => {
       direction: 'after',
       clockType: 'action_due',
       holidays,
+      policy,
     })
 
   it('request on 2027-07-02 is due 2027-07-12', () => {

@@ -8,6 +8,7 @@ import { resolveClockLength } from '@/features/clocks/startClocks'
 import { effectiveBindings } from '@/features/config/bindings'
 import { packHolidayCalendar } from '@/features/packs/holidays'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
+import { activePack } from '@/features/packs/registry'
 import { packRoles, requireRuleRole } from '@/features/packs/roles'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 
@@ -45,7 +46,7 @@ export async function filingLeadFor(
   return {
     leadDays,
     lastFilingDay: (meetingDate) =>
-      computeRuleDue(rule, length, meetingDate, packHolidayCalendar()).due,
+      computeRuleDue(rule, length, meetingDate, packHolidayCalendar(), activePack().counting).due,
   }
 }
 

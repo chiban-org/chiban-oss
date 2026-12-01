@@ -14,11 +14,6 @@ export type PackHoliday =
   | { date: CivilDate; name: string; citation: string; status: 'closed_by_law' }
   | { date: CivilDate; name: string; citation: string; status: 'office_may_close'; key: string }
 
-export interface CountingCitations {
-  dayCounting: string
-  businessDayRoll: string
-}
-
 interface PackParcelIdFormatBase {
   key: string
   label: string
@@ -106,7 +101,6 @@ export interface StatePack {
   }
   holidays(year: number): PackHoliday[]
   counting: CountingPolicy
-  countingCitations: CountingCitations
   licenseTypes: readonly LicenseTypeGroup[]
   defaultLicenseType(applicationTypeKey: string): string | null
   licenseLookup: LicenseLookup | null

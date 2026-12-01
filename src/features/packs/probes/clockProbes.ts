@@ -16,6 +16,7 @@ import {
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import { packHolidayCalendar } from '@/features/packs/holidays'
 import { loadPack } from '@/features/packs/loadPack'
+import { activePack } from '@/features/packs/registry'
 import type { ClockRule, PackRule, StartEvent } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 import { attempt, clockRule, type FieldProbe, packRule, probe } from './probe'
@@ -71,7 +72,13 @@ function observeClock(rule: ClockRule, original: ClockRule): unknown {
     l === 'throws'
       ? l
       : START_DATES.map((s) =>
-          computeRuleDue(rule, { unit: l.unit, value: l.value }, s, packHolidayCalendar()),
+          computeRuleDue(
+            rule,
+            { unit: l.unit, value: l.value },
+            s,
+            packHolidayCalendar(),
+            activePack().counting,
+          ),
         ),
   )
   return {

@@ -6,6 +6,7 @@ import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import type {
   ClockLength,
   ClockRule,
+  CountingPolicy,
   FactCondition,
   OnlyWhen,
   PackRule,
@@ -98,6 +99,7 @@ export function computeRuleDue(
   length: { unit: 'days' | 'months' | 'business_days'; value: number },
   start: CivilDate,
   holidays: HolidayCalendar,
+  policy: CountingPolicy,
 ): DueResult {
   return computeDue({
     start,
@@ -105,6 +107,7 @@ export function computeRuleDue(
     direction: rule.direction,
     clockType: rule.clockType,
     holidays,
+    policy,
   })
 }
 

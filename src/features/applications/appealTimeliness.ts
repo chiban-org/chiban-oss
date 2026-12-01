@@ -7,6 +7,7 @@ import type { FormBody } from '@/features/forms/formSchema'
 import type { FieldValue, ProjectFacts } from '@/features/forms/validateSubmission'
 import { packHolidayCalendar } from '@/features/packs/holidays'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
+import { activePack } from '@/features/packs/registry'
 import { packRoles } from '@/features/packs/roles'
 import type { ClockRule } from '@/features/packs/schema'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -48,7 +49,13 @@ export function lateAppealWarning(input: AppealTimelinessInput): string | null {
   const rule = appealWindowRule()
   if (decidedOn === null || input.receivedDate === null || rule === null) return null
   const length = input.length ?? packLength(rule)
-  const closes = computeRuleDue(rule, length, decidedOn, packHolidayCalendar()).due
+  const closes = computeRuleDue(
+    rule,
+    length,
+    decidedOn,
+    packHolidayCalendar(),
+    activePack().counting,
+  ).due
   if (compareCivil(input.receivedDate, closes) <= 0) return null
   return `Filed after the appeal window closed on ${formatCivilDate(closes)}.`
 }

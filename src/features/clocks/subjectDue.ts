@@ -1,8 +1,8 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { computeDue } from '@/features/clocks/computeDue'
-import { type CountingCitations, describeCounting } from '@/features/clocks/describeCounting'
+import { describeCounting } from '@/features/clocks/describeCounting'
 import type { HolidayCalendar } from '@/features/clocks/holidayCalendar'
-import type { ClockRule } from '@/features/packs/schema'
+import type { ClockRule, CountingPolicy } from '@/features/packs/schema'
 import { type CivilDate, daysBetween } from '@/types/civilDate'
 
 export interface SubjectDue {
@@ -19,8 +19,8 @@ export interface SubjectDue {
 
 export interface SubjectDueContext {
   holidays: HolidayCalendar
+  policy: CountingPolicy
   packVersion: string
-  citations: CountingCitations
 }
 
 function statedDateDue(
@@ -66,6 +66,7 @@ export function computeSubjectDue(
     direction: rule.direction,
     clockType: rule.clockType,
     holidays: ctx.holidays,
+    policy: ctx.policy,
   }
   const result = computeDue(input)
   return {
@@ -74,7 +75,7 @@ export function computeSubjectDue(
     packVersion: ctx.packVersion,
     startEvent: rule.startEvent,
     startDate,
-    countingMethod: describeCounting(input, result, ctx.citations),
+    countingMethod: describeCounting(input, result),
     due: result.due,
     rolledFrom: result.rolledFrom,
     consequence: rule.consequence.text,

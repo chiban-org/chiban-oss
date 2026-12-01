@@ -20,8 +20,9 @@ import {
   cureRuleByKey,
 } from '@/features/enforcement/cureRules'
 import { cureStanding } from '@/features/enforcement/cureStanding'
-import { packCountingCitations, packHolidayCalendar } from '@/features/packs/holidays'
+import { packHolidayCalendar } from '@/features/packs/holidays'
 import { loadPack } from '@/features/packs/loadPack'
+import { activePack } from '@/features/packs/registry'
 import type { CureNoticeRule } from '@/features/packs/schema'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { townToday } from '@/features/town/today'
@@ -149,7 +150,7 @@ export async function sendCureNotice(
     const cureDue = computeSubjectDue(cureClockOf(rule), input.sentOn, {
       holidays: packHolidayCalendar(),
       packVersion: loadPack().version,
-      citations: packCountingCitations(),
+      policy: activePack().counting,
     })
     const recipients: CureNoticeRecipient[] = []
     for (const role of cureRecipientRoles(rule, input.occupant !== 'none')) {

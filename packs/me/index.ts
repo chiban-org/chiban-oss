@@ -62,10 +62,6 @@ export const ME_PACK: StatePack = {
   holidays: (year) =>
     meLegalHolidays(year).map((holiday) => ({ ...holiday, status: 'closed_by_law' as const })),
   counting: ME_COUNTING,
-  countingCitations: {
-    dayCounting: ME_COUNTING.dayCounting.citation,
-    businessDayRoll: ME_COUNTING.businessDays.citation,
-  },
   licenseTypes: ME_LICENSE_TYPES,
   defaultLicenseType: meDefaultLicenseType,
   licenseLookup: ME_LICENSE_LOOKUP,

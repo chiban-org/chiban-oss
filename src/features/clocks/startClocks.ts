@@ -24,8 +24,9 @@ import { significanceFact } from '@/features/clocks/significanceFact'
 import { effectiveBindings } from '@/features/config/bindings'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import { electedHearing } from '@/features/hearings/electedHearing'
-import { packCountingCitations, packHolidayCalendar } from '@/features/packs/holidays'
+import { packHolidayCalendar } from '@/features/packs/holidays'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
+import { activePack } from '@/features/packs/registry'
 import type { ClockRule, StartEvent } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -209,12 +210,14 @@ export async function createClock(
     },
     signal,
   )
-  const due: DueResult = bound ?? computeRuleDue(rule, length, onDate, holidays)
+  const due: DueResult =
+    bound ?? computeRuleDue(rule, length, onDate, holidays, activePack().counting)
   const packDue = computeRuleDue(
     rule,
     { unit: length.unit, value: length.packDefault },
     onDate,
     holidays,
+    activePack().counting,
   )
   const [row] = await tx
     .insert(clocks)
@@ -236,9 +239,9 @@ export async function createClock(
                 direction: rule.direction,
                 clockType: rule.clockType,
                 holidays,
+                policy: activePack().counting,
               },
               due,
-              packCountingCitations(),
             )
           : describeMeetingBound(bound, onDate, length.value),
       computedDue: due.due,

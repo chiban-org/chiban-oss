@@ -14,6 +14,7 @@ import { isPrintedLetter, noticeProofDocumentIds } from '@/features/documents/ev
 import { isEvidenceKind } from '@/features/documents/types'
 import { packHolidayCalendar } from '@/features/packs/holidays'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
+import { activePack } from '@/features/packs/registry'
 import { packRoles } from '@/features/packs/roles'
 import type { DecisionOutcome } from '@/features/packs/schema'
 import { approveLatestForPublic } from '@/features/renditions/publicApproval'
@@ -56,7 +57,7 @@ async function filingDue(
   if (app === null) return votedOn
   const facts = { ...(await factsWithDeterminations(tx, applicationId, app.facts)), outcome }
   const length = await resolveClockLength(tx, rule, facts, pack, signal)
-  return computeRuleDue(rule, length, votedOn, packHolidayCalendar()).due
+  return computeRuleDue(rule, length, votedOn, packHolidayCalendar(), activePack().counting).due
 }
 
 export async function fileDecision(

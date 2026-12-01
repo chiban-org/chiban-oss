@@ -1,4 +1,6 @@
+import { closedDayMove, shortPeriodApplies } from '@/features/clocks/countingRules'
 import type { HolidayCalendar } from '@/features/clocks/holidayCalendar'
+import type { CountingPolicy } from '@/features/packs/schema'
 import { addDays, addMonthsClamped, type CivilDate, dayOfWeek } from '@/types/civilDate'
 
 export type ClockType = 'action_due' | 'filing_window' | 'notice_lead' | 'exercise_by'
@@ -9,6 +11,7 @@ export interface DueInput {
   direction: 'after' | 'before'
   clockType: ClockType
   holidays: HolidayCalendar
+  policy: CountingPolicy
 }
 
 export interface DueResult {
@@ -36,26 +39,24 @@ function stepBusinessDays(
   return due
 }
 
-export function rollsToNextBusinessDay(input: Pick<DueInput, 'clockType' | 'direction'>): boolean {
-  return input.clockType === 'filing_window' && input.direction === 'after'
-}
-
 export function computeDue(input: DueInput): DueResult {
-  if (input.length.unit === 'business_days') {
-    const step = input.direction === 'after' ? 1 : -1
+  const step = input.direction === 'after' ? 1 : -1
+  if (input.length.unit === 'business_days' || shortPeriodApplies(input.policy, input.length)) {
     return {
       due: stepBusinessDays(input.start, input.length.value, step, input.holidays),
       rolledFrom: null,
     }
   }
-  const signed = input.direction === 'after' ? input.length.value : -input.length.value
+  const signed = step * input.length.value
   const raw =
     input.length.unit === 'days'
       ? addDays(input.start, signed)
       : addMonthsClamped(input.start, signed)
-  if (!rollsToNextBusinessDay(input) || !isNonBusinessDay(raw, input.holidays))
+  const move = closedDayMove(input.policy, input)
+  if (move === 'stay' || !isNonBusinessDay(raw, input.holidays))
     return { due: raw, rolledFrom: null }
+  const direction = move === 'next' ? 1 : -1
   let due = raw
-  while (isNonBusinessDay(due, input.holidays)) due = addDays(due, 1)
+  while (isNonBusinessDay(due, input.holidays)) due = addDays(due, direction)
   return { due, rolledFrom: raw }
 }

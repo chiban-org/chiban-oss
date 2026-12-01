@@ -49,10 +49,6 @@ export const XX_PACK: StatePack = {
   },
   holidays: xxHolidays,
   counting: XX_COUNTING,
-  countingCitations: {
-    dayCounting: XX_COUNTING.dayCounting.citation,
-    businessDayRoll: XX_COUNTING.businessDays.citation,
-  },
   licenseTypes: [],
   defaultLicenseType: () => null,
   licenseLookup: null,

@@ -21,6 +21,7 @@ import { planRequirement } from '@/features/notices/requirementPlan'
 import { requirementsFor } from '@/features/notices/requirementsFor'
 import { packHolidayCalendar } from '@/features/packs/holidays'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
+import { activePack } from '@/features/packs/registry'
 import { type ClockRule, StartEventSchema } from '@/features/packs/schema'
 import { validateWorkflow, type WorkflowIssue } from '@/features/workflow/validateWorkflow'
 import type { CivilDate } from '@/types/civilDate'
@@ -108,7 +109,7 @@ function dueOf(rule: ClockRule, facts: ProjectFacts, start: CivilDate, dates: Da
       nextRegularMeetingOnOrAfter: dates.meeting ?? null,
     }).due
   }
-  return computeRuleDue(rule, length, start, packHolidayCalendar()).due
+  return computeRuleDue(rule, length, start, packHolidayCalendar(), activePack().counting).due
 }
 
 function clocksFor(body: ApplicationTypeBody, facts: ProjectFacts, dates: Dates) {

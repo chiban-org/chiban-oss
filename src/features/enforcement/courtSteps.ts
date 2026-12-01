@@ -19,8 +19,9 @@ import { type MotionBlock, motionBlocks } from '@/features/enforcement/motionGat
 import { enforcementRulesFor } from '@/features/enforcement/ruleLinks'
 import { loadServiceState, orderRule, statusOf } from '@/features/enforcement/service'
 import { type StayState, stayFor } from '@/features/enforcement/stay'
-import { packCountingCitations, packHolidayCalendar } from '@/features/packs/holidays'
+import { packHolidayCalendar } from '@/features/packs/holidays'
 import { loadPack } from '@/features/packs/loadPack'
+import { activePack } from '@/features/packs/registry'
 import { type ClockRule, civilDateSchema } from '@/features/packs/schema'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
@@ -108,7 +109,7 @@ function judgmentAppealDue(rule: ClockRule, on: CivilDate): SubjectDue {
   return computeSubjectDue(rule, on, {
     holidays: packHolidayCalendar(),
     packVersion: loadPack().version,
-    citations: packCountingCitations(),
+    policy: activePack().counting,
   })
 }
 

@@ -214,6 +214,7 @@ export async function ruleWindowDue(
     await resolvedLength(db, rule, signal),
     startOn,
     packHolidayCalendar(),
+    activePack().counting,
   ).due
 }
 

@@ -8,7 +8,7 @@ import { planRequirement } from '@/features/notices/requirementPlan'
 import { requirementsFor } from '@/features/notices/requirementsFor'
 import { packHolidayCalendar } from '@/features/packs/holidays'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
-import { withPackForTest } from '@/features/packs/registry'
+import { activePack, withPackForTest } from '@/features/packs/registry'
 import type { ProceedingClassification } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 import { ME_PACK } from './index'
@@ -32,7 +32,7 @@ function clockDue(key: string, start: string): string {
     if (rule.kind !== 'clock') throw new Error(`${key} is not a clock`)
     const setting = 'fromSetting' in rule.length ? ruleByKey(pack, rule.length.fromSetting) : null
     const length = resolveRuleLength(rule, EMPTY_FACTS, setting, undefined)
-    return computeRuleDue(rule, length, d(start), packHolidayCalendar()).due
+    return computeRuleDue(rule, length, d(start), packHolidayCalendar(), activePack().counting).due
   })
 }
 

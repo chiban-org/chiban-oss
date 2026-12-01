@@ -15,6 +15,7 @@ import { requireCapability } from '@/features/authz/capabilities'
 import { computeDue } from '@/features/clocks/computeDue'
 import { getPublished } from '@/features/config/store'
 import { packHolidayCalendar } from '@/features/packs/holidays'
+import { activePack } from '@/features/packs/registry'
 import { assignReviewer } from '@/features/reviews/assignments'
 import type { ReviewRoutesBody } from '@/features/reviews/routesSchema'
 import type { CivilDate } from '@/types/civilDate'
@@ -110,6 +111,7 @@ export async function routeToTrc(
             direction: 'before',
             clockType: 'notice_lead',
             holidays: packHolidayCalendar(),
+            policy: activePack().counting,
           }).due
     for (const { department, reviewerId } of chosen) {
       const assigned = await assignReviewer(
