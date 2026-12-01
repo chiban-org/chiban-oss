@@ -64,7 +64,7 @@ export const ME_PACK: StatePack = {
   counting: ME_COUNTING,
   countingCitations: {
     dayCounting: ME_COUNTING.dayCounting.citation,
-    businessDayRoll: ME_COUNTING.rollForward.citation,
+    businessDayRoll: ME_COUNTING.businessDays.citation,
   },
   licenseTypes: ME_LICENSE_TYPES,
   defaultLicenseType: meDefaultLicenseType,

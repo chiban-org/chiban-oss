@@ -59,7 +59,7 @@ export const NH_PACK: StatePack = {
   counting: NH_COUNTING,
   countingCitations: {
     dayCounting: NH_COUNTING.dayCounting.citation,
-    businessDayRoll: NH_COUNTING.rollForward.citation,
+    businessDayRoll: NH_COUNTING.businessDays.citation,
   },
   licenseTypes: NH_LICENSE_TYPES,
   defaultLicenseType: nhDefaultLicenseType,
