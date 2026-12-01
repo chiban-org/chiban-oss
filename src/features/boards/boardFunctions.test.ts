@@ -78,4 +78,18 @@ describe('board functions', () => {
       'classification nh.zba_variance boardKind zoning_board is not a declared board type',
     )
   })
+
+  it('refuses a classification decided by an advisory board type', () => {
+    const data = XX_PACK.manifest
+    const classifications = data.classifications.map((c) =>
+      c.key === 'xx.board_variance' ? { ...c, boardKind: 'tree_council' } : c,
+    )
+    expect(
+      PackManifestSchema.safeParse({ ...data, classifications }).error?.issues.map(
+        (i) => i.message,
+      ),
+    ).toContain(
+      'classification xx.board_variance names board tree_council, which does not decide applications',
+    )
+  })
 })

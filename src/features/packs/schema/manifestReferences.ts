@@ -74,11 +74,16 @@ function boardNamings(node: unknown): BoardNaming[] {
 
 function boardReferenceIssues(m: PackManifestData): string[] {
   const declared = new Set(m.boardTypes.map((b) => b.key))
-  const classifications = m.classifications.flatMap((c) =>
-    c.boardKind !== null && !declared.has(c.boardKind)
-      ? [`classification ${c.key} boardKind ${c.boardKind} is not a declared board type`]
-      : [],
-  )
+  const advisory = new Set(m.boardTypes.filter((b) => b.function === 'advisory').map((b) => b.key))
+  const classifications = m.classifications.flatMap((c) => {
+    if (c.boardKind === null) return []
+    if (!declared.has(c.boardKind)) {
+      return [`classification ${c.key} boardKind ${c.boardKind} is not a declared board type`]
+    }
+    return advisory.has(c.boardKind)
+      ? [`classification ${c.key} names board ${c.boardKind}, which does not decide applications`]
+      : []
+  })
   const rules = m.rules.flatMap((r) =>
     boardNamings(r).flatMap((n) =>
       n.kinds
