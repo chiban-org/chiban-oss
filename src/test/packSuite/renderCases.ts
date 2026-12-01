@@ -2,6 +2,10 @@ import type { CaseDetail } from '@/features/enforcement/caseDetail'
 import { penaltyRangeLines } from '@/features/enforcement/penaltyExposure'
 import { actorLabel } from '@/features/enforcement/workPlan'
 import type { CaseWorkPlan } from '@/features/enforcement/workPlanTypes'
+import { requestStatusLabel } from '@/features/rtk/requestStatus'
+import type { RtkRequestView } from '@/features/rtk/requests'
+import { duePhrase, requestDue } from '@/features/rtk/workPlan'
+import { formatCivilDate } from '@/lib/formatDate'
 import { formatCents } from '@/lib/money'
 
 export function planRows(plan: CaseWorkPlan): string[][] {
@@ -36,4 +40,38 @@ export function exposureRows(detail: CaseDetail): string[][] {
     return [['Exposure', ...common, formatCents(exposure.cents)]]
   }
   return [['Exposure', ...common], ...penaltyRangeLines(exposure).map((line) => ['Range', line])]
+}
+
+export function requestRows(view: RtkRequestView): string[][] {
+  const due = requestDue({ ...view, withholdings: view.withholdings.length })
+  return [
+    ['Number', view.number],
+    ['Received', formatCivilDate(view.receivedOn)],
+    ['Response due', formatCivilDate(view.responseDue.due), view.responseDue.countingMethod],
+    [
+      'Rolled from',
+      view.responseDue.rolledFrom === null ? 'none' : formatCivilDate(view.responseDue.rolledFrom),
+    ],
+    ['If missed', view.responseDue.consequence],
+    ['Due phrase', due === null ? 'none' : duePhrase(due)],
+    ['Status', requestStatusLabel(view)],
+    [
+      'Acknowledged on',
+      view.acknowledgedOn === null ? 'none' : formatCivilDate(view.acknowledgedOn),
+    ],
+    view.statedDue === null
+      ? ['Stated due', 'none']
+      : [
+          'Stated due',
+          formatCivilDate(view.statedDue.due),
+          view.statedDue.countingMethod,
+          view.statedDue.consequence,
+        ],
+    ...view.timeStatements.map((statement) => [
+      'Time statement',
+      formatCivilDate(statement.statedOn),
+      formatCivilDate(statement.statedDate),
+      statement.delayReason,
+    ]),
+  ]
 }

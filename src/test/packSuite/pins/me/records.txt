@@ -1,0 +1,94 @@
+## First request on October 30, 2026
+Acknowledged on | none
+Due phrase | First response due November 6, 2026, 7 days left.
+If missed | 1 MRSA §408-A(3) requires the town to acknowledge receipt within 5 working days. The request shows as overdue.
+Number | FOAA-2026-0001
+Received | October 30, 2026
+Response due | November 6, 2026 | 5 business days after 2026-10-30. Start day excluded. Saturdays, Sundays, and legal holidays are not counted (M.R. Civ. P. 6(a); 1 MRSA §71(12)). Does not move after counting.
+Rolled from | none
+Stated due | none
+Status | Open
+## Acknowledged
+Acknowledged on | November 6, 2026
+Due phrase | none
+If missed | 1 MRSA §408-A(3) requires the town to acknowledge receipt within 5 working days. The request shows as overdue.
+Number | FOAA-2026-0001
+Received | October 30, 2026
+Response due | November 6, 2026 | 5 business days after 2026-10-30. Start day excluded. Saturdays, Sundays, and legal holidays are not counted (M.R. Civ. P. 6(a); 1 MRSA §71(12)). Does not move after counting.
+Rolled from | none
+Stated due | none
+Status | Acknowledged
+## Second request on November 2, 2026
+Acknowledged on | none
+Due phrase | First response due November 9, 2026, 7 days left.
+If missed | 1 MRSA §408-A(3) requires the town to acknowledge receipt within 5 working days. The request shows as overdue.
+Number | FOAA-2026-0002
+Received | November 2, 2026
+Response due | November 9, 2026 | 5 business days after 2026-11-02. Start day excluded. Saturdays, Sundays, and legal holidays are not counted (M.R. Civ. P. 6(a); 1 MRSA §71(12)). Does not move after counting.
+Rolled from | none
+Stated due | none
+Status | Open
+## Time statement
+Acknowledged on | none
+Due phrase | Date the town stated: November 30, 2026, 24 days left.
+If missed | 1 MRSA §408-A(3) requires the town to acknowledge receipt within 5 working days. The request shows as overdue.
+Number | FOAA-2026-0002
+Received | November 2, 2026
+Response due | November 9, 2026 | 5 business days after 2026-11-02. Start day excluded. Saturdays, Sundays, and legal holidays are not counted (M.R. Civ. P. 6(a); 1 MRSA §71(12)). Does not move after counting.
+Rolled from | none
+Stated due | November 30, 2026 | The date the town stated in writing, 2026-11-30. No counting applies. | The time frame the town estimated has passed without a full response.
+Status filters | Open | Acknowledged | Responded | Waiting for the town's estimated date | Closed | Withdrawn by the requester
+Status | Waiting for the town's estimated date
+Time statement | November 6, 2026 | November 30, 2026 | The records are in the off-site archive.
+## Time statement letter
+Town of Alder Pond
+Response to your FOAA request
+FOAA-2026-0002
+Date
+November 6, 2026
+To
+Rowan Ashby
+Request number
+FOAA-2026-0002
+Received
+November 2, 2026
+Your request
+Road crew work orders
+The town needs more time to respond to your request.
+Time the town needs
+Statement made
+November 6, 2026
+Estimated response date (a
+good faith, nonbinding
+estimate)
+November 30, 2026
+Reason
+The records are in the off-site archive.
+Town clerk signature
+Page 1 of 1
+## Exemptions offered
+1 MRSA §402(3)(A): Records designated confidential by statute
+1 MRSA §402(3)(B): Records privileged against discovery or use as evidence
+1 MRSA §402(3)(C): Legislative papers, working papers and drafts
+1 MRSA §402(3)(C-1): Personal information in a communication between a constituent and an elected official
+1 MRSA §402(3)(D): Material prepared for collective bargaining negotiations
+1 MRSA §402(3)(E): Confidential records of faculty and administrative committees of the Maine Maritime Academy, the Maine Community College System and the University of Maine System
+1 MRSA §402(3)(F): Confidential records held by a municipal association
+1 MRSA §402(3)(G): An association's legislative positions and insurance materials
+1 MRSA §402(3)(H): Medical records of municipal ambulance, rescue and emergency medical units
+1 MRSA §402(3)(I): Fire department records on a juvenile fire setter
+1 MRSA §402(3)(J): Working papers of an advisory organization
+1 MRSA §402(3)(K): Identifying information about minors in municipal recreation or education programs
+1 MRSA §402(3)(L): Security plans and risk assessments prepared against terrorism
+1 MRSA §402(3)(M): Information technology security records
+1 MRSA §402(3)(N): Social Security numbers
+1 MRSA §402(3)(O): Personal contact information of public employees
+1 MRSA §402(3)(P): Geographic information on recreational trails over private land
+1 MRSA §402(3)(Q): Corrections and county jail security records
+1 MRSA §402(3)(S): Email addresses collected only to send notifications
+1 MRSA §402(3)(T): Department of Marine Resources processing and depuration research
+1 MRSA §402(3)(U): Railroad hazardous materials records
+1 MRSA §402(3)(V): Participant information in a community well-being check program
+1 MRSA §402(3)(W): Confidential information about an individual utility customer
+1 MRSA §402(3)(X): Information about an individual customer of a public sewer system
+Made confidential by another law
