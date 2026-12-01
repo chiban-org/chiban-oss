@@ -1,0 +1,19 @@
+## After the decision: appeal graph
+Planning Board decision | April 14, 2027 | Denied | Court appeal of a significant denial | after the written decision is filed | An appeal filed after this date is untimely (M.R. Civ. P. 80B(b)).
+## After the decision: timeliness
+Planning Board decision | April 14, 2027 | On time
+## After the decision: portal deadlines
+Court appeal of a significant denial, starts after the written decision is filed.
+## After the written decision is filed: appeal graph
+Planning Board decision | April 14, 2027 | Denied | Court appeal of a significant denial | May 20, 2027 | An appeal filed after this date is untimely (M.R. Civ. P. 80B(b)).
+## After the written decision is filed: timeliness
+Planning Board decision | April 14, 2027 | On time
+## After the written decision is filed: portal deadlines
+Court appeal of a significant denial, due May 20, 2027.
+## After a court petition filed on May 25: appeal graph
+Court petition | May 25, 2027 | none | none | none | none
+Planning Board decision | April 14, 2027 | Denied | Court appeal of a significant denial | May 20, 2027 | An appeal filed after this date is untimely (M.R. Civ. P. 80B(b)).
+## After a court petition filed on May 25: timeliness
+Court petition | May 25, 2027 | Filed late
+Planning Board decision | April 14, 2027 | On time
+## After a court petition filed on May 25: portal deadlines

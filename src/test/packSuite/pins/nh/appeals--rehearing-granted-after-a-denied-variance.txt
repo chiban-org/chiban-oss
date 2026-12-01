@@ -1,0 +1,22 @@
+## After the decision: appeal graph
+Zoning Board decision | April 15, 2027 | Denied | Motion for rehearing of a ZBA decision | May 17, 2027 | An appeal filed after this date is untimely (RSA 677:2).
+## After the decision: timeliness
+Zoning Board decision | April 15, 2027 | On time
+## After the decision: portal deadlines
+Motion for rehearing of a ZBA decision, due May 17, 2027.
+## After the motion for rehearing is filed: appeal graph
+Motion for rehearing | April 20, 2027 | none | none | none | none
+Zoning Board decision | April 15, 2027 | Denied | Motion for rehearing of a ZBA decision | May 17, 2027 | An appeal filed after this date is untimely (RSA 677:2).
+## After the motion for rehearing is filed: timeliness
+Motion for rehearing | April 20, 2027 | On time
+Zoning Board decision | April 15, 2027 | On time
+## After the motion for rehearing is filed: portal deadlines
+## After the board votes on rehearing: appeal graph
+Motion for rehearing | April 20, 2027 | none | none | none | none
+Rehearing decision | May 5, 2027 | Granted | Court appeal after a denied ZBA rehearing | June 4, 2027 | An appeal filed after this date is untimely (RSA 677:4).
+Zoning Board decision | April 15, 2027 | Denied | Motion for rehearing of a ZBA decision | May 17, 2027 | An appeal filed after this date is untimely (RSA 677:2).
+## After the board votes on rehearing: timeliness
+Motion for rehearing | April 20, 2027 | On time
+Rehearing decision | May 5, 2027 | On time
+Zoning Board decision | April 15, 2027 | On time
+## After the board votes on rehearing: portal deadlines

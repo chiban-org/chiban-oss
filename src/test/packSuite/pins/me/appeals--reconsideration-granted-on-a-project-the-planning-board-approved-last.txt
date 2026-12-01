@@ -1,0 +1,38 @@
+## After the decision: appeal graph
+Board of Appeals decision | April 15, 2027 | Approved | Court appeal of a Board of Appeals approval after the planning board approves last | May 28, 2027 | An appeal filed after this date is untimely (30-A MRSA §2691(3); §4482-A(1)).
+## After the decision: timeliness
+Board of Appeals decision | April 15, 2027 | On time
+## After the decision: portal deadlines
+Court appeal of a Board of Appeals approval after the planning board approves last, due May 28, 2027.
+Court appeal of a Board of Appeals decision, due June 1, 2027.
+Request to the Board of Appeals to reconsider its decision, due April 26, 2027.
+## After the motion for reconsideration is filed: appeal graph
+Board of Appeals decision | April 15, 2027 | Approved | Court appeal of a Board of Appeals approval after the planning board approves last | May 28, 2027 | An appeal filed after this date is untimely (30-A MRSA §2691(3); §4482-A(1)).
+Motion for reconsideration | April 20, 2027 | none | none | none | none
+## After the motion for reconsideration is filed: timeliness
+Board of Appeals decision | April 15, 2027 | On time
+Motion for reconsideration | April 20, 2027 | On time
+## After the motion for reconsideration is filed: portal deadlines
+Court appeal of a Board of Appeals approval after the planning board approves last, due May 28, 2027.
+Court appeal of a Board of Appeals decision, due June 1, 2027.
+## After the board votes on reconsideration: appeal graph
+Board of Appeals decision | April 15, 2027 | Approved | Court appeal of a Board of Appeals approval after the planning board approves last | May 28, 2027 | An appeal filed after this date is untimely (30-A MRSA §2691(3); §4482-A(1)).
+Motion for reconsideration | April 20, 2027 | none | none | none | none
+Reconsideration decision | May 5, 2027 | Granted | Court appeal of a reconsidered Board of Appeals decision | May 20, 2027 | An appeal filed after this date is untimely (30-A MRSA §2691(3)(F), (H)).
+## After the board votes on reconsideration: timeliness
+Board of Appeals decision | April 15, 2027 | On time
+Motion for reconsideration | April 20, 2027 | On time
+Reconsideration decision | May 5, 2027 | On time
+## After the board votes on reconsideration: portal deadlines
+Court appeal of a reconsidered Board of Appeals decision, due May 20, 2027.
+## After a court petition filed on May 25: appeal graph
+Board of Appeals decision | April 15, 2027 | Approved | Court appeal of a Board of Appeals approval after the planning board approves last | May 28, 2027 | An appeal filed after this date is untimely (30-A MRSA §2691(3); §4482-A(1)).
+Court petition | May 25, 2027 | none | none | none | none
+Motion for reconsideration | April 20, 2027 | none | none | none | none
+Reconsideration decision | May 5, 2027 | Granted | Court appeal of a reconsidered Board of Appeals decision | May 20, 2027 | An appeal filed after this date is untimely (30-A MRSA §2691(3)(F), (H)).
+## After a court petition filed on May 25: timeliness
+Board of Appeals decision | April 15, 2027 | On time
+Court petition | May 25, 2027 | Filed late
+Motion for reconsideration | April 20, 2027 | On time
+Reconsideration decision | May 5, 2027 | On time
+## After a court petition filed on May 25: portal deadlines

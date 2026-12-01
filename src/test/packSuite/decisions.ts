@@ -26,7 +26,7 @@ export function windowLabelsShown(text: string, labels: readonly string[]): stri
   return labels.filter((label) => text.includes(label))
 }
 
-async function documentSections(db: Db, world: SuiteWorld, decisionId: string) {
+export async function documentSections(db: Db, world: SuiteWorld, decisionId: string) {
   const made = await generateDecisionDocuments(db, world.store, world.staff, decisionId, signal)
   if (!made.ok) {
     if (made.error === 'no_template') {
@@ -49,7 +49,12 @@ async function documentSections(db: Db, world: SuiteWorld, decisionId: string) {
   ]
 }
 
-async function deliverEveryRow(db: Db, world: SuiteWorld, applicationId: string, on: CivilDate) {
+export async function deliverEveryRow(
+  db: Db,
+  world: SuiteWorld,
+  applicationId: string,
+  on: CivilDate,
+) {
   for (const group of await loadDeliveryGroups(db, applicationId, signal)) {
     for (const row of group.rows) {
       const delivered = await deliver(db, world.staff, row.id, on)
@@ -60,7 +65,7 @@ async function deliverEveryRow(db: Db, world: SuiteWorld, applicationId: string,
   }
 }
 
-async function fileOn(
+export async function fileOn(
   db: Db,
   world: SuiteWorld,
   ids: { applicationId: string; decisionId: string },
