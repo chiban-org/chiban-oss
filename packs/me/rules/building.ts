@@ -2,7 +2,7 @@ import { ME_URLS, TOWN_RULE } from '@packs/me/rules/urls'
 import type { PackRule } from '@/features/packs/schema'
 
 const SECTION_4103_3 = { label: '30-A MRSA §4103(3)', url: ME_URLS.title30Asec4103 } as const
-const SECTION_9724 = { label: '10 MRSA §9724', url: ME_URLS.title10sec9724 } as const
+export const SECTION_9724 = { label: '10 MRSA §9724', url: ME_URLS.title10sec9724 } as const
 
 export const BUILDING_RULES: PackRule[] = [
   {

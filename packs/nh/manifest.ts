@@ -1,6 +1,7 @@
 import { NH_ABUTTER_PARAMS } from '@packs/nh/abutters/params'
 import { NH_CLASSIFICATIONS } from '@packs/nh/classifications'
 import { NH_CODE_EDITIONS } from '@packs/nh/codeEditions'
+import { NH_LOCAL_OPTIONS } from '@packs/nh/localOptions'
 import { NH_RECORD_SERIES, RECORD_SERIES_DEFAULTS } from '@packs/nh/recordSeries'
 import { NH_ROLES } from '@packs/nh/roles'
 import { APPEAL_RULES } from '@packs/nh/rules/appeals'
@@ -38,4 +39,5 @@ export const NH_PACK_MANIFEST: PackManifest = {
   recordSeriesDefaults: RECORD_SERIES_DEFAULTS,
   abutterParams: [NH_ABUTTER_PARAMS],
   roles: NH_ROLES,
+  localOptions: NH_LOCAL_OPTIONS,
 }

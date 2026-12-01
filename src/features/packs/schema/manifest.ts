@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { localOptionManifestIssues } from '../localOptionChecks'
 import {
   type AbutterParams,
   AbutterParamsSchema,
@@ -10,6 +11,7 @@ import {
   CivilPenaltyRuleSchema,
   CureNoticeRuleSchema,
 } from './enforcement'
+import { type LocalOptionsDeclaration, LocalOptionsDeclarationSchema } from './localOptions'
 import {
   type CodeEditionEntry,
   CodeEditionEntrySchema,
@@ -177,6 +179,7 @@ export const PackManifestSchema = z
     }),
     abutterParams: z.array(AbutterParamsSchema).min(1),
     roles: PackRolesSchema,
+    localOptions: LocalOptionsDeclarationSchema,
   })
   .superRefine((m, ctx) => {
     const keys = new Set(m.rules.map((r) => r.key))
@@ -207,6 +210,7 @@ export const PackManifestSchema = z
       ...receiptStageIssues(m.rules),
       ...cureIssues(m.rules),
       ...penaltyRoleIssues(m.roles, m.rules),
+      ...localOptionManifestIssues(m),
     ]
     for (const message of issues) ctx.addIssue({ code: 'custom', message })
   })
@@ -225,4 +229,5 @@ export interface PackManifest {
   }
   abutterParams: AbutterParams[]
   roles: PackRoles
+  localOptions: LocalOptionsDeclaration
 }

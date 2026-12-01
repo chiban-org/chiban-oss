@@ -138,6 +138,40 @@ describe('me pack', () => {
     })
   })
 
+  it('declares permits, the three codes and the MUBEC rule above 4000 residents', () => {
+    const { localOptions } = ME_PACK.manifest
+    const choiceOf = (key: string) => {
+      const option = localOptions.options.find((o) => o.key === key)
+      if (option?.kind !== 'choice') throw new Error(`${key} is not a choice option`)
+      return option
+    }
+    expect(localOptions.options.map((o) => [o.key, o.kind, o.label, o.default])).toEqual([
+      ['building_permits', 'on_off', 'The town issues building permits', true],
+      ['building_code_choice', 'choice', 'Building code the town enforces', null],
+    ])
+    expect(choiceOf('building_code_choice').choices).toEqual([
+      { key: 'me.code.mubc', label: 'Maine Uniform Building Code' },
+      { key: 'me.code.muec', label: 'Maine Uniform Energy Code' },
+      { key: 'me.code.mubec', label: 'Maine Uniform Building and Energy Code' },
+    ])
+    expect(choiceOf('building_code_choice').none).toEqual({ label: 'No building code' })
+    expect(localOptions.options.every((o) => o.citation.label === '10 MRSA §9724')).toBe(true)
+    expect(localOptions.options.map((o) => o.gates)).toEqual([
+      { classifications: ['me.building_permit'], provisionKinds: [] },
+      { classifications: [], provisionKinds: ['building_code'] },
+    ])
+    expect(localOptions.townFacts).toEqual([{ key: 'residents', label: 'Residents' }])
+    expect(localOptions.constraints).toEqual([
+      {
+        fact: 'residents',
+        above: 4000,
+        option: 'building_code_choice',
+        mustBe: 'me.code.mubec',
+        refusal: 'towns over 4000 residents must enforce Maine Uniform Building and Energy Code',
+      },
+    ])
+  })
+
   it('picks the MUBEC edition by the date the application was received', () => {
     const keyOn = (date: string) => {
       const resolved = resolveCodeEdition(ME_CODE_EDITIONS, date as CivilDate)

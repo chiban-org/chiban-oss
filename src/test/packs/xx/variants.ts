@@ -1,5 +1,6 @@
 import type { PackManifest, PackRoles, PackRule, StatePack } from '@/features/packs/schema'
 import { XX_PACK } from './index'
+import { XX_NO_BUILDING_LOCAL_OPTIONS } from './localOptions'
 
 type DeepPartial<T> = { [K in keyof T]?: Partial<T[K]> }
 
@@ -41,6 +42,7 @@ export const XX_NO_BUILDING: StatePack = xxPackWith({
     rules: withoutBuilding,
     classifications: XX_PACK.manifest.classifications.filter((c) => c.key !== 'xx.building_permit'),
     recordSeriesDefaults: { byClassification: {}, byApplicationType: {} },
+    localOptions: XX_NO_BUILDING_LOCAL_OPTIONS,
   },
   pack: {
     ruleAreas: [{ title: 'All rules', rules: withoutBuilding }],

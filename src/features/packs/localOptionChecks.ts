@@ -1,0 +1,75 @@
+import type { LocalOption, LocalOptionConstraint } from '@/features/packs/schema/localOptions'
+import type { PackManifest } from '@/features/packs/schema/manifest'
+
+function duplicates(keys: string[]): string[] {
+  const seen = new Set<string>()
+  const repeated: string[] = []
+  for (const key of keys) {
+    if (seen.has(key) && !repeated.includes(key)) repeated.push(key)
+    seen.add(key)
+  }
+  return repeated
+}
+
+function optionIssues(option: LocalOption, classificationKeys: Set<string>): string[] {
+  const issues: string[] = []
+  for (const key of option.gates.classifications) {
+    if (!classificationKeys.has(key)) {
+      issues.push(`local option ${option.key} gates unknown classification ${key}`)
+    }
+  }
+  if (option.kind === 'choice') {
+    const choiceKeys = new Set(option.choices.map((c) => c.key))
+    if (option.choices.length === 0 && option.none === null) {
+      issues.push(`local option ${option.key} has no choices and no none label`)
+    } else if (option.default === null && option.none === null) {
+      issues.push(`local option ${option.key} has a null default and no none label`)
+    } else if (option.default !== null && !choiceKeys.has(option.default)) {
+      issues.push(`local option ${option.key} default ${option.default} is not one of its choices`)
+    }
+  }
+  return issues
+}
+
+function constraintIssues(
+  constraint: LocalOptionConstraint,
+  options: Map<string, LocalOption>,
+  factKeys: Set<string>,
+): string[] {
+  const issues: string[] = []
+  const option = options.get(constraint.option)
+  if (!factKeys.has(constraint.fact)) {
+    issues.push(`constraint on ${constraint.option} names unknown fact ${constraint.fact}`)
+  }
+  if (!option) {
+    issues.push(`constraint names unknown option ${constraint.option}`)
+    return issues
+  }
+  const wanted = String(constraint.mustBe)
+  if (option.kind === 'on_off' && typeof constraint.mustBe !== 'boolean') {
+    issues.push(`constraint on ${option.key} must be true or false, not ${wanted}`)
+  }
+  if (
+    option.kind === 'choice' &&
+    option.choices.length > 0 &&
+    !(typeof constraint.mustBe === 'string' && option.choices.some((c) => c.key === wanted))
+  ) {
+    issues.push(`constraint on ${option.key} must name one of its choices, not ${wanted}`)
+  }
+  return issues
+}
+
+export function localOptionManifestIssues(
+  m: Pick<PackManifest, 'localOptions' | 'classifications'>,
+): string[] {
+  const { options, townFacts, constraints } = m.localOptions
+  const classificationKeys = new Set(m.classifications.map((c) => c.key))
+  const factKeys = new Set(townFacts.map((f) => f.key))
+  const byKey = new Map(options.map((o) => [o.key, o]))
+  return [
+    ...duplicates(options.map((o) => o.key)).map((k) => `local option ${k} is declared twice`),
+    ...duplicates(townFacts.map((f) => f.key)).map((k) => `town fact ${k} is declared twice`),
+    ...options.flatMap((o) => optionIssues(o, classificationKeys)),
+    ...constraints.flatMap((c) => constraintIssues(c, byKey, factKeys)),
+  ]
+}
