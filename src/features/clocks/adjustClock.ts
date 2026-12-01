@@ -27,6 +27,7 @@ export interface AdjustInput {
 export type AdjustError =
   | 'forbidden'
   | 'not_found'
+  | 'clock_not_open'
   | 'not_extendable'
   | 'not_waivable'
   | 'authority_required'
@@ -131,6 +132,7 @@ export async function adjustClock(
   const reason = input.reason.trim()
   if (reason === '') return err('reason_required')
   if (clock === undefined || rule?.kind !== 'clock') return err('not_found')
+  if (clock.status !== 'running' && clock.status !== 'overdue') return err('clock_not_open')
   const ruleError = checkAdjustment(rule, input)
   if (ruleError !== null) return err(ruleError)
   const citation = input.legalAuthority?.citation.trim() ?? ''

@@ -3,11 +3,12 @@ import { eq, sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clocks, operationOfLawOutcomes, selectmenCertifications } from '@/db/schema'
 import { recordFiredOutcome, shownOutcomeOf } from '@/features/applications/firedOutcomes'
+import { recordAdjustment } from '@/features/clocks/adjustClock'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { XX_OPERATION_OF_LAW } from '@/test/packs/xx/operationOfLaw'
-import type { CivilDate } from '@/types/civilDate'
+import { addDays, type CivilDate } from '@/types/civilDate'
 
 const d = (s: string) => s as CivilDate
 const MIGRATIONS = new URL('../../../drizzle/', import.meta.url)
@@ -23,6 +24,7 @@ const DEEMED_REFUSALS_TABLE = `CREATE TABLE "deemed_refusals" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 )`
 
+const signal = new AbortController().signal
 let handle: TestDb
 let world: PermitWorld
 
@@ -131,6 +133,45 @@ describe('operation of law backfill', () => {
         dueOn: '2027-06-18',
         firedOn: '2027-06-25',
       }),
+    ])
+  })
+
+  async function certifiedAfterExtension(requestedOn: string, days: number | null) {
+    const app = await makeApplication(handle.db, world, { state: 'decided' })
+    const [clock] = await handle.db
+      .insert(clocks)
+      .values(nhDecisionClock(app.applicationId, '2027-06-18'))
+      .returning()
+    if (clock === undefined) throw new Error('no clock')
+    await handle.db.insert(selectmenCertifications).values({
+      applicationId: app.applicationId,
+      requestedOn,
+      outcome: 'certified',
+      decidedOn: '2027-06-25',
+      recordedBy: world.staff.userId,
+    })
+    if (days !== null) {
+      await handle.db.transaction((tx) =>
+        recordAdjustment(
+          tx,
+          world.staff,
+          clock,
+          { kind: 'extension', days, newDue: addDays(d('2027-06-18'), days), reason: 'x' },
+          signal,
+        ),
+      )
+    }
+  }
+
+  it.each([
+    ['unadjusted', '2027-06-19', null],
+    ['after an extension past the request date', '2027-06-19', 5],
+    ['after an extension short of the request date', '2027-06-25', 2],
+  ])('records the due date the certified clock had, %s', async (_name, requestedOn, days) => {
+    await certifiedAfterExtension(requestedOn, days)
+    await backfill()
+    expect(await outcomes()).toEqual([
+      expect.objectContaining({ ruleKey: 'nh.pb.decision', dueOn: '2027-06-18' }),
     ])
   })
 

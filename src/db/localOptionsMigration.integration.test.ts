@@ -17,8 +17,8 @@ import { makeEmptyDb, type TestDb } from '@/test/db'
 import {
   type ConfigSeed,
   insertConfigVersion,
-  seedApplicationType,
   SEED_ACTOR,
+  seedApplicationType,
   seedFiledApplication,
 } from '@/test/migrationSeeds'
 import type { CivilDate } from '@/types/civilDate'
