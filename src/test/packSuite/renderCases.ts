@@ -2,9 +2,11 @@ import type { CaseDetail } from '@/features/enforcement/caseDetail'
 import { penaltyRangeLines } from '@/features/enforcement/penaltyExposure'
 import { actorLabel } from '@/features/enforcement/workPlan'
 import type { CaseWorkPlan } from '@/features/enforcement/workPlanTypes'
+import { responseDateOf, responseLabel } from '@/features/rtk/labels'
 import { requestStatusLabel } from '@/features/rtk/requestStatus'
 import type { RtkRequestView } from '@/features/rtk/requests'
 import { duePhrase, requestDue } from '@/features/rtk/workPlan'
+import { firstResponseDetail } from '@/features/rtk/workPlanRequirements'
 import { formatCivilDate } from '@/lib/formatDate'
 import { formatCents } from '@/lib/money'
 
@@ -42,6 +44,13 @@ export function exposureRows(detail: CaseDetail): string[][] {
   return [['Exposure', ...common], ...penaltyRangeLines(exposure).map((line) => ['Range', line])]
 }
 
+const RESPONDED: readonly string[] = ['responded_on_time', 'responded_late']
+
+function responseDateText(view: RtkRequestView): string {
+  const on = responseDateOf(view)
+  return on === null ? 'none' : formatCivilDate(on)
+}
+
 export function requestRows(view: RtkRequestView): string[][] {
   const due = requestDue({ ...view, withholdings: view.withholdings.length })
   return [
@@ -55,6 +64,8 @@ export function requestRows(view: RtkRequestView): string[][] {
     ['If missed', view.responseDue.consequence],
     ['Due phrase', due === null ? 'none' : duePhrase(due)],
     ['Status', requestStatusLabel(view)],
+    ['Response', responseLabel(view.firstResponseKind) ?? 'none', responseDateText(view)],
+    ['Timeliness', RESPONDED.includes(view.timeliness.kind) ? firstResponseDetail(view) : 'none'],
     [
       'Acknowledged on',
       view.acknowledgedOn === null ? 'none' : formatCivilDate(view.acknowledgedOn),

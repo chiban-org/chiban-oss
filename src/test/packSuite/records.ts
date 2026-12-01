@@ -20,10 +20,11 @@ import { staffActor } from '@/test/parcels'
 import { pdfWording } from '@/test/pdfWording'
 import type { CivilDate } from '@/types/civilDate'
 
-export { requestRows } from '@/test/packSuite/renderCases'
-
 const CUSTODIAN_NAME = 'Corin Custodian'
 const REQUESTER_NAME = 'Rowan Ashby'
+const SATURDAY_RECEIVED_ON = '2026-11-07' as CivilDate
+const HOLIDAY_WEEK_RECEIVED_ON = '2026-11-09' as CivilDate
+const LATE_RESPONSE_ON = '2026-12-04' as CivilDate
 const signal = new AbortController().signal
 
 function must<T>(result: { ok: true; value: T } | { ok: false; error: unknown }, what: string): T {
@@ -156,6 +157,36 @@ export async function recordsPin(db: Db, world: SuiteWorld): Promise<string> {
       ...requestRows(stated),
       ['Status filters', ...(await statusChipLabels(db, custodian, respondedOn))],
     ],
+  })
+  const saturdayId = await logOn(db, custodian, SATURDAY_RECEIVED_ON, 'Cemetery lot deeds')
+  sections.push({
+    title: `Saturday request on ${formatCivilDate(SATURDAY_RECEIVED_ON)}`,
+    rows: requestRows(await viewOn(db, custodian, saturdayId, SATURDAY_RECEIVED_ON)),
+  })
+  const holidayId = await logOn(db, custodian, HOLIDAY_WEEK_RECEIVED_ON, 'Snow plow contracts')
+  sections.push({
+    title: `Holiday week request on ${formatCivilDate(HOLIDAY_WEEK_RECEIVED_ON)}`,
+    rows: requestRows(await viewOn(db, custodian, holidayId, HOLIDAY_WEEK_RECEIVED_ON)),
+  })
+  must(
+    await recordFirstResponse(
+      db,
+      world.store,
+      custodian,
+      {
+        requestId: saturdayId,
+        kind: 'website_reference',
+        respondedOn: LATE_RESPONSE_ON,
+        websiteUrl: 'https://records.example.org/cemetery',
+      },
+      signal,
+      atSuiteTime(LATE_RESPONSE_ON),
+    ),
+    'responding late',
+  )
+  sections.push({
+    title: `Late response on ${formatCivilDate(LATE_RESPONSE_ON)}`,
+    rows: requestRows(await viewOn(db, custodian, saturdayId, LATE_RESPONSE_ON)),
   })
   sections.push({
     title: 'Time statement letter',
