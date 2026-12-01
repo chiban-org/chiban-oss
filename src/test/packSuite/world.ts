@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
-import { configVersions } from '@/db/schema'
+import { configVersions, townSettings } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import { unmetItems } from '@/features/applications/documentChecklist'
 import { documentItemsOf } from '@/features/applications/documentItemSchema'
@@ -64,6 +64,7 @@ export async function suiteWorld(db: Db, suite: SuitePack): Promise<SuiteWorld> 
     pbMeetings: [...world.meetingDates],
     zbaMeetings: [...world.meetingDates],
   })
+  await db.update(townSettings).set({ name: world.townName }).where(eq(townSettings.id, 1))
   await nameBoards(db, board, world.boardNames)
   for (const config of world.configs) {
     await saveAndPublish(db, board.admin, config.kind as ConfigKind, config.key, config.body)

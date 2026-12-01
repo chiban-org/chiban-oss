@@ -35,9 +35,14 @@ export const XX_SCENARIOS: PackScenarios = {
       '2027-07-14',
     ),
     configs: [],
+    townName: 'Town of Kestrel Hollow',
     boardNames: [
-      { kind: 'planning_board', name: 'Alder Pond Land Use Board', shortName: 'Land Use Board' },
-      { kind: 'zba', name: 'Alder Pond Appeals Panel', shortName: 'Appeals Panel' },
+      {
+        kind: 'planning_board',
+        name: 'Kestrel Hollow Land Use Board',
+        shortName: 'Land Use Board',
+      },
+      { kind: 'zba', name: 'Kestrel Hollow Appeals Panel', shortName: 'Appeals Panel' },
     ],
   },
   types: [],

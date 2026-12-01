@@ -42,6 +42,15 @@ describe.each(suiteCases())('the suite world under %s', (id, suite) => {
     for (const wanted of suite.scenarios.world.boardNames) expect(named).toContainEqual(wanted)
   })
 
+  it('names the town from the pack fixture', async () => {
+    await selectSuitePack(suite)
+    const { suiteWorld } = await import('@/test/packSuite/world')
+    const { getTownSettings } = await import('@/features/town/settings')
+    await suiteWorld(handle.db, suite)
+    const town = await getTownSettings(handle.db, new AbortController().signal)
+    expect(town.ok ? town.value.name : null).toBe(suite.scenarios.world.townName)
+  })
+
   it('publishes every fixture type under its own pack', async () => {
     await selectSuitePack(suite)
     const { applicationTypeClassification, suiteWorld } = await import('@/test/packSuite/world')

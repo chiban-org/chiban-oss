@@ -81,6 +81,7 @@ export interface PackScenarios {
     readonly boardClassificationKey: string
     readonly meetingDates: readonly CivilDate[]
     readonly configs: readonly ScenarioConfig[]
+    readonly townName: string
     readonly boardNames: readonly ScenarioBoardName[]
   }
   readonly types: readonly ScenarioType[]
