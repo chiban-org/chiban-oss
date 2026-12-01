@@ -4,14 +4,18 @@ Whether the town issues building permits and which building code it enforces.
 ## Editor view 1
 Checked: yes
 The town issues building permits
+RSA 155-A:3
 Building code the town enforces:
 State building code
+RSA 155-A:2
 ## Editor view 2
 Checked: no
 The town issues building permits
+RSA 155-A:3
 Building code the town enforces:
 No building code
+RSA 155-A:2
 ## Publishing
-a code the state does not offer | not a code this state allows
+a code the state does not offer | not a choice this state allows
 no code | published
 the state code | published
