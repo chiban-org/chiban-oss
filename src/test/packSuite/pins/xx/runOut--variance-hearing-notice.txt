@@ -8,7 +8,7 @@ Received | 2027-04-15
 Staff step | none
 ## Board panel
 Acceptance | none
-Board | Alder Pond Zoning Board of Adjustment
+Board | Alder Pond Appeals Panel
 Certification offered | no
 Determination | none
 Exercise | none
