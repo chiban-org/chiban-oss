@@ -1,0 +1,22 @@
+import { ME_SCENARIOS } from '@packs/me/scenarios'
+import { NH_SCENARIOS } from '@packs/nh/scenarios'
+import { packById } from '@/features/packs/registry'
+import type { PackScenarios, StatePack } from '@/features/packs/schema'
+import { XX_PACK } from '@/test/packs/xx'
+import { XX_SCENARIOS } from '@/test/packs/xx/scenarios'
+
+export interface SuitePack {
+  readonly id: string
+  readonly pack: StatePack
+  readonly scenarios: PackScenarios
+}
+
+export const SUITE_PACKS: readonly SuitePack[] = [
+  { id: 'nh', pack: packById('nh'), scenarios: NH_SCENARIOS },
+  { id: 'me', pack: packById('me'), scenarios: ME_SCENARIOS },
+  { id: 'xx', pack: XX_PACK, scenarios: XX_SCENARIOS },
+]
+
+export function suiteCases(): (readonly [string, SuitePack])[] {
+  return SUITE_PACKS.map((suite) => [suite.id, suite] as const)
+}
