@@ -1,5 +1,7 @@
+import { eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
+import { enforcementCases, users } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { type CaseDetail, loadCaseDetail } from '@/features/enforcement/caseDetail'
 import { EVERY_CASE_ABILITY, nextStepText } from '@/features/enforcement/caseNextStep'
@@ -29,6 +31,7 @@ import type { CivilDate } from '@/types/civilDate'
 
 export { exposureRows, planRows } from '@/test/packSuite/renderCases'
 
+const OFFICER_NAME = 'Ira Inspector'
 const signal = new AbortController().signal
 
 function must<T>(result: { ok: true; value: T } | { ok: false; error: unknown }, what: string): T {
@@ -39,6 +42,7 @@ function must<T>(result: { ok: true; value: T } | { ok: false; error: unknown },
 }
 
 async function enforcementWorldOf(db: Db, world: SuiteWorld): Promise<EnforcementWorld> {
+  await db.update(users).set({ displayName: OFFICER_NAME }).where(eq(users.id, world.staff.userId))
   return {
     staff: world.staff,
     admin: world.admin,
@@ -130,17 +134,16 @@ interface Drive {
 async function orderPath(
   { db, world, enforcement, c }: Drive,
   judgment: boolean,
-): Promise<{ caseId: string; heading: string; documentId: () => Promise<string | null> }> {
+): Promise<{ caseId: string; heading: string; documentId: string | null }> {
   const order = await issuedOrder(db, world.store, enforcement, { provisionKind: c.provisionKind })
   if (judgment) await judgmentFor(db, world.store, enforcement, order)
   else await completeService(db, world.store, enforcement, order, '2027-03-01')
   return {
     caseId: order.caseId,
     heading: 'Order',
-    documentId: async () => {
-      const detail = await detailOn(db, world.staff, order.caseId, c.planDates[0] as CivilDate)
-      return detail.orders[0]?.row.documentId ?? null
-    },
+    documentId:
+      (await detailOn(db, world.staff, order.caseId, c.planDates[0] as CivilDate)).orders[0]?.row
+        .documentId ?? null,
   }
 }
 
@@ -159,10 +162,9 @@ async function curePath({ db, world, enforcement, c }: Drive, ruleKey: string, c
   return {
     caseId,
     heading: 'Cure notice',
-    documentId: async () => {
-      const detail = await detailOn(db, world.staff, caseId, c.planDates[0] as CivilDate)
-      return detail.cure.notices[0]?.documentId ?? null
-    },
+    documentId:
+      (await detailOn(db, world.staff, caseId, c.planDates[0] as CivilDate)).cure.notices[0]
+        ?.documentId ?? null,
   }
 }
 
@@ -174,6 +176,10 @@ export async function enforcementPin(
   const first = c.planDates[0]
   if (first === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'no plan dates')
   atSuiteTime(first)
+  const existing = await db.select({ id: enforcementCases.id }).from(enforcementCases).limit(1)
+  if (existing.length > 0) {
+    throw new AppError(ErrorIds.DB_INVARIANT, 'enforcement pins need a database with no case')
+  }
   const enforcement = await enforcementWorldOf(db, world)
   const { procedure } = c
   const drive = { db, world, enforcement, c }
@@ -185,12 +191,16 @@ export async function enforcementPin(
       : await curePath(drive, procedure.ruleKey, beforeId)
   sections.push({
     title: path.heading,
-    rows: await documentRows(db, world, await path.documentId()),
+    rows: await documentRows(db, world, path.documentId),
     ordered: true,
   })
   for (const date of [...c.planDates].sort()) {
     const detail = await detailOn(db, world.staff, path.caseId, date)
-    sections.push({ title: `Plan on ${date}`, rows: planRows(planOf(detail)), ordered: true })
+    sections.push({
+      title: `Plan on ${date}`,
+      rows: [...planRows(planOf(detail)), ...exposureRows(detail)],
+      ordered: true,
+    })
   }
   return renderPin(sections)
 }

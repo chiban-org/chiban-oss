@@ -57,7 +57,7 @@ Lien warning
 
 Vellmora lien warning.
 
-User 26
+Ira Inspector
 Code Enforcement Officer
 
 Page 1 of 1
@@ -78,6 +78,7 @@ Before the motion to enforce | Answer period over | open | Answer due March 16, 
 Before the motion to enforce | No answer received | done | 
 Before the motion to enforce | Five days since filing with the clerk | open | 
 Held | none
+Exposure | Estimated statutory exposure for counsel. Nothing is owed unless a court imposes it. | none | 0 | $0.00
 ## Plan on 2027-03-16
 Summary | Waiting on: Town. Record the check for the owner agent. Answer due March 16, 2027, 0 days left.
 Now | Record the check for the owner agent | Record the check for the owner agent | Town | none
@@ -93,6 +94,7 @@ Before the motion to enforce | Answer period over | open | Answer due March 16, 
 Before the motion to enforce | No answer received | done | 
 Before the motion to enforce | Five days since filing with the clerk | open | 
 Held | none
+Exposure | Estimated statutory exposure for counsel. Nothing is owed unless a court imposes it. | none | 0 | $0.00
 ## Plan on 2027-03-17
 Summary | Waiting on: Town. Record the check for the owner agent. Corrective action due April 15, 2027, 29 days left.
 Now | Record the check for the owner agent | Record the check for the owner agent | Town | none
@@ -108,3 +110,4 @@ Before the motion to enforce | Answer period over | done |
 Before the motion to enforce | No answer received | done | 
 Before the motion to enforce | Five days since filing with the clerk | open | 
 Held | none
+Exposure | Estimated statutory exposure for counsel. Nothing is owed unless a court imposes it. | none | 0 | $0.00

@@ -66,7 +66,7 @@ Page 1 of 2
 
 Town of Alder Pond
 
-User 8
+Ira Inspector
 Code Enforcement Officer
 
 Page 2 of 2
@@ -79,6 +79,7 @@ Due | Appeal of the judgment due | 2027-07-06 | 17
 Before the case is resolved | Motion to enforce filed | done | 
 Before the case is resolved | Judgment entered | done | 
 Held | none
+Exposure | Estimated statutory exposure for counsel. Nothing is owed unless a court imposes it. | 2027-06-18 | 1 | $275.00
 ## Plan on 2027-07-06
 Summary | Waiting on: Town. Resolve the case. Appeal of the judgment due July 6, 2027, 0 days left.
 Now | Resolve the case | Resolve the case | Town | none
@@ -86,6 +87,7 @@ Due | Appeal of the judgment due | 2027-07-06 | 0
 Before the case is resolved | Motion to enforce filed | done | 
 Before the case is resolved | Judgment entered | done | 
 Held | none
+Exposure | Estimated statutory exposure for counsel. Nothing is owed unless a court imposes it. | 2027-06-18 | 18 | $4,950.00
 ## Plan on 2027-07-07
 Summary | Waiting on: Town. Resolve the case.
 Now | Resolve the case | Resolve the case | Town | none
@@ -93,3 +95,4 @@ Due | none
 Before the case is resolved | Motion to enforce filed | done | 
 Before the case is resolved | Judgment entered | done | 
 Held | none
+Exposure | Estimated statutory exposure for counsel. Nothing is owed unless a court imposes it. | 2027-06-18 | 19 | $5,225.00
