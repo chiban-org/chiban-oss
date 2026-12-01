@@ -1839,6 +1839,25 @@ References:
 - `application_id` refers to `applications`
 - `recipient_party_id` refers to `project_parties`
 
+### office_closures
+
+File: `data/office_closures.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `kind`: text
+- `closed_on`: date, nullable
+- `holiday_key`: text, nullable
+- `reason`: text, nullable
+- `added_on`: date
+- `added_by`: uuid
+- `removed_on`: date, nullable
+- `removed_by`: uuid, nullable
+- `created_at`: timestamp with time zone
+
+References:
+- `added_by` refers to `users`
+- `removed_by` refers to `users`
+
 ### order_court_steps
 
 File: `data/order_court_steps.ndjson`. Ordered by id.

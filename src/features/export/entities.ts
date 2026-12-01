@@ -159,6 +159,7 @@ const SPECS: Spec[] = [
   { table: t.noticeProofs },
   { table: t.noticeSets },
   { table: t.notificationOutbox },
+  { table: t.officeClosures },
   { table: t.parcelAliases },
   { table: t.parcelIdFormats, importMode: 'replace' },
   { table: t.parcelLineageEvents },
