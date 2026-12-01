@@ -1,0 +1,95 @@
+## Before the procedure
+Exposure | none
+Summary | Waiting on: Town. Send a notice of violation.
+Now | Send a notice of violation | Send a notice of violation | Town | none
+Due | none
+Before the order is issued | Finding recorded | done | 
+Before the order is issued | Notice of violation sent | open | 
+Before the order is issued | Receipt of the notice recorded | open | Penalty accrual starts when written notice is received.
+Before the order is issued | Order drafted | open | 
+Before the order is issued | Order issued | open | Only an officer on record as designated by the town can issue the order.
+Held | none
+Queue | Town: send a notice of violation
+## Order
+Town of Alder Pond
+
+Cease and desist order
+
+CD-2027-0001
+
+Order number
+CD-2027-0001
+
+Property
+14 Birch Lane
+
+Issued
+February 26, 2027
+
+Authority
+RSA 676:17-a
+
+Provisions violated
+
+Zoning ordinance: Zoning Ordinance Section 4.2
+
+Facts
+
+A garage was built without a permit.
+
+Date of inspection
+
+February 20, 2027
+
+Corrective action required
+
+Remove the garage or apply for a permit.
+
+Corrective action due
+
+April 15, 2027
+
+Notice of motion to enforce
+
+Unless the corrective action is taken within the time this order provides, or an answer is filed within 20
+days of service, a motion for summary enforcement of this order will be made to the district court for the
+place where the property is located.
+
+Lien warning
+
+If you do not take the corrective action or file an answer, the town may take the corrective action itself.
+Its costs become a lien on the property, enforceable like real estate taxes, and may lead to loss of the
+property if not paid.
+
+Page 1 of 2
+
+
+Town of Alder Pond
+
+User 8
+Code Enforcement Officer
+
+Page 2 of 2
+
+
+## Plan on 2027-06-19
+Summary | Waiting on: Town. Resolve the case. Appeal of the judgment due July 6, 2027, 17 days left.
+Now | Resolve the case | Resolve the case | Town | none
+Due | Appeal of the judgment due | 2027-07-06 | 17
+Before the case is resolved | Motion to enforce filed | done | 
+Before the case is resolved | Judgment entered | done | 
+Held | none
+## Plan on 2027-07-06
+Summary | Waiting on: Town. Resolve the case. Appeal of the judgment due July 6, 2027, 0 days left.
+Now | Resolve the case | Resolve the case | Town | none
+Due | Appeal of the judgment due | 2027-07-06 | 0
+Before the case is resolved | Motion to enforce filed | done | 
+Before the case is resolved | Judgment entered | done | 
+Held | none
+## Plan on 2027-07-07
+Summary | Waiting on: Town. Resolve the case.
+Now | Resolve the case | Resolve the case | Town | none
+Due | none
+Before the case is resolved | Motion to enforce filed | done | 
+Before the case is resolved | Judgment entered | done | 
+Held | none

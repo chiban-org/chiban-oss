@@ -1,0 +1,81 @@
+## Before the procedure
+Exposure | Statutory range, set by the court | none | 0
+Range | Work or land use without a required permit: $100.00 to $2,500.00 per day
+Range | Specific violation: $100.00 to $5,000.00 per day
+Range | Shoreland violation in a resource protection zone: $100.00 to $10,000.00 per day
+Range | Previous conviction of the same party within the past 2 years for a violation of the same law or ordinance (raises the maximum for a specific violation and for a shoreland violation in a resource protection zone, not for work or land use without a required permit): up to $25,000.00 per day
+Range | Economic benefit: up to 2 times the economic benefit
+Summary | Waiting on: Town. Send a notice of violation.
+Now | Send a notice of violation | Send a notice of violation | Town | If the shoreland cure notice applies, choose it under Cure notice before sending a notice of violation.
+Due | none
+Before the case goes to counsel | Finding recorded | done | 
+Before the case goes to counsel | Notice of violation sent | open | 
+Before the case goes to counsel | Receipt of the notice recorded | open | 
+Held | none
+Queue | Town: send a notice of violation
+## Cure notice
+Town of Alder Pond
+
+Shoreland cure notice
+
+EC-2027-0001
+
+Owner
+Larkspur Family Trust
+
+Mailing address
+9 Fern Road, Vellmora
+
+Case
+EC-2027-0001
+
+Property
+14 Birch Lane
+
+Mailed
+March 1, 2027, by certified mail, return receipt requested
+
+Authority
+30-A MRSA §4452(1-A)
+
+Provisions
+
+Zoning ordinance: Zoning Ordinance Section 4.2
+
+What was found
+
+Trees were cut inside the shoreland strip. (inspected February 20, 2027)
+
+Correct the violation by March 11, 2027.
+
+If the violation is not corrected within 10 days, the municipality may deny, suspend or revoke permits for
+further development of the land until the violation is corrected and the penalties and costs are paid, and
+may file a civil action.
+
+Page 1 of 1
+
+
+## Plan on 2027-03-02
+Summary | Waiting on: Respondent. Correct the violation. Cure period ends March 11, 2027, 9 days left.
+Now | Wait for the cure period | Correct the violation | Respondent | Cure period ends March 11, 2027.
+Due | Cure period ends | 2027-03-11 | 9
+Before the case goes to counsel | Finding recorded | done | 
+Before the case goes to counsel | Cure notice mailed | done | 
+Before the case goes to counsel | Return receipt recorded | open | Not required to refer. A refused certified letter never comes back.
+Held | none
+## Plan on 2027-03-11
+Summary | Waiting on: Respondent. Correct the violation. Cure period ends March 11, 2027, 0 days left.
+Now | Wait for the cure period | Correct the violation | Respondent | Cure period ends March 11, 2027.
+Due | Cure period ends | 2027-03-11 | 0
+Before the case goes to counsel | Finding recorded | done | 
+Before the case goes to counsel | Cure notice mailed | done | 
+Before the case goes to counsel | Return receipt recorded | open | Not required to refer. A refused certified letter never comes back.
+Held | none
+## Plan on 2027-03-12
+Summary | Waiting on: Town. Take a remedy for the uncorrected violation.
+Now | Take a remedy for the uncorrected violation | Take a remedy for the uncorrected violation | Town | The cure period ran and a noticed violation is still open.
+Due | none
+Before the case goes to counsel | Finding recorded | done | 
+Before the case goes to counsel | Cure notice mailed | done | 
+Before the case goes to counsel | Return receipt recorded | open | Not required to refer. A refused certified letter never comes back.
+Held | none

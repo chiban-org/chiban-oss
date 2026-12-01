@@ -1,0 +1,196 @@
+import { AppError, ErrorIds } from '@/constants/errorIds'
+import type { Db } from '@/db/client'
+import type { Actor } from '@/features/auth/actor'
+import { type CaseDetail, loadCaseDetail } from '@/features/enforcement/caseDetail'
+import { EVERY_CASE_ABILITY, nextStepText } from '@/features/enforcement/caseNextStep'
+import { listCaseQueue } from '@/features/enforcement/caseQueue'
+import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { applyCureProcedure } from '@/features/enforcement/cureNotices'
+import { recordFinding } from '@/features/enforcement/findings'
+import { planCaseWork } from '@/features/enforcement/workPlan'
+import type { ScenarioEnforcementCase } from '@/features/packs/schema'
+import { cureHelpers } from '@/test/cureFixtures'
+import {
+  completeService,
+  type EnforcementWorld,
+  FIXTURE_NOW,
+  issuedOrder,
+  judgmentFor,
+} from '@/test/enforcementFixtures'
+import { downloadObject } from '@/test/objectBytes'
+import { atSuiteTime } from '@/test/packSuite/clock'
+import { type PinSection, renderPin } from '@/test/packSuite/pins'
+import { exposureRows, planRows } from '@/test/packSuite/renderCases'
+import type { SuiteWorld } from '@/test/packSuite/world'
+import { staffActor } from '@/test/parcels'
+import { pdfWording } from '@/test/pdfWording'
+import { staffWith } from '@/test/staffUsers'
+import type { CivilDate } from '@/types/civilDate'
+
+export { exposureRows, planRows } from '@/test/packSuite/renderCases'
+
+const signal = new AbortController().signal
+
+function must<T>(result: { ok: true; value: T } | { ok: false; error: unknown }, what: string): T {
+  if (!result.ok) {
+    throw new AppError(ErrorIds.DB_INVARIANT, `${what} failed: ${JSON.stringify(result.error)}`)
+  }
+  return result.value
+}
+
+async function enforcementWorldOf(db: Db, world: SuiteWorld): Promise<EnforcementWorld> {
+  return {
+    staff: world.staff,
+    admin: world.admin,
+    inspector: await staffWith(db, ['inspector']),
+    finance: await staffActor(db, 'finance'),
+  }
+}
+
+async function foundCase(
+  db: Db,
+  actor: Actor,
+  provisionKind: ScenarioEnforcementCase['provisionKind'],
+): Promise<string> {
+  const { caseId } = must(
+    await openCase(db, actor, { locationText: '14 Birch Lane' }, signal),
+    'open case',
+  )
+  must(
+    await setCaseStatus(db, actor, { caseId, to: 'investigating', expectedRowVersion: 1 }, signal),
+    'investigate',
+  )
+  must(
+    await recordFinding(
+      db,
+      actor,
+      {
+        caseId,
+        provisionKind,
+        provisionRef: 'Zoning Ordinance Section 4.2',
+        facts: 'Trees were cut inside the shoreland strip.',
+        inspectionDate: '2027-02-20',
+      },
+      signal,
+      FIXTURE_NOW,
+    ),
+    'finding',
+  )
+  return caseId
+}
+
+async function detailOn(db: Db, actor: Actor, caseId: string, today: CivilDate) {
+  return must(await loadCaseDetail(db, actor, caseId, today, signal), 'case detail')
+}
+
+function planOf(detail: CaseDetail) {
+  return planCaseWork(detail, { abilities: EVERY_CASE_ABILITY, responsible: null })
+}
+
+async function queueAsk(db: Db, actor: Actor, caseId: string, today: CivilDate): Promise<string[]> {
+  const queue = await listCaseQueue(db, actor, { filters: {}, limit: 50, offset: 0 }, today, signal)
+  const row = queue.rows.find((candidate) => candidate.caseId === caseId)
+  if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'case not in the queue')
+  return [row.nextStep === null ? 'none' : nextStepText(row.nextStep)]
+}
+
+async function beforeSection(
+  db: Db,
+  actor: Actor,
+  caseId: string,
+  today: CivilDate,
+): Promise<PinSection[]> {
+  const detail = await detailOn(db, actor, caseId, today)
+  return [
+    {
+      title: 'Before the procedure',
+      rows: [
+        ...exposureRows(detail),
+        ...planRows(planOf(detail)),
+        ['Queue', ...(await queueAsk(db, actor, caseId, today))],
+      ],
+      ordered: true,
+    },
+  ]
+}
+
+async function documentRows(db: Db, world: SuiteWorld, documentId: string | null) {
+  if (documentId === null) throw new AppError(ErrorIds.DB_INVARIANT, 'no stored document')
+  const text = await pdfWording(await downloadObject(db, world.store, documentId))
+  return text.split('\n').map((line) => [line])
+}
+
+interface Drive {
+  readonly db: Db
+  readonly world: SuiteWorld
+  readonly enforcement: EnforcementWorld
+  readonly c: ScenarioEnforcementCase
+}
+
+async function orderPath(
+  { db, world, enforcement, c }: Drive,
+  judgment: boolean,
+): Promise<{ caseId: string; heading: string; documentId: () => Promise<string | null> }> {
+  const order = await issuedOrder(db, world.store, enforcement, { provisionKind: c.provisionKind })
+  if (judgment) await judgmentFor(db, world.store, enforcement, order)
+  else await completeService(db, world.store, enforcement, order, '2027-03-01')
+  return {
+    caseId: order.caseId,
+    heading: 'Order',
+    documentId: async () => {
+      const detail = await detailOn(db, world.staff, order.caseId, c.planDates[0] as CivilDate)
+      return detail.orders[0]?.row.documentId ?? null
+    },
+  }
+}
+
+async function curePath({ db, world, enforcement, c }: Drive, ruleKey: string, caseId: string) {
+  const helpers = cureHelpers(db, enforcement, world.store)
+  const applied = await applyCureProcedure(db, world.staff, { caseId, ruleKey }, signal)
+  must(applied, 'cure procedure')
+  const findings = (await detailOn(db, world.staff, caseId, c.planDates[0] as CivilDate)).findings
+  must(
+    await helpers.send(
+      caseId,
+      findings.map((finding) => finding.id),
+    ),
+    'cure notice',
+  )
+  return {
+    caseId,
+    heading: 'Cure notice',
+    documentId: async () => {
+      const detail = await detailOn(db, world.staff, caseId, c.planDates[0] as CivilDate)
+      return detail.cure.notices[0]?.documentId ?? null
+    },
+  }
+}
+
+export async function enforcementPin(
+  db: Db,
+  world: SuiteWorld,
+  c: ScenarioEnforcementCase,
+): Promise<string> {
+  const first = c.planDates[0]
+  if (first === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'no plan dates')
+  atSuiteTime(first)
+  const enforcement = await enforcementWorldOf(db, world)
+  const { procedure } = c
+  const drive = { db, world, enforcement, c }
+  const beforeId = await foundCase(db, world.staff, c.provisionKind)
+  const sections = await beforeSection(db, world.staff, beforeId, first)
+  const path =
+    procedure.kind === 'order'
+      ? await orderPath(drive, procedure.judgment)
+      : await curePath(drive, procedure.ruleKey, beforeId)
+  sections.push({
+    title: path.heading,
+    rows: await documentRows(db, world, await path.documentId()),
+    ordered: true,
+  })
+  for (const date of [...c.planDates].sort()) {
+    const detail = await detailOn(db, world.staff, path.caseId, date)
+    sections.push({ title: `Plan on ${date}`, rows: planRows(planOf(detail)), ordered: true })
+  }
+  return renderPin(sections)
+}
