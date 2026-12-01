@@ -56,7 +56,7 @@ function groups(): readonly StarterGroup[] {
   ]
 }
 
-function decidedByText(classification: ProceedingClassification): string {
+export function decidedByText(classification: ProceedingClassification): string {
   const { boardKind } = classification
   if (boardKind === null) return 'No board hears it.'
   if (boardBehaviour(boardKind).decidesApplications) {
