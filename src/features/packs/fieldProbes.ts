@@ -2,6 +2,7 @@ import { abutterProbes } from '@/features/packs/probes/abutterProbes'
 import { boardProbes } from '@/features/packs/probes/boardProbes'
 import { cancelProbes } from '@/features/packs/probes/cancelProbes'
 import { clockProbes } from '@/features/packs/probes/clockProbes'
+import { contractProbes } from '@/features/packs/probes/contractProbes'
 import { decisionProbes } from '@/features/packs/probes/decisionProbes'
 import { deliveryProbes } from '@/features/packs/probes/deliveryProbes'
 import { enforcementProbes } from '@/features/packs/probes/enforcementProbes'
@@ -27,4 +28,5 @@ export const FIELD_PROBES: Record<string, FieldProbe> = {
   ...penaltyProbes(),
   ...gateConditionProbes(),
   ...localOptionProbes(),
+  ...contractProbes(),
 }

@@ -51,4 +51,5 @@ export const NH_ROLES: PackRoles = {
     portalBoardDeadlines: ['nh.appeal.', 'nh.zba.exercise'],
   },
   gates: { abutterListFresh: 'nh.pb.abutter_list_fresh', varianceRecorded: null },
+  determinations: { regionalImpact: 'nh.regional_impact' },
 }

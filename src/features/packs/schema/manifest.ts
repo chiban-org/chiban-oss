@@ -6,12 +6,20 @@ import {
   type ProceedingClassification,
   ProceedingClassificationSchema,
 } from './boards'
+import { type BoardType, BoardTypeSchema } from './boardTypes'
+import {
+  type AgencyRecipient,
+  AgencyRecipientSchema,
+  type Determination,
+  DeterminationSchema,
+} from './determinations'
 import {
   CeaseAndDesistRuleSchema,
   CivilPenaltyRuleSchema,
   CureNoticeRuleSchema,
 } from './enforcement'
 import { type LocalOptionsDeclaration, LocalOptionsDeclarationSchema } from './localOptions'
+import { contractReferenceIssues } from './manifestReferences'
 import { operationOfLawIssues } from './operationOfLawIssues'
 import {
   type CodeEditionEntry,
@@ -178,6 +186,9 @@ export const PackManifestSchema = z
     abutterParams: z.array(AbutterParamsSchema).min(1),
     roles: PackRolesSchema,
     localOptions: LocalOptionsDeclarationSchema,
+    determinations: z.array(DeterminationSchema),
+    agencyRecipients: z.array(AgencyRecipientSchema),
+    boardTypes: z.array(BoardTypeSchema),
   })
   .superRefine((m, ctx) => {
     const keys = new Set(m.rules.map((r) => r.key))
@@ -210,6 +221,7 @@ export const PackManifestSchema = z
       ...penaltyRoleIssues(m.roles, m.rules),
       ...localOptionManifestIssues(m),
       ...operationOfLawIssues(m.rules),
+      ...contractReferenceIssues(m),
     ]
     for (const message of issues) ctx.addIssue({ code: 'custom', message })
   })
@@ -229,4 +241,7 @@ export interface PackManifest {
   abutterParams: AbutterParams[]
   roles: PackRoles
   localOptions: LocalOptionsDeclaration
+  determinations: Determination[]
+  agencyRecipients: AgencyRecipient[]
+  boardTypes: BoardType[]
 }

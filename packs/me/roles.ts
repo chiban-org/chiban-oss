@@ -54,4 +54,5 @@ export const ME_ROLES: PackRoles = {
     portalBoardDeadlines: ['me.appeal.'],
   },
   gates: { abutterListFresh: null, varianceRecorded: 'me.boa.variance_recorded' },
+  determinations: { regionalImpact: null },
 }

@@ -1,6 +1,8 @@
 import { NH_ABUTTER_PARAMS } from '@packs/nh/abutters/params'
+import { NH_BOARD_TYPES } from '@packs/nh/boardSchema'
 import { NH_CLASSIFICATIONS } from '@packs/nh/classifications'
 import { NH_CODE_EDITIONS } from '@packs/nh/codeEditions'
+import { NH_AGENCY_RECIPIENTS, NH_DETERMINATIONS } from '@packs/nh/determinations'
 import { NH_LOCAL_OPTIONS } from '@packs/nh/localOptions'
 import { NH_RECORD_SERIES, RECORD_SERIES_DEFAULTS } from '@packs/nh/recordSeries'
 import { NH_ROLES } from '@packs/nh/roles'
@@ -40,4 +42,7 @@ export const NH_PACK_MANIFEST: PackManifest = {
   abutterParams: [NH_ABUTTER_PARAMS],
   roles: NH_ROLES,
   localOptions: NH_LOCAL_OPTIONS,
+  determinations: NH_DETERMINATIONS,
+  agencyRecipients: NH_AGENCY_RECIPIENTS,
+  boardTypes: NH_BOARD_TYPES,
 }

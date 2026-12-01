@@ -45,4 +45,5 @@ export const XX_ROLES: PackRoles = {
     portalBoardDeadlines: [],
   },
   gates: { abutterListFresh: null, varianceRecorded: null },
+  determinations: { regionalImpact: null },
 }

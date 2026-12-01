@@ -1,6 +1,8 @@
 import { ME_ABUTTER_PARAMS } from '@packs/me/abutters/params'
+import { ME_BOARD_TYPES } from '@packs/me/boardSchema'
 import { ME_CLASSIFICATIONS } from '@packs/me/classifications'
 import { ME_CODE_EDITIONS } from '@packs/me/codeEditions'
+import { ME_AGENCY_RECIPIENTS, ME_DETERMINATIONS } from '@packs/me/determinations'
 import { ME_LOCAL_OPTIONS } from '@packs/me/localOptions'
 import { ME_RECORD_SERIES, ME_RECORD_SERIES_DEFAULTS } from '@packs/me/recordSeries'
 import { ME_ROLES } from '@packs/me/roles'
@@ -34,4 +36,7 @@ export const ME_PACK_MANIFEST: PackManifest = {
   abutterParams: [ME_ABUTTER_PARAMS],
   roles: ME_ROLES,
   localOptions: ME_LOCAL_OPTIONS,
+  determinations: ME_DETERMINATIONS,
+  agencyRecipients: ME_AGENCY_RECIPIENTS,
+  boardTypes: ME_BOARD_TYPES,
 }
