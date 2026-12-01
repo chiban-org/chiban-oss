@@ -8,7 +8,7 @@ import {
   meetingHint,
   meetingOptionText,
 } from '@/features/applications/meetingDeadline'
-import { functionOfBoard } from '@/features/boards/boardFunctions'
+import { boardBehaviour } from '@/features/boards/boardFunctions'
 import type { BoardPanelData } from '@/features/boards/panelData'
 import {
   boardRegionalImpactAction,
@@ -45,7 +45,9 @@ export function MeetingForm({
       <input type="hidden" name="applicationId" value={data.applicationId} />
       <MeetingSelect
         key={chosenMeeting(data, target)}
-        label={functionOfBoard(data.boardKind) === 'appeals' ? 'Hearing meeting' : 'Meeting'}
+        label={
+          boardBehaviour(data.boardKind).acceptanceBeforeHearing ? 'Meeting' : 'Hearing meeting'
+        }
         options={data.meetings.map((m) => ({
           value: m.id,
           text: meetingOptionText(m, deadline),
@@ -105,7 +107,7 @@ export function VoteFormBody({
   variant?: Variant
   rejectOnly?: boolean
 }) {
-  const planning = functionOfBoard(data.boardKind) === 'planning'
+  const planning = boardBehaviour(data.boardKind).acceptanceBeforeHearing
   if (meetingIsAhead(data)) {
     return <p>{`Record the vote once the meeting on ${data.acceptanceText ?? ''} has happened.`}</p>
   }

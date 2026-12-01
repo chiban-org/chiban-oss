@@ -12,7 +12,7 @@ import {
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
-import { functionOfBoard } from '@/features/boards/boardFunctions'
+import { boardBehaviour } from '@/features/boards/boardFunctions'
 import { boardOfApplication, declaresSubstep } from '@/features/boards/boardOf'
 import { getBoardSettings } from '@/features/boards/boardSettings'
 import { getMeeting } from '@/features/boards/meetings'
@@ -171,7 +171,7 @@ export async function recordCompletenessVote(
     const meeting = checked.value
     const { rules } = packRoles()
     await markClockMet(tx, app.id, rules.planningBoardCompleteness, input.votedOn, signal)
-    if (functionOfBoard(boardKind) === 'appeals')
+    if (!boardBehaviour(boardKind).acceptanceBeforeHearing)
       await markClockMet(tx, app.id, rules.zbaHearing, input.votedOn, signal)
     const moved = await moveOnVote(
       tx,

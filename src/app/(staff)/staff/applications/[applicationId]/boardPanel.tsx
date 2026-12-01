@@ -1,7 +1,7 @@
 import { meetingIsAhead } from '@/features/applications/boardRequirements'
 import type { MeetingDeadline } from '@/features/applications/meetingDeadline'
 import type { PlanActionKind } from '@/features/applications/workPlanTypes'
-import { functionOfBoard } from '@/features/boards/boardFunctions'
+import { boardBehaviour } from '@/features/boards/boardFunctions'
 import type { BoardPanelData } from '@/features/boards/panelData'
 import { DecisionSection } from './boardDecisionSection'
 import { MeetingForm, ScheduleHearingForm, VoteFormBody } from './boardForms'
@@ -10,7 +10,7 @@ import { ReceiptSection } from './receiptSection'
 
 function voteSummary(data: BoardPanelData, rejectOnly: boolean): string {
   if (rejectOnly) return 'Record that the board did not accept it'
-  return functionOfBoard(data.boardKind) === 'planning'
+  return boardBehaviour(data.boardKind).acceptanceBeforeHearing
     ? 'Record the completeness vote'
     : 'Open the hearing'
 }
@@ -33,13 +33,14 @@ export function VoteForm({
 const FILING_STATES: readonly string[] = ['draft', 'submitted']
 
 function acceptanceSummary(data: BoardPanelData, hearings: readonly string[]): string {
-  const planning = functionOfBoard(data.boardKind) === 'planning'
-  if (!planning && hearings.length > 0)
-    return 'The hearings are listed under Hearings and decisions.'
-  if (data.acceptanceText === null || functionOfBoard(data.boardKind) === 'appeals') {
-    return planning ? 'No acceptance meeting is set.' : 'No hearing is scheduled.'
+  const planning = boardBehaviour(data.boardKind).acceptanceBeforeHearing
+  if (!planning) {
+    return hearings.length > 0
+      ? 'The hearings are listed under Hearings and decisions.'
+      : 'No hearing is scheduled.'
   }
-  return `${planning ? 'Acceptance meeting' : 'Hearing meeting'}: ${data.acceptanceText}.`
+  if (data.acceptanceText === null) return 'No acceptance meeting is set.'
+  return `Acceptance meeting: ${data.acceptanceText}.`
 }
 
 interface Hosted {
@@ -58,8 +59,8 @@ function AcceptanceSection({
   deadline,
   voteBlocked,
 }: { data: BoardPanelData; hearings: string[] } & Hosted & Reconciled) {
-  const planning = functionOfBoard(data.boardKind) === 'planning'
-  const oneStep = functionOfBoard(data.boardKind) === 'appeals'
+  const planning = boardBehaviour(data.boardKind).acceptanceBeforeHearing
+  const oneStep = !planning
   const open = data.canRecord && data.state === 'submitted'
   const voteReady = !oneStep && data.acceptanceMeetingId !== null && !meetingIsAhead(data)
   const MeetingPick = oneStep ? ScheduleHearingForm : MeetingForm

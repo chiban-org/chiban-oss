@@ -4,7 +4,7 @@ import { meetingDeadline } from '@/features/applications/meetingDeadline'
 import { isTerminalState } from '@/features/applications/states'
 import { hasBoardClassification, moveTask } from '@/features/applications/workPlan'
 import type { PlanAction } from '@/features/applications/workPlanTypes'
-import { functionOfBoard } from '@/features/boards/boardFunctions'
+import { boardBehaviour } from '@/features/boards/boardFunctions'
 import type { BoardPanelData } from '@/features/boards/panelData'
 import { BoardRegionalForm, MeetingForm, ScheduleHearingForm, VoteFormBody } from './boardForms'
 import { CodeEditionForm, RegionalDeterminationForm } from './buildingForms'
@@ -44,7 +44,7 @@ export function actionSummary(action: PlanAction, input: PlanFormInput): string 
     case 'record_board_vote':
       return boardSummary(
         action.kind,
-        input.board !== null && functionOfBoard(input.board.boardKind) === 'appeals',
+        input.board !== null && !boardBehaviour(input.board.boardKind).acceptanceBeforeHearing,
       )
     case 'record_board_regional_impact':
       return 'Record the regional impact determination'
@@ -101,7 +101,7 @@ function BoardActionForm({
   clocks: PlanFormInput['view']['clocks']
   variant: Variant
 }) {
-  if (kind === 'set_board_meeting' && functionOfBoard(board.boardKind) === 'appeals') {
+  if (kind === 'set_board_meeting' && !boardBehaviour(board.boardKind).acceptanceBeforeHearing) {
     return (
       <ScheduleHearingForm
         data={board}

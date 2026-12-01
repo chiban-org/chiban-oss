@@ -1,7 +1,7 @@
 import type { DbOrTx } from '@/db/client'
 import { isApprovingOutcome } from '@/features/appeals/projectFinality'
 import { waitingText } from '@/features/appeals/windowStart'
-import { functionOfBoard } from '@/features/boards/boardFunctions'
+import { boardBehaviour } from '@/features/boards/boardFunctions'
 import { type LengthOf, resolvedLength } from '@/features/clocks/resolvedLength'
 import { resolveRuleLength } from '@/features/clocks/ruleEngine'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
@@ -184,7 +184,7 @@ export async function townAppealRightsFromRoutes(
 
 export function decisionNodeKind(boardKind: BoardKind | null): AppealNodeKind {
   if (boardKind === null) return 'administrative_decision'
-  return functionOfBoard(boardKind) === 'appeals' ? 'zba_decision' : 'pb_decision'
+  return boardBehaviour(boardKind).hearsAppeals ? 'zba_decision' : 'pb_decision'
 }
 
 export async function appealRightsForDecision(

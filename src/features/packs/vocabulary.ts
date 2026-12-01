@@ -62,6 +62,11 @@ export function functionBoardShort(fn: UniqueFunction): string {
   return ofFunction(fn, (t) => t.shortLabel)
 }
 
+export function functionBoardArticle(fn: UniqueFunction): 'a' | 'an' {
+  const key = boardTypeFor(fn)
+  return key === null ? 'a' : boardType(key).article
+}
+
 export function functionBoardAbbrev(fn: UniqueFunction): string {
   return ofFunction(fn, (t) => t.abbreviation)
 }

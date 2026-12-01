@@ -1,16 +1,23 @@
 import type { DocumentItem } from '@/features/applications/documentItemSchema'
-import { functionOfBoard } from '@/features/boards/boardFunctions'
-import { functionBoardAbbrev, functionBoardShort } from '@/features/packs/vocabulary'
+import { boardBehaviour } from '@/features/boards/boardFunctions'
+import {
+  functionBoardAbbrev,
+  functionBoardArticle,
+  functionBoardShort,
+} from '@/features/packs/vocabulary'
+
+function capitalised(word: string): string {
+  return `${word.slice(0, 1).toUpperCase()}${word.slice(1)}`
+}
 
 export function statePermitAtFiling(): string {
-  return `A ${functionBoardShort('planning')} or ${functionBoardAbbrev('appeals')} application cannot require a state or federal permit to file. Move this document to before the decision.`
+  return `${capitalised(functionBoardArticle('planning'))} ${functionBoardShort('planning')} or ${functionBoardAbbrev('appeals')} application cannot require a state or federal permit to file. Move this document to before the decision.`
 }
 
 export const DUPLICATE_DOCUMENT_KEY = 'duplicate document key'
 
 function cannotRequirePermitsToFile(boardKind: string): boolean {
-  const fn = functionOfBoard(boardKind)
-  return fn === 'planning' || fn === 'appeals'
+  return boardBehaviour(boardKind).decidesApplications
 }
 
 export function documentItemIssues(

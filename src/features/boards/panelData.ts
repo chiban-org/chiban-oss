@@ -18,7 +18,7 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { type CoreState, TERMINAL_STATES } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
-import { boardType } from '@/features/boards/boardFunctions'
+import { boardType, functionOfBoard } from '@/features/boards/boardFunctions'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { certificationPhrase } from '@/features/boards/certificationWords'
 import { desRuleIfPresent, suggestDesProximity } from '@/features/boards/des500'
@@ -31,7 +31,7 @@ import { boardForKind, missingBoardMessage } from '@/features/boards/townBoards'
 import { loadPack } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import { packRoles } from '@/features/packs/roles'
-import type { BoardKind } from '@/features/packs/schema'
+import type { BoardFunction, BoardKind } from '@/features/packs/schema'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { mayManageAbutters } from '@/features/rosters/manage'
 import { townToday } from '@/features/town/today'
@@ -41,6 +41,7 @@ import type { CivilDate } from '@/types/civilDate'
 export interface BoardPanelData {
   applicationId: string
   boardKind: BoardKind
+  boardFunction: BoardFunction
   boardName: string
   missingBoard: string | null
   state: string
@@ -207,6 +208,7 @@ export async function loadBoardPanel(
   return {
     applicationId,
     boardKind,
+    boardFunction: functionOfBoard(boardKind),
     boardName: boardRow?.name ?? boardType(boardKind).label,
     missingBoard: boardRow === null ? missingBoardMessage(boardKind) : null,
     state: app.state,

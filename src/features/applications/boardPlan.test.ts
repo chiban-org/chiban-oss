@@ -43,6 +43,7 @@ function filed(o: Partial<PlanView> = {}): PlanView {
 
 const PLANNING: PlanBoard = {
   boardKind: 'planning_board',
+  boardFunction: 'planning',
   boardName: 'Planning Board',
   missingBoard: null,
   acceptanceMeetingId: 'm25',
@@ -122,7 +123,7 @@ describe('a board meeting set after the deadline it must meet', () => {
   })
 
   it('asks a zoning board application to schedule its hearing in one step', () => {
-    const zba = { ...PLANNING, boardKind: 'zba' as const }
+    const zba = { ...PLANNING, boardKind: 'zba' as const, boardFunction: 'appeals' as const }
     const hearing = {
       ...COMPLETENESS,
       ruleKey: 'nh.zba.hearing',
@@ -152,6 +153,7 @@ describe('the hearing step while a requirement before it is unmet', () => {
   const past = {
     ...PLANNING,
     boardKind: 'zba' as const,
+    boardFunction: 'appeals' as const,
     acceptanceDate: '2026-11-02',
     acceptanceText: 'November 2, 2026',
   }

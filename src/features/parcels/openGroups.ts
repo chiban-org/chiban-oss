@@ -1,7 +1,7 @@
 import type { Role } from '@/constants/roles'
 import type { EnforcementStatus, InspectionStatus } from '@/db/schema'
 import type { CoreState } from '@/features/applications/states'
-import { functionOfBoard } from '@/features/boards/boardFunctions'
+import { boardBehaviour } from '@/features/boards/boardFunctions'
 import { VALIDITY_LABELS, type VarianceValidity } from '@/features/decisions/recordingRequired'
 import type { Status } from '@/features/design/tokens'
 import type { DecisionOutcome } from '@/features/packs/schema'
@@ -107,7 +107,7 @@ export function decisionOutcome(
   const words = outcomeWords().get(outcome) ?? { label: 'Decided', chip: 'neutral' }
   if (
     boardKind === null ||
-    functionOfBoard(boardKind) !== 'appeals' ||
+    !boardBehaviour(boardKind).approvalsReadGranted ||
     !APPROVING_OUTCOMES.includes(outcome)
   ) {
     return words
