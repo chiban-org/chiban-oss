@@ -24,6 +24,7 @@ export async function moveOpenClocks(
     .select()
     .from(clocks)
     .where(inArray(clocks.status, ['running', 'overdue']))
+    .for('update')
   const movedIds: string[] = []
   for (const clock of open) {
     const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
