@@ -1,9 +1,11 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
+  auditLog,
   clocks,
   deemedRefusals,
   officeClosures,
+  orderCourtSteps,
   orderServiceRecipients,
   rtkRequests,
 } from '@/db/schema'
@@ -19,6 +21,7 @@ import {
   completeService,
   type EnforcementWorld,
   issuedOrder,
+  makeStepper,
   setupEnforcementWorld,
 } from '@/test/enforcementFixtures'
 import { makeTestStore } from '@/test/objectStore'
@@ -75,9 +78,16 @@ async function requestDue(id: string): Promise<{ responseDue: string; openDueOn:
   }
 }
 
-async function runMove(): Promise<number> {
+async function runMove(closedOn?: CivilDate): Promise<number> {
   return await handle.db.transaction(
-    async (tx) => await moveOpenSubjectDues(tx, await loadTownCalendar(tx, signal), signal),
+    async (tx) =>
+      await moveOpenSubjectDues(
+        tx,
+        systemActor,
+        await loadTownCalendar(tx, signal),
+        signal,
+        closedOn,
+      ),
   )
 }
 
@@ -99,8 +109,18 @@ describe('moveOpenSubjectDues', () => {
   it('moves an open records response and its open due date from 2027-07-09 to 2027-07-12', async () => {
     const id = await requestReceived('2027-07-01')
     await closureRow({ closedOn: '2027-07-07', removedOn: null })
-    expect(await runMove()).toBe(1)
+    expect(await runMove('2027-07-07' as CivilDate)).toBe(1)
     expect(await requestDue(id)).toEqual({ responseDue: '2027-07-12', openDueOn: '2027-07-12' })
+    const [audit] = await handle.db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.action, 'subject_due.office_closure'))
+    expect(audit).toMatchObject({
+      entityType: 'rtk_requests',
+      entityId: id,
+      before: { due: '2027-07-09' },
+      after: { due: '2027-07-12', closedOn: '2027-07-07' },
+    })
   })
 
   it('leaves a request that has been responded to', async () => {
@@ -110,7 +130,7 @@ describe('moveOpenSubjectDues', () => {
       .set({ status: 'responded', openDueOn: null })
       .where(eq(rtkRequests.id, id))
     await closureRow({ closedOn: '2027-07-07', removedOn: null })
-    await runMove()
+    expect(await runMove()).toBe(0)
     expect(await requestDue(id)).toEqual({ responseDue: '2027-07-09', openDueOn: null })
   })
 
@@ -139,14 +159,31 @@ describe('moveOpenSubjectDues', () => {
       })
       .returning({ id: orderServiceRecipients.id })
     await closureRow({ closedOn: '2027-07-07', removedOn: null })
-    await runMove()
+    expect(await runMove()).toBe(1)
     expect(await answerDueOf(served.ownerId)).toBe('2027-07-08')
     expect(await answerDueOf(answered?.id ?? '')).toBe('2027-07-07')
   })
+
+  it('moves a stored judgment appeal due from 2027-07-06 to 2027-07-07', async () => {
+    const order = await issuedOrder(handle.db, store, world)
+    const step = makeStepper(handle.db, store, world, order, new Date('2027-07-20T15:00:00Z'))
+    await completeService(handle.db, store, world, order, '2027-03-01')
+    await step('filed_with_clerk', '2027-03-10')
+    await step('motion_to_enforce', '2027-03-23')
+    const judgment = await step('judgment', '2027-06-18', { judgmentOutcome: 'affirmed' })
+    if (!judgment.ok) throw new Error(JSON.stringify(judgment.error))
+    await closureRow({ closedOn: '2027-07-06', removedOn: null })
+    expect(await runMove()).toBe(1)
+    const [stored] = await handle.db
+      .select()
+      .from(orderCourtSteps)
+      .where(eq(orderCourtSteps.id, judgment.value.stepId))
+    expect(stored?.appealDue).toMatchObject({ due: '2027-07-07' })
+  })
 })
 
-describe('a closure on a day before today', () => {
-  it('moves no lapsed clock, no responded request and no recorded refusal', async () => {
+describe('a closure that lands inside open and closed deadlines', () => {
+  it('moves the open request and leaves the lapsed clock, the responded request and the recorded refusal', async () => {
     const permitWorld = await setupPermitWorld(handle.db)
     admin = permitWorld.admin
     const { applicationId } = await makeApplication(handle.db, permitWorld)
@@ -173,23 +210,26 @@ describe('a closure on a day before today', () => {
       dueOn: '2027-07-09',
       firedOn: '2027-07-10',
     })
-    const id = await requestReceived('2027-07-01')
+    const responded = await requestReceived('2027-07-01')
     await handle.db
       .update(rtkRequests)
       .set({ status: 'responded', openDueOn: null })
-      .where(eq(rtkRequests.id, id))
-    await closureRow({ closedOn: '2027-07-03', removedOn: null })
+      .where(eq(rtkRequests.id, responded))
+    const open = await requestReceived('2027-07-01')
+    await closureRow({ closedOn: '2027-07-06', removedOn: null })
+    const closedOn = '2027-07-06' as CivilDate
     await handle.db.transaction(async (tx) => {
       const calendar = await loadTownCalendar(tx, signal)
-      await moveOpenClocks(tx, systemActor, calendar, '2027-07-15' as CivilDate, signal)
-      await moveOpenSubjectDues(tx, calendar, signal)
+      await moveOpenClocks(tx, systemActor, calendar, '2027-07-15' as CivilDate, signal, closedOn)
+      await moveOpenSubjectDues(tx, systemActor, calendar, signal, closedOn)
     })
     const [after] = await handle.db
       .select()
       .from(clocks)
       .where(eq(clocks.id, clock?.id ?? ''))
     expect(after?.currentDue).toBe('2027-07-09')
-    expect(await requestDue(id)).toEqual({ responseDue: '2027-07-09', openDueOn: null })
+    expect(await requestDue(responded)).toEqual({ responseDue: '2027-07-09', openDueOn: null })
+    expect(await requestDue(open)).toEqual({ responseDue: '2027-07-12', openDueOn: '2027-07-12' })
     const [refusal] = await handle.db.select().from(deemedRefusals)
     expect(refusal?.dueOn).toBe('2027-07-09')
   })

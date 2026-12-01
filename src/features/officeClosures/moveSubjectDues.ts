@@ -2,22 +2,23 @@ import { and, eq, isNotNull, isNull } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Tx } from '@/db/client'
 import { cureNotices, orderCourtSteps, orderServiceRecipients, rtkRequests } from '@/db/schema'
+import { type AnyActor, toAuditActor } from '@/features/audit/actorRef'
+import { writeAudit } from '@/features/audit/writeAudit'
 import { computeSubjectDue, type SubjectDue } from '@/features/clocks/subjectDue'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
-import { loadPack, ruleByKey } from '@/features/packs/loadPack'
-import { compareCivil } from '@/types/civilDate'
+import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
+import { type CivilDate, compareCivil } from '@/types/civilDate'
 
-export function movedSubjectDue(due: SubjectDue, calendar: TownCalendar): SubjectDue | null {
-  const rule = ruleByKey(loadPack(), due.ruleKey, due.ruleVersion)
+function movedWith(due: SubjectDue, calendar: TownCalendar, pack: Pack): SubjectDue | null {
+  const rule = ruleByKey(pack, due.ruleKey, due.ruleVersion)
   if (rule.kind !== 'clock') {
     throw new AppError(
       ErrorIds.PACK_UNKNOWN_RULE,
       'A stored deadline names a rule that is not a clock',
-      {
-        ruleKey: due.ruleKey,
-      },
+      { ruleKey: due.ruleKey },
     )
   }
+  if (rule.direction !== 'after') return null
   if ('unit' in rule.length && rule.length.unit === 'stated_date') return null
   const recomputed = computeSubjectDue(rule, due.startDate, {
     calendar,
@@ -26,23 +27,51 @@ export function movedSubjectDue(due: SubjectDue, calendar: TownCalendar): Subjec
   return compareCivil(recomputed.due, due.due) > 0 ? recomputed : null
 }
 
+export function movedSubjectDue(due: SubjectDue, calendar: TownCalendar): SubjectDue | null {
+  return movedWith(due, calendar, loadPack())
+}
+
 export async function moveOpenSubjectDues(
   tx: Tx,
+  actor: AnyActor,
   calendar: TownCalendar,
   signal: AbortSignal,
+  closedOn?: CivilDate,
 ): Promise<number> {
   signal.throwIfAborted()
+  const pack = loadPack()
   let moved = 0
+
+  async function record(
+    entityType: string,
+    entityId: string,
+    before: SubjectDue,
+    after: SubjectDue,
+  ): Promise<void> {
+    moved += 1
+    await writeAudit(
+      tx,
+      {
+        actor: toAuditActor(actor),
+        action: 'subject_due.office_closure',
+        entityType,
+        entityId,
+        before: { due: before.due },
+        after: { ruleKey: after.ruleKey, due: after.due, closedOn: closedOn ?? null },
+      },
+      signal,
+    )
+  }
 
   const requests = await tx.select().from(rtkRequests).where(eq(rtkRequests.status, 'open'))
   for (const row of requests) {
-    const due = movedSubjectDue(row.responseDue, calendar)
+    const due = movedWith(row.responseDue, calendar, pack)
     if (due === null || row.openDueOn !== row.responseDue.due) continue
     await tx
       .update(rtkRequests)
       .set({ responseDue: due, openDueOn: due.due })
       .where(eq(rtkRequests.id, row.id))
-    moved += 1
+    await record('rtk_requests', row.id, row.responseDue, due)
   }
 
   const recipients = await tx
@@ -52,29 +81,31 @@ export async function moveOpenSubjectDues(
       and(isNull(orderServiceRecipients.answeredOn), isNotNull(orderServiceRecipients.answerDue)),
     )
   for (const row of recipients) {
-    const due = movedSubjectDue(row.answerDue as SubjectDue, calendar)
+    const stored = row.answerDue as SubjectDue
+    const due = movedWith(stored, calendar, pack)
     if (due === null) continue
     await tx
       .update(orderServiceRecipients)
       .set({ answerDue: due })
       .where(eq(orderServiceRecipients.id, row.id))
-    moved += 1
+    await record('order_service_recipients', row.id, stored, due)
   }
 
   const notices = await tx.select().from(cureNotices)
   for (const row of notices) {
-    const due = movedSubjectDue(row.cureDue, calendar)
+    const due = movedWith(row.cureDue, calendar, pack)
     if (due === null) continue
     await tx.update(cureNotices).set({ cureDue: due }).where(eq(cureNotices.id, row.id))
-    moved += 1
+    await record('cure_notices', row.id, row.cureDue, due)
   }
 
   const steps = await tx.select().from(orderCourtSteps).where(isNotNull(orderCourtSteps.appealDue))
   for (const row of steps) {
-    const due = movedSubjectDue(row.appealDue as SubjectDue, calendar)
+    const stored = row.appealDue as SubjectDue
+    const due = movedWith(stored, calendar, pack)
     if (due === null) continue
     await tx.update(orderCourtSteps).set({ appealDue: due }).where(eq(orderCourtSteps.id, row.id))
-    moved += 1
+    await record('order_court_steps', row.id, stored, due)
   }
 
   return moved
