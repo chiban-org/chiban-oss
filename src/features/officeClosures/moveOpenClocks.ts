@@ -7,6 +7,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import { meetingBoundSpec } from '@/features/clocks/meetingBound'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { movedClock } from '@/features/officeClosures/movedClock'
+import { moveReceiptNoticeItems } from '@/features/officeClosures/moveNoticeItems'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -61,6 +62,18 @@ export async function moveOpenClocks(
           currentDue: move.currentDue,
           status: move.status,
         },
+      },
+      signal,
+    )
+    await moveReceiptNoticeItems(
+      tx,
+      actor,
+      {
+        applicationId: clock.applicationId,
+        leadRuleKey: clock.ruleKey,
+        from: clock.computedDue as CivilDate,
+        to: move.computedDue,
+        closedOn,
       },
       signal,
     )

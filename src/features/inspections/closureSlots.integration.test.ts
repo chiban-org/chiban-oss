@@ -170,7 +170,7 @@ describe('a town that inspects on Saturdays', () => {
       },
       signal,
     )
-    if (!saved.ok) throw new Error(saved.error)
+    if (!saved.ok) throw new Error(JSON.stringify(saved.error))
     expect((await publishConfig(handle.db, w.world.admin, saved.value.versionId, signal)).ok).toBe(
       true,
     )
