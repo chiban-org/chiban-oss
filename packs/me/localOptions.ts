@@ -7,6 +7,7 @@ export const ME_LOCAL_OPTIONS: LocalOptionsDeclaration = {
       kind: 'on_off',
       key: 'building_permits',
       label: 'The town issues building permits',
+      historyLabel: 'Permits enabled',
       citation: SECTION_9724,
       default: true,
       gates: { classifications: ['me.building_permit'], provisionKinds: [] },
@@ -15,6 +16,7 @@ export const ME_LOCAL_OPTIONS: LocalOptionsDeclaration = {
       kind: 'choice',
       key: 'building_code_choice',
       label: 'Building code the town enforces',
+      historyLabel: 'Code choice',
       citation: SECTION_9724,
       choices: [
         { key: 'me.code.mubc', label: 'Maine Uniform Building Code' },
@@ -26,7 +28,7 @@ export const ME_LOCAL_OPTIONS: LocalOptionsDeclaration = {
       gates: { classifications: [], provisionKinds: ['building_code'] },
     },
   ],
-  townFacts: [{ key: 'residents', label: 'Residents' }],
+  townFacts: [{ key: 'residents', label: 'Residents', historyLabel: 'Residents' }],
   constraints: [
     {
       fact: 'residents',

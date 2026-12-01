@@ -144,7 +144,9 @@ describe('me pack', () => {
       { classifications: ['me.building_permit'], provisionKinds: [] },
       { classifications: [], provisionKinds: ['building_code'] },
     ])
-    expect(localOptions.townFacts).toEqual([{ key: 'residents', label: 'Residents' }])
+    expect(localOptions.townFacts).toEqual([
+      { key: 'residents', label: 'Residents', historyLabel: 'Residents' },
+    ])
     expect(localOptions.constraints).toEqual([
       {
         fact: 'residents',

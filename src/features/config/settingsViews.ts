@@ -6,6 +6,7 @@ import { type ConfigKind, TownRuleSettingBodySchema } from '@/features/config/ki
 import { skeletonBodyFor } from '@/features/config/skeletons'
 import { type FieldChange, versionChanges } from '@/features/config/versionChanges'
 import { normaliseLocalOptions } from '@/features/localOptions/evaluate'
+import { localOptionChanges } from '@/features/localOptions/historyLabels'
 import type { LocalOptionsBody } from '@/features/localOptions/schema'
 import { loadPack } from '@/features/packs/loadPack'
 import { DOCUMENT_KINDS } from '@/features/templates/kinds/documentKinds'
@@ -105,6 +106,13 @@ function editorBody(kind: ConfigKind, body: unknown): unknown {
   return normaliseLocalOptions(body as LocalOptionsBody, loadPack().localOptions)
 }
 
+function changesFor(kind: ConfigKind, previous: unknown, next: unknown): FieldChange[] {
+  if (kind === 'local_options') {
+    return localOptionChanges(previous, next, loadPack().localOptions)
+  }
+  return versionChanges(previous, next, FIELD_LABELS[kind])
+}
+
 export interface EditorState {
   body: unknown
   versions: VersionRowView[]
@@ -141,7 +149,7 @@ export async function getEditorState(
         : {
             changes: {
               from: older.v.version,
-              items: versionChanges(older.v.body, v.body, FIELD_LABELS[kind]),
+              items: changesFor(kind, older.v.body, v.body),
             },
           }),
     }
