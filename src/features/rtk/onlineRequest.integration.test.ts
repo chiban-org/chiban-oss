@@ -44,7 +44,7 @@ describe('submitOnlineRequest', () => {
       .select()
       .from(rtkRequests)
       .where(eq(rtkRequests.id, result.value.requestId))
-    const due = computeSubjectDue(responseRule(), TODAY, rtkDueContext())
+    const due = computeSubjectDue(responseRule(), TODAY, await rtkDueContext(handle.db, signal))
     expect(row).toMatchObject({
       receivedOn: TODAY,
       receivedVia: 'portal',

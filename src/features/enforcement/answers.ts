@@ -9,9 +9,8 @@ import { requireCapability } from '@/features/authz/capabilities'
 import { computeSubjectDue, type SubjectDue } from '@/features/clocks/subjectDue'
 import { enforcementRulesFor } from '@/features/enforcement/ruleLinks'
 import { loadServiceState, orderRule, statusOf } from '@/features/enforcement/service'
-import { packHolidayCalendar } from '@/features/packs/holidays'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
-import { activePack } from '@/features/packs/registry'
 import { civilDateSchema } from '@/features/packs/schema'
 import { err, ok, type Result } from '@/types/result'
 
@@ -28,14 +27,11 @@ export async function refreshAnswerDues(
   const answerRule = enforcementRulesFor(rule).answer
   const state = await loadServiceState(tx, orderId, signal)
   const status = statusOf(rule, state)
+  const calendar = await loadTownCalendar(tx, signal)
   for (const recipient of state.recipients) {
     const served = status.servedOn[recipient.id]
     if (served === undefined) continue
-    const due = computeSubjectDue(answerRule, served, {
-      holidays: packHolidayCalendar(),
-      packVersion: pack.version,
-      policy: activePack().counting,
-    })
+    const due = computeSubjectDue(answerRule, served, { calendar, packVersion: pack.version })
     await tx
       .update(orderServiceRecipients)
       .set({ answerDue: due })

@@ -1,12 +1,8 @@
+import type { DbOrTx } from '@/db/client'
 import type { SubjectDueContext } from '@/features/clocks/subjectDue'
-import { packHolidayCalendar } from '@/features/packs/holidays'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
-import { activePack } from '@/features/packs/registry'
 
-export function rtkDueContext(): SubjectDueContext {
-  return {
-    holidays: packHolidayCalendar(),
-    packVersion: loadPack().version,
-    policy: activePack().counting,
-  }
+export async function rtkDueContext(db: DbOrTx, signal: AbortSignal): Promise<SubjectDueContext> {
+  return { calendar: await loadTownCalendar(db, signal), packVersion: loadPack().version }
 }

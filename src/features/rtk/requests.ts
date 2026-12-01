@@ -92,7 +92,7 @@ export async function insertRequest(
   auditActor: AuditActor,
   signal: AbortSignal,
 ): Promise<{ requestId: string; number: string; due: CivilDate }> {
-  const due = computeSubjectDue(responseRule(), value.receivedOn, rtkDueContext())
+  const due = computeSubjectDue(responseRule(), value.receivedOn, await rtkDueContext(tx, signal))
   const number = await nextNumber(
     tx,
     activePack().labels.recordsRequestPrefix,

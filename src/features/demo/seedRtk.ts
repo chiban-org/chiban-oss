@@ -8,8 +8,7 @@ import { seedDispositionDemo } from '@/features/demo/seedDisposition'
 import { actorFor, must } from '@/features/demo/seedPermitSupport'
 import { seedLetterDocument, seedRedactedVersion } from '@/features/demo/seedRedaction'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
-import { packHolidayCalendar } from '@/features/packs/holidays'
-import { activePack } from '@/features/packs/registry'
+import { packTownCalendar } from '@/features/packs/holidays'
 import { approveRendition } from '@/features/renditions/approvals'
 import { createRelease } from '@/features/rtk/releases'
 import { closeRequest, logRequest } from '@/features/rtk/requests'
@@ -30,13 +29,14 @@ export interface RtkSeedContext {
 }
 
 export function businessDaysBefore(today: CivilDate, days: number): CivilDate {
+  const calendar = packTownCalendar()
   return computeDue({
     start: today,
     length: { unit: 'business_days', value: days },
     direction: 'before',
     clockType: 'notice_lead',
-    holidays: packHolidayCalendar(),
-    policy: activePack().counting,
+    holidays: calendar.asOf(today),
+    policy: calendar.policy,
   }).due
 }
 

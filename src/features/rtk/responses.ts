@@ -13,7 +13,11 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
-import { computeSubjectDue, type SubjectDue } from '@/features/clocks/subjectDue'
+import {
+  computeSubjectDue,
+  type SubjectDue,
+  type SubjectDueContext,
+} from '@/features/clocks/subjectDue'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
 import { civilDateSchema } from '@/features/packs/schema'
@@ -68,8 +72,12 @@ function statedTimeRule() {
   return rule
 }
 
-export function statedDueFor(respondedOn: CivilDate, statedDate: CivilDate): SubjectDue {
-  return computeSubjectDue(statedTimeRule(), respondedOn, rtkDueContext(), {
+export function statedDueFor(
+  respondedOn: CivilDate,
+  statedDate: CivilDate,
+  ctx: SubjectDueContext,
+): SubjectDue {
+  return computeSubjectDue(statedTimeRule(), respondedOn, ctx, {
     statedDue: statedDate,
   })
 }
@@ -178,7 +186,11 @@ export async function recordFirstResponse(
       let statedDue: SubjectDue | null = null
       const statement = value.timeStatement
       if (value.kind === 'time_statement' && statement !== undefined) {
-        statedDue = statedDueFor(value.respondedOn, statement.statedDate)
+        statedDue = statedDueFor(
+          value.respondedOn,
+          statement.statedDate,
+          await rtkDueContext(tx, signal),
+        )
         await tx.insert(rtkTimeStatements).values({
           requestId: request.id,
           statedOn: value.respondedOn,

@@ -1,8 +1,9 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { computeDue } from '@/features/clocks/computeDue'
 import { describeCounting } from '@/features/clocks/describeCounting'
-import type { HolidayCalendar } from '@/features/clocks/holidayCalendar'
-import type { ClockRule, CountingPolicy } from '@/features/packs/schema'
+import { dueInputFor } from '@/features/clocks/ruleEngine'
+import type { TownCalendar } from '@/features/clocks/townCalendar'
+import type { ClockRule } from '@/features/packs/schema'
 import { type CivilDate, daysBetween } from '@/types/civilDate'
 
 export interface SubjectDue {
@@ -18,8 +19,7 @@ export interface SubjectDue {
 }
 
 export interface SubjectDueContext {
-  holidays: HolidayCalendar
-  policy: CountingPolicy
+  calendar: TownCalendar
   packVersion: string
 }
 
@@ -60,14 +60,12 @@ export function computeSubjectDue(
     })
   }
   if (length.unit === 'stated_date') return statedDateDue(rule, startDate, ctx, opts?.statedDue)
-  const input = {
-    start: startDate,
-    length: { unit: length.unit, value: length.value },
-    direction: rule.direction,
-    clockType: rule.clockType,
-    holidays: ctx.holidays,
-    policy: ctx.policy,
-  }
+  const input = dueInputFor(
+    rule,
+    { unit: length.unit, value: length.value },
+    startDate,
+    ctx.calendar,
+  )
   const result = computeDue(input)
   return {
     ruleKey: rule.key,
