@@ -20,16 +20,28 @@ export async function recordFiredOutcome(tx: Tx, outcome: FiredOutcome): Promise
   await tx.insert(operationOfLawOutcomes).values(outcome)
 }
 
+export interface ShownOutcome {
+  result: OperationOfLawResult
+  firedOn: CivilDate
+  dueOn: CivilDate
+  citation: string
+}
+
 export async function shownOutcomeOf(
   db: DbOrTx,
   applicationId: string,
-): Promise<{ result: OperationOfLawResult; firedOn: CivilDate } | null> {
+): Promise<ShownOutcome | null> {
   const [row] = await db
     .select()
     .from(operationOfLawOutcomes)
     .where(eq(operationOfLawOutcomes.applicationId, applicationId))
   if (row === undefined) return null
   const rule = loadPack().rules.find((r) => r.key === row.ruleKey && r.version === row.ruleVersion)
-  if (!operationOfLawEffects(rule)?.showsOutcomeAndAppeal) return null
-  return { result: row.result, firedOn: row.firedOn as CivilDate }
+  if (rule === undefined || !operationOfLawEffects(rule)?.showsOutcomeAndAppeal) return null
+  return {
+    result: row.result,
+    firedOn: row.firedOn as CivilDate,
+    dueOn: row.dueOn as CivilDate,
+    citation: rule.citation.label,
+  }
 }

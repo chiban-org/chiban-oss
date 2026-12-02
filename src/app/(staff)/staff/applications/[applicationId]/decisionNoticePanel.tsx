@@ -8,6 +8,7 @@ import type { CivilDate } from '@/types/civilDate'
 import { recordDecisionNoticeAction } from './decisionNoticeActions'
 
 const LABEL = 'Written decision notice'
+const OUTCOME_LABEL = 'Outcome by operation of law'
 const OWED_STATES: readonly string[] = ['decided', 'issued']
 const NOTICE_STATES: readonly string[] = ['decided', 'issued', 'denied']
 const GENERATED_LETTER = documentKind('permit_decision_letter').title
@@ -97,10 +98,11 @@ export function DecisionNoticePanel({
 }) {
   const notice = view.decisionNotice
   if (notice == null) return null
-  const open = notice.mailedOn === null && NOTICE_STATES.includes(view.state)
+  const open = notice.required && notice.mailedOn === null && NOTICE_STATES.includes(view.state)
+  const heading = notice.required ? LABEL : OUTCOME_LABEL
   return (
-    <section aria-label={LABEL} id="decision-notice">
-      <h2>{LABEL}</h2>
+    <section aria-label={heading} id="decision-notice">
+      <h2>{heading}</h2>
       <p>{noticeStatusText(notice, view.state, view.today)}</p>
       {open && view.permissions.canIssue ? (
         <RecordForm applicationId={view.id} documents={documents} today={view.today} />
