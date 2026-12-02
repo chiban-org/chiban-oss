@@ -178,6 +178,32 @@ function responseColumns(
   }
 }
 
+async function recordTimeStatement(
+  tx: Tx,
+  requestId: string,
+  value: ResponseInput,
+  signal: AbortSignal,
+): Promise<SubjectDue | null> {
+  const statement = value.timeStatement
+  if (value.kind !== 'time_statement' || statement === undefined) return null
+  const inspectionCovered = activePack().recordsRequests.delayInspection !== null
+  const statedDue = statedDueFor(
+    value.respondedOn,
+    statement.statedDate,
+    await rtkDueContext(tx, signal),
+  )
+  await tx.insert(rtkTimeStatements).values({
+    requestId,
+    statedOn: value.respondedOn,
+    statedDate: statement.statedDate,
+    delayReason: statement.delayReason,
+    inspectionPlace: inspectionCovered ? (statement.inspectionPlace ?? null) : null,
+    inspectionTime: inspectionCovered ? (statement.inspectionTime ?? null) : null,
+    costEstimate: statement.costEstimate,
+  })
+  return statedDue
+}
+
 export async function recordFirstResponse(
   db: Db,
   store: ObjectStore,
@@ -218,25 +244,7 @@ export async function recordFirstResponse(
       }
       const refused = await kindPrecondition(tx, request, value, signal)
       if (refused !== null) return err(refused)
-      let statedDue: SubjectDue | null = null
-      const statement = value.timeStatement
-      if (value.kind === 'time_statement' && statement !== undefined) {
-        const inspectionCovered = activePack().recordsRequests.delayInspection !== null
-        statedDue = statedDueFor(
-          value.respondedOn,
-          statement.statedDate,
-          await rtkDueContext(tx, signal),
-        )
-        await tx.insert(rtkTimeStatements).values({
-          requestId: request.id,
-          statedOn: value.respondedOn,
-          statedDate: statement.statedDate,
-          delayReason: statement.delayReason,
-          inspectionPlace: inspectionCovered ? (statement.inspectionPlace ?? null) : null,
-          inspectionTime: inspectionCovered ? (statement.inspectionTime ?? null) : null,
-          costEstimate: statement.costEstimate,
-        })
-      }
+      const statedDue = await recordTimeStatement(tx, request.id, value, signal)
       await tx
         .update(rtkRequests)
         .set(responseColumns(value, request, followUp, statedDue))
