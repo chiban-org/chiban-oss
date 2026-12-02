@@ -1,0 +1,17 @@
+## Clocks
+Circuit Court appeal of a map amendment | KRS 100.347 | Final action taken | 2027-06-13 | 2027-07-13 | 2027-07-13 | none | 30 calendar days after 2027-06-13. Start day excluded, last day included (KRS 446.030(1)(a)). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (KRS 446.030(1)(a)). | An appeal filed in Circuit Court after this date is untimely. | KRS 100.347 provides no extension. | running
+Legislative body action deadline | KRS 100.211(2)(h), (i), (8), 100.347(5) | Recommendation made | 2027-03-15 | 2027-06-14 | 2027-06-14 | 2027-06-13 | 90 calendar days after 2027-03-15. Start day excluded, last day included (KRS 446.030(1)(a)). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (KRS 446.030(1)(a)). | If the legislative body does not act within 90 days, the planning commission's recommendation becomes final action by operation of law. The deemed final action date is the 90th day itself, even when the last day to act moves to the next business day (Thomas v. Cynthiana-Harrison County-Berry Joint Planning Commission, Ky. App. 2008, unpublished). | Mandatory: Evangelical Lutheran Good Samaritan Society v. Albert Oil Co., 969 S.W.2d 691 (Ky. 1998). | lapsed
+Planning commission recommendation deadline | KRS 100.211(2)(c), (e) | Application completed | 2027-01-14 | 2027-03-15 | 2027-03-15 | none | 60 calendar days after 2027-01-14. Start day excluded, last day included (KRS 446.030(1)(a)). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (KRS 446.030(1)(a)). | If the planning commission does not recommend in time and the applicant has not waived the time in writing, the application goes to the legislative body without a recommendation. Chiban does not apply this deadline under KRS 100.2111, because that statute does not say whether it applies. | KRS 100.211(2)(e) provides no extension; the applicant may waive the time in writing. | met
+## State
+Applicant sees | Became final by operation of law
+Application type | Map amendment
+Completed | 2027-01-14
+Received | 2027-01-04
+Staff step | none
+## Appeal graph
+City Council decision | June 13, 2027 | Approved with conditions | Circuit Court appeal of a map amendment | July 13, 2027 | An appeal filed in Circuit Court after this date is untimely.
+## Outcome by operation of law
+Result | recommendation_final
+Due | 2027-06-14
+Fired | 2027-06-15
+Legal date | 2027-06-13
