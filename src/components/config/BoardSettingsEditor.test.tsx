@@ -19,12 +19,14 @@ const boards = [
     kind: 'planning_board' as const,
     name: 'Alder Pond Planning Board',
     shortName: 'Planning Board',
+    hasFilingLead: true,
   },
   {
     id: ZBA_ID,
     kind: 'zba' as const,
     name: 'Alder Pond Zoning Board of Adjustment',
     shortName: 'Zoning Board of Adjustment',
+    hasFilingLead: false,
   },
 ]
 
