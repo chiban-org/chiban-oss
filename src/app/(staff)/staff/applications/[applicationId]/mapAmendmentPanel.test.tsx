@@ -10,6 +10,7 @@ vi.mock('./mapAmendmentCouncilActions', () => ({
   scheduleCouncilHearingAction: vi.fn(),
   moveCouncilHearingAction: vi.fn(),
   markCouncilHearingHeldAction: vi.fn(),
+  recordLegislativeActionAction: vi.fn(),
 }))
 vi.mock('./mapAmendmentActions', () => ({
   recordRecommendationAction: vi.fn(),
@@ -29,7 +30,14 @@ const DATA: MapAmendmentPanelData = {
   hearings: [{ id: 'h1', text: 'Hearing held March 10, 2027' }],
   meetings: [],
   today: '2027-03-10' as CivilDate,
-  council: { transmittalText: null, offersTransmittal: false, offersHearing: false, hearings: [] },
+  council: {
+    transmittalText: null,
+    offersTransmittal: false,
+    offersHearing: false,
+    hearings: [],
+    actionText: null,
+    offersAction: false,
+  },
 }
 
 function show(data: MapAmendmentPanelData) {
@@ -82,6 +90,8 @@ describe('the map amendment panel', () => {
         transmittalText: 'Sent to the legislative body on March 20, 2027.',
         offersTransmittal: false,
         offersHearing: false,
+        actionText: null,
+        offersAction: true,
         hearings: [
           {
             id: 'c1',
@@ -95,5 +105,6 @@ describe('the map amendment panel', () => {
     expect(screen.getByText('Council hearing May 6, 2027, scheduled')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Move the council hearing' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Record the council hearing as held' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Record the legislative action' })).toBeTruthy()
   })
 })

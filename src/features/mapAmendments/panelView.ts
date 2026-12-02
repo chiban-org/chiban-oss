@@ -89,6 +89,6 @@ export async function loadMapAmendmentPanel(
     hearings: await heldHearings(db, applicationId),
     meetings: await boardMeetingChoices(db, boardOfApplication(app)),
     today,
-    council: await loadCouncilPanel(db, applicationId, forwarded),
+    council: await loadCouncilPanel(db, applicationId, forwarded, app.state),
   }
 }

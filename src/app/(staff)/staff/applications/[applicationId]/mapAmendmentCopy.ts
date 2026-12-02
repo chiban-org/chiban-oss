@@ -21,6 +21,19 @@ const REFUSALS: Readonly<Record<string, string>> = {
   before_recommendation: 'The case cannot be sent before the commission recommendation.',
   already_transmitted: 'The case was already sent to the legislative body.',
   not_transmitted: 'Record that the case was sent to the legislative body first.',
+  before_transmittal: 'The vote cannot be before the case was sent to the legislative body.',
+  after_deadline:
+    'The 90 days for the legislative body ran out before this vote, so the recommendation stands.',
+  already_acted: 'The legislative action is already recorded.',
+  majority_of_entire_body_required:
+    'Overriding the recommendation, or adopting after a tie, needs a majority of the entire body.',
+  path_inconsistent:
+    'An action that differs from the recommendation cannot be recorded as adopting it.',
+  own_hearing_missing: 'Choose the council hearing, and record it as held on or before the vote.',
+  votes_inconsistent: 'The votes do not fit the size of the body or the action.',
+  appeal_filed:
+    'An appeal was filed against the outcome by operation of law, so it cannot be replaced.',
+  fees_incomplete: 'Fees due at approval are not paid.',
 }
 
 export function mapAmendmentRefusal(error: unknown): string {

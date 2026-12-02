@@ -24,6 +24,13 @@ export type PlanFinding = (typeof PLAN_FINDINGS)[number]
 export const LEGISLATIVE_RESULTS = ['adopted', 'adopted_with_conditions', 'denied'] as const
 export type LegislativeResult = (typeof LEGISLATIVE_RESULTS)[number]
 
+export const LEGISLATIVE_PATHS = [
+  'adopted_recommendation',
+  'commission_record',
+  'own_hearing',
+] as const
+export type LegislativePath = (typeof LEGISLATIVE_PATHS)[number]
+
 const RECOMMENDATION_OUTCOMES: Readonly<Record<DecidingResult, DecisionOutcome>> = {
   approve: 'approved',
   approve_with_conditions: 'approved_with_conditions',

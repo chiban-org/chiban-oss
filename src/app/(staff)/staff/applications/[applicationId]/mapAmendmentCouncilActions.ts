@@ -1,15 +1,23 @@
 'use server'
 
 import { z } from 'zod'
-import { civilDate, recordId } from '@/features/input/schemas'
+import { parseConditions } from '@/features/decisions/formParsing'
+import { choice, civilDate, optionalText, recordId, wholeNumber } from '@/features/input/schemas'
 import {
   markLegislativeHearingHeld,
   moveLegislativeHearing,
   scheduleLegislativeHearing,
 } from '@/features/mapAmendments/legislativeHearing'
+import {
+  LEGISLATIVE_PATHS,
+  LEGISLATIVE_RESULTS,
+  PLAN_FINDINGS,
+} from '@/features/mapAmendments/recommendationTypes'
+import { recordLegislativeAction } from '@/features/mapAmendments/recordLegislativeAction'
 import { recordTransmittal } from '@/features/mapAmendments/transmittal'
 import type { ActionResult } from '@/server/actionRunner'
 import { refuseField, runStaffForm } from '@/server/formInput'
+import { optionalRecordId } from '../../boards/formFields'
 import { applicationIdField } from './actionInput'
 import { mapAmendmentRefusal } from './mapAmendmentCopy'
 
@@ -83,4 +91,41 @@ export async function markCouncilHearingHeldAction(formData: FormData): Promise<
       'heldOn',
     ),
   )
+}
+
+const ACTION_FORM = z.object({
+  applicationId: applicationIdField(),
+  votedOn: civilDate('the date of the final vote'),
+  result: choice('an action', LEGISLATIVE_RESULTS),
+  path: choice('how the body decided', LEGISLATIVE_PATHS),
+  legislativeHearingId: optionalRecordId('the council hearing'),
+  votesYes: wholeNumber('the votes for', { min: 0, max: 1000 }),
+  votesNo: wholeNumber('the votes against', { min: 0, max: 1000 }),
+  bodySize: wholeNumber('the members of the body', { min: 1, max: 1000 }),
+  conditions: optionalText('the conditions', { max: 10000 }).transform((v) =>
+    parseConditions(v ?? ''),
+  ),
+  findings: optionalText('the findings', { max: 10000 }),
+  planFinding: choice('a finding on the plan', ['', ...PLAN_FINDINGS] as const),
+})
+
+export async function recordLegislativeActionAction(formData: FormData): Promise<ActionResult> {
+  return await runStaffForm(formData, ACTION_FORM, async ({ db, actor, signal }, input) => {
+    const { legislativeHearingId, planFinding, findings, ...rest } = input
+    return settled(
+      await recordLegislativeAction(
+        db,
+        actor,
+        {
+          ...rest,
+          ...(legislativeHearingId === null ? {} : { legislativeHearingId }),
+          planFinding: planFinding === '' ? null : planFinding,
+          findings: findings ?? '',
+        },
+        signal,
+      ),
+      'Legislative action recorded. The court appeal period has started.',
+      'votedOn',
+    )
+  })
 }

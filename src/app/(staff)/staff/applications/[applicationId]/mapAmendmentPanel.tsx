@@ -1,4 +1,5 @@
 import type { MapAmendmentPanelData } from '@/features/mapAmendments/panelView'
+import { LegislativeActionForm } from './mapAmendmentActionForm'
 import {
   CouncilHearingForm,
   ScheduledCouncilHearing,
@@ -23,6 +24,14 @@ function CouncilSection({ data }: { data: MapAmendmentPanelData }) {
       ) : null}
       {data.canRecord && council.offersHearing ? (
         <CouncilHearingForm applicationId={data.applicationId} />
+      ) : null}
+      {council.actionText === null ? null : <p>{council.actionText}</p>}
+      {data.canRecord && council.offersAction ? (
+        <LegislativeActionForm
+          applicationId={data.applicationId}
+          hearings={council.hearings.filter((h) => !h.scheduled)}
+          today={data.today}
+        />
       ) : null}
       {data.canRecord
         ? council.hearings

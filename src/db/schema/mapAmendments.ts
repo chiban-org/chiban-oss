@@ -1,5 +1,18 @@
-import { date, index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import {
+  boolean,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core'
+import {
+  LEGISLATIVE_PATHS,
+  LEGISLATIVE_RESULTS,
   NONE_REASONS,
   PLAN_FINDINGS,
   RECOMMENDATION_RESULTS,
@@ -65,3 +78,34 @@ export const legislativeHearings = pgTable(
 )
 
 export type LegislativeHearingRow = typeof legislativeHearings.$inferSelect
+
+export const legislativeActions = pgTable(
+  'legislative_actions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    applicationId: uuid('application_id')
+      .notNull()
+      .references(() => applications.id),
+    recommendationId: uuid('recommendation_id')
+      .notNull()
+      .references(() => mapAmendmentRecommendations.id),
+    votedOn: date('voted_on', { mode: 'string' }).notNull(),
+    result: text('result', { enum: LEGISLATIVE_RESULTS }).notNull(),
+    path: text('path', { enum: LEGISLATIVE_PATHS }).notNull(),
+    legislativeHearingId: uuid('legislative_hearing_id').references(() => legislativeHearings.id),
+    conditions: jsonb('conditions').$type<DecisionCondition[]>().notNull().default([]),
+    findings: text('findings'),
+    planFinding: text('plan_finding', { enum: PLAN_FINDINGS }),
+    votesYes: integer('votes_yes').notNull(),
+    votesNo: integer('votes_no').notNull(),
+    bodySize: integer('body_size').notNull(),
+    override: boolean('override').notNull(),
+    tieAdoption: boolean('tie_adoption').notNull(),
+    late: boolean('late').notNull().default(false),
+    recordedBy: uuid('recorded_by').notNull(),
+    recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('legislative_actions_application_idx').on(t.applicationId)],
+)
+
+export type LegislativeActionRow = typeof legislativeActions.$inferSelect

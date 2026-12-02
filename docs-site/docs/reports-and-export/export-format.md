@@ -1659,6 +1659,34 @@ File: `data/legal_holds.ndjson`. Ordered by id.
 Typed references:
 - `target_id` by `target_kind`: project to `projects`, application to `applications`, document to `documents`
 
+### legislative_actions
+
+File: `data/legislative_actions.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `application_id`: uuid
+- `recommendation_id`: uuid
+- `voted_on`: date
+- `result`: text
+- `path`: text
+- `legislative_hearing_id`: uuid, nullable
+- `conditions`: jsonb
+- `findings`: text, nullable
+- `plan_finding`: text, nullable
+- `votes_yes`: integer
+- `votes_no`: integer
+- `body_size`: integer
+- `override`: boolean
+- `tie_adoption`: boolean
+- `late`: boolean
+- `recorded_by`: uuid
+- `recorded_at`: timestamp with time zone
+
+References:
+- `application_id` refers to `applications`
+- `recommendation_id` refers to `map_amendment_recommendations`
+- `legislative_hearing_id` refers to `legislative_hearings`
+
 ### legislative_hearings
 
 File: `data/legislative_hearings.ndjson`. Ordered by id.

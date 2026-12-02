@@ -5,4 +5,5 @@ export const MAP_AMENDMENT_SPECS: Spec[] = [
   { table: t.mapAmendmentRecommendations },
   { table: t.legislativeTransmittals },
   { table: t.legislativeHearings },
+  { table: t.legislativeActions },
 ]

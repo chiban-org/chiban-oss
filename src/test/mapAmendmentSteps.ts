@@ -1,9 +1,20 @@
 import { and, asc, eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
-import { boardMeetings, boards, clocks, documents, hearings } from '@/db/schema'
+import {
+  appealNodes,
+  applications,
+  boardMeetings,
+  boards,
+  clocks,
+  type DecisionCondition,
+  documents,
+  hearings,
+} from '@/db/schema'
 import { markComplete } from '@/features/building/completeness'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
+import { recordRecommendation } from '@/features/mapAmendments/recordRecommendation'
+import { recordTransmittal } from '@/features/mapAmendments/transmittal'
 import { submitBoardApplication } from '@/test/boardFixtures'
 import type { MapAmendmentWorld } from '@/test/mapAmendmentFixtures'
 import { issueListWithRecipients, proveEverything, recipient } from '@/test/noticeFixtures'
@@ -127,4 +138,74 @@ export async function applicationDocument(
     })
     .returning({ id: documents.id })
   return doc?.id ?? ''
+}
+
+export interface RecommendOptions {
+  result?: 'approve' | 'approve_with_conditions' | 'disapprove' | 'tie'
+  conditions?: DecisionCondition[]
+  votedOn?: string
+}
+
+export async function recommend(
+  db: Db,
+  world: MapAmendmentWorld,
+  applicationId: string,
+  hearingId: string,
+  options: RecommendOptions = {},
+): Promise<void> {
+  const result = options.result ?? 'approve'
+  const votedOn = options.votedOn ?? '2027-03-10'
+  const made = await recordRecommendation(
+    db,
+    world.staff,
+    {
+      applicationId,
+      result,
+      hearingId,
+      votedOn: d(votedOn),
+      conditions: options.conditions ?? [],
+      findings: 'Findings.',
+      planFinding:
+        result === 'approve' || result === 'approve_with_conditions' ? 'agrees_with_plan' : null,
+      evidenceSummary: 'Evidence.',
+      votes:
+        result === 'tie'
+          ? { for: 3, against: 3, abstain: 0, members: [] }
+          : { for: 4, against: 2, abstain: 0, members: [] },
+    },
+    signal,
+    at(votedOn),
+  )
+  if (!made.ok) throw new AppError(ErrorIds.DB_INVARIANT, `recommend: ${made.error}`)
+}
+
+export async function transmit(
+  db: Db,
+  world: MapAmendmentWorld,
+  applicationId: string,
+  transmittedOn = '2027-03-20',
+): Promise<void> {
+  const made = await recordTransmittal(
+    db,
+    world.staff,
+    { applicationId, transmittedOn: d(transmittedOn) },
+    signal,
+    at(transmittedOn),
+  )
+  if (!made.ok) throw new AppError(ErrorIds.DB_INVARIANT, `transmit: ${made.error}`)
+}
+
+export async function applicationRow(db: Db, applicationId: string) {
+  const [row] = await db.select().from(applications).where(eq(applications.id, applicationId))
+  if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'no application')
+  return row
+}
+
+export async function nodesOf(db: Db, applicationId: string) {
+  const rows = await db
+    .select()
+    .from(appealNodes)
+    .where(eq(appealNodes.applicationId, applicationId))
+    .orderBy(asc(appealNodes.occurredOn))
+  return rows.map((n) => ({ kind: n.kind, occurredOn: n.occurredOn, outcome: n.outcome }))
 }
