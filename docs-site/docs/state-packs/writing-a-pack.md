@@ -21,7 +21,7 @@ A pack is a TypeScript module that exports one `StatePack` object. The interface
 
 Everything the engine reads from a pack goes through the registry: `loadPack()`, `packInfo()`, the holiday calendar, the starters, the license types, the exemption list, the appeal routes and the rest. Outside the pack folders, the only files that import `@packs/nh` or `@packs/me` are the registry, `src/features/packs/registryAbutters.ts`, test support and the demo seed in `src/features/demo`. The field probes in `src/features/packs/probes` are also exempt, because they exercise pack rules on purpose. Tests load another pack with `withPackForTest(pack, run)` or `setActivePackForTest(pack)`.
 
-Unit tests keep state names out of the engine. `packCoupling.test.ts` fails if any other file in `src` or `scripts` imports a pack, names a key that begins `nh.` or `me.`, or uses a New Hampshire board key, the agency role `nh_des`, or a name the pack platform round deleted. `vocabularyCoupling.test.ts` fails when an engine file writes a New Hampshire or Maine term, such as "ZBA" or "FOAA", that belongs behind a pack label.
+Unit tests keep state names out of the engine. `packCoupling.test.ts` fails if any other file in `src` or `scripts` imports a pack, names a key that begins `nh.` or `me.`, or uses a New Hampshire board key, the agency role `nh_des`, or a name the engine no longer uses. `vocabularyCoupling.test.ts` fails when an engine file writes a New Hampshire or Maine term, such as "ZBA" or "FOAA", that belongs behind a pack label.
 
 The abutter strategy and resolver are code that runs against the database, so they are kept out of the registry, which loads wherever pack data is needed. `registryAbutters.ts` imports every pack's abutter code for its side effect of registering the strategy and resolver keys a classification names.
 
@@ -206,14 +206,14 @@ consequence: {
 
 | Field | Values | Meaning |
 | --- | --- | --- |
-| `trigger` | `automatic`, `on_request` | `automatic` fires on its own once the due date passes unmet. `on_request` fires only when staff record that the body asked certified the result. |
+| `trigger` | `automatic`, `on_request` | `automatic` fires on its own once the due date passes unmet. `on_request` fires only when staff record that the body asked to act certified the result. |
 | `result` | `refused`, `approved`, `recommendation_final` | What the application becomes. A refusal moves it to denied, an approval to decided. |
 | `satisfiedBy` | `decision`, `decision_notice` | The act that meets the clock before it fires: recording the decision, or recording a written decision notice. |
 | `showsOutcomeAndAppeal` | `true`, `false` | Whether the application shows the result with its citation and opens the appeal path when it fires. |
 
 The clock must be an `action_due` clock. The engine supports the combinations New Hampshire and Maine use, and the manifest refuses any other with "not supported yet":
 
-- `automatic` with `refused`. Maine's 30-day building permit decision uses it, with `satisfiedBy: 'decision_notice'` and `showsOutcomeAndAppeal: true`.
+- `automatic` with `refused`, with either `satisfiedBy` and either `showsOutcomeAndAppeal`. Maine's 30-day building permit decision uses it, with `satisfiedBy: 'decision_notice'` and `showsOutcomeAndAppeal: true`.
 - `on_request` with `approved`, `satisfiedBy: 'decision'` and `showsOutcomeAndAppeal: false`. New Hampshire's Planning Board decision deadline uses it, for the selectmen's certification of approval under RSA 676:4 I(c).
 
 An automatic clock is handled by the daily job. An application still submitted or under review after the due date moves to the result state, dated the day after the due date even when the job runs later, and the clock lapses. The job records the outcome in the `operation_of_law_outcomes` table. With `showsOutcomeAndAppeal`, it also adds a system administrative decision on that date with the outcome `denied`, so an appeal route with `when.outcome: 'denied'` applies, and the applicant's portal says "Refused by operation of law". An application that was already decided or issued is not changed.
@@ -222,7 +222,7 @@ With `satisfiedBy: 'decision_notice'`, the clock is met only when staff record a
 
 An on-request clock offers a form on the board decision panel while the application is under review and the clock is open. Staff record when the request was made and its outcome: `pending`, `certified` or `refused`. The engine accepts a request only once the clock is overdue on the request date. Only `certified` moves the application to the result state and records an outcome. A refused request is kept and nothing fires.
 
-`approved` with `automatic`, and `recommendation_final` with either trigger, are named in the schema for states whose law works that way, and are refused until the engine decides what they do to gates, fees, permit documents and third-party appeals.
+The other pairs, `automatic` with `approved`, `on_request` with `refused`, and `recommendation_final` with either trigger, are values the schema names for states whose law works that way, and are refused until the engine decides what they do to gates, fees, permit documents and third-party appeals.
 
 ## Local options and town facts
 
@@ -268,7 +268,7 @@ export const XX_LOCAL_OPTIONS: LocalOptionsDeclaration = {
 
 ### Options
 
-An option is `on_off`, with a boolean `default`, or `choice`, with a list of `choices`, an optional `none` entry and a `default` that is one of the choice keys or `null`. A choice option with `none` lets the town pick nothing, shown with the `none` label. The manifest refuses a choice option with no choices and no `none`, a `null` default without `none`, and a default that is not one of its choices.
+An option is `on_off`, with a boolean `default`, or `choice`, with a list of `choices`, a `none` entry, which is `{ label }` or `null`, and a `default` that is one of the choice keys or `null`. A choice option with `none` lets the town pick nothing, shown with the `none` label. The manifest refuses a choice option with no choices and no `none`, a `null` default without `none`, and a default that is not one of its choices.
 
 Each option has a `citation`, a label and a URL or `null`, which Settings shows under the option. `historyLabel` is the shorter name the settings version history uses for the option, and defaults to `label`. New Hampshire and Maine use the same keys, `building_permits` and `building_code_choice`, with `'Permits enabled'` and `'Code choice'` as their history labels.
 
@@ -318,7 +318,7 @@ A determination is a question staff answer on an application before something ca
 }
 ```
 
-The key has the pack prefix, such as `xx.wetland_buffer`. Keys are at most 100 characters, and so are answer keys. The text fields are the words staff see: `recordPrompt` opens the form, or is `null` to show the form without one. `recordedMessage` confirms the answer. `missingText` is shown where a step waits on the answer, and `activityPhrase` is the line in the application's activity.
+The key is the pack prefix, one dot and a name in lower case letters, digits and underscores, such as `xx.wetland_buffer`. An answer key is lower case letters, digits and underscores with no dot, starting with a letter. Both are at most 100 characters. The text fields are the words staff see: `recordPrompt` opens the form, or is `null` to show the form without one. `recordedMessage` confirms the answer. `missingText` is shown where a step waits on the answer, and `activityPhrase` is the line in the application's activity.
 
 ### Answers
 
@@ -334,7 +334,7 @@ A determination has at least two answers with unique keys, and at least one must
 | `supplier` | The water supplier to notify, chosen from the suppliers in the town's notice contacts. |
 | `reference` | A reference to the earlier determination. Only the regional impact determination may use it. |
 
-The determination named by `roles.determinations.regionalImpact` runs New Hampshire's regional impact workflow, with its own forms. It must have exactly three answers: `yes` that satisfies with no requirement, `no`, and `previously_determined` that requires a `reference`. The manifest refuses a `reference` answer on any other determination. Every other determination uses the generic form on the application.
+The determination named by `roles.determinations.regionalImpact` runs New Hampshire's regional impact workflow, with its own forms. It must have exactly three answers: `yes`, which satisfies and requires nothing, `no`, which does not satisfy and requires nothing, and `previously_determined`, which does not satisfy and requires a `reference`. The manifest refuses a `reference` answer on any other determination. Every other determination uses the generic form on the application.
 
 ### Where a determination is named
 
@@ -360,7 +360,7 @@ export const XX_AGENCY_RECIPIENTS: AgencyRecipient[] = [
 ]
 ```
 
-The key is then a recipient role like the engine's own. It may not reuse an engine role. `label` is the role's name on the notice list, and `shortLabel` is used in running text, such as the notice contacts page and the determination activity. New Hampshire declares `nh_des` for the Department of Environmental Services. Maine declares `me_dep`.
+The key is lower case letters, digits and underscores with no dot, starting with a letter. It becomes a recipient role like the engine's own, and may not reuse an engine role. `label` is the role's name on the notice list, and `shortLabel` is used in running text, such as the notice contacts page and the determination activity. New Hampshire declares `nh_des` for the Department of Environmental Services. Maine declares `me_dep`.
 
 The manifest refuses a role, in a classification's `abutters` or in a notice requirement's `recipients.roles`, that is neither an engine role nor a declared agency. A `proximity` rule's `recipientRole` must be a declared agency:
 
@@ -400,7 +400,7 @@ The pack declares the town boards its law knows in `boardTypes`:
 }
 ```
 
-The `key` is what `boards.kind` stores. A classification's `boardKind`, a decision delivery rule's `boardTypes`, a `finalReviewBoard` clock fact and a meeting-bound clock length name board types by key, and the manifest refuses one that is not declared. An appeal route's `finalReviewBoard` names a board type key too.
+The `key` is lower case letters, digits and underscores with no dot, starting with a letter, and is what `boards.kind` stores. A classification's `boardKind`, a decision delivery rule's `boardTypes`, a `finalReviewBoard` clock fact and a meeting-bound clock length name board types by key, and the manifest refuses one that is not declared. An appeal route's `finalReviewBoard` names a board type key too.
 
 `function` is one of the engine's three, and the engine branches on it, never on a board key. The behaviour of each is in `src/features/boards/boardFunctions.ts`:
 
@@ -412,7 +412,7 @@ The `key` is what `boards.kind` stores. A classification's `boardKind`, a decisi
 
 A pack may declare at most one board type with the `planning` function and one with `appeals`, and a town may have only one active board of each. A classification cannot name an advisory board. New Hampshire's Planning Board is `planning_board` with `planning`, its Zoning Board of Adjustment is `zba` with `appeals`, and its commissions are `advisory`. Maine uses the same two keys for its Planning Board and Board of Appeals.
 
-`label`, `defaultShortName`, `shortLabel` and `abbreviation` are the names the engine shows. `article` is `'a'` or `'an'`, the article that goes before the board's short name in sentences such as "Result, for a Review Panel or appeal rehearing decision". The board application starters in `starters/boards` are the permit types each deciding board hears.
+`label`, `defaultShortName`, `shortLabel` and `abbreviation` are the names the engine shows. `article` is `'a'` or `'an'`, the article that goes before the board's `shortLabel` in sentences such as "Result, for a Review Panel or appeal rehearing decision". The board application starters in `starters/boards` are the permit types each deciding board hears.
 
 ## Labels and label forms
 
@@ -428,7 +428,7 @@ A pack may declare at most one board type with the `planning` function and one w
 | `significantDecisionQuestion` | The significance question, or `null` | `null` |
 | `significantDecisionHelp` | Help under that question, or `null` | `null` |
 | `administrativeOfficials` | Titles of the officials whose decisions can be appealed, at least one | `['permit warden']` |
-| `recordsRequestPrefix` | The prefix of a records request number, two to four capital letters | `'VR'` |
+| `recordsRequestPrefix` | The prefix of a records request number. The packs use two to four capital letters, though no check enforces it | `'VR'` |
 | `timeStatementDateLabel` | The label for the date in a records request time statement | `'Answer expected by'` |
 | `citations` | `exerciseFloorAuthority` and `abutterListIssued` | `'Vellmora Land Act 12'` and a label with a `null` URL |
 | `localOptions` | The title and description of the local options section in Settings | `'Local options'` |
@@ -464,7 +464,7 @@ The engine needs to know which of a pack's keys plays a part it has code for: wh
 
 Rule roles for board steps are named by the function of the board, not by a state's board: `planningDecision`, `planningCompleteness`, `appealsDecision`, `appealsHearing`, `appealsExercise` and `adminAppealToBoard`. The 500-foot style agency notice is `proximityNotice`, which names a `proximity` rule.
 
-Roles that every state's permitting needs are required: the two public records response clocks and the record series for request letters, complaint photos and enforcement papers. Every other role can be `null`. Most of them are features New Hampshire law has and another state may not, such as regional impact, the agency proximity notice, the appeals board exercise period, the abutter list age, the planning board filing lead time, the appeal suspension and the administrative appeal to the appeals board. A `null` role means the feature is absent: its gate is not registered, its panel, step or check does not appear, and no clock is looked for. The fictional pack sets most optional roles to `null`.
+Roles that every state's permitting needs are required: the two public records response clocks and the record series for request letters, complaint photos and enforcement papers. Every other role can be `null`, or an empty list for a role that names a list. Most of them are features New Hampshire law has and another state may not, such as regional impact, the agency proximity notice, the appeals board exercise period, the abutter list age, the planning board filing lead time, the appeal suspension and the administrative appeal to the appeals board. A `null` role means the feature is absent: its gate is not registered, its panel, step or check does not appear, and no clock is looked for. The fictional pack sets most optional roles to `null`.
 
 A pack for a state that issues no statewide building permit, or that leaves the building code to each town, can null the building roles too: `buildingPermit`, `buildingPermitDecision` and `buildingCodeOrder`. With `buildingPermit` null, no classification counts as the building permit, so the checks that depend on one are skipped. With `buildingPermitDecision` null, no decision deadline is started for a building permit. With `buildingCodeOrder` or `zoningOrder` null, staff can record findings but cannot draft an order for them (see [Enforcement without a statutory order](#enforcement-without-a-statutory-order)). Whether a case can take a building code finding at all is the town's choice, through a local option that gates `building_code`.
 
@@ -733,7 +733,11 @@ New Hampshire's `parcelIdFormats.ts` lists two formats, `cama15`, the 15-digit C
 
 ## The shared pack suite
 
-`src/test/packSuite` runs one set of lifecycle scenarios against every pack it lists, and pins each result as a text file. A pack does not write these tests. It supplies a `PackScenarios` fixture, declared in `src/features/packs/schema/scenarios.ts`, that says which of its types, values, dates and boards to use. New Hampshire's is in `packs/nh/scenarios`, Maine's in `packs/me/scenarios`, and Vellmora's in `src/test/packs/xx/scenarios.ts`. Pack indexes do not import them.
+`src/test/packSuite` runs one set of lifecycle scenarios against every pack in `SUITE_PACKS` and pins each result as a text file. A pack writes no tests of its own for it. It supplies a scenario fixture and an entry in each of the suite's per-pack maps.
+
+### The scenario fixture
+
+The fixture is a `PackScenarios` object, declared in `src/features/packs/schema/scenarios.ts`, that says which of the pack's types, values, dates and boards to use. New Hampshire's is in `packs/nh/scenarios`, Maine's in `packs/me/scenarios`, and Vellmora's in `src/test/packs/xx/scenarios.ts`. Pack indexes do not import them.
 
 | Field | What it supplies |
 | --- | --- |
@@ -753,22 +757,60 @@ New Hampshire's `parcelIdFormats.ts` lists two formats, `cama15`, the 15-digit C
 | `enforcement` | Cases by provision kind, with an order, with or without a judgment, or a cure notice rule, and the dates to read the work plan on. |
 | `records` | The dates for two records requests, a response and a stated time. |
 
-The suite also pins, with no further input, due dates for action, filing window and notice lead periods that end on the weekends and holidays of a probe year, and the labels on the main staff and portal screens. The local options scenario keeps its cases in `src/test/packSuite/localOptionsCases.ts`, keyed by pack id, and skips a pack with no entry there.
+From the fixture alone, the suite pins intake, notices, decisions, the permit, run-out deadlines, enforcement and records requests. It also pins due dates for action, filing window and notice lead periods that end on the weekends and holidays of a probe year, and the labels on the main staff and portal screens.
 
 `src/test/packSuite/fixtures.test.ts` checks every fixture without a database. Each classification, starter, type and rule a fixture names must exist in its pack. Every clock rule whose consequence is not `none_stated` must reach a scenario that pins it: a run-out case, a window shown by a decision or permit, an enforcement case or the records scenario.
 
-To add a pack to the suite, add `{ id, pack, scenarios }` to `SUITE_PACKS` in `src/test/packSuite/suitePacks.ts`. A second entry may run a variant of a pack, as `xx-operation-of-law` does for the operation of law consequences. Pins live in `src/test/packSuite/pins/<id>`. The first run records them with `PACK_SUITE_RECORD=1`, and a missing pin fails otherwise. The suite runs in the unit and integration projects:
+### The per-pack maps
+
+The other scenarios take their cases from maps in `src/test/packSuite`, keyed by the fixture's `packId`. `PER_PACK_MAPS` in `src/test/packSuite/perPackMaps.ts` lists them all. Every map must have an entry for every pack, or `NOT_APPLICABLE` where the scenario does not apply to the pack, as certification does not apply to Maine. A pack missing from a map fails `perPack.test.ts` in the unit project, and the scenario that reads the map fails with a message naming both, such as `CERTIFICATION_PLANS has no entry for pack vm. Add one, or NOT_APPLICABLE where the scenario does not apply to the pack.`
+
+These maps hold scenario cases, and an entry may be `NOT_APPLICABLE`:
+
+| Map | File | An entry holds |
+| --- | --- | --- |
+| `APPEAL_FILING_CASES` | `appealCases.ts` | Appeals filed on a fixture decision, step by step, with the appellant. |
+| `RESOLVED_NOTICE_CASES` | `resolvedNoticeCases.ts` | Board cases whose recipients the pack's own resolver finds, with the text that must and must not appear. |
+| `ENFORCEMENT_APPEAL_CASES` | `enforcementAppealCases.ts` | Enforcement orders appealed to the appeals board, with service, filing and resolution dates. |
+| `LOCAL_OPTIONS` | `localOptionsCases.ts` | Local option values an application was filed under and changed to, and the Settings values to try publishing. |
+| `CERTIFICATION_PLANS` | `certificationCases.ts` | The run-out case of an `on_request` clock and the certification requests to record on it. |
+| `OPERATION_OF_LAW_PLANS` | `operationOfLawCases.ts` | The type, start event and date of an `automatic` clock, and the cases to run it out with and without a decision notice. |
+| `HOLIDAY_PROBES` | `holidayProbes.ts` | A holiday and a year in which it falls on a weekday. |
+| `INTAKE_BRANCHES` | `intakeBranchCases.ts` | Form values that pick each branch of a decision deadline whose length depends on the application. |
+| `NOTICE_ACTIVITY` | `packExpectations.ts` | A notice case and the activity line its determination writes. |
+
+These maps hold text the pins must contain, and every pack needs a value. `NOT_APPLICABLE` is refused. Where a pack has nothing extra to check, its entry is an empty list or an empty object:
+
+| Map | An entry holds |
+| --- | --- |
+| `RECORDS_TITLE` | The records request title on the labels pin, such as "Open Records inquiries". |
+| `PENDING_COPY` | The completeness wording on the intake pin. |
+| `RECORDS_MUST_SHOW` | Request numbers and the time statement label on the records pin. |
+| `DUE_DATE_MUST_SHOW` | Lines the due date pins must contain. |
+| `DECISION_MUST_SHOW` | Text each decision case's pin must contain, by case label. |
+| `RUN_OUT_MUST_SHOW` | Text the run-out pins must contain. |
+| `ENFORCEMENT_MUST_SHOW` | Text each enforcement case's pin must contain, by case label. |
+
+All of the second group are in `packExpectations.ts`. A second suite entry that runs a variant of a pack, as `xx-operation-of-law` does for Vellmora, shares its pack's `packId` and so its map entries.
+
+### Adding a pack to the suite
+
+1. Write the pack's `PackScenarios` fixture in its `scenarios` folder.
+2. Add `{ id, pack: packById(id), scenarios }` to `SUITE_PACKS` in `src/test/packSuite/suitePacks.ts`.
+3. Add the row `[id, id, id]` to the list `fixtures.test.ts` expects. The test pins the suite id, manifest id and fixture `packId` of every suite entry.
+4. Add an entry for the pack to every map in `PER_PACK_MAPS`. Run `pnpm vitest run --project unit src/test/packSuite/perPack.test.ts` to find any you missed.
+5. Record the pins, read them, and commit them with the pack. Pins live in `src/test/packSuite/pins/<id>`, and a missing pin fails unless the run sets `PACK_SUITE_RECORD=1`:
 
 ```
-pnpm vitest run --project unit src/test/packSuite
-pnpm vitest run --project integration src/test/packSuite --maxWorkers=2
+PACK_SUITE_RECORD=1 pnpm vitest run --project unit src/test/packSuite
+PACK_SUITE_RECORD=1 pnpm vitest run --project integration src/test/packSuite --maxWorkers=2
 ```
 
-A pin changes only in a commit that says why, so an engine change that moves a New Hampshire or Maine date or wording shows up as a pin diff.
+Without the setting, the same two commands check the pins. A pin changes only in a commit that says why, so an engine change that moves a New Hampshire or Maine date or wording shows up as a pin diff.
 
 ## Versioning
 
-Versions exist at four levels. Adding to the manifest or the `StatePack` object, or changing the shape of a part, raises the contract version, which each pack's manifest carries as its `version`. The contract is at 0.11.0. Contract 0.11.0 added the counting policy and holiday status, office closures, the `by_operation_of_law` consequence, local options and town facts, determinations, agency recipients, board types, label forms, rule roles named by board function, and the scenario fixture.
+Versions exist at four levels. Adding to the manifest or the `StatePack` object, or changing the shape of a part, raises the contract version, which each pack's manifest carries as its `version`. The contract is at 0.11.0. Contract 0.11.0 added the counting policy and holiday status, the `by_operation_of_law` consequence, local options and town facts, determinations, agency recipients, board types, label forms, rule roles named by board function, and the scenario fixture.
 
 - The pack: the manifest's `version` is a string. Each clock and each enforcement answer records the pack version it was made under. It appears in the archive of a town's export, in `/api/version`, and on the **State law** page as "Jurisdiction pack nh version 0.11.0, fingerprint" followed by the first 12 characters of a SHA-256 hash of the whole manifest.
 - A rule: when a rule's content must change, add a new `version` of the same key and keep the old one. `ruleByKey` returns the highest version unless a caller asks for one. A clock records the rule key and version it started under.
@@ -784,11 +826,11 @@ Versions exist at four levels. Adding to the manifest or the `StatePack` object,
 5. Declare the determinations and agency recipients the rules and classifications name.
 6. Write the classifications and abutter parameters.
 7. Declare the local options and town facts, with their citations and constraints.
-8. Fill in `roles`. Name a key for each required role, and set an optional role to `null` where the state has no such rule. Fill in `spatial`, `labels`, `recordsRequests`, `portal` and `docsSlug` on the pack object.
+8. Fill in `roles`. Name a key for each required role, and set an optional role to `null` where the state has no such rule. Fill in the rest of the pack object that `StatePack` in `src/features/packs/schema/statePack.ts` declares: `spatial`, `labels`, `recordsRequests`, `portal`, `docsSlug`, `orderTexts`, `licenseTypes`, `defaultLicenseType`, `licenseLookup`, `stateCodeSections`, `inspectionSettingsDefault`, `appealRoutes`, `parcelIdFormats`, `ruleAreas` and `ruleTransitions`.
 9. Write the record series and their defaults.
 10. Write the exemption list for the state's public records law.
 11. Write the starters and run the starter test.
-12. Write the scenario fixture, add the pack to `SUITE_PACKS`, and record its pins.
+12. Put the pack in the shared suite as [Adding a pack to the suite](#adding-a-pack-to-the-suite) lists: write the scenario fixture, add the pack to `SUITE_PACKS` and to the list in `fixtures.test.ts`, give it an entry, or `NOT_APPLICABLE` where allowed, in every map in `PER_PACK_MAPS`, and record its pins.
 13. Add the pack to the map in `src/features/packs/registry.ts`, and its abutter code to `registryAbutters.ts`, then set `CHIBAN_PACK` to its id. The compose file in `deploy` passes `CHIBAN_PACK` through to the containers, so setting it in the environment or the `.env` next to the compose file is enough.
 14. Run `CHIBAN_PACK=<id> pnpm docs:generate` to write the deadlines and starter pages the pack produces, then run `pnpm docs:generate` to bring the pages that do not belong to a state back to the default pack. Add the pack's pages to `docs-site/sidebars.ts`, and its id to the comparison in `scripts/docsSite/generatedPages.test.ts`, which checks the committed pages against the generator.
 
