@@ -29,6 +29,13 @@ function hearingStep(plan: CasePlanCitation, citationId: string, today: CivilDat
       hearingId: hearing.id,
     })
   }
+  if (hearing.noticeSentOn > hearing.noticeDue.due) {
+    return town(
+      'citation.move',
+      'Move the hearing to a later meeting, because the notice went out late',
+      { kind: 'schedule_citation_hearing', citationId },
+    )
+  }
   if (today < hearing.meetingDate) {
     const board = plan.boardName ?? 'board'
     return town(

@@ -214,7 +214,7 @@ export function CitationSection({
 const FORM_TITLES: Readonly<Record<CitationCaseAction['kind'], string>> = {
   issue_citation: 'Issue a citation',
   record_citation_response: 'Record a payment or hearing request',
-  schedule_citation_hearing: 'Schedule the hearing',
+  schedule_citation_hearing: 'Schedule or move the hearing',
   record_citation_hearing_notice: 'Record the hearing notice',
   record_citation_hearing: 'Record the hearing',
   record_final_order_notice: 'Record the notice of the final order',
