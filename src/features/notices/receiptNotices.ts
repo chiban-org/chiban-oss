@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, ne } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
 import { clocks, noticeSets } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
@@ -105,8 +105,10 @@ export async function prepareReceiptNotices(
   })
 }
 
-function leadKeyOf(requirementKey: string): string | null {
-  const rule = loadPack().rules.find((r) => r.key === requirementKey)
+export function leadKeyOf(requirementKey: string, requirementVersion: number): string | null {
+  const rule = loadPack().rules.find(
+    (r) => r.key === requirementKey && r.version === requirementVersion,
+  )
   return rule?.kind === 'notice_requirement' ? rule.leadRuleKey : null
 }
 
@@ -128,18 +130,26 @@ export async function syncReceiptClocks(tx: Tx, setId: string, signal: AbortSign
   if (set?.subjectKind !== RECEIPT_SUBJECT || set.applicationId === null) return status
   const leadKeys = new Set(
     status.items.flatMap((i) => {
-      const key = i.source === 'pack_rule' ? leadKeyOf(i.requirementKey) : null
+      const key =
+        i.source === 'pack_rule' ? leadKeyOf(i.requirementKey, i.requirementVersion) : null
       return key === null ? [] : [key]
     }),
   )
   for (const leadKey of leadKeys) {
     const items = status.items.filter(
-      (i) => i.source === 'pack_rule' && leadKeyOf(i.requirementKey) === leadKey,
+      (i) =>
+        i.source === 'pack_rule' && leadKeyOf(i.requirementKey, i.requirementVersion) === leadKey,
     )
     const [clock] = await tx
       .select()
       .from(clocks)
-      .where(and(eq(clocks.applicationId, set.applicationId), eq(clocks.ruleKey, leadKey)))
+      .where(
+        and(
+          eq(clocks.applicationId, set.applicationId),
+          eq(clocks.ruleKey, leadKey),
+          ne(clocks.status, 'superseded'),
+        ),
+      )
     if (clock === undefined) continue
     const noticed = items.every((i) => i.state === 'proved_on_time')
     const last = latestProofDate(items) ?? (clock.currentDue as CivilDate)

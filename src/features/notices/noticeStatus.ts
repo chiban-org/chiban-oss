@@ -9,6 +9,7 @@ export type ItemState = 'proved_on_time' | 'proved_late' | 'missing'
 export interface NoticeStatusItem {
   itemId: string
   requirementKey: string
+  requirementVersion: number
   channel: string
   recipientName: string | null
   recipientAddress: string | null
@@ -62,6 +63,7 @@ export async function noticeStatus(
     return {
       itemId: item.id,
       requirementKey: item.requirementKey,
+      requirementVersion: item.requirementVersion,
       channel: item.channel,
       recipientName: item.recipientName,
       recipientAddress: item.recipientAddress,

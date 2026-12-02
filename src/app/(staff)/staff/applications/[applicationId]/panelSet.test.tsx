@@ -123,6 +123,17 @@ describe('application panels', () => {
     expect(keys(parts.history)).toEqual(['activity', 'parties'])
   })
 
+  it('shows the determinations panel only when the loader returns determinations', () => {
+    const determinations = { applicationId: 'a1', canDetermine: true, determinations: [] }
+    expect(keys(applicationPanels({ ...input(), determinations }).filled)).toContain(
+      'determinations',
+    )
+    for (const none of [null, undefined]) {
+      const parts = applicationPanels({ ...input(), determinations: none })
+      expect([...keys(parts.filled), ...keys(parts.empty)]).not.toContain('determinations')
+    }
+  })
+
   it('keeps parties in the main list on a draft, where the stage leads with them', () => {
     const parts = applicationPanels(input({ state: 'draft', activity: 1, parties: 1 }))
     expect(keys(parts.filled)[0]).toBe('parties')

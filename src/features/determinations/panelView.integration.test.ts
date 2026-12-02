@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { classificationScope } from '@/features/determinations/applicable'
 import { determinationViews } from '@/features/determinations/panelView'
 import { classificationOf } from '@/features/packs/probes/probe'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -32,7 +33,7 @@ describe('determinationViews', () => {
       handle.db,
       id,
       'before_hearing',
-      classificationOf('xx.board_variance'),
+      classificationScope(classificationOf('xx.board_variance')),
       signal,
     )
     expect(views.map((v) => v.key)).toEqual(['xx.wetland_buffer'])
@@ -45,7 +46,7 @@ describe('determinationViews', () => {
         handle.db,
         id,
         'on_receipt',
-        classificationOf('xx.board_variance'),
+        classificationScope(classificationOf('xx.board_variance')),
         signal,
       ),
     ).toEqual([])

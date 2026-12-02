@@ -6,7 +6,10 @@ import type { BoardPanelData } from '@/features/boards/panelData'
 import { suggestProximity } from '@/features/boards/proximitySuggestion'
 import { getRegionalContacts } from '@/features/boards/regionalContacts'
 import { answerOf, type DeterminationAnswerRow } from '@/features/determinations/answers'
-import { applicableDeterminationKeys } from '@/features/determinations/applicable'
+import {
+  applicableDeterminationKeys,
+  type DeterminationScope,
+} from '@/features/determinations/applicable'
 import {
   packDeterminations,
   proximityDetermination,
@@ -17,7 +20,6 @@ import type {
   Determination,
   DeterminationAnswer,
   NoticeRequirementRule,
-  ProceedingClassification,
 } from '@/features/packs/schema'
 
 const DETERMINATION_TEXT: Readonly<Record<string, string>> = {
@@ -137,23 +139,15 @@ async function suggestionFor(
   }
 }
 
-function namedDeterminations(
-  stage: NoticeRequirementRule['stage'],
-  classification: ProceedingClassification | undefined,
-): Determination[] {
-  if (classification === undefined) return []
-  const keys = applicableDeterminationKeys(classification, stage)
-  return packDeterminations().filter((d, i, all) => keys.includes(d.key) && all.indexOf(d) === i)
-}
-
-export async function determinationViews(
+export async function determinationViewsFor(
   db: DbOrTx,
   applicationId: string,
-  stage: NoticeRequirementRule['stage'],
-  classification: ProceedingClassification | undefined,
+  keys: readonly string[],
   signal: AbortSignal,
 ): Promise<DeterminationView[]> {
-  const named = namedDeterminations(stage, classification)
+  const named = packDeterminations().filter(
+    (d, i, all) => keys.includes(d.key) && all.indexOf(d) === i,
+  )
   if (named.length === 0) return []
   const contacts = await getRegionalContacts(db, signal)
   const views: DeterminationView[] = []
@@ -174,20 +168,30 @@ export async function determinationViews(
   return views
 }
 
+export async function determinationViews(
+  db: DbOrTx,
+  applicationId: string,
+  stage: NoticeRequirementRule['stage'],
+  scope: DeterminationScope | undefined,
+  signal: AbortSignal,
+): Promise<DeterminationView[]> {
+  if (scope === undefined) return []
+  return await determinationViewsFor(
+    db,
+    applicationId,
+    applicableDeterminationKeys(scope, stage),
+    signal,
+  )
+}
+
 export async function loadDeterminationPanel(
   db: DbOrTx,
   applicationId: string,
-  classification: ProceedingClassification | undefined,
+  scope: DeterminationScope | undefined,
   signal: AbortSignal,
 ): Promise<{ regional: BoardPanelData['regional']; determinations: DeterminationView[] }> {
   return {
     regional: await loadRegional(db, applicationId, signal),
-    determinations: await determinationViews(
-      db,
-      applicationId,
-      'before_hearing',
-      classification,
-      signal,
-    ),
+    determinations: await determinationViews(db, applicationId, 'before_hearing', scope, signal),
   }
 }

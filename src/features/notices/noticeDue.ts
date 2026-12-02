@@ -1,6 +1,6 @@
 import type { DbOrTx } from '@/db/client'
 import type { ApplicationContext } from '@/features/applications/context'
-import { neededDeterminations, strictestFlags } from '@/features/determinations/flags'
+import { neededDeterminations, possibleFlags } from '@/features/determinations/flags'
 import { planRequirement } from '@/features/notices/requirementPlan'
 import { noticeRequirementRules, requirementsFor } from '@/features/notices/requirementsFor'
 import { townLeads } from '@/features/notices/townLeads'
@@ -18,21 +18,30 @@ export async function earliestNoticeDue(
   )
   if (classification === undefined) return () => null
   const staged = noticeRequirementRules(classification)
-  const flags = await strictestFlags(db, app.id, neededDeterminations(staged, 'before_hearing'))
-  const rules = requirementsFor(classification, flags, 'before_hearing')
-  const leads = await townLeads(db, rules, signal)
+  const keys = neededDeterminations(staged, 'before_hearing')
+  const cases = (await possibleFlags(db, app.id, keys)).map((flags) => ({
+    flags,
+    rules: requirementsFor(classification, flags, 'before_hearing'),
+  }))
+  const leads = await townLeads(
+    db,
+    cases.flatMap((c) => c.rules),
+    signal,
+  )
   const calendar = await loadTownCalendar(db, signal)
   return (hearingDate) =>
-    rules
-      .map((rule) =>
-        planRequirement(rule, {
-          hearingDate,
-          calendar,
-          flags,
-          townLeadDays: leads,
-          publicChoice: null,
-          stage: 'before_hearing',
-        }),
+    cases
+      .flatMap(({ flags, rules }) =>
+        rules.map((rule) =>
+          planRequirement(rule, {
+            hearingDate,
+            calendar,
+            flags,
+            townLeadDays: leads,
+            publicChoice: null,
+            stage: 'before_hearing',
+          }),
+        ),
       )
       .flatMap((plan) => (plan === null ? [] : [plan.dueOn]))
       .reduce<CivilDate | null>(

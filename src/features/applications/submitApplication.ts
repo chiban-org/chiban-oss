@@ -144,6 +144,7 @@ export async function submitApplication(
       statementText: statement,
       statementSha256,
     })
+    await captureLocalOptions(tx, input.applicationId, signal)
     const moved = await applyTransition(
       tx,
       actor,
@@ -160,7 +161,6 @@ export async function submitApplication(
     if (!moved.ok) {
       return err(typeof moved.error === 'object' ? moved.error : 'invalid_transition')
     }
-    await captureLocalOptions(tx, input.applicationId, signal)
     await captureSnapshot(tx, input.applicationId, 'submission', actor, signal, store, now)
     if (cutover === undefined) {
       await queueForParties(

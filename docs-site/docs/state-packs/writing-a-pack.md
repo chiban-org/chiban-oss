@@ -187,7 +187,7 @@ Closures are stored in the `office_closures` table with the date each was added 
 
 The town's calendar combines the pack's holidays with these records. Deadline arithmetic uses it, and so does inspection booking, so a closed day takes no new bookings. Bookings already made stay.
 
-Adding a closure, or observing a holiday, moves open deadlines that it affects to a later date, never an earlier one. Running and overdue `after` clocks are recomputed, except clocks tied to a board's meeting date. Stored records request, order answer, cure and court step dates move too. Dates that are computed when shown, such as appeal windows and notice lead dates, use the calendar as it stood when their period started, plus any closure added since. Removing a closure, or no longer observing a holiday, never moves a date back: it counts only for periods that start after the removal. A closure removed on the day it was added still extends periods that started on or before that day. Before-direction dates already stored on notice items are not rewritten.
+Adding a closure, or observing a holiday, moves open deadlines that it affects to a later date, never an earlier one. Running and overdue `after` clocks are recomputed, except clocks tied to a board's meeting date. Stored records request, order answer, cure and court step dates move too, and so do the items on a notices on receipt checklist whose lead clock moved, including the town's own bulletin board and website postings that share a moved public notice's date. Dates that are computed when shown, such as appeal windows and notice lead dates, use the calendar as it stood when their period started, plus any closure added since. Removing a closure, or no longer observing a holiday, never moves a date back: it counts only for periods that start after the removal. A closure removed on the day it was added still extends periods that started on or before that day. Before-direction dates already stored on notice items are not rewritten.
 
 ## Decided by operation of law
 
@@ -278,7 +278,7 @@ An option is open when an `on_off` option is on, or when a `choice` option has a
 - `gates.provisionKinds`: the enforcement provision kinds the option controls. The only one is `building_code`. With it closed, enforcement cases opened after the town published the change can take no building code finding, and no building code order can be drafted or issued for them. A case opened before that version keeps its building code findings, drafting and issuing, so work already under way can finish. If the town publishes closed values several times in a row, the first of those versions is the one that counts. A pack where no code applies at all declares a choice option with no choices, a `none` entry and a `null` default.
 - A gate rule's `appliesWhen`: a gate rule may carry `{ option, is }` for an on/off option or `{ option, in }` with choice keys for a choice option. The gate then applies only to applications whose captured values meet the condition. New Hampshire's code edition gate has `appliesWhen: { option: 'building_code_choice', in: ['state_code'] }`. The manifest checks that the option exists, that `is` goes with an on/off option and `in` with a choice option, and that each value in `in` is one of its choices.
 
-Every application captures the town's option values when it is submitted, in `applications.applicability`. Later changes reach new intake only. An application submitted before a value was captured counts as having the option's default.
+Every application captures the town's option values when it is submitted, in `applications.applicability`, before the gates on `submitted` run, so a gate with `appliesWhen` sees the values the town published. Later changes reach new intake only. An application submitted before a value was captured counts as having the option's default.
 
 ### Town facts and constraints
 
@@ -334,7 +334,7 @@ A determination has at least two answers with unique keys, and at least one must
 | `supplier` | The water supplier to notify, chosen from the suppliers in the town's notice contacts. |
 | `reference` | A reference to the earlier determination. Only the regional impact determination may use it. |
 
-The determination named by `roles.determinations.regionalImpact` runs New Hampshire's regional impact workflow, with its own forms. It must have exactly three answers: `yes`, which satisfies and requires nothing, `no`, which does not satisfy and requires nothing, and `previously_determined`, which does not satisfy and requires a `reference`. The manifest refuses a `reference` answer on any other determination. Every other determination uses the generic form on the application.
+The determination named by `roles.determinations.regionalImpact` runs New Hampshire's regional impact workflow, with its own forms. It must have exactly three answers: `yes`, which satisfies and requires nothing, `no`, which does not satisfy and requires nothing, and `previously_determined`, which does not satisfy and requires a `reference`. The manifest refuses a `reference` answer on any other determination. Every other determination uses the generic form on the application: on the board panel for a board application, beside the notices on receipt when one of those names it, and otherwise in a Determinations panel of its own, as on a permit with no board.
 
 ### Where a determination is named
 
@@ -342,11 +342,11 @@ A determination becomes a condition wherever the pack names its key:
 
 - a notice requirement's `onlyWhen`, so the notice goes out only when the condition holds;
 - a classification's `abutters.conditionalRoles`, as `{ role, when }`, so the recipient role is added only when the condition holds;
-- a clock fact, `{ fact: 'determination', key, is }`, in a clock's `onlyWhen`, a conditional `cancelledBy` or a length case. New Hampshire's Planning Board decision deadline runs 95 days when `nh.regional_impact` holds and 65 otherwise;
+- a clock fact, `{ fact: 'determination', key, is }`, in a clock's `onlyWhen`, a conditional `cancelledBy` or a length case. New Hampshire's Planning Board decision deadline runs 95 days when `nh.regional_impact` holds and 65 otherwise. A clock starts with the answers recorded by then, and an answer missing at the start counts as not holding. Recording the answer later recomputes the application's running and overdue clocks that name it, so a length case takes effect on a clock already started. When that moves a notice lead clock, the unproved items on a prepared notices on receipt checklist that it leads, and the town's postings beside them, move to the new date; proved items keep theirs. `onlyWhen` is read when a clock would start and a conditional `cancelledBy` when its event happens, so recording an answer neither starts nor cancels a clock;
 - a `proximity` rule's `determinationKey`;
 - `roles.determinations.regionalImpact`.
 
-The manifest refuses a key in any of these places that the pack does not declare. An application is asked only the determinations its classification's rules and recipients name. Until the answer is recorded, notices that depend on it cannot be prepared, and the application page shows the `missingText` in place of the answer.
+The manifest refuses a key in any of these places that the pack does not declare. An application is asked only the determinations named by its classification's rules and recipients and by the clock rules the town binds to its application type. Until the answer is recorded, notices that depend on it cannot be prepared, the application page shows the `missingText` in place of the answer, and the meeting picker marks a meeting too soon to notice if either answer would put a notice's due date before today, so a longer lead on `is: false` counts as much as one on `is: true`.
 
 ## Recipient roles and agency recipients
 
@@ -815,7 +815,7 @@ Without the setting, the same two commands check the pins. A pin changes only in
 Versions exist at four levels. Adding to the manifest or the `StatePack` object, or changing the shape of a part, raises the contract version, which each pack's manifest carries as its `version`. The contract is at 0.11.0. Contract 0.11.0 added the counting policy and holiday status, the `by_operation_of_law` consequence, local options and town facts, determinations, agency recipients, board types, label forms, rule roles named by board function, and the scenario fixture.
 
 - The pack: the manifest's `version` is a string. Each clock and each enforcement answer records the pack version it was made under. It appears in the archive of a town's export, in `/api/version`, and on the **State law** page as "Jurisdiction pack nh version 0.11.0, fingerprint" followed by the first 12 characters of a SHA-256 hash of the whole manifest.
-- A rule: when a rule's content must change, add a new `version` of the same key and keep the old one. `ruleByKey` returns the highest version unless a caller asks for one. A clock records the rule key and version it started under.
+- A rule: when a rule's content must change, add a new `version` of the same key and keep the old one. `ruleByKey` returns the highest version unless a caller asks for one. A clock records the rule key and version it started under, and a notice checklist item records the version of its notice requirement, so a checklist prepared under one version keeps that version's lead clock when proofs are recorded and when an office closure moves due dates.
 - A transition: to act on clocks already running, declare a transition in `transitions.ts`, with a rule key, the from and to versions, a policy of `keep_old` or `switch`, and a reason. An operator previews and applies it with the `rules-migrate` command. See [upgrading](../operations/upgrading.md).
 - Starters, record series and abutter parameters: each carries its own integer `version`.
 
