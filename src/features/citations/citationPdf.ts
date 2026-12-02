@@ -142,6 +142,12 @@ function orderFineCents(citation: CitationRow, order: FinalOrderRow): number | n
   return DEFAULT_KINDS.includes(order.kind) ? payableFineCents(citation) : null
 }
 
+function remedyLine(order: FinalOrderRow): string {
+  if (order.remedyText === null) return 'None'
+  if (order.fineIfNotRemediedCents === null || order.remedyDueOn === null) return order.remedyText
+  return `${order.remedyText.replace(/\.$/, '')}. If this is not done by ${formatCivilDate(order.remedyDueOn)}, the board imposes a further fine of ${formatCents(order.fineIfNotRemediedCents)}.`
+}
+
 export function finalOrderDocumentInput(input: {
   citation: CitationRow
   order: FinalOrderRow
@@ -168,7 +174,7 @@ export function finalOrderDocumentInput(input: {
         'finalOrder.enteredOn': formatCivilDate(order.enteredOn),
         'finalOrder.outcome': OUTCOME_TEXT[order.kind],
         'finalOrder.fine': fine === null ? 'None' : formatCents(fine),
-        'finalOrder.remedy': order.remedyText ?? 'None',
+        'finalOrder.remedy': remedyLine(order),
         'finalOrder.remedyDueOn':
           order.remedyDueOn === null ? 'None' : formatCivilDate(order.remedyDueOn),
       },
