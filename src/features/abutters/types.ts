@@ -33,6 +33,7 @@ export const INCOMPLETE_CODES = [
   'des_contact_missing',
   'determination_missing',
   'applicant_parcel_unmapped',
+  'condo_representative_missing',
 ] as const
 
 export const CROSSING_CODES: readonly IncompleteCode[] = [

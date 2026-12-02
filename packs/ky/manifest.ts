@@ -2,6 +2,7 @@ import { KY_ABUTTER_PARAMS } from '@packs/ky/abutters/params'
 import { KY_BOARD_TYPES } from '@packs/ky/boardSchema'
 import { KY_CLASSIFICATIONS } from '@packs/ky/classifications'
 import { KY_CODE_EDITIONS } from '@packs/ky/codeEditions'
+import { KY_DETERMINATIONS } from '@packs/ky/determinations'
 import { KY_LOCAL_OPTIONS } from '@packs/ky/localOptions'
 import { KY_RECORD_SERIES, KY_RECORD_SERIES_DEFAULTS } from '@packs/ky/recordSeries'
 import { KY_ROLES } from '@packs/ky/roles'
@@ -20,7 +21,7 @@ export const KY_PACK_MANIFEST: PackManifest = {
   abutterParams: [KY_ABUTTER_PARAMS],
   roles: KY_ROLES,
   localOptions: KY_LOCAL_OPTIONS,
-  determinations: [],
+  determinations: KY_DETERMINATIONS,
   agencyRecipients: [],
   boardTypes: KY_BOARD_TYPES,
 }
