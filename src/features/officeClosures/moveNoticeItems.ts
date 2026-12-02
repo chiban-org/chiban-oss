@@ -1,6 +1,6 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, notInArray, sql } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
-import { noticeItems, noticeSets } from '@/db/schema'
+import { noticeItems, noticeProofSupersessions, noticeProofs, noticeSets } from '@/db/schema'
 import { type AnyActor, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import { leadKeyOf, RECEIPT_SUBJECT, syncReceiptClocks } from '@/features/notices/receiptNotices'
@@ -46,20 +46,54 @@ async function townPostingsBeside(
     .for('update')
 }
 
+export interface ReceiptItemMove {
+  applicationId: string
+  leadRuleKey: string
+  from: CivilDate
+  to: CivilDate
+  closedOn?: CivilDate
+  keepProved?: boolean
+}
+
+async function withoutLiveProof(tx: Tx, items: MovableItem[]): Promise<MovableItem[]> {
+  if (items.length === 0) return items
+  const proved = await tx
+    .select({ itemId: noticeProofs.itemId })
+    .from(noticeProofs)
+    .where(
+      and(
+        inArray(
+          noticeProofs.itemId,
+          items.map((item) => item.id),
+        ),
+        notInArray(
+          noticeProofs.id,
+          sql`(select ${noticeProofSupersessions.proofId} from ${noticeProofSupersessions})`,
+        ),
+      ),
+    )
+  const provedIds = new Set(proved.map((p) => p.itemId))
+  return items.filter((item) => !provedIds.has(item.id))
+}
+
 export async function moveReceiptNoticeItems(
   tx: Tx,
   actor: AnyActor,
-  input: {
-    applicationId: string
-    leadRuleKey: string
-    from: CivilDate
-    to: CivilDate
-    closedOn?: CivilDate
-  },
+  input: ReceiptItemMove,
+  signal: AbortSignal,
+): Promise<number> {
+  if (compareCivil(input.to, input.from) <= 0) return 0
+  return await rewriteReceiptNoticeItems(tx, actor, input, signal)
+}
+
+export async function rewriteReceiptNoticeItems(
+  tx: Tx,
+  actor: AnyActor,
+  input: ReceiptItemMove,
   signal: AbortSignal,
 ): Promise<number> {
   signal.throwIfAborted()
-  if (compareCivil(input.to, input.from) <= 0) return 0
+  if (input.to === input.from) return 0
   const requirementKeys = loadPack().rules.flatMap((rule) =>
     rule.kind === 'notice_requirement' && rule.leadRuleKey === input.leadRuleKey ? [rule.key] : [],
   )
@@ -83,10 +117,11 @@ export async function moveReceiptNoticeItems(
       ),
     )
     .for('update', { of: noticeItems })
-  const moved = candidates.filter(
+  const led = candidates.filter(
     (item) => leadKeyOf(item.requirementKey, item.requirementVersion) === input.leadRuleKey,
   )
-  const items = [...moved, ...(await townPostingsBeside(tx, moved, input.from))]
+  const all = [...led, ...(await townPostingsBeside(tx, led, input.from))]
+  const items = input.keepProved === true ? await withoutLiveProof(tx, all) : all
   for (const item of items) {
     await tx.update(noticeItems).set({ dueOn: input.to }).where(eq(noticeItems.id, item.id))
     await writeAudit(

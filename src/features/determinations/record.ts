@@ -121,7 +121,7 @@ export async function recordDetermination(
       determinedBy: actor.userId,
       determinedOn: await townToday(tx, now, signal),
     })
-    await recomputeDeterminationClocks(tx, input.applicationId, determination.key, signal)
+    await recomputeDeterminationClocks(tx, actor, input.applicationId, determination.key, signal)
     await flagIssuedListStale(tx, input.applicationId, signal)
     await writeAudit(
       tx,

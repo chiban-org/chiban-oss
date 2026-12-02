@@ -2,8 +2,10 @@ import { and, eq, inArray } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { clockAdjustments, clocks } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
+import type { AnyActor } from '@/features/audit/actorRef'
 import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
 import { createClock } from '@/features/clocks/startClocks'
+import { rewriteReceiptNoticeItems } from '@/features/officeClosures/moveNoticeItems'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { clockFactConditions } from '@/features/packs/schema/clockFacts'
 import { addDays, type CivilDate, daysBetween } from '@/types/civilDate'
@@ -17,11 +19,11 @@ export async function recomputeClockLength(
   running: ClockRow,
   supersededReason: string,
   signal: AbortSignal,
-): Promise<void> {
+): Promise<{ from: CivilDate; to: CivilDate } | null> {
   const app = await loadApplicationContext(tx, running.applicationId, signal)
-  if (app === null) return
+  if (app === null) return null
   const rule = ruleByKey(loadPack(), running.ruleKey, running.ruleVersion)
-  if (rule.kind !== 'clock') return
+  if (rule.kind !== 'clock') return null
   const facts = await factsWithDeterminations(tx, running.applicationId, app.facts)
   const freshId = await createClock(
     tx,
@@ -36,15 +38,15 @@ export async function recomputeClockLength(
     signal,
   )
   const [fresh] = await tx.select().from(clocks).where(eq(clocks.id, freshId))
-  if (fresh?.computedDue === running.computedDue) {
+  if (fresh === undefined || fresh.computedDue === running.computedDue) {
     await tx.delete(clocks).where(eq(clocks.id, freshId))
-    return
+    return null
   }
   await tx
     .update(clocks)
     .set({ status: 'superseded', supersededBy: freshId, supersededReason })
     .where(eq(clocks.id, running.id))
-  if (fresh !== undefined && running.currentDue !== running.computedDue) {
+  if (running.currentDue !== running.computedDue) {
     await tx
       .update(clockAdjustments)
       .set({ clockId: freshId })
@@ -55,6 +57,7 @@ export async function recomputeClockLength(
       .set({ currentDue: addDays(running.currentDue as CivilDate, shift) })
       .where(eq(clocks.id, freshId))
   }
+  return { from: running.computedDue as CivilDate, to: fresh.computedDue as CivilDate }
 }
 
 function namesDetermination(clock: ClockRow, determinationKey: string): boolean {
@@ -67,6 +70,7 @@ function namesDetermination(clock: ClockRow, determinationKey: string): boolean 
 
 export async function recomputeDeterminationClocks(
   tx: Tx,
+  actor: AnyActor,
   applicationId: string,
   determinationKey: string,
   signal: AbortSignal,
@@ -79,6 +83,14 @@ export async function recomputeDeterminationClocks(
     )
     .for('update')
   for (const clock of open.filter((c) => namesDetermination(c, determinationKey))) {
-    await recomputeClockLength(tx, clock, DETERMINATION_RECORDED, signal)
+    const moved = await recomputeClockLength(tx, clock, DETERMINATION_RECORDED, signal)
+    if (moved !== null) {
+      await rewriteReceiptNoticeItems(
+        tx,
+        actor,
+        { applicationId, leadRuleKey: clock.ruleKey, ...moved, keepProved: true },
+        signal,
+      )
+    }
   }
 }
