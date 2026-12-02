@@ -1,4 +1,5 @@
 import { DoThisNowCard, RequirementItem, RequirementsPanel } from '@/components/layout/WorkPlan'
+import { activePack } from '@/features/packs/registry'
 import { acknowledgementEnabled } from '@/features/packs/vocabulary'
 import { letterNoteFor } from '@/features/rtk/requesterEmail'
 import type { ReleaseCandidate, RequestApproval } from '@/features/rtk/requestPage'
@@ -63,7 +64,9 @@ export function RequestDoThisNow({ data }: { data: WorkData }) {
         <FirstResponseForm
           requestId={data.request.id}
           today={data.today}
-          canDeny={data.request.withholdings.length > 0}
+          canDeny={data.request.withholdings.length > 0 || data.request.residencyDenialAllowed}
+          residencyDenial={data.request.residencyDenialAllowed}
+          inspection={activePack().recordsRequests.delayInspection !== null}
           startOnRelease={searched(data) || pendingApprovals(data.approvals).length > 0}
           releaseStep={<ReleaseStep data={data} />}
           letterNote={letterNoteFor(data.request.requesterContact)}

@@ -1,13 +1,14 @@
 import { count, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db/client'
-import { rtkRequests, rtkWithholdings } from '@/db/schema'
+import { RTK_DENIAL_REASONS, rtkRequests, rtkWithholdings } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { civilDateSchema } from '@/features/packs/schema'
 import { fileRequestLetter } from '@/features/rtk/requestLetter'
+import { residencyDenialFor } from '@/features/rtk/residency'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { townToday } from '@/features/town/today'
 import { type CivilDate, daysBetween } from '@/types/civilDate'
@@ -16,6 +17,7 @@ import { err, ok, type Result } from '@/types/result'
 const DenySchema = z.object({
   requestId: z.string().uuid(),
   deniedOn: civilDateSchema,
+  denialReason: z.enum(RTK_DENIAL_REASONS).optional(),
 })
 
 export type DenyError =
@@ -26,6 +28,7 @@ export type DenyError =
   | 'future_date'
   | 'before_statement'
   | 'withholding_required'
+  | 'residency_denial_unavailable'
 
 export interface DenyContext {
   db: Db
@@ -60,16 +63,23 @@ export async function denyRequest(
       request.firstResponseOn ??
       request.receivedOn) as CivilDate
     if (daysBetween(statedOn, value.deniedOn) < 0) return err('before_statement')
-    const [withheld] = await tx
-      .select({ n: count() })
-      .from(rtkWithholdings)
-      .where(eq(rtkWithholdings.requestId, request.id))
-    if ((withheld?.n ?? 0) === 0) return err('withholding_required')
+    if (value.denialReason === 'not_a_resident') {
+      if (!(await residencyDenialFor(tx, request, signal))) {
+        return err('residency_denial_unavailable')
+      }
+    } else {
+      const [withheld] = await tx
+        .select({ n: count() })
+        .from(rtkWithholdings)
+        .where(eq(rtkWithholdings.requestId, request.id))
+      if ((withheld?.n ?? 0) === 0) return err('withholding_required')
+    }
     await tx
       .update(rtkRequests)
       .set({
         status: 'responded',
         deniedOn: value.deniedOn,
+        denialReason: value.denialReason ?? null,
         openDueOn: null,
         rowVersion: request.rowVersion + 1,
       })

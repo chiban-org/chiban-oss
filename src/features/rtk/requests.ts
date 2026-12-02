@@ -24,6 +24,11 @@ import { recordSystemEvent } from '@/features/records/recordEvents'
 import { rtkRequestVisibleTo } from '@/features/rtk/access'
 import { rtkDueContext } from '@/features/rtk/dueContext'
 import { requestCompletedOn } from '@/features/rtk/requestCompletion'
+import {
+  residencyCategoryIssue,
+  residencyDenialFor,
+  residencyToStore,
+} from '@/features/rtk/residency'
 import { firstResponseTimeliness, type RtkTimeliness } from '@/features/rtk/timeliness'
 import { townToday } from '@/features/town/today'
 import { type CivilDate, civilYear, daysBetween } from '@/types/civilDate'
@@ -35,6 +40,7 @@ const LogSchema = z.object({
   requesterName: z.string().trim().max(200).optional(),
   requesterContact: z.string().trim().max(300).optional(),
   description: z.string().trim().min(1).max(5000),
+  residencyCategory: z.string().trim().min(1).max(100).optional(),
 })
 
 export function responseRule() {
@@ -55,7 +61,7 @@ export async function logRequest(
 ): Promise<
   Result<
     { requestId: string; number: string; due: CivilDate },
-    'forbidden' | 'invalid' | 'future_date'
+    'forbidden' | 'invalid' | 'future_date' | 'unknown_residency'
   >
 > {
   signal.throwIfAborted()
@@ -64,6 +70,8 @@ export async function logRequest(
   const parsed = LogSchema.safeParse(input)
   if (!parsed.success) return err('invalid')
   const value = parsed.data
+  if (residencyCategoryIssue(value.residencyCategory, false) !== null)
+    return err('unknown_residency')
   return await transactionResult(db, async (tx) => {
     await lockClosuresShared(tx)
     const today = await townToday(tx, now, signal)
@@ -85,6 +93,7 @@ export interface NewRequest {
   requesterName?: string | undefined
   requesterContact?: string | undefined
   description: string
+  residencyCategory?: string | undefined
   createdBy: string | null
 }
 
@@ -109,6 +118,7 @@ export async function insertRequest(
       requesterName: value.requesterName ?? null,
       requesterContact: value.requesterContact ?? null,
       description: value.description,
+      residencyCategory: residencyToStore(value.residencyCategory),
       responseDue: due,
       openDueOn: due.due,
       createdBy: value.createdBy,
@@ -136,6 +146,7 @@ export interface RtkRequestView {
   receivedVia: (typeof RTK_RECEIVED_VIA)[number]
   requesterName: string | null
   requesterContact: string | null
+  residencyCategory: string | null
   description: string
   status: RtkStatus
   responseDue: SubjectDue
@@ -151,6 +162,7 @@ export interface RtkRequestView {
   completedOn: CivilDate | null
   followUpOn: CivilDate | null
   deniedOn: CivilDate | null
+  residencyDenialAllowed: boolean
   rowVersion: number
   timeliness: RtkTimeliness
   current: RtkTimeliness | null
@@ -195,6 +207,7 @@ export async function rtkRequestView(
     receivedVia: row.receivedVia,
     requesterName: row.requesterName,
     requesterContact: row.requesterContact,
+    residencyCategory: row.residencyCategory,
     description: row.description,
     status: row.status,
     responseDue: row.responseDue,
@@ -210,6 +223,7 @@ export async function rtkRequestView(
     completedOn: await requestCompletedOn(db, row, signal),
     followUpOn: row.followUpOn as CivilDate | null,
     deniedOn: row.deniedOn as CivilDate | null,
+    residencyDenialAllowed: await residencyDenialFor(db, row, signal),
     rowVersion: row.rowVersion,
     timeliness,
     current,

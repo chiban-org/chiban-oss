@@ -2611,6 +2611,7 @@ File: `data/rtk_requests.ndjson`. Ordered by id.
 - `received_via`: text
 - `requester_name`: text, nullable
 - `requester_contact`: text, nullable
+- `residency_category`: text, nullable
 - `description`: text
 - `status`: text
 - `response_due`: jsonb
@@ -2625,6 +2626,7 @@ File: `data/rtk_requests.ndjson`. Ordered by id.
 - `clarification_answered_on`: date, nullable
 - `follow_up_on`: date, nullable
 - `denied_on`: date, nullable
+- `denial_reason`: text, nullable
 - `withdrawal_note`: text, nullable
 - `created_by`: uuid, nullable
 - `created_at`: timestamp with time zone
@@ -2639,6 +2641,8 @@ File: `data/rtk_time_statements.ndjson`. Ordered by id.
 - `stated_on`: date
 - `stated_date`: date
 - `delay_reason`: text
+- `inspection_place`: text, nullable
+- `inspection_time`: text, nullable
 - `cost_estimate`: jsonb
 
 References:
@@ -2714,6 +2718,7 @@ File: `data/town_settings.ndjson`. Ordered by id.
 - `service_status`: text
 - `service_status_since`: date, nullable
 - `export_window_days`: integer
+- `require_residency_statement`: boolean
 - `anonymous_intake_enabled`: boolean
 - `updated_at`: timestamp with time zone
 

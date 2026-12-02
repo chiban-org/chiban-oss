@@ -37,11 +37,15 @@ export async function logRequestAction(formData: FormData): Promise<ActionResult
         description: input.description,
         ...(input.requesterName === null ? {} : { requesterName: input.requesterName }),
         ...(input.requesterContact === null ? {} : { requesterContact: input.requesterContact }),
+        ...(input.residencyCategory === null ? {} : { residencyCategory: input.residencyCategory }),
       },
       signal,
     )
     const message = logged.ok ? `Request ${logged.value.number} logged.` : ''
-    return recordsOutcome(logged, message, { future_date: 'receivedOn' })
+    return recordsOutcome(logged, message, {
+      future_date: 'receivedOn',
+      unknown_residency: 'residencyCategory',
+    })
   })
 }
 
@@ -64,12 +68,19 @@ export async function firstResponseAction(formData: FormData): Promise<ActionRes
               respondedOn: input.respondedOn,
               ...(input.websiteUrl === null ? {} : { websiteUrl: input.websiteUrl }),
               ...(input.clarification === null ? {} : { clarification: input.clarification }),
+              ...(input.denialReason === null ? {} : { denialReason: input.denialReason }),
               ...(input.statedDate === null || input.delayReason === null
                 ? {}
                 : {
                     timeStatement: {
                       statedDate: input.statedDate,
                       delayReason: input.delayReason,
+                      ...(input.inspectionPlace === null
+                        ? {}
+                        : { inspectionPlace: input.inspectionPlace }),
+                      ...(input.inspectionTime === null
+                        ? {}
+                        : { inspectionTime: input.inspectionTime }),
                       costEstimate:
                         input.costLabel === null || input.costDollars === null
                           ? []
@@ -88,6 +99,7 @@ export async function firstResponseAction(formData: FormData): Promise<ActionRes
             before_acknowledged: 'respondedOn',
             website_url_required: 'websiteUrl',
             stated_date_required: 'statedDate',
+            inspection_details_required: 'inspectionPlace',
           },
         },
       ),
@@ -105,7 +117,11 @@ export async function denyRequestAction(formData: FormData): Promise<ActionResul
           requestId: input.requestId,
           result: await denyRequest(
             { db, store: getObjectStore(), actor, signal },
-            { requestId: input.requestId, deniedOn: input.deniedOn },
+            {
+              requestId: input.requestId,
+              deniedOn: input.deniedOn,
+              ...(input.denialReason === null ? {} : { denialReason: input.denialReason }),
+            },
           ),
         },
         {

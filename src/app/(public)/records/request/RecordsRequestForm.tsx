@@ -1,10 +1,19 @@
 'use client'
 
 import { ActionForm } from '@/components/ActionForm'
-import { AreaField, TextField } from '@/components/staff/fields'
+import { AreaField, SelectField, TextField } from '@/components/staff/fields'
+import type { ResidencyQuestion } from '@/features/rtk/residency'
 import { submitRecordsRequestAction } from './actions'
 
-export function RecordsRequestForm({ email }: { email: string | null }) {
+const CHOOSE_ONE = ['', 'Choose one'] as const
+
+export function RecordsRequestForm({
+  email,
+  residency = null,
+}: {
+  email: string | null
+  residency?: { question: ResidencyQuestion; required: boolean } | null
+}) {
   return (
     <ActionForm
       action={submitRecordsRequestAction}
@@ -37,6 +46,14 @@ export function RecordsRequestForm({ email }: { email: string | null }) {
         autoComplete="email"
         defaultValue={email ?? ''}
       />
+      {residency === null ? null : (
+        <SelectField
+          label={residency.question.prompt}
+          name="residencyCategory"
+          required={residency.required}
+          options={[CHOOSE_ONE, ...residency.question.options]}
+        />
+      )}
       <TextField
         label="Your phone (optional)"
         name="phone"
