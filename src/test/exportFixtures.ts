@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import { seedDemo } from '@/features/demo/seedDemo'
 import { demoSeedDeps } from '@/test/demoSeedDeps'
+import { CITATION_TOP_UPS } from '@/test/exportCitationTopUps'
 
 const TOP_UPS: { table: string; statement: ReturnType<typeof sql> }[] = [
   {
@@ -255,7 +256,7 @@ async function ensureProcessorAccount(db: Db): Promise<void> {
 
 export async function topUpEmptyEntities(db: Db): Promise<void> {
   await ensureProcessorAccount(db)
-  for (const top of TOP_UPS) {
+  for (const top of [...TOP_UPS, ...CITATION_TOP_UPS]) {
     const present = await db.execute<{ n: number }>(
       sql.raw(`select count(*)::int as n from "${top.table}"`),
     )
