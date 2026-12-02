@@ -2,10 +2,9 @@ import { asc, eq } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { citations } from '@/db/schema'
 import { citationRuleAt, packCitationRule } from '@/features/citations/citationRule'
-import { citationResponseDue } from '@/features/citations/responseDue'
+import { citationResponseDue, optionValuesAtIssue } from '@/features/citations/responseDue'
 import type { SubjectDue } from '@/features/clocks/subjectDue'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
-import { getLocalOptionsAt } from '@/features/localOptions/settings'
 import type { CivilDate } from '@/types/civilDate'
 
 export interface RedatedResponse {
@@ -29,7 +28,11 @@ export async function redateOpenCitationResponses(
     .for('update')
   const moved: RedatedResponse[] = []
   for (const row of open) {
-    const values = (await getLocalOptionsAt(tx, row.createdAt, signal)).values
+    const values = await optionValuesAtIssue(
+      tx,
+      { issuedOn: row.issuedOn as CivilDate, issuedAtMinute: row.issuedAtMinute },
+      signal,
+    )
     const after = citationResponseDue(
       citationRuleAt(row.ruleKey, row.ruleVersion),
       row.issuedOn as CivilDate,

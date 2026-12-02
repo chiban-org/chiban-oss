@@ -16,10 +16,9 @@ import { packCitationRule } from '@/features/citations/citationRule'
 import { curePeriodOpen } from '@/features/citations/curePeriod'
 import { entriesOfferedFor } from '@/features/citations/fineSchedule'
 import { type CitationService, serviceProblem } from '@/features/citations/issueChecks'
-import { citationResponseDue } from '@/features/citations/responseDue'
+import { citationResponseDue, optionValuesAtIssue } from '@/features/citations/responseDue'
 import { designationOn } from '@/features/enforcement/designations'
 import { nextEnforcementNumber } from '@/features/enforcement/numbering'
-import { getLocalOptions } from '@/features/localOptions/settings'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
@@ -81,10 +80,10 @@ function dateProblem(input: IssueCitationInput, today: CivilDate): IssueCitation
 async function responseDueFor(
   tx: Tx,
   rule: CitationRule,
-  issuedOn: CivilDate,
+  issued: { issuedOn: CivilDate; issuedAtMinute: number },
   signal: AbortSignal,
 ) {
-  return citationResponseDue(rule, issuedOn, (await getLocalOptions(tx, signal)).values, {
+  return citationResponseDue(rule, issued.issuedOn, await optionValuesAtIssue(tx, issued, signal), {
     calendar: await loadTownCalendar(tx, signal),
     packVersion: loadPack().version,
   })
@@ -177,7 +176,7 @@ export async function issueCitation(
         ...serviceColumns(input.service),
         deliveredToOfficialName: input.deliveredToOfficial.name.trim(),
         deliveredToOfficialOn: input.deliveredToOfficial.on,
-        responseDue: await responseDueFor(tx, rule, input.issuedOn, signal),
+        responseDue: await responseDueFor(tx, rule, input, signal),
       })
       .returning()
     if (row === undefined) return err('not_found')
