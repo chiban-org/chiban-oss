@@ -16,9 +16,9 @@ export const enforcementAppeals = pgTable(
     targetId: uuid('target_id').notNull(),
     filedOn: date('filed_on', { mode: 'string' }).notNull(),
     appellantName: text('appellant_name').notNull(),
-    board: text('board', { enum: ['zba'] })
+    board: text('board', { enum: ['appeals'] })
       .notNull()
-      .default('zba'),
+      .default('appeals'),
     resolvedOn: date('resolved_on', { mode: 'string' }),
     outcome: text('outcome', { enum: ENFORCEMENT_APPEAL_OUTCOMES }),
     recordedBy: uuid('recorded_by').notNull(),
@@ -43,7 +43,7 @@ export const restrainingOrders = pgTable('restraining_orders', {
   appealId: uuid('appeal_id')
     .notNull()
     .references(() => enforcementAppeals.id),
-  issuedBy: text('issued_by', { enum: ['zba', 'superior_court'] }).notNull(),
+  issuedBy: text('issued_by', { enum: ['appeals', 'superior_court'] }).notNull(),
   issuedOn: date('issued_on', { mode: 'string' }).notNull(),
   documentId: uuid('document_id')
     .notNull()

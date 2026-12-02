@@ -325,7 +325,7 @@ describeActionCases(h, 'restrainingOrderAction', {
   actor: () => world.staff,
   input: async () => {
     const { appealId, documentId } = await forRestraint()
-    return { appealId, issuedBy: 'zba', issuedOn: '2027-03-12', documentId }
+    return { appealId, issuedBy: 'appeals', issuedOn: '2027-03-12', documentId }
   },
   fields: {
     appealId: uuid({ required: true }),
@@ -341,7 +341,7 @@ describeActionCases(h, 'restrainingOrderAction', {
       .select({ issuedBy: restrainingOrders.issuedBy, issuedOn: restrainingOrders.issuedOn })
       .from(restrainingOrders)
       .where(eq(restrainingOrders.appealId, (await forRestraint()).appealId))
-    expect(rows).toEqual([{ issuedBy: 'zba', issuedOn: '2027-03-12' }])
+    expect(rows).toEqual([{ issuedBy: 'appeals', issuedOn: '2027-03-12' }])
   },
 })
 
@@ -352,7 +352,7 @@ describe('restrainingOrderAction with a document that is not a court document', 
     const proof = await uploadProof(h.db, h.store, world.staff, order.caseId)
     const { value, written } = await h.recordWrites(() =>
       actions.restrainingOrderAction(
-        h.form({ appealId, issuedBy: 'zba', issuedOn: '2027-03-12', documentId: proof }),
+        h.form({ appealId, issuedBy: 'appeals', issuedOn: '2027-03-12', documentId: proof }),
       ),
     )
     expect(written).toEqual([])

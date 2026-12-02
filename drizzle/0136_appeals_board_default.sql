@@ -1,0 +1,1 @@
+ALTER TABLE "enforcement_appeals" ALTER COLUMN "board" SET DEFAULT 'appeals';

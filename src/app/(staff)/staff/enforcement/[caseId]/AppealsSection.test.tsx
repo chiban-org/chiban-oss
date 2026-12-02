@@ -51,7 +51,7 @@ const detail = stubDetail({
         outcome: null,
       },
       certification: null,
-      restraints: [{ id: 'rs1', issuedBy: 'zba', issuedOn: '2027-03-12', dissolvedOn: null }],
+      restraints: [{ id: 'rs1', issuedBy: 'appeals', issuedOn: '2027-03-12', dissolvedOn: null }],
     },
   ],
   documents: [{ docKind: 'court_document', documentId: 'd1', title: 'Filing' }],

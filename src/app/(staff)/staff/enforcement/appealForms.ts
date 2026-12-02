@@ -33,7 +33,7 @@ export const certifyPerilForm = (today: CivilDate) =>
 export const restrainingOrderForm = (today: CivilDate) =>
   z.object({
     appealId: recordId('an appeal'),
-    issuedBy: choice('who issued it', ['zba', 'superior_court'] as const),
+    issuedBy: choice('who issued it', ['appeals', 'superior_court'] as const),
     issuedOn: civilDate('the date issued', { latest: today }),
     documentId: requiredRecordId(COURT_DOCUMENT_MESSAGE),
   })

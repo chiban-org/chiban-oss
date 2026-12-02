@@ -11,7 +11,7 @@ function actorLabels(): Readonly<Record<CaseActor, string>> {
   return {
     town: 'Town',
     respondent: 'Respondent',
-    zba: functionBoardAbbrev('appeals'),
+    appeals: functionBoardAbbrev('appeals'),
     court: 'Court',
     counsel: 'Town counsel',
   }

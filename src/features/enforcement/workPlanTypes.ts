@@ -2,7 +2,7 @@ import type { EnforcementStatus } from '@/db/schema'
 import type { RecipientRole } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 
-export type CaseActor = 'town' | 'respondent' | 'zba' | 'court' | 'counsel'
+export type CaseActor = 'town' | 'respondent' | 'appeals' | 'court' | 'counsel'
 
 export type CaseMove = 'investigating' | 'no_violation' | 'resolved' | 'closed'
 

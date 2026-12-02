@@ -108,7 +108,7 @@ export async function certifyImminentPeril(
 
 const RestrainSchema = z.object({
   appealId: z.string().uuid(),
-  issuedBy: z.enum(['zba', 'superior_court']),
+  issuedBy: z.enum(['appeals', 'superior_court']),
   issuedOn: civilDateSchema,
   documentId: z.string().uuid(),
 })

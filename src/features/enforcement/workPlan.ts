@@ -71,7 +71,7 @@ export function actorLabel(step: Step, responsible: string | null): string {
       return responsible === null ? 'Town' : `Town (${responsible})`
     case 'respondent':
       return step.actorName === null ? 'Respondent' : `Respondent (${step.actorName})`
-    case 'zba':
+    case 'appeals':
       return functionBoardLabel('appeals')
     case 'court':
       return 'Court'

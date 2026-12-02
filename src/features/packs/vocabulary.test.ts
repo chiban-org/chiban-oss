@@ -47,7 +47,7 @@ describe('vocabulary under a fictional pack', () => {
       )
       expect(appealToBoard()).toBe('Appeal to the Review Panel')
       expect(certificationPhrase('certified')).toBe('certified by the town council')
-      expect(restraintIssuer('zba')).toBe('the Review Panel')
+      expect(restraintIssuer('appeals')).toBe('the Review Panel')
     })
   })
 

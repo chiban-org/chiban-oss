@@ -251,17 +251,17 @@ describe('New Hampshire vocabulary through the pack', () => {
   })
 
   it('enforcement', () => {
-    expect(restraintIssuer('zba')).toBe('the ZBA')
+    expect(restraintIssuer('appeals')).toBe('the ZBA')
     expect(restraintIssuer('superior_court')).toBe('the superior court')
     expect(restraintIssuerOptions()).toEqual([
-      ['zba', 'The ZBA'],
+      ['appeals', 'The ZBA'],
       ['superior_court', 'The superior court'],
     ])
-    expect(nextStepOf({ now: { actor: 'zba', ask: 'Decide the appeal' } } as never)).toEqual({
+    expect(nextStepOf({ now: { actor: 'appeals', ask: 'Decide the appeal' } } as never)).toEqual({
       actor: 'ZBA',
       ask: 'decide the appeal',
     })
-    expect(actorLabel({ actor: 'zba' } as never, null)).toBe('Zoning Board of Adjustment')
+    expect(actorLabel({ actor: 'appeals' } as never, null)).toBe('Zoning Board of Adjustment')
     expect(stayStepTask()).toBe('Wait for the ZBA decision')
     expect(stayBanner({ reason: 'appeal_pending' } as never, '2026-01-02' as never, null)).toBe(
       'Enforcement stayed by appeal to the ZBA filed January 2, 2026 (RSA 676:6).',

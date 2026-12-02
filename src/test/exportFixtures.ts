@@ -35,7 +35,7 @@ const TOP_UPS: { table: string; statement: ReturnType<typeof sql> }[] = [
   {
     table: 'restraining_orders',
     statement: sql`insert into restraining_orders (appeal_id, issued_by, issued_on, document_id)
-      select a.id, 'zba', a.filed_on, (select id from documents limit 1) from enforcement_appeals a limit 1`,
+      select a.id, 'appeals', a.filed_on, (select id from documents limit 1) from enforcement_appeals a limit 1`,
   },
   {
     table: 'anonymous_intake_verifications',

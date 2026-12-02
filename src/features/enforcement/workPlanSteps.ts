@@ -236,7 +236,7 @@ export function stayStepTask(): string {
 function stayStep(): Step {
   return waiting({
     key: 'stay',
-    actor: 'zba',
+    actor: 'appeals',
     ask: 'Decide the appeal',
     task: stayStepTask(),
   })
