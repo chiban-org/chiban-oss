@@ -18,7 +18,7 @@ import { hasCapability } from '@/features/authz/capabilities'
 import { boardTypeFor } from '@/features/boards/boardFunctions'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { markDeliveryClockMetForSource } from '@/features/decisions/deliveryClocks'
-import { loadPack, type Pack } from '@/features/packs/loadPack'
+import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
 import type {
   BoardKind,
   DecisionDeliveryRule,
@@ -56,12 +56,12 @@ export function deliveryRuleFor(
   boardKind: BoardKind | null,
 ): DecisionDeliveryRule | null {
   if (boardKind === null) return null
-  return (
-    pack.rules.find(
-      (r): r is DecisionDeliveryRule =>
-        r.kind === 'decision_delivery' && r.boardTypes.includes(boardKind),
-    ) ?? null
-  )
+  const keys = new Set(pack.rules.filter((r) => r.kind === 'decision_delivery').map((r) => r.key))
+  for (const key of keys) {
+    const rule = ruleByKey(pack, key)
+    if (rule.kind === 'decision_delivery' && rule.boardTypes.includes(boardKind)) return rule
+  }
+  return null
 }
 
 export function packDeliversDecisions(pack: Pack = loadPack()): boolean {
