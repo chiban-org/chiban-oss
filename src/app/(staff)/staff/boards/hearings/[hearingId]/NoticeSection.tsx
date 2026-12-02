@@ -37,6 +37,13 @@ function ProofForm({ view, today }: { view: HearingView; today: string }) {
           name="method"
           options={view.proofMethods.map((m): [string, string] => [m, PROOF_METHOD_LABELS[m]])}
         />
+        {view.offersAdditionalNotice ? (
+          <CheckField
+            label="An additional notice: keep the proof already recorded"
+            name="additional"
+            value="yes"
+          />
+        ) : null}
         <TextField
           label="Tracking number"
           name="reference"

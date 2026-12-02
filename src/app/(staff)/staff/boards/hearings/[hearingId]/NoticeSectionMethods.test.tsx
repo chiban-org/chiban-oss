@@ -37,16 +37,18 @@ const MAILED_METHODS = [
   'website_posting',
 ]
 
-function proofOptions(proofMethods: string[]): string[] {
+function showForm(extra: Record<string, unknown> = {}) {
   const view = {
     applicationId: 'a1',
     hearingId: 'h1',
     status: 'scheduled',
     checklist: [],
     itemChoices: [{ id: 'i1', label: 'Abutter notice' }],
-    proofMethods,
+    proofMethods: MAILED_METHODS,
+    offersAdditionalNotice: false,
     signAttestations: [],
     documentChoices: [],
+    ...extra,
   } as unknown as HearingView
   render(
     <CsrfProvider token="t">
@@ -54,6 +56,10 @@ function proofOptions(proofMethods: string[]): string[] {
     </CsrfProvider>,
   )
   fireEvent.click(screen.getByText('Record proof of notice'))
+}
+
+function proofOptions(proofMethods: string[]): string[] {
+  showForm({ proofMethods })
   const select = screen.getByLabelText(/^Proof( \*)?$/)
   return within(select)
     .getAllByRole('option')
@@ -70,5 +76,17 @@ describe('the proof choices on a hearing', () => {
       ...MAILED_CHOICES,
       'Sign posting',
     ])
+  })
+})
+
+describe('the additional notice choice', () => {
+  const LABEL = 'An additional notice: keep the proof already recorded'
+
+  it('is offered only when the notice has a window', () => {
+    showForm()
+    expect(screen.queryByLabelText(LABEL)).toBeNull()
+    cleanup()
+    showForm({ offersAdditionalNotice: true })
+    expect(screen.getByLabelText(LABEL)).toBeTruthy()
   })
 })

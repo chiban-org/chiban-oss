@@ -69,6 +69,7 @@ export interface HearingView {
   properlyNoticed: boolean
   itemChoices: { id: string; label: string }[]
   proofMethods: ProofMethod[]
+  offersAdditionalNotice: boolean
   signAttestations: { proofId: string; label: string }[]
   documentChoices: { id: string; label: string }[]
   decision: { decisionId: string; text: string } | null
@@ -191,6 +192,7 @@ export async function loadHearingView(
       label: `${i.channel}${i.recipientName === null ? '' : `, ${i.recipientName}`}`,
     })),
     proofMethods: proofMethodsFor(status.items.map((i) => i.channel)),
+    offersAdditionalNotice: status.items.some((i) => i.earliestOn !== null),
     signAttestations: status.items.flatMap((i) =>
       row.hearing.status === 'held' && i.continuity === 'awaiting' && i.proof !== null
         ? [{ proofId: i.proof.proofId, label: i.recipientName ?? channelLabel(i.channel) }]

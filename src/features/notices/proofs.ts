@@ -30,6 +30,7 @@ export type ProofError =
   | 'document_not_found'
   | 'wrong_document'
   | 'item_not_found'
+  | 'additional_needs_window'
 
 export interface ProofInput {
   itemIds: string[]
@@ -37,6 +38,7 @@ export interface ProofInput {
   reference: string | null
   effectiveOn: CivilDate
   documentId: string
+  additional?: boolean
 }
 
 async function proofDocumentRefusal(
@@ -63,6 +65,36 @@ async function proofDocumentRefusal(
   return (await isPrintedLetter(tx, doc.id)) ? 'wrong_document' : null
 }
 
+function itemRefusal(
+  input: ProofInput,
+  items: readonly { channel: string; earliestOn: string | null }[],
+  reference: string,
+): ProofError | null {
+  const refused = items.filter((i) => !methodAllowed(i.channel as NoticeChannel, input.method))
+  if (refused.length > 0) {
+    return { methodNotAllowed: [...new Set(refused.map((i) => channelLabel(i.channel)))] }
+  }
+  if (input.additional === true && items.some((i) => i.earliestOn === null)) {
+    return 'additional_needs_window'
+  }
+  return referenceRequired(input.method) && reference === '' ? 'reference_required' : null
+}
+
+async function liveProofs(tx: Tx, itemIds: string[]) {
+  return await tx
+    .select({ id: noticeProofs.id, itemId: noticeProofs.itemId })
+    .from(noticeProofs)
+    .where(
+      and(
+        inArray(noticeProofs.itemId, itemIds),
+        notInArray(
+          noticeProofs.id,
+          sql`(select ${noticeProofSupersessions.proofId} from ${noticeProofSupersessions})`,
+        ),
+      ),
+    )
+}
+
 export async function recordProof(
   db: Db,
   actor: Actor,
@@ -81,6 +113,7 @@ export async function recordProof(
       .select({
         id: noticeItems.id,
         channel: noticeItems.channel,
+        earliestOn: noticeItems.earliestOn,
         applicationId: noticeSets.applicationId,
         setId: noticeSets.id,
         subjectKind: noticeSets.subjectKind,
@@ -90,11 +123,8 @@ export async function recordProof(
       .where(inArray(noticeItems.id, itemIds))
       .for('update', { of: noticeItems })
     if (items.length !== itemIds.length) return err('item_not_found')
-    const refused = items.filter((i) => !methodAllowed(i.channel as NoticeChannel, input.method))
-    if (refused.length > 0) {
-      return err({ methodNotAllowed: [...new Set(refused.map((i) => channelLabel(i.channel)))] })
-    }
-    if (referenceRequired(input.method) && reference === '') return err('reference_required')
+    const refused = itemRefusal(input, items, reference)
+    if (refused !== null) return err(refused)
     const today = await townToday(tx, now, signal)
     if (compareCivil(input.effectiveOn, today) > 0) return err('future_date')
     const docRefused = await proofDocumentRefusal(
@@ -103,18 +133,7 @@ export async function recordProof(
       items.map((i) => i.applicationId),
     )
     if (docRefused !== null) return err(docRefused)
-    const live = await tx
-      .select({ id: noticeProofs.id, itemId: noticeProofs.itemId })
-      .from(noticeProofs)
-      .where(
-        and(
-          inArray(noticeProofs.itemId, itemIds),
-          notInArray(
-            noticeProofs.id,
-            sql`(select ${noticeProofSupersessions.proofId} from ${noticeProofSupersessions})`,
-          ),
-        ),
-      )
+    const live = input.additional === true ? [] : await liveProofs(tx, itemIds)
     const proofIds: string[] = []
     for (const itemId of itemIds) {
       const [created] = await tx
