@@ -268,7 +268,7 @@ export const XX_LOCAL_OPTIONS: LocalOptionsDeclaration = {
 
 ### Options
 
-An option is `on_off`, with a boolean `default`, or `choice`, with a list of `choices`, a `none` entry, which is `{ label }` or `null`, and a `default` that is one of the choice keys or `null`. A choice option with `none` lets the town pick nothing, shown with the `none` label. The manifest refuses a choice option with no choices and no `none`, a `null` default without `none`, and a default that is not one of its choices.
+An option is `on_off`, with a boolean `default`, or `choice`, with a list of `choices`, a `none` entry, which is `{ label }` or `null`, and a `default` that is one of the choice keys or `null`. A choice option with `none` lets the town pick nothing, shown with the `none` label. Settings offers a choice option as a list when there is something to pick between: two or more choices, or one choice with a `none` entry and a `null` default, which a town adopts by picking the choice. Any other choice option shows as a fixed value, as New Hampshire's one state code, with `state_code` as its default, does. The manifest refuses a choice option with no choices and no `none`, a `null` default without `none`, and a default that is not one of its choices.
 
 Each option has a `citation`, a label and a URL or `null`, which Settings shows under the option. `historyLabel` is the shorter name the settings version history uses for the option, and defaults to `label`. New Hampshire and Maine use the same keys, `building_permits` and `building_code_choice`, with `'Permits enabled'` and `'Code choice'` as their history labels.
 

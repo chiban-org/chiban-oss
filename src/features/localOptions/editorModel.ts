@@ -1,4 +1,4 @@
-import type { LocalOptionsDeclaration } from '@/features/packs/schema'
+import type { ChoiceOption, LocalOptionsDeclaration } from '@/features/packs/schema'
 import { lowerFirst } from '@/lib/words'
 
 interface OptionCitation {
@@ -19,6 +19,11 @@ export type LocalOptionField =
     }
   | { kind: 'fact'; name: string; label: string }
 
+function adoptable(option: ChoiceOption): boolean {
+  if (option.choices.length > 1) return true
+  return option.choices.length === 1 && option.none !== null && option.default === null
+}
+
 export function localOptionEditorModel(decl: LocalOptionsDeclaration): LocalOptionField[] {
   const options = decl.options.map((option): LocalOptionField => {
     const name = `values.${option.key}`
@@ -32,7 +37,7 @@ export function localOptionEditorModel(decl: LocalOptionsDeclaration): LocalOpti
       citation: option.citation,
       choices: option.choices.map((choice) => ({ key: choice.key, label: choice.label })),
       noneLabel: option.none === null ? null : option.none.label,
-      fixed: option.choices.length <= 1,
+      fixed: !adoptable(option),
     }
   })
   const facts = decl.townFacts.map(

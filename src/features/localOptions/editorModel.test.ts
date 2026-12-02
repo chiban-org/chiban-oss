@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { configIssueCopy } from '@/features/config/issueCopy'
 import { configKindDescription, configKindLabel } from '@/features/config/kindLabels'
-import { localOptionNoun } from '@/features/localOptions/editorModel'
+import { localOptionEditorModel, localOptionNoun } from '@/features/localOptions/editorModel'
 import { packById, withPackForTest } from '@/features/packs/registry'
 import { XX_PACK } from '@/test/packs/xx'
+import { XX_CODE_OPTION, XX_NO_BUILDING_LOCAL_OPTIONS } from '@/test/packs/xx/localOptions'
+
+function fixedness(decl: Parameters<typeof localOptionEditorModel>[0]) {
+  return localOptionEditorModel(decl).flatMap((f) =>
+    f.kind === 'choice' ? [[f.name, f.fixed]] : [],
+  )
+}
 
 describe('local option editor model', () => {
   it('words NH issue nouns as before', () => {
@@ -42,5 +49,30 @@ describe('local option editor model', () => {
         }).message,
       ).toBe('Enter the number of residents of 10000000 or less.')
     })
+  })
+
+  it('lets staff adopt an option with one named choice, a none label and a null default', () => {
+    const single = {
+      options: [
+        {
+          ...XX_CODE_OPTION,
+          choices: [{ key: 'xx.code.a', label: 'Vellmora Code A' }],
+          default: null,
+        },
+      ],
+      townFacts: [],
+      constraints: [],
+    }
+    expect(fixedness(single)).toEqual([['values.xx.code', false]])
+  })
+
+  it('keeps fixed an option with nothing to pick between', () => {
+    expect(fixedness(XX_NO_BUILDING_LOCAL_OPTIONS)).toEqual([['values.xx.code', true]])
+    expect(fixedness(packById('nh').manifest.localOptions)).toEqual([
+      ['values.building_code_choice', true],
+    ])
+    expect(fixedness(packById('me').manifest.localOptions)).toEqual([
+      ['values.building_code_choice', false],
+    ])
   })
 })

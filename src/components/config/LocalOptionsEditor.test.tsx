@@ -9,6 +9,7 @@ import { localOptionEditorModel } from '@/features/localOptions/editorModel'
 import { normaliseLocalOptions } from '@/features/localOptions/evaluate'
 import { packById } from '@/features/packs/registry'
 import type { LocalOptionValue } from '@/features/packs/schema'
+import { XX_CODE_OPTION } from '@/test/packs/xx/localOptions'
 
 afterEach(cleanup)
 
@@ -114,5 +115,25 @@ describe('LocalOptionsEditor', () => {
       screen.getByLabelText('The town issues building permits').getAttribute('aria-checked'),
     ).toBe('true')
     expect(screen.getByText('State building code')).toBeTruthy()
+  })
+
+  it('offers a single named choice beside its none label when the default is none', () => {
+    const single = localOptionEditorModel({
+      options: [
+        {
+          ...XX_CODE_OPTION,
+          choices: [{ key: 'xx.code.a', label: 'Vellmora Code A' }],
+          default: null,
+        },
+      ],
+      townFacts: [],
+      constraints: [],
+    })
+    renderEditor(single, { 'xx.code': null }, {})
+    const select = screen.getByLabelText('Vellmora code the town enforces')
+    expect([...select.querySelectorAll('option')].map((o) => o.textContent)).toEqual([
+      'No Vellmora code',
+      'Vellmora Code A',
+    ])
   })
 })
