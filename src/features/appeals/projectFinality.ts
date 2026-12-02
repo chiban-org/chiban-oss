@@ -24,7 +24,11 @@ export interface ProjectFinality {
 }
 
 const APPROVING: readonly string[] = ['approved', 'approved_with_conditions']
-const DECISION_NODE_KINDS = ['appeals_decision', 'planning_decision'] as const
+const DECISION_NODE_KINDS = [
+  'appeals_decision',
+  'planning_decision',
+  'legislative_decision',
+] as const
 
 export function isApprovingOutcome(outcome: string | null): boolean {
   return outcome !== null && APPROVING.includes(outcome)

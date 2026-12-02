@@ -1,6 +1,6 @@
 import type { Tx } from '@/db/client'
 import { appealNodes } from '@/db/schema'
-import { boardBehaviour } from '@/features/boards/boardFunctions'
+import { boardBehaviour, functionOfBoard } from '@/features/boards/boardFunctions'
 import type { AppealNodeKind, BoardKind, DecisionOutcome } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -8,6 +8,7 @@ type NodeRow = typeof appealNodes.$inferSelect
 
 export function decisionNodeKind(boardKind: BoardKind | null): AppealNodeKind {
   if (boardKind === null) return 'administrative_decision'
+  if (functionOfBoard(boardKind) === 'legislative') return 'legislative_decision'
   return boardBehaviour(boardKind).hearsAppeals ? 'appeals_decision' : 'planning_decision'
 }
 

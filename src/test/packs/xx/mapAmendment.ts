@@ -1,4 +1,4 @@
-import type { BoardType, StatePack } from '@/features/packs/schema'
+import type { AppealRoute, BoardType, StatePack } from '@/features/packs/schema'
 import { XX_PACK } from './index'
 import { XX_MA_OPTIONS } from './mapAmendmentOptions'
 import { XX_MA_CLASSIFICATION, XX_MA_RULES } from './mapAmendmentRules'
@@ -17,6 +17,26 @@ export const XX_COUNCIL_TYPE: BoardType = {
 
 const RULES = [...XX_PACK.manifest.rules, ...XX_MA_RULES]
 
+const COURT_CITATION = {
+  label: 'Vellmora Permit Act 42',
+  url: 'https://laws.example/vellmora/permit-act',
+}
+
+export const XX_MA_ROUTES: AppealRoute[] = [
+  {
+    from: 'legislative_decision',
+    to: 'court_petition',
+    windowRuleKey: 'xx.appeal.map_court',
+    citation: COURT_CITATION,
+  },
+  {
+    from: 'planning_decision',
+    to: 'court_petition',
+    windowRuleKey: 'xx.appeal.map_court',
+    citation: COURT_CITATION,
+  },
+]
+
 export const XX_MAP_AMENDMENT: StatePack = xxPackWith({
   manifest: {
     rules: RULES,
@@ -27,5 +47,5 @@ export const XX_MAP_AMENDMENT: StatePack = xxPackWith({
     boardTypes: [...XX_PACK.manifest.boardTypes, XX_COUNCIL_TYPE],
     classifications: [...XX_OPTIONAL_HEARING.manifest.classifications, XX_MA_CLASSIFICATION],
   },
-  pack: { ruleAreas: [{ title: 'All rules', rules: RULES }] },
+  pack: { ruleAreas: [{ title: 'All rules', rules: RULES }], appealRoutes: XX_MA_ROUTES },
 })

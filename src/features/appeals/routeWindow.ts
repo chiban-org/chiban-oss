@@ -89,6 +89,7 @@ export async function finalityForRoute(
 const DECISION_PARENTS: readonly AppealNodeKind[] = [
   'appeals_decision',
   'planning_decision',
+  'legislative_decision',
   'administrative_decision',
 ]
 

@@ -33,7 +33,7 @@ import { proofMethodLabel } from '@/features/notices/proofMethods'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
-import { functionBoardShort } from '@/features/packs/vocabulary'
+import { functionBoardShort, legislativeBoardShort } from '@/features/packs/vocabulary'
 import { formatCivilDate } from '@/lib/formatDate'
 
 function nodeLabels() {
@@ -41,6 +41,7 @@ function nodeLabels() {
     administrative_decision: 'Administrative decision',
     appeals_decision: boardDecision(),
     planning_decision: `${functionBoardShort('planning')} decision`,
+    legislative_decision: `${legislativeBoardShort()} decision`,
     board_appeal: appealToBoard(),
     rehearing_motion: motionForRehearing(),
     rehearing_outcome: rehearingDecision(),

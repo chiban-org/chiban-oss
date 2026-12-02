@@ -1,12 +1,11 @@
 import { and, eq } from 'drizzle-orm'
-import { JOB_NAMES } from '@/constants/jobNames'
 import type { Db, Tx } from '@/db/client'
-import { appealNodes, applications } from '@/db/schema'
+import { applications } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { applicationVisibleTo } from '@/features/access/predicates'
 import type { AppealError } from '@/features/appeals/graph'
 import { loadApplicationContext } from '@/features/applications/context'
-import { writeAudit } from '@/features/audit/writeAudit'
+import { addOutcomeNodeTx } from '@/features/applications/outcomeNodes'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardOfApplication } from '@/features/boards/boardOf'
@@ -65,38 +64,7 @@ export async function addAdministrativeDecisionTx(
   },
   signal: AbortSignal,
 ): Promise<{ nodeId: string }> {
-  const outcome = input.outcome === undefined ? {} : { outcome: input.outcome }
-  const [row] = await tx
-    .insert(appealNodes)
-    .values({
-      kind: 'administrative_decision',
-      applicationId: input.applicationId,
-      occurredOn: input.occurredOn,
-      createdBy: input.createdBy,
-      ...outcome,
-    })
-    .returning({ id: appealNodes.id })
-  const nodeId = row?.id ?? ''
-  await writeAudit(
-    tx,
-    {
-      actor:
-        input.createdBy === null
-          ? { kind: 'system', job: JOB_NAMES.CLOCKS_DAILY }
-          : { kind: 'user', userId: input.createdBy },
-      action: 'appeal.node.add',
-      entityType: 'appeal_node',
-      entityId: nodeId,
-      after: {
-        kind: 'administrative_decision',
-        applicationId: input.applicationId,
-        occurredOn: input.occurredOn,
-        ...outcome,
-      },
-    },
-    signal,
-  )
-  return { nodeId }
+  return await addOutcomeNodeTx(tx, { ...input, kind: 'administrative_decision' }, signal)
 }
 
 export async function recordAdministrativeDecision(
