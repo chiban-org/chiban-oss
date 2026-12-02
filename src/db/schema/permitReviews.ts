@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
+  boolean,
   check,
   date,
   index,
@@ -9,6 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { boardMeetings } from './boards'
 import { clocks } from './clocks'
 import { applications } from './projects'
 
@@ -49,6 +51,39 @@ export const permitReviews = pgTable(
     check(
       'permit_reviews_satisfied_shape',
       sql`(${t.result} = 'permanently_satisfied') = (${t.requestedOn} is not null and ${t.satisfactionFacts} is not null)`,
+    ),
+  ],
+)
+
+export const permitReviewHearings = pgTable(
+  'permit_review_hearings',
+  {
+    reviewId: uuid('review_id')
+      .primaryKey()
+      .references(() => permitReviews.id),
+    meetingId: uuid('meeting_id')
+      .notNull()
+      .references(() => boardMeetings.id),
+    noticeSentOn: date('notice_sent_on', { mode: 'string' }),
+    noticeDocumentId: uuid('notice_document_id'),
+    boardDecidedOn: date('board_decided_on', { mode: 'string' }),
+    reportTrue: boolean('report_true'),
+    noStepsTaken: boolean('no_steps_taken'),
+    authorizesRevocation: boolean('authorizes_revocation'),
+    findings: text('findings'),
+    officialActedOn: date('official_acted_on', { mode: 'string' }),
+    officialAction: text('official_action', { enum: ['revoked', 'not_revoked'] }),
+    scheduledBy: uuid('scheduled_by').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      'permit_review_hearings_authorization',
+      sql`${t.authorizesRevocation} is not true or (${t.reportTrue} is true and ${t.noStepsTaken} is true)`,
+    ),
+    check(
+      'permit_review_hearings_official',
+      sql`${t.officialAction} is null or ${t.authorizesRevocation} is true`,
     ),
   ],
 )

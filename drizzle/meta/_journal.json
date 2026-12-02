@@ -1002,6 +1002,13 @@
       "when": 1796240553294,
       "tag": "0142_permit_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "7",
+      "when": 1796241122339,
+      "tag": "0143_permit_review_hearings",
+      "breakpoints": true
     }
   ]
 }

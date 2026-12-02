@@ -2127,6 +2127,28 @@ File: `data/peril_certifications.ndjson`. Ordered by id.
 References:
 - `appeal_id` refers to `enforcement_appeals`
 
+### permit_review_hearings
+
+File: `data/permit_review_hearings.ndjson`. Ordered by review_id.
+
+- `review_id`: uuid
+- `meeting_id`: uuid
+- `notice_sent_on`: date, nullable
+- `notice_document_id`: uuid, nullable
+- `board_decided_on`: date, nullable
+- `report_true`: boolean, nullable
+- `no_steps_taken`: boolean, nullable
+- `authorizes_revocation`: boolean, nullable
+- `findings`: text, nullable
+- `official_acted_on`: date, nullable
+- `official_action`: text, nullable
+- `scheduled_by`: uuid
+- `updated_at`: timestamp with time zone
+
+References:
+- `review_id` refers to `permit_reviews`
+- `meeting_id` refers to `board_meetings`
+
 ### permit_reviews
 
 File: `data/permit_reviews.ndjson`. Ordered by id.
