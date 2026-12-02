@@ -1,5 +1,37 @@
 import type { MapAmendmentPanelData } from '@/features/mapAmendments/panelView'
+import {
+  CouncilHearingForm,
+  ScheduledCouncilHearing,
+  TransmittalForm,
+} from './mapAmendmentCouncilForms'
 import { ForwardForm, RecommendationForm } from './mapAmendmentForms'
+
+function CouncilSection({ data }: { data: MapAmendmentPanelData }) {
+  const { council } = data
+  return (
+    <>
+      {council.transmittalText === null ? null : <p>{council.transmittalText}</p>}
+      {council.hearings.length === 0 ? null : (
+        <ul>
+          {council.hearings.map((h) => (
+            <li key={h.id}>{h.text}</li>
+          ))}
+        </ul>
+      )}
+      {data.canRecord && council.offersTransmittal ? (
+        <TransmittalForm applicationId={data.applicationId} today={data.today} />
+      ) : null}
+      {data.canRecord && council.offersHearing ? (
+        <CouncilHearingForm applicationId={data.applicationId} />
+      ) : null}
+      {data.canRecord
+        ? council.hearings
+            .filter((h) => h.scheduled)
+            .map((h) => <ScheduledCouncilHearing key={h.id} hearing={h} today={data.today} />)
+        : null}
+    </>
+  )
+}
 
 export function MapAmendmentPanel({ data }: { data: MapAmendmentPanelData | null }) {
   if (data === null) return null
@@ -11,6 +43,7 @@ export function MapAmendmentPanel({ data }: { data: MapAmendmentPanelData | null
       {data.canRecord && data.offersForward ? (
         <ForwardForm applicationId={data.applicationId} />
       ) : null}
+      <CouncilSection data={data} />
     </section>
   )
 }

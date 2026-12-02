@@ -1002,6 +1002,13 @@
       "when": 1796244105316,
       "tag": "0142_map_amendment_recommendations",
       "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "7",
+      "when": 1796245271004,
+      "tag": "0143_legislative_transmittals_and_hearings",
+      "breakpoints": true
     }
   ]
 }

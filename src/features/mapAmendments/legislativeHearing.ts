@@ -1,0 +1,168 @@
+import { randomUUID } from 'node:crypto'
+import { eq } from 'drizzle-orm'
+import type { Db, Tx } from '@/db/client'
+import { applications, type LegislativeHearingRow, legislativeHearings } from '@/db/schema'
+import { transactionResult } from '@/db/transactionResult'
+import { writeAudit } from '@/features/audit/writeAudit'
+import type { Actor } from '@/features/auth/actor'
+import { hasCapability } from '@/features/authz/capabilities'
+import { type DeriveError, deriveNoticeItems } from '@/features/notices/deriveItems'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
+import { isAfterTownToday } from '@/features/town/today'
+import type { CivilDate } from '@/types/civilDate'
+import { err, ok, type Result } from '@/types/result'
+import { transmittalOf } from './transmittal'
+
+export interface CouncilHearing {
+  legislativeHearingId: string
+  noticeSetId: string
+}
+
+export type MoveCouncilHearingError = DeriveError | 'forbidden' | 'invalid_state'
+export type HeldCouncilHearingError =
+  | 'forbidden'
+  | 'not_found'
+  | 'invalid_state'
+  | 'future_date'
+  | 'before_meeting'
+
+async function lockApplication(tx: Tx, applicationId: string): Promise<void> {
+  await lockClosuresShared(tx)
+  await tx
+    .select({ id: applications.id })
+    .from(applications)
+    .where(eq(applications.id, applicationId))
+    .for('update')
+}
+
+async function insertCouncilHearing(
+  tx: Tx,
+  actor: Actor,
+  input: { applicationId: string; hearingOn: CivilDate },
+  signal: AbortSignal,
+): Promise<Result<CouncilHearing, DeriveError>> {
+  const id = randomUUID()
+  const derived = await deriveNoticeItems(
+    tx,
+    {
+      subjectKind: 'legislative_hearing',
+      subjectId: id,
+      applicationId: input.applicationId,
+      anchorDate: input.hearingOn,
+      stage: 'before_legislative_hearing',
+    },
+    signal,
+  )
+  if (!derived.ok) return derived
+  await tx.insert(legislativeHearings).values({
+    id,
+    applicationId: input.applicationId,
+    hearingOn: input.hearingOn,
+    status: 'scheduled',
+    noticeSetId: derived.value.setId,
+    recordedBy: actor.userId,
+  })
+  await writeAudit(
+    tx,
+    {
+      actor: { kind: 'user', userId: actor.userId },
+      action: 'map_amendment.council_hearing',
+      entityType: 'application',
+      entityId: input.applicationId,
+      after: { legislativeHearingId: id, hearingOn: input.hearingOn },
+    },
+    signal,
+  )
+  return ok({ legislativeHearingId: id, noticeSetId: derived.value.setId })
+}
+
+async function lockCouncilHearing(tx: Tx, id: string): Promise<LegislativeHearingRow | null> {
+  const [row] = await tx.select().from(legislativeHearings).where(eq(legislativeHearings.id, id))
+  if (row === undefined) return null
+  await lockApplication(tx, row.applicationId)
+  const [fresh] = await tx
+    .select()
+    .from(legislativeHearings)
+    .where(eq(legislativeHearings.id, id))
+    .for('update')
+  return fresh ?? null
+}
+
+export async function scheduleLegislativeHearing(
+  db: Db,
+  actor: Actor,
+  input: { applicationId: string; hearingOn: CivilDate },
+  signal: AbortSignal,
+): Promise<Result<CouncilHearing, DeriveError | 'forbidden' | 'not_transmitted'>> {
+  signal.throwIfAborted()
+  if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
+  return await transactionResult<CouncilHearing, DeriveError | 'not_transmitted'>(
+    db,
+    async (tx) => {
+      await lockApplication(tx, input.applicationId)
+      if ((await transmittalOf(tx, input.applicationId)) === null) return err('not_transmitted')
+      return await insertCouncilHearing(tx, actor, input, signal)
+    },
+  )
+}
+
+export async function moveLegislativeHearing(
+  db: Db,
+  actor: Actor,
+  input: { legislativeHearingId: string; hearingOn: CivilDate },
+  signal: AbortSignal,
+): Promise<Result<CouncilHearing, MoveCouncilHearingError>> {
+  signal.throwIfAborted()
+  if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
+  return await transactionResult<CouncilHearing, MoveCouncilHearingError>(db, async (tx) => {
+    const current = await lockCouncilHearing(tx, input.legislativeHearingId)
+    if (current === null) return err('not_found')
+    if (current.status !== 'scheduled') return err('invalid_state')
+    const made = await insertCouncilHearing(
+      tx,
+      actor,
+      { applicationId: current.applicationId, hearingOn: input.hearingOn },
+      signal,
+    )
+    if (!made.ok) return made
+    await tx
+      .update(legislativeHearings)
+      .set({ status: 'moved', movedTo: made.value.legislativeHearingId })
+      .where(eq(legislativeHearings.id, current.id))
+    return made
+  })
+}
+
+export async function markLegislativeHearingHeld(
+  db: Db,
+  actor: Actor,
+  input: { legislativeHearingId: string; heldOn: CivilDate },
+  signal: AbortSignal,
+  now: Date = new Date(),
+): Promise<Result<void, HeldCouncilHearingError>> {
+  signal.throwIfAborted()
+  if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
+  if (await isAfterTownToday(db, input.heldOn, now, signal)) return err('future_date')
+  return await transactionResult<void, HeldCouncilHearingError>(db, async (tx) => {
+    const current = await lockCouncilHearing(tx, input.legislativeHearingId)
+    if (current === null) return err('not_found')
+    if (current.status !== 'scheduled') return err('invalid_state')
+    if (input.heldOn < current.hearingOn) return err('before_meeting')
+    await tx
+      .update(legislativeHearings)
+      .set({ status: 'held', heldOn: input.heldOn })
+      .where(eq(legislativeHearings.id, current.id))
+    await writeAudit(
+      tx,
+      {
+        actor: { kind: 'user', userId: actor.userId },
+        action: 'map_amendment.council_hearing_held',
+        entityType: 'application',
+        entityId: current.applicationId,
+        after: { legislativeHearingId: current.id, heldOn: input.heldOn },
+      },
+      signal,
+    )
+    return ok(undefined)
+  })
+}

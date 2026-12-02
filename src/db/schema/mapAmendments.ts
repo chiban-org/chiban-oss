@@ -7,6 +7,7 @@ import {
 import { boardMeetings } from './boards'
 import type { DecisionCondition, DecisionVotes } from './decisions'
 import { hearings } from './hearings'
+import { noticeSets } from './notices'
 import { applications } from './projects'
 
 export const mapAmendmentRecommendations = pgTable(
@@ -33,3 +34,34 @@ export const mapAmendmentRecommendations = pgTable(
 )
 
 export type RecommendationRow = typeof mapAmendmentRecommendations.$inferSelect
+
+export const legislativeTransmittals = pgTable('legislative_transmittals', {
+  applicationId: uuid('application_id')
+    .primaryKey()
+    .references(() => applications.id),
+  transmittedOn: date('transmitted_on', { mode: 'string' }).notNull(),
+  recordedBy: uuid('recorded_by').notNull(),
+  recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const legislativeHearings = pgTable(
+  'legislative_hearings',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    applicationId: uuid('application_id')
+      .notNull()
+      .references(() => applications.id),
+    hearingOn: date('hearing_on', { mode: 'string' }).notNull(),
+    status: text('status', { enum: ['scheduled', 'moved', 'held'] }).notNull(),
+    movedTo: uuid('moved_to'),
+    noticeSetId: uuid('notice_set_id')
+      .notNull()
+      .references(() => noticeSets.id),
+    heldOn: date('held_on', { mode: 'string' }),
+    recordedBy: uuid('recorded_by').notNull(),
+    recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('legislative_hearings_application_idx').on(t.applicationId)],
+)
+
+export type LegislativeHearingRow = typeof legislativeHearings.$inferSelect

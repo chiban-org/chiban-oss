@@ -250,6 +250,17 @@ const TOP_UPS: { table: string; statement: ReturnType<typeof sql> }[] = [
     statement: sql`insert into map_amendment_recommendations (application_id, result, voted_on, recorded_by)
       select id, 'approve', '2027-03-10', created_by from applications limit 1`,
   },
+  {
+    table: 'legislative_transmittals',
+    statement: sql`insert into legislative_transmittals (application_id, transmitted_on, recorded_by)
+      select id, '2027-03-20', created_by from applications limit 1`,
+  },
+  {
+    table: 'legislative_hearings',
+    statement: sql`insert into legislative_hearings (application_id, hearing_on, status, notice_set_id, recorded_by)
+      select a.id, '2027-05-06', 'scheduled', ns.id, a.created_by
+      from notice_sets ns join applications a on a.id = ns.application_id limit 1`,
+  },
 ]
 
 async function ensureProcessorAccount(db: Db): Promise<void> {

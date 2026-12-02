@@ -9,6 +9,7 @@ import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
+import { type CouncilPanel, loadCouncilPanel } from './councilPanelView'
 import { commissionClocksOf } from './recommendationClocks'
 import { latestRecommendation } from './recommendationRows'
 import type { RecommendationResult } from './recommendationTypes'
@@ -22,6 +23,7 @@ export interface MapAmendmentPanelData {
   hearings: { id: string; text: string }[]
   meetings: { id: string; text: string }[]
   today: CivilDate
+  council: CouncilPanel
 }
 
 const RESULT_WORDS: Readonly<Record<RecommendationResult, string>> = {
@@ -87,5 +89,6 @@ export async function loadMapAmendmentPanel(
     hearings: await heldHearings(db, applicationId),
     meetings: await boardMeetingChoices(db, boardOfApplication(app)),
     today,
+    council: await loadCouncilPanel(db, applicationId, forwarded),
   }
 }

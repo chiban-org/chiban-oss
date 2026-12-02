@@ -5,6 +5,12 @@ import { CsrfProvider } from '@/components/CsrfProvider'
 import type { MapAmendmentPanelData } from '@/features/mapAmendments/panelView'
 import type { CivilDate } from '@/types/civilDate'
 
+vi.mock('./mapAmendmentCouncilActions', () => ({
+  recordTransmittalAction: vi.fn(),
+  scheduleCouncilHearingAction: vi.fn(),
+  moveCouncilHearingAction: vi.fn(),
+  markCouncilHearingHeldAction: vi.fn(),
+}))
 vi.mock('./mapAmendmentActions', () => ({
   recordRecommendationAction: vi.fn(),
   forwardWithoutRecommendationAction: vi.fn(),
@@ -23,6 +29,7 @@ const DATA: MapAmendmentPanelData = {
   hearings: [{ id: 'h1', text: 'Hearing held March 10, 2027' }],
   meetings: [],
   today: '2027-03-10' as CivilDate,
+  council: { transmittalText: null, offersTransmittal: false, offersHearing: false, hearings: [] },
 }
 
 function show(data: MapAmendmentPanelData) {
@@ -58,5 +65,35 @@ describe('the map amendment panel', () => {
     })
     expect(screen.getByText('The commission tied on March 10, 2027.')).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('offers the transmittal, then the council hearing, then its move and held forms', () => {
+    show({
+      ...DATA,
+      offersRecommendation: false,
+      council: { ...DATA.council, offersTransmittal: true },
+    })
+    expect(screen.getByRole('button', { name: 'Record the transmittal' })).toBeTruthy()
+    cleanup()
+    show({
+      ...DATA,
+      offersRecommendation: false,
+      council: {
+        transmittalText: 'Sent to the legislative body on March 20, 2027.',
+        offersTransmittal: false,
+        offersHearing: false,
+        hearings: [
+          {
+            id: 'c1',
+            hearingOn: '2027-05-06',
+            text: 'Council hearing May 6, 2027, scheduled',
+            scheduled: true,
+          },
+        ],
+      },
+    })
+    expect(screen.getByText('Council hearing May 6, 2027, scheduled')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Move the council hearing' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Record the council hearing as held' })).toBeTruthy()
   })
 })

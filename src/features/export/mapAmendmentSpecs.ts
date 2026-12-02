@@ -1,4 +1,8 @@
 import * as t from '@/db/schema'
 import type { Spec } from '@/features/export/entities'
 
-export const MAP_AMENDMENT_SPECS: Spec[] = [{ table: t.mapAmendmentRecommendations }]
+export const MAP_AMENDMENT_SPECS: Spec[] = [
+  { table: t.mapAmendmentRecommendations },
+  { table: t.legislativeTransmittals },
+  { table: t.legislativeHearings },
+]
