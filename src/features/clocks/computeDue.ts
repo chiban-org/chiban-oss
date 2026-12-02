@@ -1,5 +1,9 @@
 import { isSkippedDay, landingRoll } from '@/features/clocks/closureCounting'
-import { closedDayMove, shortPeriodApplies } from '@/features/clocks/countingRules'
+import {
+  closedDayMove,
+  recommendsEarlier,
+  shortPeriodApplies,
+} from '@/features/clocks/countingRules'
 import type { HolidayCalendar } from '@/features/clocks/holidayCalendar'
 import type { CountingPolicy } from '@/features/packs/schema'
 import { addDays, addMonthsClamped, type CivilDate, dayOfWeek } from '@/types/civilDate'
@@ -47,15 +51,6 @@ export function rollToOpenDay(from: CivilDate, step: 1 | -1, holidays: HolidayCa
   let day = from
   while (isNonBusinessDay(day, holidays)) day = addDays(day, step)
   return day
-}
-
-function recommendsEarlier(input: DueInput): boolean {
-  const { beforeDirection } = input.policy
-  return (
-    input.direction === 'before' &&
-    beforeDirection.move === 'later' &&
-    beforeDirection.recommendEarlier === true
-  )
 }
 
 export function computeDue(input: DueInput): DueResult {

@@ -34,3 +34,12 @@ export function shortPeriodApplies(policy: CountingPolicy, length: DueInput['len
   const { underDays } = policy.shortPeriod
   return length.unit === 'days' && underDays !== null && length.value < underDays
 }
+
+export function recommendsEarlier(input: Pick<DueInput, 'direction' | 'policy'>): boolean {
+  const { beforeDirection } = input.policy
+  return (
+    input.direction === 'before' &&
+    beforeDirection.move === 'later' &&
+    beforeDirection.recommendEarlier === true
+  )
+}

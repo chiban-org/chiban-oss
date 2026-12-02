@@ -1,5 +1,5 @@
 import type { DueInput, DueResult } from '@/features/clocks/computeDue'
-import { closedDayMove } from '@/features/clocks/countingRules'
+import { closedDayMove, recommendsEarlier } from '@/features/clocks/countingRules'
 import type { HolidayCalendar } from '@/features/clocks/holidayCalendar'
 import type { CountingPolicy } from '@/features/packs/schema'
 import { addDays, type CivilDate, dayOfWeek } from '@/types/civilDate'
@@ -23,13 +23,18 @@ export function isSkippedDay(
   return !(countsClosures(policy) && holidays.closureOnly(d))
 }
 
+function openDayFrom(from: CivilDate, step: 1 | -1, holidays: HolidayCalendar): CivilDate {
+  let day = from
+  while (isWeekend(day) || holidays.isHoliday(day)) day = addDays(day, step)
+  return day
+}
+
 export function landingRoll(due: CivilDate, input: DueInput): DueResult {
   const { holidays, policy } = input
   if (!countsClosures(policy) || !holidays.closureOnly(due)) return { due, rolledFrom: null }
   const move = closedDayMove(policy, input)
   if (move === 'stay') return { due, rolledFrom: null }
-  const step = move === 'next' ? 1 : -1
-  let day = due
-  while (isWeekend(day) || holidays.isHoliday(day)) day = addDays(day, step)
-  return { due: day, rolledFrom: due }
+  const rolled = { due: openDayFrom(due, move === 'next' ? 1 : -1, holidays), rolledFrom: due }
+  if (!recommendsEarlier(input)) return rolled
+  return { ...rolled, recommendedBy: openDayFrom(addDays(due, -1), -1, holidays) }
 }
