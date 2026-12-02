@@ -9,7 +9,7 @@ const date = (iso: string): CivilDate => iso as CivilDate
 const ME_TEST_CONTACTS = {
   key: 'default',
   commission: null,
-  nhDes: null,
+  agencies: {},
   municipalities: [
     {
       key: 'pine_river',

@@ -150,7 +150,8 @@ async function resolveDes(ctx: Context, contacts: Contacts): Promise<void> {
     return
   }
   if (des.answer !== 'within_500ft') return
-  if (contacts.nhDes === null) {
+  const contact = contacts.agencies['nh_des']
+  if (contact == null) {
     ctx.incomplete.push({
       code: 'des_contact_missing',
       detail: 'The NH Department of Environmental Services has no mailing address on file.',
@@ -158,7 +159,7 @@ async function resolveDes(ctx: Context, contacts: Contacts): Promise<void> {
     return
   }
   ctx.recipients.push(
-    makeRecipient(contacts.nhDes.name, contacts.nhDes.mailingAddress, {
+    makeRecipient(contact.name, contact.mailingAddress, {
       roles: ['nh_des'],
       parcelIds: [],
       provenance: [contactProvenance(ctx, 'nh_des')],

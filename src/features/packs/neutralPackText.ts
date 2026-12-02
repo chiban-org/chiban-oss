@@ -7,7 +7,6 @@ export const NEUTRAL_PACK_TEXT: PackText = {
   signerRoleLabels: {},
   signerRoles: SIGNER_ROLES,
   lockedTexts: {},
-  agencyLabel: NEUTRAL_AGENCY_LABEL,
   receiptNotices: false,
   significanceQuestion: false,
   recordsAcknowledgement: false,

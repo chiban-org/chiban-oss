@@ -169,7 +169,7 @@ describe('previewWorkflow', () => {
       {
         kind: 'regional_contacts',
         key: 'default',
-        body: { key: 'default', commission: null, municipalities: [], nhDes: null },
+        body: { key: 'default', commission: null, municipalities: [], agencies: {} },
       },
       signal,
     )

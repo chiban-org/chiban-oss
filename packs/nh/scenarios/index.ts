@@ -24,9 +24,11 @@ const ALDER_POND_CONTACTS = {
       mailingAddress: '9 Common Street, Dunmore NH 03001',
     },
   ],
-  nhDes: {
-    name: 'NH Department of Environmental Services',
-    mailingAddress: '1 Example Way, Concord NH 03301',
+  agencies: {
+    nh_des: {
+      name: 'NH Department of Environmental Services',
+      mailingAddress: '1 Example Way, Concord NH 03301',
+    },
   },
 }
 

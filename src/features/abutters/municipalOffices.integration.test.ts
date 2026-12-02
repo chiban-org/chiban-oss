@@ -16,7 +16,7 @@ let applicationId: string
 const CONTACTS = {
   key: 'default',
   commission: null,
-  nhDes: null,
+  agencies: {},
   municipalities: [
     {
       key: 'pine_river',

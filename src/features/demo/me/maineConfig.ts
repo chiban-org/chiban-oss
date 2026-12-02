@@ -17,7 +17,7 @@ const TOWN_OFFICE_BOARD = 'Fernhollow Town Office bulletin board'
 export const FERNHOLLOW_CONTACTS = {
   key: 'default',
   commission: null,
-  nhDes: null,
+  agencies: {},
   municipalities: [
     {
       key: 'brackett',

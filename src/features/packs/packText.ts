@@ -1,5 +1,3 @@
-import { proximityAgency } from '@/features/abutters/agencies'
-import { NEUTRAL_AGENCY_LABEL } from '@/features/packs/neutralPackText'
 import { activePack } from '@/features/packs/registry'
 import {
   acknowledgementEnabled,
@@ -14,7 +12,6 @@ export interface PackText {
   signerRoleLabels: Readonly<Record<string, string>>
   signerRoles: readonly SignerRole[]
   lockedTexts: Readonly<Record<string, string>>
-  agencyLabel: string
   receiptNotices: boolean
   significanceQuestion: boolean
   recordsAcknowledgement: boolean
@@ -26,7 +23,6 @@ export function packText(): PackText {
     signerRoleLabels: signerRoleLabels(),
     signerRoles: packSignerRoles(),
     lockedTexts: lockedTexts(),
-    agencyLabel: proximityAgency()?.label ?? NEUTRAL_AGENCY_LABEL,
     receiptNotices: activePack().manifest.rules.some(
       (r) => r.kind === 'notice_requirement' && r.stage === 'on_receipt',
     ),

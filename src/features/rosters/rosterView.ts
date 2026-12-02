@@ -1,5 +1,5 @@
 import type { Db } from '@/db/client'
-import { proximityAgency } from '@/features/abutters/agencies'
+import { packAgencies } from '@/features/abutters/agencies'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import {
@@ -9,7 +9,6 @@ import {
 } from '@/features/boards/regionalContacts'
 import type { PageWindow } from '@/features/dataTable/pageSlice'
 import { slicePage } from '@/features/dataTable/pageSlice'
-import { NEUTRAL_AGENCY_LABEL } from '@/features/packs/neutralPackText'
 import {
   CONTACTS_PAGE_SIZE,
   type ContactsQuery,
@@ -49,10 +48,10 @@ export function contactLines(contacts: RegionalContactsBody): { role: string; li
       lines: contacts.commission === null ? [] : [line(contacts.commission)],
     },
     { role: 'Affected municipalities', lines: contacts.municipalities.map(line) },
-    {
-      role: proximityAgency()?.shortLabel ?? NEUTRAL_AGENCY_LABEL,
-      lines: contacts.nhDes === null ? [] : [line(contacts.nhDes)],
-    },
+    ...packAgencies().map((agency) => {
+      const contact = contacts.agencies[agency.key]
+      return { role: agency.shortLabel, lines: contact == null ? [] : [line(contact)] }
+    }),
   ]
 }
 
