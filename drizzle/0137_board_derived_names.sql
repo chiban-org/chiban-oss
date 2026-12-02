@@ -15,12 +15,15 @@ WHERE "recipient_role" IN ('planning_board', 'municipal_officers');--> statement
 UPDATE "notice_items"
 SET "roles" = array_replace(array_replace("roles", 'planning_board', 'planning_body'), 'municipal_officers', 'governing_body')
 WHERE "roles" && ARRAY['planning_board', 'municipal_officers']::text[];--> statement-breakpoint
+ALTER TABLE "abutter_list_recipients" DISABLE TRIGGER abutter_list_recipients_guard;--> statement-breakpoint
 UPDATE "abutter_list_recipients"
 SET "data" = jsonb_set("data", '{roles}', (
 	SELECT jsonb_agg(CASE r WHEN 'planning_board' THEN 'planning_body' WHEN 'municipal_officers' THEN 'governing_body' ELSE r END ORDER BY o)
 	FROM jsonb_array_elements_text("data"->'roles') WITH ORDINALITY AS e(r, o)
 ))
 WHERE "data"->'roles' ?| ARRAY['planning_board', 'municipal_officers'];--> statement-breakpoint
+ALTER TABLE "abutter_list_recipients" ENABLE TRIGGER abutter_list_recipients_guard;--> statement-breakpoint
+ALTER TABLE "abutter_lists" DISABLE TRIGGER abutter_lists_guard;--> statement-breakpoint
 UPDATE "abutter_lists"
 SET "incomplete" = jsonb_set("incomplete", '{resolver}', (
 	SELECT jsonb_agg(CASE i->>'role'
@@ -49,4 +52,5 @@ WHERE "snapshot" IS NOT NULL
 	AND EXISTS (
 		SELECT 1 FROM jsonb_array_elements("snapshot"->'recipients') AS x(rec)
 		WHERE rec->'roles' ?| ARRAY['planning_board', 'municipal_officers']
-	);
+	);--> statement-breakpoint
+ALTER TABLE "abutter_lists" ENABLE TRIGGER abutter_lists_guard;
