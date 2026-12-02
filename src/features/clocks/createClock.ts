@@ -1,0 +1,104 @@
+import type { DbOrTx, Tx } from '@/db/client'
+import { clocks } from '@/db/schema'
+import { boardMeetingCalendar, type MeetingCalendar } from '@/features/boards/calendar'
+import type { DueResult } from '@/features/clocks/computeDue'
+import { describeCounting } from '@/features/clocks/describeCounting'
+import { describeMeetingBound, meetingBoundTiming } from '@/features/clocks/meetingBoundTiming'
+import { effectiveNoticeLeadDays } from '@/features/clocks/noticeLead'
+import { townSettingValue } from '@/features/clocks/resolvedLength'
+import {
+  computeRuleDue,
+  dueInputFor,
+  hasLocalBound,
+  type ResolvedLength,
+  resolveRuleLength,
+} from '@/features/clocks/ruleEngine'
+import type { TownCalendar } from '@/features/clocks/townCalendar'
+import type { ProjectFacts } from '@/features/forms/validateSubmission'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
+import { type Pack, ruleByKey } from '@/features/packs/loadPack'
+import type { ClockRule, StartEvent } from '@/features/packs/schema'
+import type { CivilDate } from '@/types/civilDate'
+
+export async function resolveClockLength(
+  tx: DbOrTx,
+  rule: ClockRule,
+  facts: ProjectFacts,
+  pack: Pack,
+  signal: AbortSignal,
+): Promise<ResolvedLength> {
+  if (!('fromSetting' in rule.length)) {
+    if (!hasLocalBound(rule)) return resolveRuleLength(rule, facts, null, undefined)
+    return resolveRuleLength(rule, facts, null, await townSettingValue(tx, rule.key, signal))
+  }
+  const setting = ruleByKey(pack, rule.length.fromSetting)
+  const townValue = await townSettingValue(tx, rule.length.fromSetting, signal)
+  return resolveRuleLength(rule, facts, setting, townValue)
+}
+
+export interface NewClockInput {
+  applicationId: string
+  rule: ClockRule
+  facts: ProjectFacts
+  event: StartEvent
+  onDate: CivilDate
+  pack: Pack
+  calendar?: MeetingCalendar
+  townCalendar?: TownCalendar
+  lengthOverrideDays?: number
+}
+
+export async function createClock(
+  tx: Tx,
+  input: NewClockInput,
+  signal: AbortSignal,
+): Promise<string> {
+  const { applicationId, rule, event, onDate, pack } = input
+  const resolved = await resolveClockLength(tx, rule, input.facts, pack, signal)
+  const length: ResolvedLength =
+    input.lengthOverrideDays === undefined
+      ? resolved
+      : { ...resolved, value: input.lengthOverrideDays, source: 'town_setting' }
+  const townCalendar = input.townCalendar ?? (await loadTownCalendar(tx, signal))
+  const bound = await meetingBoundTiming(
+    {
+      rule,
+      length,
+      onDate,
+      pack,
+      calendar: input.calendar ?? boardMeetingCalendar(tx),
+      noticeLeadDays: await effectiveNoticeLeadDays(tx, rule, input.facts, pack, signal),
+    },
+    signal,
+  )
+  const due: DueResult = bound ?? computeRuleDue(rule, length, onDate, townCalendar)
+  const packDue = computeRuleDue(
+    rule,
+    { unit: length.unit, value: length.packDefault },
+    onDate,
+    townCalendar,
+  )
+  const [row] = await tx
+    .insert(clocks)
+    .values({
+      applicationId,
+      ruleKey: rule.key,
+      ruleVersion: rule.version,
+      packVersion: pack.version,
+      startEvent: event,
+      startDate: onDate,
+      lengthValue: length.value,
+      lengthUnit: length.unit,
+      countingMethod:
+        bound === null
+          ? describeCounting(dueInputFor(rule, length, onDate, townCalendar), due)
+          : describeMeetingBound(bound, onDate, length.value),
+      computedDue: due.due,
+      currentDue: due.due,
+      rolledFrom: due.rolledFrom,
+      source: length.source,
+      replacedDue: length.source === 'town_setting' ? packDue.due : null,
+    })
+    .returning({ id: clocks.id })
+  return row?.id ?? ''
+}
