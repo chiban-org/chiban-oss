@@ -1,3 +1,4 @@
+import { KY_SCENARIOS } from '@packs/ky/scenarios'
 import { ME_SCENARIOS } from '@packs/me/scenarios'
 import { NH_SCENARIOS } from '@packs/nh/scenarios'
 import { packById } from '@/features/packs/registry'
@@ -22,6 +23,7 @@ export const SUITE_PACKS: readonly SuitePack[] = [
     pack: XX_OPERATION_OF_LAW,
     scenarios: XX_OPERATION_OF_LAW_SCENARIOS,
   },
+  { id: 'ky', pack: packById('ky'), scenarios: KY_SCENARIOS },
 ]
 
 export function suiteCases(): (readonly [string, SuitePack])[] {

@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { useSuiteClock } from '@/test/packSuite/clock'
 import { ENFORCEMENT_MUST_SHOW } from '@/test/packSuite/packExpectations'
-import { requiredPackEntry } from '@/test/packSuite/perPack'
+import { PENDING_SCENARIOS } from '@/test/packSuite/pendingScenarios'
+import { packEntry, requiredPackEntry } from '@/test/packSuite/perPack'
 import { expectPin, expectPinSet } from '@/test/packSuite/pins'
 import { releaseSuitePack, selectSuitePack } from '@/test/packSuite/selectPack'
 import { suiteCases } from '@/test/packSuite/suitePacks'
@@ -42,6 +43,7 @@ describe.each(suiteCases())('enforcement under %s', (id, suite) => {
       id,
       'enforcement',
       suite.scenarios.enforcement.map((c) => c.label),
+      packEntry(PENDING_SCENARIOS, suite.scenarios.packId)?.includes('enforcement') ?? false,
     )
   })
 })

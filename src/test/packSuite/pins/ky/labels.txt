@@ -1,0 +1,98 @@
+## Pack words
+acknowledgement | no
+board | Board of Adjustment | Board of Adjustment | BOA | Board of Adjustment
+board | Planning Commission | Planning Commission | PC | Planning Commission
+governing body | legislative body
+records law | Open Records Act
+records request | open records request
+rehearing capitalised | Reconsideration
+rehearing noun | reconsideration
+## Records request copy
+due this week 1 | open records request due this week
+due this week 2 | open records requests due this week
+log request title | Log an open records request
+no permission action | see open records requests
+open records | Open Open Records Act
+overdue 1 | open records request past its response day
+overdue 2 | open records requests past their response day
+portal section heading | Your open records requests
+received thanks | Thank you. The town has your open records request.
+records custodian persona | Answers open records requests, redacts records and manages holds and retention.
+records manage capability | Log open records requests, respond, withhold, and release records
+redact purpose | An open records request
+redact purpose | The public website
+release hint for request | A copy for this open records request is approved in the release step on the
+release hint without request | A copy for an open records request is approved in the release step on the request page.
+requests title | open records requests
+## Engine labels
+appeal words | A decision by the administrative official or another town official on an application or permit. Recording it starts the time to appeal it to the Board of Adjustment.
+appeal words | Appeal to the Board of Adjustment
+appeal words | Board of Adjustment decision
+appeal words | Decisions by the administrative official or another town official that can be appealed to the Board of Adjustment.
+appeal words | For an appeal to the Board of Adjustment. An appeal of an issued permit suspends it.
+appeal words | Is this the Board of Adjustment part of a Planning Commission decision?
+appeal words | Motion for reconsideration
+appeal words | Reconsideration decision
+appeal words | Reconsideration granted
+appeal words | Result, for a Board of Adjustment or reconsideration decision
+appeal words | Result, for a reconsideration decision or a decision after appeal
+appeal words | To appeal a decision by the administrative official to the Board of Adjustment,
+appeal words | the administrative official
+appeal words | the administrative official or another town official
+certification option | Certified by the legislative body
+certification option | Requested, waiting
+certification option | The legislative body refused
+certification request | Record a request to the legislative body
+certification | certified by the legislative body | Recorded the legislative body certifying the request
+certification | requested, waiting on the legislative body | Recorded a request to the legislative body
+certification | the legislative body refused | Recorded the legislative body refusing the request
+outcome | Approved
+outcome | Approved with conditions
+outcome | Denied
+outcome | Reconsideration denied
+outcome | Reconsideration granted
+recipient role | Abutting owner
+recipient role | Affected municipality
+recipient role | Applicant
+recipient role | Condominium association officer
+recipient role | Easement or restriction holder
+recipient role | Legislative body
+recipient role | Manufactured housing park owner
+recipient role | Manufactured housing tenant
+recipient role | Municipal clerk
+recipient role | Municipal reviewing authority
+recipient role | Planning Commission
+recipient role | Professional whose seal is on the plat
+recipient role | Public water supplier
+recipient role | Regional planning commission
+start event | Administrative decision
+start event | Application accepted as complete
+start event | Application completed
+start event | Application received
+start event | Board vote
+start event | Cure notice sent
+start event | Decision filed
+start event | Final approval
+start event | Final municipal approval of the project
+start event | Final written approval
+start event | Hearing held
+start event | Judgment entered
+start event | Meeting set
+start event | Order served
+start event | Permit issued
+start event | Reconsideration vote
+start event | Regional impact notice mailed
+start event | Request received
+start event | Time statement made
+state | Closed
+state | Decided
+state | Denied
+state | Draft
+state | Expired
+state | Issued
+state | Submitted
+state | Suspended
+state | Under review
+state | Withdrawn
+## Exemptions
+exemption | Made confidential by another law

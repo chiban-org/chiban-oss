@@ -32,5 +32,6 @@ export const ENFORCEMENT_APPEAL_CASES = perPack<readonly EnforcementAppealCase[]
     ['nh', [nhAppeal('upheld'), nhAppeal('annulled')]],
     ['me', NOT_APPLICABLE],
     ['xx', NOT_APPLICABLE],
+    ['ky', NOT_APPLICABLE],
   ],
 )

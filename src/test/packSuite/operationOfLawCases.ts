@@ -33,4 +33,5 @@ export const OPERATION_OF_LAW_PLANS = perPack<OperationOfLawPlan>('OPERATION_OF_
   ],
   ['nh', NOT_APPLICABLE],
   ['xx', NOT_APPLICABLE],
+  ['ky', NOT_APPLICABLE],
 ])

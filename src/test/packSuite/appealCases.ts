@@ -129,4 +129,5 @@ export const APPEAL_FILING_CASES = perPack<readonly AppealFilingCase[]>('APPEAL_
     ],
   ],
   ['xx', NOT_APPLICABLE],
+  ['ky', NOT_APPLICABLE],
 ])

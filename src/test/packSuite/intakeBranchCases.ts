@@ -43,4 +43,5 @@ export const INTAKE_BRANCHES = perPack<readonly IntakeBranchCase[]>('INTAKE_BRAN
   ],
   ['me', NOT_APPLICABLE],
   ['xx', NOT_APPLICABLE],
+  ['ky', NOT_APPLICABLE],
 ])

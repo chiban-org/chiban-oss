@@ -54,14 +54,34 @@ export function pinSetIssues(
   return caseLabels.length === 0 ? [`Nothing rendered a ${scenario} pin.`, ...orphans] : orphans
 }
 
+export function pendingPinIssues(
+  scenario: string,
+  fileNames: readonly string[],
+  caseLabels: readonly (string | undefined)[],
+): string[] {
+  const recorded = fileNames
+    .filter((name) => name === `${scenario}.txt` || name.startsWith(`${scenario}--`))
+    .sort()
+    .map((name) => `${name} is recorded but the scenario is pending.`)
+  const named =
+    caseLabels.length === 0
+      ? []
+      : [`${scenario} is pending but names cases: ${caseLabels.join(', ')}.`]
+  return [...recorded, ...named]
+}
+
 export function expectPinSet(
   packId: string,
   scenario: string,
   caseLabels: readonly (string | undefined)[],
+  pending = false,
 ): void {
   const directory = pinDirectory(packId)
   const fileNames = existsSync(directory) ? readdirSync(directory) : []
-  expect(pinSetIssues(scenario, fileNames, caseLabels)).toEqual([])
+  const issues = pending
+    ? pendingPinIssues(scenario, fileNames, caseLabels)
+    : pinSetIssues(scenario, fileNames, caseLabels)
+  expect(issues).toEqual([])
 }
 
 export function pinGuardMessage(

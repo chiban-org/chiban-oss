@@ -3,15 +3,18 @@ import { withPackForTest } from '@/features/packs/registry'
 import { uncoveredRules, windowShown } from '@/test/packSuite/coverage'
 import { dueTargets } from '@/test/packSuite/dueTargets'
 import { scenarioIssues } from '@/test/packSuite/fixtureChecks'
+import { PENDING_SCENARIOS } from '@/test/packSuite/pendingScenarios'
+import { packEntry } from '@/test/packSuite/perPack'
 import { SUITE_PACKS, suiteCases } from '@/test/packSuite/suitePacks'
 
 describe('the shared pack suite fixtures', () => {
-  it('runs nh and me from the registry and xx directly', () => {
+  it('runs nh, me and ky from the registry and xx directly', () => {
     expect(SUITE_PACKS.map((s) => [s.id, s.pack.manifest.id, s.scenarios.packId])).toEqual([
       ['nh', 'nh', 'nh'],
       ['me', 'me', 'me'],
       ['xx', 'xx', 'xx'],
       ['xx-operation-of-law', 'xx', 'xx'],
+      ['ky', 'ky', 'ky'],
     ])
   })
 
@@ -23,6 +26,14 @@ describe('the shared pack suite fixtures', () => {
     it('routes every clock rule with a stated consequence to a scenario that pins it', () => {
       expect(withPackForTest(suite.pack, () => uncoveredRules(suite))).toEqual([])
     })
+  })
+
+  it('leaves a scenario list empty only where the pack marks it pending', () => {
+    for (const suite of SUITE_PACKS) {
+      const pending = packEntry(PENDING_SCENARIOS, suite.scenarios.packId) ?? []
+      for (const name of ['notices', 'decisions', 'enforcement', 'runOut'] as const)
+        expect(suite.scenarios[name].length === 0).toBe(pending.includes(name))
+    }
   })
 
   it('reports a type key that no fixture type or world type defines', () => {

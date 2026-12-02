@@ -40,6 +40,7 @@ describe('per-pack suite maps', () => {
       ['nh', 'yes'],
       ['me', NOT_APPLICABLE],
       ['xx', NOT_APPLICABLE],
+      ['ky', NOT_APPLICABLE],
     ])
     expect(suiteCasesWith(onlyNh).map(([id, , entry]) => [id, entry])).toEqual([['nh', 'yes']])
   })

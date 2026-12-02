@@ -97,4 +97,5 @@ export const LOCAL_OPTIONS = perPack<LocalOptionsPlan>('LOCAL_OPTIONS', [
     },
   ],
   ['xx', NOT_APPLICABLE],
+  ['ky', NOT_APPLICABLE],
 ])

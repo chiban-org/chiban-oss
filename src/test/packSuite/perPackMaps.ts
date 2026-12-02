@@ -15,6 +15,7 @@ import {
   RECORDS_TITLE,
   RUN_OUT_MUST_SHOW,
 } from '@/test/packSuite/packExpectations'
+import { PENDING_SCENARIOS } from '@/test/packSuite/pendingScenarios'
 import type { PerPack } from '@/test/packSuite/perPack'
 import { RESOLVED_NOTICE_CASES } from '@/test/packSuite/resolvedNoticeCases'
 
@@ -35,4 +36,5 @@ export const PER_PACK_MAPS: readonly PerPack<unknown>[] = [
   ENFORCEMENT_MUST_SHOW,
   RECORDS_MUST_SHOW,
   NOTICE_ACTIVITY,
+  PENDING_SCENARIOS,
 ]

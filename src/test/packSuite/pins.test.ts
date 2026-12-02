@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { caseSlug, pinGuardMessage, pinPath, pinSetIssues, renderPin } from '@/test/packSuite/pins'
+import {
+  caseSlug,
+  pendingPinIssues,
+  pinGuardMessage,
+  pinPath,
+  pinSetIssues,
+  renderPin,
+} from '@/test/packSuite/pins'
 
 describe('pin text', () => {
   it('sorts rows, writes none for empty fields and ends in one newline', () => {
@@ -84,5 +91,17 @@ describe('pin text', () => {
       'notices--variance.txt is recorded but nothing rendered it.',
     ])
     expect(pinSetIssues('records', [], [])).toEqual(['Nothing rendered a records pin.'])
+  })
+})
+
+describe('pending scenarios', () => {
+  it('accepts an empty pending scenario only when no pin is recorded', () => {
+    expect(pendingPinIssues('enforcement', ['labels.txt'], [])).toEqual([])
+    expect(pendingPinIssues('enforcement', ['enforcement--x.txt'], [])).toEqual([
+      'enforcement--x.txt is recorded but the scenario is pending.',
+    ])
+    expect(pendingPinIssues('enforcement', [], ['a case'])).toEqual([
+      'enforcement is pending but names cases: a case.',
+    ])
   })
 })

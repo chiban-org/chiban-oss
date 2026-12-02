@@ -9,4 +9,5 @@ export const HOLIDAY_PROBES = perPack<readonly HolidayProbe[]>('HOLIDAY_PROBES',
   ['me', [{ year: 2028, holiday: 'Juneteenth' }]],
   ['nh', NOT_APPLICABLE],
   ['xx', NOT_APPLICABLE],
+  ['ky', NOT_APPLICABLE],
 ])

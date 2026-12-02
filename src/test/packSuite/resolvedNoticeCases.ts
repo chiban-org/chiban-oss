@@ -101,5 +101,6 @@ export const RESOLVED_NOTICE_CASES = perPack<readonly ResolvedNoticeCase[]>(
       ],
     ],
     ['xx', NOT_APPLICABLE],
+    ['ky', NOT_APPLICABLE],
   ],
 )

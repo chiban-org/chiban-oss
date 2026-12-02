@@ -59,4 +59,5 @@ export const CERTIFICATION_PLANS = perPack<CertificationPlan>('CERTIFICATION_PLA
   ],
   ['me', NOT_APPLICABLE],
   ['xx', NOT_APPLICABLE],
+  ['ky', NOT_APPLICABLE],
 ])
