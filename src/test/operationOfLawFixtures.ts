@@ -111,8 +111,16 @@ export async function record(applicationId: string, mailedOn: string) {
 
 export const sweep = (today: CivilDate) =>
   handle.db.transaction(async (tx) => {
-    const { failures, ...rest } = await fireAutomaticOutcomes(tx, today, signal)
-    expect(failures).toEqual([])
+    const { failures, noOutcome, feesDeferred, ...rest } = await fireAutomaticOutcomes(
+      tx,
+      today,
+      signal,
+    )
+    expect({ failures, noOutcome, feesDeferred }).toEqual({
+      failures: [],
+      noOutcome: [],
+      feesDeferred: [],
+    })
     return rest
   })
 

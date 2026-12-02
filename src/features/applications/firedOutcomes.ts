@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import type { DbOrTx, Tx } from '@/db/client'
 import { operationOfLawOutcomes } from '@/db/schema'
 import { operationOfLawEffects } from '@/features/clocks/operationOfLawRule'
@@ -14,7 +14,10 @@ export interface FiredOutcome {
   result: OperationOfLawResult
   dueOn: CivilDate
   firedOn: CivilDate
+  legalEffectiveOn?: CivilDate
 }
+
+export type FiredOutcomeRow = typeof operationOfLawOutcomes.$inferSelect
 
 export async function recordFiredOutcome(tx: Tx, outcome: FiredOutcome): Promise<void> {
   await tx.insert(operationOfLawOutcomes).values(outcome)
@@ -24,24 +27,39 @@ export interface ShownOutcome {
   result: OperationOfLawResult
   firedOn: CivilDate
   dueOn: CivilDate
+  legalEffectiveOn: CivilDate | null
   citation: string
+}
+
+export async function liveFiredOutcome(
+  db: DbOrTx,
+  applicationId: string,
+): Promise<FiredOutcomeRow | null> {
+  const [row] = await db
+    .select()
+    .from(operationOfLawOutcomes)
+    .where(
+      and(
+        eq(operationOfLawOutcomes.applicationId, applicationId),
+        isNull(operationOfLawOutcomes.supersededAt),
+      ),
+    )
+  return row ?? null
 }
 
 export async function shownOutcomeOf(
   db: DbOrTx,
   applicationId: string,
 ): Promise<ShownOutcome | null> {
-  const [row] = await db
-    .select()
-    .from(operationOfLawOutcomes)
-    .where(eq(operationOfLawOutcomes.applicationId, applicationId))
-  if (row === undefined) return null
+  const row = await liveFiredOutcome(db, applicationId)
+  if (row === null) return null
   const rule = loadPack().rules.find((r) => r.key === row.ruleKey && r.version === row.ruleVersion)
   if (rule === undefined || !operationOfLawEffects(rule)?.showsOutcomeAndAppeal) return null
   return {
     result: row.result,
     firedOn: row.firedOn as CivilDate,
     dueOn: row.dueOn as CivilDate,
+    legalEffectiveOn: (row.legalEffectiveOn as CivilDate | null) ?? null,
     citation: rule.citation.label,
   }
 }

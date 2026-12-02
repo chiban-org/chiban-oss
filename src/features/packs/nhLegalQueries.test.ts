@@ -30,6 +30,8 @@ describe('legal features under the New Hampshire pack', () => {
       fired: [],
       noticeOverdue: [],
       failures: [],
+      noOutcome: [],
+      feesDeferred: [],
     })
   })
 

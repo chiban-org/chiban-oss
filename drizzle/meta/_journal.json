@@ -1016,6 +1016,13 @@
       "when": 1796245740538,
       "tag": "0144_legislative_actions",
       "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1796247336108,
+      "tag": "0145_fired_outcome_supersession",
+      "breakpoints": true
     }
   ]
 }

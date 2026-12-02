@@ -13,8 +13,6 @@ import { canViewApplication, isProjectParty } from '@/features/access/queries'
 import { boardKindOf } from '@/features/applications/applicationTypeSchema'
 import { completenessStepFor } from '@/features/applications/completenessStep'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import { shownOutcomeOf } from '@/features/applications/firedOutcomes'
-import { stateLabel } from '@/features/applications/stateLabel'
 import type { CoreState } from '@/features/applications/states'
 import { attestationHash } from '@/features/applications/submitApplication'
 import type { Actor } from '@/features/auth/actor'
@@ -34,6 +32,7 @@ import { computeConvenienceFee } from '@/features/payments/convenienceFee'
 import { getPaymentSettings } from '@/features/payments/paymentSettings'
 import { getActiveProcessor } from '@/features/payments/processorAccounts'
 import { ENDING_ROLES } from '@/features/portal/endApplication'
+import { portalStateLabel } from '@/features/portal/portalStateLabel'
 import { hasFullRecordAccess, isActiveParty } from '@/features/projects/access'
 import { townToday } from '@/features/town/today'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
@@ -101,14 +100,6 @@ function recordFacts(app: ApplicationContext, projectTitle: string, mayEnd: bool
     hasInspections: app.typeBody.checklistKeys.length > 0,
     mayEnd,
   }
-}
-
-const REFUSED_BY_LAW_LABEL = 'Refused by operation of law'
-
-async function portalStateLabel(db: Db, applicationId: string, state: CoreState): Promise<string> {
-  if (state !== 'denied') return stateLabel(state)
-  const shown = await shownOutcomeOf(db, applicationId)
-  return shown?.result === 'refused' ? REFUSED_BY_LAW_LABEL : stateLabel(state)
 }
 
 const DECISION_PENDING_STATES = ['submitted', 'under_review']

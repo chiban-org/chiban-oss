@@ -49,6 +49,7 @@ describe('a refusal satisfied by the decision that shows its outcome', () => {
       dueOn: DUE,
       mailedOn: null,
       refusedOn: DAY_AFTER,
+      finalOn: null,
       citation: 'Vellmora Permit Act 4',
     })
     if (view === null) throw new Error('missing staff view')

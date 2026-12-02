@@ -44,6 +44,7 @@ describe('the decision notice on the staff view and the portal', () => {
       dueOn: DUE,
       mailedOn: null,
       refusedOn: null,
+      finalOn: null,
       citation: 'Vellmora Permit Act 4',
     })
   })

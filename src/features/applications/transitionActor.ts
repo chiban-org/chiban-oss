@@ -23,7 +23,7 @@ export async function isAllowedActor(
   signal: AbortSignal,
 ): Promise<boolean> {
   if (actor.kind === 'system')
-    return to === 'expired' || (to === 'denied' && flags.byOperationOfLaw)
+    return to === 'expired' || ((to === 'denied' || to === 'decided') && flags.byOperationOfLaw)
   if (flags.cutover) return await hasCapability(tx, actor.userId, 'cutover.import', signal)
   if (flags.underHold && (await isHoldMove(tx, app, to, signal))) {
     return await hasCapability(tx, actor.userId, 'enforcement.manage', signal)

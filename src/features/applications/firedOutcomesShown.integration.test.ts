@@ -41,6 +41,7 @@ describe('shownOutcomeOf', () => {
       result: 'refused',
       firedOn: '2027-03-23',
       dueOn: '2027-03-22',
+      legalEffectiveOn: null,
       citation: 'Vellmora Permit Act 4',
     })
     await handle.db.transaction((tx) =>

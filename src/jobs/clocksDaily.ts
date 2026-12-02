@@ -2,7 +2,10 @@ import { and, eq, inArray, isNull, lt } from 'drizzle-orm'
 import { JOB_NAMES } from '@/constants/jobNames'
 import type { Tx } from '@/db/client'
 import { applications, clocks, relianceLinks } from '@/db/schema'
-import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
+import {
+  fireAutomaticOutcomes,
+  type OperationOfLawSweep,
+} from '@/features/applications/operationOfLaw'
 import { transitionApplication } from '@/features/applications/transition'
 import {
   isActionDue,
@@ -14,6 +17,7 @@ import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
 import { recordSystemEvent } from '@/features/records/recordEvents'
 import { townToday } from '@/features/town/today'
+import { log } from '@/server/log'
 import { type CivilDate, todayInTimeZone } from '@/types/civilDate'
 import { ok } from '@/types/result'
 import { defineJob, failKeepingWrites } from './defineJob'
@@ -26,7 +30,7 @@ interface DailyPayload {
   today?: CivilDate
 }
 
-async function markOverdue(tx: Tx, today: CivilDate): Promise<string[]> {
+export async function markOverdue(tx: Tx, today: CivilDate): Promise<string[]> {
   const past = await tx
     .select()
     .from(clocks)
@@ -151,6 +155,15 @@ export async function markUnrecordedVoid(
   return { voided }
 }
 
+function logSweepLists(sweep: OperationOfLawSweep): void {
+  if (sweep.noOutcome.length > 0) {
+    log.info(`[clocks.daily] no outcome to fire: ${sweep.noOutcome.join(', ')}`)
+  }
+  if (sweep.feesDeferred.length > 0) {
+    log.info(`[clocks.daily] fees deferred: ${sweep.feesDeferred.join(', ')}`)
+  }
+}
+
 export const clocksDailyJob = defineJob<DailyPayload>({
   name: JOB_NAMES.CLOCKS_DAILY,
   intervalSeconds: SECONDS_PER_DAY,
@@ -167,6 +180,7 @@ export const clocksDailyJob = defineJob<DailyPayload>({
     await noticeOverdueClocks(ctx.db, overdue, ctx.signal)
     await warnClocksDueSoon(ctx.db, today, ctx.signal)
     const failures = await expireLapsedPermits(ctx.db, today, ctx.signal)
+    logSweepLists(refusal)
     if (refusal.failures.length > 0) {
       return failKeepingWrites(`refusal failed: ${refusal.failures.join('; ')}`)
     }

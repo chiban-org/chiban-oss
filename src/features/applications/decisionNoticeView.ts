@@ -13,6 +13,7 @@ export interface DecisionNoticeView {
   dueOn: CivilDate | null
   mailedOn: CivilDate | null
   refusedOn: CivilDate | null
+  finalOn: CivilDate | null
   citation: string | null
 }
 
@@ -26,6 +27,11 @@ async function mailedOnOf(db: Db, applicationId: string): Promise<CivilDate | nu
 
 function refusedOn(shown: ShownOutcome | null): CivilDate | null {
   return shown?.result === 'refused' ? shown.firedOn : null
+}
+
+function finalOn(shown: ShownOutcome | null): CivilDate | null {
+  if (shown?.result !== 'recommendation_final') return null
+  return shown.legalEffectiveOn ?? shown.firedOn
 }
 
 export async function loadDecisionNotice(
@@ -45,6 +51,7 @@ export async function loadDecisionNotice(
       dueOn: shown.dueOn,
       mailedOn: null,
       refusedOn: refusedOn(shown),
+      finalOn: finalOn(shown),
       citation: shown.citation,
     }
   }
@@ -59,6 +66,7 @@ export async function loadDecisionNotice(
     dueOn: (clock?.currentDue as CivilDate | undefined) ?? null,
     mailedOn: await mailedOnOf(db, app.id),
     refusedOn: refusedOn(shown),
+    finalOn: finalOn(shown),
     citation: rule.citation.label,
   }
 }

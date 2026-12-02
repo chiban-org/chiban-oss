@@ -11,10 +11,12 @@ import {
   documents,
   hearings,
 } from '@/db/schema'
+import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
 import { markComplete } from '@/features/building/completeness'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
 import { recordRecommendation } from '@/features/mapAmendments/recordRecommendation'
 import { recordTransmittal } from '@/features/mapAmendments/transmittal'
+import { markOverdue } from '@/jobs/clocksDaily'
 import { submitBoardApplication } from '@/test/boardFixtures'
 import type { MapAmendmentWorld } from '@/test/mapAmendmentFixtures'
 import { issueListWithRecipients, proveEverything, recipient } from '@/test/noticeFixtures'
@@ -208,4 +210,11 @@ export async function nodesOf(db: Db, applicationId: string) {
     .where(eq(appealNodes.applicationId, applicationId))
     .orderBy(asc(appealNodes.occurredOn))
   return rows.map((n) => ({ kind: n.kind, occurredOn: n.occurredOn, outcome: n.outcome }))
+}
+
+export async function runDaily(db: Db, today: string) {
+  return await db.transaction(async (tx) => {
+    await markOverdue(tx, d(today))
+    return await fireAutomaticOutcomes(tx, d(today), signal)
+  })
 }

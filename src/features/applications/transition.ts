@@ -68,6 +68,7 @@ export interface TransitionOutcome {
   state: CoreState
   substep: string | null
   rowVersion: number
+  feesDeferred?: boolean
 }
 
 async function gateResultsFor(
@@ -93,6 +94,43 @@ function notifiesParties(input: TransitionInput, from: CoreState): boolean {
   return input.to === 'denied' || (input.to === 'issued' && from !== 'suspended')
 }
 
+function defersFees(input: TransitionInput): boolean {
+  return input.byOperationOfLaw === true && input.to === 'decided'
+}
+
+async function assessOrDefer(
+  tx: Tx,
+  actor: AnyActor,
+  app: ApplicationContext,
+  input: TransitionInput,
+  signal: AbortSignal,
+): Promise<Result<boolean, 'fees_incomplete'>> {
+  const assessed = await assessForTransition(tx, actor, app, input.to, signal)
+  if (assessed.ok) return ok(false)
+  if (!defersFees(input)) return err(assessed.error)
+  await auditDeferredFees(tx, actor, input.applicationId, signal)
+  return ok(true)
+}
+
+async function auditDeferredFees(
+  tx: Tx,
+  actor: AnyActor,
+  applicationId: string,
+  signal: AbortSignal,
+): Promise<void> {
+  await writeAudit(
+    tx,
+    {
+      actor: toAuditActor(actor),
+      action: 'fees.assessment_deferred',
+      entityType: 'application',
+      entityId: applicationId,
+      after: { stage: 'at_approval' },
+    },
+    signal,
+  )
+}
+
 export async function applyTransition(
   tx: Tx,
   actor: AnyActor,
@@ -116,8 +154,9 @@ export async function applyTransition(
   if (hold.issuanceHeld) return err('parcel_held')
   const results = await gateResultsFor(tx, app, input, today, hold.skipGates, signal)
   if (results.some((g) => g.effective === 'blocked')) return err({ gateBlocked: results })
-  const assessed = await assessForTransition(tx, actor, app, input.to, signal)
+  const assessed = await assessOrDefer(tx, actor, app, input, signal)
   if (!assessed.ok) return err(assessed.error)
+  const feesDeferred = assessed.value
   const rowVersion = app.rowVersion + 1
   const stampsDecision = input.to === 'decided' || input.to === 'denied'
   await tx
@@ -161,7 +200,12 @@ export async function applyTransition(
     },
     signal,
   )
-  return ok({ state: input.to, substep: null, rowVersion })
+  return ok({
+    state: input.to,
+    substep: null,
+    rowVersion,
+    ...(feesDeferred ? { feesDeferred } : {}),
+  })
 }
 
 export async function transitionApplication(
