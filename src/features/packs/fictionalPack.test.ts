@@ -25,7 +25,7 @@ describe('a fictional pack with every optional role absent', () => {
   it('loads, validates and reports itself through the registry', () => {
     withPackForTest(XX_PACK, () => {
       expect(loadPack().id).toBe('xx')
-      expect(packInfo()).toMatchObject({ id: 'xx', version: '0.1.0' })
+      expect(packInfo()).toMatchObject({ id: 'xx', version: '0.11.0' })
       expect(packRoles().rules.regionalImpactGate).toBeNull()
     })
   })
