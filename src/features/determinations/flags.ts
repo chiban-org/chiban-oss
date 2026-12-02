@@ -5,9 +5,18 @@ import {
   packDeterminations,
   regionalImpactDetermination,
 } from '@/features/determinations/declared'
+import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { NoticeRequirementRule } from '@/features/packs/schema'
+import { clockFactConditions } from '@/features/packs/schema/clockFacts'
 
 export type DeterminationFlags = Readonly<Record<string, boolean | null>>
+
+function leadDeterminationKeys(leadRuleKey: string): string[] {
+  const lead = ruleByKey(loadPack(), leadRuleKey)
+  return lead.kind === 'clock'
+    ? clockFactConditions(lead).flatMap((c) => (c.fact === 'determination' ? [c.key] : []))
+    : []
+}
 
 export function neededDeterminations(
   requirements: readonly NoticeRequirementRule[],
@@ -16,8 +25,11 @@ export function neededDeterminations(
   const named = requirements.flatMap((r) =>
     r.stage === stage && r.onlyWhen !== undefined ? [r.onlyWhen] : [],
   )
+  const leadCases = requirements.flatMap((r) =>
+    r.stage === stage ? leadDeterminationKeys(r.leadRuleKey) : [],
+  )
   const regional = stage === 'before_hearing' ? regionalImpactDetermination() : null
-  return [...new Set([...named, ...(regional === null ? [] : [regional.key])])].sort()
+  return [...new Set([...named, ...leadCases, ...(regional === null ? [] : [regional.key])])].sort()
 }
 
 export async function recordedFlags(

@@ -37,6 +37,12 @@ function channelOf(rule: NoticeRequirementRule, choice: PlanInput['publicChoice'
   return choice !== null && options.includes(choice) ? choice : (first ?? 'public_posting')
 }
 
+function determinationsOf(flags: DeterminationFlags): Record<string, boolean> {
+  return Object.fromEntries(
+    Object.entries(flags).flatMap(([key, value]) => (value === null ? [] : [[key, value]])),
+  )
+}
+
 export function planRequirement(
   rule: NoticeRequirementRule,
   input: PlanInput,
@@ -46,7 +52,7 @@ export function planRequirement(
   if (lead.kind !== 'clock') return null
   const length = resolveRuleLength(
     lead,
-    EMPTY_FACTS,
+    { ...EMPTY_FACTS, determinations: determinationsOf(input.flags) },
     'fromSetting' in lead.length ? ruleByKey(loadPack(), lead.length.fromSetting) : null,
     input.townLeadDays[lead.key],
   )
