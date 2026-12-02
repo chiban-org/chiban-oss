@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveCodeEdition } from '@/features/building/codeEdition'
+import { editionsInForce, resolveCodeEdition } from '@/features/building/codeEdition'
 import { PackManifestSchema } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 import { KY_CODE_EDITIONS, KY_KBC_EDITION_KEY, KY_KRC_EDITION_KEY } from './codeEditions'
@@ -23,6 +23,21 @@ describe('Kentucky code editions by permit', () => {
     expect(editionFor('ky.bp_single_family', [...KY_CODE_EDITIONS].reverse())).toBe(
       KY_KRC_EDITION_KEY,
     )
+  })
+})
+
+describe('Kentucky code editions with no permit', () => {
+  it('lists both codes in force in either table order', () => {
+    const keys = (table = KY_CODE_EDITIONS) =>
+      editionsInForce(table, RECEIVED)
+        .map((e) => e.editionKey)
+        .sort()
+    expect(keys()).toEqual([KY_KBC_EDITION_KEY, KY_KRC_EDITION_KEY])
+    expect(keys([...KY_CODE_EDITIONS].reverse())).toEqual([KY_KBC_EDITION_KEY, KY_KRC_EDITION_KEY])
+  })
+
+  it('lists nothing before either code took effect', () => {
+    expect(editionsInForce(KY_CODE_EDITIONS, '2024-12-02' as CivilDate)).toEqual([])
   })
 })
 

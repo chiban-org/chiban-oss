@@ -53,6 +53,15 @@ export function resolveCodeEdition(
   return ok(summarize(elected, true))
 }
 
+export function editionsInForce(table: CodeEditionEntry[], date: CivilDate): ResolvedEdition[] {
+  const scopes = [...new Set(table.flatMap((e) => e.classifications ?? []))]
+  const resolved = (scopes.length === 0 ? [undefined] : scopes).flatMap((scope) => {
+    const edition = resolveCodeEdition(table, date, undefined, scope)
+    return edition.ok ? [edition.value] : []
+  })
+  return resolved.filter((e, i) => resolved.findIndex((r) => r.editionKey === e.editionKey) === i)
+}
+
 export async function recordCodeEdition(
   db: Db,
   actor: Actor,

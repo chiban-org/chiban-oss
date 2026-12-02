@@ -15,7 +15,7 @@ import {
   violationNotices,
 } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
-import { resolveCodeEdition } from '@/features/building/codeEdition'
+import { editionsInForce } from '@/features/building/codeEdition'
 import { loadPanelDocuments, type PanelDocument } from '@/features/documents/panelData'
 import { getCase, type StaffCaseView } from '@/features/enforcement/access'
 import {
@@ -60,7 +60,7 @@ export interface ParcelOwner {
   mailingAddress: string | null
 }
 
-type Finding = typeof violationFindings.$inferSelect & { editionInForce?: string | null }
+type Finding = typeof violationFindings.$inferSelect & { editionsInForce?: string[] | null }
 
 export interface CaseDetail {
   staff: StaffCaseView
@@ -107,8 +107,8 @@ async function withEditions(
   const table = loadPack().codeEditions
   return findings.map((f) => {
     if (f.provisionKind !== 'building_code') return f
-    const resolved = resolveCodeEdition(table, f.inspectionDate as CivilDate)
-    return { ...f, editionInForce: resolved.ok ? resolved.value.label : null }
+    const labels = editionsInForce(table, f.inspectionDate as CivilDate).map((e) => e.label)
+    return { ...f, editionsInForce: labels.length === 0 ? null : labels }
   })
 }
 
