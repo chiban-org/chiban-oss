@@ -94,6 +94,7 @@ export const recordCitationHearingForm = (today: CivilDate) =>
   z.object({
     hearingId: recordId('a hearing'),
     appeared: choice('whether the person appeared', ['yes', 'no'] as const),
+    continuanceDeclined: checkbox(),
     outcome: optionalChoice('the outcome', ['upheld', 'dismissed'] as const),
     findings: optionalText('the findings', { max: 5000 }),
     orderIssuedOn: optionalCivilDate('the date of the order', { latest: today }),

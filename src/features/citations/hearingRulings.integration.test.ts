@@ -83,3 +83,12 @@ describe('the fines a hearing order may impose', () => {
     expect((await hold({ ...UPHELD, fineCents: 15000, remedy })).ok).toBe(true)
   })
 })
+
+describe('a heard outcome after a defective hearing notice', () => {
+  it('is refused unless staff confirm the person appeared and did not ask for a continuance', async () => {
+    expect(await hold(UPHELD)).toEqual(err('notice_missing'))
+    await notice('2027-04-08')
+    expect(await hold(UPHELD)).toEqual(err('notice_late'))
+    expect((await hold({ ...UPHELD, continuanceDeclined: true })).ok).toBe(true)
+  })
+})

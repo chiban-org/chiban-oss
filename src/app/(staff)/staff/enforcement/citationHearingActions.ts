@@ -84,6 +84,7 @@ export async function citationHearingNoticeAction(formData: FormData): Promise<A
 
 type HearingInput = {
   appeared: 'yes' | 'no'
+  continuanceDeclined: boolean
   outcome: 'upheld' | 'dismissed' | null
   findings: string | null
   orderIssuedOn: CivilDate | null
@@ -103,6 +104,7 @@ function hearingResultOf(input: HearingInput): HearingResult | ActionResult {
     appeared: true as const,
     findings: input.findings,
     orderIssuedOn: input.orderIssuedOn,
+    continuanceDeclined: input.continuanceDeclined,
   }
   if (input.outcome === 'dismissed') return { ...heard, outcome: 'dismissed' }
   if ((input.remedyText === null) !== (input.remedyDueOn === null)) {

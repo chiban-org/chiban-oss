@@ -30,10 +30,17 @@ import { err, ok, type Result } from '@/types/result'
 
 export type HearingResult =
   | { appeared: false }
-  | { appeared: true; outcome: 'dismissed'; findings: string; orderIssuedOn: CivilDate }
+  | {
+      appeared: true
+      outcome: 'dismissed'
+      findings: string
+      orderIssuedOn: CivilDate
+      continuanceDeclined?: boolean
+    }
   | {
       appeared: true
       outcome: 'upheld'
+      continuanceDeclined?: boolean
       findings: string
       orderIssuedOn: CivilDate
       fineCents: number | null
@@ -58,15 +65,16 @@ export type RecordHearingError =
 
 type OrderValues = typeof citationFinalOrders.$inferInsert
 
-function absentOrder(
+function noticeDefect(
   hearing: CitationHearingRow,
-  citation: CitationRow,
-  meeting: { meetingDate: CivilDate; startsAtMinute: number; location: string },
-): OrderValues | RecordHearingError {
-  const meetingDate = meeting.meetingDate
+  meeting: { startsAtMinute: number; location: string },
+): 'notice_missing' | 'notice_stale' | 'notice_late' | null {
   if (hearing.noticeSentOn === null) return 'notice_missing'
   if (noticeStale(hearing, meeting)) return 'notice_stale'
-  if (hearing.noticeSentOn > hearing.noticeDue.due) return 'notice_late'
+  return hearing.noticeSentOn > hearing.noticeDue.due ? 'notice_late' : null
+}
+
+function absentOrder(citation: CitationRow, meetingDate: CivilDate): OrderValues {
   return {
     citationId: citation.id,
     kind: 'default_no_appearance',
@@ -212,9 +220,12 @@ export async function recordCitationHearing(
     if (!meetingStarted(meeting, await townClock(tx, now, signal))) {
       return err('meeting_not_reached')
     }
+    const defect = noticeDefect(hearing, meeting)
+    const waived = input.result.appeared && input.result.continuanceDeclined === true
+    if (defect !== null && !waived) return err(defect)
     const values = input.result.appeared
       ? await heardOrder(tx, citation, input.result, meetingDate, signal)
-      : absentOrder(hearing, citation, { ...meeting, meetingDate })
+      : absentOrder(citation, meetingDate)
     if (typeof values === 'string') return err(values)
     const order = await enterOrder(
       tx,

@@ -1,5 +1,5 @@
 import { ActionForm } from '@/components/ActionForm'
-import { AreaField, SelectField, TextField } from '@/components/staff/fields'
+import { AreaField, CheckField, SelectField, TextField } from '@/components/staff/fields'
 import type { CasePlanCitation } from '@/features/citations/citationPlan'
 import {
   citationHearingNoticeAction,
@@ -88,6 +88,10 @@ export function RecordCitationHearingForm({
           ['upheld', 'The citation is upheld'],
           ['dismissed', 'The citation is dismissed'],
         ]}
+      />
+      <CheckField
+        name="continuanceDeclined"
+        label="When the notice was late or missing: the person appeared and did not ask for a continuance."
       />
       <AreaField label="Findings of the board" name="findings" />
       <TextField label="Date of the order" name="orderIssuedOn" type="date" />
