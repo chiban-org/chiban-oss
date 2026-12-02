@@ -33,6 +33,7 @@ function withCitation(
       citation: citation === null ? null : citationOf(citation),
       hearing: null,
       finalOrder: null,
+      citations: [],
       boardName: 'Vellmora Code Board',
       ...extra,
     },

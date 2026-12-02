@@ -29,6 +29,12 @@ export interface CitationOfferChoice {
   label: string
 }
 
+export interface CaseCitationView {
+  citation: CitationRow
+  hearing: CasePlanHearing | null
+  finalOrder: FinalOrderRow | null
+}
+
 export interface CasePlanCitation {
   offered: boolean
   entries: readonly CitationOfferChoice[]
@@ -36,6 +42,7 @@ export interface CasePlanCitation {
   citation: CitationRow | null
   hearing: CasePlanHearing | null
   finalOrder: FinalOrderRow | null
+  citations: readonly CaseCitationView[]
   boardName: string | null
 }
 
@@ -112,6 +119,23 @@ async function liveOrderOf(db: DbOrTx, citationId: string): Promise<FinalOrderRo
   return row ?? null
 }
 
+async function citationViews(db: DbOrTx, caseId: string): Promise<CaseCitationView[]> {
+  const rows = await db
+    .select()
+    .from(citations)
+    .where(eq(citations.caseId, caseId))
+    .orderBy(asc(citations.createdAt))
+  const views: CaseCitationView[] = []
+  for (const citation of rows) {
+    views.push({
+      citation,
+      hearing: await hearingOf(db, citation.id),
+      finalOrder: await liveOrderOf(db, citation.id),
+    })
+  }
+  return views
+}
+
 export async function loadCasePlanCitations(
   db: DbOrTx,
   cases: readonly { caseId: string; createdAt: Date }[],
@@ -124,20 +148,17 @@ export async function loadCasePlanCitations(
   const boardName = await citationBoardName(db, signal)
   const meetings = await boardMeetingChoices(db, today, signal)
   for (const kase of cases) {
-    const [citation] = await db
-      .select()
-      .from(citations)
-      .where(and(eq(citations.caseId, kase.caseId), ne(citations.status, 'withdrawn')))
-      .orderBy(desc(citations.createdAt))
-      .limit(1)
+    const views = await citationViews(db, kase.caseId)
+    const latest = views.filter((v) => v.citation.status !== 'withdrawn').at(-1)
     const entries = await offeredEntries(db, kase, today, signal)
     out.set(kase.caseId, {
       offered: entries.length > 0,
       entries,
       meetings,
-      citation: citation ?? null,
-      hearing: citation === undefined ? null : await hearingOf(db, citation.id),
-      finalOrder: citation === undefined ? null : await liveOrderOf(db, citation.id),
+      citation: latest?.citation ?? null,
+      hearing: latest?.hearing ?? null,
+      finalOrder: latest?.finalOrder ?? null,
+      citations: views,
       boardName,
     })
   }

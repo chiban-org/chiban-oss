@@ -41,32 +41,43 @@ const CITATION = {
   issuedOn: '2027-03-05',
 }
 
-function detailWith(order: Record<string, unknown>) {
+function orderOf(fields: Record<string, unknown>) {
+  return {
+    id: 'fo1',
+    kind: 'default_no_response',
+    enteredOn: '2027-03-13',
+    fineCents: null,
+    remedyText: null,
+    remedyDueOn: null,
+    remedyResult: null,
+    appealWaived: true,
+    appealDue: null,
+    appealFiledOn: null,
+    noticeSentOn: null,
+    noticeMethod: null,
+    ...fields,
+  }
+}
+
+function detailOf(views: { citation: Record<string, unknown>; finalOrder: unknown }[]) {
+  const latest = views[views.length - 1]
   return stubDetail({
+    today: '2027-03-20',
     citation: {
       offered: false,
       entries: [],
       meetings: [],
-      citation: CITATION,
+      citation: latest?.citation ?? null,
       hearing: null,
-      finalOrder: {
-        id: 'fo1',
-        kind: 'default_no_response',
-        enteredOn: '2027-03-13',
-        fineCents: null,
-        remedyText: null,
-        remedyDueOn: null,
-        remedyResult: null,
-        appealWaived: true,
-        appealDue: null,
-        appealFiledOn: null,
-        noticeSentOn: null,
-        noticeMethod: null,
-        ...order,
-      },
+      finalOrder: latest?.finalOrder ?? null,
+      citations: views.map((v) => ({ ...v, hearing: null })),
       boardName: 'Vellmora Code Board',
     },
   })
+}
+
+function detailWith(order: Record<string, unknown>) {
+  return detailOf([{ citation: CITATION, finalOrder: orderOf(order) }])
 }
 
 describe('the citation panel', () => {
@@ -95,6 +106,39 @@ describe('the citation panel', () => {
     }
     renderForm(<CitationSection detail={detailWith(order)} can={ALL_CAN} hosted={new Set()} />)
     expect(screen.getByText('Court appeal window ends May 13, 2027')).toBeTruthy()
+  })
+
+  it('lists an earlier citation whose final order notice is unrecorded beside a newer one', () => {
+    const detail = detailOf([
+      { citation: CITATION, finalOrder: orderOf({}) },
+      {
+        citation: { ...CITATION, id: 'ct2', number: 'CT-2027-0002', status: 'issued' },
+        finalOrder: null,
+      },
+    ])
+    renderForm(<CitationSection detail={detail} can={ALL_CAN} hosted={new Set()} />)
+    expect(screen.getByText(/^Citation CT-2027-0001\./)).toBeTruthy()
+    expect(screen.getByText(/^Citation CT-2027-0002\./)).toBeTruthy()
+    expect(screen.getByText('Record the notice of the final order')).toBeTruthy()
+    expect(screen.getAllByText('Record a payment or hearing request')).toHaveLength(2)
+  })
+
+  it('collapses a closed citation to one line', () => {
+    const detail = detailOf([
+      {
+        citation: { ...CITATION, id: 'ct0', number: 'CT-2027-0000', status: 'paid' },
+        finalOrder: null,
+      },
+      {
+        citation: { ...CITATION, id: 'ct2', number: 'CT-2027-0002', status: 'issued' },
+        finalOrder: null,
+      },
+    ])
+    renderForm(<CitationSection detail={detail} can={ALL_CAN} hosted={new Set()} />)
+    expect(screen.getByText('Citation CT-2027-0000: Paid.')).toBeTruthy()
+    expect(screen.getAllByText('Vellmora Zoning Code 7.2, Parking in a front yard.')).toHaveLength(
+      1,
+    )
   })
 
   it('has no citation panel under New Hampshire', () =>

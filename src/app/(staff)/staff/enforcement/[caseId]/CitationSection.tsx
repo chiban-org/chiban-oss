@@ -1,6 +1,10 @@
 import type { CitationRow, FinalOrderRow } from '@/db/schema'
 import { citationFineLines } from '@/features/citations/citationPdf'
-import type { CasePlanCitation, CasePlanHearing } from '@/features/citations/citationPlan'
+import type {
+  CaseCitationView,
+  CasePlanCitation,
+  CasePlanHearing,
+} from '@/features/citations/citationPlan'
 import {
   CITATION_SERVICE_METHOD_LABELS,
   CITATION_STATUS_LABELS,
@@ -25,6 +29,12 @@ import {
   ScheduleCitationHearingForm,
 } from './CitationHearingForms'
 import type { Can } from './can'
+import {
+  awaitingResponse,
+  type CitationCaseAction,
+  citationActionsFor,
+  hasOpenStep,
+} from './citationPanelActions'
 import { Section } from './Section'
 
 const variant = 'outline'
@@ -92,20 +102,6 @@ function FinalOrderFacts({ o, can }: { o: FinalOrderRow; can: Can }) {
   )
 }
 
-export type CitationCaseAction = Extract<
-  CaseAction,
-  {
-    kind:
-      | 'issue_citation'
-      | 'record_citation_response'
-      | 'schedule_citation_hearing'
-      | 'record_citation_hearing_notice'
-      | 'record_citation_hearing'
-      | 'record_final_order_notice'
-      | 'record_remedy_result'
-  }
->
-
 function FormFor({
   action,
   detail,
@@ -135,32 +131,39 @@ function FormFor({
   }
 }
 
-export function citationActions(plan: CasePlanCitation): CitationCaseAction[] {
-  const c = plan.citation
-  const h = plan.hearing
-  const o = plan.finalOrder
-  const open = c !== null && (c.status === 'issued' || c.status === 'hearing_requested')
-  return [
-    ...(plan.offered && !open ? [{ kind: 'issue_citation' } as const] : []),
-    ...(c !== null && (c.status === 'issued' || o?.kind === 'default_no_response')
-      ? [{ kind: 'record_citation_response', citationId: c.id } as const]
-      : []),
-    ...(c?.status === 'hearing_requested' && (h === null || h.meetingStatus === 'cancelled')
-      ? [{ kind: 'schedule_citation_hearing', citationId: c.id } as const]
-      : []),
-    ...(h !== null && h.status === 'scheduled' && h.noticeSentOn === null
-      ? [{ kind: 'record_citation_hearing_notice', hearingId: h.id } as const]
-      : []),
-    ...(h !== null && h.status === 'scheduled' && h.meetingStatus === 'scheduled'
-      ? [{ kind: 'record_citation_hearing', hearingId: h.id } as const]
-      : []),
-    ...(o !== null && o.noticeSentOn === null
-      ? [{ kind: 'record_final_order_notice', finalOrderId: o.id } as const]
-      : []),
-    ...(o?.remedyDueOn != null && o.remedyResult === null
-      ? [{ kind: 'record_remedy_result', finalOrderId: o.id } as const]
-      : []),
-  ]
+function CitationBlock({
+  view,
+  detail,
+  plan,
+  can,
+  hosted,
+}: {
+  view: CaseCitationView
+  detail: CaseDetail
+  plan: CasePlanCitation
+  can: Can
+  hosted: ReadonlySet<string>
+}) {
+  const forms = can.manage ? citationActionsFor(view).filter((a) => !hosted.has(actionKey(a))) : []
+  return (
+    <article className="record-item space-y-2">
+      <CitationFacts c={view.citation} />
+      {view.hearing === null ? null : <p>{hearingLine(view.hearing, plan.boardName ?? 'board')}</p>}
+      {view.finalOrder === null ? null : <FinalOrderFacts o={view.finalOrder} can={can} />}
+      {forms.map((action) => (
+        <details key={actionKey(action)}>
+          <summary className="cursor-pointer font-medium">{FORM_TITLES[action.kind]}</summary>
+          <FormFor action={action} detail={detail} plan={plan} />
+        </details>
+      ))}
+      {can.manage && awaitingResponse(view) ? (
+        <details>
+          <summary className="cursor-pointer font-medium">Withdraw the citation</summary>
+          <WithdrawCitationForm citationId={view.citation.id} />
+        </details>
+      ) : null}
+    </article>
+  )
 }
 
 export function CitationSection({
@@ -174,24 +177,34 @@ export function CitationSection({
 }) {
   const plan = detail.citation
   if (plan === null) return null
-  const c = plan.citation
-  const open = c !== null && (c.status === 'issued' || c.status === 'hearing_requested')
-  const forms = can.manage ? citationActions(plan).filter((a) => !hosted.has(actionKey(a))) : []
+  const issuable =
+    can.manage &&
+    plan.offered &&
+    !plan.citations.some(awaitingResponse) &&
+    !hosted.has('issue_citation')
   return (
-    <Section id="citations" title="Citation">
-      {c === null ? <p>No citation has been issued on this case.</p> : <CitationFacts c={c} />}
-      {plan.hearing === null ? null : <p>{hearingLine(plan.hearing, plan.boardName ?? 'board')}</p>}
-      {plan.finalOrder === null ? null : <FinalOrderFacts o={plan.finalOrder} can={can} />}
-      {forms.map((action) => (
-        <details key={actionKey(action)}>
-          <summary className="cursor-pointer font-medium">{FORM_TITLES[action.kind]}</summary>
-          <FormFor action={action} detail={detail} plan={plan} />
-        </details>
-      ))}
-      {can.manage && open ? (
+    <Section id="citations" title="Citations">
+      {plan.citations.length === 0 ? <p>No citation has been issued on this case.</p> : null}
+      {plan.citations.map((view) =>
+        hasOpenStep(view, detail.today) ? (
+          <CitationBlock
+            key={view.citation.id}
+            view={view}
+            detail={detail}
+            plan={plan}
+            can={can}
+            hosted={hosted}
+          />
+        ) : (
+          <p key={view.citation.id}>
+            {`Citation ${view.citation.number}: ${CITATION_STATUS_LABELS[view.citation.status]}.`}
+          </p>
+        ),
+      )}
+      {issuable ? (
         <details>
-          <summary className="cursor-pointer font-medium">Withdraw the citation</summary>
-          <WithdrawCitationForm citationId={c.id} />
+          <summary className="cursor-pointer font-medium">{FORM_TITLES.issue_citation}</summary>
+          <IssueCitationForm detail={detail} plan={plan} variant={variant} />
         </details>
       ) : null}
     </Section>
