@@ -19,6 +19,24 @@ const LOOPBACK_HOSTS: ReadonlySet<string> = new Set([
 ])
 const LOOPBACK = 'loopback'
 
+export const SCRATCH_DATABASE_PREFIX = 'chiban_upgrade_'
+
+function explicitDatabaseName(url: string): string | null {
+  try {
+    return decodeURIComponent(new URL(url).pathname.slice(1))
+  } catch {
+    return null
+  }
+}
+
+export function childEnvironment(
+  operator: Readonly<Record<string, string | undefined>>,
+  envFileValues: Readonly<Record<string, string>>,
+): Record<string, string | undefined> {
+  const merged = { ...envFileValues, ...operator, DATABASE_URL: operator.DATABASE_URL }
+  return Object.fromEntries(Object.entries(merged).filter(([key]) => !key.startsWith('PG')))
+}
+
 function effectiveAddress(url: string): string | null {
   try {
     new URL(url)
@@ -38,6 +56,10 @@ export function scratchDatabaseRefusal(
 ): string | null {
   if (scratchUrl === undefined || scratchUrl.trim() === '') {
     return 'export DATABASE_URL pointing at a scratch database'
+  }
+  const name = explicitDatabaseName(scratchUrl)
+  if (name === null || !name.startsWith(SCRATCH_DATABASE_PREFIX)) {
+    return `DATABASE_URL must name its database in the URL path, and the name must start with ${SCRATCH_DATABASE_PREFIX}`
   }
   if (devUrl === null) return 'cannot read DATABASE_URL from the main checkout .env to compare'
   const scratch = effectiveAddress(scratchUrl)

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { beforeCodeRefusal, databaseUrlFromEnvFile, scratchDatabaseRefusal } from './guard'
+import {
+  beforeCodeRefusal,
+  childEnvironment,
+  databaseUrlFromEnvFile,
+  scratchDatabaseRefusal,
+} from './guard'
 
 const DEV = 'postgres://dev:secret@localhost:5434/devdb'
 
@@ -17,85 +22,96 @@ describe('databaseUrlFromEnvFile', () => {
   })
 })
 
+const SCRATCH = 'postgres://dev:secret@localhost:5434/chiban_upgrade_check'
+const DEV_SCRATCH_NAMED = 'postgres://dev:secret@localhost:5434/chiban_upgrade_check'
+
 describe('scratchDatabaseRefusal', () => {
   it('refuses a missing scratch url', () => {
     expect(scratchDatabaseRefusal(undefined, DEV)).toMatch(/DATABASE_URL/)
   })
 
-  it('refuses the dev database url', () => {
-    expect(scratchDatabaseRefusal(DEV, DEV)).toMatch(/dev database/)
+  it('accepts a prefixed scratch database', () => {
+    expect(scratchDatabaseRefusal(SCRATCH, DEV)).toBeNull()
   })
 
-  it('refuses the dev database reached with other credentials', () => {
-    expect(scratchDatabaseRefusal('postgres://other:pw@localhost:5434/devdb', DEV)).toMatch(
-      /dev database/,
+  it('refuses a url with no database name', () => {
+    expect(scratchDatabaseRefusal('postgres://dev:secret@localhost:5434', DEV)).toMatch(
+      /chiban_upgrade_/,
+    )
+    expect(scratchDatabaseRefusal('postgres://dev:secret@localhost:5434/', DEV)).toMatch(
+      /chiban_upgrade_/,
     )
   })
 
-  it('accepts another database on the same server', () => {
-    expect(scratchDatabaseRefusal('postgres://dev:secret@localhost:5434/scratch', DEV)).toBeNull()
+  it('refuses a database without the prefix, including the dev database name', () => {
+    expect(scratchDatabaseRefusal(DEV, DEV)).toMatch(/chiban_upgrade_/)
+    expect(scratchDatabaseRefusal('postgres://dev:secret@localhost:5434/scratch', DEV)).toMatch(
+      /chiban_upgrade_/,
+    )
+  })
+
+  it('refuses a database that only contains the prefix', () => {
+    expect(
+      scratchDatabaseRefusal('postgres://dev:secret@localhost:5434/x_chiban_upgrade_a', DEV),
+    ).toMatch(/chiban_upgrade_/)
+  })
+
+  it('refuses an unparseable url', () => {
+    expect(scratchDatabaseRefusal('not a url', DEV)).toMatch(/chiban_upgrade_/)
   })
 
   it.each([
-    'postgres://dev:secret@127.0.0.1:5434/devdb',
-    'postgres://dev:secret@[::1]:5434/devdb',
-    'postgres://dev:secret@0.0.0.0:5434/devdb',
-  ])('refuses the dev database through the loopback alias %s', (alias) => {
-    expect(scratchDatabaseRefusal(alias, DEV)).toMatch(/dev database/)
+    DEV_SCRATCH_NAMED,
+    'postgres://other:pw@127.0.0.1:5434/chiban_upgrade_check',
+    'postgres://dev:secret@[::1]:5434/chiban_upgrade_check',
+    'postgres://dev:secret@0.0.0.0:5434/chiban_upgrade_check',
+  ])('refuses a prefixed url that is the dev database (%s)', (url) => {
+    expect(scratchDatabaseRefusal(url, DEV_SCRATCH_NAMED)).toMatch(/dev database/)
   })
 
   it('treats a missing port as the default port', () => {
     expect(
       scratchDatabaseRefusal(
-        'postgres://dev:secret@localhost:5432/devdb',
-        'postgres://dev:secret@127.0.0.1/devdb',
+        'postgres://dev:secret@localhost:5432/chiban_upgrade_a',
+        'postgres://dev:secret@127.0.0.1/chiban_upgrade_a',
       ),
     ).toMatch(/dev database/)
   })
 
   it('accepts the same database name on another port', () => {
-    expect(scratchDatabaseRefusal('postgres://dev:secret@localhost:5440/devdb', DEV)).toBeNull()
-  })
-
-  it('refuses a url with no database name that resolves to the dev database', () => {
     expect(
       scratchDatabaseRefusal(
-        'postgres://chiban:pw@localhost:5434',
-        'postgres://chiban:pw@localhost:5434/chiban',
-      ),
-    ).toMatch(/dev database/)
-  })
-
-  it('refuses a dev url with no database name reached by an explicit database name', () => {
-    expect(
-      scratchDatabaseRefusal(
-        'postgres://chiban:pw@localhost:5434/chiban',
-        'postgres://chiban:pw@localhost:5434/',
-      ),
-    ).toMatch(/dev database/)
-  })
-
-  it('accepts a url with no database name when the login name differs from the dev database', () => {
-    expect(
-      scratchDatabaseRefusal(
-        'postgres://scratch:pw@localhost:5434',
-        'postgres://chiban:pw@localhost:5434/chiban',
+        'postgres://dev:secret@localhost:5440/chiban_upgrade_check',
+        DEV_SCRATCH_NAMED,
       ),
     ).toBeNull()
   })
 
-  it('refuses when the effective database name cannot be determined', () => {
-    expect(scratchDatabaseRefusal('postgres://u@localhost:5434/%20', DEV)).toMatch(/database name/)
-  })
-
-  it('refuses an unparseable scratch url', () => {
-    expect(scratchDatabaseRefusal('not a url', DEV)).toMatch(/database name/)
-  })
-
   it('refuses when the dev url is unknown', () => {
-    expect(scratchDatabaseRefusal('postgres://dev:secret@localhost:5434/scratch', null)).toMatch(
-      /\.env/,
+    expect(scratchDatabaseRefusal(SCRATCH, null)).toMatch(/\.env/)
+  })
+})
+
+describe('childEnvironment', () => {
+  it('drops every PG variable from the operator env and the env file', () => {
+    const env = childEnvironment(
+      {
+        PATH: '/bin',
+        PGDATABASE: 'dev',
+        PGHOST: 'h',
+        PGPORT: '1',
+        PGUSER: 'u',
+        PGPASSWORD: 'p',
+        PGSERVICE: 's',
+        PGSSLMODE: 'x',
+        DATABASE_URL: SCRATCH,
+      },
+      { PGDATABASE: 'dev', PGHOST: 'h', SECRET: 'x', DATABASE_URL: DEV },
     )
+    expect(Object.keys(env).filter((key) => key.startsWith('PG'))).toEqual([])
+    expect(env.DATABASE_URL).toBe(SCRATCH)
+    expect(env.PATH).toBe('/bin')
+    expect(env.SECRET).toBe('x')
   })
 })
 
