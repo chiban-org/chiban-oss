@@ -1,8 +1,8 @@
 import type { PackRule } from '@/features/packs/schema'
 import { KY_STATUTE_IDS, krs } from '../urls'
 
-const KRS_424_130 = { label: 'KRS 424.130(1)(d)', url: krs(KY_STATUTE_IDS.krs424130) } as const
 const KRS_100_263 = { label: 'KRS 100.263', url: krs(KY_STATUTE_IDS.krs100263) } as const
+const KRS_424_130 = { label: 'KRS 424.130(1)(d)', url: krs(KY_STATUTE_IDS.krs424130) } as const
 
 export const BOARD_OF_ADJUSTMENT_RULES: PackRule[] = [
   {
@@ -33,6 +33,7 @@ export const BOARD_OF_ADJUSTMENT_RULES: PackRule[] = [
     channel: 'newspaper',
     recipients: { public: true },
     leadRuleKey: 'ky.boa.appeal_publication_lead',
+    earliestBefore: { unit: 'days', value: 21 },
     stage: 'before_hearing',
     overridePolicy: { policy: 'fixed' },
   },

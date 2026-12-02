@@ -1764,6 +1764,7 @@ File: `data/notice_items.ndjson`. Ordered by id.
 - `roles`: text[]
 - `due_on`: date
 - `recommended_on`: date, nullable
+- `earliest_on`: date, nullable
 - `counting_method`: text
 
 References:
@@ -1793,6 +1794,8 @@ File: `data/notice_proofs.ndjson`. Ordered by id.
 - `document_id`: uuid
 - `recorded_by`: uuid
 - `recorded_at`: timestamp with time zone
+- `continuity_attested_on`: date, nullable
+- `continuity_attested_by`: uuid, nullable
 
 References:
 - `item_id` refers to `notice_items`

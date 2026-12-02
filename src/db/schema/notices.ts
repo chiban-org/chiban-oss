@@ -42,6 +42,7 @@ export const noticeItems = pgTable(
     roles: text('roles').array().notNull().default(sql`'{}'::text[]`),
     dueOn: date('due_on', { mode: 'string' }).notNull(),
     recommendedOn: date('recommended_on', { mode: 'string' }),
+    earliestOn: date('earliest_on', { mode: 'string' }),
     countingMethod: text('counting_method').notNull(),
   },
   (t) => [index('notice_items_set_idx').on(t.setId)],
@@ -60,6 +61,8 @@ export const noticeProofs = pgTable(
     documentId: uuid('document_id').notNull(),
     recordedBy: uuid('recorded_by').notNull(),
     recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
+    continuityAttestedOn: date('continuity_attested_on', { mode: 'string' }),
+    continuityAttestedBy: uuid('continuity_attested_by'),
   },
   (t) => [index('notice_proofs_item_idx').on(t.itemId)],
 )

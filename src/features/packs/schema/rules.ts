@@ -170,6 +170,9 @@ export const NoticeRequirementRuleSchema = z.object({
   ]),
   leadRuleKey: z.string().min(1),
   onlyWhen: z.string().min(1).optional(),
+  earliestBefore: z
+    .object({ unit: z.literal('days'), value: z.number().int().positive() })
+    .optional(),
   stage: z.enum(['before_hearing', 'on_receipt']).default('before_hearing'),
   overridePolicy: OverridePolicySchema,
 })

@@ -27,6 +27,7 @@ import {
   planRequirement,
 } from '@/features/notices/requirementPlan'
 import { noticeRequirementRules, requirementsFor } from '@/features/notices/requirementsFor'
+import { signSiteAddress } from '@/features/notices/signRecipient'
 import { townLeads } from '@/features/notices/townLeads'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
@@ -64,6 +65,7 @@ interface Context {
   leads: Record<string, number>
   calendar: TownCalendar
   all: NoticeRequirementRule[]
+  signAddress: string | null
 }
 
 async function loadContext(
@@ -96,7 +98,10 @@ async function loadContext(
   const notice = entries.find((b) => b.boardId === board?.id)?.publicNotice ?? null
   const leads = await townLeads(tx, all, signal)
   const calendar = await loadTownCalendar(tx, signal)
-  return ok({ classification, list, flags, notice, leads, calendar, all })
+  const signAddress = all.some((r) => r.channel === 'on_property_sign')
+    ? await signSiteAddress(tx, applicationId, signal)
+    : null
+  return ok({ classification, list, flags, notice, leads, calendar, all, signAddress })
 }
 
 function rowsForRequirement(
@@ -119,11 +124,11 @@ function rowsForRequirement(
     })
     if (plan === null) continue
     if ('public' in rule.recipients) {
-      publicPlan = plan
+      if (plan.channel !== 'on_property_sign') publicPlan = plan
       rows.push(
         rowFor(rule, plan, setId, {
           recipientKey: null,
-          recipientName: publicName(plan.channel, ctx.notice),
+          recipientName: publicName(plan.channel, ctx.notice, ctx.signAddress),
           recipientAddress: null,
           roles: [],
         }),

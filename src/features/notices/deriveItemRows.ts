@@ -10,8 +10,13 @@ export type PublicNotice = BoardSettingsBody['boards'][number]['publicNotice']
 const BULLETIN_KEY = 'town.notice.bulletin_board'
 const WEBSITE_KEY = 'town.notice.website'
 
-export function publicName(channel: NoticeChannel, notice: PublicNotice | null): string | null {
+export function publicName(
+  channel: NoticeChannel,
+  notice: PublicNotice | null,
+  signAddress: string | null = null,
+): string | null {
   if (channel === 'newspaper') return notice?.newspaper ?? null
+  if (channel === 'on_property_sign') return signAddress
   return null
 }
 
@@ -29,6 +34,7 @@ export function rowFor(
     channel: plan.channel,
     dueOn: plan.dueOn,
     recommendedOn: plan.recommendedBy,
+    earliestOn: plan.earliestOn,
     countingMethod: plan.countingMethod,
     ...extra,
   }
@@ -45,6 +51,7 @@ export function townExtras(
     source: 'town_setting' as const,
     dueOn: plan.dueOn,
     recommendedOn: plan.recommendedBy,
+    earliestOn: null,
     countingMethod: plan.countingMethod,
     recipientKey: null,
     recipientAddress: null,

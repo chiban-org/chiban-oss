@@ -21,8 +21,9 @@ import { noticeStatus } from '@/features/notices/noticeStatus'
 import { proofMethodLabel } from '@/features/notices/proofMethods'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { getTownSettings } from '@/features/town/settings'
+import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
-import { type CivilDate, todayInTimeZone } from '@/types/civilDate'
+import { type CivilDate, compareCivil, todayInTimeZone } from '@/types/civilDate'
 
 export const HEARING_STATUS_LABELS = {
   scheduled: 'Scheduled',
@@ -63,6 +64,7 @@ export interface HearingView {
   noticedOn: string | null
   properlyNoticed: boolean
   itemChoices: { id: string; label: string }[]
+  signAttestations: { proofId: string; label: string }[]
   documentChoices: { id: string; label: string }[]
   decision: { decisionId: string; text: string } | null
   otherMeetings: { id: string; text: string }[]
@@ -116,6 +118,7 @@ export async function loadHearingView(
   const app = await loadApplicationContext(db, row.hearing.applicationId, signal)
   if (app === null) return null
   const status = await noticeStatus(db, row.hearing.noticeSetId, signal)
+  const today = await townToday(db, new Date(), signal)
   const board = await getBoard(db, row.meeting.boardId)
   const zone = await timeZoneOf(db, signal)
   const [decision] = await db
@@ -147,6 +150,11 @@ export async function loadHearingView(
             effectiveOn: formatCivilDate(i.proof.effectiveOn),
           },
     state: i.state,
+    continuity: i.continuity,
+    signUnproven:
+      i.continuity === 'awaiting' && compareCivil(today, row.meeting.meetingDate as CivilDate) > 0,
+    continuityOn:
+      i.proof?.continuityAttestedOn == null ? null : formatCivilDate(i.proof.continuityAttestedOn),
   }))
   return {
     hearingId,
@@ -175,6 +183,11 @@ export async function loadHearingView(
       id: i.itemId,
       label: `${i.channel}${i.recipientName === null ? '' : `, ${i.recipientName}`}`,
     })),
+    signAttestations: status.items.flatMap((i) =>
+      i.continuity === 'awaiting' && i.proof !== null
+        ? [{ proofId: i.proof.proofId, label: i.recipientName ?? channelLabel(i.channel) }]
+        : [],
+    ),
     documentChoices: docs.map((d) => ({ id: d.id, label: d.title })),
     decision:
       decision === undefined

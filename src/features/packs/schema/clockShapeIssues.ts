@@ -1,4 +1,5 @@
 import type { PackRule } from './manifest'
+import type { NoticeRequirementRule } from './rules'
 
 function continuousIssues(rules: PackRule[]): string[] {
   return rules.flatMap((r) => {
@@ -8,6 +9,31 @@ function continuousIssues(rules: PackRule[]): string[] {
   })
 }
 
+function fixedLeadDays(rules: PackRule[], rule: NoticeRequirementRule): number | null {
+  const lead = rules.find((r) => r.key === rule.leadRuleKey)
+  if (lead?.kind !== 'clock') return null
+  if (lead.length.unit !== 'days' || !('value' in lead.length)) return null
+  return lead.length.value
+}
+
+function earliestBeforeIssues(rules: PackRule[], rule: NoticeRequirementRule): string[] {
+  if (rule.earliestBefore === undefined) return []
+  const issues: string[] = []
+  if (rule.stage !== 'before_hearing') {
+    issues.push(`notice_requirement ${rule.key} earliestBefore needs a before_hearing stage`)
+  }
+  const lead = fixedLeadDays(rules, rule)
+  if (lead !== null && rule.earliestBefore.value <= lead) {
+    issues.push(`notice_requirement ${rule.key} earliestBefore must be longer than its lead`)
+  }
+  return issues
+}
+
 export function clockShapeIssues(rules: PackRule[]): string[] {
-  return [...continuousIssues(rules)]
+  return [
+    ...continuousIssues(rules),
+    ...rules.flatMap((rule) =>
+      rule.kind === 'notice_requirement' ? earliestBeforeIssues(rules, rule) : [],
+    ),
+  ]
 }

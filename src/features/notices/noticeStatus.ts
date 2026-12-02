@@ -2,9 +2,12 @@ import { asc, eq, sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { noticeItems, noticeProofSupersessions, noticeProofs, noticeSets } from '@/db/schema'
 import { noticeCostSummary } from '@/features/abutters/noticeCosts'
-import { type CivilDate, compareCivil } from '@/types/civilDate'
+import { proofState } from '@/features/notices/proofState'
+import type { CivilDate } from '@/types/civilDate'
 
-export type ItemState = 'proved_on_time' | 'proved_late' | 'missing'
+export type SignContinuity = 'not_required' | 'awaiting' | 'attested'
+
+export type ItemState = 'proved_on_time' | 'proved_late' | 'proved_too_early' | 'missing'
 
 export interface NoticeStatusItem {
   itemId: string
@@ -16,14 +19,22 @@ export interface NoticeStatusItem {
   source: 'pack_rule' | 'town_setting'
   dueOn: CivilDate
   recommendedOn: CivilDate | null
+  earliestOn: CivilDate | null
   proof: {
     proofId: string
     method: string
     reference: string | null
     effectiveOn: CivilDate
     documentId: string
+    continuityAttestedOn: CivilDate | null
   } | null
   state: ItemState
+  continuity: SignContinuity
+}
+
+function continuityOf(channel: string, attestedOn: string | null, proved: boolean): SignContinuity {
+  if (channel !== 'on_property_sign' || !proved) return 'not_required'
+  return attestedOn === null ? 'awaiting' : 'attested'
 }
 
 export interface NoticeStatus {
@@ -55,12 +66,8 @@ export async function noticeStatus(
   const items = rows.map(({ item, proof }): NoticeStatusItem => {
     const dueOn = item.dueOn as CivilDate
     const effectiveOn = proof === null ? null : (proof.effectiveOn as CivilDate)
-    const state =
-      effectiveOn === null
-        ? 'missing'
-        : compareCivil(effectiveOn, dueOn) <= 0
-          ? 'proved_on_time'
-          : 'proved_late'
+    const earliestOn = item.earliestOn as CivilDate | null
+    const state = proofState(effectiveOn, dueOn, earliestOn)
     return {
       itemId: item.id,
       requirementKey: item.requirementKey,
@@ -71,6 +78,7 @@ export async function noticeStatus(
       source: item.source,
       dueOn,
       recommendedOn: item.recommendedOn as CivilDate | null,
+      earliestOn,
       proof:
         proof === null
           ? null
@@ -80,8 +88,10 @@ export async function noticeStatus(
               reference: proof.reference,
               effectiveOn: proof.effectiveOn as CivilDate,
               documentId: proof.documentId,
+              continuityAttestedOn: proof.continuityAttestedOn as CivilDate | null,
             },
       state,
+      continuity: continuityOf(item.channel, proof?.continuityAttestedOn ?? null, proof !== null),
     }
   })
   const costs =

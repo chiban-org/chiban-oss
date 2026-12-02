@@ -124,6 +124,9 @@ const COPY: Record<string, string> = {
   before_approval: 'The recording cannot be dated before the final written approval.',
   after_period: 'The recording is dated after the period for recording ended.',
   method_not_allowed: 'That way of delivering the decision is not one the rules allow.',
+  before_hearing: 'The sign cannot be attested as standing before the hearing date.',
+  already_attested: 'That sign was already confirmed as standing through the hearing.',
+  not_a_sign_proof: 'Only a sign posting can be attested as having stayed up.',
   before_receipt: 'The date cannot be before the application was received.',
   before_acceptance: 'The date cannot be before the board accepted the application.',
   board_application:
@@ -132,7 +135,11 @@ const COPY: Record<string, string> = {
 
 const FALLBACK = 'Something went wrong. Try again.'
 
-const NOTICE_STATE_WORDS: Record<string, string> = { missing: 'Missing', proved_late: 'Late' }
+const NOTICE_STATE_WORDS: Record<string, string> = {
+  missing: 'Missing',
+  proved_late: 'Late',
+  proved_too_early: 'Too early',
+}
 const FIELD_WORDS: Record<string, string> = {
   findings: 'Findings',
   conditions: 'Conditions',
