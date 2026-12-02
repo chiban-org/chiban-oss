@@ -133,6 +133,22 @@ describe('the commission recommendation', () => {
     expect(refused.ok ? null : refused.error).toBe('after_commission_deadline')
   })
 
+  it('rolls the recommendation back when the substep cannot move', async () => {
+    const limited = { ...world.staff, roles: ['reviewer' as const] }
+    const refused = await recordRecommendation(
+      handle.db,
+      limited,
+      approve(),
+      signal,
+      at('2027-03-10'),
+    )
+    expect(refused.ok ? null : refused.error).toBe('forbidden')
+    expect(await recommendationRowsOf(handle.db, app)).toEqual([])
+    expect(await clockStatus(handle.db, app, 'xx.ma.commission')).toMatchObject({
+      status: 'running',
+    })
+  })
+
   it('records a tie and starts the 30-day tie clock', async () => {
     await record(tie({ votedOn: d('2027-03-10') }))
     expect(await clockRows(handle.db, app, 'xx.ma.tie')).toMatchObject([

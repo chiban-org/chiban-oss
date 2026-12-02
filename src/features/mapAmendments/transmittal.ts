@@ -14,6 +14,7 @@ import { latestRecommendation, moveSubstep } from './recommendationRows'
 
 export type TransmittalError =
   | 'forbidden'
+  | 'invalid_state'
   | 'not_found'
   | 'no_recommendation'
   | 'before_recommendation'
@@ -60,7 +61,8 @@ export async function recordTransmittal(
       recordedBy: actor.userId,
     })
     if (app.state === 'under_review') {
-      await moveSubstep(tx, actor, app, 'with_legislative_body', signal)
+      const stepped = await moveSubstep(tx, actor, app, 'with_legislative_body', signal)
+      if (!stepped.ok) return stepped
     }
     await writeAudit(
       tx,

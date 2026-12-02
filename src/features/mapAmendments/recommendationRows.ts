@@ -4,6 +4,7 @@ import { applications, mapAmendmentRecommendations, type RecommendationRow } fro
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { setSubstep } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
+import { declaresSubstep } from '@/features/boards/boardOf'
 import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { err, ok, type Result } from '@/types/result'
@@ -69,11 +70,14 @@ export async function moveSubstep(
   app: ApplicationContext,
   substep: string,
   signal: AbortSignal,
-): Promise<void> {
-  await setSubstep(
+): Promise<Result<void, 'forbidden' | 'invalid_state'>> {
+  if (!declaresSubstep(app, app.state, substep)) return ok(undefined)
+  const moved = await setSubstep(
     tx,
     actor,
     { applicationId: app.id, substep, expectedRowVersion: app.rowVersion },
     signal,
   )
+  if (moved.ok) return ok(undefined)
+  return err(moved.error === 'forbidden' ? 'forbidden' : 'invalid_state')
 }
