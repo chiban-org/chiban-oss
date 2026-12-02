@@ -90,6 +90,18 @@ export function mergeFieldLabelsFor(words: MergeFieldWords): Record<MergeField, 
     'packet.title': 'Packet title',
     'incomplete.reason': 'What is missing from the application',
     'incomplete.sentOn': 'Date of the incomplete notice',
+    'citation.number': 'Citation number',
+    'citation.issuedAt': 'Date and time the citation was issued',
+    'citation.violatorName': 'Name of the person cited',
+    'citation.violatorAddress': 'Address of the person cited',
+    'citation.offenseAt': 'Date and time of the offense',
+    'citation.ordinanceSection': 'Ordinance section violated',
+    'citation.officerName': 'Name of the code enforcement officer',
+    'citation.uncontestedFine': 'Fine if the citation is not contested',
+    'citation.contestedMaximum': 'Most the board may impose if contested',
+    'citation.respondBy': 'Date to pay or ask for a hearing by',
+    'citation.property': 'Property',
+    'citation.boardName': 'Name of the code enforcement board',
   }
 }
 

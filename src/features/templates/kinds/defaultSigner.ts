@@ -11,6 +11,7 @@ const SIGNERS: ReadonlyMap<TemplateKind, SignerRole> = new Map<TemplateKind, Sig
   ['receipt', 'town_clerk'],
   ['permit_decision_letter', 'building_official'],
   ['incomplete_notice', 'building_official'],
+  ['citation', 'code_enforcement_officer'],
 ])
 
 const PLUMBING_SIGNED: ReadonlySet<TemplateKind> = new Set<TemplateKind>([

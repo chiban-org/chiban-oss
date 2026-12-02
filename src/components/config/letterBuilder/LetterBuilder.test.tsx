@@ -21,6 +21,7 @@ const PREVIEW = {
 function data(overrides: Partial<TemplateBuilderData> = {}): TemplateBuilderData {
   return {
     kindLocked: false,
+    kinds: TEMPLATE_KINDS,
     townName: 'Alder Pond',
     profile: null,
     samplesAction: vi.fn(() =>

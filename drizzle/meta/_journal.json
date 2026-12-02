@@ -981,6 +981,13 @@
       "when": 1796235523504,
       "tag": "0139_citation_fine_schedule",
       "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1796236209794,
+      "tag": "0140_citations",
+      "breakpoints": true
     }
   ]
 }

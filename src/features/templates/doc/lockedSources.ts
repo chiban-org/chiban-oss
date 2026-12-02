@@ -32,6 +32,12 @@ export const LOCKED_SOURCES = {
     style: 'paragraph',
     describe: 'Printed when the order rule requires it.',
   },
+  'citation.waiver': {
+    label: 'Waiver of the hearing and appeal',
+    reason: STATE_LAW,
+    style: 'paragraph',
+    describe: 'What happens when the fine is not paid and no hearing is asked for in time.',
+  },
 } as const satisfies Record<string, LockedSource>
 
 export type LockedSourceKey = keyof typeof LOCKED_SOURCES

@@ -84,6 +84,18 @@ export const MERGE_FIELDS = [
   'packet.title',
   'incomplete.reason',
   'incomplete.sentOn',
+  'citation.number',
+  'citation.issuedAt',
+  'citation.violatorName',
+  'citation.violatorAddress',
+  'citation.offenseAt',
+  'citation.ordinanceSection',
+  'citation.officerName',
+  'citation.uncontestedFine',
+  'citation.contestedMaximum',
+  'citation.respondBy',
+  'citation.property',
+  'citation.boardName',
 ] as const
 
 export type MergeField = (typeof MERGE_FIELDS)[number]

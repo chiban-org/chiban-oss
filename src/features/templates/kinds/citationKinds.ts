@@ -1,0 +1,52 @@
+import { doc, fields, heading, locked, section, signature } from '@/features/templates/doc/build'
+import type { DocumentKindDef } from '@/features/templates/kinds/kindTypes'
+import type { MergeField } from '@/features/templates/mergeFields'
+
+export const CITATION_FIELDS: readonly MergeField[] = [
+  'citation.number',
+  'citation.issuedAt',
+  'citation.violatorName',
+  'citation.violatorAddress',
+  'citation.offenseAt',
+  'citation.ordinanceSection',
+  'citation.officerName',
+  'citation.uncontestedFine',
+  'citation.contestedMaximum',
+  'citation.respondBy',
+  'citation.property',
+  'citation.boardName',
+]
+
+export const CITATION_KIND: DocumentKindDef = {
+  label: 'Citation',
+  title: 'Citation',
+  record: 'Code enforcement citation',
+  scale: 'document',
+  fields: CITATION_FIELDS,
+  sections: [
+    { name: 'citation.facts', label: 'Facts of the offense' },
+    { name: 'citation.fines', label: 'Fines' },
+    { name: 'citation.procedure', label: 'How to pay or ask for a hearing' },
+  ],
+  locked: ['citation.waiver'],
+  defaultDoc: doc(
+    fields([
+      ['Citation number', 'citation.number'],
+      ['Issued', 'citation.issuedAt'],
+      ['To', 'citation.violatorName'],
+      ['Address', 'citation.violatorAddress'],
+      ['Date and time of the offense', 'citation.offenseAt'],
+      ['Property', 'citation.property'],
+      ['Ordinance section', 'citation.ordinanceSection'],
+      ['Code enforcement officer', 'citation.officerName'],
+    ]),
+    heading('Facts of the offense'),
+    section('citation.facts'),
+    heading('Fines'),
+    section('citation.fines'),
+    heading('How to pay or ask for a hearing'),
+    section('citation.procedure'),
+    locked('citation.waiver'),
+    signature('code_enforcement_officer'),
+  ),
+}

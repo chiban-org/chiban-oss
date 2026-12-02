@@ -119,6 +119,18 @@ describe('renderTemplate', () => {
       'packet.title',
       'incomplete.reason',
       'incomplete.sentOn',
+      'citation.number',
+      'citation.issuedAt',
+      'citation.violatorName',
+      'citation.violatorAddress',
+      'citation.offenseAt',
+      'citation.ordinanceSection',
+      'citation.officerName',
+      'citation.uncontestedFine',
+      'citation.contestedMaximum',
+      'citation.respondBy',
+      'citation.property',
+      'citation.boardName',
     ])
   })
 

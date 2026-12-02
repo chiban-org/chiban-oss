@@ -731,6 +731,51 @@ File: `data/citation_fine_schedule.ndjson`. Ordered by id.
 - `created_by`: uuid
 - `created_at`: timestamp with time zone
 
+### citations
+
+File: `data/citations.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_id`: uuid
+- `finding_id`: uuid
+- `fine_entry_id`: uuid
+- `number`: text
+- `rule_key`: text
+- `rule_version`: integer
+- `status`: text
+- `issued_on`: date
+- `issued_at_minute`: integer
+- `violator_name`: text
+- `violator_address`: text
+- `offense_on`: date
+- `offense_at_minute`: integer
+- `facts`: text
+- `ordinance_section`: text
+- `fine_label`: text
+- `fine_cents`: integer, nullable
+- `uncontested_fine_cents`: integer, nullable
+- `contested_max_cents`: integer, nullable
+- `officer_id`: uuid
+- `officer_name`: text
+- `service_method`: text
+- `violator_absent`: boolean
+- `posting_attempts`: text, nullable
+- `delivered_to_official_name`: text
+- `delivered_to_official_on`: date
+- `response_due`: jsonb
+- `response_kind`: text, nullable
+- `response_received_on`: date, nullable
+- `withdrawn_reason`: text, nullable
+- `document_id`: uuid, nullable
+- `row_version`: integer
+- `created_at`: timestamp with time zone
+
+References:
+- `case_id` refers to `enforcement_cases`
+- `finding_id` refers to `violation_findings`
+- `fine_entry_id` refers to `citation_fine_schedule`
+- `document_id` refers to `documents`
+
 ### clock_adjustments
 
 File: `data/clock_adjustments.ndjson`. Ordered by id.

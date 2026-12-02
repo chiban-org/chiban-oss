@@ -6,6 +6,7 @@ import {
   PLACARD_SOURCE,
 } from '@/features/templates/preview/applicationSources'
 import { AGENDA_SOURCE, BOARD_PACKET_COVER_SOURCE } from '@/features/templates/preview/boardSources'
+import { CITATION_SOURCE } from '@/features/templates/preview/citationSources'
 import {
   CERTIFICATE_SOURCE,
   COUNSEL_PACKET_COVER_SOURCE,
@@ -31,6 +32,7 @@ const SOURCES: ReadonlyMap<TemplateKind, PreviewSource> = new Map<TemplateKind, 
   ['certificate', CERTIFICATE_SOURCE],
   ['board_packet_cover', BOARD_PACKET_COVER_SOURCE],
   ['trc_summary', TRC_SUMMARY_SOURCE],
+  ['citation', CITATION_SOURCE],
 ])
 
 export function previewSource(kind: TemplateKind): PreviewSource | null {

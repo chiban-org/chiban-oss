@@ -4,9 +4,17 @@ import { KindPicker } from '@/components/config/letterBuilder/KindPicker'
 import { PackTextProvider } from '@/components/PackTextProvider'
 import { packText } from '@/features/packs/packText'
 import { withPackForTest } from '@/features/packs/registry'
+import { TEMPLATE_KINDS } from '@/features/templates/templateSchema'
 import { XX_PACK } from '@/test/packs/xx'
 
-const picker = <KindPicker value="rtk_response" locked={false} onChange={() => undefined} />
+const picker = (
+  <KindPicker
+    value="rtk_response"
+    kinds={TEMPLATE_KINDS}
+    locked={false}
+    onChange={() => undefined}
+  />
+)
 
 function render(words: ReturnType<typeof packText>): string {
   return renderToStaticMarkup(<PackTextProvider value={words}>{picker}</PackTextProvider>)
