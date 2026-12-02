@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Tx } from '@/db/client'
 import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
+import { redateOpenCitationResponses } from '@/features/citations/closureRedate'
 import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
 import { startClocksWhenPackUses } from '@/features/clocks/startClocks'
 import { planDeliveries } from '@/features/decisions/delivery'
@@ -52,5 +53,10 @@ describe('legal features under the New Hampshire pack', () => {
       entered: [],
       failures: [],
     })
+  })
+
+  it('re-dates no citation response without a query', async () => {
+    const calendar = {} as Parameters<typeof redateOpenCitationResponses>[1]
+    expect(await redateOpenCitationResponses(unqueryable, calendar, signal)).toEqual([])
   })
 })

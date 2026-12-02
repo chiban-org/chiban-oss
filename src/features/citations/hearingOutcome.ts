@@ -19,6 +19,7 @@ import { storeFinalOrderDocument } from '@/features/citations/finalOrders'
 import { lockCitationThenHearing } from '@/features/citations/hearingLock'
 import { maximumFineCents, payableFineCents } from '@/features/citations/issueChecks'
 import { computeSubjectDue } from '@/features/clocks/subjectDue'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
 import type { ObjectStore } from '@/features/storage/objectStore'
@@ -101,10 +102,12 @@ async function heardOrder(
   }
   const pack = loadPack()
   const { appeal } = citationClocks(pack, citationRuleAt(citation.ruleKey, citation.ruleVersion))
-  const appealDue = computeSubjectDue(appeal, result.orderIssuedOn, {
-    calendar: await loadTownCalendar(tx, signal),
-    packVersion: pack.version,
-  })
+  const appealDue = computeSubjectDue(
+    appeal,
+    result.orderIssuedOn,
+    { calendar: await loadTownCalendar(tx, signal), packVersion: pack.version },
+    { officeClosureRelief: false },
+  )
   const base = {
     citationId: citation.id,
     enteredOn: result.orderIssuedOn,
@@ -189,6 +192,7 @@ export async function recordCitationHearing(
     return err('forbidden')
   }
   return await transactionResult(db, async (tx: Tx) => {
+    await lockClosuresShared(tx)
     const locked = await lockCitationThenHearing(tx, input.hearingId)
     if (locked === null) return err('not_found')
     const { hearing, citation } = locked

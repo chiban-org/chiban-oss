@@ -16,6 +16,7 @@ import { requireCapability } from '@/features/authz/capabilities'
 import { recordCitationFine } from '@/features/citations/citationFines'
 import { liveFinalOrderOf } from '@/features/citations/finalOrders'
 import { payableFineCents } from '@/features/citations/issueChecks'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
@@ -131,6 +132,7 @@ export async function recordCitationResponse(
     return err('forbidden')
   }
   return await transactionResult(db, async (tx: Tx) => {
+    await lockClosuresShared(tx)
     const citation = await lockCitation(tx, input.citationId)
     if (citation === null) return err('not_found')
     const order = citation.status === 'final_order' ? await liveFinalOrderOf(tx, citation.id) : null
@@ -174,6 +176,7 @@ export async function withdrawCitation(
   const reason = input.reason.trim()
   if (reason === '') return err('reason_required')
   return await transactionResult(db, async (tx: Tx) => {
+    await lockClosuresShared(tx)
     const citation = await lockCitation(tx, input.citationId)
     if (citation === null) return err('not_found')
     if (citation.status === 'final_order') return err('final_order')

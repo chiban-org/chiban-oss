@@ -12,14 +12,15 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { citationBoardName, storeCitationDocument } from '@/features/citations/citationPdf'
-import { citationClocks, packCitationRule, responseLength } from '@/features/citations/citationRule'
+import { packCitationRule } from '@/features/citations/citationRule'
 import { curePeriodOpen } from '@/features/citations/curePeriod'
 import { entriesOfferedFor } from '@/features/citations/fineSchedule'
 import { type CitationService, serviceProblem } from '@/features/citations/issueChecks'
-import { computeSubjectDue } from '@/features/clocks/subjectDue'
+import { citationResponseDue } from '@/features/citations/responseDue'
 import { designationOn } from '@/features/enforcement/designations'
 import { nextEnforcementNumber } from '@/features/enforcement/numbering'
 import { getLocalOptions } from '@/features/localOptions/settings'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
 import type { CitationRule } from '@/features/packs/schema'
@@ -83,13 +84,9 @@ async function responseDueFor(
   issuedOn: CivilDate,
   signal: AbortSignal,
 ) {
-  const pack = loadPack()
-  const { response } = citationClocks(pack, rule)
-  const values = (await getLocalOptions(tx, signal)).values
-  const length = responseLength(rule, response, values, pack.localOptions)
-  return computeSubjectDue({ ...response, length }, issuedOn, {
+  return citationResponseDue(rule, issuedOn, (await getLocalOptions(tx, signal)).values, {
     calendar: await loadTownCalendar(tx, signal),
-    packVersion: pack.version,
+    packVersion: loadPack().version,
   })
 }
 
@@ -116,6 +113,7 @@ export async function issueCitation(
   const rule = packCitationRule()
   if (rule === null) return err('no_citation_rule')
   return await transactionResult(db, async (tx: Tx) => {
+    await lockClosuresShared(tx)
     const [kase] = await tx
       .select()
       .from(enforcementCases)

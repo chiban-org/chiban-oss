@@ -51,7 +51,7 @@ export function computeSubjectDue(
   rule: ClockRule,
   startDate: CivilDate,
   ctx: SubjectDueContext,
-  opts?: { statedDue?: CivilDate },
+  opts?: { statedDue?: CivilDate; officeClosureRelief?: false },
 ): SubjectDue {
   const length = rule.length
   if ('cases' in length || 'fromSetting' in length) {
@@ -60,12 +60,10 @@ export function computeSubjectDue(
     })
   }
   if (length.unit === 'stated_date') return statedDateDue(rule, startDate, ctx, opts?.statedDue)
-  const input = dueInputFor(
-    rule,
-    { unit: length.unit, value: length.value },
-    startDate,
-    ctx.calendar,
-  )
+  const input = {
+    ...dueInputFor(rule, { unit: length.unit, value: length.value }, startDate, ctx.calendar),
+    ...(opts?.officeClosureRelief === false ? { officeClosureRelief: false as const } : {}),
+  }
   const result = computeDue(input)
   return {
     ruleKey: rule.key,

@@ -10,6 +10,7 @@ import {
 } from '@/db/schema'
 import { type AnyActor, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
+import { redateOpenCitationResponses } from '@/features/citations/closureRedate'
 import { computeSubjectDue, type SubjectDue } from '@/features/clocks/subjectDue'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { NOT_LIVE_ORDER } from '@/features/enforcement/workPlanInput'
@@ -149,6 +150,10 @@ export async function moveOpenSubjectDues(
     if (due === null) continue
     await tx.update(orderCourtSteps).set({ appealDue: due }).where(eq(orderCourtSteps.id, row.id))
     await record('order_court_steps', row.id, stored, due)
+  }
+
+  for (const row of await redateOpenCitationResponses(tx, calendar, signal)) {
+    await record('citations', row.id, row.before, row.after)
   }
 
   return moved
