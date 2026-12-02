@@ -228,8 +228,8 @@ export type NoticeRequirementRule = z.infer<typeof NoticeRequirementRuleSchema>
 export const DELIVERY_RECIPIENTS = [
   'applicant',
   'agent',
-  'planning_board',
-  'municipal_officers',
+  'planning_body',
+  'governing_body',
 ] as const
 export const DeliveryRecipientSchema = z.enum(DELIVERY_RECIPIENTS)
 export type DeliveryRecipient = z.infer<typeof DeliveryRecipientSchema>

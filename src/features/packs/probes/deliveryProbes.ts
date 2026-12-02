@@ -28,7 +28,7 @@ const PROBE_RULE: DecisionDeliveryRule = {
   label: 'Probe delivery',
   citation: { label: 'Probe statute', url: 'https://laws.example/probe' },
   boardKinds: ['zba'],
-  recipients: ['applicant', 'agent', 'planning_board', 'municipal_officers'],
+  recipients: ['applicant', 'agent', 'planning_body', 'governing_body'],
   methods: ['mail', 'hand'],
   dueRuleKey: 'probe.delivery_due',
   overridePolicy: { policy: 'fixed' },
@@ -38,7 +38,7 @@ const PARTIES: PartyRecipient[] = [
   { id: 'p1', name: 'Applicant One', role: 'applicant' },
   { id: 'p2', name: 'Agent One', role: 'agent' },
 ]
-const NAMES = { planningBoard: 'Planning Board', municipalOfficers: 'Selectmen' }
+const NAMES = { planningBody: 'Planning Board', governingBody: 'Selectmen' }
 
 function observeDelivery(rule: DecisionDeliveryRule) {
   const pack = packWith([rule])

@@ -51,7 +51,7 @@ const HEARING_NOTICE_RULES: PackRule[] = [
   hearingNotice({
     key: 'me.boa.notice.parties',
     label: 'Board of Appeals hearing notice to the parties',
-    recipients: { roles: ['applicant', 'planning_board', 'municipal_officers'] },
+    recipients: { roles: ['applicant', 'planning_body', 'governing_body'] },
     citation: SECTION_4353_3,
   }),
   hearingNotice({
@@ -89,7 +89,7 @@ const DECISION_RULES: PackRule[] = [
     label: 'Notice of the Board of Appeals decision',
     citation: SECTION_2691_3_E,
     boardKinds: ['zba'],
-    recipients: ['applicant', 'agent', 'planning_board', 'municipal_officers'],
+    recipients: ['applicant', 'agent', 'planning_body', 'governing_body'],
     methods: ['mail', 'hand'],
     dueRuleKey: 'me.boa.delivery_due',
     overridePolicy: { policy: 'fixed' },

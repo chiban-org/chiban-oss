@@ -180,8 +180,8 @@ describe('delivering a Board of Appeals decision', () => {
     expect(rows.map((r) => r.recipientRole)).toEqual([
       'agent',
       'applicant',
-      'municipal_officers',
-      'planning_board',
+      'governing_body',
+      'planning_body',
     ])
     expect(await clocksOf(handle.db, made.applicationId, 'me.boa.delivery_due')).toMatchObject([
       { status: 'running', startDate: BOA_HEARING, currentDue: '2027-04-22' },

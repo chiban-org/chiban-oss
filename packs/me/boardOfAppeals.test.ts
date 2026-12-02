@@ -158,7 +158,7 @@ describe('Board of Appeals hearing notice', () => {
     expect(plan('me.boa.notice.parties')).toMatchObject({
       channel: 'first_class_mail',
       dueOn: '2027-04-08',
-      recipients: { roles: ['applicant', 'planning_board', 'municipal_officers'] },
+      recipients: { roles: ['applicant', 'planning_body', 'governing_body'] },
     })
     expect(plan('town.boa.notice.abutters')).toMatchObject({
       channel: 'first_class_mail',
@@ -184,8 +184,8 @@ describe('Board of Appeals hearing notice', () => {
       expect(recipientRolesFor(spec, flags)).toEqual([
         'applicant',
         'abutter_owner',
-        'planning_board',
-        'municipal_officers',
+        'planning_body',
+        'governing_body',
       ])
     }
   })
@@ -242,7 +242,7 @@ describe('Board of Appeals classifications and roles', () => {
     expect(rule('me.boa.delivery')).toMatchObject({
       kind: 'decision_delivery',
       boardKinds: ['zba'],
-      recipients: ['applicant', 'agent', 'planning_board', 'municipal_officers'],
+      recipients: ['applicant', 'agent', 'planning_body', 'governing_body'],
       methods: ['mail', 'hand'],
       dueRuleKey: 'me.boa.delivery_due',
     })

@@ -235,8 +235,8 @@ describe('the Fernhollow stories', () => {
     expect(delivered.map((r) => r.role).sort()).toEqual([
       'agent',
       'applicant',
-      'municipal_officers',
-      'planning_board',
+      'governing_body',
+      'planning_body',
     ])
     expect((await clockOf(app.id, 'me.boa.delivery_due'))?.status).toBe('met')
   })

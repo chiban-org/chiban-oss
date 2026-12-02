@@ -3,7 +3,7 @@ import type { EngineRecipientRole, RecipientRole } from '@/features/abutters/rol
 import { functionBoardLabel, governingBody } from '@/features/packs/vocabulary'
 
 const ENGINE_LABELS: Readonly<
-  Record<Exclude<EngineRecipientRole, 'planning_board' | 'municipal_officers'>, string>
+  Record<Exclude<EngineRecipientRole, 'planning_body' | 'governing_body'>, string>
 > = {
   applicant: 'Applicant',
   abutter_owner: 'Abutting owner',
@@ -26,8 +26,8 @@ export function capitalised(text: string): string {
 }
 
 export function recipientRoleLabel(role: RecipientRole): string {
-  if (role === 'planning_board') return functionBoardLabel('planning')
-  if (role === 'municipal_officers') return capitalised(governingBody())
+  if (role === 'planning_body') return functionBoardLabel('planning')
+  if (role === 'governing_body') return capitalised(governingBody())
   const agency = agencyFor(role)
   if (agency !== null) return agency.label
   return ENGINE_LABEL_BY_ROLE.get(role) ?? role

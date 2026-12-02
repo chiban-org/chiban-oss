@@ -14,8 +14,8 @@ export const ENGINE_RECIPIENT_ROLES = [
   'municipal_clerk',
   'municipal_reviewing_authority',
   'water_supplier',
-  'planning_board',
-  'municipal_officers',
+  'planning_body',
+  'governing_body',
 ] as const
 
 export type EngineRecipientRole = (typeof ENGINE_RECIPIENT_ROLES)[number]

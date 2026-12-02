@@ -47,8 +47,8 @@ export interface PlannedRecipient {
 export const DELIVERY_ROLE_LABELS: Record<DeliveryRecipient, string> = {
   applicant: 'Applicant',
   agent: 'Agent',
-  planning_board: 'Planning board',
-  municipal_officers: 'Municipal officers',
+  planning_body: 'Planning board',
+  governing_body: 'Municipal officers',
 }
 
 export function deliveryRuleFor(
@@ -71,7 +71,7 @@ export function packDeliversDecisions(pack: Pack = loadPack()): boolean {
 export function plannedRecipients(
   rule: DecisionDeliveryRule,
   parties: readonly PartyRecipient[],
-  names: { planningBoard: string; municipalOfficers: string },
+  names: { planningBody: string; governingBody: string },
 ): PlannedRecipient[] {
   const fromParties = parties.flatMap((p): PlannedRecipient[] =>
     (p.role === 'applicant' || p.role === 'agent') && rule.recipients.includes(p.role)
@@ -79,11 +79,11 @@ export function plannedRecipients(
       : [],
   )
   const fixed: PlannedRecipient[] = []
-  if (rule.recipients.includes('planning_board')) {
-    fixed.push({ role: 'planning_board', partyId: null, name: names.planningBoard })
+  if (rule.recipients.includes('planning_body')) {
+    fixed.push({ role: 'planning_body', partyId: null, name: names.planningBody })
   }
-  if (rule.recipients.includes('municipal_officers')) {
-    fixed.push({ role: 'municipal_officers', partyId: null, name: names.municipalOfficers })
+  if (rule.recipients.includes('governing_body')) {
+    fixed.push({ role: 'governing_body', partyId: null, name: names.governingBody })
   }
   return [...fromParties, ...fixed]
 }
@@ -169,8 +169,8 @@ export async function planDeliveries(
     p.role === 'applicant' ? { ...p, name: namedParty(p.name) ?? applicant ?? p.name } : p,
   )
   const planned = plannedRecipients(rule, named, {
-    planningBoard: functionBoardLabel('planning'),
-    municipalOfficers: capitalised(governingBody()),
+    planningBody: functionBoardLabel('planning'),
+    governingBody: capitalised(governingBody()),
   })
   if (planned.length === 0) return
   await tx.insert(decisionDeliveries).values(

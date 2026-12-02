@@ -45,7 +45,7 @@ describe('resolveTownParties', () => {
     await publishProfile(['2 Common Road', 'Fernhollow, ME 04000'])
     const board = await boardForKind(handle.db, 'planning_board', new AbortController().signal)
     const { ctx, incomplete } = context()
-    const out = await resolveTownParties(ctx, ['planning_board', 'municipal_officers'])
+    const out = await resolveTownParties(ctx, ['planning_body', 'governing_body'])
     expect(incomplete).toEqual([])
     expect(
       out.map((r) => ({
@@ -57,14 +57,14 @@ describe('resolveTownParties', () => {
       })),
     ).toEqual([
       {
-        roles: ['planning_board'],
+        roles: ['planning_body'],
         name: board?.name,
         mailingAddress: '2 Common Road, Fernhollow, ME 04000',
         key: '',
         status: 'ok',
       },
       {
-        roles: ['municipal_officers'],
+        roles: ['governing_body'],
         name: 'Selectmen',
         mailingAddress: '2 Common Road, Fernhollow, ME 04000',
         key: '',
@@ -76,24 +76,24 @@ describe('resolveTownParties', () => {
   it('returns only the requested roles', async () => {
     await publishProfile(['2 Common Road'])
     const { ctx } = context()
-    const out = await resolveTownParties(ctx, ['municipal_officers'])
-    expect(out.map((r) => r.roles)).toEqual([['municipal_officers']])
+    const out = await resolveTownParties(ctx, ['governing_body'])
+    expect(out.map((r) => r.roles)).toEqual([['governing_body']])
   })
 
   it('reports incomplete for each role when the town profile is not published', async () => {
     const { ctx, incomplete } = context()
-    const out = await resolveTownParties(ctx, ['planning_board', 'municipal_officers'])
+    const out = await resolveTownParties(ctx, ['planning_body', 'governing_body'])
     expect(out).toEqual([])
     expect(incomplete).toEqual([
       {
         code: 'regional_contacts_missing',
         detail: 'Add the town office mailing address under Settings, Town profile.',
-        role: 'planning_board',
+        role: 'planning_body',
       },
       {
         code: 'regional_contacts_missing',
         detail: 'Add the town office mailing address under Settings, Town profile.',
-        role: 'municipal_officers',
+        role: 'governing_body',
       },
     ])
   })

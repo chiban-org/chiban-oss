@@ -7,7 +7,7 @@ import { boardForKind } from '@/features/boards/townBoards'
 import { functionBoardLabel, governingBody } from '@/features/packs/vocabulary'
 import { loadTownProfile } from '@/features/pdf/documentFrame'
 
-const TOWN_PARTY_ROLES = ['planning_board', 'municipal_officers'] as const
+const TOWN_PARTY_ROLES = ['planning_body', 'governing_body'] as const
 type TownPartyRole = (typeof TOWN_PARTY_ROLES)[number]
 
 const MISSING_ADDRESS_DETAIL = 'Add the town office mailing address under Settings, Town profile.'
@@ -17,7 +17,7 @@ function isTownPartyRole(role: RecipientRole): role is TownPartyRole {
 }
 
 async function partyName(ctx: ResolverContext, role: TownPartyRole): Promise<string> {
-  if (role === 'municipal_officers') return capitalised(governingBody())
+  if (role === 'governing_body') return capitalised(governingBody())
   const planningKind = boardTypeFor('planning')
   const board = planningKind === null ? null : await boardForKind(ctx.tx, planningKind, ctx.signal)
   return board?.name ?? functionBoardLabel('planning')

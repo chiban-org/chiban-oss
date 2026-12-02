@@ -50,8 +50,8 @@ describe('planning delivery of a recorded board decision', () => {
     expect(rows.map((r) => [r.recipientRole, r.recipientName])).toEqual([
       ['agent', 'Pat Agent'],
       ['applicant', expect.any(String)],
-      ['municipal_officers', 'Town council'],
-      ['planning_board', functionBoardLabel('planning')],
+      ['governing_body', 'Town council'],
+      ['planning_body', functionBoardLabel('planning')],
     ])
     expect(rows.every((r) => r.decisionId === made.decisionId && r.appealNodeId === null)).toBe(
       true,
@@ -160,7 +160,7 @@ describe('the names on planned decision deliveries', () => {
   it('capitalises the governing body as a recipient name', async () => {
     const made = await decideUnderXx(handle.db, world)
     const officers = (await deliveriesOf(handle.db, made.applicationId)).find(
-      (r) => r.recipientRole === 'municipal_officers',
+      (r) => r.recipientRole === 'governing_body',
     )
     expect(officers?.recipientName).toBe('Town council')
   })

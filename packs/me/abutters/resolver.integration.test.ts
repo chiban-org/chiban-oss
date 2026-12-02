@@ -214,19 +214,19 @@ describe('town parties', () => {
       ...TOWN_PROFILE_SKELETON,
       addressLines: ['2 Common Road', 'Fernhollow, ME 04000'],
     })
-    const output = await resolve([], ['planning_board', 'municipal_officers'])
+    const output = await resolve([], ['planning_body', 'governing_body'])
     expect(output.recipients.map((r) => [r.roles, r.mailingAddress])).toEqual([
-      [['planning_board'], '2 Common Road, Fernhollow, ME 04000'],
-      [['municipal_officers'], '2 Common Road, Fernhollow, ME 04000'],
+      [['planning_body'], '2 Common Road, Fernhollow, ME 04000'],
+      [['governing_body'], '2 Common Road, Fernhollow, ME 04000'],
     ])
     expect(output.incomplete).toEqual([])
   })
 
   it('reports the missing town office address for each requested party', async () => {
-    const output = await resolve([], ['municipal_officers'])
+    const output = await resolve([], ['governing_body'])
     expect(output.recipients).toEqual([])
     expect(output.incomplete.map((i) => [i.code, i.role])).toEqual([
-      ['regional_contacts_missing', 'municipal_officers'],
+      ['regional_contacts_missing', 'governing_body'],
     ])
   })
 })

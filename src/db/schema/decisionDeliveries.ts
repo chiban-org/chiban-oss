@@ -14,7 +14,7 @@ export const decisionDeliveries = pgTable(
     decisionId: uuid('decision_id').references(() => boardDecisions.id),
     appealNodeId: uuid('appeal_node_id').references(() => appealNodes.id),
     recipientRole: text('recipient_role', {
-      enum: ['applicant', 'agent', 'planning_board', 'municipal_officers'],
+      enum: ['applicant', 'agent', 'planning_body', 'governing_body'],
     }).notNull(),
     partyId: uuid('party_id').references(() => projectParties.id),
     recipientName: text('recipient_name').notNull(),

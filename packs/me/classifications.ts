@@ -71,7 +71,7 @@ function planningBoard(
 }
 
 const BOA_RECIPIENTS: Pick<AbuttersSpec, 'roles' | 'conditionalRoles'> = {
-  roles: ['applicant', 'abutter_owner', 'planning_board', 'municipal_officers'],
+  roles: ['applicant', 'abutter_owner', 'planning_body', 'governing_body'],
   conditionalRoles: [],
 }
 

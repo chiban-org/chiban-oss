@@ -197,14 +197,14 @@ A `decision_delivery` rule makes the engine track who receives a board's decisio
   label: 'Delivery of the decision',
   citation: { label: 'Vellmora Code 12.6', url: VELLMORA_12_6 },
   boardKinds: ['zba'],
-  recipients: ['applicant', 'agent', 'municipal_officers'],
+  recipients: ['applicant', 'agent', 'governing_body'],
   methods: ['mail', 'hand'],
   dueRuleKey: 'xx.delivery.due',
   overridePolicy: { policy: 'fixed' },
 }
 ```
 
-`recipients` come from `applicant`, `agent`, `planning_board` and `municipal_officers`. `methods` are `mail` and `hand`. `dueRuleKey` names an `action_due` clock that starts on `board_vote`. The decision page lists each recipient with a method and a date. The clock is met when every recipient has a recorded delivery. A decision in an appeal chain gets its own group in the same list. Each decision starts its own due clock, keyed by its vote or decision date, even while an earlier decision's delivery clock is still running, and each group shows the due date of its own clock.
+`recipients` come from `applicant`, `agent`, `planning_body` and `governing_body`. `methods` are `mail` and `hand`. `dueRuleKey` names an `action_due` clock that starts on `board_vote`. The decision page lists each recipient with a method and a date. The clock is met when every recipient has a recorded delivery. A decision in an appeal chain gets its own group in the same list. Each decision starts its own due clock, keyed by its vote or decision date, even while an earlier decision's delivery clock is still running, and each group shows the due date of its own clock.
 
 ### Hearing optional and recording
 
@@ -369,7 +369,7 @@ Each is written once per application, case or request, and only when the active 
 
 ### Town parties as notice recipients
 
-The notice recipient roles include `planning_board` and `municipal_officers`. Their role labels come from the pack's Planning Board name and `labels.governingBody`. The recipient's name is the town's Planning Board display name, or the governing body label. Their address is the town office mailing address in the town profile. A resolver adds them with `resolveTownParties` from `src/features/abutters/townParties.ts`, which reports a missing address through the resolver's `incomplete` list. Maine's Board of Appeals classifications list both roles, for the hearing notice 30-A MRSA §4353(3) requires.
+The notice recipient roles include `planning_body` and `governing_body`. Their role labels come from the pack's Planning Board name and `labels.governingBody`. The recipient's name is the town's Planning Board display name, or the governing body label. Their address is the town office mailing address in the town profile. A resolver adds them with `resolveTownParties` from `src/features/abutters/townParties.ts`, which reports a missing address through the resolver's `incomplete` list. Maine's Board of Appeals classifications list both roles, for the hearing notice 30-A MRSA §4353(3) requires.
 
 ### Abutters without projection
 

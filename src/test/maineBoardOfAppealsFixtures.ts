@@ -78,8 +78,8 @@ export function boardOfAppealsRecipients(): Recipient[] {
     recipient(1),
     recipient(2),
     recipient(3, ['applicant']),
-    recipient(4, ['planning_board']),
-    recipient(5, ['municipal_officers']),
+    recipient(4, ['planning_body']),
+    recipient(5, ['governing_body']),
   ]
 }
 
