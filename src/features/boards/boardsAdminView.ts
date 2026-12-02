@@ -23,6 +23,7 @@ export interface BoardAdminRow {
   seated: number
   nextMeetingText: string | null
   active: boolean
+  readOnlyNote: string | null
 }
 
 export interface BoardKindOption {
@@ -37,6 +38,10 @@ export interface BoardsAdminView {
   rows: BoardAdminRow[]
   kinds: BoardKindOption[]
 }
+
+const UNDECLARED_KIND_TEXT = 'Not a board type of this state'
+const UNDECLARED_KEPT_NOTE =
+  "This state's pack has no board of this kind. The board is kept because it has meetings or applications, and cannot be changed here."
 
 function disabledReason(kind: BoardKind, boards: readonly BoardRow[]): string | null {
   const fn = functionOfBoard(kind)
@@ -83,16 +88,20 @@ export async function loadBoardsAdminView(
   const today = await townToday(db, now, signal)
   const boards = await allBoards(db)
   const [seated, next] = await Promise.all([seatedCounts(db, today), nextMeetings(db, today)])
+  const declared = packBoardTypes()
   const rows = boards.map((b) => {
     const nextOn = next.get(b.id)
+    const type = declared.find((t) => t.key === b.kind)
+    const active = b.archivedAt === null
     return {
       id: b.id,
       name: b.name,
       shortName: b.shortName,
-      kindText: boardType(b.kind).label,
+      kindText: type?.label ?? UNDECLARED_KIND_TEXT,
       seated: seated.get(b.id) ?? 0,
       nextMeetingText: nextOn === undefined ? null : formatCivilDate(nextOn),
-      active: b.archivedAt === null,
+      active,
+      readOnlyNote: type === undefined && active ? UNDECLARED_KEPT_NOTE : null,
     }
   })
   return {

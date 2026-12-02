@@ -29,7 +29,9 @@ function BoardRow({ row }: { row: BoardAdminRow }) {
         />
       </td>
       <td className="min-w-[9rem]">
-        {row.active ? (
+        {row.readOnlyNote !== null ? (
+          <p className="m-0 max-w-[16rem] text-sm text-muted-foreground">{row.readOnlyNote}</p>
+        ) : row.active ? (
           <div className="flex max-w-[9rem] flex-wrap [overflow-wrap:anywhere] items-start gap-2">
             <RenameBoard boardId={row.id} name={row.name} shortName={row.shortName} />
             <ArchiveBoard boardId={row.id} name={row.name} />
