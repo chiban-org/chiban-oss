@@ -14,8 +14,10 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { boardBehaviour, requiredBoardTypeFor } from '@/features/boards/boardFunctions'
 import { markClockMet, startClocksFor } from '@/features/clocks/startClocks'
 import { planAppealDecisionDelivery } from '@/features/decisions/appealDelivery'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import type { AppealNodeKind, BoardKind, DecisionOutcome } from '@/features/packs/schema'
 import { isAfterTownToday } from '@/features/town/today'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
@@ -60,7 +62,7 @@ export async function recordDecisionNode(
   },
 ): Promise<void> {
   await tx.insert(appealNodes).values({
-    kind: input.boardKind === 'zba' ? 'zba_decision' : 'pb_decision',
+    kind: boardBehaviour(input.boardKind).hearsAppeals ? 'zba_decision' : 'pb_decision',
     applicationId: input.applicationId,
     decisionId: input.decisionId,
     occurredOn: input.occurredOn,
@@ -109,9 +111,7 @@ async function startWindowClocks(
       signal,
       undefined,
       undefined,
-      {
-        outcome: denied ? 'rehearing_denied' : 'rehearing_granted',
-      },
+      { outcome: denied ? 'rehearing_denied' : 'rehearing_granted' },
     )
     return
   }
@@ -124,9 +124,7 @@ async function startWindowClocks(
       signal,
       undefined,
       undefined,
-      {
-        outcome: input.outcome as DecisionOutcome,
-      },
+      { outcome: input.outcome as DecisionOutcome },
     )
   }
   void parent
@@ -176,7 +174,7 @@ async function finishAppealDecision(
       applicationId: node.applicationId,
       outcome: input.outcome ?? null,
       votedOn: input.occurredOn,
-      boardKind: 'zba',
+      boardKind: requiredBoardTypeFor('appeals'),
       actorUserId: node.actor.userId,
       decisionId: null,
       appealNodeId: node.nodeId,
@@ -211,6 +209,7 @@ export async function addAppealNode(
     return err('wrong_outcome')
   }
   return await transactionResult<{ nodeId: string }, AppealError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const suspended = await maybeSuspendIssuedPermit(tx, actor, parent, input, signal)
     if (!suspended.ok) return suspended
     const clockApplicationId = parent.applicationId

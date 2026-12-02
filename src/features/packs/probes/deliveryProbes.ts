@@ -7,7 +7,19 @@ import {
 import { ALL_POLICY_FIELDS } from '@/features/packs/probes/clockProbes'
 import { type FieldProbe, packWith, probe } from '@/features/packs/probes/probe'
 import { ruleProbes } from '@/features/packs/probes/ruleProbes'
-import { BOARD_KINDS, DELIVERY_METHODS, type DecisionDeliveryRule } from '@/features/packs/schema'
+import { DELIVERY_METHODS, type DecisionDeliveryRule } from '@/features/packs/schema'
+
+const PROBE_BOARD_KINDS = [
+  'planning_board',
+  'zba',
+  'historic_district_commission',
+  'building_code_board_of_appeals',
+  'conservation_commission',
+  'heritage_commission',
+  'agricultural_commission',
+  'housing_commission',
+  'other',
+]
 
 const PROBE_RULE: DecisionDeliveryRule = {
   kind: 'decision_delivery',
@@ -31,7 +43,7 @@ const NAMES = { planningBoard: 'Planning Board', municipalOfficers: 'Selectmen' 
 function observeDelivery(rule: DecisionDeliveryRule) {
   const pack = packWith([rule])
   return {
-    byBoard: BOARD_KINDS.map((kind) => {
+    byBoard: PROBE_BOARD_KINDS.map((kind) => {
       const found = deliveryRuleFor(pack, kind)
       return found === null
         ? null

@@ -16,6 +16,7 @@ function board(id: string, kind: BoardRow['kind'], name: string): BoardRow {
   return {
     id,
     kind,
+    boardFunction: kind === 'planning_board' ? 'planning' : kind === 'zba' ? 'appeals' : 'advisory',
     name,
     shortName: name,
     archivedAt: null,

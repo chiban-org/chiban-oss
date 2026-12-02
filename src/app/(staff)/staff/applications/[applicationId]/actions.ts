@@ -15,6 +15,7 @@ import { markComplete, markedCompleteMessage } from '@/features/building/complet
 import { HELD_ISSUE_COPY } from '@/features/enforcement/holdCopy'
 import { choice, civilDate, optionalText, requiredText } from '@/features/input/schemas'
 import { issueApplication } from '@/features/issuance/issueApplication'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { getObjectStore } from '@/features/storage/objectStore'
 import { townToday } from '@/features/town/today'
 import { type ActionResult, errorCopy } from '@/server/actionRunner'
@@ -89,9 +90,10 @@ async function moveApplication(db: Db, actor: Actor, input: TransitionForm, sign
     )
     return { result: decided, message: to === 'denied' ? DENIED_MESSAGE : APPROVED_MESSAGE }
   }
-  const moved = await db.transaction((tx) =>
-    transitionApplication(tx, actor, { applicationId, to, expectedRowVersion }, signal),
-  )
+  const moved = await db.transaction(async (tx) => {
+    await lockClosuresShared(tx)
+    return await transitionApplication(tx, actor, { applicationId, to, expectedRowVersion }, signal)
+  })
   return { result: moved, message: movedMessage(to) }
 }
 

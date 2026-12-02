@@ -14,6 +14,7 @@ import {
   answerSatisfies,
   requireRegionalImpactDetermination,
 } from '@/features/determinations/declared'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { packRoles } from '@/features/packs/roles'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -158,6 +159,7 @@ export async function recordRegionalImpactNotice(
   const needsCertified = (CERTIFIED_KINDS as readonly string[]).includes(input.recipientKind)
   if (needsCertified && input.method !== 'certified_mail') return err('certified_mail_required')
   return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
     if (!(await stillBeforeIssuance(tx, input.applicationId))) return err('after_issuance')
     const determination = requireRegionalImpactDetermination()
     const row = await answerFor(tx, input.applicationId, determination.key)

@@ -33,14 +33,14 @@ import { proofMethodLabel } from '@/features/notices/proofMethods'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
-import { boardShort } from '@/features/packs/vocabulary'
+import { functionBoardShort } from '@/features/packs/vocabulary'
 import { formatCivilDate } from '@/lib/formatDate'
 
 function nodeLabels() {
   return {
     administrative_decision: 'Administrative decision',
     zba_decision: boardDecision(),
-    pb_decision: `${boardShort('planning_board')} decision`,
+    pb_decision: `${functionBoardShort('planning')} decision`,
     zba_appeal: appealToBoard(),
     rehearing_motion: motionForRehearing(),
     rehearing_outcome: rehearingDecision(),

@@ -21,6 +21,7 @@ import {
 } from '@/features/authz/classificationScope'
 import { effectiveBindings } from '@/features/config/bindings'
 import { holdActedOnOrAfter, holdSuspends, holdsEnabled } from '@/features/enforcement/holdReads'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
 import { isAfterTownToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
@@ -49,9 +50,10 @@ export async function recordAppeal(
   signal.throwIfAborted()
   if (!(await mayRecordAppeal(db, actor, input.applicationId, signal))) return err('forbidden')
   if (await isAfterTownToday(db, input.filedOn, now, signal)) return err('future_date')
-  return await transactionResult(db, (tx) =>
-    recordAppealAuthorizedByCaller(tx, actor, input, signal, pack),
-  )
+  return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
+    return await recordAppealAuthorizedByCaller(tx, actor, input, signal, pack)
+  })
 }
 
 type FilingError = 'not_issued' | 'before_reinstatement' | 'filed_during_hold'
@@ -165,6 +167,7 @@ export async function resolveAppeal(
   if (!(await mayRecordAppeal(db, actor, input.applicationId, signal))) return err('forbidden')
   if (await isAfterTownToday(db, input.resolvedOn, now, signal)) return err('future_date')
   return await transactionResult<void, ResolveError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     if (holdsEnabled()) await lockApplication(tx, input.applicationId)
     const [open] = await tx
       .select()

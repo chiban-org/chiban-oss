@@ -31,6 +31,10 @@ export async function refreshAnswerDues(
   for (const recipient of state.recipients) {
     const served = status.servedOn[recipient.id]
     if (served === undefined) continue
+    const existing = answerDueOf(recipient.row)
+    if (existing !== null && (recipient.row.answeredOn !== null || existing.startDate === served)) {
+      continue
+    }
     const due = computeSubjectDue(answerRule, served, { calendar, packVersion: pack.version })
     await tx
       .update(orderServiceRecipients)

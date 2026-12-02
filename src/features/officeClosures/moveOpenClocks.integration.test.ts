@@ -1,11 +1,15 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { auditLog, clocks, officeClosures } from '@/db/schema'
+import { markClockMet } from '@/features/clocks/startClocks'
+import { addOneOffClosure } from '@/features/officeClosures/changeClosures'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { moveOpenClocks } from '@/features/officeClosures/moveOpenClocks'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { blockedOrSettled, holdOpen } from '@/test/lockWait'
 import type { CivilDate } from '@/types/civilDate'
+import { ok } from '@/types/result'
 
 const signal = new AbortController().signal
 const d = (s: string) => s as CivilDate
@@ -82,6 +86,7 @@ describe('moveOpenClocks', () => {
       currentDue: '2027-02-05',
       status: 'running',
     })
+    const before = await loadTownCalendar(handle.db, signal)
     await handle.db.insert(officeClosures).values({
       kind: 'one_off',
       closedOn: '2027-07-07',
@@ -95,7 +100,7 @@ describe('moveOpenClocks', () => {
         await moveOpenClocks(
           tx,
           systemActor,
-          await loadTownCalendar(tx, signal),
+          { before, after: await loadTownCalendar(tx, signal) },
           d('2027-07-02'),
           signal,
           d('2027-07-07'),
@@ -111,5 +116,32 @@ describe('moveOpenClocks', () => {
       .from(auditLog)
       .where(eq(auditLog.action, 'clock.office_closure'))
     expect(audit?.after).toMatchObject({ closedOn: '2027-07-07', currentDue: '2027-07-12' })
+  })
+})
+
+describe('a clock met while a closure is being added', () => {
+  it('stays met with its met date and its due', async () => {
+    const { applicationId } = await makeApplication(handle.db, world)
+    const id = await insertClock({ applicationId })
+    const met = await holdOpen(handle.db, (tx) =>
+      markClockMet(tx, applicationId, 'nh.rtk.response', d('2027-07-02'), signal),
+    )
+    const closure = addOneOffClosure(
+      handle.db,
+      world.admin,
+      { closedOn: d('2027-07-06'), reason: 'Snow' },
+      signal,
+      new Date('2027-07-02T12:00:00Z'),
+    )
+    const waited = await blockedOrSettled(handle.db, closure)
+    await met.commit()
+    expect(await closure).toEqual(ok({ movedClocks: 0, movedDeadlines: 0 }))
+    const [row] = await handle.db.select().from(clocks).where(eq(clocks.id, id))
+    expect({ status: row?.status, metOn: row?.metOn, currentDue: row?.currentDue }).toEqual({
+      status: 'met',
+      metOn: '2027-07-02',
+      currentDue: '2027-07-09',
+    })
+    expect(waited).toBe('blocked')
   })
 })

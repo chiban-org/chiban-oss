@@ -1,4 +1,4 @@
-import { type BoardType, boardKindNamesOf } from '@/features/packs/schema'
+import type { BoardType } from '@/features/packs/schema'
 
 function named(
   key: string,
@@ -77,5 +77,3 @@ export const ME_BOARD_TYPES: BoardType[] = [
     description: 'Any other town body that meets and keeps minutes.',
   },
 ]
-
-export const ME_BOARD_KINDS = boardKindNamesOf(ME_BOARD_TYPES)

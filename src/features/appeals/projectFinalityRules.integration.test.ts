@@ -95,7 +95,7 @@ describe('declaring the last approval', () => {
     expect(row?.state).toBe('under_review')
     expect(await projectFinality(fw.handle.db, fw.world.projectId, signal)).toEqual({
       finalOn: PB_VOTE,
-      finalReviewBoard: 'planning_board',
+      finalReviewBoard: 'land_board',
     })
   })
 
@@ -118,7 +118,7 @@ describe('declaring the last approval', () => {
     expect(audits.map((a) => [a.entityId, a.after])).toEqual([
       [
         fw.world.projectId,
-        { finalApprovalOn: PB_VOTE, finalReviewBoard: 'planning_board', decisionId },
+        { finalApprovalOn: PB_VOTE, finalReviewBoard: 'land_board', decisionId },
       ],
     ])
   })
@@ -153,7 +153,7 @@ describe('board decisions on an appeal', () => {
     expect(added.ok).toBe(true)
     expect(await projectFinality(fw.handle.db, fw.world.projectId, signal)).toEqual({
       finalOn: '2027-04-20',
-      finalReviewBoard: 'zba',
+      finalReviewBoard: 'review_panel',
     })
     const started = await clocksOf(variance, XX_FINAL_APPROVAL_WINDOW.key)
     expect(started.map((c) => [c.startEvent, c.startDate])).toEqual([
@@ -162,7 +162,7 @@ describe('board decisions on an appeal', () => {
     const audits = await finalityAudits()
     expect(audits[0]?.after).toEqual({
       finalApprovalOn: '2027-04-20',
-      finalReviewBoard: 'zba',
+      finalReviewBoard: 'review_panel',
       decisionId: null,
       appealNodeId: added.ok ? added.value.nodeId : '',
     })

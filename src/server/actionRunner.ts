@@ -80,6 +80,7 @@ export const ERROR_COPY: Record<string, string> = {
   unknown_condition: "That condition is not in the application's condition library.",
   application_closed: 'This application is closed, so its conditions can no longer change.',
   already_applied: 'That condition is already on this application.',
+  clock_not_open: 'Only a running or overdue clock can be adjusted.',
   not_extendable: 'This clock cannot be extended.',
   not_waivable: 'This clock cannot be waived.',
   consent_required: "This extension needs the applicant's consent.",

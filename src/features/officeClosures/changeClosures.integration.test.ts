@@ -124,19 +124,28 @@ describe('changing closures in New Hampshire', () => {
     expect((await requestDue(await requestReceived('2027-07-06'))).responseDue).toBe('2027-07-13')
   })
 
-  it.each([
-    '2027-07-10',
-    '2027-07-05',
-  ])('refuses %s, already closed, with already_closed', async (day) => {
+  it('refuses a legal holiday, already closed, with already_closed', async () => {
     expect(
       await addOneOffClosure(
         handle.db,
         world.admin,
-        { closedOn: d(day), reason: 'Snow' },
+        { closedOn: d('2027-07-05'), reason: 'Snow' },
         signal,
         at('2027-07-02'),
       ),
     ).toEqual(err('already_closed'))
+  })
+
+  it('accepts a Saturday and moves no deadline', async () => {
+    expect(
+      await addOneOffClosure(
+        handle.db,
+        world.admin,
+        { closedOn: d('2027-07-10'), reason: 'Fair day' },
+        signal,
+        at('2027-07-02'),
+      ),
+    ).toEqual(ok({ movedClocks: 0, movedDeadlines: 0 }))
   })
 
   it('refuses a second closure on the same day with already_closed', async () => {

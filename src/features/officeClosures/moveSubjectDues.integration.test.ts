@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   auditLog,
   clocks,
+  enforcementOrders,
   officeClosures,
   operationOfLawOutcomes,
   orderCourtSteps,
@@ -164,6 +165,28 @@ describe('moveOpenSubjectDues', () => {
     expect(await answerDueOf(answered?.id ?? '')).toBe('2027-07-07')
   })
 
+  it('leaves the unanswered recipient of an annulled order and audits no move', async () => {
+    const served = await completeService(
+      handle.db,
+      store,
+      world,
+      await issuedOrder(handle.db, store, world),
+      '2027-06-17',
+    )
+    await handle.db
+      .update(enforcementOrders)
+      .set({ status: 'annulled' })
+      .where(eq(enforcementOrders.id, served.orderId))
+    await closureRow({ closedOn: '2027-07-07', removedOn: null })
+    expect(await runMove()).toBe(0)
+    expect(await answerDueOf(served.ownerId)).toBe('2027-07-07')
+    const audits = await handle.db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.action, 'subject_due.office_closure'))
+    expect(audits).toHaveLength(0)
+  })
+
   it('moves a stored judgment appeal due from 2027-07-06 to 2027-07-07', async () => {
     const order = await issuedOrder(handle.db, store, world)
     const step = makeStepper(handle.db, store, world, order, new Date('2027-07-20T15:00:00Z'))
@@ -218,11 +241,19 @@ describe('a closure that lands inside open and closed deadlines', () => {
       .set({ status: 'responded', openDueOn: null })
       .where(eq(rtkRequests.id, responded))
     const open = await requestReceived('2027-07-01')
+    const before = await loadTownCalendar(handle.db, signal)
     await closureRow({ closedOn: '2027-07-06', removedOn: null })
     const closedOn = '2027-07-06' as CivilDate
     await handle.db.transaction(async (tx) => {
       const calendar = await loadTownCalendar(tx, signal)
-      await moveOpenClocks(tx, systemActor, calendar, '2027-07-15' as CivilDate, signal, closedOn)
+      await moveOpenClocks(
+        tx,
+        systemActor,
+        { before, after: calendar },
+        '2027-07-15' as CivilDate,
+        signal,
+        closedOn,
+      )
       await moveOpenSubjectDues(tx, systemActor, calendar, signal, closedOn)
     })
     const [after] = await handle.db

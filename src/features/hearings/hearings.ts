@@ -9,6 +9,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { type AcceptanceError, setAcceptanceMeetingTx } from '@/features/boards/acceptance'
+import { boardBehaviour } from '@/features/boards/boardFunctions'
 import { boardOfApplication, declaresSubstep } from '@/features/boards/boardOf'
 import { getMeeting } from '@/features/boards/meetings'
 import { boardForKind } from '@/features/boards/townBoards'
@@ -25,6 +26,7 @@ import type { GateResult } from '@/features/gates/evaluateGates'
 import { lockHearingAfterApplication } from '@/features/hearings/lockHearing'
 import { deriveNoticeItems } from '@/features/notices/deriveItems'
 import { type NoticeStatusItem, noticeStatus } from '@/features/notices/noticeStatus'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { packRoles } from '@/features/packs/roles'
 import type { BoardKind } from '@/features/packs/schema'
 import { isAfterTownToday, townToday } from '@/features/town/today'
@@ -105,7 +107,8 @@ async function bringToHearing(
     return input.kind === 'submission_and_hearing' ? err('invalid_state') : ok(undefined)
   }
   if (state !== 'submitted') return err('invalid_state')
-  if (boardKind === 'zba') return await openZbaHearing(tx, actor, input.applicationId, signal)
+  if (!boardBehaviour(boardKind).acceptanceBeforeHearing)
+    return await openZbaHearing(tx, actor, input.applicationId, signal)
   if (input.kind !== 'submission_and_hearing') return err('invalid_state')
   const set = await setAcceptanceMeetingTx(tx, actor, input, signal)
   return set.ok ? ok(undefined) : err(acceptanceFailure(set.error))
@@ -120,6 +123,7 @@ export async function scheduleHearing(
   signal.throwIfAborted()
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
   return await transactionResult<{ hearingId: string }, ScheduleError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     await tx
       .select({ id: applications.id })
       .from(applications)
@@ -233,6 +237,7 @@ export async function markHearingHeld(
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
   if (await isAfterTownToday(db, input.heldOn, now, signal)) return err('future_date')
   return await transactionResult<void, HeldError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const hearing = await lockHearingAfterApplication(tx, input.hearingId)
     if (hearing === null) return err('not_found')
     if (hearing.status !== 'scheduled' || hearing.properlyNoticedAt === null) {
@@ -249,7 +254,8 @@ export async function markHearingHeld(
       .set({ status: 'held', heldOn: input.heldOn })
       .where(eq(hearings.id, hearing.id))
     const app = await loadApplicationContext(tx, hearing.applicationId, signal)
-    if (app !== null && boardOfApplication(app) === 'zba') {
+    const appBoard = app === null ? null : boardOfApplication(app)
+    if (app !== null && appBoard !== null && !boardBehaviour(appBoard).acceptanceBeforeHearing) {
       await markClockMet(tx, app.id, packRoles().rules.zbaHearing, input.heldOn, signal)
     }
     if (hearing.kind !== 'rehearing') {

@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { appealNodes } from '@/db/schema'
+import { boardTypeFor } from '@/features/boards/boardFunctions'
 import { deliveryRuleFor, planDeliveries } from '@/features/decisions/delivery'
 import { startDeliveryClock } from '@/features/decisions/deliveryClocks'
 import { loadPack } from '@/features/packs/loadPack'
@@ -16,7 +17,8 @@ export async function planAppealDecisionDelivery(
 ): Promise<void> {
   await planDeliveries(tx, { appealNodeId: nodeId }, signal)
   if (!linked || input.outcome === undefined) return
-  const rule = deliveryRuleFor(loadPack(), 'zba')
+  const appealsKind = boardTypeFor('appeals')
+  const rule = appealsKind === null ? null : deliveryRuleFor(loadPack(), appealsKind)
   if (rule === null) return
   const [node] = await tx.select().from(appealNodes).where(eq(appealNodes.id, nodeId))
   if (node?.applicationId == null) return

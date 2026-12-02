@@ -10,6 +10,7 @@ import { hasCapability } from '@/features/authz/capabilities'
 import { computeRuleDue } from '@/features/clocks/ruleEngine'
 import { createClock, resolveClockLength } from '@/features/clocks/startClocks'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
@@ -117,6 +118,7 @@ export async function applyRuleTransition(
   return await transactionResult<{ affected: number }, 'already_applied' | 'forbidden'>(
     db,
     async (tx) => {
+      await lockClosuresShared(tx)
       const claimed = await tx
         .insert(ruleTransitionsApplied)
         .values({ id: t.id, appliedBy: actorLabel(actor), affected: 0 })

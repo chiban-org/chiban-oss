@@ -1,6 +1,6 @@
 import { packHasPlumbingScope } from '@/features/authz/classificationScope'
 import { appealsMemberLocal, DEMO_DOMAIN } from '@/features/demo/domain'
-import { boardShort, recordsRequests } from '@/features/packs/vocabulary'
+import { functionBoardShort, recordsRequests } from '@/features/packs/vocabulary'
 
 export interface DemoPersona {
   email: string
@@ -69,8 +69,8 @@ function basePersonas(): DemoPersona[] {
     },
     {
       email: demo(appealsMemberLocal()),
-      role: `${boardShort('zba')} member`,
-      summary: `Reads the packet for the appeals and variances before the ${boardShort('zba')}.`,
+      role: `${functionBoardShort('appeals')} member`,
+      summary: `Reads the packet for the appeals and variances before the ${functionBoardShort('appeals')}.`,
       kind: 'public',
       home: '/board',
     },

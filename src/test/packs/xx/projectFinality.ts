@@ -81,7 +81,7 @@ const GENERAL_ROUTES: AppealRoute[] = [
 
 const PLANNING_FINAL_ROUTE: AppealRoute = {
   from: 'zba_decision',
-  when: { finalReviewBoard: 'planning_board', label: 'planning body gave the final approval' },
+  when: { finalReviewBoard: 'land_board', label: 'planning body gave the final approval' },
   to: 'court_petition',
   windowRuleKey: XX_PB_FINAL_WINDOW.key,
   citation: CITATION,

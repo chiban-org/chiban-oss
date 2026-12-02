@@ -65,6 +65,19 @@ describe('pack registry', () => {
     expect(packHolidayCalendar().holidayName('2027-03-03' as CivilDate)).toBeNull()
   })
 
+  it.each([
+    ['nh'],
+    ['me'],
+    ['xx'],
+  ])('declares every appeal route finalReviewBoard is a declared board type for %s', (id) => {
+    const pack = id === 'xx' ? XX_PACK : packById(id)
+    const declared = pack.manifest.boardTypes.map((t) => t.key)
+    const named = pack.appealRoutes.flatMap((r) =>
+      r.when?.finalReviewBoard === undefined ? [] : [r.when.finalReviewBoard],
+    )
+    expect(named.filter((kind) => !declared.includes(kind))).toEqual([])
+  })
+
   it('validates the overriding pack with the manifest schema', () => {
     const broken = { ...XX_PACK, manifest: { ...XX_PACK.manifest, rules: [] } }
     withPackForTest(broken, () => {

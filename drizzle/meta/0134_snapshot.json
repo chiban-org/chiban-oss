@@ -1,5 +1,5 @@
 {
-  "id": "a283193f-4335-407e-b314-51b59a57b9a0",
+  "id": "e1b8753a-a69a-44a4-9f80-bdd9544ee56b",
   "prevId": "28188a82-c368-4164-8fae-6eab3627958e",
   "version": "7",
   "dialect": "postgresql",
@@ -2401,6 +2401,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "board_function": {
+          "name": "board_function",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "name": {
           "name": "name",
           "type": "text",
@@ -2434,18 +2440,18 @@
         }
       },
       "indexes": {
-        "boards_one_active_unique_kind_idx": {
-          "name": "boards_one_active_unique_kind_idx",
+        "boards_one_active_per_function_idx": {
+          "name": "boards_one_active_per_function_idx",
           "columns": [
             {
-              "expression": "kind",
+              "expression": "board_function",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "where": "\"boards\".\"archived_at\" is null and \"boards\".\"kind\" in ('planning_board', 'zba')",
+          "where": "\"boards\".\"archived_at\" is null and \"boards\".\"board_function\" in ('planning', 'appeals')",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -4625,88 +4631,6 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.determination_answers": {
-      "name": "determination_answers",
-      "schema": "",
-      "columns": {
-        "application_id": {
-          "name": "application_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "determination_key": {
-          "name": "determination_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "answer": {
-          "name": "answer",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reference": {
-          "name": "reference",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "suggested": {
-          "name": "suggested",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "supplier_key": {
-          "name": "supplier_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "determined_on": {
-          "name": "determined_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "determined_by": {
-          "name": "determined_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "determination_answers_application_id_applications_id_fk": {
-          "name": "determination_answers_application_id_applications_id_fk",
-          "tableFrom": "determination_answers",
-          "tableTo": "applications",
-          "columnsFrom": ["application_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "determination_answers_application_id_determination_key_pk": {
-          "name": "determination_answers_application_id_determination_key_pk",
-          "columns": ["application_id", "determination_key"]
-        }
-      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -14459,6 +14383,119 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.des_proximity_determinations": {
+      "name": "des_proximity_determinations",
+      "schema": "",
+      "columns": {
+        "application_id": {
+          "name": "application_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "suggested": {
+          "name": "suggested",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "determination": {
+          "name": "determination",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "determined_by": {
+          "name": "determined_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "determined_on": {
+          "name": "determined_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "des_proximity_determinations_application_id_applications_id_fk": {
+          "name": "des_proximity_determinations_application_id_applications_id_fk",
+          "tableFrom": "des_proximity_determinations",
+          "tableTo": "applications",
+          "columnsFrom": ["application_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.regional_impact_determinations": {
+      "name": "regional_impact_determinations",
+      "schema": "",
+      "columns": {
+        "application_id": {
+          "name": "application_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "determination": {
+          "name": "determination",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "previous_board_ref": {
+          "name": "previous_board_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "determined_on": {
+          "name": "determined_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "determined_by": {
+          "name": "determined_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "regional_impact_determinations_application_id_applications_id_fk": {
+          "name": "regional_impact_determinations_application_id_applications_id_fk",
+          "tableFrom": "regional_impact_determinations",
+          "tableTo": "applications",
+          "columnsFrom": ["application_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.regional_impact_notices": {
       "name": "regional_impact_notices",
       "schema": "",
@@ -14589,6 +14626,59 @@
           "columns": ["application_id", "municipality_key"]
         }
       },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.source_water_determinations": {
+      "name": "source_water_determinations",
+      "schema": "",
+      "columns": {
+        "application_id": {
+          "name": "application_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "determination": {
+          "name": "determination",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "supplier_key": {
+          "name": "supplier_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "determined_by": {
+          "name": "determined_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "determined_on": {
+          "name": "determined_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "source_water_determinations_application_id_applications_id_fk": {
+          "name": "source_water_determinations_application_id_applications_id_fk",
+          "tableFrom": "source_water_determinations",
+          "tableTo": "applications",
+          "columnsFrom": ["application_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

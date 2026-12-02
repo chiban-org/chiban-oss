@@ -2,7 +2,7 @@ import type { EnforcementStatus } from '@/db/schema'
 import { cureRules } from '@/features/enforcement/cureRules'
 import { ROLE_LABELS } from '@/features/enforcement/labels'
 import type { RecipientRole } from '@/features/packs/schema'
-import { boardAbbrev } from '@/features/packs/vocabulary'
+import { functionBoardAbbrev } from '@/features/packs/vocabulary'
 import { formatCivilDate } from '@/lib/formatDate'
 import { noticeOfViolationSent } from './noticeRequirement'
 import { orderAvailableForFindings } from './orderAvailability'
@@ -230,7 +230,7 @@ function afterOrderStep(input: CasePlanInput): Step {
 }
 
 export function stayStepTask(): string {
-  return `Wait for the ${boardAbbrev('zba')} decision`
+  return `Wait for the ${functionBoardAbbrev('appeals')} decision`
 }
 
 function stayStep(): Step {

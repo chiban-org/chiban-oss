@@ -77,12 +77,14 @@ describe('me pack', () => {
     const text = JSON.stringify(ME_PACK)
     const terms = [/\bRSA\b/, /\bZBA\b/, /selectmen/i, /Right-to-Know/i, /\bNH\b/, /New Hampshire/]
     expect(terms.filter((term) => term.test(text)).map(String)).toEqual([])
-    expect(ME_PACK.boardKinds.zba).toMatchObject({
+    expect(ME_PACK.manifest.boardTypes.find((t) => t.key === 'zba')).toMatchObject({
       label: 'Board of Appeals',
       shortLabel: 'Board of Appeals',
       abbreviation: 'BOA',
     })
-    expect(ME_PACK.boardKinds.planning_board.label).toBe('Planning Board')
+    expect(ME_PACK.manifest.boardTypes.find((t) => t.key === 'planning_board')?.label).toBe(
+      'Planning Board',
+    )
     const help = ME_PACK.labels.significantDecisionHelp ?? ''
     for (const part of [
       '30-A MRSA §4481(1)',
@@ -144,7 +146,9 @@ describe('me pack', () => {
       { classifications: ['me.building_permit'], provisionKinds: [] },
       { classifications: [], provisionKinds: ['building_code'] },
     ])
-    expect(localOptions.townFacts).toEqual([{ key: 'residents', label: 'Residents' }])
+    expect(localOptions.townFacts).toEqual([
+      { key: 'residents', label: 'Residents', historyLabel: 'Residents' },
+    ])
     expect(localOptions.constraints).toEqual([
       {
         fact: 'residents',

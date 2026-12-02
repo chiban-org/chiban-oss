@@ -1,11 +1,11 @@
 import type { ClockRow } from '@/features/clocks/adjustClock'
-import { computeDue, rollToOpenDay } from '@/features/clocks/computeDue'
+import { computeDue, isNonBusinessDay, rollToOpenDay } from '@/features/clocks/computeDue'
 import { closedDayMove } from '@/features/clocks/countingRules'
 import { describeCounting } from '@/features/clocks/describeCounting'
 import { dueInputFor } from '@/features/clocks/ruleEngine'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import type { ClockRule } from '@/features/packs/schema'
-import { addDays, type CivilDate, compareCivil, daysBetween } from '@/types/civilDate'
+import { type CivilDate, compareCivil } from '@/types/civilDate'
 
 export interface ClockMove {
   computedDue: CivilDate
@@ -15,30 +15,38 @@ export interface ClockMove {
   status: 'running' | 'overdue'
 }
 
+export interface ClosureCalendars {
+  before: TownCalendar
+  after: TownCalendar
+}
+
 export function movedClock(
   clock: ClockRow,
   rule: ClockRule,
-  calendar: TownCalendar,
+  calendars: ClosureCalendars,
   today: CivilDate,
 ): ClockMove | null {
+  const calendar = calendars.after
   if (rule.direction !== 'after') return null
   if (clock.status !== 'running' && clock.status !== 'overdue') return null
   const length = { unit: clock.lengthUnit, value: clock.lengthValue }
   const input = dueInputFor(rule, length, clock.startDate as CivilDate, calendar)
   const recomputed = computeDue(input)
   const storedComputed = clock.computedDue as CivilDate
-  if (compareCivil(recomputed.due, storedComputed) <= 0) return null
-  const shifted = addDays(
-    clock.currentDue as CivilDate,
-    daysBetween(storedComputed, recomputed.due),
-  )
-  const rolls = closedDayMove(calendar.policy, rule) === 'next'
-  const currentDue = rolls ? rollToOpenDay(shifted, 1, input.holidays) : shifted
+  const baseMoved = compareCivil(recomputed.due, storedComputed) > 0
+  const stored = clock.currentDue as CivilDate
+  const closedByChange =
+    isNonBusinessDay(stored, input.holidays) &&
+    !isNonBusinessDay(stored, calendars.before.asOf(input.start))
+  const rolls = closedDayMove(calendar.policy, rule) === 'next' && closedByChange
+  const kept = rolls ? rollToOpenDay(stored, 1, input.holidays) : stored
+  const currentDue = baseMoved && compareCivil(recomputed.due, kept) > 0 ? recomputed.due : kept
+  if (!baseMoved && compareCivil(currentDue, stored) === 0) return null
   return {
-    computedDue: recomputed.due,
+    computedDue: baseMoved ? recomputed.due : storedComputed,
     currentDue,
-    rolledFrom: recomputed.rolledFrom,
-    countingMethod: describeCounting(input, recomputed),
+    rolledFrom: baseMoved ? recomputed.rolledFrom : (clock.rolledFrom as CivilDate | null),
+    countingMethod: baseMoved ? describeCounting(input, recomputed) : clock.countingMethod,
     status:
       clock.status === 'overdue' && compareCivil(currentDue, today) < 0 ? 'overdue' : 'running',
   }

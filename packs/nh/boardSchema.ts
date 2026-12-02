@@ -1,4 +1,4 @@
-import { type BoardType, boardKindNamesOf } from '@/features/packs/schema'
+import type { BoardType } from '@/features/packs/schema'
 
 export const NH_BOARD_TYPES: BoardType[] = [
   {
@@ -92,8 +92,6 @@ export const NH_BOARD_TYPES: BoardType[] = [
     description: 'Any other town body that meets and keeps minutes.',
   },
 ]
-
-export const NH_BOARD_KINDS = boardKindNamesOf(NH_BOARD_TYPES)
 
 export const CLASSIFICATION_KEYS = [
   'nh.building_permit',

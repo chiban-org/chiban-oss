@@ -1,9 +1,14 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { type DocumentItem, documentStageLabel } from '@/features/applications/documentItemSchema'
+import { boardBehaviour, functionOfBoard } from '@/features/boards/boardFunctions'
 import { activePack } from '@/features/packs/registry'
 import { presentKeys } from '@/features/packs/roles'
-import type { ProceedingClassification, StarterBundle } from '@/features/packs/schema'
-import { boardLabel } from '@/features/packs/vocabulary'
+import type {
+  BoardFunction,
+  ProceedingClassification,
+  StarterBundle,
+} from '@/features/packs/schema'
+import { boardLabel, functionBoardLabel } from '@/features/packs/vocabulary'
 import { generatedFrontMatter } from '@/lib/generatedFrontMatter'
 import { feeLineText, fieldLabels } from './feeText'
 import { escapeText, joinBlocks } from './markdown'
@@ -31,23 +36,30 @@ function localPermit(c: ProceedingClassification): boolean {
   return c.boardKind === null && !buildingOrTrade(c) && !plumbingInspectorOwns(c)
 }
 
+function boardFunctionOf(c: ProceedingClassification): BoardFunction | null {
+  return c.boardKind === null ? null : functionOfBoard(c.boardKind)
+}
+
 function groups(): readonly StarterGroup[] {
   return [
     { title: 'Building and trade permits', includes: buildingOrTrade },
     { title: 'Plumbing permits', includes: plumbingInspectorOwns },
     {
-      title: `${boardLabel('planning_board')} applications`,
-      includes: (c) => c.boardKind === 'planning_board',
+      title: `${functionBoardLabel('planning')} applications`,
+      includes: (c) => boardFunctionOf(c) === 'planning',
     },
-    { title: `${boardLabel('zba')} applications`, includes: (c) => c.boardKind === 'zba' },
+    {
+      title: `${functionBoardLabel('appeals')} applications`,
+      includes: (c) => boardFunctionOf(c) === 'appeals',
+    },
     { title: 'Local permits and registrations', includes: localPermit },
   ]
 }
 
-function decidedByText(classification: ProceedingClassification): string {
+export function decidedByText(classification: ProceedingClassification): string {
   const { boardKind } = classification
   if (boardKind === null) return 'No board hears it.'
-  if (boardKind === 'planning_board' || boardKind === 'zba') {
+  if (boardBehaviour(boardKind).decidesApplications) {
     return `The ${boardLabel(boardKind)} decides it.`
   }
   return 'A town board hears it.'

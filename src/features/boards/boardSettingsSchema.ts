@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { boardBehaviour } from '@/features/boards/boardFunctions'
 import type { BoardKind } from '@/features/packs/schema'
 import { civilDateSchema } from '@/features/packs/schema'
 
@@ -55,7 +56,7 @@ export const BOARD_SETTINGS_DEFAULT: BoardSettingsBody = {
 function defaultNotice(kind: BoardKind): BoardSettingsEntry['publicNotice'] {
   return {
     posting: true,
-    publication: kind === 'zba',
+    publication: boardBehaviour(kind).publishesNoticeByDefault,
     newspaper: null,
     bulletinBoards: [],
     websiteUrl: null,

@@ -14,6 +14,7 @@ const LocalOptionGatesSchema = z.object({
 const optionBase = {
   key: z.string().min(1),
   label: z.string().min(1),
+  historyLabel: z.string().min(1).optional(),
   citation: OptionCitationSchema,
   gates: LocalOptionGatesSchema,
 }
@@ -33,7 +34,11 @@ export const LocalOptionSchema = z.discriminatedUnion('kind', [
   OnOffOptionSchema,
   ChoiceOptionSchema,
 ])
-export const TownFactSchema = z.object({ key: z.string().min(1), label: z.string().min(1) })
+export const TownFactSchema = z.object({
+  key: z.string().min(1),
+  label: z.string().min(1),
+  historyLabel: z.string().min(1).optional(),
+})
 export const LocalOptionConstraintSchema = z.object({
   fact: z.string().min(1),
   above: z.number().int().min(0),

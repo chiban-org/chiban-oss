@@ -1,6 +1,7 @@
 import { boardKindOf } from '@/features/applications/applicationTypeSchema'
+import { functionOfBoard } from '@/features/boards/boardFunctions'
 import { activePack } from '@/features/packs/registry'
-import { boardShort } from '@/features/packs/vocabulary'
+import { functionBoardShort } from '@/features/packs/vocabulary'
 
 export interface GroupableType {
   key: string
@@ -22,16 +23,17 @@ export interface TypeGroup {
 function groupOrder(): string[] {
   return [
     'Building office',
-    boardShort('planning_board'),
-    boardShort('zba'),
+    functionBoardShort('planning'),
+    functionBoardShort('appeals'),
     'Registrations and other',
   ]
 }
 
 function groupOf(type: GroupableType): string {
   const board = boardKindOf(type.classification)
-  if (board === 'planning_board') return boardShort('planning_board')
-  if (board === 'zba') return boardShort('zba')
+  const fn = board === null ? null : functionOfBoard(board)
+  if (fn === 'planning') return functionBoardShort('planning')
+  if (fn === 'appeals') return functionBoardShort('appeals')
   const office = activePack().portal.officeClassifications
   return type.classification !== undefined && office.includes(type.classification)
     ? 'Building office'

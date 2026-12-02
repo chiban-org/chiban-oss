@@ -5,15 +5,15 @@ import { clocks } from '@/db/schema'
 import { type AnyActor, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import { meetingBoundSpec } from '@/features/clocks/meetingBound'
-import type { TownCalendar } from '@/features/clocks/townCalendar'
-import { movedClock } from '@/features/officeClosures/movedClock'
+import { type ClosureCalendars, movedClock } from '@/features/officeClosures/movedClock'
+import { moveReceiptNoticeItems } from '@/features/officeClosures/moveNoticeItems'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
 
 export async function moveOpenClocks(
   tx: Tx,
   actor: AnyActor,
-  calendar: TownCalendar,
+  calendars: ClosureCalendars,
   today: CivilDate,
   signal: AbortSignal,
   closedOn?: CivilDate,
@@ -24,6 +24,7 @@ export async function moveOpenClocks(
     .select()
     .from(clocks)
     .where(inArray(clocks.status, ['running', 'overdue']))
+    .for('update')
   const movedIds: string[] = []
   for (const clock of open) {
     const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
@@ -37,7 +38,7 @@ export async function moveOpenClocks(
       )
     }
     if (meetingBoundSpec(rule, pack) !== null) continue
-    const move = movedClock(clock, rule, calendar, today)
+    const move = movedClock(clock, rule, calendars, today)
     if (move === null) continue
     await tx.update(clocks).set(move).where(eq(clocks.id, clock.id))
     await writeAudit(
@@ -60,6 +61,18 @@ export async function moveOpenClocks(
           currentDue: move.currentDue,
           status: move.status,
         },
+      },
+      signal,
+    )
+    await moveReceiptNoticeItems(
+      tx,
+      actor,
+      {
+        applicationId: clock.applicationId,
+        leadRuleKey: clock.ruleKey,
+        from: clock.computedDue as CivilDate,
+        to: move.computedDue,
+        closedOn,
       },
       signal,
     )

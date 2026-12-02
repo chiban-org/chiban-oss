@@ -38,11 +38,11 @@ export const XX_SCENARIOS: PackScenarios = {
     townName: 'Town of Kestrel Hollow',
     boardNames: [
       {
-        kind: 'planning_board',
+        kind: 'land_board',
         name: 'Kestrel Hollow Land Use Board',
         shortName: 'Land Use Board',
       },
-      { kind: 'zba', name: 'Kestrel Hollow Appeals Panel', shortName: 'Appeals Panel' },
+      { kind: 'review_panel', name: 'Kestrel Hollow Appeals Panel', shortName: 'Appeals Panel' },
     ],
   },
   types: [],

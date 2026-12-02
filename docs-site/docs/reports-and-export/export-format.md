@@ -632,6 +632,7 @@ File: `data/boards.ndjson`. Ordered by id.
 
 - `id`: uuid
 - `kind`: text
+- `board_function`: text
 - `name`: text
 - `short_name`: text
 - `archived_at`: timestamp with time zone, nullable

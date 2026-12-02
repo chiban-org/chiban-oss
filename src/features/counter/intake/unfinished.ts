@@ -13,6 +13,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { transitionApplication } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import { mayUseCounter } from '@/features/counter/counterAccess'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { err, ok, type Result } from '@/types/result'
 
@@ -91,6 +92,7 @@ export async function discardCounterIntake(
     )
   if (row === undefined) return err('not_unfinished')
   return await transactionResult<void, DiscardError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const moved = await transitionApplication(
       tx,
       actor,

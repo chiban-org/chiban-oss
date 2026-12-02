@@ -65,7 +65,7 @@ const OverlayProfileSchema = z.strictObject({
   website: profile.website.optional(),
   officeHours: profile.officeHours.optional(),
   letterheadFooter: z.string().trim().optional(),
-  boards: z.partialRecord(BoardKindSchema, BoardLetterheadSchema).optional(),
+  boards: z.record(BoardKindSchema, BoardLetterheadSchema).optional(),
 })
 export type OverlayProfile = z.infer<typeof OverlayProfileSchema>
 
@@ -84,7 +84,7 @@ export const DemoOverlaySchema = z
     townProfile: OverlayProfileSchema.optional(),
     paymentSettings: OverlayPaymentsSchema.optional(),
     starters: z.array(TypeKeySchema).optional(),
-    boards: z.partialRecord(BoardKindSchema, OverlayBoardSchema).optional(),
+    boards: z.record(BoardKindSchema, OverlayBoardSchema).optional(),
     applicationTypes: z.record(TypeKeySchema, OverlayTypeSchema).optional(),
   })
   .superRefine((overlay, ctx) => {

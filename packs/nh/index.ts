@@ -1,5 +1,5 @@
 import { NH_APPEAL_ROUTES } from '@packs/nh/appealRoutes'
-import { CLASSIFICATION_KEYS, NH_BOARD_KINDS } from '@packs/nh/boardSchema'
+import { CLASSIFICATION_KEYS } from '@packs/nh/boardSchema'
 import { NH_STATE_CODE_SECTIONS } from '@packs/nh/buildingCodeSections'
 import { NH_COUNTING } from '@packs/nh/counting'
 import { nhLegalHolidays } from '@packs/nh/holidays'
@@ -45,7 +45,6 @@ const NH_COMMON_JOBS: readonly PackCommonJob[] = [
 export const NH_PACK: StatePack = {
   manifest: NH_PACK_MANIFEST,
   docsSlug: 'new-hampshire',
-  boardKinds: NH_BOARD_KINDS,
   classificationKeys: CLASSIFICATION_KEYS,
   starters: NH_STARTERS,
   inspectionSettingsDefault: NH_INSPECTION_SETTINGS_DEFAULT,

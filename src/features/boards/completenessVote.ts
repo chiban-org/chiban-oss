@@ -12,6 +12,7 @@ import {
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { boardBehaviour } from '@/features/boards/boardFunctions'
 import { boardOfApplication, declaresSubstep } from '@/features/boards/boardOf'
 import { getBoardSettings } from '@/features/boards/boardSettings'
 import { getMeeting } from '@/features/boards/meetings'
@@ -26,6 +27,7 @@ import {
 } from '@/features/clocks/startClocks'
 import { effectiveBindings } from '@/features/config/bindings'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
 import type { BoardKind } from '@/features/packs/schema'
@@ -147,6 +149,7 @@ export async function recordCompletenessVote(
   if (input.outcome === 'not_accepted' && reason === '') return err('reason_required')
   if (await isAfterTownToday(db, input.votedOn, now, signal)) return err('future_date')
   return await transactionResult<void, VoteError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     await tx
       .select({ id: applications.id })
       .from(applications)
@@ -170,7 +173,8 @@ export async function recordCompletenessVote(
     const meeting = checked.value
     const { rules } = packRoles()
     await markClockMet(tx, app.id, rules.planningBoardCompleteness, input.votedOn, signal)
-    if (boardKind === 'zba') await markClockMet(tx, app.id, rules.zbaHearing, input.votedOn, signal)
+    if (!boardBehaviour(boardKind).acceptanceBeforeHearing)
+      await markClockMet(tx, app.id, rules.zbaHearing, input.votedOn, signal)
     const moved = await moveOnVote(
       tx,
       actor,

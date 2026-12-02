@@ -76,7 +76,7 @@ describe('office closure actions', () => {
   })
 
   it('names the date field when the office is already closed that day', async () => {
-    const result = await actions.addClosureAction(form({ closedOn: '2027-12-11', reason: 'Snow' }))
+    const result = await actions.addClosureAction(form({ closedOn: '2027-11-25', reason: 'Snow' }))
     expect(result.ok).toBe(false)
     expect(!result.ok && result.fieldErrors?.closedOn).toBe(
       'The office is already closed that day.',

@@ -66,13 +66,13 @@ describe('a pack whose approval windows wait for the last municipal approval', (
     }
     expect(await projectFinality(fw.handle.db, fw.world.projectId, signal)).toEqual({
       finalOn: PB_VOTE,
-      finalReviewBoard: 'planning_board',
+      finalReviewBoard: 'land_board',
     })
     const [row] = await fw.handle.db
       .select()
       .from(projects)
       .where(eq(projects.id, fw.world.projectId))
-    expect([row?.finalApprovalOn, row?.finalReviewBoard]).toEqual([PB_VOTE, 'planning_board'])
+    expect([row?.finalApprovalOn, row?.finalReviewBoard]).toEqual([PB_VOTE, 'land_board'])
     expect(await petitionUntimely(await decisionNodeOf(variance), '2027-05-20')).toBe(false)
     expect(await petitionUntimely(await decisionNodeOf(plan), '2027-05-21')).toBe(false)
   })

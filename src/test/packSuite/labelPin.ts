@@ -7,12 +7,13 @@ import { RECIPIENT_ROLES } from '@/features/abutters/roles'
 import * as appealWords from '@/features/appeals/appealWords'
 import { stateLabel } from '@/features/applications/stateLabel'
 import { CORE_STATES } from '@/features/applications/states'
+import { packBoardTypes } from '@/features/boards/boardFunctions'
 import * as certificationWords from '@/features/boards/certificationWords'
 import { START_EVENT_LABELS } from '@/features/clocks/explainClock'
 import { OUTCOME_LABELS } from '@/features/decisions/labels'
 import { demoPersonas } from '@/features/demo/personas'
 import { withPackForTest } from '@/features/packs/registry'
-import { BOARD_KINDS, type StatePack } from '@/features/packs/schema'
+import type { StatePack } from '@/features/packs/schema'
 import {
   acknowledgementEnabled,
   boardAbbrev,
@@ -78,9 +79,9 @@ function packWords(): string[][] {
     ['rehearing noun', rehearing.noun],
     ['rehearing capitalised', rehearing.capitalised],
     ['acknowledgement', acknowledgementEnabled() ? 'yes' : 'no'],
-    ...BOARD_KINDS.map((kind) => [
+    ...packBoardTypes().map(({ key: kind }) => [
       'board',
-      vocabulary.boardLabel[kind],
+      vocabulary.boardLabel[kind] ?? '',
       boardShort(kind),
       boardAbbrev(kind),
       boardLabel(kind),

@@ -1,6 +1,6 @@
 import type { RecipientRole } from '@/features/abutters/roles'
 import { activePack } from '@/features/packs/registry'
-import { boardLabel, governingBody } from '@/features/packs/vocabulary'
+import { functionBoardLabel, governingBody } from '@/features/packs/vocabulary'
 
 const ENGINE_LABELS: Readonly<
   Record<Exclude<RecipientRole, 'nh_des' | 'planning_board' | 'municipal_officers'>, string>
@@ -25,7 +25,7 @@ export function capitalised(text: string): string {
 
 export function recipientRoleLabel(role: RecipientRole): string {
   if (role === 'nh_des') return activePack().labels.environmentalAgency
-  if (role === 'planning_board') return boardLabel('planning_board')
+  if (role === 'planning_board') return functionBoardLabel('planning')
   if (role === 'municipal_officers') return capitalised(governingBody())
   return ENGINE_LABELS[role]
 }

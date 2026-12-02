@@ -1,5 +1,5 @@
 import type { CaseActionKind, CaseActor, CaseWorkPlan } from '@/features/enforcement/workPlanTypes'
-import { boardAbbrev } from '@/features/packs/vocabulary'
+import { functionBoardAbbrev } from '@/features/packs/vocabulary'
 import { lowerFirst } from '@/lib/words'
 
 export interface NextStep {
@@ -11,7 +11,7 @@ function actorLabels(): Readonly<Record<CaseActor, string>> {
   return {
     town: 'Town',
     respondent: 'Respondent',
-    zba: boardAbbrev('zba'),
+    zba: functionBoardAbbrev('appeals'),
     court: 'Court',
     counsel: 'Town counsel',
   }

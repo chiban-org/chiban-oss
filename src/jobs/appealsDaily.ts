@@ -4,6 +4,7 @@ import type { Tx } from '@/db/client'
 import { applications, clocks, recordEvents } from '@/db/schema'
 import { finality } from '@/features/appeals/finality'
 import { recordFinalApproval } from '@/features/boards/exercise'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
@@ -84,6 +85,7 @@ export const appealsDailyJob = defineJob<DailyPayload>({
   intervalSeconds: SECONDS_PER_DAY,
   dedupKey: (p) => `appeals.daily:${p.today ?? 'scheduled'}`,
   handler: async (payload, ctx) => {
+    await lockClosuresShared(ctx.db)
     const today = payload.today ?? (await townToday(ctx.db, new Date(), ctx.signal))
     await closeAppealPeriods(ctx.db, today, ctx.signal)
     return ok(undefined)

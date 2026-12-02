@@ -16,6 +16,7 @@ import { lockInspectionAfterApplication } from '@/features/inspections/lockInspe
 import { inspectionTypeLabel } from '@/features/inspections/siteInfo'
 import { recordsInspection } from '@/features/inspections/visibility'
 import { INSPECTION_PARTY_ROLES, queueForParties } from '@/features/notifications/queue'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { recordSystemEvent } from '@/features/records/recordEvents'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
@@ -203,5 +204,8 @@ export async function recordInspectionResult(
     return err('forbidden')
   }
   const today = await townToday(db, deps.now ?? new Date(), signal)
-  return await transactionResult(db, (tx) => recordInTransaction(tx, actor, input, today, signal))
+  return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
+    return await recordInTransaction(tx, actor, input, today, signal)
+  })
 }

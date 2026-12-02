@@ -120,13 +120,15 @@ export async function proveEverything(
   setId: string,
   effectiveOn: CivilDate,
   now: Date,
+  lastProofDb: Db = db,
 ): Promise<void> {
   const status = await noticeStatus(db, setId, signal)
-  for (const channel of new Set(status.items.map((i) => i.channel))) {
+  const channels = [...new Set(status.items.map((i) => i.channel))]
+  for (const channel of channels) {
     const method = METHOD_FOR_CHANNEL[channel]
     if (method === undefined) throw new AppError(ErrorIds.DB_INVARIANT, `no method for ${channel}`)
     const proved = await recordProof(
-      db,
+      channel === channels.at(-1) ? lastProofDb : db,
       world.staff,
       {
         itemIds: status.items.filter((i) => i.channel === channel).map((i) => i.itemId),

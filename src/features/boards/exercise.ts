@@ -13,6 +13,7 @@ import { relianceFloorDue } from '@/features/clocks/relianceFloor'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { effectiveBindings } from '@/features/config/bindings'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import { packRoles } from '@/features/packs/roles'
@@ -38,6 +39,7 @@ export async function runningExerciseClock(tx: Tx, applicationId: string) {
     )
     .orderBy(desc(clocks.createdAt))
     .limit(1)
+    .for('update')
   return clock ?? null
 }
 
@@ -166,7 +168,8 @@ export async function recordRelianceResolution(
 ): Promise<Result<{ dueOn: CivilDate | null }, RelianceError>> {
   signal.throwIfAborted()
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
-  return await transactionResult<{ dueOn: CivilDate | null }, RelianceError>(db, (tx) =>
-    recordRelianceResolutionTx(tx, actor, input, signal),
-  )
+  return await transactionResult<{ dueOn: CivilDate | null }, RelianceError>(db, async (tx) => {
+    await lockClosuresShared(tx)
+    return await recordRelianceResolutionTx(tx, actor, input, signal)
+  })
 }

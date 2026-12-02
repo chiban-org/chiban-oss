@@ -23,6 +23,7 @@ import {
   type ServiceStatus,
   serviceStatus,
 } from '@/features/enforcement/serviceStatus'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import {
   type CeaseAndDesistRule,
@@ -146,6 +147,7 @@ export async function listRecipient(
   if (!parsed.success) return err('invalid')
   const value = parsed.data
   return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
     const order = await issuedOrderForUpdate(tx, value.orderId)
     if (order === undefined) return err('not_found')
     if (order.status === 'draft') return err('order_not_issued')
@@ -207,6 +209,7 @@ export async function recordRoleCheck(
   if (!parsed.success) return err('invalid')
   const value = parsed.data
   return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
     const order = await issuedOrderForUpdate(tx, value.orderId)
     if (order === undefined) return err('not_found')
     if (order.status === 'draft') return err('order_not_issued')

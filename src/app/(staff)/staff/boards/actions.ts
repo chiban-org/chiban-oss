@@ -14,6 +14,7 @@ import {
 import { tellPacketRecipientsCancelled } from '@/features/boards/packetCancel'
 import { recordBoardRegionalImpact } from '@/features/boards/regionalImpact'
 import { getMailTransport } from '@/features/mail/transport'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { resolveParcelId } from '@/features/parcels/resolveParcelId'
 import type { ActionResult } from '@/server/actionRunner'
 import { refuseField, runStaffForm } from '@/server/formInput'
@@ -144,7 +145,10 @@ export async function boardRegionalImpactAction(formData: FormData): Promise<Act
 
 export async function finalApprovalAction(formData: FormData): Promise<ActionResult> {
   return await runStaffForm(formData, FINAL_APPROVAL_FORM, async ({ db, actor, signal }, input) => {
-    const recorded = await db.transaction((tx) => recordFinalApproval(tx, actor, input, signal))
+    const recorded = await db.transaction(async (tx) => {
+      await lockClosuresShared(tx)
+      return await recordFinalApproval(tx, actor, input, signal)
+    })
     return errorOrField(
       recorded,
       'Final approval recorded. The deadline to exercise it is on the clocks.',

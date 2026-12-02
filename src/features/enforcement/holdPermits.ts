@@ -20,6 +20,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { applicationParcelIds, holdSuspends } from '@/features/enforcement/holdReads'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -203,6 +204,7 @@ async function actUnderHold(
   const allowed = await requireCapability(db, actor.userId, 'enforcement.manage', signal)
   if (!allowed.ok) return err('forbidden')
   return await transactionResult<void, HoldPermitError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const checked = await checkPermit(tx, input, action === 'revoked', signal)
     if (!checked.ok) return checked
     if (checked.value.move) {

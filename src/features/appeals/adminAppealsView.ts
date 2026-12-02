@@ -14,7 +14,7 @@ import { toGraphNodes } from '@/features/decisions/decisionView'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
-import { boardShort } from '@/features/packs/vocabulary'
+import { functionBoardShort } from '@/features/packs/vocabulary'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
@@ -57,7 +57,7 @@ export function appealStatusText(
   ends: CivilDate | null = null,
 ): string {
   if (appeal !== undefined)
-    return `Appealed to the ${boardShort('zba')} on ${formatCivilDate(appeal.occurredOn)}`
+    return `Appealed to the ${functionBoardShort('appeals')} on ${formatCivilDate(appeal.occurredOn)}`
   if (ends === null) return 'Not appealed.'
   return ends < today
     ? `Not appealed. The appeal window ended ${formatCivilDate(ends)}.`

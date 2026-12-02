@@ -14,6 +14,7 @@ import { boardOfApplication } from '@/features/boards/boardOf'
 import { appealRightsForDecision } from '@/features/decisions/appealRights'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import type { DecisionOutcome } from '@/features/packs/schema'
 import { documentFrame } from '@/features/pdf/documentFrame'
 import { loadPermitData, mergeContextOf, NOT_APPLICABLE } from '@/features/permits/permitData'
@@ -139,6 +140,7 @@ export async function decideStaffApplication(
   return await transactionResult<TransitionOutcome, TransitionError | StaffDecisionError>(
     db,
     async (tx) => {
+      await lockClosuresShared(tx)
       const moved = await transitionApplication(
         tx,
         actor,

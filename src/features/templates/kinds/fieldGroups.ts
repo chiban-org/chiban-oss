@@ -42,7 +42,7 @@ function groupOf(name: string): string {
 
 export function fieldGroups(
   kind: TemplateKind,
-  words: Pick<Vocabulary, 'boardLabel'>,
+  words: Pick<Vocabulary, 'appealsBoardLabel'>,
   signerRoles: readonly string[] = SIGNER_ROLES,
 ): FieldGroup[] {
   const allowed = allowedFields(kind)

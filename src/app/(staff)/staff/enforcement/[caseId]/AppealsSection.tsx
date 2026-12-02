@@ -9,7 +9,7 @@ import {
 } from '@/features/enforcement/labels'
 import { restraintIssuer, restraintIssuerOptions } from '@/features/enforcement/restraintWords'
 import { stayRuleActive } from '@/features/enforcement/stay'
-import { boardLabel } from '@/features/packs/vocabulary'
+import { functionBoardLabel } from '@/features/packs/vocabulary'
 import { formatCivilDate } from '@/lib/formatDate'
 import {
   appealAction,
@@ -55,7 +55,7 @@ export function AppealsSection({ detail, can }: { detail: CaseDetail; can: Can }
     .filter((d) => d.docKind === 'court_document')
     .map((d) => [d.documentId, d.title])
   return (
-    <Section id="appeals" title={`Appeals to the ${boardLabel('zba').toLowerCase()}`}>
+    <Section id="appeals" title={`Appeals to the ${functionBoardLabel('appeals').toLowerCase()}`}>
       {detail.appeals.length === 0 ? <p>No appeal has been filed.</p> : null}
       {detail.appeals.map((a) => (
         <article key={a.row.id} className="record-item space-y-2">

@@ -2,6 +2,7 @@ import { ME_PACK } from '@packs/me'
 import { describe, expect, it } from 'vitest'
 import { withPackForTest } from '@/features/packs/registry'
 import { groupPortalTypes } from '@/features/portal/typeGroups'
+import { XX_PACK } from '@/test/packs/xx'
 
 const TYPES = [
   { key: 'AR', label: 'Alarm system registration', classification: 'nh.local_permit_other' },
@@ -84,4 +85,14 @@ describe('groupPortalTypes under the Maine pack', () => {
     expect(keys.filter((k) => k === 'DEM')).toEqual(['DEM'])
     expect([...keys].sort()).toEqual(ME_TYPES.map((t) => t.key).sort())
   })
+})
+
+describe('groupPortalTypes by function', () => {
+  it('titles the board groups from the fictional pack board types', () =>
+    withPackForTest(XX_PACK, () => {
+      const { groups } = groupPortalTypes([
+        { key: 'VAR', label: 'Variance', classification: 'xx.board_variance' },
+      ])
+      expect(groups.map((g) => g.title)).toEqual(['Review Panel'])
+    }))
 })

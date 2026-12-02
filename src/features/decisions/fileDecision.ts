@@ -12,6 +12,7 @@ import { markClockMet, resolveClockLength, startClocksFor } from '@/features/clo
 import { deliverDecisionLetter } from '@/features/decisions/letterDelivery'
 import { isPrintedLetter, noticeProofDocumentIds } from '@/features/documents/evidence'
 import { isEvidenceKind } from '@/features/documents/types'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
@@ -73,6 +74,7 @@ export async function fileDecision(
     (await hasCapability(db, actor.userId, 'document.publish', signal))
   if (!allowed) return err('forbidden')
   return await transactionResult<{ late: boolean }, FileError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const [decision] = await tx
       .select()
       .from(boardDecisions)

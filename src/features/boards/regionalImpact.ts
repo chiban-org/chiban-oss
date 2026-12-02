@@ -20,6 +20,7 @@ import {
   answerSatisfies,
   requireRegionalImpactDetermination,
 } from '@/features/determinations/declared'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
 import { townToday } from '@/features/town/today'
@@ -113,6 +114,7 @@ export async function recordBoardRegionalImpact(
     answerSatisfies(requireRegionalImpactDetermination(), input.determination) === true
   if (namesMunicipalities && keys.length === 0) return err('municipality_required')
   return await transactionResult<void, BoardRegionalImpactError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const app = await loadApplicationContext(tx, input.applicationId, signal)
     if (app === null) return err('not_found')
     if (boardOfApplication(app) === null) return err('not_board')

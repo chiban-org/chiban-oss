@@ -1,3 +1,4 @@
+import { boardBehaviour } from '@/features/boards/boardFunctions'
 import { dueNext } from '@/features/clocks/clockSummary'
 import type { ClockExplanation } from '@/features/clocks/explainClock'
 import { packRoles } from '@/features/packs/roles'
@@ -9,8 +10,9 @@ import type { PlanBoard } from './workPlanTypes'
 
 function voteClock(boardKind: BoardKind): string | null {
   const { rules } = packRoles()
-  if (boardKind === 'planning_board') return rules.planningBoardCompleteness
-  return boardKind === 'zba' ? rules.zbaHearing : null
+  const behaviour = boardBehaviour(boardKind)
+  if (!behaviour.decidesApplications) return null
+  return behaviour.acceptanceBeforeHearing ? rules.planningBoardCompleteness : rules.zbaHearing
 }
 
 type Clock = Pick<

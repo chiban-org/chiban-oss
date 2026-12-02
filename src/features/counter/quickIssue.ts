@@ -31,6 +31,7 @@ import type { GateResult } from '@/features/gates/evaluateGates'
 import { issueInTransaction } from '@/features/issuance/issueApplication'
 import { feeBalance } from '@/features/ledger/feeBalance'
 import type { AllocationInput } from '@/features/ledger/types'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { getActiveProcessor } from '@/features/payments/processorAccounts'
 import type { ProcessorError } from '@/features/payments/processors/types'
@@ -182,6 +183,7 @@ export async function quickIssue(
     return err('not_configured')
   }
   const created = await transactionResult<QuickIssueResult, QuickIssueError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const target =
       input.applicationId === undefined
         ? await createCounterApplication(tx, actor, { input, typeBody }, signal, now)
@@ -232,8 +234,9 @@ export async function completeQuickIssue(
   if (!(await mayUseCounterForApplication(db, actor, input.applicationId, signal))) {
     return err('forbidden')
   }
-  const moved = await transactionResult(db, (tx) =>
-    issueInTransaction(
+  const moved = await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
+    return await issueInTransaction(
       tx,
       actor,
       { applicationId: input.applicationId, expectedRowVersion: input.expectedRowVersion },
@@ -242,8 +245,8 @@ export async function completeQuickIssue(
         ...(deps.now === undefined ? {} : { now: deps.now }),
         ...(deps.store === undefined ? {} : { store: deps.store }),
       },
-    ),
-  )
+    )
+  })
   if (!moved.ok) return err(moved.error)
   const [row] = await db.select().from(applications).where(eq(applications.id, input.applicationId))
   return ok({

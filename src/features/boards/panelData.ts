@@ -15,6 +15,7 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { type CoreState, TERMINAL_STATES } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { boardType } from '@/features/boards/boardFunctions'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { certificationPhrase } from '@/features/boards/certificationWords'
 import { type MeetingEligibility, meetingEligibility } from '@/features/boards/meetingEligibility'
@@ -158,7 +159,7 @@ export async function loadBoardPanel(
   return {
     applicationId,
     boardKind,
-    boardName: boardRow?.name ?? activePack().boardKinds[boardKind].label,
+    boardName: boardRow?.name ?? boardType(boardKind).label,
     missingBoard: boardRow === null ? missingBoardMessage(boardKind) : null,
     state: app.state,
     ...permissions,

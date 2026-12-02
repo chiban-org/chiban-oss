@@ -13,6 +13,7 @@ import {
 } from '@/features/authz/classificationScope'
 import { keysSatisfiedByCompletion } from '@/features/clocks/ruleEngine'
 import { markClockMet, startClocksFor } from '@/features/clocks/startClocks'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import { isBuildingPermit } from '@/features/packs/roles'
 import { townToday } from '@/features/town/today'
@@ -50,6 +51,7 @@ export async function markComplete(
   signal.throwIfAborted()
   if (!(await mayMarkComplete(db, actor, input.applicationId, signal))) return err('forbidden')
   return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
     await tx
       .select({ id: applications.id })
       .from(applications)

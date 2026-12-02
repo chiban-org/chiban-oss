@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { packById, withPackForTest } from '@/features/packs/registry'
 import {
   applicationOpenGroup,
   caseChip,
@@ -8,6 +9,7 @@ import {
   isInForce,
   parcelViewFor,
 } from '@/features/parcels/openGroups'
+import { XX_PACK } from '@/test/packs/xx'
 
 const permit = { board: false, approved: false }
 const board = { board: true, approved: true }
@@ -130,5 +132,15 @@ describe('which parcel page a viewer gets', () => {
     expect(parcelViewFor(['staff'])).toBe('office')
     expect(parcelViewFor(['finance'])).toBe('office')
     expect(parcelViewFor(['reviewer'])).toBe('office')
+  })
+})
+
+describe('an approval by the appeals board of any pack', () => {
+  it('reads as granted', () => {
+    const nh = withPackForTest(packById('nh'), () => decisionOutcome('approved', 'zba').label)
+    expect(nh.startsWith('Granted')).toBe(true)
+    expect(withPackForTest(XX_PACK, () => decisionOutcome('approved', 'review_panel').label)).toBe(
+      nh,
+    )
   })
 })
