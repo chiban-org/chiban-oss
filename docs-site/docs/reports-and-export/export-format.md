@@ -1811,6 +1811,7 @@ File: `data/notice_sets.ndjson`. Ordered by id.
 - `anchor_date`: date
 - `inherited_from`: uuid, nullable
 - `abutter_list_id`: uuid, nullable
+- `no_applicable_requirements`: boolean
 - `created_at`: timestamp with time zone
 
 ### notification_outbox

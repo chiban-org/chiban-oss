@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
+  boolean,
   date,
   index,
   integer,
@@ -20,6 +21,7 @@ export const noticeSets = pgTable(
     anchorDate: date('anchor_date', { mode: 'string' }).notNull(),
     inheritedFrom: uuid('inherited_from'),
     abutterListId: uuid('abutter_list_id'),
+    noApplicableRequirements: boolean('no_applicable_requirements').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('notice_sets_subject_idx').on(t.subjectKind, t.subjectId)],

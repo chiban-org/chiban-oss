@@ -50,7 +50,11 @@ export async function noticeStatus(
 ): Promise<NoticeStatus> {
   signal.throwIfAborted()
   const [own] = await db
-    .select({ applicationId: noticeSets.applicationId, inheritedFrom: noticeSets.inheritedFrom })
+    .select({
+      applicationId: noticeSets.applicationId,
+      inheritedFrom: noticeSets.inheritedFrom,
+      noApplicableRequirements: noticeSets.noApplicableRequirements,
+    })
     .from(noticeSets)
     .where(eq(noticeSets.id, setId))
   if (own?.inheritedFrom != null) return await noticeStatus(db, own.inheritedFrom, signal)
@@ -100,7 +104,9 @@ export async function noticeStatus(
       : (await noticeCostSummary(db, own.applicationId, signal)).dueCents
   return {
     items,
-    properlyNoticed: items.length > 0 && items.every((i) => i.state === 'proved_on_time'),
+    properlyNoticed:
+      (items.length > 0 || own?.noApplicableRequirements === true) &&
+      items.every((i) => i.state === 'proved_on_time'),
     noticeCostsDueCents: costs,
   }
 }
