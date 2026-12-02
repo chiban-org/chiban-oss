@@ -4,11 +4,7 @@ import { classificationOf } from '@/features/packs/probes/probe'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { type BoardWorld, setupBoardWorld, submitBoardApplication } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import {
-  xxWetlandLeadPack,
-  xxWetlandRoleOnlyPack,
-  xxWetlandStandaloneClockPack,
-} from '@/test/packs/xx/wetlandLead'
+import { xxWetlandLeadPack } from '@/test/packs/xx/wetlandLead'
 
 const signal = new AbortController().signal
 const pack = xxWetlandLeadPack()
