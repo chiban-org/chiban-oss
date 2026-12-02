@@ -111,7 +111,10 @@ export function beforeCodeFacts(beforeRoot: string, afterRoot: string): BeforeCo
   }
   const beforeCommit = String(commit.stdout).trim()
   const ancestor = git(afterRoot, ['merge-base', '--is-ancestor', beforeCommit, 'HEAD'])
+  const packSuite = git(beforeRoot, ['cat-file', '-e', 'HEAD:src/test/packSuite'])
   return {
+    beforeCommit,
+    beforeHasPackSuite: packSuite.status === 0,
     beforeTree: codeTreesOf(beforeRoot),
     headTree: codeTreesOf(afterRoot),
     beforeIsAncestor: ancestor.status === 0,

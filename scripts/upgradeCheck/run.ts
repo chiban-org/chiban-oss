@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { parseArgs } from 'node:util'
-import { beforeCodeRefusal, scratchDatabaseRefusal } from './guard'
+import { beforeCodeRefusal, childEnvironment, scratchDatabaseRefusal } from './guard'
 import {
   beforeCodeFacts,
   copyCheckInto,
@@ -27,7 +27,7 @@ const beforeRoot = path.resolve(values.before ?? '')
 const outDir = path.resolve(values.out ?? '')
 if (values.before === undefined || values.out === undefined) {
   console.error(
-    'usage: run.ts --before <pre-round worktree> --out <dir> [--pack nh|me] [--now ISO]',
+    'usage: DATABASE_URL=postgres://.../chiban_upgrade_<name> run.ts --before <pre-round worktree> --out <dir> [--pack nh|me] [--now ISO]',
   )
   process.exit(1)
 }
@@ -44,12 +44,11 @@ if (refusal !== null) {
   console.error(`refusing to run: ${refusal}`)
   process.exit(1)
 }
-const { DATABASE_URL: _dev, ...devValues } = envFileValues(envFile)
+const envFileDefaults = envFileValues(envFile)
 
 function envFor(pack: string): NodeJS.ProcessEnv {
   return {
-    ...devValues,
-    ...operator,
+    ...childEnvironment(operator, envFileDefaults),
     NODE_ENV: 'development',
     ENABLE_DEV_SIGN_IN: 'true',
     S3_BUCKET: SCRATCH_BUCKET,
