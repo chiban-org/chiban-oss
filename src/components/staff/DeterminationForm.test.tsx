@@ -4,6 +4,7 @@ import { NH_PACK } from '@packs/nh'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CsrfProvider } from '@/components/CsrfProvider'
+import type { DeterminationAnswerRow } from '@/features/determinations/answers'
 import { determinationByKey } from '@/features/determinations/declared'
 import { viewOf } from '@/features/determinations/panelView'
 import { withPackForTest } from '@/features/packs/registry'
@@ -24,6 +25,20 @@ const maineWaterView = withPackForTest(ME_PACK, () =>
     { key: 'fernhollow_water', name: 'Fernhollow Water District' },
   ]),
 )
+
+function recorded(determinationKey: string, answer: string): DeterminationAnswerRow {
+  return {
+    applicationId: 'a1',
+    determinationKey,
+    answer,
+    reference: null,
+    suggested: null,
+    reason: null,
+    supplierKey: null,
+    determinedOn: '2027-03-25',
+    determinedBy: 'u1',
+  }
+}
 
 function show(view: typeof nhDesView) {
   render(
@@ -84,5 +99,35 @@ describe('DeterminationForm', () => {
     expect(screen.getByLabelText<HTMLSelectElement>(/^Determination( \*)?$/).value).toBe(
       'not_within',
     )
+  })
+
+  it('keeps the map suggestion over a recorded NH answer', () => {
+    const view = withPackForTest(NH_PACK, () =>
+      viewOf(
+        determinationByKey('nh.des_proximity'),
+        recorded('nh.des_proximity', 'within_500ft'),
+        { text: 'The map suggests x.', distanceText: '', answer: 'not_within' },
+        [],
+      ),
+    )
+    show(view)
+    expect(screen.getByLabelText<HTMLSelectElement>(/^Determination( \*)?$/).value).toBe(
+      'not_within',
+    )
+  })
+
+  it('starts a Maine determination on the recorded answer', () => {
+    const view = withPackForTest(ME_PACK, () =>
+      viewOf(
+        determinationByKey('me.source_water'),
+        recorded('me.source_water', 'not_within'),
+        null,
+        [],
+      ),
+    )
+    show(view)
+    expect(
+      screen.getByLabelText<HTMLSelectElement>(/^Source water protection area( \*)?$/).value,
+    ).toBe('not_within')
   })
 })

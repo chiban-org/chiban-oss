@@ -29,7 +29,9 @@ export function DeterminationForm({
       <SelectField
         label={view.label}
         name="determination"
-        defaultValue={view.current.answer || (view.suggestion?.answer ?? '')}
+        defaultValue={
+          view.suggestion === null ? view.current.answer : (view.suggestion.answer ?? '')
+        }
         required
         options={[
           ['', 'Choose a determination'],
