@@ -713,6 +713,24 @@ References:
 - `final_inspection_id` refers to `inspections`
 - `document_id` refers to `documents`
 
+### citation_fine_schedule
+
+File: `data/citation_fine_schedule.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `offer_key`: text
+- `ordinance_section`: text
+- `label`: text
+- `fine_cents`: integer, nullable
+- `uncontested_fine_cents`: integer, nullable
+- `contested_max_cents`: integer, nullable
+- `effective_from`: date
+- `effective_to`: date, nullable
+- `civil_offense_confirmed_by`: uuid
+- `civil_offense_confirmed_at`: timestamp with time zone
+- `created_by`: uuid
+- `created_at`: timestamp with time zone
+
 ### clock_adjustments
 
 File: `data/clock_adjustments.ndjson`. Ordered by id.

@@ -19,6 +19,7 @@ export const ENFORCEMENT_SPECS: Spec[] = [
   { table: t.restrainingOrders },
   { table: t.counselReferrals },
   { table: t.counselOutcomes },
+  { table: t.citationFineSchedule },
   { table: t.enforcementFines },
   { table: t.developmentHolds },
   { table: t.holdPermitActions },
