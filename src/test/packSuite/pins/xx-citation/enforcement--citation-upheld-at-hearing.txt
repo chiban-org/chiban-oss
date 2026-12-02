@@ -107,10 +107,30 @@ You may appeal to the Vellmora court within 30 days.
 Page 1 of 1
 
 
+## Plan after the citation is issued
+Summary | Waiting on: Respondent (Robin Renter). Pay the fine or ask for a hearing. Response due March 12, 2027, 7 days left.
+Now | Pay the fine or ask for a hearing | Pay the fine or ask for a hearing | Respondent (Robin Renter) | none
+Due | Response due | 2027-03-12 | 7
+Before the order is issued | Finding recorded | done | 
+Before the order is issued | Notice of violation sent | open | 
+Before the order is issued | Receipt of the notice recorded | open | Penalty accrual starts when written notice is received.
+Before the order is issued | Order drafted | open | 
+Before the order is issued | Order issued | open | Only an officer on record as designated by the town can issue the order.
+Held | none
+## Plan after the hearing is scheduled
+Summary | Waiting on: Town. Send the hearing notice. Hearing notice due March 23, 2027, 18 days left.
+Now | Send the hearing notice | Send the hearing notice | Town | none
+Due | Hearing notice due | 2027-03-23 | 18
+Before the order is issued | Finding recorded | done | 
+Before the order is issued | Notice of violation sent | open | 
+Before the order is issued | Receipt of the notice recorded | open | Penalty accrual starts when written notice is received.
+Before the order is issued | Order drafted | open | 
+Before the order is issued | Order issued | open | Only an officer on record as designated by the town can issue the order.
+Held | none
 ## Plan on 2027-03-05
-Summary | Waiting on: Town. Send the notice of the final order.
-Now | Send the notice of the final order | Send the notice of the final order | Town | none
-Due | none
+Summary | Waiting on: Town. Resolve the case. Court appeal window ends April 29, 2027, 55 days left.
+Now | Resolve the case | Resolve the case | Town | none
+Due | Court appeal window ends | 2027-04-29 | 55
 Before the order is issued | Finding recorded | done | 
 Before the order is issued | Notice of violation sent | open | 
 Before the order is issued | Receipt of the notice recorded | open | Penalty accrual starts when written notice is received.
@@ -119,9 +139,9 @@ Before the order is issued | Order issued | open | Only an officer on record as 
 Held | none
 Exposure | none
 ## Plan on 2027-03-30
-Summary | Waiting on: Town. Send the notice of the final order.
-Now | Send the notice of the final order | Send the notice of the final order | Town | none
-Due | none
+Summary | Waiting on: Town. Resolve the case. Court appeal window ends April 29, 2027, 30 days left.
+Now | Resolve the case | Resolve the case | Town | none
+Due | Court appeal window ends | 2027-04-29 | 30
 Before the order is issued | Finding recorded | done | 
 Before the order is issued | Notice of violation sent | open | 
 Before the order is issued | Receipt of the notice recorded | open | Penalty accrual starts when written notice is received.
@@ -130,8 +150,8 @@ Before the order is issued | Order issued | open | Only an officer on record as 
 Held | none
 Exposure | none
 ## Plan on 2027-04-30
-Summary | Waiting on: Town. Send the notice of the final order.
-Now | Send the notice of the final order | Send the notice of the final order | Town | none
+Summary | Waiting on: Town. Resolve the case.
+Now | Resolve the case | Resolve the case | Town | none
 Due | none
 Before the order is issued | Finding recorded | done | 
 Before the order is issued | Notice of violation sent | open | 

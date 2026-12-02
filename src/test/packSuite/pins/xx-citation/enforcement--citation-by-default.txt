@@ -103,6 +103,16 @@ The citation is a final order.
 Page 1 of 1
 
 
+## Plan after the citation is issued
+Summary | Waiting on: Respondent (Robin Renter). Pay the fine or ask for a hearing. Response due March 12, 2027, 7 days left.
+Now | Pay the fine or ask for a hearing | Pay the fine or ask for a hearing | Respondent (Robin Renter) | none
+Due | Response due | 2027-03-12 | 7
+Before the order is issued | Finding recorded | done | 
+Before the order is issued | Notice of violation sent | open | 
+Before the order is issued | Receipt of the notice recorded | open | Penalty accrual starts when written notice is received.
+Before the order is issued | Order drafted | open | 
+Before the order is issued | Order issued | open | Only an officer on record as designated by the town can issue the order.
+Held | none
 ## Plan on 2027-03-05
 Summary | Waiting on: Town. Resolve the case.
 Now | Resolve the case | Resolve the case | Town | none

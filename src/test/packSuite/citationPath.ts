@@ -30,6 +30,7 @@ export interface CitationDrive {
   readonly enforcement: EnforcementWorld
   readonly planDates: readonly CivilDate[]
   readonly provisionKind: ProvisionKind
+  readonly snapshot: (title: string, on: CivilDate) => Promise<void>
 }
 
 function must<T>(result: { ok: true; value: T } | { ok: false; error: unknown }, what: string): T {
@@ -176,6 +177,7 @@ async function hearingBranch(drive: CitationDrive, citationId: string): Promise<
     ),
     'schedule hearing',
   )
+  await drive.snapshot('Plan after the hearing is scheduled', issuedOn)
   must(
     await recordCitationHearingNotice(
       db,
@@ -206,6 +208,16 @@ async function hearingBranch(drive: CitationDrive, citationId: string): Promise<
     ),
     'hearing',
   )
+  must(
+    await recordFinalOrderNotice(
+      db,
+      world.store,
+      enforcement.staff,
+      { finalOrderId: held.finalOrderId, sentOn: meetingDate, method: 'certified_mail' },
+      signal,
+    ),
+    'final order notice',
+  )
   const order = await liveFinalOrderOf(db, citationId)
   return order?.id === held.finalOrderId ? order.documentId : null
 }
@@ -230,6 +242,7 @@ export async function citationPath(
   finalOrderDocumentId: string | null
 }> {
   const issued = await citeCase(drive, caseId, findingId)
+  await drive.snapshot('Plan after the citation is issued', planDate(drive, 0))
   const citationDocumentId = await citationDocumentOf(drive.db, issued.citationId)
   const finalOrderDocumentId =
     branch === 'default'

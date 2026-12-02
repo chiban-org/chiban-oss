@@ -195,25 +195,32 @@ async function pathOf(
   heading: string
   documentId: string | null
   finalOrderDocumentId: string | null
+  steps: PinSection[]
 }> {
   const { c } = drive
+  const steps: PinSection[] = []
   if (isCitationCase(c)) {
     const findingId = (
       await detailOn(drive.db, drive.world.staff, caseId, c.planDates[0] as CivilDate)
     ).findings[0]?.id
     if (findingId === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'no finding to cite')
-    return await citationPath(
-      { ...drive, planDates: c.planDates, provisionKind: c.provisionKind },
+    const snapshot = async (title: string, on: CivilDate) => {
+      const detail = await detailOn(drive.db, drive.world.staff, caseId, on)
+      steps.push({ title, rows: planRows(planOf(detail)), ordered: true })
+    }
+    const path = await citationPath(
+      { ...drive, planDates: c.planDates, provisionKind: c.provisionKind, snapshot },
       c.procedure.branch,
       caseId,
       findingId,
     )
+    return { ...path, steps }
   }
   const path =
     c.procedure.kind === 'order'
       ? await orderPath(drive, c.procedure.judgment, c.provisionKind)
       : await curePath(drive, c.procedure.ruleKey, caseId)
-  return { ...path, finalOrderDocumentId: null }
+  return { ...path, finalOrderDocumentId: null, steps }
 }
 
 export async function enforcementPin(
@@ -245,6 +252,7 @@ export async function enforcementPin(
       ordered: true,
     })
   }
+  sections.push(...path.steps)
   for (const date of [...c.planDates].sort()) {
     const detail = await detailOn(db, world.staff, path.caseId, date)
     sections.push({
