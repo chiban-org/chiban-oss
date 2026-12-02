@@ -131,7 +131,9 @@ export async function citationResponseAction(formData: FormData): Promise<Action
     async ({ db, actor, signal }, input) =>
       settle(
         await recordCitationResponse(db, actor, input, signal),
-        input.kind === 'paid' ? 'Payment recorded.' : 'Hearing request recorded.',
+        input.kind === 'paid'
+          ? 'Recorded as paid. Now record the payment against the citation fine.'
+          : 'Hearing request recorded.',
       ),
   )
 }

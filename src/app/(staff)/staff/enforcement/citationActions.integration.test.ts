@@ -86,3 +86,17 @@ describe('the citation issue form', () => {
     })
   })
 })
+
+describe('the citation response form', () => {
+  it('records a payment response without claiming the payment is posted', async () => {
+    h.signIn(world.staff)
+    const [row] = await h.db.select().from(citations).where(eq(citations.caseId, caseId))
+    const result = await actions.citationResponseAction(
+      h.form({ citationId: row?.id ?? '', kind: 'paid', receivedOn: '2027-03-05' }),
+    )
+    expect(result).toEqual({
+      ok: true,
+      message: 'Recorded as paid. Now record the payment against the citation fine.',
+    })
+  })
+})
