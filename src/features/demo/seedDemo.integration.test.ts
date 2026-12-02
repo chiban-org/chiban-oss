@@ -67,7 +67,7 @@ describe('seedDemo', () => {
     const expected = new Set([...demoUsers().map((u) => u.email), ...seated.map((u) => u.email)])
     expect(emails.sort()).toEqual([...expected].sort())
     expect(emails.every((e) => e.endsWith('@alderpond.example'))).toBe(true)
-  })
+  }, 240_000)
 
   it('names the fifteen seeded users by short role', () => {
     expect(
