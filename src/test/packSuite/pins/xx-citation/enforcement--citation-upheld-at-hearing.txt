@@ -128,8 +128,8 @@ Before the order is issued | Order drafted | open |
 Before the order is issued | Order issued | open | Only an officer on record as designated by the town can issue the order.
 Held | none
 ## Plan on 2027-03-05
-Summary | Waiting on: Town. Resolve the case. Court appeal window ends April 29, 2027, 55 days left.
-Now | Resolve the case | Resolve the case | Town | none
+Summary | Waiting on: Town. Record the fine payment. Court appeal window ends April 29, 2027, 55 days left.
+Now | Record the fine payment | Record the fine payment | Town | none
 Due | Court appeal window ends | 2027-04-29 | 55
 Before the order is issued | Finding recorded | done | 
 Before the order is issued | Notice of violation sent | open | 
@@ -139,8 +139,8 @@ Before the order is issued | Order issued | open | Only an officer on record as 
 Held | none
 Exposure | none
 ## Plan on 2027-03-30
-Summary | Waiting on: Town. Resolve the case. Court appeal window ends April 29, 2027, 30 days left.
-Now | Resolve the case | Resolve the case | Town | none
+Summary | Waiting on: Town. Record the fine payment. Court appeal window ends April 29, 2027, 30 days left.
+Now | Record the fine payment | Record the fine payment | Town | none
 Due | Court appeal window ends | 2027-04-29 | 30
 Before the order is issued | Finding recorded | done | 
 Before the order is issued | Notice of violation sent | open | 
@@ -150,8 +150,8 @@ Before the order is issued | Order issued | open | Only an officer on record as 
 Held | none
 Exposure | none
 ## Plan on 2027-04-30
-Summary | Waiting on: Town. Resolve the case.
-Now | Resolve the case | Resolve the case | Town | none
+Summary | Waiting on: Town. Record the fine payment.
+Now | Record the fine payment | Record the fine payment | Town | none
 Due | none
 Before the order is issued | Finding recorded | done | 
 Before the order is issued | Notice of violation sent | open | 
