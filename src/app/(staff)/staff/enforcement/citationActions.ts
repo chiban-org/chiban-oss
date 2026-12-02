@@ -18,7 +18,9 @@ import {
   citationResponseForm,
   finalOrderNoticeForm,
   issueCitationForm,
+  RESIDENT_NOT_CONFIRMED,
   remedyResultForm,
+  residentRefusal,
   withdrawCitationForm,
 } from './citationForms'
 
@@ -39,6 +41,7 @@ const CITATION_COPY: Readonly<Record<string, string>> = {
   delivery_before_issue:
     'The copy for the town cannot be delivered before the citation was issued.',
   citation_open: 'That finding already has an open citation.',
+  resident_not_confirmed: RESIDENT_NOT_CONFIRMED,
   cure_period_open:
     'A notice gave the person until a later date to correct this violation. Cite it only after that date passes.',
   not_open: 'That citation is no longer waiting for a response.',
@@ -151,6 +154,7 @@ export async function finalOrderNoticeAction(formData: FormData): Promise<Action
     formData,
     finalOrderNoticeForm,
     async ({ db, actor, signal }, input) =>
+      residentRefusal(input) ??
       settle(
         await recordFinalOrderNotice(db, getObjectStore(), actor, input, signal),
         'Notice of the final order recorded.',

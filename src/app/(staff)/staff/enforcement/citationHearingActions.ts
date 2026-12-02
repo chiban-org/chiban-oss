@@ -12,7 +12,9 @@ import type { CivilDate } from '@/types/civilDate'
 import type { Result } from '@/types/result'
 import {
   citationHearingNoticeForm,
+  RESIDENT_NOT_CONFIRMED,
   recordCitationHearingForm,
+  residentRefusal,
   scheduleCitationHearingForm,
 } from './citationForms'
 
@@ -31,6 +33,7 @@ const HEARING_COPY: Readonly<Record<string, string>> = {
   notice_missing: 'Record the hearing notice before recording that the person did not appear.',
   notice_late:
     'The hearing notice went out late, so the person cannot be held to have failed to appear. Move the hearing to a later meeting.',
+  resident_not_confirmed: RESIDENT_NOT_CONFIRMED,
   findings_required: 'Enter the findings of the board.',
   nothing_ordered: 'An order that upholds the citation needs a fine, a remedy, or both.',
   fine_over_maximum: 'That fine is more than the most the board may impose for this citation.',
@@ -67,6 +70,8 @@ export async function citationHearingNoticeAction(formData: FormData): Promise<A
     formData,
     citationHearingNoticeForm,
     async ({ db, actor, signal }, input) => {
+      const refused = residentRefusal(input)
+      if (refused !== null) return refused
       const result = await recordCitationHearingNotice(db, actor, input, signal)
       const late = result.ok && !result.value.timely ? ' It went out after the notice was due.' : ''
       return settle(result, `Hearing notice recorded.${late}`)

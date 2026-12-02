@@ -19,6 +19,15 @@ import { Hidden } from './Section'
 
 type Variant = 'default' | 'outline'
 
+export function ResidentInformedField() {
+  return (
+    <CheckField
+      name="residentInformed"
+      label="When left at the home: it was left with a resident 18 or older who was told what it says."
+    />
+  )
+}
+
 export const NOTICE_METHODS: [string, string][] = Object.entries<string>(FINAL_NOTICE_METHOD_LABELS)
 
 const POSTING_HINT =
@@ -138,6 +147,7 @@ export function FinalOrderNoticeForm({
       <Hidden name="finalOrderId" value={finalOrderId} />
       <TextField label="Date sent" name="sentOn" type="date" required />
       <SelectField label="How it was sent" name="method" options={NOTICE_METHODS} required />
+      <ResidentInformedField />
     </ActionForm>
   )
 }

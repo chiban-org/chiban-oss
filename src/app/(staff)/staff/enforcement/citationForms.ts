@@ -12,6 +12,8 @@ import {
   requiredText,
 } from '@/features/input/schemas'
 import { CITATION_SERVICE_METHODS } from '@/features/packs/schema'
+import type { ActionResult } from '@/server/actionRunner'
+import { refuseField } from '@/server/formInput'
 import type { CivilDate } from '@/types/civilDate'
 
 const MINUTES_PER_HOUR = 60
@@ -59,6 +61,7 @@ export const finalOrderNoticeForm = (today: CivilDate) =>
     finalOrderId: recordId('a final order'),
     sentOn: civilDate('the date sent', { latest: today }),
     method: choice('how it was sent', FINAL_NOTICE_METHODS),
+    residentInformed: checkbox(),
   })
 
 export const remedyResultForm = (today: CivilDate) =>
@@ -84,6 +87,7 @@ export const citationHearingNoticeForm = (today: CivilDate) =>
     hearingId: recordId('a hearing'),
     sentOn: civilDate('the date sent', { latest: today }),
     method: choice('how it was sent', FINAL_NOTICE_METHODS),
+    residentInformed: checkbox(),
   })
 
 export const recordCitationHearingForm = (today: CivilDate) =>
@@ -98,3 +102,15 @@ export const recordCitationHearingForm = (today: CivilDate) =>
     remedyDueOn: optionalCivilDate('the remedy due date'),
     fineIfNotRemedied: optionalMoneyCents('the fine if not remedied', { min: 1 }),
   })
+
+export const RESIDENT_NOT_CONFIRMED =
+  'Confirm it was left with a resident 18 or older who was told what it says.'
+
+export function residentRefusal(input: {
+  method: (typeof FINAL_NOTICE_METHODS)[number]
+  residentInformed: boolean
+}): ActionResult | null {
+  return input.method === 'left_at_residence' && !input.residentInformed
+    ? refuseField('residentInformed', RESIDENT_NOT_CONFIRMED)
+    : null
+}

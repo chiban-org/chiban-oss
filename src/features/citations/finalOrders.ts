@@ -1,12 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm'
 import type { Db, DbOrTx, Tx } from '@/db/client'
-import {
-  type CitationRow,
-  citationFinalOrders,
-  citations,
-  type FinalNoticeMethod,
-  type FinalOrderRow,
-} from '@/db/schema'
+import { type CitationRow, citationFinalOrders, citations, type FinalOrderRow } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
@@ -14,6 +8,7 @@ import { requireCapability } from '@/features/authz/capabilities'
 import { recordCitationFine } from '@/features/citations/citationFines'
 import { citationBoardName, finalOrderDocumentInput } from '@/features/citations/citationPdf'
 import { citationRuleAt } from '@/features/citations/citationRule'
+import { deliveryProblem, type NoticeDelivery } from '@/features/citations/noticeDelivery'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
 import { documentFrame } from '@/features/pdf/documentFrame'
@@ -85,6 +80,7 @@ export type FinalOrderNoticeError =
   | 'already_noticed'
   | 'before_entry'
   | 'future_date'
+  | 'resident_not_confirmed'
 
 export async function lockFinalOrder(
   tx: Tx,
@@ -104,7 +100,7 @@ export async function recordFinalOrderNotice(
   db: Db,
   store: ObjectStore,
   actor: Actor,
-  input: { finalOrderId: string; sentOn: CivilDate; method: FinalNoticeMethod },
+  input: { finalOrderId: string; sentOn: CivilDate } & NoticeDelivery,
   signal: AbortSignal,
   now: Date = new Date(),
 ): Promise<Result<void, FinalOrderNoticeError>> {
@@ -120,6 +116,8 @@ export async function recordFinalOrderNotice(
     if (order.noticeSentOn !== null) return err('already_noticed')
     if (input.sentOn < order.enteredOn) return err('before_entry')
     if (input.sentOn > (await townToday(tx, now, signal))) return err('future_date')
+    const delivery = deliveryProblem(input)
+    if (delivery !== null) return err(delivery)
     if (order.documentId === null) {
       await storeFinalOrderDocument(tx, store, actor, { citation, order }, signal)
     }

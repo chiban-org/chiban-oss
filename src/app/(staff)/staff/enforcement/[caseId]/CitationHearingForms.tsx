@@ -6,7 +6,7 @@ import {
   recordCitationHearingAction,
   scheduleCitationHearingAction,
 } from '../citationHearingActions'
-import { NOTICE_METHODS } from './CitationForms'
+import { NOTICE_METHODS, ResidentInformedField } from './CitationForms'
 import { Hidden } from './Section'
 
 type Variant = 'default' | 'outline'
@@ -56,6 +56,7 @@ export function CitationHearingNoticeForm({
       <Hidden name="hearingId" value={hearingId} />
       <TextField label="Date sent" name="sentOn" type="date" required />
       <SelectField label="How it was sent" name="method" options={NOTICE_METHODS} required />
+      <ResidentInformedField />
     </ActionForm>
   )
 }

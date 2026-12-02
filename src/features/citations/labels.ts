@@ -25,7 +25,8 @@ export const CITATION_SERVICE_METHOD_LABELS: Readonly<Record<CitationServiceMeth
 
 export const FINAL_NOTICE_METHOD_LABELS: Readonly<Record<FinalNoticeMethod, string>> = {
   first_class_mail: 'First-class mail',
-  certified_mail: 'Certified mail',
+  certified_mail: 'Certified mail, return receipt requested',
   personal_delivery: 'Personal delivery',
-  left_at_residence: 'Left at the residence',
+  left_at_residence:
+    "Left at the person's home with a resident 18 or older who was told what it says",
 }

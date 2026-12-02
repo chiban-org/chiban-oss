@@ -6,7 +6,6 @@ import {
   citationHearings,
   citations,
   enforcementCases,
-  type FinalNoticeMethod,
 } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
@@ -15,6 +14,7 @@ import { requireCapability } from '@/features/authz/capabilities'
 import { citationClocks, citationRuleAt, packCitationRule } from '@/features/citations/citationRule'
 import { activeEnforcementBoard } from '@/features/citations/enforcementBoard'
 import { lockCitationThenHearing } from '@/features/citations/hearingLock'
+import { deliveryProblem, type NoticeDelivery } from '@/features/citations/noticeDelivery'
 import { computeSubjectDue } from '@/features/clocks/subjectDue'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
@@ -115,11 +115,12 @@ export type HearingNoticeError =
   | 'future_date'
   | 'already_recorded'
   | 'not_awaiting_hearing'
+  | 'resident_not_confirmed'
 
 export async function recordCitationHearingNotice(
   db: Db,
   actor: Actor,
-  input: { hearingId: string; sentOn: CivilDate; method: FinalNoticeMethod },
+  input: { hearingId: string; sentOn: CivilDate } & NoticeDelivery,
   signal: AbortSignal,
   now: Date = new Date(),
 ): Promise<Result<{ timely: boolean }, HearingNoticeError>> {
@@ -135,6 +136,8 @@ export async function recordCitationHearingNotice(
     if (hearing.status !== 'scheduled') return err('not_scheduled')
     if (input.sentOn > (await townToday(tx, now, signal))) return err('future_date')
     if (hearing.noticeSentOn !== null) return err('already_recorded')
+    const delivery = deliveryProblem(input)
+    if (delivery !== null) return err(delivery)
     await tx
       .update(citationHearings)
       .set({ noticeSentOn: input.sentOn, noticeMethod: input.method })
