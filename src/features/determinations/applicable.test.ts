@@ -32,5 +32,8 @@ describe('applicableDeterminationKeys', () => {
     withPackForTest(packById('me'), () => {
       const subdivision = classificationOf('me.pb_subdivision')
       expect(applicableDeterminationKeys(subdivision, 'on_receipt')).toContain('me.source_water')
+      expect(applicableDeterminationKeys(subdivision, 'before_hearing')).not.toContain(
+        'me.source_water',
+      )
     }))
 })

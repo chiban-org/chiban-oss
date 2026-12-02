@@ -25,22 +25,27 @@ export function noticeDeterminationKeys(
   ])
 }
 
+const STAGES = ['before_hearing', 'on_receipt'] as const
+
+function stageIndependentKeys(classification: ProceedingClassification): string[] {
+  return [
+    ...(classification.abutters?.conditionalRoles ?? []).map((c) => c.when),
+    ...classification.mandatoryRuleKeys.flatMap(clockDeterminationKeys),
+  ]
+}
+
 export function applicableDeterminationKeys(
   classification: ProceedingClassification,
   stage: Stage | null = null,
 ): string[] {
-  const staged =
-    stage === null
-      ? (['before_hearing', 'on_receipt'] as const).flatMap((s) =>
-          noticeDeterminationKeys(classification, s),
-        )
-      : noticeDeterminationKeys(classification, stage)
-  const stageIndependent =
-    stage === null || stage === 'before_hearing'
-      ? [
-          ...(classification.abutters?.conditionalRoles ?? []).map((c) => c.when),
-          ...classification.mandatoryRuleKeys.flatMap(clockDeterminationKeys),
-        ]
+  const everyStage = STAGES.flatMap((s) => noticeDeterminationKeys(classification, s))
+  if (stage === null) {
+    return [...new Set([...everyStage, ...stageIndependentKeys(classification)])]
+  }
+  const staged = noticeDeterminationKeys(classification, stage)
+  const unstaged =
+    stage === 'before_hearing'
+      ? stageIndependentKeys(classification).filter((key) => !everyStage.includes(key))
       : []
-  return [...new Set([...staged, ...stageIndependent])]
+  return [...new Set([...staged, ...unstaged])]
 }
