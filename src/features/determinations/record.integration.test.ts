@@ -16,9 +16,8 @@ import {
   setupBoardWorld,
   submitBoardApplication,
 } from '@/test/boardFixtures'
-import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { ME_TEST_CONTACTS } from '@/test/maineAbutterWorld'
+import { publishSubdivisionType, SUBDIVISION_TYPE } from '@/test/maineSubdivisionFixtures'
 import { issueListWithRecipients, recipient } from '@/test/noticeFixtures'
 import { err } from '@/types/result'
 
@@ -104,6 +103,17 @@ describe('recordDetermination', () => {
     expect(await answersFor(handle.db, appId)).toHaveLength(0)
   })
 
+  it('refuses a determination the application classification never reads', async () => {
+    const variance = await submitBoardApplication(handle.db, world, world.zbaTypeKey, '2027-03-24')
+    await issueListWithRecipients(handle.db, world, variance, [recipient(1)])
+    expect(
+      await recordDetermination(handle.db, world.staff, des(variance, 'within_500ft'), signal),
+    ).toEqual(err('not_applicable_to_application'))
+    expect(await answersFor(handle.db, variance)).toHaveLength(0)
+    expect(await hasOpenRegeneration(handle.db, variance)).toBe(false)
+    expect(await auditRowsFor(variance, 'determination.record')).toHaveLength(0)
+  })
+
   it('refuses a key the pack does not declare', async () => {
     expect(
       await recordDetermination(
@@ -166,8 +176,9 @@ describe('recordDetermination under the Maine pack', () => {
   })
 
   beforeEach(async () => {
-    await saveAndPublish(handle.db, world.admin, 'regional_contacts', 'default', ME_TEST_CONTACTS)
     setActivePackForTest(ME_PACK)
+    await publishSubdivisionType(handle.db, world)
+    appId = await submitBoardApplication(handle.db, world, SUBDIVISION_TYPE, '2027-03-24')
   })
 
   it('requires a known water supplier for a within answer', async () => {

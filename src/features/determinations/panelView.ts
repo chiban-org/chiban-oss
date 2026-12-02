@@ -6,12 +6,12 @@ import type { BoardPanelData } from '@/features/boards/panelData'
 import { suggestProximity } from '@/features/boards/proximitySuggestion'
 import { getRegionalContacts } from '@/features/boards/regionalContacts'
 import { answerOf, type DeterminationAnswerRow } from '@/features/determinations/answers'
+import { applicableDeterminationKeys } from '@/features/determinations/applicable'
 import {
   packDeterminations,
   proximityDetermination,
   regionalImpactDetermination,
 } from '@/features/determinations/declared'
-import { noticeRequirementRules } from '@/features/notices/requirementsFor'
 import { packRoles } from '@/features/packs/roles'
 import type {
   Determination,
@@ -143,10 +143,9 @@ function namedDeterminations(
 ): Determination[] {
   if (classification === undefined) return []
   const regionalKey = regionalImpactDetermination()?.key
-  const keys = noticeRequirementRules(classification)
-    .filter((rule) => rule.stage === stage)
-    .flatMap((rule) => (rule.onlyWhen === undefined ? [] : [rule.onlyWhen]))
-    .filter((key) => key !== regionalKey)
+  const keys = applicableDeterminationKeys(classification, stage).filter(
+    (key) => key !== regionalKey,
+  )
   return packDeterminations().filter((d, i, all) => keys.includes(d.key) && all.indexOf(d) === i)
 }
 

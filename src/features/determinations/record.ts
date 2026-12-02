@@ -1,6 +1,7 @@
-import type { Db } from '@/db/client'
+import type { Db, Tx } from '@/db/client'
 import { transactionResult } from '@/db/transactionResult'
 import { flagIssuedListStale } from '@/features/abutters/staleList'
+import { loadApplicationContext } from '@/features/applications/context'
 import { lockApplication } from '@/features/applications/lockApplication'
 import { TERMINAL_STATES } from '@/features/applications/states'
 import { writeAudit } from '@/features/audit/writeAudit'
@@ -8,11 +9,13 @@ import type { Actor } from '@/features/auth/actor'
 import { type ProximitySuggestion, suggestProximity } from '@/features/boards/proximitySuggestion'
 import { getRegionalContacts } from '@/features/boards/regionalContacts'
 import { saveAnswer } from '@/features/determinations/answers'
+import { applicableDeterminationKeys } from '@/features/determinations/applicable'
 import {
   packDeterminations,
   proximityDetermination,
   regionalImpactDetermination,
 } from '@/features/determinations/declared'
+import { loadPack } from '@/features/packs/loadPack'
 import type { Determination } from '@/features/packs/schema'
 import { mayManageAbutters } from '@/features/rosters/manage'
 import { townToday } from '@/features/town/today'
@@ -33,6 +36,7 @@ export type DeterminationError =
   | 'not_found'
   | 'application_closed'
   | 'workflow_owned'
+  | 'not_applicable_to_application'
   | 'unknown_determination'
   | 'unknown_answer'
   | 'reason_required'
@@ -55,6 +59,22 @@ function reasonRequired(
   if (reason.length >= MIN_REASON_LENGTH) return false
   if (answer.requires === 'reason') return true
   return answer.requires === 'reason_unless_suggested' && !suggestionAgrees(suggestion, answer)
+}
+
+async function usedByApplication(
+  tx: Tx,
+  applicationId: string,
+  determinationKey: string,
+  signal: AbortSignal,
+): Promise<boolean> {
+  const app = await loadApplicationContext(tx, applicationId, signal)
+  const classification = loadPack().classifications.find(
+    (c) => c.key === app?.typeBody.classification,
+  )
+  return (
+    classification !== undefined &&
+    applicableDeterminationKeys(classification).includes(determinationKey)
+  )
 }
 
 export async function recordDetermination(
@@ -80,6 +100,9 @@ export async function recordDetermination(
     const state = await lockApplication(tx, input.applicationId)
     if (state === null) return err('not_found')
     if (TERMINAL_STATES.includes(state)) return err('application_closed')
+    if (!(await usedByApplication(tx, input.applicationId, determination.key, signal))) {
+      return err('not_applicable_to_application')
+    }
     const suggested = isProximity
       ? await suggestProximity(tx, input.applicationId, now, signal)
       : null
