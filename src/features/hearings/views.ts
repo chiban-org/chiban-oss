@@ -146,6 +146,7 @@ export async function loadHearingView(
     recipientName: i.recipientName,
     recipientAddress: i.recipientAddress,
     dueOn: formatCivilDate(i.dueOn),
+    recommendedOn: i.recommendedOn === null ? null : formatCivilDate(i.recommendedOn),
     proof:
       i.proof === null
         ? null
