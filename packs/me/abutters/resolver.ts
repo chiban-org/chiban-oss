@@ -23,7 +23,9 @@ export const ME_RESOLVER_VERSION = 1
 const OFFICE_ROLES: readonly RecipientRole[] = ['municipal_clerk', 'municipal_reviewing_authority']
 
 function wantsWater(input: ResolverInput): boolean {
-  return input.conditionalRoles.some((c) => c.when === 'me.source_water')
+  return input.conditionalRoles.some(
+    (c) => c.role === 'water_supplier' && c.when === 'me.source_water',
+  )
 }
 
 async function officeRecipients(ctx: ResolverContext, roles: RecipientRole[]) {

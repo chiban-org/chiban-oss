@@ -206,6 +206,17 @@ describe('the water supplier', () => {
     const output = await resolve([], ['applicant'])
     expect(output.incomplete).toEqual([])
   })
+
+  it('lists no supplier for another role conditional on the source water determination', async () => {
+    const ownerOnWater: AbuttersSpec['conditionalRoles'] = [
+      { role: 'abutter_owner', when: 'me.source_water' },
+    ]
+    expect((await resolve([], ['applicant'], ownerOnWater)).incomplete).toEqual([])
+    await determineWater('within', 'fernhollow_water')
+    const output = await resolve([], ['applicant'], ownerOnWater)
+    expect(withRole(output, 'water_supplier')).toEqual([])
+    expect(output.incomplete).toEqual([])
+  })
 })
 
 describe('town parties', () => {

@@ -83,43 +83,35 @@ export async function resolveProfessionals(ctx: Context, signal: AbortSignal): P
 
 type Contacts = Awaited<ReturnType<typeof getRegionalContacts>>
 
+const REGIONAL_IMPACT = 'nh.regional_impact'
+
 function contactProvenance(ctx: Context, ref: string) {
   return rosterProvenance('regional_contacts', ref, null, ctx.today, 'entered')
-}
-
-function asks(ctx: Context, determinationKey: string): boolean {
-  return ctx.input.conditionalRoles.some((c) => c.when === determinationKey)
 }
 
 function asksFor(ctx: Context, role: string, determinationKey: string): boolean {
   return ctx.input.conditionalRoles.some((c) => c.role === role && c.when === determinationKey)
 }
 
-async function resolveRegional(ctx: Context, contacts: Contacts): Promise<void> {
-  const determination = await answerFor(ctx.tx, ctx.input.applicationId, 'nh.regional_impact')
-  if (determination === null) {
-    ctx.incomplete.push({
-      code: 'determination_missing',
-      detail: 'The regional impact determination has not been recorded.',
-    })
-    return
-  }
-  if (determination.answer !== 'yes') return
+function pushCommission(ctx: Context, contacts: Contacts): void {
   if (contacts.commission === null) {
     ctx.incomplete.push({
       code: 'regional_contacts_missing',
       detail: 'The regional planning commission has no mailing address on file.',
     })
-  } else {
-    ctx.recipients.push(
-      makeRecipient(contacts.commission.name, contacts.commission.mailingAddress, {
-        roles: ['regional_planning_commission'],
-        parcelIds: [],
-        provenance: [contactProvenance(ctx, 'commission')],
-        channelHint: 'certified_mail',
-      }),
-    )
+    return
   }
+  ctx.recipients.push(
+    makeRecipient(contacts.commission.name, contacts.commission.mailingAddress, {
+      roles: ['regional_planning_commission'],
+      parcelIds: [],
+      provenance: [contactProvenance(ctx, 'commission')],
+      channelHint: 'certified_mail',
+    }),
+  )
+}
+
+async function pushMunicipalities(ctx: Context, contacts: Contacts): Promise<void> {
   const parties = await ctx.tx
     .select()
     .from(regionalImpactParties)
@@ -142,6 +134,24 @@ async function resolveRegional(ctx: Context, contacts: Contacts): Promise<void> 
       }),
     )
   }
+}
+
+async function resolveRegional(
+  ctx: Context,
+  contacts: Contacts,
+  wanted: { commission: boolean; municipalities: boolean },
+): Promise<void> {
+  const determination = await answerFor(ctx.tx, ctx.input.applicationId, REGIONAL_IMPACT)
+  if (determination === null) {
+    ctx.incomplete.push({
+      code: 'determination_missing',
+      detail: 'The regional impact determination has not been recorded.',
+    })
+    return
+  }
+  if (determination.answer !== 'yes') return
+  if (wanted.commission) pushCommission(ctx, contacts)
+  if (wanted.municipalities) await pushMunicipalities(ctx, contacts)
 }
 
 async function resolveDes(ctx: Context, contacts: Contacts): Promise<void> {
@@ -174,6 +184,10 @@ async function resolveDes(ctx: Context, contacts: Contacts): Promise<void> {
 
 export async function resolveConditional(ctx: Context, signal: AbortSignal): Promise<void> {
   const contacts = await getRegionalContacts(ctx.tx, signal)
-  if (asks(ctx, 'nh.regional_impact')) await resolveRegional(ctx, contacts)
+  const wanted = {
+    commission: asksFor(ctx, 'regional_planning_commission', REGIONAL_IMPACT),
+    municipalities: asksFor(ctx, 'affected_municipality', REGIONAL_IMPACT),
+  }
+  if (wanted.commission || wanted.municipalities) await resolveRegional(ctx, contacts, wanted)
   if (asksFor(ctx, 'nh_des', 'nh.des_proximity')) await resolveDes(ctx, contacts)
 }
