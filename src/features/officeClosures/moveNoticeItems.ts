@@ -53,6 +53,13 @@ export interface ReceiptItemMove {
   to: CivilDate
   closedOn?: CivilDate
   keepProved?: boolean
+  determinationAnswer?: { determinationKey: string; answer: string }
+}
+
+function moveAudit(input: ReceiptItemMove): { action: string; detail: Record<string, unknown> } {
+  return input.determinationAnswer === undefined
+    ? { action: 'subject_due.office_closure', detail: { closedOn: input.closedOn ?? null } }
+    : { action: 'subject_due.determination_answer', detail: input.determinationAnswer }
 }
 
 async function withoutLiveProof(tx: Tx, items: MovableItem[]): Promise<MovableItem[]> {
@@ -122,21 +129,18 @@ export async function rewriteReceiptNoticeItems(
   )
   const all = [...led, ...(await townPostingsBeside(tx, led, input.from))]
   const items = input.keepProved === true ? await withoutLiveProof(tx, all) : all
+  const audit = moveAudit(input)
   for (const item of items) {
     await tx.update(noticeItems).set({ dueOn: input.to }).where(eq(noticeItems.id, item.id))
     await writeAudit(
       tx,
       {
         actor: toAuditActor(actor),
-        action: 'subject_due.office_closure',
+        action: audit.action,
         entityType: 'notice_items',
         entityId: item.id,
         before: { due: input.from },
-        after: {
-          ruleKey: item.requirementKey,
-          due: input.to,
-          closedOn: input.closedOn ?? null,
-        },
+        after: { ruleKey: item.requirementKey, due: input.to, ...audit.detail },
       },
       signal,
     )

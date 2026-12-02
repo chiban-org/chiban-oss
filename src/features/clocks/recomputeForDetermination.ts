@@ -72,7 +72,7 @@ export async function recomputeDeterminationClocks(
   tx: Tx,
   actor: AnyActor,
   applicationId: string,
-  determinationKey: string,
+  recorded: { determinationKey: string; answer: string },
   signal: AbortSignal,
 ): Promise<void> {
   const open = await tx
@@ -82,13 +82,19 @@ export async function recomputeDeterminationClocks(
       and(eq(clocks.applicationId, applicationId), inArray(clocks.status, ['running', 'overdue'])),
     )
     .for('update')
-  for (const clock of open.filter((c) => namesDetermination(c, determinationKey))) {
+  for (const clock of open.filter((c) => namesDetermination(c, recorded.determinationKey))) {
     const moved = await recomputeClockLength(tx, clock, DETERMINATION_RECORDED, signal)
     if (moved !== null) {
       await rewriteReceiptNoticeItems(
         tx,
         actor,
-        { applicationId, leadRuleKey: clock.ruleKey, ...moved, keepProved: true },
+        {
+          applicationId,
+          leadRuleKey: clock.ruleKey,
+          ...moved,
+          keepProved: true,
+          determinationAnswer: recorded,
+        },
         signal,
       )
     }

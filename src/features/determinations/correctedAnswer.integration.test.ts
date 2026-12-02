@@ -126,15 +126,10 @@ async function prove(
 
 async function itemMoves() {
   const rows = await handle.db
-    .select()
+    .select({ action: auditLog.action, after: auditLog.after })
     .from(auditLog)
-    .where(
-      and(
-        eq(auditLog.action, 'subject_due.office_closure'),
-        eq(auditLog.entityType, 'notice_items'),
-      ),
-    )
-  return rows.length
+    .where(eq(auditLog.entityType, 'notice_items'))
+  return rows.map((r) => [r.action, JSON.stringify(r.after)])
 }
 
 describe('a determination answer corrected after the receipt checklist is prepared', () => {
@@ -149,7 +144,16 @@ describe('a determination answer corrected after the receipt checklist is prepar
       ['town_setting', 'bulletin_board', 'Vellmora Town Hall', '2027-03-16'],
       ['town_setting', 'website', 'https://vellmora.example/notices', '2027-03-16'],
     ])
-    expect(await itemMoves()).toBe(4)
+    const moves = await itemMoves()
+    expect(moves).toHaveLength(4)
+    for (const [action, after] of moves) {
+      expect(action).toBe('subject_due.determination_answer')
+      expect(JSON.parse(after ?? '{}')).toMatchObject({
+        due: '2027-03-16',
+        determinationKey: XX_RECEIPT_DETERMINATION_KEY,
+        answer: 'inside',
+      })
+    }
     await prove(id, setId, (i) => i.proof === null, '2027-03-16')
     const status = await noticeStatus(handle.db, setId, signal)
     expect(status.items.map((i) => i.state)).toEqual(status.items.map(() => 'proved_on_time'))
