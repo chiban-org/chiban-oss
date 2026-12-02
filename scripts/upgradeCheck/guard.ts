@@ -33,3 +33,17 @@ export function scratchDatabaseRefusal(
   }
   return null
 }
+
+export interface BeforeCodeFacts {
+  readonly beforeTree: string
+  readonly headTree: string
+  readonly beforeIsAncestor: boolean
+}
+
+export function beforeCodeRefusal(facts: BeforeCodeFacts): string | null {
+  if (facts.beforeTree === facts.headTree) {
+    return '--before has the same tree as HEAD for src, packs and drizzle, so both sides would run the same code'
+  }
+  if (!facts.beforeIsAncestor) return '--before is not an ancestor of HEAD'
+  return null
+}

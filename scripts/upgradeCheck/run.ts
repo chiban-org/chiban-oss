@@ -1,7 +1,8 @@
 import path from 'node:path'
 import { parseArgs } from 'node:util'
-import { scratchDatabaseRefusal } from './guard'
+import { beforeCodeRefusal, scratchDatabaseRefusal } from './guard'
 import {
+  beforeCodeFacts,
   copyCheckInto,
   devDatabaseUrl,
   envFileValues,
@@ -36,7 +37,9 @@ const now = values.now ?? `${new Date().toISOString().slice(0, 10)}T16:00:00.000
 // eslint-disable-next-line no-restricted-properties -- CLI boundary
 const operator: NodeJS.ProcessEnv = process.env
 const envFile = mainCheckoutEnvFile(AFTER_ROOT)
-const refusal = scratchDatabaseRefusal(operator.DATABASE_URL, devDatabaseUrl(envFile))
+const refusal =
+  scratchDatabaseRefusal(operator.DATABASE_URL, devDatabaseUrl(envFile)) ??
+  beforeCodeRefusal(beforeCodeFacts(beforeRoot, AFTER_ROOT))
 if (refusal !== null) {
   console.error(`refusing to run: ${refusal}`)
   process.exit(1)

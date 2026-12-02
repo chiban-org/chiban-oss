@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { databaseUrlFromEnvFile, scratchDatabaseRefusal } from './guard'
+import { beforeCodeRefusal, databaseUrlFromEnvFile, scratchDatabaseRefusal } from './guard'
 
 const DEV = 'postgres://dev:secret@localhost:5434/devdb'
 
@@ -61,5 +61,25 @@ describe('scratchDatabaseRefusal', () => {
     expect(scratchDatabaseRefusal('postgres://dev:secret@localhost:5434/scratch', null)).toMatch(
       /\.env/,
     )
+  })
+})
+
+describe('beforeCodeRefusal', () => {
+  it('refuses a before tree equal to the current tree', () => {
+    expect(
+      beforeCodeRefusal({ beforeTree: 'aaa', headTree: 'aaa', beforeIsAncestor: true }),
+    ).toMatch(/same tree/)
+  })
+
+  it('refuses a before commit that is not an ancestor of HEAD', () => {
+    expect(
+      beforeCodeRefusal({ beforeTree: 'aaa', headTree: 'bbb', beforeIsAncestor: false }),
+    ).toMatch(/ancestor/)
+  })
+
+  it('accepts an earlier commit with a different tree', () => {
+    expect(
+      beforeCodeRefusal({ beforeTree: 'aaa', headTree: 'bbb', beforeIsAncestor: true }),
+    ).toBeNull()
   })
 })

@@ -3,7 +3,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import path from 'node:path'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { compareTrees, type FileChange, isExpectedChange } from './compare'
-import { databaseUrlFromEnvFile } from './guard'
+import { type BeforeCodeFacts, databaseUrlFromEnvFile } from './guard'
 
 export const SCRATCH_BUCKET = 'chiban-upgrade-check'
 export const CHECK_DIR = 'scripts/upgradeCheck'
@@ -86,4 +86,34 @@ export function writeDiff(outDir: string, pack: string): FileChange[] {
   )
   console.warn(summary.join('\n'))
   return unexpected
+}
+
+function git(cwd: string, args: readonly string[]): ReturnType<typeof spawnSync> {
+  return spawnSync('git', args, { cwd, encoding: 'utf8' })
+}
+
+export const CODE_PATHS = ['src', 'packs', 'drizzle'] as const
+
+function codeTreesOf(cwd: string): string {
+  return CODE_PATHS.map((codePath) => {
+    const result = git(cwd, ['rev-parse', `HEAD:${codePath}`])
+    if (result.status !== 0) {
+      throw new AppError(ErrorIds.CFG_MISSING, 'no git tree', { cwd, codePath })
+    }
+    return String(result.stdout).trim()
+  }).join(' ')
+}
+
+export function beforeCodeFacts(beforeRoot: string, afterRoot: string): BeforeCodeFacts {
+  const commit = git(beforeRoot, ['rev-parse', 'HEAD'])
+  if (commit.status !== 0) {
+    throw new AppError(ErrorIds.CFG_MISSING, 'no git commit', { cwd: beforeRoot })
+  }
+  const beforeCommit = String(commit.stdout).trim()
+  const ancestor = git(afterRoot, ['merge-base', '--is-ancestor', beforeCommit, 'HEAD'])
+  return {
+    beforeTree: codeTreesOf(beforeRoot),
+    headTree: codeTreesOf(afterRoot),
+    beforeIsAncestor: ancestor.status === 0,
+  }
 }
