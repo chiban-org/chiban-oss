@@ -105,8 +105,10 @@ export async function prepareReceiptNotices(
   })
 }
 
-function leadKeyOf(requirementKey: string): string | null {
-  const rule = loadPack().rules.find((r) => r.key === requirementKey)
+export function leadKeyOf(requirementKey: string, requirementVersion: number): string | null {
+  const rule = loadPack().rules.find(
+    (r) => r.key === requirementKey && r.version === requirementVersion,
+  )
   return rule?.kind === 'notice_requirement' ? rule.leadRuleKey : null
 }
 
@@ -128,13 +130,15 @@ export async function syncReceiptClocks(tx: Tx, setId: string, signal: AbortSign
   if (set?.subjectKind !== RECEIPT_SUBJECT || set.applicationId === null) return status
   const leadKeys = new Set(
     status.items.flatMap((i) => {
-      const key = i.source === 'pack_rule' ? leadKeyOf(i.requirementKey) : null
+      const key =
+        i.source === 'pack_rule' ? leadKeyOf(i.requirementKey, i.requirementVersion) : null
       return key === null ? [] : [key]
     }),
   )
   for (const leadKey of leadKeys) {
     const items = status.items.filter(
-      (i) => i.source === 'pack_rule' && leadKeyOf(i.requirementKey) === leadKey,
+      (i) =>
+        i.source === 'pack_rule' && leadKeyOf(i.requirementKey, i.requirementVersion) === leadKey,
     )
     const [clock] = await tx
       .select()

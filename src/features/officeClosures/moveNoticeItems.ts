@@ -3,7 +3,7 @@ import type { Tx } from '@/db/client'
 import { noticeItems, noticeSets } from '@/db/schema'
 import { type AnyActor, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
-import { RECEIPT_SUBJECT, syncReceiptClocks } from '@/features/notices/receiptNotices'
+import { leadKeyOf, RECEIPT_SUBJECT, syncReceiptClocks } from '@/features/notices/receiptNotices'
 import { loadPack } from '@/features/packs/loadPack'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 
@@ -25,11 +25,12 @@ export async function moveReceiptNoticeItems(
     rule.kind === 'notice_requirement' && rule.leadRuleKey === input.leadRuleKey ? [rule.key] : [],
   )
   if (requirementKeys.length === 0) return 0
-  const items = await tx
+  const candidates = await tx
     .select({
       id: noticeItems.id,
       setId: noticeItems.setId,
       requirementKey: noticeItems.requirementKey,
+      requirementVersion: noticeItems.requirementVersion,
     })
     .from(noticeItems)
     .innerJoin(noticeSets, eq(noticeSets.id, noticeItems.setId))
@@ -43,6 +44,9 @@ export async function moveReceiptNoticeItems(
       ),
     )
     .for('update', { of: noticeItems })
+  const items = candidates.filter(
+    (item) => leadKeyOf(item.requirementKey, item.requirementVersion) === input.leadRuleKey,
+  )
   for (const item of items) {
     await tx.update(noticeItems).set({ dueOn: input.to }).where(eq(noticeItems.id, item.id))
     await writeAudit(
