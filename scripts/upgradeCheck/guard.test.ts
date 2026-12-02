@@ -36,6 +36,27 @@ describe('scratchDatabaseRefusal', () => {
     expect(scratchDatabaseRefusal('postgres://dev:secret@localhost:5434/scratch', DEV)).toBeNull()
   })
 
+  it.each([
+    'postgres://dev:secret@127.0.0.1:5434/devdb',
+    'postgres://dev:secret@[::1]:5434/devdb',
+    'postgres://dev:secret@0.0.0.0:5434/devdb',
+  ])('refuses the dev database through the loopback alias %s', (alias) => {
+    expect(scratchDatabaseRefusal(alias, DEV)).toMatch(/dev database/)
+  })
+
+  it('treats a missing port as the default port', () => {
+    expect(
+      scratchDatabaseRefusal(
+        'postgres://dev:secret@localhost:5432/devdb',
+        'postgres://dev:secret@127.0.0.1/devdb',
+      ),
+    ).toMatch(/dev database/)
+  })
+
+  it('accepts the same database name on another port', () => {
+    expect(scratchDatabaseRefusal('postgres://dev:secret@localhost:5440/devdb', DEV)).toBeNull()
+  })
+
   it('refuses when the dev url is unknown', () => {
     expect(scratchDatabaseRefusal('postgres://dev:secret@localhost:5434/scratch', null)).toMatch(
       /\.env/,

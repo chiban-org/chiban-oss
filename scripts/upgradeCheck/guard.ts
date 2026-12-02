@@ -8,9 +8,16 @@ export function databaseUrlFromEnvFile(text: string): string | null {
   return null
 }
 
+const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]', '0.0.0.0'])
+const LOOPBACK = 'loopback'
+const POSTGRES_DEFAULT_PORT = '5432'
+
 function databaseAddress(url: string): string {
   const parsed = new URL(url)
-  return `${parsed.hostname}:${parsed.port}${parsed.pathname}`
+  const host = parsed.hostname.toLowerCase()
+  const port = parsed.port === '' ? POSTGRES_DEFAULT_PORT : parsed.port
+  const name = decodeURIComponent(parsed.pathname.slice(1))
+  return `${LOOPBACK_HOSTS.has(host) ? LOOPBACK : host}:${port}/${name}`
 }
 
 export function scratchDatabaseRefusal(
