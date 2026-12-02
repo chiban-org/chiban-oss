@@ -14,6 +14,8 @@ function closureLastDay(input: DueInput): string | null {
 export function describeCounting(input: DueInput, result: DueResult): string {
   const { policy } = input
   const relation = input.direction === 'after' ? 'after' : 'before'
+  if (input.continuous === true)
+    return `${input.length.value} calendar days ${relation} ${input.start}, every day counted. Does not move for weekends or holidays.`
   if (input.length.unit === 'business_days') {
     const counted = `${input.length.value} business days ${relation} ${input.start}. Start day excluded. Saturdays, Sundays, and legal holidays are not counted (${policy.businessDays.citation}).`
     return `${counted} ${closureLastDay(input) ?? 'Does not move after counting.'}`

@@ -13,6 +13,7 @@ export interface DueInput {
   clockType: ClockType
   holidays: HolidayCalendar
   policy: CountingPolicy
+  continuous?: true
 }
 
 export interface DueResult {
@@ -59,6 +60,8 @@ function recommendsEarlier(input: DueInput): boolean {
 
 export function computeDue(input: DueInput): DueResult {
   const step = input.direction === 'after' ? 1 : -1
+  if (input.continuous === true)
+    return { due: addDays(input.start, step * input.length.value), rolledFrom: null }
   if (input.length.unit === 'business_days' || shortPeriodApplies(input.policy, input.length)) {
     return landingRoll(
       stepBusinessDays(input.start, input.length.value, step, input.holidays, input.policy),
