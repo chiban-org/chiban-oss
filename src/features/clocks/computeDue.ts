@@ -1,4 +1,4 @@
-import { isSkippedDay, landingRoll } from '@/features/clocks/closureCounting'
+import { isSkippedDay, landingHolidays, landingRoll } from '@/features/clocks/closureCounting'
 import {
   closedDayMove,
   recommendsEarlier,
@@ -18,6 +18,7 @@ export interface DueInput {
   holidays: HolidayCalendar
   policy: CountingPolicy
   continuous?: true
+  officeClosureRelief?: false
 }
 
 export interface DueResult {
@@ -69,15 +70,11 @@ export function computeDue(input: DueInput): DueResult {
       ? addDays(input.start, signed)
       : addMonthsClamped(input.start, signed)
   const move = closedDayMove(input.policy, input)
-  if (move === 'stay' || !isNonBusinessDay(raw, input.holidays))
-    return { due: raw, rolledFrom: null }
-  const due = rollToOpenDay(raw, move === 'next' ? 1 : -1, input.holidays)
+  const holidays = landingHolidays(input)
+  if (move === 'stay' || !isNonBusinessDay(raw, holidays)) return { due: raw, rolledFrom: null }
+  const due = rollToOpenDay(raw, move === 'next' ? 1 : -1, holidays)
   if (recommendsEarlier(input)) {
-    return {
-      due,
-      rolledFrom: raw,
-      recommendedBy: rollToOpenDay(addDays(raw, -1), -1, input.holidays),
-    }
+    return { due, rolledFrom: raw, recommendedBy: rollToOpenDay(addDays(raw, -1), -1, holidays) }
   }
   return { due, rolledFrom: raw }
 }

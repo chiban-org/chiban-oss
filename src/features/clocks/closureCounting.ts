@@ -29,8 +29,20 @@ function openDayFrom(from: CivilDate, step: 1 | -1, holidays: HolidayCalendar): 
   return day
 }
 
+export function landingHolidays(input: DueInput): HolidayCalendar {
+  if (input.officeClosureRelief !== false) return input.holidays
+  const all = input.holidays
+  return {
+    isHoliday: (d) => all.isHoliday(d) && !all.closureOnly(d),
+    holidayName: (d) => (all.closureOnly(d) ? null : all.holidayName(d)),
+    closureOnly: () => false,
+    closedForBooking: (d) => all.closedForBooking(d),
+  }
+}
+
 export function landingRoll(due: CivilDate, input: DueInput): DueResult {
-  const { holidays, policy } = input
+  const { policy } = input
+  const holidays = landingHolidays(input)
   if (!countsClosures(policy) || !holidays.closureOnly(due)) return { due, rolledFrom: null }
   const move = closedDayMove(policy, input)
   if (move === 'stay') return { due, rolledFrom: null }

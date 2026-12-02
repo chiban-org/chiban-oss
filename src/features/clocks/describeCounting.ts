@@ -5,7 +5,7 @@ const WEEKEND_AND_HOLIDAY_ROLL = 'A last day on a Saturday, Sunday, or legal hol
 
 function closureLastDay(input: DueInput): string | null {
   const { officeClosures } = input.policy
-  if (officeClosures?.intermediate !== 'count') return null
+  if (officeClosures?.intermediate !== 'count' || input.officeClosureRelief === false) return null
   const wording = closedDayMoveWording(input.policy, input)
   if (wording === null) return null
   return `A last day on which the office is closed moves to the ${wording.target} (${officeClosures.citation}).`
