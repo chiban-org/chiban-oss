@@ -19,6 +19,7 @@ import {
   isTransitionAllowed,
 } from '@/features/applications/states'
 import { actorMayMove, needsBoardVote } from '@/features/applications/transition'
+import { needsStaffAcceptance } from '@/features/applications/transitionActor'
 import type { Actor } from '@/features/auth/actor'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { describeCodeEdition, type EditionDescription } from '@/features/building/codeEdition'
@@ -123,7 +124,7 @@ function offersMove(app: ApplicationContext, to: CoreState): boolean {
   if (MANUAL_TARGETS_EXCLUDED.includes(to)) return false
   if (app.state === 'suspended' && to === 'issued') return false
   if (boardOfApplication(app) !== null && BOARD_DECISION_STATES.includes(to)) return false
-  if (needsBoardVote(app, to)) return false
+  if (needsBoardVote(app, to) || needsStaffAcceptance(app, to)) return false
   return isTransitionAllowed(app.state, to, app.typeBody.workflow)
 }
 

@@ -73,6 +73,7 @@ async function acceptOnCompleteness(
       to: 'under_review',
       expectedRowVersion: app.rowVersion,
       onDate: completedDate,
+      staffAcceptance: true,
     },
     signal,
   )
