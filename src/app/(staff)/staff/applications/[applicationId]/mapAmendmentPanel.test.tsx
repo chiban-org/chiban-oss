@@ -38,6 +38,7 @@ const DATA: MapAmendmentPanelData = {
     hearings: [],
     actionText: null,
     offersAction: false,
+    lateVoteBy: null,
   },
   locationText: null,
 }
@@ -95,6 +96,7 @@ describe('the map amendment panel', () => {
         offersHearing: false,
         actionText: null,
         offersAction: true,
+        lateVoteBy: null,
         hearings: [
           {
             id: 'c1',
@@ -108,6 +110,16 @@ describe('the map amendment panel', () => {
     expect(screen.getByText('Council hearing May 6, 2027, scheduled')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Move the council hearing' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Record the council hearing as held' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Record the legislative action' })).toBeTruthy()
+  })
+
+  it('offers a council vote on or before the last day once the outcome has fired', () => {
+    show({
+      ...DATA,
+      offersRecommendation: false,
+      council: { ...DATA.council, lateVoteBy: '2027-06-08' },
+    })
+    expect(screen.getByText('Record a council vote taken on or before June 8, 2027')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Record the legislative action' })).toBeTruthy()
   })
 })

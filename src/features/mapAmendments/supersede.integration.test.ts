@@ -9,6 +9,7 @@ import {
 } from '@/features/applications/firedOutcomes'
 import { transitionApplication } from '@/features/applications/transition'
 import type { LegislativeActionInput } from '@/features/mapAmendments/overrideCheck'
+import { loadMapAmendmentPanel } from '@/features/mapAmendments/panelView'
 import { recordLegislativeAction } from '@/features/mapAmendments/recordLegislativeAction'
 import { recordTransmittal } from '@/features/mapAmendments/transmittal'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -117,6 +118,15 @@ describe('a council vote entered after the outcome fired', () => {
     })
     expect(await portalStateLabel(handle.db, app, 'denied')).toBe('Denied')
     expect(await auditActions()).toContain('application.outcome_superseded')
+  })
+
+  it('offers a council vote taken on or before the last day after the outcome fired', async () => {
+    await firedCase('approve')
+    const panel = await loadMapAmendmentPanel(handle.db, world.staff, app, signal, at('2027-06-13'))
+    expect(panel?.council).toMatchObject({ offersAction: false, lateVoteBy: '2027-06-08' })
+    expect((await act(action({ votedOn: d('2027-05-29') }))).ok).toBe(true)
+    const after = await loadMapAmendmentPanel(handle.db, world.staff, app, signal, at('2027-06-13'))
+    expect(after?.council.lateVoteBy).toBeNull()
   })
 
   it('refuses to revive a fired approval that was withdrawn afterwards', async () => {
