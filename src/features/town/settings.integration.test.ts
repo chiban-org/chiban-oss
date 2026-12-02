@@ -32,6 +32,7 @@ describe('getTownSettings', () => {
         timeZone: 'America/New_York',
         basemapRasterUrl: null,
         basemapAttribution: null,
+        records: { requireResidencyStatement: false },
       },
     })
   })

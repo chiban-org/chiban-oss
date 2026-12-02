@@ -37,11 +37,15 @@ export async function logRequestAction(formData: FormData): Promise<ActionResult
         description: input.description,
         ...(input.requesterName === null ? {} : { requesterName: input.requesterName }),
         ...(input.requesterContact === null ? {} : { requesterContact: input.requesterContact }),
+        ...(input.residencyCategory === null ? {} : { residencyCategory: input.residencyCategory }),
       },
       signal,
     )
     const message = logged.ok ? `Request ${logged.value.number} logged.` : ''
-    return recordsOutcome(logged, message, { future_date: 'receivedOn' })
+    return recordsOutcome(logged, message, {
+      future_date: 'receivedOn',
+      unknown_residency: 'residencyCategory',
+    })
   })
 }
 

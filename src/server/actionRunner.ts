@@ -133,6 +133,9 @@ export const ERROR_COPY: Record<string, string> = {
     'The processor reports this payment was captured. It has been recorded.',
   foreign_object: 'The processor reports a payment from a different account. Nothing was recorded.',
   no_fee_line: 'No fee line on that application can take this amount.',
+  residency_required: 'Choose the statement that describes you, or None of these.',
+  unknown_residency: 'Choose one of the statements listed.',
+  no_residency_rule: 'This town does not ask records requesters for a residency statement.',
   no_edition_for_date: 'No code edition is on record for the receipt date.',
   too_many_pending:
     'You have too many uploads in progress. Finish or wait for them, then try again.',

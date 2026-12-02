@@ -46,6 +46,7 @@ export const rtkRequests = pgTable(
     receivedVia: text('received_via', { enum: RTK_RECEIVED_VIA }).notNull(),
     requesterName: text('requester_name'),
     requesterContact: text('requester_contact'),
+    residencyCategory: text('residency_category'),
     description: text('description').notNull(),
     status: text('status', { enum: RTK_STATUSES }).notNull().default('open'),
     responseDue: jsonb('response_due').$type<SubjectDue>().notNull(),

@@ -1,5 +1,6 @@
 import type { Capability } from '@/constants/capabilities'
 import { configKindLabel } from '@/features/config/kindLabels'
+import { activePack } from '@/features/packs/registry'
 import type { SettingsMenuItem } from '@/features/settingsMenu/settingsMenu'
 import type { BaseNavAccess } from '@/features/staffNav/navTypes'
 
@@ -21,6 +22,13 @@ export const SETTINGS_MENU_ITEMS: readonly SettingsMenuItem[] = [
     group: 'town',
     access: config,
     match: [kind('town_profile')],
+  },
+  {
+    href: '/staff/settings/records',
+    label: 'Records requests',
+    group: 'town',
+    access: config,
+    shown: () => activePack().recordsRequests.residency !== null,
   },
   {
     href: '/staff/settings/office-closures',

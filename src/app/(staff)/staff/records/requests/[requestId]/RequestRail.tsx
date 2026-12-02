@@ -5,6 +5,7 @@ import type { SubjectDue } from '@/features/clocks/subjectDue'
 import { RTK_VIA_LABELS, responseDateOf, responseLabel } from '@/features/rtk/labels'
 import { ACKNOWLEDGED_LABEL } from '@/features/rtk/requestStatus'
 import type { RtkRequestView } from '@/features/rtk/requests'
+import { residencyLabel, residencyRule } from '@/features/rtk/residency'
 import { duePhrase } from '@/features/rtk/workPlan'
 import type { RequestWorkPlan } from '@/features/rtk/workPlanTypes'
 import { formatCivilDate, humanizeIsoDates } from '@/lib/formatDate'
@@ -66,6 +67,12 @@ function completionFacts(request: RtkRequestView): Fact[] {
   return facts
 }
 
+function residencyFact(request: RtkRequestView): Fact[] {
+  return residencyRule() === null
+    ? []
+    : [{ label: 'Residency statement', value: residencyLabel(request.residencyCategory) }]
+}
+
 function requestFacts(request: RtkRequestView): Fact[] {
   return [
     {
@@ -78,6 +85,7 @@ function requestFacts(request: RtkRequestView): Fact[] {
     ...(request.requesterContact === null
       ? []
       : [{ label: 'Contact', value: request.requesterContact }]),
+    ...residencyFact(request),
     ...responseFact(request),
     ...answeredFact(request),
     ...(request.deniedOn === null

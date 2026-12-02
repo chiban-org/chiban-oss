@@ -69,8 +69,21 @@ export interface PackPortal {
   officeClassifications: readonly string[]
 }
 
+export interface ResidencyCategory {
+  key: string
+  label: string
+  citation: string
+  inStatement: boolean
+}
+
+export interface ResidencyRule {
+  categories: readonly ResidencyCategory[]
+  citation: string
+}
+
 export interface PackRecordsRequests {
   acknowledgement: boolean
+  residency: ResidencyRule | null
 }
 
 export interface PackSpatial {

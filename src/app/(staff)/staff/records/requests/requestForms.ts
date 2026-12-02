@@ -45,6 +45,7 @@ export const logRequestForm = (today: CivilDate) =>
     requesterName: optionalText('the requester name', { max: 200 }),
     requesterContact: optionalText('the requester contact', { max: 300 }),
     description: requiredText('what was asked for', { max: 5000 }),
+    residencyCategory: optionalText('the residency statement', { max: 100 }),
   })
 
 type FirstResponse = {

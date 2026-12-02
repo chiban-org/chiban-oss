@@ -21,6 +21,7 @@ export interface SettingsMenuItem {
   group: SettingsGroupKey
   access: BaseNavAccess
   match?: readonly string[]
+  shown?: () => boolean
 }
 
 export interface SettingsMenuLink {
@@ -39,7 +40,9 @@ export interface SettingsMenuSection {
 export { SETTINGS_MENU_ITEMS }
 
 export function settingsMenuFor(viewer: NavViewer): SettingsMenuItem[] {
-  return SETTINGS_MENU_ITEMS.filter((item) => accessAllows(item.access, viewer))
+  return SETTINGS_MENU_ITEMS.filter(
+    (item) => (item.shown?.() ?? true) && accessAllows(item.access, viewer),
+  )
 }
 
 export function groupSettingsMenu(items: readonly SettingsMenuItem[]): SettingsMenuSection[] {

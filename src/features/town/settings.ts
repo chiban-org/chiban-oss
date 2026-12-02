@@ -9,6 +9,7 @@ export interface TownSettings {
   timeZone: string
   basemapRasterUrl: string | null
   basemapAttribution: string | null
+  records: { requireResidencyStatement: boolean }
 }
 
 export async function getTownSettings(
@@ -25,5 +26,6 @@ export async function getTownSettings(
     timeZone: row.timeZone,
     basemapRasterUrl: row.basemapRasterUrl,
     basemapAttribution: row.basemapAttribution,
+    records: { requireResidencyStatement: row.requireResidencyStatement },
   })
 }

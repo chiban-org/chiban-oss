@@ -2606,6 +2606,7 @@ File: `data/rtk_requests.ndjson`. Ordered by id.
 - `received_via`: text
 - `requester_name`: text, nullable
 - `requester_contact`: text, nullable
+- `residency_category`: text, nullable
 - `description`: text
 - `status`: text
 - `response_due`: jsonb
@@ -2709,6 +2710,7 @@ File: `data/town_settings.ndjson`. Ordered by id.
 - `service_status`: text
 - `service_status_since`: date, nullable
 - `export_window_days`: integer
+- `require_residency_statement`: boolean
 - `anonymous_intake_enabled`: boolean
 - `updated_at`: timestamp with time zone
 
