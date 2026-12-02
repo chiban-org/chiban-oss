@@ -10,9 +10,8 @@ import { activeBoards } from '@/features/boards/townBoards'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { legislativeBoardShort } from '@/features/packs/vocabulary'
-import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { createCouncil } from '@/test/mapAmendmentFixtures'
+import { type MapAmendmentWorld, setupMapAmendmentWorld } from '@/test/mapAmendmentFixtures'
 import { XX_MAP_AMENDMENT } from '@/test/packs/xx/mapAmendment'
 import type { CivilDate } from '@/types/civilDate'
 import { err } from '@/types/result'
@@ -20,19 +19,16 @@ import { err } from '@/types/result'
 const signal = new AbortController().signal
 const d = (s: string) => s as CivilDate
 let handle: TestDb
-let world: BoardWorld
+let world: MapAmendmentWorld
 let staff: Actor
 let council: { boardId: string }
 
 beforeAll(async () => {
   setActivePackForTest(XX_MAP_AMENDMENT)
   handle = await makeTestDb()
-  world = await setupBoardWorld(handle.db, {
-    pack: XX_MAP_AMENDMENT,
-    classificationKey: 'xx.board_variance',
-  })
+  world = await setupMapAmendmentWorld(handle.db)
   staff = world.staff
-  council = await createCouncil(handle.db, world.admin)
+  council = { boardId: world.councilId }
 })
 afterAll(async () => {
   setActivePackForTest(null)
