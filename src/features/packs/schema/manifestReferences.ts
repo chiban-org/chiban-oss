@@ -68,6 +68,39 @@ export function regionalImpactWorkflowIssues(m: PackManifestData): string[] {
       ]
 }
 
+const REGIONAL_RULE_ROLES = [
+  'regionalImpactGate',
+  'regionalImpactComment',
+  'regionalImpactDetermination',
+  'regionalImpactTransmittal',
+] as const
+
+export function regionalImpactRoleIssues(m: PackManifestData): string[] {
+  if (m.roles.determinations.regionalImpact === null) {
+    return REGIONAL_RULE_ROLES.flatMap((role) =>
+      m.roles.rules[role] === null
+        ? []
+        : [`role rules.${role} needs determinations.regionalImpact`],
+    )
+  }
+  return m.roles.rules.regionalImpactDetermination === null
+    ? ['role determinations.regionalImpact needs rules.regionalImpactDetermination']
+    : []
+}
+
+export function referenceAnswerIssues(m: PackManifestData): string[] {
+  return m.determinations
+    .filter((d) => d.key !== m.roles.determinations.regionalImpact)
+    .flatMap((d) =>
+      d.answers
+        .filter((a) => a.requires === 'reference')
+        .map(
+          (a) =>
+            `determination ${d.key} answer ${a.key} requires a reference, which only the regional impact workflow records`,
+        ),
+    )
+}
+
 export function conditionReferenceIssues(m: PackManifestData): string[] {
   const declared = new Set(m.determinations.map((d) => d.key))
   const notices = m.rules.flatMap((r) =>
@@ -171,6 +204,8 @@ export function contractReferenceIssues(m: PackManifestData): string[] {
     ...uniqueFunctionIssues(m),
     ...determinationReferenceIssues(m),
     ...regionalImpactWorkflowIssues(m),
+    ...regionalImpactRoleIssues(m),
+    ...referenceAnswerIssues(m),
     ...conditionReferenceIssues(m),
     ...determinationFactIssues(m),
     ...agencyIssues(m),

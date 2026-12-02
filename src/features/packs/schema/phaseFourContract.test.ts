@@ -117,4 +117,49 @@ describe('phase 4 pack contract', () => {
       ['tree_council', 'advisory'],
     ])
   })
+
+  it('refuses a reference requirement on a determination other than regional impact', () => {
+    const data = XX_PACK.manifest
+    const determinations = data.determinations.map((d) => ({
+      ...d,
+      answers: d.answers.map((a, i) => (i === 0 ? { ...a, requires: 'reference' as const } : a)),
+    }))
+    const first = determinations[0]
+    expect(
+      PackManifestSchema.safeParse({ ...data, determinations }).error?.issues.map((i) => i.message),
+    ).toContain(
+      `determination ${first?.key} answer ${first?.answers[0]?.key} requires a reference, which only the regional impact workflow records`,
+    )
+  })
+
+  it('refuses a regional impact rule role when the pack names no regional impact determination', () => {
+    const data = packById('nh').manifest
+    const roles = { ...data.roles, determinations: { regionalImpact: null } }
+    expect(
+      PackManifestSchema.safeParse({ ...data, roles }).error?.issues.map((i) => i.message),
+    ).toContain('role rules.regionalImpactDetermination needs determinations.regionalImpact')
+  })
+
+  it('refuses a regional impact determination when the pack has no regional impact workflow rule', () => {
+    const data = packById('nh').manifest
+    const roles = {
+      ...data.roles,
+      rules: { ...data.roles.rules, regionalImpactDetermination: null },
+    }
+    expect(
+      PackManifestSchema.safeParse({ ...data, roles }).error?.issues.map((i) => i.message),
+    ).toContain('role determinations.regionalImpact needs rules.regionalImpactDetermination')
+  })
+
+  it('refuses determination and answer keys the staff action would reject', () => {
+    const data = XX_PACK.manifest
+    const long = `a${'b'.repeat(100)}`
+    const [first] = data.determinations
+    const answers = first?.answers.map((a, i) => (i === 0 ? { ...a, key: long } : a)) ?? []
+    const keyed = { ...first, key: `xx.${'b'.repeat(98)}`, answers }
+    const issues = PackManifestSchema.safeParse({ ...data, determinations: [keyed] }).error?.issues
+    expect(issues?.map((i) => i.path.join('.'))).toEqual(
+      expect.arrayContaining(['determinations.0.key', 'determinations.0.answers.0.key']),
+    )
+  })
 })

@@ -5,6 +5,7 @@ import { packDeterminations } from '@/features/determinations/declared'
 import { recordDetermination } from '@/features/determinations/record'
 import { trimmed } from '@/features/input/field'
 import { inputField, optionalText, recordId } from '@/features/input/schemas'
+import { DETERMINATION_KEY_MAX_LENGTH } from '@/features/packs/schema/determinations'
 import type { ActionResult } from '@/server/actionRunner'
 import { runStaffForm } from '@/server/formInput'
 import { err, ok } from '@/types/result'
@@ -13,7 +14,9 @@ import { errorOrField } from './formFields'
 const chosen = () =>
   inputField((raw) => {
     const value = trimmed(raw)
-    return value === '' || value.length > 100 ? err('Choose a determination.') : ok(value)
+    return value === '' || value.length > DETERMINATION_KEY_MAX_LENGTH
+      ? err('Choose a determination.')
+      : ok(value)
   })
 
 const DETERMINATION_FORM = z.object({

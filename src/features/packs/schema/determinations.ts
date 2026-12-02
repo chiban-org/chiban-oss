@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { CitationSchema } from './rules'
 
+export const DETERMINATION_KEY_MAX_LENGTH = 100
+
 export const DETERMINATION_DETAILS = [
   'reference',
   'reason',
@@ -9,7 +11,10 @@ export const DETERMINATION_DETAILS = [
 ] as const
 
 export const DeterminationAnswerSchema = z.object({
-  key: z.string().regex(/^[a-z][a-z0-9_]*$/),
+  key: z
+    .string()
+    .max(DETERMINATION_KEY_MAX_LENGTH)
+    .regex(/^[a-z][a-z0-9_]*$/),
   label: z.string().min(1),
   recordedText: z.string().min(1),
   satisfies: z.boolean(),
@@ -19,7 +24,10 @@ export type DeterminationAnswer = z.infer<typeof DeterminationAnswerSchema>
 
 export const DeterminationSchema = z
   .object({
-    key: z.string().regex(/^[a-z][a-z0-9]*\.[a-z0-9_]+$/),
+    key: z
+      .string()
+      .max(DETERMINATION_KEY_MAX_LENGTH)
+      .regex(/^[a-z][a-z0-9]*\.[a-z0-9_]+$/),
     label: z.string().min(1),
     recordPrompt: z.string().min(1).nullable(),
     recordedMessage: z.string().min(1),
