@@ -11,6 +11,7 @@ import {
 } from '@/test/boardFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
 import { ME_TEST_CONTACTS } from '@/test/maineAbutterWorld'
+import { publishSubdivisionType, SUBDIVISION_TYPE } from '@/test/maineSubdivisionFixtures'
 import { actionHarness } from '@/test/testHarness/actions'
 
 vi.mock('@/db/client', () => import('@/test/testHarness/actions/mocks/dbClient'))
@@ -64,6 +65,21 @@ describe('recordDeterminationAction under the New Hampshire pack', () => {
     ).toEqual(refuseField('reason', 'Enter a reason of at least 10 characters.'))
   })
 
+  it('refuses a determination the application classification never reads', async () => {
+    const varianceId = await submitBoardApplication(h.db, world, world.zbaTypeKey, '2027-03-25')
+    h.signIn(world.staff)
+    expect(
+      await actions.recordDeterminationAction(
+        h.form({
+          applicationId: varianceId,
+          determinationKey: 'nh.des_proximity',
+          determination: 'within_500ft',
+        }),
+      ),
+    ).toEqual({ ok: false, error: 'This application does not use that determination.' })
+    expect(await answersFor(h.db, varianceId)).toEqual([])
+  })
+
   it('refuses a determination the pack does not declare', async () => {
     h.signIn(world.staff)
     expect(
@@ -77,9 +93,11 @@ describe('recordDeterminationAction under the New Hampshire pack', () => {
 describe('recordDeterminationAction under the Maine pack', () => {
   it('records the source water answer with its supplier and the Maine wording', async () => {
     setActivePackForTest(ME_PACK)
+    await publishSubdivisionType(h.db, world)
+    const subdivisionId = await submitBoardApplication(h.db, world, SUBDIVISION_TYPE, '2027-03-25')
     h.signIn(world.staff)
     const form = {
-      applicationId,
+      applicationId: subdivisionId,
       determinationKey: 'me.source_water',
       determination: 'within',
     }

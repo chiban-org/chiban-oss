@@ -7,6 +7,7 @@ import { SettingsHeader } from '@/components/settings/SettingsHeader'
 import { NoPermission } from '@/components/staff/NoPermission'
 import { hasCapability } from '@/features/authz/capabilities'
 import { activeBoards } from '@/features/boards/townBoards'
+import { editorBoards } from '@/features/config/editorContext'
 import { getEditorState } from '@/features/config/settingsViews'
 import { type TownProfileSection, townProfileForEditing } from '@/features/town/profileSettings'
 import { getTownSettings } from '@/features/town/settings'
@@ -43,12 +44,7 @@ export async function TownSettingsPage({ ctx, section, title, lead }: Props) {
         initial={profile.body}
         resetKey={String(profile.version)}
         townName={town.ok ? town.value.name : ''}
-        boards={boardRows.map((b) => ({
-          id: b.id,
-          kind: b.kind,
-          name: b.name,
-          shortName: b.shortName,
-        }))}
+        boards={editorBoards(boardRows)}
       />
       <details id="version-history" className="mt-8">
         <summary>Version history</summary>

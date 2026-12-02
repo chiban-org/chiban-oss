@@ -4,7 +4,6 @@ import { FilingLeadFields } from '@/components/config/FilingLeadFields'
 import { TextRows } from '@/components/config/plainFields'
 import { Check, FieldError, type FieldErrors, Input } from '@/components/config/primitives'
 import { Legend } from '@/components/ui/legend'
-import { boardBehaviour } from '@/features/boards/boardFunctions'
 import type { BoardSettingsBody } from '@/features/boards/boardSettings'
 import type { EditorBoard } from '@/features/config/editorContext'
 
@@ -72,9 +71,7 @@ export function BoardSettingsEditor({
                   })
                 }
               />
-              {named !== undefined &&
-              boardBehaviour(named.kind).hasFilingLead &&
-              typeof filingLeadPackDays === 'number' ? (
+              {named?.hasFilingLead === true && typeof filingLeadPackDays === 'number' ? (
                 <FilingLeadFields
                   board={board}
                   packDays={filingLeadPackDays}

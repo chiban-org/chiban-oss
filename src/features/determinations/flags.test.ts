@@ -5,6 +5,7 @@ import { applies } from '@/features/notices/requirementsFor'
 import { loadPack } from '@/features/packs/loadPack'
 import { packById, withPackForTest } from '@/features/packs/registry'
 import { type NoticeRequirementRule, PackManifestSchema } from '@/features/packs/schema'
+import { xxWetlandLeadPack } from '@/test/packs/xx/wetlandLead'
 
 describe('conditions read pack determinations', () => {
   const noticeRule = (key: string) =>
@@ -27,6 +28,13 @@ describe('conditions read pack determinations', () => {
         'nh.regional_impact',
       ])
       expect(neededDeterminations([], 'on_receipt')).toEqual([])
+    }))
+
+  it('needs the determination a notice lead length depends on', () =>
+    withPackForTest(xxWetlandLeadPack(), () => {
+      const mail = noticeRule('xx.zba.notice.mail')
+      expect(neededDeterminations([mail], 'before_hearing')).toEqual(['xx.wetland_buffer'])
+      expect(neededDeterminations([mail], 'on_receipt')).toEqual([])
     }))
 
   it('needs nothing in Maine before the hearing and the source water answer on receipt', () =>

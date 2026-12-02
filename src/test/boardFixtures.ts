@@ -7,19 +7,14 @@ import type { ApplicationTypeBody } from '@/features/applications/applicationTyp
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
 import type { Actor } from '@/features/auth/actor'
 import { scheduleMeeting } from '@/features/boards/meetings'
+import { adoptPackBoardKeys } from '@/features/boards/packBoardKeys'
 import { activeBoards, boardIdOf } from '@/features/boards/townBoards'
 import { recordRegionalImpactDetermination } from '@/features/building/regionalImpact'
 import { demoBoardSettings } from '@/features/demo/demoBoardNotices'
 import type { StatePack } from '@/features/packs/schema'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
-import {
-  adoptPackBoardKeys,
-  boardIdSql,
-  type FixtureBoard,
-  fixtureBoardKey,
-  scheduleMeetings,
-} from '@/test/packBoards'
+import { boardIdSql, type FixtureBoard, fixtureBoardKey, scheduleMeetings } from '@/test/packBoards'
 import type { CivilDate } from '@/types/civilDate'
 
 export { boardIdOf, boardIdSql, scheduleMeetings }

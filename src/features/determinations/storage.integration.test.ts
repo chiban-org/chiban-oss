@@ -8,9 +8,8 @@ import {
   setupBoardWorld,
   submitBoardApplication,
 } from '@/test/boardFixtures'
-import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { ME_TEST_CONTACTS } from '@/test/maineAbutterWorld'
+import { publishSubdivisionType, SUBDIVISION_TYPE } from '@/test/maineSubdivisionFixtures'
 
 const signal = new AbortController().signal
 let handle: TestDb
@@ -58,9 +57,9 @@ describe('determination answers written by the recorders', () => {
 
   it('stores the Maine source water answer with its supplier', async () => {
     const world = await setupBoardWorld(handle.db)
-    const appId = await submitBoardApplication(handle.db, world, world.pbTypeKey, '2027-03-24')
-    await saveAndPublish(handle.db, world.admin, 'regional_contacts', 'default', ME_TEST_CONTACTS)
     setActivePackForTest(ME_PACK)
+    await publishSubdivisionType(handle.db, world)
+    const appId = await submitBoardApplication(handle.db, world, SUBDIVISION_TYPE, '2027-03-24')
     await recordDetermination(
       handle.db,
       world.staff,

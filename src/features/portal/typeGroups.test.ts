@@ -3,6 +3,24 @@ import { describe, expect, it } from 'vitest'
 import { withPackForTest } from '@/features/packs/registry'
 import { groupPortalTypes } from '@/features/portal/typeGroups'
 import { XX_PACK } from '@/test/packs/xx'
+import { xxPackWith } from '@/test/packs/xx/variants'
+
+const XX_MANIFEST = XX_PACK.manifest
+const XX_VARIANCE = XX_MANIFEST.classifications.find((c) => c.key === 'xx.board_variance')
+
+const SHARED_SHORT_LABEL = xxPackWith({
+  manifest: {
+    boardTypes: XX_MANIFEST.boardTypes.map((t) =>
+      t.function === 'advisory' ? t : { ...t, shortLabel: 'Land Office' },
+    ),
+    classifications: [
+      ...XX_MANIFEST.classifications,
+      ...(XX_VARIANCE === undefined
+        ? []
+        : [{ ...XX_VARIANCE, key: 'xx.land_subdivision', boardKind: 'land_board' }]),
+    ],
+  },
+})
 
 const TYPES = [
   { key: 'AR', label: 'Alarm system registration', classification: 'nh.local_permit_other' },
@@ -94,5 +112,17 @@ describe('groupPortalTypes by function', () => {
         { key: 'VAR', label: 'Variance', classification: 'xx.board_variance' },
       ])
       expect(groups.map((g) => g.title)).toEqual(['Review Panel'])
+    }))
+
+  it('lists each type once when both deciding boards share a short label', () =>
+    withPackForTest(SHARED_SHORT_LABEL, () => {
+      const { groups } = groupPortalTypes([
+        { key: 'VAR', label: 'Variance', classification: 'xx.board_variance' },
+        { key: 'SUB', label: 'Subdivision', classification: 'xx.land_subdivision' },
+      ])
+      expect(groups.map((g) => [g.title, g.types.map((t) => t.key)])).toEqual([
+        ['Land Office', ['SUB']],
+        ['Land Office', ['VAR']],
+      ])
     }))
 })

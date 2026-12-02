@@ -1,6 +1,8 @@
 import { primaryAbutterParams, supportsProjection } from '@/features/abutters/packParams'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
+import { boardBehaviour } from '@/features/boards/boardFunctions'
 import { filingLeadRule } from '@/features/boards/filingLead'
+import type { BoardRow } from '@/features/boards/townBoards'
 import { hasLocalBound } from '@/features/clocks/ruleEngine'
 import type {
   NamedChoice,
@@ -26,6 +28,17 @@ export interface EditorBoard {
   kind: BoardKind
   name: string
   shortName: string
+  hasFilingLead: boolean
+}
+
+export function editorBoards(rows: readonly BoardRow[]): EditorBoard[] {
+  return rows.map((b) => ({
+    id: b.id,
+    kind: b.kind,
+    name: b.name,
+    shortName: b.shortName,
+    hasFilingLead: boardBehaviour(b.kind).hasFilingLead,
+  }))
 }
 
 export interface EditorContext {
