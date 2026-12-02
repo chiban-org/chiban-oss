@@ -200,7 +200,29 @@ function boardReferenceIssues(m: PackManifestData): string[] {
         .map((kind) => `rule ${r.key} ${n.field} ${kind} is not a declared board type`),
     ),
   )
-  return [...classifications, ...rules]
+  return [...classifications, ...rules, ...legislativeReferenceIssues(m)]
+}
+
+function functionOfDeclared(m: PackManifestData, kind: string | null | undefined): string | null {
+  return m.boardTypes.find((b) => b.key === kind)?.function ?? null
+}
+
+function legislativeReferenceIssues(m: PackManifestData): string[] {
+  return m.classifications.flatMap((c) => {
+    const prefix = `classification ${c.key}:`
+    const issues: string[] = []
+    const legislative = c.legislativeBoardKind
+    if (legislative !== undefined && functionOfDeclared(m, legislative) !== 'legislative') {
+      issues.push(`${prefix} legislativeBoardKind ${legislative} is not a legislative board type`)
+    }
+    if (c.boardKind !== null && functionOfDeclared(m, c.boardKind) === 'legislative') {
+      issues.push(`${prefix} boardKind ${c.boardKind} is a legislative board type`)
+    }
+    if (c.acceptance === 'staff' && functionOfDeclared(m, c.boardKind) !== 'planning') {
+      issues.push(`${prefix} acceptance staff needs a planning board`)
+    }
+    return issues
+  })
 }
 
 export function contractReferenceIssues(m: PackManifestData): string[] {

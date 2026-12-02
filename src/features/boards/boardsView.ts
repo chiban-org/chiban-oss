@@ -8,13 +8,14 @@ import {
   projects,
   reviewAssignments,
 } from '@/db/schema'
-import { loadApplicationContext } from '@/features/applications/context'
+import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { stateLabel } from '@/features/applications/stateLabel'
 import { type CoreState, TERMINAL_STATES } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardBehaviour, functionKeepsMeetings } from '@/features/boards/boardFunctions'
 import { boardOfApplication } from '@/features/boards/boardOf'
+import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import { activeBoards, boardLabel } from '@/features/boards/townBoards'
 import type { BoardKind } from '@/features/packs/schema'
 import { headlineDeadline } from '@/features/queue/headlineDeadline'
@@ -74,6 +75,10 @@ export interface BoardsView {
 
 const OPEN_STATES: CoreState[] = ['submitted', 'under_review', 'decided']
 
+function onBoardList(app: ApplicationContext, boardKind: BoardKind): boolean {
+  return boardOfApplication(app) === boardKind || legislativeBoardOf(app) === boardKind
+}
+
 async function hearingMeetingDate(
   db: Db,
   applicationId: string,
@@ -128,7 +133,7 @@ async function applicationLines(
   const lines: BoardApplicationLine[] = []
   for (const { row, clockDue, clockRuleKey, noticeDue } of rows) {
     const app = await loadApplicationContext(db, row.id, signal)
-    if (app === null || boardOfApplication(app) !== boardKind) continue
+    if (app === null || !onBoardList(app, boardKind)) continue
     const meetingOn = await meetingDateOf(db, row.id)
     const deadline = headlineDeadline(clockDue, clockRuleKey, noticeDue)
     const deadlineOverdue = deadline !== null && deadline.on < today

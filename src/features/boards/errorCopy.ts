@@ -130,6 +130,8 @@ const COPY: Record<string, string> = {
   not_a_sign_proof: 'Only a sign posting can be attested as having stayed up.',
   before_receipt: 'The date cannot be before the application was received.',
   before_acceptance: 'The date cannot be before the board accepted the application.',
+  legislative_body_decides:
+    'The legislative body decides this application. Record the commission recommendation instead.',
   board_application:
     "That application is decided by a board, so its decision is recorded from the board's vote.",
 }

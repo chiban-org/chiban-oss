@@ -16,6 +16,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardOfApplication } from '@/features/boards/boardOf'
+import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { markBoardDecisionClocksMet } from '@/features/decisions/decisionClocks'
 import { inputProblem } from '@/features/decisions/decisionInputProblems'
@@ -58,6 +59,7 @@ export type DecisionError =
   | 'already_final'
   | 'before_receipt'
   | 'before_acceptance'
+  | 'legislative_body_decides'
   | { meetingBefore: 'before_receipt' | 'before_acceptance' }
   | { notSeated: string[] }
   | { missingFields: string[] }
@@ -101,6 +103,7 @@ export async function recordDecision(
       .for('update')
     const app = await loadApplicationContext(tx, input.applicationId, signal)
     if (app === null) return err('not_found')
+    if (legislativeBoardOf(app) !== null) return err('legislative_body_decides')
     const venue = await resolveVenue(tx, app, input)
     if (!venue.ok) return err(venue.error)
     const { hearingId, meetingId, boardId } = venue.value

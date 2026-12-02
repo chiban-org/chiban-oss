@@ -1,6 +1,8 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { listIsFreshAtFiling, proximityVerdict } from '@/features/abutters/proximityRule'
 import { recipientRolesFor } from '@/features/abutters/roles'
+import { acceptanceOf } from '@/features/boards/acceptanceStep'
+import { legislativeBoardKindOf } from '@/features/boards/legislativeBoard'
 import { hearingIsOptional } from '@/features/decisions/hearingOptional'
 import { recordingIsRequired } from '@/features/decisions/recordingRequired'
 import { significanceApplies } from '@/features/decisions/significance'
@@ -109,6 +111,16 @@ export function boardProbes(): Record<string, FieldProbe> {
       base: () => classificationOf('nh.pb_subdivision'),
       mutate: (c) => ({ ...c, significanceApplies: true }),
       observe: significanceApplies,
+    }),
+    'classification.legislativeBoardKind': probe<ProceedingClassification>({
+      base: () => classificationOf('nh.pb_site_plan'),
+      mutate: (c) => ({ ...c, legislativeBoardKind: 'council' }),
+      observe: legislativeBoardKindOf,
+    }),
+    'classification.acceptance': probe<ProceedingClassification>({
+      base: () => classificationOf('nh.pb_site_plan'),
+      mutate: (c) => ({ ...c, acceptance: 'staff' }),
+      observe: acceptanceOf,
     }),
     'classification.boardKind': abuttersProbe((c) => ({ ...c, boardKind: 'zba' })),
     'classification.abutters.strategyKey': abuttersProbe((c) =>
