@@ -56,7 +56,7 @@ export function TypePicker({
             <p className="mt-4 mb-1 font-medium">Something else? Choose who decides it.</p>
           )}
           {grouped.groups.map((group) => (
-            <details key={group.title} className="border-t border-hairline py-1">
+            <details key={group.id} className="border-t border-hairline py-1">
               <summary className="tap-target inline-flex cursor-pointer items-center font-medium">
                 {`${group.title} (${group.types.length})`}
               </summary>
