@@ -170,6 +170,7 @@ export const NoticeRequirementRuleSchema = z.object({
   leadRuleKey: z.string().min(1),
   onlyWhen: z.string().min(1).optional(),
   stage: z.enum(['before_hearing', 'on_receipt']).default('before_hearing'),
+  appliesWhen: LocalOptionConditionSchema.optional(),
   overridePolicy: OverridePolicySchema,
 })
 export type NoticeRequirementRule = z.infer<typeof NoticeRequirementRuleSchema>

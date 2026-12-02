@@ -114,6 +114,14 @@ function factIssues(
     .map((value) => `${where} value ${value} is not a choice of ${option.key}`)
 }
 
+function noticeIssues(rules: PackRule[], options: Map<string, LocalOption>): string[] {
+  return rules.flatMap((rule) =>
+    rule.kind === 'notice_requirement' && rule.appliesWhen !== undefined
+      ? conditionIssues(`notice_requirement ${rule.key} appliesWhen`, rule.appliesWhen, options)
+      : [],
+  )
+}
+
 function clockIssues(rules: PackRule[], options: Map<string, LocalOption>): string[] {
   return rules.flatMap((rule) =>
     rule.kind === 'clock'
@@ -146,5 +154,6 @@ export function localOptionManifestIssues(
     ...constraints.flatMap((c) => constraintIssues(c, byKey, factKeys)),
     ...gateIssues(m.rules, byKey),
     ...clockIssues(m.rules, byKey),
+    ...noticeIssues(m.rules, byKey),
   ]
 }

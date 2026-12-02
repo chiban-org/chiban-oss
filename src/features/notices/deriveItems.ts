@@ -14,6 +14,7 @@ import {
   neededDeterminations,
   requiredFlags,
 } from '@/features/determinations/flags'
+import { optionSnapshotOf } from '@/features/localOptions/snapshot'
 import {
   type ItemRow,
   type PublicNotice,
@@ -26,11 +27,19 @@ import {
   type PlannedRequirement,
   planRequirement,
 } from '@/features/notices/requirementPlan'
-import { noticeRequirementRules, requirementsFor } from '@/features/notices/requirementsFor'
+import {
+  enabledUnder,
+  noticeRequirementRules,
+  requirementsFor,
+} from '@/features/notices/requirementsFor'
 import { townLeads } from '@/features/notices/townLeads'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
-import type { NoticeRequirementRule, ProceedingClassification } from '@/features/packs/schema'
+import type {
+  LocalOptionValues,
+  NoticeRequirementRule,
+  ProceedingClassification,
+} from '@/features/packs/schema'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -60,6 +69,7 @@ interface Context {
   classification: ProceedingClassification
   list: NonNullable<Awaited<ReturnType<typeof currentIssuedList>>>
   flags: DeterminationFlags
+  options: LocalOptionValues
   notice: PublicNotice | null
   leads: Record<string, number>
   calendar: TownCalendar
@@ -81,9 +91,11 @@ async function loadContext(
   if (list === null) return err('no_issued_list')
   if (!(await drawnForCurrentParcels(tx, list, signal))) return err('list_out_of_date')
   const all = noticeRequirementRules(classification)
+  const options = optionSnapshotOf(app)
+  const enabled = enabledUnder(all, options)
   const needed = [
-    ...neededDeterminations(all, stage),
-    ...conditionalRecipientDeterminations(classification, all, stage),
+    ...neededDeterminations(enabled, stage),
+    ...conditionalRecipientDeterminations(classification, enabled, stage),
   ]
   const flags = await requiredFlags(tx, applicationId, needed)
   if (flags === null) return err('determination_missing')
@@ -96,7 +108,7 @@ async function loadContext(
   const notice = entries.find((b) => b.boardId === board?.id)?.publicNotice ?? null
   const leads = await townLeads(tx, all, signal)
   const calendar = await loadTownCalendar(tx, signal)
-  return ok({ classification, list, flags, notice, leads, calendar, all })
+  return ok({ classification, list, flags, options, notice, leads, calendar, all })
 }
 
 function rowsForRequirement(
@@ -116,6 +128,7 @@ function rowsForRequirement(
       townLeadDays: ctx.leads,
       publicChoice,
       stage: input.stage,
+      options: ctx.options,
     })
     if (plan === null) continue
     if ('public' in rule.recipients) {
@@ -167,7 +180,7 @@ export async function deriveNoticeItems(
   const ctx = loaded.value
   const rows: ItemRow[] = []
   let publicPlan: PlannedRequirement | null = null
-  for (const rule of requirementsFor(ctx.classification, ctx.flags, input.stage)) {
+  for (const rule of requirementsFor(ctx.classification, ctx.flags, input.stage, ctx.options)) {
     const made = rowsForRequirement(rule, ctx, input, '')
     if (rule.onlyWhen !== undefined && 'roles' in rule.recipients && made.rows.length === 0) {
       return err('list_out_of_date')

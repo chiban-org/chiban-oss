@@ -59,7 +59,8 @@ function noticesFor(
   const meeting = dates.meeting
   if (classification === undefined || meeting === undefined) return []
   const flags = facts.determinations ?? {}
-  return requirementsFor(classification, flags, 'before_hearing').flatMap((rule) => {
+  const options = facts.localOptions ?? {}
+  return requirementsFor(classification, flags, 'before_hearing', options).flatMap((rule) => {
     const plan = planRequirement(rule, {
       hearingDate: meeting,
       calendar,
@@ -67,6 +68,7 @@ function noticesFor(
       townLeadDays: {},
       publicChoice: null,
       stage: 'before_hearing',
+      options,
     })
     return plan === null
       ? []

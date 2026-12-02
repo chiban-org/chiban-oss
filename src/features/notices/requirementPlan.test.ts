@@ -3,6 +3,7 @@ import { planRequirement } from '@/features/notices/requirementPlan'
 import { packTownCalendar } from '@/features/packs/holidays'
 import { loadPack } from '@/features/packs/loadPack'
 import { withPackForTest } from '@/features/packs/registry'
+import { XX_OPTION_NOTICE, XX_OPTION_NOTICE_RULE } from '@/test/packs/xx/optionNotice'
 import { xxWetlandLeadPack } from '@/test/packs/xx/wetlandLead'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -109,5 +110,24 @@ describe('planRequirement with a determination-dependent lead', () => {
   it('uses the otherwise length when it is not', () =>
     withPackForTest(xxWetlandLeadPack(), () => {
       expect(planWith(false)?.leadDays).toBe(7)
+    }))
+})
+
+describe('planRequirement with an option-gated requirement', () => {
+  const planUnder = (options: Parameters<typeof planRequirement>[1]['options']) =>
+    planRequirement(XX_OPTION_NOTICE_RULE, {
+      hearingDate: d('2027-04-15'),
+      calendar: packTownCalendar(),
+      flags: { 'xx.wetland_buffer': true },
+      townLeadDays: {},
+      publicChoice: null,
+      options,
+    })
+
+  it('plans only under the option, and under the default when none is given', () =>
+    withPackForTest(XX_OPTION_NOTICE, () => {
+      expect(planUnder({ 'xx.permits_issued': true })?.channel).toBe('verified_mail')
+      expect(planUnder({ 'xx.permits_issued': false })).toBeNull()
+      expect(planUnder(undefined)?.channel).toBe('verified_mail')
     }))
 })
