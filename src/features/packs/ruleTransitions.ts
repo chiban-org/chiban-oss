@@ -7,6 +7,7 @@ import { type ApplicationContext, loadApplicationContext } from '@/features/appl
 import { type AnyActor, actorLabel, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import { hasCapability } from '@/features/authz/capabilities'
+import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
 import { computeRuleDue } from '@/features/clocks/ruleEngine'
 import { createClock, resolveClockLength } from '@/features/clocks/startClocks'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
@@ -95,7 +96,15 @@ export async function previewRuleTransition(
       oldDue: clock.currentDue as CivilDate,
       newDue:
         t.policy === 'switch'
-          ? await recomputedDue(db, clock, toRule, app.facts, pack, calendar, signal)
+          ? await recomputedDue(
+              db,
+              clock,
+              toRule,
+              await factsWithDeterminations(db, app.id, app.facts),
+              pack,
+              calendar,
+              signal,
+            )
           : null,
       remediation: (t.remediation?.(app) ?? []).map((r) => r.description),
     })
@@ -174,7 +183,7 @@ async function switchClock(
     {
       applicationId: clock.applicationId,
       rule: toRule,
-      facts: app.facts,
+      facts: await factsWithDeterminations(tx, app.id, app.facts),
       event: clock.startEvent as ClockRule['startEvent'],
       onDate: clock.startDate as CivilDate,
       pack: scope.pack,
