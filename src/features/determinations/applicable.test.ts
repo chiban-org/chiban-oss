@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { applicableDeterminationKeys } from '@/features/determinations/applicable'
 import { classificationOf } from '@/features/packs/probes/probe'
 import { packById, withPackForTest } from '@/features/packs/registry'
-import { xxWetlandLeadPack } from '@/test/packs/xx/wetlandLead'
+import {
+  xxWetlandLeadPack,
+  xxWetlandRoleAndReceiptNoticePack,
+  xxWetlandRoleOnlyPack,
+  xxWetlandStandaloneClockPack,
+} from '@/test/packs/xx/wetlandLead'
 
 describe('applicableDeterminationKeys', () => {
   it('lists a determination named only by a clock length case and a conditional role', () =>
@@ -35,5 +40,26 @@ describe('applicableDeterminationKeys', () => {
       expect(applicableDeterminationKeys(subdivision, 'before_hearing')).not.toContain(
         'me.source_water',
       )
+    }))
+
+  it('lists a determination named only by a conditional abutter role', () =>
+    withPackForTest(xxWetlandRoleOnlyPack(), () => {
+      const variance = classificationOf('xx.board_variance')
+      expect(applicableDeterminationKeys(variance)).toEqual(['xx.wetland_buffer'])
+      expect(applicableDeterminationKeys(variance, 'before_hearing')).toEqual(['xx.wetland_buffer'])
+    }))
+
+  it('lists a determination named only by a standalone clock rule', () =>
+    withPackForTest(xxWetlandStandaloneClockPack(), () => {
+      const variance = classificationOf('xx.board_variance')
+      expect(applicableDeterminationKeys(variance)).toEqual(['xx.wetland_buffer'])
+      expect(applicableDeterminationKeys(variance, 'before_hearing')).toEqual(['xx.wetland_buffer'])
+    }))
+
+  it('keeps a role-named determination off the board panel when a receipt notice names it', () =>
+    withPackForTest(xxWetlandRoleAndReceiptNoticePack(), () => {
+      const variance = classificationOf('xx.board_variance')
+      expect(applicableDeterminationKeys(variance, 'on_receipt')).toEqual(['xx.wetland_buffer'])
+      expect(applicableDeterminationKeys(variance, 'before_hearing')).toEqual([])
     }))
 })
