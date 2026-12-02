@@ -142,10 +142,7 @@ function namedDeterminations(
   classification: ProceedingClassification | undefined,
 ): Determination[] {
   if (classification === undefined) return []
-  const regionalKey = regionalImpactDetermination()?.key
-  const keys = applicableDeterminationKeys(classification, stage).filter(
-    (key) => key !== regionalKey,
-  )
+  const keys = applicableDeterminationKeys(classification, stage)
   return packDeterminations().filter((d, i, all) => keys.includes(d.key) && all.indexOf(d) === i)
 }
 

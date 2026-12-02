@@ -11,10 +11,10 @@ import { clockFactConditions } from '@/features/packs/schema/clockFacts'
 
 export type DeterminationFlags = Readonly<Record<string, boolean | null>>
 
-function leadDeterminationKeys(leadRuleKey: string): string[] {
-  const lead = ruleByKey(loadPack(), leadRuleKey)
-  return lead.kind === 'clock'
-    ? clockFactConditions(lead).flatMap((c) => (c.fact === 'determination' ? [c.key] : []))
+export function clockDeterminationKeys(ruleKey: string): string[] {
+  const rule = ruleByKey(loadPack(), ruleKey)
+  return rule.kind === 'clock'
+    ? clockFactConditions(rule).flatMap((c) => (c.fact === 'determination' ? [c.key] : []))
     : []
 }
 
@@ -26,7 +26,7 @@ export function neededDeterminations(
     r.stage === stage && r.onlyWhen !== undefined ? [r.onlyWhen] : [],
   )
   const leadCases = requirements.flatMap((r) =>
-    r.stage === stage ? leadDeterminationKeys(r.leadRuleKey) : [],
+    r.stage === stage ? clockDeterminationKeys(r.leadRuleKey) : [],
   )
   const regional = stage === 'before_hearing' ? regionalImpactDetermination() : null
   return [...new Set([...named, ...leadCases, ...(regional === null ? [] : [regional.key])])].sort()
