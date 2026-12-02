@@ -29,7 +29,9 @@ const HEARING_COPY: Readonly<Record<string, string>> = {
   not_scheduled: 'That hearing is no longer scheduled.',
   future_date: 'That date is after today.',
   already_recorded: 'That is already recorded.',
-  meeting_not_reached: 'The hearing can be recorded once the meeting date arrives.',
+  meeting_not_reached: 'The hearing can be recorded once the meeting has started.',
+  notice_stale:
+    'The meeting time or place changed after the notice went out. Send a new notice, or move the hearing.',
   notice_missing: 'Record the hearing notice before recording that the person did not appear.',
   notice_late:
     'The hearing notice went out late, so the person cannot be held to have failed to appear. Move the hearing to a later meeting.',

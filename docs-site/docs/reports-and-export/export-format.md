@@ -774,6 +774,8 @@ File: `data/citation_hearings.ndjson`. Ordered by id.
 - `notice_due`: jsonb
 - `notice_sent_on`: date, nullable
 - `notice_method`: text, nullable
+- `noticed_starts_at_minute`: integer, nullable
+- `noticed_location`: text, nullable
 - `appeared`: boolean, nullable
 - `scheduled_by`: uuid
 - `created_at`: timestamp with time zone

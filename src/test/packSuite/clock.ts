@@ -20,3 +20,9 @@ export function atSuiteTime(on: CivilDate): Date {
   vi.setSystemTime(at)
   return at
 }
+
+export function afterSuiteMeetingStart(on: CivilDate): Date {
+  const at = new Date(`${on}T23:30:00Z`)
+  vi.setSystemTime(at)
+  return at
+}

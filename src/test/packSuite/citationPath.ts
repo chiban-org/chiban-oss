@@ -17,7 +17,7 @@ import { activePack } from '@/features/packs/registry'
 import type { CitationOffer, LocalOptionValue } from '@/features/packs/schema'
 import type { EnforcementWorld } from '@/test/enforcementFixtures'
 import { publishLocalOptions } from '@/test/localOptionFixtures'
-import { atSuiteTime } from '@/test/packSuite/clock'
+import { afterSuiteMeetingStart, atSuiteTime } from '@/test/packSuite/clock'
 import type { SuiteWorld } from '@/test/packSuite/world'
 import { addDays, type CivilDate } from '@/types/civilDate'
 
@@ -187,7 +187,7 @@ async function hearingBranch(drive: CitationDrive, citationId: string): Promise<
     ),
     'hearing notice',
   )
-  atSuiteTime(meetingDate)
+  afterSuiteMeetingStart(meetingDate)
   const held = must(
     await recordCitationHearing(
       db,

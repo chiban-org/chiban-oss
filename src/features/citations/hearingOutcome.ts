@@ -17,13 +17,14 @@ import { recordCitationFine } from '@/features/citations/citationFines'
 import { citationClocks, citationRuleAt } from '@/features/citations/citationRule'
 import { storeFinalOrderDocument } from '@/features/citations/finalOrders'
 import { lockCitationThenHearing } from '@/features/citations/hearingLock'
+import { meetingStarted, noticeStale } from '@/features/citations/hearingMeeting'
 import { maximumFineCents, payableFineCents } from '@/features/citations/issueChecks'
 import { computeSubjectDue } from '@/features/clocks/subjectDue'
+import { townClock } from '@/features/hearings/publicMeetings'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
 import type { ObjectStore } from '@/features/storage/objectStore'
-import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -47,6 +48,7 @@ export type RecordHearingError =
   | 'meeting_not_reached'
   | 'notice_missing'
   | 'notice_late'
+  | 'notice_stale'
   | 'findings_required'
   | 'nothing_ordered'
   | 'fine_over_maximum'
@@ -59,9 +61,11 @@ type OrderValues = typeof citationFinalOrders.$inferInsert
 function absentOrder(
   hearing: CitationHearingRow,
   citation: CitationRow,
-  meetingDate: CivilDate,
+  meeting: { meetingDate: CivilDate; startsAtMinute: number; location: string },
 ): OrderValues | RecordHearingError {
+  const meetingDate = meeting.meetingDate
   if (hearing.noticeSentOn === null) return 'notice_missing'
+  if (noticeStale(hearing, meeting)) return 'notice_stale'
   if (hearing.noticeSentOn > hearing.noticeDue.due) return 'notice_late'
   return {
     citationId: citation.id,
@@ -205,10 +209,12 @@ export async function recordCitationHearing(
     if (meeting === undefined) return err('not_found')
     if (meeting.status === 'cancelled') return err('meeting_cancelled')
     const meetingDate = meeting.meetingDate as CivilDate
-    if ((await townToday(tx, now, signal)) < meetingDate) return err('meeting_not_reached')
+    if (!meetingStarted(meeting, await townClock(tx, now, signal))) {
+      return err('meeting_not_reached')
+    }
     const values = input.result.appeared
       ? await heardOrder(tx, citation, input.result, meetingDate, signal)
-      : absentOrder(hearing, citation, meetingDate)
+      : absentOrder(hearing, citation, { ...meeting, meetingDate })
     if (typeof values === 'string') return err(values)
     const order = await enterOrder(
       tx,

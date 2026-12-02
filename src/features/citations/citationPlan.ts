@@ -15,12 +15,14 @@ import { citationBoardName } from '@/features/citations/citationPdf'
 import { packCitationRule } from '@/features/citations/citationRule'
 import { activeEnforcementBoard } from '@/features/citations/enforcementBoard'
 import { entriesOfferedFor } from '@/features/citations/fineSchedule'
+import { noticeStale } from '@/features/citations/hearingMeeting'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
 
 export type CasePlanHearing = CitationHearingRow & {
   meetingDate: CivilDate
   meetingStatus: 'scheduled' | 'cancelled'
+  noticeStale: boolean
 }
 
 export interface CitationOfferChoice {
@@ -111,6 +113,7 @@ async function hearingOf(db: DbOrTx, citationId: string): Promise<CasePlanHearin
     ...row.hearing,
     meetingDate: row.meeting.meetingDate as CivilDate,
     meetingStatus: row.meeting.status,
+    noticeStale: noticeStale(row.hearing, row.meeting),
   }
 }
 

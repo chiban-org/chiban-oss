@@ -159,6 +159,8 @@ export const citationHearings = pgTable(
     noticeDue: jsonb('notice_due').$type<SubjectDue>().notNull(),
     noticeSentOn: date('notice_sent_on', { mode: 'string' }),
     noticeMethod: text('notice_method', { enum: FINAL_NOTICE_METHODS }),
+    noticedStartsAtMinute: integer('noticed_starts_at_minute'),
+    noticedLocation: text('noticed_location'),
     appeared: boolean('appeared'),
     scheduledBy: uuid('scheduled_by').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

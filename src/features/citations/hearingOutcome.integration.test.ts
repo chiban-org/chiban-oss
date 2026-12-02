@@ -31,7 +31,7 @@ const signal = new AbortController().signal
 const d = (s: string) => s as CivilDate
 const NOW_0401 = new Date('2027-04-01T16:00:00Z')
 const NOW_0412 = new Date('2027-04-12T16:00:00Z')
-const NOW_0413 = new Date('2027-04-13T20:00:00Z')
+const NOW_0413 = new Date('2027-04-13T23:30:00Z')
 const NOW_0520 = new Date('2027-05-20T16:00:00Z')
 const UPHELD: HearingResult = {
   appeared: true,

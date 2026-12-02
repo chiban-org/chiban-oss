@@ -27,7 +27,7 @@ function hearingStep(view: CaseCitationView, boardName: string, today: CivilDate
       citationId,
     })
   }
-  if (hearing.noticeSentOn === null) {
+  if (hearing.noticeSentOn === null || hearing.noticeStale === true) {
     return town('citation.notice', 'Send the hearing notice', {
       kind: 'record_citation_hearing_notice',
       hearingId: hearing.id,
@@ -122,7 +122,7 @@ function dueFor(view: CaseCitationView, today: CivilDate): CaseDue | null {
   if (
     citation.status === 'hearing_requested' &&
     hearingUsable(hearing) &&
-    hearing.noticeSentOn === null
+    (hearing.noticeSentOn === null || hearing.noticeStale === true)
   ) {
     return dueOn(
       { key: 'citation_hearing_notice', label: 'Hearing notice due' },

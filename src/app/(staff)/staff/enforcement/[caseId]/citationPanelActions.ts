@@ -34,7 +34,7 @@ export function citationActionsFor(view: CaseCitationView): CitationCaseAction[]
   if (c.status === 'hearing_requested') {
     actions.push({ kind: 'schedule_citation_hearing', citationId: c.id })
   }
-  if (h !== null && h.status === 'scheduled' && h.noticeSentOn === null) {
+  if (h !== null && h.status === 'scheduled' && (h.noticeSentOn === null || h.noticeStale)) {
     actions.push({ kind: 'record_citation_hearing_notice', hearingId: h.id })
   }
   if (h !== null && h.status === 'scheduled' && h.meetingStatus === 'scheduled') {

@@ -14,6 +14,7 @@ import { requireCapability } from '@/features/authz/capabilities'
 import { citationClocks, citationRuleAt, packCitationRule } from '@/features/citations/citationRule'
 import { activeEnforcementBoard } from '@/features/citations/enforcementBoard'
 import { lockCitationThenHearing } from '@/features/citations/hearingLock'
+import { noticeStale } from '@/features/citations/hearingMeeting'
 import { deliveryProblem, type NoticeDelivery } from '@/features/citations/noticeDelivery'
 import { computeSubjectDue } from '@/features/clocks/subjectDue'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
@@ -135,12 +136,24 @@ export async function recordCitationHearingNotice(
     if (citation.status !== 'hearing_requested') return err('not_awaiting_hearing')
     if (hearing.status !== 'scheduled') return err('not_scheduled')
     if (input.sentOn > (await townToday(tx, now, signal))) return err('future_date')
-    if (hearing.noticeSentOn !== null) return err('already_recorded')
+    const [meeting] = await tx
+      .select()
+      .from(boardMeetings)
+      .where(eq(boardMeetings.id, hearing.meetingId))
+    if (meeting === undefined) return err('not_found')
+    if (hearing.noticeSentOn !== null && !noticeStale(hearing, meeting)) {
+      return err('already_recorded')
+    }
     const delivery = deliveryProblem(input)
     if (delivery !== null) return err(delivery)
     await tx
       .update(citationHearings)
-      .set({ noticeSentOn: input.sentOn, noticeMethod: input.method })
+      .set({
+        noticeSentOn: input.sentOn,
+        noticeMethod: input.method,
+        noticedStartsAtMinute: meeting.startsAtMinute,
+        noticedLocation: meeting.location,
+      })
       .where(eq(citationHearings.id, hearing.id))
     const timely = input.sentOn <= hearing.noticeDue.due
     await writeAudit(

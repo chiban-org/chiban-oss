@@ -140,7 +140,7 @@ describe('a town switches the code enforcement board off with citations open', (
           },
         },
         signal,
-        new Date('2027-04-13T20:00:00Z'),
+        new Date('2027-04-13T23:30:00Z'),
       ),
     )
     expect((await liveFinalOrderOf(handle.db, contested.citationId))?.appealDue?.due).toBe(
