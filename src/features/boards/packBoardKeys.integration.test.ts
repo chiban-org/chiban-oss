@@ -2,6 +2,7 @@ import { ME_PACK } from '@packs/me'
 import { NH_PACK } from '@packs/nh'
 import { asc, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { syncInstallToActivePack } from '@/db/migrate'
 import { boardMeetings, boardMemberships, boards } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { createBoard } from '@/features/boards/boardAdmin'
@@ -42,9 +43,10 @@ async function syncUnder(pack: StatePack) {
 }
 
 describe('syncing seeded boards onto the active pack board keys', () => {
-  it('moves a fresh install onto the fictional keys and keeps each board id', async () => {
+  it('moves a fresh install onto the fictional keys in the post-migrate step', async () => {
     const before = await boardRows()
-    expect(await syncUnder(XX_PACK)).toHaveLength(2)
+    setActivePackForTest(XX_PACK)
+    await syncInstallToActivePack(handle.db, signal)
     const after = await boardRows()
     expect(after.map((b) => [b.fn, b.kind])).toEqual([
       ['appeals', 'review_panel'],
