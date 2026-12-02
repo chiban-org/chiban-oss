@@ -6,6 +6,7 @@ import { loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardLabel, getBoard } from '@/features/boards/townBoards'
+import { type MeetingCitationHearing, meetingCitationHearings } from '@/features/citations/hearings'
 import { HEARING_KIND_LABELS } from '@/features/hearings/labels'
 import { HEARING_STATUS_LABELS, timeZoneOf } from '@/features/hearings/views'
 import { townToday } from '@/features/town/today'
@@ -47,6 +48,7 @@ export interface MeetingView {
     statusText: string
     status: keyof typeof HEARING_STATUS_LABELS
   }[]
+  citationHearings: MeetingCitationHearing[]
   agenda: MeetingAgendaView | null
   packetId: string | null
   canManagePackets: boolean
@@ -145,6 +147,7 @@ export async function loadMeetingView(
     past: meeting.meetingDate < (await townToday(db, new Date(), signal)),
     cancelReason: meeting.cancelReason,
     hearings: await hearingLines(db, meetingId, signal),
+    citationHearings: await meetingCitationHearings(db, meetingId, signal),
     agenda: agenda === undefined ? null : await agendaView(db, agenda, items, signal),
     packetId: await meetingPacketId(db, meetingId),
     canManagePackets: await hasCapability(db, actor.userId, 'packet.manage', signal),

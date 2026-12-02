@@ -1,0 +1,185 @@
+import { and, asc, eq, ne } from 'drizzle-orm'
+import type { Db, DbOrTx, Tx } from '@/db/client'
+import {
+  boardMeetings,
+  type CitationRow,
+  citationHearings,
+  citations,
+  enforcementCases,
+  type FinalNoticeMethod,
+} from '@/db/schema'
+import { transactionResult } from '@/db/transactionResult'
+import { writeAudit } from '@/features/audit/writeAudit'
+import type { Actor } from '@/features/auth/actor'
+import { requireCapability } from '@/features/authz/capabilities'
+import { citationClocks, citationRuleAt, packCitationRule } from '@/features/citations/citationRule'
+import { activeEnforcementBoard } from '@/features/citations/enforcementBoard'
+import { computeSubjectDue } from '@/features/clocks/subjectDue'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
+import { loadPack } from '@/features/packs/loadPack'
+import { townToday } from '@/features/town/today'
+import type { CivilDate } from '@/types/civilDate'
+import { err, ok, type Result } from '@/types/result'
+
+export type ScheduleCitationHearingError =
+  | 'forbidden'
+  | 'not_found'
+  | 'no_hearing_requested'
+  | 'not_enforcement_board'
+  | 'meeting_cancelled'
+  | 'notice_window_passed'
+
+async function lockCitation(tx: Tx, id: string): Promise<CitationRow | null> {
+  const [row] = await tx.select().from(citations).where(eq(citations.id, id)).for('update')
+  return row ?? null
+}
+
+async function noticeDueFor(
+  tx: Tx,
+  citation: CitationRow,
+  meetingDate: CivilDate,
+  signal: AbortSignal,
+) {
+  const pack = loadPack()
+  const { hearingNotice } = citationClocks(
+    pack,
+    citationRuleAt(citation.ruleKey, citation.ruleVersion),
+  )
+  return computeSubjectDue(hearingNotice, meetingDate, {
+    calendar: await loadTownCalendar(tx, signal),
+    packVersion: pack.version,
+  })
+}
+
+export async function scheduleCitationHearing(
+  db: Db,
+  actor: Actor,
+  input: { citationId: string; meetingId: string },
+  signal: AbortSignal,
+  now: Date = new Date(),
+): Promise<Result<{ hearingId: string; noticeDue: CivilDate }, ScheduleCitationHearingError>> {
+  signal.throwIfAborted()
+  if (!(await requireCapability(db, actor.userId, 'enforcement.manage', signal)).ok) {
+    return err('forbidden')
+  }
+  return await transactionResult(db, async (tx: Tx) => {
+    const citation = await lockCitation(tx, input.citationId)
+    if (citation === null) return err('not_found')
+    if (citation.status !== 'hearing_requested') return err('no_hearing_requested')
+    const [meeting] = await tx
+      .select()
+      .from(boardMeetings)
+      .where(eq(boardMeetings.id, input.meetingId))
+    if (meeting === undefined) return err('not_found')
+    const board = await activeEnforcementBoard(tx, signal)
+    if (board === null || meeting.boardId !== board.id) return err('not_enforcement_board')
+    if (meeting.status === 'cancelled') return err('meeting_cancelled')
+    const noticeDue = await noticeDueFor(tx, citation, meeting.meetingDate as CivilDate, signal)
+    if (noticeDue.due < (await townToday(tx, now, signal))) return err('notice_window_passed')
+    await tx
+      .update(citationHearings)
+      .set({ status: 'moved' })
+      .where(
+        and(eq(citationHearings.citationId, citation.id), eq(citationHearings.status, 'scheduled')),
+      )
+    const [row] = await tx
+      .insert(citationHearings)
+      .values({
+        citationId: citation.id,
+        meetingId: meeting.id,
+        noticeDue,
+        scheduledBy: actor.userId,
+      })
+      .returning({ id: citationHearings.id })
+    const hearingId = row?.id ?? ''
+    await writeAudit(
+      tx,
+      {
+        actor: { kind: 'user', userId: actor.userId },
+        action: 'enforcement.citation_hearing_scheduled',
+        entityType: 'citation_hearing',
+        entityId: hearingId,
+        after: { citationId: citation.id, meetingId: meeting.id, noticeDue: noticeDue.due },
+      },
+      signal,
+    )
+    return ok({ hearingId, noticeDue: noticeDue.due })
+  })
+}
+
+export type HearingNoticeError =
+  | 'forbidden'
+  | 'not_found'
+  | 'not_scheduled'
+  | 'future_date'
+  | 'already_recorded'
+
+export async function recordCitationHearingNotice(
+  db: Db,
+  actor: Actor,
+  input: { hearingId: string; sentOn: CivilDate; method: FinalNoticeMethod },
+  signal: AbortSignal,
+  now: Date = new Date(),
+): Promise<Result<{ timely: boolean }, HearingNoticeError>> {
+  signal.throwIfAborted()
+  if (!(await requireCapability(db, actor.userId, 'enforcement.manage', signal)).ok) {
+    return err('forbidden')
+  }
+  return await transactionResult(db, async (tx: Tx) => {
+    const [hearing] = await tx
+      .select()
+      .from(citationHearings)
+      .where(eq(citationHearings.id, input.hearingId))
+      .for('update')
+    if (hearing === undefined) return err('not_found')
+    if (hearing.status !== 'scheduled') return err('not_scheduled')
+    if (input.sentOn > (await townToday(tx, now, signal))) return err('future_date')
+    if (hearing.noticeSentOn !== null) return err('already_recorded')
+    await tx
+      .update(citationHearings)
+      .set({ noticeSentOn: input.sentOn, noticeMethod: input.method })
+      .where(eq(citationHearings.id, hearing.id))
+    const timely = input.sentOn <= hearing.noticeDue.due
+    await writeAudit(
+      tx,
+      {
+        actor: { kind: 'user', userId: actor.userId },
+        action: 'enforcement.citation_hearing_noticed',
+        entityType: 'citation_hearing',
+        entityId: hearing.id,
+        after: { sentOn: input.sentOn, method: input.method, timely },
+      },
+      signal,
+    )
+    return ok({ timely })
+  })
+}
+
+export interface MeetingCitationHearing {
+  citationNumber: string
+  caseId: string
+  caseNumber: string
+  status: 'scheduled' | 'held'
+}
+
+export async function meetingCitationHearings(
+  db: DbOrTx,
+  meetingId: string,
+  signal: AbortSignal,
+): Promise<MeetingCitationHearing[]> {
+  signal.throwIfAborted()
+  if (packCitationRule() === null) return []
+  const rows = await db
+    .select({
+      citationNumber: citations.number,
+      caseId: enforcementCases.id,
+      caseNumber: enforcementCases.number,
+      status: citationHearings.status,
+    })
+    .from(citationHearings)
+    .innerJoin(citations, eq(citations.id, citationHearings.citationId))
+    .innerJoin(enforcementCases, eq(enforcementCases.id, citations.caseId))
+    .where(and(eq(citationHearings.meetingId, meetingId), ne(citationHearings.status, 'moved')))
+    .orderBy(asc(citationHearings.createdAt))
+  return rows.map((r) => ({ ...r, status: r.status === 'held' ? 'held' : 'scheduled' }))
+}

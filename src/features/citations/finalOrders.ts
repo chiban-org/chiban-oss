@@ -11,6 +11,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import { recordCitationFine } from '@/features/citations/citationFines'
 import { citationBoardName, finalOrderDocumentInput } from '@/features/citations/citationPdf'
 import { citationRuleAt } from '@/features/citations/citationRule'
 import { attachDocument } from '@/features/documents/attach'
@@ -138,5 +139,106 @@ export async function recordFinalOrderNotice(
       signal,
     )
     return ok(undefined)
+  })
+}
+
+export type RemedyResultError =
+  | 'forbidden'
+  | 'not_found'
+  | 'no_remedy'
+  | 'already_recorded'
+  | 'before_due'
+  | 'future_date'
+
+export async function recordRemedyResult(
+  db: Db,
+  actor: Actor,
+  input: { finalOrderId: string; remedied: boolean; on: CivilDate },
+  signal: AbortSignal,
+  now: Date = new Date(),
+): Promise<Result<void, RemedyResultError>> {
+  signal.throwIfAborted()
+  if (!(await requireCapability(db, actor.userId, 'enforcement.manage', signal)).ok) {
+    return err('forbidden')
+  }
+  return await transactionResult(db, async (tx: Tx) => {
+    const found = await lockFinalOrder(tx, input.finalOrderId)
+    if (found === null || found.order.supersededAt !== null) return err('not_found')
+    const { order, citation } = found
+    if (order.remedyDueOn === null) return err('no_remedy')
+    if (order.remedyResult !== null) return err('already_recorded')
+    if (!input.remedied && input.on <= order.remedyDueOn) return err('before_due')
+    if (input.on > (await townToday(tx, now, signal))) return err('future_date')
+    await tx
+      .update(citationFinalOrders)
+      .set({ remedyResult: input.remedied ? 'remedied' : 'not_remedied', remedyResultOn: input.on })
+      .where(eq(citationFinalOrders.id, order.id))
+    if (!input.remedied && order.fineIfNotRemediedCents !== null) {
+      await recordCitationFine(
+        tx,
+        actor,
+        { citation, amountCents: order.fineIfNotRemediedCents, imposedOn: input.on },
+        signal,
+      )
+    }
+    await writeAudit(
+      tx,
+      {
+        actor: { kind: 'user', userId: actor.userId },
+        action: 'enforcement.citation_remedy_result',
+        entityType: 'citation_final_order',
+        entityId: order.id,
+        after: { remedied: input.remedied, on: input.on },
+      },
+      signal,
+    )
+    return ok(undefined)
+  })
+}
+
+export type CitationAppealError =
+  | 'forbidden'
+  | 'not_found'
+  | 'appeal_waived'
+  | 'already_recorded'
+  | 'before_order'
+  | 'future_date'
+
+export async function recordCitationAppeal(
+  db: Db,
+  actor: Actor,
+  input: { finalOrderId: string; filedOn: CivilDate },
+  signal: AbortSignal,
+  now: Date = new Date(),
+): Promise<Result<{ untimely: boolean }, CitationAppealError>> {
+  signal.throwIfAborted()
+  if (!(await requireCapability(db, actor.userId, 'enforcement.manage', signal)).ok) {
+    return err('forbidden')
+  }
+  return await transactionResult(db, async (tx: Tx) => {
+    const found = await lockFinalOrder(tx, input.finalOrderId)
+    if (found === null || found.order.supersededAt !== null) return err('not_found')
+    const { order } = found
+    if (order.appealWaived || order.appealDue === null) return err('appeal_waived')
+    if (order.appealFiledOn !== null) return err('already_recorded')
+    if (input.filedOn < order.enteredOn) return err('before_order')
+    if (input.filedOn > (await townToday(tx, now, signal))) return err('future_date')
+    await tx
+      .update(citationFinalOrders)
+      .set({ appealFiledOn: input.filedOn })
+      .where(eq(citationFinalOrders.id, order.id))
+    const untimely = input.filedOn > order.appealDue.due
+    await writeAudit(
+      tx,
+      {
+        actor: { kind: 'user', userId: actor.userId },
+        action: 'enforcement.citation_appeal_filed',
+        entityType: 'citation_final_order',
+        entityId: order.id,
+        after: { filedOn: input.filedOn, untimely },
+      },
+      signal,
+    )
+    return ok({ untimely })
   })
 }

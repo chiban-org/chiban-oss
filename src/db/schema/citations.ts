@@ -14,6 +14,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import type { SubjectDue } from '@/features/clocks/subjectDue'
 import { CITATION_SERVICE_METHODS } from '@/features/packs/schema/enforcement'
+import { boardMeetings } from './boards'
 import { documents } from './documents'
 import { enforcementCases } from './enforcement'
 import { violationFindings } from './enforcementOrders'
@@ -142,6 +143,35 @@ export const FINAL_NOTICE_METHODS = [
 export type FinalNoticeMethod = (typeof FINAL_NOTICE_METHODS)[number]
 export const REMEDY_RESULTS = ['remedied', 'not_remedied'] as const
 
+export const CITATION_HEARING_STATUSES = ['scheduled', 'held', 'moved'] as const
+
+export const citationHearings = pgTable(
+  'citation_hearings',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    citationId: uuid('citation_id')
+      .notNull()
+      .references(() => citations.id),
+    meetingId: uuid('meeting_id')
+      .notNull()
+      .references(() => boardMeetings.id),
+    status: text('status', { enum: CITATION_HEARING_STATUSES }).notNull().default('scheduled'),
+    noticeDue: jsonb('notice_due').$type<SubjectDue>().notNull(),
+    noticeSentOn: date('notice_sent_on', { mode: 'string' }),
+    noticeMethod: text('notice_method', { enum: FINAL_NOTICE_METHODS }),
+    appeared: boolean('appeared'),
+    scheduledBy: uuid('scheduled_by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('citation_hearings_scheduled_idx')
+      .on(t.citationId)
+      .where(sql`${t.status} = 'scheduled'`),
+  ],
+)
+
+export type CitationHearingRow = typeof citationHearings.$inferSelect
+
 export const citationFinalOrders = pgTable(
   'citation_final_orders',
   {
@@ -149,6 +179,7 @@ export const citationFinalOrders = pgTable(
     citationId: uuid('citation_id')
       .notNull()
       .references(() => citations.id),
+    hearingId: uuid('hearing_id').references(() => citationHearings.id),
     kind: text('kind', { enum: FINAL_ORDER_KINDS }).notNull(),
     enteredOn: date('entered_on', { mode: 'string' }).notNull(),
     findings: text('findings'),

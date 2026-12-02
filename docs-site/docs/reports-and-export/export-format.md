@@ -719,6 +719,7 @@ File: `data/citation_final_orders.ndjson`. Ordered by id.
 
 - `id`: uuid
 - `citation_id`: uuid
+- `hearing_id`: uuid, nullable
 - `kind`: text
 - `entered_on`: date
 - `findings`: text, nullable
@@ -741,6 +742,7 @@ File: `data/citation_final_orders.ndjson`. Ordered by id.
 
 References:
 - `citation_id` refers to `citations`
+- `hearing_id` refers to `citation_hearings`
 - `document_id` refers to `documents`
 
 ### citation_fine_schedule
@@ -760,6 +762,25 @@ File: `data/citation_fine_schedule.ndjson`. Ordered by id.
 - `civil_offense_confirmed_at`: timestamp with time zone
 - `created_by`: uuid
 - `created_at`: timestamp with time zone
+
+### citation_hearings
+
+File: `data/citation_hearings.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `citation_id`: uuid
+- `meeting_id`: uuid
+- `status`: text
+- `notice_due`: jsonb
+- `notice_sent_on`: date, nullable
+- `notice_method`: text, nullable
+- `appeared`: boolean, nullable
+- `scheduled_by`: uuid
+- `created_at`: timestamp with time zone
+
+References:
+- `citation_id` refers to `citations`
+- `meeting_id` refers to `board_meetings`
 
 ### citations
 

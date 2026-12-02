@@ -2,8 +2,12 @@ import { eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { type ProvisionKind, users } from '@/db/schema'
+import { createBoard } from '@/features/boards/boardAdmin'
+import { scheduleMeeting } from '@/features/boards/meetings'
+import { boardForKind } from '@/features/boards/townBoards'
 import { addFineEntry } from '@/features/citations/fineSchedule'
 import { type IssueCitationInput, issueCitation } from '@/features/citations/issue'
+import { recordCitationResponse } from '@/features/citations/responses'
 import { openCase, setCaseStatus } from '@/features/enforcement/cases'
 import { designateEnforcementOfficer } from '@/features/enforcement/designations'
 import { recordFinding } from '@/features/enforcement/findings'
@@ -147,4 +151,57 @@ export async function issuedCitation(
     'issue citation',
   )
   return { caseId, findingId, ...issued }
+}
+
+export const HEARING_REQUEST_NOW = new Date('2027-03-20T17:00:00Z')
+
+export async function codeBoardMeeting(
+  db: Db,
+  world: EnforcementWorld,
+  meetingDate: string,
+): Promise<string> {
+  const existing = await boardForKind(db, 'code_board', signal)
+  const boardId =
+    existing?.id ??
+    must(
+      await createBoard(
+        db,
+        world.admin,
+        { name: 'Vellmora Code Board', shortName: 'Code Board', kind: 'code_board' },
+        signal,
+      ),
+      'code board',
+    ).boardId
+  return must(
+    await scheduleMeeting(
+      db,
+      world.staff,
+      { boardId, meetingDate: meetingDate as CivilDate, kind: 'regular', location: 'Town Hall' },
+      signal,
+    ),
+    'meeting',
+  ).meetingId
+}
+
+export async function requestedCitation(
+  db: Db,
+  store: ObjectStore,
+  world: CitationWorld,
+): Promise<{ caseId: string; findingId: string; citationId: string; number: string }> {
+  const issued = await issuedCitation(db, store, world)
+  must(
+    await recordCitationResponse(
+      db,
+      world.staff,
+      {
+        citationId: issued.citationId,
+        kind: 'hearing_requested',
+        receivedOn: '2027-03-10' as CivilDate,
+      },
+      signal,
+      HEARING_REQUEST_NOW,
+    ),
+    'hearing request',
+  )
+  return issued
 }
