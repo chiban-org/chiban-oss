@@ -75,6 +75,17 @@ describe('the citation panel', () => {
     expect(screen.getByText('Appeal waived')).toBeTruthy()
   })
 
+  it('still takes a timely response after a default order, to supersede it', () => {
+    renderForm(<CitationSection detail={detailWith({})} can={ALL_CAN} hosted={new Set()} />)
+    expect(screen.getByText('Record a payment or hearing request')).toBeTruthy()
+  })
+
+  it('takes no response once a hearing order is entered', () => {
+    const order = { kind: 'hearing_upheld', appealWaived: false, appealDue: { due: '2027-05-13' } }
+    renderForm(<CitationSection detail={detailWith(order)} can={ALL_CAN} hosted={new Set()} />)
+    expect(screen.queryByText('Record a payment or hearing request')).toBeNull()
+  })
+
   it('gives the court appeal window on a hearing order', () => {
     const order = {
       kind: 'hearing_upheld',

@@ -142,7 +142,7 @@ export function citationActions(plan: CasePlanCitation): CitationCaseAction[] {
   const open = c !== null && (c.status === 'issued' || c.status === 'hearing_requested')
   return [
     ...(plan.offered && !open ? [{ kind: 'issue_citation' } as const] : []),
-    ...(c?.status === 'issued'
+    ...(c !== null && (c.status === 'issued' || o?.kind === 'default_no_response')
       ? [{ kind: 'record_citation_response', citationId: c.id } as const]
       : []),
     ...(c?.status === 'hearing_requested' && (h === null || h.meetingStatus === 'cancelled')
