@@ -9,6 +9,7 @@ import { expiryDates } from '@/features/applications/expiryDates'
 import { stateLabel } from '@/features/applications/stateLabel'
 import type { CoreState } from '@/features/applications/states'
 import { getVersion } from '@/features/config/store'
+import { legislativeOutcomeLabel } from '@/features/mapAmendments/outcomeLabel'
 import { type LatestDecision, latestDecisions } from '@/features/parcels/boardOutcomes'
 import {
   APPROVING_OUTCOMES,
@@ -52,6 +53,8 @@ function statusLabel(
     : stateLabel(state)
 }
 
+const LEGISLATIVE_OUTCOME_STATES: readonly CoreState[] = ['decided', 'denied']
+
 const NOTICE_NOT_FILED: ParcelRecordSummary['status'] = {
   label: 'Decided, notice not yet filed',
   chip: 'neutral',
@@ -63,6 +66,9 @@ function statusOf(
   decision: { latest: LatestDecision | undefined; publicView: boolean },
 ): ParcelRecordSummary['status'] {
   const { latest, publicView } = decision
+  if (latest?.legislativeBasis !== undefined && LEGISLATIVE_OUTCOME_STATES.includes(row.state)) {
+    return legislativeOutcomeLabel(latest.legislativeBasis, latest.outcome)
+  }
   if (row.state === 'decided' && latest !== undefined) {
     if (publicView && latest.filedOn === null) return NOTICE_NOT_FILED
     return decisionOutcome(latest.outcome, latest.boardKind)

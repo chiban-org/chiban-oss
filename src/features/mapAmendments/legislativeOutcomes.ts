@@ -113,6 +113,7 @@ async function firedDecision(db: DbOrTx, applicationId: string): Promise<LatestD
     votedOn: (fired.legalEffectiveOn ?? fired.firedOn) as CivilDate,
     filedOn: null,
     conditions: recommendation.conditions,
+    legislativeBasis: 'operation_of_law',
   }
 }
 
@@ -129,6 +130,7 @@ async function actionDecision(db: DbOrTx, applicationId: string): Promise<Latest
     votedOn: action.votedOn as CivilDate,
     filedOn: null,
     conditions: action.conditions,
+    legislativeBasis: 'legislative_action',
   }
 }
 
