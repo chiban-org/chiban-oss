@@ -9,6 +9,7 @@ import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { getVersion } from '@/features/config/store'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import { evaluateGates } from '@/features/gates/evaluateGates'
+import { optionSnapshotOf } from '@/features/localOptions/snapshot'
 import { NOTICE_CHANNEL_LABELS } from '@/features/notices/channels'
 import { planRequirement } from '@/features/notices/requirementPlan'
 import { requirementsFor } from '@/features/notices/requirementsFor'
@@ -149,8 +150,9 @@ async function buildPreview(
   input: PreviewInput,
   signal: AbortSignal,
 ): Promise<WorkflowPreview> {
-  const facts = input.sampleFacts ?? BASE_FACTS
-  const app = await sampleContext(tx, body, facts, input, signal)
+  const sampled = input.sampleFacts ?? BASE_FACTS
+  const app = await sampleContext(tx, body, sampled, input, signal)
+  const facts: ProjectFacts = { ...sampled, localOptions: optionSnapshotOf(app) }
   const calendar = await loadTownCalendar(tx, signal)
   const clocks = clocksFor(body, facts, input.sampleDates, calendar)
   const notices = noticesFor(body, facts, input.sampleDates, calendar)
