@@ -47,3 +47,5 @@ export const KY_RESIDENCY: ResidencyRule = {
     },
   ],
 }
+
+export const KY_DELAY_INSPECTION = { citation: 'KRS 61.872(5)' }

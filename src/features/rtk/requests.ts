@@ -24,7 +24,11 @@ import { recordSystemEvent } from '@/features/records/recordEvents'
 import { rtkRequestVisibleTo } from '@/features/rtk/access'
 import { rtkDueContext } from '@/features/rtk/dueContext'
 import { requestCompletedOn } from '@/features/rtk/requestCompletion'
-import { residencyCategoryIssue, residencyToStore } from '@/features/rtk/residency'
+import {
+  residencyCategoryIssue,
+  residencyDenialFor,
+  residencyToStore,
+} from '@/features/rtk/residency'
 import { firstResponseTimeliness, type RtkTimeliness } from '@/features/rtk/timeliness'
 import { townToday } from '@/features/town/today'
 import { type CivilDate, civilYear, daysBetween } from '@/types/civilDate'
@@ -158,6 +162,7 @@ export interface RtkRequestView {
   completedOn: CivilDate | null
   followUpOn: CivilDate | null
   deniedOn: CivilDate | null
+  residencyDenialAllowed: boolean
   rowVersion: number
   timeliness: RtkTimeliness
   current: RtkTimeliness | null
@@ -218,6 +223,7 @@ export async function rtkRequestView(
     completedOn: await requestCompletedOn(db, row, signal),
     followUpOn: row.followUpOn as CivilDate | null,
     deniedOn: row.deniedOn as CivilDate | null,
+    residencyDenialAllowed: await residencyDenialFor(db, row, signal),
     rowVersion: row.rowVersion,
     timeliness,
     current,

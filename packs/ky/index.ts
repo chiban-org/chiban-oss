@@ -2,7 +2,7 @@ import { KY_CLASSIFICATIONS } from '@packs/ky/classifications'
 import { KY_COUNTING } from '@packs/ky/counting'
 import { kyLegalHolidays } from '@packs/ky/holidays'
 import { KY_PACK_MANIFEST } from '@packs/ky/manifest'
-import { KY_RESIDENCY } from '@packs/ky/records'
+import { KY_DELAY_INSPECTION, KY_RESIDENCY } from '@packs/ky/records'
 import { KY_STATUTE_IDS, krs } from '@packs/ky/urls'
 import { ME_INSPECTION_SETTINGS_DEFAULT } from '@packs/me/starters/inspectionSettings'
 import type { StatePack } from '@/features/packs/schema'
@@ -46,7 +46,11 @@ export const KY_PACK: StatePack = {
       'Please contact the code enforcement officer to discuss how the violation will be corrected.',
   },
   spatial: { projectedSrid: 3089, label: 'NAD83 / Kentucky Single Zone (ftUS)' },
-  recordsRequests: { acknowledgement: false, residency: KY_RESIDENCY },
+  recordsRequests: {
+    acknowledgement: false,
+    residency: KY_RESIDENCY,
+    delayInspection: KY_DELAY_INSPECTION,
+  },
   portal: {
     commonJobs: [
       {

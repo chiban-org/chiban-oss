@@ -95,7 +95,8 @@ async function letterLines(db: Db, requestId: string, on: CivilDate): Promise<st
 
 export async function recordsPin(db: Db, world: SuiteWorld): Promise<string> {
   await requireFreshRequestNumbers(db)
-  const { receivedOn, secondReceivedOn, respondedOn, statedDate } = world.suite.scenarios.records
+  const { receivedOn, secondReceivedOn, respondedOn, statedDate, inspection } =
+    world.suite.scenarios.records
   const custodian = await custodianOf(db)
   const sections: PinSection[] = []
 
@@ -143,6 +144,9 @@ export async function recordsPin(db: Db, world: SuiteWorld): Promise<string> {
           statedDate,
           delayReason: 'The records are in the off-site archive.',
           costEstimate: [],
+          ...(inspection === undefined
+            ? {}
+            : { inspectionPlace: inspection.place, inspectionTime: inspection.time }),
         },
       },
       signal,

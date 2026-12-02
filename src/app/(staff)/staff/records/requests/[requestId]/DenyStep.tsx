@@ -1,5 +1,5 @@
 import { ActionForm } from '@/components/ActionForm'
-import { TextField } from '@/components/staff/fields'
+import { CheckField, TextField } from '@/components/staff/fields'
 import { letterNoteFor } from '@/features/rtk/requesterEmail'
 import type { RtkRequestView } from '@/features/rtk/requests'
 import type { CivilDate } from '@/types/civilDate'
@@ -7,7 +7,7 @@ import { denyRequestAction } from '../actions'
 
 export function DenyStep({ request, today }: { request: RtkRequestView; today: CivilDate }) {
   if (request.status !== 'awaiting_decision') return null
-  const ready = request.withholdings.length > 0
+  const ready = request.withholdings.length > 0 || request.residencyDenialAllowed
   return (
     <section aria-label="Deny the request" data-slot="deny-step">
       <h3>Or deny the request</h3>
@@ -38,6 +38,13 @@ export function DenyStep({ request, today }: { request: RtkRequestView; today: C
               defaultValue={today}
               required
             />
+            {request.residencyDenialAllowed ? (
+              <CheckField
+                name="denialReason"
+                value="not_a_resident"
+                label="The requester did not state residency"
+              />
+            ) : null}
           </ActionForm>
         </details>
       ) : (

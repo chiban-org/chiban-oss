@@ -1,5 +1,7 @@
+import type { DbOrTx } from '@/db/client'
 import { activePack } from '@/features/packs/registry'
 import type { ResidencyRule } from '@/features/packs/schema'
+import { getTownSettings } from '@/features/town/settings'
 
 export const RESIDENCY_NONE = 'none'
 export const NO_STATEMENT_LABEL = 'No statement given'
@@ -47,4 +49,25 @@ export function residencyQuestion(): ResidencyQuestion | null {
       [RESIDENCY_NONE, NONE_OF_THESE_LABEL] as const,
     ],
   }
+}
+
+export function residencyDenialAllowed(
+  request: { residencyCategory: string | null },
+  statementRequired: boolean,
+): boolean {
+  if (residencyRule() === null) return false
+  if (request.residencyCategory === RESIDENCY_NONE) return true
+  return request.residencyCategory === null && statementRequired
+}
+
+export async function residencyDenialFor(
+  db: DbOrTx,
+  request: { residencyCategory: string | null },
+  signal: AbortSignal,
+): Promise<boolean> {
+  const settings = await getTownSettings(db, signal)
+  return residencyDenialAllowed(
+    request,
+    settings.ok && settings.value.records.requireResidencyStatement,
+  )
 }

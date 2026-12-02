@@ -84,6 +84,7 @@ export interface ResidencyRule {
 export interface PackRecordsRequests {
   acknowledgement: boolean
   residency: ResidencyRule | null
+  delayInspection: { citation: string } | null
 }
 
 export interface PackSpatial {

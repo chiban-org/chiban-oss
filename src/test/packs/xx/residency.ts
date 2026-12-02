@@ -22,6 +22,10 @@ export const XX_RESIDENCY_RULE = {
 
 export const XX_RESIDENCY: StatePack = xxPackWith({
   pack: {
-    recordsRequests: { ...XX_PACK.recordsRequests, residency: XX_RESIDENCY_RULE },
+    recordsRequests: {
+      ...XX_PACK.recordsRequests,
+      residency: XX_RESIDENCY_RULE,
+      delayInspection: { citation: 'Vellmora Records Act 8' },
+    },
   },
 })

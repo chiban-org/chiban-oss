@@ -2,7 +2,7 @@
 
 import { type ReactNode, useId, useState } from 'react'
 import { ActionForm } from '@/components/ActionForm'
-import { AreaField, TextField } from '@/components/staff/fields'
+import { AreaField, CheckField, TextField } from '@/components/staff/fields'
 import { RequiredMark } from '@/components/ui/required-mark'
 import type { CivilDate } from '@/types/civilDate'
 import { firstResponseAction } from '../actions'
@@ -23,7 +23,24 @@ const CHOICES: readonly { value: Exclude<Choice, ''>; label: string }[] = [
 
 export const DENY_REASON = 'Record a withheld record with its exemption and explanation first.'
 
-function KindFields({ kind }: { kind: Choice }) {
+function KindFields({
+  kind,
+  inspection,
+  residencyDenial,
+}: {
+  kind: Choice
+  inspection: boolean
+  residencyDenial: boolean
+}) {
+  if (kind === 'denied' && residencyDenial) {
+    return (
+      <CheckField
+        name="denialReason"
+        value="not_a_resident"
+        label="The requester did not state residency"
+      />
+    )
+  }
   if (kind === 'acknowledged') {
     return (
       <AreaField
@@ -41,6 +58,12 @@ function KindFields({ kind }: { kind: Choice }) {
     <>
       <TextField label="Date the town will respond by" name="statedDate" type="date" required />
       <AreaField label="Why more time is needed" name="delayReason" rows={2} required />
+      {inspection ? (
+        <>
+          <TextField label="Place of inspection" name="inspectionPlace" required />
+          <TextField label="Time of inspection" name="inspectionTime" required />
+        </>
+      ) : null}
       <TextField label="Charge, if any (what it is for)" name="costLabel" />
       <TextField label="Charge in dollars" name="costDollars" inputMode="decimal" />
     </>
@@ -108,6 +131,8 @@ export function FirstResponseForm({
   releaseStep,
   letterNote,
   acknowledgement = false,
+  inspection = false,
+  residencyDenial = false,
 }: {
   requestId: string
   today: CivilDate
@@ -116,6 +141,8 @@ export function FirstResponseForm({
   releaseStep: ReactNode
   letterNote: string
   acknowledgement?: boolean
+  inspection?: boolean
+  residencyDenial?: boolean
 }) {
   const [kind, setKind] = useState<Choice>(startOnRelease ? 'release' : '')
   return (
@@ -150,7 +177,7 @@ export function FirstResponseForm({
             defaultValue={today}
             required
           />
-          <KindFields kind={kind} />
+          <KindFields kind={kind} inspection={inspection} residencyDenial={residencyDenial} />
         </ActionForm>
       )}
     </div>

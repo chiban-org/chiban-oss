@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db, Tx } from '@/db/client'
 import {
+  RTK_DENIAL_REASONS,
   RTK_RESPONSE_KINDS,
   rtkReleases,
   rtkRequests,
@@ -19,12 +20,14 @@ import {
   type SubjectDueContext,
 } from '@/features/clocks/subjectDue'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
+import { activePack } from '@/features/packs/registry'
 import { packRoles } from '@/features/packs/roles'
 import { civilDateSchema } from '@/features/packs/schema'
 import { acknowledgementEnabled } from '@/features/packs/vocabulary'
 import { rtkDueContext } from '@/features/rtk/dueContext'
 import { fileRequestLetter } from '@/features/rtk/requestLetter'
 import { isAcknowledgedOnly } from '@/features/rtk/requestStatus'
+import { residencyDenialFor } from '@/features/rtk/residency'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { townToday } from '@/features/town/today'
 import { type CivilDate, daysBetween } from '@/types/civilDate'
@@ -36,10 +39,13 @@ const ResponseSchema = z.object({
   respondedOn: civilDateSchema,
   websiteUrl: z.string().trim().url().max(500).optional(),
   clarification: z.string().trim().min(1).max(2000).optional(),
+  denialReason: z.enum(RTK_DENIAL_REASONS).optional(),
   timeStatement: z
     .object({
       statedDate: civilDateSchema,
       delayReason: z.string().trim().min(1).max(2000),
+      inspectionPlace: z.string().trim().min(1).max(500).optional(),
+      inspectionTime: z.string().trim().min(1).max(500).optional(),
       costEstimate: z
         .array(
           z.object({ label: z.string().trim().min(1).max(200), cents: z.number().int().min(0) }),
@@ -62,6 +68,8 @@ export type FirstResponseError =
   | 'stated_date_required'
   | 'website_url_required'
   | 'release_required'
+  | 'residency_denial_unavailable'
+  | 'inspection_details_required'
 
 function statedTimeRule() {
   const rule = ruleByKey(loadPack(), packRoles().rules.rtkStatedTime)
@@ -96,11 +104,34 @@ function acknowledgedAfter(request: typeof rtkRequests.$inferSelect, on: CivilDa
   return acknowledgedOn !== null && daysBetween(acknowledgedOn, on) < 0
 }
 
+async function deniedPrecondition(
+  tx: Tx,
+  request: typeof rtkRequests.$inferSelect,
+  value: z.output<typeof ResponseSchema>,
+  signal: AbortSignal,
+): Promise<FirstResponseError | null> {
+  if (value.denialReason === 'not_a_resident') {
+    return (await residencyDenialFor(tx, request, signal)) ? null : 'residency_denial_unavailable'
+  }
+  return (await countFor(tx, rtkWithholdings, request.id)) === 0 ? 'withholding_required' : null
+}
+
+function inspectionPrecondition(
+  statement: NonNullable<z.output<typeof ResponseSchema>['timeStatement']>,
+): FirstResponseError | null {
+  if (activePack().recordsRequests.delayInspection === null) return null
+  return statement.inspectionPlace === undefined || statement.inspectionTime === undefined
+    ? 'inspection_details_required'
+    : null
+}
+
 async function kindPrecondition(
   tx: Tx,
-  requestId: string,
+  request: typeof rtkRequests.$inferSelect,
   value: z.output<typeof ResponseSchema>,
+  signal: AbortSignal,
 ): Promise<FirstResponseError | null> {
+  const requestId = request.id
   switch (value.kind) {
     case 'acknowledged':
       return null
@@ -109,12 +140,13 @@ async function kindPrecondition(
     case 'website_reference':
       return value.websiteUrl === undefined ? 'website_url_required' : null
     case 'denied':
-      return (await countFor(tx, rtkWithholdings, requestId)) === 0 ? 'withholding_required' : null
+      return await deniedPrecondition(tx, request, value, signal)
     case 'time_statement': {
       const statement = value.timeStatement
       const valid =
         statement !== undefined && daysBetween(value.respondedOn, statement.statedDate) >= 0
-      return valid ? null : 'stated_date_required'
+      if (!valid) return 'stated_date_required'
+      return inspectionPrecondition(statement)
     }
   }
 }
@@ -133,6 +165,9 @@ function responseColumns(
     firstResponseOn: followUp ? request.firstResponseOn : value.respondedOn,
     ...(followUp ? { followUpOn: value.respondedOn } : {}),
     firstResponseKind: value.kind,
+    ...(value.kind === 'denied' && value.denialReason !== undefined
+      ? { denialReason: value.denialReason }
+      : {}),
     firstResponseUrl: value.kind === 'website_reference' ? (value.websiteUrl ?? null) : null,
     ...(value.kind === 'acknowledged'
       ? { acknowledgedOn: value.respondedOn, clarificationQuestion: value.clarification ?? null }
@@ -181,7 +216,7 @@ export async function recordFirstResponse(
       if (followUp && acknowledgedAfter(request, value.respondedOn)) {
         return err('before_acknowledged')
       }
-      const refused = await kindPrecondition(tx, request.id, value)
+      const refused = await kindPrecondition(tx, request, value, signal)
       if (refused !== null) return err(refused)
       let statedDue: SubjectDue | null = null
       const statement = value.timeStatement
@@ -196,6 +231,8 @@ export async function recordFirstResponse(
           statedOn: value.respondedOn,
           statedDate: statement.statedDate,
           delayReason: statement.delayReason,
+          inspectionPlace: statement.inspectionPlace ?? null,
+          inspectionTime: statement.inspectionTime ?? null,
           costEstimate: statement.costEstimate,
         })
       }

@@ -24,6 +24,8 @@ export const RTK_STATUSES = [
   'closed',
   'withdrawn',
 ] as const
+export const RTK_DENIAL_REASONS = ['not_a_resident'] as const
+
 export const RTK_RESPONSE_KINDS = [
   'acknowledged',
   'made_available',
@@ -61,6 +63,7 @@ export const rtkRequests = pgTable(
     clarificationAnsweredOn: date('clarification_answered_on', { mode: 'string' }),
     followUpOn: date('follow_up_on', { mode: 'string' }),
     deniedOn: date('denied_on', { mode: 'string' }),
+    denialReason: text('denial_reason', { enum: RTK_DENIAL_REASONS }),
     withdrawalNote: text('withdrawal_note'),
     createdBy: uuid('created_by'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -80,6 +83,8 @@ export const rtkTimeStatements = pgTable('rtk_time_statements', {
   statedOn: date('stated_on', { mode: 'string' }).notNull(),
   statedDate: date('stated_date', { mode: 'string' }).notNull(),
   delayReason: text('delay_reason').notNull(),
+  inspectionPlace: text('inspection_place'),
+  inspectionTime: text('inspection_time'),
   costEstimate: jsonb('cost_estimate').$type<RtkCostLine[]>().notNull().default(sql`'[]'::jsonb`),
 })
 

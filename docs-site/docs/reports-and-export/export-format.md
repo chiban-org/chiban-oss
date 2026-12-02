@@ -2621,6 +2621,7 @@ File: `data/rtk_requests.ndjson`. Ordered by id.
 - `clarification_answered_on`: date, nullable
 - `follow_up_on`: date, nullable
 - `denied_on`: date, nullable
+- `denial_reason`: text, nullable
 - `withdrawal_note`: text, nullable
 - `created_by`: uuid, nullable
 - `created_at`: timestamp with time zone
@@ -2635,6 +2636,8 @@ File: `data/rtk_time_statements.ndjson`. Ordered by id.
 - `stated_on`: date
 - `stated_date`: date
 - `delay_reason`: text
+- `inspection_place`: text, nullable
+- `inspection_time`: text, nullable
 - `cost_estimate`: jsonb
 
 References:

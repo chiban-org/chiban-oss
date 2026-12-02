@@ -136,6 +136,9 @@ export const ERROR_COPY: Record<string, string> = {
   residency_required: 'Choose the statement that describes you, or None of these.',
   unknown_residency: 'Choose one of the statements listed.',
   no_residency_rule: 'This town does not ask records requesters for a residency statement.',
+  residency_denial_unavailable:
+    'This request cannot be denied for a missing residency statement. Only a request that gave no statement (where the town requires one) or chose None of these can be.',
+  inspection_details_required: 'Enter the place and the time the records can be inspected.',
   no_edition_for_date: 'No code edition is on record for the receipt date.',
   too_many_pending:
     'You have too many uploads in progress. Finish or wait for them, then try again.',
