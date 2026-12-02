@@ -121,8 +121,10 @@ export async function loadApplicationHearingsPanel(
     .orderBy(asc(boardDecisions.votedOn))
   const summary = await trcSummary(db, actor, applicationId, signal)
   const eligible = await meetingEligibility(db, app, boardRow?.id ?? '', today, signal)
+  const step = boardAcceptanceStep(app)
+  const awaitsStaffAcceptance = app.state === 'submitted' && step === 'staff'
   const kinds: [string, string][] =
-    app.state === 'submitted' && boardAcceptanceStep(app) === 'board_vote'
+    app.state === 'submitted' && step === 'board_vote'
       ? [['submission_and_hearing', HEARING_KIND_LABELS.submission_and_hearing]]
       : [
           ['public_hearing', HEARING_KIND_LABELS.public_hearing],
@@ -139,7 +141,7 @@ export async function loadApplicationHearingsPanel(
     applicationId,
     canRecord,
     canRoute,
-    canSchedule: !finished,
+    canSchedule: !finished && !awaitsStaffAcceptance,
     scheduleMeetings: meetings
       .filter((m) => m.status === 'scheduled' && m.meetingDate >= today)
       .map((m) => ({

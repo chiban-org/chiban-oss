@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
 import { transitionApplication } from '@/features/applications/transition'
+import { markComplete } from '@/features/building/completeness'
+import { loadApplicationHearingsPanel } from '@/features/hearings/applicationPanel'
 import { recordPropertyLocation } from '@/features/notices/propertyLocation'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { submitBoardApplication } from '@/test/boardFixtures'
@@ -14,6 +16,7 @@ import { applicationRow } from '@/test/mapAmendmentSteps'
 import { issueListWithRecipients, recipient } from '@/test/noticeFixtures'
 import { XX_MAP_AMENDMENT } from '@/test/packs/xx/mapAmendment'
 import { XX_MA_TYPE_KEY } from '@/test/packs/xx/mapAmendmentRules'
+import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
 const AFTER = new Date('2027-01-20T15:00:00Z')
@@ -66,5 +69,26 @@ describe('a submitted map amendment accepted by staff', () => {
       state: 'submitted',
       completedDate: null,
     })
+  })
+
+  it('offers hearing scheduling only once staff accept it, with the hearing kinds', async () => {
+    const filed = await loadApplicationHearingsPanel(handle.db, world.staff, applicationId, signal)
+    expect(filed?.canSchedule).toBe(false)
+    const done = await markComplete(
+      handle.db,
+      world.staff,
+      { applicationId, completedDate: '2027-01-14' as CivilDate },
+      signal,
+      AFTER,
+    )
+    expect(done.ok).toBe(true)
+    const accepted = await loadApplicationHearingsPanel(
+      handle.db,
+      world.staff,
+      applicationId,
+      signal,
+    )
+    expect(accepted?.canSchedule).toBe(true)
+    expect(accepted?.scheduleKinds.map(([kind]) => kind)).toEqual(['public_hearing', 'rehearing'])
   })
 })

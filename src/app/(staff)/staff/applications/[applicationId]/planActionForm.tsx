@@ -100,6 +100,8 @@ function BoardActionForm({
   clocks: PlanFormInput['view']['clocks']
   variant: Variant
 }) {
+  const staffAccepts = board.acceptance === 'staff'
+  if (staffAccepts && (kind === 'set_board_meeting' || kind === 'record_board_vote')) return null
   if (kind === 'set_board_meeting' && board.acceptance !== 'board_vote') {
     return (
       <ScheduleHearingForm

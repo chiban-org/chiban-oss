@@ -124,6 +124,7 @@ function groupRows(view: PlanView, board: PlanBoard | null, to: CoreState, extra
   const results = [...view.gates, ...view.gatesAhead].find((g) => g.to === to)?.results ?? []
   const rows = results.map((gate) => gateRow(gate, facts))
   if (board === null || view.state !== 'submitted' || to !== 'under_review') return rows
+  if (board.acceptance === 'staff') return rows
   const unmet = rows.some((r) => !r.done)
   if (board.acceptance !== 'board_vote') return [...rows, boardMeetingRow(board, extras.abilities)]
   return [
