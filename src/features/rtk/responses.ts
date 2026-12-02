@@ -221,6 +221,7 @@ export async function recordFirstResponse(
       let statedDue: SubjectDue | null = null
       const statement = value.timeStatement
       if (value.kind === 'time_statement' && statement !== undefined) {
+        const inspectionCovered = activePack().recordsRequests.delayInspection !== null
         statedDue = statedDueFor(
           value.respondedOn,
           statement.statedDate,
@@ -231,8 +232,8 @@ export async function recordFirstResponse(
           statedOn: value.respondedOn,
           statedDate: statement.statedDate,
           delayReason: statement.delayReason,
-          inspectionPlace: statement.inspectionPlace ?? null,
-          inspectionTime: statement.inspectionTime ?? null,
+          inspectionPlace: inspectionCovered ? (statement.inspectionPlace ?? null) : null,
+          inspectionTime: inspectionCovered ? (statement.inspectionTime ?? null) : null,
           costEstimate: statement.costEstimate,
         })
       }

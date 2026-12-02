@@ -1,6 +1,8 @@
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { rtkTimeStatements } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
-import { setActivePackForTest } from '@/features/packs/registry'
+import { packById, setActivePackForTest } from '@/features/packs/registry'
 import { logRequest } from '@/features/rtk/requests'
 import { buildResponseLetter } from '@/features/rtk/responseLetter'
 import { recordFirstResponse } from '@/features/rtk/responses'
@@ -81,5 +83,20 @@ describe('the place and time of inspection on a delay statement', () => {
     ).replace(/\s+/g, ' ')
     expect(text).toContain('Place of inspection Town office, records room')
     expect(text).toContain('Time of inspection 9 a.m. to 4 p.m.')
+  })
+
+  it('stores nothing and prints nothing when the pack has no delay inspection field', async () => {
+    setActivePackForTest(packById('nh'))
+    const id = await requestId()
+    expect((await statement(id, FULL)).ok).toBe(true)
+    const [row] = await handle.db
+      .select()
+      .from(rtkTimeStatements)
+      .where(eq(rtkTimeStatements.requestId, id))
+    expect(row?.inspectionPlace).toBeNull()
+    expect(row?.inspectionTime).toBeNull()
+    const text = await pdfWording(await buildResponseLetter(handle.db, id, signal, { now: NOW }))
+    expect(text).not.toContain('Place of inspection')
+    expect(text).not.toContain('Time of inspection')
   })
 })

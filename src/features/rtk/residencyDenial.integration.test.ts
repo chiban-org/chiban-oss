@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Actor } from '@/features/auth/actor'
-import { setActivePackForTest } from '@/features/packs/registry'
+import { packById, setActivePackForTest } from '@/features/packs/registry'
 import { denyRequest } from '@/features/rtk/denial'
 import { logRequest } from '@/features/rtk/requests'
 import { residencyDenialAllowed } from '@/features/rtk/residency'
@@ -148,5 +148,14 @@ describe('the not-a-resident denial', () => {
     expect(residencyDenialAllowed({ residencyCategory: null }, false)).toBe(false)
     expect(residencyDenialAllowed({ residencyCategory: 'none' }, false)).toBe(true)
     expect(residencyDenialAllowed({ residencyCategory: 'news_gathering' }, true)).toBe(false)
+  })
+
+  it('cites KRS 61.872(2)(a) on the Kentucky denial letter', async () => {
+    setActivePackForTest(packById('ky'))
+    const none = await request('none')
+    expect((await respond(none, { denialReason: 'not_a_resident' })).ok).toBe(true)
+    expect(await letterText(none)).toContain(
+      'did not state that the requester is a resident (KRS 61.872(2)(a))',
+    )
   })
 })
