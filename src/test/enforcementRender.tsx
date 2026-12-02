@@ -55,6 +55,7 @@ export function stubDetail(overrides: Record<string, unknown> = {}): CaseDetail 
     reliance: null,
     fines: [],
     citationNumbers: {},
+    citation: null,
     referrals: [],
     exposure: null,
     documents: [],

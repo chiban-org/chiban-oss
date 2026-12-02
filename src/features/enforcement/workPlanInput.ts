@@ -6,6 +6,7 @@ import type {
   violationFindings,
   violationNotices,
 } from '@/db/schema'
+import type { CasePlanCitation } from '@/features/citations/citationPlan'
 import type { SubjectDue } from '@/features/clocks/subjectDue'
 import type { CasePlanCure } from '@/features/enforcement/cureRules'
 import type { MotionBlock } from '@/features/enforcement/motionGate'
@@ -52,6 +53,7 @@ export interface CasePlanInput {
   fines: readonly { row: Pick<typeof enforcementFines.$inferSelect, 'id'>; dueCents: number }[]
   referrals: readonly { outcomes: readonly { kind: string }[] }[]
   cure?: CasePlanCure | null
+  citation?: CasePlanCitation | null
 }
 
 export interface CasePlanExtras {

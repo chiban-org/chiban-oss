@@ -17,6 +17,7 @@ import {
 import type { Actor } from '@/features/auth/actor'
 import { resolveCodeEdition } from '@/features/building/codeEdition'
 import { citationNumbersFor } from '@/features/citations/citationFines'
+import { type CasePlanCitation, casePlanCitationsById } from '@/features/citations/citationPlan'
 import { loadPanelDocuments, type PanelDocument } from '@/features/documents/panelData'
 import { getCase, type StaffCaseView } from '@/features/enforcement/access'
 import {
@@ -76,6 +77,7 @@ export interface CaseDetail {
   appeals: AppealDetail[]
   fines: { row: typeof enforcementFines.$inferSelect; dueCents: number; paidCents: number }[]
   citationNumbers: Readonly<Record<string, string>>
+  citation: CasePlanCitation | null
   referrals: {
     row: typeof counselReferrals.$inferSelect
     outcomes: (typeof counselOutcomes.$inferSelect)[]
@@ -251,6 +253,7 @@ export async function loadCaseDetail(
     appeals,
     fines,
     citationNumbers: await citationNumbersFor(db, fineRows, signal),
+    citation: (await casePlanCitationsById(db, [caseId], today, signal)).get(caseId) ?? null,
     referrals: referralRows.map((row) => ({
       row,
       outcomes: outcomes.filter((o) => o.referralId === row.id),

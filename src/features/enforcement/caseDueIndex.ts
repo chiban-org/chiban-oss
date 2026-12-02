@@ -1,6 +1,6 @@
-import { and, eq, inArray, isNotNull, or } from 'drizzle-orm'
+import { and, eq, exists, inArray, isNotNull, ne, or } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
-import { enforcementCases } from '@/db/schema'
+import { citations, enforcementCases } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { enforcementCaseVisibleTo } from '@/features/enforcement/access'
 import { loadCasePlanInputs } from '@/features/enforcement/casePlanInputs'
@@ -30,7 +30,20 @@ export async function loadCaseDueIndex(
           inArray(enforcementCases.status, ['order_issued', 'in_court']),
           and(
             eq(enforcementCases.status, 'violation_found'),
-            isNotNull(enforcementCases.cureRuleKey),
+            or(
+              isNotNull(enforcementCases.cureRuleKey),
+              exists(
+                db
+                  .select({ id: citations.id })
+                  .from(citations)
+                  .where(
+                    and(
+                      eq(citations.caseId, enforcementCases.id),
+                      ne(citations.status, 'withdrawn'),
+                    ),
+                  ),
+              ),
+            ),
           ),
         ),
       ),

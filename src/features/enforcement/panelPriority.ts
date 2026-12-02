@@ -9,6 +9,7 @@ export type CasePanelKey =
   | 'fines'
   | 'counsel'
   | 'documents'
+  | 'citations'
 
 const INVESTIGATION: readonly CasePanelKey[] = ['notes', 'complaints', 'findings']
 const AFTER_COURT: readonly CasePanelKey[] = ['orders', 'documents']

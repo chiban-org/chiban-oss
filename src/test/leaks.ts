@@ -74,6 +74,17 @@ export const ENFORCEMENT_ENUM_KEYS = [
   'order_served',
   'judgment_entered',
   'enforcement_step_opens',
+  'adult_on_premises',
+  'hearing_requested',
+  'default_no_response',
+  'default_no_appearance',
+  'hearing_upheld',
+  'hearing_dismissed',
+  'personal_delivery',
+  'left_at_residence',
+  'citation_issued',
+  'citation_hearing_scheduled',
+  'final_order_entered',
 ] as const
 
 export const RECORDS_ENUM_KEYS = [

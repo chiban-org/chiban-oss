@@ -1,6 +1,7 @@
 import type { CaseDetail } from '@/features/enforcement/caseDetail'
 import type { CaseAction } from '@/features/enforcement/workPlanTypes'
 import { CloseForm, MoveForm } from './CaseStatusForm'
+import { CitationActionForm } from './CitationSection'
 import { CourtStepForm } from './CourtForms'
 import { SendCureNoticeForm } from './CureSection'
 import { ReceiptForm, RecordFindingForm, SendNoticeForm } from './FindingsSection'
@@ -75,5 +76,15 @@ export function CasePlanForm({ action, detail }: { action: CaseAction; detail: C
     case 'record_service':
     case 'record_court_step':
       return <OrderActionForm action={action} detail={detail} />
+    case 'issue_citation':
+    case 'record_citation_response':
+    case 'schedule_citation_hearing':
+    case 'record_citation_hearing_notice':
+    case 'record_citation_hearing':
+    case 'record_final_order_notice':
+    case 'record_remedy_result':
+      return detail.citation === null ? null : (
+        <CitationActionForm action={action} detail={detail} plan={detail.citation} />
+      )
   }
 }
