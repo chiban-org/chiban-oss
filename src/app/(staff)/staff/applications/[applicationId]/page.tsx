@@ -210,6 +210,7 @@ export default async function StaffApplicationPage({ params }: Props) {
         summary={<RecordSummary view={view} plan={plan} board={loaded.board !== null} />}
         actions={<SeePublicLink href={applicationPublicHref(view)} />}
       />
+      {view.resubmissionWarning === null ? null : <p role="note">{view.resubmissionWarning}</p>}
       <RecordLayout
         rail={
           <ApplicationRail

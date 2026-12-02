@@ -145,6 +145,11 @@ export const XX_MA_CLASSIFICATION: ProceedingClassification = {
   directIssueAllowed: false,
   hearing: 'required',
   recordingRequired: false,
+  resubmissionBar: {
+    appliesWhen: { option: 'map_amendment_resubmission_bar', is: true },
+    months: 24,
+    citation: { label: 'Vellmora Code 9', url: 'https://laws.example/vellmora/code' },
+  },
   appealRights: 'A map amendment may be appealed to the Vellmora court under Permit Act 40.',
 }
 

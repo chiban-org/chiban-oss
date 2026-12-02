@@ -25,4 +25,17 @@ export const XX_MA_POST_REQUEST_OPTION: OnOffOption = {
   gates: { classifications: [], provisionKinds: [] },
 }
 
-export const XX_MA_OPTIONS = [XX_MA_REGIME_OPTION, XX_MA_POST_REQUEST_OPTION]
+export const XX_MA_RESUBMISSION_BAR_OPTION: OnOffOption = {
+  kind: 'on_off',
+  key: 'map_amendment_resubmission_bar',
+  label: 'The town ordinance bars an identical map amendment after a denial',
+  citation: MAP_ACT,
+  default: false,
+  gates: { classifications: [], provisionKinds: [] },
+}
+
+export const XX_MA_OPTIONS = [
+  XX_MA_REGIME_OPTION,
+  XX_MA_POST_REQUEST_OPTION,
+  XX_MA_RESUBMISSION_BAR_OPTION,
+]

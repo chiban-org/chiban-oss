@@ -42,6 +42,7 @@ import type { FeeComputation } from '@/features/fees/computeFees'
 import { previewFees } from '@/features/fees/preview'
 import { loadNoticeDeadlines, type NoticeDeadline } from '@/features/hearings/noticeDeadlines'
 import { optionSnapshotOf } from '@/features/localOptions/snapshot'
+import { resubmissionWarning } from '@/features/mapAmendments/resubmissionWarning'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { isBuildingPermit, packRoles } from '@/features/packs/roles'
 import type { ClockRule } from '@/features/packs/schema'
@@ -110,6 +111,7 @@ export interface StaffApplicationView {
   varianceValidity: VarianceValidity
   reliance: RelianceView | null
   decisionNotice: DecisionNoticeView | null
+  resubmissionWarning: string | null
   incompleteNotices: IncompleteNoticeRow[]
   permissions: StaffViewPermissions
 }
@@ -265,6 +267,7 @@ export async function getStaffApplicationView(
     varianceValidity: await varianceValidity(db, app.id, signal),
     reliance: await loadRelianceView(db, app.id, project.parcelId, signal),
     decisionNotice: await loadDecisionNotice(db, app),
+    resubmissionWarning: await resubmissionWarning(db, app),
     incompleteNotices: await listIncompleteNotices(db, app.id),
     permissions: await permissionsOf(db, actor, app.typeBody.classification, signal),
   }
