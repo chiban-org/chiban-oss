@@ -27,6 +27,9 @@ export const START_EVENT_LABELS: Record<string, string> = {
   order_served: 'Order served',
   cure_notice_sent: 'Cure notice sent',
   judgment_entered: 'Judgment entered',
+  citation_issued: 'Citation issued',
+  citation_hearing_scheduled: 'Citation hearing scheduled',
+  final_order_entered: 'Final order entered',
   rtk_request_received: 'Request received',
   rtk_time_statement: 'Time statement made',
 }
