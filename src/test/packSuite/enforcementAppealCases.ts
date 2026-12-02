@@ -1,4 +1,4 @@
-import type { ScenarioEnforcementCase } from '@/features/packs/schema'
+import type { OrderProvisionKind } from '@/features/packs/schema'
 import { NOT_APPLICABLE, perPack } from '@/test/packSuite/perPack'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -6,7 +6,7 @@ const date = (iso: string): CivilDate => iso as CivilDate
 
 export interface EnforcementAppealCase {
   readonly label: string
-  readonly provisionKind: ScenarioEnforcementCase['provisionKind']
+  readonly provisionKind: OrderProvisionKind
   readonly serviceCompletedOn: CivilDate
   readonly appellantName: string
   readonly filedOn: CivilDate

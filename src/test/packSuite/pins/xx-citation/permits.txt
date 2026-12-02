@@ -1,0 +1,50 @@
+## Permit
+Town of Kestrel Hollow
+
+Building permit
+
+BP-2027-0001
+
+Permit BP-2027-0001 for 007001000000
+
+Number
+BP-2027-0001
+
+Type
+Building permit
+
+Parcel
+007001000000
+
+Site address
+
+Owner
+
+Contractor
+
+Issued
+March 2, 2027
+
+Expires
+Not applicable
+
+Code edition
+Not recorded
+
+Fees
+None assessed
+
+Authorized signature
+
+Page 1 of 1
+
+
+## Issued clocks
+## Issued state
+Applicant sees | Issued
+Application type | Building permit
+Completed | none
+Received | 2027-03-01
+Staff step | none
+## Appeal graph
+Administrative decision | March 2, 2027 | Approved | none | none | none

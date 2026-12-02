@@ -1,0 +1,138 @@
+## Before the procedure
+Exposure | none
+Summary | Waiting on: Town. Send a notice of violation.
+Now | Send a notice of violation | Send a notice of violation | Town | none
+Due | none
+Before the order is issued | Finding recorded | done | 
+Before the order is issued | Notice of violation sent | open | 
+Before the order is issued | Receipt of the notice recorded | open | Penalty accrual starts when written notice is received.
+Before the order is issued | Order drafted | open | 
+Before the order is issued | Order issued | open | Only an officer on record as designated by the town can issue the order.
+Held | none
+Queue | Town: send a notice of violation
+## Citation
+Town of Kestrel Hollow
+
+Citation
+
+CT-2027-0001
+
+Citation number
+CT-2027-0001
+
+Issued
+March 5, 2027 at 10:00 AM
+
+To
+Robin Renter
+
+Address
+14 Birch Lane
+
+Date and time of the
+offense
+
+March 4, 2027 at 9:00 AM
+
+Property
+14 Birch Lane
+
+Ordinance section
+Town Ordinance Section 12
+
+Code enforcement officer
+Ira Inspector
+
+Facts of the offense
+
+Two junked vehicles were kept in the front yard.
+
+Fines
+
+Fine: $100.00. This is also the most the board may impose if you contest it.
+
+How to pay or ask for a hearing
+
+By March 12, 2027, pay the fine of $100.00 or ask in writing for a hearing before the Vellmora Code
+Board. Deliver the payment or request to Dana Clerk.
+
+Not paying or contesting in time waives the hearing and the appeal.
+
+Ira Inspector
+Code Enforcement Officer
+
+Page 1 of 1
+
+
+## Final order
+Town of Kestrel Hollow
+
+Final order
+
+CT-2027-0001
+
+Citation number
+CT-2027-0001
+
+To
+Robin Renter
+
+Address
+14 Birch Lane
+
+Ordinance section
+Town Ordinance Section 12
+
+Entered
+March 13, 2027
+
+Outcome
+No payment or written request for a hearing was received in time.
+
+Fine
+$100.00
+
+Remedy
+None
+
+Remedy due
+None
+
+The citation is a final order.
+
+Page 1 of 1
+
+
+## Plan on 2027-03-05
+Summary | Waiting on: Town. Resolve the case.
+Now | Resolve the case | Resolve the case | Town | none
+Due | none
+Before the order is issued | Finding recorded | done | 
+Before the order is issued | Notice of violation sent | open | 
+Before the order is issued | Receipt of the notice recorded | open | Penalty accrual starts when written notice is received.
+Before the order is issued | Order drafted | open | 
+Before the order is issued | Order issued | open | Only an officer on record as designated by the town can issue the order.
+Held | none
+Exposure | none
+## Plan on 2027-03-12
+Summary | Waiting on: Town. Resolve the case.
+Now | Resolve the case | Resolve the case | Town | none
+Due | none
+Before the order is issued | Finding recorded | done | 
+Before the order is issued | Notice of violation sent | open | 
+Before the order is issued | Receipt of the notice recorded | open | Penalty accrual starts when written notice is received.
+Before the order is issued | Order drafted | open | 
+Before the order is issued | Order issued | open | Only an officer on record as designated by the town can issue the order.
+Held | none
+Exposure | none
+## Plan on 2027-03-13
+Summary | Waiting on: Town. Resolve the case.
+Now | Resolve the case | Resolve the case | Town | none
+Due | none
+Before the order is issued | Finding recorded | done | 
+Before the order is issued | Notice of violation sent | open | 
+Before the order is issued | Receipt of the notice recorded | open | Penalty accrual starts when written notice is received.
+Before the order is issued | Order drafted | open | 
+Before the order is issued | Order issued | open | Only an officer on record as designated by the town can issue the order.
+Held | none
+Exposure | none

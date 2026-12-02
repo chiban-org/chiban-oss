@@ -4,6 +4,8 @@ import { NH_SCENARIOS } from '@packs/nh/scenarios'
 import { packById } from '@/features/packs/registry'
 import type { PackScenarios, StatePack } from '@/features/packs/schema'
 import { XX_PACK } from '@/test/packs/xx'
+import { XX_CITATION } from '@/test/packs/xx/citation'
+import { XX_CITATION_SCENARIOS } from '@/test/packs/xx/citationScenarios'
 import { XX_OPERATION_OF_LAW } from '@/test/packs/xx/operationOfLaw'
 import { XX_OPERATION_OF_LAW_SCENARIOS } from '@/test/packs/xx/operationOfLawScenarios'
 import { XX_SCENARIOS } from '@/test/packs/xx/scenarios'
@@ -23,6 +25,7 @@ export const SUITE_PACKS: readonly SuitePack[] = [
     pack: XX_OPERATION_OF_LAW,
     scenarios: XX_OPERATION_OF_LAW_SCENARIOS,
   },
+  { id: 'xx-citation', pack: XX_CITATION, scenarios: XX_CITATION_SCENARIOS },
   { id: 'ky', pack: packById('ky'), scenarios: KY_SCENARIOS },
 ]
 
