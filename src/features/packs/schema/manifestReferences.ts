@@ -1,5 +1,5 @@
 import { ENGINE_RECIPIENT_ROLES } from '@/features/abutters/roles'
-import { UNIQUE_BOARD_FUNCTIONS } from './boardTypes'
+import { NON_DECIDING_BOARD_FUNCTIONS, UNIQUE_BOARD_FUNCTIONS } from './boardTypes'
 import { clockFactConditions } from './clockFacts'
 import type { PackManifestData } from './manifest'
 
@@ -196,13 +196,17 @@ function boardNamings(node: unknown): BoardNaming[] {
 
 function boardReferenceIssues(m: PackManifestData): string[] {
   const declared = new Set(m.boardTypes.map((b) => b.key))
-  const advisory = new Set(m.boardTypes.filter((b) => b.function === 'advisory').map((b) => b.key))
+  const nonDeciding = new Set(
+    m.boardTypes
+      .filter((b) => (NON_DECIDING_BOARD_FUNCTIONS as readonly string[]).includes(b.function))
+      .map((b) => b.key),
+  )
   const classifications = m.classifications.flatMap((c) => {
     if (c.boardKind === null) return []
     if (!declared.has(c.boardKind)) {
       return [`classification ${c.key} boardKind ${c.boardKind} is not a declared board type`]
     }
-    return advisory.has(c.boardKind)
+    return nonDeciding.has(c.boardKind)
       ? [`classification ${c.key} names board ${c.boardKind}, which does not decide applications`]
       : []
   })
