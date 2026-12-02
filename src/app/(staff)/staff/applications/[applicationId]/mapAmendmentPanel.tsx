@@ -1,5 +1,6 @@
 import type { MapAmendmentPanelData } from '@/features/mapAmendments/panelView'
 import { formatCivilDate } from '@/lib/formatDate'
+import { CouncilNoticeSection } from './councilNoticeSection'
 import { LegislativeActionForm } from './mapAmendmentActionForm'
 import {
   CouncilHearingForm,
@@ -70,6 +71,11 @@ export function MapAmendmentPanel({ data }: { data: MapAmendmentPanelData | null
         <ForwardForm applicationId={data.applicationId} />
       ) : null}
       <CouncilSection data={data} />
+      <CouncilNoticeSection
+        notices={data.councilNotices}
+        canRecord={data.canRecord}
+        today={data.today}
+      />
     </section>
   )
 }

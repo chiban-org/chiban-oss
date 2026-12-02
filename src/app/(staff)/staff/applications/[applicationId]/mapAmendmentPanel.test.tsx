@@ -18,6 +18,14 @@ vi.mock('./mapAmendmentActions', () => ({
   forwardWithoutRecommendationAction: vi.fn(),
 }))
 
+vi.mock('@/app/(staff)/staff/boards/hearings/actions', () => ({
+  recordProofAction: vi.fn(),
+  attestSignContinuityAction: vi.fn(),
+}))
+vi.mock('@/components/documents/ApplicationFileUploader', () => ({
+  ApplicationFileUploader: () => null,
+}))
+
 const { MapAmendmentPanel } = await import('./mapAmendmentPanel')
 
 afterEach(cleanup)
@@ -40,6 +48,7 @@ const DATA: MapAmendmentPanelData = {
     offersAction: false,
     lateVoteBy: null,
   },
+  councilNotices: [],
   locationText: null,
 }
 
@@ -121,5 +130,45 @@ describe('the map amendment panel', () => {
     })
     expect(screen.getByText('Record a council vote taken on or before June 8, 2027')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Record the legislative action' })).toBeTruthy()
+  })
+
+  it('lists the council hearing notices with the proof form while it is scheduled', () => {
+    show({
+      ...DATA,
+      offersRecommendation: false,
+      councilNotices: [
+        {
+          legislativeHearingId: 'c1',
+          title: 'Notices for the council hearing on May 6, 2027',
+          scheduled: true,
+          work: {
+            applicationId: 'a1',
+            checklist: [
+              {
+                itemId: 'i1',
+                channel: 'Sign on the property',
+                recipientName: null,
+                recipientAddress: null,
+                dueOn: 'April 22, 2027',
+                proof: null,
+                state: 'missing',
+              },
+            ],
+            properlyNoticed: false,
+            noticesNotRequired: false,
+            itemChoices: [{ id: 'i1', label: 'Sign on the property' }],
+            proofMethods: ['sign_posting'],
+            offersAdditionalNotice: false,
+            signAttestations: [],
+            documentChoices: [{ id: 'd1', label: 'Sign photo' }],
+          },
+        },
+      ],
+    })
+    expect(
+      screen.getByRole('heading', { name: 'Notices for the council hearing on May 6, 2027' }),
+    ).toBeTruthy()
+    expect(screen.getByText('Record proof of notice')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Record proof' })).toBeTruthy()
   })
 })

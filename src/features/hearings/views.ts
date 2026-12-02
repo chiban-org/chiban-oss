@@ -1,7 +1,6 @@
-import { asc, desc, eq } from 'drizzle-orm'
-import type { ChecklistItem } from '@/components/notices/NoticeChecklist'
+import { asc, eq } from 'drizzle-orm'
 import type { Db } from '@/db/client'
-import { appealNodes, boardDecisions, boardMeetings, documents, hearings } from '@/db/schema'
+import { appealNodes, boardDecisions, boardMeetings, hearings } from '@/db/schema'
 import { loadGraphNodeRows } from '@/features/appeals/graphNodeRows'
 import { packWaitsForFinalApproval } from '@/features/appeals/projectFinality'
 import { loadApplicationContext } from '@/features/applications/context'
@@ -14,20 +13,13 @@ import {
   loadSignificanceQuestion,
   type SignificanceQuestion,
 } from '@/features/decisions/significance'
-import { evidenceOf } from '@/features/documents/evidence'
 import { HEARING_KIND_LABELS } from '@/features/hearings/labels'
-import { channelLabel } from '@/features/notices/channels'
-import { noticeStatus } from '@/features/notices/noticeStatus'
-import {
-  type ProofMethod,
-  proofMethodLabel,
-  proofMethodsFor,
-} from '@/features/notices/proofMethods'
+import { loadNoticeWork, type NoticeWork } from '@/features/notices/noticeWork'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { getTownSettings } from '@/features/town/settings'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
-import { type CivilDate, compareCivil, todayInTimeZone } from '@/types/civilDate'
+import { type CivilDate, todayInTimeZone } from '@/types/civilDate'
 
 export const HEARING_STATUS_LABELS = {
   scheduled: 'Scheduled',
@@ -49,9 +41,8 @@ export interface ContinuationLink {
   dateText: string
 }
 
-export interface HearingView {
+export interface HearingView extends NoticeWork {
   hearingId: string
-  applicationId: string
   applicationNumber: string
   typeLabel: string
   boardName: string
@@ -64,15 +55,7 @@ export interface HearingView {
   continuedTo: ContinuationLink | null
   announcedDetails: string | null
   noticeRequired: boolean
-  checklist: ChecklistItem[]
   noticedOn: string | null
-  properlyNoticed: boolean
-  noticesNotRequired: boolean
-  itemChoices: { id: string; label: string }[]
-  proofMethods: ProofMethod[]
-  offersAdditionalNotice: boolean
-  signAttestations: { proofId: string; label: string }[]
-  documentChoices: { id: string; label: string }[]
   decision: { decisionId: string; text: string } | null
   otherMeetings: { id: string; text: string }[]
   noticeSetId: string
@@ -124,7 +107,6 @@ export async function loadHearingView(
   if (row === undefined) return null
   const app = await loadApplicationContext(db, row.hearing.applicationId, signal)
   if (app === null) return null
-  const status = await noticeStatus(db, row.hearing.noticeSetId, signal)
   const today = await townToday(db, new Date(), signal)
   const board = await getBoard(db, row.meeting.boardId)
   const zone = await timeZoneOf(db, signal)
@@ -132,42 +114,25 @@ export async function loadHearingView(
     .select()
     .from(boardDecisions)
     .where(eq(boardDecisions.hearingId, hearingId))
-  const docs = await db
-    .select({ id: documents.id, title: documents.title })
-    .from(documents)
-    .where(evidenceOf(row.hearing.applicationId))
-    .orderBy(desc(documents.seq))
   const upcoming = await db
     .select()
     .from(boardMeetings)
     .where(eq(boardMeetings.boardId, row.meeting.boardId))
     .orderBy(asc(boardMeetings.meetingDate))
-  const checklist: ChecklistItem[] = status.items.map((i) => ({
-    itemId: i.itemId,
-    channel: channelLabel(i.channel),
-    recipientName: i.recipientName,
-    recipientAddress: i.recipientAddress,
-    dueOn: formatCivilDate(i.dueOn),
-    recommendedOn: i.recommendedOn === null ? null : formatCivilDate(i.recommendedOn),
-    proof:
-      i.proof === null
-        ? null
-        : {
-            method: proofMethodLabel(i.proof.method),
-            reference: i.proof.reference,
-            effectiveOn: formatCivilDate(i.proof.effectiveOn),
-          },
-    state: i.state,
-    continuity: i.continuity,
-    signUnproven:
-      i.continuity === 'awaiting' &&
-      compareCivil(today, (row.hearing.heldOn ?? row.meeting.meetingDate) as CivilDate) > 0,
-    continuityOn:
-      i.proof?.continuityAttestedOn == null ? null : formatCivilDate(i.proof.continuityAttestedOn),
-  }))
+  const work = await loadNoticeWork(
+    db,
+    {
+      applicationId: app.id,
+      setId: row.hearing.noticeSetId,
+      hearingOn: (row.hearing.heldOn ?? row.meeting.meetingDate) as CivilDate,
+      held: row.hearing.status === 'held',
+      today,
+    },
+    signal,
+  )
   return {
+    ...work,
     hearingId,
-    applicationId: app.id,
     applicationNumber: app.number,
     typeLabel: app.typeBody.label,
     boardName: board === null ? '' : boardLabel(board),
@@ -182,25 +147,10 @@ export async function loadHearingView(
       row.hearing.continuationAnnounced === true ? (row.hearing.announcedDetails ?? '') : null,
     noticeRequired:
       row.hearing.continuedFrom !== null && row.hearing.continuationAnnounced !== true,
-    checklist,
     noticedOn:
       row.hearing.properlyNoticedAt === null
         ? null
         : formatCivilDate(todayInTimeZone(zone, row.hearing.properlyNoticedAt)),
-    properlyNoticed: status.properlyNoticed,
-    noticesNotRequired: status.items.length === 0 && status.noApplicableRequirements,
-    itemChoices: checklist.map((i) => ({
-      id: i.itemId,
-      label: `${i.channel}${i.recipientName === null ? '' : `, ${i.recipientName}`}`,
-    })),
-    proofMethods: proofMethodsFor(status.items.map((i) => i.channel)),
-    offersAdditionalNotice: status.items.some((i) => i.earliestOn !== null),
-    signAttestations: status.items.flatMap((i) =>
-      row.hearing.status === 'held' && i.continuity === 'awaiting' && i.proof !== null
-        ? [{ proofId: i.proof.proofId, label: i.recipientName ?? channelLabel(i.channel) }]
-        : [],
-    ),
-    documentChoices: docs.map((d) => ({ id: d.id, label: d.title })),
     decision:
       decision === undefined
         ? null

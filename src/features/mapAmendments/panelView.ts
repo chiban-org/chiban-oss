@@ -10,6 +10,7 @@ import { noticePropertyLocation } from '@/features/notices/propertyLocation'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
+import { type CouncilHearingNotices, loadCouncilHearingNotices } from './councilNotices'
 import { type CouncilPanel, loadCouncilPanel } from './councilPanelView'
 import { commissionClocksOf } from './recommendationClocks'
 import { latestRecommendation } from './recommendationRows'
@@ -25,6 +26,7 @@ export interface MapAmendmentPanelData {
   meetings: { id: string; text: string }[]
   today: CivilDate
   council: CouncilPanel
+  councilNotices: CouncilHearingNotices[]
   locationText: string | null
 }
 
@@ -92,6 +94,7 @@ export async function loadMapAmendmentPanel(
     meetings: await boardMeetingChoices(db, boardOfApplication(app)),
     today,
     council: await loadCouncilPanel(db, applicationId, forwarded, app.state),
+    councilNotices: await loadCouncilHearingNotices(db, applicationId, today, signal),
     locationText: (await noticePropertyLocation(db, applicationId)) || null,
   }
 }
