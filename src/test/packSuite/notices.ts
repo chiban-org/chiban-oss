@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { noticeItems } from '@/db/schema'
+import { recentApplicationActivity } from '@/features/applications/activity'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
 import { loadBoardPanel } from '@/features/boards/panelData'
 import { loadPack } from '@/features/packs/loadPack'
@@ -47,4 +48,14 @@ export async function noticePin(
     { title: 'Board panel', rows: panelRows(panel) },
   ]
   return renderPin(sections)
+}
+
+export async function noticeActivityPin(
+  db: Db,
+  world: SuiteWorld,
+  c: ScenarioBoardCase,
+): Promise<string> {
+  const scheduled = await scheduledBoardCase(db, world, c, null)
+  const activity = await recentApplicationActivity(db, world.staff, scheduled.applicationId, signal)
+  return renderPin([{ title: 'Activity', rows: activity.map((entry) => [entry.what]) }])
 }
