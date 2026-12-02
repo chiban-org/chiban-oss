@@ -11,7 +11,7 @@ function closureLastDay(input: DueInput): string | null {
   return `A last day on which the office is closed moves to the ${wording.target} (${officeClosures.citation}).`
 }
 
-export function describeCounting(input: DueInput, _result: DueResult): string {
+export function describeCounting(input: DueInput, result: DueResult): string {
   const { policy } = input
   const relation = input.direction === 'after' ? 'after' : 'before'
   if (input.length.unit === 'business_days') {
@@ -26,8 +26,12 @@ export function describeCounting(input: DueInput, _result: DueResult): string {
   }
   const base = `${input.length.value} ${unit} ${relation} ${input.start}. Start day excluded, last day included (${policy.dayCounting.citation}).`
   const wording = closedDayMoveWording(policy, input)
-  if (wording !== null)
-    return `${base} ${WEEKEND_AND_HOLIDAY_ROLL} ${wording.target} (${wording.citation}).`
+  if (wording !== null) {
+    const rolled = `${base} ${WEEKEND_AND_HOLIDAY_ROLL} ${wording.target} (${wording.citation}).`
+    return result.recommendedBy === undefined
+      ? rolled
+      : `${rolled} Chiban recommends acting by the business day before, ${result.recommendedBy}.`
+  }
   if (input.clockType === 'action_due' || input.clockType === 'filing_window')
     return `${base} Does not move for weekends or holidays.`
   return base

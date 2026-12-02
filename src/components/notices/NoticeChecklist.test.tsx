@@ -117,4 +117,19 @@ describe('NoticeChecklist', () => {
     expect(findIsoDates(text)).toEqual([])
     expect(findRawKeys(text, ['proved_late', 'proved_on_time', 'verified_mail'])).toEqual([])
   })
+
+  it('shows the recommended day under a shared due date', () => {
+    const open = [
+      { ...ITEMS[1], recommendedOn: 'April 1, 2027' },
+      { ...ITEMS[1], itemId: '5', recommendedOn: 'April 1, 2027' },
+    ] as ChecklistItem[]
+    render(<NoticeChecklist items={open} noticedOn={null} />)
+    expect(screen.getByText('All due April 4, 2027.')).toBeTruthy()
+    expect(screen.getByText('Recommended by April 1, 2027.')).toBeTruthy()
+  })
+
+  it('shows no recommendation when the item has none', () => {
+    render(<NoticeChecklist items={ITEMS} noticedOn={null} />)
+    expect(screen.queryByText(/Recommended by/)).toBeNull()
+  })
 })

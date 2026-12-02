@@ -18,6 +18,7 @@ export interface DueInput {
 export interface DueResult {
   due: CivilDate
   rolledFrom: CivilDate | null
+  recommendedBy?: CivilDate
 }
 
 export function isNonBusinessDay(d: CivilDate, holidays: HolidayCalendar): boolean {
@@ -47,6 +48,15 @@ export function rollToOpenDay(from: CivilDate, step: 1 | -1, holidays: HolidayCa
   return day
 }
 
+function recommendsEarlier(input: DueInput): boolean {
+  const { beforeDirection } = input.policy
+  return (
+    input.direction === 'before' &&
+    beforeDirection.move === 'later' &&
+    beforeDirection.recommendEarlier === true
+  )
+}
+
 export function computeDue(input: DueInput): DueResult {
   const step = input.direction === 'after' ? 1 : -1
   if (input.length.unit === 'business_days' || shortPeriodApplies(input.policy, input.length)) {
@@ -63,5 +73,13 @@ export function computeDue(input: DueInput): DueResult {
   const move = closedDayMove(input.policy, input)
   if (move === 'stay' || !isNonBusinessDay(raw, input.holidays))
     return { due: raw, rolledFrom: null }
-  return { due: rollToOpenDay(raw, move === 'next' ? 1 : -1, input.holidays), rolledFrom: raw }
+  const due = rollToOpenDay(raw, move === 'next' ? 1 : -1, input.holidays)
+  if (recommendsEarlier(input)) {
+    return {
+      due,
+      rolledFrom: raw,
+      recommendedBy: rollToOpenDay(addDays(raw, -1), -1, input.holidays),
+    }
+  }
+  return { due, rolledFrom: raw }
 }

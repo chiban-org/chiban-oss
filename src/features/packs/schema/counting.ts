@@ -7,7 +7,9 @@ export interface CountingPolicy {
   dayCounting: { citation: string }
   businessDays: { citation: string }
   rollForward: { scope: RollForwardScope; citation: string }
-  beforeDirection: { move: BeforeDirectionMove; citation: string }
+  beforeDirection:
+    | { move: 'stay' | 'earlier'; citation: string }
+    | { move: 'later'; citation: string; recommendEarlier?: true }
   shortPeriod: { underDays: number | null; citation: string }
   officeClosures?: { intermediate: OfficeClosureIntermediate; citation: string }
 }
