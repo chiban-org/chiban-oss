@@ -20,5 +20,9 @@ export const StartEventSchema = z.enum([
   'judgment_entered',
   'rtk_request_received',
   'rtk_time_statement',
+  'recommendation_made',
+  'commission_tie_vote',
+  'legislative_review_requested',
+  'final_action_taken',
 ])
 export type StartEvent = z.infer<typeof StartEventSchema>

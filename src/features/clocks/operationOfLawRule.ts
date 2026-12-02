@@ -9,6 +9,8 @@ export interface OperationOfLawEffects {
   offersRequest: boolean
   resultState: CoreState | null
   metByDecisionNotice: boolean
+  metByDecision: boolean
+  metByReviewRequest: boolean
   showsOutcomeAndAppeal: boolean
 }
 
@@ -32,8 +34,18 @@ export function operationOfLawEffects(rule: PackRule | undefined): OperationOfLa
     offersRequest: trigger === 'on_request',
     resultState: resultStateOf(result),
     metByDecisionNotice: satisfiedBy === 'decision_notice',
+    metByDecision: satisfiedBy === 'decision',
+    metByReviewRequest: satisfiedBy === 'legislative_review_request',
     showsOutcomeAndAppeal,
   }
+}
+
+export function recommendationFinalBody(
+  effects: OperationOfLawEffects | null,
+): 'legislative' | 'commission' | null {
+  if (effects?.result !== 'recommendation_final') return null
+  if (effects.metByDecision) return 'legislative'
+  return effects.metByReviewRequest ? 'commission' : null
 }
 
 function ruleOf(ruleKey: string, ruleVersion: number): PackRule | undefined {

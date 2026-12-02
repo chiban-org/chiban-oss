@@ -1,9 +1,131 @@
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
-import type { ProceedingClassification } from '@/features/packs/schema'
+import type {
+  ClockRule,
+  FactCondition,
+  OperationOfLawConsequence,
+  ProceedingClassification,
+} from '@/features/packs/schema'
 import { XX_PACK } from './index'
+import { XX_MA_NOTICE_LEADS, XX_MA_NOTICES } from './mapAmendmentNotices'
 
 export const XX_MA_CLASSIFICATION_KEY = 'xx.map_amendment'
 export const XX_MA_TYPE_KEY = 'MA'
+
+const MAP_ACT = { label: 'Vellmora Permit Act 40', url: 'https://laws.example/vellmora/permit-act' }
+
+const REGIME_211: FactCondition = {
+  fact: 'localOption',
+  option: 'map_amendment_regime',
+  is: 'krs_100_211',
+}
+const REGIME_2111: FactCondition = {
+  fact: 'localOption',
+  option: 'map_amendment_regime',
+  is: 'krs_100_2111',
+}
+
+export const XX_MA_LEGISLATIVE_CONSEQUENCE: OperationOfLawConsequence = {
+  kind: 'by_operation_of_law',
+  text: 'If the council does not act in time, the commission recommendation becomes final.',
+  trigger: 'automatic',
+  result: 'recommendation_final',
+  satisfiedBy: 'decision',
+  showsOutcomeAndAppeal: true,
+}
+
+function clock(
+  shape: Pick<ClockRule, 'key' | 'label' | 'startEvent' | 'consequence'> &
+    Partial<ClockRule> & { days: number },
+): ClockRule {
+  const { days, ...rest } = shape
+  return {
+    kind: 'clock',
+    version: 1,
+    citation: MAP_ACT,
+    clockType: 'action_due',
+    whose: 'board',
+    length: { unit: 'days', value: days },
+    direction: 'after',
+    extension: { allowed: false, note: 'The act provides no extension.' },
+    waivable: false,
+    overridePolicy: { policy: 'fixed' },
+    ...rest,
+  }
+}
+
+export const XX_MA_CLOCKS: ClockRule[] = [
+  clock({
+    key: 'xx.ma.commission',
+    label: 'Commission recommendation deadline',
+    startEvent: 'application_completed',
+    days: 60,
+    consequence: {
+      kind: 'none_stated',
+      text: 'If the commission does not recommend in time and the time was not waived, the case goes forward without a recommendation.',
+    },
+    waivable: true,
+    satisfiedByRecommendation: true,
+    onlyWhen: REGIME_211,
+  }),
+  clock({
+    key: 'xx.ma.tie',
+    label: 'Commission tie deadline',
+    startEvent: 'commission_tie_vote',
+    days: 30,
+    consequence: {
+      kind: 'none_stated',
+      text: 'If the commission does not break the tie in time, the case goes forward without a recommendation.',
+    },
+    allowedAdjustments: [],
+    satisfiedByRecommendation: true,
+    onlyWhen: REGIME_211,
+  }),
+  clock({
+    key: 'xx.ma.legislative',
+    label: 'Council action deadline',
+    startEvent: 'recommendation_made',
+    days: 90,
+    consequence: XX_MA_LEGISLATIVE_CONSEQUENCE,
+    extension: { allowed: false, note: 'The act allows no extension of the council deadline.' },
+    allowedAdjustments: [],
+    onlyWhen: REGIME_211,
+  }),
+  clock({
+    key: 'xx.ma.review_window',
+    label: 'Time to ask the council to review',
+    startEvent: 'recommendation_made',
+    days: 21,
+    consequence: { ...XX_MA_LEGISLATIVE_CONSEQUENCE, satisfiedBy: 'legislative_review_request' },
+    whose: 'third_party',
+    allowedAdjustments: [],
+    onlyWhen: REGIME_2111,
+  }),
+  clock({
+    key: 'xx.ma.post_request_deadline',
+    label: 'Council deadline after a review request',
+    startEvent: 'legislative_review_requested',
+    days: 90,
+    consequence: {
+      kind: 'none_stated',
+      text: "The statute sets no deadline; the town's ordinance does.",
+    },
+    onlyWhen: [
+      REGIME_2111,
+      { fact: 'localOption', option: 'map_amendment_post_request_deadline', is: true },
+    ],
+  }),
+  clock({
+    key: 'xx.appeal.map_court',
+    label: 'Appeal of a map amendment to court',
+    startEvent: 'final_action_taken',
+    days: 30,
+    clockType: 'filing_window',
+    whose: 'third_party',
+    consequence: { kind: 'appeal_untimely', text: 'An appeal filed after this date is untimely.' },
+  }),
+]
+
+export const XX_MA_RULES = [...XX_MA_CLOCKS, ...XX_MA_NOTICE_LEADS, ...XX_MA_NOTICES]
 
 const BASE_ABUTTERS = XX_PACK.manifest.classifications.find(
   (c) => c.key === 'xx.board_variance',
@@ -12,12 +134,12 @@ const BASE_ABUTTERS = XX_PACK.manifest.classifications.find(
 export const XX_MA_CLASSIFICATION: ProceedingClassification = {
   key: XX_MA_CLASSIFICATION_KEY,
   label: 'Map amendment',
-  mandatoryRuleKeys: [],
+  mandatoryRuleKeys: [...XX_MA_CLOCKS, ...XX_MA_NOTICE_LEADS].map((r) => r.key),
   boardKind: 'land_board',
   legislativeBoardKind: 'council',
   acceptance: 'staff',
   abutters: BASE_ABUTTERS ?? null,
-  noticeRequirementKeys: [],
+  noticeRequirementKeys: XX_MA_NOTICES.map((r) => r.key),
   requiredSubsteps: [],
   directIssueAllowed: false,
   hearing: 'required',

@@ -1,4 +1,20 @@
 import type { PackRule } from './manifest'
+import type { ClockRule } from './rules'
+
+const RECOMMENDATION_SATISFIERS: readonly string[] = ['decision', 'legislative_review_request']
+
+function recommendationFinalIssues(r: ClockRule): string[] {
+  const issues: string[] = []
+  if (r.consequence.kind === 'by_operation_of_law' && !r.consequence.showsOutcomeAndAppeal) {
+    issues.push(`clock ${r.key}: recommendation_final must show its outcome and appeal`)
+  }
+  const plainDays =
+    r.length.unit === 'days' &&
+    !('cases' in r.length) &&
+    !('earlierOfNextRegularMeeting' in r.length)
+  if (!plainDays) issues.push(`clock ${r.key}: recommendation_final needs a plain days length`)
+  return issues
+}
 
 export function operationOfLawIssues(rules: PackRule[]): string[] {
   return rules.flatMap((r) => {
@@ -11,8 +27,17 @@ export function operationOfLawIssues(rules: PackRule[]): string[] {
     }
     const built =
       (trigger === 'automatic' && result === 'refused') ||
-      (trigger === 'on_request' && result === 'approved')
+      (trigger === 'on_request' && result === 'approved') ||
+      (trigger === 'automatic' &&
+        result === 'recommendation_final' &&
+        RECOMMENDATION_SATISFIERS.includes(satisfiedBy))
     if (!built) issues.push(`${prefix} and result ${result} is not supported yet`)
+    if (satisfiedBy === 'legislative_review_request' && result !== 'recommendation_final') {
+      issues.push(
+        `clock ${r.key}: satisfiedBy legislative_review_request needs result recommendation_final`,
+      )
+    }
+    if (result === 'recommendation_final') issues.push(...recommendationFinalIssues(r))
     if (trigger === 'on_request' && showsOutcomeAndAppeal) {
       issues.push(`${prefix} and showsOutcomeAndAppeal is not supported yet`)
     }

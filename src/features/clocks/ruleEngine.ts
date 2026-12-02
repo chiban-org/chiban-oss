@@ -222,6 +222,12 @@ export function keysSatisfiedByCompletion(rules: readonly PackRule[]): string[] 
     .map((r) => r.key)
 }
 
+export function keysSatisfiedByRecommendation(rules: readonly PackRule[]): string[] {
+  return rules
+    .filter((r) => r.kind === 'clock' && r.satisfiedByRecommendation === true)
+    .map((r) => r.key)
+}
+
 export function keysOnlyIfHearingScheduled(rules: readonly PackRule[]): string[] {
   return rules
     .filter((r) => r.kind === 'clock' && r.onlyIfHearingScheduled === true)

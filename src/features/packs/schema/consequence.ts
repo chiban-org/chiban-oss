@@ -15,7 +15,11 @@ export type StatedConsequenceKind = (typeof STATED_CONSEQUENCE_KINDS)[number]
 
 export const OPERATION_OF_LAW_TRIGGERS = ['automatic', 'on_request'] as const
 export const OPERATION_OF_LAW_RESULTS = ['refused', 'approved', 'recommendation_final'] as const
-export const OPERATION_OF_LAW_SATISFIERS = ['decision', 'decision_notice'] as const
+export const OPERATION_OF_LAW_SATISFIERS = [
+  'decision',
+  'decision_notice',
+  'legislative_review_request',
+] as const
 
 export type OperationOfLawTrigger = (typeof OPERATION_OF_LAW_TRIGGERS)[number]
 export type OperationOfLawResult = (typeof OPERATION_OF_LAW_RESULTS)[number]

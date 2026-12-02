@@ -8,10 +8,10 @@ import { packRoles, presentKeys } from '@/features/packs/roles'
 import type { PackRule } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 
-function satisfiedByDecisionKeys(): string[] {
+export function satisfiedByDecisionKeys(): string[] {
   const { rules } = loadPack()
   const operationOfLawKeys = rules
-    .filter((rule) => operationOfLawEffects(rule)?.metByDecisionNotice === false)
+    .filter((rule) => operationOfLawEffects(rule)?.metByDecision === true)
     .map((rule) => rule.key)
   return [...new Set([...keysSatisfiedByDecision(rules), ...operationOfLawKeys])]
 }
@@ -46,8 +46,8 @@ function ruleAtVersion(key: string, version: number): PackRule {
 function metByDeciding(roleKeys: ReadonlySet<string>, clock: OpenClock): boolean {
   const rule = ruleAtVersion(clock.ruleKey, clock.ruleVersion)
   const effects = operationOfLawEffects(rule)
-  if (effects?.metByDecisionNotice === true) return false
-  if (roleKeys.has(clock.ruleKey) || effects?.metByDecisionNotice === false) return true
+  if (effects !== null && !effects.metByDecision) return false
+  if (roleKeys.has(clock.ruleKey) || effects?.metByDecision === true) return true
   return rule.kind === 'clock' && rule.satisfiedByDecision === true
 }
 

@@ -1,6 +1,7 @@
 import type { BoardType, StatePack } from '@/features/packs/schema'
 import { XX_PACK } from './index'
-import { XX_MA_CLASSIFICATION } from './mapAmendmentRules'
+import { XX_MA_OPTIONS } from './mapAmendmentOptions'
+import { XX_MA_CLASSIFICATION, XX_MA_RULES } from './mapAmendmentRules'
 import { XX_OPTIONAL_HEARING, xxPackWith } from './variants'
 
 export const XX_COUNCIL_TYPE: BoardType = {
@@ -14,9 +15,17 @@ export const XX_COUNCIL_TYPE: BoardType = {
   description: 'Fictional.',
 }
 
+const RULES = [...XX_PACK.manifest.rules, ...XX_MA_RULES]
+
 export const XX_MAP_AMENDMENT: StatePack = xxPackWith({
   manifest: {
+    rules: RULES,
+    localOptions: {
+      ...XX_PACK.manifest.localOptions,
+      options: [...XX_PACK.manifest.localOptions.options, ...XX_MA_OPTIONS],
+    },
     boardTypes: [...XX_PACK.manifest.boardTypes, XX_COUNCIL_TYPE],
     classifications: [...XX_OPTIONAL_HEARING.manifest.classifications, XX_MA_CLASSIFICATION],
   },
+  pack: { ruleAreas: [{ title: 'All rules', rules: RULES }] },
 })

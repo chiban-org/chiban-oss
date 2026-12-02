@@ -89,6 +89,7 @@ export const ClockRuleSchema = z
     satisfiedByDecision: z.boolean().optional(),
     satisfiedByInspection: z.literal(true).optional(),
     satisfiedByCompletion: z.literal(true).optional(),
+    satisfiedByRecommendation: z.literal(true).optional(),
     onlyIfHearingScheduled: z.literal(true).optional(),
     continuous: z.literal(true).optional(),
     overridePolicy: OverridePolicySchema,
@@ -175,7 +176,9 @@ export const NoticeRequirementRuleSchema = z.object({
   earliestBefore: z
     .object({ unit: z.literal('days'), value: z.number().int().positive() })
     .optional(),
-  stage: z.enum(['before_hearing', 'on_receipt']).default('before_hearing'),
+  stage: z
+    .enum(['before_hearing', 'on_receipt', 'before_legislative_hearing'])
+    .default('before_hearing'),
   appliesWhen: LocalOptionConditionSchema.optional(),
   overridePolicy: OverridePolicySchema,
 })

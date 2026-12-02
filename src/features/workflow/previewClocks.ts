@@ -37,6 +37,10 @@ function eventPlacement(
       return { state: 'issued', on: accepted }
     case 'regional_impact_notice_mailed':
       return { state: 'under_review', on: accepted }
+    case 'recommendation_made':
+    case 'commission_tie_vote':
+    case 'legislative_review_requested':
+      return { state: 'under_review', on: meeting }
     case 'administrative_decision':
     case 'board_vote':
     case 'decision_filed':
@@ -44,6 +48,7 @@ function eventPlacement(
     case 'final_written_approval':
     case 'rehearing_vote':
     case 'project_final_approval':
+    case 'final_action_taken':
       return { state: 'decided', on: meeting }
     case 'order_served':
     case 'cure_notice_sent':
