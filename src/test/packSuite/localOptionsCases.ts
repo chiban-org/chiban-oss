@@ -1,3 +1,5 @@
+import { NOT_APPLICABLE, perPack } from '@/test/packSuite/perPack'
+
 const MUBC = 'me.code.mubc'
 const MUBEC = 'me.code.mubec'
 const STATE_CODE = 'state_code'
@@ -25,7 +27,7 @@ export interface LocalOptionsPlan {
   readonly settingsShown: readonly ProgramFixture[]
 }
 
-export const LOCAL_OPTIONS: ReadonlyMap<string, LocalOptionsPlan> = new Map([
+export const LOCAL_OPTIONS = perPack<LocalOptionsPlan>('LOCAL_OPTIONS', [
   [
     'me',
     {
@@ -94,4 +96,5 @@ export const LOCAL_OPTIONS: ReadonlyMap<string, LocalOptionsPlan> = new Map([
       ],
     },
   ],
+  ['xx', NOT_APPLICABLE],
 ])

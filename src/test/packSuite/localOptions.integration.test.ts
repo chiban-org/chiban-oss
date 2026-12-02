@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { useSuiteClock } from '@/test/packSuite/clock'
 import { LOCAL_OPTIONS } from '@/test/packSuite/localOptionsCases'
+import { suiteCasesWith } from '@/test/packSuite/perPack'
 import { expectPin, expectPinSet } from '@/test/packSuite/pins'
 import { releaseSuitePack, selectSuitePack } from '@/test/packSuite/selectPack'
-import { suiteCases } from '@/test/packSuite/suitePacks'
 
 useSuiteClock()
 let handle: TestDb
@@ -16,16 +16,14 @@ afterEach(async () => {
   await handle.drop()
 })
 
-const OPTION_PACKS = suiteCases().filter(([, suite]) => LOCAL_OPTIONS.has(suite.scenarios.packId))
+const OPTION_PACKS = suiteCasesWith(LOCAL_OPTIONS)
 
-describe.each(OPTION_PACKS)('building program settings under %s', (id, suite) => {
+describe.each(OPTION_PACKS)('building program settings under %s', (id, suite, plan) => {
   it('pins what Settings shows for the building program and what publishing it says', async () => {
     await selectSuitePack(suite)
     const { settingsPin } = await import('@/test/packSuite/localOptions')
     const { suiteGateLines, suiteWorld } = await import('@/test/packSuite/world')
     const world = await suiteWorld(handle.db, suite)
-    const plan = LOCAL_OPTIONS.get(suite.scenarios.packId)
-    if (plan === undefined) throw new Error('no building program plan')
     const text = await settingsPin(handle.db, world, plan)
     const gates = suiteGateLines(world)
     expect(gates.registered).toEqual(gates.expected)
@@ -34,10 +32,8 @@ describe.each(OPTION_PACKS)('building program settings under %s', (id, suite) =>
   })
 })
 
-const CHANGE_CASES = OPTION_PACKS.flatMap(([id, suite]) =>
-  (LOCAL_OPTIONS.get(suite.scenarios.packId)?.cases ?? []).map(
-    (each) => [id, suite, each] as const,
-  ),
+const CHANGE_CASES = OPTION_PACKS.flatMap(([id, suite, plan]) =>
+  plan.cases.map((each) => [id, suite, each] as const),
 )
 
 describe.each(CHANGE_CASES)('building program changes under %s', (id, suite, each) => {
@@ -53,9 +49,9 @@ describe.each(CHANGE_CASES)('building program changes under %s', (id, suite, eac
   })
 })
 
-describe.each(OPTION_PACKS)('building program change pins under %s', (id, suite) => {
+describe.each(OPTION_PACKS)('building program change pins under %s', (id, _suite, plan) => {
   it('has a pin for every planned change and no other', () => {
-    const labels = (LOCAL_OPTIONS.get(suite.scenarios.packId)?.cases ?? []).map((c) => c.label)
+    const labels = plan.cases.map((c) => c.label)
     if (labels.length > 0) expectPinSet(id, 'buildingProgramChanges', labels)
   })
 })

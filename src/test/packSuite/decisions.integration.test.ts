@@ -1,15 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { makeTestDb } from '@/test/db'
 import { useSuiteClock } from '@/test/packSuite/clock'
+import { DECISION_MUST_SHOW } from '@/test/packSuite/packExpectations'
+import { requiredPackEntry } from '@/test/packSuite/perPack'
 import { expectPin, expectPinSet } from '@/test/packSuite/pins'
 import { releaseSuitePack, selectSuitePack } from '@/test/packSuite/selectPack'
 import { suiteCases } from '@/test/packSuite/suitePacks'
 
 useSuiteClock()
-
-const MUST_SHOW: Readonly<Record<string, readonly string[]>> = {
-  'variance approved': ['within 30 days after the vote (RSA 677:2)'],
-}
 
 interface BuiltDecision {
   readonly text: string
@@ -51,9 +49,8 @@ describe.each(suiteCases())('decisions under %s', (id, suite) => {
       const decision = built.get(c.label)
       if (decision === undefined) throw new Error(`no pin built for ${c.label}`)
       expect(decision.gates.registered).toEqual(decision.gates.expected)
-      if (suite.scenarios.packId === 'nh') {
-        for (const shown of MUST_SHOW[c.label] ?? []) expect(decision.text).toContain(shown)
-      }
+      const mustShow = requiredPackEntry(DECISION_MUST_SHOW, suite.scenarios.packId)
+      for (const shown of mustShow[c.label] ?? []) expect(decision.text).toContain(shown)
       await expectPin(id, 'decisions', decision.text, c.label)
     })
   }

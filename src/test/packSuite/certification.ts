@@ -7,6 +7,7 @@ import { recordSelectmenCertification } from '@/features/boards/certification'
 import { loadBoardPanel } from '@/features/boards/panelData'
 import { toGraphNodes } from '@/features/decisions/decisionView'
 import { getPortalApplicationView } from '@/features/portal/portalView'
+import type { CertificationPlan } from '@/test/packSuite/certificationCases'
 import { atSuiteTime } from '@/test/packSuite/clock'
 import { type PinSection, renderPin } from '@/test/packSuite/pins'
 import { clockRows, panelRows, stateRows } from '@/test/packSuite/renderApplication'
@@ -16,63 +17,6 @@ import type { SuiteWorld } from '@/test/packSuite/world'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
-const date = (iso: string): CivilDate => iso as CivilDate
-
-export interface CertificationRequest {
-  readonly requestedOn: CivilDate
-  readonly outcome: 'pending' | 'certified' | 'refused'
-  readonly decidedOn?: CivilDate
-}
-
-export interface CertificationCase {
-  readonly label: string
-  readonly requests: readonly CertificationRequest[]
-}
-
-export interface CertificationPlan {
-  readonly baseRunOutLabel: string
-  readonly cases: readonly CertificationCase[]
-}
-
-export const CERTIFICATION_PLANS: ReadonlyMap<string, CertificationPlan> = new Map([
-  [
-    'nh',
-    {
-      baseRunOutLabel: 'site plan decision, regional impact',
-      cases: [
-        {
-          label: 'certification pending',
-          requests: [{ requestedOn: date('2027-07-19'), outcome: 'pending' }],
-        },
-        {
-          label: 'certification certified',
-          requests: [
-            {
-              requestedOn: date('2027-07-19'),
-              outcome: 'certified',
-              decidedOn: date('2027-07-25'),
-            },
-          ],
-        },
-        {
-          label: 'certification refused',
-          requests: [{ requestedOn: date('2027-07-19'), outcome: 'refused' }],
-        },
-        {
-          label: 'two requests refused then certified',
-          requests: [
-            { requestedOn: date('2027-07-19'), outcome: 'refused' },
-            {
-              requestedOn: date('2027-07-26'),
-              outcome: 'certified',
-              decidedOn: date('2027-07-28'),
-            },
-          ],
-        },
-      ],
-    },
-  ],
-])
 
 async function afterRequests(
   db: Db,

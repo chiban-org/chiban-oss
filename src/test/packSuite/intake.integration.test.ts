@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { useSuiteClock } from '@/test/packSuite/clock'
+import { INTAKE_BRANCHES } from '@/test/packSuite/intakeBranchCases'
+import { PENDING_COPY } from '@/test/packSuite/packExpectations'
+import { requiredPackEntry, suiteCasesWith } from '@/test/packSuite/perPack'
 import { expectPin, expectPinSet } from '@/test/packSuite/pins'
 import { releaseSuitePack, selectSuitePack } from '@/test/packSuite/selectPack'
 import { suiteCases } from '@/test/packSuite/suitePacks'
@@ -15,14 +18,6 @@ afterEach(async () => {
   await handle.drop()
 })
 
-const INTAKE_BRANCH_PACKS = ['nh']
-
-const PENDING_COPY: Readonly<Record<string, string>> = {
-  nh: 'The application has not been marked complete, so the decision clock has not started.',
-  me: 'The decision deadline already runs from filing',
-  xx: 'The application has not been marked complete, so the decision clock has not started.',
-}
-
 describe.each(suiteCases())('intake under %s', (id, suite) => {
   it('pins state, clocks and completeness copy from filing through completeness for each start date', async () => {
     await selectSuitePack(suite)
@@ -32,22 +27,18 @@ describe.each(suiteCases())('intake under %s', (id, suite) => {
     const text = await intakePin(handle.db, world)
     const gates = suiteGateLines(world)
     expect(gates.registered).toEqual(gates.expected)
-    expect(text).toContain(PENDING_COPY[suite.scenarios.packId])
+    expect(text).toContain(requiredPackEntry(PENDING_COPY, suite.scenarios.packId))
     await expectPin(id, 'intake', text)
     expectPinSet(id, 'intake', [undefined])
   })
 })
 
-describe.each(
-  suiteCases().filter(([, suite]) => INTAKE_BRANCH_PACKS.includes(suite.scenarios.packId)),
-)('intake branches under %s', (id, suite) => {
+describe.each(suiteCasesWith(INTAKE_BRANCHES))('intake branches under %s', (id, suite, cases) => {
   it('pins the building deadline for each nonresidential and residential size branch', async () => {
     await selectSuitePack(suite)
-    const { INTAKE_BRANCHES, intakeBranchPins } = await import('@/test/packSuite/intake')
+    const { intakeBranchPins } = await import('@/test/packSuite/intake')
     const { suiteGateLines, suiteWorld } = await import('@/test/packSuite/world')
     const world = await suiteWorld(handle.db, suite)
-    const cases = INTAKE_BRANCHES.get(suite.scenarios.packId)
-    if (cases === undefined) throw new Error('no intake branches')
     const pins = await intakeBranchPins(handle.db, world, cases)
     const gates = suiteGateLines(world)
     expect(gates.registered).toEqual(gates.expected)

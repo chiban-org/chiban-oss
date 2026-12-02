@@ -1,5 +1,6 @@
 import { ME_SUBDIVISION_SOURCE_WATER_CASE } from '@packs/me/scenarios/boardCases'
 import type { ScenarioDecisionCase } from '@/features/packs/schema'
+import { NOT_APPLICABLE, perPack } from '@/test/packSuite/perPack'
 import type { CivilDate } from '@/types/civilDate'
 
 const date = (iso: string): CivilDate => iso as CivilDate
@@ -93,7 +94,7 @@ const rehearingAfterDenial = (
   ],
 })
 
-export const APPEAL_FILING_CASES: ReadonlyMap<string, readonly AppealFilingCase[]> = new Map([
+export const APPEAL_FILING_CASES = perPack<readonly AppealFilingCase[]>('APPEAL_FILING_CASES', [
   [
     'me',
     [
@@ -127,4 +128,5 @@ export const APPEAL_FILING_CASES: ReadonlyMap<string, readonly AppealFilingCase[
       ]),
     ],
   ],
+  ['xx', NOT_APPLICABLE],
 ])

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { useSuiteClock } from '@/test/packSuite/clock'
+import { RUN_OUT_MUST_SHOW } from '@/test/packSuite/packExpectations'
+import { requiredPackEntry } from '@/test/packSuite/perPack'
 import { expectPin, expectPinSet } from '@/test/packSuite/pins'
 import { releaseSuitePack, selectSuitePack } from '@/test/packSuite/selectPack'
 import { suiteCases } from '@/test/packSuite/suitePacks'
@@ -17,11 +19,6 @@ afterEach(async () => {
   await handle.drop()
 })
 
-const MUST_SHOW = new Map<string, readonly string[]>([
-  ['nh', ['| 2027-06-18 | 2027-06-18 |', '| 2027-07-18 | 2027-07-18 |']],
-  ['me', ['Refused by operation of law']],
-])
-
 describe.each(suiteCases())('deadlines run out under %s', (id, suite) => {
   it('pins what each deadline does when it passes unanswered', async () => {
     await selectSuitePack(suite)
@@ -33,7 +30,7 @@ describe.each(suiteCases())('deadlines run out under %s', (id, suite) => {
     const result = await runOutPin(handle.db, world)
     const gates = suiteGateLines(world)
     expect(gates.registered).toEqual(gates.expected)
-    for (const shown of MUST_SHOW.get(suite.scenarios.packId) ?? [])
+    for (const shown of requiredPackEntry(RUN_OUT_MUST_SHOW, suite.scenarios.packId))
       expect(result.text).toContain(shown)
     for (const each of result.cases) await expectPin(id, 'runOut', each.text, each.label)
     expectPinSet(

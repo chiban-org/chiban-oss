@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { APPEAL_FILING_CASES } from '@/test/packSuite/appealCases'
 import { useSuiteClock } from '@/test/packSuite/clock'
+import { suiteCasesWith } from '@/test/packSuite/perPack'
 import { expectPin, expectPinSet, renderPin } from '@/test/packSuite/pins'
 import { releaseSuitePack, selectSuitePack } from '@/test/packSuite/selectPack'
-import { suiteCases } from '@/test/packSuite/suitePacks'
 
 useSuiteClock()
 let handle: TestDb
@@ -17,9 +17,8 @@ afterEach(async () => {
 })
 
 describe.each(
-  suiteCases().filter(([, suite]) => APPEAL_FILING_CASES.has(suite.scenarios.packId)),
-)('appeal windows reached by filing under %s', (id, suite) => {
-  const cases = APPEAL_FILING_CASES.get(suite.scenarios.packId) ?? []
+  suiteCasesWith(APPEAL_FILING_CASES),
+)('appeal windows reached by filing under %s', (id, suite, cases) => {
   for (const c of cases) {
     it(`pins the graph before and after each filing: ${c.label}`, async () => {
       await selectSuitePack(suite)

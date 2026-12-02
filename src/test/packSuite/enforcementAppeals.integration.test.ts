@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { useSuiteClock } from '@/test/packSuite/clock'
 import { ENFORCEMENT_APPEAL_CASES } from '@/test/packSuite/enforcementAppealCases'
+import { suiteCasesWith } from '@/test/packSuite/perPack'
 import { expectPin, expectPinSet } from '@/test/packSuite/pins'
 import { releaseSuitePack, selectSuitePack } from '@/test/packSuite/selectPack'
-import { suiteCases } from '@/test/packSuite/suitePacks'
 
 useSuiteClock()
 let handle: TestDb
@@ -22,9 +22,8 @@ const MUST_SHOW = [
 ]
 
 describe.each(
-  suiteCases().filter(([, suite]) => ENFORCEMENT_APPEAL_CASES.has(suite.scenarios.packId)),
-)('enforcement appeals under %s', (id, suite) => {
-  const cases = ENFORCEMENT_APPEAL_CASES.get(suite.scenarios.packId) ?? []
+  suiteCasesWith(ENFORCEMENT_APPEAL_CASES),
+)('enforcement appeals under %s', (id, suite, cases) => {
   for (const c of cases) {
     it(`pins the plan, the stay wording and the board named: ${c.label}`, async () => {
       await selectSuitePack(suite)

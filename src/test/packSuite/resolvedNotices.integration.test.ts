@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { useSuiteClock } from '@/test/packSuite/clock'
+import { suiteCasesWith } from '@/test/packSuite/perPack'
 import { expectPin, expectPinSet } from '@/test/packSuite/pins'
 import { RESOLVED_NOTICE_CASES } from '@/test/packSuite/resolvedNoticeCases'
 import { releaseSuitePack, selectSuitePack } from '@/test/packSuite/selectPack'
-import { suiteCases } from '@/test/packSuite/suitePacks'
 
 useSuiteClock()
 let handle: TestDb
@@ -17,9 +17,8 @@ afterEach(async () => {
 })
 
 describe.each(
-  suiteCases().filter(([, suite]) => RESOLVED_NOTICE_CASES.has(suite.scenarios.packId)),
-)('recipients the pack resolves under %s', (id, suite) => {
-  const cases = RESOLVED_NOTICE_CASES.get(suite.scenarios.packId) ?? []
+  suiteCasesWith(RESOLVED_NOTICE_CASES),
+)('recipients the pack resolves under %s', (id, suite, cases) => {
   for (const c of cases) {
     it(`pins the notices to the people the pack finds: ${c.label}`, async () => {
       await selectSuitePack(suite)

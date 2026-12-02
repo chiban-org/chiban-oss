@@ -12,6 +12,7 @@ import { clocksDailyJob } from '@/jobs/clocksDaily'
 import { runJob } from '@/jobs/defineJob'
 import { pdfBytes, uploadAs } from '@/test/documentFixtures'
 import { atSuiteTime } from '@/test/packSuite/clock'
+import type { OperationOfLawPlan } from '@/test/packSuite/operationOfLawCases'
 import { type PinSection, renderPin } from '@/test/packSuite/pins'
 import { clockRows, stateRows } from '@/test/packSuite/renderApplication'
 import { graphRows } from '@/test/packSuite/renderBoard'
@@ -21,34 +22,6 @@ import { addDays, type CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
 const date = (iso: string): CivilDate => iso as CivilDate
-
-export interface OperationOfLawCase {
-  readonly label: string
-  readonly state: CoreState
-  readonly noticeMailedOn: CivilDate | null
-}
-
-export interface OperationOfLawPlan {
-  readonly typeKey: string
-  readonly startEvent: ScenarioRunOutCase['event']
-  readonly startOn: CivilDate
-  readonly cases: readonly OperationOfLawCase[]
-}
-
-export const OPERATION_OF_LAW_PLANS: ReadonlyMap<string, OperationOfLawPlan> = new Map([
-  [
-    'me',
-    {
-      typeKey: 'BP',
-      startEvent: 'application_received',
-      startOn: date('2027-03-02'),
-      cases: [
-        { label: 'refused by silence', state: 'under_review', noticeMailedOn: null },
-        { label: 'notice recorded in time', state: 'decided', noticeMailedOn: date('2027-03-30') },
-      ],
-    },
-  ],
-])
 
 async function recordNotice(
   db: Db,

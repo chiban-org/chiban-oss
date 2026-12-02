@@ -1,4 +1,5 @@
 import type { ScenarioEnforcementCase } from '@/features/packs/schema'
+import { NOT_APPLICABLE, perPack } from '@/test/packSuite/perPack'
 import type { CivilDate } from '@/types/civilDate'
 
 const date = (iso: string): CivilDate => iso as CivilDate
@@ -25,5 +26,11 @@ const nhAppeal = (outcome: 'upheld' | 'annulled'): EnforcementAppealCase => ({
   planDates: [date('2027-03-05'), date('2027-03-22'), date('2027-04-01'), date('2027-04-02')],
 })
 
-export const ENFORCEMENT_APPEAL_CASES: ReadonlyMap<string, readonly EnforcementAppealCase[]> =
-  new Map([['nh', [nhAppeal('upheld'), nhAppeal('annulled')]]])
+export const ENFORCEMENT_APPEAL_CASES = perPack<readonly EnforcementAppealCase[]>(
+  'ENFORCEMENT_APPEAL_CASES',
+  [
+    ['nh', [nhAppeal('upheld'), nhAppeal('annulled')]],
+    ['me', NOT_APPLICABLE],
+    ['xx', NOT_APPLICABLE],
+  ],
+)

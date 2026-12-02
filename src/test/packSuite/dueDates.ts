@@ -9,6 +9,7 @@ import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
 import { makeApplication } from '@/test/applicationFixtures'
 import { dueTargets, startFor } from '@/test/packSuite/dueTargets'
+import type { HolidayProbe } from '@/test/packSuite/holidayProbes'
 import { renderPin } from '@/test/packSuite/pins'
 import { clockRows } from '@/test/packSuite/renderApplication'
 import type { SuiteWorld } from '@/test/packSuite/world'
@@ -24,15 +25,6 @@ const CLOCK_TYPE_LABELS: Record<ClockRule['clockType'], string> = {
   notice_lead: 'notice lead',
   exercise_by: 'exercise by',
 }
-
-export interface HolidayProbe {
-  readonly year: number
-  readonly holiday: string
-}
-
-export const HOLIDAY_PROBES: ReadonlyMap<string, readonly HolidayProbe[]> = new Map([
-  ['me', [{ year: 2028, holiday: 'Juneteenth' }]],
-])
 
 function probeTarget(world: SuiteWorld, probe: HolidayProbe): CivilDate {
   const found = world.suite.pack.holidays(probe.year).find((h) => h.name === probe.holiday)
