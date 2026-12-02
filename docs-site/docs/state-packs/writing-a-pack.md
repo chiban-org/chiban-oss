@@ -334,7 +334,7 @@ A determination has at least two answers with unique keys, and at least one must
 | `supplier` | The water supplier to notify, chosen from the suppliers in the town's notice contacts. |
 | `reference` | A reference to the earlier determination. Only the regional impact determination may use it. |
 
-The determination named by `roles.determinations.regionalImpact` runs New Hampshire's regional impact workflow, with its own forms. It must have exactly three answers: `yes`, which satisfies and requires nothing, `no`, which does not satisfy and requires nothing, and `previously_determined`, which does not satisfy and requires a `reference`. The manifest refuses a `reference` answer on any other determination. Every other determination uses the generic form on the application.
+The determination named by `roles.determinations.regionalImpact` runs New Hampshire's regional impact workflow, with its own forms. It must have exactly three answers: `yes`, which satisfies and requires nothing, `no`, which does not satisfy and requires nothing, and `previously_determined`, which does not satisfy and requires a `reference`. The manifest refuses a `reference` answer on any other determination. Every other determination uses the generic form on the application: on the board panel for a board application, beside the notices on receipt when one of those names it, and otherwise in a Determinations panel of its own, as on a permit with no board.
 
 ### Where a determination is named
 

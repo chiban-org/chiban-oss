@@ -139,23 +139,15 @@ async function suggestionFor(
   }
 }
 
-function namedDeterminations(
-  stage: NoticeRequirementRule['stage'],
-  scope: DeterminationScope | undefined,
-): Determination[] {
-  if (scope === undefined) return []
-  const keys = applicableDeterminationKeys(scope, stage)
-  return packDeterminations().filter((d, i, all) => keys.includes(d.key) && all.indexOf(d) === i)
-}
-
-export async function determinationViews(
+export async function determinationViewsFor(
   db: DbOrTx,
   applicationId: string,
-  stage: NoticeRequirementRule['stage'],
-  scope: DeterminationScope | undefined,
+  keys: readonly string[],
   signal: AbortSignal,
 ): Promise<DeterminationView[]> {
-  const named = namedDeterminations(stage, scope)
+  const named = packDeterminations().filter(
+    (d, i, all) => keys.includes(d.key) && all.indexOf(d) === i,
+  )
   if (named.length === 0) return []
   const contacts = await getRegionalContacts(db, signal)
   const views: DeterminationView[] = []
@@ -174,6 +166,22 @@ export async function determinationViews(
     )
   }
   return views
+}
+
+export async function determinationViews(
+  db: DbOrTx,
+  applicationId: string,
+  stage: NoticeRequirementRule['stage'],
+  scope: DeterminationScope | undefined,
+  signal: AbortSignal,
+): Promise<DeterminationView[]> {
+  if (scope === undefined) return []
+  return await determinationViewsFor(
+    db,
+    applicationId,
+    applicableDeterminationKeys(scope, stage),
+    signal,
+  )
 }
 
 export async function loadDeterminationPanel(

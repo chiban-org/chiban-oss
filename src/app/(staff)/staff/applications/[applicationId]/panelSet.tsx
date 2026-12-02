@@ -3,6 +3,7 @@ import { historyPanels, panelPriority } from '@/features/applications/panelPrior
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
 import type { PlanActionKind } from '@/features/applications/workPlanTypes'
 import type { BoardPanelData } from '@/features/boards/panelData'
+import type { StandaloneDeterminations } from '@/features/determinations/standaloneForms'
 import type { ApplicationHearingsPanel } from '@/features/hearings/applicationPanel'
 import type { LicenseCheckPanelData } from '@/features/licenseChecks/licenseCheckPanel'
 import type { ApplicationPayments } from '@/features/payments/applicationPayments'
@@ -24,6 +25,7 @@ export interface RecordPanelsInput {
   hosted?: ReadonlySet<PlanActionKind>
   due?: DueInspection | null
   license?: LicenseCheckPanelData | null
+  determinations?: StandaloneDeterminations | null
 }
 
 export function applicationPanels(input: RecordPanelsInput) {

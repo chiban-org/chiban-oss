@@ -24,6 +24,7 @@ import { hostedActions } from '@/features/applications/workPlanTypes'
 import { loadBoardPanel } from '@/features/boards/panelData'
 import { counterIntakeLine } from '@/features/counter/intake/intakeProvenance'
 import { withLettersToMail } from '@/features/decisions/letterPlan'
+import { loadStandaloneDeterminations } from '@/features/determinations/standaloneForms'
 import { loadApplicationHearingsPanel } from '@/features/hearings/applicationPanel'
 import { inspectableTypes } from '@/features/inspections/eligibility'
 import { returnedCheckNotices } from '@/features/ledger/balanceNotice'
@@ -83,6 +84,7 @@ async function loadAll(ctx: StaffContext, applicationId: string) {
     amend,
     lateAppeal,
     checklists,
+    determinations,
   ] = await Promise.all([
     loading,
     loading.then((v) => (v === null ? null : loadRecordsData(ctx, applicationId, v.projectId))),
@@ -106,6 +108,7 @@ async function loadAll(ctx: StaffContext, applicationId: string) {
       loadLateAppealWarning(ctx.db, app, ctx.signal),
     ),
     inspectableTypes(ctx.db, applicationId, ctx.signal),
+    loadStandaloneDeterminations(ctx.db, ctx.actor, applicationId, ctx.signal),
   ])
   if (view === null || records === null) return null
   return {
@@ -126,6 +129,7 @@ async function loadAll(ctx: StaffContext, applicationId: string) {
     letters,
     lateAppeal,
     finalLabel: finalChecklistLabel(checklists),
+    determinations,
   }
 }
 

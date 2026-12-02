@@ -7,6 +7,7 @@ import { ActivityPanel } from './activityPanel'
 import { BoardPanel } from './boardPanel'
 import { ClocksPanel, noDeadlines } from './clocksPanel'
 import { DecisionNoticePanel } from './decisionNoticePanel'
+import { DeterminationsPanel } from './determinationsPanel'
 import { HearingsPanel } from './hearingsPanel'
 import { NotesPanel } from './notesPanel'
 import type { RecordPanelsInput } from './panelSet'
@@ -68,6 +69,14 @@ export function workPanels(input: RecordPanelsInput): Panel[] {
             deadline={deadline}
             voteBlocked={hearingRequirementsUnmet(view)}
           />
+        ),
+    },
+    {
+      key: 'determinations',
+      empty: false,
+      node:
+        input.determinations == null ? null : (
+          <DeterminationsPanel key="determinations" data={input.determinations} />
         ),
     },
     {
