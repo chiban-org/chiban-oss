@@ -61,7 +61,7 @@ function view(overrides: Record<string, unknown>): StaffApplicationView {
     appeals: [],
     varianceValidity: 'not_required',
     reliance: null,
-    regionalImpact: { applies: true, determination: null, notices: [] },
+    regionalImpact: { applies: true, answer: null, notices: [] },
     ...overrides,
   } as unknown as StaffApplicationView
 }
@@ -81,7 +81,7 @@ describe('record forms show a refusal beside its field', () => {
     refuseWith('recipientName', 'Enter the recipient name.')
     const impact = {
       applies: true,
-      determination: { determination: 'yes', determinedOn: '2026-11-01', previousBoardRef: null },
+      answer: { answer: 'yes', determinedOn: '2026-11-01', reference: null },
       notices: [],
     }
     inProvider(<RegionalImpactPanel view={view({ regionalImpact: impact })} />)

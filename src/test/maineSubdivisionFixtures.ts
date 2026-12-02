@@ -4,8 +4,8 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { clocks, noticeItems } from '@/db/schema'
 import { recordCompletenessVote, setAcceptanceMeeting } from '@/features/boards/acceptance'
-import { recordSourceWaterDetermination } from '@/features/boards/sourceWater'
 import { recordDecision } from '@/features/decisions/recordDecision'
+import { recordDetermination } from '@/features/determinations/record'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
 import { prepareReceiptNotices } from '@/features/notices/receiptNotices'
 import {
@@ -80,12 +80,14 @@ export async function receivedSubdivision(
   water: 'within' | 'not_within',
 ): Promise<string> {
   const id = await submitBoardApplication(db, world, SUBDIVISION_TYPE, RECEIVED)
-  const determined = await recordSourceWaterDetermination(
+  const determined = await recordDetermination(
     db,
     world.staff,
     {
       applicationId: id,
-      determination: water,
+      key: 'me.source_water',
+      answer: water,
+      reason: '',
       supplierKey: water === 'within' ? 'fernhollow_water' : null,
     },
     signal,

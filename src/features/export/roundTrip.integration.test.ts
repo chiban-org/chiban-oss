@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { files, parcels } from '@/db/schema'
+import { getMigrationHead } from '@/db/migrationHead'
+import { determinationAnswers, files, parcels } from '@/db/schema'
 import { compareTowns } from '@/features/export/compareTowns'
 import { EXPORT_ENTITIES } from '@/features/export/entities'
 import { importArchive } from '@/features/export/importArchive'
@@ -55,6 +56,42 @@ describe('archive round trip', () => {
     }
     expect(empty).toEqual([])
   })
+
+  it('lists the pack platform tables and imports them at the same migration head', async () => {
+    const entries = await collectEntries(tar)
+    const manifest = JSON.parse(entries.get('manifest.json')?.toString('utf8') ?? '{}') as {
+      migrationHead: string
+      entities: { name: string }[]
+    }
+    const names = manifest.entities.map((e) => e.name)
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'office_closures',
+        'operation_of_law_outcomes',
+        'determination_answers',
+      ]),
+    )
+    const retired = [
+      'deemed_refusals',
+      'regional_impact_determinations',
+      'des_proximity_determinations',
+      'source_water_determinations',
+    ]
+    expect(names.filter((n) => retired.includes(n))).toEqual([])
+    const { target, store } = await freshTarget()
+    try {
+      expect((await importArchive(target.db, store, sourceOf(tar), signal)).ok).toBe(true)
+      expect(await getMigrationHead(target.db, signal)).toBe(manifest.migrationHead)
+      const answers = (t: TestDb) =>
+        t.db
+          .select()
+          .from(determinationAnswers)
+          .orderBy(determinationAnswers.applicationId, determinationAnswers.determinationKey)
+      expect(await answers(target)).toEqual(await answers(source))
+    } finally {
+      await target.drop()
+    }
+  }, 120_000)
 
   it('import into a database with one parcel is not_empty', async () => {
     const { target, store } = await freshTarget()

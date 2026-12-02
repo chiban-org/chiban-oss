@@ -19,14 +19,14 @@ const NO_MUNICIPALITIES: ResolvedSource = {
 const NH_SITE_PLAN_DES_NOT_WITHIN: ScenarioBoardCase = {
   ...NH_SITE_PLAN_WATER_CASE,
   determinations: [
-    { key: 'regional_impact', answer: 'no', supplierKey: null },
-    { key: 'des_proximity', answer: 'not_within', supplierKey: null },
+    { key: 'nh.regional_impact', answer: 'no', supplierKey: null },
+    { key: 'nh.des_proximity', answer: 'not_within', supplierKey: null },
   ],
 }
 
 const ME_SUBDIVISION_NOT_IN_SOURCE_WATER: ScenarioBoardCase = {
   ...ME_SUBDIVISION_SOURCE_WATER_CASE,
-  determinations: [{ key: 'source_water', answer: 'not_within', supplierKey: null }],
+  determinations: [{ key: 'me.source_water', answer: 'not_within', supplierKey: null }],
 }
 
 export const RESOLVED_NOTICE_CASES: ReadonlyMap<string, readonly ResolvedNoticeCase[]> = new Map([

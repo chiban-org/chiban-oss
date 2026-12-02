@@ -1,12 +1,11 @@
 'use server'
 
 import { setApplicationMunicipalities } from '@/features/boards/applicationMunicipalities'
-import { recordSourceWaterDetermination } from '@/features/boards/sourceWater'
 import { prepareReceiptNotices } from '@/features/notices/receiptNotices'
 import type { ActionResult } from '@/server/actionRunner'
 import { runStaffForm } from '@/server/formInput'
 import { errorOrField } from './formFields'
-import { MUNICIPALITIES_FORM, PREPARE_RECEIPT_FORM, SOURCE_WATER_FORM } from './receiptForms'
+import { MUNICIPALITIES_FORM, PREPARE_RECEIPT_FORM } from './receiptForms'
 
 const RECEIPT_LIST_OUT_OF_DATE =
   'The abutter list was drawn before the municipalities or water supplier changed. Draw and issue a new list first.'
@@ -25,16 +24,6 @@ export async function prepareReceiptNoticesAction(formData: FormData): Promise<A
       }
       return errorOrField(prepared, 'Receipt notices prepared. Record proof for each recipient.')
     },
-  )
-}
-
-export async function sourceWaterDeterminationAction(formData: FormData): Promise<ActionResult> {
-  return await runStaffForm(formData, SOURCE_WATER_FORM, async ({ db, actor, signal }, input) =>
-    errorOrField(
-      await recordSourceWaterDetermination(db, actor, input, signal),
-      'Source water protection area determination recorded. Draw and issue a new list.',
-      { supplier_required: 'supplierKey', unknown_supplier: 'supplierKey' },
-    ),
   )
 }
 

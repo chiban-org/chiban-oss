@@ -4,11 +4,10 @@ import {
   acceptanceSchedules,
   applications,
   clocks,
-  desProximityDeterminations,
-  regionalImpactDeterminations,
   regionalImpactParties,
   trcRoutings,
 } from '@/db/schema'
+import { answerFor } from '@/features/determinations/answers'
 import type { ReviewRoutesBody } from '@/features/reviews/routesSchema'
 import { CHECK_PASSED, refuseField } from '@/server/formInput'
 import { dateMessage, idMessage, textMessage } from '@/test/boardCases'
@@ -48,6 +47,7 @@ vi.mock('@/server/getActor', () => import('@/test/testHarness/actions/mocks/getA
 vi.mock('@/features/mail/transport', () => import('@/test/testHarness/actions/mocks/mailTransport'))
 
 const actions = await import('./actions')
+const determinationActions = await import('./determinationActions')
 const hearingActions = await import('./hearings/actions')
 
 const h = actionHarness()
@@ -69,17 +69,23 @@ function desRefusal(variant: InvalidVariant) {
     case 'applicationId':
       return refuseField('applicationId', idMessage('an application'))
     case 'determination':
-      return refuseField('determination', 'Choose a determination.')
+      return refuseField(
+        'determination',
+        variant.kind === 'not_a_choice'
+          ? 'Choose one of the listed answers.'
+          : 'Choose a determination.',
+      )
     default:
       return refuseField('reason', textMessage('a reason', 1000, variant))
   }
 }
 
-describeActionCases(h, 'desDeterminationAction', {
-  invoke: actions.desDeterminationAction,
+describeActionCases(h, 'recordDeterminationAction', {
+  invoke: determinationActions.recordDeterminationAction,
   actor: () => h.actorFor('admin'),
   input: async () => ({
     applicationId: await forDes(),
+    determinationKey: 'nh.des_proximity',
     determination: 'not_applicable',
     reason: 'No parcel layer is loaded for this town, so the proximity was checked by hand.',
   }),
@@ -92,20 +98,23 @@ describeActionCases(h, 'desDeterminationAction', {
   refusals: { ...STAFF_REFUSALS, invalid: desRefusal, checkOnly: CHECK_PASSED },
   accepted: async (result, { db, input }) => {
     expect(result).toEqual({ ok: true, message: 'Determination recorded.' })
-    const [row] = await db
-      .select({ determination: desProximityDeterminations.determination })
-      .from(desProximityDeterminations)
-      .where(eq(desProximityDeterminations.applicationId, String(input.applicationId)))
-    expect(row).toEqual({ determination: 'not_applicable' })
+    const row = await answerFor(db, String(input.applicationId), 'nh.des_proximity')
+    expect(row?.answer).toBe('not_applicable')
   },
 })
 
-describe('desDeterminationAction without a reason', () => {
+describe('recordDeterminationAction without a reason', () => {
   it('refuses beside the Reason field and records nothing', async () => {
     h.signIn(await h.actorFor('admin'))
     const applicationId = await submitBoardApplication(h.db, world, world.pbTypeKey, '2027-03-25')
-    const form = h.form({ applicationId, determination: 'not_within' })
-    const { value, written } = await h.recordWrites(() => actions.desDeterminationAction(form))
+    const form = h.form({
+      applicationId,
+      determinationKey: 'nh.des_proximity',
+      determination: 'not_within',
+    })
+    const { value, written } = await h.recordWrites(() =>
+      determinationActions.recordDeterminationAction(form),
+    )
     expect({ value, written }).toEqual({
       value: refuseField('reason', 'Enter a reason of at least 10 characters.'),
       written: [],

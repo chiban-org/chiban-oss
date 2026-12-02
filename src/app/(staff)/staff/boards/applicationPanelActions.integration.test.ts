@@ -4,11 +4,10 @@ import {
   acceptanceSchedules,
   applications,
   clocks,
-  desProximityDeterminations,
-  regionalImpactDeterminations,
   regionalImpactParties,
   trcRoutings,
 } from '@/db/schema'
+import { answerFor } from '@/features/determinations/answers'
 import { CHECK_PASSED, refuseField } from '@/server/formInput'
 import { dateMessage, idMessage, textMessage } from '@/test/boardCases'
 import {
@@ -211,11 +210,8 @@ describeActionCases(h, 'boardRegionalImpactAction', {
   refusals: { ...STAFF_REFUSALS, invalid: regionalRefusal, checkOnly: CHECK_PASSED },
   accepted: async (result, { db, input }) => {
     expect(result).toEqual({ ok: true, message: 'Regional impact determination recorded.' })
-    const [row] = await db
-      .select({ determination: regionalImpactDeterminations.determination })
-      .from(regionalImpactDeterminations)
-      .where(eq(regionalImpactDeterminations.applicationId, String(input.applicationId)))
-    expect(row).toEqual({ determination: 'yes' })
+    const row = await answerFor(db, String(input.applicationId), 'nh.regional_impact')
+    expect(row?.answer).toBe('yes')
     const parties = await db
       .select({ key: regionalImpactParties.municipalityKey })
       .from(regionalImpactParties)

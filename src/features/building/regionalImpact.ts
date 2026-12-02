@@ -1,11 +1,6 @@
 import { and, desc, eq, inArray, ne } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
-import {
-  applications,
-  clocks,
-  regionalImpactDeterminations,
-  regionalImpactNotices,
-} from '@/db/schema'
+import { applications, clocks, regionalImpactNotices } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
@@ -13,6 +8,12 @@ import { hasCapability } from '@/features/authz/capabilities'
 import { REGIONAL_IMPACT_OPEN_STATES } from '@/features/building/regionalImpactStates'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import { startClocksFor } from '@/features/clocks/startClocks'
+import { answerFor, saveAnswer } from '@/features/determinations/answers'
+import {
+  answerRequires,
+  answerSatisfies,
+  requireRegionalImpactDetermination,
+} from '@/features/determinations/declared'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { packRoles } from '@/features/packs/roles'
 import type { CivilDate } from '@/types/civilDate'
@@ -46,22 +47,21 @@ export async function recordRegionalImpactDetermination(
   if (!(await hasCapability(db, actor.userId, 'regional_impact.determine', signal))) {
     return err('forbidden')
   }
+  const determination = requireRegionalImpactDetermination()
   const ref = input.previousBoardRef?.trim() ?? ''
-  if (input.determination === 'previously_determined' && ref === '')
-    return err('board_ref_required')
+  const needsReference = answerRequires(determination, input.determination) === 'reference'
+  if (needsReference && ref === '') return err('board_ref_required')
   return await transactionResult(db, async (tx) => {
     if (!(await stillBeforeIssuance(tx, input.applicationId))) return err('after_issuance')
-    const values = {
+    const reference = needsReference ? ref : null
+    await saveAnswer(tx, {
       applicationId: input.applicationId,
-      determination: input.determination,
-      previousBoardRef: input.determination === 'previously_determined' ? ref : null,
+      determinationKey: determination.key,
+      answer: input.determination,
+      reference,
       determinedOn: input.determinedOn,
       determinedBy: actor.userId,
-    }
-    await tx
-      .insert(regionalImpactDeterminations)
-      .values(values)
-      .onConflictDoUpdate({ target: regionalImpactDeterminations.applicationId, set: values })
+    })
     await writeAudit(
       tx,
       {
@@ -69,7 +69,7 @@ export async function recordRegionalImpactDetermination(
         action: 'regional_impact.determine',
         entityType: 'application',
         entityId: input.applicationId,
-        after: { determination: input.determination, previousBoardRef: values.previousBoardRef },
+        after: { determination: input.determination, previousBoardRef: reference },
       },
       signal,
     )
@@ -161,11 +161,11 @@ export async function recordRegionalImpactNotice(
   return await transactionResult(db, async (tx) => {
     await lockClosuresShared(tx)
     if (!(await stillBeforeIssuance(tx, input.applicationId))) return err('after_issuance')
-    const [determination] = await tx
-      .select()
-      .from(regionalImpactDeterminations)
-      .where(eq(regionalImpactDeterminations.applicationId, input.applicationId))
-    if (determination?.determination !== 'yes') return err('no_yes_determination')
+    const determination = requireRegionalImpactDetermination()
+    const row = await answerFor(tx, input.applicationId, determination.key)
+    if (answerSatisfies(determination, row?.answer ?? null) !== true) {
+      return err('no_yes_determination')
+    }
     await tx.insert(regionalImpactNotices).values({
       applicationId: input.applicationId,
       recipientKind: input.recipientKind,

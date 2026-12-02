@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
-import { abutterLists, desProximityDeterminations, files } from '@/db/schema'
+import { abutterLists, files } from '@/db/schema'
 import type { Recipient } from '@/features/abutters/resolution'
 import type { RecipientRole } from '@/features/abutters/roles'
+import { saveAnswer } from '@/features/determinations/answers'
 import { attachDocument } from '@/features/documents/attach'
 import { noticeStatus } from '@/features/notices/noticeStatus'
 import { type ProofMethod, referenceRequired } from '@/features/notices/proofMethods'
@@ -59,13 +60,16 @@ export async function recordDesProximity(
   determination: 'within_500ft' | 'not_within' | 'not_applicable',
   determinedOn = '2027-03-01',
 ): Promise<void> {
-  await db.insert(desProximityDeterminations).values({
-    applicationId,
-    suggested: {},
-    determination,
-    reason: 'fixture',
-    determinedBy: world.staff.userId,
-    determinedOn,
+  await db.transaction(async (tx) => {
+    await saveAnswer(tx, {
+      applicationId,
+      determinationKey: 'nh.des_proximity',
+      answer: determination,
+      suggested: {},
+      reason: 'fixture',
+      determinedBy: world.staff.userId,
+      determinedOn,
+    })
   })
 }
 
@@ -116,13 +120,15 @@ export async function proveEverything(
   setId: string,
   effectiveOn: CivilDate,
   now: Date,
+  lastProofDb: Db = db,
 ): Promise<void> {
   const status = await noticeStatus(db, setId, signal)
-  for (const channel of new Set(status.items.map((i) => i.channel))) {
+  const channels = [...new Set(status.items.map((i) => i.channel))]
+  for (const channel of channels) {
     const method = METHOD_FOR_CHANNEL[channel]
     if (method === undefined) throw new AppError(ErrorIds.DB_INVARIANT, `no method for ${channel}`)
     const proved = await recordProof(
-      db,
+      channel === channels.at(-1) ? lastProofDb : db,
       world.staff,
       {
         itemIds: status.items.filter((i) => i.channel === channel).map((i) => i.itemId),

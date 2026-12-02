@@ -68,8 +68,6 @@ export const NH_PACK: StatePack = {
     officeClassifications: ['nh.building_permit', 'nh.trade_permit'],
   },
   labels: {
-    environmentalAgency: 'NH Department of Environmental Services',
-    environmentalAgencyShort: 'NH DES',
     stateLicenseNumber: 'NH license number',
     recordsLaw: 'Right-to-Know',
     recordsRequest: {

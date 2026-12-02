@@ -23,7 +23,7 @@ export const ME_RESOLVER_VERSION = 1
 const OFFICE_ROLES: readonly RecipientRole[] = ['municipal_clerk', 'municipal_reviewing_authority']
 
 function wantsWater(input: ResolverInput): boolean {
-  return input.conditionalRoles.some((c) => c.when === 'source_water_area')
+  return input.conditionalRoles.some((c) => c.when === 'me.source_water')
 }
 
 async function officeRecipients(ctx: ResolverContext, roles: RecipientRole[]) {
@@ -47,7 +47,7 @@ async function resolve(tx: Tx, input: ResolverInput, signal: AbortSignal): Promi
       ? await resolveOwners(tx, input, incomplete, signal)
       : []),
     ...(await officeRecipients(ctx, input.roles)),
-    ...(wantsWater(input) ? await resolveWaterSupplier(ctx) : []),
+    ...(wantsWater(input) ? await resolveWaterSupplier(ctx, 'me.source_water') : []),
     ...(await resolveTownParties(ctx, input.roles)),
   ]
   return { recipients: mergeRecipients(recipients), incomplete }

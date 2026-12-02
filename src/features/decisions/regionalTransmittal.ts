@@ -1,19 +1,14 @@
 import { and, desc, eq } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
-import {
-  boardDecisions,
-  clocks,
-  noticeItems,
-  noticeSets,
-  regionalImpactDeterminations,
-  regionalImpactParties,
-} from '@/db/schema'
+import { boardDecisions, clocks, noticeItems, noticeSets, regionalImpactParties } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { getRegionalContacts } from '@/features/boards/regionalContacts'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import { markClockMet } from '@/features/clocks/startClocks'
+import { satisfactionOf } from '@/features/determinations/answers'
+import { regionalImpactDetermination } from '@/features/determinations/declared'
 import { noticeStatus } from '@/features/notices/noticeStatus'
 import { packRoles } from '@/features/packs/roles'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
@@ -81,11 +76,12 @@ export async function recordRegionalTransmittal(
         .where(eq(boardDecisions.id, decisionId))
         .for('update')
       if (decision === undefined) return err('not_found')
-      const [regional] = await tx
-        .select({ determination: regionalImpactDeterminations.determination })
-        .from(regionalImpactDeterminations)
-        .where(eq(regionalImpactDeterminations.applicationId, decision.applicationId))
-      if (regional?.determination !== 'yes') return err('not_regional')
+      const regional = await satisfactionOf(
+        tx,
+        decision.applicationId,
+        regionalImpactDetermination(),
+      )
+      if (regional !== true) return err('not_regional')
       const [clock] = await tx
         .select()
         .from(clocks)

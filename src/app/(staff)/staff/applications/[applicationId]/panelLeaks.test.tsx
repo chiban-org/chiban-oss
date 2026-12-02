@@ -47,7 +47,7 @@ function view(overrides: Record<string, unknown>): StaffApplicationView {
     appeals: [],
     varianceValidity: 'not_required',
     reliance: null,
-    regionalImpact: { applies: false, determination: null, notices: [] },
+    regionalImpact: { applies: false, answer: null, notices: [] },
     ...overrides,
   } as unknown as StaffApplicationView
 }
@@ -65,10 +65,10 @@ describe('staff application panels', () => {
         view={view({
           regionalImpact: {
             applies: true,
-            determination: {
-              determination: 'previously_determined',
+            answer: {
+              answer: 'previously_determined',
               determinedOn: '2026-11-02',
-              previousBoardRef: 'ZBA-12',
+              reference: 'ZBA-12',
             },
             notices: [
               {

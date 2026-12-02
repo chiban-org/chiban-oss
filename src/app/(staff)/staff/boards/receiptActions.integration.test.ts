@@ -2,6 +2,9 @@ import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { remediationTasks } from '@/db/schema'
 import { STALE_LIST_TASK_KIND } from '@/features/abutters/staleList'
+import { loadReceiptPanel } from '@/features/boards/receiptPanel'
+import { answersFor } from '@/features/determinations/answers'
+import { loadPack } from '@/features/packs/loadPack'
 import { setActivePackForTest } from '@/features/packs/registry'
 import {
   type BoardWorld,
@@ -21,6 +24,7 @@ vi.mock('@/server/getActor', () => import('@/test/testHarness/actions/mocks/getA
 vi.mock('@/features/mail/transport', () => import('@/test/testHarness/actions/mocks/mailTransport'))
 
 const actions = await import('./receiptActions')
+const determinationActions = await import('./determinationActions')
 
 const h = actionHarness()
 let world: BoardWorld
@@ -68,5 +72,44 @@ describe('receipt notices after the municipalities change', () => {
       error:
         'The abutter list was drawn before the municipalities or water supplier changed. Draw and issue a new list first.',
     })
+  })
+})
+
+describe('the source water determination in a pack without one', () => {
+  it('hides the source water block of the receipt panel', async () => {
+    const panel = await loadReceiptPanel(
+      h.db,
+      {
+        applicationId,
+        classification: loadPack().classifications.find((c) => c.key === XX_PB_SUBDIVISION_KEY),
+        canRecord: true,
+        canManage: true,
+      },
+      new AbortController().signal,
+    )
+    expect(panel).not.toBeNull()
+    expect(panel?.determinations).toEqual([])
+  })
+
+  it('refuses the action under New Hampshire with a plain error and stores nothing', async () => {
+    h.signIn(world.staff)
+    setActivePackForTest(null)
+    try {
+      expect(
+        await determinationActions.recordDeterminationAction(
+          h.form({
+            applicationId,
+            determinationKey: 'me.source_water',
+            determination: 'not_within',
+          }),
+        ),
+      ).toEqual({
+        ok: false,
+        error: 'This jurisdiction does not record that determination.',
+      })
+    } finally {
+      setActivePackForTest(XX_RECEIPT_NOTICES)
+    }
+    expect(await answersFor(h.db, applicationId)).toEqual([])
   })
 })

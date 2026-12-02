@@ -6,7 +6,6 @@ import { generateList } from '@/features/abutters/lists'
 import { buildAgenda, publishAgenda } from '@/features/agendas/agendas'
 import { addAppealNode } from '@/features/appeals/graph'
 import { recordCompletenessVote, setAcceptanceMeeting } from '@/features/boards/acceptance'
-import { recordDesDetermination } from '@/features/boards/des500'
 import { inviteBoardMember } from '@/features/boards/members'
 import { recordBoardRegionalImpact } from '@/features/boards/regionalImpact'
 import { boardIdOf } from '@/features/boards/townBoards'
@@ -26,6 +25,7 @@ import {
   open,
   type Scenario,
 } from '@/features/demo/seedPermitSupport'
+import { recordDetermination } from '@/features/determinations/record'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
 import { continueHearing } from '@/features/hearings/continuations'
@@ -267,10 +267,16 @@ async function openDecidedSitePlan(
     'regional impact',
   )
   must(
-    await recordDesDetermination(
+    await recordDetermination(
       db,
       cast.staff,
-      { applicationId: s.applicationId, determination: 'not_within', reason: '' },
+      {
+        applicationId: s.applicationId,
+        key: 'nh.des_proximity',
+        answer: 'not_within',
+        reason: '',
+        supplierKey: null,
+      },
       signal,
       now,
     ),

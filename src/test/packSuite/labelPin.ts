@@ -2,8 +2,9 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { RecordsRequestsSection } from '@/components/portal/RecordsRequestsSection'
 import { CAPABILITIES } from '@/constants/capabilities'
+import { packAgencies } from '@/features/abutters/agencies'
 import { recipientRoleLabel } from '@/features/abutters/recipientRoleLabels'
-import { RECIPIENT_ROLES } from '@/features/abutters/roles'
+import { ENGINE_RECIPIENT_ROLES } from '@/features/abutters/roles'
 import * as appealWords from '@/features/appeals/appealWords'
 import { stateLabel } from '@/features/applications/stateLabel'
 import { CORE_STATES } from '@/features/applications/states'
@@ -119,7 +120,10 @@ function engineLabels(): string[][] {
     ...CORE_STATES.map((state) => ['state', stateLabel(state)]),
     ...Object.values(START_EVENT_LABELS).map((label) => ['start event', label]),
     ...Object.values(OUTCOME_LABELS).map((label) => ['outcome', label]),
-    ...RECIPIENT_ROLES.map((role) => ['recipient role', recipientRoleLabel(role)]),
+    ...[...ENGINE_RECIPIENT_ROLES, ...packAgencies().map((a) => a.key)].map((role) => [
+      'recipient role',
+      recipientRoleLabel(role),
+    ]),
     ...appealWordTexts().map((text) => ['appeal words', text]),
     ['certification request', certificationWords.requestToGoverningBody()],
     ...CERTIFICATION_OUTCOMES.map((outcome) => [

@@ -1028,16 +1028,19 @@ References:
 - `decision_id` refers to `board_decisions`
 - `certificate_document_id` refers to `documents`
 
-### des_proximity_determinations
+### determination_answers
 
-File: `data/des_proximity_determinations.ndjson`. Ordered by application_id.
+File: `data/determination_answers.ndjson`. Ordered by application_id, determination_key.
 
 - `application_id`: uuid
-- `suggested`: jsonb
-- `determination`: text
-- `reason`: text
-- `determined_by`: uuid
+- `determination_key`: text
+- `answer`: text
+- `reference`: text, nullable
+- `suggested`: jsonb, nullable
+- `reason`: text, nullable
+- `supplier_key`: text, nullable
 - `determined_on`: date
+- `determined_by`: uuid
 
 References:
 - `application_id` refers to `applications`
@@ -2297,19 +2300,6 @@ File: `data/refund_requests.ndjson`. Ordered by refund_object_id.
 References:
 - `entry_id` refers to `ledger_entries`
 
-### regional_impact_determinations
-
-File: `data/regional_impact_determinations.ndjson`. Ordered by application_id.
-
-- `application_id`: uuid
-- `determination`: text
-- `previous_board_ref`: text, nullable
-- `determined_on`: date
-- `determined_by`: uuid
-
-References:
-- `application_id` refers to `applications`
-
 ### regional_impact_notices
 
 File: `data/regional_impact_notices.ndjson`. Ordered by id.
@@ -2689,19 +2679,6 @@ File: `data/selectmen_certifications.ndjson`. Ordered by id.
 - `decided_on`: date, nullable
 - `recorded_by`: uuid
 - `recorded_at`: timestamp with time zone
-
-References:
-- `application_id` refers to `applications`
-
-### source_water_determinations
-
-File: `data/source_water_determinations.ndjson`. Ordered by application_id.
-
-- `application_id`: uuid
-- `determination`: text
-- `supplier_key`: text, nullable
-- `determined_by`: uuid
-- `determined_on`: date
 
 References:
 - `application_id` refers to `applications`

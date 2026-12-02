@@ -5,9 +5,9 @@ import { demoSeedDeps } from '@/test/demoSeedDeps'
 
 const TOP_UPS: { table: string; statement: ReturnType<typeof sql> }[] = [
   {
-    table: 'source_water_determinations',
-    statement: sql`insert into source_water_determinations (application_id, determination, supplier_key, determined_by, determined_on)
-      select a.id, 'within', 'lakeside_water', u.id, '2027-03-24'
+    table: 'determination_answers',
+    statement: sql`insert into determination_answers (application_id, determination_key, answer, supplier_key, determined_by, determined_on)
+      select a.id, 'me.source_water', 'within', 'lakeside_water', u.id, '2027-03-24'
       from applications a cross join (select id from users order by email limit 1) u
       order by a.id limit 1`,
   },

@@ -1,41 +1,33 @@
-import type { RequirementFlags } from '@/features/notices/requirementPlan'
-import { loadPack } from '@/features/packs/loadPack'
+import type { DeterminationFlags } from '@/features/determinations/flags'
+import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { NoticeRequirementRule, ProceedingClassification } from '@/features/packs/schema'
-
-const FLAG_FOR: Record<NonNullable<NoticeRequirementRule['onlyWhen']>, keyof RequirementFlags> = {
-  regional_impact_yes: 'regionalImpact',
-  des_within_500ft: 'desWithin',
-  source_water_area: 'sourceWaterArea',
-}
 
 export function applies(
   rule: NoticeRequirementRule,
-  flags: RequirementFlags,
+  flags: DeterminationFlags,
   stage: NoticeRequirementRule['stage'] = 'before_hearing',
 ): boolean {
-  return (
-    rule.stage === stage && (rule.onlyWhen === undefined || flags[FLAG_FOR[rule.onlyWhen]] === true)
-  )
+  return rule.stage === stage && (rule.onlyWhen === undefined || flags[rule.onlyWhen] === true)
+}
+
+export function noticeRequirementRules(
+  classification: ProceedingClassification,
+): NoticeRequirementRule[] {
+  const pack = loadPack()
+  return classification.noticeRequirementKeys.flatMap((key) => {
+    const rule = ruleByKey(pack, key)
+    return rule.kind === 'notice_requirement' ? [rule] : []
+  })
 }
 
 export function requirementsFor(
   classification: ProceedingClassification,
-  flags: RequirementFlags,
+  flags: DeterminationFlags,
   stage: NoticeRequirementRule['stage'] = 'before_hearing',
 ): NoticeRequirementRule[] {
-  const rules = loadPack().rules
-  return classification.noticeRequirementKeys.flatMap((key) => {
-    const rule = rules.find((r) => r.key === key)
-    return rule !== undefined && rule.kind === 'notice_requirement' && applies(rule, flags, stage)
-      ? [rule]
-      : []
-  })
+  return noticeRequirementRules(classification).filter((rule) => applies(rule, flags, stage))
 }
 
 export function hasReceiptNotices(classification: ProceedingClassification): boolean {
-  const rules = loadPack().rules
-  return classification.noticeRequirementKeys.some((key) => {
-    const rule = rules.find((r) => r.key === key)
-    return rule !== undefined && rule.kind === 'notice_requirement' && rule.stage === 'on_receipt'
-  })
+  return noticeRequirementRules(classification).some((rule) => rule.stage === 'on_receipt')
 }

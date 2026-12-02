@@ -115,7 +115,7 @@ function groupOrder(view: PlanView, board: boolean, moves: NextStepPlan): CoreSt
 function groupRows(view: PlanView, board: PlanBoard | null, to: CoreState, extras: WorkPlanExtras) {
   const facts: RowFacts = {
     reviewers: extras.reviewers,
-    regionalDetermined: view.regionalImpact.determination !== null,
+    regionalDetermined: view.regionalImpact.answer !== null,
     commissionNotified: view.regionalImpact.notices.some(
       (n) => n.recipientKind === 'regional_planning_commission' && n.method === 'certified_mail',
     ),

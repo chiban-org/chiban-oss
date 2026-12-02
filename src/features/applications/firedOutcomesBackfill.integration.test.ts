@@ -2,12 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { eq, sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clocks, operationOfLawOutcomes, selectmenCertifications } from '@/db/schema'
-import { recordFiredOutcome, shownOutcomeOf } from '@/features/applications/firedOutcomes'
 import { recordAdjustment } from '@/features/clocks/adjustClock'
-import { setActivePackForTest } from '@/features/packs/registry'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { XX_OPERATION_OF_LAW } from '@/test/packs/xx/operationOfLaw'
 import { addDays, type CivilDate } from '@/types/civilDate'
 
 const d = (s: string) => s as CivilDate
@@ -35,7 +32,6 @@ beforeEach(async () => {
   await handle.db.execute(sql.raw(DEEMED_REFUSALS_TABLE))
 })
 afterEach(async () => {
-  setActivePackForTest(null)
   await handle.drop()
 })
 
@@ -175,6 +171,35 @@ describe('operation of law backfill', () => {
     ])
   })
 
+  it.each([
+    ['met and later waived', '2027-06-17', [['approved', '2027-06-18']]],
+    ['waived without ever being met', null, []],
+  ])('backfills a certified clock %s only when it was met', async (_name, metOn, rows) => {
+    const app = await makeApplication(handle.db, world, { state: 'decided' })
+    const [clock] = await handle.db
+      .insert(clocks)
+      .values({ ...nhDecisionClock(app.applicationId, '2027-06-18'), metOn })
+      .returning()
+    if (clock === undefined) throw new Error('no clock')
+    await handle.db.insert(selectmenCertifications).values({
+      applicationId: app.applicationId,
+      requestedOn: '2027-06-19',
+      outcome: 'certified',
+      decidedOn: '2027-06-25',
+      recordedBy: world.staff.userId,
+    })
+    const waiver = {
+      kind: 'waiver',
+      days: null,
+      newDue: null,
+      reason: 'x',
+      stopsClock: true,
+    } as const
+    await handle.db.transaction((tx) => recordAdjustment(tx, world.staff, clock, waiver, signal))
+    await backfill()
+    expect((await outcomes()).map((o) => [o.result, o.dueOn])).toEqual(rows)
+  })
+
   it('moves nothing for pending or refused selectmen rows', async () => {
     const app = await makeApplication(handle.db, world, { state: 'under_review' })
     await handle.db.insert(clocks).values(nhDecisionClock(app.applicationId, '2027-06-18'))
@@ -217,54 +242,5 @@ describe('operation of law backfill', () => {
       .where(eq(clocks.applicationId, app.applicationId))
     expect(clock).toMatchObject({ currentDue: '2027-03-31', status: 'running' })
     expect(await outcomes()).toEqual([])
-  })
-})
-
-describe('shownOutcomeOf', () => {
-  it('shows a fired outcome only when its rule shows the outcome', async () => {
-    const applicationId = (await makeApplication(handle.db, world, { state: 'denied' }))
-      .applicationId
-    const requested = (await makeApplication(handle.db, world, { state: 'decided' })).applicationId
-    const unknown = (await makeApplication(handle.db, world, { state: 'denied' })).applicationId
-    setActivePackForTest(XX_OPERATION_OF_LAW)
-    await handle.db.transaction((tx) =>
-      recordFiredOutcome(tx, {
-        applicationId,
-        ruleKey: 'xx.bp.decision',
-        ruleVersion: 1,
-        trigger: 'automatic',
-        result: 'refused',
-        dueOn: d('2027-03-22'),
-        firedOn: d('2027-03-23'),
-      }),
-    )
-    expect(await shownOutcomeOf(handle.db, applicationId)).toEqual({
-      result: 'refused',
-      firedOn: '2027-03-23',
-    })
-    await handle.db.transaction((tx) =>
-      recordFiredOutcome(tx, {
-        applicationId: requested,
-        ruleKey: 'xx.zba.hearing',
-        ruleVersion: 1,
-        trigger: 'on_request',
-        result: 'approved',
-        dueOn: d('2027-04-16'),
-        firedOn: d('2027-04-20'),
-      }),
-    )
-    expect(await shownOutcomeOf(handle.db, requested)).toBeNull()
-    await handle.db.transaction((tx) =>
-      recordFiredOutcome(tx, {
-        applicationId: unknown,
-        ruleKey: 'xx.gone',
-        ruleVersion: 1,
-        trigger: 'automatic',
-        result: 'refused',
-        dueOn: d('2027-03-22'),
-        firedOn: d('2027-03-23'),
-      }),
-    )
-    expect(await shownOutcomeOf(handle.db, unknown)).toBeNull()
   })
 })

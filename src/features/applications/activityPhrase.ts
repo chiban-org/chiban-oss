@@ -1,3 +1,4 @@
+import { proximityAgency } from '@/features/abutters/agencies'
 import { amendPhrase } from '@/features/applications/amendChanges'
 import { STATE_LABELS } from '@/features/applications/states'
 import { APPROVED } from '@/features/applications/statusText'
@@ -5,8 +6,9 @@ import {
   type CertificationOutcome,
   certificationActivity,
 } from '@/features/boards/certificationWords'
+import { packDeterminations } from '@/features/determinations/declared'
 import { gateByKey } from '@/features/gates/registry'
-import { activePack } from '@/features/packs/registry'
+import { NEUTRAL_AGENCY_LABEL } from '@/features/packs/neutralPackText'
 
 export const ACTIVITY_PHRASES: ReadonlyMap<string, string> = new Map(
   Object.entries({
@@ -103,6 +105,12 @@ function overridePhrase(after: unknown): string {
     : named
 }
 
+export function determinationActivity(after: unknown): string | null {
+  const key = field(after, 'key')
+  if (typeof key !== 'string') return null
+  return packDeterminations().find((d) => d.key === key)?.activityPhrase ?? null
+}
+
 export function activityPhrase(action: string, after: unknown, board = true): string {
   if (action === 'gate.override') return overridePhrase(after)
   if (action === 'application.transition') {
@@ -117,8 +125,9 @@ export function activityPhrase(action: string, after: unknown, board = true): st
       ? 'Cleared who is responsible'
       : 'Changed who is responsible'
   }
+  if (action === 'determination.record') return determinationActivity(after) ?? UNKNOWN_PHRASE
   if (action === 'board.des_determination.record') {
-    return `Recorded the ${activePack().labels.environmentalAgencyShort} determination`
+    return `Recorded the ${proximityAgency()?.shortLabel ?? NEUTRAL_AGENCY_LABEL} determination`
   }
   const certification = CERTIFICATION_ACTIONS.get(action)
   if (certification !== undefined) return certificationActivity(certification)

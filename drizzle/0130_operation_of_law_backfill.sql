@@ -17,7 +17,7 @@ SELECT DISTINCT ON (sc."application_id") sc."application_id", c."rule_key", c."r
 	), c."current_due"),
 	sc."decided_on", sc."recorded_at"
 FROM "selectmen_certifications" sc
-JOIN "clocks" c ON c."application_id" = sc."application_id" AND c."rule_key" = 'nh.pb.decision' AND c."status" = 'met'
+JOIN "clocks" c ON c."application_id" = sc."application_id" AND c."rule_key" = 'nh.pb.decision' AND (c."status" = 'met' OR (c."status" = 'stopped' AND c."met_on" IS NOT NULL))
 WHERE sc."outcome" = 'certified' AND sc."decided_on" IS NOT NULL
 ORDER BY sc."application_id", c."created_at" DESC
 ON CONFLICT ("application_id") DO NOTHING;

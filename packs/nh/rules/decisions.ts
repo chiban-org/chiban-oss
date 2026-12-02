@@ -32,7 +32,7 @@ export const DECISION_RULES: PackRule[] = [
     startEvent: 'board_vote',
     length: { unit: 'business_days', value: 5 },
     direction: 'after',
-    onlyWhen: { fact: 'regionalImpact', is: true },
+    onlyWhen: { fact: 'determination', key: 'nh.regional_impact', is: true },
     consequence: {
       kind: 'none_stated',
       text: 'RSA 36:57 II states no consequence. The transmittal shows as overdue.',

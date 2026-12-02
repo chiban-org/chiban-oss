@@ -1,15 +1,11 @@
 import { eq } from 'drizzle-orm'
-import {
-  desProximityDeterminations,
-  regionalImpactDeterminations,
-  regionalImpactParties,
-} from '@/db/schema'
+import { regionalImpactParties } from '@/db/schema'
 import { applicantParcelIds } from '@/features/abutters/applicantParcels'
 import { applicantRecipient } from '@/features/abutters/applicantRecipient'
 import { makeRecipient } from '@/features/abutters/recipientBasis'
 import type { Provenance } from '@/features/abutters/resolution'
-import type { ConditionalRoleTrigger } from '@/features/abutters/roles'
 import { getRegionalContacts } from '@/features/boards/regionalContacts'
+import { answerFor } from '@/features/determinations/answers'
 import { professionalsFor } from '@/features/rosters/professionals'
 import { isDue } from '@/features/rosters/recheck'
 import { activeRestrictions } from '@/features/rosters/restrictions'
@@ -91,23 +87,20 @@ function contactProvenance(ctx: Context, ref: string) {
   return rosterProvenance('regional_contacts', ref, null, ctx.today, 'entered')
 }
 
-function asks(ctx: Context, when: ConditionalRoleTrigger): boolean {
-  return ctx.input.conditionalRoles.some((c) => c.when === when)
+function asks(ctx: Context, determinationKey: string): boolean {
+  return ctx.input.conditionalRoles.some((c) => c.when === determinationKey)
 }
 
 async function resolveRegional(ctx: Context, contacts: Contacts): Promise<void> {
-  const [determination] = await ctx.tx
-    .select()
-    .from(regionalImpactDeterminations)
-    .where(eq(regionalImpactDeterminations.applicationId, ctx.input.applicationId))
-  if (determination === undefined) {
+  const determination = await answerFor(ctx.tx, ctx.input.applicationId, 'nh.regional_impact')
+  if (determination === null) {
     ctx.incomplete.push({
       code: 'determination_missing',
       detail: 'The regional impact determination has not been recorded.',
     })
     return
   }
-  if (determination.determination !== 'yes') return
+  if (determination.answer !== 'yes') return
   if (contacts.commission === null) {
     ctx.incomplete.push({
       code: 'regional_contacts_missing',
@@ -148,19 +141,17 @@ async function resolveRegional(ctx: Context, contacts: Contacts): Promise<void> 
 }
 
 async function resolveDes(ctx: Context, contacts: Contacts): Promise<void> {
-  const [des] = await ctx.tx
-    .select()
-    .from(desProximityDeterminations)
-    .where(eq(desProximityDeterminations.applicationId, ctx.input.applicationId))
-  if (des === undefined) {
+  const des = await answerFor(ctx.tx, ctx.input.applicationId, 'nh.des_proximity')
+  if (des === null) {
     ctx.incomplete.push({
       code: 'determination_missing',
       detail: 'The NH DES 500-foot determination has not been recorded.',
     })
     return
   }
-  if (des.determination !== 'within_500ft') return
-  if (contacts.nhDes === null) {
+  if (des.answer !== 'within_500ft') return
+  const contact = contacts.agencies['nh_des']
+  if (contact == null) {
     ctx.incomplete.push({
       code: 'des_contact_missing',
       detail: 'The NH Department of Environmental Services has no mailing address on file.',
@@ -168,7 +159,7 @@ async function resolveDes(ctx: Context, contacts: Contacts): Promise<void> {
     return
   }
   ctx.recipients.push(
-    makeRecipient(contacts.nhDes.name, contacts.nhDes.mailingAddress, {
+    makeRecipient(contact.name, contact.mailingAddress, {
       roles: ['nh_des'],
       parcelIds: [],
       provenance: [contactProvenance(ctx, 'nh_des')],
@@ -179,6 +170,6 @@ async function resolveDes(ctx: Context, contacts: Contacts): Promise<void> {
 
 export async function resolveConditional(ctx: Context, signal: AbortSignal): Promise<void> {
   const contacts = await getRegionalContacts(ctx.tx, signal)
-  if (asks(ctx, 'regional_impact_yes')) await resolveRegional(ctx, contacts)
-  if (asks(ctx, 'des_within_500ft')) await resolveDes(ctx, contacts)
+  if (asks(ctx, 'nh.regional_impact')) await resolveRegional(ctx, contacts)
+  if (asks(ctx, 'nh.des_proximity')) await resolveDes(ctx, contacts)
 }

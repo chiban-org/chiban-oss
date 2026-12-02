@@ -1,6 +1,5 @@
-import { eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
-import { regionalImpactDeterminations } from '@/db/schema'
+import { recordedFlags } from '@/features/determinations/flags'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 
 export async function factsWithDeterminations(
@@ -8,9 +7,11 @@ export async function factsWithDeterminations(
   applicationId: string,
   facts: ProjectFacts,
 ): Promise<ProjectFacts> {
-  const [row] = await db
-    .select({ determination: regionalImpactDeterminations.determination })
-    .from(regionalImpactDeterminations)
-    .where(eq(regionalImpactDeterminations.applicationId, applicationId))
-  return { ...facts, regionalImpact: row?.determination === 'yes' }
+  const recorded = await recordedFlags(db, applicationId)
+  const determinations = Object.fromEntries(
+    Object.entries(recorded).flatMap(([key, satisfied]) =>
+      satisfied === null ? [] : [[key, satisfied] as const],
+    ),
+  )
+  return { ...facts, determinations }
 }

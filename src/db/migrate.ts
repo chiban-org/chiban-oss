@@ -2,6 +2,7 @@ import path from 'node:path'
 import { sql } from 'drizzle-orm'
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
 import { migrate } from 'drizzle-orm/node-postgres/migrator'
+import type { Db } from '@/db/client'
 import { err, ok, type Result } from '@/types/result'
 
 const MIGRATIONS_FOLDER = path.resolve(process.cwd(), 'drizzle')
@@ -27,12 +28,18 @@ export async function applyMigrations(
   }
 }
 
+export async function syncInstallToActivePack(db: Db, signal: AbortSignal): Promise<void> {
+  const { syncPackParcelIdFormats } = await import('@/features/parcels/syncPackFormats')
+  const { syncPackBoardKeys } = await import('@/features/boards/packBoardKeys')
+  await syncPackParcelIdFormats(db, signal)
+  await syncPackBoardKeys(db, signal)
+}
+
 export async function runMigrationsCli(): Promise<void> {
   const { db, pool } = await import('./client')
-  const { syncPackParcelIdFormats } = await import('@/features/parcels/syncPackFormats')
   const signal = AbortSignal.timeout(120_000)
   const result = await applyMigrations(db, signal)
-  if (result.ok) await syncPackParcelIdFormats(db, signal)
+  if (result.ok) await syncInstallToActivePack(db, signal)
   await pool.end()
   if (!result.ok) {
     console.error(`migration failed: ${result.error}`)

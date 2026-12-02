@@ -1,7 +1,10 @@
+import { ME_PACK } from '@packs/me'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { applicationMunicipalities, sourceWaterDeterminations } from '@/db/schema'
+import { applicationMunicipalities } from '@/db/schema'
 import { resolveMunicipalOffices, resolveWaterSupplier } from '@/features/abutters/municipalOffices'
 import type { IncompleteReason } from '@/features/abutters/types'
+import { saveAnswer } from '@/features/determinations/answers'
+import { setActivePackForTest } from '@/features/packs/registry'
 import { type BoardWorld, setupBoardWorld, submitBoardApplication } from '@/test/boardFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -13,7 +16,7 @@ let applicationId: string
 const CONTACTS = {
   key: 'default',
   commission: null,
-  nhDes: null,
+  agencies: {},
   municipalities: [
     {
       key: 'pine_river',
@@ -117,33 +120,49 @@ describe('resolveMunicipalOffices', () => {
 })
 
 describe('resolveWaterSupplier', () => {
-  async function determine(determination: 'within' | 'not_within', supplierKey: string | null) {
-    await handle.db.insert(sourceWaterDeterminations).values({
-      applicationId,
-      determination,
-      supplierKey,
-      determinedBy: world.staff.userId,
-      determinedOn: '2027-03-24',
+  beforeEach(() => {
+    setActivePackForTest(ME_PACK)
+  })
+  afterEach(() => {
+    setActivePackForTest(null)
+  })
+
+  async function determine(answer: 'within' | 'not_within', supplierKey: string | null) {
+    await handle.db.transaction(async (tx) => {
+      await saveAnswer(tx, {
+        applicationId,
+        determinationKey: 'me.source_water',
+        answer,
+        supplierKey,
+        determinedBy: world.staff.userId,
+        determinedOn: '2027-03-24',
+      })
     })
   }
 
   it('no determination is determination_missing', async () => {
     const { ctx, incomplete } = context()
-    expect(await resolveWaterSupplier(ctx)).toEqual([])
-    expect(incomplete.map((i) => i.code)).toEqual(['determination_missing'])
+    expect(await resolveWaterSupplier(ctx, 'me.source_water')).toEqual([])
+    expect(incomplete).toEqual([
+      {
+        code: 'determination_missing',
+        detail: 'The source water protection area determination has not been recorded.',
+        role: 'water_supplier',
+      },
+    ])
   })
 
   it('not within returns no one', async () => {
     await determine('not_within', null)
     const { ctx, incomplete } = context()
-    expect(await resolveWaterSupplier(ctx)).toEqual([])
+    expect(await resolveWaterSupplier(ctx, 'me.source_water')).toEqual([])
     expect(incomplete).toEqual([])
   })
 
   it('within returns the supplier the determination names', async () => {
     await determine('within', 'lakeside_water')
     const { ctx, incomplete } = context()
-    const out = await resolveWaterSupplier(ctx)
+    const out = await resolveWaterSupplier(ctx, 'me.source_water')
     expect(out).toHaveLength(1)
     expect(out[0]).toMatchObject({
       roles: ['water_supplier'],
@@ -161,7 +180,7 @@ describe('resolveWaterSupplier', () => {
   it('within a supplier with no contact on file is incomplete', async () => {
     await determine('within', 'unlisted_supplier')
     const { ctx, incomplete } = context()
-    expect(await resolveWaterSupplier(ctx)).toEqual([])
+    expect(await resolveWaterSupplier(ctx, 'me.source_water')).toEqual([])
     expect(incomplete.map((i) => i.code)).toEqual(['regional_contacts_missing'])
   })
 })

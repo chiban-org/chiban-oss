@@ -1,8 +1,9 @@
 import { sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { applicationMunicipalities, sourceWaterDeterminations } from '@/db/schema'
+import { applicationMunicipalities } from '@/db/schema'
 import { type ResolverOutput, recipientResolver } from '@/features/abutters/resolution'
 import type { AbuttersSpec, RecipientRole } from '@/features/abutters/roles'
+import { saveAnswer } from '@/features/determinations/answers'
 import { setActivePackForTest } from '@/features/packs/registry'
 import '@/features/packs/registryAbutters'
 import { TOWN_PROFILE_SKELETON } from '@/features/town/profileSchema'
@@ -78,13 +79,16 @@ async function listMunicipalities(...keys: string[]) {
   )
 }
 
-async function determineWater(determination: 'within' | 'not_within', supplierKey: string | null) {
-  await handle.db.insert(sourceWaterDeterminations).values({
-    applicationId,
-    determination,
-    supplierKey,
-    determinedBy: world.staff.userId,
-    determinedOn: '2027-03-24',
+async function determineWater(answer: 'within' | 'not_within', supplierKey: string | null) {
+  await handle.db.transaction(async (tx) => {
+    await saveAnswer(tx, {
+      applicationId,
+      determinationKey: 'me.source_water',
+      answer,
+      supplierKey,
+      determinedBy: world.staff.userId,
+      determinedOn: '2027-03-24',
+    })
   })
 }
 
@@ -171,7 +175,7 @@ describe('municipal offices', () => {
 
 describe('the water supplier', () => {
   const water: AbuttersSpec['conditionalRoles'] = [
-    { role: 'water_supplier', when: 'source_water_area' },
+    { role: 'water_supplier', when: 'me.source_water' },
   ]
 
   it('reports a missing determination and lists no supplier', async () => {

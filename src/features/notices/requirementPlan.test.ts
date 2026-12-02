@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { planRequirement } from '@/features/notices/requirementPlan'
 import { packTownCalendar } from '@/features/packs/holidays'
 import { loadPack } from '@/features/packs/loadPack'
+import { withPackForTest } from '@/features/packs/registry'
+import { xxWetlandLeadPack } from '@/test/packs/xx/wetlandLead'
 import type { CivilDate } from '@/types/civilDate'
 
 const d = (s: string) => s as CivilDate
-const NO_FLAGS = { regionalImpact: false, desWithin: false }
+const NO_FLAGS = { 'nh.regional_impact': false, 'nh.des_proximity': false }
 
 function requirement(key: string) {
   const rule = loadPack().rules.find((r) => r.key === key)
@@ -49,7 +51,7 @@ describe('planRequirement', () => {
     expect(plan('nh.ri.notice_req.certified', '2027-04-14')).toBeNull()
     expect(
       plan('nh.ri.notice_req.certified', '2027-04-14', {
-        flags: { regionalImpact: true, desWithin: false },
+        flags: { 'nh.regional_impact': true, 'nh.des_proximity': false },
       }),
     ).toMatchObject({ channel: 'certified_mail', dueOn: '2027-03-31' })
   })
@@ -58,7 +60,7 @@ describe('planRequirement', () => {
     expect(plan('nh.pb.notice_req.des', '2027-04-14')).toBeNull()
     expect(
       plan('nh.pb.notice_req.des', '2027-04-14', {
-        flags: { regionalImpact: false, desWithin: true },
+        flags: { 'nh.regional_impact': false, 'nh.des_proximity': true },
       }),
     ).toMatchObject({ channel: 'first_class_mail', dueOn: '2027-04-04' })
   })
@@ -82,4 +84,30 @@ describe('planRequirement', () => {
       plan('nh.pb.notice_req.public', '2027-04-14', { publicChoice: 'website' as never })?.channel,
     ).toBe('public_posting')
   })
+})
+
+describe('planRequirement with a determination-dependent lead', () => {
+  const mail = () => {
+    const rule = loadPack().rules.find((r) => r.key === 'xx.zba.notice.mail')
+    if (rule === undefined || rule.kind !== 'notice_requirement') throw new Error('mail')
+    return rule
+  }
+  const planWith = (wetland: boolean) =>
+    planRequirement(mail(), {
+      hearingDate: d('2027-04-15'),
+      calendar: packTownCalendar(),
+      flags: { 'xx.wetland_buffer': wetland },
+      townLeadDays: {},
+      publicChoice: null,
+    })
+
+  it('uses the case length when the determination is satisfied', () =>
+    withPackForTest(xxWetlandLeadPack(), () => {
+      expect(planWith(true)?.leadDays).toBe(23)
+    }))
+
+  it('uses the otherwise length when it is not', () =>
+    withPackForTest(xxWetlandLeadPack(), () => {
+      expect(planWith(false)?.leadDays).toBe(7)
+    }))
 })

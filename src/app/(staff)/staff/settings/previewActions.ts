@@ -32,7 +32,7 @@ export async function previewWorkflowAction(formData: FormData): Promise<Preview
             classification: null,
             dwellingUnits: null,
             afterTheFact: false,
-            regionalImpact: input.previewRegionalImpact,
+            determinations: Object.fromEntries(input.previewDeterminations.map((k) => [k, true])),
           },
           sampleDates: {
             received: input.previewReceived,

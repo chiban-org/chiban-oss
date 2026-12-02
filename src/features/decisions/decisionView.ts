@@ -2,14 +2,7 @@ import { and, asc, desc, eq } from 'drizzle-orm'
 import type { GraphNode } from '@/components/appeals/AppealGraph'
 import type { ChecklistItem } from '@/components/notices/NoticeChecklist'
 import type { Db, DbOrTx } from '@/db/client'
-import {
-  appealNodes,
-  boardDecisions,
-  clocks,
-  documents,
-  noticeSets,
-  regionalImpactDeterminations,
-} from '@/db/schema'
+import { appealNodes, boardDecisions, clocks, documents, noticeSets } from '@/db/schema'
 import {
   appealToBoard,
   boardDecision,
@@ -31,6 +24,8 @@ import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { OUTCOME_LABELS } from '@/features/decisions/labels'
 import { loadRecordingView, type RecordingView } from '@/features/decisions/recordingView'
 import { TRANSMITTAL_SUBJECT } from '@/features/decisions/regionalTransmittal'
+import { satisfactionOf } from '@/features/determinations/answers'
+import { regionalImpactDetermination } from '@/features/determinations/declared'
 import { evidenceOf, noticeProofDocumentIds } from '@/features/documents/evidence'
 import { channelLabel } from '@/features/notices/channels'
 import { noticeStatus } from '@/features/notices/noticeStatus'
@@ -204,10 +199,7 @@ export async function loadDecisionView(
     docs.map((d) => d.id),
   )
   const nodes = await loadGraphNodeRows(db, decision.applicationId)
-  const [regional] = await db
-    .select({ determination: regionalImpactDeterminations.determination })
-    .from(regionalImpactDeterminations)
-    .where(eq(regionalImpactDeterminations.applicationId, decision.applicationId))
+  const regional = await satisfactionOf(db, decision.applicationId, regionalImpactDetermination())
   const [transmittal] = await db
     .select({ id: noticeSets.id })
     .from(noticeSets)
@@ -240,7 +232,7 @@ export async function loadDecisionView(
       .map((d) => ({ id: d.id, label: d.title })),
     proofChoices: docs.map((d) => ({ id: d.id, label: d.title })),
     recording: await loadRecordingView(db, decision, app, docs),
-    regional: regional?.determination === 'yes',
+    regional: regional === true,
     transmittalStarted: transmittal !== undefined,
     transmittal:
       transmittalItems === null

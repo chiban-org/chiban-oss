@@ -1,10 +1,12 @@
 import { asc, eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
-import { applicationMunicipalities, sourceWaterDeterminations } from '@/db/schema'
+import { applicationMunicipalities } from '@/db/schema'
 import type { Provenance, Recipient } from '@/features/abutters/resolution'
 import type { RecipientRole } from '@/features/abutters/roles'
 import type { IncompleteReason } from '@/features/abutters/types'
 import { getRegionalContacts } from '@/features/boards/regionalContacts'
+import { answerFor } from '@/features/determinations/answers'
+import { answerSatisfies, determinationByKey } from '@/features/determinations/declared'
 
 export interface ResolverContext {
   tx: DbOrTx
@@ -71,20 +73,21 @@ export async function resolveMunicipalOffices(ctx: ResolverContext): Promise<Rec
   return out
 }
 
-export async function resolveWaterSupplier(ctx: ResolverContext): Promise<Recipient[]> {
-  const [determination] = await ctx.tx
-    .select()
-    .from(sourceWaterDeterminations)
-    .where(eq(sourceWaterDeterminations.applicationId, ctx.input.applicationId))
-  if (determination === undefined) {
+export async function resolveWaterSupplier(
+  ctx: ResolverContext,
+  determinationKey: string,
+): Promise<Recipient[]> {
+  const declared = determinationByKey(determinationKey)
+  const determination = await answerFor(ctx.tx, ctx.input.applicationId, determinationKey)
+  if (determination === null) {
     ctx.incomplete.push({
       code: 'determination_missing',
-      detail: 'The source water protection area determination has not been recorded.',
+      detail: declared.missingText,
       role: 'water_supplier',
     })
     return []
   }
-  if (determination.determination !== 'within') return []
+  if (answerSatisfies(declared, determination.answer) !== true) return []
   const contacts = await getRegionalContacts(ctx.tx, ctx.signal)
   const supplier = contacts.waterSuppliers.find((s) => s.key === determination.supplierKey)
   if (supplier === undefined) {

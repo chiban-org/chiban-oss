@@ -92,9 +92,9 @@ export function RegionalImpactPanel({
     <section aria-label="Regional impact" id="regional-impact">
       <h2>Regional impact</h2>
       <p>
-        {r.determination === null
+        {r.answer === null
           ? 'No determination is recorded. Issuance is blocked until one is.'
-          : `Determination: ${lowerFirst(labelFor(DETERMINATION_OPTIONS, r.determination.determination))} on ${formatCivilDate(r.determination.determinedOn)}${r.determination.previousBoardRef === null ? '' : ` (board reference ${r.determination.previousBoardRef})`}.`}
+          : `Determination: ${lowerFirst(labelFor(DETERMINATION_OPTIONS, r.answer.answer))} on ${formatCivilDate(r.answer.determinedOn)}${r.answer.reference === null ? '' : ` (board reference ${r.answer.reference})`}.`}
       </p>
       {editable && !formElsewhere ? (
         <details>
@@ -111,7 +111,7 @@ export function RegionalImpactPanel({
           ))}
         </ul>
       )}
-      {r.determination?.determination === 'yes' && editable ? (
+      {r.answer?.answer === 'yes' && editable ? (
         <details>
           <summary>Record a notice</summary>
           <ActionForm action={regionalNoticeAction} submitLabel="Record notice">

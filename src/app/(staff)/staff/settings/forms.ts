@@ -2,7 +2,6 @@ import { z } from 'zod'
 import { CONFIG_KINDS } from '@/features/config/kinds'
 import { trimmed } from '@/features/input/field'
 import {
-  checkbox,
   choice,
   civilDate,
   inputField,
@@ -11,7 +10,7 @@ import {
   requiredText,
   wholeNumber,
 } from '@/features/input/schemas'
-import { err, ok } from '@/types/result'
+import { err, ok, type Result } from '@/types/result'
 
 export const MAX_KEY_LENGTH = 64
 export const MAX_NAME_LENGTH = 200
@@ -52,6 +51,13 @@ export const START_DRAFT_FORM = z.object({
 
 export const ADOPT_STARTER_FORM = z.object({ starterId: requiredText('a starter', { max: 100 }) })
 
+function checkedKeys() {
+  return inputField((raw): Result<string[], string> => {
+    const values = Array.isArray(raw) ? raw : raw === undefined ? [] : [raw]
+    return ok(values.filter((v): v is string => typeof v === 'string' && v !== ''))
+  })
+}
+
 export const NO_FIELDS = z.object({})
 
 export const PREVIEW_WORKFLOW_FORM = z.object({
@@ -60,7 +66,7 @@ export const PREVIEW_WORKFLOW_FORM = z.object({
   previewReceived: civilDate('the received date'),
   previewAccepted: optionalCivilDate('the accepted date'),
   previewMeeting: optionalCivilDate('the meeting date'),
-  previewRegionalImpact: checkbox(),
+  previewDeterminations: checkedKeys(),
 })
 
 export const TOWN_SECTION_FORM = z.object({

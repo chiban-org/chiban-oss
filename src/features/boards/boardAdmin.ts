@@ -54,14 +54,15 @@ export async function createBoard(
     await lockBoardNames(tx)
     const active = await activeBoards(tx)
     if (nameTaken(active, input.name)) return err('name_taken')
-    if (boardBehaviour(input.kind).uniquePerTown && active.some((b) => b.kind === input.kind)) {
+    const fn = functionOfBoard(input.kind)
+    if (boardBehaviour(input.kind).uniquePerTown && active.some((b) => b.boardFunction === fn)) {
       return err('kind_taken')
     }
     const [row] = await tx
       .insert(boards)
       .values({
         kind: input.kind,
-        boardFunction: functionOfBoard(input.kind),
+        boardFunction: fn,
         name: input.name.trim(),
         shortName: input.shortName.trim(),
         createdBy: actor.userId,

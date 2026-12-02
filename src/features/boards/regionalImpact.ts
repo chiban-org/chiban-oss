@@ -16,6 +16,10 @@ import {
 import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import { createClock } from '@/features/clocks/startClocks'
+import {
+  answerSatisfies,
+  requireRegionalImpactDetermination,
+} from '@/features/determinations/declared'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
@@ -106,7 +110,9 @@ export async function recordBoardRegionalImpact(
     return err('forbidden')
   }
   const keys = [...new Set(input.municipalityKeys)]
-  if (input.determination === 'yes' && keys.length === 0) return err('municipality_required')
+  const namesMunicipalities =
+    answerSatisfies(requireRegionalImpactDetermination(), input.determination) === true
+  if (namesMunicipalities && keys.length === 0) return err('municipality_required')
   return await transactionResult<void, BoardRegionalImpactError>(db, async (tx) => {
     await lockClosuresShared(tx)
     const app = await loadApplicationContext(tx, input.applicationId, signal)
@@ -114,7 +120,7 @@ export async function recordBoardRegionalImpact(
     if (boardOfApplication(app) === null) return err('not_board')
     const contacts = await getRegionalContacts(tx, signal)
     const known = new Set(contacts.municipalities.map((m) => m.key))
-    if (input.determination === 'yes' && keys.some((k) => !known.has(k))) {
+    if (namesMunicipalities && keys.some((k) => !known.has(k))) {
       return err('unknown_municipality')
     }
     const determinedOn = await townToday(tx, now, signal)
@@ -133,7 +139,7 @@ export async function recordBoardRegionalImpact(
     await tx
       .delete(regionalImpactParties)
       .where(eq(regionalImpactParties.applicationId, input.applicationId))
-    if (input.determination === 'yes') {
+    if (namesMunicipalities) {
       await tx
         .insert(regionalImpactParties)
         .values(

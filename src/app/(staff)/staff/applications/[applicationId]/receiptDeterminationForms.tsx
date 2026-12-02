@@ -1,45 +1,8 @@
 import { ActionForm } from '@/components/ActionForm'
 import { GroupFieldError } from '@/components/fieldErrors'
-import { CheckField, SelectField } from '@/components/staff/fields'
+import { CheckField } from '@/components/staff/fields'
 import type { ReceiptPanel } from '@/features/boards/receiptPanel'
-import {
-  applicationMunicipalitiesAction,
-  sourceWaterDeterminationAction,
-} from '../../boards/receiptActions'
-
-export function SourceWaterForm({ data }: { data: ReceiptPanel }) {
-  const { sourceWater } = data
-  return (
-    <ActionForm
-      action={sourceWaterDeterminationAction}
-      submitLabel="Record determination"
-      className="max-w-md"
-    >
-      <input type="hidden" name="applicationId" value={data.applicationId} />
-      <SelectField
-        label="Source water protection area"
-        name="determination"
-        defaultValue={sourceWater.determination}
-        required
-        options={[
-          ['', 'Choose a determination'],
-          ['within', 'Within a source water protection area'],
-          ['not_within', 'Not within a source water protection area'],
-        ]}
-      />
-      <SelectField
-        label="Water supplier"
-        name="supplierKey"
-        defaultValue={sourceWater.supplierKey}
-        hint="Needed when the project is within the area."
-        options={[
-          ['', 'No supplier'],
-          ...sourceWater.suppliers.map((s): [string, string] => [s.key, s.name]),
-        ]}
-      />
-    </ActionForm>
-  )
-}
+import { applicationMunicipalitiesAction } from '../../boards/receiptActions'
 
 export function MunicipalitiesForm({ data }: { data: ReceiptPanel }) {
   const { municipalities } = data

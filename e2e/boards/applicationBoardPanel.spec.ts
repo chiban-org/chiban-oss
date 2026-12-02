@@ -106,11 +106,11 @@ test.describe
       await area.getByLabel('Determination').first().selectOption('no')
       await area.getByRole('button', { name: 'Record determination' }).first().click()
       await expect(area.getByText('Regional impact determination recorded.')).toBeVisible()
-      const row = await db.one<{ determination: string }>(
-        'select determination from regional_impact_determinations where application_id = $1',
+      const row = await db.one<{ answer: string }>(
+        "select answer from determination_answers where application_id = $1 and determination_key = 'nh.regional_impact'",
         [applicationId],
       )
-      expect(row.determination).toBe('no')
+      expect(row.answer).toBe('no')
     })
 
     test('refuses a water body notice that does not apply without a reason', async ({
@@ -125,7 +125,7 @@ test.describe
       await form.getByRole('button', { name: 'Record determination' }).click()
       await expectRefused(form.getByLabel(/^Reason/), 'Enter a reason of at least 10 characters.')
       const rows = await db.rows(
-        "select 1 from des_proximity_determinations where application_id = $1 and determination = 'not_applicable'",
+        "select 1 from determination_answers where application_id = $1 and determination_key = 'nh.des_proximity' and answer = 'not_applicable'",
         [applicationId],
       )
       expect(rows).toHaveLength(0)

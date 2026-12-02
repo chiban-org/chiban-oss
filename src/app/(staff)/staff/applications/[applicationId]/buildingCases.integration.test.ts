@@ -80,7 +80,7 @@ describeActionCases(h, 'regionalImpactAction', {
   },
   accepted: (result, { written }) => {
     expect(result).toEqual({ ok: true, message: 'Determination recorded.' })
-    expect(written).toEqual(['audit_log', 'regional_impact_determinations'])
+    expect(written).toEqual(['audit_log', 'determination_answers'])
   },
 })
 

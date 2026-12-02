@@ -1,4 +1,5 @@
 import type { Db } from '@/db/client'
+import { packAgencies } from '@/features/abutters/agencies'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import {
@@ -8,7 +9,6 @@ import {
 } from '@/features/boards/regionalContacts'
 import type { PageWindow } from '@/features/dataTable/pageSlice'
 import { slicePage } from '@/features/dataTable/pageSlice'
-import { activePack } from '@/features/packs/registry'
 import {
   CONTACTS_PAGE_SIZE,
   type ContactsQuery,
@@ -40,7 +40,7 @@ export interface RostersView extends ContactsOverview {
 
 const FALLBACK_TIME_ZONE = 'UTC'
 
-function contactLines(contacts: RegionalContactsBody): { role: string; lines: string[] }[] {
+export function contactLines(contacts: RegionalContactsBody): { role: string; lines: string[] }[] {
   const line = (c: Contact) => `${c.name}, ${c.mailingAddress}`
   return [
     {
@@ -48,10 +48,10 @@ function contactLines(contacts: RegionalContactsBody): { role: string; lines: st
       lines: contacts.commission === null ? [] : [line(contacts.commission)],
     },
     { role: 'Affected municipalities', lines: contacts.municipalities.map(line) },
-    {
-      role: activePack().labels.environmentalAgencyShort,
-      lines: contacts.nhDes === null ? [] : [line(contacts.nhDes)],
-    },
+    ...packAgencies().map((agency) => {
+      const contact = contacts.agencies[agency.key]
+      return { role: agency.shortLabel, lines: contact == null ? [] : [line(contact)] }
+    }),
   ]
 }
 

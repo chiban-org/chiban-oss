@@ -36,7 +36,7 @@ function filed(): PlanView {
     gatesAhead: [{ to: 'under_review', results: [] }],
     allowsDirectIssue: false,
     clocks: [],
-    regionalImpact: { applies: false, determination: null, notices: [] },
+    regionalImpact: { applies: false, answer: null, notices: [] },
   }
 }
 

@@ -4,7 +4,7 @@ import { RegionalContactsBodySchema } from '@/features/boards/regionalContactsSc
 const OLD_BODY = {
   key: 'default',
   commission: null,
-  nhDes: null,
+  agencies: {},
   municipalities: [
     { key: 'pine_river', name: 'Town of Pine River', mailingAddress: '4 Hall Road' },
   ],
@@ -54,5 +54,20 @@ describe('RegionalContactsBodySchema', () => {
       ],
     })
     expect(parsed.success).toBe(false)
+  })
+
+  it('reads contacts keyed by agency and keeps keys it does not know', () => {
+    const parsed = RegionalContactsBodySchema.parse({
+      ...OLD_BODY,
+      agencies: {
+        nh_des: { name: 'State Water Office', mailingAddress: '1 Example Way' },
+        other_agency: null,
+      },
+    })
+    expect(Object.keys(parsed.agencies)).toEqual(['nh_des', 'other_agency'])
+  })
+
+  it('reads a body with no agencies as an empty record', () => {
+    expect(RegionalContactsBodySchema.parse(OLD_BODY).agencies).toEqual({})
   })
 })

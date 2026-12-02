@@ -4,6 +4,7 @@ import { AddressAreaField } from '@/components/address/AddressAreaField'
 import { Input, RowButton, rowKey } from '@/components/config/primitives'
 import { usePackText } from '@/components/PackTextProvider'
 import { Legend } from '@/components/ui/legend'
+import { packAgencies } from '@/features/abutters/agencies'
 import {
   type Contact,
   type RegionalContactsBody,
@@ -154,7 +155,7 @@ function WaterSuppliers({ body, onChange }: Props) {
 }
 
 export function RegionalContactsEditor({ body: stored, onChange }: EditorProps) {
-  const { environmentalAgency, receiptNotices } = usePackText()
+  const { receiptNotices } = usePackText()
   const body = withContactDefaults(stored)
   const showReceipt = receiptNotices || hasReceiptContacts(body)
   return (
@@ -168,11 +169,16 @@ export function RegionalContactsEditor({ body: stored, onChange }: EditorProps) 
         contact={body.commission}
         onChange={(commission) => onChange({ ...body, commission })}
       />
-      <ContactFields
-        label={environmentalAgency}
-        contact={body.nhDes}
-        onChange={(nhDes) => onChange({ ...body, nhDes })}
-      />
+      {packAgencies().map((agency) => (
+        <ContactFields
+          key={agency.key}
+          label={agency.label}
+          contact={body.agencies[agency.key] ?? null}
+          onChange={(contact) =>
+            onChange({ ...body, agencies: { ...body.agencies, [agency.key]: contact } })
+          }
+        />
+      ))}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="m-0 text-lg">Neighboring towns</h2>
         <RowButton

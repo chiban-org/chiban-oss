@@ -15,7 +15,7 @@ export interface ProjectFacts {
   classification: 'residential' | 'nonresidential' | null
   dwellingUnits: number | null
   afterTheFact: boolean
-  regionalImpact?: boolean
+  determinations?: Readonly<Record<string, boolean>>
   decisionFiledLate?: boolean
   outcome?: DecisionOutcome
   significantDecision?: boolean

@@ -6,8 +6,8 @@ export interface DeterminationVisibility {
 }
 
 export function determinationVisibility(
-  data: Pick<BoardPanelData, 'regional' | 'des'>,
+  data: Pick<BoardPanelData, 'regional' | 'determinations'>,
 ): DeterminationVisibility | null {
-  const shown = { regional: data.regional.applies, waterBodies: data.des.applies }
+  const shown = { regional: data.regional.applies, waterBodies: data.determinations.length > 0 }
   return shown.regional || shown.waterBodies ? shown : null
 }

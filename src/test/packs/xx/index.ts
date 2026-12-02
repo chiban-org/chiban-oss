@@ -64,8 +64,6 @@ export const XX_PACK: StatePack = {
     officeClassifications: ['xx.building_permit', 'xx.trade_permit'],
   },
   labels: {
-    environmentalAgency: 'Vellmora Water Office',
-    environmentalAgencyShort: 'the Water Office',
     stateLicenseNumber: 'Vellmora license number',
     recordsLaw: 'Open Records',
     recordsRequest: {

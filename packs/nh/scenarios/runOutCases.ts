@@ -40,7 +40,7 @@ function lapseCase(label: string, typeKey: string): ScenarioRunOutCase {
 }
 
 const regionalImpact = (answer: 'yes' | 'no'): ScenarioDetermination[] => [
-  { key: 'regional_impact', answer, supplierKey: null },
+  { key: 'nh.regional_impact', answer, supplierKey: null },
 ]
 
 export const NH_RUN_OUT_CASES: readonly ScenarioRunOutCase[] = [

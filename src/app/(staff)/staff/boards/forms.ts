@@ -62,16 +62,6 @@ export const REGIONAL_IMPACT_FORM = z.object({
   previousBoardRef: optionalText('the board reference', { max: 200 }),
 })
 
-export const DES_FORM = z.object({
-  applicationId: applicationId(),
-  determination: choice('a determination', [
-    'within_500ft',
-    'not_within',
-    'not_applicable',
-  ] as const),
-  reason: optionalText('a reason', { max: 1000 }),
-})
-
 export const FINAL_APPROVAL_FORM = z.object({
   applicationId: applicationId(),
   finalOn: civilDate('the date of final approval'),

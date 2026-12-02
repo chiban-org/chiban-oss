@@ -8,6 +8,7 @@ import {
   setApplicationMunicipalities,
 } from '@/features/boards/applicationMunicipalities'
 import { recordBoardRegionalImpact } from '@/features/boards/regionalImpact'
+import { regionalImpactDetermination } from '@/features/determinations/declared'
 import type { ScenarioBoardCase } from '@/features/packs/schema'
 import { issueListWithRecipients } from '@/test/noticeFixtures'
 import { atSuiteTime } from '@/test/packSuite/clock'
@@ -33,7 +34,8 @@ export async function determineAndIssueResolved(
   source: ResolvedSource,
 ): Promise<void> {
   const now = atSuiteTime(c.receivedOn)
-  const regional = c.determinations.find((determination) => determination.key === 'regional_impact')
+  const regionalKey = regionalImpactDetermination()?.key
+  const regional = c.determinations.find((determination) => determination.key === regionalKey)
   if (regional !== undefined) {
     if (regional.answer !== 'yes' && regional.answer !== 'no') {
       throw new AppError(ErrorIds.DB_INVARIANT, `unsupported answer ${regional.answer}`)
@@ -57,7 +59,7 @@ export async function determineAndIssueResolved(
     db,
     world,
     applicationId,
-    c.determinations.filter((determination) => determination.key !== 'regional_impact'),
+    c.determinations.filter((determination) => determination.key !== regionalKey),
     c.receivedOn,
   )
   if (source.listedMunicipalities.length > 0) {

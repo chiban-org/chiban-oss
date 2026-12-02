@@ -58,7 +58,7 @@ afterEach(async () => {
 async function resolvedParties(applicationId: string) {
   const spec = ME_PACK.manifest.classifications.find((c) => c.key === 'me.boa_variance')?.abutters
   if (spec === null || spec === undefined) throw new Error('no abutter spec')
-  const flags = { regionalImpact: false, desWithin: false, sourceWaterArea: null }
+  const flags = { 'me.source_water': null }
   const out = await handle.db.transaction((tx) =>
     meRecipientResolver.resolve(
       tx,

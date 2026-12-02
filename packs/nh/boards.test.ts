@@ -119,7 +119,10 @@ describe('nh board rules', () => {
     const plain = { classification: null, dwellingUnits: null, afterTheFact: false }
     expect(dueFor('nh.pb.decision', '2027-04-14', plain as never)).toBe('2027-06-18')
     expect(
-      dueFor('nh.pb.decision', '2027-04-14', { ...plain, regionalImpact: true } as never),
+      dueFor('nh.pb.decision', '2027-04-14', {
+        ...plain,
+        determinations: { 'nh.regional_impact': true },
+      } as never),
     ).toBe('2027-07-18')
   })
 
@@ -144,7 +147,7 @@ describe('nh board rules', () => {
     expect(planning?.abutters?.roles).toContain('sealed_professional')
     expect(NH_CLASSIFICATIONS.find((c) => c.key === 'nh.zba_rehearing_motion')?.abutters).toBeNull()
     expect(variance?.abutters?.conditionalRoles.map((c) => c.when)).not.toContain(
-      'des_within_500ft',
+      'nh.des_proximity',
     )
   })
 })

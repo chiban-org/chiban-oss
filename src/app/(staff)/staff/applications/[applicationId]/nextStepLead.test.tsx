@@ -27,7 +27,7 @@ const ISSUED = {
   gatesAhead: [],
   allowsDirectIssue: false,
   clocks: [],
-  regionalImpact: { applies: false, determination: null, notices: [] },
+  regionalImpact: { applies: false, answer: null, notices: [] },
 }
 
 function card(allowed: string[]): string {

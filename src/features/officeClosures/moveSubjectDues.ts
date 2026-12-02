@@ -1,4 +1,4 @@
-import { and, eq, getTableColumns, isNotNull, isNull, notInArray } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, isNull, notInArray } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Tx } from '@/db/client'
 import {
@@ -85,18 +85,44 @@ export async function moveOpenSubjectDues(
     await record('rtk_requests', row.id, row.responseDue, due)
   }
 
-  const recipients = await tx
-    .select(getTableColumns(orderServiceRecipients))
-    .from(orderServiceRecipients)
-    .innerJoin(enforcementOrders, eq(enforcementOrders.id, orderServiceRecipients.orderId))
+  const unanswered = and(
+    isNull(orderServiceRecipients.answeredOn),
+    isNotNull(orderServiceRecipients.answerDue),
+  )
+  const liveOrders = await tx
+    .select({ id: enforcementOrders.id })
+    .from(enforcementOrders)
     .where(
       and(
-        isNull(orderServiceRecipients.answeredOn),
-        isNotNull(orderServiceRecipients.answerDue),
         notInArray(enforcementOrders.status, [...NOT_LIVE_ORDER]),
+        inArray(
+          enforcementOrders.id,
+          tx
+            .select({ orderId: orderServiceRecipients.orderId })
+            .from(orderServiceRecipients)
+            .where(unanswered),
+        ),
       ),
     )
-    .for('update', { of: orderServiceRecipients })
+    .orderBy(enforcementOrders.id)
+    .for('update')
+  const recipients =
+    liveOrders.length === 0
+      ? []
+      : await tx
+          .select()
+          .from(orderServiceRecipients)
+          .where(
+            and(
+              unanswered,
+              inArray(
+                orderServiceRecipients.orderId,
+                liveOrders.map((order) => order.id),
+              ),
+            ),
+          )
+          .orderBy(orderServiceRecipients.id)
+          .for('update')
   for (const row of recipients) {
     const stored = row.answerDue as SubjectDue
     const due = movedWith(stored, calendar, pack)

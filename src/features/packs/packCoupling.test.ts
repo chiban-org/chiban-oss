@@ -21,6 +21,8 @@ const DELETED_BUILDING_PROGRAM =
 const DELETED_COUNTING_NAMES =
   /\b(countingCitations|CountingCitations|packCountingCitations|rollsToNextBusinessDay)\b/
 const PACK_CALENDAR_CALL = /\bpack(Holiday|Town)Calendar\(/
+const CONDITION_NAME = /\b(regional_impact_yes|des_within_500ft|source_water_area)\b/
+const AGENCY_ROLE = /\bnh_des\b/
 const THIS_FILE = 'src/features/packs/packCoupling.test.ts'
 const DELETED_MECHANISM =
   /'deemed_refused'|'selectmen_certification'|deemed_refusals|\bdeemedRefusals?\b|refuseBySilence|offersCertification|certificationClock/
@@ -128,5 +130,28 @@ describe('engine coupling to the New Hampshire pack', () => {
     ])
       expect(DELETED_COUNTING_NAMES.test(`use ${name}(x)`)).toBe(true)
     expect(DELETED_COUNTING_NAMES.test('countingPolicy')).toBe(false)
+  })
+
+  it('no engine file names a deleted condition', () => {
+    expect(couplingHits((line) => CONDITION_NAME.test(line))).toEqual([])
+  })
+
+  it('detects each deleted condition name and not a pack determination key', () => {
+    for (const name of ['regional_impact_yes', 'des_within_500ft', 'source_water_area'])
+      expect(CONDITION_NAME.test(`when: '${name}'`)).toBe(true)
+    expect(CONDITION_NAME.test("when: 'xx.wetland_buffer'")).toBe(false)
+    expect(CONDITION_NAME.test('planning_board_chair')).toBe(false)
+  })
+
+  it('no engine file names the NH agency role', () => {
+    expect(couplingHits((line) => AGENCY_ROLE.test(line))).toEqual([])
+  })
+
+  it('detects the NH agency role and lets the signer roles through', () => {
+    expect(AGENCY_ROLE.test("roles: ['nh_des']")).toBe(true)
+    expect(AGENCY_ROLE.test("z.literal('nh_des')")).toBe(true)
+    expect(AGENCY_ROLE.test('water_office')).toBe(false)
+    expect(AGENCY_ROLE.test('planning_board_chair')).toBe(false)
+    expect(AGENCY_ROLE.test('zba_chair')).toBe(false)
   })
 })

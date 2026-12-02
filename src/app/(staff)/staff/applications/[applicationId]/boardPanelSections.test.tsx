@@ -1,8 +1,13 @@
 // @vitest-environment jsdom
+
+import { NH_PACK } from '@packs/nh'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CsrfProvider } from '@/components/CsrfProvider'
 import type { BoardPanelData } from '@/features/boards/panelData'
+import { determinationByKey } from '@/features/determinations/declared'
+import { viewOf } from '@/features/determinations/panelView'
+import { withPackForTest } from '@/features/packs/registry'
 import { expectRefusalAfterSubmit, refusal } from '@/test/besideField'
 
 vi.mock('../../abutters/actions', () => ({
@@ -10,19 +15,33 @@ vi.mock('../../abutters/actions', () => ({
   addProfessionalAction: vi.fn(),
 }))
 vi.mock('@/components/parcels/picker/ParcelPicker', () => ({ ParcelPicker: () => null }))
+vi.mock('../../boards/determinationActions', () => ({ recordDeterminationAction: vi.fn() }))
 vi.mock('../../boards/actions', () => ({
-  desDeterminationAction: vi.fn(),
   boardRegionalImpactAction: vi.fn(),
   terminateUnpaidAction: vi.fn(),
   addApplicantParcelAction: vi.fn(),
 }))
 
 const { DeterminationSection, ListSection, CostSection } = await import('./boardPanelSections')
-const { desDeterminationAction, boardRegionalImpactAction, terminateUnpaidAction } = await import(
-  '../../boards/actions'
-)
+const { recordDeterminationAction } = await import('../../boards/determinationActions')
+const { boardRegionalImpactAction, terminateUnpaidAction } = await import('../../boards/actions')
 
 afterEach(cleanup)
+
+function desView(suggested: 'within_500ft' | 'not_within' | null) {
+  return withPackForTest(NH_PACK, () =>
+    viewOf(
+      determinationByKey('nh.des_proximity'),
+      null,
+      {
+        text: 'The map suggests this parcel is farther than 500 feet from any water body.',
+        distanceText: 'Nearest water body: about 2200 feet from the parcel.',
+        answer: suggested,
+      },
+      [],
+    ),
+  )
+}
 
 function data(suggested: 'within_500ft' | 'not_within' | null): BoardPanelData {
   return {
@@ -30,13 +49,7 @@ function data(suggested: 'within_500ft' | 'not_within' | null): BoardPanelData {
     canDetermine: false,
     canManage: true,
     regional: { applies: true, summary: 'No regional impact.', options: [], chosen: [] },
-    des: {
-      applies: true,
-      suggestion: 'The map suggests this parcel is farther than 500 feet from any water body.',
-      distanceText: 'Nearest water body: about 2200 feet from the parcel.',
-      determinationText: null,
-      suggestedDetermination: suggested,
-    },
+    determinations: [desView(suggested)],
   } as unknown as BoardPanelData
 }
 
@@ -72,7 +85,7 @@ describe('determinations the pack does not ask for', () => {
       ...base,
       canDetermine: true,
       regional: { ...base.regional, applies: regional },
-      des: { ...base.des, applies: des },
+      determinations: des ? base.determinations : [],
     }
   }
 
@@ -152,7 +165,7 @@ describe('abutter lists on the board panel', () => {
 describe('refusals beside their fields on the board panel', () => {
   it('shows a refused DES reason beside the Reason field', async () => {
     const message = 'Enter a reason of at least 10 characters.'
-    vi.mocked(desDeterminationAction).mockResolvedValue(refusal('reason', message))
+    vi.mocked(recordDeterminationAction).mockResolvedValue(refusal('reason', message))
     render(
       <CsrfProvider token="t">
         <DeterminationSection data={data('not_within')} />

@@ -12,7 +12,6 @@ export interface PackText {
   signerRoleLabels: Readonly<Record<string, string>>
   signerRoles: readonly SignerRole[]
   lockedTexts: Readonly<Record<string, string>>
-  environmentalAgency: string
   receiptNotices: boolean
   significanceQuestion: boolean
   recordsAcknowledgement: boolean
@@ -24,7 +23,6 @@ export function packText(): PackText {
     signerRoleLabels: signerRoleLabels(),
     signerRoles: packSignerRoles(),
     lockedTexts: lockedTexts(),
-    environmentalAgency: activePack().labels.environmentalAgency,
     receiptNotices: activePack().manifest.rules.some(
       (r) => r.kind === 'notice_requirement' && r.stage === 'on_receipt',
     ),

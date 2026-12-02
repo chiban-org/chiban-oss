@@ -94,7 +94,7 @@ export const PLANNING_BOARD_NOTICE_RULES: PackRule[] = [
     recipients: { roles: ['water_supplier'] },
     leadRuleKey: 'me.pb.receipt_notice',
     stage: 'on_receipt',
-    onlyWhen: 'source_water_area',
+    onlyWhen: 'me.source_water',
     citation: cite('(3)(A)'),
   }),
   {

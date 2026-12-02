@@ -9,7 +9,7 @@ import {
 import { addApplicantParcel, setApplicantParcels } from '@/features/abutters/applicantParcels'
 import { generateList } from '@/features/abutters/lists'
 import type { CoreState } from '@/features/applications/states'
-import { recordDesDetermination } from '@/features/boards/des500'
+import { recordDetermination } from '@/features/determinations/record'
 import { addProfessional } from '@/features/rosters/professionals'
 import { type BoardWorld, publishRegionalContacts, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -93,13 +93,15 @@ describe.each<CoreState>([
 
   it('refuse to record the water body determination', async () => {
     expect(
-      await recordDesDetermination(
+      await recordDetermination(
         handle.db,
         world.staff,
         {
           applicationId: lw.applicationId,
-          determination: 'not_within',
+          key: 'nh.des_proximity',
+          answer: 'not_within',
           reason: 'Surveyed and well away from water.',
+          supplierKey: null,
         },
         signal,
         LIST_NOW,

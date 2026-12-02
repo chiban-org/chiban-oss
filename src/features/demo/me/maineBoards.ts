@@ -3,7 +3,6 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import { applications, decisionDeliveries } from '@/db/schema'
 import { recordCompletenessVote, setAcceptanceMeeting } from '@/features/boards/acceptance'
 import { setApplicationMunicipalities } from '@/features/boards/applicationMunicipalities'
-import { recordSourceWaterDetermination } from '@/features/boards/sourceWater'
 import { recordDecisionDelivery } from '@/features/decisions/delivery'
 import { recordDecision } from '@/features/decisions/recordDecision'
 import { recordFinalWrittenApproval } from '@/features/decisions/recording'
@@ -25,6 +24,7 @@ import {
 import { openStory } from '@/features/demo/me/mainePermits'
 import { FERNHOLLOW_STORIES } from '@/features/demo/me/maineStories'
 import { must } from '@/features/demo/seedPermitSupport'
+import { recordDetermination } from '@/features/determinations/record'
 import { prepareReceiptNotices } from '@/features/notices/receiptNotices'
 import { addParty } from '@/features/projects/parties'
 import { addDays, type CivilDate } from '@/types/civilDate'
@@ -70,10 +70,16 @@ export async function seedMaineSubdivision(ctx: MaineContext): Promise<void> {
   })
   const applicationId = s.applicationId
   must(
-    await recordSourceWaterDetermination(
+    await recordDetermination(
       ctx.db,
       ctx.cast.staff,
-      { applicationId, determination: 'not_within', supplierKey: null },
+      {
+        applicationId,
+        key: 'me.source_water',
+        answer: 'not_within',
+        reason: '',
+        supplierKey: null,
+      },
       ctx.signal,
       noonOf(received),
     ),

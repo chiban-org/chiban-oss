@@ -3,9 +3,9 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { abutterLists, applications } from '@/db/schema'
 import { setApplicantParcels } from '@/features/abutters/applicantParcels'
-import { recordDesDetermination } from '@/features/boards/des500'
 import { activeBoards } from '@/features/boards/townBoards'
 import { demoBoardSettings } from '@/features/demo/demoBoardNotices'
+import { recordDetermination } from '@/features/determinations/record'
 import { recordRosterReview } from '@/features/rosters/reviews'
 import { importScenario } from '@/test/abutterWorld'
 import {
@@ -70,13 +70,15 @@ export async function prepareListWorld(
     signal,
   )
   await recordNoRegionalImpact(db, world, applicationId)
-  await recordDesDetermination(
+  await recordDetermination(
     db,
     world.staff,
     {
       applicationId,
-      determination: 'not_applicable',
+      key: 'nh.des_proximity',
+      answer: 'not_applicable',
       reason: 'No water body near the building site',
+      supplierKey: null,
     },
     signal,
     LIST_NOW,

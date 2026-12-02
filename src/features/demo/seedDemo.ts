@@ -1,5 +1,6 @@
 import path from 'node:path'
 import type { Db } from '@/db/client'
+import { syncPackBoardKeys } from '@/features/boards/packBoardKeys'
 import { type DemoUser, demoUsers, seedTownAndUsers } from '@/features/demo/demoUsers'
 import { DEMO_DOMAIN } from '@/features/demo/domain'
 import { seedMaineDemo } from '@/features/demo/me/seedMaineDemo'
@@ -88,6 +89,7 @@ export async function seedDemo(
   deps: SeedDemoDeps = {},
 ): Promise<SeedReport> {
   signal.throwIfAborted()
+  await syncPackBoardKeys(db, signal)
   if (activePack().manifest.id === 'me') return await seedMaineDemo(db, signal, deps)
   const name = overlayTownName(deps.overlay)
   const base = await seedTownAndUsers(db, { name, stateCode: 'NH', users: demoUsers() }, signal)

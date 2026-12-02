@@ -10,6 +10,7 @@ import {
   type StoredRegionalContacts,
 } from '@/features/boards/regionalContactsSchema'
 import { NEUTRAL_PACK_TEXT } from '@/features/packs/neutralPackText'
+import { packById, withPackForTest } from '@/features/packs/registry'
 
 afterEach(cleanup)
 
@@ -99,8 +100,8 @@ describe('RegionalContactsEditor', () => {
   })
 
   it('opens a contacts setting saved before water suppliers existed', () => {
-    const { commission, municipalities, nhDes, key } = body
-    const saved: StoredRegionalContacts = { key, commission, municipalities, nhDes }
+    const { commission, municipalities, agencies, key } = body
+    const saved: StoredRegionalContacts = { key, commission, municipalities, agencies }
     const onChange = vi.fn()
     render(
       <PackTextProvider value={{ ...NEUTRAL_PACK_TEXT, receiptNotices: true }}>
@@ -150,5 +151,14 @@ describe('RegionalContactsEditor', () => {
     expect(keys).toContain('water_supplier_1')
     expect(keys).not.toContain('water_supplier_2')
     expect(new Set(keys).size).toBe(3)
+  })
+
+  it('shows one contact form per agency the pack declares', () => {
+    withPackForTest(packById('nh'), () => show(false))
+    expect(screen.getByText('NH Department of Environmental Services')).toBeTruthy()
+    cleanup()
+    withPackForTest(packById('me'), () => show(false))
+    expect(screen.getByText('Maine Department of Environmental Protection')).toBeTruthy()
+    expect(screen.queryByText('NH Department of Environmental Services')).toBeNull()
   })
 })

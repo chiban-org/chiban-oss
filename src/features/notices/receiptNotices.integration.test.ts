@@ -312,7 +312,7 @@ describe('planRequirement for the receipt stage', () => {
   const input = {
     hearingDate: d(RECEIVED),
     calendar: buildTownCalendar(XX_RECEIPT_NOTICES, []),
-    flags: { regionalImpact: false, desWithin: false },
+    flags: {},
     townLeadDays: {},
     publicChoice: null,
   }

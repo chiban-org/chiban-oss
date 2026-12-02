@@ -71,7 +71,7 @@ export const FactConditionSchema = z.union([
     in: z.array(z.enum(['residential', 'nonresidential'])).min(1),
   }),
   z.object({ fact: z.literal('dwellingUnits'), gt: z.number() }),
-  z.object({ fact: z.literal('regionalImpact'), is: z.literal(true) }),
+  z.object({ fact: z.literal('determination'), key: z.string().min(1), is: z.boolean() }),
   z.object({ fact: z.literal('decisionFiledLate'), is: z.literal(true) }),
   z.object({ fact: z.literal('outcome'), in: z.array(DecisionOutcomeSchema).min(1) }),
   z.object({ fact: z.literal('significantDecision'), is: z.boolean() }),
@@ -201,7 +201,7 @@ export const ProximityRuleSchema = z.object({
   kind: z.literal('proximity'),
   distanceFt: z.number().positive(),
   layer: z.literal('water'),
-  recipientRole: z.literal('nh_des'),
+  recipientRole: z.string().min(1),
   determinationKey: z.string().min(1),
   overridePolicy: z.object({ policy: z.literal('fixed') }),
 })
@@ -219,7 +219,7 @@ export const NoticeRequirementRuleSchema = z.object({
     z.object({ public: z.literal(true) }),
   ]),
   leadRuleKey: z.string().min(1),
-  onlyWhen: z.enum(['regional_impact_yes', 'des_within_500ft', 'source_water_area']).optional(),
+  onlyWhen: z.string().min(1).optional(),
   stage: z.enum(['before_hearing', 'on_receipt']).default('before_hearing'),
   overridePolicy: OverridePolicySchema,
 })

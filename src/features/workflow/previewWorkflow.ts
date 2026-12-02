@@ -5,15 +5,7 @@ import { type ApplicationContext, loadApplicationContext } from '@/features/appl
 import type { CoreState } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
-import { computeMeetingBoundDue, meetingBoundSpec } from '@/features/clocks/meetingBound'
-import {
-  computeRuleDue,
-  hearingDependentRulesForEvent,
-  resolveRuleLength,
-  rulesForEvent,
-} from '@/features/clocks/ruleEngine'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
-import { effectiveBindings } from '@/features/config/bindings'
 import { getVersion } from '@/features/config/store'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import { evaluateGates } from '@/features/gates/evaluateGates'
@@ -21,8 +13,8 @@ import { NOTICE_CHANNEL_LABELS } from '@/features/notices/channels'
 import { planRequirement } from '@/features/notices/requirementPlan'
 import { requirementsFor } from '@/features/notices/requirementsFor'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
-import { loadPack, ruleByKey } from '@/features/packs/loadPack'
-import { type ClockRule, StartEventSchema } from '@/features/packs/schema'
+import { loadPack } from '@/features/packs/loadPack'
+import { clocksFor, type Dates } from '@/features/workflow/previewClocks'
 import { validateWorkflow, type WorkflowIssue } from '@/features/workflow/validateWorkflow'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -56,101 +48,6 @@ class Rollback extends Error {
   }
 }
 
-type Dates = PreviewInput['sampleDates']
-
-function eventPlacement(
-  event: ClockRule['startEvent'],
-  dates: Dates,
-): { state: CoreState; on: CivilDate } | null {
-  const accepted = dates.accepted ?? dates.received
-  const meeting = dates.meeting ?? accepted
-  switch (event) {
-    case 'application_received':
-      return { state: 'submitted', on: dates.received }
-    case 'acceptance_meeting_set':
-      return { state: 'submitted', on: meeting }
-    case 'application_completed':
-    case 'application_accepted':
-      return { state: 'under_review', on: accepted }
-    case 'hearing_held':
-      return { state: 'under_review', on: meeting }
-    case 'permit_issued':
-      return { state: 'issued', on: accepted }
-    case 'regional_impact_notice_mailed':
-      return { state: 'under_review', on: accepted }
-    case 'administrative_decision':
-    case 'board_vote':
-    case 'decision_filed':
-    case 'final_approval':
-    case 'final_written_approval':
-    case 'rehearing_vote':
-    case 'project_final_approval':
-      return { state: 'decided', on: meeting }
-    case 'order_served':
-    case 'cure_notice_sent':
-    case 'judgment_entered':
-    case 'rtk_request_received':
-    case 'rtk_time_statement':
-      return null
-  }
-}
-
-function dueOf(
-  rule: ClockRule,
-  facts: ProjectFacts,
-  start: CivilDate,
-  dates: Dates,
-  calendar: TownCalendar,
-): CivilDate {
-  const pack = loadPack()
-  const settingKey = 'fromSetting' in rule.length ? rule.length.fromSetting : null
-  const setting = settingKey === null ? null : ruleByKey(pack, settingKey)
-  const length = resolveRuleLength(rule, facts, setting, undefined)
-  const spec = meetingBoundSpec(rule, pack)
-  if (spec !== null) {
-    return computeMeetingBoundDue({
-      start,
-      days: length.value,
-      noticeLeadDays: spec.noticeLeadDays,
-      nextRegularMeetingOnOrAfter: dates.meeting ?? null,
-    }).due
-  }
-  return computeRuleDue(rule, length, start, calendar).due
-}
-
-function clocksFor(
-  body: ApplicationTypeBody,
-  facts: ProjectFacts,
-  dates: Dates,
-  calendar: TownCalendar,
-) {
-  const pack = loadPack()
-  const bound = new Set(effectiveBindings(body, pack))
-  const byState = new Map<CoreState, WorkflowPreviewStep['clocks']>()
-  for (const event of StartEventSchema.options) {
-    const eventFacts: ProjectFacts =
-      event === 'board_vote' ? { ...facts, outcome: 'approved' } : facts
-    const placed = eventPlacement(event, dates)
-    if (placed === null) continue
-    const { state, on } = placed
-    const rules = [
-      ...rulesForEvent(pack.rules, event, bound, eventFacts),
-      ...hearingDependentRulesForEvent(pack.rules, event, bound, eventFacts),
-    ]
-    for (const rule of rules) {
-      const list = byState.get(state) ?? []
-      list.push({
-        ruleKey: rule.key,
-        label: rule.label,
-        due: dueOf(rule, facts, on, dates, calendar),
-        consequence: rule.consequence.text,
-      })
-      byState.set(state, list)
-    }
-  }
-  return byState
-}
-
 function noticesFor(
   body: ApplicationTypeBody,
   facts: ProjectFacts,
@@ -160,7 +57,7 @@ function noticesFor(
   const classification = loadPack().classifications.find((c) => c.key === body.classification)
   const meeting = dates.meeting
   if (classification === undefined || meeting === undefined) return []
-  const flags = { regionalImpact: facts.regionalImpact === true, desWithin: false }
+  const flags = facts.determinations ?? {}
   return requirementsFor(classification, flags, 'before_hearing').flatMap((rule) => {
     const plan = planRequirement(rule, {
       hearingDate: meeting,

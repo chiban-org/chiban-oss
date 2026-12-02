@@ -33,7 +33,7 @@ type AbuttersSpec = NonNullable<ProceedingClassification['abutters']>
 
 const SUBDIVISION_RECIPIENTS: Pick<AbuttersSpec, 'roles' | 'conditionalRoles'> = {
   roles: ['applicant', 'abutter_owner', 'municipal_clerk', 'municipal_reviewing_authority'],
-  conditionalRoles: [{ role: 'water_supplier', when: 'source_water_area' }],
+  conditionalRoles: [{ role: 'water_supplier', when: 'me.source_water' }],
 }
 
 const SITE_PLAN_RECIPIENTS: Pick<AbuttersSpec, 'roles' | 'conditionalRoles'> = {

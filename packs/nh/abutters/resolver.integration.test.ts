@@ -3,8 +3,8 @@ import { eq, sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, parcelAliases, parcels, projectParties, projects } from '@/db/schema'
 import { type ResolverOutput, recipientResolver } from '@/features/abutters/resolution'
-import { recordDesDetermination } from '@/features/boards/des500'
 import { recordBoardRegionalImpact } from '@/features/boards/regionalImpact'
+import { recordDetermination } from '@/features/determinations/record'
 import { upsertAssociation } from '@/features/rosters/associations'
 import { upsertPark } from '@/features/rosters/parks'
 import { addProfessional } from '@/features/rosters/professionals'
@@ -52,13 +52,15 @@ beforeEach(async () => {
     signal,
     NOW,
   )
-  await recordDesDetermination(
+  await recordDetermination(
     handle.db,
     world.staff,
     {
       applicationId,
-      determination: 'not_applicable',
+      key: 'nh.des_proximity',
+      answer: 'not_applicable',
       reason: 'No water body near the building site',
+      supplierKey: null,
     },
     signal,
     NOW,
@@ -181,6 +183,14 @@ describe('owners', () => {
     expect(merged).toHaveLength(1)
     expect(merged[0]?.roles.sort()).toEqual(['abutter_owner', 'applicant'])
     expect(output.recipients).toHaveLength(1)
+  })
+})
+
+describe('classification roles', () => {
+  it('lists owners on every NH classification', async () => {
+    for (const key of ['nh.pb_site_plan', 'nh.zba_variance']) {
+      expect(owners(await resolve(['SW'], key)).map((r) => r.name)).toEqual(['Wren, Isolde'])
+    }
   })
 })
 

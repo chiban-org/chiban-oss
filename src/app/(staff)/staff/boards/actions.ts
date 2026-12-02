@@ -4,7 +4,6 @@ import { addApplicantParcel } from '@/features/abutters/applicantParcels'
 import { terminateForUnpaidNoticeCosts } from '@/features/abutters/noticeCosts'
 import { recordCompletenessVote, setAcceptanceMeeting } from '@/features/boards/acceptance'
 import { recordSelectmenCertification } from '@/features/boards/certification'
-import { recordDesDetermination } from '@/features/boards/des500'
 import { boardErrorCopy } from '@/features/boards/errorCopy'
 import { recordFinalApproval } from '@/features/boards/exercise'
 import {
@@ -26,7 +25,6 @@ import {
   CANCEL_MEETING_FORM,
   CERTIFICATION_FORM,
   COMPLETENESS_VOTE_FORM,
-  DES_FORM,
   FINAL_APPROVAL_FORM,
   REGIONAL_IMPACT_FORM,
   SCHEDULE_MEETING_FORM,
@@ -143,18 +141,6 @@ export async function boardRegionalImpactAction(formData: FormData): Promise<Act
       })
     },
   )
-}
-
-export async function desDeterminationAction(formData: FormData): Promise<ActionResult> {
-  return await runStaffForm(formData, DES_FORM, async ({ db, actor, signal }, input) => {
-    const recorded = await recordDesDetermination(
-      db,
-      actor,
-      { ...input, reason: input.reason ?? '' },
-      signal,
-    )
-    return errorOrField(recorded, 'Determination recorded.', { reason_required: 'reason' })
-  })
 }
 
 export async function finalApprovalAction(formData: FormData): Promise<ActionResult> {

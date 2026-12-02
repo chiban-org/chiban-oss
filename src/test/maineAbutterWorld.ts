@@ -20,7 +20,7 @@ export const ME_APPLICANT_ADDRESS = '12 Osprey Lane, Fernhollow, ME 04000'
 export const ME_TEST_CONTACTS = {
   key: 'default',
   commission: null,
-  nhDes: null,
+  agencies: {},
   municipalities: [
     {
       key: 'pine_river',

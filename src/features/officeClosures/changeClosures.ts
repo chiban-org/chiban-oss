@@ -6,6 +6,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { lockClosuresExclusive } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { moveOpenClocks } from '@/features/officeClosures/moveOpenClocks'
@@ -55,12 +56,20 @@ async function activeRows(tx: Tx) {
 async function moveForNewClosure(
   tx: Tx,
   actor: Actor,
+  before: TownCalendar,
   today: CivilDate,
   signal: AbortSignal,
   closedOn?: CivilDate,
 ): Promise<ClosureMoves> {
   const calendar = await loadTownCalendar(tx, signal)
-  const clockIds = await moveOpenClocks(tx, actor, calendar, today, signal, closedOn)
+  const clockIds = await moveOpenClocks(
+    tx,
+    actor,
+    { before, after: calendar },
+    today,
+    signal,
+    closedOn,
+  )
   const movedDeadlines = await moveOpenSubjectDues(tx, actor, calendar, signal, closedOn)
   return { movedClocks: clockIds.length, movedDeadlines }
 }
@@ -113,6 +122,7 @@ async function insertOneOffClosure(
     await lockClosuresExclusive(tx)
     const today = await townToday(tx, now, signal)
     if (alreadyClosed(input.closedOn, await activeRows(tx))) return err('already_closed')
+    const before = await loadTownCalendar(tx, signal)
     const [row] = await tx
       .insert(officeClosures)
       .values({
@@ -134,7 +144,7 @@ async function insertOneOffClosure(
       },
       signal,
     )
-    return ok(await moveForNewClosure(tx, actor, today, signal, input.closedOn))
+    return ok(await moveForNewClosure(tx, actor, before, today, signal, input.closedOn))
   })
 }
 
@@ -241,6 +251,7 @@ async function applyHolidayObserved(
       return ok(NO_MOVES)
     }
     if (current !== undefined) return ok(NO_MOVES)
+    const before = await loadTownCalendar(tx, signal)
     const [row] = await tx
       .insert(officeClosures)
       .values({
@@ -251,6 +262,6 @@ async function applyHolidayObserved(
       })
       .returning({ id: officeClosures.id })
     await audit('office_holiday.observed', insertedId(row, 'an observed holiday'))
-    return ok(await moveForNewClosure(tx, actor, today, signal))
+    return ok(await moveForNewClosure(tx, actor, before, today, signal))
   })
 }

@@ -1,12 +1,16 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { applications, auditLog, clocks, jobEffects, jobRuns } from '@/db/schema'
+import { applications, auditLog, clocks, jobEffects, jobRuns, relianceLinks } from '@/db/schema'
 import { startClocksFor } from '@/features/clocks/startClocks'
+import { addOneOffClosure } from '@/features/officeClosures/changeClosures'
 import { clocksDailyJob, expireLapsedPermits } from '@/jobs/clocksDaily'
 import { runJob } from '@/jobs/defineJob'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { blockedOrSettled } from '@/test/lockWait'
+import { pausedAfterFirstRead } from '@/test/pausedRead'
 import type { CivilDate } from '@/types/civilDate'
+import { ok } from '@/types/result'
 
 const signal = new AbortController().signal
 const d = (s: string) => s as CivilDate
@@ -146,5 +150,29 @@ describe('clocks.daily', () => {
     expect((await running).ok).toBe(true)
     expect(await appState(app.applicationId)).toBe('issued')
     expect((await clockOf(app.applicationId, 'town.bp.expiration'))?.status).toBe('running')
+  })
+})
+
+describe('clocks.daily while a closure is being added', () => {
+  it('runs before the closure sweep, so a past-due action clock and a lapsed permit clock cannot deadlock it', async () => {
+    const permit = await issuedApp()
+    const reviewed = await reviewedApp()
+    let closure: Promise<unknown> = Promise.resolve()
+    const paused = pausedAfterFirstRead(handle.db, relianceLinks, async () => {
+      closure = addOneOffClosure(
+        handle.db,
+        world.admin,
+        { closedOn: d('2028-03-20'), reason: 'Storm' },
+        signal,
+        new Date('2028-03-16T12:00:00Z'),
+      )
+      await blockedOrSettled(handle.db, closure)
+    })
+    const job = runJob(paused, clocksDailyJob, { today: d('2028-03-16') }, signal)
+    const [ran, closed] = await Promise.allSettled([job, job.then(() => closure)])
+    expect(ran).toEqual({ status: 'fulfilled', value: ok(undefined) })
+    expect(closed).toMatchObject({ status: 'fulfilled' })
+    expect(await appState(permit.applicationId)).toBe('expired')
+    expect((await clockOf(reviewed.applicationId, 'nh.bp.decision'))?.status).toBe('overdue')
   })
 })

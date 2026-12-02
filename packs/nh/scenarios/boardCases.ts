@@ -41,7 +41,7 @@ export const NH_VARIANCE_REGIONAL_CASE: ScenarioBoardCase = {
   typeKey: 'VAR',
   receivedOn: date('2027-03-25'),
   values: VARIANCE_VALUES,
-  determinations: [{ key: 'regional_impact', answer: 'yes', supplierKey: null }],
+  determinations: [{ key: 'nh.regional_impact', answer: 'yes', supplierKey: null }],
   recipients: [
     abutter(1),
     abutter(2),
@@ -58,8 +58,8 @@ export const NH_SITE_PLAN_WATER_CASE: ScenarioBoardCase = {
   receivedOn: date('2027-03-15'),
   values: SITE_PLAN_VALUES,
   determinations: [
-    { key: 'regional_impact', answer: 'yes', supplierKey: null },
-    { key: 'des_proximity', answer: 'within_500ft', supplierKey: null },
+    { key: 'nh.regional_impact', answer: 'yes', supplierKey: null },
+    { key: 'nh.des_proximity', answer: 'within_500ft', supplierKey: null },
   ],
   recipients: [
     abutter(1),
@@ -81,7 +81,7 @@ const VARIANCE_DECISION_BOARD: ScenarioBoardCase = {
   typeKey: 'VAR',
   receivedOn: date('2027-03-25'),
   values: VARIANCE_VALUES,
-  determinations: [{ key: 'regional_impact', answer: 'no', supplierKey: null }],
+  determinations: [{ key: 'nh.regional_impact', answer: 'no', supplierKey: null }],
   recipients: [abutter(1), abutter(2)],
   acceptanceOn: null,
   hearing: { meetingOn: date('2027-04-15'), kind: 'public_hearing' },

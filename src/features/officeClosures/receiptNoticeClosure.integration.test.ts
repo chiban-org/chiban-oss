@@ -13,6 +13,7 @@ import {
   XX_RECEIPT_LEAD_KEY,
   XX_RECEIPT_NOTICES,
 } from '@/test/packs/xx/variants'
+import { preparedReceiptSet, receiptNoticeApplication } from '@/test/receiptNoticeWorld'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -92,5 +93,44 @@ describe('a closure on the due day of a receipt notice lead clock', () => {
       .from(clocks)
       .where(and(eq(clocks.applicationId, id), eq(clocks.ruleKey, XX_RECEIPT_LEAD_KEY)))
     expect(lead).toMatchObject({ status: 'met', metOn: '2027-03-10' })
+  })
+})
+
+describe('a retroactive closure that makes every late receipt proof on time', () => {
+  it('marks the lead clock met on the last proof date', async () => {
+    handle = await makeTestDb()
+    const app = await receiptNoticeApplication(handle.db)
+    const setId = await preparedReceiptSet(handle.db, app)
+    await proveEverything(
+      handle.db,
+      app.world,
+      app.applicationId,
+      setId,
+      d('2027-03-10'),
+      new Date('2027-03-12T16:00:00Z'),
+    )
+    const lead = async () =>
+      (
+        await handle.db
+          .select()
+          .from(clocks)
+          .where(
+            and(
+              eq(clocks.applicationId, app.applicationId),
+              eq(clocks.ruleKey, XX_RECEIPT_LEAD_KEY),
+            ),
+          )
+      )[0]
+    expect((await lead())?.status).not.toBe('met')
+    const closed = await addOneOffClosure(
+      handle.db,
+      app.world.admin,
+      { closedOn: d('2027-03-09'), reason: 'Snow' },
+      signal,
+      new Date('2027-03-12T17:00:00Z'),
+    )
+    expect(closed.ok).toBe(true)
+    expect((await noticeStatus(handle.db, setId, signal)).properlyNoticed).toBe(true)
+    expect(await lead()).toMatchObject({ status: 'met', metOn: '2027-03-10' })
   })
 })

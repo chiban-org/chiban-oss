@@ -37,7 +37,7 @@ export const ME_SUBDIVISION_SOURCE_WATER_CASE: ScenarioBoardCase = {
   typeKey: 'SUB',
   receivedOn: date('2027-03-02'),
   values: SUBDIVISION_VALUES,
-  determinations: [{ key: 'source_water', answer: 'within', supplierKey: 'fernhollow_water' }],
+  determinations: [{ key: 'me.source_water', answer: 'within', supplierKey: 'fernhollow_water' }],
   recipients: [
     { name: 'Recipient 1', roles: ['municipal_clerk'] },
     { name: 'Recipient 2', roles: ['municipal_reviewing_authority'] },

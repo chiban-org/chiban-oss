@@ -12,7 +12,7 @@ export const RegionalContactsBodySchema = z.object({
       reviewingAuthority: ContactSchema.optional(),
     }),
   ),
-  nhDes: ContactSchema.nullable(),
+  agencies: z.record(z.string(), ContactSchema.nullable()).default({}),
   waterSuppliers: z
     .array(ContactSchema.extend({ key: z.string().min(1) }))
     .default([])
@@ -28,7 +28,7 @@ export const EMPTY_REGIONAL_CONTACTS: RegionalContactsBody = {
   key: 'default',
   commission: null,
   municipalities: [],
-  nhDes: null,
+  agencies: {},
   waterSuppliers: [],
 }
 
