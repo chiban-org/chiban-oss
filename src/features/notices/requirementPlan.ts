@@ -47,16 +47,25 @@ function determinationsOf(flags: DeterminationFlags): Record<string, boolean> {
   )
 }
 
-function leadInput(
+export function noticeLeadInput(
   lead: ClockRule,
   length: DueInput['length'],
-  channel: NoticeChannel,
-  input: PlanInput,
+  event: { on: CivilDate; calendar: TownCalendar },
+  channels: readonly NoticeChannel[],
 ): DueInput {
-  const base = dueInputFor(lead, length, input.hearingDate, input.calendar)
-  return lead.direction === 'before' && !NOTICE_ACT_IN_TOWN_OFFICE[channel]
+  const base = dueInputFor(lead, length, event.on, event.calendar)
+  const doneElsewhere =
+    channels.length > 0 && channels.every((channel) => !NOTICE_ACT_IN_TOWN_OFFICE[channel])
+  return lead.direction === 'before' && doneElsewhere
     ? { ...base, officeClosureRelief: false }
     : base
+}
+
+export function channelsLedBy(leadRuleKey: string): NoticeChannel[] {
+  return loadPack().rules.flatMap((rule) => {
+    if (rule.kind !== 'notice_requirement' || rule.leadRuleKey !== leadRuleKey) return []
+    return typeof rule.channel === 'string' ? [rule.channel] : [...rule.channel.townChoice]
+  })
 }
 
 export function planRequirement(
@@ -74,7 +83,12 @@ export function planRequirement(
     input.townLeadDays[lead.key],
   )
   const channel = channelOf(rule, input.publicChoice)
-  const dueInput = leadInput(lead, { unit: length.unit, value: length.value }, channel, input)
+  const dueInput = noticeLeadInput(
+    lead,
+    { unit: length.unit, value: length.value },
+    { on: input.hearingDate, calendar: input.calendar },
+    [channel],
+  )
   const result = computeDue(dueInput)
   return {
     countingMethod: describeCounting(dueInput, result),
