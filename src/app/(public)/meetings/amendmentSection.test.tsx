@@ -32,8 +32,10 @@ describe('the zoning map amendment list', () => {
     expect(screen.getByText('12 Heron Lane')).toBeTruthy()
   })
 
-  it('says when none are decided', () => {
-    render(<AmendmentSection outcomes={[]} page={{ page: 1, hasNext: false }} hrefFor={() => ''} />)
-    expect(screen.getByText('No zoning map amendments have been decided yet.')).toBeTruthy()
+  it('shows nothing in a town with no decided amendments', () => {
+    const { container } = render(
+      <AmendmentSection outcomes={[]} page={{ page: 1, hasNext: false }} hrefFor={() => ''} />,
+    )
+    expect(container.innerHTML).toBe('')
   })
 })

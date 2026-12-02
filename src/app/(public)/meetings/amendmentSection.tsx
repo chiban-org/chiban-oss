@@ -32,10 +32,10 @@ export function AmendmentSection({
   page: PublicPage
   hrefFor: (page: number) => string
 }) {
+  if (outcomes.length === 0 && page.page === 1) return null
   return (
     <section aria-labelledby="amendments-heading">
       <h2 id="amendments-heading">Zoning map amendments</h2>
-      {outcomes.length === 0 ? <p>No zoning map amendments have been decided yet.</p> : null}
       <ul className="list-none p-0">
         {outcomes.map((o) => (
           <AmendmentRow key={o.applicationId} outcome={o} />
