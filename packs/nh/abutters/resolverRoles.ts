@@ -91,6 +91,10 @@ function asks(ctx: Context, determinationKey: string): boolean {
   return ctx.input.conditionalRoles.some((c) => c.when === determinationKey)
 }
 
+function asksFor(ctx: Context, role: string, determinationKey: string): boolean {
+  return ctx.input.conditionalRoles.some((c) => c.role === role && c.when === determinationKey)
+}
+
 async function resolveRegional(ctx: Context, contacts: Contacts): Promise<void> {
   const determination = await answerFor(ctx.tx, ctx.input.applicationId, 'nh.regional_impact')
   if (determination === null) {
@@ -171,5 +175,5 @@ async function resolveDes(ctx: Context, contacts: Contacts): Promise<void> {
 export async function resolveConditional(ctx: Context, signal: AbortSignal): Promise<void> {
   const contacts = await getRegionalContacts(ctx.tx, signal)
   if (asks(ctx, 'nh.regional_impact')) await resolveRegional(ctx, contacts)
-  if (asks(ctx, 'nh.des_proximity')) await resolveDes(ctx, contacts)
+  if (asksFor(ctx, 'nh_des', 'nh.des_proximity')) await resolveDes(ctx, contacts)
 }
