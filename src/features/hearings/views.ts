@@ -158,7 +158,8 @@ export async function loadHearingView(
     state: i.state,
     continuity: i.continuity,
     signUnproven:
-      i.continuity === 'awaiting' && compareCivil(today, row.meeting.meetingDate as CivilDate) > 0,
+      i.continuity === 'awaiting' &&
+      compareCivil(today, (row.hearing.heldOn ?? row.meeting.meetingDate) as CivilDate) > 0,
     continuityOn:
       i.proof?.continuityAttestedOn == null ? null : formatCivilDate(i.proof.continuityAttestedOn),
   }))
@@ -191,7 +192,7 @@ export async function loadHearingView(
     })),
     proofMethods: proofMethodsFor(status.items.map((i) => i.channel)),
     signAttestations: status.items.flatMap((i) =>
-      i.continuity === 'awaiting' && i.proof !== null
+      row.hearing.status === 'held' && i.continuity === 'awaiting' && i.proof !== null
         ? [{ proofId: i.proof.proofId, label: i.recipientName ?? channelLabel(i.channel) }]
         : [],
     ),
