@@ -7,6 +7,7 @@ import {
   recordFiredOutcome,
   shownOutcomeOf,
 } from '@/features/applications/firedOutcomes'
+import { transitionApplication } from '@/features/applications/transition'
 import type { LegislativeActionInput } from '@/features/mapAmendments/overrideCheck'
 import { recordLegislativeAction } from '@/features/mapAmendments/recordLegislativeAction'
 import { recordTransmittal } from '@/features/mapAmendments/transmittal'
@@ -116,6 +117,29 @@ describe('a council vote entered after the outcome fired', () => {
     })
     expect(await portalStateLabel(handle.db, app, 'denied')).toBe('Denied')
     expect(await auditActions()).toContain('application.outcome_superseded')
+  })
+
+  it('refuses to revive a fired approval that was withdrawn afterwards', async () => {
+    await firedCase('approve')
+    const row = await applicationRow(handle.db, app)
+    const withdrawn = await handle.db.transaction((tx) =>
+      transitionApplication(
+        tx,
+        world.staff,
+        {
+          applicationId: app,
+          to: 'withdrawn',
+          expectedRowVersion: row.rowVersion,
+          onDate: d('2027-06-12'),
+        },
+        signal,
+      ),
+    )
+    if (!withdrawn.ok) throw new Error(JSON.stringify(withdrawn.error))
+    const refused = await act(action({ votedOn: d('2027-05-29') }))
+    expect(refused.ok ? null : refused.error).toBe('application_closed')
+    expect(await applicationRow(handle.db, app)).toMatchObject({ state: 'withdrawn' })
+    expect(await liveFiredOutcome(handle.db, app)).not.toBeNull()
   })
 
   it('refuses a council vote dated day 91 after firing', async () => {

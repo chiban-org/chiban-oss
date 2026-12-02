@@ -33,6 +33,8 @@ const REFUSALS: Readonly<Record<string, string>> = {
   votes_inconsistent: 'The votes do not fit the size of the body or the action.',
   appeal_filed:
     'An appeal was filed against the outcome by operation of law, so it cannot be replaced.',
+  application_closed:
+    'The application was withdrawn or closed after the outcome became final by operation of law, so a council vote cannot replace that outcome.',
   fees_incomplete: 'Fees due at approval are not paid.',
 }
 

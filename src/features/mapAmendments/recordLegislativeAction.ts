@@ -116,7 +116,8 @@ async function moveToOutcome(
       signal,
     )
     if (!superseded.ok) {
-      return err(superseded.error === 'appeal_filed' ? 'appeal_filed' : 'invalid_state')
+      const error = superseded.error
+      return err(error === 'no_fired_outcome' ? 'invalid_state' : error)
     }
     return ok(superseded.value.rowVersion)
   }
