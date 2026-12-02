@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Capability } from '@/constants/capabilities'
 import type { Role } from '@/constants/roles'
 import { DEFAULT_GRANTS } from '@/features/authz/defaultGrants'
-import { withPackForTest } from '@/features/packs/registry'
+import { packById, withPackForTest } from '@/features/packs/registry'
 import { SETTINGS_KEYWORDS } from '@/features/settingsMenu/settingsKeywords'
 import {
   filterSettingsSections,
@@ -13,6 +13,7 @@ import {
 import { activeHref } from '@/features/staffNav/access'
 import { mayOpen } from '@/features/staffNav/navItems'
 import { XX_PACK } from '@/test/packs/xx'
+import { XX_CITATION } from '@/test/packs/xx/citation'
 import { XX_RESIDENCY } from '@/test/packs/xx/residency'
 
 const GRANTS = new Map(Object.entries(DEFAULT_GRANTS))
@@ -185,4 +186,59 @@ describe('records requests in settings', () => {
     withPackForTest(XX_PACK, () => expect(mayOpen(href, viewerOf('admin'))).toBe(false))
     withPackForTest(XX_RESIDENCY, () => expect(mayOpen(href, viewerOf('admin'))).toBe(true))
   })
+})
+
+const NH_AND_ME_ADMIN_HREFS = [
+  '/staff/settings/town-profile',
+  '/staff/settings/office-closures',
+  '/staff/settings/parcel-id-formats',
+  '/staff/settings/letterhead',
+  '/staff/settings/signers',
+  '/staff/settings/notification_wording',
+  '/staff/settings/application_type',
+  '/staff/settings/form',
+  '/staff/settings/fee_schedule',
+  '/staff/settings/template',
+  '/staff/settings/condition_library',
+  '/staff/settings/inspection_checklist',
+  '/staff/settings/town_rule_setting',
+  '/staff/settings/local_code_amendment',
+  '/staff/settings/local_options',
+  '/staff/settings/state-law',
+  '/staff/settings/code-editions',
+  '/staff/settings/sections',
+  '/staff/settings/boards',
+  '/staff/settings/board_settings',
+  '/staff/settings/regional_contacts',
+  '/staff/settings/review_routes',
+  '/staff/settings/payments',
+  '/staff/settings/inspections',
+  '/staff/settings/starters',
+  '/staff/admin/users',
+  '/staff/admin/enforcement-officers',
+  '/staff/admin/anonymous-intake',
+  '/staff/admin/export',
+  '/staff/admin/backups',
+  '/staff/admin/health',
+  '/staff/admin/cutover',
+  '/staff/admin/migration',
+]
+
+describe('the citation fine schedule in settings', () => {
+  const href = '/staff/settings/citation-fines'
+  const adminHrefs = () => settingsMenuFor(viewerOf('admin')).map((i) => i.href)
+
+  it.each(['nh', 'me'])('leaves the %s admin menu as it was', (id) =>
+    withPackForTest(packById(id), () => expect(adminHrefs()).toEqual(NH_AND_ME_ADMIN_HREFS)))
+
+  it('shows the entry with its keywords under a pack with a citation rule', () =>
+    withPackForTest(XX_CITATION, () => {
+      expect(adminHrefs()).toContain(href)
+      const item = settingsMenuFor(viewerOf('admin')).find((i) => i.href === href)
+      expect(item).toMatchObject({ label: 'Citation fine schedule', group: 'townRules' })
+      expect(SETTINGS_KEYWORDS.get(href)).toBe(
+        'code enforcement board citation fine schedule civil offense ordinance',
+      )
+      expect(settingsMenuFor(viewerOf('staff')).some((i) => i.href === href)).toBe(false)
+    }))
 })
