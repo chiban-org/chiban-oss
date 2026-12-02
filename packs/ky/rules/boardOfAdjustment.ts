@@ -33,6 +33,7 @@ export const BOARD_OF_ADJUSTMENT_RULES: PackRule[] = [
     channel: 'newspaper',
     recipients: { public: true },
     leadRuleKey: 'ky.boa.appeal_publication_lead',
+    earliestBefore: { unit: 'days', value: 21 },
     stage: 'before_hearing',
     overridePolicy: { policy: 'fixed' },
   },

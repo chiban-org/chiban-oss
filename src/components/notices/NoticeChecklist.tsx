@@ -8,18 +8,20 @@ export interface ChecklistItem {
   recipientAddress: string | null
   dueOn: string
   proof: { method: string; reference: string | null; effectiveOn: string } | null
-  state: 'proved_on_time' | 'proved_late' | 'missing'
+  state: 'proved_on_time' | 'proved_late' | 'proved_too_early' | 'missing'
 }
 
 const STATE_CHIP: Record<ChecklistItem['state'], { status: Status; label: string }> = {
   proved_on_time: { status: 'passed', label: 'On time' },
   proved_late: { status: 'overdue', label: 'Late' },
+  proved_too_early: { status: 'overdue', label: 'Too early' },
   missing: { status: 'failed', label: 'Missing' },
 }
 
 const STATE_ORDER: Record<ChecklistItem['state'], number> = {
   missing: 0,
   proved_late: 1,
+  proved_too_early: 1,
   proved_on_time: 2,
 }
 

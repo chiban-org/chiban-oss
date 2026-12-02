@@ -2,9 +2,10 @@ import { asc, eq, sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { noticeItems, noticeProofSupersessions, noticeProofs, noticeSets } from '@/db/schema'
 import { noticeCostSummary } from '@/features/abutters/noticeCosts'
-import { type CivilDate, compareCivil } from '@/types/civilDate'
+import { proofState } from '@/features/notices/proofState'
+import type { CivilDate } from '@/types/civilDate'
 
-export type ItemState = 'proved_on_time' | 'proved_late' | 'missing'
+export type ItemState = 'proved_on_time' | 'proved_late' | 'proved_too_early' | 'missing'
 
 export interface NoticeStatusItem {
   itemId: string
@@ -15,6 +16,7 @@ export interface NoticeStatusItem {
   recipientAddress: string | null
   source: 'pack_rule' | 'town_setting'
   dueOn: CivilDate
+  earliestOn: CivilDate | null
   proof: {
     proofId: string
     method: string
@@ -54,12 +56,8 @@ export async function noticeStatus(
   const items = rows.map(({ item, proof }): NoticeStatusItem => {
     const dueOn = item.dueOn as CivilDate
     const effectiveOn = proof === null ? null : (proof.effectiveOn as CivilDate)
-    const state =
-      effectiveOn === null
-        ? 'missing'
-        : compareCivil(effectiveOn, dueOn) <= 0
-          ? 'proved_on_time'
-          : 'proved_late'
+    const earliestOn = item.earliestOn as CivilDate | null
+    const state = proofState(effectiveOn, dueOn, earliestOn)
     return {
       itemId: item.id,
       requirementKey: item.requirementKey,
@@ -69,6 +67,7 @@ export async function noticeStatus(
       recipientAddress: item.recipientAddress,
       source: item.source,
       dueOn,
+      earliestOn,
       proof:
         proof === null
           ? null

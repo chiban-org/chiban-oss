@@ -1763,6 +1763,7 @@ File: `data/notice_items.ndjson`. Ordered by id.
 - `recipient_address`: text, nullable
 - `roles`: text[]
 - `due_on`: date
+- `earliest_on`: date, nullable
 - `counting_method`: text
 
 References:

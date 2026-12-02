@@ -8,7 +8,7 @@ import type { NoticeChannel } from '@/features/notices/channels'
 import { applies } from '@/features/notices/requirementsFor'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { NoticeRequirementRule } from '@/features/packs/schema'
-import type { CivilDate } from '@/types/civilDate'
+import { addDays, type CivilDate } from '@/types/civilDate'
 
 const EMPTY_FACTS: ProjectFacts = { classification: null, dwellingUnits: null, afterTheFact: false }
 
@@ -16,6 +16,7 @@ export interface PlannedRequirement {
   channel: NoticeChannel
   recipients: { roles: RecipientRole[] } | { public: true }
   dueOn: CivilDate
+  earliestOn: CivilDate | null
   leadDays: number
   leadSource: 'pack_rule' | 'town_setting'
   countingMethod: string
@@ -66,6 +67,10 @@ export function planRequirement(
     channel: channelOf(rule, input.publicChoice),
     recipients: rule.recipients,
     dueOn: due,
+    earliestOn:
+      rule.earliestBefore === undefined
+        ? null
+        : addDays(input.hearingDate, -rule.earliestBefore.value),
     leadDays: length.value,
     leadSource: length.source,
   }

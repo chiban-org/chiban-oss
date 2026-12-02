@@ -41,6 +41,7 @@ export const noticeItems = pgTable(
     recipientAddress: text('recipient_address'),
     roles: text('roles').array().notNull().default(sql`'{}'::text[]`),
     dueOn: date('due_on', { mode: 'string' }).notNull(),
+    earliestOn: date('earliest_on', { mode: 'string' }),
     countingMethod: text('counting_method').notNull(),
   },
   (t) => [index('notice_items_set_idx').on(t.setId)],

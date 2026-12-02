@@ -132,7 +132,11 @@ const COPY: Record<string, string> = {
 
 const FALLBACK = 'Something went wrong. Try again.'
 
-const NOTICE_STATE_WORDS: Record<string, string> = { missing: 'Missing', proved_late: 'Late' }
+const NOTICE_STATE_WORDS: Record<string, string> = {
+  missing: 'Missing',
+  proved_late: 'Late',
+  proved_too_early: 'Too early',
+}
 const FIELD_WORDS: Record<string, string> = {
   findings: 'Findings',
   conditions: 'Conditions',
