@@ -67,6 +67,7 @@ export interface HearingView {
   checklist: ChecklistItem[]
   noticedOn: string | null
   properlyNoticed: boolean
+  noticesNotRequired: boolean
   itemChoices: { id: string; label: string }[]
   proofMethods: ProofMethod[]
   offersAdditionalNotice: boolean
@@ -187,6 +188,7 @@ export async function loadHearingView(
         ? null
         : formatCivilDate(todayInTimeZone(zone, row.hearing.properlyNoticedAt)),
     properlyNoticed: status.properlyNoticed,
+    noticesNotRequired: status.items.length === 0 && status.noApplicableRequirements,
     itemChoices: checklist.map((i) => ({
       id: i.itemId,
       label: `${i.channel}${i.recipientName === null ? '' : `, ${i.recipientName}`}`,

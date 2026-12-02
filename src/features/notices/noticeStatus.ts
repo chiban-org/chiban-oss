@@ -40,6 +40,7 @@ function continuityOf(channel: string, attestedOn: string | null, proved: boolea
 export interface NoticeStatus {
   items: NoticeStatusItem[]
   properlyNoticed: boolean
+  noApplicableRequirements: boolean
   noticeCostsDueCents: number
 }
 
@@ -136,6 +137,7 @@ export async function noticeStatus(
     properlyNoticed:
       (items.length > 0 || own?.noApplicableRequirements === true) &&
       items.every((i) => i.state === 'proved_on_time'),
+    noApplicableRequirements: own?.noApplicableRequirements === true,
     noticeCostsDueCents: costs,
   }
 }

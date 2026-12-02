@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { applications, noticeSets } from '@/db/schema'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
+import { loadHearingView } from '@/features/hearings/views'
 import { noticeStatus } from '@/features/notices/noticeStatus'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { StatePack } from '@/features/packs/schema'
@@ -80,6 +81,9 @@ async function scheduledWithOptionOff() {
 describe('a hearing whose only notice requirement the town switched off', () => {
   it('can be marked properly noticed and held with no notice items', async () => {
     const hearingId = await scheduledWithOptionOff()
+    expect(
+      (await loadHearingView(handle.db, world.staff, hearingId, signal))?.noticesNotRequired,
+    ).toBe(true)
     expect(await markProperlyNoticed(handle.db, world.staff, hearingId, signal, NOW)).toEqual({
       ok: true,
       value: undefined,

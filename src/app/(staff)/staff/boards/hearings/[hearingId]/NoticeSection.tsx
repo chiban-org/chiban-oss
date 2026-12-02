@@ -99,7 +99,11 @@ export function NoticeSection({ view, today }: { view: HearingView; today: strin
   return (
     <section aria-labelledby="notice">
       <h2 id="notice">Notice</h2>
-      <NoticeChecklist items={view.checklist} noticedOn={view.noticedOn} />
+      <NoticeChecklist
+        items={view.checklist}
+        noticedOn={view.noticedOn}
+        noneRequired={view.noticesNotRequired}
+      />
       <p>
         <a {...NEW_TAB} href={`/staff/boards/hearings/${view.hearingId}/letters`}>
           Print the notice letters
