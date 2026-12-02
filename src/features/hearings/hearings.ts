@@ -9,6 +9,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { type AcceptanceError, setAcceptanceMeetingTx } from '@/features/boards/acceptance'
+import { type BoardAcceptanceStep, boardAcceptanceStep } from '@/features/boards/acceptanceStep'
 import { boardBehaviour } from '@/features/boards/boardFunctions'
 import { boardOfApplication, declaresSubstep } from '@/features/boards/boardOf'
 import { getMeeting } from '@/features/boards/meetings'
@@ -100,15 +101,14 @@ async function bringToHearing(
   actor: Actor,
   input: { applicationId: string; meetingId: string; kind: HearingKind },
   state: string,
-  boardKind: BoardKind,
+  step: BoardAcceptanceStep | null,
   signal: AbortSignal,
 ): Promise<Result<void, ScheduleError>> {
   if (state === 'under_review') {
     return input.kind === 'submission_and_hearing' ? err('invalid_state') : ok(undefined)
   }
-  if (state !== 'submitted') return err('invalid_state')
-  if (!boardBehaviour(boardKind).acceptanceBeforeHearing)
-    return await openZbaHearing(tx, actor, input.applicationId, signal)
+  if (state !== 'submitted' || step === 'staff') return err('invalid_state')
+  if (step !== 'board_vote') return await openZbaHearing(tx, actor, input.applicationId, signal)
   if (input.kind !== 'submission_and_hearing') return err('invalid_state')
   const set = await setAcceptanceMeetingTx(tx, actor, input, signal)
   return set.ok ? ok(undefined) : err(acceptanceFailure(set.error))
@@ -151,7 +151,14 @@ export async function scheduleHearing(
       signal,
     )
     if (!derived.ok) return err(derived.error)
-    const brought = await bringToHearing(tx, actor, input, app.state, boardKind, signal)
+    const brought = await bringToHearing(
+      tx,
+      actor,
+      input,
+      app.state,
+      boardAcceptanceStep(app),
+      signal,
+    )
     if (!brought.ok) return brought
     await tx.insert(hearings).values({
       id: hearingId,

@@ -235,7 +235,10 @@ export async function importRow(
       signal,
       now,
     )
-    if (!complete.ok) return err([`complete_${complete.error}`])
+    if (!complete.ok) {
+      const refused = complete.error
+      return err([`complete_${typeof refused === 'string' ? refused : 'gate_blocked'}`])
+    }
   }
   if (!(await carryState(tx, actor, applicationId, row, signal))) return err(['state_not_carried'])
   return ok(created.value)

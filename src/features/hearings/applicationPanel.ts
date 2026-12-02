@@ -7,7 +7,7 @@ import { type ApplicationContext, loadApplicationContext } from '@/features/appl
 import { TERMINAL_STATES } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
-import { boardBehaviour } from '@/features/boards/boardFunctions'
+import { boardAcceptanceStep } from '@/features/boards/acceptanceStep'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { type MeetingEligibility, meetingEligibility } from '@/features/boards/meetingEligibility'
 import { boardForKind } from '@/features/boards/townBoards'
@@ -122,7 +122,7 @@ export async function loadApplicationHearingsPanel(
   const summary = await trcSummary(db, actor, applicationId, signal)
   const eligible = await meetingEligibility(db, app, boardRow?.id ?? '', today, signal)
   const kinds: [string, string][] =
-    app.state === 'submitted' && boardBehaviour(boardKind).acceptanceBeforeHearing
+    app.state === 'submitted' && boardAcceptanceStep(app) === 'board_vote'
       ? [['submission_and_hearing', HEARING_KIND_LABELS.submission_and_hearing]]
       : [
           ['public_hearing', HEARING_KIND_LABELS.public_hearing],

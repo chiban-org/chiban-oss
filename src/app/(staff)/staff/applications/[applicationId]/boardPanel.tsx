@@ -1,7 +1,6 @@
 import { meetingIsAhead } from '@/features/applications/boardRequirements'
 import type { MeetingDeadline } from '@/features/applications/meetingDeadline'
 import type { PlanActionKind } from '@/features/applications/workPlanTypes'
-import { boardBehaviour } from '@/features/boards/boardFunctions'
 import type { BoardPanelData } from '@/features/boards/panelData'
 import { DecisionSection } from './boardDecisionSection'
 import { MeetingForm, ScheduleHearingForm, VoteFormBody } from './boardForms'
@@ -10,9 +9,7 @@ import { ReceiptSection } from './receiptSection'
 
 function voteSummary(data: BoardPanelData, rejectOnly: boolean): string {
   if (rejectOnly) return 'Record that the board did not accept it'
-  return boardBehaviour(data.boardKind).acceptanceBeforeHearing
-    ? 'Record the completeness vote'
-    : 'Open the hearing'
+  return data.acceptance === 'board_vote' ? 'Record the completeness vote' : 'Open the hearing'
 }
 
 export function VoteForm({
@@ -33,7 +30,7 @@ export function VoteForm({
 const FILING_STATES: readonly string[] = ['draft', 'submitted']
 
 function acceptanceSummary(data: BoardPanelData, hearings: readonly string[]): string {
-  const planning = boardBehaviour(data.boardKind).acceptanceBeforeHearing
+  const planning = data.acceptance === 'board_vote'
   if (!planning) {
     return hearings.length > 0
       ? 'The hearings are listed under Hearings and decisions.'
@@ -59,7 +56,7 @@ function AcceptanceSection({
   deadline,
   voteBlocked,
 }: { data: BoardPanelData; hearings: string[] } & Hosted & Reconciled) {
-  const planning = boardBehaviour(data.boardKind).acceptanceBeforeHearing
+  const planning = data.acceptance === 'board_vote'
   const oneStep = !planning
   const open = data.canRecord && data.state === 'submitted'
   const voteReady = !oneStep && data.acceptanceMeetingId !== null && !meetingIsAhead(data)

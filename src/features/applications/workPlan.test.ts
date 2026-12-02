@@ -163,6 +163,7 @@ describe('the work plan sentence at the ends of the workflow', () => {
 
 const PLANNING: PlanBoard = {
   boardKind: 'planning_board',
+  acceptance: 'board_vote',
   boardName: 'Planning Board',
   missingBoard: null,
   acceptanceMeetingId: 'm1',

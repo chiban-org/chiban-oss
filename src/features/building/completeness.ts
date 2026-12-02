@@ -1,9 +1,10 @@
 import { eq } from 'drizzle-orm'
-import type { DbOrTx } from '@/db/client'
+import type { DbOrTx, Tx } from '@/db/client'
 import { applications } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { completenessCopy } from '@/features/applications/completenessStep'
-import { loadApplicationContext } from '@/features/applications/context'
+import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
+import { setSubstep, transitionApplication } from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -11,8 +12,11 @@ import {
   classificationOfApplication,
   mayActOnClassification,
 } from '@/features/authz/classificationScope'
+import { acceptanceOf } from '@/features/boards/acceptanceStep'
+import { declaresSubstep } from '@/features/boards/boardOf'
 import { keysSatisfiedByCompletion } from '@/features/clocks/ruleEngine'
 import { markClockMet, startClocksFor } from '@/features/clocks/startClocks'
+import type { GateResult } from '@/features/gates/evaluateGates'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import { isBuildingPermit } from '@/features/packs/roles'
@@ -20,15 +24,71 @@ import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
+type AcceptanceRefusal = 'forbidden' | 'invalid_state' | { gateBlocked: GateResult[] }
+
+export type MarkCompleteError =
+  | 'not_found'
+  | 'not_submitted'
+  | 'before_receipt'
+  | 'future_date'
+  | 'already_complete'
+  | AcceptanceRefusal
+
+function acceptsOnStaffCompleteness(classificationKey: string | undefined): boolean {
+  return (
+    acceptanceOf(loadPack().classifications.find((c) => c.key === classificationKey)) === 'staff'
+  )
+}
+
 export async function mayMarkComplete(
   db: DbOrTx,
   actor: Actor,
   applicationId: string,
   signal: AbortSignal,
 ): Promise<boolean> {
+  const context = await loadApplicationContext(db, applicationId, signal)
+  if (acceptsOnStaffCompleteness(context?.typeBody.classification)) {
+    return await hasCapability(db, actor.userId, 'board.record', signal)
+  }
   if (await hasCapability(db, actor.userId, 'application.manage', signal)) return true
   const classification = await classificationOfApplication(db, applicationId, signal)
   return await mayActOnClassification(db, actor, 'permit.issue', classification, signal)
+}
+
+async function acceptOnCompleteness(
+  tx: Tx,
+  actor: Actor,
+  app: ApplicationContext,
+  completedDate: CivilDate,
+  signal: AbortSignal,
+): Promise<Result<void, AcceptanceRefusal>> {
+  if (app.state !== 'submitted' || !acceptsOnStaffCompleteness(app.typeBody.classification)) {
+    return ok(undefined)
+  }
+  const moved = await transitionApplication(
+    tx,
+    actor,
+    {
+      applicationId: app.id,
+      to: 'under_review',
+      expectedRowVersion: app.rowVersion,
+      onDate: completedDate,
+    },
+    signal,
+  )
+  if (!moved.ok) {
+    const error = moved.error
+    if (typeof error !== 'string') return err(error)
+    return err(error === 'forbidden' ? error : 'invalid_state')
+  }
+  if (!declaresSubstep(app, 'under_review', 'hearing')) return ok(undefined)
+  const stepped = await setSubstep(
+    tx,
+    actor,
+    { applicationId: app.id, substep: 'hearing', expectedRowVersion: moved.value.rowVersion },
+    signal,
+  )
+  return stepped.ok ? ok(undefined) : err('invalid_state')
 }
 
 export async function markComplete(
@@ -37,20 +97,10 @@ export async function markComplete(
   input: { applicationId: string; completedDate: CivilDate },
   signal: AbortSignal,
   now: Date = new Date(),
-): Promise<
-  Result<
-    void,
-    | 'forbidden'
-    | 'not_found'
-    | 'not_submitted'
-    | 'before_receipt'
-    | 'future_date'
-    | 'already_complete'
-  >
-> {
+): Promise<Result<void, MarkCompleteError>> {
   signal.throwIfAborted()
   if (!(await mayMarkComplete(db, actor, input.applicationId, signal))) return err('forbidden')
-  return await transactionResult(db, async (tx) => {
+  return await transactionResult<void, MarkCompleteError>(db, async (tx) => {
     await lockClosuresShared(tx)
     await tx
       .select({ id: applications.id })
@@ -68,6 +118,8 @@ export async function markComplete(
       .update(applications)
       .set({ completedDate: input.completedDate, updatedAt: new Date() })
       .where(eq(applications.id, input.applicationId))
+    const accepted = await acceptOnCompleteness(tx, actor, app, input.completedDate, signal)
+    if (!accepted.ok) return accepted
     await startClocksFor(
       tx,
       input.applicationId,

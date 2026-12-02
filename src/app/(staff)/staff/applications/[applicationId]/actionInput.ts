@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { GateResult } from '@/features/gates/evaluateGates'
 import { optionalText, recordId, wholeNumber } from '@/features/input/schemas'
 import { type ActionResult, errorCopy, text } from '@/server/actionRunner'
 import { refuseField } from '@/server/formInput'
@@ -30,6 +31,13 @@ export function outcome(
   const copy = errorCopy(result.error)
   const field = fieldOf[result.error]
   return field === undefined ? { ok: false, error: copy } : refuseField(field, copy)
+}
+
+export function blockedGateCopy(results: readonly GateResult[]): string {
+  return results
+    .filter((g) => g.effective === 'blocked' && g.outcome.status !== 'pass')
+    .map((g) => (g.outcome.status === 'pass' ? '' : g.outcome.reason))
+    .join(' ')
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i

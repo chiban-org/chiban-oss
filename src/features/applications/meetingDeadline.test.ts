@@ -39,6 +39,7 @@ const MEETINGS = [
 
 const PLANNING: PlanBoard = {
   boardKind: 'planning_board',
+  acceptance: 'board_vote',
   boardName: 'Planning Board',
   missingBoard: null,
   acceptanceMeetingId: 'm25',
@@ -48,13 +49,16 @@ const PLANNING: PlanBoard = {
   today: '2026-11-06',
 }
 
+const PLANNING_BOARD = { boardKind: 'planning_board', acceptance: 'board_vote' } as const
+const ZONING_BOARD = { boardKind: 'zba', acceptance: 'hearing_opens' } as const
+
 describe('the deadline a board meeting must meet', () => {
   it('reads the clock the acceptance vote meets, not another clock due sooner', () => {
     const clocks = [
       clock('nh.pb.filing_lead', '2026-11-04', { daysRemaining: -2 }),
       clock('nh.pb.completeness', '2026-11-12'),
     ]
-    expect(meetingDeadline(clocks, 'planning_board')).toEqual({
+    expect(meetingDeadline(clocks, PLANNING_BOARD)).toEqual({
       label: 'Completeness',
       due: '2026-11-12',
     })
@@ -65,17 +69,17 @@ describe('the deadline a board meeting must meet', () => {
       clock('nh.zba.decision', '2027-01-20', { daysRemaining: 75 }),
       clock('nh.zba.hearing', '2026-12-06', { daysRemaining: 30 }),
     ]
-    expect(meetingDeadline(clocks, 'zba')?.due).toBe('2026-12-06')
+    expect(meetingDeadline(clocks, ZONING_BOARD)?.due).toBe('2026-12-06')
   })
 
   it('uses the current due date after an adjustment', () => {
     const clocks = [clock('nh.pb.completeness', '2026-11-20', { computedDue: '2026-11-12' })]
-    expect(meetingDeadline(clocks, 'planning_board')?.due).toBe('2026-11-20')
+    expect(meetingDeadline(clocks, PLANNING_BOARD)?.due).toBe('2026-11-20')
   })
 
   it('has no deadline once the clock is met', () => {
     const clocks = [clock('nh.pb.completeness', '2026-11-12', { status: 'met' })]
-    expect(meetingDeadline(clocks, 'planning_board')).toBeNull()
+    expect(meetingDeadline(clocks, PLANNING_BOARD)).toBeNull()
   })
 })
 

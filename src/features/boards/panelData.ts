@@ -15,6 +15,7 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { type CoreState, TERMINAL_STATES } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { type BoardAcceptanceStep, boardAcceptanceStep } from '@/features/boards/acceptanceStep'
 import { boardType } from '@/features/boards/boardFunctions'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { certificationPhrase } from '@/features/boards/certificationWords'
@@ -38,6 +39,7 @@ export interface BoardPanelData {
   applicationId: string
   boardKind: BoardKind
   boardName: string
+  acceptance: BoardAcceptanceStep
   missingBoard: string | null
   state: string
   canRecord: boolean
@@ -162,6 +164,7 @@ export async function loadBoardPanel(
     applicationId,
     boardKind,
     boardName: boardRow?.name ?? boardType(boardKind).label,
+    acceptance: boardAcceptanceStep(app) ?? 'hearing_opens',
     missingBoard: boardRow === null ? missingBoardMessage(boardKind) : null,
     state: app.state,
     ...permissions,

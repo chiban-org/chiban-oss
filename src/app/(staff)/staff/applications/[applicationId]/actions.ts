@@ -21,7 +21,13 @@ import { townToday } from '@/features/town/today'
 import { type ActionResult, errorCopy } from '@/server/actionRunner'
 import { refuseField, runStaffForm } from '@/server/formInput'
 import { runStaffFormToday } from '@/server/formInputToday'
-import { applicationIdField, denialReasonField, outcome, rowVersionField } from './actionInput'
+import {
+  applicationIdField,
+  blockedGateCopy,
+  denialReasonField,
+  outcome,
+  rowVersionField,
+} from './actionInput'
 
 const BOARD_DECISION_ONLY =
   'Record the board decision from its hearing; that sets the outcome and the state.'
@@ -108,10 +114,7 @@ export async function transitionAction(formData: FormData): Promise<ActionResult
     if (result.error === 'parcel_held') return { ok: false, error: HELD_ISSUE_COPY }
     if (result.error === 'reason_required') return refuseField('reason', REASON_REQUIRED)
     if (typeof result.error === 'string') return { ok: false, error: errorCopy(result.error) }
-    const reasons = result.error.gateBlocked
-      .filter((g) => g.effective === 'blocked' && g.outcome.status !== 'pass')
-      .map((g) => (g.outcome.status === 'pass' ? '' : g.outcome.reason))
-    return { ok: false, error: reasons.join(' ') }
+    return { ok: false, error: blockedGateCopy(result.error.gateBlocked) }
   })
 }
 
@@ -135,8 +138,14 @@ export async function markCompleteAction(formData: FormData): Promise<ActionResu
       }),
     async ({ db, actor, signal }, input) => {
       const marked = await markComplete(db, actor, input, signal)
-      const message = marked.ok ? await markedCompleteMessage(db, input.applicationId, signal) : ''
-      return outcome(marked, message, {
+      if (marked.ok) {
+        return outcome(marked, await markedCompleteMessage(db, input.applicationId, signal))
+      }
+      const error = marked.error
+      if (typeof error !== 'string') {
+        return { ok: false, error: blockedGateCopy(error.gateBlocked) }
+      }
+      return outcome({ ok: false, error }, '', {
         before_receipt: 'completedDate',
         future_date: 'completedDate',
       })

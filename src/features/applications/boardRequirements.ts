@@ -1,4 +1,3 @@
-import { boardBehaviour } from '@/features/boards/boardFunctions'
 import type { GateResult } from '@/features/gates/evaluateGates'
 import type { CoreState } from './states'
 import type { NowStep, PlanActionKind, PlanBoard, Requirement } from './workPlanTypes'
@@ -34,7 +33,7 @@ export function boardMeetingRow(
   board: BoardFacts,
   abilities: ReadonlySet<PlanActionKind>,
 ): Requirement {
-  if (!boardBehaviour(board.boardKind).acceptanceBeforeHearing) return hearingRow(abilities)
+  if (board.acceptance !== 'board_vote') return hearingRow(abilities)
   const done = board.acceptanceMeetingId !== null
   return {
     key: 'board.meeting',
@@ -63,7 +62,7 @@ export function boardVoteRow(
   abilities: ReadonlySet<PlanActionKind>,
   unmet: boolean,
 ): Requirement {
-  const planning = boardBehaviour(board.boardKind).acceptanceBeforeHearing
+  const planning = board.acceptance === 'board_vote'
   const ahead = meetingIsAhead(board)
   const set = board.acceptanceMeetingId !== null
   return {
@@ -89,9 +88,10 @@ export function meetingStep(
   if (!abilities.has('set_board_meeting')) return now
   return {
     key: 'board.meeting.move',
-    task: boardBehaviour(board.boardKind).acceptanceBeforeHearing
-      ? 'Move the acceptance meeting'
-      : 'Move the hearing meeting',
+    task:
+      board.acceptance === 'board_vote'
+        ? 'Move the acceptance meeting'
+        : 'Move the hearing meeting',
     actor: 'town',
     note: null,
     action: { kind: 'set_board_meeting' },
