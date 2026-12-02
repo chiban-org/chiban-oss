@@ -1,11 +1,2 @@
 ## Activity
-Assessed fees
-Changed the record
-Changed the workflow step
-Changed the workflow step
-Moved the application to Submitted
-Moved the application to Under review
-Recorded the board accepting the application as complete
 Recorded the source water protection area determination
-Scheduled a hearing
-Set the acceptance meeting

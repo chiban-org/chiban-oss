@@ -57,5 +57,12 @@ export async function noticeActivityPin(
 ): Promise<string> {
   const scheduled = await scheduledBoardCase(db, world, c, null)
   const activity = await recentApplicationActivity(db, world.staff, scheduled.applicationId, signal)
-  return renderPin([{ title: 'Activity', rows: activity.map((entry) => [entry.what]) }])
+  return renderPin([
+    {
+      title: 'Activity',
+      rows: activity
+        .filter((entry) => entry.what.includes('determination'))
+        .map((entry) => [entry.what]),
+    },
+  ])
 }
