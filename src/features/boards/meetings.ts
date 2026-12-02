@@ -5,6 +5,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { functionKeepsMeetings } from '@/features/boards/boardFunctions'
 import {
   boardMeetingCalendar,
   type MeetingCalendar,
@@ -63,12 +64,15 @@ export async function scheduleMeeting(
     startsAtMinute?: number
   },
   signal: AbortSignal,
-): Promise<Result<{ meetingId: string }, 'forbidden' | 'already_scheduled' | 'unknown_board'>> {
+): Promise<
+  Result<{ meetingId: string }, 'forbidden' | 'already_scheduled' | 'unknown_board' | 'no_meetings'>
+> {
   signal.throwIfAborted()
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
   return await transactionResult(db, async (tx: Tx) => {
     const board = await getBoardLocked(tx, input.boardId)
     if (board === null || board.archivedAt !== null) return err('unknown_board')
+    if (!functionKeepsMeetings(board.boardFunction)) return err('no_meetings')
     const [row] = await tx
       .insert(boardMeetings)
       .values({

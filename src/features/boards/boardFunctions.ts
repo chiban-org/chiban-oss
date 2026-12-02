@@ -11,6 +11,7 @@ export interface BoardBehaviour {
   hearsAppeals: boolean
   publishesNoticeByDefault: boolean
   approvalsReadGranted: boolean
+  keepsMeetings: boolean
   sortOrder: number
 }
 
@@ -24,6 +25,7 @@ export const BOARD_FUNCTION_BEHAVIOUR: Readonly<Record<BoardFunction, BoardBehav
     hearsAppeals: false,
     publishesNoticeByDefault: false,
     approvalsReadGranted: false,
+    keepsMeetings: true,
     sortOrder: 0,
   },
   appeals: {
@@ -35,6 +37,7 @@ export const BOARD_FUNCTION_BEHAVIOUR: Readonly<Record<BoardFunction, BoardBehav
     hearsAppeals: true,
     publishesNoticeByDefault: true,
     approvalsReadGranted: true,
+    keepsMeetings: true,
     sortOrder: 1,
   },
   advisory: {
@@ -46,8 +49,31 @@ export const BOARD_FUNCTION_BEHAVIOUR: Readonly<Record<BoardFunction, BoardBehav
     hearsAppeals: false,
     publishesNoticeByDefault: false,
     approvalsReadGranted: false,
+    keepsMeetings: true,
     sortOrder: 2,
   },
+  legislative: {
+    decidesApplications: true,
+    holdsHearings: false,
+    hasFilingLead: false,
+    uniquePerTown: true,
+    acceptanceBeforeHearing: false,
+    hearsAppeals: false,
+    publishesNoticeByDefault: false,
+    approvalsReadGranted: false,
+    keepsMeetings: false,
+    sortOrder: 3,
+  },
+}
+
+export function functionKeepsMeetings(fn: BoardFunction): boolean {
+  return BOARD_FUNCTION_BEHAVIOUR[fn].keepsMeetings
+}
+
+export function boardsKeepingMeetings<T extends { boardFunction: BoardFunction }>(
+  rows: readonly T[],
+): T[] {
+  return rows.filter((row) => functionKeepsMeetings(row.boardFunction))
 }
 
 export function packBoardTypes(): readonly BoardType[] {

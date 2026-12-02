@@ -13,7 +13,7 @@ import { stateLabel } from '@/features/applications/stateLabel'
 import { type CoreState, TERMINAL_STATES } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
-import { boardBehaviour } from '@/features/boards/boardFunctions'
+import { boardBehaviour, functionKeepsMeetings } from '@/features/boards/boardFunctions'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { activeBoards, boardLabel } from '@/features/boards/townBoards'
 import type { BoardKind } from '@/features/packs/schema'
@@ -61,6 +61,7 @@ export interface BoardSection {
   boardId: string
   boardKind: BoardKind
   label: string
+  keepsMeetings: boolean
   meetings: MeetingLine[]
   applications: BoardApplicationLine[]
   commentRequests: CommentRequestLine[]
@@ -198,15 +199,19 @@ export async function loadBoardsView(
   const boardRows = await activeBoards(db)
   const sections: BoardSection[] = []
   for (const board of boardRows) {
-    const meetings = await db
-      .select()
-      .from(boardMeetings)
-      .where(eq(boardMeetings.boardId, board.id))
-      .orderBy(asc(boardMeetings.meetingDate))
+    const keepsMeetings = functionKeepsMeetings(board.boardFunction)
+    const meetings = keepsMeetings
+      ? await db
+          .select()
+          .from(boardMeetings)
+          .where(eq(boardMeetings.boardId, board.id))
+          .orderBy(asc(boardMeetings.meetingDate))
+      : []
     sections.push({
       boardId: board.id,
       boardKind: board.kind,
       label: boardLabel(board),
+      keepsMeetings,
       meetings: meetings.map((m) => ({
         id: m.id,
         dateText: formatCivilDate(m.meetingDate),

@@ -16,6 +16,7 @@ const COPY: Record<string, string> = {
   not_submitted: 'The application is not waiting for its acceptance step.',
   not_under_review: 'The application is not under review.',
   already_scheduled: 'That meeting is already on the calendar.',
+  no_meetings: 'The legislative body keeps no meetings or members here. Choose another board.',
   already_cancelled: 'That meeting is already cancelled.',
   meeting_past: 'That meeting has already taken place, so it cannot be cancelled.',
   cancelled_meeting: 'That meeting was cancelled, so its agenda can no longer be changed.',

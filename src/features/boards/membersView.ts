@@ -3,6 +3,7 @@ import type { Db } from '@/db/client'
 import { boardMemberships as bm, users } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { boardsKeepingMeetings } from '@/features/boards/boardFunctions'
 import type { MemberTitle } from '@/features/boards/members'
 import type { MemberSortKey, MemberTab } from '@/features/boards/membersParams'
 import { activeBoards, allBoards, boardLabel } from '@/features/boards/townBoards'
@@ -130,6 +131,6 @@ export async function loadMembersView(
       active: m.termStart <= input.today,
     })),
     counts,
-    boardOptions: activeRows.map((b) => [b.id, boardLabel(b)] as const),
+    boardOptions: boardsKeepingMeetings(activeRows).map((b) => [b.id, boardLabel(b)] as const),
   }
 }
