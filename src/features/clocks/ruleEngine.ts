@@ -107,6 +107,7 @@ export function dueInputFor(
     clockType: rule.clockType,
     holidays: calendar.asOf(start),
     policy: calendar.policy,
+    ...(rule.continuous === true ? { continuous: true as const } : {}),
   }
 }
 

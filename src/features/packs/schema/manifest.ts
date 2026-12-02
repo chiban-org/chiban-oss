@@ -7,6 +7,7 @@ import {
   ProceedingClassificationSchema,
 } from './boards'
 import { type BoardType, BoardTypeSchema } from './boardTypes'
+import { clockShapeIssues } from './clockShapeIssues'
 import {
   type AgencyRecipient,
   AgencyRecipientSchema,
@@ -214,6 +215,7 @@ export const PackManifestSchema = z
     const issues = [
       ...roleIssues(m.roles, targets),
       ...settingClockIssues(m.rules),
+      ...clockShapeIssues(m.rules),
       ...triggeredClockIssues(m.rules),
       ...deliveryIssues(m.rules),
       ...receiptStageIssues(m.rules),

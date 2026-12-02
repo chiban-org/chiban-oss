@@ -12,6 +12,7 @@ import type { StarterBundle } from './starterBundle'
 export type PackHoliday =
   | { date: CivilDate; name: string; citation: string; status: 'closed_by_law' }
   | { date: CivilDate; name: string; citation: string; status: 'office_may_close'; key: string }
+  | { date: CivilDate; name: string; citation: string; status: 'legal_holiday'; key: string }
 
 interface PackParcelIdFormatBase {
   key: string

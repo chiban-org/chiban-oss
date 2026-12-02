@@ -1763,6 +1763,7 @@ File: `data/notice_items.ndjson`. Ordered by id.
 - `recipient_address`: text, nullable
 - `roles`: text[]
 - `due_on`: date
+- `recommended_on`: date, nullable
 - `counting_method`: text
 
 References:
@@ -1838,6 +1839,7 @@ File: `data/office_closures.ndjson`. Ordered by id.
 - `closed_on`: date, nullable
 - `holiday_key`: text, nullable
 - `reason`: text, nullable
+- `closes_booking`: boolean, nullable
 - `added_on`: date
 - `added_by`: uuid
 - `removed_on`: date, nullable

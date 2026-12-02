@@ -14,7 +14,7 @@ export function schedulingDates(
   const dates: CivilDate[] = []
   for (let offset = settings.minNoticeDays; offset <= settings.horizonDays; offset += 1) {
     const date = addDays(today, offset)
-    if (isSchedulingWeekday(settings, date) && !holidays.isHoliday(date)) dates.push(date)
+    if (isSchedulingWeekday(settings, date) && !holidays.closedForBooking(date)) dates.push(date)
   }
   return dates
 }
@@ -39,7 +39,7 @@ export function isPhoneRequestTime(
   const hours = settings.phoneRequestHours
   return (
     (hours.days as number[]).includes(dayOfWeek(local.date)) &&
-    !holidays.isHoliday(local.date) &&
+    !holidays.closedForBooking(local.date) &&
     local.minute >= hours.startMinute &&
     local.minute < hours.endMinute
   )

@@ -28,6 +28,7 @@ export function rowFor(
     source: 'pack_rule',
     channel: plan.channel,
     dueOn: plan.dueOn,
+    recommendedOn: plan.recommendedBy,
     countingMethod: plan.countingMethod,
     ...extra,
   }
@@ -43,6 +44,7 @@ export function townExtras(
     requirementVersion: 1,
     source: 'town_setting' as const,
     dueOn: plan.dueOn,
+    recommendedOn: plan.recommendedBy,
     countingMethod: plan.countingMethod,
     recipientKey: null,
     recipientAddress: null,

@@ -12,8 +12,7 @@ export const KY_PACK: StatePack = {
   classificationKeys: KY_CLASSIFICATIONS.map((c) => c.key),
   starters: [],
   inspectionSettingsDefault: ME_INSPECTION_SETTINGS_DEFAULT,
-  holidays: (year) =>
-    kyLegalHolidays(year).map((holiday) => ({ ...holiday, status: 'closed_by_law' as const })),
+  holidays: kyLegalHolidays,
   counting: KY_COUNTING,
   licenseTypes: [],
   defaultLicenseType: () => null,

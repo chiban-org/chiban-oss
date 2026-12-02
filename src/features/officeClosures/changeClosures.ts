@@ -28,26 +28,28 @@ export type ClosureError =
   | 'already_closed'
   | 'not_found'
   | 'not_optional_holiday'
+  | 'no_legal_holidays'
+  | 'not_a_legal_holiday'
 
 export interface ClosureMoves {
   movedClocks: number
   movedDeadlines: number
 }
 
-const NO_MOVES: ClosureMoves = { movedClocks: 0, movedDeadlines: 0 }
+export const NO_MOVES: ClosureMoves = { movedClocks: 0, movedDeadlines: 0 }
 
-function insertedId(row: { id: string } | undefined, what: string): string {
+export function insertedId(row: { id: string } | undefined, what: string): string {
   if (row === undefined) {
     throw new AppError(ErrorIds.DB_INVARIANT, `Inserting ${what} returned no row`)
   }
   return row.id
 }
 
-async function activeRows(tx: Tx) {
+export async function activeRows(tx: Tx) {
   return await tx.select().from(officeClosures).where(isNull(officeClosures.removedOn))
 }
 
-async function moveForNewClosure(
+export async function moveForNewClosure(
   tx: Tx,
   actor: Actor,
   before: TownCalendar,
@@ -68,7 +70,7 @@ async function moveForNewClosure(
   return { movedClocks: clockIds.length, movedDeadlines }
 }
 
-function alreadyClosed(
+export function alreadyClosed(
   closedOn: CivilDate,
   active: Awaited<ReturnType<typeof activeRows>>,
 ): boolean {
@@ -79,9 +81,15 @@ function alreadyClosed(
   const onHoliday = holidays.some(
     (holiday) =>
       holiday.date === closedOn &&
-      (holiday.status === 'closed_by_law' || observedKeys.has(holiday.key)),
+      (holiday.status !== 'office_may_close' || observedKeys.has(holiday.key)),
   )
-  return onHoliday || active.some((row) => row.kind === 'one_off' && row.closedOn === closedOn)
+  return (
+    onHoliday ||
+    active.some(
+      (row) =>
+        (row.kind === 'one_off' || row.kind === 'town_legal_holiday') && row.closedOn === closedOn,
+    )
+  )
 }
 
 export async function addOneOffClosure(

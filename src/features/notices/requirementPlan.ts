@@ -16,6 +16,7 @@ export interface PlannedRequirement {
   channel: NoticeChannel
   recipients: { roles: RecipientRole[] } | { public: true }
   dueOn: CivilDate
+  recommendedBy: CivilDate | null
   leadDays: number
   leadSource: 'pack_rule' | 'town_setting'
   countingMethod: string
@@ -57,15 +58,16 @@ export function planRequirement(
     input.townLeadDays[lead.key],
   )
   const lengthOf = { unit: length.unit, value: length.value }
-  const { due } = computeRuleDue(lead, lengthOf, input.hearingDate, input.calendar)
+  const result = computeRuleDue(lead, lengthOf, input.hearingDate, input.calendar)
   return {
     countingMethod: describeCounting(
       dueInputFor(lead, lengthOf, input.hearingDate, input.calendar),
-      { due, rolledFrom: null },
+      result,
     ),
     channel: channelOf(rule, input.publicChoice),
     recipients: rule.recipients,
-    dueOn: due,
+    dueOn: result.due,
+    recommendedBy: result.recommendedBy ?? null,
     leadDays: length.value,
     leadSource: length.source,
   }

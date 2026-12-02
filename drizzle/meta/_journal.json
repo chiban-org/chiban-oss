@@ -974,6 +974,13 @@
       "when": 1796181791042,
       "tag": "0138_appeals_board_default",
       "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1796236429306,
+      "tag": "0139_notice_recommended_on_and_town_legal_holidays",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,7 @@ export interface KyHoliday {
   date: CivilDate
   name: string
   citation: typeof KY_HOLIDAY_CITATION
+  status: 'legal_holiday'
 }
 
 function civil(year: number, month: number, day: number): CivilDate {
@@ -69,6 +70,6 @@ export function kyLegalHolidays(year: number): KyHoliday[] {
     { key: 'ky.holiday.christmas_day', date: civil(year, 12, 25), name: 'Christmas Day' },
   ]
   return base
-    .map((h): KyHoliday => ({ ...h, citation: KY_HOLIDAY_CITATION }))
+    .map((h): KyHoliday => ({ ...h, citation: KY_HOLIDAY_CITATION, status: 'legal_holiday' }))
     .sort((a, b) => compareCivil(a.date, b.date))
 }

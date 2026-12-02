@@ -15,6 +15,7 @@ export interface NoticeStatusItem {
   recipientAddress: string | null
   source: 'pack_rule' | 'town_setting'
   dueOn: CivilDate
+  recommendedOn: CivilDate | null
   proof: {
     proofId: string
     method: string
@@ -69,6 +70,7 @@ export async function noticeStatus(
       recipientAddress: item.recipientAddress,
       source: item.source,
       dueOn,
+      recommendedOn: item.recommendedOn as CivilDate | null,
       proof:
         proof === null
           ? null

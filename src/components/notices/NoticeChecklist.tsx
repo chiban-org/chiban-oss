@@ -7,6 +7,7 @@ export interface ChecklistItem {
   recipientName: string | null
   recipientAddress: string | null
   dueOn: string
+  recommendedOn?: string | null
   proof: { method: string; reference: string | null; effectiveOn: string } | null
   state: 'proved_on_time' | 'proved_late' | 'missing'
 }
@@ -38,6 +39,17 @@ export function provedSummary(count: number, noticedOn: string | null): string {
   return noticedOn === null ? head : `${head}, marked noticed ${noticedOn}`
 }
 
+function sharedRecommended(items: readonly ChecklistItem[]): string | null {
+  const first = items[0]?.recommendedOn ?? null
+  return first !== null && items.every((i) => i.recommendedOn === first) ? first : null
+}
+
+function Recommended({ on }: { on: string | null | undefined }) {
+  return on === null || on === undefined ? null : (
+    <span className="block text-muted-foreground">{`Recommended by ${on}`}</span>
+  )
+}
+
 function ChecklistTable({ items, showDue }: { items: ChecklistItem[]; showDue: boolean }) {
   return (
     <div className="table-panel">
@@ -62,7 +74,12 @@ function ChecklistTable({ items, showDue }: { items: ChecklistItem[]; showDue: b
                   <span className="block text-muted-foreground">{item.recipientAddress}</span>
                 )}
               </td>
-              {showDue ? <td>{item.dueOn}</td> : null}
+              {showDue ? (
+                <td>
+                  {item.dueOn}
+                  <Recommended on={item.recommendedOn} />
+                </td>
+              ) : null}
               <td>{item.proof === null ? 'No proof yet' : proofText(item.proof)}</td>
               <td>
                 <StatusChip
@@ -89,8 +106,12 @@ export function NoticeChecklist({
     return <p>No notices are listed yet.</p>
   }
   const due = sharedDue(items)
+  const recommended = sharedRecommended(items)
+  const mixedRecommendations =
+    items.some((i) => i.recommendedOn !== undefined && i.recommendedOn !== null) &&
+    recommended === null
   const ordered = [...items].sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state])
-  const table = <ChecklistTable items={ordered} showDue={due === null} />
+  const table = <ChecklistTable items={ordered} showDue={due === null || mixedRecommendations} />
   if (items.every((i) => i.state === 'proved_on_time')) {
     return (
       <details aria-label="Notice checklist">
@@ -101,7 +122,8 @@ export function NoticeChecklist({
   }
   return (
     <section aria-label="Notice checklist">
-      {due === null ? null : <p>{`All due ${due}.`}</p>}
+      {due === null || mixedRecommendations ? null : <p>{`All due ${due}.`}</p>}
+      {due === null || recommended === null ? null : <p>{`Recommended by ${recommended}.`}</p>}
       {table}
       {noticedOn === null ? null : <p>{`Marked properly noticed on ${noticedOn}.`}</p>}
     </section>
