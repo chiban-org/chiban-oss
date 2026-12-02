@@ -995,6 +995,13 @@
       "when": 1796238296065,
       "tag": "0141_records_residency_denial_and_delay",
       "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1796240536746,
+      "tag": "0142_records_residency_statement_at_receipt",
+      "breakpoints": true
     }
   ]
 }

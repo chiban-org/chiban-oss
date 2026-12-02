@@ -39,6 +39,7 @@ async function dueFor(receivedOn: string): Promise<{ responseDue: string; openDu
         receivedOn: receivedOn as CivilDate,
         receivedVia: 'email',
         description: 'Minutes',
+        residencyStatementRequired: false,
         createdBy: admin.userId,
       },
       { kind: 'user', userId: admin.userId },
