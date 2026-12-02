@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
-import { clocks } from '@/db/schema'
+import { applications, clocks } from '@/db/schema'
 import { loadGraphNodeRows } from '@/features/appeals/graphNodeRows'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
 import { boardMeetingCalendar } from '@/features/boards/calendar'
@@ -81,6 +81,12 @@ export async function startCase(
     atSuiteTime(c.startOn),
     c.typeKey,
   )
+  if (c.localOptions !== undefined) {
+    await db
+      .update(applications)
+      .set({ applicability: c.localOptions })
+      .where(eq(applications.id, made.applicationId))
+  }
   await recordScenarioDeterminations(db, world, made.applicationId, c.determinations, c.startOn)
   await db.transaction((tx) =>
     startClocksFor(

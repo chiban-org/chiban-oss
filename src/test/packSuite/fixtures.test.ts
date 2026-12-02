@@ -46,6 +46,20 @@ describe('the shared pack suite fixtures', () => {
     expect(scenarioIssues(broken)).toContain('permit.typeKey NOPE is not a fixture type')
   })
 
+  it('reports a run-out local option that the pack does not declare', () => {
+    const [nh] = SUITE_PACKS
+    if (nh === undefined) throw new Error('no nh suite pack')
+    const [first] = nh.scenarios.runOut
+    if (first === undefined) throw new Error('no nh run-out case')
+    const broken = {
+      ...nh,
+      scenarios: { ...nh.scenarios, runOut: [{ ...first, localOptions: { nope: true } }] },
+    }
+    expect(scenarioIssues(broken)).toContain(
+      `runOut ${first.label} local option nope is not in the pack`,
+    )
+  })
+
   it('probes NH periods that end on the observed Independence Day', () => {
     const nh = SUITE_PACKS[0]
     if (nh === undefined) throw new Error('no nh')

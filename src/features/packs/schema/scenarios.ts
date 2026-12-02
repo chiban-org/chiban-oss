@@ -1,6 +1,7 @@
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import type { CoreState } from '@/features/applications/states'
 import type { CivilDate } from '@/types/civilDate'
+import type { LocalOptionValues } from './localOptions'
 import type { StartEvent } from './rules'
 
 export type ScenarioValues = Readonly<Record<string, string | number | boolean>>
@@ -59,6 +60,7 @@ export interface ScenarioRunOutCase {
   readonly startOn: CivilDate
   readonly determinations: readonly ScenarioDetermination[]
   readonly decisionFacts: ScenarioDecisionFacts
+  readonly localOptions?: LocalOptionValues
 }
 export type ScenarioProcedure =
   | { readonly kind: 'order'; readonly judgment: boolean }
