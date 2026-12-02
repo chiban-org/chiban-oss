@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
 import { applications, legislativeActions, type RecommendationRow } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { emitFinalActionTaken } from '@/features/applications/finalAction'
+import { liveFiredOutcome } from '@/features/applications/firedOutcomes'
 import { addOutcomeNodeTx } from '@/features/applications/outcomeNodes'
 import {
   setSubstep,
@@ -28,6 +30,7 @@ import {
 } from './overrideCheck'
 import { latestRecommendation } from './recommendationRows'
 import { nodeOutcomeOfLegislative } from './recommendationTypes'
+import { supersedeFiredOutcome } from './supersede'
 import { transmittalOf } from './transmittal'
 
 interface CheckedAction {
@@ -96,9 +99,27 @@ async function moveToOutcome(
   tx: Tx,
   actor: Actor,
   app: ApplicationContext,
-  input: LegislativeActionInput,
+  input: LegislativeActionInput & { actionId: string },
   signal: AbortSignal,
 ): Promise<Result<number, LegislativeActionError>> {
+  if ((await liveFiredOutcome(tx, app.id)) !== null) {
+    const superseded = await supersedeFiredOutcome(
+      tx,
+      actor,
+      {
+        applicationId: app.id,
+        to: isAdopting(input.result) ? 'decided' : 'denied',
+        on: input.votedOn,
+        metOn: input.votedOn,
+        reference: { kind: 'legislative_action', id: input.actionId },
+      },
+      signal,
+    )
+    if (!superseded.ok) {
+      return err(superseded.error === 'appeal_filed' ? 'appeal_filed' : 'invalid_state')
+    }
+    return ok(superseded.value.rowVersion)
+  }
   if (app.state !== 'under_review') return err('invalid_state')
   const moved = await transitionApplication(
     tx,
@@ -117,13 +138,14 @@ async function moveToOutcome(
 async function writeAction(
   tx: Tx,
   actor: Actor,
-  input: LegislativeActionInput,
+  input: LegislativeActionInput & { actionId: string },
   checked: CheckedAction,
   signal: AbortSignal,
 ): Promise<string> {
   const [row] = await tx
     .insert(legislativeActions)
     .values({
+      id: input.actionId,
       applicationId: input.applicationId,
       recommendationId: checked.recommendation.id,
       votedOn: input.votedOn,
@@ -177,9 +199,10 @@ export async function recordLegislativeAction(
     if (!locked.ok) return locked
     const checked = await checkAction(tx, input)
     if (!checked.ok) return checked
-    const moved = await moveToOutcome(tx, actor, locked.value, input, signal)
+    const identified = { ...input, actionId: randomUUID() }
+    const moved = await moveToOutcome(tx, actor, locked.value, identified, signal)
     if (!moved.ok) return moved
-    const actionId = await writeAction(tx, actor, input, checked.value, signal)
+    const actionId = await writeAction(tx, actor, identified, checked.value, signal)
     if (isAdopting(input.result)) {
       await setSubstep(
         tx,

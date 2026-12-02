@@ -1,4 +1,5 @@
 import { and, eq, isNull } from 'drizzle-orm'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx, Tx } from '@/db/client'
 import { operationOfLawOutcomes } from '@/db/schema'
 import { operationOfLawEffects } from '@/features/clocks/operationOfLawRule'
@@ -20,6 +21,15 @@ export interface FiredOutcome {
 export type FiredOutcomeRow = typeof operationOfLawOutcomes.$inferSelect
 
 export async function recordFiredOutcome(tx: Tx, outcome: FiredOutcome): Promise<void> {
+  const [existing] = await tx
+    .select({ id: operationOfLawOutcomes.applicationId })
+    .from(operationOfLawOutcomes)
+    .where(eq(operationOfLawOutcomes.applicationId, outcome.applicationId))
+  if (existing !== undefined) {
+    throw new AppError(ErrorIds.DB_INVARIANT, 'the application already has a fired outcome', {
+      applicationId: outcome.applicationId,
+    })
+  }
   await tx.insert(operationOfLawOutcomes).values(outcome)
 }
 
