@@ -21,8 +21,9 @@ import { noticeStatus } from '@/features/notices/noticeStatus'
 import { proofMethodLabel } from '@/features/notices/proofMethods'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { getTownSettings } from '@/features/town/settings'
+import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
-import { type CivilDate, todayInTimeZone } from '@/types/civilDate'
+import { type CivilDate, compareCivil, todayInTimeZone } from '@/types/civilDate'
 
 export const HEARING_STATUS_LABELS = {
   scheduled: 'Scheduled',
@@ -117,6 +118,7 @@ export async function loadHearingView(
   const app = await loadApplicationContext(db, row.hearing.applicationId, signal)
   if (app === null) return null
   const status = await noticeStatus(db, row.hearing.noticeSetId, signal)
+  const today = await townToday(db, new Date(), signal)
   const board = await getBoard(db, row.meeting.boardId)
   const zone = await timeZoneOf(db, signal)
   const [decision] = await db
@@ -149,6 +151,8 @@ export async function loadHearingView(
           },
     state: i.state,
     continuity: i.continuity,
+    signUnproven:
+      i.continuity === 'awaiting' && compareCivil(today, row.meeting.meetingDate as CivilDate) > 0,
     continuityOn:
       i.proof?.continuityAttestedOn == null ? null : formatCivilDate(i.proof.continuityAttestedOn),
   }))

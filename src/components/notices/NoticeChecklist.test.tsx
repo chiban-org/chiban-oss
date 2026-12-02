@@ -118,3 +118,43 @@ describe('NoticeChecklist', () => {
     expect(findRawKeys(text, ['proved_late', 'proved_on_time', 'verified_mail'])).toEqual([])
   })
 })
+
+const SIGN: ChecklistItem = {
+  itemId: 's1',
+  channel: 'Sign on the property',
+  recipientName: '14 Birch Lane',
+  recipientAddress: null,
+  dueOn: 'April 4, 2027',
+  proof: { method: 'Sign posting', reference: null, effectiveOn: 'April 4, 2027' },
+  state: 'proved_on_time',
+}
+
+describe('NoticeChecklist sign continuity', () => {
+  it('says not yet confirmed before the hearing and keeps the notice on time', () => {
+    render(<NoticeChecklist items={[{ ...SIGN, continuity: 'awaiting' }]} noticedOn={null} />)
+    expect(screen.getByText('Not yet confirmed standing through the hearing')).toBeTruthy()
+    expect(screen.getByText('On time')).toBeTruthy()
+  })
+
+  it('shows the sign as unproven once the hearing has passed without a confirmation', () => {
+    const { container } = render(
+      <NoticeChecklist
+        items={[{ ...SIGN, continuity: 'awaiting', signUnproven: true }]}
+        noticedOn={null}
+      />,
+    )
+    expect(screen.getByText('Not confirmed standing through the hearing')).toBeTruthy()
+    expect(screen.getByText('Sign not confirmed')).toBeTruthy()
+    expect(container.querySelector('details')).toBeNull()
+  })
+
+  it('shows the confirmation date once attested', () => {
+    render(
+      <NoticeChecklist
+        items={[{ ...SIGN, continuity: 'attested', continuityOn: 'April 18, 2027' }]}
+        noticedOn={null}
+      />,
+    )
+    expect(screen.getByText('Confirmed standing through the hearing, April 18, 2027')).toBeTruthy()
+  })
+})

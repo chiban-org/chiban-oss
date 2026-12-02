@@ -145,6 +145,7 @@ function hearingFacts(view: HearingView) {
 
 export function HearingRail({ view, today }: { view: HearingView; today: string }) {
   const scheduled = view.status === 'scheduled'
+  const signsOutstanding = signsStillOutstanding(view, today)
   const step = scheduled ? (
     <ScheduledStep view={view} today={today} />
   ) : view.status === 'held' ? (
@@ -160,8 +161,8 @@ export function HearingRail({ view, today }: { view: HearingView; today: string 
       )}
       <div className="rail-card">
         <FactList facts={hearingFacts(view)} stacked />
-        {signsStillOutstanding(view, today) === 0 ? null : (
-          <p className="text-sm">{signOutstandingText(signsStillOutstanding(view, today))}</p>
+        {signsOutstanding === 0 ? null : (
+          <p className="text-sm">{signOutstandingText(signsOutstanding)}</p>
         )}
         {view.noticeRequired ? (
           <p className="text-sm">

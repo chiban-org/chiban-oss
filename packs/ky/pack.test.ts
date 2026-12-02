@@ -34,6 +34,13 @@ describe('ky pack', () => {
     expect(lead.direction).toBe('before')
   })
 
+  it('refuses publication proof earlier than 21 days before the hearing, citing KRS 424.130(1)(d)', () => {
+    const rule = KY_PACK_MANIFEST.rules.find((r) => r.key === 'ky.boa.appeal_publication')
+    if (rule === undefined || rule.kind !== 'notice_requirement') throw new Error('no notice rule')
+    expect(rule.earliestBefore).toEqual({ unit: 'days', value: 21 })
+    expect(rule.citation.label).toBe('KRS 424.130(1)(d)')
+  })
+
   it('answers a records request within 5 business days (KRS 61.880(1))', () => {
     expect(clockOf('ky.records.response').length).toEqual({ unit: 'business_days', value: 5 })
   })

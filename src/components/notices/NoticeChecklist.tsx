@@ -11,6 +11,7 @@ export interface ChecklistItem {
   state: 'proved_on_time' | 'proved_late' | 'proved_too_early' | 'missing'
   continuity?: 'not_required' | 'awaiting' | 'attested'
   continuityOn?: string | null
+  signUnproven?: boolean
 }
 
 const STATE_CHIP: Record<ChecklistItem['state'], { status: Status; label: string }> = {
@@ -32,8 +33,17 @@ function proofText(proof: NonNullable<ChecklistItem['proof']>): string {
   return `${proof.method}${reference}, ${proof.effectiveOn}`
 }
 
+function chipFor(item: ChecklistItem): { status: Status; label: string } {
+  if (item.signUnproven === true) return { status: 'overdue', label: 'Sign not confirmed' }
+  return STATE_CHIP[item.state]
+}
+
 function continuityText(item: ChecklistItem): string | null {
-  if (item.continuity === 'awaiting') return 'Not yet confirmed standing through the hearing'
+  if (item.continuity === 'awaiting') {
+    return item.signUnproven === true
+      ? 'Not confirmed standing through the hearing'
+      : 'Not yet confirmed standing through the hearing'
+  }
   if (item.continuity === 'attested' && item.continuityOn != null) {
     return `Confirmed standing through the hearing, ${item.continuityOn}`
   }
@@ -82,10 +92,7 @@ function ChecklistTable({ items, showDue }: { items: ChecklistItem[]; showDue: b
                 )}
               </td>
               <td>
-                <StatusChip
-                  status={STATE_CHIP[item.state].status}
-                  label={STATE_CHIP[item.state].label}
-                />
+                <StatusChip {...chipFor(item)} />
               </td>
             </tr>
           ))}
@@ -108,7 +115,7 @@ export function NoticeChecklist({
   const due = sharedDue(items)
   const ordered = [...items].sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state])
   const table = <ChecklistTable items={ordered} showDue={due === null} />
-  if (items.every((i) => i.state === 'proved_on_time')) {
+  if (items.every((i) => i.state === 'proved_on_time' && i.signUnproven !== true)) {
     return (
       <details aria-label="Notice checklist">
         <summary>{provedSummary(items.length, noticedOn)}</summary>

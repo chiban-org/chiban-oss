@@ -16,6 +16,7 @@ export type SignContinuityError =
   | 'before_hearing'
   | 'future_date'
   | 'superseded'
+  | 'already_attested'
 
 export interface SignContinuityInput {
   proofId: string
@@ -36,6 +37,7 @@ export async function attestSignContinuity(
       .select({
         channel: noticeItems.channel,
         anchorDate: noticeSets.anchorDate,
+        attestedOn: noticeProofs.continuityAttestedOn,
         superseded: sql<boolean>`${noticeProofs.id} in (select ${noticeProofSupersessions.proofId} from ${noticeProofSupersessions})`,
       })
       .from(noticeProofs)
@@ -46,6 +48,7 @@ export async function attestSignContinuity(
     if (row === undefined) return err('not_found')
     if (row.channel !== 'on_property_sign') return err('not_a_sign_proof')
     if (row.superseded) return err('superseded')
+    if (row.attestedOn !== null) return err('already_attested')
     if (compareCivil(input.attestedOn, row.anchorDate as CivilDate) < 0)
       return err('before_hearing')
     if (compareCivil(input.attestedOn, await townToday(tx, now, signal)) > 0) {

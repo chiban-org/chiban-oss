@@ -151,6 +151,40 @@ describe('the on-property sign', () => {
     expect((await signProof('2027-04-04')).ok).toBe(true)
     expect((await signItem()).state).toBe('proved_on_time')
     expect(await itemContinuity()).toBe('awaiting')
+    const mail = (await items()).filter((i) => i.channel === 'verified_mail')
+    expect(mail.length).toBeGreaterThan(0)
+  })
+
+  it('keeps the notice properly noticed with an awaiting sign once everything else is proved', async () => {
+    const all = await items()
+    for (const item of all.filter((i) => i.channel !== 'on_property_sign')) {
+      const method = item.channel === 'verified_mail' ? 'certificate_of_mailing' : 'posting'
+      const proved = await recordProof(
+        handle.db,
+        world.staff,
+        {
+          itemIds: [item.itemId],
+          method,
+          reference: null,
+          effectiveOn: '2027-04-01' as CivilDate,
+          documentId: await proofDocument(handle.db, world, applicationId),
+        },
+        signal,
+        NOW,
+      )
+      expect(proved.ok).toBe(true)
+    }
+    expect((await signProof('2027-04-04')).ok).toBe(true)
+    const status = await noticeStatus(handle.db, setId, signal)
+    expect(await itemContinuity()).toBe('awaiting')
+    expect(status.properlyNoticed).toBe(true)
+  })
+
+  it('refuses attesting an already attested proof with a typed result', async () => {
+    expect((await signProof('2027-04-04')).ok).toBe(true)
+    expect(await attest('2027-04-18')).toEqual(ok(undefined))
+    expect(await attest('2027-04-19')).toEqual(err('already_attested'))
+    expect((await signItem()).proof?.continuityAttestedOn).toBe('2027-04-18')
   })
 
   it('starts a superseding proof as awaiting again', async () => {
