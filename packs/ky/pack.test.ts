@@ -3,6 +3,8 @@ import { classificationOpen } from '@/features/localOptions/evaluate'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packById, withPackForTest } from '@/features/packs/registry'
 import { PackManifestSchema } from '@/features/packs/schema'
+import { packVocabulary } from '@/features/packs/vocabulary'
+import { mergeFieldLabelsFor } from '@/features/templates/mergeFieldWords'
 import { KY_PACK } from './index'
 import { KY_LOCAL_OPTIONS } from './localOptions'
 import { KY_PACK_MANIFEST } from './manifest'
@@ -49,5 +51,14 @@ describe('ky pack', () => {
   it('gates single-family permits behind the ordinance option, off by default', () => {
     expect(classificationOpen('ky.bp_single_family', {}, KY_LOCAL_OPTIONS)).toBe(false)
     expect(classificationOpen('ky.bp_commercial', {}, KY_LOCAL_OPTIONS)).toBe(true)
+  })
+
+  it('names the planning commission chair in the template editor', () => {
+    expect(
+      withPackForTest(
+        KY_PACK,
+        () => mergeFieldLabelsFor(packVocabulary())['signer.planning_board_chair.title'],
+      ),
+    ).toBe('Planning Commission chair title')
   })
 })
