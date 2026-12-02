@@ -5,11 +5,11 @@ import { applicationMunicipalities, documents, noticeSets } from '@/db/schema'
 import { currentIssuedList } from '@/features/abutters/queries'
 import { getRegionalContacts } from '@/features/boards/regionalContacts'
 import { checklistFor } from '@/features/decisions/decisionView'
+import type { DeterminationScope } from '@/features/determinations/applicable'
 import { type DeterminationView, determinationViews } from '@/features/determinations/panelView'
 import { evidenceOf } from '@/features/documents/evidence'
 import { RECEIPT_SUBJECT, receiptSetOutOfDate } from '@/features/notices/receiptNotices'
 import { hasReceiptNotices } from '@/features/notices/requirementsFor'
-import type { ProceedingClassification } from '@/features/packs/schema'
 
 export interface ReceiptPanel {
   applicationId: string
@@ -33,14 +33,14 @@ export async function loadReceiptPanel(
   db: Db,
   input: {
     applicationId: string
-    classification: ProceedingClassification | undefined
+    scope: DeterminationScope | undefined
     canRecord: boolean
     canManage: boolean
   },
   signal: AbortSignal,
 ): Promise<ReceiptPanel | null> {
-  const { applicationId, classification } = input
-  if (classification === undefined || !hasReceiptNotices(classification)) return null
+  const { applicationId, scope } = input
+  if (scope === undefined || !hasReceiptNotices(scope.classification)) return null
   const contacts = await getRegionalContacts(db, signal)
   const listed = await db
     .select()
@@ -62,13 +62,7 @@ export async function loadReceiptPanel(
   const issuedList = await currentIssuedList(db, applicationId, signal)
   const issued = issuedList !== null
   const outOfDate = receiptSetOutOfDate(set, issuedList?.id ?? null)
-  const determinations = await determinationViews(
-    db,
-    applicationId,
-    'on_receipt',
-    classification,
-    signal,
-  )
+  const determinations = await determinationViews(db, applicationId, 'on_receipt', scope, signal)
   const nameOf = (key: string) => contacts.municipalities.find((m) => m.key === key)?.name ?? key
   return {
     applicationId,

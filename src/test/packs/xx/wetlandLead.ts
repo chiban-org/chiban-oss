@@ -124,3 +124,19 @@ export function xxWetlandRoleAndReceiptNoticePack(): StatePack {
     noticeRequirementKeys: [...c.noticeRequirementKeys, RECEIPT_NOTICE_KEY],
   }))
 }
+
+export const WETLAND_REVIEW_KEY = 'xx.zba.wetland_review'
+
+export function xxWetlandBoundClockPack(): StatePack {
+  const hearing = XX_PACK.manifest.rules.find((r) => r.key === HEARING_KEY)
+  if (hearing?.kind !== 'clock') {
+    throw new AppError(ErrorIds.DB_INVARIANT, 'the hearing clock is missing', { key: HEARING_KEY })
+  }
+  const review: PackRule = {
+    ...hearing,
+    key: WETLAND_REVIEW_KEY,
+    label: 'Wetland review deadline',
+    onlyWhen: { fact: 'determination', key: WETLAND_KEY, is: true },
+  }
+  return variancePack([...XX_PACK.manifest.rules, review], (c) => c)
+}

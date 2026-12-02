@@ -4,7 +4,8 @@ import { remediationTasks } from '@/db/schema'
 import { STALE_LIST_TASK_KIND } from '@/features/abutters/staleList'
 import { loadReceiptPanel } from '@/features/boards/receiptPanel'
 import { answersFor } from '@/features/determinations/answers'
-import { loadPack } from '@/features/packs/loadPack'
+import { classificationScope } from '@/features/determinations/applicable'
+import { classificationOf } from '@/features/packs/probes/probe'
 import { setActivePackForTest } from '@/features/packs/registry'
 import {
   type BoardWorld,
@@ -81,7 +82,7 @@ describe('the source water determination in a pack without one', () => {
       h.db,
       {
         applicationId,
-        classification: loadPack().classifications.find((c) => c.key === XX_PB_SUBDIVISION_KEY),
+        scope: classificationScope(classificationOf(XX_PB_SUBDIVISION_KEY)),
         canRecord: true,
         canManage: true,
       },

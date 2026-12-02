@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { classificationScope } from '@/features/determinations/applicable'
 import { determinationViews } from '@/features/determinations/panelView'
 import { classificationOf } from '@/features/packs/probes/probe'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -29,7 +30,7 @@ async function viewKeys(pack: StatePack): Promise<string[]> {
     handle.db,
     id,
     'before_hearing',
-    classificationOf('xx.board_variance'),
+    classificationScope(classificationOf('xx.board_variance')),
     signal,
   )
   return views.map((v) => v.key)

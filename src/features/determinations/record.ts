@@ -9,13 +9,12 @@ import type { Actor } from '@/features/auth/actor'
 import { type ProximitySuggestion, suggestProximity } from '@/features/boards/proximitySuggestion'
 import { getRegionalContacts } from '@/features/boards/regionalContacts'
 import { saveAnswer } from '@/features/determinations/answers'
-import { applicableDeterminationKeys } from '@/features/determinations/applicable'
+import { applicableDeterminationKeys, applicationScope } from '@/features/determinations/applicable'
 import {
   packDeterminations,
   proximityDetermination,
   regionalImpactDetermination,
 } from '@/features/determinations/declared'
-import { loadPack } from '@/features/packs/loadPack'
 import type { Determination } from '@/features/packs/schema'
 import { mayManageAbutters } from '@/features/rosters/manage'
 import { townToday } from '@/features/town/today'
@@ -68,13 +67,8 @@ async function usedByApplication(
   signal: AbortSignal,
 ): Promise<boolean> {
   const app = await loadApplicationContext(tx, applicationId, signal)
-  const classification = loadPack().classifications.find(
-    (c) => c.key === app?.typeBody.classification,
-  )
-  return (
-    classification !== undefined &&
-    applicableDeterminationKeys(classification).includes(determinationKey)
-  )
+  const scope = app === null ? undefined : applicationScope(app.typeBody)
+  return scope !== undefined && applicableDeterminationKeys(scope).includes(determinationKey)
 }
 
 export async function recordDetermination(

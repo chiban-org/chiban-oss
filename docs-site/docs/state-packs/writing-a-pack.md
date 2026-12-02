@@ -346,7 +346,7 @@ A determination becomes a condition wherever the pack names its key:
 - a `proximity` rule's `determinationKey`;
 - `roles.determinations.regionalImpact`.
 
-The manifest refuses a key in any of these places that the pack does not declare. An application is asked only the determinations its classification's rules and recipients name. Until the answer is recorded, notices that depend on it cannot be prepared, the application page shows the `missingText` in place of the answer, and the meeting picker marks a meeting too soon to notice if either answer would put a notice's due date before today, so a longer lead on `is: false` counts as much as one on `is: true`.
+The manifest refuses a key in any of these places that the pack does not declare. An application is asked only the determinations named by its classification's rules and recipients and by the clock rules the town binds to its application type. Until the answer is recorded, notices that depend on it cannot be prepared, the application page shows the `missingText` in place of the answer, and the meeting picker marks a meeting too soon to notice if either answer would put a notice's due date before today, so a longer lead on `is: false` counts as much as one on `is: true`.
 
 ## Recipient roles and agency recipients
 

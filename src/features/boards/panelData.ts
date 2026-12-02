@@ -22,6 +22,7 @@ import { type MeetingEligibility, meetingEligibility } from '@/features/boards/m
 import { boardPanelClocks, boundByClassification } from '@/features/boards/panelClocks'
 import { loadReceiptPanel, type ReceiptPanel } from '@/features/boards/receiptPanel'
 import { boardForKind, missingBoardMessage } from '@/features/boards/townBoards'
+import { applicationScope } from '@/features/determinations/applicable'
 import { type DeterminationView, loadDeterminationPanel } from '@/features/determinations/panelView'
 import { loadPack } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
@@ -140,7 +141,8 @@ export async function loadBoardPanel(
     .innerJoin(boardMeetings, eq(boardMeetings.id, acceptanceSchedules.meetingId))
     .where(eq(acceptanceSchedules.applicationId, applicationId))
   const { rules } = packRoles()
-  const determinations = await loadDeterminationPanel(db, applicationId, classification, signal)
+  const scope = applicationScope(app.typeBody)
+  const determinations = await loadDeterminationPanel(db, applicationId, scope, signal)
   const versions = await listVersions(db, applicationId, signal)
   const stale = await hasOpenRegeneration(db, applicationId)
   const people = await db
@@ -204,7 +206,7 @@ export async function loadBoardPanel(
       db,
       {
         applicationId,
-        classification,
+        scope,
         canRecord: permissions.canRecord,
         canManage: permissions.canManage,
       },
