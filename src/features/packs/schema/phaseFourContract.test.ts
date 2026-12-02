@@ -158,8 +158,14 @@ describe('phase 4 pack contract', () => {
     const answers = first?.answers.map((a, i) => (i === 0 ? { ...a, key: long } : a)) ?? []
     const keyed = { ...first, key: `xx.${'b'.repeat(98)}`, answers }
     const issues = PackManifestSchema.safeParse({ ...data, determinations: [keyed] }).error?.issues
-    expect(issues?.map((i) => i.path.join('.'))).toEqual(
-      expect.arrayContaining(['determinations.0.key', 'determinations.0.answers.0.key']),
+    expect(issues?.map((i) => [i.path.join('.'), i.message])).toEqual(
+      expect.arrayContaining([
+        ['determinations.0.key', 'determination and answer keys are at most 100 characters'],
+        [
+          'determinations.0.answers.0.key',
+          'determination and answer keys are at most 100 characters',
+        ],
+      ]),
     )
   })
 })
