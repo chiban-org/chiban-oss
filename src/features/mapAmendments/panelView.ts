@@ -35,7 +35,7 @@ const RESULT_WORDS: Readonly<Record<RecommendationResult, string>> = {
 const RECOMMENDING_SUBSTEPS: readonly (string | null)[] = ['hearing', 'tie']
 
 export function recommendationText(row: RecommendationRow): string {
-  const when = formatCivilDate(row.votedOn as CivilDate)
+  const when = formatCivilDate(row.votedOn)
   if (row.result !== 'none') return `The commission ${RESULT_WORDS[row.result]} on ${when}.`
   const why = row.noneReason === 'tie_unbroken' ? 'the tie was not broken' : 'its time ran out'
   return `The case went forward without a recommendation on ${when}, because ${why}.`
