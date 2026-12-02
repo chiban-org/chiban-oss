@@ -9,6 +9,7 @@ import { clearBoss, setBoss } from '@/jobs/boss'
 import { defineJob, enqueue, runJob } from '@/jobs/defineJob'
 import { ensureQueue } from '@/jobs/queues'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { stopBoss } from '@/test/stopBoss'
 import { err, ok, type Result } from '@/types/result'
 
 let handle: TestDb
@@ -34,7 +35,7 @@ beforeAll(async () => {
 })
 afterAll(async () => {
   clearBoss()
-  await boss.stop({ graceful: false })
+  await stopBoss(boss)
   await handle.drop()
 })
 beforeEach(async () => {

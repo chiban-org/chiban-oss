@@ -28,6 +28,7 @@ import {
   setupInspectionWorld,
 } from '@/test/inspectionFixtures'
 import { makeTestStore } from '@/test/objectStore'
+import { stopBoss } from '@/test/stopBoss'
 import { ok } from '@/types/result'
 
 const signal = new AbortController().signal
@@ -57,7 +58,7 @@ beforeAll(async () => {
 })
 afterAll(async () => {
   clearBoss()
-  await boss.stop({ graceful: false })
+  await stopBoss(boss)
   await handle.drop()
 })
 beforeEach(async () => {

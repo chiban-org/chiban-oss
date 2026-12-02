@@ -7,6 +7,7 @@ import { clearBoss, setBoss } from '@/jobs/boss'
 import { enqueue } from '@/jobs/defineJob'
 import { registerJob } from '@/jobs/registerJobs'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { stopBoss } from '@/test/stopBoss'
 
 const signal = new AbortController().signal
 let handle: TestDb
@@ -20,7 +21,7 @@ beforeAll(async () => {
 })
 afterAll(async () => {
   clearBoss()
-  await boss.stop({ graceful: false })
+  await stopBoss(boss)
   await handle.drop()
 })
 
