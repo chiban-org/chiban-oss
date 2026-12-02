@@ -42,7 +42,7 @@ export const citationFineSchedule = pgTable(
     index('citation_fine_schedule_offer_idx').on(t.offerKey),
     check(
       'citation_fine_schedule_one_model',
-      sql`(${t.fineCents} > 0 and ${t.uncontestedFineCents} is null and ${t.contestedMaxCents} is null) or (${t.fineCents} is null and ${t.uncontestedFineCents} > 0 and ${t.contestedMaxCents} > ${t.uncontestedFineCents})`,
+      sql`(${t.fineCents} is not null and ${t.fineCents} > 0 and ${t.uncontestedFineCents} is null and ${t.contestedMaxCents} is null) or (${t.fineCents} is null and ${t.uncontestedFineCents} is not null and ${t.contestedMaxCents} is not null and ${t.uncontestedFineCents} > 0 and ${t.contestedMaxCents} > ${t.uncontestedFineCents})`,
     ),
     check(
       'citation_fine_schedule_dates',

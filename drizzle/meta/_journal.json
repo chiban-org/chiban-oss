@@ -1051,6 +1051,13 @@
       "when": 1796247967011,
       "tag": "0149_citation_hearings",
       "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1796249534263,
+      "tag": "0150_citation_fine_schedule_amounts",
+      "breakpoints": true
     }
   ]
 }
