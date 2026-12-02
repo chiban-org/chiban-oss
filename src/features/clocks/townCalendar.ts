@@ -5,6 +5,14 @@ import type { CivilDate } from '@/types/civilDate'
 export type OfficeClosureRecord =
   | { kind: 'one_off'; closedOn: CivilDate; reason: string; removedOn: CivilDate | null }
   | { kind: 'observed_holiday'; holidayKey: string; removedOn: CivilDate | null }
+  | {
+      kind: 'town_legal_holiday'
+      closedOn: CivilDate
+      reason: string
+      closesBooking: boolean
+      removedOn: CivilDate | null
+    }
+  | { kind: 'booking_closed_holiday'; holidayKey: string; removedOn: CivilDate | null }
 
 export interface TownCalendar {
   policy: CountingPolicy
@@ -19,7 +27,15 @@ function calendarFor(
   const observedKeys = new Set(
     records.flatMap((record) => (record.kind === 'observed_holiday' ? [record.holidayKey] : [])),
   )
+  const bookingClosedKeys = new Set(
+    records.flatMap((record) =>
+      record.kind === 'booking_closed_holiday' ? [record.holidayKey] : [],
+    ),
+  )
   const oneOffs = records.flatMap((record) => (record.kind === 'one_off' ? [record] : []))
+  const townLegal = records.flatMap((record) =>
+    record.kind === 'town_legal_holiday' ? [record] : [],
+  )
   return makeHolidayCalendar((year) => {
     const closures = oneOffs
       .filter((record) => record.closedOn.startsWith(`${String(year)}-`))
@@ -28,10 +44,23 @@ function calendarFor(
         name: `Office closed: ${record.reason}`,
         closureOnly: true,
       }))
+    const townHolidays = townLegal
+      .filter((record) => record.closedOn.startsWith(`${String(year)}-`))
+      .map((record) => ({
+        date: record.closedOn,
+        name: record.reason,
+        closedForBooking: record.closesBooking,
+      }))
     const holidays = pack
       .holidays(year)
       .filter((holiday) => holiday.status !== 'office_may_close' || observedKeys.has(holiday.key))
-    return [...closures, ...holidays]
+      .map((holiday) => ({
+        date: holiday.date,
+        name: holiday.name,
+        closedForBooking:
+          holiday.status === 'legal_holiday' ? bookingClosedKeys.has(holiday.key) : true,
+      }))
+    return [...closures, ...townHolidays, ...holidays]
   })
 }
 

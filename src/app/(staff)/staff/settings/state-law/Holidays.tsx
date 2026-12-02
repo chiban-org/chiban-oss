@@ -1,13 +1,17 @@
+import { ActionForm } from '@/components/ActionForm'
 import { SectionHeader } from '@/components/layout/ListHeader'
+import { CheckField } from '@/components/staff/fields'
 import type { OfficeClosuresView } from '@/features/officeClosures/closuresView'
 import { activePack } from '@/features/packs/registry'
 import { formatCivilDate } from '@/lib/formatDate'
 import { civilYear, compareCivil } from '@/types/civilDate'
+import { setHolidayBookingClosedAction } from '../office-closures/actions'
 
 interface HolidayRow {
   date: string
   holiday: string
   source: string
+  bookingKey?: string
 }
 
 function holidayRows(year: number, view: OfficeClosuresView): HolidayRow[] {
@@ -23,6 +27,7 @@ function holidayRows(year: number, view: OfficeClosuresView): HolidayRow[] {
           date: holiday.date,
           holiday: holiday.name,
           source: `${holiday.citation}, a legal holiday whether or not the office is open`,
+          bookingKey: holiday.key,
         },
       ]
     }
@@ -43,11 +48,41 @@ function holidayRows(year: number, view: OfficeClosuresView): HolidayRow[] {
       holiday: `Office closed: ${closure.reason}`,
       source: 'Town closure',
     }))
-  return [...packRows, ...closureRows]
+  const townLegalRows = view.townLegalHolidays
+    .filter((holiday) => [year, year + 1].includes(civilYear(holiday.closedOn)))
+    .sort((a, b) => compareCivil(a.closedOn, b.closedOn))
+    .map((holiday) => ({
+      date: holiday.closedOn,
+      holiday: holiday.reason,
+      source: holiday.closesBooking
+        ? 'Town legal holiday, closed for inspection booking'
+        : 'Town legal holiday',
+    }))
+  return [...packRows, ...closureRows, ...townLegalRows]
+}
+
+function BookingSwitch({ row, closedKeys }: { row: HolidayRow; closedKeys: ReadonlySet<string> }) {
+  if (row.bookingKey === undefined) return null
+  return (
+    <ActionForm
+      action={setHolidayBookingClosedAction}
+      submitLabel="Save"
+      submitAccessibleLabel={`Save whether inspections are closed on ${row.holiday}`}
+      compact
+    >
+      <input type="hidden" name="holidayKey" value={row.bookingKey} />
+      <CheckField
+        name="closed"
+        label="Closed for inspection booking"
+        defaultChecked={closedKeys.has(row.bookingKey)}
+      />
+    </ActionForm>
+  )
 }
 
 export function Holidays({ year, view }: { year: number; view: OfficeClosuresView }) {
   const rows = holidayRows(year, view)
+  const closedKeys = new Set(view.bookingClosedKeys)
   return (
     <section aria-labelledby="holidays-skipped">
       <SectionHeader
@@ -70,7 +105,10 @@ export function Holidays({ year, view }: { year: number; view: OfficeClosuresVie
               <tr key={`${row.date}-${String(index)}`}>
                 <td>{formatCivilDate(row.date)}</td>
                 <td>{row.holiday}</td>
-                <td>{row.source}</td>
+                <td>
+                  {row.source}
+                  <BookingSwitch row={row} closedKeys={closedKeys} />
+                </td>
               </tr>
             ))}
           </tbody>
