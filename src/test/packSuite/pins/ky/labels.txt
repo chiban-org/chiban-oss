@@ -1,6 +1,7 @@
 ## Pack words
 acknowledgement | no
 board | Board of Adjustment | Board of Adjustment | BOA | Board of Adjustment
+board | City Council | City Council | Council | City Council
 board | Planning Commission | Planning Commission | PC | Planning Commission
 governing body | legislative body
 records law | Open Records Act
