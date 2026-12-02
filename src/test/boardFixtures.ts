@@ -14,12 +14,7 @@ import { demoBoardSettings } from '@/features/demo/demoBoardNotices'
 import type { StatePack } from '@/features/packs/schema'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
-import {
-  boardIdSql,
-  type FixtureBoard,
-  fixtureBoardKey,
-  scheduleMeetings,
-} from '@/test/packBoards'
+import { boardIdSql, type FixtureBoard, fixtureBoardKey, scheduleMeetings } from '@/test/packBoards'
 import type { CivilDate } from '@/types/civilDate'
 
 export { boardIdOf, boardIdSql, scheduleMeetings }
