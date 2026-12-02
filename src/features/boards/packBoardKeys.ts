@@ -1,6 +1,13 @@
 import { and, eq, exists, isNull, ne, not } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
-import { boardMeetings, boardPackets, boards, reviewAssignments } from '@/db/schema'
+import {
+  boardMeetings,
+  boardMemberships,
+  boardPackets,
+  boards,
+  reviewAssignments,
+} from '@/db/schema'
+import { writeAudit } from '@/features/audit/writeAudit'
 import { activePack } from '@/features/packs/registry'
 import { type StatePack, UNIQUE_BOARD_FUNCTIONS } from '@/features/packs/schema'
 
@@ -26,30 +33,50 @@ export async function adoptPackBoardKeys(db: DbOrTx, pack: StatePack): Promise<R
   return rekeyed
 }
 
-export async function archiveUndeclaredBoards(db: DbOrTx, pack: StatePack): Promise<string[]> {
+const SYNC_JOB = { kind: 'system', job: 'migrate.sync_pack_boards' } as const
+
+function unreferenced(db: DbOrTx) {
+  return and(
+    not(exists(db.select().from(boardMeetings).where(eq(boardMeetings.boardId, boards.id)))),
+    not(exists(db.select().from(boardPackets).where(eq(boardPackets.boardId, boards.id)))),
+    not(
+      exists(db.select().from(reviewAssignments).where(eq(reviewAssignments.boardId, boards.id))),
+    ),
+    not(exists(db.select().from(boardMemberships).where(eq(boardMemberships.boardId, boards.id)))),
+  )
+}
+
+export async function archiveUndeclaredBoards(
+  db: DbOrTx,
+  pack: StatePack,
+  signal: AbortSignal,
+): Promise<string[]> {
   const undeclared = UNIQUE_BOARD_FUNCTIONS.filter(
     (fn) => !pack.manifest.boardTypes.some((t) => t.function === fn),
   )
   const archived: string[] = []
   for (const fn of undeclared) {
+    const archivedAt = new Date()
     const rows = await db
       .update(boards)
-      .set({ archivedAt: new Date() })
-      .where(
-        and(
-          eq(boards.boardFunction, fn),
-          isNull(boards.archivedAt),
-          not(exists(db.select().from(boardMeetings).where(eq(boardMeetings.boardId, boards.id)))),
-          not(exists(db.select().from(boardPackets).where(eq(boardPackets.boardId, boards.id)))),
-          not(
-            exists(
-              db.select().from(reviewAssignments).where(eq(reviewAssignments.boardId, boards.id)),
-            ),
-          ),
-        ),
-      )
+      .set({ archivedAt })
+      .where(and(eq(boards.boardFunction, fn), isNull(boards.archivedAt), unreferenced(db)))
       .returning({ boardId: boards.id })
-    archived.push(...rows.map((r) => r.boardId))
+    for (const { boardId } of rows) {
+      await writeAudit(
+        db,
+        {
+          actor: SYNC_JOB,
+          action: 'board.archive',
+          entityType: 'board',
+          entityId: boardId,
+          before: { archivedAt: null },
+          after: { archivedAt: archivedAt.toISOString() },
+        },
+        signal,
+      )
+      archived.push(boardId)
+    }
   }
   return archived
 }
@@ -58,6 +85,6 @@ export async function syncPackBoardKeys(db: DbOrTx, signal: AbortSignal): Promis
   signal.throwIfAborted()
   const pack = activePack()
   const rekeyed = await adoptPackBoardKeys(db, pack)
-  await archiveUndeclaredBoards(db, pack)
+  await archiveUndeclaredBoards(db, pack, signal)
   return rekeyed
 }

@@ -41,7 +41,7 @@ export interface BoardsAdminView {
 
 const UNDECLARED_KIND_TEXT = 'Not a board type of this state'
 const UNDECLARED_KEPT_NOTE =
-  "This state's pack has no board of this kind. The board is kept because it has meetings or applications, and cannot be changed here."
+  "This state's pack has no board of this kind. The board is kept because it has meetings, packets, board reviews or members, and cannot be changed here."
 
 function disabledReason(kind: BoardKind, boards: readonly BoardRow[]): string | null {
   const fn = functionOfBoard(kind)

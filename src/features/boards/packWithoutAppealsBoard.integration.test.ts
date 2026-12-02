@@ -1,7 +1,7 @@
-import { asc } from 'drizzle-orm'
+import { asc, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { syncInstallToActivePack } from '@/db/migrate'
-import { boardMeetings, boards } from '@/db/schema'
+import { auditLog, boardMeetings, boardMemberships, boards } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { loadBoardsAdminView } from '@/features/boards/boardsAdminView'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -78,8 +78,43 @@ describe('a pack that declares no appeals board', () => {
     const kept = view?.rows.find((r) => r.kindText === 'Not a board type of this state')
     expect(kept).toMatchObject({ active: true })
     expect(kept?.readOnlyNote).toBe(
-      "This state's pack has no board of this kind. The board is kept because it has meetings or applications, and cannot be changed here.",
+      "This state's pack has no board of this kind. The board is kept because it has meetings, packets, board reviews or members, and cannot be changed here.",
     )
+  })
+
+  it('keeps a seeded appeals board whose only link is a seated member', async () => {
+    await handle.db.insert(boardMemberships).values({
+      userId: admin.userId,
+      boardId: await seededAppealsBoardId(),
+      title: 'chair',
+      termStart: '2026-01-01',
+      createdBy: admin.userId,
+    })
+    await syncInstallToActivePack(handle.db, signal)
+    expect(await boardRows()).toEqual([
+      { fn: 'appeals', kind: 'zba', archived: false },
+      { fn: 'planning', kind: 'land_board', archived: false },
+    ])
+  })
+
+  it('records an automatic archive in the audit log like a manual one, by a system job', async () => {
+    const boardId = await seededAppealsBoardId()
+    await syncInstallToActivePack(handle.db, signal)
+    const rows = await handle.db.select().from(auditLog).where(eq(auditLog.entityId, boardId))
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      actorKind: 'system',
+      actorUserId: null,
+      actorJob: 'migrate.sync_pack_boards',
+      action: 'board.archive',
+      entityType: 'board',
+      before: { archivedAt: null },
+    })
+    expect(typeof (rows[0]?.after as { archivedAt?: unknown }).archivedAt).toBe('string')
+    await syncInstallToActivePack(handle.db, signal)
+    expect(
+      await handle.db.select().from(auditLog).where(eq(auditLog.entityId, boardId)),
+    ).toHaveLength(1)
   })
 
   it('changes nothing on a second run', async () => {
