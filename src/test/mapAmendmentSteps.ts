@@ -16,6 +16,7 @@ import { markComplete } from '@/features/building/completeness'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
 import { recordRecommendation } from '@/features/mapAmendments/recordRecommendation'
 import { recordTransmittal } from '@/features/mapAmendments/transmittal'
+import { recordPropertyLocation } from '@/features/notices/propertyLocation'
 import { markOverdue } from '@/jobs/clocksDaily'
 import { submitBoardApplication } from '@/test/boardFixtures'
 import type { MapAmendmentWorld } from '@/test/mapAmendmentFixtures'
@@ -42,8 +43,22 @@ export async function completedMapAmendment(
   db: Db,
   world: MapAmendmentWorld,
   completedDate = '2027-01-14',
+  withLocation = true,
 ): Promise<string> {
   const applicationId = await submitBoardApplication(db, world, XX_MA_TYPE_KEY, '2027-01-04')
+  if (withLocation) {
+    await recordPropertyLocation(
+      db,
+      world.staff,
+      {
+        applicationId,
+        geographicDescription: null,
+        crossStreets: 'Mill Street and Ferry Road',
+        atIntersection: false,
+      },
+      signal,
+    )
+  }
   await issueListWithRecipients(db, world, applicationId, [recipient(1)], '2027-01-04')
   const done = await markComplete(
     db,

@@ -1,7 +1,10 @@
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import { checkAdjustment } from '@/features/clocks/adjustClock'
 import { keysSatisfiedByRecommendation } from '@/features/clocks/ruleEngine'
-import { clockRule, type FieldProbe, probe } from '@/features/packs/probes/probe'
-import type { ClockRule } from '@/features/packs/schema'
+import { ruleAllowsProofMethod } from '@/features/notices/proofs'
+import { requiresPropertyLocation } from '@/features/notices/propertyLocation'
+import { clockRule, type FieldProbe, packRule, probe } from '@/features/packs/probes/probe'
+import type { ClockRule, NoticeRequirementRule } from '@/features/packs/schema'
 
 export function recommendationProbes(): Record<string, FieldProbe> {
   return {
@@ -15,5 +18,26 @@ export function recommendationProbes(): Record<string, FieldProbe> {
       mutate: (r) => ({ ...r, waiverConsent: 'applicant_written' }),
       observe: (r) => checkAdjustment(r, { kind: 'waiver', applicantConsent: true }),
     }),
+    'notice_requirement.proofMethods': probe<NoticeRequirementRule>({
+      base: () => noticeRule('nh.pb.notice_req.mail'),
+      mutate: (r) => ({ ...r, proofMethods: ['certified_mail'] }),
+      observe: (r) => [
+        ruleAllowsProofMethod(r, 'certified_mail'),
+        ruleAllowsProofMethod(r, 'first_class_mail'),
+      ],
+    }),
+    'notice_requirement.requiresPropertyLocation': probe<NoticeRequirementRule>({
+      base: () => noticeRule('nh.pb.notice_req.mail'),
+      mutate: (r) => ({ ...r, requiresPropertyLocation: true }),
+      observe: (r) => requiresPropertyLocation([r]),
+    }),
   }
+}
+
+function noticeRule(key: string): NoticeRequirementRule {
+  const rule = packRule(key)
+  if (rule.kind !== 'notice_requirement') {
+    throw new AppError(ErrorIds.PACK_UNKNOWN_RULE, `${key} is not a notice rule`)
+  }
+  return rule
 }

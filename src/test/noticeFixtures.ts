@@ -9,6 +9,7 @@ import { attachDocument } from '@/features/documents/attach'
 import { noticeStatus } from '@/features/notices/noticeStatus'
 import { type ProofMethod, referenceRequired } from '@/features/notices/proofMethods'
 import { recordProof } from '@/features/notices/proofs'
+import { loadPack } from '@/features/packs/loadPack'
 import type { BoardWorld } from '@/test/boardFixtures'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -111,6 +112,20 @@ export const METHOD_FOR_CHANNEL: Record<string, ProofMethod> = {
   public_posting: 'posting',
   bulletin_board: 'posting',
   website: 'website_posting',
+  on_property_sign: 'sign_posting',
+}
+
+function methodFor(channel: string, requirementKeys: readonly string[]): ProofMethod | undefined {
+  const narrowed = loadPack().rules.find(
+    (r) =>
+      r.kind === 'notice_requirement' &&
+      requirementKeys.includes(r.key) &&
+      r.proofMethods !== undefined,
+  )
+  if (narrowed?.kind === 'notice_requirement' && narrowed.proofMethods !== undefined) {
+    return narrowed.proofMethods[0]
+  }
+  return METHOD_FOR_CHANNEL[channel]
 }
 
 export async function proveEverything(
@@ -125,7 +140,11 @@ export async function proveEverything(
   const status = await noticeStatus(db, setId, signal)
   const channels = [...new Set(status.items.map((i) => i.channel))]
   for (const channel of channels) {
-    const method = METHOD_FOR_CHANNEL[channel]
+    const inChannel = status.items.filter((i) => i.channel === channel)
+    const method = methodFor(
+      channel,
+      inChannel.map((i) => i.requirementKey),
+    )
     if (method === undefined) throw new AppError(ErrorIds.DB_INVARIANT, `no method for ${channel}`)
     const proved = await recordProof(
       channel === channels.at(-1) ? lastProofDb : db,

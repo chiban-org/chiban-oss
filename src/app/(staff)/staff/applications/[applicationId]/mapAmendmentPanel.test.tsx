@@ -14,6 +14,7 @@ vi.mock('./mapAmendmentCouncilActions', () => ({
 }))
 vi.mock('./mapAmendmentActions', () => ({
   recordRecommendationAction: vi.fn(),
+  recordPropertyLocationAction: vi.fn(),
   forwardWithoutRecommendationAction: vi.fn(),
 }))
 
@@ -38,6 +39,7 @@ const DATA: MapAmendmentPanelData = {
     actionText: null,
     offersAction: false,
   },
+  locationText: null,
 }
 
 function show(data: MapAmendmentPanelData) {
@@ -73,6 +75,7 @@ describe('the map amendment panel', () => {
     })
     expect(screen.getByText('The commission tied on March 10, 2027.')).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.getByText('No property location is recorded for the notices yet.')).toBeTruthy()
   })
 
   it('offers the transmittal, then the council hearing, then its move and held forms', () => {

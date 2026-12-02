@@ -3,6 +3,7 @@ import { AreaField, SelectField, TextField } from '@/components/staff/fields'
 import type { MapAmendmentPanelData } from '@/features/mapAmendments/panelView'
 import {
   forwardWithoutRecommendationAction,
+  recordPropertyLocationAction,
   recordRecommendationAction,
 } from './mapAmendmentActions'
 
@@ -81,6 +82,28 @@ export function ForwardForm({ applicationId }: { applicationId: string }) {
       submitNote="The commission time has run out. The case goes to the legislative body without a recommendation."
     >
       <input type="hidden" name="applicationId" value={applicationId} />
+    </ActionForm>
+  )
+}
+
+export function PropertyLocationForm({ applicationId }: { applicationId: string }) {
+  return (
+    <ActionForm
+      action={recordPropertyLocationAction}
+      submitLabel="Record the property location"
+      className="max-w-xl"
+    >
+      <input type="hidden" name="applicationId" value={applicationId} />
+      <TextField
+        label="Geographic description"
+        name="geographicDescription"
+        hint="Leave blank to use the site address."
+      />
+      <TextField label="Cross streets" name="crossStreets" required />
+      <label className="flex items-center gap-2">
+        <input type="checkbox" name="atIntersection" value="on" />
+        The property is at the intersection of these streets
+      </label>
     </ActionForm>
   )
 }

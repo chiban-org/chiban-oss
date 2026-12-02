@@ -1854,6 +1854,20 @@ File: `data/notice_items.ndjson`. Ordered by id.
 References:
 - `set_id` refers to `notice_sets`
 
+### notice_locations
+
+File: `data/notice_locations.ndjson`. Ordered by application_id.
+
+- `application_id`: uuid
+- `geographic_description`: text, nullable
+- `cross_streets`: text
+- `at_intersection`: boolean
+- `recorded_by`: uuid
+- `recorded_at`: timestamp with time zone
+
+References:
+- `application_id` refers to `applications`
+
 ### notice_proof_supersessions
 
 File: `data/notice_proof_supersessions.ndjson`. Ordered by proof_id.

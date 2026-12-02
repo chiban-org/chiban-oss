@@ -3,6 +3,7 @@ import { RecipientRoleSchema as AbutterRecipientRoleSchema } from '@/features/ab
 import { CORE_STATES } from '@/features/applications/states'
 import { ADJUSTMENT_KINDS } from '@/features/clocks/adjustmentKinds'
 import { NOTICE_CHANNELS } from '@/features/notices/channels'
+import { PROOF_METHODS } from '@/features/notices/proofMethods'
 import { type CivilDate, parseCivilDate } from '@/types/civilDate'
 import { BoardKindSchema } from './boards'
 import { ConsequenceSchema } from './consequence'
@@ -181,6 +182,8 @@ export const NoticeRequirementRuleSchema = z.object({
     .enum(['before_hearing', 'on_receipt', 'before_legislative_hearing'])
     .default('before_hearing'),
   appliesWhen: LocalOptionConditionSchema.optional(),
+  proofMethods: z.array(z.enum(PROOF_METHODS)).min(1).optional(),
+  requiresPropertyLocation: z.literal(true).optional(),
   overridePolicy: OverridePolicySchema,
 })
 export type NoticeRequirementRule = z.infer<typeof NoticeRequirementRuleSchema>

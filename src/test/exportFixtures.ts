@@ -267,6 +267,11 @@ const TOP_UPS: { table: string; statement: ReturnType<typeof sql> }[] = [
       select r.application_id, r.id, '2027-05-20', 'adopted', 'adopted_recommendation', 5, 2, 7, false, false, r.recorded_by
       from map_amendment_recommendations r limit 1`,
   },
+  {
+    table: 'notice_locations',
+    statement: sql`insert into notice_locations (application_id, cross_streets, recorded_by)
+      select id, 'Mill Street and Ferry Road', created_by from applications limit 1`,
+  },
 ]
 
 async function ensureProcessorAccount(db: Db): Promise<void> {

@@ -9,6 +9,7 @@ import { formatCivilDate } from '@/lib/formatDate'
 import { routeToTrcAction, scheduleHearingAction } from '../../boards/hearings/actions'
 import { DecisionFields } from '../../boards/hearings/DecisionFields'
 import { recordDecisionWithoutHearingAction } from '../../boards/hearings/decisionActions'
+import { moveHearingAction } from './hearingMoveActions'
 
 export function HearingsPanel({
   data,
@@ -52,6 +53,23 @@ export function HearingsPanel({
               ])}
             />
             <SelectField label="Kind" name="kind" options={data.scheduleKinds} />
+          </ActionForm>
+        </details>
+      ) : null}
+      {data.canRecord && data.hearings.length > 0 && data.scheduleMeetings.length > 0 ? (
+        <details>
+          <summary>Move a hearing to another meeting</summary>
+          <ActionForm action={moveHearingAction} submitLabel="Move hearing" className="max-w-md">
+            <SelectField
+              label="Hearing"
+              name="hearingId"
+              options={data.hearings.map((h): [string, string] => [h.id, h.text])}
+            />
+            <SelectField
+              label="New meeting"
+              name="toMeetingId"
+              options={data.scheduleMeetings.map((m): [string, string] => [m.id, m.text])}
+            />
           </ActionForm>
         </details>
       ) : null}

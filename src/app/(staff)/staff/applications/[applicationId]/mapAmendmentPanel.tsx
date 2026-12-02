@@ -5,7 +5,7 @@ import {
   ScheduledCouncilHearing,
   TransmittalForm,
 } from './mapAmendmentCouncilForms'
-import { ForwardForm, RecommendationForm } from './mapAmendmentForms'
+import { ForwardForm, PropertyLocationForm, RecommendationForm } from './mapAmendmentForms'
 
 function CouncilSection({ data }: { data: MapAmendmentPanelData }) {
   const { council } = data
@@ -48,6 +48,12 @@ export function MapAmendmentPanel({ data }: { data: MapAmendmentPanelData | null
     <section aria-label="Map amendment" id="map-amendment">
       <h2>Map amendment</h2>
       <p>{data.recommendationText ?? 'The commission has not made its recommendation.'}</p>
+      <p>
+        {data.locationText === null
+          ? 'No property location is recorded for the notices yet.'
+          : `Property location for the notices: ${data.locationText}.`}
+      </p>
+      {data.canRecord ? <PropertyLocationForm applicationId={data.applicationId} /> : null}
       {data.canRecord && data.offersRecommendation ? <RecommendationForm data={data} /> : null}
       {data.canRecord && data.offersForward ? (
         <ForwardForm applicationId={data.applicationId} />

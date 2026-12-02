@@ -8,6 +8,7 @@ vi.mock('../../boards/hearings/actions', () => ({
   scheduleHearingAction: vi.fn(),
   routeToTrcAction: vi.fn(),
 }))
+vi.mock('./hearingMoveActions', () => ({ moveHearingAction: vi.fn() }))
 vi.mock('../../boards/hearings/decisionActions', () => ({
   recordDecisionWithoutHearingAction: vi.fn(),
 }))

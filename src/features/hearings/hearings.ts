@@ -45,6 +45,7 @@ export type ScheduleError =
   | 'invalid_state'
   | 'no_issued_list'
   | 'determination_missing'
+  | 'property_location_missing'
   | 'list_out_of_date'
   | { noBoard: BoardKind }
   | { filedTooLate: { lastFilingDay: CivilDate; earliestMeeting: CivilDate | null } }

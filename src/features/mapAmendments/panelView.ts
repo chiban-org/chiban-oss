@@ -6,6 +6,7 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
+import { noticePropertyLocation } from '@/features/notices/propertyLocation'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
@@ -24,6 +25,7 @@ export interface MapAmendmentPanelData {
   meetings: { id: string; text: string }[]
   today: CivilDate
   council: CouncilPanel
+  locationText: string | null
 }
 
 const RESULT_WORDS: Readonly<Record<RecommendationResult, string>> = {
@@ -90,5 +92,6 @@ export async function loadMapAmendmentPanel(
     meetings: await boardMeetingChoices(db, boardOfApplication(app)),
     today,
     council: await loadCouncilPanel(db, applicationId, forwarded, app.state),
+    locationText: (await noticePropertyLocation(db, applicationId)) || null,
   }
 }

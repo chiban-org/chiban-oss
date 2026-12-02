@@ -22,6 +22,7 @@ import {
   rowFor,
   townExtras,
 } from '@/features/notices/deriveItemRows'
+import { noticeLocationOf, requiresPropertyLocation } from '@/features/notices/propertyLocation'
 import {
   type PlanInput,
   type PlannedRequirement,
@@ -57,6 +58,7 @@ export type DeriveError =
   | 'determination_missing'
   | 'list_out_of_date'
   | 'not_found'
+  | 'property_location_missing'
 
 function publicChoices(notice: PublicNotice | null): PlanInput['publicChoice'][] {
   if (notice === null) return [null]
@@ -192,6 +194,12 @@ export async function deriveNoticeItems(
   const rows: ItemRow[] = []
   let publicPlan: PlannedRequirement | null = null
   const applicable = requirementsFor(ctx.classification, ctx.flags, input.stage, ctx.options)
+  if (
+    requiresPropertyLocation(applicable) &&
+    (await noticeLocationOf(tx, input.applicationId)) === null
+  ) {
+    return err('property_location_missing')
+  }
   for (const rule of applicable) {
     const made = rowsForRequirement(rule, ctx, input, '')
     if (rule.onlyWhen !== undefined && 'roles' in rule.recipients && made.rows.length === 0) {

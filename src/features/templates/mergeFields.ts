@@ -84,6 +84,7 @@ export const MERGE_FIELDS = [
   'packet.title',
   'incomplete.reason',
   'incomplete.sentOn',
+  'notice.propertyLocation',
 ] as const
 
 export type MergeField = (typeof MERGE_FIELDS)[number]

@@ -39,6 +39,7 @@ export const HEARING_NOTICE_KIND: DocumentKindDef = {
     'notice.recipientName',
     'notice.recipientAddress',
     'notice.issuedOn',
+    'notice.propertyLocation',
   ],
   sections: [],
   locked: [],

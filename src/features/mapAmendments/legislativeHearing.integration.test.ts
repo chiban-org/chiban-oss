@@ -198,6 +198,7 @@ describe('the transmittal and the council hearing', () => {
     expect(await itemKeys(hearing?.noticeSetId ?? '')).toEqual([
       'xx.ma.notice.mail',
       'xx.ma.notice.posting',
+      'xx.ma.notice.publication',
     ])
   })
 })

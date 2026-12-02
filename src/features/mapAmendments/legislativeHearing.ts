@@ -6,6 +6,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { carryProofs } from '@/features/notices/carryProofs'
 import { type DeriveError, deriveNoticeItems } from '@/features/notices/deriveItems'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { isAfterTownToday } from '@/features/town/today'
@@ -125,6 +126,11 @@ export async function moveLegislativeHearing(
       signal,
     )
     if (!made.ok) return made
+    await carryProofs(tx, {
+      fromSetId: current.noticeSetId,
+      toSetId: made.value.noticeSetId,
+      actorUserId: actor.userId,
+    })
     await tx
       .update(legislativeHearings)
       .set({ status: 'moved', movedTo: made.value.legislativeHearingId })

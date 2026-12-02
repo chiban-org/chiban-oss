@@ -8,6 +8,7 @@ import { hasCapability } from '@/features/authz/capabilities'
 import { boardMergeValues, getBoard } from '@/features/boards/townBoards'
 import { formatMinuteOfDay, HEARING_KIND_LABELS } from '@/features/hearings/labels'
 import { noticeStatus } from '@/features/notices/noticeStatus'
+import { noticePropertyLocation } from '@/features/notices/propertyLocation'
 import { documentFrame } from '@/features/pdf/documentFrame'
 import { loadPermitData, mergeContextOf } from '@/features/permits/permitData'
 import { townTemplate } from '@/features/templates/findTemplate'
@@ -58,6 +59,7 @@ export async function hearingNoticeInput(
     'hearing.kind': HEARING_KIND_LABELS[hearing.hearing.kind],
     'hearing.kindPhrase': lowerFirst(HEARING_KIND_LABELS[hearing.hearing.kind]),
     'notice.issuedOn': formatCivilDate(await townToday(db, new Date(), signal)),
+    'notice.propertyLocation': await noticePropertyLocation(db, hearing.hearing.applicationId),
   }
   return {
     input: {

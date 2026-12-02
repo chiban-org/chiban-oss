@@ -119,6 +119,7 @@ describe('renderTemplate', () => {
       'packet.title',
       'incomplete.reason',
       'incomplete.sentOn',
+      'notice.propertyLocation',
     ])
   })
 

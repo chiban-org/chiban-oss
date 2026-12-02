@@ -5,6 +5,7 @@ import type { Actor } from '@/features/auth/actor'
 import { recordCompletenessVote } from '@/features/boards/acceptance'
 import { markComplete } from '@/features/building/completeness'
 import { scheduleHearing } from '@/features/hearings/hearings'
+import { recordPropertyLocation } from '@/features/notices/propertyLocation'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { boardTypeBody, submitBoardApplication } from '@/test/boardFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
@@ -42,6 +43,17 @@ async function landBoardMeeting(date: string): Promise<string> {
 
 async function mapAmendment(withList: boolean): Promise<string> {
   const id = await submitBoardApplication(handle.db, world, XX_MA_TYPE_KEY, '2027-01-04')
+  await recordPropertyLocation(
+    handle.db,
+    world.staff,
+    {
+      applicationId: id,
+      geographicDescription: null,
+      crossStreets: 'Mill Street and Ferry Road',
+      atIntersection: false,
+    },
+    signal,
+  )
   if (withList) await issueListWithRecipients(handle.db, world, id, [recipient(1)], '2027-01-04')
   return id
 }

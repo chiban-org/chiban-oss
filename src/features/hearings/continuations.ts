@@ -23,6 +23,7 @@ export type ContinueError =
   | 'not_continuable'
   | 'no_issued_list'
   | 'determination_missing'
+  | 'property_location_missing'
   | 'list_out_of_date'
 
 export async function continueHearing(
