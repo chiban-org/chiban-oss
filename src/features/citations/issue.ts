@@ -13,6 +13,7 @@ import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { citationBoardName, storeCitationDocument } from '@/features/citations/citationPdf'
 import { citationClocks, packCitationRule, responseLength } from '@/features/citations/citationRule'
+import { curePeriodOpen } from '@/features/citations/curePeriod'
 import { entriesOfferedFor } from '@/features/citations/fineSchedule'
 import { type CitationService, serviceProblem } from '@/features/citations/issueChecks'
 import { computeSubjectDue } from '@/features/clocks/subjectDue'
@@ -58,6 +59,7 @@ export type IssueCitationError =
   | 'service_facts_missing'
   | 'delivery_before_issue'
   | 'citation_open'
+  | 'cure_period_open'
 
 const CLOSED_CASE_STATUSES: readonly string[] = ['resolved', 'closed']
 export const OPEN_CITATION_STATUSES = ['issued', 'hearing_requested'] as const
@@ -134,6 +136,8 @@ export async function issueCitation(
         and(eq(citations.findingId, finding.id), inArray(citations.status, OPEN_CITATION_STATUSES)),
       )
     if (open !== undefined) return err('citation_open')
+    const curing = { caseId: kase.id, findingId: finding.id, on: input.issuedOn }
+    if (await curePeriodOpen(tx, curing)) return err('cure_period_open')
     const problem = dateProblem(input, await townToday(tx, now, signal))
     if (problem !== null) return err(problem)
     const offered = await entriesOfferedFor(

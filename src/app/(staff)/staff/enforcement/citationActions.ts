@@ -39,6 +39,8 @@ const CITATION_COPY: Readonly<Record<string, string>> = {
   delivery_before_issue:
     'The copy for the town cannot be delivered before the citation was issued.',
   citation_open: 'That finding already has an open citation.',
+  cure_period_open:
+    'A notice gave the person until a later date to correct this violation. Cite it only after that date passes.',
   not_open: 'That citation is no longer waiting for a response.',
   before_issue: 'The response cannot be dated before the citation was issued.',
   late: 'The response came after the last day to respond, so the citation became a final order.',
