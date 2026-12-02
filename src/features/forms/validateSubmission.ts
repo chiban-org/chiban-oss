@@ -5,7 +5,7 @@ import {
   isNumberType,
   questionsOf,
 } from '@/features/forms/formSchema'
-import type { BoardKind, DecisionOutcome } from '@/features/packs/schema'
+import type { BoardKind, DecisionOutcome, LocalOptionValues } from '@/features/packs/schema'
 import { parseCivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -20,6 +20,7 @@ export interface ProjectFacts {
   outcome?: DecisionOutcome
   significantDecision?: boolean
   finalReviewBoard?: BoardKind
+  localOptions?: LocalOptionValues
 }
 
 export type FieldErrorCode =

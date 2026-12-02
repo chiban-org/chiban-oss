@@ -72,6 +72,21 @@ function outcomeText(outcome: DecisionOutcome): string {
   return OUTCOME_LABELS[outcome].toLowerCase()
 }
 
+function localOptionText(fact: Extract<FactCondition, { fact: 'localOption' }>): string {
+  const option = activePack().manifest.localOptions.options.find((o) => o.key === fact.option)
+  if (option === undefined) {
+    throw new AppError(ErrorIds.PACK_INVALID, 'clock condition names a missing local option', {
+      key: fact.option,
+    })
+  }
+  if (option.kind === 'on_off') {
+    return `${option.label.toLowerCase()} is ${fact.is === true ? 'on' : 'off'}`
+  }
+  const wanted = fact.is === undefined ? (fact.in ?? []) : [String(fact.is)]
+  const labels = wanted.map((key) => option.choices.find((c) => c.key === key)?.label ?? key)
+  return `the town's choice of ${option.label.toLowerCase()} is ${listInWords(labels, 'or')}`
+}
+
 function factText(fact: FactCondition): string {
   switch (fact.fact) {
     case 'classification':
@@ -90,6 +105,8 @@ function factText(fact: FactCondition): string {
         : 'the decision is not a significant land use decision'
     case 'finalReviewBoard':
       return `the ${listInWords(fact.in.map(boardLabel), 'or')} gives the last municipal approval`
+    case 'localOption':
+      return localOptionText(fact)
   }
 }
 

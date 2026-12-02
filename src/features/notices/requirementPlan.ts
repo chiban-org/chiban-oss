@@ -7,7 +7,7 @@ import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import type { NoticeChannel } from '@/features/notices/channels'
 import { applies } from '@/features/notices/requirementsFor'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
-import type { NoticeRequirementRule } from '@/features/packs/schema'
+import type { LocalOptionValues, NoticeRequirementRule } from '@/features/packs/schema'
 import { addDays, type CivilDate } from '@/types/civilDate'
 
 const EMPTY_FACTS: ProjectFacts = { classification: null, dwellingUnits: null, afterTheFact: false }
@@ -30,6 +30,7 @@ export interface PlanInput {
   townLeadDays: Record<string, number>
   publicChoice: 'public_posting' | 'newspaper' | null
   stage?: NoticeRequirementRule['stage']
+  options?: LocalOptionValues
 }
 
 function channelOf(rule: NoticeRequirementRule, choice: PlanInput['publicChoice']): NoticeChannel {
@@ -49,12 +50,13 @@ export function planRequirement(
   rule: NoticeRequirementRule,
   input: PlanInput,
 ): PlannedRequirement | null {
-  if (!applies(rule, input.flags, input.stage ?? 'before_hearing')) return null
+  const options = input.options ?? {}
+  if (!applies(rule, input.flags, input.stage ?? 'before_hearing', options)) return null
   const lead = ruleByKey(loadPack(), rule.leadRuleKey)
   if (lead.kind !== 'clock') return null
   const length = resolveRuleLength(
     lead,
-    { ...EMPTY_FACTS, determinations: determinationsOf(input.flags) },
+    { ...EMPTY_FACTS, determinations: determinationsOf(input.flags), localOptions: options },
     'fromSetting' in lead.length ? ruleByKey(loadPack(), lead.length.fromSetting) : null,
     input.townLeadDays[lead.key],
   )

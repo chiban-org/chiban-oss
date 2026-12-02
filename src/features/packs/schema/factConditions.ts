@@ -22,6 +22,16 @@ export const FactConditionSchema = z.union([
   z.object({ fact: z.literal('outcome'), in: z.array(DecisionOutcomeSchema).min(1) }),
   z.object({ fact: z.literal('significantDecision'), is: z.boolean() }),
   z.object({ fact: z.literal('finalReviewBoard'), in: z.array(BoardKindSchema).min(1) }),
+  z
+    .object({
+      fact: z.literal('localOption'),
+      option: z.string().min(1),
+      is: z.union([z.string().min(1), z.boolean()]).optional(),
+      in: z.array(z.string().min(1)).min(1).optional(),
+    })
+    .refine((c) => (c.is === undefined) !== (c.in === undefined), {
+      message: 'localOption needs exactly one of is and in',
+    }),
 ])
 export type FactCondition = z.infer<typeof FactConditionSchema>
 

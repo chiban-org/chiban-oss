@@ -6,6 +6,7 @@ import { loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { mayActOnApplication } from '@/features/authz/classificationScope'
 import { recordAdjustment } from '@/features/clocks/adjustClock'
+import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
 import { resolveClockLength } from '@/features/clocks/startClocks'
 import { assessFees } from '@/features/fees/assess'
 import { feeBalance } from '@/features/ledger/feeBalance'
@@ -24,7 +25,12 @@ export async function renewPermit(
 ): Promise<
   Result<
     { newDue: CivilDate },
-    'forbidden' | 'not_issued' | 'already_lapsed' | 'fees_incomplete' | 'renewal_fee_due'
+    | 'forbidden'
+    | 'not_issued'
+    | 'not_renewable'
+    | 'already_lapsed'
+    | 'fees_incomplete'
+    | 'renewal_fee_due'
   >
 > {
   signal.throwIfAborted()
@@ -60,6 +66,7 @@ export async function renewPermit(
     const pack = loadPack()
     const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
     if (rule.kind !== 'clock') return err('not_issued')
+    if (!adjustmentAllowed(rule, 'renewal')) return err('not_renewable')
     const validity = await resolveClockLength(tx, rule, app.facts, pack, signal)
     const newDue = addMonthsClamped(input.renewedOn, validity.value)
     await recordAdjustment(

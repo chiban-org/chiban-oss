@@ -9,6 +9,20 @@ function continuousIssues(rules: PackRule[]): string[] {
   })
 }
 
+function allowedAdjustmentIssues(rules: PackRule[]): string[] {
+  return rules.flatMap((r) => {
+    if (r.kind !== 'clock' || r.allowedAdjustments === undefined) return []
+    const issues: string[] = []
+    if (r.extension.allowed && !r.allowedAdjustments.includes('extension')) {
+      issues.push(`clock ${r.key} allows extension but allowedAdjustments omits it`)
+    }
+    if (r.waivable && !r.allowedAdjustments.includes('waiver')) {
+      issues.push(`clock ${r.key} is waivable but allowedAdjustments omits waiver`)
+    }
+    return issues
+  })
+}
+
 function fixedLeadDays(rules: PackRule[], rule: NoticeRequirementRule): number | null {
   const lead = rules.find((r) => r.key === rule.leadRuleKey)
   if (lead?.kind !== 'clock') return null
@@ -32,6 +46,7 @@ function earliestBeforeIssues(rules: PackRule[], rule: NoticeRequirementRule): s
 export function clockShapeIssues(rules: PackRule[]): string[] {
   return [
     ...continuousIssues(rules),
+    ...allowedAdjustmentIssues(rules),
     ...rules.flatMap((rule) =>
       rule.kind === 'notice_requirement' ? earliestBeforeIssues(rules, rule) : [],
     ),

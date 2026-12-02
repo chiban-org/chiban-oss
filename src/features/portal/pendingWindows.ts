@@ -12,6 +12,7 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { factMatches, onlyWhenConditions, rulesForEvent } from '@/features/clocks/ruleEngine'
 import { effectiveBindings } from '@/features/config/bindings'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
+import { optionSnapshotOf } from '@/features/localOptions/snapshot'
 import { loadPack } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
 import { inRuleGroup } from '@/features/packs/ruleGroups'
@@ -91,6 +92,7 @@ export async function pendingWindowLines(
     ...app.facts,
     outcome: decisionFacts.outcome,
     significantDecision: decisionFacts.significantDecision,
+    localOptions: optionSnapshotOf(app),
   }
   return events.flatMap((event) =>
     rulesForEvent(candidateRules(event, decisionFacts), event, bound, facts)

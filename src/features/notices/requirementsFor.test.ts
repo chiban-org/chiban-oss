@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { requirementsFor } from '@/features/notices/requirementsFor'
+import { applies, requirementsFor } from '@/features/notices/requirementsFor'
+import { localOptionManifestIssues } from '@/features/packs/localOptionChecks'
 import { classificationOf } from '@/features/packs/probes/probe'
 import { withPackForTest } from '@/features/packs/registry'
 import type { NoticeRequirementRule, StatePack } from '@/features/packs/schema'
+import { XX_PACK } from '@/test/packs/xx'
+import { XX_OPTION_NOTICE, XX_OPTION_NOTICE_RULE } from '@/test/packs/xx/optionNotice'
 import { xxWetlandPack } from '@/test/packs/xx/wetland'
 
 const keys = (classification: string, regionalImpact: boolean, desWithin: boolean) =>
@@ -59,4 +62,50 @@ describe('requirementsFor with two versions of a rule', () => {
         ),
       ).toEqual(['xx.zba.notice.mail@1', 'xx.zba.notice.wetland@2'])
     }))
+})
+
+describe('appliesWhen on a notice requirement', () => {
+  const MAIL = XX_PACK.manifest.rules.find((r) => r.key === 'xx.zba.notice.mail')
+  const FLAGS = { 'xx.wetland_buffer': true }
+
+  it('a rule with no appliesWhen applies under any options', () => {
+    if (MAIL?.kind !== 'notice_requirement') throw new Error('mail')
+    expect(applies(MAIL, {}, 'before_hearing', { 'xx.permits_issued': false })).toBe(true)
+    expect(applies(MAIL, {}, 'before_hearing')).toBe(true)
+  })
+
+  it('follows the option, and falls back to the pack default for an absent key', () =>
+    withPackForTest(XX_OPTION_NOTICE, () => {
+      const rule = XX_OPTION_NOTICE_RULE
+      expect(applies(rule, FLAGS, 'before_hearing', { 'xx.permits_issued': true })).toBe(true)
+      expect(applies(rule, FLAGS, 'before_hearing', { 'xx.permits_issued': false })).toBe(false)
+      expect(applies(rule, FLAGS, 'before_hearing', {})).toBe(true)
+      expect(applies(rule, FLAGS, 'before_hearing')).toBe(true)
+    }))
+
+  it('filters requirementsFor by the options', () =>
+    withPackForTest(XX_OPTION_NOTICE, () => {
+      const variance = classificationOf('xx.board_variance')
+      const under = (permits: boolean) =>
+        requirementsFor(variance, FLAGS, 'before_hearing', { 'xx.permits_issued': permits }).map(
+          (r) => r.key,
+        )
+      expect(under(true)).toContain('xx.opt.notice')
+      expect(under(false)).not.toContain('xx.opt.notice')
+    }))
+
+  it('names an unknown option on a notice requirement', () => {
+    const issues = (appliesWhen: NoticeRequirementRule['appliesWhen']) =>
+      localOptionManifestIssues({
+        ...XX_OPTION_NOTICE.manifest,
+        rules: [...XX_PACK.manifest.rules, { ...XX_OPTION_NOTICE_RULE, appliesWhen }],
+      })
+    expect(issues({ option: 'nope', is: true })).toContain(
+      'notice_requirement xx.opt.notice appliesWhen names unknown option nope',
+    )
+    expect(issues({ option: 'xx.permits_issued', in: ['a'] })).toEqual([
+      'notice_requirement xx.opt.notice appliesWhen uses in on on_off option xx.permits_issued',
+    ])
+    expect(issues({ option: 'xx.permits_issued', is: true })).toEqual([])
+  })
 })
