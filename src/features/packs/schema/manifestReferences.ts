@@ -88,19 +88,6 @@ export function regionalImpactRoleIssues(m: PackManifestData): string[] {
     : []
 }
 
-export function referenceAnswerIssues(m: PackManifestData): string[] {
-  return m.determinations
-    .filter((d) => d.key !== m.roles.determinations.regionalImpact)
-    .flatMap((d) =>
-      d.answers
-        .filter((a) => a.requires === 'reference')
-        .map(
-          (a) =>
-            `determination ${d.key} answer ${a.key} requires a reference, which only the regional impact workflow records`,
-        ),
-    )
-}
-
 export function conditionReferenceIssues(m: PackManifestData): string[] {
   const declared = new Set(m.determinations.map((d) => d.key))
   const notices = m.rules.flatMap((r) =>
@@ -234,7 +221,6 @@ export function contractReferenceIssues(m: PackManifestData): string[] {
     ...determinationReferenceIssues(m),
     ...regionalImpactWorkflowIssues(m),
     ...regionalImpactRoleIssues(m),
-    ...referenceAnswerIssues(m),
     ...conditionReferenceIssues(m),
     ...determinationFactIssues(m),
     ...agencyIssues(m),
