@@ -7,7 +7,7 @@ import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import {
   activeRows,
-  alreadyClosed,
+  alreadyHoliday,
   type ClosureError,
   type ClosureMoves,
   insertedId,
@@ -68,7 +68,7 @@ async function insertTownLegalHoliday(
   return await transactionResult<ClosureMoves, ClosureError>(db, async (tx) => {
     await lockClosuresExclusive(tx)
     const today = await townToday(tx, now, signal)
-    if (alreadyClosed(input.closedOn, await activeRows(tx))) return err('already_closed')
+    if (alreadyHoliday(input.closedOn, await activeRows(tx))) return err('already_closed')
     const before = await loadTownCalendar(tx, signal)
     const [row] = await tx
       .insert(officeClosures)
