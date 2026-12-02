@@ -76,6 +76,7 @@ export interface Vocabulary {
   recordsRequest: string
   governingBody: string
   appealsBoardLabel: string
+  planningBoardLabel: string
   boardLabel: Readonly<Record<string, string>>
   boardShort: Readonly<Record<string, string>>
   boardAbbrev: Readonly<Record<string, string>>
@@ -91,6 +92,7 @@ export function packVocabulary(): Vocabulary {
     recordsRequest: recordsRequest(),
     governingBody: governingBody(),
     appealsBoardLabel: functionBoardLabel('appeals'),
+    planningBoardLabel: functionBoardLabel('planning'),
     boardLabel: byBoard((t) => t.label),
     boardShort: byBoard((t) => t.shortLabel),
     boardAbbrev: byBoard((t) => t.abbreviation),

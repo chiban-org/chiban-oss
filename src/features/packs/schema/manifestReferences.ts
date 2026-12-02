@@ -88,19 +88,6 @@ export function regionalImpactRoleIssues(m: PackManifestData): string[] {
     : []
 }
 
-export function referenceAnswerIssues(m: PackManifestData): string[] {
-  return m.determinations
-    .filter((d) => d.key !== m.roles.determinations.regionalImpact)
-    .flatMap((d) =>
-      d.answers
-        .filter((a) => a.requires === 'reference')
-        .map(
-          (a) =>
-            `determination ${d.key} answer ${a.key} requires a reference, which only the regional impact workflow records`,
-        ),
-    )
-}
-
 export function conditionReferenceIssues(m: PackManifestData): string[] {
   const declared = new Set(m.determinations.map((d) => d.key))
   const notices = m.rules.flatMap((r) =>
@@ -220,6 +207,18 @@ function boardReferenceIssues(m: PackManifestData): string[] {
   return [...classifications, ...rules]
 }
 
+function codeEditionReferenceIssues(m: PackManifestData): string[] {
+  const declared = new Set(m.classifications.map((c) => c.key))
+  return m.codeEditions.flatMap((e) =>
+    (e.classifications ?? [])
+      .filter((key) => !declared.has(key))
+      .map(
+        (key) =>
+          `code edition ${e.key} names classification ${key}, which the pack does not declare`,
+      ),
+  )
+}
+
 export function contractReferenceIssues(m: PackManifestData): string[] {
   return [
     ...duplicateKeys(
@@ -238,11 +237,11 @@ export function contractReferenceIssues(m: PackManifestData): string[] {
     ...determinationReferenceIssues(m),
     ...regionalImpactWorkflowIssues(m),
     ...regionalImpactRoleIssues(m),
-    ...referenceAnswerIssues(m),
     ...conditionReferenceIssues(m),
     ...determinationFactIssues(m),
     ...agencyIssues(m),
     ...recipientReferenceIssues(m),
     ...boardReferenceIssues(m),
+    ...codeEditionReferenceIssues(m),
   ]
 }

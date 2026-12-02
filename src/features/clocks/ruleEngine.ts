@@ -4,10 +4,13 @@ import { computeDue, type DueResult } from '@/features/clocks/computeDue'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { evaluateCondition } from '@/features/forms/condition'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
+import { defaultOptionValues } from '@/features/localOptions/evaluate'
+import { loadPack } from '@/features/packs/loadPack'
 import type {
   ClockLength,
   ClockRule,
   FactCondition,
+  LocalOptionValue,
   OnlyWhen,
   PackRule,
   StartEvent,
@@ -21,6 +24,7 @@ export interface ResolvedLength {
   packDefault: number
 }
 
+type LocalOptionFact = Extract<FactCondition, { fact: 'localOption' }>
 type CaseCondition = Extract<ClockLength, { cases: unknown }>['cases'][number]['when']
 
 export function onlyWhenConditions(onlyWhen: OnlyWhen | undefined): readonly FactCondition[] {
@@ -30,6 +34,19 @@ export function onlyWhenConditions(onlyWhen: OnlyWhen | undefined): readonly Fac
 
 function onlyWhenMatches(onlyWhen: OnlyWhen, facts: ProjectFacts): boolean {
   return onlyWhenConditions(onlyWhen).every((c) => factMatches(c, facts))
+}
+
+function optionValueOf(option: string, facts: ProjectFacts): LocalOptionValue {
+  if (facts.localOptions !== undefined && Object.hasOwn(facts.localOptions, option)) {
+    return facts.localOptions[option] ?? null
+  }
+  return defaultOptionValues(loadPack().localOptions)[option] ?? null
+}
+
+function localOptionMatches(when: LocalOptionFact, facts: ProjectFacts): boolean {
+  const value = optionValueOf(when.option, facts)
+  if (when.is !== undefined) return value === when.is
+  return typeof value === 'string' && (when.in ?? []).includes(value)
 }
 
 export function factMatches(when: CaseCondition, facts: ProjectFacts): boolean {
@@ -43,6 +60,7 @@ export function factMatches(when: CaseCondition, facts: ProjectFacts): boolean {
   if (when.fact === 'finalReviewBoard') {
     return facts.finalReviewBoard !== undefined && when.in.includes(facts.finalReviewBoard)
   }
+  if (when.fact === 'localOption') return localOptionMatches(when, facts)
   return evaluateCondition(
     { field: 'dwellingUnits', op: 'gt', value: when.gt },
     { dwellingUnits: facts.dwellingUnits ?? 0 },
@@ -107,6 +125,7 @@ export function dueInputFor(
     clockType: rule.clockType,
     holidays: calendar.asOf(start),
     policy: calendar.policy,
+    ...(rule.continuous === true ? { continuous: true as const } : {}),
   }
 }
 

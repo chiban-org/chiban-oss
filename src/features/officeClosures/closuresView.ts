@@ -2,7 +2,8 @@ import { and, asc, isNull } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { officeClosures } from '@/db/schema'
 import { optionalHolidaysAround } from '@/features/officeClosures/optionalHolidays'
-import { type CivilDate, compareCivil } from '@/types/civilDate'
+import { activePack } from '@/features/packs/registry'
+import { type CivilDate, civilYear, compareCivil } from '@/types/civilDate'
 
 export interface OfficeClosuresView {
   optionalHolidays: {
@@ -14,6 +15,9 @@ export interface OfficeClosuresView {
   }[]
   observedKeys: string[]
   closures: { id: string; closedOn: CivilDate; reason: string }[]
+  townLegalHolidays: { id: string; closedOn: CivilDate; reason: string; closesBooking: boolean }[]
+  bookingClosedKeys: string[]
+  offersLegalHolidays: boolean
 }
 
 function nextOptionalHolidays(today: CivilDate) {
@@ -49,7 +53,29 @@ export async function loadOfficeClosuresView(
       row.kind === 'observed_holiday' && row.holidayKey !== null ? [row.holidayKey] : [],
     ),
   )
+  const year = civilYear(today)
   return {
+    offersLegalHolidays: [...activePack().holidays(year), ...activePack().holidays(year + 1)].some(
+      (holiday) => holiday.status === 'legal_holiday',
+    ),
+    bookingClosedKeys: active.flatMap((row) =>
+      row.kind === 'booking_closed_holiday' && row.holidayKey !== null ? [row.holidayKey] : [],
+    ),
+    townLegalHolidays: active.flatMap((row) =>
+      row.kind === 'town_legal_holiday' &&
+      row.closedOn !== null &&
+      row.reason !== null &&
+      row.closesBooking !== null
+        ? [
+            {
+              id: row.id,
+              closedOn: row.closedOn as CivilDate,
+              reason: row.reason,
+              closesBooking: row.closesBooking,
+            },
+          ]
+        : [],
+    ),
     observedKeys: [...observedKeys],
     optionalHolidays: nextOptionalHolidays(today).map((holiday) => ({
       ...holiday,

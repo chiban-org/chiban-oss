@@ -62,6 +62,7 @@ async function requestReceived(receivedOn: string): Promise<string> {
         receivedOn: receivedOn as CivilDate,
         receivedVia: 'email',
         description: 'Minutes',
+        residencyStatementRequired: false,
         createdBy: admin.userId,
       },
       { kind: 'user', userId: admin.userId },

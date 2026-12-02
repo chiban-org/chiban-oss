@@ -15,6 +15,7 @@ import { documentFrame } from '@/features/pdf/documentFrame'
 import type { FrameContact } from '@/features/pdf/frame'
 import type { PdfBlock } from '@/features/pdf/renderPdf'
 import { OTHER_LAW_EXEMPTION_LABEL, packExemptions } from '@/features/rtk/exemptions'
+import { residencyDenialBlocks } from '@/features/rtk/residencyLetter'
 import { publishedTemplate } from '@/features/templates/findTemplate'
 import { type DocumentInput, renderDocumentOrDefault } from '@/features/templates/templateBlocks'
 import { townToday } from '@/features/town/today'
@@ -113,6 +114,7 @@ function responseBlocks(
   const blocks: PdfBlock[] = []
   const lead = leadSentence(request, occasion)
   if (lead !== null) blocks.push({ kind: 'paragraph', text: lead })
+  if (kind === 'denied') blocks.push(...residencyDenialBlocks(request))
   if (occasion !== 'release' && kind === 'acknowledged' && request.clarificationQuestion !== null) {
     blocks.push(...questionBlocks(request.clarificationQuestion, contact))
   }
@@ -138,6 +140,17 @@ function statementHistory(statements: TimeStatement[]): PdfBlock[] {
   }))
 }
 
+function inspectionRows(s: TimeStatement): { label: string; value: string }[] {
+  return [
+    ...(s.inspectionPlace === null
+      ? []
+      : [{ label: 'Place of inspection', value: s.inspectionPlace }]),
+    ...(s.inspectionTime === null
+      ? []
+      : [{ label: 'Time of inspection', value: s.inspectionTime }]),
+  ]
+}
+
 function statementBlocks(statements: TimeStatement[], asHistory: boolean): PdfBlock[] {
   if (asHistory) return statementHistory(statements)
   const blocks: PdfBlock[] = []
@@ -149,6 +162,7 @@ function statementBlocks(statements: TimeStatement[], asHistory: boolean): PdfBl
         { label: 'Statement made', value: formatCivilDate(s.statedOn) },
         { label: activePack().labels.timeStatementDateLabel, value: formatCivilDate(s.statedDate) },
         { label: 'Reason', value: s.delayReason },
+        ...inspectionRows(s),
       ],
     })
     if (s.costEstimate.length > 0) {

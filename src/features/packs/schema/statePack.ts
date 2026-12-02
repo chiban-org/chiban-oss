@@ -12,6 +12,7 @@ import type { StarterBundle } from './starterBundle'
 export type PackHoliday =
   | { date: CivilDate; name: string; citation: string; status: 'closed_by_law' }
   | { date: CivilDate; name: string; citation: string; status: 'office_may_close'; key: string }
+  | { date: CivilDate; name: string; citation: string; status: 'legal_holiday'; key: string }
 
 interface PackParcelIdFormatBase {
   key: string
@@ -69,8 +70,22 @@ export interface PackPortal {
   officeClassifications: readonly string[]
 }
 
+export interface ResidencyCategory {
+  key: string
+  label: string
+  citation: string
+  inStatement: boolean
+}
+
+export interface ResidencyRule {
+  categories: readonly ResidencyCategory[]
+  citation: string
+}
+
 export interface PackRecordsRequests {
   acknowledgement: boolean
+  residency: ResidencyRule | null
+  delayInspection: { citation: string } | null
 }
 
 export interface PackSpatial {

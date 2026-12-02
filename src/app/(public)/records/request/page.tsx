@@ -2,6 +2,8 @@ import { eq } from 'drizzle-orm'
 import type { Metadata } from 'next'
 import { db } from '@/db/client'
 import { users } from '@/db/schema'
+import { residencyQuestion } from '@/features/rtk/residency'
+import { getTownSettings } from '@/features/town/settings'
 import { portalActorOrNull } from '@/server/requirePortal'
 import { RecordsRequestForm } from './RecordsRequestForm'
 
@@ -21,6 +23,14 @@ async function signedInEmail(): Promise<string | null> {
   return user?.email ?? null
 }
 
+async function residencyAsk() {
+  const question = residencyQuestion()
+  if (question === null) return null
+  const settings = await getTownSettings(db, AbortSignal.timeout(SESSION_TIMEOUT_MS))
+  const required = settings.ok && settings.value.records.requireResidencyStatement
+  return { question, required }
+}
+
 export default async function RecordsRequestPage() {
   const email = await signedInEmail()
   return (
@@ -30,7 +40,7 @@ export default async function RecordsRequestPage() {
         Anyone can ask to see or get copies of the public records the town keeps. You do not need an
         account. Tell the town what you are looking for and where to send the answer.
       </p>
-      <RecordsRequestForm email={email} />
+      <RecordsRequestForm email={email} residency={await residencyAsk()} />
     </main>
   )
 }

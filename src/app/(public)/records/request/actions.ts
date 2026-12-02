@@ -19,11 +19,14 @@ const FieldsSchema = z.object({
   requesterName: optionalText('your name', { max: 200 }),
   email: emailAddress('your email address'),
   phone: optionalPhone('your phone'),
+  residencyCategory: optionalText('your statement', { max: 100 }),
 })
 
 const REFUSED = {
   invalid: 'The request could not be saved. Check each field and try again.',
   rate_limited: 'Too many requests were sent from here. Wait an hour and try again.',
+  residency_required: errorCopy('residency_required'),
+  unknown_residency: errorCopy('unknown_residency'),
 } as const
 
 export async function submitRecordsRequestAction(formData: FormData): Promise<ActionResult> {
@@ -41,6 +44,7 @@ export async function submitRecordsRequestAction(formData: FormData): Promise<Ac
       clientKey: clientKey((await headers()).get('x-forwarded-for')),
       ...(v.requesterName === null ? {} : { requesterName: v.requesterName }),
       ...(v.phone === null ? {} : { phone: v.phone }),
+      ...(v.residencyCategory === null ? {} : { residencyCategory: v.residencyCategory }),
     },
   )
   if (!result.ok) return { ok: false, error: REFUSED[result.error] }

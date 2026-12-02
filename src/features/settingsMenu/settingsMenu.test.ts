@@ -13,6 +13,7 @@ import {
 import { activeHref } from '@/features/staffNav/access'
 import { mayOpen } from '@/features/staffNav/navItems'
 import { XX_PACK } from '@/test/packs/xx'
+import { XX_RESIDENCY } from '@/test/packs/xx/residency'
 
 const GRANTS = new Map(Object.entries(DEFAULT_GRANTS))
 
@@ -32,7 +33,7 @@ describe('settings menu', () => {
 
   it('shows an admin every settings page, the town group first', () => {
     const labels = labelsFor('admin')
-    expect(labels).toHaveLength(SETTINGS_MENU_ITEMS.length)
+    expect(labels).toHaveLength(SETTINGS_MENU_ITEMS.filter((item) => item.shown?.() ?? true).length)
     expect(labels.slice(0, 7)).toEqual([
       'Town profile',
       'Office closures',
@@ -167,5 +168,21 @@ describe('local options in settings', () => {
     expect(SETTINGS_KEYWORDS.get(href)).toBe(
       'building permits enabled issue code residents threshold local options ordinance',
     )
+  })
+})
+
+describe('records requests in settings', () => {
+  const href = '/staff/settings/records'
+  const shownFor = (role: Role) => settingsMenuFor(viewerOf(role)).some((i) => i.href === href)
+
+  it('shows the entry only under a pack with a residency rule', () => {
+    withPackForTest(XX_RESIDENCY, () => expect(shownFor('admin')).toBe(true))
+    withPackForTest(XX_PACK, () => expect(shownFor('admin')).toBe(false))
+    withPackForTest(XX_RESIDENCY, () => expect(shownFor('staff')).toBe(false))
+  })
+
+  it('keeps the page closed to everyone under a pack with no residency rule', () => {
+    withPackForTest(XX_PACK, () => expect(mayOpen(href, viewerOf('admin'))).toBe(false))
+    withPackForTest(XX_RESIDENCY, () => expect(mayOpen(href, viewerOf('admin'))).toBe(true))
   })
 })

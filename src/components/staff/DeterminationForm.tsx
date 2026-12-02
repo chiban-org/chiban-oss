@@ -1,10 +1,11 @@
 import { recordDeterminationAction } from '@/app/(staff)/staff/boards/determinationActions'
 import { ActionForm } from '@/components/ActionForm'
-import { AreaField, SelectField } from '@/components/staff/fields'
+import { AreaField, SelectField, TextField } from '@/components/staff/fields'
 import type { DeterminationView } from '@/features/determinations/panelView'
 
 const REASON_HINT =
   'Required when the answer differs from the map or does not apply. The map measures from the parcel, not the building site.'
+const REFERENCE_HINT = 'Needed when the answer rests on another agency or office record.'
 const SUPPLIER_HINT = 'Needed when the project is within the area.'
 
 export function DeterminationForm({
@@ -17,6 +18,7 @@ export function DeterminationForm({
   const asksReason = view.answers.some(
     (a) => a.requires === 'reason' || a.requires === 'reason_unless_suggested',
   )
+  const asksReference = view.answers.some((a) => a.requires === 'reference')
   const asksSupplier = view.answers.some((a) => a.requires === 'supplier')
   const form = (
     <ActionForm
@@ -39,6 +41,14 @@ export function DeterminationForm({
         ]}
       />
       {asksReason ? <AreaField label="Reason" name="reason" hint={REASON_HINT} /> : null}
+      {asksReference ? (
+        <TextField
+          label="Reference"
+          name="reference"
+          defaultValue={view.current.reference}
+          hint={REFERENCE_HINT}
+        />
+      ) : null}
       {asksSupplier ? (
         <SelectField
           label="Water supplier"

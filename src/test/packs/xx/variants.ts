@@ -35,7 +35,7 @@ const withoutBuilding = XX_PACK.manifest.rules.filter((r) => !BUILDING_RULE_KEYS
 
 export const XX_NO_BUILDING: StatePack = xxPackWith({
   roles: {
-    classifications: { buildingPermit: null },
+    classifications: { buildingPermit: [] },
     rules: { buildingPermitDecision: null, buildingCodeOrder: null },
     ruleGroups: { building: [] },
   },

@@ -5,7 +5,7 @@ import { stateLabel } from '@/features/applications/stateLabel'
 import { regionalGateDefinitions } from '@/features/boards/regionalGate'
 import { codeEditionApplies } from '@/features/building/codeEditionApplies'
 import { buildingGateDefinitions } from '@/features/building/gates'
-import { censusClassification } from '@/features/census/classify'
+import { censusBuildingClassifications } from '@/features/census/classify'
 import { ruleChoicesFor } from '@/features/config/ruleChoices'
 import { decisionDeadlineKeys } from '@/features/decisions/decisionClocks'
 import { varianceGateDefinitions } from '@/features/decisions/recordingGate'
@@ -107,8 +107,8 @@ describe('a fictional pack with no building permit', () => {
   })
 
   it('has no census classification', () => {
-    withPackForTest(XX_NO_BUILDING, () => expect(censusClassification()).toBeNull())
-    expect(censusClassification()).toBe('nh.building_permit')
+    withPackForTest(XX_NO_BUILDING, () => expect(censusBuildingClassifications()).toEqual([]))
+    expect(censusBuildingClassifications()).toEqual(['nh.building_permit'])
   })
 
   it('offers no code edition record', () => {

@@ -15,6 +15,7 @@ export const townSettings = pgTable(
     serviceStatus: text('service_status', { enum: SERVICE_STATUSES }).notNull().default('active'),
     serviceStatusSince: date('service_status_since', { mode: 'string' }),
     exportWindowDays: integer('export_window_days').notNull().default(90),
+    requireResidencyStatement: boolean('require_residency_statement').notNull().default(false),
     anonymousIntakeEnabled: boolean('anonymous_intake_enabled').notNull().default(false),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

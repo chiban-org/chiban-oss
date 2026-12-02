@@ -25,13 +25,22 @@ function summarize(entry: CodeEditionEntry, elected: boolean): ResolvedEdition {
   return { editionKey: entry.key, label: entry.label, status: entry.status, elected }
 }
 
+function governsClassification(entry: CodeEditionEntry, classification: string | undefined) {
+  return (
+    classification === undefined ||
+    entry.classifications === undefined ||
+    entry.classifications.includes(classification)
+  )
+}
+
 export function resolveCodeEdition(
   table: CodeEditionEntry[],
   receiptDate: CivilDate,
   election?: string,
+  classification?: string,
 ): Result<ResolvedEdition, EditionError> {
   const governing = [...table]
-    .filter((e) => e.effectiveFrom <= receiptDate)
+    .filter((e) => e.effectiveFrom <= receiptDate && governsClassification(e, classification))
     .sort((a, b) => (a.effectiveFrom < b.effectiveFrom ? 1 : -1))[0]
   if (governing === undefined) return err('no_edition_for_date')
   if (election === undefined || election === governing.key) return ok(summarize(governing, false))
@@ -42,6 +51,15 @@ export function resolveCodeEdition(
     return err('election_not_allowed')
   }
   return ok(summarize(elected, true))
+}
+
+export function editionsInForce(table: CodeEditionEntry[], date: CivilDate): ResolvedEdition[] {
+  const scopes = [...new Set(table.flatMap((e) => e.classifications ?? []))]
+  const resolved = (scopes.length === 0 ? [undefined] : scopes).flatMap((scope) => {
+    const edition = resolveCodeEdition(table, date, undefined, scope)
+    return edition.ok ? [edition.value] : []
+  })
+  return resolved.filter((e, i) => resolved.findIndex((r) => r.editionKey === e.editionKey) === i)
 }
 
 export async function recordCodeEdition(
@@ -59,7 +77,12 @@ export async function recordCodeEdition(
   const app = await loadApplicationContext(db, input.applicationId, signal)
   if (app === null) return err('not_found')
   if (app.receivedDate === null) return err('not_submitted')
-  const resolved = resolveCodeEdition(loadPack().codeEditions, app.receivedDate, input.election)
+  const resolved = resolveCodeEdition(
+    loadPack().codeEditions,
+    app.receivedDate,
+    input.election,
+    app.typeBody.classification,
+  )
   if (!resolved.ok) return err(resolved.error)
   return await transactionResult(db, async (tx) => {
     const amendments = await amendmentsInForce(tx, app.receivedDate as CivilDate, signal)

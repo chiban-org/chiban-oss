@@ -9,7 +9,7 @@ import {
   townSections,
   violationFindings,
 } from '@/db/schema'
-import { resolveCodeEdition } from '@/features/building/codeEdition'
+import { editionsInForce } from '@/features/building/codeEdition'
 import { provisionKindEnforced } from '@/features/enforcement/provisionKindCutoff'
 import {
   stateCodeReference,
@@ -122,8 +122,7 @@ export interface SuggestionScope {
 }
 
 function editionOn(date: CivilDate): string[] {
-  const resolved = resolveCodeEdition(loadPack().codeEditions, date)
-  return resolved.ok ? [resolved.value.editionKey] : []
+  return editionsInForce(loadPack().codeEditions, date).map((e) => e.editionKey)
 }
 
 async function parcelPermitEditions(db: DbOrTx, parcelId: string | null): Promise<string[]> {

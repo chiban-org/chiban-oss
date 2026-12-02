@@ -90,6 +90,15 @@ describe('the source water determination in a pack without one', () => {
     )
     expect(panel).not.toBeNull()
     expect(panel?.determinations).toEqual([])
+    expect(panel?.proofMethods).toEqual([
+      'certified_mail',
+      'certificate_of_mailing',
+      'other_carrier_with_evidence',
+      'first_class_mail',
+      'newspaper_publication',
+      'posting',
+      'website_posting',
+    ])
   })
 
   it('refuses the action under New Hampshire with a plain error and stores nothing', async () => {

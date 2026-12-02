@@ -97,6 +97,7 @@ function observeEdition(entry: CodeEditionEntry): unknown {
     elected: ['2024-09-01', '2025-02-01'].map((date) =>
       resolveCodeEdition(table, d(date), prior.key),
     ),
+    forPermit: resolveCodeEdition(table, d('2025-02-01'), undefined, 'nh.building_permit'),
     description: describeCodeEdition(entry, d('2025-08-01')),
   }
 }
@@ -172,6 +173,7 @@ export function otherProbes(): Record<string, FieldProbe> {
       electionWindow:
         e.electionWindow === null ? null : { ...e.electionWindow, mayElect: ['other'] },
     })),
+    'code_edition.classifications': editionProbe((e) => ({ ...e, classifications: ['other'] })),
     'code_edition.citation.label': editionProbe((e) => ({
       ...e,
       citation: { ...e.citation, label: 'Changed' },

@@ -8,7 +8,13 @@ import { loadOfficeClosuresView } from '@/features/officeClosures/closuresView'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
 import { requireStaffContext } from '@/server/requireStaff'
-import { addClosureAction, removeClosureAction, setHolidayObservedAction } from './actions'
+import {
+  addClosureAction,
+  addTownLegalHolidayAction,
+  removeClosureAction,
+  removeTownLegalHolidayAction,
+  setHolidayObservedAction,
+} from './actions'
 
 export const metadata: Metadata = { title: 'Office closures' }
 
@@ -88,6 +94,54 @@ export default async function OfficeClosuresPage() {
           <TextField label="Reason" name="reason" required hint="For example, snow day." />
         </ActionForm>
       </section>
+      {view.offersLegalHolidays ? (
+        <section aria-label="Legal holidays the town adds" className="mt-8 max-w-xl">
+          <h2>Legal holidays the town adds</h2>
+          <p>
+            A day the Governor proclaims counts like a statutory legal holiday. Chiban skips it when
+            it works out deadlines.
+          </p>
+          {view.townLegalHolidays.length === 0 ? null : (
+            <ul className="mb-4 grid gap-2">
+              {view.townLegalHolidays.map((holiday) => (
+                <li
+                  key={holiday.id}
+                  className="flex items-center justify-between gap-3 rounded-md border p-3"
+                >
+                  <span>
+                    {`${formatCivilDate(holiday.closedOn)}, ${holiday.reason}`}
+                    {holiday.closesBooking ? ', closed for inspection booking' : ''}
+                  </span>
+                  <ActionForm
+                    action={removeTownLegalHolidayAction}
+                    submitLabel="Remove"
+                    submitAccessibleLabel={`Remove the legal holiday on ${formatCivilDate(holiday.closedOn)}`}
+                    confirm={{
+                      title: `Remove the legal holiday on ${formatCivilDate(holiday.closedOn)}?`,
+                      body: 'Deadlines that were already moved stay where they are. Only new deadlines count that day as an open day.',
+                      confirmLabel: 'Remove legal holiday',
+                    }}
+                    compact
+                  >
+                    <input type="hidden" name="closureId" value={holiday.id} />
+                  </ActionForm>
+                </li>
+              ))}
+            </ul>
+          )}
+          <h3>Add a legal holiday</h3>
+          <ActionForm action={addTownLegalHolidayAction} submitLabel="Add legal holiday">
+            <TextField label="Day" name="closedOn" type="date" required />
+            <TextField
+              label="Reason"
+              name="reason"
+              required
+              hint="For example, a day of thanksgiving."
+            />
+            <CheckField name="closesBooking" label="Closed for inspection booking" />
+          </ActionForm>
+        </section>
+      ) : null}
     </main>
   )
 }

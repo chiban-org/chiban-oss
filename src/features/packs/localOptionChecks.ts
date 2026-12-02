@@ -1,4 +1,5 @@
-import type { PackRule } from '@/features/packs/schema'
+import type { FactCondition, PackRule } from '@/features/packs/schema'
+import { clockFactConditions } from '@/features/packs/schema/clockFacts'
 import type {
   LocalOption,
   LocalOptionCondition,
@@ -64,12 +65,11 @@ function constraintIssues(
   return issues
 }
 
-function gateConditionIssues(
-  gateKey: string,
+function conditionIssues(
+  where: string,
   condition: LocalOptionCondition,
   options: Map<string, LocalOption>,
 ): string[] {
-  const where = `gate ${gateKey} appliesWhen`
   const option = options.get(condition.option)
   if (!option) return [`${where} names unknown option ${condition.option}`]
   if ('is' in condition) {
@@ -84,10 +84,58 @@ function gateConditionIssues(
     .map((value) => `${where} value ${value} is not a choice of ${option.key}`)
 }
 
+type OptionFact = Extract<FactCondition, { fact: 'localOption' }>
+
+function factIssues(
+  clockKey: string,
+  fact: OptionFact,
+  options: Map<string, LocalOption>,
+): string[] {
+  const where = `clock ${clockKey} localOption`
+  const option = options.get(fact.option)
+  if (!option) return [`${where} names unknown option ${fact.option}`]
+  if (fact.is !== undefined) {
+    const fits =
+      option.kind === 'on_off' ? typeof fact.is === 'boolean' : typeof fact.is === 'string'
+    if (!fits) return [`${where} on ${option.key} uses is ${String(fact.is)} of the wrong type`]
+    if (option.kind === 'choice' && option.choices.length > 0) {
+      const value = String(fact.is)
+      return option.choices.some((c) => c.key === value)
+        ? []
+        : [`${where} value ${value} is not a choice of ${option.key}`]
+    }
+    return []
+  }
+  const values = fact.in ?? []
+  if (option.kind !== 'choice') return [`${where} uses in on ${option.kind} option ${option.key}`]
+  const choiceKeys = new Set(option.choices.map((c) => c.key))
+  return values
+    .filter((value) => !choiceKeys.has(value))
+    .map((value) => `${where} value ${value} is not a choice of ${option.key}`)
+}
+
+function noticeIssues(rules: PackRule[], options: Map<string, LocalOption>): string[] {
+  return rules.flatMap((rule) =>
+    rule.kind === 'notice_requirement' && rule.appliesWhen !== undefined
+      ? conditionIssues(`notice_requirement ${rule.key} appliesWhen`, rule.appliesWhen, options)
+      : [],
+  )
+}
+
+function clockIssues(rules: PackRule[], options: Map<string, LocalOption>): string[] {
+  return rules.flatMap((rule) =>
+    rule.kind === 'clock'
+      ? clockFactConditions(rule).flatMap((c) =>
+          c.fact === 'localOption' ? factIssues(rule.key, c, options) : [],
+        )
+      : [],
+  )
+}
+
 function gateIssues(rules: PackRule[], options: Map<string, LocalOption>): string[] {
   return rules.flatMap((rule) =>
     rule.kind === 'gate' && rule.appliesWhen !== undefined
-      ? gateConditionIssues(rule.key, rule.appliesWhen, options)
+      ? conditionIssues(`gate ${rule.key} appliesWhen`, rule.appliesWhen, options)
       : [],
   )
 }
@@ -105,5 +153,7 @@ export function localOptionManifestIssues(
     ...options.flatMap((o) => optionIssues(o, classificationKeys)),
     ...constraints.flatMap((c) => constraintIssues(c, byKey, factKeys)),
     ...gateIssues(m.rules, byKey),
+    ...clockIssues(m.rules, byKey),
+    ...noticeIssues(m.rules, byKey),
   ]
 }

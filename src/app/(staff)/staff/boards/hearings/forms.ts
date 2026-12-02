@@ -44,6 +44,12 @@ export const RECORD_PROOF_FORM = z.object({
   reference: optionalText('the tracking number', { max: 200 }),
   effectiveOn: civilDate('the date of the proof'),
   documentId: recordId('the certificate or receipt'),
+  additional: checkbox(),
+})
+
+export const ATTEST_SIGN_FORM = z.object({
+  proofId: recordId('the sign posting'),
+  attestedOn: civilDate('the date the sign was still standing'),
 })
 
 export const HEARING_ONLY_FORM = z.object({ hearingId: hearingId() })

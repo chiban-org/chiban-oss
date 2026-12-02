@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import {
+  RTK_DENIAL_REASONS,
   RTK_RECEIVED_VIA,
   RTK_RELEASE_METHODS,
   RTK_RESPONSE_KINDS,
@@ -11,6 +12,7 @@ import {
   choice,
   civilDate,
   emailAddress,
+  optionalChoice,
   optionalCivilDate,
   optionalMoneyCents,
   optionalText,
@@ -19,6 +21,7 @@ import {
   requiredText,
   wholeNumber,
 } from '@/features/input/schemas'
+import { activePack } from '@/features/packs/registry'
 import { OTHER_LAW_EXEMPTION_KEY } from '@/features/packs/schema'
 import { exemptionKeys } from '@/features/rtk/exemptions'
 import { RECORDS_COPY } from '@/server/recordsAction'
@@ -45,6 +48,7 @@ export const logRequestForm = (today: CivilDate) =>
     requesterName: optionalText('the requester name', { max: 200 }),
     requesterContact: optionalText('the requester contact', { max: 300 }),
     description: requiredText('what was asked for', { max: 5000 }),
+    residencyCategory: optionalText('the residency statement', { max: 100 }),
   })
 
 type FirstResponse = {
@@ -54,6 +58,9 @@ type FirstResponse = {
   clarification: string | null
   statedDate: CivilDate | null
   delayReason: string | null
+  inspectionPlace: string | null
+  inspectionTime: string | null
+  denialReason: string | null
   costLabel: string | null
   costDollars: number | null
 }
@@ -63,6 +70,8 @@ type Refuse = (path: string, message: string) => void
 function refuseOutsideTimeStatement(v: FirstResponse, refuse: Refuse): void {
   if (v.statedDate !== null) refuse('statedDate', ONLY_WITH_MORE_TIME)
   if (v.delayReason !== null) refuse('delayReason', ONLY_WITH_MORE_TIME)
+  if (v.inspectionPlace !== null) refuse('inspectionPlace', ONLY_WITH_MORE_TIME)
+  if (v.inspectionTime !== null) refuse('inspectionTime', ONLY_WITH_MORE_TIME)
   if (v.costLabel !== null) refuse('costLabel', CHARGE_ONLY_WITH_MORE_TIME)
   if (v.costDollars !== null) refuse('costDollars', CHARGE_ONLY_WITH_MORE_TIME)
 }
@@ -71,6 +80,10 @@ function refuseIncompleteTimeStatement(v: FirstResponse, refuse: Refuse): void {
   if (v.statedDate === null || v.statedDate < v.respondedOn)
     refuse('statedDate', RECORDS_COPY.stated_date_required ?? '')
   if (v.delayReason === null) refuse('delayReason', 'Enter why more time is needed.')
+  if (activePack().recordsRequests.delayInspection !== null) {
+    if (v.inspectionPlace === null) refuse('inspectionPlace', 'Enter the place of inspection.')
+    if (v.inspectionTime === null) refuse('inspectionTime', 'Enter the time of inspection.')
+  }
   if (v.costLabel !== null && v.costDollars === null) refuse('costDollars', 'Enter the charge.')
   if (v.costLabel === null && v.costDollars !== null)
     refuse('costLabel', 'Enter what the charge is for.')
@@ -83,6 +96,8 @@ function refuseMisplacedResponseFields(v: FirstResponse, ctx: z.RefinementCtx): 
   if (!posted && v.websiteUrl !== null) refuse('websiteUrl', ONLY_WITH_WEBSITE)
   if (v.kind !== 'acknowledged' && v.clarification !== null)
     refuse('clarification', ONLY_WITH_ACKNOWLEDGEMENT)
+  if (v.kind !== 'denied' && v.denialReason !== null)
+    refuse('denialReason', 'Leave this unticked unless the response is a denial.')
   if (v.kind === 'time_statement') refuseIncompleteTimeStatement(v, refuse)
   else refuseOutsideTimeStatement(v, refuse)
 }
@@ -97,6 +112,9 @@ export const firstResponseForm = (today: CivilDate) =>
       clarification: optionalText('a question for the requester', { max: 2000 }),
       statedDate: optionalCivilDate('the date the town will respond by'),
       delayReason: optionalText('a reason', { max: 2000 }),
+      inspectionPlace: optionalText('the place of inspection', { max: 500 }),
+      inspectionTime: optionalText('the time of inspection', { max: 500 }),
+      denialReason: optionalChoice('a reason', RTK_DENIAL_REASONS),
       costLabel: optionalText('a charge description', { max: 200 }),
       costDollars: optionalMoneyCents('the charge'),
     })
@@ -106,6 +124,7 @@ export const denyRequestForm = (today: CivilDate) =>
   z.object({
     requestId: requestIdField(),
     deniedOn: civilDate('the date of the denial', { latest: today }),
+    denialReason: optionalChoice('a reason', RTK_DENIAL_REASONS),
   })
 
 export const withholdingForm = () =>

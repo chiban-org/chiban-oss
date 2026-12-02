@@ -8,6 +8,7 @@ export const PROOF_METHODS = [
   'newspaper_publication',
   'posting',
   'website_posting',
+  'sign_posting',
 ] as const
 export type ProofMethod = (typeof PROOF_METHODS)[number]
 
@@ -19,6 +20,7 @@ export const ALLOWED_METHODS: Record<NoticeChannel, ProofMethod[]> = {
   public_posting: ['posting'],
   bulletin_board: ['posting'],
   website: ['website_posting'],
+  on_property_sign: ['sign_posting'],
 }
 
 export const PROOF_METHOD_LABELS: Record<ProofMethod, string> = {
@@ -29,6 +31,12 @@ export const PROOF_METHOD_LABELS: Record<ProofMethod, string> = {
   newspaper_publication: 'Newspaper publication',
   posting: 'Posting',
   website_posting: 'Website posting',
+  sign_posting: 'Sign posting',
+}
+
+export function proofMethodsFor(channels: readonly string[]): ProofMethod[] {
+  const withoutSign = PROOF_METHODS.filter((m) => m !== 'sign_posting')
+  return channels.includes('on_property_sign') ? [...withoutSign, 'sign_posting'] : withoutSign
 }
 
 export function methodAllowed(channel: NoticeChannel, method: ProofMethod): boolean {

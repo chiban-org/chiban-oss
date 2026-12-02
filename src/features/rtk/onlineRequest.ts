@@ -8,6 +8,11 @@ import { renderWording } from '@/features/notifications/wording/renderWording'
 import { wordingFor } from '@/features/notifications/wording/wordingEdits'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { insertRequest } from '@/features/rtk/requests'
+import {
+  type ResidencyIssue,
+  residencyCategoryIssue,
+  residencyStatementRequired,
+} from '@/features/rtk/residency'
 import { townToday } from '@/features/town/today'
 import { log } from '@/server/log'
 import { createRateLimiter } from '@/server/rateLimiter'
@@ -32,6 +37,7 @@ const OnlineSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(320),
   phone: z.string().trim().min(1).max(40).optional(),
   description: z.string().trim().min(1).max(MAX_REQUEST_CHARS),
+  residencyCategory: z.string().trim().min(1).max(100).optional(),
   clientKey: z.string().min(1).max(200),
 })
 
@@ -82,12 +88,15 @@ export interface OnlineRequestContext {
 export async function submitOnlineRequest(
   context: OnlineRequestContext,
   input: OnlineRequestInput,
-): Promise<Result<OnlineRequestReceipt, 'invalid' | 'rate_limited'>> {
+): Promise<Result<OnlineRequestReceipt, 'invalid' | 'rate_limited' | ResidencyIssue>> {
   const { db, mail, signal, now = new Date() } = context
   signal.throwIfAborted()
   const parsed = OnlineSchema.safeParse(input)
   if (!parsed.success) return err('invalid')
   const value = parsed.data
+  const required = await residencyStatementRequired(db, signal)
+  const issue = residencyCategoryIssue(value.residencyCategory, required)
+  if (issue !== null) return err(issue)
   if (!takeAllowance(value.email, value.clientKey)) return err('rate_limited')
   const receivedOn = await townToday(db, now, signal)
   const created = await db.transaction(async (tx) => {
@@ -100,6 +109,8 @@ export async function submitOnlineRequest(
         requesterName: value.requesterName,
         requesterContact: [value.email, value.phone].filter((v) => v !== undefined).join(', '),
         description: value.description,
+        residencyCategory: value.residencyCategory,
+        residencyStatementRequired: required,
         createdBy: null,
       },
       { kind: 'system', job: 'rtk.online_request' },

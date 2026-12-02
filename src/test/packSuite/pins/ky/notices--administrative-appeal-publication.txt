@@ -1,6 +1,6 @@
 ## Receipt notices
 ## Hearing notices
-Newspaper notice of an administrative appeal hearing | Newspaper | none | none | 2027-02-16 | 7 calendar days before 2027-02-19. Start day excluded, last day included (KRS 446.030(1)(a)). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (KRS 446.030(1)(b)).
+Newspaper notice of an administrative appeal hearing | Newspaper | none | none | 2027-02-16 | 7 calendar days before 2027-02-19. Start day excluded, last day included (KRS 446.030(1)(a)). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (KRS 446.030(1)(b)). Chiban recommends acting by the business day before, 2027-02-11.
 ## Clocks
 ## Board panel
 Acceptance | none

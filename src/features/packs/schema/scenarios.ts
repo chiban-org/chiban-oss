@@ -120,5 +120,6 @@ export interface PackScenarios {
     readonly secondReceivedOn: CivilDate
     readonly respondedOn: CivilDate
     readonly statedDate: CivilDate
+    readonly inspection?: { readonly place: string; readonly time: string }
   }
 }

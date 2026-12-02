@@ -18,6 +18,7 @@ export const KY_CODE_EDITIONS: CodeEditionEntry[] = [
     amendmentPackages: [],
     electionWindow: null,
     citation: { label: '815 KAR 7:120', url: KY_URLS.kar815007120 },
+    classifications: ['ky.bp_commercial'],
   },
   {
     key: KY_KRC_EDITION_KEY,
@@ -29,5 +30,6 @@ export const KY_CODE_EDITIONS: CodeEditionEntry[] = [
     amendmentPackages: [],
     electionWindow: null,
     citation: { label: '815 KAR 7:125', url: KY_URLS.kar815007125 },
+    classifications: ['ky.bp_single_family'],
   },
 ]

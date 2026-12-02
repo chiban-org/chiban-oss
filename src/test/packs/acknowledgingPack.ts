@@ -3,5 +3,5 @@ import type { StatePack } from '@/features/packs/schema'
 
 export const ACKNOWLEDGING_PACK: StatePack = {
   ...NH_PACK,
-  recordsRequests: { acknowledgement: true },
+  recordsRequests: { ...NH_PACK.recordsRequests, acknowledgement: true },
 }

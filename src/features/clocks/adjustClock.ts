@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db, Tx } from '@/db/client'
 import { clockAdjustments, clocks } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
@@ -6,7 +7,11 @@ import { type AnyActor, actorLabel, toAuditActor } from '@/features/audit/actorR
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
-import { MAX_ADJUSTMENT_DAYS } from '@/features/clocks/adjustmentKinds'
+import {
+  adjustmentAllowed,
+  type ClockAdjustmentKind,
+  MAX_ADJUSTMENT_DAYS,
+} from '@/features/clocks/adjustmentKinds'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
@@ -31,6 +36,7 @@ export type AdjustError =
   | 'clock_not_open'
   | 'not_extendable'
   | 'not_waivable'
+  | 'adjustment_not_allowed'
   | 'authority_required'
   | 'consent_required'
   | 'reason_required'
@@ -38,7 +44,7 @@ export type AdjustError =
   | 'days_out_of_range'
 
 export interface RecordedAdjustment {
-  kind: 'extension' | 'waiver' | 'renewal' | 'tolling' | 'statutory_exception' | 'statutory_floor'
+  kind: ClockAdjustmentKind
   days: number | null
   newDue: CivilDate | null
   reason: string
@@ -59,6 +65,15 @@ export async function recordAdjustment(
   adj: RecordedAdjustment,
   signal: AbortSignal,
 ): Promise<void> {
+  const rule = loadPack().rules.find(
+    (r) => r.key === clock.ruleKey && r.version === clock.ruleVersion,
+  )
+  if (rule?.kind === 'clock' && !adjustmentAllowed(rule, adj.kind)) {
+    throw new AppError(ErrorIds.PACK_INVALID, 'The pack rule does not allow this adjustment', {
+      ruleKey: clock.ruleKey,
+      kind: adj.kind,
+    })
+  }
   await tx.insert(clockAdjustments).values({
     clockId: clock.id,
     kind: adj.kind,
@@ -98,6 +113,7 @@ export function checkAdjustment(
   rule: ClockRule,
   input: Pick<AdjustInput, 'kind' | 'applicantConsent'>,
 ): AdjustError | null {
+  if (!adjustmentAllowed(rule, input.kind)) return 'adjustment_not_allowed'
   if (input.kind === 'extension') {
     if (!rule.extension.allowed) return 'not_extendable'
     if (rule.extension.by === 'applicant_consent' && input.applicantConsent !== true) {

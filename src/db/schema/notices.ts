@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
+  boolean,
   date,
   index,
   integer,
@@ -20,6 +21,7 @@ export const noticeSets = pgTable(
     anchorDate: date('anchor_date', { mode: 'string' }).notNull(),
     inheritedFrom: uuid('inherited_from'),
     abutterListId: uuid('abutter_list_id'),
+    noApplicableRequirements: boolean('no_applicable_requirements').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('notice_sets_subject_idx').on(t.subjectKind, t.subjectId)],
@@ -41,6 +43,8 @@ export const noticeItems = pgTable(
     recipientAddress: text('recipient_address'),
     roles: text('roles').array().notNull().default(sql`'{}'::text[]`),
     dueOn: date('due_on', { mode: 'string' }).notNull(),
+    recommendedOn: date('recommended_on', { mode: 'string' }),
+    earliestOn: date('earliest_on', { mode: 'string' }),
     countingMethod: text('counting_method').notNull(),
   },
   (t) => [index('notice_items_set_idx').on(t.setId)],
@@ -59,6 +63,8 @@ export const noticeProofs = pgTable(
     documentId: uuid('document_id').notNull(),
     recordedBy: uuid('recorded_by').notNull(),
     recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
+    continuityAttestedOn: date('continuity_attested_on', { mode: 'string' }),
+    continuityAttestedBy: uuid('continuity_attested_by'),
   },
   (t) => [index('notice_proofs_item_idx').on(t.itemId)],
 )

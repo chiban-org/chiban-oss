@@ -1,4 +1,5 @@
 import type { clockAdjustments, clocks } from '@/db/schema'
+import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
 import type { Sourced } from '@/features/fees/sourced'
 import type { ClockRule } from '@/features/packs/schema'
 import { rehearingWords } from '@/features/packs/vocabulary'
@@ -69,11 +70,12 @@ export interface ClockExplanation {
 export type AdjustmentKind = 'extension' | 'waiver' | 'statutory_exception'
 
 export function allowedAdjustmentKinds(rule: ClockRule): AdjustmentKind[] {
-  return [
+  const offered: AdjustmentKind[] = [
     ...(rule.extension.allowed ? (['extension'] as const) : []),
     ...(rule.waivable ? (['waiver'] as const) : []),
     'statutory_exception',
   ]
+  return offered.filter((kind) => adjustmentAllowed(rule, kind))
 }
 
 export function extensionPolicyText(rule: ClockRule): string {

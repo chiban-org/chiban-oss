@@ -25,7 +25,9 @@ interface StarterGroup {
 
 function buildingOrTrade(c: ProceedingClassification): boolean {
   const { classifications } = activePack().manifest.roles
-  return presentKeys([classifications.buildingPermit, classifications.tradePermit]).includes(c.key)
+  return presentKeys([...classifications.buildingPermit, classifications.tradePermit]).includes(
+    c.key,
+  )
 }
 
 function plumbingInspectorOwns(c: ProceedingClassification): boolean {

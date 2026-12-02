@@ -8,103 +8,35 @@ import { isSuspended } from '@/features/appeals/suspension'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { mayActOnInspection, userMayActOnInspection } from '@/features/authz/classificationScope'
-import { getInspectionSettings } from '@/features/inspections/inspectionSettings'
 import { lockInspectionAfterApplication } from '@/features/inspections/lockInspection'
 import { announceCancel, queueBookingNotices } from '@/features/inspections/scheduleNotices'
-import type { InspectionSettingsBody } from '@/features/inspections/settingsSchema'
-import { schedulingDates, slotStarts } from '@/features/inspections/slots'
+import {
+  bookingConflict,
+  loadRules,
+  type Rules,
+  type ScheduleError,
+  type ScheduleInput,
+  slotError,
+} from '@/features/inspections/scheduleRules'
 import { PORTAL_PARTY_ROLES } from '@/features/inspections/types'
-import { localToUtc, utcToLocal } from '@/features/inspections/zonedTime'
-import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
-import { getTownSettings } from '@/features/town/settings'
-import { townToday } from '@/features/town/today'
-import type { CivilDate } from '@/types/civilDate'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { err, ok, type Result } from '@/types/result'
 
+export {
+  MIN_OFF_GRID_REASON,
+  type ScheduleError,
+  type ScheduleInput,
+} from '@/features/inspections/scheduleRules'
+
 const UNIQUE_VIOLATION = '23505'
-export const MIN_OFF_GRID_REASON = 10
-const MINUTES_PER_DAY = 1440
-
-export interface ScheduleInput {
-  inspectionId: string
-  inspectorUserId: string
-  date: CivilDate
-  startMinute: number
-  expectedRowVersion: number
-  offGrid?: { reason: string }
-}
-
-export type ScheduleError =
-  | 'not_found'
-  | 'forbidden'
-  | 'not_an_inspector'
-  | 'not_schedulable'
-  | 'date_unavailable'
-  | 'slot_not_on_grid'
-  | 'slot_taken'
-  | 'inspector_full'
-  | 'stale_version'
-  | 'permit_suspended'
 
 export interface ScheduleDeps {
   now?: Date
 }
 
-interface Rules {
-  settings: InspectionSettingsBody
-  today: CivilDate
-  zone: string
-  openDates: ReadonlySet<string>
-  grid: ReadonlySet<number>
-}
-
-async function loadRules(db: Db, now: Date, signal: AbortSignal): Promise<Rules> {
-  const settings = await getInspectionSettings(db, signal)
-  const today = await townToday(db, now, signal)
-  const town = await getTownSettings(db, signal)
-  const calendar = (await loadTownCalendar(db, signal)).current
-  return {
-    settings,
-    today,
-    zone: town.ok ? town.value.timeZone : 'America/New_York',
-    openDates: new Set(schedulingDates(settings, calendar, today)),
-    grid: new Set(slotStarts(settings)),
-  }
-}
-
-function slotError(input: ScheduleInput, rules: Rules): ScheduleError | null {
-  const offGrid = (input.offGrid?.reason.trim().length ?? 0) >= MIN_OFF_GRID_REASON
-  const fits =
-    input.startMinute >= 0 && input.startMinute + rules.settings.slotMinutes <= MINUTES_PER_DAY
-  const real = utcToLocal(localToUtc(input.date, input.startMinute, rules.zone), rules.zone)
-  const valid = fits && real.date === input.date && real.minute === input.startMinute
-  if (!offGrid) {
-    if (!rules.openDates.has(input.date)) return 'date_unavailable'
-    return rules.grid.has(input.startMinute) ? null : 'slot_not_on_grid'
-  }
-  if (input.date < rules.today) return 'date_unavailable'
-  return valid ? null : 'slot_not_on_grid'
-}
-
 function isUniqueViolation(e: unknown): boolean {
   const cause = (e as { cause?: { code?: string } }).cause
   return cause?.code === UNIQUE_VIOLATION
-}
-
-function bookingConflict(
-  booked: { startMinute: number | null; durationMinutes: number | null }[],
-  input: ScheduleInput,
-  rules: Rules,
-): 'inspector_full' | 'slot_taken' | null {
-  if (booked.length >= rules.settings.maxPerInspectorPerDay) return 'inspector_full'
-  const overlaps = booked.some(
-    (b) =>
-      b.startMinute !== null &&
-      b.durationMinutes !== null &&
-      input.startMinute < b.startMinute + b.durationMinutes &&
-      b.startMinute < input.startMinute + rules.settings.slotMinutes,
-  )
-  return overlaps ? 'slot_taken' : null
 }
 
 async function bookInTransaction(
@@ -215,7 +147,6 @@ export async function scheduleInspection(
   if (!(await mayActOnInspection(db, actor, 'inspection.schedule', input.inspectionId, signal))) {
     return err('forbidden')
   }
-  const rules = await loadRules(db, deps.now ?? new Date(), signal)
   const [inspector] = await db
     .select({ isActive: users.isActive })
     .from(users)
@@ -230,9 +161,13 @@ export async function scheduleInspection(
       signal,
     ))
   if (!qualifies) return err('not_an_inspector')
-  const invalid = slotError(input, rules)
-  if (invalid !== null) return err(invalid)
-  return await transactionResult(db, (tx) => bookInTransaction(tx, actor, input, rules, signal))
+  return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
+    const rules = await loadRules(tx, deps.now ?? new Date(), signal)
+    const invalid = slotError(input, rules)
+    if (invalid !== null) return err(invalid)
+    return await bookInTransaction(tx, actor, input, rules, signal)
+  })
 }
 
 export interface CancelInput {

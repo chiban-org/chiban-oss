@@ -103,5 +103,6 @@ export const KY_SCENARIOS: PackScenarios = {
     secondReceivedOn: date('2026-11-06'),
     respondedOn: date('2026-11-06'),
     statedDate: date('2026-11-30'),
+    inspection: { place: 'City Hall, records room', time: '9:00 a.m. to 4:00 p.m.' },
   },
 }

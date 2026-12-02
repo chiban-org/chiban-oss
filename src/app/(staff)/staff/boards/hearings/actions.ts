@@ -12,6 +12,7 @@ import { continueHearing } from '@/features/hearings/continuations'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
 import { postNoticeOnWebsite } from '@/features/hearings/websitePosting'
 import { recordProof } from '@/features/notices/proofs'
+import { attestSignContinuity } from '@/features/notices/signContinuity'
 import { routeToTrc } from '@/features/reviews/trcRouting'
 import { getObjectStore } from '@/features/storage/objectStore'
 import type { ActionResult } from '@/server/actionRunner'
@@ -19,6 +20,7 @@ import { runStaffForm } from '@/server/formInput'
 import { errorOrField } from '../formFields'
 import {
   ADD_AGENDA_ITEM_FORM,
+  ATTEST_SIGN_FORM,
   CONTINUE_HEARING_FORM,
   HEARING_ONLY_FORM,
   MARK_HELD_FORM,
@@ -64,7 +66,18 @@ export async function recordProofAction(formData: FormData): Promise<ActionResul
       future_date: 'effectiveOn',
       document_not_found: 'documentId',
       wrong_document: 'documentId',
+      additional_needs_window: 'additional',
     }),
+  )
+}
+
+export async function attestSignContinuityAction(formData: FormData): Promise<ActionResult> {
+  return await runStaffForm(formData, ATTEST_SIGN_FORM, async ({ db, actor, signal }, input) =>
+    errorOrField(
+      await attestSignContinuity(db, actor, input, signal),
+      'Sign confirmed standing through the hearing.',
+      { before_hearing: 'attestedOn', future_date: 'attestedOn' },
+    ),
   )
 }
 

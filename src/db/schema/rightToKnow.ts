@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import {
   type AnyPgColumn,
+  boolean,
   date,
   index,
   integer,
@@ -24,6 +25,8 @@ export const RTK_STATUSES = [
   'closed',
   'withdrawn',
 ] as const
+export const RTK_DENIAL_REASONS = ['not_a_resident'] as const
+
 export const RTK_RESPONSE_KINDS = [
   'acknowledged',
   'made_available',
@@ -46,6 +49,8 @@ export const rtkRequests = pgTable(
     receivedVia: text('received_via', { enum: RTK_RECEIVED_VIA }).notNull(),
     requesterName: text('requester_name'),
     requesterContact: text('requester_contact'),
+    residencyCategory: text('residency_category'),
+    residencyStatementRequired: boolean('residency_statement_required').notNull().default(false),
     description: text('description').notNull(),
     status: text('status', { enum: RTK_STATUSES }).notNull().default('open'),
     responseDue: jsonb('response_due').$type<SubjectDue>().notNull(),
@@ -60,6 +65,7 @@ export const rtkRequests = pgTable(
     clarificationAnsweredOn: date('clarification_answered_on', { mode: 'string' }),
     followUpOn: date('follow_up_on', { mode: 'string' }),
     deniedOn: date('denied_on', { mode: 'string' }),
+    denialReason: text('denial_reason', { enum: RTK_DENIAL_REASONS }),
     withdrawalNote: text('withdrawal_note'),
     createdBy: uuid('created_by'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -79,6 +85,8 @@ export const rtkTimeStatements = pgTable('rtk_time_statements', {
   statedOn: date('stated_on', { mode: 'string' }).notNull(),
   statedDate: date('stated_date', { mode: 'string' }).notNull(),
   delayReason: text('delay_reason').notNull(),
+  inspectionPlace: text('inspection_place'),
+  inspectionTime: text('inspection_time'),
   costEstimate: jsonb('cost_estimate').$type<RtkCostLine[]>().notNull().default(sql`'[]'::jsonb`),
 })
 

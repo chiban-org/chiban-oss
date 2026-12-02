@@ -1,8 +1,8 @@
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import type { CoreState } from '@/features/applications/states'
+import { computeDue } from '@/features/clocks/computeDue'
 import { computeMeetingBoundDue, meetingBoundSpec } from '@/features/clocks/meetingBound'
 import {
-  computeRuleDue,
   hearingDependentRulesForEvent,
   resolveRuleLength,
   rulesForEvent,
@@ -10,6 +10,7 @@ import {
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { effectiveBindings } from '@/features/config/bindings'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
+import { channelsLedBy, noticeLeadInput } from '@/features/notices/requirementPlan'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { type ClockRule, StartEventSchema } from '@/features/packs/schema'
 import type { PreviewInput, WorkflowPreviewStep } from '@/features/workflow/previewWorkflow'
@@ -77,7 +78,14 @@ function dueOf(
       nextRegularMeetingOnOrAfter: dates.meeting ?? null,
     }).due
   }
-  return computeRuleDue(rule, length, start, calendar).due
+  return computeDue(
+    noticeLeadInput(
+      rule,
+      { unit: length.unit, value: length.value },
+      { on: start, calendar },
+      channelsLedBy(rule.key),
+    ),
+  ).due
 }
 
 export function clocksFor(

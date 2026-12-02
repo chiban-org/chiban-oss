@@ -978,36 +978,78 @@
     {
       "idx": 139,
       "version": "7",
-      "when": 1796235523504,
-      "tag": "0139_citation_fine_schedule",
+      "when": 1796236429306,
+      "tag": "0139_notice_recommended_on_and_town_legal_holidays",
       "breakpoints": true
     },
     {
       "idx": 140,
       "version": "7",
-      "when": 1796236209794,
-      "tag": "0140_citations",
+      "when": 1796237738053,
+      "tag": "0140_notice_earliest_on_and_sign_continuity",
       "breakpoints": true
     },
     {
       "idx": 141,
       "version": "7",
-      "when": 1796236999468,
-      "tag": "0141_citation_fines",
+      "when": 1796238296065,
+      "tag": "0141_records_residency_denial_and_delay",
       "breakpoints": true
     },
     {
       "idx": 142,
       "version": "7",
-      "when": 1796238132213,
-      "tag": "0142_citation_final_orders",
+      "when": 1796241702818,
+      "tag": "0142_notice_proof_continuity_scope",
       "breakpoints": true
     },
     {
       "idx": 143,
       "version": "7",
-      "when": 1796238468378,
-      "tag": "0143_citation_hearings",
+      "when": 1796241767988,
+      "tag": "0143_notice_set_no_applicable_requirements",
+      "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1796244864492,
+      "tag": "0144_records_residency_statement_at_receipt",
+      "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1796247959446,
+      "tag": "0145_citation_fine_schedule",
+      "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1796247961310,
+      "tag": "0146_citations",
+      "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1796247963173,
+      "tag": "0147_citation_fines",
+      "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1796247965097,
+      "tag": "0148_citation_final_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1796247967011,
+      "tag": "0149_citation_hearings",
       "breakpoints": true
     }
   ]

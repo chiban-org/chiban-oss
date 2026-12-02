@@ -1,7 +1,7 @@
 import type { Vocabulary } from '@/features/packs/vocabulary'
 import type { MergeField } from '@/features/templates/mergeFields'
 
-export type MergeFieldWords = Pick<Vocabulary, 'appealsBoardLabel'>
+export type MergeFieldWords = Pick<Vocabulary, 'appealsBoardLabel' | 'planningBoardLabel'>
 
 export function mergeFieldLabelsFor(words: MergeFieldWords): Record<MergeField, string> {
   return {
@@ -48,8 +48,8 @@ export function mergeFieldLabelsFor(words: MergeFieldWords): Record<MergeField, 
     'signer.building_official.title': 'Building official title',
     'signer.land_use_administrator.name': 'Land use administrator name',
     'signer.land_use_administrator.title': 'Land use administrator title',
-    'signer.planning_board_chair.name': 'Planning Board chair name',
-    'signer.planning_board_chair.title': 'Planning Board chair title',
+    'signer.planning_board_chair.name': `${words.planningBoardLabel} chair name`,
+    'signer.planning_board_chair.title': `${words.planningBoardLabel} chair title`,
     'signer.zba_chair.name': `${words.appealsBoardLabel} chair name`,
     'signer.zba_chair.title': `${words.appealsBoardLabel} chair title`,
     'signer.code_enforcement_officer.name': 'Code enforcement officer name',

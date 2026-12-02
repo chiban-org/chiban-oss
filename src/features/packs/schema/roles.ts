@@ -4,7 +4,7 @@ const key = z.string().min(1)
 const absentOr = key.nullable()
 
 export const ClassificationRolesSchema = z.object({
-  buildingPermit: absentOr,
+  buildingPermit: z.array(key),
   tradePermit: absentOr,
   enforcement: z.array(key),
   plumbingInspectorOwns: z.array(key),

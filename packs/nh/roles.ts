@@ -2,7 +2,7 @@ import type { PackRoles } from '@/features/packs/schema'
 
 export const NH_ROLES: PackRoles = {
   classifications: {
-    buildingPermit: 'nh.building_permit',
+    buildingPermit: ['nh.building_permit'],
     tradePermit: 'nh.trade_permit',
     enforcement: ['nh.enforcement_zoning', 'nh.enforcement_building_code'],
     plumbingInspectorOwns: [],

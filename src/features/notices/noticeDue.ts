@@ -1,8 +1,13 @@
 import type { DbOrTx } from '@/db/client'
 import type { ApplicationContext } from '@/features/applications/context'
 import { neededDeterminations, possibleFlags } from '@/features/determinations/flags'
+import { optionSnapshotOf } from '@/features/localOptions/snapshot'
 import { planRequirement } from '@/features/notices/requirementPlan'
-import { noticeRequirementRules, requirementsFor } from '@/features/notices/requirementsFor'
+import {
+  enabledUnder,
+  noticeRequirementRules,
+  requirementsFor,
+} from '@/features/notices/requirementsFor'
 import { townLeads } from '@/features/notices/townLeads'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
@@ -17,11 +22,12 @@ export async function earliestNoticeDue(
     (c) => c.key === app.typeBody.classification,
   )
   if (classification === undefined) return () => null
-  const staged = noticeRequirementRules(classification)
+  const options = optionSnapshotOf(app)
+  const staged = enabledUnder(noticeRequirementRules(classification), options)
   const keys = neededDeterminations(staged, 'before_hearing')
   const cases = (await possibleFlags(db, app.id, keys)).map((flags) => ({
     flags,
-    rules: requirementsFor(classification, flags, 'before_hearing'),
+    rules: requirementsFor(classification, flags, 'before_hearing', options),
   }))
   const leads = await townLeads(
     db,
@@ -40,6 +46,7 @@ export async function earliestNoticeDue(
             townLeadDays: leads,
             publicChoice: null,
             stage: 'before_hearing',
+            options,
           }),
         ),
       )

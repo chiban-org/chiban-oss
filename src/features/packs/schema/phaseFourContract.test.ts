@@ -118,18 +118,13 @@ describe('phase 4 pack contract', () => {
     ])
   })
 
-  it('refuses a reference requirement on a determination other than regional impact', () => {
+  it('accepts a reference requirement on any pack determination', () => {
     const data = XX_PACK.manifest
     const determinations = data.determinations.map((d) => ({
       ...d,
       answers: d.answers.map((a, i) => (i === 0 ? { ...a, requires: 'reference' as const } : a)),
     }))
-    const first = determinations[0]
-    expect(
-      PackManifestSchema.safeParse({ ...data, determinations }).error?.issues.map((i) => i.message),
-    ).toContain(
-      `determination ${first?.key} answer ${first?.answers[0]?.key} requires a reference, which only the regional impact workflow records`,
-    )
+    expect(PackManifestSchema.safeParse({ ...data, determinations }).success).toBe(true)
   })
 
   it('refuses a regional impact rule role when the pack names no regional impact determination', () => {

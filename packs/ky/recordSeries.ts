@@ -45,6 +45,7 @@ export const KY_RECORD_SERIES: RecordSeries[] = [
 export const KY_RECORD_SERIES_DEFAULTS = {
   byClassification: {
     'ky.bp_commercial': 'ky.rs.building_permits',
+    'ky.bp_single_family': 'ky.rs.building_permits',
   } as Record<string, string>,
   byApplicationType: {} as Record<string, string>,
 }

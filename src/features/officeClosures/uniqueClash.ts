@@ -2,6 +2,8 @@ const UNIQUE_VIOLATION = '23505'
 
 export const ACTIVE_DAY_INDEX = 'office_closures_active_day_uq'
 export const ACTIVE_HOLIDAY_INDEX = 'office_closures_active_holiday_uq'
+export const ACTIVE_LEGAL_DAY_INDEX = 'office_closures_active_legal_day_uq'
+export const ACTIVE_BOOKING_HOLIDAY_INDEX = 'office_closures_active_booking_holiday_uq'
 
 function field(e: unknown, name: 'code' | 'constraint'): string | undefined {
   if (typeof e !== 'object' || e === null) return undefined

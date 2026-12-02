@@ -1879,6 +1879,8 @@ File: `data/notice_items.ndjson`. Ordered by id.
 - `recipient_address`: text, nullable
 - `roles`: text[]
 - `due_on`: date
+- `recommended_on`: date, nullable
+- `earliest_on`: date, nullable
 - `counting_method`: text
 
 References:
@@ -1908,6 +1910,8 @@ File: `data/notice_proofs.ndjson`. Ordered by id.
 - `document_id`: uuid
 - `recorded_by`: uuid
 - `recorded_at`: timestamp with time zone
+- `continuity_attested_on`: date, nullable
+- `continuity_attested_by`: uuid, nullable
 
 References:
 - `item_id` refers to `notice_items`
@@ -1923,6 +1927,7 @@ File: `data/notice_sets.ndjson`. Ordered by id.
 - `anchor_date`: date
 - `inherited_from`: uuid, nullable
 - `abutter_list_id`: uuid, nullable
+- `no_applicable_requirements`: boolean
 - `created_at`: timestamp with time zone
 
 ### notification_outbox
@@ -1954,6 +1959,7 @@ File: `data/office_closures.ndjson`. Ordered by id.
 - `closed_on`: date, nullable
 - `holiday_key`: text, nullable
 - `reason`: text, nullable
+- `closes_booking`: boolean, nullable
 - `added_on`: date
 - `added_by`: uuid
 - `removed_on`: date, nullable
@@ -2722,6 +2728,8 @@ File: `data/rtk_requests.ndjson`. Ordered by id.
 - `received_via`: text
 - `requester_name`: text, nullable
 - `requester_contact`: text, nullable
+- `residency_category`: text, nullable
+- `residency_statement_required`: boolean
 - `description`: text
 - `status`: text
 - `response_due`: jsonb
@@ -2736,6 +2744,7 @@ File: `data/rtk_requests.ndjson`. Ordered by id.
 - `clarification_answered_on`: date, nullable
 - `follow_up_on`: date, nullable
 - `denied_on`: date, nullable
+- `denial_reason`: text, nullable
 - `withdrawal_note`: text, nullable
 - `created_by`: uuid, nullable
 - `created_at`: timestamp with time zone
@@ -2750,6 +2759,8 @@ File: `data/rtk_time_statements.ndjson`. Ordered by id.
 - `stated_on`: date
 - `stated_date`: date
 - `delay_reason`: text
+- `inspection_place`: text, nullable
+- `inspection_time`: text, nullable
 - `cost_estimate`: jsonb
 
 References:
@@ -2825,6 +2836,7 @@ File: `data/town_settings.ndjson`. Ordered by id.
 - `service_status`: text
 - `service_status_since`: date, nullable
 - `export_window_days`: integer
+- `require_residency_statement`: boolean
 - `anonymous_intake_enabled`: boolean
 - `updated_at`: timestamp with time zone
 

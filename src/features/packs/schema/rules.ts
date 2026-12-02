@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { RecipientRoleSchema as AbutterRecipientRoleSchema } from '@/features/abutters/roles'
 import { CORE_STATES } from '@/features/applications/states'
+import { ADJUSTMENT_KINDS } from '@/features/clocks/adjustmentKinds'
 import { NOTICE_CHANNELS } from '@/features/notices/channels'
 import { type CivilDate, parseCivilDate } from '@/types/civilDate'
 import { BoardKindSchema } from './boards'
@@ -79,6 +80,7 @@ export const ClockRuleSchema = z
       }),
     ]),
     waivable: z.boolean(),
+    allowedAdjustments: z.array(z.enum(ADJUSTMENT_KINDS)).optional(),
     onlyWhen: OnlyWhenSchema.optional(),
     relianceFloorMonths: z.number().int().positive().optional(),
     cancelledBy: z
@@ -88,6 +90,7 @@ export const ClockRuleSchema = z
     satisfiedByInspection: z.literal(true).optional(),
     satisfiedByCompletion: z.literal(true).optional(),
     onlyIfHearingScheduled: z.literal(true).optional(),
+    continuous: z.literal(true).optional(),
     overridePolicy: OverridePolicySchema,
   })
   .refine(
@@ -169,7 +172,11 @@ export const NoticeRequirementRuleSchema = z.object({
   ]),
   leadRuleKey: z.string().min(1),
   onlyWhen: z.string().min(1).optional(),
+  earliestBefore: z
+    .object({ unit: z.literal('days'), value: z.number().int().positive() })
+    .optional(),
   stage: z.enum(['before_hearing', 'on_receipt']).default('before_hearing'),
+  appliesWhen: LocalOptionConditionSchema.optional(),
   overridePolicy: OverridePolicySchema,
 })
 export type NoticeRequirementRule = z.infer<typeof NoticeRequirementRuleSchema>

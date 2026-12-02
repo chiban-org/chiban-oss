@@ -8,7 +8,7 @@ const view = {
   answers: [],
   recordedText: null,
   missingText: '',
-  current: { answer: '', supplierKey: '' },
+  current: { answer: '', supplierKey: '', reference: '' },
   suggestion: null,
   suppliers: [],
 }
