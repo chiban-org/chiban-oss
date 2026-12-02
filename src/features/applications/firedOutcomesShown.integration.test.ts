@@ -40,6 +40,8 @@ describe('shownOutcomeOf', () => {
     expect(await shownOutcomeOf(handle.db, applicationId)).toEqual({
       result: 'refused',
       firedOn: '2027-03-23',
+      dueOn: '2027-03-22',
+      citation: 'Vellmora Permit Act 4',
     })
     await handle.db.transaction((tx) =>
       recordFiredOutcome(tx, {
