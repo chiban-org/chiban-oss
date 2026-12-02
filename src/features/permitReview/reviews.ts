@@ -66,7 +66,7 @@ export async function closePeriod(
 export async function recordCompliantReview(
   db: Db,
   actor: Actor,
-  input: { applicationId: string; reviewedOn: CivilDate },
+  input: { applicationId: string; expectedClockId: string; reviewedOn: CivilDate },
   signal: AbortSignal,
   now: Date = new Date(),
 ): Promise<Result<{ reviewId: string; nextDueOn: CivilDate }, ReviewError>> {
@@ -76,7 +76,11 @@ export async function recordCompliantReview(
   return await transactionResult(db, async (tx) => {
     const period = await lockedReviewPeriod(
       tx,
-      { applicationId: input.applicationId, on: input.reviewedOn },
+      {
+        applicationId: input.applicationId,
+        expectedClockId: input.expectedClockId,
+        on: input.reviewedOn,
+      },
       signal,
       now,
     )
@@ -118,6 +122,7 @@ export async function recordNonCompliantReview(
   actor: Actor,
   input: {
     applicationId: string
+    expectedClockId: string
     reviewedOn: CivilDate
     noncompliance: string
     reportDocumentId: string
@@ -137,7 +142,11 @@ export async function recordNonCompliantReview(
   return await transactionResult<{ reviewId: string }, NonCompliantError>(db, async (tx) => {
     const period = await lockedReviewPeriod(
       tx,
-      { applicationId: input.applicationId, on: input.reviewedOn },
+      {
+        applicationId: input.applicationId,
+        expectedClockId: input.expectedClockId,
+        on: input.reviewedOn,
+      },
       signal,
       now,
     )

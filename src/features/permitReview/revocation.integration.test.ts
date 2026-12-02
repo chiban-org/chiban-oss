@@ -48,6 +48,7 @@ describe('the official acts on the board authorization', () => {
   it('the official revokes on a separate date; the permit closes as revoked_on_review and recurrence stops', async () => {
     const review = await authorizedReview()
     const app = await appOfReview(review)
+    const staleClock = (await reviewClocks(app))[0]?.id ?? ''
     expect(
       (
         await recordRevocationDecision(
@@ -68,7 +69,7 @@ describe('the official acts on the board authorization', () => {
       await recordCompliantReview(
         handle.db,
         world.staff,
-        { applicationId: app, reviewedOn: d('2028-06-01') },
+        { applicationId: app, expectedClockId: staleClock, reviewedOn: d('2028-06-01') },
         signal,
         NOW,
       ),

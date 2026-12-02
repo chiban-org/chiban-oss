@@ -10,7 +10,13 @@ import { err, ok, type Result } from '@/types/result'
 export async function recordConditionsSatisfied(
   db: Db,
   actor: Actor,
-  input: { applicationId: string; requestedOn: CivilDate; determinedOn: CivilDate; facts: string },
+  input: {
+    applicationId: string
+    expectedClockId: string
+    requestedOn: CivilDate
+    determinedOn: CivilDate
+    facts: string
+  },
   signal: AbortSignal,
   now: Date = new Date(),
 ): Promise<
@@ -26,7 +32,11 @@ export async function recordConditionsSatisfied(
   return await transactionResult(db, async (tx) => {
     const period = await lockedReviewPeriod(
       tx,
-      { applicationId: input.applicationId, on: input.determinedOn },
+      {
+        applicationId: input.applicationId,
+        expectedClockId: input.expectedClockId,
+        on: input.determinedOn,
+      },
       signal,
       now,
     )

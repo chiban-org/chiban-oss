@@ -68,6 +68,13 @@ export async function issuedPermit(issuedOn: CivilDate): Promise<string> {
   return made.applicationId
 }
 
+export async function openClockId(applicationId: string): Promise<string> {
+  const open = (await reviewClocks(applicationId)).filter(
+    (c) => c.status === 'running' || c.status === 'overdue',
+  )
+  return open.at(-1)?.id ?? ''
+}
+
 export function evidence(applicationId: string = lastPermit): string {
   return evidenceByApplication.get(applicationId) ?? ''
 }
@@ -78,9 +85,14 @@ export interface NonCompliantDates {
   landownerCopiedOn?: string
 }
 
-export function nonCompliant(applicationId: string, dates: NonCompliantDates = {}) {
+export function nonCompliant(
+  applicationId: string,
+  expectedClockId: string,
+  dates: NonCompliantDates = {},
+) {
   return {
     applicationId,
+    expectedClockId,
     reviewedOn: (dates.reviewedOn ?? '2028-02-22') as CivilDate,
     noncompliance: 'Screening along the east boundary was never planted.',
     reportDocumentId: evidence(applicationId),
@@ -96,6 +108,11 @@ export async function reviewRow(applicationId: string) {
     .from(permitReviews)
     .where(eq(permitReviews.applicationId, applicationId))
   return row
+}
+
+export async function reviewRows(applicationId: string) {
+  const { db } = context()
+  return await db.select().from(permitReviews).where(eq(permitReviews.applicationId, applicationId))
 }
 
 export async function permitDataOf(applicationId: string) {

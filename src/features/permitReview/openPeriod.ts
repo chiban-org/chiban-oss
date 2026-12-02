@@ -16,6 +16,10 @@ export type ReviewError =
   | 'no_open_review'
   | 'future_date'
   | 'before_period'
+  | 'period_changed'
+
+export const PERIOD_CHANGED_COPY =
+  'This review period was already closed by another entry. Reload the permit and check the review before recording again.'
 
 export interface OpenReviewPeriod {
   clock: typeof clocks.$inferSelect
@@ -44,7 +48,7 @@ export async function openReviewPeriod(
 
 export async function lockedReviewPeriod(
   tx: Tx,
-  input: { applicationId: string; on: CivilDate },
+  input: { applicationId: string; expectedClockId: string; on: CivilDate },
   signal: AbortSignal,
   now: Date,
 ): Promise<Result<OpenReviewPeriod, ReviewError>> {
@@ -54,6 +58,7 @@ export async function lockedReviewPeriod(
   if (state !== 'issued') return err('not_issued')
   const period = await openReviewPeriod(tx, input.applicationId)
   if (period === null) return err('no_open_review')
+  if (period.clock.id !== input.expectedClockId) return err('period_changed')
   if (compareCivil(input.on, await townToday(tx, now, signal)) > 0) return err('future_date')
   if (compareCivil(input.on, period.clock.startDate as CivilDate) < 0) return err('before_period')
   return ok(period)

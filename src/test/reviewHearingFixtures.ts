@@ -19,6 +19,7 @@ import {
   evidence,
   issuedPermit,
   nonCompliant,
+  openClockId,
   REVIEW_NOW,
   setupReviewWorld,
 } from '@/test/permitReviewFixtures'
@@ -98,7 +99,7 @@ export async function nonCompliantReview(): Promise<string> {
   const recorded = await recordNonCompliantReview(
     db,
     world.staff,
-    nonCompliant(id),
+    nonCompliant(id, await openClockId(id)),
     signal,
     REVIEW_NOW,
   )
@@ -112,7 +113,7 @@ export async function compliantReview(): Promise<string> {
   const recorded = await recordCompliantReview(
     db,
     world.staff,
-    { applicationId: id, reviewedOn: d(REVIEWED_ON) },
+    { applicationId: id, expectedClockId: await openClockId(id), reviewedOn: d(REVIEWED_ON) },
     signal,
     REVIEW_NOW,
   )
