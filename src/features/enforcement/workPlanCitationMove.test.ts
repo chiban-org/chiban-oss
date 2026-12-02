@@ -13,7 +13,7 @@ function lateNoticed(today: string) {
     number: 'CT-2027-0001',
     status: 'hearing_requested',
     responseDue: { due: '2027-03-12' },
-  } as unknown as CasePlanCitation['citation']
+  } as unknown as NonNullable<CasePlanCitation['citation']>
   const hearing = {
     id: 'h1',
     status: 'scheduled',
@@ -21,7 +21,7 @@ function lateNoticed(today: string) {
     noticeDue: { due: '2027-04-06' },
     meetingDate: '2027-04-13',
     meetingStatus: 'scheduled',
-  } as unknown as CasePlanCitation['hearing']
+  } as unknown as NonNullable<CasePlanCitation['hearing']>
   return planInput('violation_found', {
     today: today as CivilDate,
     findings: OPEN_FINDING,
@@ -32,7 +32,7 @@ function lateNoticed(today: string) {
       citation,
       hearing,
       finalOrder: null,
-      citations: [],
+      citations: [{ citation, hearing, finalOrder: null }],
       boardName: 'Vellmora Code Board',
     },
   })

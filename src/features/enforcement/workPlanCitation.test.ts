@@ -23,6 +23,9 @@ function withCitation(
   today: string,
   extra: Partial<CasePlanCitation> = {},
 ) {
+  const row = citation === null ? null : citationOf(citation)
+  const hearing = extra.hearing ?? null
+  const finalOrder = extra.finalOrder ?? null
   return planInput('violation_found', {
     today: today as CivilDate,
     findings: OPEN_FINDING,
@@ -30,10 +33,10 @@ function withCitation(
       offered: false,
       entries: [],
       meetings: [],
-      citation: citation === null ? null : citationOf(citation),
-      hearing: null,
-      finalOrder: null,
-      citations: [],
+      citation: row,
+      hearing,
+      finalOrder,
+      citations: row === null ? [] : [{ citation: row, hearing, finalOrder }],
       boardName: 'Vellmora Code Board',
       ...extra,
     },
