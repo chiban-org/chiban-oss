@@ -1,3 +1,4 @@
+import { checkAdjustment } from '@/features/clocks/adjustClock'
 import { keysCancelledBy, resolveRuleLength, rulesForEvent } from '@/features/clocks/ruleEngine'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import type { ClockRule, FactCondition, LocalOptionValues } from '@/features/packs/schema'
@@ -44,6 +45,12 @@ function swapped(r: ClockRule): Partial<ClockRule> {
 
 export function clockShapeProbes(): Record<string, FieldProbe> {
   return {
+    'clock.allowedAdjustments': probe<ClockRule>({
+      base: () => XX_OPTION_CLOCK_RULE,
+      prepare: (r) => ({ ...r, allowedAdjustments: [] }),
+      mutate: (r) => ({ ...r, allowedAdjustments: ['statutory_exception'] }),
+      observe: (r) => checkAdjustment(r, { kind: 'statutory_exception' }),
+    }),
     'clock.onlyWhen.option': conditionProbe(
       (r) => ({ ...r, onlyWhen: BASE_CONDITION }),
       (r, facts) => rulesForEvent([r], r.startEvent, BOUND, facts).length,

@@ -6,6 +6,7 @@ import type { ApplicationContext } from '@/features/applications/context'
 import { stateLabel } from '@/features/applications/stateLabel'
 import type { Actor } from '@/features/auth/actor'
 import { recordAdjustment } from '@/features/clocks/adjustClock'
+import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
 import { effectiveBindings } from '@/features/config/bindings'
 import { holdsEnabled } from '@/features/enforcement/holdReads'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
@@ -141,7 +142,10 @@ export async function tollStoppedClocks(
 ): Promise<void> {
   const label = stateLabel('suspended')
   const days = daysBetween(span.from, span.to)
+  const pack = loadPack()
   for (const clock of await exerciseByClocks(tx, span.applicationId, 'stopped')) {
+    const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
+    if (rule.kind === 'clock' && !adjustmentAllowed(rule, 'tolling')) continue
     await tx.update(clocks).set({ status: 'running' }).where(eq(clocks.id, clock.id))
     await recordAdjustment(
       tx,

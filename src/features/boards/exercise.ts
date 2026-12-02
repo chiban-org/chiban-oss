@@ -9,6 +9,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { recordAdjustment } from '@/features/clocks/adjustClock'
+import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
 import { relianceFloorDue } from '@/features/clocks/relianceFloor'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import { startClocksFor } from '@/features/clocks/startClocks'
@@ -137,7 +138,10 @@ export async function recordRelianceResolutionTx(
   const clock = await runningExerciseClock(tx, input.varianceApplicationId)
   if (clock === null) return ok({ dueOn: null })
   const rule = ruleByKey(loadPack(), clock.ruleKey, clock.ruleVersion)
-  const floor = rule.kind === 'clock' ? relianceFloorDue(rule, input.resolvedOn) : null
+  const floor =
+    rule.kind === 'clock' && adjustmentAllowed(rule, 'statutory_floor')
+      ? relianceFloorDue(rule, input.resolvedOn)
+      : null
   const current = clock.currentDue as CivilDate
   if (floor === null || compareCivil(floor, current) <= 0) return ok({ dueOn: current })
   const floorAuthority = activePack().labels.citations.exerciseFloorAuthority
