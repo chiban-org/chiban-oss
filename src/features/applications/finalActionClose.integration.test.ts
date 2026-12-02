@@ -1,11 +1,12 @@
 import { NH_CLASSIFICATIONS } from '@packs/nh/classifications'
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { clocks } from '@/db/schema'
+import { clocks, recordEvents } from '@/db/schema'
 import { isTransitionAllowed } from '@/features/applications/states'
 import { transitionApplication } from '@/features/applications/transition'
 import { recordLegislativeAction } from '@/features/mapAmendments/recordLegislativeAction'
 import { setActivePackForTest } from '@/features/packs/registry'
+import { closeAppealPeriods } from '@/jobs/appealsDaily'
 import { boardTypeBody } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { type MapAmendmentWorld, setupMapAmendmentWorld } from '@/test/mapAmendmentFixtures'
@@ -50,6 +51,18 @@ async function meetFollowUp() {
     .update(clocks)
     .set({ status: 'met', metOn: '2027-06-01' })
     .where(and(eq(clocks.applicationId, app), eq(clocks.ruleKey, 'xx.final.probe')))
+}
+
+async function closeAppeals(date: string) {
+  await handle.db.transaction((tx) => closeAppealPeriods(tx, d(date), signal))
+}
+
+async function courtWindowStatus() {
+  const rows = await handle.db
+    .select({ status: clocks.status })
+    .from(clocks)
+    .where(and(eq(clocks.applicationId, app), eq(clocks.ruleKey, 'xx.appeal.map_court')))
+  return rows.map((r) => r.status)
 }
 
 beforeEach(async () => {
@@ -101,16 +114,41 @@ describe('closing an adopted map amendment', () => {
     })
   })
 
+  it('keeps the court window open until the daily job lapses it', async () => {
+    await meetFollowUp()
+    const early = await move('2027-06-22')
+    expect(early.ok ? null : early.error).toMatchObject({
+      gateBlocked: expect.arrayContaining([
+        expect.objectContaining({
+          outcome: {
+            status: 'blocked',
+            reason: 'Open deadlines remain: Court appeal of a map amendment.',
+          },
+        }),
+      ]),
+    })
+  })
+
   it('closes it once every deadline has run', async () => {
     await meetFollowUp()
+    await closeAppeals('2027-06-22')
     expect((await move('2027-06-22')).ok).toBe(true)
     expect(await applicationRow(handle.db, app)).toMatchObject({
       state: 'closed',
       closureReason: 'final_action',
     })
+    expect(await courtWindowStatus()).toEqual(['lapsed'])
+    const expired = await handle.db
+      .select({ occurredOn: recordEvents.occurredOn })
+      .from(recordEvents)
+      .where(
+        and(eq(recordEvents.applicationId, app), eq(recordEvents.kind, 'appeal_period_expired')),
+      )
+    expect(expired).toEqual([{ occurredOn: '2027-06-22' }])
   })
 
   it('keeps it open while a follow-up deadline is unmet', async () => {
+    await closeAppeals('2027-06-22')
     const r = await move('2027-06-22')
     expect(r.ok ? null : r.error).toMatchObject({
       gateBlocked: expect.arrayContaining([
