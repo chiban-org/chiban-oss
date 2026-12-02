@@ -2,15 +2,20 @@ import { KY_PACK } from '@packs/ky'
 import { NH_PACK } from '@packs/nh'
 import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { auditLog, clocks, officeClosures } from '@/db/schema'
+import { auditLog, clocks, officeClosures, rtkRequests } from '@/db/schema'
 import { computeDue } from '@/features/clocks/computeDue'
-import { addOneOffClosure, type ClosureError } from '@/features/officeClosures/changeClosures'
+import {
+  addOneOffClosure,
+  type ClosureError,
+  removeOneOffClosure,
+} from '@/features/officeClosures/changeClosures'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import {
   addTownLegalHoliday,
   removeTownLegalHoliday,
 } from '@/features/officeClosures/townLegalHolidays'
 import { setActivePackForTest } from '@/features/packs/registry'
+import { logRequest } from '@/features/rtk/requests'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { staffActor } from '@/test/parcels'
@@ -37,6 +42,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await handle.db.delete(clocks)
   await handle.db.delete(officeClosures)
+  await handle.db.delete(rtkRequests)
   setActivePackForTest(KY_PACK)
 })
 afterEach(() => {
@@ -201,5 +207,55 @@ describe('open clocks and a town legal holiday', () => {
     await removeTownLegalHoliday(handle.db, world.admin, { closureId }, signal, NOW)
     const actions = (await handle.db.select().from(auditLog)).map((row) => row.action)
     expect(actions).toContain('town_legal_holiday.removed')
+  })
+})
+
+describe('a proclaimed holiday on a day already closed one-off', () => {
+  it('records the holiday beside the closure and moves the open deadlines that span the day', async () => {
+    const closed = await addOneOffClosure(
+      handle.db,
+      world.admin,
+      { closedOn: d('2027-11-26'), reason: 'Water main' },
+      signal,
+      NOW,
+    )
+    expect(closed.ok).toBe(true)
+    const custodian = await staffActor(handle.db, 'records_custodian')
+    const logged = await logRequest(
+      handle.db,
+      custodian,
+      { receivedOn: d('2027-11-22'), receivedVia: 'mail', description: 'Minutes' },
+      signal,
+      new Date('2027-11-23T12:00:00Z'),
+    )
+    if (!logged.ok) throw new Error(logged.error)
+    expect(logged.value.due).toBe('2027-11-30')
+    const spanning = await openClock('2027-11-22', '2027-11-30')
+    expect(await addTownLegalHoliday(handle.db, world.admin, PROCLAIMED, signal, NOW)).toEqual({
+      ok: true,
+      value: { movedClocks: 1, movedDeadlines: 1 },
+    })
+    expect(await currentDueOf(spanning)).toBe('2027-12-01')
+    const [request] = await handle.db
+      .select({ openDueOn: rtkRequests.openDueOn })
+      .from(rtkRequests)
+      .where(eq(rtkRequests.id, logged.value.requestId))
+    expect(request?.openDueOn).toBe('2027-12-01')
+    const oneOff = await handle.db
+      .select({ id: officeClosures.id })
+      .from(officeClosures)
+      .where(eq(officeClosures.kind, 'one_off'))
+    expect(
+      (
+        await removeOneOffClosure(
+          handle.db,
+          world.admin,
+          { closureId: oneOff[0]?.id ?? '' },
+          signal,
+          NOW,
+        )
+      ).ok,
+    ).toBe(true)
+    expect(await dueFrom('2027-11-22', 5)).toBe('2027-12-01')
   })
 })

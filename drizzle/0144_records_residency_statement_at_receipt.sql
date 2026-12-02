@@ -1,0 +1,1 @@
+ALTER TABLE "rtk_requests" ADD COLUMN "residency_statement_required" boolean DEFAULT false NOT NULL;

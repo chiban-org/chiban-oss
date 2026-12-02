@@ -26,7 +26,8 @@ import { rtkDueContext } from '@/features/rtk/dueContext'
 import { requestCompletedOn } from '@/features/rtk/requestCompletion'
 import {
   residencyCategoryIssue,
-  residencyDenialFor,
+  residencyDenialAllowed,
+  residencyStatementRequired,
   residencyToStore,
 } from '@/features/rtk/residency'
 import { firstResponseTimeliness, type RtkTimeliness } from '@/features/rtk/timeliness'
@@ -76,10 +77,11 @@ export async function logRequest(
     await lockClosuresShared(tx)
     const today = await townToday(tx, now, signal)
     if (daysBetween(today, value.receivedOn) > 0) return err('future_date')
+    const statementRequired = await residencyStatementRequired(tx, signal)
     return ok(
       await insertRequest(
         tx,
-        { ...value, createdBy: actor.userId },
+        { ...value, residencyStatementRequired: statementRequired, createdBy: actor.userId },
         { kind: 'user', userId: actor.userId },
         signal,
       ),
@@ -94,6 +96,7 @@ export interface NewRequest {
   requesterContact?: string | undefined
   description: string
   residencyCategory?: string | undefined
+  residencyStatementRequired: boolean
   createdBy: string | null
 }
 
@@ -119,6 +122,7 @@ export async function insertRequest(
       requesterContact: value.requesterContact ?? null,
       description: value.description,
       residencyCategory: residencyToStore(value.residencyCategory),
+      residencyStatementRequired: value.residencyStatementRequired,
       responseDue: due,
       openDueOn: due.due,
       createdBy: value.createdBy,
@@ -223,7 +227,7 @@ export async function rtkRequestView(
     completedOn: await requestCompletedOn(db, row, signal),
     followUpOn: row.followUpOn as CivilDate | null,
     deniedOn: row.deniedOn as CivilDate | null,
-    residencyDenialAllowed: await residencyDenialFor(db, row, signal),
+    residencyDenialAllowed: residencyDenialAllowed(row),
     rowVersion: row.rowVersion,
     timeliness,
     current,

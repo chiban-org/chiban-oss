@@ -15,6 +15,7 @@ export const CodeEditionEntrySchema = z.object({
     .object({ until: civilDateSchema, mayElect: z.array(z.string().min(1)).min(1) })
     .nullable(),
   citation: z.object({ label: z.string().min(1), url: z.string().url() }),
+  classifications: z.array(z.string().min(1)).min(1).optional(),
 })
 export type CodeEditionEntry = z.infer<typeof CodeEditionEntrySchema>
 

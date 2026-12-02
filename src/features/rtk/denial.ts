@@ -8,7 +8,7 @@ import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { civilDateSchema } from '@/features/packs/schema'
 import { fileRequestLetter } from '@/features/rtk/requestLetter'
-import { residencyDenialFor } from '@/features/rtk/residency'
+import { residencyDenialAllowed } from '@/features/rtk/residency'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { townToday } from '@/features/town/today'
 import { type CivilDate, daysBetween } from '@/types/civilDate'
@@ -64,7 +64,7 @@ export async function denyRequest(
       request.receivedOn) as CivilDate
     if (daysBetween(statedOn, value.deniedOn) < 0) return err('before_statement')
     if (value.denialReason === 'not_a_resident') {
-      if (!(await residencyDenialFor(tx, request, signal))) {
+      if (!residencyDenialAllowed(request)) {
         return err('residency_denial_unavailable')
       }
     } else {

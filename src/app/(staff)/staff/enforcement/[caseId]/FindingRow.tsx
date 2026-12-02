@@ -101,6 +101,11 @@ function Withdraw({ finding }: { finding: Finding }) {
   )
 }
 
+function editionsLine(labels: readonly string[]): string {
+  const lead = labels.length === 1 ? 'Code in force' : 'Codes in force'
+  return `${lead} on the inspection date: ${labels.map(humanizeIsoDates).join('; ')}`
+}
+
 function statusLine(f: Finding, names: Record<string, string>): string | null {
   if (f.status === 'withdrawn') {
     const who = f.withdrawnBy === null ? 'staff' : (names[f.withdrawnBy] ?? 'staff')
@@ -137,9 +142,7 @@ export function FindingRow({
         <StatusChip status={CHIP[f.status]} label={FINDING_STATUS_LABELS[f.status]} />
       </div>
       <p>{`${f.facts} Inspected ${formatCivilDate(f.inspectionDate)}, found by ${detail.names[f.foundBy] ?? 'staff'}.`}</p>
-      {f.editionInForce == null ? null : (
-        <p>{`Code in force on the inspection date: ${humanizeIsoDates(f.editionInForce)}`}</p>
-      )}
+      {f.editionsInForce == null ? null : <p>{editionsLine(f.editionsInForce)}</p>}
       {line === null ? null : <p className="text-muted-foreground">{line}</p>}
       {used.length === 0 ? null : (
         <p className="text-sm text-muted-foreground">{`${used.join('. ')}.`}</p>

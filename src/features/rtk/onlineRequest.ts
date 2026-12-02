@@ -11,9 +11,8 @@ import { insertRequest } from '@/features/rtk/requests'
 import {
   type ResidencyIssue,
   residencyCategoryIssue,
-  residencyRule,
+  residencyStatementRequired,
 } from '@/features/rtk/residency'
-import { getTownSettings } from '@/features/town/settings'
 import { townToday } from '@/features/town/today'
 import { log } from '@/server/log'
 import { createRateLimiter } from '@/server/rateLimiter'
@@ -95,9 +94,7 @@ export async function submitOnlineRequest(
   const parsed = OnlineSchema.safeParse(input)
   if (!parsed.success) return err('invalid')
   const value = parsed.data
-  const settings = await getTownSettings(db, signal)
-  const required =
-    residencyRule() !== null && settings.ok && settings.value.records.requireResidencyStatement
+  const required = await residencyStatementRequired(db, signal)
   const issue = residencyCategoryIssue(value.residencyCategory, required)
   if (issue !== null) return err(issue)
   if (!takeAllowance(value.email, value.clientKey)) return err('rate_limited')
@@ -113,6 +110,7 @@ export async function submitOnlineRequest(
         requesterContact: [value.email, value.phone].filter((v) => v !== undefined).join(', '),
         description: value.description,
         residencyCategory: value.residencyCategory,
+        residencyStatementRequired: required,
         createdBy: null,
       },
       { kind: 'system', job: 'rtk.online_request' },

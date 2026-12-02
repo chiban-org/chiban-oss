@@ -64,6 +64,33 @@ const respond = (requestId: string, extra: Record<string, unknown>) =>
     NOW,
   )
 
+async function denialAfterTimeStatement(requestId: string) {
+  const stated = await recordFirstResponse(
+    handle.db,
+    store,
+    custodian,
+    {
+      requestId,
+      kind: 'time_statement',
+      respondedOn: d('2027-07-07'),
+      timeStatement: {
+        statedDate: d('2027-07-30'),
+        delayReason: 'Review is needed.',
+        costEstimate: [],
+        inspectionPlace: 'Town office',
+        inspectionTime: '9 to 4',
+      },
+    },
+    signal,
+    NOW,
+  )
+  if (!stated.ok) throw new Error(stated.error)
+  return await denyRequest(
+    { db: handle.db, store, actor: custodian, signal, now: NOW },
+    { requestId, deniedOn: d('2027-07-10'), denialReason: 'not_a_resident' },
+  )
+}
+
 const letterText = async (requestId: string) =>
   (await pdfWording(await buildResponseLetter(handle.db, requestId, signal, { now: NOW }))).replace(
     /\s+/g,
@@ -90,6 +117,22 @@ describe('the not-a-resident denial', () => {
     expect(await respond(noStatement, { denialReason: 'not_a_resident' })).toEqual(
       err('residency_denial_unavailable'),
     )
+  })
+
+  it('refuses a residency denial for no statement on a request received before the town required one', async () => {
+    const noStatement = await request()
+    await setResidencyStatementRequired(handle.db, admin, true, signal)
+    expect(await respond(noStatement, { denialReason: 'not_a_resident' })).toEqual(
+      err('residency_denial_unavailable'),
+    )
+    expect(await denialAfterTimeStatement(noStatement)).toEqual(err('residency_denial_unavailable'))
+  })
+
+  it('still allows the denial for no statement after the town stops requiring one', async () => {
+    await setResidencyStatementRequired(handle.db, admin, true, signal)
+    const noStatement = await request()
+    await setResidencyStatementRequired(handle.db, admin, false, signal)
+    expect((await denialAfterTimeStatement(noStatement)).ok).toBe(true)
   })
 
   it('refuses a residency denial for a stated category, including news-gathering', async () => {
@@ -144,10 +187,12 @@ describe('the not-a-resident denial', () => {
   })
 
   it('allows the denial only for no statement under a requiring town, or none of these', () => {
-    expect(residencyDenialAllowed({ residencyCategory: null }, true)).toBe(true)
-    expect(residencyDenialAllowed({ residencyCategory: null }, false)).toBe(false)
-    expect(residencyDenialAllowed({ residencyCategory: 'none' }, false)).toBe(true)
-    expect(residencyDenialAllowed({ residencyCategory: 'news_gathering' }, true)).toBe(false)
+    const allowed = (residencyCategory: string | null, residencyStatementRequired: boolean) =>
+      residencyDenialAllowed({ residencyCategory, residencyStatementRequired })
+    expect(allowed(null, true)).toBe(true)
+    expect(allowed(null, false)).toBe(false)
+    expect(allowed('none', false)).toBe(true)
+    expect(allowed('news_gathering', true)).toBe(false)
   })
 
   it('cites KRS 61.872(2)(a) on the Kentucky denial letter', async () => {
