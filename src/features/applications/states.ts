@@ -36,7 +36,7 @@ export const CORE_TRANSITIONS: Record<CoreState, readonly CoreState[]> = {
   draft: ['submitted', 'withdrawn'],
   submitted: ['under_review', 'issued', 'denied', 'withdrawn'],
   under_review: ['decided', 'denied', 'withdrawn'],
-  decided: ['issued', 'expired', 'withdrawn'],
+  decided: ['issued', 'expired', 'withdrawn', 'closed'],
   issued: ['closed', 'expired', 'suspended'],
   suspended: ['issued', 'closed'],
   closed: [],
@@ -48,8 +48,9 @@ export const CORE_TRANSITIONS: Record<CoreState, readonly CoreState[]> = {
 export function isTransitionAllowed(
   from: CoreState,
   to: CoreState,
-  workflow: { allowsDirectIssue: boolean },
+  workflow: { allowsDirectIssue: boolean; closesOn?: string },
 ): boolean {
   if (!CORE_TRANSITIONS[from].includes(to)) return false
+  if (from === 'decided' && to === 'closed') return workflow.closesOn === 'final_action'
   return !(from === 'submitted' && to === 'issued' && !workflow.allowsDirectIssue)
 }

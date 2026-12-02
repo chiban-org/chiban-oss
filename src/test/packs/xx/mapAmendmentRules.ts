@@ -117,7 +117,7 @@ export const XX_MA_CLOCKS: ClockRule[] = [
   }),
   clock({
     key: 'xx.appeal.map_court',
-    label: 'Appeal of a map amendment to court',
+    label: 'Court appeal of a map amendment',
     startEvent: 'final_action_taken',
     days: 30,
     clockType: 'filing_window',
@@ -170,6 +170,6 @@ export const XX_MA_TYPE: ApplicationTypeBody = {
       { state: 'under_review', key: 'with_legislative_body', label: 'With the legislative body' },
       { state: 'decided', key: 'adopted', label: 'Adopted' },
     ],
-    closesOn: 'staff_closes',
+    closesOn: 'final_action',
   },
 }

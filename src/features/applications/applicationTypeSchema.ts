@@ -47,6 +47,7 @@ const ApplicationTypeBodyShape = z.object({
       'staff_closes',
       'issuance',
       'expiration',
+      'final_action',
     ]),
   }),
   documents: z.array(DocumentItemSchema).optional(),

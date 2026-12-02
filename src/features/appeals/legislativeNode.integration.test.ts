@@ -64,7 +64,7 @@ describe('the legislative decision node', () => {
       kindLabel: 'Council decision',
       dateText: 'May 20, 2027',
       outcomeText: 'Approved',
-      window: { label: 'Appeal of a map amendment to court', dueText: 'June 21, 2027' },
+      window: { label: 'Court appeal of a map amendment', dueText: 'June 21, 2027' },
     })
   })
 

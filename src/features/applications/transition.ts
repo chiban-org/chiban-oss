@@ -44,6 +44,7 @@ export interface TransitionInput {
     | 'issuance'
     | 'revoked_on_appeal'
     | 'revoked_under_hold'
+    | 'final_action'
   cutover?: boolean
   boardVote?: boolean
   byOperationOfLaw?: true
@@ -82,7 +83,7 @@ async function gateResultsFor(
   if (skipGates || input.cutover === true || input.byOperationOfLaw === true) return []
   const results = await evaluateGates(tx, app, input.to, today, signal)
   const reason = input.closureReason
-  if (reason === undefined) return results
+  if (reason === undefined || reason === 'final_action') return results
   const certificate = reason === 'certificate_of_occupancy'
   return results.filter(
     (g) => g.key !== CLOSURE_GATE_KEY && (certificate || g.key !== DOCUMENT_GATE_KEYS.closed),
