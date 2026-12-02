@@ -1,4 +1,4 @@
-import type { AppealRoute, BoardType, StatePack } from '@/features/packs/schema'
+import type { AppealRoute, BoardType, ClockRule, StatePack } from '@/features/packs/schema'
 import { XX_PACK } from './index'
 import { XX_MA_OPTIONS } from './mapAmendmentOptions'
 import { XX_MA_CLASSIFICATION, XX_MA_RULES } from './mapAmendmentRules'
@@ -13,6 +13,40 @@ export const XX_COUNCIL_TYPE: BoardType = {
   shortLabel: 'Council',
   abbreviation: 'Council',
   description: 'Fictional.',
+}
+
+export const XX_FINAL_PROBE_RULE: ClockRule = {
+  kind: 'clock',
+  key: 'xx.final.probe',
+  version: 1,
+  label: 'Follow-up after an approving final action',
+  citation: { label: 'Vellmora Permit Act 43', url: 'https://laws.example/vellmora/permit-act' },
+  clockType: 'action_due',
+  whose: 'official',
+  startEvent: 'final_action_taken',
+  length: { unit: 'days', value: 30 },
+  direction: 'after',
+  consequence: { kind: 'none_stated', text: 'The act states no consequence.' },
+  extension: { allowed: false, note: 'The act provides no extension.' },
+  waivable: false,
+  onlyWhen: { fact: 'outcome', in: ['approved', 'approved_with_conditions'] },
+  overridePolicy: { policy: 'fixed' },
+}
+
+export function withFinalProbe(pack: StatePack): StatePack {
+  const rules = [...pack.manifest.rules, XX_FINAL_PROBE_RULE]
+  return {
+    ...pack,
+    manifest: {
+      ...pack.manifest,
+      rules,
+      classifications: pack.manifest.classifications.map((c) => ({
+        ...c,
+        mandatoryRuleKeys: [...c.mandatoryRuleKeys, XX_FINAL_PROBE_RULE.key],
+      })),
+    },
+    ruleAreas: [{ title: 'All rules', rules }],
+  }
 }
 
 const RULES = [...XX_PACK.manifest.rules, ...XX_MA_RULES]
@@ -37,7 +71,7 @@ export const XX_MA_ROUTES: AppealRoute[] = [
   },
 ]
 
-export const XX_MAP_AMENDMENT: StatePack = xxPackWith({
+const XX_MAP_AMENDMENT_BASE: StatePack = xxPackWith({
   manifest: {
     rules: RULES,
     localOptions: {
@@ -49,3 +83,5 @@ export const XX_MAP_AMENDMENT: StatePack = xxPackWith({
   },
   pack: { ruleAreas: [{ title: 'All rules', rules: RULES }], appealRoutes: XX_MA_ROUTES },
 })
+
+export const XX_MAP_AMENDMENT: StatePack = withFinalProbe(XX_MAP_AMENDMENT_BASE)

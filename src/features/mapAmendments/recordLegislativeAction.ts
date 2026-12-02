@@ -3,6 +3,7 @@ import type { Db, Tx } from '@/db/client'
 import { applications, legislativeActions, type RecommendationRow } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
+import { emitFinalActionTaken } from '@/features/applications/finalAction'
 import { addOutcomeNodeTx } from '@/features/applications/outcomeNodes'
 import {
   setSubstep,
@@ -13,7 +14,6 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
-import { startClocksFor } from '@/features/clocks/startClocks'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { isAfterTownToday } from '@/features/town/today'
 import { err, ok, type Result } from '@/types/result'
@@ -154,15 +154,10 @@ async function writeAction(
     },
     signal,
   )
-  await startClocksFor(
+  await emitFinalActionTaken(
     tx,
-    input.applicationId,
-    'final_action_taken',
-    input.votedOn,
+    { applicationId: input.applicationId, on: input.votedOn, outcome },
     signal,
-    undefined,
-    undefined,
-    { outcome },
   )
   return row?.id ?? ''
 }

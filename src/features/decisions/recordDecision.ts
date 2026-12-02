@@ -11,6 +11,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { recordDecisionNode } from '@/features/appeals/decisionNodes'
 import { declareFinalApproval } from '@/features/appeals/projectFinality'
 import { loadApplicationContext } from '@/features/applications/context'
+import { emitFinalActionTaken, isFinalOutcome } from '@/features/applications/finalAction'
 import { transitionApplication } from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
@@ -161,6 +162,13 @@ export async function recordDecision(
     await startClocksFor(tx, app.id, 'board_vote', input.votedOn, signal, undefined, undefined, {
       outcome: input.outcome,
     })
+    if (isFinalOutcome(input.outcome)) {
+      await emitFinalActionTaken(
+        tx,
+        { applicationId: app.id, on: input.votedOn, outcome: input.outcome },
+        signal,
+      )
+    }
     const declared = await declareFinalApproval(
       tx,
       {

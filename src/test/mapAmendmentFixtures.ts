@@ -4,6 +4,7 @@ import type { Db } from '@/db/client'
 import { applications } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { createBoard } from '@/features/boards/boardAdmin'
+import type { StatePack } from '@/features/packs/schema'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
 import { XX_MAP_AMENDMENT } from '@/test/packs/xx/mapAmendment'
@@ -22,6 +23,12 @@ export async function createCouncil(db: Db, admin: Actor): Promise<{ boardId: st
   return made.value
 }
 
+export function mandatoryKeysOf(pack: StatePack, classificationKey: string): string[] {
+  return (
+    pack.manifest.classifications.find((c) => c.key === classificationKey)?.mandatoryRuleKeys ?? []
+  )
+}
+
 export interface MapAmendmentWorld extends BoardWorld {
   councilId: string
 }
@@ -30,9 +37,16 @@ export async function setupMapAmendmentWorld(db: Db): Promise<MapAmendmentWorld>
   const world = await setupBoardWorld(db, {
     pack: XX_MAP_AMENDMENT,
     classificationKey: 'xx.board_variance',
+    buildingType: {
+      classification: 'xx.building_permit',
+      bindings: mandatoryKeysOf(XX_MAP_AMENDMENT, 'xx.building_permit'),
+    },
   })
   const council = await createCouncil(db, world.admin)
-  await saveAndPublish(db, world.admin, 'application_type', XX_MA_TYPE_KEY, XX_MA_TYPE)
+  await saveAndPublish(db, world.admin, 'application_type', XX_MA_TYPE_KEY, {
+    ...XX_MA_TYPE,
+    bindings: mandatoryKeysOf(XX_MAP_AMENDMENT, XX_MA_TYPE.classification ?? ''),
+  })
   return { ...world, councilId: council.boardId }
 }
 
