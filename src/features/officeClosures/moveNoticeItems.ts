@@ -7,6 +7,45 @@ import { leadKeyOf, RECEIPT_SUBJECT, syncReceiptClocks } from '@/features/notice
 import { loadPack } from '@/features/packs/loadPack'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 
+interface MovableItem {
+  id: string
+  setId: string
+  requirementKey: string
+  requirementVersion: number
+}
+
+function publicRequirement(item: MovableItem): boolean {
+  const rule = loadPack().rules.find(
+    (r) => r.key === item.requirementKey && r.version === item.requirementVersion,
+  )
+  return rule?.kind === 'notice_requirement' && 'public' in rule.recipients
+}
+
+async function townPostingsBeside(
+  tx: Tx,
+  moved: readonly MovableItem[],
+  from: CivilDate,
+): Promise<MovableItem[]> {
+  const setIds = [...new Set(moved.filter(publicRequirement).map((item) => item.setId))]
+  if (setIds.length === 0) return []
+  return await tx
+    .select({
+      id: noticeItems.id,
+      setId: noticeItems.setId,
+      requirementKey: noticeItems.requirementKey,
+      requirementVersion: noticeItems.requirementVersion,
+    })
+    .from(noticeItems)
+    .where(
+      and(
+        inArray(noticeItems.setId, setIds),
+        eq(noticeItems.source, 'town_setting'),
+        eq(noticeItems.dueOn, from),
+      ),
+    )
+    .for('update')
+}
+
 export async function moveReceiptNoticeItems(
   tx: Tx,
   actor: AnyActor,
@@ -44,9 +83,10 @@ export async function moveReceiptNoticeItems(
       ),
     )
     .for('update', { of: noticeItems })
-  const items = candidates.filter(
+  const moved = candidates.filter(
     (item) => leadKeyOf(item.requirementKey, item.requirementVersion) === input.leadRuleKey,
   )
+  const items = [...moved, ...(await townPostingsBeside(tx, moved, input.from))]
   for (const item of items) {
     await tx.update(noticeItems).set({ dueOn: input.to }).where(eq(noticeItems.id, item.id))
     await writeAudit(
