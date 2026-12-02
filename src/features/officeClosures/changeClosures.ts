@@ -79,7 +79,7 @@ function alreadyClosed(
   const onHoliday = holidays.some(
     (holiday) =>
       holiday.date === closedOn &&
-      (holiday.status === 'closed_by_law' || observedKeys.has(holiday.key)),
+      (holiday.status !== 'office_may_close' || observedKeys.has(holiday.key)),
   )
   return onHoliday || active.some((row) => row.kind === 'one_off' && row.closedOn === closedOn)
 }

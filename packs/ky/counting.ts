@@ -8,4 +8,5 @@ export const KY_COUNTING: CountingPolicy = {
   rollForward: { scope: 'every_after_period', citation: PERIOD },
   beforeDirection: { move: 'later', citation: 'KRS 446.030(1)(b)' },
   shortPeriod: { underDays: 7, citation: PERIOD },
+  officeClosures: { intermediate: 'count', citation: PERIOD },
 }

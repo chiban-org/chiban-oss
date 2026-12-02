@@ -23,10 +23,14 @@ function calendarFor(
   return makeHolidayCalendar((year) => {
     const closures = oneOffs
       .filter((record) => record.closedOn.startsWith(`${String(year)}-`))
-      .map((record) => ({ date: record.closedOn, name: `Office closed: ${record.reason}` }))
+      .map((record) => ({
+        date: record.closedOn,
+        name: `Office closed: ${record.reason}`,
+        closureOnly: true,
+      }))
     const holidays = pack
       .holidays(year)
-      .filter((holiday) => holiday.status === 'closed_by_law' || observedKeys.has(holiday.key))
+      .filter((holiday) => holiday.status !== 'office_may_close' || observedKeys.has(holiday.key))
     return [...closures, ...holidays]
   })
 }

@@ -17,6 +17,15 @@ function holidayRows(year: number, view: OfficeClosuresView): HolidayRow[] {
     if (holiday.status === 'closed_by_law') {
       return [{ date: holiday.date, holiday: holiday.name, source: holiday.citation }]
     }
+    if (holiday.status === 'legal_holiday') {
+      return [
+        {
+          date: holiday.date,
+          holiday: holiday.name,
+          source: `${holiday.citation}, a legal holiday whether or not the office is open`,
+        },
+      ]
+    }
     if (!observedKeys.has(holiday.key)) return []
     return [
       {

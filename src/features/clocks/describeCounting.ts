@@ -3,15 +3,26 @@ import { closedDayMoveWording, shortPeriodApplies } from '@/features/clocks/coun
 
 const WEEKEND_AND_HOLIDAY_ROLL = 'A last day on a Saturday, Sunday, or legal holiday moves to the'
 
+function closureLastDay(input: DueInput): string | null {
+  const { officeClosures } = input.policy
+  if (officeClosures?.intermediate !== 'count') return null
+  const wording = closedDayMoveWording(input.policy, input)
+  if (wording === null) return null
+  return `A last day on which the office is closed moves to the ${wording.target} (${officeClosures.citation}).`
+}
+
 export function describeCounting(input: DueInput, _result: DueResult): string {
   const { policy } = input
   const relation = input.direction === 'after' ? 'after' : 'before'
   if (input.length.unit === 'business_days') {
-    return `${input.length.value} business days ${relation} ${input.start}. Start day excluded. Saturdays, Sundays, and legal holidays are not counted (${policy.businessDays.citation}). Does not move after counting.`
+    const counted = `${input.length.value} business days ${relation} ${input.start}. Start day excluded. Saturdays, Sundays, and legal holidays are not counted (${policy.businessDays.citation}).`
+    return `${counted} ${closureLastDay(input) ?? 'Does not move after counting.'}`
   }
   const unit = input.length.unit === 'days' ? 'calendar days' : 'calendar months'
   if (shortPeriodApplies(policy, input.length)) {
-    return `${input.length.value} ${unit} ${relation} ${input.start}. Start day excluded. Periods under ${policy.shortPeriod.underDays} days do not count Saturdays, Sundays, or legal holidays (${policy.shortPeriod.citation}).`
+    const short = `${input.length.value} ${unit} ${relation} ${input.start}. Start day excluded. Periods under ${policy.shortPeriod.underDays} days do not count Saturdays, Sundays, or legal holidays (${policy.shortPeriod.citation}).`
+    const closureNote = closureLastDay(input)
+    return closureNote === null ? short : `${short} ${closureNote}`
   }
   const base = `${input.length.value} ${unit} ${relation} ${input.start}. Start day excluded, last day included (${policy.dayCounting.citation}).`
   const wording = closedDayMoveWording(policy, input)

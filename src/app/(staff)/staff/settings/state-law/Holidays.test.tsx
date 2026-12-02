@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { KY_PACK } from '@packs/ky'
 import { ME_PACK } from '@packs/me'
 import { NH_PACK } from '@packs/nh'
 import { nhLegalHolidays } from '@packs/nh/holidays'
@@ -104,5 +105,16 @@ describe('Holidays', () => {
     render(<Holidays year={2027} view={view} />)
     const section = screen.getByRole('region', { name: 'Holidays Chiban skips' })
     expect(within(section).getAllByText('Lantern Day').length).toBe(2)
+  })
+
+  it('describes a legal holiday as counted whether or not the office is open', () => {
+    setActivePackForTest(KY_PACK)
+    render(<Holidays year={2027} view={EMPTY_VIEW} />)
+    const section = screen.getByRole('region', { name: 'Holidays Chiban skips' })
+    expect(
+      within(section).getAllByText(
+        'KRS 2.110(1), a legal holiday whether or not the office is open',
+      ).length,
+    ).toBeGreaterThan(20)
   })
 })
