@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
 import {
   type CitationRow,
@@ -51,6 +51,8 @@ async function supersedeDefaultOrder(
     .select({ id: enforcementFines.id })
     .from(enforcementFines)
     .where(eq(enforcementFines.citationId, input.citation.id))
+    .orderBy(asc(enforcementFines.id))
+    .for('update')
   const fineIds = fines.map((f) => f.id)
   if (fineIds.length > 0) {
     const [paid] = await tx
