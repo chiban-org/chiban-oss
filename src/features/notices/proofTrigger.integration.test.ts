@@ -56,7 +56,9 @@ describe('the notice proof update trigger', () => {
 
   it('refuses a second attestation update on an attested proof', async () => {
     await update(ATTESTED)
-    await expect(update({ continuityAttestedOn: '2027-04-19' })).rejects.toThrow()
+    await expect(
+      update({ continuityAttestedOn: '2027-04-19', continuityAttestedBy: randomUUID() }),
+    ).rejects.toThrow()
   })
 
   it('refuses setting the continuity columns together with another column', async () => {
