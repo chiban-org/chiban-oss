@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { type AdjustError, adjustClock } from '@/features/clocks/adjustClock'
 import { MAX_ADJUSTMENT_DAYS } from '@/features/clocks/adjustmentKinds'
 import { createFeeOverride } from '@/features/fees/feeOverrides'
+import { optionalRecordId } from '@/features/input/optionalRecordId'
 import {
   checkbox,
   choice,
@@ -42,10 +43,12 @@ const ADJUSTMENT_FORM = z.object({
   applicantConsent: checkbox(),
   citation: optionalText('the legal citation', { max: 500 }),
   explanation: optionalText('the legal explanation', { max: 2000 }),
+  evidenceDocumentId: optionalRecordId(errorCopy('consent_evidence_required')),
 })
 
 const ADJUSTMENT_FIELD: Partial<Record<AdjustError, string>> = {
   consent_required: 'applicantConsent',
+  consent_evidence_required: 'evidenceDocumentId',
   due_required: 'days',
   days_out_of_range: 'days',
   reason_required: 'reason',
@@ -79,6 +82,9 @@ export async function adjustClockAction(formData: FormData): Promise<ActionResul
         ...(input.days === null ? {} : { days: input.days }),
         reason: input.reason,
         applicantConsent: input.applicantConsent,
+        ...(input.evidenceDocumentId === null
+          ? {}
+          : { evidenceDocumentId: input.evidenceDocumentId }),
         ...(input.citation === null
           ? {}
           : {

@@ -86,6 +86,8 @@ export const ERROR_COPY: Record<string, string> = {
   adjustment_not_allowed: 'The law does not allow this adjustment to this clock.',
   not_renewable: 'This permit cannot be renewed.',
   consent_required: "This extension needs the applicant's consent.",
+  consent_evidence_required:
+    "Choose the applicant's written consent, uploaded to this application.",
   due_required: 'Enter the number of days or a new due date.',
   days_out_of_range: `Enter the number of days as a whole number from 1 to ${MAX_ADJUSTMENT_DAYS}.`,
   amount_required: 'Enter the amount.',

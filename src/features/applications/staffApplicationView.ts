@@ -28,6 +28,11 @@ import {
   amendmentEntries,
   codeEditionPanelRows,
 } from '@/features/building/editionPanelRows'
+import {
+  consentDocumentChoices,
+  type DocumentChoice,
+  waiverNeedsWrittenConsent,
+} from '@/features/clocks/consentDocuments'
 import { type ClockExplanation, explainClock } from '@/features/clocks/explainClock'
 import type { ConditionLibraryBody } from '@/features/conditions/conditionSchema'
 import { effectiveBindings } from '@/features/config/bindings'
@@ -76,7 +81,7 @@ export interface StaffApplicationView {
   completedDate: CivilDate | null
   issuedOn: CivilDate | null
   parties: ViewParty[]
-  clocks: (ClockExplanation & { clockId: string })[]
+  clocks: (ClockExplanation & { clockId: string; consentDocuments: DocumentChoice[] | null })[]
   noticeDeadlines: NoticeDeadline[]
   nextTransitions: CoreState[]
   allowedMoves: CoreState[]
@@ -142,6 +147,7 @@ async function clockExplanations(db: Db, applicationId: string, today: CivilDate
     .where(eq(clocks.applicationId, applicationId))
     .orderBy(asc(clocks.createdAt))
   const out: StaffApplicationView['clocks'] = []
+  let consent: DocumentChoice[] | null = null
   for (const clock of rows) {
     const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
     if (rule.kind !== 'clock') continue
@@ -150,7 +156,14 @@ async function clockExplanations(db: Db, applicationId: string, today: CivilDate
       .from(clockAdjustments)
       .where(eq(clockAdjustments.clockId, clock.id))
       .orderBy(asc(clockAdjustments.createdAt))
-    out.push({ ...explainClock(clock, adjustments, rule, today), clockId: clock.id })
+    if (waiverNeedsWrittenConsent(rule)) {
+      consent ??= await consentDocumentChoices(db, applicationId)
+    }
+    out.push({
+      ...explainClock(clock, adjustments, rule, today),
+      clockId: clock.id,
+      consentDocuments: waiverNeedsWrittenConsent(rule) ? consent : null,
+    })
   }
   return out
 }
