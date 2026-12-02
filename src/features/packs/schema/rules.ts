@@ -5,7 +5,29 @@ import { NOTICE_CHANNELS } from '@/features/notices/channels'
 import { type CivilDate, parseCivilDate } from '@/types/civilDate'
 import { BoardKindSchema } from './boards'
 import { ConsequenceSchema } from './consequence'
+import {
+  type ClockLength,
+  DECISION_OUTCOMES,
+  type DecisionOutcome,
+  DecisionOutcomeSchema,
+  type FactCondition,
+  FactConditionSchema,
+  LengthSchema,
+  type OnlyWhen,
+  OnlyWhenSchema,
+} from './factConditions'
 import { LocalOptionConditionSchema } from './localOptions'
+import { type StartEvent, StartEventSchema } from './startEvents'
+
+export type { ClockLength, DecisionOutcome, FactCondition, OnlyWhen, StartEvent }
+export {
+  DECISION_OUTCOMES,
+  DecisionOutcomeSchema,
+  FactConditionSchema,
+  LengthSchema,
+  OnlyWhenSchema,
+  StartEventSchema,
+}
 
 export const civilDateSchema = z
   .string()
@@ -31,79 +53,6 @@ export const OverridePolicySchema = z.discriminatedUnion('policy', [
 export type OverridePolicy = z.infer<typeof OverridePolicySchema>
 
 const CoreStateSchema = z.enum(CORE_STATES)
-
-export const StartEventSchema = z.enum([
-  'application_received',
-  'application_completed',
-  'permit_issued',
-  'regional_impact_notice_mailed',
-  'acceptance_meeting_set',
-  'application_accepted',
-  'hearing_held',
-  'final_approval',
-  'final_written_approval',
-  'board_vote',
-  'decision_filed',
-  'rehearing_vote',
-  'project_final_approval',
-  'administrative_decision',
-  'order_served',
-  'cure_notice_sent',
-  'judgment_entered',
-  'rtk_request_received',
-  'rtk_time_statement',
-])
-export type StartEvent = z.infer<typeof StartEventSchema>
-
-export const DECISION_OUTCOMES = [
-  'approved',
-  'approved_with_conditions',
-  'denied',
-  'rehearing_granted',
-  'rehearing_denied',
-] as const
-const DecisionOutcomeSchema = z.enum(DECISION_OUTCOMES)
-export type DecisionOutcome = z.infer<typeof DecisionOutcomeSchema>
-
-export const FactConditionSchema = z.union([
-  z.object({
-    fact: z.literal('classification'),
-    in: z.array(z.enum(['residential', 'nonresidential'])).min(1),
-  }),
-  z.object({ fact: z.literal('dwellingUnits'), gt: z.number() }),
-  z.object({ fact: z.literal('determination'), key: z.string().min(1), is: z.boolean() }),
-  z.object({ fact: z.literal('decisionFiledLate'), is: z.literal(true) }),
-  z.object({ fact: z.literal('outcome'), in: z.array(DecisionOutcomeSchema).min(1) }),
-  z.object({ fact: z.literal('significantDecision'), is: z.boolean() }),
-  z.object({ fact: z.literal('finalReviewBoard'), in: z.array(BoardKindSchema).min(1) }),
-])
-export type FactCondition = z.infer<typeof FactConditionSchema>
-
-const OnlyWhenSchema = z.union([FactConditionSchema, z.array(FactConditionSchema).min(1)])
-export type OnlyWhen = z.infer<typeof OnlyWhenSchema>
-
-const LengthSchema = z.union([
-  z.object({
-    unit: z.literal('days'),
-    value: z.number().int().positive(),
-    earlierOfNextRegularMeeting: z.object({
-      boardKind: BoardKindSchema,
-      noticeRuleKey: z.string().min(1),
-    }),
-  }),
-  z.object({
-    unit: z.enum(['days', 'months', 'business_days']),
-    value: z.number().int().positive(),
-  }),
-  z.object({ unit: z.literal('stated_date') }),
-  z.object({
-    unit: z.literal('days'),
-    cases: z.array(z.object({ when: FactConditionSchema, value: z.number().int().positive() })),
-    otherwise: z.number().int().positive(),
-  }),
-  z.object({ unit: z.enum(['days', 'months']), fromSetting: z.string().min(1) }),
-])
-export type ClockLength = z.infer<typeof LengthSchema>
 
 export const base = {
   key: z.string().min(1),

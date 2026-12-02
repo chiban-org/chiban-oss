@@ -14,7 +14,13 @@ import {
   neededDeterminations,
   requiredFlags,
 } from '@/features/determinations/flags'
-import type { NoticeChannel } from '@/features/notices/channels'
+import {
+  type ItemRow,
+  type PublicNotice,
+  publicName,
+  rowFor,
+  townExtras,
+} from '@/features/notices/deriveItemRows'
 import {
   type PlanInput,
   type PlannedRequirement,
@@ -42,41 +48,12 @@ export type DeriveError =
   | 'list_out_of_date'
   | 'not_found'
 
-type ItemRow = typeof noticeItems.$inferInsert
-type PublicNotice = BoardSettingsBody['boards'][number]['publicNotice']
-
-const BULLETIN_KEY = 'town.notice.bulletin_board'
-const WEBSITE_KEY = 'town.notice.website'
-
 function publicChoices(notice: PublicNotice | null): PlanInput['publicChoice'][] {
   if (notice === null) return [null]
   const chosen: PlanInput['publicChoice'][] = []
   if (notice.posting) chosen.push('public_posting')
   if (notice.publication && notice.newspaper !== null) chosen.push('newspaper')
   return chosen.length === 0 ? [null] : chosen
-}
-
-function publicName(channel: NoticeChannel, notice: PublicNotice | null): string | null {
-  if (channel === 'newspaper') return notice?.newspaper ?? null
-  return null
-}
-
-function rowFor(
-  rule: NoticeRequirementRule,
-  plan: PlannedRequirement,
-  setId: string,
-  extra: Pick<ItemRow, 'recipientKey' | 'recipientName' | 'recipientAddress' | 'roles'>,
-): ItemRow {
-  return {
-    setId,
-    requirementKey: rule.key,
-    requirementVersion: rule.version,
-    source: 'pack_rule',
-    channel: plan.channel,
-    dueOn: plan.dueOn,
-    countingMethod: plan.countingMethod,
-    ...extra,
-  }
 }
 
 interface Context {
@@ -168,39 +145,6 @@ function rowsForRequirement(
     }
   }
   return { rows, publicPlan }
-}
-
-function townExtras(setId: string, plan: PlannedRequirement, notice: PublicNotice): ItemRow[] {
-  const base = {
-    setId,
-    requirementVersion: 1,
-    source: 'town_setting' as const,
-    dueOn: plan.dueOn,
-    countingMethod: plan.countingMethod,
-    recipientKey: null,
-    recipientAddress: null,
-    roles: [],
-  }
-  const boards = notice.bulletinBoards.map(
-    (name): ItemRow => ({
-      ...base,
-      requirementKey: BULLETIN_KEY,
-      channel: 'bulletin_board',
-      recipientName: name,
-    }),
-  )
-  const website: ItemRow[] =
-    notice.websiteUrl === null
-      ? []
-      : [
-          {
-            ...base,
-            requirementKey: WEBSITE_KEY,
-            channel: 'website',
-            recipientName: notice.websiteUrl,
-          },
-        ]
-  return [...boards, ...website]
 }
 
 function earlierPlan(
