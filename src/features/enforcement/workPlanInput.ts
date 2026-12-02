@@ -50,7 +50,11 @@ export interface CasePlanInput {
   notices: readonly (Pick<typeof violationNotices.$inferSelect, 'id' | 'receivedOn'> &
     Partial<Pick<typeof violationNotices.$inferSelect, 'correctBy'>>)[]
   orders: readonly CasePlanOrder[]
-  fines: readonly { row: Pick<typeof enforcementFines.$inferSelect, 'id'>; dueCents: number }[]
+  fines: readonly {
+    row: Pick<typeof enforcementFines.$inferSelect, 'id'> &
+      Partial<Pick<typeof enforcementFines.$inferSelect, 'citationId'>>
+    dueCents: number
+  }[]
   referrals: readonly { outcomes: readonly { kind: string }[] }[]
   cure?: CasePlanCure | null
   citation?: CasePlanCitation | null

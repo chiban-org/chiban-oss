@@ -43,13 +43,30 @@ function hearingStep(plan: CasePlanCitation, citationId: string, today: CivilDat
   })
 }
 
-function finalOrderStep(plan: CasePlanCitation, today: CivilDate): Step | null {
+function unpaidFineOf(input: CasePlanInput, citationId: string): string | null {
+  const owed = input.fines.find((f) => f.row.citationId === citationId && f.dueCents > 0)
+  return owed?.row.id ?? null
+}
+
+function finalOrderStep(
+  input: CasePlanInput,
+  plan: CasePlanCitation,
+  citationId: string,
+): Step | null {
+  const today = input.today
   const order = plan.finalOrder
   if (order === null) return null
   if (order.noticeSentOn === null) {
     return town('citation.final_notice', 'Send the notice of the final order', {
       kind: 'record_final_order_notice',
       finalOrderId: order.id,
+    })
+  }
+  const fineId = unpaidFineOf(input, citationId)
+  if (fineId !== null) {
+    return town('citation.fine_payment', 'Record the fine payment', {
+      kind: 'record_fine_payment',
+      fineId,
     })
   }
   if (order.remedyDueOn !== null && order.remedyResult === null && order.remedyDueOn < today) {
@@ -79,7 +96,7 @@ export function citationStep(input: CasePlanInput): Step | null {
     case 'hearing_requested':
       return hearingStep(plan, citation.id, input.today)
     case 'final_order':
-      return finalOrderStep(plan, input.today)
+      return finalOrderStep(input, plan, citation.id)
     case 'paid':
     case 'withdrawn':
       return null

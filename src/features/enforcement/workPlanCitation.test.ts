@@ -65,6 +65,43 @@ function finalOrder(fields: Record<string, unknown>): CasePlanCitation['finalOrd
   } as unknown as CasePlanCitation['finalOrder']
 }
 
+const UNPAID = [{ row: { id: 'fine1', citationId: CITATION_ID }, dueCents: 5000 }]
+const PAY = { kind: 'record_fine_payment', fineId: 'fine1' }
+
+describe('the fine of a citation final order', () => {
+  it('asks to record the payment of a default order fine', () => {
+    const input = withCitation({ status: 'final_order' }, '2027-03-20', {
+      finalOrder: finalOrder({
+        kind: 'default_no_response',
+        noticeSentOn: '2027-03-15',
+        appealDue: null,
+      }),
+    })
+    const plan = planCaseWork({ ...input, fines: UNPAID }, EVERY)
+    expect(plan.now).toMatchObject({ task: 'Record the fine payment', action: PAY })
+  })
+
+  it('asks to record the payment of an upheld hearing order fine, also once an order was issued', () => {
+    const input = withCitation({ status: 'final_order' }, '2027-04-20', {
+      finalOrder: finalOrder({ noticeSentOn: '2027-04-15', fineCents: 20000 }),
+    })
+    expect(planCaseWork({ ...input, fines: UNPAID }, EVERY).now?.action).toEqual(PAY)
+    const ordered = { ...input, staff: { row: { status: 'order_issued' as const } } }
+    expect(planCaseWork({ ...ordered, fines: UNPAID }, EVERY).now?.action).toEqual(PAY)
+  })
+
+  it('moves on once the fine is paid', () => {
+    const input = withCitation({ status: 'final_order' }, '2027-04-20', {
+      finalOrder: finalOrder({ noticeSentOn: '2027-04-15', fineCents: 20000 }),
+    })
+    const paid = [{ row: { id: 'fine1', citationId: CITATION_ID }, dueCents: 0 }]
+    expect(planCaseWork({ ...input, fines: paid }, EVERY).now?.action).toEqual({
+      kind: 'move',
+      to: 'resolved',
+    })
+  })
+})
+
 describe('the case work plan for a citation', () => {
   it('waits on the respondent while the response runs', () => {
     const plan = planCaseWork(withCitation({ status: 'issued' }, '2027-03-08'), EVERY)
