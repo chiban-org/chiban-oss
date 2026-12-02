@@ -1,4 +1,5 @@
 import type { LocalOptionsDeclaration } from '@/features/packs/schema'
+import { KY_MA_OPTIONS } from './mapAmendmentOptions'
 import { KY_STATUTE_IDS, krs } from './urls'
 
 export const KY_LOCAL_OPTIONS: LocalOptionsDeclaration = {
@@ -11,6 +12,7 @@ export const KY_LOCAL_OPTIONS: LocalOptionsDeclaration = {
       default: false,
       gates: { classifications: ['ky.bp_single_family'], provisionKinds: [] },
     },
+    ...KY_MA_OPTIONS,
   ],
   townFacts: [],
   constraints: [],

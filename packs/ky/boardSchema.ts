@@ -21,4 +21,15 @@ export const KY_BOARD_TYPES: BoardType[] = [
     abbreviation: 'BOA',
     description: 'Hears variances, conditional use permits and administrative appeals.',
   },
+  {
+    key: 'legislative_body',
+    function: 'legislative',
+    article: 'a',
+    label: 'City Council',
+    defaultShortName: 'City Council',
+    shortLabel: 'City Council',
+    abbreviation: 'Council',
+    description:
+      'Takes final action on map amendments. A county install renames it Fiscal Court in board settings.',
+  },
 ]

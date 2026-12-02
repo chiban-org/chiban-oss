@@ -7,13 +7,21 @@ import { KY_LOCAL_OPTIONS } from '@packs/ky/localOptions'
 import { KY_RECORD_SERIES, KY_RECORD_SERIES_DEFAULTS } from '@packs/ky/recordSeries'
 import { KY_ROLES } from '@packs/ky/roles'
 import { BOARD_OF_ADJUSTMENT_RULES } from '@packs/ky/rules/boardOfAdjustment'
+import { KY_MA_CLOCKS } from '@packs/ky/rules/mapAmendment'
+import { KY_MA_NOTICE_LEADS, KY_MA_NOTICES } from '@packs/ky/rules/mapAmendmentNotices'
 import { RECORDS_RULES } from '@packs/ky/rules/records'
 import type { PackManifest } from '@/features/packs/schema'
 
 export const KY_PACK_MANIFEST: PackManifest = {
   id: 'ky',
   version: '0.11.0',
-  rules: [...BOARD_OF_ADJUSTMENT_RULES, ...RECORDS_RULES],
+  rules: [
+    ...BOARD_OF_ADJUSTMENT_RULES,
+    ...RECORDS_RULES,
+    ...KY_MA_CLOCKS,
+    ...KY_MA_NOTICE_LEADS,
+    ...KY_MA_NOTICES,
+  ],
   classifications: KY_CLASSIFICATIONS,
   codeEditions: KY_CODE_EDITIONS,
   recordSeries: KY_RECORD_SERIES,

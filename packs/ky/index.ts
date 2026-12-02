@@ -1,8 +1,10 @@
+import { KY_APPEAL_ROUTES } from '@packs/ky/appealRoutes'
 import { KY_CLASSIFICATIONS } from '@packs/ky/classifications'
 import { KY_COUNTING } from '@packs/ky/counting'
 import { kyLegalHolidays } from '@packs/ky/holidays'
 import { KY_PACK_MANIFEST } from '@packs/ky/manifest'
 import { KY_DELAY_INSPECTION, KY_RESIDENCY } from '@packs/ky/records'
+import { KY_STARTERS } from '@packs/ky/starters'
 import { KY_STATUTE_IDS, krs } from '@packs/ky/urls'
 import { ME_INSPECTION_SETTINGS_DEFAULT } from '@packs/me/starters/inspectionSettings'
 import type { StatePack } from '@/features/packs/schema'
@@ -11,7 +13,7 @@ export const KY_PACK: StatePack = {
   manifest: KY_PACK_MANIFEST,
   docsSlug: 'kentucky',
   classificationKeys: KY_CLASSIFICATIONS.map((c) => c.key),
-  starters: [],
+  starters: KY_STARTERS,
   inspectionSettingsDefault: ME_INSPECTION_SETTINGS_DEFAULT,
   holidays: kyLegalHolidays,
   counting: KY_COUNTING,
@@ -19,7 +21,7 @@ export const KY_PACK: StatePack = {
   defaultLicenseType: () => null,
   licenseLookup: null,
   rtkExemptions: [],
-  appealRoutes: [],
+  appealRoutes: KY_APPEAL_ROUTES,
   parcelIdFormats: [
     {
       key: 'pva_map',
