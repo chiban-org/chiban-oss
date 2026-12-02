@@ -725,12 +725,14 @@ File: `data/clock_adjustments.ndjson`. Ordered by id.
 - `reason`: text
 - `legal_authority`: jsonb, nullable
 - `applicant_consent`: boolean
+- `evidence_document_id`: uuid, nullable
 - `superseded_by`: uuid, nullable
 - `created_by`: text
 - `created_at`: timestamp with time zone
 
 References:
 - `clock_id` refers to `clocks`
+- `evidence_document_id` refers to `documents`
 
 ### clocks
 
@@ -1693,6 +1695,30 @@ File: `data/license_checks.ndjson`. Ordered by id.
 
 References:
 - `application_id` refers to `applications`
+
+### map_amendment_recommendations
+
+File: `data/map_amendment_recommendations.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `application_id`: uuid
+- `result`: text
+- `none_reason`: text, nullable
+- `hearing_id`: uuid, nullable
+- `meeting_id`: uuid, nullable
+- `voted_on`: date
+- `conditions`: jsonb
+- `findings`: text, nullable
+- `plan_finding`: text, nullable
+- `evidence_summary`: text, nullable
+- `votes`: jsonb, nullable
+- `recorded_by`: uuid
+- `recorded_at`: timestamp with time zone
+
+References:
+- `application_id` refers to `applications`
+- `hearing_id` refers to `hearings`
+- `meeting_id` refers to `board_meetings`
 
 ### meeting_minutes
 

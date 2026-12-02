@@ -64,6 +64,7 @@ export const XX_MA_CLOCKS: ClockRule[] = [
       text: 'If the commission does not recommend in time and the time was not waived, the case goes forward without a recommendation.',
     },
     waivable: true,
+    waiverConsent: 'applicant_written',
     satisfiedByRecommendation: true,
     onlyWhen: REGIME_211,
   }),

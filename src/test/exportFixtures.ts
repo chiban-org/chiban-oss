@@ -245,6 +245,11 @@ const TOP_UPS: { table: string; statement: ReturnType<typeof sql> }[] = [
     statement: sql`insert into processor_events (processor_account_id, event_id, type, raw)
       select id, 'evt_export', 'charge.succeeded', '{}'::jsonb from processor_accounts limit 1`,
   },
+  {
+    table: 'map_amendment_recommendations',
+    statement: sql`insert into map_amendment_recommendations (application_id, result, voted_on, recorded_by)
+      select id, 'approve', '2027-03-10', created_by from applications limit 1`,
+  },
 ]
 
 async function ensureProcessorAccount(db: Db): Promise<void> {

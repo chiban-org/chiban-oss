@@ -80,6 +80,7 @@ export const ClockRuleSchema = z
       }),
     ]),
     waivable: z.boolean(),
+    waiverConsent: z.literal('applicant_written').optional(),
     allowedAdjustments: z.array(z.enum(ADJUSTMENT_KINDS)).optional(),
     onlyWhen: OnlyWhenSchema.optional(),
     relianceFloorMonths: z.number().int().positive().optional(),

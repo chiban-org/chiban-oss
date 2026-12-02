@@ -29,6 +29,7 @@ import { loadApplicationHearingsPanel } from '@/features/hearings/applicationPan
 import { inspectableTypes } from '@/features/inspections/eligibility'
 import { returnedCheckNotices } from '@/features/ledger/balanceNotice'
 import { loadLicenseCheckPanel } from '@/features/licenseChecks/licenseCheckPanel'
+import { loadMapAmendmentPanel } from '@/features/mapAmendments/panelView'
 import { loadApplicationPayments } from '@/features/payments/applicationPayments'
 import { loadCorrectionForm } from '@/features/permits/correction/correctionForm'
 import { applicationPublicHref } from '@/features/publicSite/publicHref'
@@ -42,6 +43,7 @@ import { InspectorRecord } from './inspectorRecord'
 import { loadLettersData } from './lettersData'
 import { LettersToMail } from './lettersToMail'
 import { LimitedRecord } from './limitedRecord'
+import { MapAmendmentPanel } from './mapAmendmentPanel'
 import { loadNotesData } from './notesData'
 import { applicationPanels } from './panelSet'
 import { abilitiesOf } from './planAbilities'
@@ -85,6 +87,7 @@ async function loadAll(ctx: StaffContext, applicationId: string) {
     lateAppeal,
     checklists,
     determinations,
+    mapAmendment,
   ] = await Promise.all([
     loading,
     loading.then((v) => (v === null ? null : loadRecordsData(ctx, applicationId, v.projectId))),
@@ -109,6 +112,7 @@ async function loadAll(ctx: StaffContext, applicationId: string) {
     ),
     inspectableTypes(ctx.db, applicationId, ctx.signal),
     loadStandaloneDeterminations(ctx.db, ctx.actor, applicationId, ctx.signal),
+    loadMapAmendmentPanel(ctx.db, ctx.actor, applicationId, ctx.signal),
   ])
   if (view === null || records === null) return null
   return {
@@ -130,6 +134,7 @@ async function loadAll(ctx: StaffContext, applicationId: string) {
     lateAppeal,
     finalLabel: finalChecklistLabel(checklists),
     determinations,
+    mapAmendment,
   }
 }
 
@@ -228,6 +233,7 @@ export default async function StaffApplicationPage({ params }: Props) {
         <DoThisNow plan={plan} input={ready} />
         <RequirementsList plan={plan} input={ready} />
         <LettersToMail data={ready.letters} />
+        <MapAmendmentPanel data={ready.mapAmendment} />
         {parts.filled}
       </RecordLayout>
     </main>
