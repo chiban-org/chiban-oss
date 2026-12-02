@@ -2127,6 +2127,28 @@ File: `data/peril_certifications.ndjson`. Ordered by id.
 References:
 - `appeal_id` refers to `enforcement_appeals`
 
+### permit_reviews
+
+File: `data/permit_reviews.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `application_id`: uuid
+- `clock_id`: uuid
+- `result`: text
+- `reviewed_on`: date
+- `noncompliance`: text, nullable
+- `report_document_id`: uuid, nullable
+- `reported_on`: date, nullable
+- `landowner_copied_on`: date, nullable
+- `requested_on`: date, nullable
+- `satisfaction_facts`: text, nullable
+- `recorded_by`: uuid
+- `created_at`: timestamp with time zone
+
+References:
+- `application_id` refers to `applications`
+- `clock_id` refers to `clocks`
+
 ### preservation_records
 
 File: `data/preservation_records.ndjson`. Ordered by id.
