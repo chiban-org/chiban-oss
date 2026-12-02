@@ -178,3 +178,43 @@ async function applyBookingClosed(
     return ok(NO_MOVES)
   })
 }
+
+export async function removeTownLegalHoliday(
+  db: Db,
+  actor: Actor,
+  input: { closureId: string },
+  signal: AbortSignal,
+  now: Date = new Date(),
+): Promise<Result<null, ClosureError>> {
+  signal.throwIfAborted()
+  const allowed = await requireCapability(db, actor.userId, 'config.edit', signal)
+  if (!allowed.ok) return err('forbidden')
+  return await transactionResult<null, ClosureError>(db, async (tx) => {
+    await lockClosuresExclusive(tx)
+    const today = await townToday(tx, now, signal)
+    const [removed] = await tx
+      .update(officeClosures)
+      .set({ removedOn: today, removedBy: actor.userId })
+      .where(
+        and(
+          eq(officeClosures.id, input.closureId),
+          eq(officeClosures.kind, 'town_legal_holiday'),
+          isNull(officeClosures.removedOn),
+        ),
+      )
+      .returning({ id: officeClosures.id, closedOn: officeClosures.closedOn })
+    if (removed === undefined) return err('not_found')
+    await writeAudit(
+      tx,
+      {
+        actor: { kind: 'user', userId: actor.userId },
+        action: 'town_legal_holiday.removed',
+        entityType: 'office_closure',
+        entityId: removed.id,
+        after: { closedOn: removed.closedOn, removedOn: today },
+      },
+      signal,
+    )
+    return ok(null)
+  })
+}

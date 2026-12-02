@@ -132,4 +132,14 @@ describe('NoticeChecklist', () => {
     render(<NoticeChecklist items={ITEMS} noticedOn={null} />)
     expect(screen.queryByText(/Recommended by/)).toBeNull()
   })
+
+  it('prints no shared due line when the recommended days differ', () => {
+    const open = [
+      { ...ITEMS[1], recommendedOn: 'April 1, 2027' },
+      { ...ITEMS[1], itemId: '6', recommendedOn: 'March 31, 2027' },
+    ] as ChecklistItem[]
+    render(<NoticeChecklist items={open} noticedOn={null} />)
+    expect(screen.queryByText(/^All due/)).toBeNull()
+    expect(screen.getByText('Recommended by March 31, 2027')).toBeTruthy()
+  })
 })

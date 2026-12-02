@@ -10,6 +10,7 @@ import {
 } from '@/features/officeClosures/changeClosures'
 import {
   addTownLegalHoliday,
+  removeTownLegalHoliday,
   setHolidayBookingClosed,
 } from '@/features/officeClosures/townLegalHolidays'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -154,6 +155,21 @@ export async function setHolidayBookingClosedAction(formData: FormData): Promise
           ? 'Inspections cannot be booked on that holiday.'
           : 'Inspections can be booked on that holiday.',
       }
+    },
+    { lockedInDemo: true },
+  )
+}
+
+export async function removeTownLegalHolidayAction(formData: FormData): Promise<ActionResult> {
+  return await runStaffForm(
+    formData,
+    REMOVE_CLOSURE_FORM,
+    async ({ db, actor, signal }, input) => {
+      const result = await removeTownLegalHoliday(db, actor, { closureId: input.closureId }, signal)
+      if (!result.ok) return refusal(result.error)
+      revalidatePath(PAGE)
+      revalidatePath('/staff/settings/state-law')
+      return { ok: true, message: 'Removed the legal holiday.' }
     },
     { lockedInDemo: true },
   )

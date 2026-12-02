@@ -12,6 +12,7 @@ import {
   addClosureAction,
   addTownLegalHolidayAction,
   removeClosureAction,
+  removeTownLegalHolidayAction,
   setHolidayObservedAction,
 } from './actions'
 
@@ -103,9 +104,27 @@ export default async function OfficeClosuresPage() {
           {view.townLegalHolidays.length === 0 ? null : (
             <ul className="mb-4 grid gap-2">
               {view.townLegalHolidays.map((holiday) => (
-                <li key={holiday.id} className="rounded-md border p-3">
-                  {`${formatCivilDate(holiday.closedOn)}, ${holiday.reason}`}
-                  {holiday.closesBooking ? ', closed for inspection booking' : ''}
+                <li
+                  key={holiday.id}
+                  className="flex items-center justify-between gap-3 rounded-md border p-3"
+                >
+                  <span>
+                    {`${formatCivilDate(holiday.closedOn)}, ${holiday.reason}`}
+                    {holiday.closesBooking ? ', closed for inspection booking' : ''}
+                  </span>
+                  <ActionForm
+                    action={removeTownLegalHolidayAction}
+                    submitLabel="Remove"
+                    submitAccessibleLabel={`Remove the legal holiday on ${formatCivilDate(holiday.closedOn)}`}
+                    confirm={{
+                      title: `Remove the legal holiday on ${formatCivilDate(holiday.closedOn)}?`,
+                      body: 'Deadlines that were already moved stay where they are. Only new deadlines count that day as an open day.',
+                      confirmLabel: 'Remove legal holiday',
+                    }}
+                    compact
+                  >
+                    <input type="hidden" name="closureId" value={holiday.id} />
+                  </ActionForm>
                 </li>
               ))}
             </ul>

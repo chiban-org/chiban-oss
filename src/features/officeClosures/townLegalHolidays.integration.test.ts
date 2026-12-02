@@ -1,13 +1,17 @@
 import { KY_PACK } from '@packs/ky'
 import { NH_PACK } from '@packs/nh'
+import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { auditLog, officeClosures } from '@/db/schema'
+import { auditLog, clocks, officeClosures } from '@/db/schema'
 import { computeDue } from '@/features/clocks/computeDue'
 import { addOneOffClosure, type ClosureError } from '@/features/officeClosures/changeClosures'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
-import { addTownLegalHoliday } from '@/features/officeClosures/townLegalHolidays'
+import {
+  addTownLegalHoliday,
+  removeTownLegalHoliday,
+} from '@/features/officeClosures/townLegalHolidays'
 import { setActivePackForTest } from '@/features/packs/registry'
-import { type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
+import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
@@ -23,12 +27,15 @@ const PROCLAIMED = {
 }
 let handle: TestDb
 let world: PermitWorld
+let applicationId = ''
 
 beforeAll(async () => {
   handle = await makeTestDb()
   world = await setupPermitWorld(handle.db)
+  applicationId = (await makeApplication(handle.db, world)).applicationId
 })
 beforeEach(async () => {
+  await handle.db.delete(clocks)
   await handle.db.delete(officeClosures)
   setActivePackForTest(KY_PACK)
 })
@@ -105,5 +112,94 @@ describe('a town legal holiday', () => {
     await addTownLegalHoliday(handle.db, world.admin, PROCLAIMED, signal, NOW)
     const actions = (await handle.db.select().from(auditLog)).map((row) => row.action)
     expect(actions).toContain('town_legal_holiday.added')
+  })
+})
+
+async function openClock(startDate: string, due: string): Promise<string> {
+  const [row] = await handle.db
+    .insert(clocks)
+    .values({
+      applicationId,
+      ruleKey: 'ky.records.response',
+      ruleVersion: 1,
+      packVersion: '1',
+      startEvent: 'rtk_request_received',
+      startDate,
+      lengthUnit: 'business_days',
+      lengthValue: 5,
+      countingMethod: 'stored',
+      computedDue: due,
+      currentDue: due,
+      source: 'pack_rule',
+      status: 'running',
+    })
+    .returning({ id: clocks.id })
+  return row?.id ?? ''
+}
+
+async function currentDueOf(id: string): Promise<string | undefined> {
+  const [row] = await handle.db.select().from(clocks).where(eq(clocks.id, id))
+  return row?.currentDue
+}
+
+async function addedId(): Promise<string> {
+  const [row] = await handle.db.select().from(officeClosures)
+  return row?.id ?? ''
+}
+
+describe('open clocks and a town legal holiday', () => {
+  it('re-dates a clock that spans the day and one that ends on it', async () => {
+    const spanning = await openClock('2027-11-22', '2027-11-30')
+    const ending = await openClock('2027-11-18', '2027-11-26')
+    const added = await addTownLegalHoliday(handle.db, world.admin, PROCLAIMED, signal, NOW)
+    expect(added).toEqual({ ok: true, value: { movedClocks: 2, movedDeadlines: 0 } })
+    expect(await currentDueOf(spanning)).toBe('2027-12-01')
+    expect(await currentDueOf(ending)).toBe('2027-11-29')
+  })
+
+  it('moves nothing back when the town legal holiday is removed', async () => {
+    const spanning = await openClock('2027-11-22', '2027-11-30')
+    await addTownLegalHoliday(handle.db, world.admin, PROCLAIMED, signal, NOW)
+    const removed = await removeTownLegalHoliday(
+      handle.db,
+      world.admin,
+      { closureId: await addedId() },
+      signal,
+      NOW,
+    )
+    expect(removed.ok).toBe(true)
+    expect(await currentDueOf(spanning)).toBe('2027-12-01')
+    expect(await dueFrom('2027-11-22', 5)).toBe('2027-11-30')
+  })
+
+  it('refuses a removal of something that is not an active town legal holiday', async () => {
+    await handle.db.insert(officeClosures).values({
+      kind: 'one_off',
+      closedOn: '2027-11-29',
+      reason: 'Snow',
+      addedOn: '2027-11-01',
+      addedBy: world.admin.userId,
+    })
+    expect(
+      await removeTownLegalHoliday(
+        handle.db,
+        world.admin,
+        { closureId: await addedId() },
+        signal,
+        NOW,
+      ),
+    ).toEqual(err('not_found'))
+  })
+
+  it('needs the capability and writes an audit row', async () => {
+    await addTownLegalHoliday(handle.db, world.admin, PROCLAIMED, signal, NOW)
+    const closureId = await addedId()
+    const stranger = await staffActor(handle.db, 'applicant')
+    expect(await removeTownLegalHoliday(handle.db, stranger, { closureId }, signal, NOW)).toEqual(
+      err('forbidden'),
+    )
+    await removeTownLegalHoliday(handle.db, world.admin, { closureId }, signal, NOW)
+    const actions = (await handle.db.select().from(auditLog)).map((row) => row.action)
+    expect(actions).toContain('town_legal_holiday.removed')
   })
 })

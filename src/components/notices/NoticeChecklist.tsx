@@ -122,7 +122,7 @@ export function NoticeChecklist({
   }
   return (
     <section aria-label="Notice checklist">
-      {due === null ? null : <p>{`All due ${due}.`}</p>}
+      {due === null || mixedRecommendations ? null : <p>{`All due ${due}.`}</p>}
       {due === null || recommended === null ? null : <p>{`Recommended by ${recommended}.`}</p>}
       {table}
       {noticedOn === null ? null : <p>{`Marked properly noticed on ${noticedOn}.`}</p>}
