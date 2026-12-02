@@ -12,7 +12,7 @@ export const WETLAND_KEY = 'xx.wetland_buffer'
 export const LEAD_KEY = 'xx.zba.notice_lead'
 const VARIANCE_KEY = 'xx.board_variance'
 
-function lead(): ClockRule {
+function lead(longerWhen: boolean): ClockRule {
   const rule = XX_PACK.manifest.rules.find((r) => r.key === LEAD_KEY)
   if (rule?.kind !== 'clock')
     throw new AppError(ErrorIds.DB_INVARIANT, 'the lead clock is missing', { key: LEAD_KEY })
@@ -20,15 +20,17 @@ function lead(): ClockRule {
     ...rule,
     length: {
       unit: 'days',
-      cases: [{ when: { fact: 'determination', key: WETLAND_KEY, is: true }, value: 23 }],
+      cases: [{ when: { fact: 'determination', key: WETLAND_KEY, is: longerWhen }, value: 23 }],
       otherwise: 7,
     },
     overridePolicy: { policy: 'fixed' },
   }
 }
 
-export function xxWetlandLeadPack(): StatePack {
-  const rules: PackRule[] = XX_PACK.manifest.rules.map((r) => (r.key === LEAD_KEY ? lead() : r))
+export function xxWetlandLeadPack(longerWhen = true): StatePack {
+  const rules: PackRule[] = XX_PACK.manifest.rules.map((r) =>
+    r.key === LEAD_KEY ? lead(longerWhen) : r,
+  )
   return xxPackWith({
     manifest: {
       rules,

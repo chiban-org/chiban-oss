@@ -69,11 +69,20 @@ export async function requiredFlags(
   return needed.some((key) => flags[key] === undefined || flags[key] === null) ? null : flags
 }
 
-export async function strictestFlags(
+export async function possibleFlags(
   db: DbOrTx,
   applicationId: string,
   keys: readonly string[],
-): Promise<DeterminationFlags> {
+): Promise<DeterminationFlags[]> {
   const recorded = await recordedFlags(db, applicationId)
-  return Object.fromEntries(keys.map((key) => [key, recorded[key] !== false]))
+  return keys.reduce<Record<string, boolean>[]>(
+    (assignments, key) => {
+      const known = recorded[key]
+      const values = known === undefined || known === null ? [true, false] : [known]
+      return assignments.flatMap((assignment) =>
+        values.map((value) => ({ ...assignment, [key]: value })),
+      )
+    },
+    [{}],
+  )
 }
