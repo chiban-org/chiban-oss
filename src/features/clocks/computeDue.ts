@@ -12,6 +12,7 @@ export interface DueInput {
   clockType: ClockType
   holidays: HolidayCalendar
   policy: CountingPolicy
+  continuous?: true
 }
 
 export interface DueResult {
@@ -47,6 +48,9 @@ export function rollToOpenDay(from: CivilDate, step: 1 | -1, holidays: HolidayCa
 
 export function computeDue(input: DueInput): DueResult {
   const step = input.direction === 'after' ? 1 : -1
+  if (input.continuous === true) {
+    return { due: addDays(input.start, step * input.length.value), rolledFrom: null }
+  }
   if (input.length.unit === 'business_days' || shortPeriodApplies(input.policy, input.length)) {
     return {
       due: stepBusinessDays(input.start, input.length.value, step, input.holidays),

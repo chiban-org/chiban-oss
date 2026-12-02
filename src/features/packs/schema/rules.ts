@@ -88,6 +88,7 @@ export const ClockRuleSchema = z
     satisfiedByInspection: z.literal(true).optional(),
     satisfiedByCompletion: z.literal(true).optional(),
     onlyIfHearingScheduled: z.literal(true).optional(),
+    continuous: z.literal(true).optional(),
     overridePolicy: OverridePolicySchema,
   })
   .refine(
