@@ -45,7 +45,7 @@ const CITATION_COPY: Readonly<Record<string, string>> = {
   default_fine_paid:
     'A payment is already recorded against the fine from the default order. Sort out the payment by hand first.',
   reason_required: 'Enter the reason.',
-  final_order: 'A final order was entered, so the citation can no longer be withdrawn.',
+  final_order: 'The citation is already a final order, so it can no longer be withdrawn.',
   superseded: 'That final order was replaced by a timely response.',
   already_noticed: 'The notice of this final order is already recorded.',
   before_entry: 'The notice cannot be dated before the final order was entered.',

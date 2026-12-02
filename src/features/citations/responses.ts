@@ -165,6 +165,7 @@ export async function withdrawCitation(
   actor: Actor,
   input: { citationId: string; reason: string },
   signal: AbortSignal,
+  now: Date = new Date(),
 ): Promise<Result<void, WithdrawCitationError>> {
   signal.throwIfAborted()
   if (!(await requireCapability(db, actor.userId, 'enforcement.manage', signal)).ok) {
@@ -178,6 +179,12 @@ export async function withdrawCitation(
     if (citation.status === 'final_order') return err('final_order')
     if (citation.status !== 'issued' && citation.status !== 'hearing_requested') {
       return err('not_open')
+    }
+    if (
+      citation.status === 'issued' &&
+      citation.responseDue.due < (await townToday(tx, now, signal))
+    ) {
+      return err('final_order')
     }
     await tx
       .update(citations)
