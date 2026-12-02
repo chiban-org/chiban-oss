@@ -4,10 +4,12 @@ import type { Db } from '@/db/client'
 import { applicationMunicipalities, documents, noticeSets } from '@/db/schema'
 import { currentIssuedList } from '@/features/abutters/queries'
 import { getRegionalContacts } from '@/features/boards/regionalContacts'
-import { checklistFor } from '@/features/decisions/decisionView'
+import { checklistOf } from '@/features/decisions/decisionView'
 import type { DeterminationScope } from '@/features/determinations/applicable'
 import { type DeterminationView, determinationViews } from '@/features/determinations/panelView'
 import { evidenceOf } from '@/features/documents/evidence'
+import { noticeStatus } from '@/features/notices/noticeStatus'
+import { type ProofMethod, proofMethodsFor } from '@/features/notices/proofMethods'
 import { RECEIPT_SUBJECT, receiptSetOutOfDate } from '@/features/notices/receiptNotices'
 import { hasReceiptNotices } from '@/features/notices/requirementsFor'
 
@@ -18,6 +20,7 @@ export interface ReceiptPanel {
   outOfDate: boolean
   checklist: ChecklistItem[]
   itemChoices: { id: string; label: string }[]
+  proofMethods: ProofMethod[]
   proofChoices: { id: string; label: string }[]
   canDetermine: boolean
   determinations: DeterminationView[]
@@ -53,7 +56,8 @@ export async function loadReceiptPanel(
     .where(
       and(eq(noticeSets.subjectKind, RECEIPT_SUBJECT), eq(noticeSets.subjectId, applicationId)),
     )
-  const checklist = set === undefined ? [] : await checklistFor(db, set.id, signal)
+  const status = set === undefined ? null : await noticeStatus(db, set.id, signal)
+  const checklist = status === null ? [] : checklistOf(status)
   const docs = await db
     .select({ id: documents.id, title: documents.title })
     .from(documents)
@@ -71,6 +75,7 @@ export async function loadReceiptPanel(
     outOfDate,
     checklist,
     itemChoices: checklist.map((i) => ({ id: i.itemId, label: i.recipientName ?? i.channel })),
+    proofMethods: proofMethodsFor(status?.items.map((i) => i.channel) ?? []),
     proofChoices: docs.map((d) => ({ id: d.id, label: d.title })),
     canDetermine: input.canManage,
     determinations,

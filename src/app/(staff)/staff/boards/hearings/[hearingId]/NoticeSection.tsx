@@ -9,7 +9,7 @@ import { NEW_TAB } from '@/components/newTab'
 import { NoticeChecklist } from '@/components/notices/NoticeChecklist'
 import { CheckField, SelectField, TextField } from '@/components/staff/fields'
 import type { HearingView } from '@/features/hearings/views'
-import { PROOF_METHOD_LABELS, PROOF_METHODS } from '@/features/notices/proofMethods'
+import { PROOF_METHOD_LABELS } from '@/features/notices/proofMethods'
 import { attestSignContinuityAction, recordProofAction } from '../actions'
 
 function ProofForm({ view, today }: { view: HearingView; today: string }) {
@@ -35,7 +35,7 @@ function ProofForm({ view, today }: { view: HearingView; today: string }) {
         <SelectField
           label="Proof"
           name="method"
-          options={PROOF_METHODS.map((m): [string, string] => [m, PROOF_METHOD_LABELS[m]])}
+          options={view.proofMethods.map((m): [string, string] => [m, PROOF_METHOD_LABELS[m]])}
         />
         <TextField
           label="Tracking number"

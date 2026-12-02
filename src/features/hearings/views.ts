@@ -18,7 +18,11 @@ import { evidenceOf } from '@/features/documents/evidence'
 import { HEARING_KIND_LABELS } from '@/features/hearings/labels'
 import { channelLabel } from '@/features/notices/channels'
 import { noticeStatus } from '@/features/notices/noticeStatus'
-import { proofMethodLabel } from '@/features/notices/proofMethods'
+import {
+  type ProofMethod,
+  proofMethodLabel,
+  proofMethodsFor,
+} from '@/features/notices/proofMethods'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { getTownSettings } from '@/features/town/settings'
 import { townToday } from '@/features/town/today'
@@ -64,6 +68,7 @@ export interface HearingView {
   noticedOn: string | null
   properlyNoticed: boolean
   itemChoices: { id: string; label: string }[]
+  proofMethods: ProofMethod[]
   signAttestations: { proofId: string; label: string }[]
   documentChoices: { id: string; label: string }[]
   decision: { decisionId: string; text: string } | null
@@ -183,6 +188,7 @@ export async function loadHearingView(
       id: i.itemId,
       label: `${i.channel}${i.recipientName === null ? '' : `, ${i.recipientName}`}`,
     })),
+    proofMethods: proofMethodsFor(status.items.map((i) => i.channel)),
     signAttestations: status.items.flatMap((i) =>
       i.continuity === 'awaiting' && i.proof !== null
         ? [{ proofId: i.proof.proofId, label: i.recipientName ?? channelLabel(i.channel) }]

@@ -28,7 +28,7 @@ import { satisfactionOf } from '@/features/determinations/answers'
 import { regionalImpactDetermination } from '@/features/determinations/declared'
 import { evidenceOf, noticeProofDocumentIds } from '@/features/documents/evidence'
 import { channelLabel } from '@/features/notices/channels'
-import { noticeStatus } from '@/features/notices/noticeStatus'
+import { type NoticeStatus, noticeStatus } from '@/features/notices/noticeStatus'
 import { proofMethodLabel } from '@/features/notices/proofMethods'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
@@ -135,7 +135,10 @@ export async function checklistFor(
   setId: string,
   signal: AbortSignal,
 ): Promise<ChecklistItem[]> {
-  const status = await noticeStatus(db, setId, signal)
+  return checklistOf(await noticeStatus(db, setId, signal))
+}
+
+export function checklistOf(status: NoticeStatus): ChecklistItem[] {
   return status.items.map((i) => ({
     itemId: i.itemId,
     channel: channelLabel(i.channel),

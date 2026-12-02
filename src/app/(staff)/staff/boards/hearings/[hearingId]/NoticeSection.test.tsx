@@ -29,6 +29,7 @@ const view = {
   status: 'scheduled',
   checklist: [],
   itemChoices: [{ id: 'i1', label: 'Abutter notice' }],
+  proofMethods: ['certificate_of_mailing'],
   signAttestations: [],
   documentChoices: [{ id: 'f1', label: 'Certificate' }],
 } as unknown as HearingView
