@@ -53,7 +53,7 @@ function statusLabel(
     : stateLabel(state)
 }
 
-const LEGISLATIVE_OUTCOME_STATES: readonly CoreState[] = ['decided', 'denied']
+const LEGISLATIVE_OUTCOME_STATES: readonly CoreState[] = ['decided', 'denied', 'closed']
 
 const NOTICE_NOT_FILED: ParcelRecordSummary['status'] = {
   label: 'Decided, notice not yet filed',

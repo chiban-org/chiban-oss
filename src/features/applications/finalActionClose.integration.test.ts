@@ -1,11 +1,13 @@
 import { NH_CLASSIFICATIONS } from '@packs/nh/classifications'
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { clocks, recordEvents } from '@/db/schema'
+import { clocks, projects, recordEvents } from '@/db/schema'
+import { summarizeApplications } from '@/features/applications/recordSource'
 import { isTransitionAllowed } from '@/features/applications/states'
 import { transitionApplication } from '@/features/applications/transition'
 import { recordLegislativeAction } from '@/features/mapAmendments/recordLegislativeAction'
 import { setActivePackForTest } from '@/features/packs/registry'
+import { loadLotConditions } from '@/features/parcels/lotConditions'
 import { closeAppealPeriods } from '@/jobs/appealsDaily'
 import { boardTypeBody } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -145,6 +147,23 @@ describe('closing an adopted map amendment', () => {
         and(eq(recordEvents.applicationId, app), eq(recordEvents.kind, 'appeal_period_expired')),
       )
     expect(expired).toEqual([{ occurredOn: '2027-06-22' }])
+  })
+
+  it('keeps the adopted outcome on the parcel after closing', async () => {
+    await meetFollowUp()
+    await closeAppeals('2027-06-22')
+    expect((await move('2027-06-22')).ok).toBe(true)
+    const row = await applicationRow(handle.db, app)
+    const [project] = await handle.db
+      .select({ parcelId: projects.parcelId })
+      .from(projects)
+      .where(eq(projects.id, row.projectId))
+    const lot = await loadLotConditions(handle.db, project?.parcelId ?? '', signal)
+    expect(lot.map((l) => ({ id: l.applicationId, decidedOn: l.decidedOn }))).toEqual([
+      { id: app, decidedOn: '2027-05-20' },
+    ])
+    const [summary] = await summarizeApplications(handle.db, [app], { kind: 'public' }, signal)
+    expect(summary?.status.label).toBe('Adopted')
   })
 
   it('keeps it open while a follow-up deadline is unmet', async () => {
