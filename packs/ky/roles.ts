@@ -2,7 +2,7 @@ import type { PackRoles } from '@/features/packs/schema'
 
 export const KY_ROLES: PackRoles = {
   classifications: {
-    buildingPermit: 'ky.bp_commercial',
+    buildingPermit: ['ky.bp_commercial', 'ky.bp_single_family'],
     tradePermit: null,
     enforcement: [],
     plumbingInspectorOwns: [],

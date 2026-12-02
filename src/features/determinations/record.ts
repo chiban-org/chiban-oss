@@ -30,6 +30,7 @@ export interface RecordDeterminationInput {
   answer: string
   reason: string
   supplierKey: string | null
+  reference?: string | null
 }
 
 export type DeterminationError =
@@ -43,6 +44,7 @@ export type DeterminationError =
   | 'reason_required'
   | 'supplier_required'
   | 'unknown_supplier'
+  | 'reference_required'
 
 type DeclaredAnswer = Determination['answers'][number]
 
@@ -91,6 +93,9 @@ export async function recordDetermination(
   const asksSupplier = answer.requires === 'supplier'
   const supplierKey = asksSupplier ? (input.supplierKey?.trim() ?? '') : ''
   if (asksSupplier && supplierKey === '') return err('supplier_required')
+  const asksReference = answer.requires === 'reference'
+  const reference = asksReference ? (input.reference?.trim() ?? '') : ''
+  if (asksReference && reference === '') return err('reference_required')
   const isProximity = proximityDetermination()?.determination.key === determination.key
   return await transactionResult<void, DeterminationError>(db, async (tx) => {
     await lockClosuresShared(tx)
@@ -117,6 +122,7 @@ export async function recordDetermination(
       answer: answer.key,
       suggested,
       reason: isProximity || reason !== '' ? reason : null,
+      reference: asksReference ? reference : null,
       supplierKey: storedSupplier,
       determinedBy: actor.userId,
       determinedOn: await townToday(tx, now, signal),

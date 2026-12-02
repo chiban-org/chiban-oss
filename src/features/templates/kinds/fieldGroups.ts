@@ -1,7 +1,6 @@
-import type { Vocabulary } from '@/features/packs/vocabulary'
 import { allowedFields } from '@/features/templates/kinds/documentKinds'
 import { MERGE_FIELDS } from '@/features/templates/mergeFields'
-import { mergeFieldLabelFor } from '@/features/templates/mergeFieldWords'
+import { type MergeFieldWords, mergeFieldLabelFor } from '@/features/templates/mergeFieldWords'
 import type { TemplateKind } from '@/features/templates/templateSchema'
 import { SIGNER_ROLES } from '@/features/town/profileSchema'
 import { signerFieldOffered } from '@/features/town/signerRoleChoices'
@@ -42,7 +41,7 @@ function groupOf(name: string): string {
 
 export function fieldGroups(
   kind: TemplateKind,
-  words: Pick<Vocabulary, 'appealsBoardLabel'>,
+  words: MergeFieldWords,
   signerRoles: readonly string[] = SIGNER_ROLES,
 ): FieldGroup[] {
   const allowed = allowedFields(kind)

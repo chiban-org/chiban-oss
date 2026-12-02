@@ -14,10 +14,10 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
-import { packRoles } from '@/features/packs/roles'
+import { isBuildingPermit, packRoles } from '@/features/packs/roles'
 import { err, ok, type Result } from '@/types/result'
 
-export function censusClassification(): string | null {
+export function censusBuildingClassifications(): readonly string[] {
   return packRoles().classifications.buildingPermit
 }
 
@@ -98,8 +98,7 @@ export async function classifyForCensus(
   return await transactionResult(db, async (tx) => {
     const context = await loadApplicationContext(tx, value.applicationId, signal)
     if (context === null) return err('not_found')
-    const censusKey = censusClassification()
-    if (censusKey === null || context.typeBody.classification !== censusKey) {
+    if (!isBuildingPermit(context.typeBody.classification)) {
       return err('not_a_building_permit')
     }
     const row = {

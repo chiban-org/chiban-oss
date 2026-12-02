@@ -1,10 +1,11 @@
 import { isNotNull } from 'drizzle-orm'
 import { applications } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
-import { censusClassification, classifyForCensus } from '@/features/census/classify'
+import { classifyForCensus } from '@/features/census/classify'
 import { suggestCensus } from '@/features/census/suggest'
 import { must } from '@/features/demo/seedPermitSupport'
 import type { RtkSeedContext } from '@/features/demo/seedRtk'
+import { isBuildingPermit } from '@/features/packs/roles'
 
 export async function seedCensusDemo(ctx: RtkSeedContext): Promise<void> {
   const issued = await ctx.db
@@ -13,7 +14,7 @@ export async function seedCensusDemo(ctx: RtkSeedContext): Promise<void> {
     .where(isNotNull(applications.issuedOn))
   for (const row of issued) {
     const context = await loadApplicationContext(ctx.db, row.id, ctx.signal)
-    if (context?.typeBody.classification !== censusClassification()) continue
+    if (context === null || !isBuildingPermit(context.typeBody.classification)) continue
     const suggestion = suggestCensus(
       {
         workType: typeof context.values.work_type === 'string' ? context.values.work_type : null,

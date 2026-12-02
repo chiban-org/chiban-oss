@@ -72,7 +72,7 @@ export interface DeterminationView {
   answers: readonly { key: string; label: string; requires: DeterminationAnswer['requires'] }[]
   recordedText: string | null
   missingText: string
-  current: { answer: string; supplierKey: string }
+  current: { answer: string; supplierKey: string; reference: string }
   suggestion: { text: string; distanceText: string; answer: string | null } | null
   suppliers: readonly { key: string; name: string }[]
 }
@@ -84,6 +84,9 @@ function recordedTextOf(
 ): string | null {
   const answer = determination.answers.find((a) => a.key === row?.answer)
   if (row === null || answer === undefined) return null
+  if (answer.requires === 'reference') {
+    return `${answer.recordedText} Reference: ${row.reference ?? 'not given'}.`
+  }
   if (answer.requires !== 'supplier') return answer.recordedText
   const name = suppliers.find((s) => s.key === row.supplierKey)?.name
   return `${answer.recordedText} Supplier: ${name ?? row.supplierKey ?? 'not named'}.`
@@ -106,7 +109,11 @@ export function viewOf(
     })),
     recordedText: recordedTextOf(determination, row, suppliers),
     missingText: determination.missingText,
-    current: { answer: row?.answer ?? '', supplierKey: row?.supplierKey ?? '' },
+    current: {
+      answer: row?.answer ?? '',
+      supplierKey: row?.supplierKey ?? '',
+      reference: row?.reference ?? '',
+    },
     suggestion,
     suppliers,
   }

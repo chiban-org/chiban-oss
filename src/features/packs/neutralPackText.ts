@@ -15,6 +15,7 @@ export const NEUTRAL_PACK_TEXT: PackText = {
     recordsRequest: 'Public Records request',
     governingBody: 'governing body',
     appealsBoardLabel: 'Appeals board',
+    planningBoardLabel: 'Planning Board',
     boardLabel: {},
     boardShort: {},
     boardAbbrev: {},
