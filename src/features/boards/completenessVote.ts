@@ -172,9 +172,9 @@ export async function recordCompletenessVote(
     if (!checked.ok) return checked
     const meeting = checked.value
     const { rules } = packRoles()
-    await markClockMet(tx, app.id, rules.planningBoardCompleteness, input.votedOn, signal)
+    await markClockMet(tx, app.id, rules.planningCompleteness, input.votedOn, signal)
     if (!boardBehaviour(boardKind).acceptanceBeforeHearing)
-      await markClockMet(tx, app.id, rules.zbaHearing, input.votedOn, signal)
+      await markClockMet(tx, app.id, rules.appealsHearing, input.votedOn, signal)
     const moved = await moveOnVote(
       tx,
       actor,

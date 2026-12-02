@@ -21,7 +21,7 @@ function withSatisfiedByDecision(keys: string[]): string[] {
 
 export function boardDecisionDeadlineKeys(): string[] {
   const { rules } = packRoles()
-  return withSatisfiedByDecision(presentKeys([rules.planningBoardDecision, rules.zbaDecision]))
+  return withSatisfiedByDecision(presentKeys([rules.planningDecision, rules.appealsDecision]))
 }
 
 export function decisionDeadlineKeys(): string[] {

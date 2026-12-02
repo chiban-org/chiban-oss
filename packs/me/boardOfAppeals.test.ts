@@ -256,10 +256,10 @@ describe('Board of Appeals classifications and roles', () => {
 
   it('names the Board of Appeals roles', () => {
     expect(ME_ROLES.rules).toMatchObject({
-      adminAppealToZba: 'me.appeal.admin_to_boa',
-      zbaHearing: null,
-      zbaDecision: null,
-      zbaExercise: null,
+      adminAppealToBoard: 'me.appeal.admin_to_boa',
+      appealsHearing: null,
+      appealsDecision: null,
+      appealsExercise: null,
       writtenDecision: null,
       decisionFiling: null,
       appealSuspension: null,

@@ -41,7 +41,7 @@ export function proximityDetermination(): {
   rule: ProximityRule
   determination: Determination
 } | null {
-  const key = packRoles().rules.desProximity
+  const key = packRoles().rules.proximityNotice
   if (key === null) return null
   const rule = ruleByKey(loadPack(), key)
   if (rule.kind !== 'proximity') {

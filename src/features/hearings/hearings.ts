@@ -256,7 +256,7 @@ export async function markHearingHeld(
     const app = await loadApplicationContext(tx, hearing.applicationId, signal)
     const appBoard = app === null ? null : boardOfApplication(app)
     if (app !== null && appBoard !== null && !boardBehaviour(appBoard).acceptanceBeforeHearing) {
-      await markClockMet(tx, app.id, packRoles().rules.zbaHearing, input.heldOn, signal)
+      await markClockMet(tx, app.id, packRoles().rules.appealsHearing, input.heldOn, signal)
     }
     if (hearing.kind !== 'rehearing') {
       await markHearingScheduledClocksMet(tx, hearing.applicationId, input.heldOn, signal)

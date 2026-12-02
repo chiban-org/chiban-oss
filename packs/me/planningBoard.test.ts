@@ -258,8 +258,8 @@ describe('the Planning Board classifications', () => {
   })
 
   it('names the Planning Board roles', () => {
-    expect(ME_ROLES.rules.planningBoardCompleteness).toBe('me.pb.completeness')
-    expect(ME_ROLES.rules.planningBoardDecision).toBe('me.pb.decision_no_hearing')
+    expect(ME_ROLES.rules.planningCompleteness).toBe('me.pb.completeness')
+    expect(ME_ROLES.rules.planningDecision).toBe('me.pb.decision_no_hearing')
     expect(ME_ROLES.ruleGroups.board).toEqual(['me.pb.', 'me.boa.'])
   })
 })

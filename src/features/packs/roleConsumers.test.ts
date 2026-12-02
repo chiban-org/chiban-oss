@@ -66,8 +66,8 @@ describe('pack role consumers', () => {
   })
 
   it('recognises a qualified read and a required rule read', () => {
-    expect(referenced('packRoles().rules.zbaExercise', 'rules', 'zbaExercise')).toBe(true)
-    expect(referenced("requireRuleRole('desProximity')", 'rules', 'desProximity')).toBe(true)
-    expect(referenced('zbaExerciseLater', 'rules', 'zbaExercise')).toBe(false)
+    expect(referenced('packRoles().rules.appealsExercise', 'rules', 'appealsExercise')).toBe(true)
+    expect(referenced("requireRuleRole('proximityNotice')", 'rules', 'proximityNotice')).toBe(true)
+    expect(referenced('zbaExerciseLater', 'rules', 'appealsExercise')).toBe(false)
   })
 })

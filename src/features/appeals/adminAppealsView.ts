@@ -41,7 +41,7 @@ export interface ApplicationAppeals {
 type WindowEnds = (decidedOn: CivilDate) => CivilDate | null
 
 async function appealWindowEnds(db: Db, signal: AbortSignal): Promise<WindowEnds> {
-  const key = packRoles().rules.adminAppealToZba
+  const key = packRoles().rules.adminAppealToBoard
   if (key === null) return () => null
   const rule = ruleByKey(loadPack(), key)
   if (rule.kind !== 'clock' || !hasWindowLength(rule)) return (decidedOn) => decidedOn

@@ -24,7 +24,7 @@ export interface AppealTimelinessInput {
 }
 
 function appealWindowRule(): ClockRule | null {
-  const key = packRoles().rules.adminAppealToZba
+  const key = packRoles().rules.adminAppealToBoard
   if (key === null) return null
   const rule = ruleByKey(loadPack(), key)
   return rule.kind === 'clock' ? rule : null

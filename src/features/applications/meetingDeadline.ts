@@ -12,7 +12,7 @@ function voteClock(boardKind: BoardKind): string | null {
   const { rules } = packRoles()
   const behaviour = boardBehaviour(boardKind)
   if (!behaviour.decidesApplications) return null
-  return behaviour.acceptanceBeforeHearing ? rules.planningBoardCompleteness : rules.zbaHearing
+  return behaviour.acceptanceBeforeHearing ? rules.planningCompleteness : rules.appealsHearing
 }
 
 type Clock = Pick<

@@ -16,7 +16,7 @@ function requireProximity(): NonNullable<ReturnType<typeof proximityDeterminatio
   const proximity = proximityDetermination()
   if (proximity === null) {
     throw new AppError(ErrorIds.PACK_UNKNOWN_RULE, 'The jurisdiction pack has no rule for this', {
-      role: 'desProximity',
+      role: 'proximityNotice',
     })
   }
   return proximity

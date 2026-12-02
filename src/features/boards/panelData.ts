@@ -199,7 +199,7 @@ export async function loadBoardPanel(
     },
     exerciseText:
       panelClocks.exerciseDue === null ? null : formatCivilDate(panelClocks.exerciseDue),
-    hasExercise: boundByClassification(classification?.mandatoryRuleKeys, rules.zbaExercise),
+    hasExercise: boundByClassification(classification?.mandatoryRuleKeys, rules.appealsExercise),
     receipt: await loadReceiptPanel(
       db,
       {

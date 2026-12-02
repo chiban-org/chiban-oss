@@ -30,6 +30,8 @@ const BOARD_KEY_PROPERTY = new RegExp(`(^|[\\s{,])(${NH_BOARD_KEYS})\\s*:`)
 const BOARD_DERIVED_NAME = /\b(zba_decision|pb_decision|zba_appeal|municipal_officers)\b/
 const DELETED_BOARD_KIND_NAME =
   /\b(BOARD_KINDS|BOARD_KIND_BEHAVIOUR|boardKinds|recordDesDetermination|recordSourceWaterDetermination)\b/
+const ROLE_NAME_BAN =
+  /\b(planningBoardDecision|zbaDecision|planningBoardCompleteness|zbaHearing|adminAppealToZba|zbaExercise|desProximity)\b/
 const THIS_FILE = 'src/features/packs/packCoupling.test.ts'
 const DELETED_MECHANISM =
   /'deemed_refused'|'selectmen_certification'|deemed_refusals|\bdeemedRefusals?\b|refuseBySilence|offersCertification|certificationClock/
@@ -193,5 +195,24 @@ describe('engine coupling to the New Hampshire pack', () => {
     ])
       expect(DELETED_BOARD_KIND_NAME.test(`use ${name}(x)`)).toBe(true)
     expect(DELETED_BOARD_KIND_NAME.test('boardKindsFor')).toBe(false)
+  })
+
+  it('no engine file names a board-shaped rule role', () => {
+    expect(couplingHits((line) => ROLE_NAME_BAN.test(line))).toEqual([])
+  })
+
+  it('detects the board-shaped rule roles and lets the function names and signer roles through', () => {
+    for (const name of [
+      'planningBoardDecision',
+      'zbaDecision',
+      'planningBoardCompleteness',
+      'zbaHearing',
+      'adminAppealToZba',
+      'zbaExercise',
+      'desProximity',
+    ])
+      expect(ROLE_NAME_BAN.test(`roles.${name}`)).toBe(true)
+    for (const name of ['planningDecision', 'appealsHearing', 'proximityNotice', 'zba_chair'])
+      expect(ROLE_NAME_BAN.test(`roles.${name}`)).toBe(false)
   })
 })

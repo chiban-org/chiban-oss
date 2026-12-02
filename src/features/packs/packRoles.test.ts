@@ -19,9 +19,9 @@ describe('pack roles', () => {
     const roles = XX_PACK_MANIFEST.roles
     const broken = {
       ...XX_PACK_MANIFEST,
-      roles: { ...roles, rules: { ...roles.rules, zbaExercise: 'xx.zba.nope' } },
+      roles: { ...roles, rules: { ...roles.rules, appealsExercise: 'xx.zba.nope' } },
     }
-    expect(issuesOf(broken)).toContain('role rules.zbaExercise names unknown rule xx.zba.nope')
+    expect(issuesOf(broken)).toContain('role rules.appealsExercise names unknown rule xx.zba.nope')
   })
 
   it('rejects a classification role that names no classification', () => {

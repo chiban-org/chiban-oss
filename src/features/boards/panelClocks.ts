@@ -28,7 +28,7 @@ export async function boardPanelClocks(db: Db, applicationId: string): Promise<B
     .where(
       and(
         eq(clocks.applicationId, applicationId),
-        clockRuleIs(rules.zbaExercise),
+        clockRuleIs(rules.appealsExercise),
         eq(clocks.status, 'running'),
       ),
     )

@@ -33,7 +33,7 @@ export async function runningExerciseClock(tx: Tx, applicationId: string) {
     .where(
       and(
         eq(clocks.applicationId, applicationId),
-        clockRuleIs(packRoles().rules.zbaExercise),
+        clockRuleIs(packRoles().rules.appealsExercise),
         eq(clocks.status, 'running'),
       ),
     )
@@ -61,7 +61,7 @@ export async function recordFinalApproval(
   await lockApplication(tx, input.applicationId)
   const app = await loadApplicationContext(tx, input.applicationId, signal)
   if (app === null || (app.state !== 'decided' && app.state !== 'issued')) return err('not_decided')
-  const exerciseKey = packRoles().rules.zbaExercise
+  const exerciseKey = packRoles().rules.appealsExercise
   if (exerciseKey === null || !effectiveBindings(app.typeBody, loadPack()).includes(exerciseKey)) {
     return err('not_bound')
   }

@@ -42,7 +42,7 @@ const APPEAL_PERIOD_RULES: PackRule[] = [
 const APPEAL_PACK_RULES = [...XX_PACK.manifest.rules, ...APPEAL_PERIOD_RULES]
 
 export const XX_TOWN_SET_APPEAL_WINDOW: StatePack = xxPackWith({
-  roles: { rules: { adminAppealToZba: XX_APPEAL_PERIOD_KEY } },
+  roles: { rules: { adminAppealToBoard: XX_APPEAL_PERIOD_KEY } },
   manifest: { rules: APPEAL_PACK_RULES },
   pack: {
     ruleAreas: [{ title: 'All rules', rules: APPEAL_PACK_RULES }],

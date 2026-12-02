@@ -45,7 +45,7 @@ async function recomputeDecisionClock(tx: Tx, applicationId: string, signal: Abo
     .where(
       and(
         eq(clocks.applicationId, applicationId),
-        clockRuleIs(packRoles().rules.planningBoardDecision),
+        clockRuleIs(packRoles().rules.planningDecision),
         inArray(clocks.status, ['running', 'overdue']),
       ),
     )
