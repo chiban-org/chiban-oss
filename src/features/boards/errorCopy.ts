@@ -124,6 +124,8 @@ const COPY: Record<string, string> = {
   before_approval: 'The recording cannot be dated before the final written approval.',
   after_period: 'The recording is dated after the period for recording ended.',
   method_not_allowed: 'That way of delivering the decision is not one the rules allow.',
+  before_hearing: 'The sign cannot be attested as standing before the hearing date.',
+  not_a_sign_proof: 'Only a sign posting can be attested as having stayed up.',
   before_receipt: 'The date cannot be before the application was received.',
   before_acceptance: 'The date cannot be before the board accepted the application.',
   board_application:

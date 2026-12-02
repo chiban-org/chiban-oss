@@ -11,6 +11,17 @@ function outstandingText(count: number): string {
   return count === 1 ? '1 notice still needs proof' : `${count} notices still need proof`
 }
 
+export function signsStillOutstanding(view: HearingView, today: string): number {
+  if (today <= view.defaultHeldOn) return 0
+  return view.checklist.filter((i) => i.continuity === 'awaiting').length
+}
+
+function signOutstandingText(count: number): string {
+  return count === 1
+    ? '1 sign still needs a date it stayed up through the hearing'
+    : `${count} signs still need a date they stayed up through the hearing`
+}
+
 function ScheduledStep({ view, today }: { view: HearingView; today: string }) {
   const outstanding = view.checklist.filter((i) => i.state !== 'proved_on_time').length
   if (outstanding > 0 || view.checklist.length === 0) {
@@ -149,6 +160,9 @@ export function HearingRail({ view, today }: { view: HearingView; today: string 
       )}
       <div className="rail-card">
         <FactList facts={hearingFacts(view)} stacked />
+        {signsStillOutstanding(view, today) === 0 ? null : (
+          <p className="text-sm">{signOutstandingText(signsStillOutstanding(view, today))}</p>
+        )}
         {view.noticeRequired ? (
           <p className="text-sm">
             The continuation was not announced at the meeting, so new notice is required.

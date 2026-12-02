@@ -10,8 +10,13 @@ export type PublicNotice = BoardSettingsBody['boards'][number]['publicNotice']
 const BULLETIN_KEY = 'town.notice.bulletin_board'
 const WEBSITE_KEY = 'town.notice.website'
 
-export function publicName(channel: NoticeChannel, notice: PublicNotice | null): string | null {
+export function publicName(
+  channel: NoticeChannel,
+  notice: PublicNotice | null,
+  signAddress: string | null = null,
+): string | null {
   if (channel === 'newspaper') return notice?.newspaper ?? null
+  if (channel === 'on_property_sign') return signAddress
   return null
 }
 

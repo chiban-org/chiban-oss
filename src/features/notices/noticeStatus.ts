@@ -5,6 +5,8 @@ import { noticeCostSummary } from '@/features/abutters/noticeCosts'
 import { proofState } from '@/features/notices/proofState'
 import type { CivilDate } from '@/types/civilDate'
 
+export type SignContinuity = 'not_required' | 'awaiting' | 'attested'
+
 export type ItemState = 'proved_on_time' | 'proved_late' | 'proved_too_early' | 'missing'
 
 export interface NoticeStatusItem {
@@ -23,8 +25,15 @@ export interface NoticeStatusItem {
     reference: string | null
     effectiveOn: CivilDate
     documentId: string
+    continuityAttestedOn: CivilDate | null
   } | null
   state: ItemState
+  continuity: SignContinuity
+}
+
+function continuityOf(channel: string, attestedOn: string | null, proved: boolean): SignContinuity {
+  if (channel !== 'on_property_sign' || !proved) return 'not_required'
+  return attestedOn === null ? 'awaiting' : 'attested'
 }
 
 export interface NoticeStatus {
@@ -77,8 +86,10 @@ export async function noticeStatus(
               reference: proof.reference,
               effectiveOn: proof.effectiveOn as CivilDate,
               documentId: proof.documentId,
+              continuityAttestedOn: proof.continuityAttestedOn as CivilDate | null,
             },
       state,
+      continuity: continuityOf(item.channel, proof?.continuityAttestedOn ?? null, proof !== null),
     }
   })
   const costs =

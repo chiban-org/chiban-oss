@@ -9,6 +9,8 @@ export interface ChecklistItem {
   dueOn: string
   proof: { method: string; reference: string | null; effectiveOn: string } | null
   state: 'proved_on_time' | 'proved_late' | 'proved_too_early' | 'missing'
+  continuity?: 'not_required' | 'awaiting' | 'attested'
+  continuityOn?: string | null
 }
 
 const STATE_CHIP: Record<ChecklistItem['state'], { status: Status; label: string }> = {
@@ -28,6 +30,14 @@ const STATE_ORDER: Record<ChecklistItem['state'], number> = {
 function proofText(proof: NonNullable<ChecklistItem['proof']>): string {
   const reference = proof.reference === null ? '' : `, ${proof.reference}`
   return `${proof.method}${reference}, ${proof.effectiveOn}`
+}
+
+function continuityText(item: ChecklistItem): string | null {
+  if (item.continuity === 'awaiting') return 'Not yet confirmed standing through the hearing'
+  if (item.continuity === 'attested' && item.continuityOn != null) {
+    return `Confirmed standing through the hearing, ${item.continuityOn}`
+  }
+  return null
 }
 
 function sharedDue(items: readonly ChecklistItem[]): string | null {
@@ -65,7 +75,12 @@ function ChecklistTable({ items, showDue }: { items: ChecklistItem[]; showDue: b
                 )}
               </td>
               {showDue ? <td>{item.dueOn}</td> : null}
-              <td>{item.proof === null ? 'No proof yet' : proofText(item.proof)}</td>
+              <td>
+                {item.proof === null ? 'No proof yet' : proofText(item.proof)}
+                {continuityText(item) === null ? null : (
+                  <span className="block text-muted-foreground">{continuityText(item)}</span>
+                )}
+              </td>
               <td>
                 <StatusChip
                   status={STATE_CHIP[item.state].status}

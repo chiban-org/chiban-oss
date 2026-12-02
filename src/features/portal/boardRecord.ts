@@ -23,7 +23,7 @@ export interface PortalBoardRecord {
 }
 
 const MAIL_CHANNELS: readonly string[] = ['verified_mail', 'certified_mail', 'first_class_mail']
-const POSTING_CHANNELS: readonly string[] = ['public_posting', 'bulletin_board']
+const POSTING_CHANNELS: readonly string[] = ['public_posting', 'bulletin_board', 'on_property_sign']
 const OWNER_ROLE = 'abutter_owner'
 
 function latestProof(items: readonly NoticeStatusItem[]): string | null {

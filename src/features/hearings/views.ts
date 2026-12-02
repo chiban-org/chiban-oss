@@ -63,6 +63,7 @@ export interface HearingView {
   noticedOn: string | null
   properlyNoticed: boolean
   itemChoices: { id: string; label: string }[]
+  signAttestations: { proofId: string; label: string }[]
   documentChoices: { id: string; label: string }[]
   decision: { decisionId: string; text: string } | null
   otherMeetings: { id: string; text: string }[]
@@ -147,6 +148,9 @@ export async function loadHearingView(
             effectiveOn: formatCivilDate(i.proof.effectiveOn),
           },
     state: i.state,
+    continuity: i.continuity,
+    continuityOn:
+      i.proof?.continuityAttestedOn == null ? null : formatCivilDate(i.proof.continuityAttestedOn),
   }))
   return {
     hearingId,
@@ -175,6 +179,11 @@ export async function loadHearingView(
       id: i.itemId,
       label: `${i.channel}${i.recipientName === null ? '' : `, ${i.recipientName}`}`,
     })),
+    signAttestations: status.items.flatMap((i) =>
+      i.continuity === 'awaiting' && i.proof !== null
+        ? [{ proofId: i.proof.proofId, label: i.recipientName ?? channelLabel(i.channel) }]
+        : [],
+    ),
     documentChoices: docs.map((d) => ({ id: d.id, label: d.title })),
     decision:
       decision === undefined

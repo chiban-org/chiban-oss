@@ -10,7 +10,7 @@ import { NoticeChecklist } from '@/components/notices/NoticeChecklist'
 import { CheckField, SelectField, TextField } from '@/components/staff/fields'
 import type { HearingView } from '@/features/hearings/views'
 import { PROOF_METHOD_LABELS, PROOF_METHODS } from '@/features/notices/proofMethods'
-import { recordProofAction } from '../actions'
+import { attestSignContinuityAction, recordProofAction } from '../actions'
 
 function ProofForm({ view, today }: { view: HearingView; today: string }) {
   return (
@@ -64,6 +64,30 @@ function ProofForm({ view, today }: { view: HearingView; today: string }) {
   )
 }
 
+function SignContinuityForms({ view, today }: { view: HearingView; today: string }) {
+  return (
+    <>
+      {view.signAttestations.map((sign) => (
+        <ActionForm
+          key={sign.proofId}
+          action={attestSignContinuityAction}
+          submitLabel="Record that the sign stayed up"
+          className="max-w-xl"
+        >
+          <input type="hidden" name="proofId" value={sign.proofId} />
+          <TextField
+            label={`Sign stayed up through the hearing (${sign.label})`}
+            name="attestedOn"
+            type="date"
+            defaultValue={today}
+            required
+          />
+        </ActionForm>
+      ))}
+    </>
+  )
+}
+
 export function NoticeSection({ view, today }: { view: HearingView; today: string }) {
   return (
     <section aria-labelledby="notice">
@@ -75,6 +99,7 @@ export function NoticeSection({ view, today }: { view: HearingView; today: strin
         </a>
       </p>
       {view.status === 'scheduled' ? <ProofForm view={view} today={today} /> : null}
+      <SignContinuityForms view={view} today={today} />
     </section>
   )
 }

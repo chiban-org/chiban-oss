@@ -46,6 +46,11 @@ export const RECORD_PROOF_FORM = z.object({
   documentId: recordId('the certificate or receipt'),
 })
 
+export const ATTEST_SIGN_FORM = z.object({
+  proofId: recordId('the sign posting'),
+  attestedOn: civilDate('the date the sign was still standing'),
+})
+
 export const HEARING_ONLY_FORM = z.object({ hearingId: hearingId() })
 
 export const CONTINUE_HEARING_FORM = z.object({

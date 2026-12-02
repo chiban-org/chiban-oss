@@ -981,6 +981,13 @@
       "when": 1796233196626,
       "tag": "0139_notice_earliest_on",
       "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1796234440151,
+      "tag": "0140_sign_continuity",
+      "breakpoints": true
     }
   ]
 }

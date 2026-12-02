@@ -60,6 +60,8 @@ export const noticeProofs = pgTable(
     documentId: uuid('document_id').notNull(),
     recordedBy: uuid('recorded_by').notNull(),
     recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
+    continuityAttestedOn: date('continuity_attested_on', { mode: 'string' }),
+    continuityAttestedBy: uuid('continuity_attested_by'),
   },
   (t) => [index('notice_proofs_item_idx').on(t.itemId)],
 )

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CsrfProvider } from '@/components/CsrfProvider'
 import type { HearingView } from '@/features/hearings/views'
 import { expectRefusalAfterSubmit, refusal } from '@/test/besideField'
@@ -49,5 +49,33 @@ describe('continuing a hearing', () => {
       () => screen.getByLabelText(/^What was announced( \*)?$/),
       message,
     )
+  })
+})
+
+describe('a sign still awaiting its continuity date', () => {
+  const withSign = {
+    ...view,
+    defaultHeldOn: '2027-04-18',
+    checklist: [{ itemId: 'i1', state: 'proved_on_time', continuity: 'awaiting' }],
+  } as unknown as HearingView
+
+  function renderRail(today: string) {
+    render(
+      <CsrfProvider token="t">
+        <HearingRail view={withSign} today={today} />
+      </CsrfProvider>,
+    )
+  }
+
+  it('is counted as outstanding once the hearing date has passed', () => {
+    renderRail('2027-04-19')
+    expect(
+      screen.getByText('1 sign still needs a date it stayed up through the hearing'),
+    ).toBeTruthy()
+  })
+
+  it('is not counted on or before the hearing date', () => {
+    renderRail('2027-04-18')
+    expect(screen.queryByText(/still needs a date it stayed up/)).toBeNull()
   })
 })
