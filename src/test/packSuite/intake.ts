@@ -44,7 +44,10 @@ async function intakeSections(
     now,
   )
   if (!completed.ok) {
-    throw new AppError(ErrorIds.DB_INVARIANT, `mark complete failed: ${JSON.stringify(completed.error)}`)
+    throw new AppError(
+      ErrorIds.DB_INVARIANT,
+      `mark complete failed: ${JSON.stringify(completed.error)}`,
+    )
   }
   const after = await staffViewOf(db, world, applicationId, now)
   return [
