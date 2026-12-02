@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { regionalSectionLine } from '@/app/(staff)/staff/notice-contacts/ContactSections'
 import { activityPhrase } from '@/features/applications/activityPhrase'
 import { EMPTY_REGIONAL_CONTACTS } from '@/features/boards/regionalContactsSchema'
+import { proximityDetermination } from '@/features/determinations/declared'
 import { packById, withPackForTest } from '@/features/packs/registry'
 import { PackManifestSchema, type StatePack } from '@/features/packs/schema'
 import { contactLines } from '@/features/rosters/rosterView'
@@ -95,4 +96,36 @@ describe('agency recipients', () => {
       PackManifestSchema.safeParse({ ...data, rules }).error?.issues.map((i) => i.message),
     ).toContain(`proximity ${key} recipient nh_dex is not a declared agency`)
   })
+})
+
+function nhWithSecondProximityVersion(): StatePack {
+  const nh = packById('nh')
+  const first = nh.manifest.rules.find((r) => r.kind === 'proximity')
+  if (first?.kind !== 'proximity') throw new TypeError('the NH proximity rule')
+  const second = { ...first, version: 2, recipientRole: 'water_office', distanceFt: 1000 }
+  return {
+    ...nh,
+    manifest: {
+      ...nh.manifest,
+      agencyRecipients: [
+        ...nh.manifest.agencyRecipients,
+        { key: 'water_office', label: 'Vellmora Water Office', shortLabel: 'Water Office' },
+      ],
+      rules: [...nh.manifest.rules, second],
+    },
+  }
+}
+
+describe('the proximity agency', () => {
+  it('follows the proximity rule version the determination workflow uses', () =>
+    withPackForTest(nhWithSecondProximityVersion(), () => {
+      expect(proximityDetermination()?.rule).toMatchObject({
+        version: 2,
+        recipientRole: 'water_office',
+      })
+      expect(proximityAgency()?.key).toBe('water_office')
+      expect(regionalSectionLine()).toBe(
+        'Used only when an application has regional impact or is within 1000 feet under Water Office rules.',
+      )
+    }))
 })

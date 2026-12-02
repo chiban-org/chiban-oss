@@ -4,7 +4,7 @@ import { ActionForm } from '@/components/ActionForm'
 import { TablePager } from '@/components/dataTable/TablePager'
 import { SectionHeader } from '@/components/layout/ListHeader'
 import { StatusChip } from '@/components/StatusChip'
-import { proximityAgency } from '@/features/abutters/agencies'
+import { proximityAgency, proximityDistanceFt } from '@/features/abutters/agencies'
 import { pagerLinks } from '@/features/dataTable/pageSlice'
 import { clearHref, type TableParams } from '@/features/dataTable/params'
 import { sortLinks } from '@/features/dataTable/sort'
@@ -34,7 +34,7 @@ export const SECTION_LINES = {
 } as const
 
 export function regionalSectionLine(): string {
-  return `Used only when an application has regional impact or is within 500 feet under ${proximityAgency()?.shortLabel ?? NEUTRAL_AGENCY_LABEL} rules.`
+  return `Used only when an application has regional impact or is within ${proximityDistanceFt()} feet under ${proximityAgency()?.shortLabel ?? NEUTRAL_AGENCY_LABEL} rules.`
 }
 
 interface SectionCopy {
