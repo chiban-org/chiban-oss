@@ -16,6 +16,7 @@ import { requireCapability } from '@/features/authz/capabilities'
 import { recordCitationFine } from '@/features/citations/citationFines'
 import { citationClocks, citationRuleAt } from '@/features/citations/citationRule'
 import { storeFinalOrderDocument } from '@/features/citations/finalOrders'
+import { lockCitationThenHearing } from '@/features/citations/hearingLock'
 import { maximumFineCents, payableFineCents } from '@/features/citations/issueChecks'
 import { computeSubjectDue } from '@/features/clocks/subjectDue'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
@@ -188,17 +189,10 @@ export async function recordCitationHearing(
     return err('forbidden')
   }
   return await transactionResult(db, async (tx: Tx) => {
-    const [hearing] = await tx
-      .select()
-      .from(citationHearings)
-      .where(eq(citationHearings.id, input.hearingId))
-      .for('update')
-    if (hearing === undefined) return err('not_found')
-    const [awaiting] = await tx
-      .select({ status: citations.status })
-      .from(citations)
-      .where(eq(citations.id, hearing.citationId))
-    if (awaiting?.status !== 'hearing_requested') return err('not_awaiting_hearing')
+    const locked = await lockCitationThenHearing(tx, input.hearingId)
+    if (locked === null) return err('not_found')
+    const { hearing, citation } = locked
+    if (citation.status !== 'hearing_requested') return err('not_awaiting_hearing')
     if (hearing.status !== 'scheduled') return err('not_scheduled')
     const [meeting] = await tx
       .select()
@@ -208,12 +202,6 @@ export async function recordCitationHearing(
     if (meeting.status === 'cancelled') return err('meeting_cancelled')
     const meetingDate = meeting.meetingDate as CivilDate
     if ((await townToday(tx, now, signal)) < meetingDate) return err('meeting_not_reached')
-    const [citation] = await tx
-      .select()
-      .from(citations)
-      .where(eq(citations.id, hearing.citationId))
-      .for('update')
-    if (citation === undefined) return err('not_found')
     const values = input.result.appeared
       ? await heardOrder(tx, citation, input.result, meetingDate, signal)
       : absentOrder(hearing, citation, meetingDate)

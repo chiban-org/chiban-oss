@@ -14,6 +14,7 @@ import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { citationClocks, citationRuleAt, packCitationRule } from '@/features/citations/citationRule'
 import { activeEnforcementBoard } from '@/features/citations/enforcementBoard'
+import { lockCitationThenHearing } from '@/features/citations/hearingLock'
 import { computeSubjectDue } from '@/features/clocks/subjectDue'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
@@ -127,14 +128,10 @@ export async function recordCitationHearingNotice(
     return err('forbidden')
   }
   return await transactionResult(db, async (tx: Tx) => {
-    const [hearing] = await tx
-      .select()
-      .from(citationHearings)
-      .where(eq(citationHearings.id, input.hearingId))
-      .for('update')
-    if (hearing === undefined) return err('not_found')
-    const citation = await lockCitation(tx, hearing.citationId)
-    if (citation?.status !== 'hearing_requested') return err('not_awaiting_hearing')
+    const locked = await lockCitationThenHearing(tx, input.hearingId)
+    if (locked === null) return err('not_found')
+    const { hearing, citation } = locked
+    if (citation.status !== 'hearing_requested') return err('not_awaiting_hearing')
     if (hearing.status !== 'scheduled') return err('not_scheduled')
     if (input.sentOn > (await townToday(tx, now, signal))) return err('future_date')
     if (hearing.noticeSentOn !== null) return err('already_recorded')
