@@ -9,7 +9,7 @@ import {
   functionOfBoard,
   packBoardTypes,
 } from '@/features/boards/boardFunctions'
-import { allBoards, type BoardRow } from '@/features/boards/townBoards'
+import { type BoardRow, boardRowsOfAnyKind } from '@/features/boards/townBoards'
 import { activePack } from '@/features/packs/registry'
 import type { BoardKind } from '@/features/packs/schema'
 import { townToday } from '@/features/town/today'
@@ -86,7 +86,7 @@ export async function loadBoardsAdminView(
   signal.throwIfAborted()
   if (!(await hasCapability(db, actor.userId, 'config.edit', signal))) return null
   const today = await townToday(db, now, signal)
-  const boards = await allBoards(db)
+  const boards = await boardRowsOfAnyKind(db)
   const [seated, next] = await Promise.all([seatedCounts(db, today), nextMeetings(db, today)])
   const declared = packBoardTypes()
   const rows = boards.map((b) => {

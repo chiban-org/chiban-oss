@@ -3,7 +3,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx } from '@/db/client'
 import { type BoardRow, boardMemberships, boards, users } from '@/db/schema'
 import { TOWN_TODAY } from '@/features/access/predicates'
-import { boardBehaviour, boardType } from '@/features/boards/boardFunctions'
+import { boardBehaviour, boardType, packBoardTypes } from '@/features/boards/boardFunctions'
 import { activePack } from '@/features/packs/registry'
 import type { BoardKind } from '@/features/packs/schema'
 
@@ -11,15 +11,34 @@ export type { BoardRow }
 
 const FUNCTION_ORDER = sql`case ${boards.boardFunction} when 'planning' then 0 when 'appeals' then 1 else 2 end`
 
+export function onDeclaredBoard() {
+  return inArray(
+    boards.kind,
+    packBoardTypes().map((type) => type.key),
+  )
+}
+
 export async function activeBoards(db: DbOrTx): Promise<BoardRow[]> {
   return await db
     .select()
     .from(boards)
-    .where(isNull(boards.archivedAt))
+    .where(and(isNull(boards.archivedAt), onDeclaredBoard()))
     .orderBy(FUNCTION_ORDER, asc(boards.name))
 }
 
 export async function allBoards(db: DbOrTx): Promise<BoardRow[]> {
+  return await db
+    .select()
+    .from(boards)
+    .where(onDeclaredBoard())
+    .orderBy(FUNCTION_ORDER, asc(boards.name))
+}
+
+export async function activeBoardRowsOfAnyKind(db: DbOrTx): Promise<BoardRow[]> {
+  return await db.select().from(boards).where(isNull(boards.archivedAt))
+}
+
+export async function boardRowsOfAnyKind(db: DbOrTx): Promise<BoardRow[]> {
   return await db.select().from(boards).orderBy(FUNCTION_ORDER, asc(boards.name))
 }
 

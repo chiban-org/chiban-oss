@@ -1,7 +1,8 @@
-import { desc, eq, isNotNull } from 'drizzle-orm'
+import { and, desc, eq, isNotNull } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, boardDecisions, boardMeetings, boards, parcels, projects } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
+import { onDeclaredBoard } from '@/features/boards/townBoards'
 import type { PublicPage } from '@/features/hearings/publicMeetings'
 import { decisionOutcome } from '@/features/parcels/openGroups'
 import type { CivilDate } from '@/types/civilDate'
@@ -44,7 +45,7 @@ export async function loadPublicDecisions(
     .leftJoin(parcels, eq(parcels.id, projects.parcelId))
     .innerJoin(boardMeetings, eq(boardMeetings.id, boardDecisions.meetingId))
     .innerJoin(boards, eq(boards.id, boardMeetings.boardId))
-    .where(isNotNull(boardDecisions.filedOn))
+    .where(and(isNotNull(boardDecisions.filedOn), onDeclaredBoard()))
     .orderBy(desc(boardDecisions.filedOn), desc(boardDecisions.id))
     .limit(DECISION_PAGE_SIZE + 1)
     .offset((page - 1) * DECISION_PAGE_SIZE)

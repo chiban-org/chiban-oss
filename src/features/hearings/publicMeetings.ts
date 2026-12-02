@@ -1,5 +1,6 @@
-import { sql } from 'drizzle-orm'
+import { type SQL, sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
+import { packBoardTypes } from '@/features/boards/boardFunctions'
 import { documentVisibleTo } from '@/features/documents/visibility'
 import { utcToLocal } from '@/features/inspections/zonedTime'
 import { getTownSettings } from '@/features/town/settings'
@@ -56,6 +57,11 @@ interface UpcomingRow extends Record<string, unknown> {
   agenda_document_id: string | null
 }
 
+function declaredKindOf(column: SQL): SQL {
+  const keys = packBoardTypes().map((type) => sql`${type.key}`)
+  return sql`${column} in (${sql.join(keys, sql`, `)})`
+}
+
 export async function loadUpcomingMeetings(
   db: DbOrTx,
   today: CivilDate,
@@ -67,8 +73,9 @@ export async function loadUpcomingMeetings(
     select m.id as meeting_id, b.short_name, m.meeting_date, m.starts_at_minute, m.location,
       m.status, ${PUBLIC_AGENDA} as agenda_document_id
     from board_meetings m join boards b on b.id = m.board_id
-    where m.meeting_date > ${today}
-      or (m.meeting_date = ${today} and m.starts_at_minute >= ${nowMinute})
+    where (m.meeting_date > ${today}
+      or (m.meeting_date = ${today} and m.starts_at_minute >= ${nowMinute}))
+      and ${declaredKindOf(sql`b.kind`)}
     order by m.meeting_date, m.starts_at_minute, m.id
     limit ${UPCOMING_LIMIT}`)
   return res.rows.map((r) => ({
@@ -104,7 +111,7 @@ export async function loadPastMeetings(
         ${PUBLIC_AGENDA} as agenda_document_id,
         mm.document_id as minutes_document_id, mm.approved_on
       from board_meetings m
-      join boards b on b.id = m.board_id
+      join boards b on b.id = m.board_id and ${declaredKindOf(sql`b.kind`)}
       left join meeting_minutes mm on mm.meeting_id = m.id and mm.status = 'approved'
         and exists (select 1 from documents where documents.id = mm.document_id
           and ${documentVisibleTo(null)})

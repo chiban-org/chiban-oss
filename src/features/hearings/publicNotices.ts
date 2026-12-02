@@ -3,6 +3,7 @@ import { alias } from 'drizzle-orm/pg-core'
 import { PDFDocument } from 'pdf-lib'
 import type { DbOrTx } from '@/db/client'
 import { applications, boardMeetings, boards, hearings } from '@/db/schema'
+import { onDeclaredBoard } from '@/features/boards/townBoards'
 import { HEARING_KIND_LABELS } from '@/features/hearings/labels'
 import { hearingNoticeInput, recipientInput } from '@/features/hearings/noticeLetters'
 import { UPCOMING_LIMIT } from '@/features/hearings/publicMeetings'
@@ -77,7 +78,7 @@ async function loadRows(
     .innerJoin(applications, eq(applications.id, hearings.applicationId))
     .leftJoin(prior, eq(prior.id, hearings.continuedFrom))
     .leftJoin(priorMeeting, eq(priorMeeting.id, prior.meetingId))
-    .where(where)
+    .where(and(where, onDeclaredBoard()))
     .orderBy(asc(boardMeetings.meetingDate), asc(boardMeetings.startsAtMinute), asc(hearings.id))
     .limit(limit)
 }

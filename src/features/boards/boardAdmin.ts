@@ -7,9 +7,18 @@ import { TERMINAL_STATES } from '@/features/applications/states'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
-import { boardBehaviour, boardType, functionOfBoard } from '@/features/boards/boardFunctions'
+import {
+  boardBehaviour,
+  boardType,
+  functionOfBoard,
+  isPackBoardKind,
+} from '@/features/boards/boardFunctions'
 import { boardOfApplication } from '@/features/boards/boardOf'
-import { activeBoards, type BoardRow, getBoardLocked } from '@/features/boards/townBoards'
+import {
+  activeBoardRowsOfAnyKind,
+  type BoardRow,
+  getBoardLocked,
+} from '@/features/boards/townBoards'
 import { activePack } from '@/features/packs/registry'
 import type { BoardKind } from '@/features/packs/schema'
 import { townToday } from '@/features/town/today'
@@ -52,7 +61,7 @@ export async function createBoard(
   }
   return await transactionResult(db, async (tx: Tx) => {
     await lockBoardNames(tx)
-    const active = await activeBoards(tx)
+    const active = await activeBoardRowsOfAnyKind(tx)
     if (nameTaken(active, input.name)) return err('name_taken')
     const fn = functionOfBoard(input.kind)
     if (boardBehaviour(input.kind).uniquePerTown && active.some((b) => b.boardFunction === fn)) {
@@ -96,10 +105,12 @@ export async function renameBoard(
   }
   return await transactionResult(db, async (tx: Tx) => {
     const board = await getBoardLocked(tx, input.boardId)
-    if (board === null) return err('not_found')
+    if (board === null || !isPackBoardKind(board.kind)) return err('not_found')
     if (board.archivedAt !== null) return err('archived')
     await lockBoardNames(tx)
-    if (nameTaken(await activeBoards(tx), input.name, board.id)) return err('name_taken')
+    if (nameTaken(await activeBoardRowsOfAnyKind(tx), input.name, board.id)) {
+      return err('name_taken')
+    }
     const next = { name: input.name.trim(), shortName: input.shortName.trim() }
     await tx.update(boards).set(next).where(eq(boards.id, board.id))
     await writeAudit(
@@ -179,7 +190,7 @@ async function applicationBlocker(
   board: BoardRow,
   signal: AbortSignal,
 ): Promise<string[]> {
-  if (!boardBehaviour(board.kind).decidesApplications) return []
+  if (!isPackBoardKind(board.kind) || !boardBehaviour(board.kind).decidesApplications) return []
   const rows = await db
     .select({ id: applications.id })
     .from(applications)
@@ -221,7 +232,7 @@ export async function archiveBoard(
   }
   return await transactionResult<void, ArchiveBoardError>(db, async (tx: Tx) => {
     const board = await getBoardLocked(tx, input.boardId)
-    if (board === null) return err('not_found')
+    if (board === null || !isPackBoardKind(board.kind)) return err('not_found')
     if (board.archivedAt !== null) return err('already_archived')
     const blocked = await archiveBlockers(tx, board, signal, now)
     if (blocked.length > 0) return err({ blocked })
