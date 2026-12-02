@@ -50,6 +50,7 @@ export type RecordHearingError =
   | 'fine_over_maximum'
   | 'order_before_hearing'
   | 'remedy_due_before_order'
+  | 'not_awaiting_hearing'
 
 type OrderValues = typeof citationFinalOrders.$inferInsert
 
@@ -193,6 +194,11 @@ export async function recordCitationHearing(
       .where(eq(citationHearings.id, input.hearingId))
       .for('update')
     if (hearing === undefined) return err('not_found')
+    const [awaiting] = await tx
+      .select({ status: citations.status })
+      .from(citations)
+      .where(eq(citations.id, hearing.citationId))
+    if (awaiting?.status !== 'hearing_requested') return err('not_awaiting_hearing')
     if (hearing.status !== 'scheduled') return err('not_scheduled')
     const [meeting] = await tx
       .select()

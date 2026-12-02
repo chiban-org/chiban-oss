@@ -1,8 +1,9 @@
-import { eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
 import {
   type CitationRow,
   citationFinalOrders,
+  citationHearings,
   citations,
   enforcementFines,
   type FinalOrderRow,
@@ -180,6 +181,12 @@ export async function withdrawCitation(
       .update(citations)
       .set({ status: 'withdrawn', withdrawnReason: reason, rowVersion: citation.rowVersion + 1 })
       .where(eq(citations.id, citation.id))
+    await tx
+      .update(citationHearings)
+      .set({ status: 'cancelled' })
+      .where(
+        and(eq(citationHearings.citationId, citation.id), eq(citationHearings.status, 'scheduled')),
+      )
     await writeAudit(
       tx,
       {

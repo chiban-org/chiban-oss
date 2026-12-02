@@ -4,6 +4,7 @@ import { citationHearings } from '@/db/schema'
 import { cancelMeeting, scheduleMeeting } from '@/features/boards/meetings'
 import { activeBoardRowsOfAnyKind } from '@/features/boards/townBoards'
 import { recordCitationHearingNotice, scheduleCitationHearing } from '@/features/citations/hearings'
+import { withdrawCitation } from '@/features/citations/responses'
 import { loadMeetingView } from '@/features/hearings/meetingView'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { ObjectStore } from '@/features/storage/objectStore'
@@ -144,5 +145,22 @@ describe('scheduling a citation hearing', () => {
         status: 'scheduled',
       },
     ])
+  })
+
+  it('cancels the hearing when the citation is withdrawn and refuses its notice', async () => {
+    const { hearingId } = must(await schedule(meetingId, NOW_0401))
+    must(
+      await withdrawCitation(
+        handle.db,
+        w.staff,
+        { citationId, reason: 'Issued in error.' },
+        signal,
+      ),
+    )
+    expect(await hearingRow(hearingId)).toMatchObject({ status: 'cancelled' })
+    expect(
+      (await loadMeetingView(handle.db, w.staff, meetingId, signal))?.citationHearings,
+    ).toEqual([])
+    expect(await notice(hearingId, '2027-04-02')).toEqual(err('not_awaiting_hearing'))
   })
 })

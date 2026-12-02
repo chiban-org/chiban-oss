@@ -9,6 +9,7 @@ import {
 } from '@/features/citations/finalOrders'
 import { type HearingResult, recordCitationHearing } from '@/features/citations/hearingOutcome'
 import { recordCitationHearingNotice, scheduleCitationHearing } from '@/features/citations/hearings'
+import { withdrawCitation } from '@/features/citations/responses'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import {
@@ -243,5 +244,18 @@ describe('holding a citation hearing', () => {
   it('refuses a hearing before the meeting date', async () => {
     await notice(hearingId, '2027-04-02')
     expect(await hold(UPHELD, NOW_0412)).toEqual(err('meeting_not_reached'))
+  })
+
+  it('refuses to hold the hearing of a withdrawn citation', async () => {
+    await notice(hearingId, '2027-04-02')
+    const withdrawn = await withdrawCitation(
+      handle.db,
+      w.staff,
+      { citationId, reason: 'Issued in error.' },
+      signal,
+    )
+    expect(withdrawn.ok).toBe(true)
+    expect(await hold(UPHELD)).toEqual(err('not_awaiting_hearing'))
+    expect(await liveFinalOrderOf(handle.db, citationId)).toBeNull()
   })
 })

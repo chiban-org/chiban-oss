@@ -143,7 +143,7 @@ export const FINAL_NOTICE_METHODS = [
 export type FinalNoticeMethod = (typeof FINAL_NOTICE_METHODS)[number]
 export const REMEDY_RESULTS = ['remedied', 'not_remedied'] as const
 
-export const CITATION_HEARING_STATUSES = ['scheduled', 'held', 'moved'] as const
+export const CITATION_HEARING_STATUSES = ['scheduled', 'held', 'moved', 'cancelled'] as const
 
 export const citationHearings = pgTable(
   'citation_hearings',

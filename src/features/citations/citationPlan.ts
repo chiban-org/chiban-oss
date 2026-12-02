@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, ne } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNull, ne, notInArray } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import {
   boardMeetings,
@@ -98,7 +98,12 @@ async function hearingOf(db: DbOrTx, citationId: string): Promise<CasePlanHearin
     .select({ hearing: citationHearings, meeting: boardMeetings })
     .from(citationHearings)
     .innerJoin(boardMeetings, eq(boardMeetings.id, citationHearings.meetingId))
-    .where(and(eq(citationHearings.citationId, citationId), ne(citationHearings.status, 'moved')))
+    .where(
+      and(
+        eq(citationHearings.citationId, citationId),
+        notInArray(citationHearings.status, ['moved', 'cancelled']),
+      ),
+    )
     .orderBy(desc(citationHearings.createdAt))
     .limit(1)
   if (row === undefined) return null

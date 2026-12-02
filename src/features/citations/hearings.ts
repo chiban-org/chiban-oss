@@ -1,4 +1,4 @@
-import { and, asc, eq, ne } from 'drizzle-orm'
+import { and, asc, eq, notInArray } from 'drizzle-orm'
 import type { Db, DbOrTx, Tx } from '@/db/client'
 import {
   boardMeetings,
@@ -113,6 +113,7 @@ export type HearingNoticeError =
   | 'not_scheduled'
   | 'future_date'
   | 'already_recorded'
+  | 'not_awaiting_hearing'
 
 export async function recordCitationHearingNotice(
   db: Db,
@@ -132,6 +133,8 @@ export async function recordCitationHearingNotice(
       .where(eq(citationHearings.id, input.hearingId))
       .for('update')
     if (hearing === undefined) return err('not_found')
+    const citation = await lockCitation(tx, hearing.citationId)
+    if (citation?.status !== 'hearing_requested') return err('not_awaiting_hearing')
     if (hearing.status !== 'scheduled') return err('not_scheduled')
     if (input.sentOn > (await townToday(tx, now, signal))) return err('future_date')
     if (hearing.noticeSentOn !== null) return err('already_recorded')
@@ -154,6 +157,8 @@ export async function recordCitationHearingNotice(
     return ok({ timely })
   })
 }
+
+const HIDDEN_HEARINGS = ['moved', 'cancelled'] as const
 
 export interface MeetingCitationHearing {
   citationNumber: string
@@ -179,7 +184,12 @@ export async function meetingCitationHearings(
     .from(citationHearings)
     .innerJoin(citations, eq(citations.id, citationHearings.citationId))
     .innerJoin(enforcementCases, eq(enforcementCases.id, citations.caseId))
-    .where(and(eq(citationHearings.meetingId, meetingId), ne(citationHearings.status, 'moved')))
+    .where(
+      and(
+        eq(citationHearings.meetingId, meetingId),
+        notInArray(citationHearings.status, [...HIDDEN_HEARINGS]),
+      ),
+    )
     .orderBy(asc(citationHearings.createdAt))
   return rows.map((r) => ({ ...r, status: r.status === 'held' ? 'held' : 'scheduled' }))
 }

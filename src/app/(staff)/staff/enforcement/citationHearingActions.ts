@@ -36,6 +36,8 @@ const HEARING_COPY: Readonly<Record<string, string>> = {
   fine_over_maximum: 'That fine is more than the most the board may impose for this citation.',
   order_before_hearing: 'The order cannot be dated before the hearing.',
   remedy_due_before_order: 'The remedy cannot be due before the order.',
+  not_awaiting_hearing:
+    'This citation is no longer waiting for a hearing. It was paid, withdrawn or already decided.',
 }
 
 function settle(result: Result<unknown, string>, message: string): ActionResult {
