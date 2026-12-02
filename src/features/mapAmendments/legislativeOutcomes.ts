@@ -19,6 +19,7 @@ import { boardShort, legislativeBoardShort } from '@/features/packs/vocabulary'
 import type { LatestDecision } from '@/features/parcels/boardOutcomes'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
+import { legislativeOutcomeLabel } from './outcomeLabel'
 import { latestRecommendation, recommendationRowsOf } from './recommendationRows'
 import {
   isDecidingResult,
@@ -46,6 +47,7 @@ export interface PublicLegislativeOutcome {
   applicationId: string
   applicationNumber: string
   outcome: DecisionOutcome
+  result: string
   text: string
   decidedOn: CivilDate
   parcel: { id: string; address: string | null }
@@ -208,6 +210,10 @@ export async function loadPublicLegislativeOutcomes(
         applicationId: row.id,
         applicationNumber: row.number,
         outcome: decision.outcome,
+        result: legislativeOutcomeLabel(
+          decision.legislativeBasis ?? 'legislative_action',
+          decision.outcome,
+        ).label,
         text: lines[0] ?? '',
         decidedOn: decision.votedOn,
         parcel: { id: row.parcelId, address: row.address },

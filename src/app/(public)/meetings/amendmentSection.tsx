@@ -14,6 +14,7 @@ function AmendmentRow({ outcome }: { outcome: PublicLegislativeOutcome }) {
         >
           {outcome.applicationNumber}
         </Link>
+        <span className="font-semibold">{outcome.result}</span>
         <span>{outcome.text}</span>
       </p>
       <Link href={`/parcels/${parcel.id}`} className="self-start">

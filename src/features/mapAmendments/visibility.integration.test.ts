@@ -141,6 +141,15 @@ describe('map amendment visibility', () => {
       ),
     ).toEqual([fired, firedDisapproval, adopted]))
 
+  it('states the result of each listed amendment publicly', async () => {
+    const { outcomes } = await loadPublicLegislativeOutcomes(handle.db, { page: 1 }, signal)
+    expect(Object.fromEntries(outcomes.map((o) => [o.applicationId, o.result]))).toEqual({
+      [adopted]: 'Adopted with conditions',
+      [fired]: 'Became final by operation of law: approved with conditions',
+      [firedDisapproval]: 'Became final by operation of law: disapproved',
+    })
+  })
+
   it('labels legislative and fired outcomes by their result in public parcel history', async () =>
     expect(await publicLabels([adopted, fired, firedDisapproval])).toEqual({
       [adopted]: 'Adopted with conditions',
