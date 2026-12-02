@@ -34,6 +34,11 @@ export const PROOF_METHOD_LABELS: Record<ProofMethod, string> = {
   sign_posting: 'Sign posting',
 }
 
+export function proofMethodsFor(channels: readonly string[]): ProofMethod[] {
+  const withoutSign = PROOF_METHODS.filter((m) => m !== 'sign_posting')
+  return channels.includes('on_property_sign') ? [...withoutSign, 'sign_posting'] : withoutSign
+}
+
 export function methodAllowed(channel: NoticeChannel, method: ProofMethod): boolean {
   return ALLOWED_METHODS[channel].includes(method)
 }

@@ -9,7 +9,7 @@ import { NoticeChecklist } from '@/components/notices/NoticeChecklist'
 import { DeterminationForm } from '@/components/staff/DeterminationForm'
 import { CheckField, SelectField, TextField } from '@/components/staff/fields'
 import type { ReceiptPanel } from '@/features/boards/receiptPanel'
-import { PROOF_METHOD_LABELS, PROOF_METHODS } from '@/features/notices/proofMethods'
+import { PROOF_METHOD_LABELS } from '@/features/notices/proofMethods'
 import { recordProofAction } from '../../boards/hearings/actions'
 import { prepareReceiptNoticesAction } from '../../boards/receiptActions'
 import { MunicipalitiesForm } from './receiptDeterminationForms'
@@ -37,7 +37,7 @@ function ProofForm({ data, today }: { data: ReceiptPanel; today: string }) {
         <SelectField
           label="Proof"
           name="method"
-          options={PROOF_METHODS.map((m): [string, string] => [m, PROOF_METHOD_LABELS[m]])}
+          options={data.proofMethods.map((m): [string, string] => [m, PROOF_METHOD_LABELS[m]])}
         />
         <TextField
           label="Tracking number"

@@ -1,5 +1,9 @@
-import { isSkippedDay, landingRoll } from '@/features/clocks/closureCounting'
-import { closedDayMove, shortPeriodApplies } from '@/features/clocks/countingRules'
+import { isSkippedDay, landingHolidays, landingRoll } from '@/features/clocks/closureCounting'
+import {
+  closedDayMove,
+  recommendsEarlier,
+  shortPeriodApplies,
+} from '@/features/clocks/countingRules'
 import type { HolidayCalendar } from '@/features/clocks/holidayCalendar'
 import type { CountingPolicy } from '@/features/packs/schema'
 import { addDays, addMonthsClamped, type CivilDate, dayOfWeek } from '@/types/civilDate'
@@ -14,6 +18,7 @@ export interface DueInput {
   holidays: HolidayCalendar
   policy: CountingPolicy
   continuous?: true
+  officeClosureRelief?: false
 }
 
 export interface DueResult {
@@ -49,15 +54,6 @@ export function rollToOpenDay(from: CivilDate, step: 1 | -1, holidays: HolidayCa
   return day
 }
 
-function recommendsEarlier(input: DueInput): boolean {
-  const { beforeDirection } = input.policy
-  return (
-    input.direction === 'before' &&
-    beforeDirection.move === 'later' &&
-    beforeDirection.recommendEarlier === true
-  )
-}
-
 export function computeDue(input: DueInput): DueResult {
   const step = input.direction === 'after' ? 1 : -1
   if (input.continuous === true)
@@ -74,15 +70,11 @@ export function computeDue(input: DueInput): DueResult {
       ? addDays(input.start, signed)
       : addMonthsClamped(input.start, signed)
   const move = closedDayMove(input.policy, input)
-  if (move === 'stay' || !isNonBusinessDay(raw, input.holidays))
-    return { due: raw, rolledFrom: null }
-  const due = rollToOpenDay(raw, move === 'next' ? 1 : -1, input.holidays)
+  const holidays = landingHolidays(input)
+  if (move === 'stay' || !isNonBusinessDay(raw, holidays)) return { due: raw, rolledFrom: null }
+  const due = rollToOpenDay(raw, move === 'next' ? 1 : -1, holidays)
   if (recommendsEarlier(input)) {
-    return {
-      due,
-      rolledFrom: raw,
-      recommendedBy: rollToOpenDay(addDays(raw, -1), -1, input.holidays),
-    }
+    return { due, rolledFrom: raw, recommendedBy: rollToOpenDay(addDays(raw, -1), -1, holidays) }
   }
   return { due, rolledFrom: raw }
 }

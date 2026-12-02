@@ -1,5 +1,5 @@
 import { eq, sql } from 'drizzle-orm'
-import type { Db } from '@/db/client'
+import type { Db, Tx } from '@/db/client'
 import { noticeItems, noticeProofSupersessions, noticeProofs, noticeSets } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
@@ -17,10 +17,29 @@ export type SignContinuityError =
   | 'future_date'
   | 'superseded'
   | 'already_attested'
+  | 'hearing_not_held'
 
 export interface SignContinuityInput {
   proofId: string
   attestedOn: CivilDate
+}
+
+async function earliestAttestation(
+  tx: Tx,
+  setId: string,
+  anchorDate: CivilDate,
+): Promise<CivilDate | 'hearing_not_held'> {
+  const found = await tx.execute<{ status: string; held_on: string | null }>(sql`
+    with recursive chain(id) as (
+      select ${setId}::uuid
+      union
+      select s.id from notice_sets s join chain c on s.inherited_from = c.id
+    )
+    select h.status, h.held_on::text as held_on
+    from hearings h join chain on h.notice_set_id = chain.id`)
+  if (found.rows.length === 0) return anchorDate
+  const held = found.rows.find((h) => h.status === 'held' && h.held_on !== null)
+  return held?.held_on == null ? 'hearing_not_held' : (held.held_on as CivilDate)
 }
 
 export async function attestSignContinuity(
@@ -36,6 +55,7 @@ export async function attestSignContinuity(
     const [row] = await tx
       .select({
         channel: noticeItems.channel,
+        setId: noticeItems.setId,
         anchorDate: noticeSets.anchorDate,
         attestedOn: noticeProofs.continuityAttestedOn,
         superseded: sql<boolean>`${noticeProofs.id} in (select ${noticeProofSupersessions.proofId} from ${noticeProofSupersessions})`,
@@ -49,8 +69,9 @@ export async function attestSignContinuity(
     if (row.channel !== 'on_property_sign') return err('not_a_sign_proof')
     if (row.superseded) return err('superseded')
     if (row.attestedOn !== null) return err('already_attested')
-    if (compareCivil(input.attestedOn, row.anchorDate as CivilDate) < 0)
-      return err('before_hearing')
+    const earliest = await earliestAttestation(tx, row.setId, row.anchorDate as CivilDate)
+    if (earliest === 'hearing_not_held') return err('hearing_not_held')
+    if (compareCivil(input.attestedOn, earliest) < 0) return err('before_hearing')
     if (compareCivil(input.attestedOn, await townToday(tx, now, signal)) > 0) {
       return err('future_date')
     }

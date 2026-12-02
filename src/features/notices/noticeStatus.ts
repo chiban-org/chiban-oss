@@ -40,7 +40,37 @@ function continuityOf(channel: string, attestedOn: string | null, proved: boolea
 export interface NoticeStatus {
   items: NoticeStatusItem[]
   properlyNoticed: boolean
+  noApplicableRequirements: boolean
   noticeCostsDueCents: number
+}
+
+type StatusRow = {
+  item: typeof noticeItems.$inferSelect
+  proof: typeof noticeProofs.$inferSelect | null
+}
+
+function stateOf({ item, proof }: StatusRow): ItemState {
+  return proofState(
+    proof === null ? null : (proof.effectiveOn as CivilDate),
+    item.dueOn as CivilDate,
+    item.earliestOn as CivilDate | null,
+  )
+}
+
+function preferred(held: StatusRow, next: StatusRow): StatusRow {
+  const heldOnTime = stateOf(held) === 'proved_on_time'
+  if (heldOnTime !== (stateOf(next) === 'proved_on_time')) return heldOnTime ? held : next
+  const heldAt = held.proof?.recordedAt.getTime() ?? 0
+  return (next.proof?.recordedAt.getTime() ?? 0) > heldAt ? next : held
+}
+
+function oneRowPerItem(rows: readonly StatusRow[]): StatusRow[] {
+  const shown = new Map<string, StatusRow>()
+  for (const row of rows) {
+    const held = shown.get(row.item.id)
+    shown.set(row.item.id, held === undefined ? row : preferred(held, row))
+  }
+  return [...shown.values()]
 }
 
 export async function noticeStatus(
@@ -50,7 +80,11 @@ export async function noticeStatus(
 ): Promise<NoticeStatus> {
   signal.throwIfAborted()
   const [own] = await db
-    .select({ applicationId: noticeSets.applicationId, inheritedFrom: noticeSets.inheritedFrom })
+    .select({
+      applicationId: noticeSets.applicationId,
+      inheritedFrom: noticeSets.inheritedFrom,
+      noApplicableRequirements: noticeSets.noApplicableRequirements,
+    })
     .from(noticeSets)
     .where(eq(noticeSets.id, setId))
   if (own?.inheritedFrom != null) return await noticeStatus(db, own.inheritedFrom, signal)
@@ -63,11 +97,11 @@ export async function noticeStatus(
     )
     .where(eq(noticeItems.setId, setId))
     .orderBy(asc(noticeItems.requirementKey), asc(noticeItems.recipientName), asc(noticeItems.id))
-  const items = rows.map(({ item, proof }): NoticeStatusItem => {
+  const items = oneRowPerItem(rows).map((row): NoticeStatusItem => {
+    const { item, proof } = row
     const dueOn = item.dueOn as CivilDate
-    const effectiveOn = proof === null ? null : (proof.effectiveOn as CivilDate)
     const earliestOn = item.earliestOn as CivilDate | null
-    const state = proofState(effectiveOn, dueOn, earliestOn)
+    const state = stateOf(row)
     return {
       itemId: item.id,
       requirementKey: item.requirementKey,
@@ -100,7 +134,10 @@ export async function noticeStatus(
       : (await noticeCostSummary(db, own.applicationId, signal)).dueCents
   return {
     items,
-    properlyNoticed: items.length > 0 && items.every((i) => i.state === 'proved_on_time'),
+    properlyNoticed:
+      (items.length > 0 || own?.noApplicableRequirements === true) &&
+      items.every((i) => i.state === 'proved_on_time'),
+    noApplicableRequirements: own?.noApplicableRequirements === true,
     noticeCostsDueCents: costs,
   }
 }

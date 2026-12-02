@@ -165,6 +165,12 @@ function rowsForRequirement(
   return { rows, publicPlan }
 }
 
+function switchedOffByOptions(ctx: Context, applicable: number, stage: DeriveInput['stage']) {
+  if (applicable > 0) return false
+  const staged = ctx.all.filter((rule) => rule.stage === stage)
+  return enabledUnder(staged, ctx.options).length < staged.length
+}
+
 function earlierPlan(
   current: PlannedRequirement | null,
   next: PlannedRequirement | null,
@@ -185,7 +191,8 @@ export async function deriveNoticeItems(
   const ctx = loaded.value
   const rows: ItemRow[] = []
   let publicPlan: PlannedRequirement | null = null
-  for (const rule of requirementsFor(ctx.classification, ctx.flags, input.stage, ctx.options)) {
+  const applicable = requirementsFor(ctx.classification, ctx.flags, input.stage, ctx.options)
+  for (const rule of applicable) {
     const made = rowsForRequirement(rule, ctx, input, '')
     if (rule.onlyWhen !== undefined && 'roles' in rule.recipients && made.rows.length === 0) {
       return err('list_out_of_date')
@@ -200,6 +207,7 @@ export async function deriveNoticeItems(
       subjectId: input.subjectId,
       applicationId: input.applicationId,
       anchorDate: input.anchorDate,
+      noApplicableRequirements: switchedOffByOptions(ctx, applicable.length, input.stage),
     })
     .returning({ id: noticeSets.id })
   const setId = set?.id ?? ''

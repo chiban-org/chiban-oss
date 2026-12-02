@@ -24,7 +24,7 @@ function signOutstandingText(count: number): string {
 
 function ScheduledStep({ view, today }: { view: HearingView; today: string }) {
   const outstanding = view.checklist.filter((i) => i.state !== 'proved_on_time').length
-  if (outstanding > 0 || view.checklist.length === 0) {
+  if (outstanding > 0 || (view.checklist.length === 0 && !view.properlyNoticed)) {
     return (
       <>
         <p>

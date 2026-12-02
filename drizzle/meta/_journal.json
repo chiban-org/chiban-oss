@@ -995,6 +995,20 @@
       "when": 1796238296065,
       "tag": "0141_records_residency_denial_and_delay",
       "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1796241702818,
+      "tag": "0142_notice_proof_continuity_scope",
+      "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "7",
+      "when": 1796241767988,
+      "tag": "0143_notice_set_no_applicable_requirements",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "notice_sets" ADD COLUMN "no_applicable_requirements" boolean DEFAULT false NOT NULL;
