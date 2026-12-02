@@ -1,5 +1,5 @@
 import type { DeterminationFlags } from '@/features/determinations/flags'
-import { loadPack } from '@/features/packs/loadPack'
+import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { NoticeRequirementRule, ProceedingClassification } from '@/features/packs/schema'
 
 export function applies(
@@ -13,10 +13,10 @@ export function applies(
 export function noticeRequirementRules(
   classification: ProceedingClassification,
 ): NoticeRequirementRule[] {
-  const rules = loadPack().rules
+  const pack = loadPack()
   return classification.noticeRequirementKeys.flatMap((key) => {
-    const rule = rules.find((r) => r.key === key)
-    return rule?.kind === 'notice_requirement' ? [rule] : []
+    const rule = ruleByKey(pack, key)
+    return rule.kind === 'notice_requirement' ? [rule] : []
   })
 }
 

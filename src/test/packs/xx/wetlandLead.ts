@@ -1,3 +1,4 @@
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { ClockRule, PackRule, StatePack } from '@/features/packs/schema'
 import { XX_PACK } from './index'
 import { xxPackWith } from './variants'
@@ -8,7 +9,8 @@ const VARIANCE_KEY = 'xx.board_variance'
 
 function lead(): ClockRule {
   const rule = XX_PACK.manifest.rules.find((r) => r.key === LEAD_KEY)
-  if (rule?.kind !== 'clock') throw new Error(LEAD_KEY)
+  if (rule?.kind !== 'clock')
+    throw new AppError(ErrorIds.DB_INVARIANT, 'the lead clock is missing', { key: LEAD_KEY })
   return {
     ...rule,
     length: {
