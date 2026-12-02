@@ -36,6 +36,7 @@ const detail = stubDetail({
         imposedOn: '2027-07-01',
         court: 'District Court',
         docket: '2027-CV-1',
+        citationId: null,
       },
       dueCents: 20000,
       paidCents: 0,
@@ -171,5 +172,38 @@ describe('a judgment seen by staff who cannot record fines', () => {
   it('stays quiet for staff who can record the fine', () => {
     renderForm(<MoneySection detail={detail} can={ALL_CAN} />)
     expect(screen.queryByText(sentence)).toBeNull()
+  })
+})
+
+describe('the fine line', () => {
+  it('names the court for a court fine and the citation for a citation fine', () => {
+    const both = stubDetail({
+      fines: [
+        ...detail.fines,
+        {
+          row: {
+            id: 'fine2',
+            kind: 'civil_penalty',
+            amountCents: 5000,
+            imposedOn: '2027-03-09',
+            court: null,
+            docket: null,
+            citationId: 'ct1',
+          },
+          dueCents: 5000,
+          paidCents: 0,
+        },
+      ],
+      citationNumbers: { ct1: 'CT-2027-0001' },
+    })
+    renderForm(<MoneySection detail={both} can={ALL_CAN} />)
+    expect(
+      screen.getByText(
+        'Civil penalty, $200.00, imposed July 1, 2027 by District Court, docket 2027-CV-1',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByText('Civil penalty, $50.00, imposed March 9, 2027 on citation CT-2027-0001'),
+    ).toBeTruthy()
   })
 })

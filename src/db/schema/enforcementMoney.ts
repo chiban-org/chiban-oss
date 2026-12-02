@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { check, date, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { citations } from './citations'
 import { documents } from './documents'
 import { enforcementCases } from './enforcement'
 import { orderCourtSteps } from './enforcementCourt'
@@ -72,11 +73,12 @@ export const enforcementFines = pgTable(
     ruleKey: text('rule_key'),
     amountCents: integer('amount_cents').notNull(),
     imposedOn: date('imposed_on', { mode: 'string' }).notNull(),
-    court: text('court').notNull(),
-    docket: text('docket').notNull(),
+    court: text('court'),
+    docket: text('docket'),
     judgmentStepId: uuid('judgment_step_id').references(() => orderCourtSteps.id),
     counselOutcomeId: uuid('counsel_outcome_id').references(() => counselOutcomes.id),
-    recordedBy: uuid('recorded_by').notNull(),
+    citationId: uuid('citation_id').references(() => citations.id),
+    recordedBy: uuid('recorded_by'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -84,7 +86,15 @@ export const enforcementFines = pgTable(
     check('enforcement_fines_amount_positive', sql`${t.amountCents} > 0`),
     check(
       'enforcement_fines_one_basis',
-      sql`(${t.judgmentStepId} is not null) <> (${t.counselOutcomeId} is not null)`,
+      sql`num_nonnulls(${t.judgmentStepId}, ${t.counselOutcomeId}, ${t.citationId}) = 1`,
+    ),
+    check(
+      'enforcement_fines_court_named',
+      sql`${t.citationId} is not null or (${t.court} is not null and ${t.docket} is not null)`,
+    ),
+    check(
+      'enforcement_fines_recorder',
+      sql`${t.citationId} is not null or ${t.recordedBy} is not null`,
     ),
   ],
 )

@@ -1317,11 +1317,12 @@ File: `data/enforcement_fines.ndjson`. Ordered by id.
 - `rule_key`: text, nullable
 - `amount_cents`: integer
 - `imposed_on`: date
-- `court`: text
-- `docket`: text
+- `court`: text, nullable
+- `docket`: text, nullable
 - `judgment_step_id`: uuid, nullable
 - `counsel_outcome_id`: uuid, nullable
-- `recorded_by`: uuid
+- `citation_id`: uuid, nullable
+- `recorded_by`: uuid, nullable
 - `created_at`: timestamp with time zone
 
 References:
@@ -1329,6 +1330,7 @@ References:
 - `order_id` refers to `enforcement_orders`
 - `judgment_step_id` refers to `order_court_steps`
 - `counsel_outcome_id` refers to `counsel_outcomes`
+- `citation_id` refers to `citations`
 
 ### enforcement_notes
 
