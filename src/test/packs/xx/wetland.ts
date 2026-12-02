@@ -13,7 +13,7 @@ const WETLAND_NOTICE: NoticeRequirementRule = {
   label: 'Variance mailed notice to wetland buffer neighbours',
   citation: { label: 'Vellmora Land Act 14', url: 'https://laws.example/vellmora/land-act' },
   channel: 'verified_mail',
-  recipients: { roles: ['abutter_owner'] },
+  recipients: { roles: ['water_office'] },
   leadRuleKey: 'xx.zba.notice_lead',
   onlyWhen: WETLAND_DETERMINATION_KEY,
   stage: 'before_hearing',

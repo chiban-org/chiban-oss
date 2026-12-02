@@ -32,7 +32,10 @@ afterEach(async () => {
 
 async function variance() {
   const id = await submitBoardApplication(handle.db, world, world.zbaTypeKey, '2027-03-02')
-  await issueListWithRecipients(handle.db, world, id, [recipient(1)])
+  await issueListWithRecipients(handle.db, world, id, [
+    recipient(1),
+    recipient(2, ['water_office']),
+  ])
   return id
 }
 
@@ -87,5 +90,9 @@ describe('the fictional wetland buffer determination', () => {
     const id = await variance()
     await record(id, 'inside')
     expect(await derivedKeys(id)).toContain(WETLAND_NOTICE_KEY)
+    const [item] = await handle.db.query.noticeItems.findMany({
+      where: (i, { eq }) => eq(i.requirementKey, WETLAND_NOTICE_KEY),
+    })
+    expect(item?.roles).toEqual(['water_office'])
   })
 })
