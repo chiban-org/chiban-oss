@@ -16,8 +16,14 @@ export function proximityAgency(): AgencyRecipient | null {
   return named ?? packAgencies()[0] ?? null
 }
 
-const UNDECLARED_PROXIMITY_FT = 500
+export interface ProximityNotice {
+  agency: AgencyRecipient
+  distanceFt: number
+}
 
-export function proximityDistanceFt(): number {
-  return proximityDetermination()?.rule.distanceFt ?? UNDECLARED_PROXIMITY_FT
+export function proximityNotice(): ProximityNotice | null {
+  const proximity = proximityDetermination()
+  if (proximity === null) return null
+  const agency = agencyFor(proximity.rule.recipientRole)
+  return agency === null ? null : { agency, distanceFt: proximity.rule.distanceFt }
 }

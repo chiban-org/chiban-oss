@@ -4,11 +4,10 @@ import { ActionForm } from '@/components/ActionForm'
 import { TablePager } from '@/components/dataTable/TablePager'
 import { SectionHeader } from '@/components/layout/ListHeader'
 import { StatusChip } from '@/components/StatusChip'
-import { proximityAgency, proximityDistanceFt } from '@/features/abutters/agencies'
+import { packAgencies, proximityNotice } from '@/features/abutters/agencies'
 import { pagerLinks } from '@/features/dataTable/pageSlice'
 import { clearHref, type TableParams } from '@/features/dataTable/params'
 import { sortLinks } from '@/features/dataTable/sort'
-import { NEUTRAL_AGENCY_LABEL } from '@/features/packs/neutralPackText'
 import type { PickedParcel } from '@/features/parcels/parcelPick'
 import { CONTACT_FILTER_PARAMS, CONTACT_SORT } from '@/features/rosters/contactListParams'
 import type { ContactList } from '@/features/rosters/contactPage'
@@ -33,8 +32,23 @@ export const SECTION_LINES = {
   restrictions: "When an applicant's land carries one of these, the holder is notified.",
 } as const
 
+const AND_LIST = new Intl.ListFormat('en', { type: 'conjunction' })
+
+function agencyAddressLine(labels: readonly string[]): string {
+  const names = AND_LIST.format(labels)
+  return labels.length === 1
+    ? `The ${names} address is used on any notice that names ${names}.`
+    : `The ${names} addresses are used on any notice that names them.`
+}
+
 export function regionalSectionLine(): string {
-  return `Used only when an application has regional impact or is within ${proximityDistanceFt()} feet under ${proximityAgency()?.shortLabel ?? NEUTRAL_AGENCY_LABEL} rules.`
+  const proximity = proximityNotice()
+  if (proximity !== null) {
+    return `Used only when an application has regional impact or is within ${proximity.distanceFt} feet under ${proximity.agency.shortLabel} rules.`
+  }
+  const agencies = packAgencies().map((a) => a.shortLabel)
+  if (agencies.length === 0) return 'Used only when an application has regional impact.'
+  return `Regional contacts are used only when an application has regional impact. ${agencyAddressLine(agencies)}`
 }
 
 interface SectionCopy {

@@ -360,7 +360,7 @@ export const XX_AGENCY_RECIPIENTS: AgencyRecipient[] = [
 ]
 ```
 
-The key is lower case letters, digits and underscores with no dot, starting with a letter. It becomes a recipient role like the engine's own, and may not reuse an engine role. `label` is the role's name on the notice list, and `shortLabel` is used in running text, such as the notice contacts page and the determination activity. New Hampshire declares `nh_des` for the Department of Environmental Services. Maine declares `me_dep`.
+The key is lower case letters, digits and underscores with no dot, starting with a letter. It becomes a recipient role like the engine's own, and may not reuse an engine role. `label` is the role's name on the notice list, and `shortLabel` is used in running text, such as the notice contacts page and the determination activity. New Hampshire declares `nh_des` for the Department of Environmental Services. Maine declares `me_dep`. The notice contacts page gives a distance only when the pack's `proximityNotice` rule names the agency, as New Hampshire's "within 500 feet under NH DES rules" does. Without one, it says the agency's address is used on any notice that names the agency.
 
 The manifest refuses a role, in a classification's `abutters` or in a notice requirement's `recipients.roles`, that is neither an engine role nor a declared agency. A `proximity` rule's `recipientRole` must be a declared agency:
 

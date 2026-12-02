@@ -25,10 +25,10 @@ describe('agency recipients', () => {
       expect(packAgencies().map((a) => a.key)).toEqual(['nh_des'])
     }))
 
-  it('keeps the Maine contact wording', () =>
+  it('words the Maine contacts without a proximity distance', () =>
     withPackForTest(packById('me'), () => {
       expect(regionalSectionLine()).toBe(
-        'Used only when an application has regional impact or is within 500 feet under Maine DEP rules.',
+        'Regional contacts are used only when an application has regional impact. The Maine DEP address is used on any notice that names Maine DEP.',
       )
       expect(recipientRoleLabel('me_dep')).toBe('Maine Department of Environmental Protection')
     }))
@@ -51,7 +51,7 @@ describe('agency recipients', () => {
     expect(wording(XX_PACK)).toEqual({
       activity: 'Recorded the Water Office determination',
       section:
-        'Used only when an application has regional impact or is within 500 feet under Water Office rules.',
+        'Regional contacts are used only when an application has regional impact. The Water Office address is used on any notice that names Water Office.',
       roster: ['Regional planning commission', 'Affected municipalities', 'Water Office'],
     })
   })
@@ -128,4 +128,17 @@ describe('the proximity agency', () => {
         'Used only when an application has regional impact or is within 1000 feet under Water Office rules.',
       )
     }))
+})
+
+describe('the regional contacts line for a pack without a proximity rule', () => {
+  it('names no distance for an agency and none at all without one', () => {
+    const xx = XX_PACK
+    const withoutAgency: StatePack = {
+      ...xx,
+      manifest: { ...xx.manifest, agencyRecipients: [] },
+    }
+    withPackForTest(withoutAgency, () =>
+      expect(regionalSectionLine()).toBe('Used only when an application has regional impact.'),
+    )
+  })
 })
