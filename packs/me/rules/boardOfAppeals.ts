@@ -88,7 +88,7 @@ const DECISION_RULES: PackRule[] = [
     version: 1,
     label: 'Notice of the Board of Appeals decision',
     citation: SECTION_2691_3_E,
-    boardKinds: ['zba'],
+    boardTypes: ['zba'],
     recipients: ['applicant', 'agent', 'planning_body', 'governing_body'],
     methods: ['mail', 'hand'],
     dueRuleKey: 'me.boa.delivery_due',

@@ -196,7 +196,7 @@ A `decision_delivery` rule makes the engine track who receives a board's decisio
   version: 1,
   label: 'Delivery of the decision',
   citation: { label: 'Vellmora Code 12.6', url: VELLMORA_12_6 },
-  boardKinds: ['zba'],
+  boardTypes: ['zba'],
   recipients: ['applicant', 'agent', 'governing_body'],
   methods: ['mail', 'hand'],
   dueRuleKey: 'xx.delivery.due',

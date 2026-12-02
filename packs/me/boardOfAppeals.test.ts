@@ -241,7 +241,7 @@ describe('Board of Appeals classifications and roles', () => {
   it('delivers a decision to four recipients by mail or by hand', () => {
     expect(rule('me.boa.delivery')).toMatchObject({
       kind: 'decision_delivery',
-      boardKinds: ['zba'],
+      boardTypes: ['zba'],
       recipients: ['applicant', 'agent', 'planning_body', 'governing_body'],
       methods: ['mail', 'hand'],
       dueRuleKey: 'me.boa.delivery_due',

@@ -27,7 +27,7 @@ const PROBE_RULE: DecisionDeliveryRule = {
   version: 1,
   label: 'Probe delivery',
   citation: { label: 'Probe statute', url: 'https://laws.example/probe' },
-  boardKinds: ['zba'],
+  boardTypes: ['zba'],
   recipients: ['applicant', 'agent', 'planning_body', 'governing_body'],
   methods: ['mail', 'hand'],
   dueRuleKey: 'probe.delivery_due',
@@ -64,9 +64,9 @@ function deliveryProbe(mutate: (r: DecisionDeliveryRule) => DecisionDeliveryRule
 export function deliveryProbes(): Record<string, FieldProbe> {
   return {
     ...ruleProbes('decision_delivery', PROBE_RULE.key, ['policy'], () => PROBE_RULE),
-    'decision_delivery.boardKinds': deliveryProbe((r) => ({
+    'decision_delivery.boardTypes': deliveryProbe((r) => ({
       ...r,
-      boardKinds: ['planning_board'],
+      boardTypes: ['planning_board'],
     })),
     'decision_delivery.recipients': deliveryProbe((r) => ({ ...r, recipients: ['applicant'] })),
     'decision_delivery.methods': deliveryProbe((r) => ({ ...r, methods: ['mail'] })),

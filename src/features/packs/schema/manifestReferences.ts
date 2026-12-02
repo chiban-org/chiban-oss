@@ -181,8 +181,8 @@ function boardNamings(node: unknown): BoardNaming[] {
   if (record.fact === 'finalReviewBoard' && Array.isArray(record.in)) {
     own.push({ field: 'finalReviewBoard', kinds: record.in as string[] })
   }
-  if (Array.isArray(record.boardKinds)) {
-    own.push({ field: 'boardKinds', kinds: record.boardKinds as string[] })
+  if (Array.isArray(record.boardTypes)) {
+    own.push({ field: 'boardTypes', kinds: record.boardTypes as string[] })
   }
   const earlier = record.earlierOfNextRegularMeeting
   if (typeof earlier === 'object' && earlier !== null) {

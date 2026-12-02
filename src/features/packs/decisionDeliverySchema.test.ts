@@ -27,7 +27,7 @@ describe('the pack manifest and a decision delivery rule', () => {
   })
 
   it('rejects a rule that names no recipient, no method or no board kind', () => {
-    for (const patch of [{ recipients: [] }, { methods: [] }, { boardKinds: [] }]) {
+    for (const patch of [{ recipients: [] }, { methods: [] }, { boardTypes: [] }]) {
       const pack = deliveryPack({ ...deliveryRule, ...patch })
       expect(PackManifestSchema.safeParse(pack.manifest).success).toBe(false)
     }

@@ -59,7 +59,7 @@ export function deliveryRuleFor(
   return (
     pack.rules.find(
       (r): r is DecisionDeliveryRule =>
-        r.kind === 'decision_delivery' && r.boardKinds.includes(boardKind),
+        r.kind === 'decision_delivery' && r.boardTypes.includes(boardKind),
     ) ?? null
   )
 }

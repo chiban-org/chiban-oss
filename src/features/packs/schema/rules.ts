@@ -241,7 +241,7 @@ export type DeliveryMethod = z.infer<typeof DeliveryMethodSchema>
 export const DecisionDeliveryRuleSchema = z.object({
   ...base,
   kind: z.literal('decision_delivery'),
-  boardKinds: z.array(BoardKindSchema).min(1),
+  boardTypes: z.array(BoardKindSchema).min(1),
   recipients: z.array(DeliveryRecipientSchema).min(1),
   methods: z.array(DeliveryMethodSchema).min(1),
   dueRuleKey: z.string().min(1),

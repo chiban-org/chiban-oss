@@ -12,7 +12,7 @@ import {
   DECISION_LETTER_KIND,
   HEARING_NOTICE_KIND,
   NOTICE_OF_DECISION_KIND,
-} from '@/features/templates/kinds/boardKinds'
+} from '@/features/templates/kinds/boardDocumentKinds'
 import {
   COUNSEL_PACKET_COVER_KIND,
   ENFORCEMENT_ORDER_KIND,

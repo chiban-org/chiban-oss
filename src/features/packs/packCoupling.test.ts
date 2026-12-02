@@ -23,6 +23,13 @@ const DELETED_COUNTING_NAMES =
 const PACK_CALENDAR_CALL = /\bpack(Holiday|Town)Calendar\(/
 const CONDITION_NAME = /\b(regional_impact_yes|des_within_500ft|source_water_area)\b/
 const AGENCY_ROLE = /\bnh_des\b/
+const NH_BOARD_KEYS =
+  'planning_board|zba|historic_district_commission|building_code_board_of_appeals|conservation_commission|heritage_commission|agricultural_commission|housing_commission'
+const BOARD_KEY_LITERAL = new RegExp(`['"\`](${NH_BOARD_KEYS})['"\`]`)
+const BOARD_KEY_PROPERTY = new RegExp(`(^|[\\s{,])(${NH_BOARD_KEYS})\\s*:`)
+const BOARD_DERIVED_NAME = /\b(zba_decision|pb_decision|zba_appeal|municipal_officers)\b/
+const DELETED_BOARD_KIND_NAME =
+  /\b(BOARD_KINDS|BOARD_KIND_BEHAVIOUR|boardKinds|recordDesDetermination|recordSourceWaterDetermination)\b/
 const THIS_FILE = 'src/features/packs/packCoupling.test.ts'
 const DELETED_MECHANISM =
   /'deemed_refused'|'selectmen_certification'|deemed_refusals|\bdeemedRefusals?\b|refuseBySilence|offersCertification|certificationClock/
@@ -153,5 +160,38 @@ describe('engine coupling to the New Hampshire pack', () => {
     expect(AGENCY_ROLE.test('water_office')).toBe(false)
     expect(AGENCY_ROLE.test('planning_board_chair')).toBe(false)
     expect(AGENCY_ROLE.test('zba_chair')).toBe(false)
+  })
+
+  it('no engine file names an NH board key or a board-derived name', () => {
+    expect(
+      couplingHits(
+        (line) =>
+          BOARD_KEY_LITERAL.test(line) ||
+          BOARD_KEY_PROPERTY.test(line) ||
+          BOARD_DERIVED_NAME.test(line) ||
+          DELETED_BOARD_KIND_NAME.test(line),
+      ),
+    ).toEqual([])
+  })
+
+  it('detects board keys and board-derived names', () => {
+    expect(BOARD_KEY_LITERAL.test("boardKind === 'zba'")).toBe(true)
+    expect(BOARD_KEY_PROPERTY.test('  planning_board: {')).toBe(true)
+    expect(BOARD_KEY_LITERAL.test("'planning_board_chair'")).toBe(false)
+    expect(BOARD_KEY_PROPERTY.test('  zba_chair: {')).toBe(false)
+    expect(BOARD_DERIVED_NAME.test("kind: 'pb_decision'")).toBe(true)
+    expect(BOARD_DERIVED_NAME.test('zbaDecision')).toBe(false)
+  })
+
+  it('detects the deleted board kind names', () => {
+    for (const name of [
+      'BOARD_KINDS',
+      'BOARD_KIND_BEHAVIOUR',
+      'boardKinds',
+      'recordDesDetermination',
+      'recordSourceWaterDetermination',
+    ])
+      expect(DELETED_BOARD_KIND_NAME.test(`use ${name}(x)`)).toBe(true)
+    expect(DELETED_BOARD_KIND_NAME.test('boardKindsFor')).toBe(false)
   })
 })
