@@ -4,6 +4,7 @@ import type { Actor } from '@/features/auth/actor'
 export interface PageSection {
   readonly title: string
   readonly rows: readonly (readonly (string | null)[])[]
+  readonly error?: string
 }
 
 type Rows = readonly (readonly string[])[]
@@ -35,10 +36,17 @@ export async function loadSections(loaders: readonly SectionLoader[]): Promise<P
     try {
       sections.push({ title, rows: await load() })
     } catch (e) {
-      sections.push({ title, rows: [['ERROR', e instanceof Error ? e.message : String(e)]] })
+      const error = e instanceof Error ? e.message : String(e)
+      sections.push({ title, rows: [['ERROR', error]], error })
     }
   }
   return sections
+}
+
+export function sectionErrors(file: string, sections: readonly PageSection[]): string[] {
+  return sections.flatMap((section) =>
+    section.error === undefined ? [] : [`${file}: ${section.title}: ${section.error}`],
+  )
 }
 
 export function fileSlug(text: string): string {

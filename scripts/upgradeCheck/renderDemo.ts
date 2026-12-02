@@ -5,10 +5,20 @@ import { actorFor } from '@/features/demo/seedPermitSupport'
 import { townToday } from '@/features/town/today'
 import { applicationPage, demoApplications } from './applicationPage'
 import { demoNoticeSets, noticeSetRows } from './noticePage'
-import { fileSlug, loadSections, type PageContext, type PageSection, pageText } from './pageText'
+import {
+  fileSlug,
+  loadSections,
+  type PageContext,
+  type PageSection,
+  pageText,
+  sectionErrors,
+} from './pageText'
 import { appealRegisterRows, demoRequests, packRows, requestPageRows } from './recordsPage'
 
+const renderErrors: string[] = []
+
 function write(outDir: string, rel: string, sections: readonly PageSection[]): void {
+  renderErrors.push(...sectionErrors(rel, sections))
   const full = path.join(outDir, rel)
   mkdirSync(path.dirname(full), { recursive: true })
   writeFileSync(full, pageText(sections))
@@ -65,9 +75,11 @@ export async function renderDemo(outDir: string, now: Date): Promise<number> {
     const empty = counts.filter(([what, n]) => n === 0 && what !== 'appeal register lines')
     if (empty.length > 0) {
       console.error(`nothing rendered for: ${empty.map(([what]) => what).join(', ')}`)
-      return 1
     }
-    return 0
+    if (renderErrors.length > 0) {
+      console.error(`render errors in ${outDir}:\n${renderErrors.join('\n')}`)
+    }
+    return empty.length > 0 || renderErrors.length > 0 ? 1 : 0
   } finally {
     await pool.end()
   }
