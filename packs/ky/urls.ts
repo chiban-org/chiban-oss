@@ -1,0 +1,24 @@
+export const KY_STATUTE_IDS = {
+  krs2110: 46,
+  krs446030: 19391,
+  krs424130: 48657,
+  krs100212: 26728,
+  krs100261: 26751,
+  krs100263: 26752,
+  krs100347: 56263,
+  krs61870: 54794,
+  krs61872: 51391,
+  krs61880: 51394,
+  krs198B060: 52659,
+} as const
+
+export function krs(id: number): string {
+  return `https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=${id}`
+}
+
+export const KY_URLS = {
+  retentionSchedule:
+    'https://kdla.ky.gov/records/RetentionSchedules/Documents/Local%20Records%20Schedules/LocalGovernmentGeneralRecordsRetentionSchedule.pdf',
+  kar815007120: 'https://apps.legislature.ky.gov/law/KAR/815/007/120reg.pdf',
+  kar815007125: 'https://apps.legislature.ky.gov/law/KAR/815/007/125reg.pdf',
+} as const

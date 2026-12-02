@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest'
+import { loadPack, ruleByKey } from '@/features/packs/loadPack'
+import { packById, withPackForTest } from '@/features/packs/registry'
+import { PackManifestSchema } from '@/features/packs/schema'
+import { KY_PACK } from './index'
+import { KY_PACK_MANIFEST } from './manifest'
+
+function clockOf(key: string) {
+  const rule = KY_PACK_MANIFEST.rules.find((r) => r.key === key)
+  if (rule === undefined || rule.kind !== 'clock') throw new Error(`no clock ${key}`)
+  return rule
+}
+
+describe('ky pack', () => {
+  it('validates and loads through the registry', () => {
+    expect(PackManifestSchema.safeParse(KY_PACK_MANIFEST).error?.issues ?? []).toEqual([])
+    expect(packById('ky')).toBe(KY_PACK)
+    withPackForTest(KY_PACK, () => {
+      expect(loadPack().id).toBe('ky')
+      expect(loadPack().version).toBe('0.11.0')
+    })
+  })
+
+  it('cites a legislature.ky.gov or kdla.ky.gov https url on every rule', () => {
+    for (const rule of KY_PACK_MANIFEST.rules) {
+      const url = new URL(rule.citation.url ?? '')
+      expect(['apps.legislature.ky.gov', 'kdla.ky.gov']).toContain(url.host)
+    }
+  })
+
+  it('publishes the appeal hearing notice 7 days before, within KRS 424.130(1)(d)', () => {
+    const lead = clockOf('ky.boa.appeal_publication_lead')
+    expect(lead.length).toEqual({ unit: 'days', value: 7 })
+    expect(lead.direction).toBe('before')
+  })
+
+  it('answers a records request within 5 business days (KRS 61.880(1))', () => {
+    expect(clockOf('ky.records.response').length).toEqual({ unit: 'business_days', value: 5 })
+  })
+
+  it('finds its rules by key', () => {
+    withPackForTest(KY_PACK, () => {
+      expect(ruleByKey(loadPack(), 'ky.records.delay').key).toBe('ky.records.delay')
+    })
+  })
+})

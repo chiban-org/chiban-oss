@@ -1,0 +1,43 @@
+import type { PackRule } from '@/features/packs/schema'
+import { KY_STATUTE_IDS, krs } from '../urls'
+
+export const RECORDS_RULES: PackRule[] = [
+  {
+    kind: 'clock',
+    key: 'ky.records.response',
+    version: 1,
+    label: 'Written decision on an open records request',
+    citation: { label: 'KRS 61.880(1)', url: krs(KY_STATUTE_IDS.krs61880) },
+    clockType: 'action_due',
+    whose: 'official',
+    startEvent: 'rtk_request_received',
+    length: { unit: 'business_days', value: 5 },
+    direction: 'after',
+    consequence: {
+      kind: 'none_stated',
+      text: 'KRS 61.880(1) requires a written decision within 5 days, excepting Saturdays, Sundays and legal holidays. The request shows as overdue.',
+    },
+    extension: { allowed: false, note: 'KRS 61.880(1) fixes the period for the written decision.' },
+    waivable: false,
+    overridePolicy: { policy: 'fixed' },
+  },
+  {
+    kind: 'clock',
+    key: 'ky.records.delay',
+    version: 1,
+    label: 'Earliest date the town stated for making records available',
+    citation: { label: 'KRS 61.872(5)', url: krs(KY_STATUTE_IDS.krs61872) },
+    clockType: 'action_due',
+    whose: 'official',
+    startEvent: 'rtk_time_statement',
+    length: { unit: 'stated_date' },
+    direction: 'after',
+    consequence: {
+      kind: 'none_stated',
+      text: 'The earliest date the town stated has passed without the records being made available.',
+    },
+    extension: { allowed: false, note: 'The date is the one the town stated in writing.' },
+    waivable: false,
+    overridePolicy: { policy: 'fixed' },
+  },
+]

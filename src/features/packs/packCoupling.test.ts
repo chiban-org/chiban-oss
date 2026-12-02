@@ -16,6 +16,8 @@ const NH_IMPORT = /['"]@packs\/nh[/'"]/
 const NH_KEY_LITERAL = /['"`]nh\./
 const ME_IMPORT = /['"]@packs\/me[/'"]/
 const ME_KEY_LITERAL = /['"`]me\./
+const KY_IMPORT = /['"]@packs\/ky[/'"]/
+const KY_KEY_LITERAL = /['"`]ky\./
 const DELETED_BUILDING_PROGRAM =
   /building_program|buildingProgram|BuildingProgram|codeChoice|permitsEnabled|buildingCodes|['"`]building_permits['"`]|['"`]building_code_choice['"`]/
 const DELETED_COUNTING_NAMES =
@@ -74,6 +76,10 @@ describe('engine coupling to the New Hampshire pack', () => {
     expect(couplingHits((line) => ME_IMPORT.test(line) || ME_KEY_LITERAL.test(line))).toEqual([])
   })
 
+  it('no engine file imports @packs/ky or names a ky. key', () => {
+    expect(couplingHits((line) => KY_IMPORT.test(line) || KY_KEY_LITERAL.test(line))).toEqual([])
+  })
+
   it('no engine file names the deleted building program', () => {
     expect(couplingHits((line) => DELETED_BUILDING_PROGRAM.test(line))).toEqual([])
   })
@@ -114,6 +120,12 @@ describe('engine coupling to the New Hampshire pack', () => {
     expect(ME_IMPORT.test(`import { X } from '@packs/me'`)).toBe(true)
     expect(ME_KEY_LITERAL.test("ruleByKey(pack, 'me.bp.decision')")).toBe(true)
     expect(ME_KEY_LITERAL.test("const k = 'xx.bp.decision'")).toBe(false)
+  })
+
+  it('detects a Kentucky import and key literal', () => {
+    expect(KY_IMPORT.test("import { X } from '@packs/ky'")).toBe(true)
+    expect(KY_KEY_LITERAL.test("ruleByKey(pack, 'ky.records.response')")).toBe(true)
+    expect(KY_KEY_LITERAL.test("'xx.bp.decision'")).toBe(false)
   })
 
   it('no file names a deleted counting citation or roll helper', () => {

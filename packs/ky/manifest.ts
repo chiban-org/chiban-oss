@@ -1,0 +1,26 @@
+import { KY_ABUTTER_PARAMS } from '@packs/ky/abutters/params'
+import { KY_BOARD_TYPES } from '@packs/ky/boardSchema'
+import { KY_CLASSIFICATIONS } from '@packs/ky/classifications'
+import { KY_CODE_EDITIONS } from '@packs/ky/codeEditions'
+import { KY_LOCAL_OPTIONS } from '@packs/ky/localOptions'
+import { KY_RECORD_SERIES, KY_RECORD_SERIES_DEFAULTS } from '@packs/ky/recordSeries'
+import { KY_ROLES } from '@packs/ky/roles'
+import { BOARD_OF_ADJUSTMENT_RULES } from '@packs/ky/rules/boardOfAdjustment'
+import { RECORDS_RULES } from '@packs/ky/rules/records'
+import type { PackManifest } from '@/features/packs/schema'
+
+export const KY_PACK_MANIFEST: PackManifest = {
+  id: 'ky',
+  version: '0.11.0',
+  rules: [...BOARD_OF_ADJUSTMENT_RULES, ...RECORDS_RULES],
+  classifications: KY_CLASSIFICATIONS,
+  codeEditions: KY_CODE_EDITIONS,
+  recordSeries: KY_RECORD_SERIES,
+  recordSeriesDefaults: KY_RECORD_SERIES_DEFAULTS,
+  abutterParams: [KY_ABUTTER_PARAMS],
+  roles: KY_ROLES,
+  localOptions: KY_LOCAL_OPTIONS,
+  determinations: [],
+  agencyRecipients: [],
+  boardTypes: KY_BOARD_TYPES,
+}

@@ -1,0 +1,83 @@
+import { KY_CLASSIFICATIONS } from '@packs/ky/classifications'
+import { KY_COUNTING } from '@packs/ky/counting'
+import { kyLegalHolidays } from '@packs/ky/holidays'
+import { KY_PACK_MANIFEST } from '@packs/ky/manifest'
+import { KY_STATUTE_IDS, krs } from '@packs/ky/urls'
+import { ME_INSPECTION_SETTINGS_DEFAULT } from '@packs/me/starters/inspectionSettings'
+import type { StatePack } from '@/features/packs/schema'
+
+export const KY_PACK: StatePack = {
+  manifest: KY_PACK_MANIFEST,
+  docsSlug: 'kentucky',
+  classificationKeys: KY_CLASSIFICATIONS.map((c) => c.key),
+  starters: [],
+  inspectionSettingsDefault: ME_INSPECTION_SETTINGS_DEFAULT,
+  holidays: (year) =>
+    kyLegalHolidays(year).map((holiday) => ({ ...holiday, status: 'closed_by_law' as const })),
+  counting: KY_COUNTING,
+  licenseTypes: [],
+  defaultLicenseType: () => null,
+  licenseLookup: null,
+  rtkExemptions: [],
+  appealRoutes: [],
+  parcelIdFormats: [
+    {
+      key: 'pva_map',
+      label: 'PVA map number',
+      kind: 'free_text',
+      width: null,
+      isDisplay: true,
+      example: '097-00-00-011.00',
+    },
+  ],
+  stateCodeSections: [],
+  ruleTransitions: [],
+  ruleAreas: [{ title: 'All rules', rules: KY_PACK_MANIFEST.rules }],
+  orderTexts: {
+    motionNotice:
+      'If the corrective action is not taken within the time this order provides, the city or county may take the matter to court.',
+    lienWarning:
+      'If the violation is not corrected, the city or county may take further enforcement action.',
+    ceaseSentence: 'You must stop the activity described in this order immediately.',
+    noticeOfViolationIntro:
+      'The city or county has found a violation at this property. This notice describes what was found.',
+    noticeOfViolationRequest:
+      'Please contact the code enforcement officer to discuss how the violation will be corrected.',
+  },
+  spatial: { projectedSrid: 3089, label: 'NAD83 / Kentucky Single Zone (ftUS)' },
+  recordsRequests: { acknowledgement: false },
+  portal: {
+    commonJobs: [
+      {
+        key: 'BP',
+        title: 'Build or add on',
+        description: 'A new building, an addition or an alteration.',
+      },
+    ],
+    officeClassifications: ['ky.bp_commercial'],
+  },
+  labels: {
+    stateLicenseNumber: 'Kentucky license number',
+    recordsLaw: 'Open Records Act',
+    recordsRequest: {
+      singular: 'open records request',
+      plural: 'open records requests',
+      article: 'an',
+    },
+    governingBody: 'legislative body',
+    rehearing: { noun: 'reconsideration', capitalised: 'Reconsideration', article: 'a' },
+    significantDecisionQuestion: null,
+    significantDecisionHelp: null,
+    administrativeOfficials: ['administrative official'],
+    recordsRequestPrefix: 'ORR',
+    timeStatementDateLabel: 'Earliest date the records will be available (KRS 61.872(5))',
+    citations: {
+      exerciseFloorAuthority: 'local zoning ordinance',
+      abutterListIssued: { label: 'KRS 100.212(2)', url: krs(KY_STATUTE_IDS.krs100212) },
+    },
+    localOptions: {
+      title: 'Local options',
+      description: 'Choices Kentucky law leaves to the city or county.',
+    },
+  },
+}

@@ -5,6 +5,7 @@ import {
   resolveMunicipalOffices,
   resolveWaterSupplier,
 } from '@/features/abutters/municipalOffices'
+import { resolveApplicant, resolveOwners } from '@/features/abutters/parcelOwners'
 import {
   type Recipient,
   type RecipientResolver,
@@ -15,7 +16,6 @@ import {
 import type { RecipientRole } from '@/features/abutters/roles'
 import { resolveTownParties } from '@/features/abutters/townParties'
 import type { IncompleteReason } from '@/features/abutters/types'
-import { resolveApplicant, resolveOwners } from './owners'
 
 export const ME_RESOLVER_KEY = 'me.recipients.v1'
 export const ME_RESOLVER_VERSION = 1
