@@ -6,6 +6,7 @@ import type { Actor } from '@/features/auth/actor'
 import { OUTCOME_LABELS } from '@/features/decisions/labels'
 import { formatMinuteOfDay, HEARING_KIND_LABELS } from '@/features/hearings/labels'
 import { HEARING_STATUS_LABELS } from '@/features/hearings/views'
+import { legislativeLines, recommendationLines } from '@/features/mapAmendments/legislativeOutcomes'
 import { type NoticeStatusItem, noticeStatus } from '@/features/notices/noticeStatus'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
@@ -130,10 +131,14 @@ export async function loadPortalBoardRecord(
       const where = meeting.location === '' ? '' : `, ${meeting.location}`
       return `${HEARING_KIND_LABELS[hearing.kind]}, ${boardShortName}, ${formatCivilDate(meeting.meetingDate)} at ${formatMinuteOfDay(meeting.startsAtMinute)}${where}. ${HEARING_STATUS_LABELS[hearing.status]}.${noticeText(hearing.status, hearing.properlyNoticedAt !== null)}`
     }),
-    decisions: decisions.map(
-      (d) =>
-        `${OUTCOME_LABELS[d.outcome]}, voted ${formatCivilDate(d.votedOn)}.${d.filedOn === null ? '' : ` Filed ${formatCivilDate(d.filedOn)}.`}`,
-    ),
+    decisions: [
+      ...decisions.map(
+        (d) =>
+          `${OUTCOME_LABELS[d.outcome]}, voted ${formatCivilDate(d.votedOn)}.${d.filedOn === null ? '' : ` Filed ${formatCivilDate(d.filedOn)}.`}`,
+      ),
+      ...(await recommendationLines(db, applicationId)),
+      ...(await legislativeLines(db, applicationId)),
+    ],
     deadlines: [...deadlines, ...pending],
     notice: await latestNotice(db, held, signal),
   })

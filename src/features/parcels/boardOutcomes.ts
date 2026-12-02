@@ -1,6 +1,7 @@
 import { desc, eq, inArray } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { boardDecisions, boardMeetings, boards, type DecisionCondition } from '@/db/schema'
+import { latestLegislativeOutcomes } from '@/features/mapAmendments/legislativeOutcomes'
 import type { DecisionOutcome } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -40,6 +41,9 @@ export async function latestDecisions(
       votedOn: row.votedOn as CivilDate,
       filedOn: row.filedOn as CivilDate | null,
     })
+  }
+  for (const [id, outcome] of await latestLegislativeOutcomes(db, applicationIds)) {
+    latest.set(id, outcome)
   }
   return latest
 }
