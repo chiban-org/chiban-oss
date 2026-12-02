@@ -14,7 +14,8 @@ describe('the zoning map amendment list', () => {
           {
             applicationId: 'a1',
             applicationNumber: 'MA-2027-0001',
-            outcome: 'approved',
+            outcome: 'denied',
+            result: 'Became final by operation of law: disapproved',
             text: 'The recommendation became final by operation of law on June 8, 2027.',
             decidedOn: '2027-06-08' as CivilDate,
             parcel: { id: 'p1', address: '12 Heron Lane' },
@@ -29,6 +30,7 @@ describe('the zoning map amendment list', () => {
     expect(
       screen.getByText('The recommendation became final by operation of law on June 8, 2027.'),
     ).toBeTruthy()
+    expect(screen.getByText('Became final by operation of law: disapproved')).toBeTruthy()
     expect(screen.getByText('12 Heron Lane')).toBeTruthy()
   })
 

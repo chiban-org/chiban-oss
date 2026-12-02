@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { operationOfLawOutcomes } from '@/db/schema'
+import { summarizeApplications } from '@/features/applications/recordSource'
 import {
   conditionsInForce,
   loadPublicLegislativeOutcomes,
@@ -31,6 +32,7 @@ let world: MapAmendmentWorld
 let adopted: string
 let fired: string
 let superseded: string
+let firedDisapproval: string
 
 async function recommended(): Promise<string> {
   const app = await completedMapAmendment(handle.db, world)
@@ -40,6 +42,18 @@ async function recommended(): Promise<string> {
     conditions: [C1],
   })
   return app
+}
+
+async function disapproved(): Promise<string> {
+  const app = await completedMapAmendment(handle.db, world)
+  const { hearingId } = await heldCommissionHearing(handle.db, world, app)
+  await recommend(handle.db, world, app, hearingId, { result: 'disapprove' })
+  return app
+}
+
+async function publicLabels(ids: string[]): Promise<Record<string, string>> {
+  const rows = await summarizeApplications(handle.db, ids, { kind: 'public' }, signal)
+  return Object.fromEntries(rows.map((r) => [r.recordId, r.status.label]))
 }
 
 async function decisionsOf(applicationId: string): Promise<string[]> {
@@ -55,6 +69,7 @@ beforeAll(async () => {
   adopted = await recommended()
   fired = await recommended()
   superseded = await recommended()
+  firedDisapproval = await disapproved()
   await transmit(handle.db, world, adopted)
   const acted = await recordLegislativeAction(
     handle.db,
@@ -124,7 +139,23 @@ describe('map amendment visibility', () => {
       (await loadPublicLegislativeOutcomes(handle.db, { page: 1 }, signal)).outcomes.map(
         (o) => o.applicationId,
       ),
-    ).toEqual([fired, adopted]))
+    ).toEqual([fired, firedDisapproval, adopted]))
+
+  it('states the result of each listed amendment publicly', async () => {
+    const { outcomes } = await loadPublicLegislativeOutcomes(handle.db, { page: 1 }, signal)
+    expect(Object.fromEntries(outcomes.map((o) => [o.applicationId, o.result]))).toEqual({
+      [adopted]: 'Adopted with conditions',
+      [fired]: 'Became final by operation of law: approved with conditions',
+      [firedDisapproval]: 'Became final by operation of law: disapproved',
+    })
+  })
+
+  it('labels legislative and fired outcomes by their result in public parcel history', async () =>
+    expect(await publicLabels([adopted, fired, firedDisapproval])).toEqual({
+      [adopted]: 'Adopted with conditions',
+      [fired]: 'Became final by operation of law: approved with conditions',
+      [firedDisapproval]: 'Became final by operation of law: disapproved',
+    }))
 
   it('reads the conditions in force', async () => {
     expect(await conditionsInForce(handle.db, adopted)).toEqual([C2])

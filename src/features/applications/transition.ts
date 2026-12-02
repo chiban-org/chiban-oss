@@ -11,6 +11,7 @@ import {
   actorMayMove,
   isAllowedActor,
   needsBoardVote,
+  needsStaffAcceptance,
 } from '@/features/applications/transitionActor'
 import {
   assessForTransition,
@@ -47,6 +48,7 @@ export interface TransitionInput {
     | 'final_action'
   cutover?: boolean
   boardVote?: boolean
+  staffAcceptance?: boolean
   byOperationOfLaw?: true
   holdId?: string
 }
@@ -237,6 +239,9 @@ export async function transitionApplication(
   }
   if (await heldClose(tx, app, input, signal)) return err('held_suspension')
   if (needsBoardVote(app, input.to) && input.boardVote !== true) return err('invalid_transition')
+  if (needsStaffAcceptance(app, input.to) && input.staffAcceptance !== true) {
+    return err('invalid_transition')
+  }
   return await applyTransition(tx, actor, input, signal, now)
 }
 

@@ -19,6 +19,7 @@ import {
   isTransitionAllowed,
 } from '@/features/applications/states'
 import { actorMayMove, needsBoardVote } from '@/features/applications/transition'
+import { needsStaffAcceptance } from '@/features/applications/transitionActor'
 import type { Actor } from '@/features/auth/actor'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { describeCodeEdition, type EditionDescription } from '@/features/building/codeEdition'
@@ -28,6 +29,11 @@ import {
   amendmentEntries,
   codeEditionPanelRows,
 } from '@/features/building/editionPanelRows'
+import {
+  consentDocumentChoices,
+  type DocumentChoice,
+  waiverNeedsWrittenConsent,
+} from '@/features/clocks/consentDocuments'
 import { type ClockExplanation, explainClock } from '@/features/clocks/explainClock'
 import type { ConditionLibraryBody } from '@/features/conditions/conditionSchema'
 import { effectiveBindings } from '@/features/config/bindings'
@@ -77,7 +83,7 @@ export interface StaffApplicationView {
   completedDate: CivilDate | null
   issuedOn: CivilDate | null
   parties: ViewParty[]
-  clocks: (ClockExplanation & { clockId: string })[]
+  clocks: (ClockExplanation & { clockId: string; consentDocuments: DocumentChoice[] | null })[]
   noticeDeadlines: NoticeDeadline[]
   nextTransitions: CoreState[]
   allowedMoves: CoreState[]
@@ -120,7 +126,7 @@ function offersMove(app: ApplicationContext, to: CoreState): boolean {
   if (MANUAL_TARGETS_EXCLUDED.includes(to)) return false
   if (app.state === 'suspended' && to === 'issued') return false
   if (boardOfApplication(app) !== null && BOARD_DECISION_STATES.includes(to)) return false
-  if (needsBoardVote(app, to)) return false
+  if (needsBoardVote(app, to) || needsStaffAcceptance(app, to)) return false
   return isTransitionAllowed(app.state, to, app.typeBody.workflow)
 }
 
@@ -144,6 +150,7 @@ async function clockExplanations(db: Db, applicationId: string, today: CivilDate
     .where(eq(clocks.applicationId, applicationId))
     .orderBy(asc(clocks.createdAt))
   const out: StaffApplicationView['clocks'] = []
+  let consent: DocumentChoice[] | null = null
   for (const clock of rows) {
     const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
     if (rule.kind !== 'clock') continue
@@ -152,7 +159,14 @@ async function clockExplanations(db: Db, applicationId: string, today: CivilDate
       .from(clockAdjustments)
       .where(eq(clockAdjustments.clockId, clock.id))
       .orderBy(asc(clockAdjustments.createdAt))
-    out.push({ ...explainClock(clock, adjustments, rule, today), clockId: clock.id })
+    if (waiverNeedsWrittenConsent(rule)) {
+      consent ??= await consentDocumentChoices(db, applicationId)
+    }
+    out.push({
+      ...explainClock(clock, adjustments, rule, today),
+      clockId: clock.id,
+      consentDocuments: waiverNeedsWrittenConsent(rule) ? consent : null,
+    })
   }
   return out
 }

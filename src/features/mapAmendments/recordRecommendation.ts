@@ -117,7 +117,8 @@ export async function recordRecommendation(
         { applicationId: app.id, votedOn: input.votedOn, tie },
         signal,
       )
-      await moveSubstep(tx, actor, app, tie ? 'tie' : 'recommended', signal)
+      const stepped = await moveSubstep(tx, actor, app, tie ? 'tie' : 'recommended', signal)
+      if (!stepped.ok) return stepped
       await writeAudit(
         tx,
         {
@@ -167,7 +168,8 @@ export async function recordForwardWithoutRecommendation(
         })
         .returning({ id: mapAmendmentRecommendations.id })
       await startClocksFor(tx, app.id, 'recommendation_made', lapsedOn, signal)
-      await moveSubstep(tx, actor, app, 'recommended', signal)
+      const stepped = await moveSubstep(tx, actor, app, 'recommended', signal)
+      if (!stepped.ok) return stepped
       await writeAudit(
         tx,
         {

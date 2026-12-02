@@ -1,7 +1,9 @@
 import { asc, eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { legislativeActions, legislativeHearings } from '@/db/schema'
+import { liveFiredOutcome } from '@/features/applications/firedOutcomes'
 import { formatCivilDate } from '@/lib/formatDate'
+import { byLawClockOf } from './legislativeActionChecks'
 import { transmittalOf } from './transmittal'
 
 export interface CouncilHearingLine {
@@ -18,6 +20,7 @@ export interface CouncilPanel {
   hearings: CouncilHearingLine[]
   actionText: string | null
   offersAction: boolean
+  lateVoteBy: string | null
 }
 
 const STATUS_WORDS = { scheduled: 'scheduled', moved: 'moved', held: 'held' } as const
@@ -36,6 +39,15 @@ async function actionTextOf(db: DbOrTx, applicationId: string): Promise<string |
   if (row === undefined) return null
   const late = row.late ? ' The vote came after the 90th day.' : ''
   return `The legislative body ${ACTION_WORDS[row.result]} on ${formatCivilDate(row.votedOn)}.${late}`
+}
+
+const STATES_A_FIRED_OUTCOME_LEAVES = ['decided', 'denied']
+
+async function lateVoteBy(db: DbOrTx, applicationId: string, state: string) {
+  if (!STATES_A_FIRED_OUTCOME_LEAVES.includes(state)) return null
+  const fired = await liveFiredOutcome(db, applicationId)
+  if (fired?.result !== 'recommendation_final') return null
+  return (await byLawClockOf(db, applicationId, 'legislative'))?.currentDue ?? null
 }
 
 export async function loadCouncilPanel(
@@ -71,5 +83,9 @@ export async function loadCouncilPanel(
       actionText === null &&
       state === 'under_review' &&
       !status.awaitingRequest,
+    lateVoteBy:
+      transmittal !== null && actionText === null
+        ? await lateVoteBy(db, applicationId, state)
+        : null,
   }
 }

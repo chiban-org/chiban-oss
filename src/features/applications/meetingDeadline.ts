@@ -12,6 +12,7 @@ type DeadlineBoard = Pick<PlanBoard, 'boardKind' | 'acceptance'>
 function voteClock(board: DeadlineBoard): string | null {
   const { rules } = packRoles()
   if (!boardBehaviour(board.boardKind).decidesApplications) return null
+  if (board.acceptance === 'staff') return null
   return board.acceptance === 'board_vote' ? rules.planningCompleteness : rules.appealsHearing
 }
 

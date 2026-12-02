@@ -57,7 +57,7 @@ export async function scheduleCouncilHearingAction(formData: FormData): Promise<
   return await runStaffForm(formData, SCHEDULE_FORM, async ({ db, actor, signal }, input) =>
     settled(
       await scheduleLegislativeHearing(db, actor, input, signal),
-      'Council hearing set. Its notices are listed.',
+      'Council hearing set. Its notices are listed under the map amendment.',
       'hearingOn',
     ),
   )

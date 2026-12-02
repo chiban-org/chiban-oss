@@ -28,7 +28,9 @@ export interface SupersedeInput {
   reference: { kind: 'legislative_action' | 'legislative_review_request'; id: string }
 }
 
-export type SupersedeError = 'no_fired_outcome' | 'appeal_filed'
+export type SupersedeError = 'no_fired_outcome' | 'appeal_filed' | 'application_closed'
+
+const STATES_A_FIRED_OUTCOME_LEAVES = ['decided', 'denied']
 
 const FIRED_NODE_KINDS = ['legislative_decision', 'planning_decision'] as const
 
@@ -140,6 +142,7 @@ export async function supersedeFiredOutcome(
   if (node !== null && (await hasChild(tx, node.id))) return err('appeal_filed')
   const [app] = await tx.select().from(applications).where(eq(applications.id, input.applicationId))
   if (app === undefined) return err('no_fired_outcome')
+  if (!STATES_A_FIRED_OUTCOME_LEAVES.includes(app.state)) return err('application_closed')
   const auditId = await writeAuditEntry(
     tx,
     {

@@ -42,6 +42,7 @@ export type LegislativeActionError =
   | 'conditions_mismatch'
   | 'invalid_state'
   | 'appeal_filed'
+  | 'application_closed'
   | 'fees_incomplete'
   | { gateBlocked: GateResult[] }
 

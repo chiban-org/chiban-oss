@@ -49,6 +49,24 @@ interface Reconciled {
   voteBlocked: boolean
 }
 
+function staffAcceptanceSummary(data: BoardPanelData, hearings: readonly string[]): string {
+  if (data.state === 'submitted') {
+    return 'Staff accept this application by marking it complete. The hearing is scheduled after that.'
+  }
+  return hearings.length > 0
+    ? 'The hearings are listed under Hearings and decisions.'
+    : 'No hearing is scheduled.'
+}
+
+function StaffAcceptanceSection({ data, hearings }: { data: BoardPanelData; hearings: string[] }) {
+  return (
+    <section aria-label="Hearing">
+      <h3>Hearing</h3>
+      <p>{staffAcceptanceSummary(data, hearings)}</p>
+    </section>
+  )
+}
+
 function AcceptanceSection({
   data,
   hearings,
@@ -56,6 +74,7 @@ function AcceptanceSection({
   deadline,
   voteBlocked,
 }: { data: BoardPanelData; hearings: string[] } & Hosted & Reconciled) {
+  if (data.acceptance === 'staff') return <StaffAcceptanceSection data={data} hearings={hearings} />
   const planning = data.acceptance === 'board_vote'
   const oneStep = !planning
   const open = data.canRecord && data.state === 'submitted'

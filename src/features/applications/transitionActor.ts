@@ -62,6 +62,11 @@ export async function actorMayMove(
   return await isAllowedActor(db, actor, app, to, NO_FLAGS, signal)
 }
 
+export function needsStaffAcceptance(app: ApplicationContext, to: CoreState): boolean {
+  if (app.state !== 'submitted' || to !== 'under_review') return false
+  return boardAcceptanceStep(app) === 'staff'
+}
+
 export function needsBoardVote(app: ApplicationContext, to: CoreState): boolean {
   if (app.state !== 'submitted' || to !== 'under_review') return false
   const step = boardAcceptanceStep(app)

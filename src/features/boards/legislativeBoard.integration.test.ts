@@ -4,12 +4,14 @@ import { createBoard } from '@/features/boards/boardAdmin'
 import { boardBehaviour, boardsKeepingMeetings } from '@/features/boards/boardFunctions'
 import { loadBoardsView } from '@/features/boards/boardsView'
 import { scheduleMeeting } from '@/features/boards/meetings'
+import { updateBoardMember } from '@/features/boards/memberEdit'
 import { inviteBoardMember } from '@/features/boards/members'
 import { loadMembersView } from '@/features/boards/membersView'
 import { activeBoards } from '@/features/boards/townBoards'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { legislativeBoardShort } from '@/features/packs/vocabulary'
+import { boardIdOf } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { type MapAmendmentWorld, setupMapAmendmentWorld } from '@/test/mapAmendmentFixtures'
 import { XX_MAP_AMENDMENT } from '@/test/packs/xx/mapAmendment'
@@ -86,6 +88,39 @@ describe('the legislative board function', () => {
       signal,
     )
     expect(invited.ok ? null : invited.error).toBe('no_meetings')
+  })
+
+  it('refuses moving an existing member onto a council', async () => {
+    const invited = await inviteBoardMember(
+      handle.db,
+      createMemoryTransport(),
+      staff,
+      {
+        email: 'planning.member@alderpond.example',
+        displayName: 'Planning Member',
+        boardId: await boardIdOf(handle.db, 'land_board'),
+        title: 'member',
+        termStart: d('2027-01-01'),
+      },
+      signal,
+    )
+    if (!invited.ok) throw new Error(invited.error)
+    expect(
+      await updateBoardMember(
+        handle.db,
+        staff,
+        {
+          membershipId: invited.value.membershipId,
+          displayName: 'Planning Member',
+          email: 'planning.member@alderpond.example',
+          boardId: council.boardId,
+          title: 'member',
+          termStart: d('2027-01-01'),
+          termEnd: null,
+        },
+        signal,
+      ),
+    ).toEqual(err('no_meetings'))
   })
 
   it('lists a council with no meetings', async () => {

@@ -1,4 +1,6 @@
 import type { MapAmendmentPanelData } from '@/features/mapAmendments/panelView'
+import { formatCivilDate } from '@/lib/formatDate'
+import { CouncilNoticeSection } from './councilNoticeSection'
 import { LegislativeActionForm } from './mapAmendmentActionForm'
 import {
   CouncilHearingForm,
@@ -34,6 +36,16 @@ function CouncilSection({ data }: { data: MapAmendmentPanelData }) {
           today={data.today}
         />
       ) : null}
+      {data.canRecord && council.lateVoteBy !== null ? (
+        <details>
+          <summary>{`Record a council vote taken on or before ${formatCivilDate(council.lateVoteBy)}`}</summary>
+          <LegislativeActionForm
+            applicationId={data.applicationId}
+            hearings={council.hearings.filter((h) => !h.scheduled)}
+            today={data.today}
+          />
+        </details>
+      ) : null}
       {data.canRecord
         ? council.hearings
             .filter((h) => h.scheduled)
@@ -64,6 +76,11 @@ export function MapAmendmentPanel({ data }: { data: MapAmendmentPanelData | null
         <ReviewRequestForm applicationId={data.applicationId} today={data.today} />
       ) : null}
       <CouncilSection data={data} />
+      <CouncilNoticeSection
+        notices={data.councilNotices}
+        canRecord={data.canRecord}
+        today={data.today}
+      />
     </section>
   )
 }
