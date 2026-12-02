@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { hearings, legislativeHearings } from '@/db/schema'
+import { continueHearing } from '@/features/hearings/continuations'
 import { moveHearing } from '@/features/hearings/moveHearing'
 import {
   moveLegislativeHearing,
@@ -127,6 +128,39 @@ describe('moving a map amendment hearing after notices went out', () => {
       effectiveOn: '2027-03-24',
       continuityAttestedOn: null,
     })
+  })
+
+  it('carries the proofs of an announced continuation when it moves', async () => {
+    await proveHearing(SIGN, 'sign_posting', '2027-03-24')
+    const continued = await continueHearing(
+      handle.db,
+      world.staff,
+      {
+        hearingId,
+        toMeetingId: meeting0421,
+        announcedAtMeeting: true,
+        announcedDetails: 'Continued to April 21 at 7 pm in the town hall.',
+      },
+      signal,
+    )
+    if (!continued.ok) throw new Error(JSON.stringify(continued.error))
+    await scheduleMeetings(handle.db, world.staff, 'planning', ['2027-05-05'])
+    const moved = await moveHearing(
+      handle.db,
+      world.staff,
+      {
+        hearingId: continued.value.hearingId,
+        toMeetingId: await landBoardMeeting(handle.db, '2027-05-05'),
+      },
+      signal,
+    )
+    if (!moved.ok) throw new Error(JSON.stringify(moved.error))
+    expect(itemFor(await hearingNoticeStatus(continued.value.hearingId), SIGN).proof).toMatchObject(
+      {
+        effectiveOn: '2027-03-24',
+        continuityAttestedOn: null,
+      },
+    )
   })
 
   it('refuses first-class mail where the rule asks for a certificate of mailing', async () => {

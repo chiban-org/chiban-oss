@@ -1,6 +1,6 @@
 import { and, eq, notInArray, sql } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
-import { noticeItems, noticeProofSupersessions, noticeProofs } from '@/db/schema'
+import { noticeItems, noticeProofSupersessions, noticeProofs, noticeSets } from '@/db/schema'
 
 type ItemRow = typeof noticeItems.$inferSelect
 
@@ -12,6 +12,15 @@ function sameItem(from: ItemRow, to: ItemRow): boolean {
   return from.recipientName === to.recipientName
 }
 
+async function setHoldingItems(tx: Tx, setId: string): Promise<string> {
+  const [row] = await tx
+    .select({ inheritedFrom: noticeSets.inheritedFrom })
+    .from(noticeSets)
+    .where(eq(noticeSets.id, setId))
+  if (row?.inheritedFrom == null) return setId
+  return await setHoldingItems(tx, row.inheritedFrom)
+}
+
 export async function carryProofs(
   tx: Tx,
   input: { fromSetId: string; toSetId: string; actorUserId: string },
@@ -19,7 +28,7 @@ export async function carryProofs(
   const fromItems = await tx
     .select()
     .from(noticeItems)
-    .where(eq(noticeItems.setId, input.fromSetId))
+    .where(eq(noticeItems.setId, await setHoldingItems(tx, input.fromSetId)))
   const toItems = await tx.select().from(noticeItems).where(eq(noticeItems.setId, input.toSetId))
   let carried = 0
   for (const from of fromItems) {
