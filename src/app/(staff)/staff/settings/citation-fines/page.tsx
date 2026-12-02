@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { SettingsHeader } from '@/components/settings/SettingsHeader'
 import { NoPermission } from '@/components/staff/NoPermission'
 import { hasCapability } from '@/features/authz/capabilities'
-import { civilOffenseConfirmation, packCitationRule } from '@/features/citations/citationRule'
+import { packCitationRule } from '@/features/citations/citationRule'
 import { type FineEntryView, listFineEntries } from '@/features/citations/fineSchedule'
 import { formatCivilDate } from '@/lib/formatDate'
 import { formatCents } from '@/lib/money'
@@ -75,7 +75,7 @@ export default async function CitationFinesPage() {
         <h2>Add a fine</h2>
         <AddFineEntryForm
           offers={rule.offers.map((o) => [o.key, o.label] as const)}
-          confirmation={civilOffenseConfirmation(rule)}
+          confirmation={rule.civilOffenseCitation}
         />
       </section>
     </main>

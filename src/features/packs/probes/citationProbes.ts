@@ -1,3 +1,6 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { CivilOffenseLabel } from '@/components/citations/CivilOffenseLabel'
 import {
   citationClocks,
   citationTexts,
@@ -135,7 +138,9 @@ function observeCitation(rule: CitationRule): unknown {
     methods: offeredServiceMethods(rule),
     texts: citationTexts(rule),
     confirmation: civilOffenseConfirmation(rule),
-    confirmationUrl: rule.civilOffenseCitation.url,
+    confirmationLabel: renderToStaticMarkup(
+      createElement(CivilOffenseLabel, { citation: rule.civilOffenseCitation }),
+    ),
   }
 }
 

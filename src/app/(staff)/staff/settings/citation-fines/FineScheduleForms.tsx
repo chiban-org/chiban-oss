@@ -2,7 +2,9 @@
 
 import { useState } from 'react'
 import { ActionForm } from '@/components/ActionForm'
+import { CivilOffenseLabel } from '@/components/citations/CivilOffenseLabel'
 import { CheckField, SelectField, TextField } from '@/components/staff/fields'
+import type { CitationRule } from '@/features/packs/schema'
 import { addFineEntryAction, endFineEntryAction } from './actions'
 
 export function AddFineEntryForm({
@@ -10,7 +12,7 @@ export function AddFineEntryForm({
   confirmation,
 }: {
   offers: readonly (readonly [string, string])[]
-  confirmation: string
+  confirmation: CitationRule['civilOffenseCitation']
 }) {
   const [model, setModel] = useState<'single' | 'two_fines'>('two_fines')
   return (
@@ -69,7 +71,11 @@ export function AddFineEntryForm({
         </>
       )}
       <TextField label="Takes effect" name="effectiveFrom" type="date" required />
-      <CheckField name="civilOffenseConfirmed" label={confirmation} required />
+      <CheckField
+        name="civilOffenseConfirmed"
+        label={<CivilOffenseLabel citation={confirmation} />}
+        required
+      />
     </ActionForm>
   )
 }

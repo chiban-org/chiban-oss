@@ -75,7 +75,7 @@ describe('citation fine schedule page', () => {
       'Not offered until the town turns on the options for this group in Local options.',
     )
     expect(html).toContain(
-      'The town has confirmed that this ordinance section says each violation is a civil offense (Vellmora Code Board Act 2).',
+      'The town has confirmed that this ordinance section says each violation is a civil offense (<a href="https://laws.example/vellmora/code-board-act" class="underline">Vellmora Code Board Act 2</a>).',
     )
   })
 
