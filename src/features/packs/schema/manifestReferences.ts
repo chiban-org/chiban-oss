@@ -225,6 +225,18 @@ function legislativeReferenceIssues(m: PackManifestData): string[] {
   })
 }
 
+function codeEditionReferenceIssues(m: PackManifestData): string[] {
+  const declared = new Set(m.classifications.map((c) => c.key))
+  return m.codeEditions.flatMap((e) =>
+    (e.classifications ?? [])
+      .filter((key) => !declared.has(key))
+      .map(
+        (key) =>
+          `code edition ${e.key} names classification ${key}, which the pack does not declare`,
+      ),
+  )
+}
+
 export function contractReferenceIssues(m: PackManifestData): string[] {
   return [
     ...duplicateKeys(
@@ -248,5 +260,6 @@ export function contractReferenceIssues(m: PackManifestData): string[] {
     ...agencyIssues(m),
     ...recipientReferenceIssues(m),
     ...boardReferenceIssues(m),
+    ...codeEditionReferenceIssues(m),
   ]
 }

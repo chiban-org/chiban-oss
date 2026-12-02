@@ -7,6 +7,7 @@ import { CsrfProvider } from '@/components/CsrfProvider'
 import type { ReceiptPanel } from '@/features/boards/receiptPanel'
 import { determinationByKey } from '@/features/determinations/declared'
 import { viewOf } from '@/features/determinations/panelView'
+import { proofMethodsFor } from '@/features/notices/proofMethods'
 import { withPackForTest } from '@/features/packs/registry'
 
 vi.mock('../../boards/receiptActions', () => ({
@@ -59,6 +60,7 @@ function panel(overrides: Partial<ReceiptPanel> = {}): ReceiptPanel {
     outOfDate: false,
     checklist: [],
     itemChoices: [],
+    proofMethods: proofMethodsFor([]),
     proofChoices: [],
     canDetermine: true,
     determinations: [waterView],

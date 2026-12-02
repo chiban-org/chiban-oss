@@ -1895,6 +1895,7 @@ File: `data/notice_sets.ndjson`. Ordered by id.
 - `anchor_date`: date
 - `inherited_from`: uuid, nullable
 - `abutter_list_id`: uuid, nullable
+- `no_applicable_requirements`: boolean
 - `created_at`: timestamp with time zone
 
 ### notification_outbox
@@ -2699,6 +2700,7 @@ File: `data/rtk_requests.ndjson`. Ordered by id.
 - `requester_name`: text, nullable
 - `requester_contact`: text, nullable
 - `residency_category`: text, nullable
+- `residency_statement_required`: boolean
 - `description`: text
 - `status`: text
 - `response_due`: jsonb

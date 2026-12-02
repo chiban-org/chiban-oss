@@ -27,7 +27,7 @@ import { acknowledgementEnabled } from '@/features/packs/vocabulary'
 import { rtkDueContext } from '@/features/rtk/dueContext'
 import { fileRequestLetter } from '@/features/rtk/requestLetter'
 import { isAcknowledgedOnly } from '@/features/rtk/requestStatus'
-import { residencyDenialFor } from '@/features/rtk/residency'
+import { residencyDenialAllowed } from '@/features/rtk/residency'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { townToday } from '@/features/town/today'
 import { type CivilDate, daysBetween } from '@/types/civilDate'
@@ -111,7 +111,7 @@ async function deniedPrecondition(
   signal: AbortSignal,
 ): Promise<FirstResponseError | null> {
   if (value.denialReason === 'not_a_resident') {
-    return (await residencyDenialFor(tx, request, signal)) ? null : 'residency_denial_unavailable'
+    return residencyDenialAllowed(request) ? null : 'residency_denial_unavailable'
   }
   return (await countFor(tx, rtkWithholdings, request.id)) === 0 ? 'withholding_required' : null
 }

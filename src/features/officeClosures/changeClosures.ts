@@ -70,7 +70,7 @@ export async function moveForNewClosure(
   return { movedClocks: clockIds.length, movedDeadlines }
 }
 
-export function alreadyClosed(
+export function alreadyHoliday(
   closedOn: CivilDate,
   active: Awaited<ReturnType<typeof activeRows>>,
 ): boolean {
@@ -85,10 +85,17 @@ export function alreadyClosed(
   )
   return (
     onHoliday ||
-    active.some(
-      (row) =>
-        (row.kind === 'one_off' || row.kind === 'town_legal_holiday') && row.closedOn === closedOn,
-    )
+    active.some((row) => row.kind === 'town_legal_holiday' && row.closedOn === closedOn)
+  )
+}
+
+export function alreadyClosed(
+  closedOn: CivilDate,
+  active: Awaited<ReturnType<typeof activeRows>>,
+): boolean {
+  return (
+    alreadyHoliday(closedOn, active) ||
+    active.some((row) => row.kind === 'one_off' && row.closedOn === closedOn)
   )
 }
 

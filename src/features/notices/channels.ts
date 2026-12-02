@@ -22,6 +22,17 @@ export const NOTICE_CHANNEL_LABELS: Record<NoticeChannel, string> = {
   on_property_sign: 'Sign on the property',
 }
 
+export const NOTICE_ACT_IN_TOWN_OFFICE: Record<NoticeChannel, boolean> = {
+  verified_mail: false,
+  certified_mail: false,
+  first_class_mail: false,
+  newspaper: false,
+  public_posting: false,
+  website: false,
+  bulletin_board: true,
+  on_property_sign: false,
+}
+
 export function channelLabel(channel: string): string {
   return (NOTICE_CHANNEL_LABELS as Record<string, string>)[channel] ?? channel
 }

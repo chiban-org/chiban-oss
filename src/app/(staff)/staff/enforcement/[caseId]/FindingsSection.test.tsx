@@ -159,13 +159,36 @@ describe('the code in force on a building code finding', () => {
           status: 'open',
           inspectionDate: '2027-07-01',
           foundBy: 'u1',
-          editionInForce: 'IRC 2021 (effective 2025-04-07)',
+          editionsInForce: ['IRC 2021 (effective 2025-04-07)'],
         },
       ],
     })
     renderForm(<FindingsSection detail={withEdition} can={ALL_CAN} />)
     expect(
       screen.getByText('Code in force on the inspection date: IRC 2021 (effective April 7, 2025)'),
+    ).toBeTruthy()
+  })
+
+  it('names every edition in force when the pack has more than one', () => {
+    const withEdition = stubDetail({
+      findings: [
+        {
+          id: 'f2',
+          provisionKind: 'building_code',
+          provisionRef: 'IRC R105.1',
+          facts: 'A deck was built with no permit.',
+          status: 'open',
+          inspectionDate: '2027-07-01',
+          foundBy: 'u1',
+          editionsInForce: ['Building Code 2018', 'Residential Code 2018'],
+        },
+      ],
+    })
+    renderForm(<FindingsSection detail={withEdition} can={ALL_CAN} />)
+    expect(
+      screen.getByText(
+        'Codes in force on the inspection date: Building Code 2018; Residential Code 2018',
+      ),
     ).toBeTruthy()
   })
 

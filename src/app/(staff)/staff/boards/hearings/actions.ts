@@ -66,6 +66,7 @@ export async function recordProofAction(formData: FormData): Promise<ActionResul
       future_date: 'effectiveOn',
       document_not_found: 'documentId',
       wrong_document: 'documentId',
+      additional_needs_window: 'additional',
     }),
   )
 }

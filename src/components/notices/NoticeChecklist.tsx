@@ -122,12 +122,18 @@ function ChecklistTable({ items, showDue }: { items: ChecklistItem[]; showDue: b
 export function NoticeChecklist({
   items,
   noticedOn,
+  noneRequired = false,
 }: {
   items: ChecklistItem[]
   noticedOn: string | null
+  noneRequired?: boolean
 }) {
   if (items.length === 0) {
-    return <p>No notices are listed yet.</p>
+    return (
+      <p>
+        {noneRequired ? 'No notices are required for this hearing.' : 'No notices are listed yet.'}
+      </p>
+    )
   }
   const due = sharedDue(items)
   const recommended = sharedRecommended(items)

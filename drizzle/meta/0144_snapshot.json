@@ -1,6 +1,6 @@
 {
-  "id": "97035762-14cb-4c9b-8bf2-a17d2096a305",
-  "prevId": "1461e8d2-8c8d-4a83-97f8-abd91c3f5c71",
+  "id": "6a082aae-abed-4006-ae28-951b9a76db8d",
+  "prevId": "abcdc669-1e05-4d23-b27f-658a93278923",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3276,12 +3276,6 @@
           "notNull": true,
           "default": false
         },
-        "evidence_document_id": {
-          "name": "evidence_document_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "superseded_by": {
           "name": "superseded_by",
           "type": "uuid",
@@ -3325,15 +3319,6 @@
           "tableFrom": "clock_adjustments",
           "tableTo": "clocks",
           "columnsFrom": ["clock_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "clock_adjustments_evidence_document_id_documents_id_fk": {
-          "name": "clock_adjustments_evidence_document_id_documents_id_fk",
-          "tableFrom": "clock_adjustments",
-          "tableTo": "documents",
-          "columnsFrom": ["evidence_document_id"],
           "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -10630,471 +10615,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.legislative_actions": {
-      "name": "legislative_actions",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "application_id": {
-          "name": "application_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recommendation_id": {
-          "name": "recommendation_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "voted_on": {
-          "name": "voted_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "result": {
-          "name": "result",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "path": {
-          "name": "path",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "legislative_hearing_id": {
-          "name": "legislative_hearing_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "conditions": {
-          "name": "conditions",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "findings": {
-          "name": "findings",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "plan_finding": {
-          "name": "plan_finding",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "votes_yes": {
-          "name": "votes_yes",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "votes_no": {
-          "name": "votes_no",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "body_size": {
-          "name": "body_size",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "override": {
-          "name": "override",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tie_adoption": {
-          "name": "tie_adoption",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "late": {
-          "name": "late",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "recorded_by": {
-          "name": "recorded_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recorded_at": {
-          "name": "recorded_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "legislative_actions_application_idx": {
-          "name": "legislative_actions_application_idx",
-          "columns": [
-            {
-              "expression": "application_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "legislative_actions_application_id_applications_id_fk": {
-          "name": "legislative_actions_application_id_applications_id_fk",
-          "tableFrom": "legislative_actions",
-          "tableTo": "applications",
-          "columnsFrom": ["application_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "legislative_actions_recommendation_id_map_amendment_recommendations_id_fk": {
-          "name": "legislative_actions_recommendation_id_map_amendment_recommendations_id_fk",
-          "tableFrom": "legislative_actions",
-          "tableTo": "map_amendment_recommendations",
-          "columnsFrom": ["recommendation_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "legislative_actions_legislative_hearing_id_legislative_hearings_id_fk": {
-          "name": "legislative_actions_legislative_hearing_id_legislative_hearings_id_fk",
-          "tableFrom": "legislative_actions",
-          "tableTo": "legislative_hearings",
-          "columnsFrom": ["legislative_hearing_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.legislative_hearings": {
-      "name": "legislative_hearings",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "application_id": {
-          "name": "application_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "hearing_on": {
-          "name": "hearing_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "moved_to": {
-          "name": "moved_to",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "notice_set_id": {
-          "name": "notice_set_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "held_on": {
-          "name": "held_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "recorded_by": {
-          "name": "recorded_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recorded_at": {
-          "name": "recorded_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "legislative_hearings_application_idx": {
-          "name": "legislative_hearings_application_idx",
-          "columns": [
-            {
-              "expression": "application_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "legislative_hearings_application_id_applications_id_fk": {
-          "name": "legislative_hearings_application_id_applications_id_fk",
-          "tableFrom": "legislative_hearings",
-          "tableTo": "applications",
-          "columnsFrom": ["application_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "legislative_hearings_notice_set_id_notice_sets_id_fk": {
-          "name": "legislative_hearings_notice_set_id_notice_sets_id_fk",
-          "tableFrom": "legislative_hearings",
-          "tableTo": "notice_sets",
-          "columnsFrom": ["notice_set_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.legislative_transmittals": {
-      "name": "legislative_transmittals",
-      "schema": "",
-      "columns": {
-        "application_id": {
-          "name": "application_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "transmitted_on": {
-          "name": "transmitted_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recorded_by": {
-          "name": "recorded_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recorded_at": {
-          "name": "recorded_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "legislative_transmittals_application_id_applications_id_fk": {
-          "name": "legislative_transmittals_application_id_applications_id_fk",
-          "tableFrom": "legislative_transmittals",
-          "tableTo": "applications",
-          "columnsFrom": ["application_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.map_amendment_recommendations": {
-      "name": "map_amendment_recommendations",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "application_id": {
-          "name": "application_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "result": {
-          "name": "result",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "none_reason": {
-          "name": "none_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "hearing_id": {
-          "name": "hearing_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "meeting_id": {
-          "name": "meeting_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "voted_on": {
-          "name": "voted_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "conditions": {
-          "name": "conditions",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "findings": {
-          "name": "findings",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "plan_finding": {
-          "name": "plan_finding",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "evidence_summary": {
-          "name": "evidence_summary",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "votes": {
-          "name": "votes",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "recorded_by": {
-          "name": "recorded_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recorded_at": {
-          "name": "recorded_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "map_amendment_recommendations_application_idx": {
-          "name": "map_amendment_recommendations_application_idx",
-          "columns": [
-            {
-              "expression": "application_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "map_amendment_recommendations_application_id_applications_id_fk": {
-          "name": "map_amendment_recommendations_application_id_applications_id_fk",
-          "tableFrom": "map_amendment_recommendations",
-          "tableTo": "applications",
-          "columnsFrom": ["application_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "map_amendment_recommendations_hearing_id_hearings_id_fk": {
-          "name": "map_amendment_recommendations_hearing_id_hearings_id_fk",
-          "tableFrom": "map_amendment_recommendations",
-          "tableTo": "hearings",
-          "columnsFrom": ["hearing_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "map_amendment_recommendations_meeting_id_board_meetings_id_fk": {
-          "name": "map_amendment_recommendations_meeting_id_board_meetings_id_fk",
-          "tableFrom": "map_amendment_recommendations",
-          "tableTo": "board_meetings",
-          "columnsFrom": ["meeting_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.meeting_minutes": {
       "name": "meeting_minutes",
       "schema": "",
@@ -11753,6 +11273,13 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "no_applicable_requirements": {
+          "name": "no_applicable_requirements",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_at": {
           "name": "created_at",
@@ -16259,6 +15786,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "residency_statement_required": {
+          "name": "residency_statement_required",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "description": {
           "name": "description",

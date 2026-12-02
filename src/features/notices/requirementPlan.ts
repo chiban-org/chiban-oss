@@ -1,13 +1,14 @@
 import type { RecipientRole } from '@/features/abutters/roles'
+import { computeDue, type DueInput } from '@/features/clocks/computeDue'
 import { describeCounting } from '@/features/clocks/describeCounting'
-import { computeRuleDue, dueInputFor, resolveRuleLength } from '@/features/clocks/ruleEngine'
+import { dueInputFor, resolveRuleLength } from '@/features/clocks/ruleEngine'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import type { DeterminationFlags } from '@/features/determinations/flags'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
-import type { NoticeChannel } from '@/features/notices/channels'
+import { NOTICE_ACT_IN_TOWN_OFFICE, type NoticeChannel } from '@/features/notices/channels'
 import { applies } from '@/features/notices/requirementsFor'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
-import type { LocalOptionValues, NoticeRequirementRule } from '@/features/packs/schema'
+import type { ClockRule, LocalOptionValues, NoticeRequirementRule } from '@/features/packs/schema'
 import { addDays, type CivilDate } from '@/types/civilDate'
 
 const EMPTY_FACTS: ProjectFacts = { classification: null, dwellingUnits: null, afterTheFact: false }
@@ -46,6 +47,27 @@ function determinationsOf(flags: DeterminationFlags): Record<string, boolean> {
   )
 }
 
+export function noticeLeadInput(
+  lead: ClockRule,
+  length: DueInput['length'],
+  event: { on: CivilDate; calendar: TownCalendar },
+  channels: readonly NoticeChannel[],
+): DueInput {
+  const base = dueInputFor(lead, length, event.on, event.calendar)
+  const doneElsewhere =
+    channels.length > 0 && channels.every((channel) => !NOTICE_ACT_IN_TOWN_OFFICE[channel])
+  return lead.direction === 'before' && doneElsewhere
+    ? { ...base, officeClosureRelief: false }
+    : base
+}
+
+export function channelsLedBy(leadRuleKey: string): NoticeChannel[] {
+  return loadPack().rules.flatMap((rule) => {
+    if (rule.kind !== 'notice_requirement' || rule.leadRuleKey !== leadRuleKey) return []
+    return typeof rule.channel === 'string' ? [rule.channel] : [...rule.channel.townChoice]
+  })
+}
+
 export function planRequirement(
   rule: NoticeRequirementRule,
   input: PlanInput,
@@ -60,14 +82,17 @@ export function planRequirement(
     'fromSetting' in lead.length ? ruleByKey(loadPack(), lead.length.fromSetting) : null,
     input.townLeadDays[lead.key],
   )
-  const lengthOf = { unit: length.unit, value: length.value }
-  const result = computeRuleDue(lead, lengthOf, input.hearingDate, input.calendar)
+  const channel = channelOf(rule, input.publicChoice)
+  const dueInput = noticeLeadInput(
+    lead,
+    { unit: length.unit, value: length.value },
+    { on: input.hearingDate, calendar: input.calendar },
+    [channel],
+  )
+  const result = computeDue(dueInput)
   return {
-    countingMethod: describeCounting(
-      dueInputFor(lead, lengthOf, input.hearingDate, input.calendar),
-      result,
-    ),
-    channel: channelOf(rule, input.publicChoice),
+    countingMethod: describeCounting(dueInput, result),
+    channel,
     recipients: rule.recipients,
     dueOn: result.due,
     recommendedBy: result.recommendedBy ?? null,

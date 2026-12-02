@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import {
   type AnyPgColumn,
+  boolean,
   date,
   index,
   integer,
@@ -49,6 +50,7 @@ export const rtkRequests = pgTable(
     requesterName: text('requester_name'),
     requesterContact: text('requester_contact'),
     residencyCategory: text('residency_category'),
+    residencyStatementRequired: boolean('residency_statement_required').notNull().default(false),
     description: text('description').notNull(),
     status: text('status', { enum: RTK_STATUSES }).notNull().default('open'),
     responseDue: jsonb('response_due').$type<SubjectDue>().notNull(),

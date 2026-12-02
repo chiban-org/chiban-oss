@@ -51,23 +51,20 @@ export function residencyQuestion(): ResidencyQuestion | null {
   }
 }
 
-export function residencyDenialAllowed(
-  request: { residencyCategory: string | null },
-  statementRequired: boolean,
-): boolean {
+export function residencyDenialAllowed(request: {
+  residencyCategory: string | null
+  residencyStatementRequired: boolean
+}): boolean {
   if (residencyRule() === null) return false
   if (request.residencyCategory === RESIDENCY_NONE) return true
-  return request.residencyCategory === null && statementRequired
+  return request.residencyCategory === null && request.residencyStatementRequired
 }
 
-export async function residencyDenialFor(
+export async function residencyStatementRequired(
   db: DbOrTx,
-  request: { residencyCategory: string | null },
   signal: AbortSignal,
 ): Promise<boolean> {
+  if (residencyRule() === null) return false
   const settings = await getTownSettings(db, signal)
-  return residencyDenialAllowed(
-    request,
-    settings.ok && settings.value.records.requireResidencyStatement,
-  )
+  return settings.ok && settings.value.records.requireResidencyStatement
 }
