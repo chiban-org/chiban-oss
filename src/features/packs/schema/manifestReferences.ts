@@ -106,6 +106,35 @@ function agencyIssues(m: PackManifestData): string[] {
     .map((a) => `agency recipient ${a.key} reuses an engine recipient role`)
 }
 
+export function recipientReferenceIssues(m: PackManifestData): string[] {
+  const agencies = new Set(m.agencyRecipients.map((a) => a.key))
+  const known = (role: string) => engineRecipientRoles.includes(role) || agencies.has(role)
+  const classifications = m.classifications.flatMap((c) =>
+    [...(c.abutters?.roles ?? []), ...(c.abutters?.conditionalRoles.map((x) => x.role) ?? [])]
+      .filter((role) => !known(role))
+      .map(
+        (role) =>
+          `classification ${c.key} names recipient role ${role}, which is neither an engine role nor a declared agency`,
+      ),
+  )
+  const notices = m.rules.flatMap((r) =>
+    r.kind === 'notice_requirement' && 'roles' in r.recipients
+      ? r.recipients.roles
+          .filter((role) => !known(role))
+          .map(
+            (role) =>
+              `notice_requirement ${r.key} names recipient role ${role}, which is neither an engine role nor a declared agency`,
+          )
+      : [],
+  )
+  const proximity = m.rules.flatMap((r) =>
+    r.kind === 'proximity' && !agencies.has(r.recipientRole)
+      ? [`proximity ${r.key} recipient ${r.recipientRole} is not a declared agency`]
+      : [],
+  )
+  return [...classifications, ...notices, ...proximity]
+}
+
 interface BoardNaming {
   field: string
   kinds: readonly string[]
@@ -174,6 +203,7 @@ export function contractReferenceIssues(m: PackManifestData): string[] {
     ...conditionReferenceIssues(m),
     ...determinationFactIssues(m),
     ...agencyIssues(m),
+    ...recipientReferenceIssues(m),
     ...boardReferenceIssues(m),
   ]
 }

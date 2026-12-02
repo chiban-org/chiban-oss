@@ -18,10 +18,10 @@ export const ENGINE_RECIPIENT_ROLES = [
   'municipal_officers',
 ] as const
 
-export const RECIPIENT_ROLES = [...ENGINE_RECIPIENT_ROLES, 'nh_des'] as const
+export type EngineRecipientRole = (typeof ENGINE_RECIPIENT_ROLES)[number]
+export type RecipientRole = EngineRecipientRole | (string & {})
 
-export const RecipientRoleSchema = z.enum(RECIPIENT_ROLES)
-export type RecipientRole = z.infer<typeof RecipientRoleSchema>
+export const RecipientRoleSchema = z.string().min(1)
 
 export interface AbuttersSpec {
   strategyKey: string

@@ -77,8 +77,6 @@ export const ME_PACK: StatePack = {
     ],
   },
   labels: {
-    environmentalAgency: 'Maine Department of Environmental Protection',
-    environmentalAgencyShort: 'Maine DEP',
     stateLicenseNumber: 'Maine license number',
     recordsLaw: 'FOAA',
     recordsRequest: { singular: 'FOAA request', plural: 'FOAA requests', article: 'a' },

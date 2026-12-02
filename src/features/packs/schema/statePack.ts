@@ -44,8 +44,6 @@ export interface LabelForms {
 }
 
 export interface PackLabels {
-  environmentalAgency: string
-  environmentalAgencyShort: string
   stateLicenseNumber: string
   recordsLaw: string
   recordsRequest: LabelForms

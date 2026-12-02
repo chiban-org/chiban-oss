@@ -4,10 +4,11 @@ import { ActionForm } from '@/components/ActionForm'
 import { TablePager } from '@/components/dataTable/TablePager'
 import { SectionHeader } from '@/components/layout/ListHeader'
 import { StatusChip } from '@/components/StatusChip'
+import { proximityAgency } from '@/features/abutters/agencies'
 import { pagerLinks } from '@/features/dataTable/pageSlice'
 import { clearHref, type TableParams } from '@/features/dataTable/params'
 import { sortLinks } from '@/features/dataTable/sort'
-import { activePack } from '@/features/packs/registry'
+import { NEUTRAL_AGENCY_LABEL } from '@/features/packs/neutralPackText'
 import type { PickedParcel } from '@/features/parcels/parcelPick'
 import { CONTACT_FILTER_PARAMS, CONTACT_SORT } from '@/features/rosters/contactListParams'
 import type { ContactList } from '@/features/rosters/contactPage'
@@ -33,7 +34,7 @@ export const SECTION_LINES = {
 } as const
 
 export function regionalSectionLine(): string {
-  return `Used only when an application has regional impact or is within 500 feet under ${activePack().labels.environmentalAgencyShort} rules.`
+  return `Used only when an application has regional impact or is within 500 feet under ${proximityAgency()?.shortLabel ?? NEUTRAL_AGENCY_LABEL} rules.`
 }
 
 interface SectionCopy {

@@ -92,7 +92,7 @@ export function boardProbes(): Record<string, FieldProbe> {
     }),
     'proximity.recipientRole': probe<ProximityRule>({
       base: proximityRule,
-      mutate: (r) => ({ ...r, recipientRole: 'applicant' as never }),
+      mutate: (r) => ({ ...r, recipientRole: 'applicant' }),
       observe: observeProximity,
     }),
     'classification.hearing': probe<ProceedingClassification>({

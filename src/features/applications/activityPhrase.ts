@@ -1,3 +1,4 @@
+import { proximityAgency } from '@/features/abutters/agencies'
 import { amendPhrase } from '@/features/applications/amendChanges'
 import { STATE_LABELS } from '@/features/applications/states'
 import { APPROVED } from '@/features/applications/statusText'
@@ -7,7 +8,7 @@ import {
 } from '@/features/boards/certificationWords'
 import { packDeterminations } from '@/features/determinations/declared'
 import { gateByKey } from '@/features/gates/registry'
-import { activePack } from '@/features/packs/registry'
+import { NEUTRAL_AGENCY_LABEL } from '@/features/packs/neutralPackText'
 
 export const ACTIVITY_PHRASES: ReadonlyMap<string, string> = new Map(
   Object.entries({
@@ -126,7 +127,7 @@ export function activityPhrase(action: string, after: unknown, board = true): st
   }
   if (action === 'determination.record') return determinationActivity(after) ?? UNKNOWN_PHRASE
   if (action === 'board.des_determination.record') {
-    return `Recorded the ${activePack().labels.environmentalAgencyShort} determination`
+    return `Recorded the ${proximityAgency()?.shortLabel ?? NEUTRAL_AGENCY_LABEL} determination`
   }
   const certification = CERTIFICATION_ACTIONS.get(action)
   if (certification !== undefined) return certificationActivity(certification)

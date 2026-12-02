@@ -154,7 +154,7 @@ function WaterSuppliers({ body, onChange }: Props) {
 }
 
 export function RegionalContactsEditor({ body: stored, onChange }: EditorProps) {
-  const { environmentalAgency, receiptNotices } = usePackText()
+  const { agencyLabel, receiptNotices } = usePackText()
   const body = withContactDefaults(stored)
   const showReceipt = receiptNotices || hasReceiptContacts(body)
   return (
@@ -169,7 +169,7 @@ export function RegionalContactsEditor({ body: stored, onChange }: EditorProps) 
         onChange={(commission) => onChange({ ...body, commission })}
       />
       <ContactFields
-        label={environmentalAgency}
+        label={agencyLabel}
         contact={body.nhDes}
         onChange={(nhDes) => onChange({ ...body, nhDes })}
       />

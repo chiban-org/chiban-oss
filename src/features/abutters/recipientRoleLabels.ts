@@ -1,9 +1,9 @@
-import type { RecipientRole } from '@/features/abutters/roles'
-import { activePack } from '@/features/packs/registry'
+import { agencyFor } from '@/features/abutters/agencies'
+import type { EngineRecipientRole, RecipientRole } from '@/features/abutters/roles'
 import { functionBoardLabel, governingBody } from '@/features/packs/vocabulary'
 
 const ENGINE_LABELS: Readonly<
-  Record<Exclude<RecipientRole, 'nh_des' | 'planning_board' | 'municipal_officers'>, string>
+  Record<Exclude<EngineRecipientRole, 'planning_board' | 'municipal_officers'>, string>
 > = {
   applicant: 'Applicant',
   abutter_owner: 'Abutting owner',
@@ -19,13 +19,16 @@ const ENGINE_LABELS: Readonly<
   water_supplier: 'Public water supplier',
 }
 
+const ENGINE_LABEL_BY_ROLE: ReadonlyMap<string, string> = new Map(Object.entries(ENGINE_LABELS))
+
 export function capitalised(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 export function recipientRoleLabel(role: RecipientRole): string {
-  if (role === 'nh_des') return activePack().labels.environmentalAgency
   if (role === 'planning_board') return functionBoardLabel('planning')
   if (role === 'municipal_officers') return capitalised(governingBody())
-  return ENGINE_LABELS[role]
+  const agency = agencyFor(role)
+  if (agency !== null) return agency.label
+  return ENGINE_LABEL_BY_ROLE.get(role) ?? role
 }
