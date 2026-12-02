@@ -7,7 +7,7 @@ import { codeEditionApplies } from '@/features/building/codeEditionApplies'
 import { buildingGateDefinitions } from '@/features/building/gates'
 import { censusClassification } from '@/features/census/classify'
 import { ruleChoicesFor } from '@/features/config/ruleChoices'
-import { decisionClockKeys } from '@/features/decisions/decisionClocks'
+import { decisionDeadlineKeys } from '@/features/decisions/decisionClocks'
 import { varianceGateDefinitions } from '@/features/decisions/recordingGate'
 import { defaultParcelFileVisibility } from '@/features/documents/parcelVisibility'
 import { loadPack } from '@/features/packs/loadPack'
@@ -92,8 +92,8 @@ describe('a fictional pack with every optional role absent', () => {
 
 describe('a fictional pack with no building permit', () => {
   it('skips a null building permit decision in the decision clock keys', () => {
-    withPackForTest(XX_NO_BUILDING, () => expect(decisionClockKeys()).not.toContain(null))
-    expect(decisionClockKeys()).toContain('nh.bp.decision')
+    withPackForTest(XX_NO_BUILDING, () => expect(decisionDeadlineKeys()).not.toContain(null))
+    expect(decisionDeadlineKeys()).toContain('nh.bp.decision')
   })
 
   it('groups no type as building office when the pack has no building permit', () => {

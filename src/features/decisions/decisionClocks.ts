@@ -1,11 +1,12 @@
+import { and, eq, inArray } from 'drizzle-orm'
+import type { Tx } from '@/db/client'
+import { clocks } from '@/db/schema'
 import { operationOfLawEffects } from '@/features/clocks/operationOfLawRule'
 import { keysSatisfiedByDecision } from '@/features/clocks/ruleEngine'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles, presentKeys } from '@/features/packs/roles'
-
-function metByDeciding(key: string): boolean {
-  return operationOfLawEffects(ruleByKey(loadPack(), key))?.metByDecisionNotice !== true
-}
+import type { PackRule } from '@/features/packs/schema'
+import type { CivilDate } from '@/types/civilDate'
 
 function satisfiedByDecisionKeys(): string[] {
   const { rules } = loadPack()
@@ -19,21 +20,79 @@ function withSatisfiedByDecision(keys: string[]): string[] {
   return [...new Set([...keys, ...satisfiedByDecisionKeys()])]
 }
 
-export function boardDecisionDeadlineKeys(): string[] {
+function boardDecisionRoleKeys(): string[] {
   const { rules } = packRoles()
-  return withSatisfiedByDecision(presentKeys([rules.planningDecision, rules.appealsDecision]))
+  return presentKeys([rules.planningDecision, rules.appealsDecision])
+}
+
+function decisionRoleKeys(): string[] {
+  return presentKeys([packRoles().rules.buildingPermitDecision, ...boardDecisionRoleKeys()])
+}
+
+export function boardDecisionDeadlineKeys(): string[] {
+  return withSatisfiedByDecision(boardDecisionRoleKeys())
 }
 
 export function decisionDeadlineKeys(): string[] {
-  return withSatisfiedByDecision(
-    presentKeys([packRoles().rules.buildingPermitDecision, ...boardDecisionDeadlineKeys()]),
-  )
+  return withSatisfiedByDecision(decisionRoleKeys())
 }
 
-export function boardDecisionClockKeys(): string[] {
-  return boardDecisionDeadlineKeys().filter(metByDeciding)
+function ruleAtVersion(key: string, version: number): PackRule {
+  const pack = loadPack()
+  const exact = pack.rules.some((r) => r.key === key && r.version === version)
+  return ruleByKey(pack, key, exact ? version : undefined)
 }
 
-export function decisionClockKeys(): string[] {
-  return decisionDeadlineKeys().filter(metByDeciding)
+function metByDeciding(roleKeys: ReadonlySet<string>, clock: OpenClock): boolean {
+  const rule = ruleAtVersion(clock.ruleKey, clock.ruleVersion)
+  const effects = operationOfLawEffects(rule)
+  if (effects?.metByDecisionNotice === true) return false
+  if (roleKeys.has(clock.ruleKey) || effects?.metByDecisionNotice === false) return true
+  return rule.kind === 'clock' && rule.satisfiedByDecision === true
+}
+
+interface OpenClock {
+  id: string
+  ruleKey: string
+  ruleVersion: number
+}
+
+async function markMetByDeciding(
+  tx: Tx,
+  input: { applicationId: string; roleKeys: string[]; onDate: CivilDate },
+  signal: AbortSignal,
+): Promise<void> {
+  signal.throwIfAborted()
+  const roleKeys = new Set(input.roleKeys)
+  const open = await tx
+    .select({ id: clocks.id, ruleKey: clocks.ruleKey, ruleVersion: clocks.ruleVersion })
+    .from(clocks)
+    .where(
+      and(
+        eq(clocks.applicationId, input.applicationId),
+        inArray(clocks.ruleKey, withSatisfiedByDecision(input.roleKeys)),
+        inArray(clocks.status, ['running', 'overdue']),
+      ),
+    )
+  const met = open.filter((clock) => metByDeciding(roleKeys, clock)).map((clock) => clock.id)
+  if (met.length === 0) return
+  await tx.update(clocks).set({ status: 'met', metOn: input.onDate }).where(inArray(clocks.id, met))
+}
+
+export async function markDecisionClocksMet(
+  tx: Tx,
+  applicationId: string,
+  onDate: CivilDate,
+  signal: AbortSignal,
+): Promise<void> {
+  await markMetByDeciding(tx, { applicationId, roleKeys: decisionRoleKeys(), onDate }, signal)
+}
+
+export async function markBoardDecisionClocksMet(
+  tx: Tx,
+  applicationId: string,
+  onDate: CivilDate,
+  signal: AbortSignal,
+): Promise<void> {
+  await markMetByDeciding(tx, { applicationId, roleKeys: boardDecisionRoleKeys(), onDate }, signal)
 }

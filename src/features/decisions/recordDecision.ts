@@ -16,8 +16,8 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardOfApplication } from '@/features/boards/boardOf'
-import { markClockMet, startClocksFor } from '@/features/clocks/startClocks'
-import { boardDecisionClockKeys } from '@/features/decisions/decisionClocks'
+import { startClocksFor } from '@/features/clocks/startClocks'
+import { markBoardDecisionClocksMet } from '@/features/decisions/decisionClocks'
 import { inputProblem } from '@/features/decisions/decisionInputProblems'
 import { cancelUnheldHearings, resolveVenue } from '@/features/decisions/decisionVenue'
 import { planDeliveries } from '@/features/decisions/delivery'
@@ -124,8 +124,7 @@ export async function recordDecision(
       if (typeof error !== 'string') return err(error)
       return err(error === 'forbidden' || error === 'not_found' ? error : 'invalid_state')
     }
-    for (const key of boardDecisionClockKeys())
-      await markClockMet(tx, app.id, key, input.votedOn, signal)
+    await markBoardDecisionClocksMet(tx, app.id, input.votedOn, signal)
     const [row] = await tx
       .insert(boardDecisions)
       .values({
