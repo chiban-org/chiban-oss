@@ -12,8 +12,11 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardOfApplication, declaresSubstep } from '@/features/boards/boardOf'
-import { nextRegularMeetingOfBoard } from '@/features/boards/calendar'
-import { filingLeadFor, filingLeadRule } from '@/features/boards/filingLead'
+import {
+  earliestAcceptingMeeting,
+  filingLeadFor,
+  filingLeadRule,
+} from '@/features/boards/filingLead'
 import { getMeeting } from '@/features/boards/meetings'
 import { boardForKind } from '@/features/boards/townBoards'
 import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
@@ -22,7 +25,7 @@ import type { GateResult } from '@/features/gates/evaluateGates'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import type { BoardKind } from '@/features/packs/schema'
-import { addDays, type CivilDate, compareCivil } from '@/types/civilDate'
+import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
 export const ACCEPTANCE_CHANGED = 'acceptance_meeting_changed'
@@ -109,10 +112,9 @@ export async function setAcceptanceMeetingTx(
     const { leadDays } = lead
     lastFilingDay = lead.lastFilingDay(meetingDate)
     if (compareCivil(app.receivedDate, lastFilingDay) > 0) {
-      const earliestMeeting = await nextRegularMeetingOfBoard(
+      const earliestMeeting = await earliestAcceptingMeeting(
         tx,
-        meeting.boardId,
-        addDays(app.receivedDate, leadDays),
+        { boardId: meeting.boardId, lead, receivedDate: app.receivedDate },
         signal,
       )
       return err({ filedTooLate: { lastFilingDay, earliestMeeting } })

@@ -2,6 +2,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx } from '@/db/client'
 import type { ApplicationContext } from '@/features/applications/context'
 import { getBoardSettings } from '@/features/boards/boardSettings'
+import { nextRegularMeetingOfBoard } from '@/features/boards/calendar'
 import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
 import { computeRuleDue } from '@/features/clocks/ruleEngine'
 import { resolveClockLength } from '@/features/clocks/startClocks'
@@ -9,7 +10,7 @@ import { effectiveBindings } from '@/features/config/bindings'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles, requireRuleRole } from '@/features/packs/roles'
-import { type CivilDate, compareCivil } from '@/types/civilDate'
+import { addDays, type CivilDate, compareCivil } from '@/types/civilDate'
 
 export function filingLeadRule() {
   const rule = ruleByKey(loadPack(), requireRuleRole('filingLead'))
@@ -41,7 +42,7 @@ export async function filingLeadFor(
   const resolved = await resolveClockLength(db, rule, facts, loadPack(), signal)
   const leadDays =
     settings.boards.find((b) => b.boardId === boardId)?.filingLeadDays ?? resolved.value
-  const length = { unit: 'days' as const, value: leadDays }
+  const length = { unit: resolved.unit, value: leadDays }
   const calendar = await loadTownCalendar(db, signal)
   return {
     leadDays,
@@ -56,4 +57,18 @@ export function filedInTime(
 ): boolean {
   if (lead === null || receivedDate === null) return true
   return compareCivil(receivedDate, lead.lastFilingDay(meetingDate)) <= 0
+}
+
+export async function earliestAcceptingMeeting(
+  db: DbOrTx,
+  input: { boardId: string; lead: FilingLead; receivedDate: CivilDate },
+  signal: AbortSignal,
+): Promise<CivilDate | null> {
+  const { boardId, lead, receivedDate } = input
+  let from = addDays(receivedDate, lead.leadDays)
+  for (;;) {
+    const meeting = await nextRegularMeetingOfBoard(db, boardId, from, signal)
+    if (meeting === null || filedInTime(lead, receivedDate, meeting)) return meeting
+    from = addDays(meeting, 1)
+  }
 }

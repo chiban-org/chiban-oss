@@ -573,6 +573,8 @@ A `decision_delivery` rule makes the engine track who receives a board's decisio
 
 ### Board steps that follow the pack's rules
 
+The `filingLead` clock decides which meetings can accept an application. It counts back from the meeting date in its declared unit, so a `business_days` lead skips weekends, the pack's holidays and the town's closures, and a board's own lead time under **Settings**, **Boards** is counted in the same unit. When a filing is too late, staff are told the first meeting that would accept it.
+
 A completeness vote of not accepted closes the application as denied only when the `filingLead` role names a clock with the consequence `not_accepted_at_meeting`. Otherwise the application stays open, waiting for the missing material. The certification request form appears only where an `on_request` clock is open, as described under [Decided by operation of law](#decided-by-operation-of-law).
 
 ### Variances and dependent permits
