@@ -69,3 +69,11 @@ export function defaultDoc(kind: TemplateKind): TemplateDoc {
 export function defaultTemplateKey(kind: TemplateKind): string {
   return kind.replaceAll('_', '-')
 }
+
+export function recordSectionLabel(name: string): string | null {
+  for (const def of Object.values(DOCUMENT_KINDS)) {
+    const found = def.sections.find((s) => s.name === name)
+    if (found !== undefined) return found.label
+  }
+  return null
+}

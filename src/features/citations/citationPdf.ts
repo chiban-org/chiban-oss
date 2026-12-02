@@ -14,6 +14,7 @@ import type { PdfBlock } from '@/features/pdf/renderPdf'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { publishedTemplate } from '@/features/templates/findTemplate'
 import { type DocumentInput, renderDocumentOrDefault } from '@/features/templates/templateBlocks'
+import { completeTemplate } from '@/features/templates/templateChecks'
 import { formatCivilDate } from '@/lib/formatDate'
 import { formatCents } from '@/lib/money'
 
@@ -102,7 +103,7 @@ export async function storeCitationDocument(
   input: CitationPdfInput,
   signal: AbortSignal,
 ): Promise<string> {
-  const template = await publishedTemplate(tx, 'citation', signal)
+  const template = completeTemplate(await publishedTemplate(tx, 'citation', signal))
   const bytes = await renderDocumentOrDefault(
     'citation',
     template,

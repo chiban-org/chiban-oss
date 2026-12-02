@@ -81,5 +81,10 @@ describe('fieldErrorsFor', () => {
       'Appeal rights',
     )
     expect(fieldErrorsFor({ unknownBlocks: ['order.lienWarning'] }).body).toContain('Lien warning')
+    expect(
+      fieldErrorsFor({ missingRequired: ['citation.ordinanceSection', 'citation.facts'] }).body,
+    ).toBe(
+      'Put back what state law requires on this document: Ordinance section violated, Facts of the offense.',
+    )
   })
 })

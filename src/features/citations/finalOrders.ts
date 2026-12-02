@@ -15,6 +15,7 @@ import { documentFrame } from '@/features/pdf/documentFrame'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { publishedTemplate } from '@/features/templates/findTemplate'
 import { renderDocumentOrDefault } from '@/features/templates/templateBlocks'
+import { completeTemplate } from '@/features/templates/templateChecks'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -39,7 +40,7 @@ export async function storeFinalOrderDocument(
   input: { citation: CitationRow; order: FinalOrderRow },
   signal: AbortSignal,
 ): Promise<string> {
-  const template = await publishedTemplate(tx, 'citation_final_order', signal)
+  const template = completeTemplate(await publishedTemplate(tx, 'citation_final_order', signal))
   const bytes = await renderDocumentOrDefault(
     'citation_final_order',
     template,

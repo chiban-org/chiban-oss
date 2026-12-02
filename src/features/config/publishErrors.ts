@@ -1,6 +1,7 @@
 import type { PublishError } from '@/features/config/publishChecks'
 import { loadPack } from '@/features/packs/loadPack'
 import { lockedSource } from '@/features/templates/doc/lockedSources'
+import { recordSectionLabel } from '@/features/templates/kinds/documentKinds'
 import { mergeFieldLabel } from '@/features/templates/mergeFieldLabels'
 import { workflowIssueText } from '@/features/workflow/issueText'
 import { words } from '@/lib/words'
@@ -37,6 +38,10 @@ function ruleLabel(key: string): string {
 
 function fieldNames(names: string[]): string {
   return names.map((name) => mergeFieldLabel(name)).join(', ')
+}
+
+function requiredNames(names: string[]): string {
+  return names.map((name) => recordSectionLabel(name) ?? mergeFieldLabel(name)).join(', ')
 }
 
 function lockedNames(names: string[]): string {
@@ -100,6 +105,11 @@ function fromObjectError(error: ObjectError): FieldErrors {
   if ('missingLockedBlocks' in error) {
     return {
       body: `Put back the blocks state law requires: ${lockedNames(error.missingLockedBlocks)}.`,
+    }
+  }
+  if ('missingRequired' in error) {
+    return {
+      body: `Put back what state law requires on this document: ${requiredNames(error.missingRequired)}.`,
     }
   }
   if ('unknownBlocks' in error) {

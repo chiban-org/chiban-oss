@@ -17,6 +17,15 @@ export const CITATION_FIELDS: readonly MergeField[] = [
   'citation.boardName',
 ]
 
+const CITATION_OPTIONAL_FIELDS: readonly MergeField[] = [
+  'citation.number',
+  'citation.uncontestedFine',
+  'citation.contestedMaximum',
+  'citation.respondBy',
+  'citation.property',
+  'citation.boardName',
+]
+
 export const CITATION_KIND: DocumentKindDef = {
   label: 'Citation',
   title: 'Citation',
@@ -29,6 +38,10 @@ export const CITATION_KIND: DocumentKindDef = {
     { name: 'citation.procedure', label: 'How to pay or ask for a hearing' },
   ],
   locked: ['citation.waiver'],
+  required: {
+    fields: CITATION_FIELDS.filter((f) => !CITATION_OPTIONAL_FIELDS.includes(f)),
+    sections: ['citation.facts', 'citation.fines', 'citation.procedure'],
+  },
   defaultDoc: doc(
     fields([
       ['Citation number', 'citation.number'],
@@ -73,6 +86,10 @@ export const CITATION_FINAL_ORDER_KIND: DocumentKindDef = {
   ],
   sections: [{ name: 'finalOrder.findings', label: 'Findings of the board' }],
   locked: ['finalOrder.appealText'],
+  required: {
+    fields: ['finalOrder.enteredOn', 'finalOrder.outcome', 'finalOrder.fine', 'finalOrder.remedy'],
+    sections: ['finalOrder.findings'],
+  },
   defaultDoc: doc(
     fields([
       ['Citation number', 'finalOrder.citationNumber'],
