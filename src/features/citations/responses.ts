@@ -16,6 +16,7 @@ import { requireCapability } from '@/features/authz/capabilities'
 import { recordCitationFine } from '@/features/citations/citationFines'
 import { liveFinalOrderOf } from '@/features/citations/finalOrders'
 import { payableFineCents } from '@/features/citations/issueChecks'
+import { lockCaseOfCitation, reopenFinishedCase } from '@/features/citations/reopenCase'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -133,8 +134,9 @@ export async function recordCitationResponse(
   }
   return await transactionResult(db, async (tx: Tx) => {
     await lockClosuresShared(tx)
+    const kase = await lockCaseOfCitation(tx, input.citationId)
     const citation = await lockCitation(tx, input.citationId)
-    if (citation === null) return err('not_found')
+    if (citation === null || kase === null) return err('not_found')
     const order = citation.status === 'final_order' ? await liveFinalOrderOf(tx, citation.id) : null
     const defaultOrder = order?.kind === 'default_no_response' ? order : null
     if (citation.status !== 'issued' && defaultOrder === null) return err('not_open')
@@ -149,6 +151,7 @@ export async function recordCitationResponse(
         signal,
       )
       if (!superseded) return err('default_fine_paid')
+      await reopenFinishedCase(tx, actor, { kase, receivedOn: input.receivedOn }, signal)
     }
     await applyResponse(tx, actor, citation, input, signal)
     return ok({ supersededFinalOrderId: defaultOrder?.id ?? null })
