@@ -188,7 +188,14 @@ export function BoardSettingsAdapter({ body, onChange, issues }: EditorProps) {
 }
 
 export function RegionalContactsAdapter({ body, onChange }: EditorProps) {
-  return <RegionalContactsEditor body={body as StoredRegionalContacts} onChange={onChange} />
+  const { agencies } = useEditorContext()
+  return (
+    <RegionalContactsEditor
+      body={body as StoredRegionalContacts}
+      agencies={agencies ?? []}
+      onChange={onChange}
+    />
+  )
 }
 
 export function ReviewRoutesAdapter({ body, onChange }: EditorProps) {

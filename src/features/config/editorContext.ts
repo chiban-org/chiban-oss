@@ -1,3 +1,4 @@
+import { packAgencies } from '@/features/abutters/agencies'
 import { primaryAbutterParams, supportsProjection } from '@/features/abutters/packParams'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import { boardBehaviour } from '@/features/boards/boardFunctions'
@@ -41,6 +42,15 @@ export function editorBoards(rows: readonly BoardRow[]): EditorBoard[] {
   }))
 }
 
+export interface EditorAgency {
+  key: string
+  label: string
+}
+
+export function editorAgencies(): EditorAgency[] {
+  return packAgencies().map(({ key, label }) => ({ key, label }))
+}
+
 export interface EditorContext {
   packRules: { key: string; label: string }[]
   classifications: {
@@ -53,6 +63,7 @@ export interface EditorContext {
   localOptions?: LocalOptionField[]
   ruleGroups?: RuleChoiceGroups
   boards: EditorBoard[]
+  agencies?: EditorAgency[]
   reviewers: { id: string; name: string }[]
   townRules: Record<
     string,
@@ -195,6 +206,7 @@ export function editorContext(
       board: packRoles().ruleGroups.board,
     },
     boards,
+    agencies: editorAgencies(),
     reviewers,
     townRules,
     filingLeadPackDays: packRoles().rules.filingLead === null ? null : filingLeadRule().packDays,

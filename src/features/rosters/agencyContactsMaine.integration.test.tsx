@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { RegionalContactsEditor } from '@/components/config/RegionalContactsEditor'
 import { PackTextProvider } from '@/components/PackTextProvider'
 import { getRegionalContacts } from '@/features/boards/regionalContacts'
+import { editorAgencies } from '@/features/config/editorContext'
 import { NEUTRAL_PACK_TEXT } from '@/features/packs/neutralPackText'
 import { packById, withPackForTest } from '@/features/packs/registry'
 import { contactLines } from '@/features/rosters/rosterView'
@@ -42,7 +43,11 @@ describe('a contacts body migrated from an NH town, read under the Maine pack', 
       rosterRows: contactLines(stored),
       editor: renderToStaticMarkup(
         <PackTextProvider value={NEUTRAL_PACK_TEXT}>
-          <RegionalContactsEditor body={stored} onChange={() => undefined} />
+          <RegionalContactsEditor
+            body={stored}
+            agencies={editorAgencies()}
+            onChange={() => undefined}
+          />
         </PackTextProvider>,
       ),
     }))

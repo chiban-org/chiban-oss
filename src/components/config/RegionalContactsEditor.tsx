@@ -4,13 +4,13 @@ import { AddressAreaField } from '@/components/address/AddressAreaField'
 import { Input, RowButton, rowKey } from '@/components/config/primitives'
 import { usePackText } from '@/components/PackTextProvider'
 import { Legend } from '@/components/ui/legend'
-import { packAgencies } from '@/features/abutters/agencies'
 import {
   type Contact,
   type RegionalContactsBody,
   type StoredRegionalContacts,
   withContactDefaults,
 } from '@/features/boards/regionalContactsSchema'
+import type { EditorAgency } from '@/features/config/editorContext'
 
 type Municipality = RegionalContactsBody['municipalities'][number]
 
@@ -21,6 +21,7 @@ interface Props {
 
 interface EditorProps {
   body: StoredRegionalContacts
+  agencies: readonly EditorAgency[]
   onChange: (next: RegionalContactsBody) => void
 }
 
@@ -154,7 +155,7 @@ function WaterSuppliers({ body, onChange }: Props) {
   )
 }
 
-export function RegionalContactsEditor({ body: stored, onChange }: EditorProps) {
+export function RegionalContactsEditor({ body: stored, agencies, onChange }: EditorProps) {
   const { receiptNotices } = usePackText()
   const body = withContactDefaults(stored)
   const showReceipt = receiptNotices || hasReceiptContacts(body)
@@ -169,7 +170,7 @@ export function RegionalContactsEditor({ body: stored, onChange }: EditorProps) 
         contact={body.commission}
         onChange={(commission) => onChange({ ...body, commission })}
       />
-      {packAgencies().map((agency) => (
+      {agencies.map((agency) => (
         <ContactFields
           key={agency.key}
           label={agency.label}

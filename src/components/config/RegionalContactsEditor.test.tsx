@@ -9,6 +9,7 @@ import {
   type RegionalContactsBody,
   type StoredRegionalContacts,
 } from '@/features/boards/regionalContactsSchema'
+import { type EditorAgency, editorAgencies } from '@/features/config/editorContext'
 import { NEUTRAL_PACK_TEXT } from '@/features/packs/neutralPackText'
 import { packById, withPackForTest } from '@/features/packs/registry'
 
@@ -21,10 +22,14 @@ const body = {
   ],
 }
 
-function show(receiptNotices: boolean, value: StoredRegionalContacts = body) {
+function show(
+  receiptNotices: boolean,
+  value: StoredRegionalContacts = body,
+  agencies: EditorAgency[] = [],
+) {
   return render(
     <PackTextProvider value={{ ...NEUTRAL_PACK_TEXT, receiptNotices }}>
-      <RegionalContactsEditor body={value} onChange={vi.fn()} />
+      <RegionalContactsEditor body={value} agencies={agencies} onChange={vi.fn()} />
     </PackTextProvider>,
   )
 }
@@ -59,6 +64,7 @@ describe('RegionalContactsEditor', () => {
     render(
       <PackTextProvider value={{ ...NEUTRAL_PACK_TEXT, receiptNotices: true }}>
         <RegionalContactsEditor
+          agencies={[]}
           body={{
             ...body,
             waterSuppliers: [
@@ -83,6 +89,7 @@ describe('RegionalContactsEditor', () => {
     render(
       <PackTextProvider value={{ ...NEUTRAL_PACK_TEXT, receiptNotices: true }}>
         <RegionalContactsEditor
+          agencies={[]}
           body={{
             ...body,
             waterSuppliers: [
@@ -105,7 +112,7 @@ describe('RegionalContactsEditor', () => {
     const onChange = vi.fn()
     render(
       <PackTextProvider value={{ ...NEUTRAL_PACK_TEXT, receiptNotices: true }}>
-        <RegionalContactsEditor body={saved} onChange={onChange} />
+        <RegionalContactsEditor body={saved} agencies={[]} onChange={onChange} />
       </PackTextProvider>,
     )
     expect(screen.getByText('Public water suppliers')).toBeTruthy()
@@ -130,6 +137,7 @@ describe('RegionalContactsEditor', () => {
       return (
         <PackTextProvider value={{ ...NEUTRAL_PACK_TEXT, receiptNotices: true }}>
           <RegionalContactsEditor
+            agencies={[]}
             body={value}
             onChange={(next) => {
               seen.push(next)
@@ -154,10 +162,10 @@ describe('RegionalContactsEditor', () => {
   })
 
   it('shows one contact form per agency the pack declares', () => {
-    withPackForTest(packById('nh'), () => show(false))
+    show(false, body, withPackForTest(packById('nh'), editorAgencies))
     expect(screen.getByText('NH Department of Environmental Services')).toBeTruthy()
     cleanup()
-    withPackForTest(packById('me'), () => show(false))
+    show(false, body, withPackForTest(packById('me'), editorAgencies))
     expect(screen.getByText('Maine Department of Environmental Protection')).toBeTruthy()
     expect(screen.queryByText('NH Department of Environmental Services')).toBeNull()
   })
