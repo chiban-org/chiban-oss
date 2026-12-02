@@ -7,6 +7,7 @@ import {
   ProceedingClassificationSchema,
 } from './boards'
 import { type BoardType, BoardTypeSchema } from './boardTypes'
+import { citationIssues } from './citationIssues'
 import {
   type AgencyRecipient,
   AgencyRecipientSchema,
@@ -15,6 +16,7 @@ import {
 } from './determinations'
 import {
   CeaseAndDesistRuleSchema,
+  CitationRuleSchema,
   CivilPenaltyRuleSchema,
   CureNoticeRuleSchema,
 } from './enforcement'
@@ -55,6 +57,7 @@ export const PackRuleSchema = z
     CeaseAndDesistRuleSchema,
     CivilPenaltyRuleSchema,
     CureNoticeRuleSchema,
+    CitationRuleSchema,
   ])
   .refine(
     (r) =>
@@ -218,6 +221,7 @@ export const PackManifestSchema = z
       ...deliveryIssues(m.rules),
       ...receiptStageIssues(m.rules),
       ...cureIssues(m.rules),
+      ...citationIssues(m.rules, m.boardTypes, m.localOptions),
       ...penaltyRoleIssues(m.roles, m.rules),
       ...localOptionManifestIssues(m),
       ...operationOfLawIssues(m.rules),
