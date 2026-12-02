@@ -57,6 +57,41 @@ describe('scratchDatabaseRefusal', () => {
     expect(scratchDatabaseRefusal('postgres://dev:secret@localhost:5440/devdb', DEV)).toBeNull()
   })
 
+  it('refuses a url with no database name that resolves to the dev database', () => {
+    expect(
+      scratchDatabaseRefusal(
+        'postgres://chiban:pw@localhost:5434',
+        'postgres://chiban:pw@localhost:5434/chiban',
+      ),
+    ).toMatch(/dev database/)
+  })
+
+  it('refuses a dev url with no database name reached by an explicit database name', () => {
+    expect(
+      scratchDatabaseRefusal(
+        'postgres://chiban:pw@localhost:5434/chiban',
+        'postgres://chiban:pw@localhost:5434/',
+      ),
+    ).toMatch(/dev database/)
+  })
+
+  it('accepts a url with no database name when the login name differs from the dev database', () => {
+    expect(
+      scratchDatabaseRefusal(
+        'postgres://scratch:pw@localhost:5434',
+        'postgres://chiban:pw@localhost:5434/chiban',
+      ),
+    ).toBeNull()
+  })
+
+  it('refuses when the effective database name cannot be determined', () => {
+    expect(scratchDatabaseRefusal('postgres://u@localhost:5434/%20', DEV)).toMatch(/database name/)
+  })
+
+  it('refuses an unparseable scratch url', () => {
+    expect(scratchDatabaseRefusal('not a url', DEV)).toMatch(/database name/)
+  })
+
   it('refuses when the dev url is unknown', () => {
     expect(scratchDatabaseRefusal('postgres://dev:secret@localhost:5434/scratch', null)).toMatch(
       /\.env/,
@@ -65,21 +100,29 @@ describe('scratchDatabaseRefusal', () => {
 })
 
 describe('beforeCodeRefusal', () => {
+  const facts = {
+    beforeCommit: 'f5db50fa',
+    beforeTree: 'aaa',
+    headTree: 'bbb',
+    beforeIsAncestor: true,
+    beforeHasPackSuite: true,
+  }
+
+  it('refuses a before commit without src/test/packSuite, naming the commit and the requirement', () => {
+    const refusal = beforeCodeRefusal({ ...facts, beforeHasPackSuite: false })
+    expect(refusal).toMatch(/f5db50fa/)
+    expect(refusal).toMatch(/src\/test\/packSuite/)
+  })
+
   it('refuses a before tree equal to the current tree', () => {
-    expect(
-      beforeCodeRefusal({ beforeTree: 'aaa', headTree: 'aaa', beforeIsAncestor: true }),
-    ).toMatch(/same tree/)
+    expect(beforeCodeRefusal({ ...facts, beforeTree: 'aaa', headTree: 'aaa' })).toMatch(/same tree/)
   })
 
   it('refuses a before commit that is not an ancestor of HEAD', () => {
-    expect(
-      beforeCodeRefusal({ beforeTree: 'aaa', headTree: 'bbb', beforeIsAncestor: false }),
-    ).toMatch(/ancestor/)
+    expect(beforeCodeRefusal({ ...facts, beforeIsAncestor: false })).toMatch(/ancestor/)
   })
 
   it('accepts an earlier commit with a different tree', () => {
-    expect(
-      beforeCodeRefusal({ beforeTree: 'aaa', headTree: 'bbb', beforeIsAncestor: true }),
-    ).toBeNull()
+    expect(beforeCodeRefusal(facts)).toBeNull()
   })
 })

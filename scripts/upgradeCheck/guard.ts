@@ -1,3 +1,5 @@
+import pg from 'pg'
+
 const DATABASE_URL_LINE = /^\s*DATABASE_URL\s*=\s*(.*)$/
 
 export function databaseUrlFromEnvFile(text: string): string | null {
@@ -8,16 +10,26 @@ export function databaseUrlFromEnvFile(text: string): string | null {
   return null
 }
 
-const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]', '0.0.0.0'])
+const LOOPBACK_HOSTS: ReadonlySet<string> = new Set([
+  'localhost',
+  '127.0.0.1',
+  '[::1]',
+  '::1',
+  '0.0.0.0',
+])
 const LOOPBACK = 'loopback'
-const POSTGRES_DEFAULT_PORT = '5432'
 
-function databaseAddress(url: string): string {
-  const parsed = new URL(url)
-  const host = parsed.hostname.toLowerCase()
-  const port = parsed.port === '' ? POSTGRES_DEFAULT_PORT : parsed.port
-  const name = decodeURIComponent(parsed.pathname.slice(1))
-  return `${LOOPBACK_HOSTS.has(host) ? LOOPBACK : host}:${port}/${name}`
+function effectiveAddress(url: string): string | null {
+  try {
+    new URL(url)
+  } catch {
+    return null
+  }
+  const client = new pg.Client(url)
+  const database = client.database?.trim() ?? ''
+  if (database === '') return null
+  const host = client.host.toLowerCase()
+  return `${LOOPBACK_HOSTS.has(host) ? LOOPBACK : host}:${String(client.port)}/${database}`
 }
 
 export function scratchDatabaseRefusal(
@@ -28,19 +40,32 @@ export function scratchDatabaseRefusal(
     return 'export DATABASE_URL pointing at a scratch database'
   }
   if (devUrl === null) return 'cannot read DATABASE_URL from the main checkout .env to compare'
-  if (scratchUrl === devUrl || databaseAddress(scratchUrl) === databaseAddress(devUrl)) {
+  const scratch = effectiveAddress(scratchUrl)
+  if (scratch === null) {
+    return 'cannot determine the effective database name of DATABASE_URL, so it cannot be compared with the dev database'
+  }
+  const dev = effectiveAddress(devUrl)
+  if (dev === null) {
+    return 'cannot determine the effective database name of the dev DATABASE_URL in the main checkout .env'
+  }
+  if (scratch === dev) {
     return 'DATABASE_URL is the dev database from the main checkout .env'
   }
   return null
 }
 
 export interface BeforeCodeFacts {
+  readonly beforeCommit: string
+  readonly beforeHasPackSuite: boolean
   readonly beforeTree: string
   readonly headTree: string
   readonly beforeIsAncestor: boolean
 }
 
 export function beforeCodeRefusal(facts: BeforeCodeFacts): string | null {
+  if (!facts.beforeHasPackSuite) {
+    return `--before commit ${facts.beforeCommit} has no src/test/packSuite, which the renderers import; use a commit that has it (the supported baseline is 1007f14c)`
+  }
   if (facts.beforeTree === facts.headTree) {
     return '--before has the same tree as HEAD for src, packs and drizzle, so both sides would run the same code'
   }
