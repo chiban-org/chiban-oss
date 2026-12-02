@@ -1,5 +1,6 @@
 import type { NoticeRequirementRule, PackRule, StatePack } from '@/features/packs/schema'
 import { XX_PACK } from './index'
+import { XX_RESOLVER_KEY } from './resolver'
 import { xxPackWith } from './variants'
 
 const WETLAND_DETERMINATION_KEY = 'xx.wetland_buffer'
@@ -31,8 +32,12 @@ export function xxWetlandPack(): StatePack {
               ...c,
               abutters: {
                 ...c.abutters,
+                resolverKey: XX_RESOLVER_KEY,
                 roles: ['applicant'],
-                conditionalRoles: [{ role: 'abutter_owner', when: WETLAND_DETERMINATION_KEY }],
+                conditionalRoles: [
+                  { role: 'abutter_owner', when: WETLAND_DETERMINATION_KEY },
+                  { role: 'water_office', when: WETLAND_DETERMINATION_KEY },
+                ],
               },
               noticeRequirementKeys: [...c.noticeRequirementKeys, WETLAND_NOTICE_KEY],
             }
