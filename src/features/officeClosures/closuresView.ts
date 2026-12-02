@@ -1,8 +1,8 @@
 import { and, asc, isNull } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { officeClosures } from '@/db/schema'
-import { activePack } from '@/features/packs/registry'
-import { type CivilDate, civilYear, compareCivil } from '@/types/civilDate'
+import { optionalHolidaysAround } from '@/features/officeClosures/optionalHolidays'
+import { type CivilDate, compareCivil } from '@/types/civilDate'
 
 export interface OfficeClosuresView {
   optionalHolidays: {
@@ -17,13 +17,11 @@ export interface OfficeClosuresView {
 }
 
 function nextOptionalHolidays(today: CivilDate) {
-  const year = civilYear(today)
   const byKey = new Map<
     string,
     { key: string; name: string; citation: string; nextDate: CivilDate }
   >()
-  for (const holiday of [...activePack().holidays(year), ...activePack().holidays(year + 1)]) {
-    if (holiday.status !== 'office_may_close') continue
+  for (const holiday of optionalHolidaysAround(today)) {
     if (compareCivil(holiday.date, today) < 0 || byKey.has(holiday.key)) continue
     byKey.set(holiday.key, {
       key: holiday.key,

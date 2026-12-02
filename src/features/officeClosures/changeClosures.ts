@@ -11,6 +11,7 @@ import { lockClosuresExclusive } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { moveOpenClocks } from '@/features/officeClosures/moveOpenClocks'
 import { moveOpenSubjectDues } from '@/features/officeClosures/moveSubjectDues'
+import { isOptionalHoliday } from '@/features/officeClosures/optionalHolidays'
 import {
   ACTIVE_DAY_INDEX,
   ACTIVE_HOLIDAY_INDEX,
@@ -40,13 +41,6 @@ function insertedId(row: { id: string } | undefined, what: string): string {
     throw new AppError(ErrorIds.DB_INVARIANT, `Inserting ${what} returned no row`)
   }
   return row.id
-}
-
-function optionalHolidayDate(holidayKey: string, year: number): CivilDate | null {
-  const found = activePack()
-    .holidays(year)
-    .find((holiday) => holiday.status === 'office_may_close' && holiday.key === holidayKey)
-  return found?.date ?? null
 }
 
 async function activeRows(tx: Tx) {
@@ -216,7 +210,7 @@ async function applyHolidayObserved(
   return await transactionResult<ClosureMoves, ClosureError>(db, async (tx) => {
     await lockClosuresExclusive(tx)
     const today = await townToday(tx, now, signal)
-    if (optionalHolidayDate(input.holidayKey, civilYear(today)) === null) {
+    if (!isOptionalHoliday(input.holidayKey, today)) {
       return err('not_optional_holiday')
     }
     const [current] = await tx

@@ -181,7 +181,7 @@ New Hampshire and Maine both use `after_filing_windows`, `stay` and no short per
 A town records its own closures under **Settings**, **Office closures**, which anyone who can edit the town's settings may change. There are two kinds:
 
 - A one-off closure: a date and a reason, such as a snow day. It can be recorded after the day has passed.
-- An observed holiday: the town chooses to close on an `office_may_close` holiday from the pack, by its key.
+- An observed holiday: the town chooses to close on an `office_may_close` holiday from the pack, by its key. Settings offers every `office_may_close` holiday in this year's and next year's calendars that has not passed, so a holiday the pack lists only in some years, such as one tied to an election, can be observed in the year before it falls.
 
 Closures are stored in the `office_closures` table with the date each was added and, once taken off, the date it was removed. They are not part of the pack. The **State law** page lists an observed holiday with its citation and "observed by the town".
 
