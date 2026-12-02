@@ -23,7 +23,7 @@ export function presentKeys(keys: readonly (string | null)[]): string[] {
 
 export function isBuildingPermit(classification: string | undefined): boolean {
   const { buildingPermit } = packRoles().classifications
-  return buildingPermit !== null && classification === buildingPermit
+  return classification !== undefined && buildingPermit.includes(classification)
 }
 
 export function keyedByRole<V>(entries: readonly (readonly [string | null, V])[]): Map<string, V> {

@@ -16,6 +16,20 @@ export const KY_CLASSIFICATIONS: ProceedingClassification[] = [
       'A decision on this permit may be appealed to the Board of Adjustment within 30 days after the appellant receives notice of it (KRS 100.261).',
   },
   {
+    key: 'ky.bp_single_family',
+    label: 'Single-family building permit',
+    mandatoryRuleKeys: [],
+    boardKind: null,
+    abutters: null,
+    noticeRequirementKeys: [],
+    requiredSubsteps: [],
+    directIssueAllowed: false,
+    hearing: 'required',
+    recordingRequired: false,
+    appealRights:
+      'A decision on this permit may be appealed to the Board of Adjustment within 30 days after the appellant receives notice of it (KRS 100.261).',
+  },
+  {
     key: 'ky.boa_admin_appeal',
     label: 'Administrative appeal',
     mandatoryRuleKeys: ['ky.boa.appeal_publication_lead'],

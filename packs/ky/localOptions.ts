@@ -1,7 +1,17 @@
 import type { LocalOptionsDeclaration } from '@/features/packs/schema'
+import { KY_STATUTE_IDS, krs } from './urls'
 
 export const KY_LOCAL_OPTIONS: LocalOptionsDeclaration = {
-  options: [],
+  options: [
+    {
+      kind: 'on_off',
+      key: 'single_family_permits',
+      label: 'The city or county issues single-family dwelling permits by ordinance',
+      citation: { label: 'KRS 198B.060(1), (8)', url: krs(KY_STATUTE_IDS.krs198B060) },
+      default: false,
+      gates: { classifications: ['ky.bp_single_family'], provisionKinds: [] },
+    },
+  ],
   townFacts: [],
   constraints: [],
 }

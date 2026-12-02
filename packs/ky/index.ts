@@ -54,7 +54,7 @@ export const KY_PACK: StatePack = {
         description: 'A new building, an addition or an alteration.',
       },
     ],
-    officeClassifications: ['ky.bp_commercial'],
+    officeClassifications: ['ky.bp_commercial', 'ky.bp_single_family'],
   },
   labels: {
     stateLicenseNumber: 'Kentucky license number',
