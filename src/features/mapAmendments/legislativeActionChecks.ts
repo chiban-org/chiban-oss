@@ -5,7 +5,9 @@ import {
   type LegislativeHearingRow,
   legislativeActions,
   legislativeHearings,
+  legislativeReviewRequests,
   type RecommendationRow,
+  type ReviewRequestRow,
 } from '@/db/schema'
 import {
   clockOperationOfLawEffects,
@@ -35,6 +37,26 @@ export async function hasLegislativeAction(db: DbOrTx, applicationId: string): P
     .from(legislativeActions)
     .where(eq(legislativeActions.applicationId, applicationId))
   return rows.length > 0
+}
+
+export async function reviewRequestOf(
+  db: DbOrTx,
+  applicationId: string,
+): Promise<ReviewRequestRow | null> {
+  const [row] = await db
+    .select()
+    .from(legislativeReviewRequests)
+    .where(eq(legislativeReviewRequests.applicationId, applicationId))
+  return row ?? null
+}
+
+export async function requestCheck(
+  db: DbOrTx,
+  applicationId: string,
+): Promise<Result<null, LegislativeActionError>> {
+  const reviewWindow = await byLawClockOf(db, applicationId, 'commission')
+  if (reviewWindow === null || (await reviewRequestOf(db, applicationId)) !== null) return ok(null)
+  return err('no_request')
 }
 
 export async function deadlineCheck(

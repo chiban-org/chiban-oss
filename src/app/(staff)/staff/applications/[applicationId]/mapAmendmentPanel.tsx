@@ -6,6 +6,7 @@ import {
   TransmittalForm,
 } from './mapAmendmentCouncilForms'
 import { ForwardForm, PropertyLocationForm, RecommendationForm } from './mapAmendmentForms'
+import { ReviewRequestForm } from './mapAmendmentReviewForm'
 
 function CouncilSection({ data }: { data: MapAmendmentPanelData }) {
   const { council } = data
@@ -57,6 +58,10 @@ export function MapAmendmentPanel({ data }: { data: MapAmendmentPanelData | null
       {data.canRecord && data.offersRecommendation ? <RecommendationForm data={data} /> : null}
       {data.canRecord && data.offersForward ? (
         <ForwardForm applicationId={data.applicationId} />
+      ) : null}
+      {data.review.text === null ? null : <p>{data.review.text}</p>}
+      {data.canRecord && data.review.offersRequest ? (
+        <ReviewRequestForm applicationId={data.applicationId} today={data.today} />
       ) : null}
       <CouncilSection data={data} />
     </section>

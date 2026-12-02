@@ -41,9 +41,9 @@ async function actionTextOf(db: DbOrTx, applicationId: string): Promise<string |
 export async function loadCouncilPanel(
   db: DbOrTx,
   applicationId: string,
-  forwarded: boolean,
-  state: string,
+  status: { forwarded: boolean; state: string; awaitingRequest: boolean },
 ): Promise<CouncilPanel> {
+  const { forwarded, state } = status
   const transmittal = await transmittalOf(db, applicationId)
   const rows = await db
     .select()
@@ -66,6 +66,10 @@ export async function loadCouncilPanel(
     offersHearing: transmittal !== null && !hearings.some((h) => h.scheduled),
     hearings,
     actionText,
-    offersAction: transmittal !== null && actionText === null && state === 'under_review',
+    offersAction:
+      transmittal !== null &&
+      actionText === null &&
+      state === 'under_review' &&
+      !status.awaitingRequest,
   }
 }

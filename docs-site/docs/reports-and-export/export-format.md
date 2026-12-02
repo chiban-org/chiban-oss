@@ -1705,6 +1705,25 @@ References:
 - `application_id` refers to `applications`
 - `notice_set_id` refers to `notice_sets`
 
+### legislative_review_requests
+
+File: `data/legislative_review_requests.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `application_id`: uuid
+- `recommendation_id`: uuid
+- `filed_on`: date
+- `requested_by`: text
+- `requester_name`: text
+- `document_id`: uuid, nullable
+- `recorded_by`: uuid
+- `recorded_at`: timestamp with time zone
+
+References:
+- `application_id` refers to `applications`
+- `recommendation_id` refers to `map_amendment_recommendations`
+- `document_id` refers to `documents`
+
 ### legislative_transmittals
 
 File: `data/legislative_transmittals.ndjson`. Ordered by application_id.

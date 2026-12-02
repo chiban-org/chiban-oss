@@ -18,6 +18,8 @@ vi.mock('./mapAmendmentActions', () => ({
   forwardWithoutRecommendationAction: vi.fn(),
 }))
 
+vi.mock('./mapAmendmentReviewActions', () => ({ recordReviewRequestAction: vi.fn() }))
+
 const { MapAmendmentPanel } = await import('./mapAmendmentPanel')
 
 afterEach(cleanup)
@@ -40,6 +42,7 @@ const DATA: MapAmendmentPanelData = {
     offersAction: false,
   },
   locationText: null,
+  review: { text: null, offersRequest: false, awaitingRequest: false },
 }
 
 function show(data: MapAmendmentPanelData) {
@@ -109,5 +112,24 @@ describe('the map amendment panel', () => {
     expect(screen.getByRole('button', { name: 'Move the council hearing' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Record the council hearing as held' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Record the legislative action' })).toBeTruthy()
+  })
+
+  it('offers the review request while the recommendation can still be sent to the legislative body', () => {
+    show({
+      ...DATA,
+      offersRecommendation: false,
+      review: {
+        text: 'The recommendation becomes final unless review by the legislative body is asked for by May 25, 2027.',
+        offersRequest: true,
+        awaitingRequest: true,
+      },
+    })
+    expect(
+      screen.getByText(
+        'The recommendation becomes final unless review by the legislative body is asked for by May 25, 2027.',
+      ),
+    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Record the review request' })).toBeTruthy()
+    expect(screen.getByLabelText(/Asked for by/)).toBeTruthy()
   })
 })

@@ -19,6 +19,7 @@ import {
 } from '@/features/mapAmendments/recommendationTypes'
 import { boardMeetings } from './boards'
 import type { DecisionCondition, DecisionVotes } from './decisions'
+import { documents } from './documents'
 import { hearings } from './hearings'
 import { noticeSets } from './notices'
 import { applications } from './projects'
@@ -120,3 +121,27 @@ export const noticeLocations = pgTable('notice_locations', {
   recordedBy: uuid('recorded_by').notNull(),
   recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
 })
+
+export const REVIEW_REQUESTERS = ['aggrieved_person', 'legislative_body'] as const
+
+export const legislativeReviewRequests = pgTable(
+  'legislative_review_requests',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    applicationId: uuid('application_id')
+      .notNull()
+      .references(() => applications.id),
+    recommendationId: uuid('recommendation_id')
+      .notNull()
+      .references(() => mapAmendmentRecommendations.id),
+    filedOn: date('filed_on', { mode: 'string' }).notNull(),
+    requestedBy: text('requested_by', { enum: REVIEW_REQUESTERS }).notNull(),
+    requesterName: text('requester_name').notNull(),
+    documentId: uuid('document_id').references(() => documents.id),
+    recordedBy: uuid('recorded_by').notNull(),
+    recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('legislative_review_requests_application_idx').on(t.applicationId)],
+)
+
+export type ReviewRequestRow = typeof legislativeReviewRequests.$inferSelect

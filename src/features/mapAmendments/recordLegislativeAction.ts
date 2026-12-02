@@ -19,7 +19,12 @@ import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { isAfterTownToday } from '@/features/town/today'
 import { err, ok, type Result } from '@/types/result'
-import { deadlineCheck, hasLegislativeAction, ownHearingCheck } from './legislativeActionChecks'
+import {
+  deadlineCheck,
+  hasLegislativeAction,
+  ownHearingCheck,
+  requestCheck,
+} from './legislativeActionChecks'
 import {
   type ActionKind,
   actionProblem,
@@ -67,6 +72,8 @@ async function checkAction(
   }
   if (input.votedOn < transmittal.transmittedOn) return err('before_transmittal')
   if (await hasLegislativeAction(tx, input.applicationId)) return err('already_acted')
+  const requested = await requestCheck(tx, input.applicationId)
+  if (!requested.ok) return requested
   const deadline = await deadlineCheck(tx, input, recommendation)
   if (!deadline.ok) return deadline
   const kind = classifyAction(

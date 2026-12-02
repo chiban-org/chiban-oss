@@ -14,6 +14,7 @@ import { type CouncilPanel, loadCouncilPanel } from './councilPanelView'
 import { commissionClocksOf } from './recommendationClocks'
 import { latestRecommendation } from './recommendationRows'
 import type { RecommendationResult } from './recommendationTypes'
+import { loadReviewPanel, type ReviewPanel } from './reviewPanelView'
 
 export interface MapAmendmentPanelData {
   applicationId: string
@@ -25,6 +26,7 @@ export interface MapAmendmentPanelData {
   meetings: { id: string; text: string }[]
   today: CivilDate
   council: CouncilPanel
+  review: ReviewPanel
   locationText: string | null
 }
 
@@ -82,6 +84,7 @@ export async function loadMapAmendmentPanel(
   const forwarded = latest !== null && latest.result !== 'tie'
   const reviewing = app.state === 'under_review' && !forwarded
   const open = await commissionClocksOf(db, applicationId, ['running', 'overdue'])
+  const review = await loadReviewPanel(db, applicationId, latest)
   return {
     applicationId,
     canRecord,
@@ -91,7 +94,12 @@ export async function loadMapAmendmentPanel(
     hearings: await heldHearings(db, applicationId),
     meetings: await boardMeetingChoices(db, boardOfApplication(app)),
     today,
-    council: await loadCouncilPanel(db, applicationId, forwarded, app.state),
+    council: await loadCouncilPanel(db, applicationId, {
+      forwarded,
+      state: app.state,
+      awaitingRequest: review.awaitingRequest,
+    }),
+    review,
     locationText: (await noticePropertyLocation(db, applicationId)) || null,
   }
 }

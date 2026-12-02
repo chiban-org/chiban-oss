@@ -18,7 +18,7 @@ const REFUSALS: Readonly<Record<string, string>> = {
   clock_not_lapsed: 'The commission still has time to recommend.',
   clock_waived: 'The applicant waived the commission time, so the case waits for its vote.',
   no_recommendation: 'Record the commission recommendation, or send the case forward, first.',
-  before_recommendation: 'The case cannot be sent before the commission recommendation.',
+  before_recommendation: 'The date cannot be before the commission recommendation.',
   already_transmitted: 'The case was already sent to the legislative body.',
   not_transmitted: 'Record that the case was sent to the legislative body first.',
   before_transmittal: 'The vote cannot be before the case was sent to the legislative body.',
@@ -34,6 +34,12 @@ const REFUSALS: Readonly<Record<string, string>> = {
   appeal_filed:
     'An appeal was filed against the outcome by operation of law, so it cannot be replaced.',
   fees_incomplete: 'Fees due at approval are not paid.',
+  no_request:
+    'The legislative body acts on this case only after someone asks it to review the recommendation. Record the review request first.',
+  no_review_window: 'This case has no period for asking the legislative body to review it.',
+  request_late:
+    'The request was filed after the last day to ask for review, so the recommendation is final.',
+  already_requested: 'A review request is already recorded.',
 }
 
 export function mapAmendmentRefusal(error: unknown): string {
