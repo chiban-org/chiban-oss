@@ -42,7 +42,11 @@ function codeBoardOption(key: string, label: string): OnOffOption {
 
 export const XX_CITATION_OPTIONS: OnOffOption[] = [
   codeBoardOption('xx.code_board', 'The town has a code board'),
-  codeBoardOption('xx.code_board_zoning', 'The code board hears zoning citations'),
+  {
+    ...codeBoardOption('xx.code_board_zoning', 'The code board hears zoning citations'),
+    requires: { option: 'xx.code_board', is: true },
+    help: 'Whether the code board may hear zoning citations is unsettled in Vellmora.',
+  },
   codeBoardOption('xx.citation_business_days', 'Count the citation response in business days'),
 ]
 

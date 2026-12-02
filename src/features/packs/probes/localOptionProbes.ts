@@ -10,6 +10,7 @@ import type { LocalOptionsBody } from '@/features/localOptions/schema'
 import type {
   ChoiceOption,
   LocalOption,
+  LocalOptionCondition,
   LocalOptionConstraint,
   LocalOptionsDeclaration,
   LocalOptionValues,
@@ -98,8 +99,42 @@ const modelProbe = (mutate: (decl: LocalOptionsDeclaration) => LocalOptionsDecla
 const issuesProbe = (mutate: (decl: LocalOptionsDeclaration) => LocalOptionsDeclaration) =>
   declarationProbe(mutate, observeIssues)
 
+function requiresProbe(
+  key: string,
+  prepare: LocalOptionCondition,
+  mutate: (condition: LocalOptionCondition) => LocalOptionCondition,
+): FieldProbe {
+  const withRequires = (decl: LocalOptionsDeclaration, requires: LocalOptionCondition) =>
+    mapOption(decl, key, (option) => ({ ...option, requires }))
+  const requiresOf = (decl: LocalOptionsDeclaration): LocalOptionCondition =>
+    decl.options.find((option) => option.key === key)?.requires ?? prepare
+  return probe<LocalOptionsDeclaration>({
+    base: () => XX_LOCAL_OPTIONS,
+    prepare: (decl) => withRequires(decl, prepare),
+    mutate: (decl) => withRequires(decl, mutate(requiresOf(decl))),
+    observe: (decl) => observeIssues(decl),
+  })
+}
+
 export function localOptionProbes(): Record<string, FieldProbe> {
   return {
+    'local_option.help': modelProbe((decl) =>
+      mapOption(decl, CODE_KEY, (option) => ({ ...option, help: 'Ask the state first.' })),
+    ),
+    'local_option.requires.option': requiresProbe(
+      CODE_KEY,
+      { option: PERMITS_KEY, is: true },
+      () => ({ option: CODE_KEY, is: true }),
+    ),
+    'local_option.requires.is': requiresProbe(CODE_KEY, { option: PERMITS_KEY, is: true }, () => ({
+      option: PERMITS_KEY,
+      is: false,
+    })),
+    'local_option.requires.in': requiresProbe(
+      PERMITS_KEY,
+      { option: CODE_KEY, in: ['xx.code.a'] },
+      () => ({ option: CODE_KEY, in: ['xx.code.b'] }),
+    ),
     'local_option.key': modelProbe((decl) =>
       mapOption(decl, CODE_KEY, (option) => ({ ...option, key: 'xx.code_renamed' })),
     ),

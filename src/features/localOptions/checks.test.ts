@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { packById } from '@/features/packs/registry'
 import type { LocalOptionValue } from '@/features/packs/schema'
+import { XX_CITATION } from '@/test/packs/xx/citation'
 import { XX_CODE_OPTION, XX_LOCAL_OPTIONS, XX_PERMITS_OPTION } from '@/test/packs/xx/localOptions'
 import { localOptionIssues } from './checks'
 import type { LocalOptionsBody } from './schema'
@@ -84,5 +85,22 @@ describe('local option issues', () => {
     expect(localOptionIssues(meBody('me.code.mubec', 4001), me)).toEqual([])
     expect(localOptionIssues(meBody('me.code.mubc', 4000), me)).toEqual([])
     expect(localOptionIssues(meBody(null, 4000), me)).toEqual([])
+  })
+
+  it('asks for the parent option before a child option is turned on', () => {
+    const decl = XX_CITATION.manifest.localOptions
+    const issue = {
+      path: 'values.xx.code_board_zoning',
+      message: 'turn on "The town has a code board" first',
+    }
+    expect(
+      localOptionIssues(body({ 'xx.code_board': false, 'xx.code_board_zoning': true }), decl),
+    ).toContainEqual(issue)
+    expect(
+      localOptionIssues(body({ 'xx.code_board': true, 'xx.code_board_zoning': true }), decl),
+    ).not.toContainEqual(issue)
+    expect(
+      localOptionIssues(body({ 'xx.code_board': false, 'xx.code_board_zoning': false }), decl),
+    ).not.toContainEqual(issue)
   })
 })

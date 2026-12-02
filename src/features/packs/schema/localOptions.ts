@@ -11,12 +11,18 @@ const LocalOptionGatesSchema = z.object({
   classifications: z.array(z.string().min(1)),
   provisionKinds: z.array(z.enum(GATEABLE_PROVISION_KINDS)),
 })
+export const LocalOptionConditionSchema = z.union([
+  z.object({ option: z.string().min(1), is: z.boolean() }),
+  z.object({ option: z.string().min(1), in: z.array(z.string().min(1)).min(1) }),
+])
 const optionBase = {
   key: z.string().min(1),
   label: z.string().min(1),
   historyLabel: z.string().min(1).optional(),
   citation: OptionCitationSchema,
   gates: LocalOptionGatesSchema,
+  help: z.string().min(1).optional(),
+  requires: LocalOptionConditionSchema.optional(),
 }
 export const OnOffOptionSchema = z.object({
   ...optionBase,
@@ -51,10 +57,6 @@ export const LocalOptionsDeclarationSchema = z.object({
   townFacts: z.array(TownFactSchema),
   constraints: z.array(LocalOptionConstraintSchema),
 })
-export const LocalOptionConditionSchema = z.union([
-  z.object({ option: z.string().min(1), is: z.boolean() }),
-  z.object({ option: z.string().min(1), in: z.array(z.string().min(1)).min(1) }),
-])
 export type LocalOption = z.infer<typeof LocalOptionSchema>
 export type OnOffOption = z.infer<typeof OnOffOptionSchema>
 export type ChoiceOption = z.infer<typeof ChoiceOptionSchema>
