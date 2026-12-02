@@ -186,6 +186,14 @@ describe('owners', () => {
   })
 })
 
+describe('classification roles', () => {
+  it('lists owners on every NH classification', async () => {
+    for (const key of ['nh.pb_site_plan', 'nh.zba_variance']) {
+      expect(owners(await resolve(['SW'], key)).map((r) => r.name)).toEqual(['Wren, Isolde'])
+    }
+  })
+})
+
 describe('condominiums and parks', () => {
   async function makeCondo(name: string) {
     await handle.db.insert(parcelAliases).values({
