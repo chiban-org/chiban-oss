@@ -4,7 +4,7 @@ import { templateKindsForPack } from '@/features/templates/kinds/packTemplateKin
 import { TEMPLATE_KINDS } from '@/features/templates/templateSchema'
 import { XX_CITATION } from '@/test/packs/xx/citation'
 
-const CITATION_KINDS: readonly string[] = ['citation']
+const CITATION_KINDS: readonly string[] = ['citation', 'citation_final_order']
 
 describe('template kinds offered by the pack', () => {
   it.each(['nh', 'me'])('offers %s no citation kinds', (id) =>
@@ -17,5 +17,6 @@ describe('template kinds offered by the pack', () => {
   it('offers the citation kind when the pack has a citation rule', () =>
     withPackForTest(XX_CITATION, () => {
       expect(templateKindsForPack()).toContain('citation')
+      expect(templateKindsForPack()).toContain('citation_final_order')
     }))
 })

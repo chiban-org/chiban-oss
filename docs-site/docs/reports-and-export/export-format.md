@@ -713,6 +713,36 @@ References:
 - `final_inspection_id` refers to `inspections`
 - `document_id` refers to `documents`
 
+### citation_final_orders
+
+File: `data/citation_final_orders.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `citation_id`: uuid
+- `kind`: text
+- `entered_on`: date
+- `findings`: text, nullable
+- `fine_cents`: integer, nullable
+- `remedy_text`: text, nullable
+- `remedy_due_on`: date, nullable
+- `fine_if_not_remedied_cents`: integer, nullable
+- `remedy_result`: text, nullable
+- `remedy_result_on`: date, nullable
+- `appeal_waived`: boolean
+- `appeal_due`: jsonb, nullable
+- `appeal_filed_on`: date, nullable
+- `notice_sent_on`: date, nullable
+- `notice_method`: text, nullable
+- `document_id`: uuid, nullable
+- `superseded_at`: timestamp with time zone, nullable
+- `superseded_reason`: text, nullable
+- `entered_by`: uuid, nullable
+- `created_at`: timestamp with time zone
+
+References:
+- `citation_id` refers to `citations`
+- `document_id` refers to `documents`
+
 ### citation_fine_schedule
 
 File: `data/citation_fine_schedule.ndjson`. Ordered by id.

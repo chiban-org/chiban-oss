@@ -1,13 +1,22 @@
-import { eq } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
-import { type CitationRow, citations } from '@/db/schema'
+import {
+  type CitationRow,
+  citationFinalOrders,
+  citations,
+  enforcementFines,
+  type FinalOrderRow,
+  ledgerAllocations,
+} from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { recordCitationFine } from '@/features/citations/citationFines'
+import { liveFinalOrderOf } from '@/features/citations/finalOrders'
 import { payableFineCents } from '@/features/citations/issueChecks'
 import { townToday } from '@/features/town/today'
+import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -29,6 +38,45 @@ export interface CitationResponseInput {
 async function lockCitation(tx: Tx, id: string): Promise<CitationRow | null> {
   const [row] = await tx.select().from(citations).where(eq(citations.id, id)).for('update')
   return row ?? null
+}
+
+async function supersedeDefaultOrder(
+  tx: Tx,
+  actor: Actor,
+  input: { citation: CitationRow; order: FinalOrderRow; receivedOn: CivilDate; now: Date },
+  signal: AbortSignal,
+): Promise<boolean> {
+  const fines = await tx
+    .select({ id: enforcementFines.id })
+    .from(enforcementFines)
+    .where(eq(enforcementFines.citationId, input.citation.id))
+  const fineIds = fines.map((f) => f.id)
+  if (fineIds.length > 0) {
+    const [paid] = await tx
+      .select({ id: ledgerAllocations.id })
+      .from(ledgerAllocations)
+      .where(inArray(ledgerAllocations.fineId, fineIds))
+      .limit(1)
+    if (paid !== undefined) return false
+    await tx.delete(enforcementFines).where(inArray(enforcementFines.id, fineIds))
+  }
+  const reason = `A timely response dated ${formatCivilDate(input.receivedOn)} was entered after the default order.`
+  await tx
+    .update(citationFinalOrders)
+    .set({ supersededAt: input.now, supersededReason: reason })
+    .where(eq(citationFinalOrders.id, input.order.id))
+  await writeAudit(
+    tx,
+    {
+      actor: { kind: 'user', userId: actor.userId },
+      action: 'enforcement.citation_default_superseded',
+      entityType: 'citation_final_order',
+      entityId: input.order.id,
+      after: { receivedOn: input.receivedOn, removedFineIds: fineIds },
+    },
+    signal,
+  )
+  return true
 }
 
 async function applyResponse(
@@ -82,12 +130,23 @@ export async function recordCitationResponse(
   return await transactionResult(db, async (tx: Tx) => {
     const citation = await lockCitation(tx, input.citationId)
     if (citation === null) return err('not_found')
-    if (citation.status !== 'issued') return err('not_open')
+    const order = citation.status === 'final_order' ? await liveFinalOrderOf(tx, citation.id) : null
+    const defaultOrder = order?.kind === 'default_no_response' ? order : null
+    if (citation.status !== 'issued' && defaultOrder === null) return err('not_open')
     if (input.receivedOn < citation.issuedOn) return err('before_issue')
     if (input.receivedOn > (await townToday(tx, now, signal))) return err('future_date')
     if (input.receivedOn > citation.responseDue.due) return err('late')
+    if (defaultOrder !== null) {
+      const superseded = await supersedeDefaultOrder(
+        tx,
+        actor,
+        { citation, order: defaultOrder, receivedOn: input.receivedOn, now },
+        signal,
+      )
+      if (!superseded) return err('default_fine_paid')
+    }
     await applyResponse(tx, actor, citation, input, signal)
-    return ok({ supersededFinalOrderId: null })
+    return ok({ supersededFinalOrderId: defaultOrder?.id ?? null })
   })
 }
 

@@ -9,6 +9,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
 import type { SubjectDue } from '@/features/clocks/subjectDue'
@@ -124,3 +125,63 @@ export const citations = pgTable(
 )
 
 export type CitationRow = typeof citations.$inferSelect
+
+export const FINAL_ORDER_KINDS = [
+  'default_no_response',
+  'default_no_appearance',
+  'hearing_upheld',
+  'hearing_dismissed',
+] as const
+export type FinalOrderKind = (typeof FINAL_ORDER_KINDS)[number]
+export const FINAL_NOTICE_METHODS = [
+  'first_class_mail',
+  'certified_mail',
+  'personal_delivery',
+  'left_at_residence',
+] as const
+export type FinalNoticeMethod = (typeof FINAL_NOTICE_METHODS)[number]
+export const REMEDY_RESULTS = ['remedied', 'not_remedied'] as const
+
+export const citationFinalOrders = pgTable(
+  'citation_final_orders',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    citationId: uuid('citation_id')
+      .notNull()
+      .references(() => citations.id),
+    kind: text('kind', { enum: FINAL_ORDER_KINDS }).notNull(),
+    enteredOn: date('entered_on', { mode: 'string' }).notNull(),
+    findings: text('findings'),
+    fineCents: integer('fine_cents'),
+    remedyText: text('remedy_text'),
+    remedyDueOn: date('remedy_due_on', { mode: 'string' }),
+    fineIfNotRemediedCents: integer('fine_if_not_remedied_cents'),
+    remedyResult: text('remedy_result', { enum: REMEDY_RESULTS }),
+    remedyResultOn: date('remedy_result_on', { mode: 'string' }),
+    appealWaived: boolean('appeal_waived').notNull(),
+    appealDue: jsonb('appeal_due').$type<SubjectDue>(),
+    appealFiledOn: date('appeal_filed_on', { mode: 'string' }),
+    noticeSentOn: date('notice_sent_on', { mode: 'string' }),
+    noticeMethod: text('notice_method', { enum: FINAL_NOTICE_METHODS }),
+    documentId: uuid('document_id').references(() => documents.id),
+    supersededAt: timestamp('superseded_at', { withTimezone: true }),
+    supersededReason: text('superseded_reason'),
+    enteredBy: uuid('entered_by'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('citation_final_orders_live_idx')
+      .on(t.citationId)
+      .where(sql`${t.supersededAt} is null`),
+    check(
+      'citation_final_orders_waiver',
+      sql`${t.appealWaived} = (${t.kind} in ('default_no_response', 'default_no_appearance')) and ${t.appealWaived} = (${t.appealDue} is null)`,
+    ),
+    check(
+      'citation_final_orders_findings',
+      sql`${t.kind} not in ('hearing_upheld', 'hearing_dismissed') or ${t.findings} is not null`,
+    ),
+  ],
+)
+
+export type FinalOrderRow = typeof citationFinalOrders.$inferSelect

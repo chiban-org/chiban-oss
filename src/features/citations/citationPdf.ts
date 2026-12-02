@@ -1,5 +1,5 @@
 import type { DbOrTx, Tx } from '@/db/client'
-import type { CitationRow } from '@/db/schema'
+import type { CitationRow, FinalOrderKind, FinalOrderRow } from '@/db/schema'
 import { activeEnforcementBoard } from '@/features/citations/enforcementBoard'
 import { maximumFineCents, payableFineCents } from '@/features/citations/issueChecks'
 import { attachDocument } from '@/features/documents/attach'
@@ -125,4 +125,64 @@ export async function storeCitationDocument(
     signal,
   )
   return attached.documentId
+}
+
+const OUTCOME_TEXT: Readonly<Record<FinalOrderKind, string>> = {
+  hearing_dismissed: 'The citation is dismissed.',
+  hearing_upheld: 'The citation is upheld.',
+  default_no_response: 'No payment or written request for a hearing was received in time.',
+  default_no_appearance: 'The person did not appear at the hearing.',
+}
+
+const DEFAULT_KINDS: readonly FinalOrderKind[] = ['default_no_response', 'default_no_appearance']
+
+function orderFineCents(citation: CitationRow, order: FinalOrderRow): number | null {
+  if (order.fineCents !== null) return order.fineCents
+  return DEFAULT_KINDS.includes(order.kind) ? payableFineCents(citation) : null
+}
+
+export function finalOrderDocumentInput(input: {
+  citation: CitationRow
+  order: FinalOrderRow
+  rule: CitationRule
+  boardName: string | null
+  frame: DocumentFrame
+}): DocumentInput {
+  const { citation, order, rule } = input
+  const fine = orderFineCents(citation, order)
+  const identity = citationValues({
+    citation,
+    rule,
+    property: '',
+    officerTitle: '',
+    boardName: input.boardName ?? '',
+  })
+  return {
+    subtitle: citation.number,
+    frame: input.frame,
+    context: {
+      values: {
+        ...identity,
+        'finalOrder.citationNumber': citation.number,
+        'finalOrder.enteredOn': formatCivilDate(order.enteredOn),
+        'finalOrder.outcome': OUTCOME_TEXT[order.kind],
+        'finalOrder.fine': fine === null ? 'None' : formatCents(fine),
+        'finalOrder.remedy': order.remedyText ?? 'None',
+        'finalOrder.remedyDueOn':
+          order.remedyDueOn === null ? 'None' : formatCivilDate(order.remedyDueOn),
+      },
+      sections: new Map([
+        [
+          'finalOrder.findings',
+          order.findings === null ? [] : [{ kind: 'paragraph', text: order.findings }],
+        ],
+      ]),
+      locked: new Map([
+        [
+          'finalOrder.appealText',
+          DEFAULT_KINDS.includes(order.kind) ? rule.texts.defaultOrder : rule.texts.appealRights,
+        ],
+      ]),
+    },
+  }
 }

@@ -131,6 +131,12 @@ describe('renderTemplate', () => {
       'citation.respondBy',
       'citation.property',
       'citation.boardName',
+      'finalOrder.citationNumber',
+      'finalOrder.enteredOn',
+      'finalOrder.outcome',
+      'finalOrder.fine',
+      'finalOrder.remedy',
+      'finalOrder.remedyDueOn',
     ])
   })
 

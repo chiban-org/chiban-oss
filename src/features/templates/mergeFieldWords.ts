@@ -102,6 +102,12 @@ export function mergeFieldLabelsFor(words: MergeFieldWords): Record<MergeField, 
     'citation.respondBy': 'Date to pay or ask for a hearing by',
     'citation.property': 'Property',
     'citation.boardName': 'Name of the code enforcement board',
+    'finalOrder.citationNumber': 'Citation number',
+    'finalOrder.enteredOn': 'Date the final order was entered',
+    'finalOrder.outcome': 'What the final order decides',
+    'finalOrder.fine': 'Fine ordered',
+    'finalOrder.remedy': 'What must be done to remedy the violation',
+    'finalOrder.remedyDueOn': 'Date the remedy is due',
   }
 }
 

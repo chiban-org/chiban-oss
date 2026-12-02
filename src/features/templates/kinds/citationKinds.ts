@@ -50,3 +50,43 @@ export const CITATION_KIND: DocumentKindDef = {
     signature('code_enforcement_officer'),
   ),
 }
+
+export const CITATION_FINAL_ORDER_KIND: DocumentKindDef = {
+  label: 'Final order',
+  title: 'Final order',
+  record: 'Final order on a code enforcement citation',
+  scale: 'document',
+  fields: [
+    'finalOrder.citationNumber',
+    'finalOrder.enteredOn',
+    'finalOrder.outcome',
+    'finalOrder.fine',
+    'finalOrder.remedy',
+    'finalOrder.remedyDueOn',
+    'citation.number',
+    'citation.issuedAt',
+    'citation.violatorName',
+    'citation.violatorAddress',
+    'citation.offenseAt',
+    'citation.ordinanceSection',
+    'citation.boardName',
+  ],
+  sections: [{ name: 'finalOrder.findings', label: 'Findings of the board' }],
+  locked: ['finalOrder.appealText'],
+  defaultDoc: doc(
+    fields([
+      ['Citation number', 'finalOrder.citationNumber'],
+      ['To', 'citation.violatorName'],
+      ['Address', 'citation.violatorAddress'],
+      ['Ordinance section', 'citation.ordinanceSection'],
+      ['Entered', 'finalOrder.enteredOn'],
+      ['Outcome', 'finalOrder.outcome'],
+      ['Fine', 'finalOrder.fine'],
+      ['Remedy', 'finalOrder.remedy'],
+      ['Remedy due', 'finalOrder.remedyDueOn'],
+    ]),
+    heading('Findings'),
+    section('finalOrder.findings'),
+    locked('finalOrder.appealText'),
+  ),
+}

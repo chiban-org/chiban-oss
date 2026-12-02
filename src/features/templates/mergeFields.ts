@@ -96,6 +96,12 @@ export const MERGE_FIELDS = [
   'citation.respondBy',
   'citation.property',
   'citation.boardName',
+  'finalOrder.citationNumber',
+  'finalOrder.enteredOn',
+  'finalOrder.outcome',
+  'finalOrder.fine',
+  'finalOrder.remedy',
+  'finalOrder.remedyDueOn',
 ] as const
 
 export type MergeField = (typeof MERGE_FIELDS)[number]

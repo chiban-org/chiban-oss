@@ -13,7 +13,7 @@ import {
   HEARING_NOTICE_KIND,
   NOTICE_OF_DECISION_KIND,
 } from '@/features/templates/kinds/boardDocumentKinds'
-import { CITATION_KIND } from '@/features/templates/kinds/citationKinds'
+import { CITATION_FINAL_ORDER_KIND, CITATION_KIND } from '@/features/templates/kinds/citationKinds'
 import {
   COUNSEL_PACKET_COVER_KIND,
   ENFORCEMENT_ORDER_KIND,
@@ -45,6 +45,7 @@ export const DOCUMENT_KINDS: Record<TemplateKind, DocumentKindDef> = {
   permit_decision_letter: PERMIT_DECISION_LETTER_KIND,
   incomplete_notice: INCOMPLETE_NOTICE_KIND,
   citation: CITATION_KIND,
+  citation_final_order: CITATION_FINAL_ORDER_KIND,
 }
 
 const BY_KIND: ReadonlyMap<string, DocumentKindDef> = new Map(Object.entries(DOCUMENT_KINDS))

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Tx } from '@/db/client'
 import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
+import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
 import { startClocksWhenPackUses } from '@/features/clocks/startClocks'
 import { planDeliveries } from '@/features/decisions/delivery'
 import { loadDeliveryGroups } from '@/features/decisions/deliveryView'
@@ -44,5 +45,12 @@ describe('legal features under the New Hampshire pack', () => {
 
   it('starts no clocks when a hearing is held, without a query', async () => {
     await startClocksWhenPackUses(unqueryable, 'any-application', 'hearing_held', today, signal)
+  })
+
+  it('enters no citation default order without a query', async () => {
+    expect(await enterDefaultFinalOrders(unqueryable, today, signal)).toEqual({
+      entered: [],
+      failures: [],
+    })
   })
 })
