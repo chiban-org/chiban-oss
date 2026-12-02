@@ -1,3 +1,4 @@
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import { checkAdjustment } from '@/features/clocks/adjustClock'
 import {
   computeRuleDue,
@@ -10,6 +11,7 @@ import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import type { ClockRule, FactCondition, LocalOptionValues } from '@/features/packs/schema'
 import { XX_COUNTING, xxHolidays } from '@/test/packs/xx/calendar'
 import { XX_CONTINUOUS } from '@/test/packs/xx/continuousLead'
+import { XX_MA_CLOCKS } from '@/test/packs/xx/mapAmendmentRules'
 import { XX_OPTION_CLOCK_RULE } from '@/test/packs/xx/optionClock'
 import type { CivilDate } from '@/types/civilDate'
 import { type FieldProbe, probe } from './probe'
@@ -18,6 +20,10 @@ type OptionFact = Extract<FactCondition, { fact: 'localOption' }>
 
 const calendar = buildTownCalendar({ holidays: xxHolidays, counting: XX_COUNTING }, [])
 const SUNDAY_RAW_HEARING = '2027-04-18' as CivilDate
+const CLOSED_ON = '2027-03-10' as CivilDate
+const closedCalendar = buildTownCalendar({ holidays: xxHolidays, counting: XX_COUNTING }, [
+  { kind: 'one_off', closedOn: CLOSED_ON, reason: 'Water main', removedOn: null },
+])
 const BASE_FACTS: ProjectFacts = { classification: null, dwellingUnits: null, afterTheFact: false }
 const BASE_CONDITION: OptionFact = { fact: 'localOption', option: 'xx.code', is: 'xx.code.b' }
 const SNAPSHOTS: LocalOptionValues[] = [
@@ -32,6 +38,17 @@ const OTHER_OPTION: OptionFact = { fact: 'localOption', option: 'xx.permits_issu
 function withoutContinuous(rule: ClockRule): ClockRule {
   const { continuous: _continuous, ...rest } = rule
   return rest
+}
+
+function withoutClosureRelief(rule: ClockRule): ClockRule {
+  const { closureRelief: _closureRelief, ...rest } = rule
+  return rest
+}
+
+function courtWindow(): ClockRule {
+  const rule = XX_MA_CLOCKS.find((r) => r.clockType === 'filing_window')
+  if (rule === undefined) throw new AppError(ErrorIds.PACK_UNKNOWN_RULE, 'no xx filing window')
+  return { ...rule, closureRelief: false }
 }
 
 function conditionProbe(
@@ -66,6 +83,17 @@ export function clockShapeProbes(): Record<string, FieldProbe> {
       mutate: withoutContinuous,
       observe: (rule) =>
         computeRuleDue(rule, { unit: 'days', value: 14 }, SUNDAY_RAW_HEARING, calendar),
+    }),
+    'clock.closureRelief': probe<ClockRule>({
+      base: courtWindow,
+      mutate: withoutClosureRelief,
+      observe: (rule) =>
+        computeRuleDue(
+          rule,
+          { unit: 'days', value: 30 },
+          '2027-02-08' as CivilDate,
+          closedCalendar,
+        ),
     }),
     'clock.allowedAdjustments': probe<ClockRule>({
       base: () => XX_OPTION_CLOCK_RULE,

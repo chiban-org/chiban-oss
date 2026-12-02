@@ -126,6 +126,7 @@ export function dueInputFor(
     holidays: calendar.asOf(start),
     policy: calendar.policy,
     ...(rule.continuous === true ? { continuous: true as const } : {}),
+    ...(rule.closureRelief === false ? { officeClosureRelief: false as const } : {}),
   }
 }
 

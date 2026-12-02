@@ -94,6 +94,7 @@ export const ClockRuleSchema = z
     satisfiedByRecommendation: z.literal(true).optional(),
     onlyIfHearingScheduled: z.literal(true).optional(),
     continuous: z.literal(true).optional(),
+    closureRelief: z.literal(false).optional(),
     overridePolicy: OverridePolicySchema,
   })
   .refine(
