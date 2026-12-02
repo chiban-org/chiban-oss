@@ -5,6 +5,7 @@ import type { DueResult } from '@/features/clocks/computeDue'
 import { describeCounting } from '@/features/clocks/describeCounting'
 import { describeMeetingBound, meetingBoundTiming } from '@/features/clocks/meetingBoundTiming'
 import { effectiveNoticeLeadDays } from '@/features/clocks/noticeLead'
+import { timedRule } from '@/features/clocks/recurrenceRule'
 import { townSettingValue } from '@/features/clocks/resolvedLength'
 import {
   computeRuleDue,
@@ -36,6 +37,8 @@ export async function resolveClockLength(
   return resolveRuleLength(rule, facts, setting, townValue)
 }
 
+export type RecordedStartEvent = 'review_recorded'
+
 export interface NewClockInput {
   applicationId: string
   rule: ClockRule
@@ -46,6 +49,7 @@ export interface NewClockInput {
   calendar?: MeetingCalendar
   townCalendar?: TownCalendar
   lengthOverrideDays?: number
+  recordedEvent?: RecordedStartEvent
 }
 
 export async function createClock(
@@ -53,7 +57,8 @@ export async function createClock(
   input: NewClockInput,
   signal: AbortSignal,
 ): Promise<string> {
-  const { applicationId, rule, event, onDate, pack } = input
+  const { applicationId, event, onDate, pack } = input
+  const rule = timedRule(input.rule, input.recordedEvent ?? event)
   const resolved = await resolveClockLength(tx, rule, input.facts, pack, signal)
   const length: ResolvedLength =
     input.lengthOverrideDays === undefined
@@ -85,7 +90,7 @@ export async function createClock(
       ruleKey: rule.key,
       ruleVersion: rule.version,
       packVersion: pack.version,
-      startEvent: event,
+      startEvent: input.recordedEvent ?? event,
       startDate: onDate,
       lengthValue: length.value,
       lengthUnit: length.unit,

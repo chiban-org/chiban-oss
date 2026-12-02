@@ -30,6 +30,11 @@ export const START_EVENT_LABELS: Record<string, string> = {
   judgment_entered: 'Judgment entered',
   rtk_request_received: 'Request received',
   rtk_time_statement: 'Time statement made',
+  review_hearing_scheduled: 'Review hearing scheduled',
+}
+
+export const RECORDED_EVENT_LABELS: Record<string, string> = {
+  review_recorded: 'Review recorded',
 }
 
 export interface ClockExplanation {
@@ -116,7 +121,10 @@ export function explainClock(
     ruleKey: clock.ruleKey,
     ruleVersion: clock.ruleVersion,
     packVersion: clock.packVersion,
-    startEvent: START_EVENT_LABELS[clock.startEvent] ?? clock.startEvent,
+    startEvent:
+      START_EVENT_LABELS[clock.startEvent] ??
+      RECORDED_EVENT_LABELS[clock.startEvent] ??
+      clock.startEvent,
     startDate: clock.startDate as CivilDate,
     countingMethod: clock.countingMethod,
     computedDue: clock.computedDue as CivilDate,

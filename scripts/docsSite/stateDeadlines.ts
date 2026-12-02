@@ -59,6 +59,7 @@ const START_EVENTS: Record<StartEvent, string> = {
   judgment_entered: 'the court enters judgment',
   rtk_request_received: 'the request is received',
   rtk_time_statement: 'the town states the time it needs',
+  review_hearing_scheduled: 'the review hearing',
 }
 
 const WHOSE: Record<ClockRule['whose'], string> = {

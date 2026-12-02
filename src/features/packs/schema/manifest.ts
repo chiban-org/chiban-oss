@@ -19,6 +19,7 @@ import {
   CivilPenaltyRuleSchema,
   CureNoticeRuleSchema,
 } from './enforcement'
+import { followUpIssues } from './followUpIssues'
 import { type LocalOptionsDeclaration, LocalOptionsDeclarationSchema } from './localOptions'
 import { contractReferenceIssues } from './manifestReferences'
 import { operationOfLawIssues } from './operationOfLawIssues'
@@ -216,6 +217,7 @@ export const PackManifestSchema = z
       ...roleIssues(m.roles, targets),
       ...settingClockIssues(m.rules),
       ...clockShapeIssues(m.rules),
+      ...followUpIssues(m.rules),
       ...triggeredClockIssues(m.rules),
       ...deliveryIssues(m.rules),
       ...receiptStageIssues(m.rules),
