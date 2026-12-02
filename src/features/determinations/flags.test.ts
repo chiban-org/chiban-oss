@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { recipientRolesFor } from '@/features/abutters/roles'
-import { neededDeterminations } from '@/features/determinations/flags'
-import { applies } from '@/features/notices/requirementsFor'
+import {
+  conditionalRecipientDeterminations,
+  neededDeterminations,
+} from '@/features/determinations/flags'
+import { applies, noticeRequirementRules } from '@/features/notices/requirementsFor'
 import { loadPack } from '@/features/packs/loadPack'
 import { packById, withPackForTest } from '@/features/packs/registry'
 import { type NoticeRequirementRule, PackManifestSchema } from '@/features/packs/schema'
+import { xxConditionalOwnerPack } from '@/test/packs/xx/conditionalOwner'
 import { xxWetlandLeadPack } from '@/test/packs/xx/wetlandLead'
 
 describe('conditions read pack determinations', () => {
@@ -89,4 +93,32 @@ describe('conditions read pack determinations', () => {
       'classification nh.pb_site_plan conditional role nh_des waits on nh.nowhere, which is not a declared determination',
     )
   })
+})
+
+describe('determinations needed for conditional recipients', () => {
+  it('are already needed through onlyWhen for every NH and Maine classification and stage', () => {
+    for (const id of ['nh', 'me'] as const) {
+      withPackForTest(packById(id), () => {
+        for (const c of loadPack().classifications) {
+          const requirements = noticeRequirementRules(c)
+          for (const stage of ['before_hearing', 'on_receipt'] as const) {
+            const needed = neededDeterminations(requirements, stage)
+            for (const key of conditionalRecipientDeterminations(c, requirements, stage)) {
+              expect(needed, `${c.key} ${stage}`).toContain(key)
+            }
+          }
+        }
+      })
+    }
+  })
+
+  it('names the determination behind a conditional owner the notice sends to', () =>
+    withPackForTest(xxConditionalOwnerPack(), () => {
+      const variance = loadPack().classifications.find((c) => c.key === 'xx.board_variance')!
+      const requirements = noticeRequirementRules(variance)
+      expect(conditionalRecipientDeterminations(variance, requirements, 'before_hearing')).toEqual([
+        'xx.wetland_buffer',
+      ])
+      expect(conditionalRecipientDeterminations(variance, requirements, 'on_receipt')).toEqual([])
+    }))
 })

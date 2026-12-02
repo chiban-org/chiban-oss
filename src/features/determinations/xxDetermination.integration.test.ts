@@ -1,22 +1,12 @@
-import { randomUUID } from 'node:crypto'
-import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { AppError, ErrorIds } from '@/constants/errorIds'
-import { applications } from '@/db/schema'
-import { setApplicantParcels } from '@/features/abutters/applicantParcels'
-import { issueList } from '@/features/abutters/issue'
-import { generateList } from '@/features/abutters/lists'
 import { currentIssuedList } from '@/features/abutters/queries'
 import { recordDetermination } from '@/features/determinations/record'
-import { deriveNoticeItems } from '@/features/notices/deriveItems'
 import { setActivePackForTest } from '@/features/packs/registry'
-import { importScenario } from '@/test/abutterWorld'
-import { type BoardWorld, setupBoardWorld, submitBoardApplication } from '@/test/boardFixtures'
+import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { LIST_NOW, publishProjectionSettings } from '@/test/listFixtures'
 import { xxWetlandPack } from '@/test/packs/xx/wetland'
-import type { CivilDate } from '@/types/civilDate'
+import { deriveHearingNotices, drawAndIssueList, submitXxVariance } from '@/test/xxVarianceList'
 
 const signal = new AbortController().signal
 const WETLAND_NOTICE_KEY = 'xx.zba.notice.wetland'
@@ -49,29 +39,8 @@ async function publishWaterOffice(contact: typeof WATER_OFFICE | null) {
   })
 }
 
-async function variance() {
-  const ids = await importScenario(handle.db, world.staff)
-  await publishProjectionSettings(handle.db, world)
-  const id = await submitBoardApplication(handle.db, world, world.zbaTypeKey, '2027-03-02')
-  const set = await setApplicantParcels(
-    handle.db,
-    world.staff,
-    { applicationId: id, parcelIds: [ids.A ?? ''] },
-    signal,
-  )
-  if (!set.ok) throw new AppError(ErrorIds.DB_INVARIANT, 'applicant parcels failed')
-  await handle.db
-    .update(applications)
-    .set({ values: { applicant_mailing_address: '12 Osprey Lane, Vellmora' } })
-    .where(eq(applications.id, id))
-  return id
-}
-
-async function drawAndIssue(applicationId: string) {
-  const made = await generateList(handle.db, world.staff, { applicationId }, signal, LIST_NOW)
-  if (!made.ok) throw new AppError(ErrorIds.DB_INVARIANT, 'generate failed')
-  return await issueList(handle.db, world.staff, { listId: made.value.listId }, signal, LIST_NOW)
-}
+const variance = () => submitXxVariance(handle.db, world)
+const drawAndIssue = (applicationId: string) => drawAndIssueList(handle.db, world, applicationId)
 
 async function issuedRecipients(applicationId: string) {
   const list = await currentIssuedList(handle.db, applicationId, signal)
@@ -89,24 +58,8 @@ async function record(applicationId: string, answer: string) {
 }
 
 async function derivedKeys(applicationId: string) {
-  const derived = await handle.db.transaction((tx) =>
-    deriveNoticeItems(
-      tx,
-      {
-        subjectKind: 'hearing',
-        subjectId: randomUUID(),
-        applicationId,
-        anchorDate: '2027-04-15' as CivilDate,
-        stage: 'before_hearing',
-      },
-      signal,
-    ),
-  )
-  if (!derived.ok) return derived
-  const items = await handle.db.query.noticeItems.findMany({
-    where: (i, { eq }) => eq(i.setId, derived.value.setId),
-  })
-  return items.map((i) => i.requirementKey)
+  const items = await deriveHearingNotices(handle.db, applicationId)
+  return Array.isArray(items) ? items.map((i) => i.requirementKey) : items
 }
 
 const incompleteCodes = (issued: Awaited<ReturnType<typeof drawAndIssue>>) =>

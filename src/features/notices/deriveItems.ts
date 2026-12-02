@@ -9,6 +9,7 @@ import { boardForKind } from '@/features/boards/townBoards'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { getPublished } from '@/features/config/store'
 import {
+  conditionalRecipientDeterminations,
   type DeterminationFlags,
   neededDeterminations,
   requiredFlags,
@@ -103,7 +104,11 @@ async function loadContext(
   if (list === null) return err('no_issued_list')
   if (!(await drawnForCurrentParcels(tx, list, signal))) return err('list_out_of_date')
   const all = noticeRequirementRules(classification)
-  const flags = await requiredFlags(tx, applicationId, neededDeterminations(all, stage))
+  const needed = [
+    ...neededDeterminations(all, stage),
+    ...conditionalRecipientDeterminations(classification, all, stage),
+  ]
+  const flags = await requiredFlags(tx, applicationId, needed)
   if (flags === null) return err('determination_missing')
   const settings = await getPublished(tx, 'board_settings', 'default', signal)
   const entries = (settings?.body as BoardSettingsBody | undefined)?.boards ?? []

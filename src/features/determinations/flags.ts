@@ -6,7 +6,7 @@ import {
   regionalImpactDetermination,
 } from '@/features/determinations/declared'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
-import type { NoticeRequirementRule } from '@/features/packs/schema'
+import type { NoticeRequirementRule, ProceedingClassification } from '@/features/packs/schema'
 import { clockFactConditions } from '@/features/packs/schema/clockFacts'
 
 export type DeterminationFlags = Readonly<Record<string, boolean | null>>
@@ -30,6 +30,20 @@ export function neededDeterminations(
   )
   const regional = stage === 'before_hearing' ? regionalImpactDetermination() : null
   return [...new Set([...named, ...leadCases, ...(regional === null ? [] : [regional.key])])].sort()
+}
+
+export function conditionalRecipientDeterminations(
+  classification: ProceedingClassification,
+  requirements: readonly NoticeRequirementRule[],
+  stage: NoticeRequirementRule['stage'],
+): string[] {
+  const conditional = classification.abutters?.conditionalRoles ?? []
+  const roles = new Set(
+    requirements.flatMap((r) =>
+      r.stage === stage && 'roles' in r.recipients ? r.recipients.roles : [],
+    ),
+  )
+  return [...new Set(conditional.filter((c) => roles.has(c.role)).map((c) => c.when))].sort()
 }
 
 export async function recordedFlags(
