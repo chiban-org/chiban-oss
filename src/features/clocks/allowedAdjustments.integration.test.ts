@@ -12,7 +12,8 @@ import { adjustClock, recordAdjustment } from '@/features/clocks/adjustClock'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { type BoardWorld, setupBoardWorld, submitBoardApplication } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { XX_FIXED_CLOCK, XX_FIXED_CLOCK_KEY } from '@/test/packs/xx/fixedClock'
+import { XX_FIXED_CLOCK, XX_FIXED_CLOCK_KEY, XX_FIXED_CLOCK_RULE } from '@/test/packs/xx/fixedClock'
+import { xxPackWith } from '@/test/packs/xx/variants'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -35,6 +36,7 @@ beforeEach(async () => {
   })
 })
 afterEach(async () => {
+  setActivePackForTest(XX_FIXED_CLOCK)
   await handle.drop()
 })
 
@@ -94,7 +96,7 @@ describe('a clock whose rule allows no adjustments', () => {
     expect(await handle.db.select().from(clockAdjustments)).toHaveLength(0)
   })
 
-  it('does not toll a clock whose rule allows no tolling', async () => {
+  it('keeps a clock running through a suspension when its rule allows no tolling', async () => {
     const { applicationId, clock } = await withFixedClock()
     await handle.db.transaction((tx) => stopExerciseClocks(tx, applicationId))
     await handle.db.transaction((tx) =>
@@ -106,10 +108,40 @@ describe('a clock whose rule allows no adjustments', () => {
       ),
     )
     expect(await fixedClockOf(applicationId)).toMatchObject({
-      status: 'stopped',
+      status: 'running',
       currentDue: clock.currentDue,
     })
     expect(await handle.db.select().from(clockAdjustments)).toHaveLength(0)
+  })
+
+  it('still stops and tolls a clock whose rule declares no allowedAdjustments', async () => {
+    const { allowedAdjustments: _none, ...unlimited } = XX_FIXED_CLOCK_RULE
+    setActivePackForTest(
+      xxPackWith({
+        roles: { rules: { appealsExercise: XX_FIXED_CLOCK_KEY } },
+        manifest: {
+          rules: XX_FIXED_CLOCK.manifest.rules.map((r) =>
+            r.key === XX_FIXED_CLOCK_KEY ? unlimited : r,
+          ),
+          classifications: XX_FIXED_CLOCK.manifest.classifications,
+        },
+      }),
+    )
+    const { applicationId, clock } = await withFixedClock()
+    await handle.db.transaction((tx) => stopExerciseClocks(tx, applicationId))
+    expect((await fixedClockOf(applicationId)).status).toBe('stopped')
+    await handle.db.transaction((tx) =>
+      tollStoppedClocks(
+        tx,
+        world.staff,
+        { applicationId, from: d('2027-06-01'), to: d('2027-07-01') },
+        signal,
+      ),
+    )
+    const resumed = await fixedClockOf(applicationId)
+    expect(resumed.status).toBe('running')
+    expect(resumed.currentDue).not.toBe(clock.currentDue)
+    expect(await handle.db.select().from(clockAdjustments)).toHaveLength(1)
   })
 
   it('throws when anything records a forbidden adjustment directly', async () => {

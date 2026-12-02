@@ -30,7 +30,10 @@ export async function exerciseByClocks(
 }
 
 export async function stopExerciseClocks(tx: Tx, applicationId: string): Promise<void> {
+  const pack = loadPack()
   for (const clock of await exerciseByClocks(tx, applicationId, 'running')) {
+    const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
+    if (rule.kind === 'clock' && !adjustmentAllowed(rule, 'tolling')) continue
     await tx.update(clocks).set({ status: 'stopped' }).where(eq(clocks.id, clock.id))
   }
 }
