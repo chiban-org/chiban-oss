@@ -1,6 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
-import { clockAdjustments, clocks, regionalImpactParties } from '@/db/schema'
+import { clocks, regionalImpactParties } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { flagIssuedListStale } from '@/features/abutters/staleList'
 import { loadApplicationContext } from '@/features/applications/context'
@@ -13,18 +13,15 @@ import {
   type Determination,
   recordRegionalImpactDetermination,
 } from '@/features/building/regionalImpact'
-import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
+import { recomputeClockLength } from '@/features/clocks/recomputeForDetermination'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
-import { createClock } from '@/features/clocks/startClocks'
 import {
   answerSatisfies,
   requireRegionalImpactDetermination,
 } from '@/features/determinations/declared'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
-import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
 import { townToday } from '@/features/town/today'
-import { addDays, type CivilDate, daysBetween } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
 export const REGIONAL_IMPACT_DETERMINED = 'regional_impact_determined'
@@ -50,47 +47,7 @@ async function recomputeDecisionClock(tx: Tx, applicationId: string, signal: Abo
       ),
     )
   if (running === undefined) return
-  const app = await loadApplicationContext(tx, applicationId, signal)
-  if (app === null) return
-  const rule = ruleByKey(loadPack(), running.ruleKey, running.ruleVersion)
-  if (rule.kind !== 'clock') return
-  const facts = await factsWithDeterminations(tx, applicationId, app.facts)
-  const freshId = await createClock(
-    tx,
-    {
-      applicationId,
-      rule,
-      facts,
-      event: running.startEvent as typeof rule.startEvent,
-      onDate: running.startDate as CivilDate,
-      pack: loadPack(),
-    },
-    signal,
-  )
-  const [fresh] = await tx.select().from(clocks).where(eq(clocks.id, freshId))
-  if (fresh?.computedDue === running.computedDue) {
-    await tx.delete(clocks).where(eq(clocks.id, freshId))
-    return
-  }
-  await tx
-    .update(clocks)
-    .set({
-      status: 'superseded',
-      supersededBy: freshId,
-      supersededReason: REGIONAL_IMPACT_DETERMINED,
-    })
-    .where(eq(clocks.id, running.id))
-  if (fresh !== undefined && running.currentDue !== running.computedDue) {
-    await tx
-      .update(clockAdjustments)
-      .set({ clockId: freshId })
-      .where(eq(clockAdjustments.clockId, running.id))
-    const shift = daysBetween(running.computedDue as CivilDate, fresh.computedDue as CivilDate)
-    await tx
-      .update(clocks)
-      .set({ currentDue: addDays(running.currentDue as CivilDate, shift) })
-      .where(eq(clocks.id, freshId))
-  }
+  await recomputeClockLength(tx, running, REGIONAL_IMPACT_DETERMINED, signal)
 }
 
 export async function recordBoardRegionalImpact(

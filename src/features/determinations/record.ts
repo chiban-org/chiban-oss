@@ -8,6 +8,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { type ProximitySuggestion, suggestProximity } from '@/features/boards/proximitySuggestion'
 import { getRegionalContacts } from '@/features/boards/regionalContacts'
+import { recomputeDeterminationClocks } from '@/features/clocks/recomputeForDetermination'
 import { saveAnswer } from '@/features/determinations/answers'
 import { applicableDeterminationKeys, applicationScope } from '@/features/determinations/applicable'
 import {
@@ -15,6 +16,7 @@ import {
   proximityDetermination,
   regionalImpactDetermination,
 } from '@/features/determinations/declared'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import type { Determination } from '@/features/packs/schema'
 import { mayManageAbutters } from '@/features/rosters/manage'
 import { townToday } from '@/features/town/today'
@@ -91,6 +93,7 @@ export async function recordDetermination(
   if (asksSupplier && supplierKey === '') return err('supplier_required')
   const isProximity = proximityDetermination()?.determination.key === determination.key
   return await transactionResult<void, DeterminationError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const state = await lockApplication(tx, input.applicationId)
     if (state === null) return err('not_found')
     if (TERMINAL_STATES.includes(state)) return err('application_closed')
@@ -118,6 +121,7 @@ export async function recordDetermination(
       determinedBy: actor.userId,
       determinedOn: await townToday(tx, now, signal),
     })
+    await recomputeDeterminationClocks(tx, input.applicationId, determination.key, signal)
     await flagIssuedListStale(tx, input.applicationId, signal)
     await writeAudit(
       tx,

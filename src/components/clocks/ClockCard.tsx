@@ -19,6 +19,7 @@ const SUPERSEDED_LABELS: Readonly<Record<string, string>> = {
   meeting_calendar_changed: 'Replaced when the meeting changed',
   acceptance_meeting_changed: 'Replaced when the acceptance meeting changed',
   regional_impact_determined: 'Replaced by the regional impact determination',
+  determination_recorded: 'Replaced when a determination was recorded',
   later_certified_notice: 'Replaced by a later notice',
 }
 

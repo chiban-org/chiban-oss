@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, ne } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
 import { clocks, noticeSets } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
@@ -143,7 +143,13 @@ export async function syncReceiptClocks(tx: Tx, setId: string, signal: AbortSign
     const [clock] = await tx
       .select()
       .from(clocks)
-      .where(and(eq(clocks.applicationId, set.applicationId), eq(clocks.ruleKey, leadKey)))
+      .where(
+        and(
+          eq(clocks.applicationId, set.applicationId),
+          eq(clocks.ruleKey, leadKey),
+          ne(clocks.status, 'superseded'),
+        ),
+      )
     if (clock === undefined) continue
     const noticed = items.every((i) => i.state === 'proved_on_time')
     const last = latestProofDate(items) ?? (clock.currentDue as CivilDate)
