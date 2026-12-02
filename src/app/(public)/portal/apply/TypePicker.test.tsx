@@ -10,7 +10,9 @@ afterEach(cleanup)
 
 const GROUPS = {
   common: [{ key: 'DW', title: 'Driveway', description: 'A new driveway.' }],
-  groups: [{ title: 'Zoning Board', types: [{ key: 'VAR', label: 'Variance' }] }],
+  groups: [
+    { id: 'appeals' as const, title: 'Zoning Board', types: [{ key: 'VAR', label: 'Variance' }] },
+  ],
 }
 
 describe('TypePicker', () => {

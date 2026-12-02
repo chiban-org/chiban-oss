@@ -1,12 +1,10 @@
-import { and, eq, isNull, sql } from 'drizzle-orm'
+import { sql } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import type { Db, DbOrTx } from '@/db/client'
-import { boards } from '@/db/schema'
+import type { Db } from '@/db/client'
 import type { Actor } from '@/features/auth/actor'
 import { boardTypeFor } from '@/features/boards/boardFunctions'
 import { scheduleMeeting } from '@/features/boards/meetings'
 import { boardIdOf } from '@/features/boards/townBoards'
-import { type StatePack, UNIQUE_BOARD_FUNCTIONS } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -25,17 +23,6 @@ export function fixtureBoardKey(board: FixtureBoard): string {
   const key = boardTypeFor(fn)
   if (key === null) throw new AppError(ErrorIds.DB_INVARIANT, `the pack declares no ${fn} board`)
   return key
-}
-
-export async function adoptPackBoardKeys(db: DbOrTx, pack: StatePack): Promise<void> {
-  for (const fn of UNIQUE_BOARD_FUNCTIONS) {
-    const target = pack.manifest.boardTypes.find((t) => t.function === fn)
-    if (target === undefined) continue
-    await db
-      .update(boards)
-      .set({ kind: target.key })
-      .where(and(eq(boards.boardFunction, fn), isNull(boards.archivedAt)))
-  }
 }
 
 export function boardIdSql(board: FixtureBoard) {

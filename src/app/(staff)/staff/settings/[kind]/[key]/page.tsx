@@ -13,7 +13,12 @@ import {
 } from '@/features/boards/boardSettingsSchema'
 import { activeBoards } from '@/features/boards/townBoards'
 import { discardOffer } from '@/features/config/discardOffer'
-import { type EditorContext, editorContext, feeUsedByLabels } from '@/features/config/editorContext'
+import {
+  type EditorContext,
+  editorBoards,
+  editorContext,
+  feeUsedByLabels,
+} from '@/features/config/editorContext'
 import { configKindDescription, configKindLabel } from '@/features/config/kindLabels'
 import {
   type ConfigKind,
@@ -133,15 +138,7 @@ export default async function SettingsKeyPage({ params }: Props) {
   const referenceRows = await loadReferenceRows(ctx.db, ctx.signal)
   const references = choicesFromRows(referenceRows)
   const context = {
-    ...editorContext(
-      await listReviewerChoices(ctx.db),
-      boardRows.map((b) => ({
-        id: b.id,
-        kind: b.kind,
-        name: b.name,
-        shortName: b.shortName,
-      })),
-    ),
+    ...editorContext(await listReviewerChoices(ctx.db), editorBoards(boardRows)),
     references,
     feeQuestions: kind === 'fee_schedule' ? numberQuestionsFor(referenceRows, key) : [],
     feeUsedBy: kind === 'fee_schedule' ? feeUsedByLabels(referenceRows, key) : [],

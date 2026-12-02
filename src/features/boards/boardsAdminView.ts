@@ -3,7 +3,12 @@ import type { Db } from '@/db/client'
 import { boardMeetings, boardMemberships } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
-import { boardBehaviour, boardType, packBoardTypes } from '@/features/boards/boardFunctions'
+import {
+  boardBehaviour,
+  boardType,
+  functionOfBoard,
+  packBoardTypes,
+} from '@/features/boards/boardFunctions'
 import { allBoards, type BoardRow } from '@/features/boards/townBoards'
 import { activePack } from '@/features/packs/registry'
 import type { BoardKind } from '@/features/packs/schema'
@@ -34,7 +39,8 @@ export interface BoardsAdminView {
 }
 
 function disabledReason(kind: BoardKind, boards: readonly BoardRow[]): string | null {
-  const held = boards.some((b) => b.kind === kind && b.archivedAt === null)
+  const fn = functionOfBoard(kind)
+  const held = boards.some((b) => b.boardFunction === fn && b.archivedAt === null)
   return boardBehaviour(kind).uniquePerTown && held
     ? `The town already has an active ${boardType(kind).label}. Archive it first to add another.`
     : null
