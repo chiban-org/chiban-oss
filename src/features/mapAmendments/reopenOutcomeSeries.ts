@@ -1,40 +1,8 @@
-import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
-import {
-  applicationSnapshots,
-  documents,
-  inspections,
-  recordEvents,
-  retentionAssignments,
-} from '@/db/schema'
+import { recordEvents, retentionAssignments } from '@/db/schema'
+import { applicationRecordIds } from '@/features/records/assignments'
 import type { CivilDate } from '@/types/civilDate'
-
-async function applicationRecordIds(tx: Tx, applicationId: string): Promise<string[]> {
-  const inspectionIds = (
-    await tx
-      .select({ id: inspections.id })
-      .from(inspections)
-      .where(eq(inspections.applicationId, applicationId))
-  ).map((r) => r.id)
-  const docIds = (
-    await tx
-      .select({ id: documents.id })
-      .from(documents)
-      .where(
-        or(
-          and(eq(documents.recordKind, 'application'), eq(documents.recordId, applicationId)),
-          and(eq(documents.recordKind, 'inspection'), inArray(documents.recordId, inspectionIds)),
-        ),
-      )
-  ).map((r) => r.id)
-  const snapIds = (
-    await tx
-      .select({ id: applicationSnapshots.id })
-      .from(applicationSnapshots)
-      .where(eq(applicationSnapshots.applicationId, applicationId))
-  ).map((r) => r.id)
-  return [...docIds, ...snapIds, applicationId]
-}
 
 async function restoreReplaced(tx: Tx, live: typeof retentionAssignments.$inferSelect) {
   const [replaced] = await tx
