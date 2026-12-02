@@ -1,15 +1,4 @@
 import type { suggestProximity } from '@/features/boards/proximitySuggestion'
-import { activePack } from '@/features/packs/registry'
-
-export function desText(determination: string): string {
-  const agency = activePack().labels.environmentalAgencyShort
-  if (determination === 'within_500ft') {
-    return `Within the distance of a water body: ${agency} receives notice`
-  }
-  return determination === 'not_within'
-    ? 'Not within the distance of a water body'
-    : `The notice to ${agency} does not apply`
-}
 
 export function suggestionText(
   s: Awaited<ReturnType<typeof suggestProximity>>,
@@ -17,12 +6,12 @@ export function suggestionText(
 ): {
   suggestion: string
   distance: string
-  determination: 'within_500ft' | 'not_within' | null
+  within: boolean | null
 } {
   if (s.state === 'known' || s.state === 'stale') {
     const feet = s.value.withinFt === null ? null : Math.round(s.value.withinFt)
     return {
-      determination: s.value.within ? 'within_500ft' : 'not_within',
+      within: s.value.within,
       suggestion: s.value.within
         ? `The map suggests this parcel is within ${distanceFt} feet of a water body.`
         : `The map suggests this parcel is farther than ${distanceFt} feet from any water body.`,
@@ -32,6 +21,6 @@ export function suggestionText(
   return {
     suggestion: 'The map cannot suggest an answer because the water layer is not usable.',
     distance: '',
-    determination: null,
+    within: null,
   }
 }

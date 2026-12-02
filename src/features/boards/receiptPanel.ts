@@ -5,19 +5,11 @@ import { applicationMunicipalities, documents, noticeSets } from '@/db/schema'
 import { currentIssuedList } from '@/features/abutters/queries'
 import { getRegionalContacts } from '@/features/boards/regionalContacts'
 import { checklistFor } from '@/features/decisions/decisionView'
-import { answerOf, type DeterminationAnswerRow } from '@/features/determinations/answers'
-import { supplierDetermination } from '@/features/determinations/declared'
+import { type DeterminationView, determinationViews } from '@/features/determinations/panelView'
 import { evidenceOf } from '@/features/documents/evidence'
 import { RECEIPT_SUBJECT, receiptSetOutOfDate } from '@/features/notices/receiptNotices'
 import { hasReceiptNotices } from '@/features/notices/requirementsFor'
 import type { ProceedingClassification } from '@/features/packs/schema'
-
-export interface SourceWaterPanel {
-  text: string
-  determination: 'within' | 'not_within' | ''
-  supplierKey: string
-  suppliers: { key: string; name: string }[]
-}
 
 export interface ReceiptPanel {
   applicationId: string
@@ -28,25 +20,13 @@ export interface ReceiptPanel {
   itemChoices: { id: string; label: string }[]
   proofChoices: { id: string; label: string }[]
   canDetermine: boolean
-  sourceWater: SourceWaterPanel | null
+  determinations: DeterminationView[]
   municipalities: {
     text: string
     options: { key: string; name: string }[]
     abutting: string[]
     included: string[]
   }
-}
-
-function sourceWaterText(row: DeterminationAnswerRow | null, supplierName: string | null): string {
-  if (row === null) return 'The source water protection area determination has not been recorded.'
-  if (row.answer === 'not_within')
-    return 'The project is not within a source water protection area.'
-  return `The project is within a source water protection area. Supplier: ${supplierName ?? row.supplierKey ?? 'not named'}.`
-}
-
-function sourceWaterAnswer(row: DeterminationAnswerRow | null): SourceWaterPanel['determination'] {
-  if (row?.answer === 'within' || row?.answer === 'not_within') return row.answer
-  return ''
 }
 
 export async function loadReceiptPanel(
@@ -62,8 +42,6 @@ export async function loadReceiptPanel(
   const { applicationId, classification } = input
   if (classification === undefined || !hasReceiptNotices(classification)) return null
   const contacts = await getRegionalContacts(db, signal)
-  const supplier = supplierDetermination()
-  const water = await answerOf(db, applicationId, supplier)
   const listed = await db
     .select()
     .from(applicationMunicipalities)
@@ -84,6 +62,13 @@ export async function loadReceiptPanel(
   const issuedList = await currentIssuedList(db, applicationId, signal)
   const issued = issuedList !== null
   const outOfDate = receiptSetOutOfDate(set, issuedList?.id ?? null)
+  const determinations = await determinationViews(
+    db,
+    applicationId,
+    'on_receipt',
+    classification,
+    signal,
+  )
   const nameOf = (key: string) => contacts.municipalities.find((m) => m.key === key)?.name ?? key
   return {
     applicationId,
@@ -94,18 +79,7 @@ export async function loadReceiptPanel(
     itemChoices: checklist.map((i) => ({ id: i.itemId, label: i.recipientName ?? i.channel })),
     proofChoices: docs.map((d) => ({ id: d.id, label: d.title })),
     canDetermine: input.canManage,
-    sourceWater:
-      supplier === null
-        ? null
-        : {
-            text: sourceWaterText(
-              water,
-              contacts.waterSuppliers.find((s) => s.key === water?.supplierKey)?.name ?? null,
-            ),
-            determination: sourceWaterAnswer(water),
-            supplierKey: water?.supplierKey ?? '',
-            suppliers: contacts.waterSuppliers.map((s) => ({ key: s.key, name: s.name })),
-          },
+    determinations,
     municipalities: {
       text:
         listed.length === 0

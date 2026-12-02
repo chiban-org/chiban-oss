@@ -13,8 +13,6 @@ import {
 } from '@/features/boards/meetings'
 import { tellPacketRecipientsCancelled } from '@/features/boards/packetCancel'
 import { recordBoardRegionalImpact } from '@/features/boards/regionalImpact'
-import { proximityDetermination } from '@/features/determinations/declared'
-import { recordDetermination } from '@/features/determinations/record'
 import { getMailTransport } from '@/features/mail/transport'
 import { resolveParcelId } from '@/features/parcels/resolveParcelId'
 import type { ActionResult } from '@/server/actionRunner'
@@ -26,7 +24,6 @@ import {
   CANCEL_MEETING_FORM,
   CERTIFICATION_FORM,
   COMPLETENESS_VOTE_FORM,
-  DES_FORM,
   FINAL_APPROVAL_FORM,
   REGIONAL_IMPACT_FORM,
   SCHEDULE_MEETING_FORM,
@@ -143,24 +140,6 @@ export async function boardRegionalImpactAction(formData: FormData): Promise<Act
       })
     },
   )
-}
-
-export async function desDeterminationAction(formData: FormData): Promise<ActionResult> {
-  return await runStaffForm(formData, DES_FORM, async ({ db, actor, signal }, input) => {
-    const recorded = await recordDetermination(
-      db,
-      actor,
-      {
-        applicationId: input.applicationId,
-        key: proximityDetermination()?.determination.key ?? '',
-        answer: input.determination,
-        reason: input.reason ?? '',
-        supplierKey: null,
-      },
-      signal,
-    )
-    return errorOrField(recorded, 'Determination recorded.', { reason_required: 'reason' })
-  })
 }
 
 export async function finalApprovalAction(formData: FormData): Promise<ActionResult> {

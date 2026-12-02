@@ -116,8 +116,6 @@ const COPY: Record<string, string> = {
   unknown_answer: 'Choose one of the listed answers.',
   unknown_determination: 'This jurisdiction does not record that determination.',
   workflow_owned: 'That determination is recorded in its own form.',
-  no_source_water_determination:
-    'This jurisdiction does not record a source water protection area determination.',
   no_receipt_requirements: 'This kind of application has no notices due on receipt.',
   already_prepared: 'The receipt notices are already prepared.',
   not_approving: 'Only an approval can be recorded at the registry.',

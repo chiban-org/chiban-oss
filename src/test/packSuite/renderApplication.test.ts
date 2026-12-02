@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { panelRows } from '@/test/packSuite/renderApplication'
 
+const view = {
+  key: 'nh.des_proximity',
+  label: 'Determination',
+  recordPrompt: null,
+  answers: [],
+  recordedText: null,
+  missingText: '',
+  current: { answer: '', supplierKey: '' },
+  suggestion: null,
+  suppliers: [],
+}
+
 const panel = (shown: { regional: boolean; waterBodies: boolean }) => ({
   boardName: 'Fernhollow Board of Appeals',
   acceptanceText: null,
@@ -11,13 +23,7 @@ const panel = (shown: { regional: boolean; waterBodies: boolean }) => ({
     options: [],
     chosen: [],
   },
-  des: {
-    applies: shown.waterBodies,
-    suggestion: '',
-    determinationText: null,
-    distanceText: '',
-    suggestedDetermination: null,
-  },
+  determinations: shown.waterBodies ? [view] : [],
   certification: { offered: false, history: [] },
   exerciseText: null,
 })

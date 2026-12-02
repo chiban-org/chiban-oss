@@ -1,14 +1,19 @@
 // @vitest-environment jsdom
+
+import { ME_PACK } from '@packs/me'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CsrfProvider } from '@/components/CsrfProvider'
 import type { ReceiptPanel } from '@/features/boards/receiptPanel'
+import { determinationByKey } from '@/features/determinations/declared'
+import { viewOf } from '@/features/determinations/panelView'
+import { withPackForTest } from '@/features/packs/registry'
 
 vi.mock('../../boards/receiptActions', () => ({
   prepareReceiptNoticesAction: vi.fn(),
-  sourceWaterDeterminationAction: vi.fn(),
   applicationMunicipalitiesAction: vi.fn(),
 }))
+vi.mock('../../boards/determinationActions', () => ({ recordDeterminationAction: vi.fn() }))
 vi.mock('../../boards/hearings/actions', () => ({ recordProofAction: vi.fn() }))
 vi.mock('@/app/(staff)/staff/records/uploadActions', () => ({
   createStaffUploadIntentAction: vi.fn(),
@@ -22,23 +27,29 @@ vi.mock('@/components/notices/NoticeChecklist', () => ({
 }))
 
 const { ReceiptSection } = await import('./receiptSection')
-const {
-  prepareReceiptNoticesAction,
-  sourceWaterDeterminationAction,
-  applicationMunicipalitiesAction,
-} = await import('../../boards/receiptActions')
+const { prepareReceiptNoticesAction, applicationMunicipalitiesAction } = await import(
+  '../../boards/receiptActions'
+)
+
+const { recordDeterminationAction } = await import('../../boards/determinationActions')
 
 const ACCEPTED = { ok: true as const, message: 'Done.' }
 
 beforeEach(() => {
   vi.mocked(prepareReceiptNoticesAction).mockResolvedValue(ACCEPTED)
-  vi.mocked(sourceWaterDeterminationAction).mockResolvedValue(ACCEPTED)
+  vi.mocked(recordDeterminationAction).mockResolvedValue(ACCEPTED)
   vi.mocked(applicationMunicipalitiesAction).mockResolvedValue(ACCEPTED)
 })
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
 })
+
+const waterView = withPackForTest(ME_PACK, () =>
+  viewOf(determinationByKey('me.source_water'), null, null, [
+    { key: 'lakeside_water', name: 'Lakeside Water District' },
+  ]),
+)
 
 function panel(overrides: Partial<ReceiptPanel> = {}): ReceiptPanel {
   return {
@@ -50,12 +61,7 @@ function panel(overrides: Partial<ReceiptPanel> = {}): ReceiptPanel {
     itemChoices: [],
     proofChoices: [],
     canDetermine: true,
-    sourceWater: {
-      text: 'The source water protection area determination has not been recorded.',
-      determination: '',
-      supplierKey: '',
-      suppliers: [{ key: 'lakeside_water', name: 'Lakeside Water District' }],
-    },
+    determinations: [waterView],
     municipalities: {
       text: 'No abutting or included municipalities are recorded.',
       options: [
@@ -92,7 +98,7 @@ describe('the receipt notices section', () => {
   })
 
   it('shows no source water block when the pack has no source water determination', () => {
-    show(panel({ sourceWater: null }))
+    show(panel({ determinations: [] }))
     expect(screen.queryByText('Record the source water protection area determination')).toBeNull()
     expect(
       screen.queryByText('The source water protection area determination has not been recorded.'),
@@ -110,8 +116,9 @@ describe('the receipt notices section', () => {
       target: { value: 'lakeside_water' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Record determination' }))
-    await waitFor(() => expect(sourceWaterDeterminationAction).toHaveBeenCalledTimes(1))
-    const sent = vi.mocked(sourceWaterDeterminationAction).mock.calls[0]?.[0] as FormData
+    await waitFor(() => expect(recordDeterminationAction).toHaveBeenCalledTimes(1))
+    const sent = vi.mocked(recordDeterminationAction).mock.calls[0]?.[0] as FormData
+    expect(sent.get('determinationKey')).toBe('me.source_water')
     expect(sent.get('determination')).toBe('within')
     expect(sent.get('supplierKey')).toBe('lakeside_water')
     expect(sent.get('applicationId')).toBe('a1')

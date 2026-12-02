@@ -21,7 +21,7 @@ import { type MeetingEligibility, meetingEligibility } from '@/features/boards/m
 import { boardPanelClocks, boundByClassification } from '@/features/boards/panelClocks'
 import { loadReceiptPanel, type ReceiptPanel } from '@/features/boards/receiptPanel'
 import { boardForKind, missingBoardMessage } from '@/features/boards/townBoards'
-import { loadDeterminationPanel } from '@/features/determinations/panelView'
+import { type DeterminationView, loadDeterminationPanel } from '@/features/determinations/panelView'
 import { loadPack } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import { packRoles } from '@/features/packs/roles'
@@ -55,13 +55,7 @@ export interface BoardPanelData {
     options: { key: string; name: string }[]
     chosen: string[]
   }
-  des: {
-    applies: boolean
-    suggestion: string
-    determinationText: string | null
-    distanceText: string
-    suggestedDetermination: 'within_500ft' | 'not_within' | null
-  }
+  determinations: DeterminationView[]
   lists: {
     id: string
     version: number

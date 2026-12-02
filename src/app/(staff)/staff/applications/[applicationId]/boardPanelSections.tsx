@@ -3,16 +3,12 @@ import { ActionForm } from '@/components/ActionForm'
 import { AddressTextField } from '@/components/address/AddressTextField'
 import { GroupFieldError } from '@/components/fieldErrors'
 import { ParcelPicker } from '@/components/parcels/picker/ParcelPicker'
-import { AreaField, CheckField, SelectField, TextField } from '@/components/staff/fields'
+import { DeterminationForm } from '@/components/staff/DeterminationForm'
+import { SelectField, TextField } from '@/components/staff/fields'
 import { determinationVisibility } from '@/features/boards/determinationVisibility'
 import type { BoardPanelData } from '@/features/boards/panelData'
-import { activePack } from '@/features/packs/registry'
 import { addProfessionalAction, generateListAction } from '../../abutters/actions'
-import {
-  addApplicantParcelAction,
-  desDeterminationAction,
-  terminateUnpaidAction,
-} from '../../boards/actions'
+import { addApplicantParcelAction, terminateUnpaidAction } from '../../boards/actions'
 import { BoardRegionalForm } from './boardForms'
 
 export function DeterminationSection({
@@ -22,7 +18,6 @@ export function DeterminationSection({
   data: BoardPanelData
   formElsewhere?: boolean
 }) {
-  const agency = activePack().labels.environmentalAgencyShort
   const shown = determinationVisibility(data)
   if (shown === null) return null
   const regional = shown.regional
@@ -36,44 +31,20 @@ export function DeterminationSection({
           <BoardRegionalForm data={data} />
         </details>
       ) : null}
-      {shown.waterBodies ? (
-        <>
-          <p>{data.des.suggestion}</p>
-          {data.des.distanceText === '' ? null : <p>{data.des.distanceText}</p>}
-          <p>
-            {data.des.determinationText ?? `The ${agency} determination has not been recorded.`}
-          </p>
-          {data.canManage ? (
-            <details>
-              <summary>{`Record the ${agency} determination`}</summary>
-              <ActionForm
-                action={desDeterminationAction}
-                submitLabel="Record determination"
-                className="max-w-md"
-              >
-                <input type="hidden" name="applicationId" value={data.applicationId} />
-                <SelectField
-                  label="Determination"
-                  name="determination"
-                  defaultValue={data.des.suggestedDetermination ?? ''}
-                  required
-                  options={[
-                    ['', 'Choose a determination'],
-                    ['within_500ft', `Within the distance, send notice to ${agency}`],
-                    ['not_within', 'Not within the distance'],
-                    ['not_applicable', 'The notice does not apply'],
-                  ]}
-                />
-                <AreaField
-                  label="Reason"
-                  name="reason"
-                  hint="Required when the answer differs from the map or does not apply. The map measures from the parcel, not the building site."
-                />
-              </ActionForm>
-            </details>
-          ) : null}
-        </>
-      ) : null}
+      {shown.waterBodies
+        ? data.determinations.map((view) => (
+            <div key={view.key}>
+              {view.suggestion === null ? null : <p>{view.suggestion.text}</p>}
+              {view.suggestion === null || view.suggestion.distanceText === '' ? null : (
+                <p>{view.suggestion.distanceText}</p>
+              )}
+              <p>{view.recordedText ?? view.missingText}</p>
+              {data.canManage ? (
+                <DeterminationForm view={view} applicationId={data.applicationId} />
+              ) : null}
+            </div>
+          ))
+        : null}
     </section>
   )
 }

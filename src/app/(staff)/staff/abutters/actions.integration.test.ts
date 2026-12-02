@@ -42,6 +42,7 @@ vi.mock('@/server/getActor', () => ({ getActor: () => Promise.resolve(state.acto
 
 const actions = await import('@/app/(staff)/staff/abutters/actions')
 const boardActions = await import('@/app/(staff)/staff/boards/actions')
+const determinationActions = await import('@/app/(staff)/staff/boards/determinationActions')
 
 const signal = new AbortController().signal
 let handle: TestDb
@@ -229,8 +230,13 @@ describe('board actions', () => {
     expect(result).toMatchObject({ ok: true })
   })
   it('a water determination of within with no reason always answers in words', async () => {
-    const result = await boardActions.desDeterminationAction(
-      form({ applicationId: lw.applicationId, determination: 'within_500ft', reason: '' }),
+    const result = await determinationActions.recordDeterminationAction(
+      form({
+        applicationId: lw.applicationId,
+        determinationKey: 'nh.des_proximity',
+        determination: 'within_500ft',
+        reason: '',
+      }),
     )
     expect(result.ok ? result.message : result.error).toMatch(/^[A-Z].+\.$/)
   })

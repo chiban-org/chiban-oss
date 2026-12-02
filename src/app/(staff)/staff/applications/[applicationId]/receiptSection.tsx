@@ -6,12 +6,13 @@ import { ActionForm } from '@/components/ActionForm'
 import { ApplicationFileUploader } from '@/components/documents/ApplicationFileUploader'
 import { GroupFieldError } from '@/components/fieldErrors'
 import { NoticeChecklist } from '@/components/notices/NoticeChecklist'
+import { DeterminationForm } from '@/components/staff/DeterminationForm'
 import { CheckField, SelectField, TextField } from '@/components/staff/fields'
 import type { ReceiptPanel } from '@/features/boards/receiptPanel'
 import { PROOF_METHOD_LABELS, PROOF_METHODS } from '@/features/notices/proofMethods'
 import { recordProofAction } from '../../boards/hearings/actions'
 import { prepareReceiptNoticesAction } from '../../boards/receiptActions'
-import { MunicipalitiesForm, SourceWaterForm } from './receiptDeterminationForms'
+import { MunicipalitiesForm } from './receiptDeterminationForms'
 
 function ProofForm({ data, today }: { data: ReceiptPanel; today: string }) {
   return (
@@ -73,15 +74,21 @@ export function ReceiptSection({ data, today }: { data: ReceiptPanel; today: str
         Notice is due after the application is received, before any hearing. Issue the abutter list,
         then prepare the notices.
       </p>
-      {data.sourceWater === null ? null : <p>{data.sourceWater.text}</p>}
+      {data.determinations.map((view) => (
+        <p key={view.key}>{view.recordedText ?? view.missingText}</p>
+      ))}
       <p>{data.municipalities.text}</p>
       {data.canDetermine ? (
         <>
-          {data.sourceWater === null ? null : (
-            <details>
-              <summary>Record the source water protection area determination</summary>
-              <SourceWaterForm applicationId={data.applicationId} sourceWater={data.sourceWater} />
-            </details>
+          {data.determinations.map((view) =>
+            view.recordPrompt === null ? (
+              <details key={view.key}>
+                <summary>{`Record the ${view.label.toLowerCase()} determination`}</summary>
+                <DeterminationForm view={view} applicationId={data.applicationId} />
+              </details>
+            ) : (
+              <DeterminationForm key={view.key} view={view} applicationId={data.applicationId} />
+            ),
           )}
           <details>
             <summary>Record the abutting or included municipalities</summary>

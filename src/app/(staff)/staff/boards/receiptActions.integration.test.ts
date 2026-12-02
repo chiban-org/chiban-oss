@@ -24,6 +24,7 @@ vi.mock('@/server/getActor', () => import('@/test/testHarness/actions/mocks/getA
 vi.mock('@/features/mail/transport', () => import('@/test/testHarness/actions/mocks/mailTransport'))
 
 const actions = await import('./receiptActions')
+const determinationActions = await import('./determinationActions')
 
 const h = actionHarness()
 let world: BoardWorld
@@ -87,7 +88,7 @@ describe('the source water determination in a pack without one', () => {
       new AbortController().signal,
     )
     expect(panel).not.toBeNull()
-    expect(panel?.sourceWater).toBeNull()
+    expect(panel?.determinations).toEqual([])
   })
 
   it('refuses the action under New Hampshire with a plain error and stores nothing', async () => {
@@ -95,12 +96,16 @@ describe('the source water determination in a pack without one', () => {
     setActivePackForTest(null)
     try {
       expect(
-        await actions.sourceWaterDeterminationAction(
-          h.form({ applicationId, determination: 'not_within' }),
+        await determinationActions.recordDeterminationAction(
+          h.form({
+            applicationId,
+            determinationKey: 'me.source_water',
+            determination: 'not_within',
+          }),
         ),
       ).toEqual({
         ok: false,
-        error: 'This jurisdiction does not record a source water protection area determination.',
+        error: 'This jurisdiction does not record that determination.',
       })
     } finally {
       setActivePackForTest(XX_RECEIPT_NOTICES)

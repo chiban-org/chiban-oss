@@ -44,7 +44,7 @@ export function completenessRows(copy: CompletenessCopy, marked: string | null):
 
 type PanelShown = Pick<
   BoardPanelData,
-  'boardName' | 'acceptanceText' | 'regional' | 'des' | 'certification' | 'exerciseText'
+  'boardName' | 'acceptanceText' | 'regional' | 'determinations' | 'certification' | 'exerciseText'
 >
 
 export function panelRows(panel: PanelShown): string[][] {
@@ -54,7 +54,7 @@ export function panelRows(panel: PanelShown): string[][] {
     ['Acceptance', panel.acceptanceText ?? 'none'],
     ...(shown?.regional === true ? [['Regional impact', panel.regional.summary]] : []),
     ...(shown?.waterBodies === true
-      ? [['Determination', panel.des.determinationText ?? 'none']]
+      ? panel.determinations.map((view) => ['Determination', view.recordedText ?? 'none'])
       : []),
     ['Certification offered', panel.certification.offered ? 'yes' : 'no'],
     ...panel.certification.history.map((entry) => ['Certification history', entry]),
