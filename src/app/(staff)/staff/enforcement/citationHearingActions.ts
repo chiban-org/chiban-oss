@@ -38,7 +38,8 @@ const HEARING_COPY: Readonly<Record<string, string>> = {
   resident_not_confirmed: RESIDENT_NOT_CONFIRMED,
   findings_required: 'Enter the findings of the board.',
   nothing_ordered: 'An order that upholds the citation needs a fine, a remedy, or both.',
-  fine_over_maximum: 'That fine is more than the most the board may impose for this citation.',
+  fine_over_maximum:
+    'The fine and any fine for a missed remedy together are more than the most the board may impose for this citation.',
   order_before_hearing: 'The order cannot be dated before the hearing.',
   remedy_due_before_order: 'The remedy cannot be due before the order.',
   not_awaiting_hearing:

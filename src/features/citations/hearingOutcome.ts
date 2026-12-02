@@ -84,7 +84,7 @@ function upheldProblem(
   const fine = result.fineCents ?? 0
   if (fine <= 0 && result.remedy === null) return 'nothing_ordered'
   const max = maximumFineCents(citation)
-  if (fine > max || (result.remedy?.fineIfNotRemediedCents ?? 0) > max) return 'fine_over_maximum'
+  if (fine + (result.remedy?.fineIfNotRemediedCents ?? 0) > max) return 'fine_over_maximum'
   if (result.remedy !== null && result.remedy.dueOn < result.orderIssuedOn) {
     return 'remedy_due_before_order'
   }
