@@ -1,4 +1,5 @@
 import type { Tx } from '@/db/client'
+import { CLOSURES_REVOKING_APPROVAL } from '@/features/applications/closureReasons'
 import type { ApplicationContext } from '@/features/applications/context'
 import { type CoreState, TERMINAL_STATES } from '@/features/applications/states'
 import type { AnyActor } from '@/features/audit/actorRef'
@@ -59,12 +60,6 @@ async function notifyFeesDue(tx: Tx, applicationId: string, signal: AbortSignal)
     signal,
   )
 }
-
-const CLOSURES_REVOKING_APPROVAL: readonly string[] = [
-  'revoked_on_appeal',
-  'revoked_under_hold',
-  'revoked_on_review',
-]
 
 function followUpsSurvive(to: CoreState, closureReason: string | undefined): boolean {
   if (to !== 'closed') return false

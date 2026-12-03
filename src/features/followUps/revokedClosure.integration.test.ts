@@ -57,4 +57,12 @@ describe('follow-ups when an approval closes', () => {
     await moveTo(id, 'closed', { closureReason: 'revoked_on_appeal' })
     expect(await restrictionFeeRefundDue(handle.db, id, signal)).toBeNull()
   })
+
+  it('a withdrawal after a conditional approval still prompts the clerk fee refund', async () => {
+    await publishClerkFees()
+    const id = await paidRezoning()
+    await finalAction(id, 'approved_with_conditions', d('2027-05-03'))
+    await moveTo(id, 'withdrawn')
+    expect((await restrictionFeeRefundDue(handle.db, id, signal))?.cents).toBe(5650)
+  })
 })

@@ -1,6 +1,7 @@
 import { and, eq, inArray, ne } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
+import { CLOSURES_REVOKING_APPROVAL } from '@/features/applications/closureReasons'
 import { certificateRuleKey } from '@/features/clocks/followUpKeys'
 import { feeBalance } from '@/features/ledger/feeBalance'
 import { activePack } from '@/features/packs/registry'
@@ -29,9 +30,18 @@ async function hasOperativeFinalAction(db: DbOrTx, applicationId: string): Promi
   return rows.length > 0
 }
 
+type ClockStatus = (typeof clocks.$inferSelect)['status']
+
+const HELD: readonly ClockStatus[] = ['running', 'overdue', 'met']
+
 async function restrictionHeld(db: DbOrTx, applicationId: string): Promise<boolean> {
   const key = certificateRuleKey()
   if (key === null) return false
+  const [app] = await db
+    .select({ closureReason: applications.closureReason })
+    .from(applications)
+    .where(eq(applications.id, applicationId))
+  const revoked = CLOSURES_REVOKING_APPROVAL.includes(app?.closureReason ?? '')
   const rows = await db
     .select({ id: clocks.id })
     .from(clocks)
@@ -39,7 +49,7 @@ async function restrictionHeld(db: DbOrTx, applicationId: string): Promise<boole
       and(
         eq(clocks.applicationId, applicationId),
         eq(clocks.ruleKey, key),
-        inArray(clocks.status, ['running', 'overdue', 'met', 'stopped']),
+        inArray(clocks.status, revoked ? [...HELD, 'stopped'] : [...HELD]),
       ),
     )
     .limit(1)
