@@ -1,5 +1,6 @@
 ## Clocks
 Circuit Court appeal of a map amendment | KRS 100.347 | Final action taken | 2027-05-20 | 2027-06-21 | 2027-06-21 | 2027-06-19 | 30 calendar days after 2027-05-20. Start day excluded, last day included (KRS 446.030(1)(a)). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (KRS 446.030(1)(a)). | An appeal filed in Circuit Court after this date is untimely. | KRS 100.347 provides no extension. | running
+Show the map amendment on the official zoning map | KRS 100.3681(1) | Final action taken | 2027-05-20 | 2027-06-21 | 2027-06-21 | 2027-06-19 | 30 calendar days after 2027-05-20. Start day excluded, last day included (KRS 446.030(1)(a)). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (KRS 446.030(1)(a)). | A late map update does not affect the amendment or the running of any appeal period (KRS 100.3681(4)). | KRS 100.3681 provides no extension. | overdue
 ## State
 Applicant sees | Decided
 Application type | Map amendment
