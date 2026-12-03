@@ -24,6 +24,7 @@ describe('roles missing from a recipient list', () => {
       [mailRule('xx.residential')],
       { 'xx.adjoins': true, 'xx.residential': true },
       [{ roles: ['applicant'] }],
+      true,
     )
     expect(missing).toEqual(['municipal_reviewing_authority'])
   })
@@ -34,6 +35,17 @@ describe('roles missing from a recipient list', () => {
       [mailRule('xx.residential')],
       { 'xx.adjoins': true, 'xx.residential': false },
       [{ roles: ['applicant'] }],
+      true,
+    )
+    expect(missing).toEqual([])
+  })
+
+  it('leaves an onlyWhen rule to the list check unless asked to count it', () => {
+    const missing = rolesMissingFromList(
+      classification,
+      [mailRule('xx.residential')],
+      { 'xx.adjoins': true, 'xx.residential': true },
+      [],
     )
     expect(missing).toEqual([])
   })

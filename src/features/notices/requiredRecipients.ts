@@ -13,6 +13,7 @@ export function rolesMissingFromList(
   rules: readonly NoticeRequirementRule[],
   flags: DeterminationFlags,
   listed: readonly { roles: readonly string[] }[],
+  countOnlyWhenRules = false,
 ): string[] {
   const required = new Set(
     (classification.abutters?.conditionalRoles ?? [])
@@ -20,7 +21,8 @@ export function rolesMissingFromList(
       .map((c) => c.role),
   )
   const named = rules.flatMap((rule) =>
-    (rule.onlyWhen === undefined || flags[rule.onlyWhen] === true) && 'roles' in rule.recipients
+    (rule.onlyWhen === undefined || (countOnlyWhenRules && flags[rule.onlyWhen] === true)) &&
+    'roles' in rule.recipients
       ? rule.recipients.roles.filter((role) => required.has(role))
       : [],
   )
@@ -52,5 +54,5 @@ export async function rolesMissingFromNotices(
     .select({ roles: noticeItems.roles })
     .from(noticeItems)
     .where(eq(noticeItems.setId, await rootSetOf(db, input.setId)))
-  return rolesMissingFromList(classification, rules, flags, items)
+  return rolesMissingFromList(classification, rules, flags, items, true)
 }
