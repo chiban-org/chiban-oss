@@ -135,6 +135,7 @@ export const KY_RECORD_SERIES_DEFAULTS = {
   byClassification: {
     'ky.bp_commercial': 'ky.rs.building_permits',
     'ky.bp_single_family': 'ky.rs.building_permits',
+    'ky.electrical': 'ky.rs.building_permits',
     'ky.map_amendment': 'ky.rs.site_plans',
     'ky.boa_variance': 'ky.rs.variances_conditional_uses',
     'ky.boa_conditional_use': 'ky.rs.variances_conditional_uses',

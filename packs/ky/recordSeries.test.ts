@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Retention } from '@/features/packs/schema'
+import { KY_PACK } from './index'
 import { KY_PACK_MANIFEST } from './manifest'
 import { KY_RECORD_SERIES, KY_RECORD_SERIES_DEFAULTS } from './recordSeries'
 
@@ -106,5 +107,18 @@ describe('Kentucky record series', () => {
     const keys = new Set(KY_RECORD_SERIES.map((s) => s.key))
     for (const key of Object.values(KY_RECORD_SERIES_DEFAULTS.byClassification))
       expect(keys.has(key)).toBe(true)
+  })
+
+  it('gives every starter classification a record series', () => {
+    for (const classification of KY_PACK.manifest.classifications) {
+      if (classification.key === 'ky.enforcement_zoning') continue
+      expect(
+        KY_RECORD_SERIES_DEFAULTS.byClassification[classification.key],
+        classification.key,
+      ).toBeDefined()
+    }
+    expect(KY_RECORD_SERIES_DEFAULTS.byClassification['ky.electrical']).toBe(
+      'ky.rs.building_permits',
+    )
   })
 })
