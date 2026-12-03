@@ -5,7 +5,7 @@ import { appealNodes, applications } from '@/db/schema'
 import { applicationVisibleTo } from '@/features/access/predicates'
 import { loadGraphNodeRows } from '@/features/appeals/graphNodeRows'
 import { packWaitsForFinalApproval } from '@/features/appeals/projectFinality'
-import { routesServing } from '@/features/appeals/routeClassification'
+import { boardAppealExcludes, routesServing } from '@/features/appeals/routeClassification'
 import { mostSpecificRoute, routeFacts } from '@/features/appeals/routeWindow'
 import { loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
@@ -39,6 +39,7 @@ export interface ApplicationAppeals {
   graph: GraphNode[]
   nodeChoices: { id: string; label: string }[]
   offerFinalApproval: boolean
+  boardAppealOffered: boolean
 }
 
 type WindowEnds = (decision: NodeRow, classification: string | null | undefined) => CivilDate | null
@@ -167,5 +168,6 @@ export async function loadApplicationAppeals(
     graph,
     nodeChoices: graph.map((n) => ({ id: n.nodeId, label: `${n.kindLabel}, ${n.dateText}` })),
     offerFinalApproval: packWaitsForFinalApproval(),
+    boardAppealOffered: !boardAppealExcludes(app.typeBody.classification),
   }
 }

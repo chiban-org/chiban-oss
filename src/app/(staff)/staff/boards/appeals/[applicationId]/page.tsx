@@ -54,6 +54,7 @@ export default async function ApplicationAppealsPage({
               nodeChoices={view.nodeChoices}
               today={today}
               offerFinalApproval={view.offerFinalApproval}
+              boardAppealOffered={view.boardAppealOffered}
             />
           </details>
         )}

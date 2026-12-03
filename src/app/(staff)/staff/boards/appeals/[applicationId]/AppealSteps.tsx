@@ -30,11 +30,14 @@ export function AppealSteps({
   nodeChoices,
   today,
   offerFinalApproval = false,
+  boardAppealOffered = true,
 }: {
   nodeChoices: { id: string; label: string }[]
   today: string
   offerFinalApproval?: boolean
+  boardAppealOffered?: boolean
 }) {
+  const steps = boardAppealOffered ? STEP_ORDER : STEP_ORDER.filter((s) => s !== 'board_appeal')
   return (
     <ActionForm action={addAppealNodeAction} submitLabel="Record the step" className="max-w-md">
       <input type="hidden" name="linked" value="no" />
@@ -43,7 +46,7 @@ export function AppealSteps({
         name="parentId"
         options={nodeChoices.map((n): [string, string] => [n.id, n.label])}
       />
-      <SelectField label="Step" name="kind" options={appealStepOptions(STEP_ORDER)} />
+      <SelectField label="Step" name="kind" options={appealStepOptions(steps)} />
       <TextField
         label="Date"
         name="occurredOn"

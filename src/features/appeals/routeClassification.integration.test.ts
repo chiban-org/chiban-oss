@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   loadAdministrativeAppeals,
+  loadApplicationAppeals,
   recordAdministrativeDecision,
 } from '@/features/appeals/adminAppeals'
 import { addAppealNode } from '@/features/appeals/graph'
@@ -120,6 +121,24 @@ describe('an appeal route that excludes classifications', () => {
       window: null,
       appealed: 'route_not_allowed',
     })
+  })
+
+  it('offers the staff form no board appeal for a decision of an excluded classification', async () => {
+    await setup(excluding([BUILDING]))
+    const { applicationId } = await decision()
+    expect(
+      (await loadApplicationAppeals(handle.db, world.staff, applicationId, signal))
+        ?.boardAppealOffered,
+    ).toBe(false)
+  })
+
+  it('offers the staff form the board appeal for a classification the route does not name', async () => {
+    await setup(excluding(['xx.nowhere']))
+    const { applicationId } = await decision()
+    expect(
+      (await loadApplicationAppeals(handle.db, world.staff, applicationId, signal))
+        ?.boardAppealOffered,
+    ).toBe(true)
   })
 
   it('keeps the route and its window for a classification it does not name', async () => {

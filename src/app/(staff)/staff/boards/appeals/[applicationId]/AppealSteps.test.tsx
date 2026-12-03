@@ -15,13 +15,14 @@ const choices = [{ id: 'n1', label: 'Administrative decision, March 1, 2027' }]
 
 const LAST_APPROVAL = 'This is the last municipal approval the project needs'
 
-function renderSteps(offerFinalApproval = false) {
+function renderSteps(offerFinalApproval = false, boardAppealOffered = true) {
   render(
     <CsrfProvider token="t">
       <AppealSteps
         nodeChoices={choices}
         today="2027-03-20"
         offerFinalApproval={offerFinalApproval}
+        boardAppealOffered={boardAppealOffered}
       />
     </CsrfProvider>,
   )
@@ -44,6 +45,16 @@ describe('recording a step after an administrative decision', () => {
       'Court petition',
     ])
     expect(screen.getByLabelText(/^Who appealed( \*)?$/)).toBeTruthy()
+  })
+
+  it('does not offer the appeal to the Zoning Board where the decision cannot be appealed to it', () => {
+    renderSteps(false, false)
+    const step = screen.getByLabelText<HTMLSelectElement>(/^Step( \*)?$/)
+    const labels = within(step)
+      .getAllByRole('option')
+      .map((o) => o.textContent)
+    expect(labels).not.toContain('Appeal to the Zoning Board')
+    expect(step.value).not.toBe('board_appeal')
   })
 
   it('shows a step that does not follow beside the Step field', async () => {
