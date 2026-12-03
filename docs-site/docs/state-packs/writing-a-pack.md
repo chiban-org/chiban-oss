@@ -236,7 +236,7 @@ consequence: {
 | `satisfiedBy` | `decision`, `decision_notice`, `legislative_review_request` | The act that meets the clock before it fires: recording the decision, recording a written decision notice, or recording a timely request that the legislative body review a recommendation. |
 | `showsOutcomeAndAppeal` | `true`, `false` | Whether the application shows the result with its citation and opens the appeal path when it fires. |
 
-The clock must be an `action_due` clock. The engine supports the combinations New Hampshire and Maine use, and the manifest refuses any other with "not supported yet":
+The clock must be an `action_due` clock. The engine supports the combinations New Hampshire, Maine and Kentucky use, and the manifest refuses any other with "not supported yet":
 
 - `automatic` with `refused`, with either `satisfiedBy` and either `showsOutcomeAndAppeal`. Maine's 30-day building permit decision uses it, with `satisfiedBy: 'decision_notice'` and `showsOutcomeAndAppeal: true`.
 - `on_request` with `approved`, `satisfiedBy: 'decision'` and `showsOutcomeAndAppeal: false`. New Hampshire's Planning Board decision deadline uses it, for the selectmen's certification of approval under RSA 676:4 I(c).
@@ -639,7 +639,7 @@ townBuffer: { defaultFt: 100, maxFt: 300 }
 
 ### Classifications with a legislative body
 
-A classification with `legislativeBoardKind` gets the map amendment flow: the planning board's recommendation, a transmittal to the legislative body, any hearing the legislative body holds itself, and its vote. Staff record the planning board's result as `approve`, `approve_with_conditions`, `disapprove` or `tie`, or send the case forward without a recommendation, stored with the reason `lapsed` or `tie_unbroken`. Each records findings and the votes, and recording one starts `recommendation_made` clocks, or `commission_tie_vote` clocks for a tie. Staff record the legislative body's action as `adopted`, `adopted_with_conditions` or `denied`, with the votes and the size of the body, and it starts `final_action_taken` clocks with the outcome mapped to `approved`, `approved_with_conditions` or `denied`. Notice requirements with `stage: 'before_legislative_hearing'` are given for the legislative body's own hearing.
+A classification with `legislativeBoardKind` gets the map amendment flow: the planning board's recommendation, a transmittal to the legislative body, any hearing the legislative body holds itself, and its vote. Staff record the planning board's result as `approve`, `approve_with_conditions`, `disapprove` or `tie`, or send the case forward without a recommendation, stored with the reason `lapsed` or `tie_unbroken`. A recommendation carries its findings and votes. Recording a tie starts `commission_tie_vote` clocks, and recording any other result, or the forward, starts `recommendation_made` clocks. Staff record the legislative body's action as `adopted`, `adopted_with_conditions` or `denied`, with the votes and the size of the body, and it starts `final_action_taken` clocks with the outcome mapped to `approved`, `approved_with_conditions` or `denied`. Notice requirements with `stage: 'before_legislative_hearing'` are given for the legislative body's own hearing.
 
 The classification can also set:
 
@@ -949,10 +949,10 @@ The fixture is a `PackScenarios` object, declared in `src/features/packs/schema/
 | `notices` | Board cases: a type, a received date, values, determination answers, the recipients on the list, an acceptance meeting or `null`, and the hearing. |
 | `decisions` | A board case with its outcome, significance answer, whether it is the last municipal approval, and the decision filing date. |
 | `permit` | A permit type, values, received date and decision date. |
-| `runOut` | Clocks to run out unanswered: the type, the state the application is in, the start event and date, determination answers and decision facts. |
+| `runOut` | Clocks to run out unanswered: the type, the state the application is in, the start event and date, determination answers, decision facts and, where a clock depends on one, the local option values. |
 | `windowsShownBy` | Clock rule keys whose windows the decision and permit scenarios show. |
-| `enforcement` | Cases by provision kind, with an order, with or without a judgment, or a cure notice rule, and the dates to read the work plan on. |
-| `records` | The dates for two records requests, a response and a stated time. |
+| `enforcement` | Cases by provision kind, with an order, with or without a judgment, a cure notice rule, or a citation that ends in a default order or is upheld after a hearing, and the dates to read the work plan on. |
+| `records` | The dates for two records requests, a response and a stated time, and the inspection place and time for a pack with `delayInspection`. |
 
 From the fixture alone, the suite pins intake, notices, decisions, the permit, run-out deadlines, enforcement and records requests. It also pins due dates for action, filing window and notice lead periods that end on the weekends and holidays of a probe year, and the labels on the main staff and portal screens.
 
@@ -975,6 +975,7 @@ These maps hold scenario cases, and an entry may be `NOT_APPLICABLE`:
 | `HOLIDAY_PROBES` | `holidayProbes.ts` | A holiday and a year in which it falls on a weekday. |
 | `INTAKE_BRANCHES` | `intakeBranchCases.ts` | Form values that pick each branch of a decision deadline whose length depends on the application. |
 | `NOTICE_ACTIVITY` | `packExpectations.ts` | A notice case and the activity line its determination writes. |
+| `MAP_AMENDMENT_PLANS` | `mapAmendmentCases.ts` | A map amendment run from filing through the commission hearing to an adopted case, a case made final by operation of law and a case forwarded without a recommendation. |
 
 These maps hold text the pins must contain, and every pack needs a value. `NOT_APPLICABLE` is refused. Where a pack has nothing extra to check, its entry is an empty list or an empty object:
 
@@ -988,7 +989,7 @@ These maps hold text the pins must contain, and every pack needs a value. `NOT_A
 | `RUN_OUT_MUST_SHOW` | Text the run-out pins must contain. |
 | `ENFORCEMENT_MUST_SHOW` | Text each enforcement case's pin must contain, by case label. |
 
-All of the second group are in `packExpectations.ts`. A second suite entry that runs a variant of a pack, as `xx-operation-of-law` does for Vellmora, shares its pack's `packId` and so its map entries.
+All of the second group are in `packExpectations.ts`. `PENDING_SCENARIOS`, in `pendingScenarios.ts`, lists the scenarios a pack still in progress cannot run yet. Every pack needs an entry, and every shipped pack's entry is an empty list. A second suite entry that runs a variant of a pack, as `xx-operation-of-law` does for Vellmora, shares its pack's `packId` and so its map entries.
 
 ### Adding a pack to the suite
 
@@ -1023,7 +1024,7 @@ Versions exist at four levels. Adding to the manifest or the `StatePack` object,
 5. Declare the determinations and agency recipients the rules and classifications name.
 6. Write the classifications and abutter parameters.
 7. Declare the local options and town facts, with their citations and constraints.
-8. Fill in `roles`. Name a key for each required role, and set an optional role to `null` where the state has no such rule. Fill in the rest of the pack object that `StatePack` in `src/features/packs/schema/statePack.ts` declares: `spatial`, `labels`, `recordsRequests`, `portal`, `docsSlug`, `orderTexts`, `licenseTypes`, `defaultLicenseType`, `licenseLookup`, `stateCodeSections`, `inspectionSettingsDefault`, `appealRoutes`, `parcelIdFormats`, `ruleAreas` and `ruleTransitions`.
+8. Fill in `roles`. Name a key for each required role, and set an optional role to `null` where the state has no such rule. Fill in the rest of the pack object that `StatePack` in `src/features/packs/schema/statePack.ts` declares: `spatial`, `labels`, `recordsRequests`, `portal`, `docsSlug`, `orderTexts`, `licenseTypes`, `defaultLicenseType`, `licenseLookup`, `stateCodeSections`, `inspectionSettingsDefault`, `appealRoutes`, `parcelIdFormats`, `ruleAreas`, `ruleTransitions` and `restrictionFee`.
 9. Write the record series and their defaults.
 10. Write the exemption list for the state's public records law.
 11. Write the starters and run the starter test.
