@@ -140,6 +140,8 @@ describe('renderTemplate', () => {
       'finalOrder.remedy',
       'finalOrder.remedyDueOn',
       'notice.propertyLocation',
+      'transmittal.recommendationLine',
+      'transmittal.legislativeLine',
     ])
   })
 

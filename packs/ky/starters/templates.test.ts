@@ -100,12 +100,13 @@ describe('Kentucky starter templates', () => {
     expect(t.body.match(/^\[ \] /gm)).toHaveLength(3)
   })
 
-  it('the transmittal states the 90-day duty', () => {
+  it('the transmittal takes its wording from the regime and the recommendation', () => {
     const t = template('ma-transmittal')
     expect(t.kind).toBe('letter')
-    expect(t.body).toContain(
-      "The legislative body must take final action within 90 days of the Planning Commission's vote (KRS 100.211(8)).",
-    )
+    expect(t.body).toContain('{{transmittal.recommendationLine}}')
+    expect(t.body).toContain('{{transmittal.legislativeLine}}')
+    expect(t.body).not.toContain('KRS 100.211(8)')
+    expect(t.body).not.toContain('90 days')
   })
 
   it('ships no citation, final order or restriction certificate template', () => {
