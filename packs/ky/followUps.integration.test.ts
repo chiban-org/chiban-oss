@@ -1,5 +1,6 @@
 import { KY_CERTIFICATE_KEY, KY_MAP_UPDATE_KEY } from '@packs/ky/rules/followUps'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { recordFollowUpFiling } from '@/features/followUps/filings'
 import { loadFollowUpsPanel } from '@/features/followUps/panelData'
 import { restrictionFeeRefundDue } from '@/features/followUps/refundDue'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -12,7 +13,9 @@ import {
   lateLegislativeAction,
   setupKyFollowUps,
 } from '@/test/kyFollowUpFixtures'
-import { useSuiteClock } from '@/test/packSuite/clock'
+import { applicationDocument, applicationRow } from '@/test/mapAmendmentSteps'
+import { atSuiteTime, useSuiteClock } from '@/test/packSuite/clock'
+import { runDaily } from '@/test/packSuite/mapAmendments'
 import type { SuiteWorld } from '@/test/packSuite/world'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -94,5 +97,28 @@ describe('Kentucky follow-ups after a map amendment', () => {
   it('an adopted map amendment that closes keeps its follow-ups running', async () => {
     const id = await adoptedWithConditions({ votedOn: d('2027-05-03') })
     expect((await followUpClocks(id)).map((c) => c.status)).toEqual(['running', 'running'])
+  })
+
+  it('a follow-up on an adopted map amendment goes overdue and still takes a late filing', async () => {
+    const id = await adoptedWithConditions({ votedOn: d('2027-05-03') })
+    expect((await applicationRow(handle.db, id)).state).toBe('decided')
+    await runDaily(handle.db, d('2027-06-10'))
+    expect((await followUpClocks(id)).map((c) => c.status)).toEqual(['overdue', 'overdue'])
+    const documentId = await applicationDocument(handle.db, id, 'Recorded certificate')
+    const filed = await recordFollowUpFiling(
+      handle.db,
+      world.staff,
+      {
+        applicationId: id,
+        kind: 'restriction_certificate',
+        filedOn: d('2027-06-09'),
+        reference: 'Book 88 page 12',
+        documentId,
+      },
+      signal,
+      atSuiteTime(d('2027-06-10')),
+    )
+    expect(filed.ok && filed.value.late).toBe(true)
+    expect((await followUpClocks(id)).map((c) => c.status)).toEqual(['met', 'overdue'])
   })
 })
