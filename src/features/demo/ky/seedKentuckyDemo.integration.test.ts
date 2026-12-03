@@ -163,7 +163,10 @@ describe('the Larkhaven stories', () => {
     const app = await story(LARKHAVEN_STORIES.rezoningBeforeCouncil)
     const staff = await actorFor(handle.db, 'staff', signal)
     const panel = await loadMapAmendmentPanel(handle.db, staff, app.id, signal)
-    expect(panel?.legislativeWait).toEqual({ boardName: 'Larkhaven City Council' })
+    expect(panel?.legislativeWait).toEqual({
+      boardName: 'Larkhaven City Council',
+      transmitted: true,
+    })
     const view = await getStaffApplicationView(handle.db, staff, app.id, new Date(), signal)
     if (view === null) throw new Error('missing view')
     const plan = planWork(

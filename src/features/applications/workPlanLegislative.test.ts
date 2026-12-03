@@ -34,7 +34,11 @@ function extras(legislative: WorkPlanExtras['legislative']): WorkPlanExtras {
 
 describe('a map amendment once the commission stage is finished', () => {
   it('waits on the legislative body by its own name and asks for its final action', () => {
-    const plan = planWork(REVIEWING, COMMISSION, extras({ boardName: 'Metro Assembly' }))
+    const plan = planWork(
+      REVIEWING,
+      COMMISSION,
+      extras({ boardName: 'Metro Assembly', transmitted: true }),
+    )
     expect(plan.now).toMatchObject({
       key: 'legislative.action',
       task: 'Record the final action of the Metro Assembly',
@@ -44,6 +48,21 @@ describe('a map amendment once the commission stage is finished', () => {
     expect(plan.sentence).toBe(
       'Waiting on: Metro Assembly. Record the final action of the Metro Assembly.',
     )
+  })
+
+  it('asks town staff to send the recommendation first when it has not been sent', () => {
+    const plan = planWork(
+      REVIEWING,
+      COMMISSION,
+      extras({ boardName: 'Metro Assembly', transmitted: false }),
+    )
+    expect(plan.now).toMatchObject({
+      key: 'legislative.transmittal',
+      task: 'Send the recommendation to the Metro Assembly',
+      actor: 'town',
+      action: null,
+    })
+    expect(plan.sentence).toBe('Waiting on: Town. Send the recommendation to the Metro Assembly.')
   })
 
   it('keeps the commission hearing step while the commission stage is open', () => {

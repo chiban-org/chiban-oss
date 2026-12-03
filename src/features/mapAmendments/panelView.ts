@@ -120,7 +120,10 @@ export async function loadMapAmendmentPanel(
     councilNotices: await loadCouncilHearingNotices(db, applicationId, today, signal),
     locationText: (await noticePropertyLocation(db, applicationId)) || null,
     legislativeWait: waitingOnLegislature
-      ? { boardName: legislativeRow?.name ?? boardType(legislativeKind).label }
+      ? {
+          boardName: legislativeRow?.name ?? boardType(legislativeKind).label,
+          transmitted: !council.offersTransmittal,
+        }
       : null,
   }
 }
