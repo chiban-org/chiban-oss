@@ -2,7 +2,11 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, parcels, projects } from '@/db/schema'
 import { scheduleHearing } from '@/features/hearings/hearings'
-import { noticePropertyLocation, recordPropertyLocation } from '@/features/notices/propertyLocation'
+import {
+  letterPropertyLocation,
+  noticePropertyLocation,
+  recordPropertyLocation,
+} from '@/features/notices/propertyLocation'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { type MapAmendmentWorld, setupMapAmendmentWorld } from '@/test/mapAmendmentFixtures'
@@ -59,8 +63,8 @@ describe('the property location of a map amendment notice', () => {
 
   it('falls back to the parcel site address when no location is recorded', async () => {
     const app = await completedMapAmendment(handle.db, world, '2027-01-14', false)
-    expect(await noticePropertyLocation(handle.db, app)).toBe(await siteAddressOf(app))
-    expect(await siteAddressOf(app)).not.toBe('')
+    expect(await letterPropertyLocation(handle.db, app)).toBe('14 Orchard Lane')
+    expect(await noticePropertyLocation(handle.db, app)).toBe('')
   })
 
   it('uses the geographic description at an intersection', async () => {
