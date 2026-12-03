@@ -48,6 +48,7 @@ import type { FeeComputation } from '@/features/fees/computeFees'
 import { previewFees } from '@/features/fees/preview'
 import { loadNoticeDeadlines, type NoticeDeadline } from '@/features/hearings/noticeDeadlines'
 import { optionSnapshotOf } from '@/features/localOptions/snapshot'
+import { noRecommendationConsequence } from '@/features/mapAmendments/noRecommendation'
 import { resubmissionWarning } from '@/features/mapAmendments/resubmissionWarning'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { isBuildingPermit, packRoles } from '@/features/packs/roles'
@@ -162,8 +163,11 @@ async function clockExplanations(db: Db, applicationId: string, today: CivilDate
     if (waiverNeedsWrittenConsent(rule)) {
       consent ??= await consentDocumentChoices(db, applicationId)
     }
+    const explained = explainClock(clock, adjustments, rule, today)
+    const noRecommendation = await noRecommendationConsequence(db, clock)
     out.push({
-      ...explainClock(clock, adjustments, rule, today),
+      ...explained,
+      consequence: noRecommendation ?? explained.consequence,
       clockId: clock.id,
       consentDocuments: waiverNeedsWrittenConsent(rule) ? consent : null,
     })
