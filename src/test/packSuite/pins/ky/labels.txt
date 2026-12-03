@@ -61,6 +61,7 @@ outcome | Denied
 outcome | Rehearing denied
 outcome | Rehearing granted
 recipient role | Abutting owner
+recipient role | Administrative official
 recipient role | Affected municipality
 recipient role | Applicant
 recipient role | Condominium association officer
