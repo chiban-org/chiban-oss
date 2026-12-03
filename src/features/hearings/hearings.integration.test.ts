@@ -197,7 +197,7 @@ describe('proper notice and holding', () => {
     const hearingId = await schedule(id, '2027-04-15', 'zba')
     const result = await markProperlyNoticed(handle.db, world.staff, hearingId, signal)
     expect(result.ok).toBe(false)
-    if (!result.ok && typeof result.error !== 'string') {
+    if (!result.ok && typeof result.error !== 'string' && 'notProperlyNoticed' in result.error) {
       expect(result.error.notProperlyNoticed.length).toBeGreaterThan(0)
     } else {
       expect.fail('expected a notProperlyNoticed list')

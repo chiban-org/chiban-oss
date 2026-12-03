@@ -1,5 +1,6 @@
 import type { PackScenarios, ScenarioBoardCase } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
+import { KY_MA_RUN_OUT_CASES, KY_MA_TYPE } from './mapAmendmentCases'
 
 const dates = (...isos: string[]): CivilDate[] => isos as CivilDate[]
 const date = (iso: string): CivilDate => iso as CivilDate
@@ -54,7 +55,7 @@ export const KY_SCENARIOS: PackScenarios = {
       },
     ],
   },
-  types: [],
+  types: [KY_MA_TYPE],
   intake: {
     typeKey: 'BP',
     values: { classification: 'nonresidential' },
@@ -95,6 +96,7 @@ export const KY_SCENARIOS: PackScenarios = {
       determinations: [],
       decisionFacts: {},
     },
+    ...KY_MA_RUN_OUT_CASES,
   ],
   windowsShownBy: { decisions: [], permit: [] },
   enforcement: [],

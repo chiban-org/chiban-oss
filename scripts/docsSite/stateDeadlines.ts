@@ -62,6 +62,10 @@ const START_EVENTS: Record<StartEvent, string> = {
   final_order_entered: 'the final order is entered',
   rtk_request_received: 'the request is received',
   rtk_time_statement: 'the town states the time it needs',
+  recommendation_made: 'the commission makes its recommendation',
+  commission_tie_vote: 'the commission ties',
+  legislative_review_requested: 'review by the legislative body is asked for',
+  final_action_taken: 'the final action on the application',
 }
 
 const WHOSE: Record<ClockRule['whose'], string> = {

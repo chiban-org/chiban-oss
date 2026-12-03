@@ -32,7 +32,7 @@ function hearingsEmpty(hearings: RecordPanelsInput['hearings']): boolean {
 export function workPanels(input: RecordPanelsInput): Panel[] {
   const { view, records, board, hearings, notes } = input
   const hosted = input.hosted ?? new Set()
-  const deadline = board === null ? null : meetingDeadline(view.clocks, board.boardKind)
+  const deadline = board === null ? null : meetingDeadline(view.clocks, board)
   return [
     {
       key: 'reviewers',

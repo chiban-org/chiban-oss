@@ -45,6 +45,8 @@ describe('operationOfLawEffects', () => {
       offersRequest: false,
       resultState: 'denied',
       metByDecisionNotice: true,
+      metByDecision: false,
+      metByReviewRequest: false,
       showsOutcomeAndAppeal: true,
     })
   })
@@ -57,6 +59,8 @@ describe('operationOfLawEffects', () => {
       offersRequest: true,
       resultState: 'decided',
       metByDecisionNotice: false,
+      metByDecision: true,
+      metByReviewRequest: false,
       showsOutcomeAndAppeal: false,
     })
   })

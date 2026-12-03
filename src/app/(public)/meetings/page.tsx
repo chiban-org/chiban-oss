@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { PublicPager } from '@/components/public/PublicPager'
 import { db } from '@/db/client'
+import { packHasLegislativeBody } from '@/features/boards/legislativeBoard'
 import {
   loadPastMeetings,
   loadUpcomingMeetings,
@@ -8,6 +9,8 @@ import {
 } from '@/features/hearings/publicMeetings'
 import { loadPublicHearingNotices } from '@/features/hearings/publicNotices'
 import { loadPublicDecisions } from '@/features/hearings/publicRecords'
+import { loadPublicLegislativeOutcomes } from '@/features/mapAmendments/legislativeOutcomes'
+import { AmendmentSection } from './amendmentSection'
 import { HearingNoticeRow } from './noticeSections'
 import { DecisionRow, PastRow, UpcomingRow } from './sections'
 
@@ -21,31 +24,38 @@ const PAGE = /^[1-9]\d{0,5}$/
 type Param = string | string[] | undefined
 
 interface Props {
-  searchParams: Promise<{ past?: Param; decisions?: Param }>
+  searchParams: Promise<{ past?: Param; decisions?: Param; amendments?: Param }>
 }
 
 function pageFrom(value: Param): number {
   return typeof value === 'string' && PAGE.test(value) ? Number(value) : 1
 }
 
-function hrefWith(pages: { past: number; decisions: number }): string {
+function hrefWith(pages: { past: number; decisions: number; amendments: number }): string {
   const params = new URLSearchParams()
   if (pages.past > 1) params.set('past', String(pages.past))
   if (pages.decisions > 1) params.set('decisions', String(pages.decisions))
+  if (pages.amendments > 1) params.set('amendments', String(pages.amendments))
   const query = params.toString()
   return query === '' ? '/meetings' : `/meetings?${query}`
 }
 
 export default async function PublicMeetingsPage({ searchParams }: Props) {
   const params = await searchParams
-  const pages = { past: pageFrom(params.past), decisions: pageFrom(params.decisions) }
+  const hasAmendments = packHasLegislativeBody()
+  const pages = {
+    past: pageFrom(params.past),
+    decisions: pageFrom(params.decisions),
+    amendments: hasAmendments ? pageFrom(params.amendments) : 1,
+  }
   const signal = AbortSignal.timeout(TIMEOUT_MS)
   const { today, minute } = await townClock(db, new Date(), signal)
-  const [upcoming, notices, past, decisions] = await Promise.all([
+  const [upcoming, notices, past, decisions, amendments] = await Promise.all([
     loadUpcomingMeetings(db, today, signal, minute),
     loadPublicHearingNotices(db, today, signal),
     loadPastMeetings(db, { today, page: pages.past, nowMinute: minute }, signal),
     loadPublicDecisions(db, { page: pages.decisions }, signal),
+    hasAmendments ? loadPublicLegislativeOutcomes(db, { page: pages.amendments }, signal) : null,
   ])
   return (
     <main>
@@ -109,6 +119,13 @@ export default async function PublicMeetingsPage({ searchParams }: Props) {
           older="Older decisions"
         />
       </section>
+      {amendments === null ? null : (
+        <AmendmentSection
+          outcomes={amendments.outcomes}
+          page={amendments.page}
+          hrefFor={(page) => `${hrefWith({ ...pages, amendments: page })}#amendments-heading`}
+        />
+      )}
     </main>
   )
 }

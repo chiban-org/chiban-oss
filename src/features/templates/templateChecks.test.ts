@@ -28,6 +28,12 @@ describe('checkTemplate', () => {
     )
   })
 
+  it('accepts the notice property location in a letter', () => {
+    expect(
+      checkTemplate(docTemplate('letter', doc(para('Sign at {{notice.propertyLocation}}')))),
+    ).toBeNull()
+  })
+
   it('refuses an unknown merge field', () => {
     expect(checkTemplate(docTemplate('letter', doc(para('Hi {{nope.field}}'))))).toEqual({
       unknownMergeFields: ['nope.field'],

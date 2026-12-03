@@ -1,4 +1,5 @@
 import type { ClockRow } from '@/features/clocks/adjustClock'
+import { landingHolidays } from '@/features/clocks/closureCounting'
 import { computeDue, isNonBusinessDay, rollToOpenDay } from '@/features/clocks/computeDue'
 import { closedDayMove } from '@/features/clocks/countingRules'
 import { describeCounting } from '@/features/clocks/describeCounting'
@@ -35,11 +36,12 @@ export function movedClock(
   const storedComputed = clock.computedDue as CivilDate
   const baseMoved = compareCivil(recomputed.due, storedComputed) > 0
   const stored = clock.currentDue as CivilDate
+  const landing = landingHolidays(input)
+  const landingBefore = landingHolidays({ ...input, holidays: calendars.before.asOf(input.start) })
   const closedByChange =
-    isNonBusinessDay(stored, input.holidays) &&
-    !isNonBusinessDay(stored, calendars.before.asOf(input.start))
+    isNonBusinessDay(stored, landing) && !isNonBusinessDay(stored, landingBefore)
   const rolls = closedDayMove(calendar.policy, rule) === 'next' && closedByChange
-  const kept = rolls ? rollToOpenDay(stored, 1, input.holidays) : stored
+  const kept = rolls ? rollToOpenDay(stored, 1, landing) : stored
   const currentDue = baseMoved && compareCivil(recomputed.due, kept) > 0 ? recomputed.due : kept
   if (!baseMoved && compareCivil(currentDue, stored) === 0) return null
   return {

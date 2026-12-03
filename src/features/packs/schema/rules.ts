@@ -3,6 +3,7 @@ import { RecipientRoleSchema as AbutterRecipientRoleSchema } from '@/features/ab
 import { CORE_STATES } from '@/features/applications/states'
 import { ADJUSTMENT_KINDS } from '@/features/clocks/adjustmentKinds'
 import { NOTICE_CHANNELS } from '@/features/notices/channels'
+import { PROOF_METHODS } from '@/features/notices/proofMethods'
 import { type CivilDate, parseCivilDate } from '@/types/civilDate'
 import { BoardKindSchema } from './boards'
 import { ConsequenceSchema } from './consequence'
@@ -80,6 +81,7 @@ export const ClockRuleSchema = z
       }),
     ]),
     waivable: z.boolean(),
+    waiverConsent: z.literal('applicant_written').optional(),
     allowedAdjustments: z.array(z.enum(ADJUSTMENT_KINDS)).optional(),
     onlyWhen: OnlyWhenSchema.optional(),
     relianceFloorMonths: z.number().int().positive().optional(),
@@ -89,8 +91,10 @@ export const ClockRuleSchema = z
     satisfiedByDecision: z.boolean().optional(),
     satisfiedByInspection: z.literal(true).optional(),
     satisfiedByCompletion: z.literal(true).optional(),
+    satisfiedByRecommendation: z.literal(true).optional(),
     onlyIfHearingScheduled: z.literal(true).optional(),
     continuous: z.literal(true).optional(),
+    closureRelief: z.literal(false).optional(),
     overridePolicy: OverridePolicySchema,
   })
   .refine(
@@ -175,8 +179,13 @@ export const NoticeRequirementRuleSchema = z.object({
   earliestBefore: z
     .object({ unit: z.literal('days'), value: z.number().int().positive() })
     .optional(),
-  stage: z.enum(['before_hearing', 'on_receipt']).default('before_hearing'),
+  stage: z
+    .enum(['before_hearing', 'on_receipt', 'before_legislative_hearing'])
+    .default('before_hearing'),
   appliesWhen: LocalOptionConditionSchema.optional(),
+  proofMethods: z.array(z.enum(PROOF_METHODS)).min(1).optional(),
+  proofMethodLabels: z.partialRecord(z.enum(PROOF_METHODS), z.string().min(1)).optional(),
+  requiresPropertyLocation: z.literal(true).optional(),
   overridePolicy: OverridePolicySchema,
 })
 export type NoticeRequirementRule = z.infer<typeof NoticeRequirementRuleSchema>

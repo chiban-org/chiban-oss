@@ -23,6 +23,7 @@ import {
 } from './enforcement'
 import { type LocalOptionsDeclaration, LocalOptionsDeclarationSchema } from './localOptions'
 import { contractReferenceIssues } from './manifestReferences'
+import { mapAmendmentIssues } from './mapAmendmentIssues'
 import { operationOfLawIssues } from './operationOfLawIssues'
 import {
   type CodeEditionEntry,
@@ -227,6 +228,7 @@ export const PackManifestSchema = z
       ...penaltyRoleIssues(m.roles, m.rules),
       ...localOptionManifestIssues(m),
       ...operationOfLawIssues(m.rules),
+      ...mapAmendmentIssues(m.rules),
       ...contractReferenceIssues(m),
     ]
     for (const message of issues) ctx.addIssue({ code: 'custom', message })

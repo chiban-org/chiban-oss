@@ -24,9 +24,11 @@ const { BoardPanel } = await import('./boardPanel')
 afterEach(cleanup)
 
 function legacyAppeal(boardKind: string): BoardPanelData {
+  const acceptance = boardKind === 'planning_board' ? 'board_vote' : 'hearing_opens'
   return {
     applicationId: 'a1',
     boardKind,
+    acceptance,
     boardName: 'Fernhollow Board of Appeals',
     missingBoard: null,
     state: 'submitted',

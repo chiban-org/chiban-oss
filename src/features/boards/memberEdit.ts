@@ -5,6 +5,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { functionKeepsMeetings } from '@/features/boards/boardFunctions'
 import type { MemberTitle } from '@/features/boards/members'
 import { getBoard } from '@/features/boards/townBoards'
 import type { CivilDate } from '@/types/civilDate'
@@ -28,6 +29,7 @@ export type MemberEditError =
   | 'email_taken'
   | 'staff_account'
   | 'unknown_board'
+  | 'no_meetings'
 
 async function emailProblem(
   tx: DbOrTx,
@@ -74,6 +76,7 @@ export async function updateBoardMember(
     if (board === null || (board.archivedAt !== null && board.id !== current.m.boardId)) {
       return err('unknown_board')
     }
+    if (!functionKeepsMeetings(board.boardFunction)) return err('no_meetings')
     const userId = current.m.userId
     const taken = await emailProblem(tx, userId, email)
     if (taken !== null) return err(taken)

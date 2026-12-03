@@ -14,8 +14,11 @@ const COPY: Record<string, string> = {
   meeting_cancelled: 'That meeting was cancelled. Choose another one.',
   before_meeting: 'The date cannot be before the meeting.',
   not_submitted: 'The application is not waiting for its acceptance step.',
+  acceptance_by_staff:
+    'Staff accept this application by marking it complete. The board takes no vote.',
   not_under_review: 'The application is not under review.',
   already_scheduled: 'That meeting is already on the calendar.',
+  no_meetings: 'The legislative body keeps no meetings or members here. Choose another board.',
   already_cancelled: 'That meeting is already cancelled.',
   meeting_past: 'That meeting has already taken place, so it cannot be cancelled.',
   cancelled_meeting: 'That meeting was cancelled, so its agenda can no longer be changed.',
@@ -61,7 +64,11 @@ const COPY: Record<string, string> = {
   no_issued_list: 'Issue the abutter list before scheduling a hearing.',
   list_out_of_date:
     'The abutter list was issued before the regional impact or water proximity finding. Draw and issue a new list first.',
+  list_missing_required_recipient:
+    'The issued abutter list leaves out a recipient the recorded determinations now require, such as a neighboring jurisdiction. Draw and issue a new list first.',
   determination_missing: 'Record the regional impact and water proximity determinations first.',
+  property_location_missing:
+    'Record the property location, with the cross streets and a geographic description where the parcel has no street address, before notice is prepared.',
   details_required: 'Enter the date, time, and place that were announced at the meeting.',
   not_properly_noticed:
     'The hearing is not properly noticed. Record timely proof for every notice item.',
@@ -131,6 +138,8 @@ const COPY: Record<string, string> = {
   not_a_sign_proof: 'Only a sign posting can be attested as having stayed up.',
   before_receipt: 'The date cannot be before the application was received.',
   before_acceptance: 'The date cannot be before the board accepted the application.',
+  legislative_body_decides:
+    'The legislative body decides this application. Record the commission recommendation instead.',
   board_application:
     "That application is decided by a board, so its decision is recorded from the board's vote.",
 }
@@ -184,6 +193,9 @@ function objectErrorCopy(error: object): string | null {
       const items = (error as { notProperlyNoticed: Parameters<typeof noticeItemsText>[0] })
         .notProperlyNoticed
       return `The hearing is not properly noticed yet. ${noticeItemsText(items)}`
+    }
+    if ('missingRequiredRecipients' in error) {
+      return 'The notices for this hearing leave out a recipient the recorded determinations now require, such as a neighboring jurisdiction. Issue a new abutter list if it lacks that recipient, then move the hearing so its notices are listed again.'
     }
     if ('missingFields' in error) {
       const fields = (error as { missingFields: string[] }).missingFields

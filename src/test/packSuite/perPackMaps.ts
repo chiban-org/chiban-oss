@@ -4,6 +4,7 @@ import { ENFORCEMENT_APPEAL_CASES } from '@/test/packSuite/enforcementAppealCase
 import { HOLIDAY_PROBES } from '@/test/packSuite/holidayProbes'
 import { INTAKE_BRANCHES } from '@/test/packSuite/intakeBranchCases'
 import { LOCAL_OPTIONS } from '@/test/packSuite/localOptionsCases'
+import { MAP_AMENDMENT_PLANS } from '@/test/packSuite/mapAmendmentCases'
 import { OPERATION_OF_LAW_PLANS } from '@/test/packSuite/operationOfLawCases'
 import {
   DECISION_MUST_SHOW,
@@ -26,6 +27,7 @@ export const PER_PACK_MAPS: readonly PerPack<unknown>[] = [
   HOLIDAY_PROBES,
   INTAKE_BRANCHES,
   LOCAL_OPTIONS,
+  MAP_AMENDMENT_PLANS,
   OPERATION_OF_LAW_PLANS,
   RESOLVED_NOTICE_CASES,
   RECORDS_TITLE,

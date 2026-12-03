@@ -14,6 +14,7 @@ import { noticeShapeProbes } from '@/features/packs/probes/noticeShapeProbes'
 import { otherProbes } from '@/features/packs/probes/otherProbes'
 import { penaltyProbes } from '@/features/packs/probes/penaltyProbes'
 import type { FieldProbe } from '@/features/packs/probes/probe'
+import { recommendationProbes } from '@/features/packs/probes/recommendationProbes'
 import { seriesProbes } from '@/features/packs/probes/seriesProbes'
 
 export type { FieldProbe } from '@/features/packs/probes/probe'
@@ -35,4 +36,5 @@ export const FIELD_PROBES: Record<string, FieldProbe> = {
   ...contractProbes(),
   ...noticeShapeProbes(),
   ...citationProbes(),
+  ...recommendationProbes(),
 }

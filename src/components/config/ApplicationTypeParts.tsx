@@ -16,6 +16,7 @@ const CLOSES_TEXT: Record<ApplicationTypeBody['workflow']['closesOn'], string> =
   staff_closes: 'when staff close it',
   issuance: 'when it is issued',
   expiration: 'when it expires',
+  final_action: 'when staff close it after the final action and its deadlines',
 }
 
 export function ReferenceFields({

@@ -85,6 +85,33 @@ async function recordRegistrationExpiry(
   })
 }
 
+export async function applicationRecordIds(tx: Tx, applicationId: string): Promise<string[]> {
+  const inspectionIds = (
+    await tx
+      .select({ id: inspections.id })
+      .from(inspections)
+      .where(eq(inspections.applicationId, applicationId))
+  ).map((r) => r.id)
+  const docIds = (
+    await tx
+      .select({ id: documents.id })
+      .from(documents)
+      .where(
+        or(
+          and(eq(documents.recordKind, 'application'), eq(documents.recordId, applicationId)),
+          and(eq(documents.recordKind, 'inspection'), inArray(documents.recordId, inspectionIds)),
+        ),
+      )
+  ).map((r) => r.id)
+  const snapIds = (
+    await tx
+      .select({ id: applicationSnapshots.id })
+      .from(applicationSnapshots)
+      .where(eq(applicationSnapshots.applicationId, applicationId))
+  ).map((r) => r.id)
+  return [...docIds, ...snapIds, applicationId]
+}
+
 export async function applyOutcomeSeries(
   tx: Tx,
   applicationId: string,
@@ -109,36 +136,13 @@ export async function applyOutcomeSeries(
   }
   if (outcome === 'expired')
     await recordRegistrationExpiry(tx, applicationId, app.projectId, onDate, signal)
-  const inspectionIds = (
-    await tx
-      .select({ id: inspections.id })
-      .from(inspections)
-      .where(eq(inspections.applicationId, applicationId))
-  ).map((r) => r.id)
-  const docIds = (
-    await tx
-      .select({ id: documents.id })
-      .from(documents)
-      .where(
-        or(
-          and(eq(documents.recordKind, 'application'), eq(documents.recordId, applicationId)),
-          and(eq(documents.recordKind, 'inspection'), inArray(documents.recordId, inspectionIds)),
-        ),
-      )
-  ).map((r) => r.id)
-  const snapIds = (
-    await tx
-      .select({ id: applicationSnapshots.id })
-      .from(applicationSnapshots)
-      .where(eq(applicationSnapshots.applicationId, applicationId))
-  ).map((r) => r.id)
   const current = await tx
     .select()
     .from(retentionAssignments)
     .where(
       and(
         isNull(retentionAssignments.supersededAt),
-        inArray(retentionAssignments.recordId, [...docIds, ...snapIds, applicationId]),
+        inArray(retentionAssignments.recordId, await applicationRecordIds(tx, applicationId)),
       ),
     )
   for (const row of current) {

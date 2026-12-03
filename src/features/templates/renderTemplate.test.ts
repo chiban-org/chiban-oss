@@ -137,6 +137,7 @@ describe('renderTemplate', () => {
       'finalOrder.fine',
       'finalOrder.remedy',
       'finalOrder.remedyDueOn',
+      'notice.propertyLocation',
     ])
   })
 

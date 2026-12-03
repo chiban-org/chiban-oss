@@ -2,17 +2,18 @@ import { boardBehaviour } from '@/features/boards/boardFunctions'
 import { dueNext } from '@/features/clocks/clockSummary'
 import type { ClockExplanation } from '@/features/clocks/explainClock'
 import { packRoles } from '@/features/packs/roles'
-import type { BoardKind } from '@/features/packs/schema'
 import { formatCivilDate } from '@/lib/formatDate'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { meetingIsAhead } from './boardRequirements'
 import type { PlanBoard } from './workPlanTypes'
 
-function voteClock(boardKind: BoardKind): string | null {
+type DeadlineBoard = Pick<PlanBoard, 'boardKind' | 'acceptance'>
+
+function voteClock(board: DeadlineBoard): string | null {
   const { rules } = packRoles()
-  const behaviour = boardBehaviour(boardKind)
-  if (!behaviour.decidesApplications) return null
-  return behaviour.acceptanceBeforeHearing ? rules.planningCompleteness : rules.appealsHearing
+  if (!boardBehaviour(board.boardKind).decidesApplications) return null
+  if (board.acceptance === 'staff') return null
+  return board.acceptance === 'board_vote' ? rules.planningCompleteness : rules.appealsHearing
 }
 
 type Clock = Pick<
@@ -40,9 +41,9 @@ export interface MeetingConflict {
 
 export function meetingDeadline(
   clocks: readonly Clock[],
-  boardKind: BoardKind,
+  board: DeadlineBoard,
 ): MeetingDeadline | null {
-  const clock = dueNext(clocks.filter((c) => c.ruleKey === voteClock(boardKind)))
+  const clock = dueNext(clocks.filter((c) => c.ruleKey === voteClock(board)))
   return clock === null ? null : { label: clock.ruleLabel, due: clock.currentDue.value }
 }
 

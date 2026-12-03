@@ -58,6 +58,12 @@ export function functionBoardLabel(fn: UniqueFunction): string {
   return ofFunction(fn, (t) => t.label)
 }
 
+export function legislativeBoardShort(): string {
+  return (
+    packBoardTypes().find((t) => t.function === 'legislative')?.shortLabel ?? 'Legislative body'
+  )
+}
+
 export function functionBoardShort(fn: UniqueFunction): string {
   return ofFunction(fn, (t) => t.shortLabel)
 }

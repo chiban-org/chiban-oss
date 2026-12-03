@@ -2,28 +2,30 @@ import { eq } from 'drizzle-orm'
 import type { DbOrTx, Tx } from '@/db/client'
 import { applications } from '@/db/schema'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import { mayManageApplication } from '@/features/applications/plumbingOwner'
 import {
   type CoreState,
   isTransitionAllowed,
   TERMINAL_STATES,
 } from '@/features/applications/states'
 import {
+  actorMayMove,
+  isAllowedActor,
+  needsBoardVote,
+  needsStaffAcceptance,
+} from '@/features/applications/transitionActor'
+import {
   assessForTransition,
   runTransitionEffects,
 } from '@/features/applications/transitionEffects'
-import { heldClose, holdChecks, isHoldMove } from '@/features/applications/transitionHold'
+import { heldClose, holdChecks } from '@/features/applications/transitionHold'
 import type { AnyActor } from '@/features/audit/actorRef'
 import { toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
-import { hasCapability } from '@/features/authz/capabilities'
-import { mayActOnClassification } from '@/features/authz/classificationScope'
-import { boardOfApplication } from '@/features/boards/boardOf'
 import { CLOSURE_GATE_KEY } from '@/features/gates/coreGates'
 import { DOCUMENT_GATE_KEYS } from '@/features/gates/documentGates'
 import { evaluateGates, type GateResult } from '@/features/gates/evaluateGates'
 import { queueForParties } from '@/features/notifications/queue'
-import { hasFullRecordAccess, isActiveParty } from '@/features/projects/access'
+import { hasFullRecordAccess } from '@/features/projects/access'
 import { applyOutcomeSeries } from '@/features/records/assignments'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
@@ -43,11 +45,15 @@ export interface TransitionInput {
     | 'issuance'
     | 'revoked_on_appeal'
     | 'revoked_under_hold'
+    | 'final_action'
   cutover?: boolean
   boardVote?: boolean
+  staffAcceptance?: boolean
   byOperationOfLaw?: true
   holdId?: string
 }
+
+export { actorMayMove, needsBoardVote }
 
 export const CUTOVER_GATE_NOTE = 'Status carried from the prior system; gates not evaluated'
 
@@ -65,62 +71,7 @@ export interface TransitionOutcome {
   state: CoreState
   substep: string | null
   rowVersion: number
-}
-
-const NO_FLAGS = { cutover: false, byOperationOfLaw: false, underHold: false }
-const NEEDS_ISSUE_CAPABILITY: readonly CoreState[] = ['issued', 'decided', 'denied']
-const BOARD_RECORD_STATES: readonly CoreState[] = ['under_review', 'decided', 'denied']
-
-async function isAllowedActor(
-  tx: DbOrTx,
-  actor: AnyActor,
-  app: ApplicationContext,
-  to: CoreState,
-  flags: { cutover: boolean; byOperationOfLaw: boolean; underHold: boolean },
-  signal: AbortSignal,
-): Promise<boolean> {
-  if (actor.kind === 'system')
-    return to === 'expired' || (to === 'denied' && flags.byOperationOfLaw)
-  if (flags.cutover) return await hasCapability(tx, actor.userId, 'cutover.import', signal)
-  if (flags.underHold && (await isHoldMove(tx, app, to, signal))) {
-    return await hasCapability(tx, actor.userId, 'enforcement.manage', signal)
-  }
-  if (to === 'expired' || to === 'suspended') return false
-  if (app.state === 'suspended' && to === 'issued') return false
-  if (boardOfApplication(app) !== null && BOARD_RECORD_STATES.includes(to)) {
-    return await hasCapability(tx, actor.userId, 'board.record', signal)
-  }
-  const classification = app.typeBody.classification
-  if (NEEDS_ISSUE_CAPABILITY.includes(to)) {
-    return await mayActOnClassification(tx, actor, 'permit.issue', classification, signal)
-  }
-  if (to === 'closed') {
-    return (
-      (await mayActOnClassification(tx, actor, 'permit.issue', classification, signal)) ||
-      (await mayActOnClassification(tx, actor, 'inspection.record', classification, signal))
-    )
-  }
-  if (to === 'withdrawn') {
-    return (
-      (await hasCapability(tx, actor.userId, 'application.manage', signal)) ||
-      (await isActiveParty(tx, actor.userId, app.projectId))
-    )
-  }
-  return await mayManageApplication(tx, actor, classification, signal)
-}
-
-export async function actorMayMove(
-  db: DbOrTx,
-  actor: AnyActor,
-  app: ApplicationContext,
-  to: CoreState,
-  signal: AbortSignal,
-): Promise<boolean> {
-  return await isAllowedActor(db, actor, app, to, NO_FLAGS, signal)
-}
-
-export function needsBoardVote(app: ApplicationContext, to: CoreState): boolean {
-  return boardOfApplication(app) !== null && app.state === 'submitted' && to === 'under_review'
+  feesDeferred?: boolean
 }
 
 async function gateResultsFor(
@@ -134,7 +85,7 @@ async function gateResultsFor(
   if (skipGates || input.cutover === true || input.byOperationOfLaw === true) return []
   const results = await evaluateGates(tx, app, input.to, today, signal)
   const reason = input.closureReason
-  if (reason === undefined) return results
+  if (reason === undefined || reason === 'final_action') return results
   const certificate = reason === 'certificate_of_occupancy'
   return results.filter(
     (g) => g.key !== CLOSURE_GATE_KEY && (certificate || g.key !== DOCUMENT_GATE_KEYS.closed),
@@ -144,6 +95,43 @@ async function gateResultsFor(
 function notifiesParties(input: TransitionInput, from: CoreState): boolean {
   if (input.cutover === true || input.byOperationOfLaw === true) return false
   return input.to === 'denied' || (input.to === 'issued' && from !== 'suspended')
+}
+
+function defersFees(input: TransitionInput): boolean {
+  return input.byOperationOfLaw === true && input.to === 'decided'
+}
+
+async function assessOrDefer(
+  tx: Tx,
+  actor: AnyActor,
+  app: ApplicationContext,
+  input: TransitionInput,
+  signal: AbortSignal,
+): Promise<Result<boolean, 'fees_incomplete'>> {
+  const assessed = await assessForTransition(tx, actor, app, input.to, signal)
+  if (assessed.ok) return ok(false)
+  if (!defersFees(input)) return err(assessed.error)
+  await auditDeferredFees(tx, actor, input.applicationId, signal)
+  return ok(true)
+}
+
+async function auditDeferredFees(
+  tx: Tx,
+  actor: AnyActor,
+  applicationId: string,
+  signal: AbortSignal,
+): Promise<void> {
+  await writeAudit(
+    tx,
+    {
+      actor: toAuditActor(actor),
+      action: 'fees.assessment_deferred',
+      entityType: 'application',
+      entityId: applicationId,
+      after: { stage: 'at_approval' },
+    },
+    signal,
+  )
 }
 
 export async function applyTransition(
@@ -169,8 +157,9 @@ export async function applyTransition(
   if (hold.issuanceHeld) return err('parcel_held')
   const results = await gateResultsFor(tx, app, input, today, hold.skipGates, signal)
   if (results.some((g) => g.effective === 'blocked')) return err({ gateBlocked: results })
-  const assessed = await assessForTransition(tx, actor, app, input.to, signal)
+  const assessed = await assessOrDefer(tx, actor, app, input, signal)
   if (!assessed.ok) return err(assessed.error)
+  const feesDeferred = assessed.value
   const rowVersion = app.rowVersion + 1
   const stampsDecision = input.to === 'decided' || input.to === 'denied'
   await tx
@@ -214,7 +203,12 @@ export async function applyTransition(
     },
     signal,
   )
-  return ok({ state: input.to, substep: null, rowVersion })
+  return ok({
+    state: input.to,
+    substep: null,
+    rowVersion,
+    ...(feesDeferred ? { feesDeferred } : {}),
+  })
 }
 
 export async function transitionApplication(
@@ -245,6 +239,9 @@ export async function transitionApplication(
   }
   if (await heldClose(tx, app, input, signal)) return err('held_suspension')
   if (needsBoardVote(app, input.to) && input.boardVote !== true) return err('invalid_transition')
+  if (needsStaffAcceptance(app, input.to) && input.staffAcceptance !== true) {
+    return err('invalid_transition')
+  }
   return await applyTransition(tx, actor, input, signal, now)
 }
 

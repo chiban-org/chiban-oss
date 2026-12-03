@@ -3,6 +3,7 @@ import type { Db, Tx } from '@/db/client'
 import { applications, clocks, selectmenCertifications } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
+import { emitFinalActionTaken } from '@/features/applications/finalAction'
 import { recordFiredOutcome } from '@/features/applications/firedOutcomes'
 import type { CoreState } from '@/features/applications/states'
 import { setSubstep, transitionApplication } from '@/features/applications/transition'
@@ -118,6 +119,11 @@ export async function recordSelectmenCertification(
         dueOn: overdue.currentDue as CivilDate,
         firedOn: decidedOn,
       })
+      await emitFinalActionTaken(
+        tx,
+        { applicationId: app.id, on: decidedOn, outcome: 'approved' },
+        signal,
+      )
     }
     await tx.insert(selectmenCertifications).values({
       applicationId: app.id,

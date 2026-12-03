@@ -126,6 +126,7 @@ export function dueInputFor(
     holidays: calendar.asOf(start),
     policy: calendar.policy,
     ...(rule.continuous === true ? { continuous: true as const } : {}),
+    ...(rule.closureRelief === false ? { officeClosureRelief: false as const } : {}),
   }
 }
 
@@ -219,6 +220,12 @@ export function keysSatisfiedByInspection(rules: readonly PackRule[]): string[] 
 export function keysSatisfiedByCompletion(rules: readonly PackRule[]): string[] {
   return rules
     .filter((r) => r.kind === 'clock' && r.satisfiedByCompletion === true)
+    .map((r) => r.key)
+}
+
+export function keysSatisfiedByRecommendation(rules: readonly PackRule[]): string[] {
+  return rules
+    .filter((r) => r.kind === 'clock' && r.satisfiedByRecommendation === true)
     .map((r) => r.key)
 }
 

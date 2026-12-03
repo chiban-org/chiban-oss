@@ -20,15 +20,27 @@ export async function writeAudit(
   entry: AuditEntry,
   signal: AbortSignal,
 ): Promise<void> {
+  await writeAuditEntry(db, entry, signal)
+}
+
+export async function writeAuditEntry(
+  db: DbOrTx,
+  entry: AuditEntry,
+  signal: AbortSignal,
+): Promise<string> {
   signal.throwIfAborted()
-  await db.insert(auditLog).values({
-    actorKind: entry.actor.kind,
-    actorUserId: entry.actor.kind === 'user' ? entry.actor.userId : null,
-    actorJob: entry.actor.kind === 'system' ? entry.actor.job : null,
-    action: entry.action,
-    entityType: entry.entityType,
-    entityId: entry.entityId,
-    before: entry.before ?? null,
-    after: entry.after ?? null,
-  })
+  const [row] = await db
+    .insert(auditLog)
+    .values({
+      actorKind: entry.actor.kind,
+      actorUserId: entry.actor.kind === 'user' ? entry.actor.userId : null,
+      actorJob: entry.actor.kind === 'system' ? entry.actor.job : null,
+      action: entry.action,
+      entityType: entry.entityType,
+      entityId: entry.entityId,
+      before: entry.before ?? null,
+      after: entry.after ?? null,
+    })
+    .returning({ id: auditLog.id })
+  return row?.id ?? ''
 }

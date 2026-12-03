@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Tx } from '@/db/client'
+import { emitFinalActionTaken } from '@/features/applications/finalAction'
 import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
 import { redateOpenCitationResponses } from '@/features/citations/closureRedate'
 import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
@@ -31,6 +32,8 @@ describe('legal features under the New Hampshire pack', () => {
       fired: [],
       noticeOverdue: [],
       failures: [],
+      noOutcome: [],
+      feesDeferred: [],
     })
   })
 
@@ -43,6 +46,15 @@ describe('legal features under the New Hampshire pack', () => {
     await planDeliveries(unqueryable, { appealNodeId: 'any-node' }, signal)
     expect(await loadDeliveryGroups(unqueryable, 'any-application', signal)).toEqual([])
   })
+
+  it('starts no final action clock without a query', async () =>
+    await expect(
+      emitFinalActionTaken(
+        unqueryable,
+        { applicationId: 'any', on: today, outcome: 'approved' },
+        signal,
+      ),
+    ).resolves.toBeUndefined())
 
   it('starts no clocks when a hearing is held, without a query', async () => {
     await startClocksWhenPackUses(unqueryable, 'any-application', 'hearing_held', today, signal)

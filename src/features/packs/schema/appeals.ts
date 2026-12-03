@@ -4,6 +4,7 @@ export const APPEAL_NODE_KINDS = [
   'administrative_decision',
   'appeals_decision',
   'planning_decision',
+  'legislative_decision',
   'board_appeal',
   'rehearing_motion',
   'rehearing_outcome',

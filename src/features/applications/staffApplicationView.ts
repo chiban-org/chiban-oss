@@ -19,6 +19,7 @@ import {
   isTransitionAllowed,
 } from '@/features/applications/states'
 import { actorMayMove, needsBoardVote } from '@/features/applications/transition'
+import { needsStaffAcceptance } from '@/features/applications/transitionActor'
 import type { Actor } from '@/features/auth/actor'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { describeCodeEdition, type EditionDescription } from '@/features/building/codeEdition'
@@ -28,6 +29,11 @@ import {
   amendmentEntries,
   codeEditionPanelRows,
 } from '@/features/building/editionPanelRows'
+import {
+  consentDocumentChoices,
+  type DocumentChoice,
+  waiverNeedsWrittenConsent,
+} from '@/features/clocks/consentDocuments'
 import { type ClockExplanation, explainClock } from '@/features/clocks/explainClock'
 import type { ConditionLibraryBody } from '@/features/conditions/conditionSchema'
 import { effectiveBindings } from '@/features/config/bindings'
@@ -42,6 +48,8 @@ import type { FeeComputation } from '@/features/fees/computeFees'
 import { previewFees } from '@/features/fees/preview'
 import { loadNoticeDeadlines, type NoticeDeadline } from '@/features/hearings/noticeDeadlines'
 import { optionSnapshotOf } from '@/features/localOptions/snapshot'
+import { noRecommendationConsequence } from '@/features/mapAmendments/noRecommendation'
+import { resubmissionWarning } from '@/features/mapAmendments/resubmissionWarning'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { isBuildingPermit, packRoles } from '@/features/packs/roles'
 import type { ClockRule } from '@/features/packs/schema'
@@ -76,7 +84,7 @@ export interface StaffApplicationView {
   completedDate: CivilDate | null
   issuedOn: CivilDate | null
   parties: ViewParty[]
-  clocks: (ClockExplanation & { clockId: string })[]
+  clocks: (ClockExplanation & { clockId: string; consentDocuments: DocumentChoice[] | null })[]
   noticeDeadlines: NoticeDeadline[]
   nextTransitions: CoreState[]
   allowedMoves: CoreState[]
@@ -110,6 +118,7 @@ export interface StaffApplicationView {
   varianceValidity: VarianceValidity
   reliance: RelianceView | null
   decisionNotice: DecisionNoticeView | null
+  resubmissionWarning: string | null
   incompleteNotices: IncompleteNoticeRow[]
   permissions: StaffViewPermissions
 }
@@ -118,7 +127,7 @@ function offersMove(app: ApplicationContext, to: CoreState): boolean {
   if (MANUAL_TARGETS_EXCLUDED.includes(to)) return false
   if (app.state === 'suspended' && to === 'issued') return false
   if (boardOfApplication(app) !== null && BOARD_DECISION_STATES.includes(to)) return false
-  if (needsBoardVote(app, to)) return false
+  if (needsBoardVote(app, to) || needsStaffAcceptance(app, to)) return false
   return isTransitionAllowed(app.state, to, app.typeBody.workflow)
 }
 
@@ -142,6 +151,7 @@ async function clockExplanations(db: Db, applicationId: string, today: CivilDate
     .where(eq(clocks.applicationId, applicationId))
     .orderBy(asc(clocks.createdAt))
   const out: StaffApplicationView['clocks'] = []
+  let consent: DocumentChoice[] | null = null
   for (const clock of rows) {
     const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
     if (rule.kind !== 'clock') continue
@@ -150,7 +160,17 @@ async function clockExplanations(db: Db, applicationId: string, today: CivilDate
       .from(clockAdjustments)
       .where(eq(clockAdjustments.clockId, clock.id))
       .orderBy(asc(clockAdjustments.createdAt))
-    out.push({ ...explainClock(clock, adjustments, rule, today), clockId: clock.id })
+    if (waiverNeedsWrittenConsent(rule)) {
+      consent ??= await consentDocumentChoices(db, applicationId)
+    }
+    const explained = explainClock(clock, adjustments, rule, today)
+    const noRecommendation = await noRecommendationConsequence(db, clock)
+    out.push({
+      ...explained,
+      consequence: noRecommendation ?? explained.consequence,
+      clockId: clock.id,
+      consentDocuments: waiverNeedsWrittenConsent(rule) ? consent : null,
+    })
   }
   return out
 }
@@ -265,6 +285,7 @@ export async function getStaffApplicationView(
     varianceValidity: await varianceValidity(db, app.id, signal),
     reliance: await loadRelianceView(db, app.id, project.parcelId, signal),
     decisionNotice: await loadDecisionNotice(db, app),
+    resubmissionWarning: await resubmissionWarning(db, app),
     incompleteNotices: await listIncompleteNotices(db, app.id),
     permissions: await permissionsOf(db, actor, app.typeBody.classification, signal),
   }

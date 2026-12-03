@@ -66,9 +66,19 @@ function ruleIssues(suite: SuitePack): string[] {
   ]
 }
 
+function localOptionIssues(suite: SuitePack): string[] {
+  const known = new Set(suite.pack.manifest.localOptions.options.map((o) => o.key))
+  return suite.scenarios.runOut.flatMap((c) =>
+    Object.keys(c.localOptions ?? {})
+      .filter((key) => !known.has(key))
+      .map((key) => `runOut ${c.label} local option ${key} is not in the pack`),
+  )
+}
+
 export function scenarioIssues(suite: SuitePack): string[] {
   return [
     ...classificationIssues(suite),
+    ...localOptionIssues(suite),
     ...starterIssues(suite),
     ...ruleIssues(suite),
     ...typeKeyIssues(suite),

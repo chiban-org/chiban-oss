@@ -8,13 +8,14 @@ import {
   projects,
   reviewAssignments,
 } from '@/db/schema'
-import { loadApplicationContext } from '@/features/applications/context'
+import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { stateLabel } from '@/features/applications/stateLabel'
 import { type CoreState, TERMINAL_STATES } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
-import { boardBehaviour } from '@/features/boards/boardFunctions'
+import { boardBehaviour, functionKeepsMeetings } from '@/features/boards/boardFunctions'
 import { boardOfApplication } from '@/features/boards/boardOf'
+import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import { activeBoards, boardLabel } from '@/features/boards/townBoards'
 import type { BoardKind } from '@/features/packs/schema'
 import { headlineDeadline } from '@/features/queue/headlineDeadline'
@@ -61,6 +62,7 @@ export interface BoardSection {
   boardId: string
   boardKind: BoardKind
   label: string
+  keepsMeetings: boolean
   meetings: MeetingLine[]
   applications: BoardApplicationLine[]
   commentRequests: CommentRequestLine[]
@@ -72,6 +74,10 @@ export interface BoardsView {
 }
 
 const OPEN_STATES: CoreState[] = ['submitted', 'under_review', 'decided']
+
+function onBoardList(app: ApplicationContext, boardKind: BoardKind): boolean {
+  return boardOfApplication(app) === boardKind || legislativeBoardOf(app) === boardKind
+}
 
 async function hearingMeetingDate(
   db: Db,
@@ -127,7 +133,7 @@ async function applicationLines(
   const lines: BoardApplicationLine[] = []
   for (const { row, clockDue, clockRuleKey, noticeDue } of rows) {
     const app = await loadApplicationContext(db, row.id, signal)
-    if (app === null || boardOfApplication(app) !== boardKind) continue
+    if (app === null || !onBoardList(app, boardKind)) continue
     const meetingOn = await meetingDateOf(db, row.id)
     const deadline = headlineDeadline(clockDue, clockRuleKey, noticeDue)
     const deadlineOverdue = deadline !== null && deadline.on < today
@@ -198,15 +204,19 @@ export async function loadBoardsView(
   const boardRows = await activeBoards(db)
   const sections: BoardSection[] = []
   for (const board of boardRows) {
-    const meetings = await db
-      .select()
-      .from(boardMeetings)
-      .where(eq(boardMeetings.boardId, board.id))
-      .orderBy(asc(boardMeetings.meetingDate))
+    const keepsMeetings = functionKeepsMeetings(board.boardFunction)
+    const meetings = keepsMeetings
+      ? await db
+          .select()
+          .from(boardMeetings)
+          .where(eq(boardMeetings.boardId, board.id))
+          .orderBy(asc(boardMeetings.meetingDate))
+      : []
     sections.push({
       boardId: board.id,
       boardKind: board.kind,
       label: boardLabel(board),
+      keepsMeetings,
       meetings: meetings.map((m) => ({
         id: m.id,
         dateText: formatCivilDate(m.meetingDate),

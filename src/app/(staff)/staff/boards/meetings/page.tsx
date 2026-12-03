@@ -4,6 +4,7 @@ import { QuickFilters } from '@/components/dataTable/QuickFilters'
 import { TablePager } from '@/components/dataTable/TablePager'
 import { ListHeader } from '@/components/layout/ListHeader'
 import { NoPermission } from '@/components/staff/NoPermission'
+import { boardsKeepingMeetings } from '@/features/boards/boardFunctions'
 import {
   listMeetingTable,
   type MeetingListPage,
@@ -103,7 +104,7 @@ export default async function MeetingsPage({
     ctx.signal,
   )
   if (list === null) return <NoPermission title="Meetings" action="keep the meeting calendar" />
-  const activeNames = new Map(boardRows.map((b) => [b.id, boardLabel(b)]))
+  const activeNames = new Map(boardsKeepingMeetings(boardRows).map((b) => [b.id, boardLabel(b)]))
   const boardNames = new Map(everyBoard.map((b) => [b.id, boardLabel(b)]))
   const filterNames = new Map(filterable.map((b) => [b.id, boardLabel(b)]))
   const tabs = filterTabs(MEETINGS_PATH, params, {

@@ -21,6 +21,7 @@ import {
 import { applicationStatusText } from '@/features/applications/statusText'
 import { hasBoardClassification, planWork } from '@/features/applications/workPlan'
 import { hostedActions } from '@/features/applications/workPlanTypes'
+import { loadMunicipalitiesPanel } from '@/features/boards/municipalitiesPanel'
 import { loadBoardPanel } from '@/features/boards/panelData'
 import { counterIntakeLine } from '@/features/counter/intake/intakeProvenance'
 import { withLettersToMail } from '@/features/decisions/letterPlan'
@@ -29,6 +30,7 @@ import { loadApplicationHearingsPanel } from '@/features/hearings/applicationPan
 import { inspectableTypes } from '@/features/inspections/eligibility'
 import { returnedCheckNotices } from '@/features/ledger/balanceNotice'
 import { loadLicenseCheckPanel } from '@/features/licenseChecks/licenseCheckPanel'
+import { loadMapAmendmentPanel } from '@/features/mapAmendments/panelView'
 import { loadApplicationPayments } from '@/features/payments/applicationPayments'
 import { loadCorrectionForm } from '@/features/permits/correction/correctionForm'
 import { applicationPublicHref } from '@/features/publicSite/publicHref'
@@ -42,6 +44,8 @@ import { InspectorRecord } from './inspectorRecord'
 import { loadLettersData } from './lettersData'
 import { LettersToMail } from './lettersToMail'
 import { LimitedRecord } from './limitedRecord'
+import { MapAmendmentPanel } from './mapAmendmentPanel'
+import { MunicipalitiesPanel } from './municipalitiesPanel'
 import { loadNotesData } from './notesData'
 import { applicationPanels } from './panelSet'
 import { abilitiesOf } from './planAbilities'
@@ -85,6 +89,8 @@ async function loadAll(ctx: StaffContext, applicationId: string) {
     lateAppeal,
     checklists,
     determinations,
+    mapAmendment,
+    municipalities,
   ] = await Promise.all([
     loading,
     loading.then((v) => (v === null ? null : loadRecordsData(ctx, applicationId, v.projectId))),
@@ -109,6 +115,8 @@ async function loadAll(ctx: StaffContext, applicationId: string) {
     ),
     inspectableTypes(ctx.db, applicationId, ctx.signal),
     loadStandaloneDeterminations(ctx.db, ctx.actor, applicationId, ctx.signal),
+    loadMapAmendmentPanel(ctx.db, ctx.actor, applicationId, ctx.signal),
+    loadMunicipalitiesPanel(ctx.db, ctx.actor, applicationId, ctx.signal),
   ])
   if (view === null || records === null) return null
   return {
@@ -130,6 +138,8 @@ async function loadAll(ctx: StaffContext, applicationId: string) {
     lateAppeal,
     finalLabel: finalChecklistLabel(checklists),
     determinations,
+    mapAmendment,
+    municipalities,
   }
 }
 
@@ -200,6 +210,7 @@ export default async function StaffApplicationPage({ params }: Props) {
         summary={<RecordSummary view={view} plan={plan} board={loaded.board !== null} />}
         actions={<SeePublicLink href={applicationPublicHref(view)} />}
       />
+      {view.resubmissionWarning === null ? null : <p role="note">{view.resubmissionWarning}</p>}
       <RecordLayout
         rail={
           <ApplicationRail
@@ -228,6 +239,8 @@ export default async function StaffApplicationPage({ params }: Props) {
         <DoThisNow plan={plan} input={ready} />
         <RequirementsList plan={plan} input={ready} />
         <LettersToMail data={ready.letters} />
+        <MapAmendmentPanel data={ready.mapAmendment} />
+        <MunicipalitiesPanel data={ready.municipalities} />
         {parts.filled}
       </RecordLayout>
     </main>

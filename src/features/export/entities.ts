@@ -4,6 +4,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import * as t from '@/db/schema'
 import { ENFORCEMENT_SPECS } from '@/features/export/enforcementSpecs'
 import { M10_SPECS } from '@/features/export/m10Specs'
+import { MAP_AMENDMENT_SPECS } from '@/features/export/mapAmendmentSpecs'
 
 export interface ExportEntity {
   name: string
@@ -47,6 +48,7 @@ const SPECS: Spec[] = [
   { table: t.agendas },
   ...ENFORCEMENT_SPECS,
   ...M10_SPECS,
+  ...MAP_AMENDMENT_SPECS,
   { table: t.aliasOverrides },
   { table: t.applicationNotes },
   { table: t.applicationParcels },

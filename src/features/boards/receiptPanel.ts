@@ -1,9 +1,12 @@
 import { and, asc, eq } from 'drizzle-orm'
 import type { ChecklistItem } from '@/components/notices/NoticeChecklist'
 import type { Db } from '@/db/client'
-import { applicationMunicipalities, documents, noticeSets } from '@/db/schema'
+import { documents, noticeSets } from '@/db/schema'
 import { currentIssuedList } from '@/features/abutters/queries'
-import { getRegionalContacts } from '@/features/boards/regionalContacts'
+import {
+  loadMunicipalityChoices,
+  type MunicipalityChoices,
+} from '@/features/boards/municipalityChoices'
 import { checklistOf } from '@/features/decisions/decisionView'
 import type { DeterminationScope } from '@/features/determinations/applicable'
 import { type DeterminationView, determinationViews } from '@/features/determinations/panelView'
@@ -24,12 +27,7 @@ export interface ReceiptPanel {
   proofChoices: { id: string; label: string }[]
   canDetermine: boolean
   determinations: DeterminationView[]
-  municipalities: {
-    text: string
-    options: { key: string; name: string }[]
-    abutting: string[]
-    included: string[]
-  }
+  municipalities: MunicipalityChoices
 }
 
 export async function loadReceiptPanel(
@@ -44,12 +42,6 @@ export async function loadReceiptPanel(
 ): Promise<ReceiptPanel | null> {
   const { applicationId, scope } = input
   if (scope === undefined || !hasReceiptNotices(scope.classification)) return null
-  const contacts = await getRegionalContacts(db, signal)
-  const listed = await db
-    .select()
-    .from(applicationMunicipalities)
-    .where(eq(applicationMunicipalities.applicationId, applicationId))
-    .orderBy(asc(applicationMunicipalities.municipalityKey))
   const [set] = await db
     .select({ id: noticeSets.id, abutterListId: noticeSets.abutterListId })
     .from(noticeSets)
@@ -67,7 +59,6 @@ export async function loadReceiptPanel(
   const issued = issuedList !== null
   const outOfDate = receiptSetOutOfDate(set, issuedList?.id ?? null)
   const determinations = await determinationViews(db, applicationId, 'on_receipt', scope, signal)
-  const nameOf = (key: string) => contacts.municipalities.find((m) => m.key === key)?.name ?? key
   return {
     applicationId,
     canPrepare: input.canRecord && issued && (set === undefined || outOfDate),
@@ -79,14 +70,6 @@ export async function loadReceiptPanel(
     proofChoices: docs.map((d) => ({ id: d.id, label: d.title })),
     canDetermine: input.canManage,
     determinations,
-    municipalities: {
-      text:
-        listed.length === 0
-          ? 'No abutting or included municipalities are recorded.'
-          : `Recorded: ${listed.map((m) => `${nameOf(m.municipalityKey)} (${m.relation === 'includes' ? 'included' : 'abutting'})`).join(', ')}.`,
-      options: contacts.municipalities.map((m) => ({ key: m.key, name: m.name })),
-      abutting: listed.filter((m) => m.relation === 'abutting').map((m) => m.municipalityKey),
-      included: listed.filter((m) => m.relation === 'includes').map((m) => m.municipalityKey),
-    },
+    municipalities: await loadMunicipalityChoices(db, applicationId, signal),
   }
 }

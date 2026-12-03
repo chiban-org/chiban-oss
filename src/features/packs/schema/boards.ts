@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { RecipientRoleSchema } from '@/features/abutters/roles'
 import { CORE_STATES } from '@/features/applications/states'
+import { LocalOptionConditionSchema } from './localOptions'
 
 export const BoardKindSchema = z.string().min(1)
 export type BoardKind = string
@@ -22,6 +23,8 @@ export const ProceedingClassificationSchema = z.object({
   label: z.string().min(1),
   mandatoryRuleKeys: z.array(z.string().min(1)),
   boardKind: BoardKindSchema.nullable(),
+  legislativeBoardKind: BoardKindSchema.optional(),
+  acceptance: z.enum(['board_vote', 'staff']).optional(),
   abutters: AbuttersSpecSchema.nullable(),
   noticeRequirementKeys: z.array(z.string().min(1)),
   requiredSubsteps: z.array(z.object({ state: z.enum(CORE_STATES), key: z.string().min(1) })),
@@ -29,6 +32,13 @@ export const ProceedingClassificationSchema = z.object({
   hearing: z.enum(['required', 'optional']).default('required'),
   recordingRequired: z.boolean().default(false),
   significanceApplies: z.boolean().optional(),
+  resubmissionBar: z
+    .object({
+      appliesWhen: LocalOptionConditionSchema,
+      months: z.number().int().positive(),
+      citation: z.object({ label: z.string().min(1), url: z.string().url() }),
+    })
+    .optional(),
   appealRights: z.string(),
 })
 export type ProceedingClassification = z.infer<typeof ProceedingClassificationSchema>

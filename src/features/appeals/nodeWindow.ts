@@ -32,6 +32,7 @@ import { formatCivilDate } from '@/lib/formatDate'
 const DECISION_KINDS: readonly AppealNodeKind[] = [
   'appeals_decision',
   'planning_decision',
+  'legislative_decision',
   'administrative_decision',
 ]
 

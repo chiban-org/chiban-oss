@@ -3,6 +3,7 @@ import type { Db } from '@/db/client'
 import { seedDemo } from '@/features/demo/seedDemo'
 import { demoSeedDeps } from '@/test/demoSeedDeps'
 import { CITATION_TOP_UPS } from '@/test/exportCitationTopUps'
+import { MAP_AMENDMENT_TOP_UPS } from '@/test/exportMapAmendmentTopUps'
 
 const TOP_UPS: { table: string; statement: ReturnType<typeof sql> }[] = [
   {
@@ -246,6 +247,7 @@ const TOP_UPS: { table: string; statement: ReturnType<typeof sql> }[] = [
     statement: sql`insert into processor_events (processor_account_id, event_id, type, raw)
       select id, 'evt_export', 'charge.succeeded', '{}'::jsonb from processor_accounts limit 1`,
   },
+  ...MAP_AMENDMENT_TOP_UPS,
 ]
 
 async function ensureProcessorAccount(db: Db): Promise<void> {

@@ -1,13 +1,13 @@
-import { eq } from 'drizzle-orm'
 import { PDFDocument } from 'pdf-lib'
 import type { Db } from '@/db/client'
-import { boardMeetings, hearings } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardMergeValues, getBoard } from '@/features/boards/townBoards'
 import { formatMinuteOfDay, HEARING_KIND_LABELS } from '@/features/hearings/labels'
+import { noticeHearingOf } from '@/features/hearings/noticeHearing'
 import { noticeStatus } from '@/features/notices/noticeStatus'
+import { noticePropertyLocation } from '@/features/notices/propertyLocation'
 import { documentFrame } from '@/features/pdf/documentFrame'
 import { loadPermitData, mergeContextOf } from '@/features/permits/permitData'
 import { townTemplate } from '@/features/templates/findTemplate'
@@ -38,30 +38,28 @@ export async function hearingNoticeInput(
   setId: string,
   signal: AbortSignal,
 ): Promise<HearingNoticeInput | null> {
-  const [hearing] = await db
-    .select({ hearing: hearings, meeting: boardMeetings })
-    .from(hearings)
-    .innerJoin(boardMeetings, eq(boardMeetings.id, hearings.meetingId))
-    .where(eq(hearings.noticeSetId, setId))
-  if (hearing === undefined) return null
-  const app = await loadApplicationContext(db, hearing.hearing.applicationId, signal)
-  const data = await loadPermitData(db, hearing.hearing.applicationId, signal)
+  const hearing = await noticeHearingOf(db, setId, signal)
+  if (hearing === null) return null
+  const app = await loadApplicationContext(db, hearing.applicationId, signal)
+  const data = await loadPermitData(db, hearing.applicationId, signal)
   if (app === null || data === null) return null
-  const board = await getBoard(db, hearing.meeting.boardId)
+  const board = hearing.boardId === null ? null : await getBoard(db, hearing.boardId)
   const status = await noticeStatus(db, setId, signal)
   const values = {
     ...mergeContextOf(data),
     ...(await boardMergeValues(db, board)),
-    'meeting.date': formatCivilDate(hearing.meeting.meetingDate),
-    'meeting.location': hearing.meeting.location,
-    'meeting.time': formatMinuteOfDay(hearing.meeting.startsAtMinute),
-    'hearing.kind': HEARING_KIND_LABELS[hearing.hearing.kind],
-    'hearing.kindPhrase': lowerFirst(HEARING_KIND_LABELS[hearing.hearing.kind]),
+    'meeting.date': formatCivilDate(hearing.date),
+    'meeting.location': hearing.location,
+    'meeting.time':
+      hearing.startsAtMinute === null ? null : formatMinuteOfDay(hearing.startsAtMinute),
+    'hearing.kind': HEARING_KIND_LABELS[hearing.kind],
+    'hearing.kindPhrase': lowerFirst(HEARING_KIND_LABELS[hearing.kind]),
     'notice.issuedOn': formatCivilDate(await townToday(db, new Date(), signal)),
+    'notice.propertyLocation': await noticePropertyLocation(db, hearing.applicationId),
   }
   return {
     input: {
-      frame: await documentFrame(db, { boardId: hearing.meeting.boardId }, signal),
+      frame: await documentFrame(db, { boardId: hearing.boardId }, signal),
       context: { values },
     },
     recipients: status.items.filter((i) => MAIL_CHANNELS.has(i.channel)),

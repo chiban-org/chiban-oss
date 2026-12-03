@@ -31,6 +31,9 @@ export function noticeStatusText(
   today: CivilDate,
 ): string {
   const cited = notice.citation === null ? '' : ` (${notice.citation})`
+  if (notice.finalOn !== null) {
+    return `Became final by operation of law on ${formatCivilDate(notice.finalOn)}${cited}.`
+  }
   if (notice.refusedOn !== null) {
     const refusal = `Refused by operation of law on ${formatCivilDate(notice.refusedOn)}${cited}.`
     return notice.mailedOn === null

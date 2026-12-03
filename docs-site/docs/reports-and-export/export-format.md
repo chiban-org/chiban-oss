@@ -247,12 +247,16 @@ File: `data/appeal_nodes.ndjson`. Ordered by id.
 - `outcome`: text, nullable
 - `status`: text
 - `untimely`: boolean
+- `ruled_on`: date, nullable
+- `ruling_document_id`: uuid, nullable
 - `created_by`: uuid, nullable
 - `created_at`: timestamp with time zone
 
 References:
 - `application_id` refers to `applications`
 - `decision_id` refers to `board_decisions`
+- `parent_id` refers to `appeal_nodes`
+- `ruling_document_id` refers to `documents`
 
 ### appeals
 
@@ -841,12 +845,14 @@ File: `data/clock_adjustments.ndjson`. Ordered by id.
 - `reason`: text
 - `legal_authority`: jsonb, nullable
 - `applicant_consent`: boolean
+- `evidence_document_id`: uuid, nullable
 - `superseded_by`: uuid, nullable
 - `created_by`: text
 - `created_at`: timestamp with time zone
 
 References:
 - `clock_id` refers to `clocks`
+- `evidence_document_id` refers to `documents`
 
 ### clocks
 
@@ -1775,6 +1781,85 @@ File: `data/legal_holds.ndjson`. Ordered by id.
 Typed references:
 - `target_id` by `target_kind`: project to `projects`, application to `applications`, document to `documents`
 
+### legislative_actions
+
+File: `data/legislative_actions.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `application_id`: uuid
+- `recommendation_id`: uuid
+- `voted_on`: date
+- `result`: text
+- `path`: text
+- `legislative_hearing_id`: uuid, nullable
+- `conditions`: jsonb
+- `findings`: text, nullable
+- `plan_finding`: text, nullable
+- `votes_yes`: integer
+- `votes_no`: integer
+- `body_size`: integer
+- `override`: boolean
+- `tie_adoption`: boolean
+- `late`: boolean
+- `recorded_by`: uuid
+- `recorded_at`: timestamp with time zone
+
+References:
+- `application_id` refers to `applications`
+- `recommendation_id` refers to `map_amendment_recommendations`
+- `legislative_hearing_id` refers to `legislative_hearings`
+
+### legislative_hearings
+
+File: `data/legislative_hearings.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `application_id`: uuid
+- `hearing_on`: date
+- `starts_at_minute`: integer, nullable
+- `location`: text, nullable
+- `status`: text
+- `moved_to`: uuid, nullable
+- `notice_set_id`: uuid
+- `held_on`: date, nullable
+- `recorded_by`: uuid
+- `recorded_at`: timestamp with time zone
+
+References:
+- `application_id` refers to `applications`
+- `notice_set_id` refers to `notice_sets`
+
+### legislative_review_requests
+
+File: `data/legislative_review_requests.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `application_id`: uuid
+- `recommendation_id`: uuid
+- `filed_on`: date
+- `requested_by`: text
+- `requester_name`: text
+- `document_id`: uuid, nullable
+- `recorded_by`: uuid
+- `recorded_at`: timestamp with time zone
+
+References:
+- `application_id` refers to `applications`
+- `recommendation_id` refers to `map_amendment_recommendations`
+- `document_id` refers to `documents`
+
+### legislative_transmittals
+
+File: `data/legislative_transmittals.ndjson`. Ordered by application_id.
+
+- `application_id`: uuid
+- `transmitted_on`: date
+- `recorded_by`: uuid
+- `recorded_at`: timestamp with time zone
+
+References:
+- `application_id` refers to `applications`
+
 ### letter_mailings
 
 File: `data/letter_mailings.ndjson`. Ordered by id.
@@ -1811,6 +1896,30 @@ File: `data/license_checks.ndjson`. Ordered by id.
 
 References:
 - `application_id` refers to `applications`
+
+### map_amendment_recommendations
+
+File: `data/map_amendment_recommendations.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `application_id`: uuid
+- `result`: text
+- `none_reason`: text, nullable
+- `hearing_id`: uuid, nullable
+- `meeting_id`: uuid, nullable
+- `voted_on`: date
+- `conditions`: jsonb
+- `findings`: text, nullable
+- `plan_finding`: text, nullable
+- `evidence_summary`: text, nullable
+- `votes`: jsonb, nullable
+- `recorded_by`: uuid
+- `recorded_at`: timestamp with time zone
+
+References:
+- `application_id` refers to `applications`
+- `hearing_id` refers to `hearings`
+- `meeting_id` refers to `board_meetings`
 
 ### meeting_minutes
 
@@ -1887,6 +1996,20 @@ File: `data/notice_items.ndjson`. Ordered by id.
 
 References:
 - `set_id` refers to `notice_sets`
+
+### notice_locations
+
+File: `data/notice_locations.ndjson`. Ordered by application_id.
+
+- `application_id`: uuid
+- `geographic_description`: text, nullable
+- `cross_streets`: text
+- `at_intersection`: boolean
+- `recorded_by`: uuid
+- `recorded_at`: timestamp with time zone
+
+References:
+- `application_id` refers to `applications`
 
 ### notice_proof_supersessions
 
@@ -1983,6 +2106,9 @@ File: `data/operation_of_law_outcomes.ndjson`. Ordered by application_id.
 - `result`: text
 - `due_on`: date
 - `fired_on`: date
+- `legal_effective_on`: date, nullable
+- `superseded_at`: timestamp with time zone, nullable
+- `superseded_by`: uuid, nullable
 - `created_at`: timestamp with time zone
 
 References:

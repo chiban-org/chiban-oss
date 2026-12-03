@@ -23,6 +23,7 @@ function data(receipt: ReceiptPanel | null): BoardPanelData {
   return {
     applicationId: 'a1',
     boardKind: 'planning_board',
+    acceptance: 'board_vote',
     boardName: 'Planning Board',
     missingBoard: null,
     state: 'under_review',

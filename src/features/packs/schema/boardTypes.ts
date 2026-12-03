@@ -1,6 +1,12 @@
 import { z } from 'zod'
 
-export const BOARD_FUNCTIONS = ['planning', 'appeals', 'advisory', 'enforcement'] as const
+export const BOARD_FUNCTIONS = [
+  'planning',
+  'appeals',
+  'advisory',
+  'legislative',
+  'enforcement',
+] as const
 export type BoardFunction = (typeof BOARD_FUNCTIONS)[number]
 
 export const UNIQUE_BOARD_FUNCTIONS = ['planning', 'appeals'] as const

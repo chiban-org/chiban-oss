@@ -4,7 +4,6 @@ import { meetingDeadline } from '@/features/applications/meetingDeadline'
 import { isTerminalState } from '@/features/applications/states'
 import { hasBoardClassification, moveTask } from '@/features/applications/workPlan'
 import type { PlanAction } from '@/features/applications/workPlanTypes'
-import { boardBehaviour } from '@/features/boards/boardFunctions'
 import type { BoardPanelData } from '@/features/boards/panelData'
 import { BoardRegionalForm, MeetingForm, ScheduleHearingForm, VoteFormBody } from './boardForms'
 import { CodeEditionForm, RegionalDeterminationForm } from './buildingForms'
@@ -44,7 +43,7 @@ export function actionSummary(action: PlanAction, input: PlanFormInput): string 
     case 'record_board_vote':
       return boardSummary(
         action.kind,
-        input.board !== null && !boardBehaviour(input.board.boardKind).acceptanceBeforeHearing,
+        input.board !== null && input.board.acceptance !== 'board_vote',
       )
     case 'record_board_regional_impact':
       return 'Record the regional impact determination'
@@ -101,23 +100,19 @@ function BoardActionForm({
   clocks: PlanFormInput['view']['clocks']
   variant: Variant
 }) {
-  if (kind === 'set_board_meeting' && !boardBehaviour(board.boardKind).acceptanceBeforeHearing) {
+  const staffAccepts = board.acceptance === 'staff'
+  if (staffAccepts && (kind === 'set_board_meeting' || kind === 'record_board_vote')) return null
+  if (kind === 'set_board_meeting' && board.acceptance !== 'board_vote') {
     return (
       <ScheduleHearingForm
         data={board}
-        deadline={meetingDeadline(clocks, board.boardKind)}
+        deadline={meetingDeadline(clocks, board)}
         variant={variant}
       />
     )
   }
   if (kind === 'set_board_meeting') {
-    return (
-      <MeetingForm
-        data={board}
-        deadline={meetingDeadline(clocks, board.boardKind)}
-        variant={variant}
-      />
-    )
+    return <MeetingForm data={board} deadline={meetingDeadline(clocks, board)} variant={variant} />
   }
   if (kind === 'record_board_vote') return <VoteFormBody data={board} variant={variant} />
   return <BoardRegionalForm data={board} variant={variant} />

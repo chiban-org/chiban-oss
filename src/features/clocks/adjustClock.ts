@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db, Tx } from '@/db/client'
-import { clockAdjustments, clocks } from '@/db/schema'
+import { clockAdjustments, clocks, documents } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { type AnyActor, actorLabel, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
@@ -27,6 +27,7 @@ export interface AdjustInput {
   newDue?: CivilDate
   reason: string
   applicantConsent?: boolean
+  evidenceDocumentId?: string
   legalAuthority?: { citation: string; explanation: string }
 }
 
@@ -39,6 +40,7 @@ export type AdjustError =
   | 'adjustment_not_allowed'
   | 'authority_required'
   | 'consent_required'
+  | 'consent_evidence_required'
   | 'reason_required'
   | 'due_required'
   | 'days_out_of_range'
@@ -50,6 +52,7 @@ export interface RecordedAdjustment {
   reason: string
   legalAuthority?: { citation: string; explanation: string }
   applicantConsent?: boolean
+  evidenceDocumentId?: string
   stopsClock?: boolean
 }
 
@@ -82,6 +85,7 @@ export async function recordAdjustment(
     reason: adj.reason,
     legalAuthority: adj.legalAuthority ?? null,
     applicantConsent: adj.applicantConsent ?? false,
+    evidenceDocumentId: adj.evidenceDocumentId ?? null,
     createdBy: actorLabel(actor),
   })
   await tx
@@ -105,13 +109,26 @@ export async function recordAdjustment(
   )
 }
 
+async function evidenceBelongs(
+  tx: Tx,
+  documentId: string | undefined,
+  applicationId: string,
+): Promise<boolean> {
+  if (documentId === undefined) return true
+  const [doc] = await tx
+    .select({ recordKind: documents.recordKind, recordId: documents.recordId })
+    .from(documents)
+    .where(eq(documents.id, documentId))
+  return doc?.recordKind === 'application' && doc.recordId === applicationId
+}
+
 function daysInRange(days: number): boolean {
   return Number.isInteger(days) && days >= 1 && days <= MAX_ADJUSTMENT_DAYS
 }
 
 export function checkAdjustment(
   rule: ClockRule,
-  input: Pick<AdjustInput, 'kind' | 'applicantConsent'>,
+  input: Pick<AdjustInput, 'kind' | 'applicantConsent' | 'evidenceDocumentId'>,
 ): AdjustError | null {
   if (!adjustmentAllowed(rule, input.kind)) return 'adjustment_not_allowed'
   if (input.kind === 'extension') {
@@ -121,6 +138,10 @@ export function checkAdjustment(
     }
   }
   if (input.kind === 'waiver' && !rule.waivable) return 'not_waivable'
+  if (input.kind === 'waiver' && rule.waiverConsent === 'applicant_written') {
+    if (input.applicantConsent !== true) return 'consent_required'
+    if (input.evidenceDocumentId === undefined) return 'consent_evidence_required'
+  }
   return null
 }
 
@@ -166,6 +187,9 @@ export async function adjustClock(
     await lockClosuresShared(tx)
     const [fresh] = await tx.select().from(clocks).where(eq(clocks.id, input.clockId)).for('update')
     if (fresh === undefined) return err('not_found')
+    if (!(await evidenceBelongs(tx, input.evidenceDocumentId, fresh.applicationId))) {
+      return err('consent_evidence_required')
+    }
     if (fresh.status !== 'running' && fresh.status !== 'overdue') return err('clock_not_open')
     const newDue =
       input.newDue ??
@@ -182,6 +206,7 @@ export async function adjustClock(
         legalAuthority:
           input.kind === 'statutory_exception' ? { citation, explanation } : undefined,
         applicantConsent: input.applicantConsent,
+        evidenceDocumentId: input.evidenceDocumentId,
         stopsClock: input.kind === 'waiver',
       },
       signal,

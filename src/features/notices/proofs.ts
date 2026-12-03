@@ -18,6 +18,8 @@ import { channelLabel, type NoticeChannel } from '@/features/notices/channels'
 import { methodAllowed, type ProofMethod, referenceRequired } from '@/features/notices/proofMethods'
 import { RECEIPT_SUBJECT, syncReceiptClocks } from '@/features/notices/receiptNotices'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
+import { loadPack } from '@/features/packs/loadPack'
+import type { NoticeRequirementRule } from '@/features/packs/schema'
 import { townToday } from '@/features/town/today'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -65,12 +67,30 @@ async function proofDocumentRefusal(
   return (await isPrintedLetter(tx, doc.id)) ? 'wrong_document' : null
 }
 
+export function ruleAllowsProofMethod(
+  rule: Pick<NoticeRequirementRule, 'proofMethods'>,
+  method: ProofMethod,
+): boolean {
+  return rule.proofMethods?.includes(method) ?? true
+}
+
+function ruleAllowsMethod(requirementKey: string, method: ProofMethod): boolean {
+  const rule = loadPack().rules.find(
+    (r) => r.kind === 'notice_requirement' && r.key === requirementKey,
+  )
+  return rule?.kind !== 'notice_requirement' || ruleAllowsProofMethod(rule, method)
+}
+
 function itemRefusal(
   input: ProofInput,
-  items: readonly { channel: string; earliestOn: string | null }[],
+  items: readonly { channel: string; earliestOn: string | null; requirementKey: string }[],
   reference: string,
 ): ProofError | null {
-  const refused = items.filter((i) => !methodAllowed(i.channel as NoticeChannel, input.method))
+  const refused = items.filter(
+    (i) =>
+      !methodAllowed(i.channel as NoticeChannel, input.method) ||
+      !ruleAllowsMethod(i.requirementKey, input.method),
+  )
   if (refused.length > 0) {
     return { methodNotAllowed: [...new Set(refused.map((i) => channelLabel(i.channel)))] }
   }
@@ -114,6 +134,7 @@ export async function recordProof(
         id: noticeItems.id,
         channel: noticeItems.channel,
         earliestOn: noticeItems.earliestOn,
+        requirementKey: noticeItems.requirementKey,
         applicationId: noticeSets.applicationId,
         setId: noticeSets.id,
         subjectKind: noticeSets.subjectKind,

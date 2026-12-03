@@ -6,6 +6,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { functionKeepsMeetings } from '@/features/boards/boardFunctions'
 import { boardLabel, getBoard } from '@/features/boards/townBoards'
 import type { MailTransport } from '@/features/mail/transport'
 import { publishedWording, townName } from '@/features/notifications/messageSettings'
@@ -32,6 +33,7 @@ export type InviteError =
   | 'send_failed'
   | 'term_order'
   | 'unknown_board'
+  | 'no_meetings'
 
 interface InviteInput {
   email: string
@@ -56,6 +58,7 @@ export async function inviteBoardMember(
   if (input.termEnd !== undefined && input.termEnd < input.termStart) return err('term_order')
   const board = await getBoard(db, input.boardId)
   if (board === null || board.archivedAt !== null) return err('unknown_board')
+  if (!functionKeepsMeetings(board.boardFunction)) return err('no_meetings')
   const email = input.email.trim().toLowerCase()
   const created = await transactionResult<{ userId: string; membershipId: string }, InviteError>(
     db,

@@ -4,6 +4,7 @@ import { appealNodes, applications } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { addAdministrativeDecisionTx } from '@/features/appeals/adminAppeals'
 import { loadApplicationContext } from '@/features/applications/context'
+import { emitFinalActionTaken } from '@/features/applications/finalAction'
 import {
   type TransitionError,
   type TransitionOutcome,
@@ -125,6 +126,11 @@ export async function recordStaffDecisionTx(
       createdBy: actor.userId,
       outcome,
     },
+    signal,
+  )
+  await emitFinalActionTaken(
+    tx,
+    { applicationId: input.applicationId, on: input.decidedOn, outcome },
     signal,
   )
   return ok({ letterId: attached.documentId, nodeId })

@@ -19,6 +19,7 @@ function data(acceptanceDate: string): BoardPanelData {
     applicationId: 'a1',
     board: 'planning_board',
     boardKind: 'planning_board',
+    acceptance: 'board_vote',
     acceptanceMeetingId: 'm1',
     acceptanceDate,
     acceptanceText: 'November 25, 2026',

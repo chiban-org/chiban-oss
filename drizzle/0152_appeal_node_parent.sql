@@ -1,0 +1,1 @@
+ALTER TABLE "appeal_nodes" ADD CONSTRAINT "appeal_nodes_parent_id_appeal_nodes_id_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."appeal_nodes"("id") ON DELETE no action ON UPDATE no action;

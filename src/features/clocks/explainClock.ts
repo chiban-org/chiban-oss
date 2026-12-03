@@ -33,6 +33,10 @@ export const START_EVENT_LABELS: Record<string, string> = {
   final_order_entered: 'Final order entered',
   rtk_request_received: 'Request received',
   rtk_time_statement: 'Time statement made',
+  recommendation_made: 'Recommendation made',
+  commission_tie_vote: 'Commission tie vote',
+  legislative_review_requested: 'Review by the legislative body requested',
+  final_action_taken: 'Final action taken',
 }
 
 export interface ClockExplanation {

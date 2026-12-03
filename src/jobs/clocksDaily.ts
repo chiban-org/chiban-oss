@@ -2,7 +2,11 @@ import { and, eq, inArray, isNull, lt } from 'drizzle-orm'
 import { JOB_NAMES } from '@/constants/jobNames'
 import type { Tx } from '@/db/client'
 import { applications, clocks, relianceLinks } from '@/db/schema'
-import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
+import { lockApplication } from '@/features/applications/lockApplication'
+import {
+  fireAutomaticOutcomes,
+  type OperationOfLawSweep,
+} from '@/features/applications/operationOfLaw'
 import { transitionApplication } from '@/features/applications/transition'
 import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
 import {
@@ -15,6 +19,7 @@ import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
 import { recordSystemEvent } from '@/features/records/recordEvents'
 import { townToday } from '@/features/town/today'
+import { log } from '@/server/log'
 import { type CivilDate, todayInTimeZone } from '@/types/civilDate'
 import { ok } from '@/types/result'
 import { defineJob, failKeepingWrites } from './defineJob'
@@ -27,17 +32,22 @@ interface DailyPayload {
   today?: CivilDate
 }
 
-async function markOverdue(tx: Tx, today: CivilDate): Promise<string[]> {
+export async function markOverdue(tx: Tx, today: CivilDate): Promise<string[]> {
   const past = await tx
     .select()
     .from(clocks)
     .where(and(eq(clocks.status, 'running'), lt(clocks.currentDue, today)))
-  const flipped = past.filter(isActionDue).map((clock) => clock.id)
-  if (flipped.length > 0) {
-    await tx
+  const flipped: string[] = []
+  for (const clock of past.filter(isActionDue)) {
+    await lockApplication(tx, clock.applicationId)
+    const marked = await tx
       .update(clocks)
       .set({ status: 'overdue' })
-      .where(and(inArray(clocks.id, flipped), eq(clocks.status, 'running')))
+      .where(
+        and(eq(clocks.id, clock.id), eq(clocks.status, 'running'), lt(clocks.currentDue, today)),
+      )
+      .returning({ id: clocks.id })
+    if (marked.length > 0) flipped.push(clock.id)
   }
   return flipped
 }
@@ -48,11 +58,7 @@ async function stillLapsed(
   applicationId: string,
   today: CivilDate,
 ): Promise<boolean> {
-  await tx
-    .select({ id: applications.id })
-    .from(applications)
-    .where(eq(applications.id, applicationId))
-    .for('update')
+  await lockApplication(tx, applicationId)
   const [live] = await tx.select().from(clocks).where(eq(clocks.id, clockId)).for('update')
   const [app] = await tx.select().from(applications).where(eq(applications.id, applicationId))
   return (
@@ -142,14 +148,30 @@ export async function markUnrecordedVoid(
   for (const clock of past) {
     const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
     if (rule.kind !== 'clock' || rule.consequence.kind !== 'void_unless_recorded') continue
+    await lockApplication(tx, clock.applicationId)
     const lapsed = await tx
       .update(clocks)
       .set({ status: 'lapsed' })
-      .where(and(eq(clocks.id, clock.id), inArray(clocks.status, ['running', 'overdue'])))
+      .where(
+        and(
+          eq(clocks.id, clock.id),
+          inArray(clocks.status, ['running', 'overdue']),
+          lt(clocks.currentDue, today),
+        ),
+      )
       .returning({ id: clocks.id })
     if (lapsed.length > 0 && !voided.includes(clock.applicationId)) voided.push(clock.applicationId)
   }
   return { voided }
+}
+
+function logSweepLists(sweep: OperationOfLawSweep): void {
+  if (sweep.noOutcome.length > 0) {
+    log.info(`[clocks.daily] no outcome to fire: ${sweep.noOutcome.join(', ')}`)
+  }
+  if (sweep.feesDeferred.length > 0) {
+    log.info(`[clocks.daily] fees deferred: ${sweep.feesDeferred.join(', ')}`)
+  }
 }
 
 export const clocksDailyJob = defineJob<DailyPayload>({
@@ -169,6 +191,7 @@ export const clocksDailyJob = defineJob<DailyPayload>({
     await noticeOverdueClocks(ctx.db, overdue, ctx.signal)
     await warnClocksDueSoon(ctx.db, today, ctx.signal)
     const failures = await expireLapsedPermits(ctx.db, today, ctx.signal)
+    logSweepLists(refusal)
     if (refusal.failures.length > 0) {
       return failKeepingWrites(`refusal failed: ${refusal.failures.join('; ')}`)
     }

@@ -1,10 +1,14 @@
 import { ActionForm } from '@/components/ActionForm'
 import { GroupFieldError } from '@/components/fieldErrors'
 import { CheckField } from '@/components/staff/fields'
-import type { ReceiptPanel } from '@/features/boards/receiptPanel'
+import type { MunicipalityChoices } from '@/features/boards/municipalityChoices'
 import { applicationMunicipalitiesAction } from '../../boards/receiptActions'
 
-export function MunicipalitiesForm({ data }: { data: ReceiptPanel }) {
+export function MunicipalitiesForm({
+  data,
+}: {
+  data: { applicationId: string; municipalities: MunicipalityChoices }
+}) {
   const { municipalities } = data
   return (
     <ActionForm

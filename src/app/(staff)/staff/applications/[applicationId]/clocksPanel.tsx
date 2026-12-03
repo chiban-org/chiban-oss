@@ -28,6 +28,7 @@ export function ClocksPanel({ view }: { view: StaffApplicationView }) {
               view={view}
               clockId={clock.clockId}
               allowedKinds={clock.allowedAdjustments}
+              consentDocuments={clock.consentDocuments}
             />
           ) : null}
         </ClockCard>

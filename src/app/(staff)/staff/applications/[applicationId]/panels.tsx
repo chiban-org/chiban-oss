@@ -10,11 +10,13 @@ import {
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
 import { TERMINAL_STATES } from '@/features/applications/states'
 import { MAX_ADJUSTMENT_DAYS } from '@/features/clocks/adjustmentKinds'
+import type { DocumentChoice } from '@/features/clocks/consentDocuments'
 import type { AdjustmentKind } from '@/features/clocks/explainClock'
 import { MIN_WAIVER_REASON_LENGTH } from '@/features/conditions/conditionSchema'
 import { partyLine, partyRoleLabel } from '@/features/projects/partyRoleLabels'
 import { formatCivilDate } from '@/lib/formatDate'
 import { markCompleteAction } from './actions'
+import { WaiverConsentPicker, WaiverConsentUpload } from './clockConsentFields'
 import { adjustClockAction } from './clockFeeActions'
 import { applyConditionAction, setConditionStatusAction } from './conditionActions'
 import { sendIncompleteNoticeAction } from './incompleteNoticeActions'
@@ -159,19 +161,23 @@ export function ClockAdjustForm({
   view,
   clockId,
   allowedKinds,
+  consentDocuments = null,
 }: {
   view: StaffApplicationView
   clockId: string
   allowedKinds: AdjustmentKind[]
+  consentDocuments?: readonly DocumentChoice[] | null
 }) {
   const { canAdjustClock, canRecordStatutoryException } = view.permissions
   const offered = allowedKinds.filter((kind) =>
     kind === 'statutory_exception' ? canRecordStatutoryException : canAdjustClock,
   )
   if (offered.length === 0) return null
+  const consent = offered.includes('waiver') ? consentDocuments : null
   return (
     <details className="my-2">
       <summary>Adjust this clock</summary>
+      {consent === null ? null : <WaiverConsentUpload applicationId={view.id} />}
       <ActionForm action={adjustClockAction} submitLabel="Apply adjustment">
         <input type="hidden" name="clockId" value={clockId} />
         <SelectField
@@ -191,6 +197,7 @@ export function ClockAdjustForm({
         <TextField label="Legal authority: citation" name="citation" />
         <TextField label="Legal authority: explanation" name="explanation" />
         <CheckField label="The applicant consents" name="applicantConsent" />
+        {consent === null ? null : <WaiverConsentPicker documents={consent} />}
       </ActionForm>
     </details>
   )

@@ -9,10 +9,11 @@ import { NEW_TAB } from '@/components/newTab'
 import { NoticeChecklist } from '@/components/notices/NoticeChecklist'
 import { CheckField, SelectField, TextField } from '@/components/staff/fields'
 import type { HearingView } from '@/features/hearings/views'
-import { PROOF_METHOD_LABELS } from '@/features/notices/proofMethods'
+import type { NoticeWork } from '@/features/notices/noticeWork'
+import { proofMethodLabelWith } from '@/features/notices/proofMethods'
 import { attestSignContinuityAction, recordProofAction } from '../actions'
 
-function ProofForm({ view, today }: { view: HearingView; today: string }) {
+export function ProofForm({ view, today }: { view: NoticeWork; today: string }) {
   return (
     <details id="record-proof">
       <summary>Record proof of notice</summary>
@@ -35,7 +36,10 @@ function ProofForm({ view, today }: { view: HearingView; today: string }) {
         <SelectField
           label="Proof"
           name="method"
-          options={view.proofMethods.map((m): [string, string] => [m, PROOF_METHOD_LABELS[m]])}
+          options={view.proofMethods.map((m): [string, string] => [
+            m,
+            proofMethodLabelWith(view.proofMethodLabels, m),
+          ])}
         />
         {view.offersAdditionalNotice ? (
           <CheckField
@@ -71,7 +75,7 @@ function ProofForm({ view, today }: { view: HearingView; today: string }) {
   )
 }
 
-function SignContinuityForms({ view, today }: { view: HearingView; today: string }) {
+export function SignContinuityForms({ view, today }: { view: NoticeWork; today: string }) {
   return (
     <>
       {view.signAttestations.map((sign) => (

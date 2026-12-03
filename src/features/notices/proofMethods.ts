@@ -50,3 +50,12 @@ export function referenceRequired(method: ProofMethod): boolean {
 export function proofMethodLabel(method: string): string {
   return (PROOF_METHOD_LABELS as Record<string, string>)[method] ?? method
 }
+
+export function proofMethodLabelWith(
+  labels: Partial<Record<ProofMethod, string>> | undefined,
+  method: string,
+): string {
+  return (
+    new Map<string, string>(Object.entries(labels ?? {})).get(method) ?? proofMethodLabel(method)
+  )
+}

@@ -25,6 +25,7 @@ export interface LotDecision {
 }
 
 const STANDING_STATES = ['issued', 'suspended', 'decided', 'denied'] as const
+const LOADED_STATES = [...STANDING_STATES, 'closed'] as const
 const PERMIT_WORDS = new Map<string, { label: string; chip: Status }>([
   ['issued', { label: 'Issued', chip: 'passed' }],
   ['suspended', { label: 'Suspended', chip: 'overdue' }],
@@ -111,7 +112,7 @@ export async function loadLotConditions(
   signal: AbortSignal,
 ): Promise<LotDecision[]> {
   signal.throwIfAborted()
-  const apps = await db
+  const loaded = await db
     .select({
       id: applications.id,
       number: applications.number,
@@ -120,10 +121,17 @@ export async function loadLotConditions(
     })
     .from(applications)
     .innerJoin(projects, eq(projects.id, applications.projectId))
-    .where(and(eq(projects.parcelId, parcelId), inArray(applications.state, STANDING_STATES)))
+    .where(and(eq(projects.parcelId, parcelId), inArray(applications.state, LOADED_STATES)))
+  if (loaded.length === 0) return []
+  const decisions = await latestDecisions(
+    db,
+    loaded.map((a) => a.id),
+  )
+  const apps = loaded.filter(
+    (a) => a.state !== 'closed' || decisions.get(a.id)?.legislativeBasis !== undefined,
+  )
   const ids = apps.map((a) => a.id)
   if (ids.length === 0) return []
-  const decisions = await latestDecisions(db, ids)
   const own = await conditionsByApplication(db, ids)
   const expiries = await expiryDates(db, ids)
   const validities = new Map<string, VarianceValidity>()

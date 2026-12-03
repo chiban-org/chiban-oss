@@ -4,6 +4,7 @@ import {
   DEFAULT_MEETING_START_MINUTE,
   meetingStartTime,
   minuteToTimeInput,
+  requiredStartTime,
 } from '@/features/boards/meetingTime'
 
 function verdict(schema: z.ZodType, raw: unknown) {
@@ -35,6 +36,22 @@ describe('meetingStartTime', () => {
       expect(verdict(startsAt, raw)).toEqual({
         message: 'Enter the start time as a time of day, like 7:00 PM.',
       })
+  })
+})
+
+describe('requiredStartTime', () => {
+  const startsAt = requiredStartTime('the start time of the council hearing')
+
+  it('reads a time box value as minutes after midnight', () =>
+    expect(verdict(startsAt, '18:30')).toEqual({ value: 1110 }))
+
+  it('refuses a missing time instead of assuming 7:00 PM', () => {
+    expect(verdict(startsAt, '')).toEqual({
+      message: 'Enter the start time of the council hearing.',
+    })
+    expect(verdict(startsAt, undefined)).toEqual({
+      message: 'Enter the start time of the council hearing.',
+    })
   })
 })
 

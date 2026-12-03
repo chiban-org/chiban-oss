@@ -102,6 +102,7 @@ export const MERGE_FIELDS = [
   'finalOrder.fine',
   'finalOrder.remedy',
   'finalOrder.remedyDueOn',
+  'notice.propertyLocation',
 ] as const
 
 export type MergeField = (typeof MERGE_FIELDS)[number]

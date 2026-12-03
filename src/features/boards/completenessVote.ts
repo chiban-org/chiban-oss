@@ -12,6 +12,7 @@ import {
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { boardAcceptanceStep } from '@/features/boards/acceptanceStep'
 import { boardBehaviour } from '@/features/boards/boardFunctions'
 import { boardOfApplication, declaresSubstep } from '@/features/boards/boardOf'
 import { getBoardSettings } from '@/features/boards/boardSettings'
@@ -46,6 +47,7 @@ export type VoteError =
   | 'not_submitted'
   | 'invalid_state'
   | 'future_date'
+  | 'acceptance_by_staff'
   | { noBoard: BoardKind }
   | { gateBlocked: GateResult[] }
 
@@ -159,6 +161,7 @@ export async function recordCompletenessVote(
     if (app === null) return err('not_found')
     const seated = await votingBoardKind(tx, app, signal)
     if (!seated.ok) return seated
+    if (boardAcceptanceStep(app) === 'staff') return err('acceptance_by_staff')
     const boardKind = seated.value
     if (app.state !== 'submitted') return err('not_submitted')
     const checked = await checkVoteMeeting(

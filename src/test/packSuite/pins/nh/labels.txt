@@ -80,8 +80,10 @@ start event | Application received
 start event | Board vote
 start event | Citation hearing scheduled
 start event | Citation issued
+start event | Commission tie vote
 start event | Cure notice sent
 start event | Decision filed
+start event | Final action taken
 start event | Final approval
 start event | Final municipal approval of the project
 start event | Final order entered
@@ -91,9 +93,11 @@ start event | Judgment entered
 start event | Meeting set
 start event | Order served
 start event | Permit issued
+start event | Recommendation made
 start event | Regional impact notice mailed
 start event | Rehearing vote
 start event | Request received
+start event | Review by the legislative body requested
 start event | Time statement made
 state | Closed
 state | Decided

@@ -13,13 +13,20 @@ vi.mock('./clockFeeActions', () => ({
     }),
 }))
 vi.mock('./actions', () => ({}))
+vi.mock('@/app/(staff)/staff/records/uploadActions', () => ({
+  createStaffUploadIntentAction: vi.fn(),
+  finalizeStaffUploadAction: vi.fn(),
+}))
+vi.mock('@/components/documents/ApplicationFileUploader', () => ({
+  ApplicationFileUploader: () => null,
+}))
 
 const { ClockAdjustForm } = await import('./panels')
 
 afterEach(cleanup)
 
 function view(permissions: Record<string, boolean>): StaffApplicationView {
-  return { permissions } as unknown as StaffApplicationView
+  return { id: 'a1', permissions } as unknown as StaffApplicationView
 }
 
 function kinds(): string[] {
@@ -88,5 +95,33 @@ describe('ClockAdjustForm', () => {
     const message = document.getElementById(days.getAttribute('aria-describedby') ?? '')
     expect(message?.textContent).toBe('Enter the number of days or a new due date.')
     expect(days.closest('[data-slot="field"]')?.contains(message ?? null)).toBe(true)
+  })
+
+  it('asks for the written consent document on a clock whose waiver needs it', () => {
+    render(
+      <CsrfProvider token="t">
+        <ClockAdjustForm
+          view={view({ canAdjustClock: true, canRecordStatutoryException: false })}
+          clockId="c1"
+          allowedKinds={['waiver']}
+          consentDocuments={[{ id: 'd1', label: 'Written consent' }]}
+        />
+      </CsrfProvider>,
+    )
+    const picker = screen.getByRole('combobox', { name: /written consent/ })
+    expect([...picker.querySelectorAll('option')].map((o) => o.value)).toEqual(['', 'd1'])
+  })
+
+  it('asks for no consent document on other clocks', () => {
+    render(
+      <CsrfProvider token="t">
+        <ClockAdjustForm
+          view={view({ canAdjustClock: true, canRecordStatutoryException: false })}
+          clockId="c1"
+          allowedKinds={['waiver']}
+        />
+      </CsrfProvider>,
+    )
+    expect(screen.queryByRole('combobox', { name: /written consent/ })).toBeNull()
   })
 })

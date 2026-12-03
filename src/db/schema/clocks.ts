@@ -9,6 +9,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { documents } from './documents'
 import { applications } from './projects'
 
 export const clocks = pgTable(
@@ -62,6 +63,7 @@ export const clockAdjustments = pgTable(
     reason: text('reason').notNull(),
     legalAuthority: jsonb('legal_authority'),
     applicantConsent: boolean('applicant_consent').notNull().default(false),
+    evidenceDocumentId: uuid('evidence_document_id').references(() => documents.id),
     supersededBy: uuid('superseded_by'),
     createdBy: text('created_by').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

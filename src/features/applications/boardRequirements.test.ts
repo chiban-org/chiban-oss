@@ -7,6 +7,7 @@ import type { PlanActionKind, PlanBoard } from './workPlanTypes'
 
 const ZONING: PlanBoard = {
   boardKind: 'zba',
+  acceptance: 'hearing_opens',
   boardName: 'Zoning Board',
   missingBoard: null,
   acceptanceMeetingId: null,
@@ -19,6 +20,7 @@ const ZONING: PlanBoard = {
 const PLANNING: PlanBoard = {
   ...ZONING,
   boardKind: 'planning_board',
+  acceptance: 'board_vote',
   boardName: 'Planning Board',
 }
 
