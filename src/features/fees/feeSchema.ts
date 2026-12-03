@@ -1,5 +1,7 @@
 import { z } from 'zod'
+import { restrictionFeeLineIssues } from '@/features/fees/restrictionFeeLines'
 import { type Condition, ConditionSchema } from '@/features/forms/condition'
+import { activePack } from '@/features/packs/registry'
 
 export type FeeSource =
   | { kind: 'field'; field: string }
@@ -93,6 +95,13 @@ export const FeeScheduleBodySchema = z
       }
       codes.add(line.code)
     })
+    for (const issue of restrictionFeeLineIssues(body.lines, activePack().restrictionFee)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['lines', issue.index, issue.field],
+        message: issue.message,
+      })
+    }
   })
 export type FeeScheduleBody = z.infer<typeof FeeScheduleBodySchema>
 

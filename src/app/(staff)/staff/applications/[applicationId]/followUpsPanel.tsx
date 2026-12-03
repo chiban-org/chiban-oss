@@ -1,5 +1,6 @@
 import type { FollowUpItem, FollowUpsPanelData } from '@/features/followUps/panelData'
 import { formatCivilDate } from '@/lib/formatDate'
+import { formatCents } from '@/lib/money'
 import { AmendmentForm, FilingForm } from './followUpForms'
 
 const OPEN: readonly string[] = ['running', 'overdue']
@@ -15,6 +16,17 @@ function filingText(item: FollowUpItem): string {
   return release === null
     ? filed
     : `${filed} Release of the earlier certificate filed ${formatCivilDate(release.filedOn)}, ${release.reference}.`
+}
+
+function RefundPrompt({ refund }: { refund: NonNullable<FollowUpsPanelData['refund']> }) {
+  return (
+    <p role="note">
+      {`Refund the clerk's fee: ${formatCents(refund.cents)} (`}
+      <a href={refund.citation.url}>{refund.citation.label}</a>
+      {'). No land use restriction was imposed. '}
+      <a href="#fees-and-payments">Refund it from fees and payments</a>
+    </p>
+  )
 }
 
 function Item({ data, item }: { data: FollowUpsPanelData; item: FollowUpItem }) {
@@ -39,6 +51,7 @@ export function FollowUpsPanel({ data }: { data: FollowUpsPanelData }) {
   return (
     <section aria-label="Land use follow-ups" id="follow-ups">
       <h2>Land use follow-ups</h2>
+      {data.refund === null ? null : <RefundPrompt refund={data.refund} />}
       <ul>
         {data.items.map((item) => (
           <Item key={item.clockId} data={data} item={item} />

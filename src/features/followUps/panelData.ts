@@ -7,16 +7,13 @@ import { consentDocumentChoices, type DocumentChoice } from '@/features/clocks/c
 import { followUpRuleKeys } from '@/features/clocks/followUpKeys'
 import { restrictionConditions } from '@/features/followUps/conditions'
 import { kindOfRuleKey, unreleasedCertificateId } from '@/features/followUps/followUpRows'
+import { type RestrictionRefundDue, restrictionFeeRefundDue } from '@/features/followUps/refundDue'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 
-export interface RestrictionRefundDue {
-  cents: number
-  lines: { feeCode: string; label: string; paidCents: number }[]
-  citation: { label: string; url: string }
-}
+export type { RestrictionRefundDue }
 
 export interface FollowUpFilingView {
   filedOn: CivilDate
@@ -102,7 +99,8 @@ export async function loadFollowUpsPanel(
   const keys = followUpRuleKeys()
   if (keys.length === 0 && activePack().restrictionFee === null) return null
   const items = keys.length === 0 ? [] : await followUpItems(db, applicationId, keys)
-  if (items.length === 0) return null
+  const refund = await restrictionFeeRefundDue(db, applicationId, signal)
+  if (items.length === 0 && refund === null) return null
   const certificates = items.filter((i) => i.kind === 'restriction_certificate')
   const certificateOpen = certificates.some((i) => OPEN.includes(i.status))
   return {
@@ -111,7 +109,7 @@ export async function loadFollowUpsPanel(
     releaseExpected: certificateOpen && (await unreleasedCertificateId(db, applicationId)) !== null,
     mayAmend: !certificateOpen && certificates.some((i) => i.filing !== null),
     conditions: await restrictionConditions(db, applicationId),
-    refund: null,
+    refund,
     canRecord: await hasCapability(db, actor.userId, 'application.manage', signal),
     documents: await consentDocumentChoices(db, applicationId),
     today: await townToday(db, new Date(), signal),

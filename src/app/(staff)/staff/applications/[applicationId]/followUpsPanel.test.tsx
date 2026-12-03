@@ -88,4 +88,24 @@ describe('the follow-ups panel', () => {
     expect(screen.queryByRole('button', { name: 'Record the filing' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Record the amended restriction' })).toBeTruthy()
   })
+
+  it("prompts the clerk's fee refund with its citation and a link to the fees", () => {
+    show({
+      ...DATA,
+      items: [],
+      refund: {
+        cents: 5650,
+        lines: [{ feeCode: 'clerk_filing', label: 'Clerk filing', paidCents: 5650 }],
+        citation: {
+          label: 'Vellmora Land Act 9(2)',
+          url: 'https://laws.example/vellmora/land-act',
+        },
+      },
+    })
+    expect(screen.getByText(/Refund the clerk's fee: \$56\.50/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Vellmora Land Act 9(2)' })).toBeTruthy()
+    expect(
+      screen.getByRole('link', { name: 'Refund it from fees and payments' }).getAttribute('href'),
+    ).toBe('#fees-and-payments')
+  })
 })
