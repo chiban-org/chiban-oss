@@ -39,6 +39,7 @@ export const START_EVENT_LABELS: Record<string, string> = {
 
 export const RECORDED_EVENT_LABELS: Record<string, string> = {
   review_recorded: 'Review recorded',
+  restriction_amended: 'Restriction amended',
 }
 
 export interface ClockExplanation {

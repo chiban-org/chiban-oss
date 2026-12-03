@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { loadApplicationAppeals } from '@/features/appeals/adminAppealsView'
 import { applicationProjectFinality } from '@/features/appeals/projectFinality'
+import { recordFollowUpFiling } from '@/features/followUps/filings'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { clocksDailyJob } from '@/jobs/clocksDaily'
 import { runJob } from '@/jobs/defineJob'
 import type { BoardWorld } from '@/test/boardFixtures'
 import type { TestDb } from '@/test/db'
+import { filing, RECORD_NOW } from '@/test/followUpFilingFixtures'
 import { decidedVariance, followUpClocks, setupFollowUpWorld } from '@/test/followUpFixtures'
 import { XX_FOLLOW_UPS, XX_FOLLOW_UPS_WITHOUT_ROLES } from '@/test/packs/xx/followUps'
 import type { CivilDate } from '@/types/civilDate'
@@ -50,6 +52,16 @@ describe('follow-ups and the appeal window', () => {
     await runJob(handle.db, clocksDailyJob, { today: d('2027-06-10') }, signal)
     expect((await followUpClocks(withFollowUps)).map((c) => c.status)).toEqual(['overdue'])
     expect(await followUpClocks(without)).toEqual([])
+    expect(await windowsOf(withFollowUps)).toEqual(before)
+    expect(await finalityOf(withFollowUps)).toEqual(await finalityOf(without))
+    const late = await recordFollowUpFiling(
+      handle.db,
+      world.staff,
+      await filing(withFollowUps, 'restriction_certificate', '2027-06-09', 'Inst. 2027-1182'),
+      signal,
+      RECORD_NOW,
+    )
+    expect(late.ok && late.value.late).toBe(true)
     expect(await windowsOf(withFollowUps)).toEqual(before)
     expect(await finalityOf(withFollowUps)).toEqual(await finalityOf(without))
   })

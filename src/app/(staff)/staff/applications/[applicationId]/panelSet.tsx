@@ -4,6 +4,7 @@ import type { StaffApplicationView } from '@/features/applications/staffApplicat
 import type { PlanActionKind } from '@/features/applications/workPlanTypes'
 import type { BoardPanelData } from '@/features/boards/panelData'
 import type { StandaloneDeterminations } from '@/features/determinations/standaloneForms'
+import type { FollowUpsPanelData } from '@/features/followUps/panelData'
 import type { ApplicationHearingsPanel } from '@/features/hearings/applicationPanel'
 import type { LicenseCheckPanelData } from '@/features/licenseChecks/licenseCheckPanel'
 import type { ApplicationPayments } from '@/features/payments/applicationPayments'
@@ -26,6 +27,7 @@ export interface RecordPanelsInput {
   due?: DueInspection | null
   license?: LicenseCheckPanelData | null
   determinations?: StandaloneDeterminations | null
+  followUps?: FollowUpsPanelData | null
 }
 
 export function applicationPanels(input: RecordPanelsInput) {

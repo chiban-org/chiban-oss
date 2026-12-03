@@ -8,6 +8,7 @@ import { BoardPanel } from './boardPanel'
 import { ClocksPanel, noDeadlines } from './clocksPanel'
 import { DecisionNoticePanel } from './decisionNoticePanel'
 import { DeterminationsPanel } from './determinationsPanel'
+import { FollowUpsPanel } from './followUpsPanel'
 import { HearingsPanel } from './hearingsPanel'
 import { NotesPanel } from './notesPanel'
 import type { RecordPanelsInput } from './panelSet'
@@ -108,6 +109,12 @@ export function workPanels(input: RecordPanelsInput): Panel[] {
             documents={records.noticeDocuments}
           />
         ),
+    },
+    {
+      key: 'followUps',
+      empty: false,
+      node:
+        input.followUps == null ? null : <FollowUpsPanel key="followUps" data={input.followUps} />,
     },
     {
       key: 'variance',

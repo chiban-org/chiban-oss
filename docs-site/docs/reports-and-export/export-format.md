@@ -1383,6 +1383,27 @@ File: `data/files.ndjson`. Ordered by sha256.
 - `storage_key`: text
 - `created_at`: timestamp with time zone
 
+### follow_up_filings
+
+File: `data/follow_up_filings.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `application_id`: uuid
+- `clock_id`: uuid
+- `kind`: text
+- `filed_on`: date
+- `reference`: text
+- `document_id`: uuid
+- `releases_filing_id`: uuid, nullable
+- `release_filed_on`: date, nullable
+- `release_reference`: text, nullable
+- `recorded_by`: uuid
+- `created_at`: timestamp with time zone
+
+References:
+- `application_id` refers to `applications`
+- `clock_id` refers to `clocks`
+
 ### gate_overrides
 
 File: `data/gate_overrides.ndjson`. Ordered by id.

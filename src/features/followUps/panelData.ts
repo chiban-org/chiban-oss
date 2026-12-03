@@ -1,0 +1,119 @@
+import { and, asc, eq, inArray, ne } from 'drizzle-orm'
+import type { Db } from '@/db/client'
+import { clocks, type FollowUpKind, followUpFilings } from '@/db/schema'
+import type { Actor } from '@/features/auth/actor'
+import { hasCapability } from '@/features/authz/capabilities'
+import { consentDocumentChoices, type DocumentChoice } from '@/features/clocks/consentDocuments'
+import { followUpRuleKeys } from '@/features/clocks/followUpKeys'
+import { restrictionConditions } from '@/features/followUps/conditions'
+import { kindOfRuleKey, unreleasedCertificateId } from '@/features/followUps/followUpRows'
+import { loadPack, ruleByKey } from '@/features/packs/loadPack'
+import { activePack } from '@/features/packs/registry'
+import { townToday } from '@/features/town/today'
+import type { CivilDate } from '@/types/civilDate'
+
+export interface RestrictionRefundDue {
+  cents: number
+  lines: { feeCode: string; label: string; paidCents: number }[]
+  citation: { label: string; url: string }
+}
+
+export interface FollowUpFilingView {
+  filedOn: CivilDate
+  reference: string
+  release: { filedOn: CivilDate; reference: string } | null
+}
+
+export interface FollowUpItem {
+  clockId: string
+  kind: FollowUpKind
+  label: string
+  citation: { label: string; url: string | null }
+  dueOn: CivilDate
+  status: string
+  filing: FollowUpFilingView | null
+}
+
+export interface FollowUpsPanelData {
+  applicationId: string
+  items: FollowUpItem[]
+  releaseExpected: boolean
+  mayAmend: boolean
+  conditions: string[]
+  refund: RestrictionRefundDue | null
+  canRecord: boolean
+  documents: DocumentChoice[]
+  today: CivilDate
+}
+
+const KIND_ORDER: readonly FollowUpKind[] = ['restriction_certificate', 'map_update']
+const OPEN: readonly string[] = ['running', 'overdue']
+
+function filingView(
+  row: typeof followUpFilings.$inferSelect | undefined,
+): FollowUpFilingView | null {
+  if (row === undefined) return null
+  const release =
+    row.releaseFiledOn === null || row.releaseReference === null
+      ? null
+      : { filedOn: row.releaseFiledOn as CivilDate, reference: row.releaseReference }
+  return { filedOn: row.filedOn as CivilDate, reference: row.reference, release }
+}
+
+async function followUpItems(db: Db, applicationId: string, keys: string[]) {
+  const rows = await db
+    .select()
+    .from(clocks)
+    .where(
+      and(
+        eq(clocks.applicationId, applicationId),
+        inArray(clocks.ruleKey, keys),
+        ne(clocks.status, 'superseded'),
+      ),
+    )
+    .orderBy(asc(clocks.createdAt), asc(clocks.id))
+  const filings = await db
+    .select()
+    .from(followUpFilings)
+    .where(eq(followUpFilings.applicationId, applicationId))
+  const pack = loadPack()
+  const items = rows.map((c): FollowUpItem => {
+    const rule = ruleByKey(pack, c.ruleKey, c.ruleVersion)
+    return {
+      clockId: c.id,
+      kind: kindOfRuleKey(c.ruleKey),
+      label: rule.label,
+      citation: rule.citation,
+      dueOn: c.currentDue as CivilDate,
+      status: c.status,
+      filing: filingView(filings.find((f) => f.clockId === c.id)),
+    }
+  })
+  return items.sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))
+}
+
+export async function loadFollowUpsPanel(
+  db: Db,
+  actor: Actor,
+  applicationId: string,
+  signal: AbortSignal,
+): Promise<FollowUpsPanelData | null> {
+  signal.throwIfAborted()
+  const keys = followUpRuleKeys()
+  if (keys.length === 0 && activePack().restrictionFee === null) return null
+  const items = keys.length === 0 ? [] : await followUpItems(db, applicationId, keys)
+  if (items.length === 0) return null
+  const certificates = items.filter((i) => i.kind === 'restriction_certificate')
+  const certificateOpen = certificates.some((i) => OPEN.includes(i.status))
+  return {
+    applicationId,
+    items,
+    releaseExpected: certificateOpen && (await unreleasedCertificateId(db, applicationId)) !== null,
+    mayAmend: !certificateOpen && certificates.some((i) => i.filing !== null),
+    conditions: await restrictionConditions(db, applicationId),
+    refund: null,
+    canRecord: await hasCapability(db, actor.userId, 'application.manage', signal),
+    documents: await consentDocumentChoices(db, applicationId),
+    today: await townToday(db, new Date(), signal),
+  }
+}

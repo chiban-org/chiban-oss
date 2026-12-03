@@ -38,6 +38,7 @@ import { requireStaffContext, type StaffContext } from '@/server/requireStaff'
 import { ApplicationFacts, ApplicationRail, StatusStrip } from './applicationRail'
 import { DoThisNow } from './doThisNow'
 import { loadDueInspection } from './dueInspection'
+import { loadFollowUpsData } from './followUpsData'
 import { loadInspectionsPanelData } from './inspectionsPanel'
 import { loadInspectorWork, seesInspectorView } from './inspectorData'
 import { InspectorRecord } from './inspectorRecord'
@@ -91,6 +92,7 @@ async function loadAll(ctx: StaffContext, applicationId: string) {
     determinations,
     mapAmendment,
     municipalities,
+    followUps,
   ] = await Promise.all([
     loading,
     loading.then((v) => (v === null ? null : loadRecordsData(ctx, applicationId, v.projectId))),
@@ -117,6 +119,7 @@ async function loadAll(ctx: StaffContext, applicationId: string) {
     loadStandaloneDeterminations(ctx.db, ctx.actor, applicationId, ctx.signal),
     loadMapAmendmentPanel(ctx.db, ctx.actor, applicationId, ctx.signal),
     loadMunicipalitiesPanel(ctx.db, ctx.actor, applicationId, ctx.signal),
+    loadFollowUpsData(ctx, applicationId),
   ])
   if (view === null || records === null) return null
   return {
@@ -140,6 +143,7 @@ async function loadAll(ctx: StaffContext, applicationId: string) {
     determinations,
     mapAmendment,
     municipalities,
+    followUps,
   }
 }
 

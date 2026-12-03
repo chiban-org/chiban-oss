@@ -37,7 +37,7 @@ export async function resolveClockLength(
   return resolveRuleLength(rule, facts, setting, townValue)
 }
 
-export type RecordedStartEvent = 'review_recorded'
+export type RecordedStartEvent = 'review_recorded' | 'restriction_amended'
 
 export interface NewClockInput {
   applicationId: string
