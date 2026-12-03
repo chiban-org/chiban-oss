@@ -11,6 +11,7 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import { publishLocalOptions } from '@/test/localOptionFixtures'
 import { type MapAmendmentWorld, setupMapAmendmentWorld } from '@/test/mapAmendmentFixtures'
 import {
+  applicationDocument,
   at,
   clockRows,
   completedMapAmendment,
@@ -155,5 +156,43 @@ describe('the council after a KRS 100.2111 review request', () => {
       votedOn: '2027-03-10',
       legislativeBasis: 'operation_of_law',
     })
+  })
+
+  it('refuses evidence that belongs to another application', async () => {
+    const app = await regimeApplication(false)
+    const other = await completedMapAmendment(handle.db, world)
+    const foreign = await applicationDocument(handle.db, other, 'Request letter')
+    const refused = await recordReviewRequest(
+      handle.db,
+      world.staff,
+      {
+        applicationId: app,
+        filedOn: d('2027-03-20'),
+        requestedBy: 'aggrieved_person',
+        requesterName: 'Rowan Hale',
+        documentId: foreign,
+      },
+      signal,
+      at('2027-03-20'),
+    )
+    expect(refused.ok ? null : refused.error).toBe('document_not_found')
+    const own = await applicationDocument(handle.db, app, 'Request letter')
+    expect(
+      (
+        await recordReviewRequest(
+          handle.db,
+          world.staff,
+          {
+            applicationId: app,
+            filedOn: d('2027-03-20'),
+            requestedBy: 'aggrieved_person',
+            requesterName: 'Rowan Hale',
+            documentId: own,
+          },
+          signal,
+          at('2027-03-20'),
+        )
+      ).ok,
+    ).toBe(true)
   })
 })

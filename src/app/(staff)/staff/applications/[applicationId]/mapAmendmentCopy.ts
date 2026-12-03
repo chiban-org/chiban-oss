@@ -50,6 +50,7 @@ const REFUSALS: Readonly<Record<string, string>> = {
   request_late:
     'The request was filed after the last day to ask for review, so the recommendation is final.',
   already_requested: 'A review request is already recorded.',
+  document_not_found: 'Choose a document filed on this application.',
 }
 
 export function mapAmendmentRefusal(error: unknown): string {
