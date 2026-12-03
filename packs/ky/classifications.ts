@@ -19,6 +19,7 @@ import {
   KY_CU_MAIL_KEY,
   KY_CU_MAIL_LEAD_KEY,
 } from './rules/boardOfAdjustmentNotices'
+import { KY_PENALTY_KEY } from './rules/enforcement'
 import { KY_MA_CLOCKS } from './rules/mapAmendment'
 import { KY_MA_NOTICE_LEADS, KY_MA_NOTICES } from './rules/mapAmendmentNotices'
 import { KY_FINAL_PLAT_CLOCK, KY_PRELIMINARY_PLAT_CLOCK } from './rules/plats'
@@ -203,4 +204,17 @@ export const KY_CLASSIFICATIONS: ProceedingClassification[] = [
     KY_RESTRICTION_CLASSIFICATIONS['ky.plat_preliminary'],
   ),
   plat('ky.plat_final', 'Final plat', KY_FINAL_PLAT_CLOCK, undefined),
+  {
+    key: 'ky.enforcement_zoning',
+    label: 'Zoning enforcement',
+    mandatoryRuleKeys: [KY_PENALTY_KEY],
+    boardKind: null,
+    abutters: null,
+    noticeRequirementKeys: [],
+    requiredSubsteps: [],
+    directIssueAllowed: false,
+    hearing: 'required',
+    recordingRequired: false,
+    appealRights: '',
+  },
 ]

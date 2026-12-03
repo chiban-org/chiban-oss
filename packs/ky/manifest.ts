@@ -11,6 +11,7 @@ import { KY_BOA_APPEAL_RULES } from '@packs/ky/rules/appeals'
 import { BOARD_OF_ADJUSTMENT_RULES } from '@packs/ky/rules/boardOfAdjustment'
 import { KY_BOA_NOTICE_RULES } from '@packs/ky/rules/boardOfAdjustmentNotices'
 import { KY_CITATION_RULES } from '@packs/ky/rules/citations'
+import { KY_ENFORCEMENT_RULES } from '@packs/ky/rules/enforcement'
 import { KY_FOLLOW_UP_RULES } from '@packs/ky/rules/followUps'
 import { KY_MA_CLOCKS } from '@packs/ky/rules/mapAmendment'
 import { KY_MA_NOTICE_LEADS, KY_MA_NOTICES } from '@packs/ky/rules/mapAmendmentNotices'
@@ -34,6 +35,7 @@ export const KY_PACK_MANIFEST: PackManifest = {
     ...KY_FOLLOW_UP_RULES,
     ...KY_PERMIT_REVIEW_RULES,
     ...KY_CITATION_RULES,
+    ...KY_ENFORCEMENT_RULES,
   ],
   classifications: KY_CLASSIFICATIONS,
   codeEditions: KY_CODE_EDITIONS,

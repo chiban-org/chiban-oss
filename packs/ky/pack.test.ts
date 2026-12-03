@@ -8,6 +8,7 @@ import { mergeFieldLabelsFor } from '@/features/templates/mergeFieldWords'
 import { KY_PACK } from './index'
 import { KY_LOCAL_OPTIONS } from './localOptions'
 import { KY_PACK_MANIFEST } from './manifest'
+import { KY_RULE_AREAS } from './ruleAreas'
 import { KY_STATUTE_IDS, krs } from './urls'
 
 function clockOf(key: string) {
@@ -26,11 +27,41 @@ describe('ky pack', () => {
     })
   })
 
-  it('cites a legislature.ky.gov or kdla.ky.gov https url on every rule', () => {
+  it('cites a Kentucky https url on every rule except town rules', () => {
     for (const rule of KY_PACK_MANIFEST.rules) {
-      const url = new URL(rule.citation.url ?? '')
-      expect(['apps.legislature.ky.gov', 'kdla.ky.gov']).toContain(url.host)
+      if (rule.citation.url === null) {
+        expect(rule.citation).toEqual({ label: 'Town rule', url: null })
+        continue
+      }
+      const url = new URL(rule.citation.url)
+      expect(url.protocol).toBe('https:')
+      expect(url.host).toBe('apps.legislature.ky.gov')
     }
+  })
+
+  it('labels every town setting cited as a town rule as a Chiban starting value', () => {
+    const townRuleSettings = KY_PACK_MANIFEST.rules.filter(
+      (r) => r.kind === 'town_setting' && r.citation.url === null,
+    )
+    for (const s of townRuleSettings) {
+      expect(s.citation).toEqual({ label: 'Town rule', url: null })
+      expect(s.label.endsWith('(Chiban starting value)')).toBe(true)
+    }
+  })
+
+  it('puts every rule in exactly one rule area', () => {
+    const placed = KY_RULE_AREAS.flatMap((area) => area.rules.map((r) => r.key))
+    expect(new Set(placed).size).toBe(placed.length)
+    expect([...placed].sort()).toEqual(KY_PACK_MANIFEST.rules.map((r) => r.key).sort())
+    expect(KY_RULE_AREAS.map((a) => a.title)).toEqual([
+      'Planning Commission and map amendments',
+      'Plats',
+      'Board of Adjustment',
+      'Appeals',
+      'Enforcement and citations',
+      'Follow-ups (restriction certificates, map updates, annual review)',
+      'Open Records requests',
+    ])
   })
 
   it('publishes the appeal hearing notice 7 days before, within KRS 424.130(1)(d)', () => {

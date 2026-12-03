@@ -20,6 +20,12 @@ const EXPECTED_LABELS = {
     recordsRequestPrefix: 'FOAA',
     timeStatementDateLabel: 'Estimated response date (a good faith, nonbinding estimate)',
   },
+  ky: {
+    administrativeOfficials: ['administrative official'],
+    recordsRequestPlural: 'Open Records requests',
+    recordsRequestPrefix: 'ORR',
+    timeStatementDateLabel: 'Earliest date the records will be available',
+  },
   xx: {
     administrativeOfficials: ['permit warden'],
     recordsRequestPlural: 'Open Records inquiries',
@@ -35,6 +41,7 @@ const PACKS: readonly [
 ][] = [
   ['nh', () => packById('nh'), EXPECTED_LABELS.nh],
   ['me', () => packById('me'), EXPECTED_LABELS.me],
+  ['ky', () => packById('ky'), EXPECTED_LABELS.ky],
   ['xx', () => XX_PACK, EXPECTED_LABELS.xx],
 ]
 
