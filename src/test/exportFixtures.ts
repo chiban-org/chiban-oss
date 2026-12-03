@@ -2,8 +2,8 @@ import { sql } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import { seedDemo } from '@/features/demo/seedDemo'
 import { demoSeedDeps } from '@/test/demoSeedDeps'
-import { FOLLOW_UP_TOP_UPS } from '@/test/exportFollowUpTopUps'
 import { CITATION_TOP_UPS } from '@/test/exportCitationTopUps'
+import { FOLLOW_UP_TOP_UPS } from '@/test/exportFollowUpTopUps'
 import { MAP_AMENDMENT_TOP_UPS } from '@/test/exportMapAmendmentTopUps'
 
 const TOP_UPS: { table: string; statement: ReturnType<typeof sql> }[] = [

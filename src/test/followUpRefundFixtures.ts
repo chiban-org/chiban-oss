@@ -117,5 +117,6 @@ export async function refundBothLines(applicationId: string): Promise<void> {
     signal,
     { now: FOLLOW_UP_NOW },
   )
-  if (!refunded.ok) throw new AppError(ErrorIds.DB_INVARIANT, `refund failed: ${JSON.stringify(refunded.error)}`)
+  if (!refunded.ok)
+    throw new AppError(ErrorIds.DB_INVARIANT, `refund failed: ${JSON.stringify(refunded.error)}`)
 }
