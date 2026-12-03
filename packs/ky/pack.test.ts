@@ -28,25 +28,17 @@ describe('ky pack', () => {
   })
 
   it('cites a Kentucky https url on every rule except town rules', () => {
+    expect(KY_PACK_MANIFEST.rules.filter((r) => r.citation.url === null)).toEqual([])
     for (const rule of KY_PACK_MANIFEST.rules) {
-      if (rule.citation.url === null) {
-        expect(rule.citation).toEqual({ label: 'Town rule', url: null })
-        continue
-      }
       const url = new URL(rule.citation.url)
       expect(url.protocol).toBe('https:')
       expect(url.host).toBe('apps.legislature.ky.gov')
     }
   })
 
-  it('labels every town setting cited as a town rule as a Chiban starting value', () => {
-    const townRuleSettings = KY_PACK_MANIFEST.rules.filter(
-      (r) => r.kind === 'town_setting' && r.citation.url === null,
-    )
-    for (const s of townRuleSettings) {
-      expect(s.citation).toEqual({ label: 'Town rule', url: null })
-      expect(s.label.endsWith('(Chiban starting value)')).toBe(true)
-    }
+  it('declares no town setting rules, so no starting-value labelling applies', () => {
+    const townRuleSettings = KY_PACK_MANIFEST.rules.filter((r) => r.kind === 'town_setting')
+    expect(townRuleSettings).toEqual([])
   })
 
   it('puts every rule in exactly one rule area', () => {
