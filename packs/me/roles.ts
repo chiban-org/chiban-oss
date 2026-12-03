@@ -36,6 +36,8 @@ export const ME_ROLES: PackRoles = {
     filingLead: null,
     proximityNotice: null,
     appealsExercise: null,
+    restrictionCertificate: null,
+    officialMapUpdate: null,
   },
   recordSeries: {
     rtkCorrespondence: 'me.rs.foaa_requests',

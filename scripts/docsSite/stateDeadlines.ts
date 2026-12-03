@@ -112,6 +112,10 @@ function factText(fact: FactCondition): string {
       return `the ${listInWords(fact.in.map(boardLabel), 'or')} gives the last municipal approval`
     case 'localOption':
       return localOptionText(fact)
+    case 'restrictionImposed':
+      return fact.is
+        ? 'the decision imposes a land use restriction'
+        : 'the decision imposes no land use restriction'
   }
 }
 

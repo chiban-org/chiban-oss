@@ -1,4 +1,8 @@
-import type { PackRule } from './manifest'
+import type { PackManifestData, PackRule } from './manifest'
+import type { ClockRule } from './rules'
+
+const FINAL_ACTION = 'final_action_taken'
+const FOLLOW_UP_ROLES = ['restrictionCertificate', 'officialMapUpdate'] as const
 
 const REVIEW_EVENT = 'review_hearing_scheduled'
 
@@ -39,6 +43,48 @@ function reviewNoticeIssues(rules: PackRule[]): string[] {
   return [...shape, ...several]
 }
 
-export function followUpIssues(rules: PackRule[]): string[] {
-  return [...recurrenceIssues(rules), ...reviewNoticeIssues(rules)]
+function latestRule(rules: PackRule[], key: string): PackRule | undefined {
+  return rules
+    .filter((r) => r.key === key)
+    .reduce<PackRule | undefined>(
+      (a, r) => (a === undefined || r.version > a.version ? r : a),
+      undefined,
+    )
+}
+
+function cancelledByFinalAction(rule: ClockRule): boolean {
+  const by = rule.cancelledBy
+  return by === FINAL_ACTION || (typeof by === 'object' && by.event === FINAL_ACTION)
+}
+
+function followUpRuleProblems(rule: PackRule): string[] {
+  if (
+    rule.kind !== 'clock' ||
+    rule.clockType !== 'action_due' ||
+    rule.startEvent !== FINAL_ACTION
+  ) {
+    return [`must be an action_due clock started by ${FINAL_ACTION}`]
+  }
+  return [
+    ...(cancelledByFinalAction(rule)
+      ? []
+      : [`must be cancelled by ${FINAL_ACTION} so a later final action restarts it`]),
+    ...(rule.consequence.kind === 'none_stated' ? [] : ['must state no consequence (none_stated)']),
+    ...(rule.satisfiedByDecision === true ? ['must not be met by a decision'] : []),
+  ]
+}
+
+function followUpRoleIssues(m: Pick<PackManifestData, 'rules' | 'roles'>): string[] {
+  return FOLLOW_UP_ROLES.flatMap((role) => {
+    const key = m.roles.rules[role]
+    const rule = key === null ? undefined : latestRule(m.rules, key)
+    if (rule === undefined) return []
+    return followUpRuleProblems(rule).map(
+      (problem) => `role rules.${role} names ${rule.key}, which ${problem}`,
+    )
+  })
+}
+
+export function followUpIssues(m: Pick<PackManifestData, 'rules' | 'roles'>): string[] {
+  return [...followUpRoleIssues(m), ...recurrenceIssues(m.rules), ...reviewNoticeIssues(m.rules)]
 }

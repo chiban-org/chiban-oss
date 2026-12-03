@@ -4,6 +4,7 @@ import type { CivilDate } from '@/types/civilDate'
 import type { AppealRoute } from './appeals'
 import type { StateCodeSection } from './codeSections'
 import type { CountingPolicy } from './counting'
+import type { RestrictionFee } from './followUps'
 import type { LicenseLookup, LicenseTypeGroup } from './licenses'
 import type { PackManifest, PackRule } from './manifest'
 import type { RtkExemption } from './rtk'
@@ -120,4 +121,5 @@ export interface StatePack {
   recordsRequests: PackRecordsRequests
   spatial: PackSpatial
   portal: PackPortal
+  restrictionFee: RestrictionFee | null
 }

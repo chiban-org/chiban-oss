@@ -61,6 +61,7 @@ export function factMatches(when: CaseCondition, facts: ProjectFacts): boolean {
     return facts.finalReviewBoard !== undefined && when.in.includes(facts.finalReviewBoard)
   }
   if (when.fact === 'localOption') return localOptionMatches(when, facts)
+  if (when.fact === 'restrictionImposed') return (facts.restrictionImposed ?? false) === when.is
   return evaluateCondition(
     { field: 'dwellingUnits', op: 'gt', value: when.gt },
     { dwellingUnits: facts.dwellingUnits ?? 0 },

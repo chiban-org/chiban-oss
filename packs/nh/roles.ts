@@ -32,6 +32,8 @@ export const NH_ROLES: PackRoles = {
     filingLead: 'nh.pb.filing_lead',
     proximityNotice: 'nh.pb.des_500ft',
     appealsExercise: 'nh.zba.exercise',
+    restrictionCertificate: null,
+    officialMapUpdate: null,
   },
   recordSeries: {
     rtkCorrespondence: 'nh.rs.correspondence_administrative',

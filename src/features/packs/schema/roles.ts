@@ -35,6 +35,8 @@ export const RuleRolesSchema = z.object({
   filingLead: absentOr,
   proximityNotice: absentOr,
   appealsExercise: absentOr,
+  restrictionCertificate: absentOr,
+  officialMapUpdate: absentOr,
 })
 
 export const RecordSeriesRolesSchema = z.object({

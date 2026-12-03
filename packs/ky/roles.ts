@@ -32,6 +32,8 @@ export const KY_ROLES: PackRoles = {
     filingLead: null,
     proximityNotice: null,
     appealsExercise: null,
+    restrictionCertificate: null,
+    officialMapUpdate: null,
   },
   recordSeries: {
     rtkCorrespondence: 'ky.rs.open_records',

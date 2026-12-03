@@ -59,6 +59,7 @@ export const XX_PACK: StatePack = {
   },
   spatial: { projectedSrid: 3437, label: 'NAD83 / New Hampshire (ftUS)' },
   recordsRequests: { acknowledgement: false, residency: null, delayInspection: null },
+  restrictionFee: null,
   portal: {
     commonJobs: [],
     officeClassifications: ['xx.building_permit', 'xx.trade_permit'],

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { RecipientRoleSchema } from '@/features/abutters/roles'
 import { CORE_STATES } from '@/features/applications/states'
+import { LAND_USE_RESTRICTIONS } from './followUps'
 import { LocalOptionConditionSchema } from './localOptions'
 
 export const BoardKindSchema = z.string().min(1)
@@ -32,6 +33,7 @@ export const ProceedingClassificationSchema = z.object({
   hearing: z.enum(['required', 'optional']).default('required'),
   recordingRequired: z.boolean().default(false),
   significanceApplies: z.boolean().optional(),
+  landUseRestriction: z.enum(LAND_USE_RESTRICTIONS).optional(),
   resubmissionBar: z
     .object({
       appliesWhen: LocalOptionConditionSchema,

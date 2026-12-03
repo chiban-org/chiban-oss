@@ -63,6 +63,7 @@ export const ME_PACK: StatePack = {
   orderTexts: ME_ORDER_TEXTS,
   spatial: { projectedSrid: 26847, label: 'NAD83 / Maine East (ftUS)' },
   recordsRequests: { acknowledgement: true, residency: null, delayInspection: null },
+  restrictionFee: null,
   portal: {
     commonJobs: ME_COMMON_JOBS,
     officeClassifications: [

@@ -20,6 +20,7 @@ export interface ProjectFacts {
   outcome?: DecisionOutcome
   significantDecision?: boolean
   finalReviewBoard?: BoardKind
+  restrictionImposed?: boolean
   localOptions?: LocalOptionValues
 }
 

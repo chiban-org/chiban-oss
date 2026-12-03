@@ -1,5 +1,9 @@
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import { nextPeriodDue, type RecurringClockRule } from '@/features/clocks/recurrenceRule'
+import { imposesRestriction } from '@/features/clocks/restrictionFact'
 import { buildTownCalendar } from '@/features/clocks/townCalendar'
+import type { ProceedingClassification } from '@/features/packs/schema'
+import { XX_PACK } from '@/test/packs/xx'
 import { XX_COUNTING } from '@/test/packs/xx/calendar'
 import { REVIEW_RULE } from '@/test/packs/xx/permitReview'
 import type { CivilDate } from '@/types/civilDate'
@@ -15,8 +19,19 @@ const recurrenceProbe = (mutate: (r: RecurringClockRule) => RecurringClockRule):
     observe: (r) => nextPeriodDue(r, REVIEWED_ON, EMPTY_CALENDAR),
   })
 
+function xxVariance(): ProceedingClassification {
+  const found = XX_PACK.manifest.classifications.find((c) => c.key === 'xx.board_variance')
+  if (found === undefined) throw new AppError(ErrorIds.PACK_UNKNOWN_RULE, 'no xx.board_variance')
+  return found
+}
+
 export function followUpProbes(): Record<string, FieldProbe> {
   return {
+    'classification.landUseRestriction': probe<ProceedingClassification>({
+      base: xxVariance,
+      mutate: (c) => ({ ...c, landUseRestriction: 'on_approval' }),
+      observe: (c) => imposesRestriction(c.landUseRestriction, 'approved'),
+    }),
     'clock.recurrence.every.value': recurrenceProbe((r) => ({
       ...r,
       recurrence: { every: { ...r.recurrence.every, value: 6 } },

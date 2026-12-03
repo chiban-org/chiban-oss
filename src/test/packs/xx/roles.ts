@@ -32,6 +32,8 @@ export const XX_ROLES: PackRoles = {
     filingLead: null,
     proximityNotice: null,
     appealsExercise: null,
+    restrictionCertificate: null,
+    officialMapUpdate: null,
   },
   recordSeries: {
     rtkCorrespondence: 'xx.rs.correspondence',

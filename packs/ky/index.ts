@@ -52,6 +52,7 @@ export const KY_PACK: StatePack = {
     residency: KY_RESIDENCY,
     delayInspection: KY_DELAY_INSPECTION,
   },
+  restrictionFee: null,
   portal: {
     commonJobs: [
       {

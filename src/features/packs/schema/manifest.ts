@@ -218,7 +218,7 @@ export const PackManifestSchema = z
       ...roleIssues(m.roles, targets),
       ...settingClockIssues(m.rules),
       ...clockShapeIssues(m.rules),
-      ...followUpIssues(m.rules),
+      ...followUpIssues(m),
       ...triggeredClockIssues(m.rules),
       ...deliveryIssues(m.rules),
       ...receiptStageIssues(m.rules),
