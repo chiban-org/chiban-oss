@@ -2,6 +2,7 @@ import {
   ProofForm,
   SignContinuityForms,
 } from '@/app/(staff)/staff/boards/hearings/[hearingId]/NoticeSection'
+import { NEW_TAB } from '@/components/newTab'
 import { NoticeChecklist } from '@/components/notices/NoticeChecklist'
 import type { CouncilHearingNotices } from '@/features/mapAmendments/councilNotices'
 
@@ -24,6 +25,14 @@ export function CouncilNoticeSection({
             noticedOn={null}
             noneRequired={n.work.noticesNotRequired}
           />
+          <p>
+            <a
+              {...NEW_TAB}
+              href={`/staff/applications/${n.work.applicationId}/council-hearings/${n.legislativeHearingId}/letters`}
+            >
+              Print the notice letters
+            </a>
+          </p>
           {canRecord && n.scheduled ? <ProofForm view={n.work} today={today} /> : null}
           {canRecord ? <SignContinuityForms view={n.work} today={today} /> : null}
         </section>

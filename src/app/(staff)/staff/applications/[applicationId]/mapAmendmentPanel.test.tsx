@@ -192,5 +192,8 @@ describe('the map amendment panel', () => {
     ).toBeTruthy()
     expect(screen.getByText('Record proof of notice')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Record proof' })).toBeTruthy()
+    expect(
+      screen.getByRole('link', { name: /Print the notice letters/ }).getAttribute('href'),
+    ).toBe('/staff/applications/a1/council-hearings/c1/letters')
   })
 })

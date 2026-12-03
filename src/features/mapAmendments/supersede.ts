@@ -30,7 +30,7 @@ export interface SupersedeInput {
 
 export type SupersedeError = 'no_fired_outcome' | 'appeal_filed' | 'application_closed'
 
-const STATES_A_FIRED_OUTCOME_LEAVES = ['decided', 'denied']
+export const STATES_A_FIRED_OUTCOME_LEAVES: readonly string[] = ['decided', 'denied']
 
 const FIRED_NODE_KINDS = ['legislative_decision', 'planning_decision'] as const
 

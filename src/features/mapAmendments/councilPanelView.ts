@@ -4,6 +4,7 @@ import { legislativeActions, legislativeHearings } from '@/db/schema'
 import { liveFiredOutcome } from '@/features/applications/firedOutcomes'
 import { formatCivilDate } from '@/lib/formatDate'
 import { byLawClockOf } from './legislativeActionChecks'
+import { STATES_A_FIRED_OUTCOME_LEAVES } from './supersede'
 import { transmittalOf } from './transmittal'
 
 export interface CouncilHearingLine {
@@ -40,8 +41,6 @@ async function actionTextOf(db: DbOrTx, applicationId: string): Promise<string |
   const late = row.late ? ' The vote came after the 90th day.' : ''
   return `The legislative body ${ACTION_WORDS[row.result]} on ${formatCivilDate(row.votedOn)}.${late}`
 }
-
-const STATES_A_FIRED_OUTCOME_LEAVES = ['decided', 'denied']
 
 async function lateVoteBy(db: DbOrTx, applicationId: string, state: string) {
   if (!STATES_A_FIRED_OUTCOME_LEAVES.includes(state)) return null
