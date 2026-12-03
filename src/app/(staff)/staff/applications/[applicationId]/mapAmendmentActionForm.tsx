@@ -2,6 +2,7 @@ import { ActionForm } from '@/components/ActionForm'
 import { AreaField, SelectField, TextField } from '@/components/staff/fields'
 import type { CouncilHearingLine } from '@/features/mapAmendments/councilPanelView'
 import { recordLegislativeActionAction } from './mapAmendmentCouncilActions'
+import { planFindingOptions } from './planFindingOptions'
 
 const RESULTS: readonly (readonly [string, string])[] = [
   ['adopted', 'Adopted'],
@@ -15,12 +16,7 @@ const PATHS: readonly (readonly [string, string])[] = [
   ['own_hearing', 'Decided after its own hearing'],
 ]
 
-const PLAN_FINDINGS: readonly (readonly [string, string])[] = [
-  ['', 'No plan finding'],
-  ['agrees_with_plan', 'Agrees with the comprehensive plan'],
-  ['existing_zoning_inappropriate', 'The existing zoning is inappropriate'],
-  ['major_changes_unanticipated', 'Major changes the plan did not anticipate'],
-]
+const PLAN_FINDINGS = planFindingOptions('No plan finding')
 
 export function LegislativeActionForm({
   applicationId,

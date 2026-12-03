@@ -116,6 +116,16 @@ describe('the override rules', () => {
       'motion_failed',
     ))
 
+  it('needs findings when the council adopts the recommendation after its own hearing', () =>
+    expect(
+      actionProblem(MATCHING, { ...input, path: 'own_hearing', findings: '', planFinding: null }),
+    ).toBe('findings_required'))
+
+  it('lets the council adopt the recommendation without a hearing and without findings', () =>
+    expect(
+      actionProblem(MATCHING, { ...input, path: 'adopted_recommendation', findings: '' }),
+    ).toBeNull())
+
   it('refuses votes that do not fit the body', () =>
     expect(actionProblem(OVERRIDE, { ...input, votesYes: 6, votesNo: 2, bodySize: 7 })).toBe(
       'votes_inconsistent',

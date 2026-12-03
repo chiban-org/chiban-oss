@@ -6,6 +6,7 @@ import {
   recordPropertyLocationAction,
   recordRecommendationAction,
 } from './mapAmendmentActions'
+import { planFindingOptions } from './planFindingOptions'
 
 const RESULTS: readonly (readonly [string, string])[] = [
   ['approve', 'Approve'],
@@ -14,12 +15,7 @@ const RESULTS: readonly (readonly [string, string])[] = [
   ['tie', 'Tie vote'],
 ]
 
-const PLAN_FINDINGS: readonly (readonly [string, string])[] = [
-  ['', 'No plan finding (disapproval or tie)'],
-  ['agrees_with_plan', 'Agrees with the comprehensive plan'],
-  ['existing_zoning_inappropriate', 'The existing zoning is inappropriate'],
-  ['major_changes_unanticipated', 'Major changes the plan did not anticipate'],
-]
+const PLAN_FINDINGS = planFindingOptions('No plan finding (disapproval or tie)')
 
 export function RecommendationForm({ data }: { data: MapAmendmentPanelData }) {
   if (data.hearings.length === 0) {

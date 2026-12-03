@@ -118,5 +118,5 @@ export function actionProblem(
     if (reasons !== null) return reasons
     return input.path === 'adopted_recommendation' ? 'path_inconsistent' : null
   }
-  return null
+  return input.path === 'own_hearing' ? reasonsProblem(input) : null
 }
