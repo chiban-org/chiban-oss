@@ -13,6 +13,7 @@ import {
 } from '@/features/inspections/permitStateEffect'
 import { feeBalance } from '@/features/ledger/feeBalance'
 import { queueForParties } from '@/features/notifications/queue'
+import { restoreReviewPeriodOnReinstatement } from '@/features/permitReview/nextPeriod'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -86,6 +87,9 @@ export async function runTransitionEffects(
   }
   if (to === 'issued' && app.state !== 'suspended') {
     await startClocksFor(tx, app.id, 'permit_issued', today, signal)
+  }
+  if (to === 'issued' && app.state === 'suspended') {
+    await restoreReviewPeriodOnReinstatement(tx, app.id, signal)
   }
   if (TERMINAL_STATES.includes(to)) {
     const keep = followUpsSurvive(to, closureReason) ? followUpRuleKeys() : []
