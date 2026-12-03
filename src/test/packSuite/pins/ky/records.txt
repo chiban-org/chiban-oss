@@ -31,7 +31,7 @@ Received | November 6, 2026
 Response due | November 16, 2026 | 5 business days after 2026-11-06. Start day excluded. Saturdays, Sundays, and legal holidays are not counted (KRS 446.030(1)(a); KRS 61.880(1)). A last day on which the office is closed moves to the next business day (KRS 446.030(1)(a)).
 Response | Written statement of the time needed | November 6, 2026
 Rolled from | none
-Stated due | November 30, 2026 | The date the town stated in writing, 2026-11-30. No counting applies. | The earliest date the town stated has passed without the records being made available.
+Stated due | November 30, 2026 | The date the town stated in writing, 2026-11-30. No counting applies. | The earliest date the town gave for records in active use, in storage or not otherwise available has passed.
 Status filters | Open | Responded | Waiting for the town's estimated date | Closed | Withdrawn by the requester
 Status | Waiting for the town's estimated date
 Time statement | November 6, 2026 | November 30, 2026 | The records are in the off-site archive.
@@ -102,4 +102,23 @@ Time of inspection
 Town clerk signature
 Page 1 of 1
 ## Exemptions offered
+KRS 61.878(1)(a): Personal information whose disclosure would be a clearly unwarranted invasion of privacy
+KRS 61.878(1)(b): Records confidentially disclosed for scientific research
+KRS 61.878(1)(c): Confidential or proprietary business records disclosed to the agency
+KRS 61.878(1)(d): Records on a prospective business location not yet publicly disclosed
+KRS 61.878(1)(e): Examination and audit criteria for the regulation of financial institutions
+KRS 61.878(1)(f): Real estate appraisals and estimates for property not yet acquired
+KRS 61.878(1)(g): Test questions, scoring keys and other examination data
+KRS 61.878(1)(h): Law enforcement and administrative adjudication investigation records
+KRS 61.878(1)(i): Preliminary drafts, notes and correspondence with private individuals
+KRS 61.878(1)(j): Preliminary recommendations and preliminary memoranda
+KRS 61.878(1)(k): Records whose disclosure federal law or regulation or state law prohibits
+KRS 61.878(1)(l): Records made confidential by an enactment of the General Assembly
+KRS 61.878(1)(m): Records that would expose a vulnerability to a terrorist act
+KRS 61.878(1)(n): Donated historic, literary, artistic or commemorative records
+KRS 61.878(1)(o): Procurement records before award or cancellation
+KRS 61.878(1)(p): Department of Public Advocacy client and case files
+KRS 61.878(1)(q): Photographs or videos depicting a death, killing, rape or sexual assault
+KRS 61.878(1)(r): Law enforcement wellness program records
+KRS 61.878(1)(s): Communications of a purely personal nature unrelated to government
 Made confidential by another law

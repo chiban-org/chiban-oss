@@ -112,4 +112,23 @@ state | Suspended
 state | Under review
 state | Withdrawn
 ## Exemptions
+exemption | KRS 61.878(1)(a): Personal information whose disclosure would be a clearly unwarranted invasion of privacy
+exemption | KRS 61.878(1)(b): Records confidentially disclosed for scientific research
+exemption | KRS 61.878(1)(c): Confidential or proprietary business records disclosed to the agency
+exemption | KRS 61.878(1)(d): Records on a prospective business location not yet publicly disclosed
+exemption | KRS 61.878(1)(e): Examination and audit criteria for the regulation of financial institutions
+exemption | KRS 61.878(1)(f): Real estate appraisals and estimates for property not yet acquired
+exemption | KRS 61.878(1)(g): Test questions, scoring keys and other examination data
+exemption | KRS 61.878(1)(h): Law enforcement and administrative adjudication investigation records
+exemption | KRS 61.878(1)(i): Preliminary drafts, notes and correspondence with private individuals
+exemption | KRS 61.878(1)(j): Preliminary recommendations and preliminary memoranda
+exemption | KRS 61.878(1)(k): Records whose disclosure federal law or regulation or state law prohibits
+exemption | KRS 61.878(1)(l): Records made confidential by an enactment of the General Assembly
+exemption | KRS 61.878(1)(m): Records that would expose a vulnerability to a terrorist act
+exemption | KRS 61.878(1)(n): Donated historic, literary, artistic or commemorative records
+exemption | KRS 61.878(1)(o): Procurement records before award or cancellation
+exemption | KRS 61.878(1)(p): Department of Public Advocacy client and case files
+exemption | KRS 61.878(1)(q): Photographs or videos depicting a death, killing, rape or sexual assault
+exemption | KRS 61.878(1)(r): Law enforcement wellness program records
+exemption | KRS 61.878(1)(s): Communications of a purely personal nature unrelated to government
 exemption | Made confidential by another law
