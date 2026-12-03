@@ -7,9 +7,9 @@ sidebar_position: 10
 
 # Writing a state pack
 
-This page is for a developer who wants to change a state pack or write one for another state. `packs/nh`, the New Hampshire pack, is the worked example. `packs/me`, the Maine pack, is a second complete pack and uses most of the features New Hampshire leaves off. `src/test/packs/xx` is a small pack for the fictional state of Vellmora, which the tests use to reach every mechanism. Most examples on this page come from it.
+This page is for a developer who wants to change a state pack or write one for another state. `packs/nh`, the New Hampshire pack, is the worked example. `packs/me`, the Maine pack, is a second complete pack and uses most of the features New Hampshire leaves off. `packs/ky`, the Kentucky pack, is the third. It adds a legislative body that takes final action on map amendments, code enforcement board citations, an annual review of conditional use permits and the follow-ups that start on final action. `src/test/packs/xx` is a small pack for the fictional state of Vellmora, which the tests use to reach every mechanism. Most examples on this page come from it.
 
-Staff read the result on the generated pages for each state: [New Hampshire deadlines](./new-hampshire/deadlines.mdx) and [starters](./new-hampshire/starters.mdx), [Maine deadlines](./maine/deadlines.mdx) and [starters](./maine/starters.mdx). Whoever installs the server picks the pack as [choosing a state pack](./choosing-a-pack.md) describes.
+Staff read the result on the generated pages for each state: [New Hampshire deadlines](./new-hampshire/deadlines.mdx) and [starters](./new-hampshire/starters.mdx), [Maine deadlines](./maine/deadlines.mdx) and [starters](./maine/starters.mdx), [Kentucky deadlines](./kentucky/deadlines.mdx) and [starters](./kentucky/starters.mdx). Whoever installs the server picks the pack as [choosing a state pack](./choosing-a-pack.md) describes.
 
 When a state's law needs a counting rule, a condition, a recipient, a board or a town choice, the pack declares it as data and the engine reads the declaration. Engine code never names a state's keys.
 
@@ -17,11 +17,11 @@ When a state's law needs a counting rule, a condition, a recipient, a board or a
 
 A pack is a TypeScript module that exports one `StatePack` object. The interface lives in the engine, in `src/features/packs/schema/statePack.ts`, and `packs/nh/index.ts` exports New Hampshire's as `NH_PACK`.
 
-`src/features/packs/registry.ts` holds a fixed map from pack id to pack, which today is `{ nh: NH_PACK, me: ME_PACK }`. `activePack()` reads the `CHIBAN_PACK` setting the first time anything asks for the pack and keeps the answer. The setting is read when the server, the worker or a command-line tool runs, not when the image is built, so the same image can serve another state. A blank or missing setting means `nh`. Pages in the browser never read the setting: the server reads the pack and sends them the wording they show. An id that is not in the map stops the first request that needs the pack with a `PACK_INVALID` error. A pack has to be compiled into the image and listed in the registry map before `CHIBAN_PACK` can name it.
+`src/features/packs/registry.ts` holds a fixed map from pack id to pack, which today is `{ nh: NH_PACK, me: ME_PACK, ky: KY_PACK }`. `activePack()` reads the `CHIBAN_PACK` setting the first time anything asks for the pack and keeps the answer. The setting is read when the server, the worker or a command-line tool runs, not when the image is built, so the same image can serve another state. A blank or missing setting means `nh`. Pages in the browser never read the setting: the server reads the pack and sends them the wording they show. An id that is not in the map stops the first request that needs the pack with a `PACK_INVALID` error. A pack has to be compiled into the image and listed in the registry map before `CHIBAN_PACK` can name it.
 
-Everything the engine reads from a pack goes through the registry: `loadPack()`, `packInfo()`, the holiday calendar, the starters, the license types, the exemption list, the appeal routes and the rest. Outside the pack folders, the only files that import `@packs/nh` or `@packs/me` are the registry, `src/features/packs/registryAbutters.ts`, test support and the demo seed in `src/features/demo`. The field probes in `src/features/packs/probes` are also exempt, because they exercise pack rules on purpose. Tests load another pack with `withPackForTest(pack, run)` or `setActivePackForTest(pack)`.
+Everything the engine reads from a pack goes through the registry: `loadPack()`, `packInfo()`, the holiday calendar, the starters, the license types, the exemption list, the appeal routes and the rest. Outside the pack folders, the only files that import `@packs/nh`, `@packs/me` or `@packs/ky` are the registry, `src/features/packs/registryAbutters.ts`, test support and the demo seed in `src/features/demo`. The field probes in `src/features/packs/probes` are also exempt, because they exercise pack rules on purpose. Tests load another pack with `withPackForTest(pack, run)` or `setActivePackForTest(pack)`.
 
-Unit tests keep state names out of the engine. `packCoupling.test.ts` fails if any other file in `src` or `scripts` imports a pack, names a key that begins `nh.` or `me.`, or uses a New Hampshire board key, the agency role `nh_des`, or a name the engine no longer uses. `vocabularyCoupling.test.ts` fails when an engine file writes a New Hampshire or Maine term, such as "ZBA" or "FOAA", that belongs behind a pack label.
+Unit tests keep state names out of the engine. `packCoupling.test.ts` fails if any other file in `src` or `scripts` imports a pack, names a key that begins `nh.`, `me.` or `ky.`, or uses a New Hampshire board key, the agency role `nh_des`, or a name the engine no longer uses. `vocabularyCoupling.test.ts` fails when an engine file writes a New Hampshire or Maine term, such as "ZBA" or "FOAA", that belongs behind a pack label.
 
 The abutter strategy and resolver are code that runs against the database, so they are kept out of the registry, which loads wherever pack data is needed. `registryAbutters.ts` imports every pack's abutter code for its side effect of registering the strategy and resolver keys a classification names.
 
@@ -57,7 +57,7 @@ Parts marked No are not checked by the manifest schema. They have their own test
 ```
 export const NH_PACK_MANIFEST: PackManifest = {
   id: 'nh',
-  version: '0.11.0',
+  version: '0.12.0',
   rules: [...],
   classifications: NH_CLASSIFICATIONS,
   codeEditions: NH_CODE_EDITIONS,
@@ -82,7 +82,7 @@ Besides the shape of each part, the schema checks that the parts agree with each
 
 Each rule has a `key`, an integer `version`, a `label` and a `citation` with a label and a URL. A key that begins `town.` is a rule the town sets, and it cites "Town rule" with no URL. Every other rule must have a URL.
 
-There are twelve kinds of rule: `clock`, `gate`, `list_age`, `proximity`, `required_record`, `effect`, `town_setting`, `notice_requirement`, `decision_delivery`, `cease_and_desist`, `civil_penalty` and `cure_notice`. A clock is the one that does the most work. This one is the building permit decision deadline:
+There are thirteen kinds of rule: `clock`, `gate`, `list_age`, `proximity`, `required_record`, `effect`, `town_setting`, `notice_requirement`, `decision_delivery`, `cease_and_desist`, `civil_penalty`, `cure_notice` and `citation`. A clock is the one that does the most work. This one is the building permit decision deadline:
 
 ```
 {
@@ -153,9 +153,31 @@ A closed day is a Saturday, a Sunday, a holiday the office is closed for, or a c
 | `businessDays` | a citation | A `business_days` length counts only open days and never moves after counting. |
 | `rollForward.scope` | `none`, `after_filing_windows`, `every_after_period` | Which `after` periods that end on a closed day move to the next business day: none of them, only `filing_window` clocks, or every one. |
 | `beforeDirection.move` | `stay`, `earlier`, `later` | What a `before` period that ends on a closed day does: keeps its date, moves to the business day before, or moves to the next business day. |
+| `beforeDirection.recommendEarlier` | `true` or absent, only with `later` | The clock also carries a recommended date, the last open day before the computed day. The notice checklist shows it as **Recommended by** under the due date, and the counting line on the clock names it. The due date stays the legal cutoff, so a proof dated on it is on time. |
 | `shortPeriod.underDays` | a number or `null` | A `days` length shorter than this counts only open days, like a business day period, and never moves. `null` means the state has no such rule. |
+| `officeClosures.intermediate` | `skip` or `count`, or the field left out | What a town's one-off closure does inside a period. Left out or `skip`, it is skipped like a holiday. With `count`, it counts as an ordinary day and only moves a last day that lands on it. |
 
-New Hampshire and Maine both use `after_filing_windows`, `stay` and no short period rule, with their own citations (RSA 21:35 for New Hampshire, M.R. Civ. P. 6(a) and 1 MRSA §71(12) for Maine). The Vellmora policy differs from them on every field, so the tests reach each branch. `computeDue` in `src/features/clocks/computeDue.ts` reads the policy, and `describeCounting` writes the sentence staff see on the clock.
+New Hampshire and Maine both use `after_filing_windows`, `stay` and no short period rule, with their own citations (RSA 21:35 for New Hampshire, M.R. Civ. P. 6(a) and 1 MRSA §71(12) for Maine). Kentucky, under KRS 446.030, uses `every_after_period`, `later` with `recommendEarlier`, a short period under 7 days and `officeClosures: { intermediate: 'count' }`. The Vellmora policy differs from New Hampshire and Maine on every field, so the tests reach each branch, and two variants cover the rest:
+
+```
+export const XX_RECOMMEND_EARLIER: { counting: CountingPolicy } = {
+  counting: {
+    ...XX_COUNTING,
+    beforeDirection: { move: 'later', recommendEarlier: true, citation: 'Vellmora Calendar Act 9' },
+  },
+}
+
+export const XX_CLOSURES_COUNT: { counting: CountingPolicy } = {
+  counting: {
+    ...XX_COUNTING,
+    officeClosures: { intermediate: 'count', citation: 'Vellmora Calendar Act 8' },
+  },
+}
+```
+
+A clock rule may set `continuous: true` for a period that must run on every calendar day, such as a sign that stands for 14 consecutive days before a hearing. The clock counts each day, weekends and holidays included, never moves for a closed day and ignores the short period rule. The manifest refuses a continuous clock whose length is not a plain `days` length. `src/test/packs/xx/continuousLead.ts` makes the Vellmora variance notice lead continuous for the tests.
+
+A clock rule may also set `closureRelief: false`. A town's closure then never moves it, which suits a court filing window, since the court is not the town office. Holidays and weekends still move it as the counting policy says. `computeDue` in `src/features/clocks/computeDue.ts` reads the policy, and `describeCounting` writes the sentence staff see on the clock.
 
 ### Holiday status
 
@@ -163,6 +185,7 @@ New Hampshire and Maine both use `after_filing_windows`, `stay` and no short per
 
 - `closed_by_law`: the law closes the office, and every town's calendar treats the day as closed.
 - `office_may_close`: the law leaves closing to the office. The holiday also carries a `key`, and the day is closed only in a town that chooses to observe it.
+- `legal_holiday`: the law makes the day a legal holiday for counting whether or not the office opens. It carries a `key`. Deadline arithmetic skips and rolls over it in every town, but it closes inspection booking only where the town ticks **Closed for inspection booking** beside it on the **State law** page.
 
 ```
 {
@@ -174,7 +197,9 @@ New Hampshire and Maine both use `after_filing_windows`, `stay` and no short per
 }
 ```
 
-`packs/nh/holidays.ts` exports `nhLegalHolidays(year)`, the legal holidays of RSA 288:1, a holiday on a Sunday observed on the Monday after it under RSA 288:2, and biennial election day in even years. An optional map overrides Thanksgiving for a given year. Maine's `meLegalHolidays(year)` lists the holidays of 4 MRSA §1051, with the same Sunday rule, and names Thanksgiving as a Chiban assumption because the statute gives no date for it. Both packs mark every holiday `closed_by_law` in `index.ts`.
+`packs/nh/holidays.ts` exports `nhLegalHolidays(year)`, the legal holidays of RSA 288:1, a holiday on a Sunday observed on the Monday after it under RSA 288:2, and biennial election day in even years. An optional map overrides Thanksgiving for a given year. Maine's `meLegalHolidays(year)` lists the holidays of 4 MRSA §1051, with the same Sunday rule, and names Thanksgiving as a Chiban assumption because the statute gives no date for it. Both packs mark every holiday `closed_by_law` in `index.ts`. Kentucky's `kyLegalHolidays(year)` lists the holidays of KRS 2.110, each `legal_holiday`, with no observed-day rule, because the statute has none.
+
+A pack that has any `legal_holiday` also gets a section in **Settings**, **Office closures** for legal holidays the town adds, such as a day of thanksgiving a governor proclaims. Each is a date, a reason and whether it closes inspection booking. It counts for deadlines like a holiday from the pack, and it is stored with the other closures, not in the pack.
 
 ### Office closures are town data
 
@@ -185,7 +210,7 @@ A town records its own closures under **Settings**, **Office closures**, which a
 
 Closures are stored in the `office_closures` table with the date each was added and, once taken off, the date it was removed. They are not part of the pack. The **State law** page lists an observed holiday with its citation and "observed by the town".
 
-The town's calendar combines the pack's holidays with these records. Deadline arithmetic uses it, and so does inspection booking, so a closed day takes no new bookings. Bookings already made stay.
+The town's calendar combines the pack's holidays with these records. Deadline arithmetic uses it, and so does inspection booking, so a closed day takes no new bookings, apart from a `legal_holiday` the town has not marked closed for booking. Bookings already made stay. Under a counting policy with `officeClosures.intermediate: 'count'`, a one-off closure is not skipped inside a period and only moves a last day that lands on it.
 
 Adding a closure, or observing a holiday, moves open deadlines that it affects to a later date, never an earlier one. Running and overdue `after` clocks are recomputed, except clocks tied to a board's meeting date. Stored records request, order answer, cure and court step dates move too, and so do the items on a notices on receipt checklist whose lead clock moved, including the town's own bulletin board and website postings that share a moved public notice's date. Dates that are computed when shown, such as appeal windows and notice lead dates, use the calendar as it stood when their period started, plus any closure added since. Removing a closure, or no longer observing a holiday, never moves a date back: it counts only for periods that start after the removal. A closure removed on the day it was added still extends periods that started on or before that day. Before-direction dates already stored on notice items are not rewritten.
 
@@ -208,13 +233,14 @@ consequence: {
 | --- | --- | --- |
 | `trigger` | `automatic`, `on_request` | `automatic` fires on its own once the due date passes unmet. `on_request` fires only when staff record that the body asked to act certified the result. |
 | `result` | `refused`, `approved`, `recommendation_final` | What the application becomes. A refusal moves it to denied, an approval to decided. |
-| `satisfiedBy` | `decision`, `decision_notice` | The act that meets the clock before it fires: recording the decision, or recording a written decision notice. |
+| `satisfiedBy` | `decision`, `decision_notice`, `legislative_review_request` | The act that meets the clock before it fires: recording the decision, recording a written decision notice, or recording a timely request that the legislative body review a recommendation. |
 | `showsOutcomeAndAppeal` | `true`, `false` | Whether the application shows the result with its citation and opens the appeal path when it fires. |
 
 The clock must be an `action_due` clock. The engine supports the combinations New Hampshire and Maine use, and the manifest refuses any other with "not supported yet":
 
 - `automatic` with `refused`, with either `satisfiedBy` and either `showsOutcomeAndAppeal`. Maine's 30-day building permit decision uses it, with `satisfiedBy: 'decision_notice'` and `showsOutcomeAndAppeal: true`.
 - `on_request` with `approved`, `satisfiedBy: 'decision'` and `showsOutcomeAndAppeal: false`. New Hampshire's Planning Board decision deadline uses it, for the selectmen's certification of approval under RSA 676:4 I(c).
+- `automatic` with `recommendation_final`, `satisfiedBy` of `decision` or `legislative_review_request`, `showsOutcomeAndAppeal: true` and a plain `days` length. Kentucky's 90-day legislative body deadline uses `decision`, and its 21-day window to ask for legislative review uses `legislative_review_request`.
 
 An automatic clock is handled by the daily job. An application still submitted or under review after the due date moves to the result state, dated the day after the due date even when the job runs later, and the clock lapses. The job records the outcome in the `operation_of_law_outcomes` table. With `showsOutcomeAndAppeal`, it also adds a system administrative decision on that date with the outcome `denied`, so an appeal route with `when.outcome: 'denied'` applies, and the applicant's portal says "Refused by operation of law". The staff application page shows the refusal date and the rule's citation: in its written decision notice panel with `satisfiedBy: 'decision_notice'`, and in a panel titled "Outcome by operation of law" with `satisfiedBy: 'decision'`. An application that was already decided or issued is not changed.
 
@@ -222,7 +248,15 @@ With `satisfiedBy: 'decision_notice'`, the clock is met only when staff record a
 
 An on-request clock offers a form on the board decision panel while the application is under review and the clock is open. Staff record when the request was made and its outcome: `pending`, `certified` or `refused`. The engine accepts a request only once the clock is overdue on the request date. Only `certified` moves the application to the result state and records an outcome. A refused request is kept and nothing fires.
 
-The other pairs, `automatic` with `approved`, `on_request` with `refused`, and `recommendation_final` with either trigger, are values the schema names for states whose law works that way, and are refused until the engine decides what they do to gates, fees, permit documents and third-party appeals.
+### When a recommendation becomes final
+
+`recommendation_final` is for a planning body's recommendation that becomes final action when a legislative body does not act. When it fires, the engine reads the latest recommendation on the application. An approval or approval with conditions moves the application to decided, and a disapproval to denied. A case that went forward without a recommendation gets no outcome, so the application keeps waiting for the legislative body.
+
+The outcome row carries `legal_effective_on`, the date final action is deemed to have happened. For a clock met by `decision` it is the clock's start date plus its length, before any roll for a weekend or holiday, so a 90th day on a Sunday stays that Sunday even though the last day to act moved to Monday. For a clock met by `legislative_review_request` it is the start date, the commission's vote. The engine adds an appeal node of kind `legislative_decision` or `planning_decision` on that date, and clocks that start on `final_action_taken` run from it. New Hampshire and Maine outcomes leave `legal_effective_on` null, and every reader falls back to the date the outcome fired.
+
+A fired `recommendation_final` outcome can be superseded. A legislative action dated on or before the clock's due date but entered after the outcome fired, or a review request filed in time but entered late, replaces it: the row gets `superseded_at` and `superseded_by`, and it no longer drives state, appeal windows or wording. Supersession is refused when an appeal was filed against the fired outcome, when the application was withdrawn or closed, and when a payment is recorded against fees charged on the approval it replaces.
+
+The other pairs, `automatic` with `approved` and `on_request` with `refused` or `recommendation_final`, are values the schema names for states whose law works that way, and are refused until the engine decides what they do to gates, fees, permit documents and third-party appeals.
 
 ## Local options and town facts
 
@@ -270,7 +304,22 @@ export const XX_LOCAL_OPTIONS: LocalOptionsDeclaration = {
 
 An option is `on_off`, with a boolean `default`, or `choice`, with a list of `choices`, a `none` entry, which is `{ label }` or `null`, and a `default` that is one of the choice keys or `null`. A choice option with `none` lets the town pick nothing, shown with the `none` label. Settings offers a choice option as a list when there is something to pick between: two or more choices, or one choice with a `none` entry and a `null` default, which a town adopts by picking the choice. Any other choice option shows as a fixed value, as New Hampshire's one state code, with `state_code` as its default, does. The manifest refuses a choice option with no choices and no `none`, a `null` default without `none`, and a default that is not one of its choices.
 
-Each option has a `citation`, a label and a URL or `null`, which Settings shows under the option. `historyLabel` is the shorter name the settings version history uses for the option, and defaults to `label`. New Hampshire and Maine use the same keys, `building_permits` and `building_code_choice`, with `'Permits enabled'` and `'Code choice'` as their history labels.
+Each option has a `citation`, a label and a URL or `null`, which Settings shows under the option. `help` is an optional paragraph shown under the option. `requires` is a condition on another option, `{ option, is }` or `{ option, in }`. Publishing the option on while the condition does not hold is refused with "turn on" and the other option's label. The Vellmora citation options use it:
+
+```
+{
+  kind: 'on_off',
+  key: 'xx.code_board_zoning',
+  label: 'The code board hears zoning citations',
+  citation: { label: 'Vellmora Code Board Act 1', url: CODE_BOARD_ACT },
+  default: false,
+  gates: { classifications: [], provisionKinds: [] },
+  requires: { option: 'xx.code_board', is: true },
+  help: 'Whether the code board may hear zoning citations is unsettled in Vellmora.',
+}
+```
+
+An option that opens or closes no classification and no provision kind declares both gate lists empty, as this one does. `historyLabel` is the shorter name the settings version history uses for the option, and defaults to `label`. New Hampshire and Maine use the same keys, `building_permits` and `building_code_choice`, with `'Permits enabled'` and `'Code choice'` as their history labels.
 
 An option is open when an `on_off` option is on, or when a `choice` option has a choice rather than none. An option closes three things:
 
@@ -279,6 +328,13 @@ An option is open when an `on_off` option is on, or when a `choice` option has a
 - A gate rule's `appliesWhen`: a gate rule may carry `{ option, is }` for an on/off option or `{ option, in }` with choice keys for a choice option. The gate then applies only to applications whose captured values meet the condition. New Hampshire's code edition gate has `appliesWhen: { option: 'building_code_choice', in: ['state_code'] }`. The manifest checks that the option exists, that `is` goes with an on/off option and `in` with a choice option, and that each value in `in` is one of its choices.
 
 Every application captures the town's option values when it is submitted, in `applications.applicability`, before the gates on `submitted` run, so a gate with `appliesWhen` sees the values the town published. Later changes reach new intake only. An application submitted before a value was captured counts as having the option's default.
+
+Options also switch clocks and notices on an application, read from the same captured values:
+
+- A clock fact `{ fact: 'localOption', option, is }` or `{ fact: 'localOption', option, in }` can stand in a clock's `onlyWhen`, a conditional `cancelledBy` or a length case. `is` takes a boolean for an on/off option or a choice key for a choice option, and the fact needs exactly one of `is` and `in`. Vellmora's `xx.opt.clock` runs only under Code B: `onlyWhen: { fact: 'localOption', option: 'xx.code', in: ['xx.code.b'] }`.
+- A notice requirement's `appliesWhen` takes the same condition as a gate's, and the notice is required only when it holds. Vellmora's `xx.opt.notice` has `appliesWhen: { option: 'xx.permits_issued', is: true }`.
+
+The manifest checks both against the declared options, as it does for gates.
 
 ### Town facts and constraints
 
@@ -332,9 +388,9 @@ A determination has at least two answers with unique keys, and at least one must
 | `reason` | A reason of at least 10 characters. |
 | `reason_unless_suggested` | A reason, unless the map's suggestion agrees with the answer. Only the determination of the pack's `proximityNotice` rule has a map suggestion. On any other determination it works as `reason`. |
 | `supplier` | The water supplier to notify, chosen from the suppliers in the town's notice contacts. |
-| `reference` | A reference to the earlier determination. Only the regional impact determination may use it. |
+| `reference` | A reference, such as the earlier determination's number or a state approval number. |
 
-The determination named by `roles.determinations.regionalImpact` runs New Hampshire's regional impact workflow, with its own forms. It must have exactly three answers: `yes`, which satisfies and requires nothing, `no`, which does not satisfy and requires nothing, and `previously_determined`, which does not satisfy and requires a `reference`. The manifest refuses a `reference` answer on any other determination. Every other determination uses the generic form on the application: on the board panel for a board application, beside the notices on receipt when one of those names it, and otherwise in a Determinations panel of its own, as on a permit with no board.
+The determination named by `roles.determinations.regionalImpact` runs New Hampshire's regional impact workflow, with its own forms. It must have exactly three answers: `yes`, which satisfies and requires nothing, `no`, which does not satisfy and requires nothing, and `previously_determined`, which does not satisfy and requires a `reference`. Any other determination may also have a `reference` answer, and the generic form then asks for the reference with that answer, as Vellmora's `xx.state_review` does for a state plan approval. Every other determination uses the generic form on the application: on the board panel for a board application, beside the notices on receipt when one of those names it, and otherwise in a Determinations panel of its own, as on a permit with no board.
 
 ### Where a determination is named
 
@@ -402,17 +458,41 @@ The pack declares the town boards its law knows in `boardTypes`:
 
 The `key` is lower case letters, digits and underscores with no dot, starting with a letter, and is what `boards.kind` stores. A classification's `boardKind`, a decision delivery rule's `boardTypes`, a `finalReviewBoard` clock fact and a meeting-bound clock length name board types by key, and the manifest refuses one that is not declared. An appeal route's `finalReviewBoard` names a board type key too.
 
-`function` is one of the engine's three, and the engine branches on it, never on a board key. The behaviour of each is in `src/features/boards/boardFunctions.ts`:
+`function` is one of the engine's five, and the engine branches on it, never on a board key. The behaviour of each is in `src/features/boards/boardFunctions.ts`:
 
 | Function | What a board of this function does |
 | --- | --- |
 | `planning` | Decides applications and holds hearings, has a filing lead time, and votes to accept an application before its hearing. |
 | `appeals` | Decides applications, holds hearings and hears appeals of administrative decisions. Its notices are published by default. |
 | `advisory` | Neither decides applications nor holds hearings. A town may have several. |
+| `legislative` | Takes final action on applications whose classification names it in `legislativeBoardKind`. It has no filing lead or acceptance step, hears no appeals and keeps no meetings, members, agendas or minutes in Chiban. Any hearing it holds, and its vote, are recorded on the application. A town has one. |
+| `enforcement` | Decides no applications and hears no application appeals. It keeps meetings and members and holds citation hearings. A town has one. |
 
-A pack may declare at most one board type with the `planning` function and one with `appeals`, and a town may have only one active board of each. A pack may declare no `appeals` board type. A new installation starts with a planning board and an appeals board, and when migrations finish, the migration command moves each onto the pack's board type of the same function. An active board of a function the pack does not declare, such as the starting appeals board in a pack without one, is then archived when it has no meetings, packets, board reviews or members, and the audit log records the archive under the system job `migrate.sync_pack_boards`. One that has them stays active, and **Settings**, **Boards** shows it read-only with a note. Nothing else lists it: the engine's board lists, board settings, and the public meetings, hearing notices and decisions pages leave it out. A classification cannot name an advisory board. New Hampshire's Planning Board is `planning_board` with `planning`, its Zoning Board of Adjustment is `zba` with `appeals`, and its commissions are `advisory`. Maine uses the same two keys for its Planning Board and Board of Appeals.
+`BoardBehaviour` has two flags for this: `keepsMeetings` is false only for `legislative`, and `holdsCitationHearings` is true only for `enforcement`. The engine reads the first wherever it lists the boards that keep meetings, and the second to find the board that hears citations.
+
+A pack may declare at most one board type with the `planning` function and one with `appeals`, and a town may have only one active board of each. A pack may declare no `appeals` board type. A new installation starts with a planning board and an appeals board, and when migrations finish, the migration command moves each onto the pack's board type of the same function. An active board of a function the pack does not declare, such as the starting appeals board in a pack without one, is then archived when it has no meetings, packets, board reviews or members, and the audit log records the archive under the system job `migrate.sync_pack_boards`. One that has them stays active, and **Settings**, **Boards** shows it read-only with a note. Nothing else lists it: the engine's board lists, board settings, and the public meetings, hearing notices and decisions pages leave it out. A classification's `boardKind` cannot name an advisory or enforcement board, or a legislative one. New Hampshire's Planning Board is `planning_board` with `planning`, its Zoning Board of Adjustment is `zba` with `appeals`, and its commissions are `advisory`. Maine uses the same two keys for its Planning Board and Board of Appeals.
 
 `label`, `defaultShortName`, `shortLabel` and `abbreviation` are the names the engine shows. `article` is `'a'` or `'an'`, the article that goes before the board's `shortLabel` in sentences such as "Result, for a Review Panel or appeal rehearing decision". The board application starters in `starters/boards` are the permit types each deciding board hears.
+
+Vellmora's legislative body is a variant used by the map amendment tests:
+
+```
+{
+  key: 'council',
+  function: 'legislative',
+  article: 'a',
+  label: 'Vellmora Council',
+  defaultShortName: 'Council',
+  shortLabel: 'Council',
+  abbreviation: 'Council',
+  description: 'Fictional.',
+}
+```
+
+A classification brings a legislative body in with two fields:
+
+- `legislativeBoardKind` names a board type with the `legislative` function. `boardKind` stays the planning board, which recommends, and the legislative body takes final action.
+- `acceptance` is `board_vote` or `staff`. Left out, a planning board votes to accept the application before its hearing. With `staff`, staff marking the application complete moves it to under review and starts the `application_completed` clocks, with no acceptance vote. The manifest refuses `staff` unless `boardKind` is a planning board.
 
 ## Labels and label forms
 
@@ -455,7 +535,7 @@ The engine needs to know which of a pack's keys plays a part it has code for: wh
 
 | Section | What a role names |
 | --- | --- |
-| `classifications` | A classification key, such as `buildingPermit`, or a list, such as `enforcement` |
+| `classifications` | A classification key, or a list of them, such as `buildingPermit` or `enforcement` |
 | `rules` | A rule key, such as `buildingPermitDecision` or `appealSuspension` |
 | `recordSeries` | A record series key, such as `complaintLog`, or a list, such as `publicParcelFiles` |
 | `ruleGroups` | A list of rule key prefixes ending in a dot, or whole keys, such as `building: ['nh.bp.']` |
@@ -464,9 +544,13 @@ The engine needs to know which of a pack's keys plays a part it has code for: wh
 
 Rule roles for board steps are named by the function of the board, not by a state's board: `planningDecision`, `planningCompleteness`, `appealsDecision`, `appealsHearing`, `appealsExercise` and `adminAppealToBoard`. The 500-foot style agency notice is `proximityNotice`, which names a `proximity` rule.
 
+`classifications.buildingPermit` is a list, so a state with more than one kind of building permit can name each. New Hampshire and Maine name one, and Kentucky names its commercial and single-family permits. Every classification in the list behaves as the building permit.
+
+The follow-ups that start on final action have two rule roles. `restrictionCertificate` names the clock for filing a certificate of land use restriction, and `officialMapUpdate` the clock for showing an approved map amendment on the official zoning map. Each must be an `action_due` clock started by `final_action_taken`, cancelled by `final_action_taken` so a later final action restarts it, with a `none_stated` consequence, and not met by a decision. Vellmora's are `xx.follow.certificate` and `xx.follow.map_update` in `src/test/packs/xx/followUps.ts`. Both can be `null`.
+
 Roles that every state's permitting needs are required: the two public records response clocks and the record series for request letters, complaint photos and enforcement papers. Every other role can be `null`, or an empty list for a role that names a list. Most of them are features New Hampshire law has and another state may not, such as regional impact, the agency proximity notice, the appeals board exercise period, the abutter list age, the planning board filing lead time, the appeal suspension and the administrative appeal to the appeals board. A `null` role means the feature is absent: its gate is not registered, its panel, step or check does not appear, and no clock is looked for. The fictional pack sets most optional roles to `null`.
 
-A pack for a state that issues no statewide building permit, or that leaves the building code to each town, can null the building roles too: `buildingPermit`, `buildingPermitDecision` and `buildingCodeOrder`. With `buildingPermit` null, no classification counts as the building permit, so the checks that depend on one are skipped. With `buildingPermitDecision` null, no decision deadline is started for a building permit. With `buildingCodeOrder` or `zoningOrder` null, staff can record findings but cannot draft an order for them (see [Enforcement without a statutory order](#enforcement-without-a-statutory-order)). Whether a case can take a building code finding at all is the town's choice, through a local option that gates `building_code`.
+A pack for a state that issues no statewide building permit, or that leaves the building code to each town, can empty or null the building roles too: `buildingPermit`, `buildingPermitDecision` and `buildingCodeOrder`. With `buildingPermit` empty, no classification counts as the building permit, so the checks that depend on one are skipped. With `buildingPermitDecision` null, no decision deadline is started for a building permit. With `buildingCodeOrder` or `zoningOrder` null, staff can record findings but cannot draft an order for them (see [Enforcement without a statutory order](#enforcement-without-a-statutory-order)). Whether a case can take a building code finding at all is the town's choice, through a local option that gates `building_code`.
 
 `determinations.regionalImpact` and the four regional impact rule roles, `regionalImpactGate`, `regionalImpactComment`, `regionalImpactDetermination` and `regionalImpactTransmittal`, go together. With `regionalImpact` null, all four must be null, and a board application goes to its hearing without a regional impact determination. The notice checklist then adds no regional recipients. With it set, `regionalImpactDetermination` must name a rule.
 
@@ -490,12 +574,27 @@ These start events need a step that not every state has:
 | `final_written_approval` | Staff record the date of the final written approval on a decision whose classification has `recordingRequired`. |
 | `cure_notice_sent` | Staff send a cure notice. |
 | `project_final_approval` | A decision is declared the last municipal approval the project needs. |
+| `recommendation_made` | A planning body records a recommendation, a tie that was not broken, or sends the case forward without a recommendation. |
+| `commission_tie_vote` | A planning body's recommendation vote is a tie. |
+| `legislative_review_requested` | Staff record a request that the legislative body review a recommendation. |
+| `final_action_taken` | An application reaches its final outcome, through a legislative action, a board, staff or fired outcome, dated with the legal final action date. It carries an `outcome` fact. |
+| `review_hearing_scheduled` | A board hearing on a recurring permit review report is scheduled. A notice lead counts back from it. |
+| `citation_issued` | Staff issue a citation. |
+| `citation_hearing_scheduled` | A hearing on a contested citation is scheduled. A notice lead counts back from it. |
+| `final_order_entered` | A citation's final order is entered. |
+
+Other fields limit or extend what a clock does:
+
+- `allowedAdjustments` lists the adjustment kinds staff may record, from `extension`, `waiver` and `statutory_exception`. Left out, every kind the rule allows is offered. `[]` forbids every kind, and **Adjust this clock** does not appear. The manifest refuses a list that leaves out `extension` on a clock whose extension is allowed, or `waiver` on a waivable clock. Vellmora's `xx.fixed.clock` sets `allowedAdjustments: []`.
+- `waiverConsent: 'applicant_written'` makes a waiver need the applicant's written consent as a document filed on the application. It needs `waivable: true`.
+- `satisfiedByRecommendation: true` means recording a planning body's recommendation, or sending the case forward without one, meets the clock.
+- `recurrence: { every: { unit: 'months', value: 12 } }` starts the clock again after each recorded review, from the review date. It is allowed only on an `action_due` clock started by `permit_issued` whose consequence does not lapse, void or decide by operation of law. Vellmora's annual permit review, `xx.review.annual` in `src/test/packs/xx/permitReview.ts`, uses it, beside a notice lead that starts on `review_hearing_scheduled`.
 
 `void_unless_recorded` is for an approval that lapses unless its certificate is recorded at the registry. It requires an `action_due` clock. The clock starts when staff record the final written approval, and recording on or before the due date meets it. After the due date the daily job lapses the clock. It does not change the application's state.
 
 ### Conditions on a clock
 
-`onlyWhen` takes one fact condition or a list of them, and a list holds only when every condition holds. The facts are `classification`, `dwellingUnits`, `determination`, `decisionFiledLate`, `outcome`, `significantDecision` and `finalReviewBoard`. `{ fact: 'significantDecision', is: true }` reads the answer to the significance question on the decision. `{ fact: 'finalReviewBoard', in: ['land_board'] }` reads the board type recorded when the project's last approval was declared.
+`onlyWhen` takes one fact condition or a list of them, and a list holds only when every condition holds. The facts are `classification`, `dwellingUnits`, `determination`, `decisionFiledLate`, `outcome`, `significantDecision`, `finalReviewBoard`, `restrictionImposed` and `localOption`. `{ fact: 'restrictionImposed', is: true }` holds when the classification's `landUseRestriction` says the outcome imposes a restriction. `localOption` is described under [Local options and town facts](#local-options-and-town-facts). `{ fact: 'significantDecision', is: true }` reads the answer to the significance question on the decision. `{ fact: 'finalReviewBoard', in: ['land_board'] }` reads the board type recorded when the project's last approval was declared.
 
 ```
 onlyWhen: [
@@ -538,6 +637,17 @@ townBuffer: { defaultFt: 100, maxFt: 300 }
 
 `maxFt` is the most a town may set. When the law sets no maximum and the cap is Chiban's own, add `maxSetBy: 'chiban'`, and the refusal says Chiban sets the limit. Left out, `maxSetBy` is `'state_law'` and the refusal cites state law. `defaultFt` is what applies when the board has not set a distance, and may be `null` for no extra distance. A board then sets `abutters.bufferFt` in its board settings, and the settings are refused above `maxFt`. A pack that leaves `townBuffer` out counts abutters by adjacency alone, and a board setting for the distance is refused.
 
+### Classifications with a legislative body
+
+A classification with `legislativeBoardKind` gets the map amendment flow: the planning board's recommendation, a transmittal to the legislative body, any hearing the legislative body holds itself, and its vote. Staff record the planning board's result as `approve`, `approve_with_conditions`, `disapprove` or `tie`, or send the case forward without a recommendation, stored with the reason `lapsed` or `tie_unbroken`. Each records findings and the votes, and recording one starts `recommendation_made` clocks, or `commission_tie_vote` clocks for a tie. Staff record the legislative body's action as `adopted`, `adopted_with_conditions` or `denied`, with the votes and the size of the body, and it starts `final_action_taken` clocks with the outcome mapped to `approved`, `approved_with_conditions` or `denied`. Notice requirements with `stage: 'before_legislative_hearing'` are given for the legislative body's own hearing.
+
+The classification can also set:
+
+- `landUseRestriction` is `on_approval` or `on_conditions`, and says which outcomes impose a land use restriction. It feeds the `restrictionImposed` fact that a certificate follow-up's `onlyWhen` reads. With a `StatePack.restrictionFee`, which names the clerk's filing fee code, the completion fee code, the most the completion charge may be and a citation, staff are prompted to refund those fees when the proceeding ends without a restriction, and a fee schedule whose completion charge is above the maximum is refused.
+- `resubmissionBar` is `{ appliesWhen, months, citation }`. When the condition holds, the application page warns that an application on the same parcel was denied within that many months before this one was received. Filing is not blocked.
+
+Vellmora's map amendment classification, in `src/test/packs/xx/mapAmendmentRules.ts`, sets `boardKind: 'land_board'`, `legislativeBoardKind: 'council'`, `acceptance: 'staff'` and a 24-month `resubmissionBar`.
+
 ### Hearing optional and recording
 
 A classification's `hearing` is `required` or `optional`, and defaults to `required`. When it is `optional`, a board may decide an application at a past meeting with no hearing, and the decision page offers "Record a decision without a hearing". Set `hearing: 'required'` explicitly on every classification in a pack that does not use the feature.
@@ -549,6 +659,28 @@ A classification's `hearing` is `required` or `optional`, and defaults to `requi
 A notice requirement's `stage` is `before_hearing` (the default) or `on_receipt`. A receipt notice is prepared when the application arrives, not when a hearing is scheduled. Its lead clock must count `after` from `application_received`, or the manifest refuses the pack. Staff prepare the set from a panel on the application, and the lead clock is met when every item is proved on time. The set remembers the abutter list it came from. When a different list is issued later, for example after staff change the municipalities or the water supplier, the panel says the notices are out of date and offers to prepare them again. The old set stays on the record with its proofs, the new set starts with none, and the lead clock runs again until the new set is proved.
 
 A notice requirement's `onlyWhen` names a determination (see [Determinations](#determinations)). Maine's source water notice uses `onlyWhen: 'me.source_water'`, whose satisfying answer requires the water supplier to notify.
+
+### Sign notices and notice windows
+
+The `on_property_sign` channel is a sign posted on the property. Its only proof method is `sign_posting`, recorded like any other proof with its date. After the hearing is recorded held, staff confirm that the sign stood through the hearing, which is stored as `continuityAttestedOn` on the proof. Until then the checklist shows the sign as not confirmed standing through the hearing. Pair the channel with a `continuous` lead clock.
+
+Other notice requirement fields:
+
+- `earliestBefore: { unit: 'days', value }` makes a proof dated more than that many days before the hearing defective, for a law that sets a window, not only a last day. It needs the `before_hearing` stage and a value longer than the lead clock's.
+- `proofMethods` limits the proof methods staff may choose, each one allowed for the channel, and `proofMethodLabels` renames them for the state, such as a certificate of mailing signed by a named officer.
+- `requiresPropertyLocation: true` keeps the notices from being prepared until staff record the property's location for them.
+
+Vellmora's map amendment notices in `src/test/packs/xx/mapAmendmentNotices.ts` use all of them:
+
+```
+notice('xx.ma.notice.publication', 'Published notice of the commission hearing', {
+  channel: 'newspaper',
+  recipients: { public: true },
+  leadRuleKey: XX_MA_PUBLICATION_LEAD_KEY,
+  earliestBefore: { unit: 'days', value: 21 },
+  requiresPropertyLocation: true,
+})
+```
 
 ### Decision delivery
 
@@ -603,7 +735,7 @@ A form question may set `significanceFact: true`, which shows its answer beside 
 }
 ```
 
-Appeal node kinds are named by board function: `administrative_decision`, `planning_decision`, `appeals_decision`, `board_appeal`, `rehearing_motion`, `rehearing_outcome` and `court_petition`.
+Appeal node kinds are named by board function: `administrative_decision`, `planning_decision`, `appeals_decision`, `legislative_decision`, `board_appeal`, `rehearing_motion`, `rehearing_outcome` and `court_petition`. A legislative body's action, or a recommendation that became final by operation of law, is a `legislative_decision` node, and a recommendation made final when nobody asked for legislative review is a `planning_decision` node. Vellmora routes both to `court_petition` in `XX_MA_ROUTES`.
 
 `outcome` (`granted` or `denied`) matches the outcome of the decision, or of a rehearing outcome's parent. `linkedComponent` matches when the decision is a component of a linked application. `finalReviewBoard` matches when the project's final review board is that board type. `significant` matches the decision's significance answer, or the answer on the decision a reconsideration started from. `originalOutcome` matches the outcome of the decision a reconsideration started from, not of the reconsideration vote. `label` is the route's name in the pack. When several routes match, the most specific one, the one with the most conditions set, wins. A route with `finalReviewBoard` also needs the project to have its final approval declared.
 
@@ -663,6 +795,53 @@ A `civil_penalty` rule has a `model`, `fixed_daily` (the default) or `range_dail
 
 The numbers are placeholders. Each aggravation sets exactly one of `maxCentsPerDay` and `maxMultipleOfBenefit`, and the manifest refuses one that sets both or neither. The engine shows the statutory range and says the court sets the amount. It computes no figure for a range rule, in the case's money section or in the counsel packet. On the cure path, accrual counts from the earliest return receipt, and until one is recorded the range shows with no start date. `accrual` may be `null` on a `range_daily` rule only. Such a range shows no accrual start, unless the cure path supplies one.
 
+### Citations to an enforcement board
+
+A `citation` rule lets a case issue a citation that an enforcement board hears if the person contests it. A pack has at most one, and it needs exactly one board type with the `enforcement` function. Vellmora's, in `src/test/packs/xx/citation.ts`:
+
+```
+{
+  kind: 'citation',
+  key: 'xx.enf.citation',
+  version: 1,
+  label: 'Code board citation',
+  citation: { label: 'Vellmora Code Board Act 4', url: CODE_BOARD_ACT },
+  offers: [
+    {
+      key: 'ordinance',
+      label: 'Local ordinances',
+      provisionKinds: ['other_local_ordinance'],
+      when: [{ option: 'xx.code_board', is: true }],
+    },
+    {
+      key: 'zoning',
+      label: 'Zoning',
+      provisionKinds: ['zoning_ordinance', 'permit_condition', 'approved_plan', 'board_decision'],
+      when: [
+        { option: 'xx.code_board', is: true },
+        { option: 'xx.code_board_zoning', is: true },
+      ],
+    },
+  ],
+  responseRuleKey: 'xx.enf.citation_response',
+  responseBusinessDaysWhen: { option: 'xx.citation_business_days', is: true },
+  hearingNoticeRuleKey: 'xx.enf.citation_hearing_notice',
+  appealRuleKey: 'xx.enf.citation_appeal',
+  serviceMethods: ['personal', 'adult_on_premises', 'first_class_mail', 'posting'],
+  civilOffenseCitation: { label: 'Vellmora Code Board Act 2', url: CODE_BOARD_ACT },
+  texts: {
+    waiver: 'Not paying or contesting in time waives the hearing and the appeal.',
+    defaultOrder: 'The citation is a final order.',
+    appealRights: 'You may appeal to the Vellmora court within 30 days.',
+  },
+  overridePolicy: { policy: 'fixed' },
+}
+```
+
+`offers` decide what may be cited. Each names the finding provision kinds it covers and the local option conditions that must all hold, so the engine never knows the option keys. Kentucky's offers read its `code_enforcement_board` and `ceb_hears_zoning` options. The three rule keys name the clocks: an `action_due` response clock started by `citation_issued`, a `before` notice lead started by `citation_hearing_scheduled`, and a `filing_window` started by `final_order_entered`, each in plain days. `responseBusinessDaysWhen` names a condition under which the response clock counts business days instead, or is `null`. `serviceMethods` are the ways a citation may be served. `texts` are the waiver, default order and appeal sentences on the citation documents.
+
+Amounts are not in the rule. Each town keeps a citation fine schedule under **Settings**, **Citation fine schedule**. An entry belongs to one of the rule's offers and has the ordinance section, a short description, either one fine or an uncontested fine with a contested maximum, and the dates it applies. Adding one asks the town to confirm that the ordinance section makes each violation a civil offense, and the confirmation cites `civilOffenseCitation`.
+
 ### Development holds and civil actions
 
 When a cure notice rule has `remedies.developmentHold: true`, a case whose cure period has lapsed with the violation uncorrected may place a hold on the parcel. A hold blocks new applications and submissions on that parcel, which show a message instead. Staff can suspend or revoke the parcel's issued permits under the hold, and release it once no finding is open and no fine has a balance. Release reinstates the permits that the hold suspended. With `remedies.civilAction: true`, staff may record that a civil action was filed.
@@ -715,11 +894,27 @@ Each is written once per application, case or request, and only when the active 
 
 `recordSeriesDefaults` maps a classification key, or an application type prefix, to the series its records are filed under.
 
+A code edition may carry `classifications`, a list of the classification keys it governs. An edition without one governs every classification. Kentucky scopes its building code to the commercial permit and its residential code to the single-family permit this way. The manifest refuses a key the pack does not declare.
+
 ### Public records requests
 
 `rtkExemptions.ts` lists the statutory exemptions a custodian may cite when withholding a record: a key such as `nh.rtk.91a5.<paragraph>`, the paragraph, a label and a citation. Maine's list cites each paragraph of 1 MRSA §402(3). A further key, `other_law`, covers an exemption found in another statute. The records screens and the response letter read this list. The deadlines for answering a request are ordinary clock rules in `rules/rightToKnow.ts`.
 
 `StatePack.recordsRequests.acknowledgement: true` lets staff answer a new request with **Acknowledge receipt of the request**, with an optional question asking the requester to clarify. The acknowledgement meets the `rtkResponse` clock, and the request stays open with the status Responded, so the time estimate and the full response can still be recorded. When the field is `false`, the form does not offer it and the server refuses it.
+
+`recordsRequests.residency` is a `ResidencyRule` or `null`. It lists the categories of requester the law opens records to, each with a `key`, a `label`, a `citation` and `inStatement`, which records whether the law lists the category among those a residency statement names, and the rule's own `citation`. With a rule, **Settings**, **Records requests** offers the town a setting to require a residency statement on the online request form. When the town requires it, a request with no statement, or none of the listed ones, can be denied at the request level with the reason `not_a_resident`, citing the rule, without a withholding row. Vellmora's is `XX_RESIDENCY_RULE` in `src/test/packs/xx/residency.ts`:
+
+```
+{
+  citation: 'Vellmora Records Act 8',
+  categories: [
+    { key: 'resident', label: 'A resident of Vellmora', citation: 'Vellmora Records Act 8(1)', inStatement: true },
+    { key: 'news_gathering', label: 'A news-gathering organization', citation: 'Vellmora Records Act 8(2)', inStatement: false },
+  ],
+}
+```
+
+`recordsRequests.delayInspection` is `{ citation }` or `null`. With a citation, a time statement that delays the records must also give the place and time they can be inspected.
 
 ## Starters
 
@@ -812,16 +1007,16 @@ Without the setting, the same two commands check the pins. A pin changes only in
 
 ## Versioning
 
-Versions exist at four levels. Adding to the manifest or the `StatePack` object, or changing the shape of a part, raises the contract version, which each pack's manifest carries as its `version`. The contract is at 0.11.0. Contract 0.11.0 added the counting policy and holiday status, the `by_operation_of_law` consequence, local options and town facts, determinations, agency recipients, board types, label forms, rule roles named by board function, and the scenario fixture.
+Versions exist at four levels. Adding to the manifest or the `StatePack` object, or changing the shape of a part, raises the contract version, which each pack's manifest carries as its `version`. The contract is at 0.12.0. Contract 0.11.0 added the counting policy and holiday status, the `by_operation_of_law` consequence, local options and town facts, determinations, agency recipients, board types, label forms, rule roles named by board function, and the scenario fixture. Contract 0.12.0 added the `legislative` and `enforcement` board functions, `legislativeBoardKind`, `acceptance`, `landUseRestriction` and `resubmissionBar` on a classification, the `recommendation_final` result and the `legislative_review_request` satisfier, the `legal_holiday` status, `recommendEarlier` and `officeClosures` in the counting policy, the `localOption` and `restrictionImposed` facts, `allowedAdjustments`, `waiverConsent`, `satisfiedByRecommendation`, `continuous`, `closureRelief` and `recurrence` on a clock, `appliesWhen`, `earliestBefore`, `proofMethods`, `proofMethodLabels`, `requiresPropertyLocation` and the `before_legislative_hearing` stage on a notice requirement, the `on_property_sign` channel, `help` and `requires` on an option, the `citation` rule kind, `reference` answers on any determination, `classifications` on a code edition, `buildingPermit` as a list, the `restrictionCertificate` and `officialMapUpdate` roles, and `restrictionFee`, `recordsRequests.residency` and `recordsRequests.delayInspection` on the `StatePack`.
 
-- The pack: the manifest's `version` is a string. Each clock and each enforcement answer records the pack version it was made under. It appears in the archive of a town's export, in `/api/version`, and on the **State law** page as "Jurisdiction pack nh version 0.11.0, fingerprint" followed by the first 12 characters of a SHA-256 hash of the whole manifest.
+- The pack: the manifest's `version` is a string. Each clock and each enforcement answer records the pack version it was made under. It appears in the archive of a town's export, in `/api/version`, and on the **State law** page as "Jurisdiction pack nh version 0.12.0, fingerprint" followed by the first 12 characters of a SHA-256 hash of the whole manifest.
 - A rule: when a rule's content must change, add a new `version` of the same key and keep the old one. `ruleByKey` returns the highest version unless a caller asks for one. A clock records the rule key and version it started under, and a notice checklist item records the version of its notice requirement, so a checklist prepared under one version keeps that version's lead clock when proofs are recorded and when an office closure moves due dates.
 - A transition: to act on clocks already running, declare a transition in `transitions.ts`, with a rule key, the from and to versions, a policy of `keep_old` or `switch`, and a reason. An operator previews and applies it with the `rules-migrate` command. See [upgrading](../operations/upgrading.md).
 - Starters, record series and abutter parameters: each carries its own integer `version`.
 
 ## Steps for a new pack
 
-1. Copy the folder, rename its prefixes so the keys carry the new state's prefix, and rename `NH_PACK`.
+1. Copy the folder of the reference pack closest to the new state, rename its prefixes so the keys carry the new state's prefix, and rename the pack object. New Hampshire is the plainest, Maine adds operation of law, local options and town facts, and Kentucky adds a legislative body, citations, recurring reviews and the final action follow-ups.
 2. Declare the board types in `boardSchema.ts`, each with its function and article, and list the classification keys.
 3. Write the counting policy and the holidays, with the status of each holiday.
 4. Write the rules, one area at a time, with a URL for each citation, and run the pack's tests after each.
@@ -836,4 +1031,4 @@ Versions exist at four levels. Adding to the manifest or the `StatePack` object,
 13. Add the pack to the map in `src/features/packs/registry.ts`, and its abutter code to `registryAbutters.ts`, then set `CHIBAN_PACK` to its id. The compose file in `deploy` passes `CHIBAN_PACK` through to the containers, so setting it in the environment or the `.env` next to the compose file is enough.
 14. Run `CHIBAN_PACK=<id> pnpm docs:generate` to write the deadlines and starter pages the pack produces, then run `pnpm docs:generate` to bring the pages that do not belong to a state back to the default pack. Add the pack's pages to `docs-site/sidebars.ts`, and its id to the comparison in `scripts/docsSite/generatedPages.test.ts`, which checks the committed pages against the generator.
 
-The pack contract covers what New Hampshire and Maine need. A state whose law needs a rule kind the schema does not have, a clock that starts on an event the engine does not record, a board function the engine does not have, an operation of law combination the engine refuses, or a feature with no role still needs engine work before its pack can express it. The abutter strategy and resolver are code a pack has to provide.
+The pack contract covers what New Hampshire, Maine and Kentucky need. A state whose law needs a rule kind the schema does not have, a clock that starts on an event the engine does not record, a board function the engine does not have, an operation of law combination the engine refuses, or a feature with no role still needs engine work before its pack can express it. The abutter strategy and resolver are code a pack has to provide.
