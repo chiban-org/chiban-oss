@@ -1,7 +1,9 @@
+import { NH_PACK } from '@packs/nh'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { recordDecision } from '@/features/decisions/recordDecision'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
 import { loadHearingView } from '@/features/hearings/views'
+import { setActivePackForTest } from '@/features/packs/registry'
 import {
   BOARD_FIXTURE_NOW,
   type BoardWorld,
@@ -27,6 +29,7 @@ beforeEach(async () => {
   })
 })
 afterEach(async () => {
+  setActivePackForTest(null)
   await handle.drop()
 })
 
@@ -65,6 +68,55 @@ describe('dates before the meeting', () => {
         BOARD_FIXTURE_NOW,
       ),
     ).toEqual({ ok: false, error: 'before_meeting' })
+  })
+
+  it('a hearing of a classification without the noticed-date rule can be held on a later date', async () => {
+    const hearingId = await noticedHearing()
+    expect(
+      await markHearingHeld(
+        handle.db,
+        world.staff,
+        { hearingId, heldOn: d('2027-04-16') },
+        signal,
+        BOARD_FIXTURE_NOW,
+      ),
+    ).toEqual({ ok: true, value: undefined })
+  })
+
+  it('a hearing of a classification that holds it on the noticed date cannot be held later', async () => {
+    setActivePackForTest({
+      ...NH_PACK,
+      manifest: {
+        ...NH_PACK.manifest,
+        classifications: NH_PACK.manifest.classifications.map((c) => ({
+          ...c,
+          hearingHeldOnNoticedDate: true,
+        })),
+      },
+    })
+    const hearingId = await noticedHearing()
+    expect(
+      await markHearingHeld(
+        handle.db,
+        world.staff,
+        { hearingId, heldOn: d('2027-04-16') },
+        signal,
+        BOARD_FIXTURE_NOW,
+      ),
+    ).toEqual({ ok: false, error: 'after_meeting' })
+  })
+
+  it('a hearing is marked held on its noticed date', async () => {
+    const hearingId = await noticedHearing()
+    expect(
+      await markHearingHeld(
+        handle.db,
+        world.staff,
+        { hearingId, heldOn: d('2027-04-15') },
+        signal,
+        BOARD_FIXTURE_NOW,
+      ),
+    ).toEqual({ ok: true, value: undefined })
   })
 
   it('a decision cannot be voted before the hearing was held', async () => {

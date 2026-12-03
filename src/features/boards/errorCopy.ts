@@ -13,6 +13,8 @@ const COPY: Record<string, string> = {
   meeting_not_set: 'Set that meeting for this application before recording the vote.',
   meeting_cancelled: 'That meeting was cancelled. Choose another one.',
   before_meeting: 'The date cannot be before the meeting.',
+  after_meeting:
+    'A hearing can be recorded as held only on the date it was noticed for. To hold it on a later date, move the hearing so new notice is given.',
   not_submitted: 'The application is not waiting for its acceptance step.',
   acceptance_by_staff:
     'Staff accept this application by marking it complete. The board takes no vote.',

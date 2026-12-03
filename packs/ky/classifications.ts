@@ -43,6 +43,7 @@ interface BoardOfAdjustmentShape {
   noticeKeys?: readonly string[]
   roles: RecipientRole[]
   conditionalRoles?: { role: RecipientRole; when: string }[]
+  certifyConditionalRecipients?: boolean
 }
 
 function boardOfAdjustment(
@@ -74,6 +75,8 @@ function boardOfAdjustment(
     directIssueAllowed: false,
     hearing: 'required',
     recordingRequired: false,
+    hearingHeldOnNoticedDate: true,
+    ...(shape.certifyConditionalRecipients === true ? { certifyConditionalRecipients: true } : {}),
     appealRights: KY_APPEAL_RIGHTS.board,
   }
 }
@@ -101,6 +104,7 @@ function plat(
     directIssueAllowed: false,
     hearing: 'optional',
     recordingRequired: false,
+    hearingHeldOnNoticedDate: true,
     appealRights: KY_APPEAL_RIGHTS.commission,
   }
 }
@@ -161,6 +165,7 @@ export const KY_CLASSIFICATIONS: ProceedingClassification[] = [
     conditionalRoles: [
       { role: 'municipal_reviewing_authority', when: KY_ADJOINS_OTHER_JURISDICTION },
     ],
+    certifyConditionalRecipients: true,
   }),
   boardOfAdjustment('ky.boa_admin_appeal', 'Administrative appeal', {
     publication: KY_BOA_PUBLICATION_KEY,
@@ -192,6 +197,7 @@ export const KY_CLASSIFICATIONS: ProceedingClassification[] = [
     directIssueAllowed: false,
     hearing: 'required',
     recordingRequired: false,
+    hearingHeldOnNoticedDate: true,
     resubmissionBar: {
       appliesWhen: { option: 'map_amendment_resubmission_bar', is: true },
       months: 24,

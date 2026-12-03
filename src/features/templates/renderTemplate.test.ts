@@ -40,6 +40,8 @@ describe('renderTemplate', () => {
       'application.issuedOn',
       'application.expiresOn',
       'application.description',
+      'application.currentZone',
+      'application.proposedZone',
       'parcel.displayId',
       'parcel.siteAddress',
       'parcel.ownerName',
@@ -139,6 +141,8 @@ describe('renderTemplate', () => {
       'finalOrder.remedy',
       'finalOrder.remedyDueOn',
       'notice.propertyLocation',
+      'transmittal.recommendationLine',
+      'transmittal.legislativeLine',
     ])
   })
 

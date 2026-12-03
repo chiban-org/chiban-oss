@@ -65,6 +65,30 @@ describe('a map amendment once the commission stage is finished', () => {
     expect(plan.sentence).toBe('Waiting on: Town. Send the recommendation to the Metro Assembly.')
   })
 
+  it('waits for a review request or for the recommendation to become final, naming the date', () => {
+    const plan = planWork(
+      REVIEWING,
+      COMMISSION,
+      extras({
+        boardName: 'Metro Assembly',
+        transmitted: false,
+        awaitingReview:
+          'The recommendation becomes final unless review is asked for by May 25, 2027.',
+      }),
+    )
+    expect(plan.now).toMatchObject({
+      key: 'legislative.review_request',
+      task: 'Wait for a review request or for the recommendation to become final',
+      actor: 'town',
+      action: null,
+    })
+    expect(plan.now?.note).toContain('May 25, 2027')
+    expect(plan.now?.note).toContain(
+      'Use the map amendment section below to record a review request.',
+    )
+    expect(plan.now?.key).not.toBe('board.hearing')
+  })
+
   it('keeps the commission hearing step while the commission stage is open', () => {
     const plan = planWork(REVIEWING, COMMISSION, extras(null))
     expect(plan.now).toMatchObject({

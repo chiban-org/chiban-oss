@@ -7,6 +7,7 @@ import {
   scheduleLegislativeHearing,
 } from '@/features/mapAmendments/legislativeHearing'
 import { loadMapAmendmentPanel } from '@/features/mapAmendments/panelView'
+import { recordLegislativeAction } from '@/features/mapAmendments/recordLegislativeAction'
 import { recordRecommendation } from '@/features/mapAmendments/recordRecommendation'
 import { recordTransmittal } from '@/features/mapAmendments/transmittal'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -215,5 +216,39 @@ describe('the transmittal and the council hearing', () => {
       'xx.ma.notice.posting',
       'xx.ma.notice.publication',
     ])
+  })
+
+  it('offers and accepts no council hearing once the legislative body has acted', async () => {
+    await recommend('approve')
+    expect((await transmit('2027-03-20')).ok).toBe(true)
+    const acted = await recordLegislativeAction(
+      handle.db,
+      world.staff,
+      {
+        applicationId: app,
+        votedOn: d('2027-03-22'),
+        result: 'adopted',
+        path: 'adopted_recommendation',
+        conditions: [],
+        findings: '',
+        planFinding: 'agrees_with_plan',
+        votesYes: 5,
+        votesNo: 2,
+        bodySize: 7,
+      },
+      signal,
+      at('2027-03-22'),
+    )
+    expect(acted.ok).toBe(true)
+    const panel = await loadMapAmendmentPanel(handle.db, world.staff, app, signal, at('2027-03-25'))
+    expect(panel?.council.offersHearing).toBe(false)
+    const refused = await scheduleLegislativeHearing(
+      handle.db,
+      world.staff,
+      { applicationId: app, hearingOn: d('2027-05-06'), startsAtMinute: 1110, location: 'Chamber' },
+      signal,
+    )
+    expect(refused.ok ? null : refused.error).toBe('already_acted')
+    expect(await handle.db.select().from(legislativeHearings)).toEqual([])
   })
 })

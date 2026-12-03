@@ -5,6 +5,8 @@ export const MERGE_FIELDS = [
   'application.issuedOn',
   'application.expiresOn',
   'application.description',
+  'application.currentZone',
+  'application.proposedZone',
   'parcel.displayId',
   'parcel.siteAddress',
   'parcel.ownerName',
@@ -104,6 +106,8 @@ export const MERGE_FIELDS = [
   'finalOrder.remedy',
   'finalOrder.remedyDueOn',
   'notice.propertyLocation',
+  'transmittal.recommendationLine',
+  'transmittal.legislativeLine',
 ] as const
 
 export type MergeField = (typeof MERGE_FIELDS)[number]

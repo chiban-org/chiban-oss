@@ -7,7 +7,10 @@ import { counterNeedsLicense } from '@/features/counter/directIssueTypes'
 import { hearingIsOptional } from '@/features/decisions/hearingOptional'
 import { recordingIsRequired } from '@/features/decisions/recordingRequired'
 import { significanceApplies } from '@/features/decisions/significance'
+import { heldOnDateError } from '@/features/hearings/heldOnDate'
 import { mailsToNoOne } from '@/features/notices/deriveItems'
+import { rolesMissingAtCertification } from '@/features/notices/requiredRecipients'
+import { requirementsFor } from '@/features/notices/requirementsFor'
 import { classificationOf, type FieldProbe, packRule, probe } from '@/features/packs/probes/probe'
 import { resubmissionProbes } from '@/features/packs/probes/resubmissionProbes'
 import { observeRule, ruleProbes } from '@/features/packs/probes/ruleProbes'
@@ -110,6 +113,19 @@ export function boardProbes(): Record<string, FieldProbe> {
       base: () => classificationOf('nh.zba_variance'),
       mutate: (c) => ({ ...c, recordingRequired: true }),
       observe: recordingIsRequired,
+    }),
+    'classification.hearingHeldOnNoticedDate': probe<ProceedingClassification>({
+      base: () => classificationOf('nh.zba_variance'),
+      mutate: (c) => ({ ...c, hearingHeldOnNoticedDate: true }),
+      observe: (c) => heldOnDateError(c, d('2027-04-16'), d('2027-04-15')),
+    }),
+    'classification.certifyConditionalRecipients': probe<ProceedingClassification>({
+      base: () => classificationOf('nh.pb_site_plan'),
+      mutate: (c) => ({ ...c, certifyConditionalRecipients: true }),
+      observe: (c) => {
+        const flags = { 'nh.regional_impact': true, 'nh.des_proximity': true }
+        return rolesMissingAtCertification(c, requirementsFor(c, flags), flags, [])
+      },
     }),
     'classification.significanceApplies': probe<ProceedingClassification>({
       base: () => classificationOf('nh.pb_subdivision'),

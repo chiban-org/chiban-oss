@@ -7,7 +7,7 @@ import { boardMergeValues, getBoard } from '@/features/boards/townBoards'
 import { formatMinuteOfDay, HEARING_KIND_LABELS } from '@/features/hearings/labels'
 import { noticeHearingOf } from '@/features/hearings/noticeHearing'
 import { noticeStatus } from '@/features/notices/noticeStatus'
-import { noticePropertyLocation } from '@/features/notices/propertyLocation'
+import { letterPropertyLocation } from '@/features/notices/propertyLocation'
 import { documentFrame } from '@/features/pdf/documentFrame'
 import { loadPermitData, mergeContextOf } from '@/features/permits/permitData'
 import { townTemplate } from '@/features/templates/findTemplate'
@@ -55,7 +55,7 @@ export async function hearingNoticeInput(
     'hearing.kind': HEARING_KIND_LABELS[hearing.kind],
     'hearing.kindPhrase': lowerFirst(HEARING_KIND_LABELS[hearing.kind]),
     'notice.issuedOn': formatCivilDate(await townToday(db, new Date(), signal)),
-    'notice.propertyLocation': await noticePropertyLocation(db, hearing.applicationId),
+    'notice.propertyLocation': await letterPropertyLocation(db, hearing.applicationId),
   }
   return {
     input: {

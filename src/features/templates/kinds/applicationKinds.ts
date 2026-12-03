@@ -85,7 +85,12 @@ export const LETTER_KIND: DocumentKindDef = {
   title: 'Letter',
   record: 'Application',
   scale: 'document',
-  fields: [...APPLICATION_FIELDS, 'notice.propertyLocation'],
+  fields: [
+    ...APPLICATION_FIELDS,
+    'notice.propertyLocation',
+    'transmittal.recommendationLine',
+    'transmittal.legislativeLine',
+  ],
   sections: [],
   locked: [],
   defaultDoc: doc(

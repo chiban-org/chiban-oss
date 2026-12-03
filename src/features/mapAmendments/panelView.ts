@@ -101,10 +101,7 @@ export async function loadMapAmendmentPanel(
   })
   const legislativeRow = await boardForKind(db, legislativeKind, signal)
   const waitingOnLegislature =
-    forwarded &&
-    app.state === 'under_review' &&
-    !review.awaitingRequest &&
-    council.actionText === null
+    forwarded && app.state === 'under_review' && council.actionText === null
   return {
     applicationId,
     canRecord,
@@ -123,6 +120,7 @@ export async function loadMapAmendmentPanel(
       ? {
           boardName: legislativeRow?.name ?? boardType(legislativeKind).label,
           transmitted: !council.offersTransmittal,
+          ...(review.awaitingRequest ? { awaitingReview: review.text ?? '' } : {}),
         }
       : null,
   }

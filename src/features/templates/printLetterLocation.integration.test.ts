@@ -1,6 +1,7 @@
 import { ME_PACK } from '@packs/me'
 import { VARIANCE_STARTER } from '@packs/me/starters/boards/variance'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { parcels } from '@/db/schema'
 import { adoptStarter } from '@/features/config/adoptStarter'
 import { recordPropertyLocation } from '@/features/notices/propertyLocation'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -73,5 +74,23 @@ describe('a letter that names the property location', () => {
       .replace(/\s+/g, ' ')
       .trim()
     expect(text).toContain('The lot behind the grange hall, between Mill Street and Ferry Road.')
+  })
+
+  it('prints the parcel site address when no location is recorded', async () => {
+    await handle.db.update(parcels).set({ siteAddress: '9 Birch Lane' })
+    const bare = (await makeApplication(handle.db, world, { state: 'under_review' }, NOW, 'VAR'))
+      .applicationId
+    const printed = await printLetter(
+      handle.db,
+      world.staff,
+      { applicationId: bare, templateKey: SIGN_KEY },
+      store,
+      signal,
+    )
+    if (!printed.ok) throw new Error(printed.error)
+    const text = (await pdfText(await downloadObject(handle.db, store, printed.value.documentId)))
+      .replace(/\s+/g, ' ')
+      .trim()
+    expect(text).toContain('at 9 Birch Lane.')
   })
 })

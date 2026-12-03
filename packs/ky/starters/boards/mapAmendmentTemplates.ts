@@ -1,7 +1,7 @@
 import type { TextTemplateBody } from '@/features/templates/templateSchema'
 
 export const KY_SIGN_TEXT =
-  'ZONING CHANGE\n\n{{application.description}}\n\nProperty: {{notice.propertyLocation}}\n\nApplicant {{party.applicant.name}}\n\nDate: ____\n\nTime: ____\n\nPlace: ____\n\nPlanning Commission telephone: {{town.phone}}\n\nFor staff: Print with ZONING CHANGE and the proposed change in letters 3 inches high and the date, time and place in letters at least 1 inch high, on durable material (KRS 100.212(1)).'
+  'ZONING CHANGE\n\n{{application.description}}\n\nCurrent zone: {{application.currentZone}}\n\nProposed zone: {{application.proposedZone}}\n\nProperty: {{notice.propertyLocation}}\n\nApplicant {{party.applicant.name}}\n\nDate: ____\n\nTime: ____\n\nPlace: ____\n\nPlanning Commission telephone: {{town.phone}}\n\nFor staff: Print with ZONING CHANGE and the proposed change in letters 3 inches high and the date, time and place in letters at least 1 inch high, on durable material (KRS 100.212(1)).'
 
 const HEARING_HEAD =
   '{{town.name}}\n\nNotice of {{hearing.kindPhrase}}\n\nDate of this notice: {{notice.issuedOn}}\n\nThe {{board.name}} will hold a {{hearing.kindPhrase}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}'
@@ -18,7 +18,7 @@ export const KY_RECOMMENDATION_TEXT =
   '{{town.name}} Planning Commission\n\nRecommendation on {{application.typeLabel}} {{application.number}}, {{application.description}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.\n\nRecommendation\n\n____\n\nFindings of fact\n\n____\n\nSummary of the evidence and testimony of proponents and opponents (KRS 100.211(2)(f))\n\n____\n\nFinding under KRS 100.213(1)\n\n[ ] The proposed map amendment is in agreement with the adopted comprehensive plan.\n\n[ ] The existing zoning classification given to the property is inappropriate and the proposed zoning classification is appropriate.\n\n[ ] There have been major changes of an economic, physical or social nature within the area involved that were not anticipated in the adopted comprehensive plan and that have substantially altered the basic character of the area.\n\nRecommended conditions\n\n____\n\nVote\n\nIn favor: ____   Opposed: ____   Abstaining: ____'
 
 export const KY_TRANSMITTAL_TEXT =
-  "{{town.name}}\n\nTo the legislative body:\n\nThe Planning Commission transmits its recommendation on {{application.typeLabel}} {{application.number}}, {{application.description}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}, applicant {{party.applicant.name}}. The recommendation and the record of the proceeding are transmitted with this letter.\n\nThe legislative body must take final action within 90 days of the Planning Commission's vote (KRS 100.211(8))."
+  '{{town.name}}\n\nTo the legislative body:\n\nThe Planning Commission transmits {{application.typeLabel}} {{application.number}}, {{application.description}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}, applicant {{party.applicant.name}}. {{transmittal.recommendationLine}}\n\n{{transmittal.legislativeLine}}'
 
 export const KY_MAP_AMENDMENT_TEMPLATES: TextTemplateBody[] = [
   { key: 'ma-sign', label: 'Map amendment sign', kind: 'letter', body: KY_SIGN_TEXT },

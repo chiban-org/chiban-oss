@@ -186,6 +186,8 @@ export function mergeContextOf(data: PermitData): MergeContext {
     'application.issuedOn': data.issuedOn,
     'application.expiresOn': data.expiresOn,
     'application.description': descriptionOf(data.application.values),
+    'application.currentZone': answerText(data.application.values.current_zone),
+    'application.proposedZone': answerText(data.application.values.requested_zone),
     'parcel.displayId': data.parcelDisplayId,
     'parcel.siteAddress': data.siteAddress,
     'parcel.ownerName': data.ownerName,
