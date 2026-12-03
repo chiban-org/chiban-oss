@@ -21,7 +21,27 @@ export interface KyResolverContext {
 
 type Association = typeof associationRosters.$inferSelect
 
-const REPRESENTATIVE_TITLE = /president|chair/i
+const REPRESENTATIVE_OFFICES: ReadonlySet<string> = new Set([
+  'president',
+  'chair',
+  'chairperson',
+  'chairman',
+  'chairwoman',
+])
+const OFFICE_QUALIFIERS = ['board ', 'association ']
+
+function normalizedOffice(title: string): string {
+  const plain = title
+    .toLowerCase()
+    .replace(/[^a-z]+/g, ' ')
+    .trim()
+  const qualifier = OFFICE_QUALIFIERS.find((q) => plain.startsWith(q))
+  return qualifier === undefined ? plain : plain.slice(qualifier.length)
+}
+
+function isAssociationRepresentative(title: string): boolean {
+  return REPRESENTATIVE_OFFICES.has(normalizedOffice(title))
+}
 
 export async function liveAssociations(
   ctx: KyResolverContext,
@@ -58,7 +78,7 @@ export async function associationRepresentatives(
   if (associations.length === 0) return []
   const days = await recheckDays(ctx.tx, ctx.signal)
   return associations.flatMap((association) => {
-    const officer = association.officers.find((o) => REPRESENTATIVE_TITLE.test(o.title))
+    const officer = association.officers.find((o) => isAssociationRepresentative(o.title))
     if (officer === undefined) {
       ctx.incomplete.push({
         code: 'condo_representative_missing',
