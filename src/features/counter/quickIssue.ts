@@ -24,13 +24,13 @@ import {
   retryableApplication,
 } from '@/features/counter/counterApplication'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
-import { requiresTradeLicense } from '@/features/counter/directIssueTypes'
 import { assessFees } from '@/features/fees/assess'
 import type { FieldError } from '@/features/forms/validateSubmission'
 import type { GateResult } from '@/features/gates/evaluateGates'
 import { issueInTransaction } from '@/features/issuance/issueApplication'
 import { feeBalance } from '@/features/ledger/feeBalance'
 import type { AllocationInput } from '@/features/ledger/types'
+import { licenseCheckApplies } from '@/features/licenseChecks/licenseRules'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { getActiveProcessor } from '@/features/payments/processorAccounts'
@@ -174,7 +174,11 @@ export async function quickIssue(
   if (type === null) return err('not_published')
   const typeBody = type.body as ApplicationTypeBody
   if (!(await mayUseCounterFor(db, actor, typeBody.classification, signal))) return err('forbidden')
-  if (input.license === undefined && requiresTradeLicense(typeBody)) return err('license_required')
+  const licenseApplies = licenseCheckApplies({
+    classification: typeBody.classification,
+    values: input.values,
+  })
+  if (input.license === undefined && licenseApplies) return err('license_required')
   if (input.license !== undefined && input.license.result !== 'active') {
     return err('license_not_active')
   }

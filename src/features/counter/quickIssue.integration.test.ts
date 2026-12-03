@@ -192,6 +192,18 @@ describe('quickIssue cash and check', () => {
     expect(await counts()).toEqual(baseline)
   })
 
+  it('an exempt trade permit is held only by its exemption document, not by the license', async () => {
+    const { license: _omitted, ...withoutLicense } = input({
+      values: { description: 'Panel upgrade', service_amps: 200, work_by: 'owner' },
+    })
+    const r = await quickIssue(handle.db, world.staff, withoutLicense, signal, deps)
+    expect(r).toMatchObject({
+      ok: false,
+      error: { gateBlocked: [{ key: 'documents.to_file' }] },
+    })
+    expect(await handle.db.select().from(licenseChecks)).toHaveLength(0)
+  })
+
   it('an alarm registration issues with no license and records no license check', async () => {
     const adopted = await adoptStarter(
       handle.db,
