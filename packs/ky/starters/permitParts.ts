@@ -5,6 +5,7 @@ import type { FeeScheduleBody } from '@/features/fees/feeSchema'
 import type { FormField } from '@/features/forms/formSchema'
 import type { StarterBundle } from '@/features/packs/schema'
 import { ATTESTATION_TEXT } from '@/features/packs/schema'
+import { KY_WORKERS_COMP_AFFIDAVIT } from '../building'
 import { KY_CLASSIFICATIONS } from '../classifications'
 
 export const YES_NO = [
@@ -43,6 +44,7 @@ export interface PermitStarterInput {
   label: string
   classification: string
   payTiming: ApplicationTypeBody['payTiming']
+  allowsDirectIssue: boolean
   fields: FormField[]
   feeLines: FeeScheduleBody['lines']
   conditions: ConditionLibraryBody['conditions']
@@ -82,7 +84,7 @@ export function permitStarter(input: PermitStarterInput): StarterBundle {
       attestationText: ATTESTATION_TEXT,
       bindings: bindingsOf(input.classification),
       workflow: {
-        allowsDirectIssue: true,
+        allowsDirectIssue: input.allowsDirectIssue,
         reviewRequired: false,
         substeps: input.substeps,
         closesOn: input.closesOn,
@@ -91,3 +93,29 @@ export function permitStarter(input: PermitStarterInput): StarterBundle {
     },
   }
 }
+
+export const KY_BUILDING_AFFIDAVIT_DOCUMENT = doc(
+  KY_WORKERS_COMP_AFFIDAVIT.key,
+  KY_WORKERS_COMP_AFFIDAVIT.label,
+  { help: `Required to file the application (${KY_WORKERS_COMP_AFFIDAVIT.citation.label}).` },
+)
+
+export const KY_BUILDING_FEE_LINE = setYourFeeLine('building', 'Building permit fee', 'at_approval')
+
+export const KY_BUILDING_CONDITIONS: ConditionLibraryBody['conditions'] = [
+  { code: 'ZONING', text: 'Zoning compliance confirmed in writing', blocksIssuance: true },
+]
+
+export const KY_BUILDING_DOCUMENTS: DocumentItem[] = [
+  KY_BUILDING_AFFIDAVIT_DOCUMENT,
+  doc('construction_drawings', 'Construction drawings to scale', {
+    help: 'Foundation, framing and each floor.',
+  }),
+  doc('site_plan', 'Site plan'),
+]
+
+export const KY_BUILDING_SUBSTEPS: ApplicationTypeBody['workflow']['substeps'] = [
+  { state: 'under_review', key: 'plan_review', label: 'Plan review' },
+  { state: 'issued', key: 'inspections', label: 'Inspections' },
+  { state: 'issued', key: 'co_pending', label: 'Certificate of occupancy pending' },
+]

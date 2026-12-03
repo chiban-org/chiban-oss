@@ -1,13 +1,11 @@
-import { KY_WORKERS_COMP_AFFIDAVIT } from '../building'
-import { doc, permitStarter, setYourFeeLine, yesNoField } from './permitParts'
-
-export const KY_AFFIDAVIT_DOCUMENT = doc(
-  KY_WORKERS_COMP_AFFIDAVIT.key,
-  KY_WORKERS_COMP_AFFIDAVIT.label,
-  {
-    help: `Required to file the application (${KY_WORKERS_COMP_AFFIDAVIT.citation.label}).`,
-  },
-)
+import {
+  KY_BUILDING_CONDITIONS,
+  KY_BUILDING_DOCUMENTS,
+  KY_BUILDING_FEE_LINE,
+  KY_BUILDING_SUBSTEPS,
+  permitStarter,
+  yesNoField,
+} from './permitParts'
 
 const OCCUPANCY_GROUPS = [
   ['A', 'Assembly'],
@@ -29,6 +27,7 @@ export const KY_BUILDING_STARTER = permitStarter({
   label: 'Building permit',
   classification: 'ky.bp_commercial',
   payTiming: 'at_approval',
+  allowsDirectIssue: false,
   fields: [
     {
       key: 'stories',
@@ -64,25 +63,9 @@ export const KY_BUILDING_STARTER = permitStarter({
     yesNoField('church', 'Is the building a church?'),
     yesNoField('frozen_food_locker_plant', 'Is the building a frozen food locker plant?'),
   ],
-  feeLines: [setYourFeeLine('building', 'Building permit fee', 'at_approval')],
-  conditions: [
-    {
-      code: 'ZONING',
-      text: 'Zoning compliance confirmed in writing',
-      blocksIssuance: true,
-    },
-  ],
-  documents: [
-    KY_AFFIDAVIT_DOCUMENT,
-    doc('construction_drawings', 'Construction drawings to scale', {
-      help: 'Foundation, framing and each floor.',
-    }),
-    doc('site_plan', 'Site plan'),
-  ],
-  substeps: [
-    { state: 'under_review', key: 'plan_review', label: 'Plan review' },
-    { state: 'issued', key: 'inspections', label: 'Inspections' },
-    { state: 'issued', key: 'co_pending', label: 'Certificate of occupancy pending' },
-  ],
+  feeLines: [KY_BUILDING_FEE_LINE],
+  conditions: KY_BUILDING_CONDITIONS,
+  documents: KY_BUILDING_DOCUMENTS,
+  substeps: KY_BUILDING_SUBSTEPS,
   closesOn: 'certificate_of_occupancy',
 })

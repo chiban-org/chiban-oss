@@ -8,6 +8,7 @@ export const KY_ELECTRICAL_STARTER = permitStarter({
   label: 'Electrical permit',
   classification: 'ky.electrical',
   payTiming: 'at_intake',
+  allowsDirectIssue: true,
   fields: [...KY_ELECTRICAL_FIELDS],
   feeLines: [setYourFeeLine('electrical', 'Electrical permit fee', 'at_intake')],
   conditions: [

@@ -11,6 +11,43 @@ import { KY_STARTERS } from './index'
 
 const PREFIXES = ['MA', 'BP', 'SF', 'EL', 'VAR', 'CU', 'AA', 'PP', 'FP']
 
+const EXPECTED_BINDINGS: Record<string, string[]> = {
+  BP: [],
+  SF: [],
+  EL: [],
+  MA: [
+    'ky.appeal.court',
+    'ky.lurc.certificate',
+    'ky.lurc.map_update',
+    'ky.ma.commission',
+    'ky.ma.legislative',
+    'ky.ma.mail_lead',
+    'ky.ma.post_request_deadline',
+    'ky.ma.publication_lead',
+    'ky.ma.review_window',
+    'ky.ma.sign_lead',
+    'ky.ma.tie',
+  ],
+  VAR: ['ky.appeal.boa_court', 'ky.boa.appeal_publication_lead', 'ky.lurc.certificate'],
+  CU: [
+    'ky.appeal.boa_court',
+    'ky.boa.appeal_publication_lead',
+    'ky.cu.mail_lead',
+    'ky.cup.annual_review',
+    'ky.cup.review_hearing_notice',
+    'ky.lurc.certificate',
+  ],
+  AA: [
+    'ky.aa.decision',
+    'ky.aa.letter_lead',
+    'ky.appeal.admin_to_boa',
+    'ky.appeal.boa_court',
+    'ky.boa.appeal_publication_lead',
+  ],
+  PP: ['ky.appeal.court', 'ky.lurc.certificate', 'ky.plat.preliminary_decision'],
+  FP: ['ky.appeal.court', 'ky.plat.final_decision'],
+}
+
 function starter(prefix: string): StarterBundle {
   const found = KY_STARTERS.find((s) => s.applicationType.prefix === prefix)
   if (found === undefined) throw new Error(`no ${prefix} starter`)
@@ -41,15 +78,11 @@ describe('Kentucky starters', () => {
     }
   })
 
-  it('every binding is a pack rule and equals the classification mandatory keys', () => {
+  it('every binding is a pack rule and each starter binds exactly its expected rules', () => {
     const known = new Set(KY_PACK.manifest.rules.map((r) => r.key))
     for (const s of KY_STARTERS) {
-      const classification = KY_PACK.manifest.classifications.find(
-        (c) => c.key === s.applicationType.classification,
-      )
-      expect([...s.applicationType.bindings].sort(), s.id).toEqual(
-        [...(classification?.mandatoryRuleKeys ?? [])].sort(),
-      )
+      const prefix = s.applicationType.prefix
+      expect([...s.applicationType.bindings].sort(), s.id).toEqual(EXPECTED_BINDINGS[prefix])
       for (const b of s.applicationType.bindings) expect(known.has(b), `${s.id} ${b}`).toBe(true)
     }
   })
@@ -155,7 +188,7 @@ describe('Kentucky starters', () => {
     }
   })
 
-  it('every board starter declares the appeal rights of its classification', () => {
+  it('every starter classification declares appeal rights, and the board ones name the Circuit Court', () => {
     for (const s of KY_STARTERS) {
       const classification = KY_PACK.manifest.classifications.find(
         (c) => c.key === s.applicationType.classification,
@@ -168,6 +201,21 @@ describe('Kentucky starters', () => {
       )?.appealRights
     for (const prefix of ['VAR', 'CU', 'AA']) expect(text(prefix)).toContain('Circuit Court')
     expect(text('BP')).toContain('KRS 198B.070')
+  })
+
+  it('only the commercial building permit refuses direct issue, because it needs plan review', () => {
+    expect(starter('BP').applicationType.workflow.allowsDirectIssue).toBe(false)
+    expect(starter('SF').applicationType.workflow.allowsDirectIssue).toBe(true)
+    expect(starter('EL').applicationType.workflow.allowsDirectIssue).toBe(true)
+  })
+
+  it('the commercial and single-family permits share their conditions, documents, substeps and fee line', () => {
+    const bp = starter('BP')
+    const sf = starter('SF')
+    expect(sf.conditionLibrary.conditions).toEqual(bp.conditionLibrary.conditions)
+    expect(sf.applicationType.documents).toEqual(bp.applicationType.documents)
+    expect(sf.applicationType.workflow.substeps).toEqual(bp.applicationType.workflow.substeps)
+    expect(sf.feeSchedule.lines).toEqual(bp.feeSchedule.lines)
   })
 
   it('every fee line is for the town to set and priced at zero', () => {
