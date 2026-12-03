@@ -102,7 +102,7 @@ describe('the permit review panel', () => {
       </CsrfProvider>,
     )
     const value = (name: string) =>
-      (container.querySelector(`input[name="${name}"]`) as HTMLInputElement | null)?.value
+      container.querySelector<HTMLInputElement>(`input[name="${name}"]`)?.value
     expect(value('expectedMeetingId')).toBe('m1')
     expect(value('expectedNoticeClockId')).toBe('notice-clock-1')
     expect(screen.getByText(/Landowner notice due by May 4, 2028/)).toBeTruthy()

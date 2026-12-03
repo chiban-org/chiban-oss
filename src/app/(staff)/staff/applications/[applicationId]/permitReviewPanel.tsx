@@ -46,26 +46,43 @@ function HearingSection({ data, open }: { data: PermitReviewPanelData; open: Ope
       </>
     )
   }
-  const decided = hearing.boardDecidedOn !== null
+  return <ScheduledHearing data={data} reviewId={open.reviewId} hearing={hearing} />
+}
+
+function UndecidedHearingForms({ data, reviewId, hearing }: ScheduledProps) {
+  return (
+    <>
+      {data.canRecord && hearing.noticeSentOn === null ? (
+        <NoticeForm data={data} reviewId={reviewId} hearing={hearing} />
+      ) : null}
+      {data.canRecordBoard ? <BoardResultForm data={data} reviewId={reviewId} /> : null}
+      {data.canRecord ? (
+        <ScheduleForm data={data} reviewId={reviewId} movingFrom={hearing.meetingId} />
+      ) : null}
+    </>
+  )
+}
+
+interface ScheduledProps {
+  data: PermitReviewPanelData
+  reviewId: string
+  hearing: ReviewHearingView
+}
+
+function ScheduledHearing({ data, reviewId, hearing }: ScheduledProps) {
+  const decidedOn = hearing.boardDecidedOn
   return (
     <>
       <p>{`Hearing ${formatCivilDate(hearing.meetingDate)}. ${noticeText(hearing)}`}</p>
-      {data.canRecord && hearing.noticeSentOn === null && !decided ? (
-        <NoticeForm data={data} reviewId={open.reviewId} hearing={hearing} />
-      ) : null}
-      {decided && hearing.boardDecidedOn !== null ? (
-        <p>{`The board authorized revocation on ${formatCivilDate(hearing.boardDecidedOn)}.`}</p>
-      ) : null}
-      {data.canRecordBoard && !decided ? (
-        <BoardResultForm data={data} reviewId={open.reviewId} />
-      ) : null}
-      {data.canRecord && !decided ? (
-        <ScheduleForm data={data} reviewId={open.reviewId} movingFrom={hearing.meetingId} />
-      ) : null}
+      {decidedOn === null ? (
+        <UndecidedHearingForms data={data} reviewId={reviewId} hearing={hearing} />
+      ) : (
+        <p>{`The board authorized revocation on ${formatCivilDate(decidedOn)}.`}</p>
+      )}
       {data.canRecord &&
       hearing.authorizesRevocation === true &&
       hearing.officialAction === null ? (
-        <RevocationForm data={data} reviewId={open.reviewId} />
+        <RevocationForm data={data} reviewId={reviewId} />
       ) : null}
     </>
   )
