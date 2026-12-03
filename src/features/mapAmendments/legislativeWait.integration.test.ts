@@ -4,6 +4,7 @@ import {
   recordForwardWithoutRecommendation,
   recordRecommendation,
 } from '@/features/mapAmendments/recordRecommendation'
+import { recordTransmittal } from '@/features/mapAmendments/transmittal'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { type MapAmendmentWorld, setupMapAmendmentWorld } from '@/test/mapAmendmentFixtures'
@@ -65,7 +66,7 @@ describe('the legislative body wait on the map amendment panel', () => {
   it('names the legislative board once the recommendation is recorded', async () => {
     expect((await approve()).ok).toBe(true)
     const wait = await legislativeWait('2027-03-11')
-    expect(wait).toEqual({ boardName: 'Vellmora Council' })
+    expect(wait).toEqual({ boardName: 'Vellmora Council', transmitted: false })
   })
 
   it('names the legislative board once the case is forwarded without a recommendation', async () => {
@@ -77,6 +78,25 @@ describe('the legislative body wait on the map amendment panel', () => {
       at('2027-03-20'),
     )
     expect(forwarded.ok).toBe(true)
-    expect(await legislativeWait('2027-03-20')).toEqual({ boardName: 'Vellmora Council' })
+    expect(await legislativeWait('2027-03-20')).toEqual({
+      boardName: 'Vellmora Council',
+      transmitted: false,
+    })
+  })
+
+  it('moves to the final action once the transmittal is recorded', async () => {
+    expect((await approve()).ok).toBe(true)
+    const sent = await recordTransmittal(
+      handle.db,
+      world.staff,
+      { applicationId: app, transmittedOn: d('2027-03-12') },
+      signal,
+      at('2027-03-12'),
+    )
+    expect(sent.ok).toBe(true)
+    expect(await legislativeWait('2027-03-13')).toEqual({
+      boardName: 'Vellmora Council',
+      transmitted: true,
+    })
   })
 })
