@@ -647,6 +647,9 @@ The classification can also set:
 
 - `landUseRestriction` is `on_approval` or `on_conditions`, and says which outcomes impose a land use restriction. It feeds the `restrictionImposed` fact that a certificate follow-up's `onlyWhen` reads. With a `StatePack.restrictionFee`, which names the clerk's filing fee code, the completion fee code, the most the completion charge may be and a citation, staff are prompted to refund those fees when the proceeding ends without a restriction, and a fee schedule whose completion charge is above the maximum is refused.
 - `determinationKeys` lists determinations that staff are asked on every application of the classification, whether or not a notice, recipient or clock needs the answer. Kentucky asks `ky.state_plan_review` on commercial building permits this way. The manifest refuses a key the pack does not declare. A classification without the field asks only what its notices, recipients and bound clocks name.
+- `hearingHeldOnNoticedDate: true` means a hearing can be recorded as held only on the date it was noticed for. Recording a later date is refused, and staff move the hearing instead, which prepares new notice. Kentucky sets it on every classification with a noticed hearing, because KRS 100.212 notice is given for a stated date. Left out, a board may record a later date, as when it continues a hearing at the meeting.
+- `certifyConditionalRecipients: true` means a recipient whose notice rule has an `onlyWhen` counts as required when staff certify that notice was given, if the current determinations make the rule apply. Kentucky sets it on conditional use, so an adjoining planning unit that a corrected determination adds must be on the notices before the hearing can be marked properly noticed. Left out, certification checks only the recipients of rules without `onlyWhen`.
+- `hearingNoticeWithoutAbutters: true` lets a hearing be scheduled for a classification with `abutters: null` whose notice rules mail to no named role. Its notice set is prepared with no abutter list. Kentucky sets it on its plats, whose hearing is optional and mails to no one. Left out, scheduling a hearing needs an issued abutter list.
 - `resubmissionBar` is `{ appliesWhen, months, citation }`. When the condition holds, the application page warns that an application on the same parcel was denied within that many months before this one was received. Filing is not blocked.
 
 Vellmora's map amendment classification, in `src/test/packs/xx/mapAmendmentRules.ts`, sets `boardKind: 'land_board'`, `legislativeBoardKind: 'council'`, `acceptance: 'staff'` and a 24-month `resubmissionBar`.
@@ -751,6 +754,8 @@ When a court route leaves a reconsideration step and its window starts on `board
 `excludedClassifications` on a route lists classification keys the route does not serve. A decision of an excluded classification never offers the route, and a route without the field serves every classification. Kentucky excludes its commercial building, single-family building and electrical permits from the administrative appeal route to the Board of Adjustment. Each of the three carries its own appeal rights text, which sends the appeal to the local appeals board or the department (KRS 198B.070(3), (5)).
 
 A form question's `fact` may be `'appealedDecisionDate'`, which marks the answer as the date the appeal window counts from. Maine tags the date of the decision on its administrative appeal form with it; Kentucky tags the date the applicant received notice of the official's action, because the Kentucky window counts from that notice.
+
+`windowStartsFrom: 'appellant_notice_receipt'` on a route counts the appeal graph's timeliness from that tagged date instead of the date staff recorded for the decision. Kentucky's administrative appeal route to the Board of Adjustment sets it (KRS 100.261). A route without it counts from the recorded decision date.
 
 ## Enforcement features
 
@@ -878,6 +883,10 @@ An inspection checklist may carry `provenance`, a short sentence saying where th
 ### License trades
 
 The license trades include `manufacturedHousing`, which Maine's license types use for manufactured housing installers and mechanics.
+
+A license rule's `gateAcceptedLicenses` lists the license type labels that satisfy the issuance gate. A recorded license of any other type does not, even when it is active. Kentucky accepts only `Electrical contractor` for its electrical permit, so an individual electrician's license alone does not pass (KRS 227.480(2)). A rule without the field accepts any active license.
+
+`counterHonoursLicenseExemption: true` on a classification lets the counter issue a permit without a license when the application's answers claim an exemption the regular issuance gate accepts, such as Kentucky's homeowner exemption. Left out, the counter asks for a license for every trade permit, as before.
 
 ## Records
 
