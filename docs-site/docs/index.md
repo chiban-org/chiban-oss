@@ -32,7 +32,7 @@ The town's records can be exported at any time as one archive in open formats: p
 
 ## State law comes in a state pack
 
-The deadlines, notice rules, holidays and starter permit types that depend on state law live in a state pack. Chiban ships with a New Hampshire pack. Its [starter catalog](./state-packs/new-hampshire/starters.mdx) lists the permit and board application types a town can adopt, and [deadlines and holidays](./state-packs/new-hampshire/deadlines.mdx) lists every deadline it tracks.
+The deadlines, notice rules, holidays and starter permit types that depend on state law live in a state pack. Chiban ships packs for New Hampshire, Maine and Kentucky, and an installation runs one of them. [Choosing a state pack](./state-packs/choosing-a-pack.md) links each pack's starter catalog (the permit and board application types a town can adopt) and its page of deadlines and holidays.
 
 ## Open source
 

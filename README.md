@@ -16,7 +16,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0"></a>
-  <img src="https://img.shields.io/badge/state%20pack-New%20Hampshire-2a65a3" alt="State pack: New Hampshire">
+  <img src="https://img.shields.io/badge/state%20packs-New%20Hampshire%20%7C%20Maine%20%7C%20Kentucky-2a65a3" alt="State packs: New Hampshire, Maine, Kentucky">
 </p>
 
 ![A building permit in Chiban, showing its status, the next step for staff and the decision deadline](docs-site/static/img/shots/land-use-staff/application-record.png)
@@ -68,7 +68,7 @@ The rest of the [documentation](https://docs.chiban.us) is written for the peopl
 
 ### State support
 
-Chiban ships one state pack, **New Hampshire** (`packs/nh`). It holds the state's deadlines and holidays, notice and decision wording, appeal routes, building code editions, license types, parcel ID formats, Right-to-Know exemptions and records retention series. The engine loads the pack named by the `CHIBAN_PACK` setting when it runs, and reads it through one contract, so a second state is a second pack folder plus an entry in the pack registry. A state whose law needs a rule kind or behaviour the engine does not have still needs engine work. The [state pack guide](https://docs.chiban.us/state-packs/writing-a-pack/) explains how the New Hampshire pack is built, how roles tie its keys to engine features, and what another state needs.
+Chiban ships three state packs: **New Hampshire** (`packs/nh`), **Maine** (`packs/me`) and **Kentucky** (`packs/ky`). Each holds its state's deadlines and holidays, notice and decision wording, appeal routes, building code editions, license types, parcel ID formats, public records exemptions and records retention series. An installation runs one pack: the engine loads the pack named by the `CHIBAN_PACK` setting when it runs and reads it through one contract. [Choosing a state pack](https://docs.chiban.us/state-packs/choosing-a-pack/) lists what each pack covers. Another state is another pack folder plus an entry in the pack registry, and a state whose law needs a rule kind the engine does not have also needs engine work. The [state pack guide](https://docs.chiban.us/state-packs/writing-a-pack/) explains how a pack is built and how roles tie its keys to engine features.
 
 ## Built with
 
