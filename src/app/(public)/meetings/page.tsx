@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { PublicPager } from '@/components/public/PublicPager'
 import { db } from '@/db/client'
+import { packHasLegislativeBody } from '@/features/boards/legislativeBoard'
 import {
   loadPastMeetings,
   loadUpcomingMeetings,
@@ -41,10 +42,11 @@ function hrefWith(pages: { past: number; decisions: number; amendments: number }
 
 export default async function PublicMeetingsPage({ searchParams }: Props) {
   const params = await searchParams
+  const hasAmendments = packHasLegislativeBody()
   const pages = {
     past: pageFrom(params.past),
     decisions: pageFrom(params.decisions),
-    amendments: pageFrom(params.amendments),
+    amendments: hasAmendments ? pageFrom(params.amendments) : 1,
   }
   const signal = AbortSignal.timeout(TIMEOUT_MS)
   const { today, minute } = await townClock(db, new Date(), signal)
@@ -53,7 +55,7 @@ export default async function PublicMeetingsPage({ searchParams }: Props) {
     loadPublicHearingNotices(db, today, signal),
     loadPastMeetings(db, { today, page: pages.past, nowMinute: minute }, signal),
     loadPublicDecisions(db, { page: pages.decisions }, signal),
-    loadPublicLegislativeOutcomes(db, { page: pages.amendments }, signal),
+    hasAmendments ? loadPublicLegislativeOutcomes(db, { page: pages.amendments }, signal) : null,
   ])
   return (
     <main>
@@ -117,11 +119,13 @@ export default async function PublicMeetingsPage({ searchParams }: Props) {
           older="Older decisions"
         />
       </section>
-      <AmendmentSection
-        outcomes={amendments.outcomes}
-        page={amendments.page}
-        hrefFor={(page) => `${hrefWith({ ...pages, amendments: page })}#amendments-heading`}
-      />
+      {amendments === null ? null : (
+        <AmendmentSection
+          outcomes={amendments.outcomes}
+          page={amendments.page}
+          hrefFor={(page) => `${hrefWith({ ...pages, amendments: page })}#amendments-heading`}
+        />
+      )}
     </main>
   )
 }

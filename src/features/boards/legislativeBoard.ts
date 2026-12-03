@@ -13,3 +13,7 @@ export function legislativeBoardOf(app: ApplicationContext): BoardKind | null {
     loadPack().classifications.find((c) => c.key === app.typeBody.classification),
   )
 }
+
+export function packHasLegislativeBody(): boolean {
+  return loadPack().classifications.some((c) => legislativeBoardKindOf(c) !== null)
+}
