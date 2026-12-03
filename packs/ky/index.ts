@@ -3,6 +3,7 @@ import { KY_CLASSIFICATIONS } from '@packs/ky/classifications'
 import { KY_COUNTING } from '@packs/ky/counting'
 import { kyLegalHolidays } from '@packs/ky/holidays'
 import { KY_PACK_MANIFEST } from '@packs/ky/manifest'
+import { KY_PARCEL_ID_FORMATS } from '@packs/ky/parcelIdFormats'
 import { KY_DELAY_INSPECTION, KY_RESIDENCY } from '@packs/ky/records'
 import { KY_RESTRICTION_FEE } from '@packs/ky/restrictionFee'
 import { KY_RULE_AREAS } from '@packs/ky/ruleAreas'
@@ -24,16 +25,7 @@ export const KY_PACK: StatePack = {
   licenseLookup: null,
   rtkExemptions: [],
   appealRoutes: KY_APPEAL_ROUTES,
-  parcelIdFormats: [
-    {
-      key: 'pva_map',
-      label: 'PVA map number',
-      kind: 'free_text',
-      width: null,
-      isDisplay: true,
-      example: '097-00-00-011.00',
-    },
-  ],
+  parcelIdFormats: KY_PARCEL_ID_FORMATS,
   stateCodeSections: [],
   ruleTransitions: [],
   ruleAreas: KY_RULE_AREAS,
@@ -69,24 +61,24 @@ export const KY_PACK: StatePack = {
     stateLicenseNumber: 'Kentucky license number',
     recordsLaw: 'Open Records Act',
     recordsRequest: {
-      singular: 'open records request',
-      plural: 'open records requests',
+      singular: 'Open Records request',
+      plural: 'Open Records requests',
       article: 'an',
     },
     governingBody: 'legislative body',
-    rehearing: { noun: 'reconsideration', capitalised: 'Reconsideration', article: 'a' },
+    rehearing: { noun: 'rehearing', capitalised: 'Rehearing', article: 'a' },
     significantDecisionQuestion: null,
     significantDecisionHelp: null,
     administrativeOfficials: ['administrative official'],
     recordsRequestPrefix: 'ORR',
-    timeStatementDateLabel: 'Earliest date the records will be available (KRS 61.872(5))',
+    timeStatementDateLabel: 'Earliest date the records will be available',
     citations: {
-      exerciseFloorAuthority: 'local zoning ordinance',
+      exerciseFloorAuthority: 'city or county ordinance',
       abutterListIssued: { label: 'KRS 100.212(2)', url: krs(KY_STATUTE_IDS.krs100212) },
     },
     localOptions: {
-      title: 'Local options',
-      description: 'Choices Kentucky law leaves to the city or county.',
+      title: 'Kentucky local choices',
+      description: 'Which optional Kentucky programs the city or county has adopted by ordinance.',
     },
   },
 }

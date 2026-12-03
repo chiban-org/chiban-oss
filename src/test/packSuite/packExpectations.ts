@@ -4,7 +4,7 @@ export const RECORDS_TITLE = perPack<string>('RECORDS_TITLE', [
   ['nh', 'Right-to-Know requests'],
   ['me', 'FOAA requests'],
   ['xx', 'Open Records inquiries'],
-  ['ky', 'open records requests'],
+  ['ky', 'Open Records requests'],
 ])
 
 export const PENDING_COPY = perPack<string>('PENDING_COPY', [
