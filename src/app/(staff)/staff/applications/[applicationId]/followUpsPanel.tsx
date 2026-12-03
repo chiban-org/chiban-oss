@@ -34,8 +34,8 @@ function RefundPrompt({
       <p role="note">
         {`Refund the clerk's fee: ${formatCents(refund.cents)} (`}
         <a href={refund.citation.url}>{refund.citation.label}</a>
-        {'). No land use restriction was imposed. '}
-        <a href="#fees-and-payments">Refund it from fees and payments</a>
+        {'). No land use restriction was imposed.'}
+        {data.canRefund ? null : ' Someone who can refund payments refunds it here.'}
       </p>
       {data.canRefund ? <RefundForm data={data} cents={refund.cents} /> : null}
     </>

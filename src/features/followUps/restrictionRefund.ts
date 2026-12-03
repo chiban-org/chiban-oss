@@ -87,17 +87,15 @@ export async function refundRestrictionFees(
     refundedCents += amountCents
     pending = pending || refunded.value.pending
   }
-  if (!pending) {
-    await db.transaction(async (tx) => {
-      for (const stage of stages) {
-        await clearRestrictionAssessment(
-          tx,
-          actor,
-          { applicationId: input.applicationId, stage, feeCodes: codes },
-          signal,
-        )
-      }
-    })
-  }
+  await db.transaction(async (tx) => {
+    for (const stage of stages) {
+      await clearRestrictionAssessment(
+        tx,
+        actor,
+        { applicationId: input.applicationId, stage, feeCodes: codes },
+        signal,
+      )
+    }
+  })
   return ok({ refundedCents, pending })
 }

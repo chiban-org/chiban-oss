@@ -143,9 +143,8 @@ describe('the follow-ups panel', () => {
     })
     expect(screen.getByText(/Refund the clerk's fee: \$56\.50/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Vellmora Land Act 9(2)' })).toBeTruthy()
-    expect(
-      screen.getByRole('link', { name: 'Refund it from fees and payments' }).getAttribute('href'),
-    ).toBe('#fees-and-payments')
+    expect(screen.queryByRole('link', { name: 'Refund it from fees and payments' })).toBeNull()
+    expect(screen.getByText(/Someone who can refund payments refunds it here/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: "Refund the clerk's fee" })).toBeNull()
   })
 
