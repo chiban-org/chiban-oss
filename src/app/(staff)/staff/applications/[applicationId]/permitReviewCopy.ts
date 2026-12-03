@@ -22,6 +22,8 @@ const REFUSALS: Readonly<Record<string, string>> = {
     'The hearing moved to another meeting after this form opened. Reload the permit and record the notice for the new hearing.',
   not_scheduled: 'Schedule the hearing first.',
   meeting_cancelled: 'The meeting for this hearing was cancelled. Schedule the hearing again.',
+  notice_deadline_missing:
+    'This hearing has no landowner notice deadline. Check that the permit type includes the review hearing notice rule, then schedule the hearing again.',
   notice_missing: 'Record the landowner notice before the board result.',
   notice_late:
     'The landowner notice was sent after the cutoff. Schedule the hearing again and give timely notice.',

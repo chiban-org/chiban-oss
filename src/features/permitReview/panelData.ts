@@ -4,7 +4,6 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { consentDocumentChoices, type DocumentChoice } from '@/features/clocks/consentDocuments'
-import { reviewNoticeRuleKey } from '@/features/permitReview/noticeRule'
 import {
   type HearingRow,
   hearingOf,
@@ -56,7 +55,6 @@ function settled(hearing: HearingRow | undefined): boolean {
 async function openReview(
   db: Db,
   review: ReviewRow | undefined,
-  noticeKey: string | null,
 ): Promise<PermitReviewPanelData['open']> {
   if (review?.result !== 'not_compliant') return null
   const found = await hearingOf(db, review.id)
@@ -69,7 +67,7 @@ async function openReview(
           noticeClockId: found.hearing.noticeClockId,
           meetingDate: found.meeting.meetingDate as CivilDate,
           meetingCancelled: found.meeting.status === 'cancelled',
-          noticeDueOn: await noticeDueOf(db, review.applicationId, noticeKey),
+          noticeDueOn: await noticeDueOf(db, found.hearing.noticeClockId),
           noticeSentOn: found.hearing.noticeSentOn as CivilDate | null,
           boardDecidedOn: found.hearing.boardDecidedOn as CivilDate | null,
           authorizesRevocation: found.hearing.authorizesRevocation,
@@ -98,7 +96,7 @@ export async function loadPermitReviewPanel(
   const app = await loadApplicationContext(db, applicationId, signal)
   if (app === null) return null
   const latest = reviews.at(-1)
-  const open = await openReview(db, latest, reviewNoticeRuleKey(app))
+  const open = await openReview(db, latest)
   const satisfiedRow = reviews.find((r) => r.result === 'permanently_satisfied')
   return {
     applicationId,

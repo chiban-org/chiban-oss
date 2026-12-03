@@ -68,3 +68,15 @@ export const XX_PERMIT_REVIEW: StatePack = xxPackWith({
   },
   pack: { ruleAreas: [{ title: 'All rules', rules: REVIEW_RULES }] },
 })
+
+export const XX_PERMIT_REVIEW_WITHOUT_NOTICE: StatePack = xxPackWith({
+  manifest: {
+    rules: REVIEW_RULES,
+    classifications: XX_PACK.manifest.classifications.map((c) =>
+      c.key === 'xx.board_variance'
+        ? { ...c, mandatoryRuleKeys: [...c.mandatoryRuleKeys, XX_REVIEW_KEY] }
+        : c,
+    ),
+  },
+  pack: { ruleAreas: [{ title: 'All rules', rules: REVIEW_RULES }] },
+})
