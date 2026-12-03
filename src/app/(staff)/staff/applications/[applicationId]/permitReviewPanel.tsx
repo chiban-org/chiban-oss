@@ -51,7 +51,7 @@ function HearingSection({ data, open }: { data: PermitReviewPanelData; open: Ope
     <>
       <p>{`Hearing ${formatCivilDate(hearing.meetingDate)}. ${noticeText(hearing)}`}</p>
       {data.canRecord && hearing.noticeSentOn === null && !decided ? (
-        <NoticeForm data={data} reviewId={open.reviewId} />
+        <NoticeForm data={data} reviewId={open.reviewId} hearing={hearing} />
       ) : null}
       {decided && hearing.boardDecidedOn !== null ? (
         <p>{`The board authorized revocation on ${formatCivilDate(hearing.boardDecidedOn)}.`}</p>

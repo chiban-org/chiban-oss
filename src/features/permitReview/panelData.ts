@@ -19,6 +19,8 @@ import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 
 export interface ReviewHearingView {
+  meetingId: string
+  noticeClockId: string | null
   meetingDate: CivilDate
   meetingCancelled: boolean
   noticeDueOn: CivilDate | null
@@ -63,6 +65,8 @@ async function openReview(
     found === null
       ? null
       : {
+          meetingId: found.hearing.meetingId,
+          noticeClockId: found.hearing.noticeClockId,
           meetingDate: found.meeting.meetingDate as CivilDate,
           meetingCancelled: found.meeting.status === 'cancelled',
           noticeDueOn: await noticeDueOf(db, review.applicationId, noticeKey),

@@ -2399,6 +2399,7 @@ File: `data/permit_review_hearings.ndjson`. Ordered by review_id.
 
 - `review_id`: uuid
 - `meeting_id`: uuid
+- `notice_clock_id`: uuid, nullable
 - `notice_sent_on`: date, nullable
 - `notice_document_id`: uuid, nullable
 - `board_decided_on`: date, nullable
@@ -2414,6 +2415,7 @@ File: `data/permit_review_hearings.ndjson`. Ordered by review_id.
 References:
 - `review_id` refers to `permit_reviews`
 - `meeting_id` refers to `board_meetings`
+- `notice_clock_id` refers to `clocks`
 
 ### permit_reviews
 

@@ -1,6 +1,7 @@
 'use server'
 
 import { z } from 'zod'
+import { optionalRecordId } from '@/features/input/optionalRecordId'
 import { checkbox, civilDate, recordId, requiredText } from '@/features/input/schemas'
 import { recordReviewBoardResult } from '@/features/permitReview/boardResult'
 import { recordReviewHearingNotice, scheduleReviewHearing } from '@/features/permitReview/hearing'
@@ -36,6 +37,8 @@ const SATISFIED_FORM = z.object({
 const SCHEDULE_FORM = z.object({ ...REVIEW, meetingId: recordId('the meeting') })
 const NOTICE_FORM = z.object({
   ...REVIEW,
+  expectedMeetingId: recordId('the hearing meeting'),
+  expectedNoticeClockId: optionalRecordId('the notice deadline'),
   sentOn: civilDate('the date the notice was sent'),
   documentId: recordId('the notice'),
 })

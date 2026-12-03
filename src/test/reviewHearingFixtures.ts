@@ -135,13 +135,21 @@ export async function scheduledReview(meetingId: string): Promise<string> {
   return reviewId
 }
 
+export async function expectedHearing(reviewId: string) {
+  const row = await hearingRow(reviewId)
+  return {
+    expectedMeetingId: row?.meetingId ?? '',
+    expectedNoticeClockId: row?.noticeClockId ?? null,
+  }
+}
+
 export async function scheduledWithNotice(meetingId: string, sentOn: CivilDate): Promise<string> {
   const { db, world } = context()
   const reviewId = await scheduledReview(meetingId)
   const noticed = await recordReviewHearingNotice(
     db,
     world.staff,
-    { reviewId, sentOn, documentId: evidence() },
+    { reviewId, sentOn, documentId: evidence(), ...(await expectedHearing(reviewId)) },
     signal,
     REVIEW_NOW,
   )

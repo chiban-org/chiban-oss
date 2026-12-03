@@ -1,0 +1,2 @@
+ALTER TABLE "permit_review_hearings" ADD COLUMN "notice_clock_id" uuid;--> statement-breakpoint
+ALTER TABLE "permit_review_hearings" ADD CONSTRAINT "permit_review_hearings_notice_clock_id_clocks_id_fk" FOREIGN KEY ("notice_clock_id") REFERENCES "public"."clocks"("id") ON DELETE no action ON UPDATE no action;

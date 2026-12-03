@@ -50,3 +50,12 @@ export async function supersedeNoticeClocks(
       ),
     )
 }
+
+export async function hearingNoticeClock(
+  tx: Tx,
+  clockId: string | null,
+): Promise<typeof clocks.$inferSelect | null> {
+  if (clockId === null) return null
+  const [clock] = await tx.select().from(clocks).where(eq(clocks.id, clockId))
+  return clock ?? null
+}

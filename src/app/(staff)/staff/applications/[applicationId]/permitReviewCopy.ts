@@ -18,6 +18,8 @@ const REFUSALS: Readonly<Record<string, string>> = {
   meeting_not_found: 'Choose a scheduled meeting.',
   wrong_board: 'Choose a meeting of the board that decided this permit.',
   already_decided: 'The board has already recorded its findings on this review.',
+  hearing_changed:
+    'The hearing moved to another meeting after this form opened. Reload the permit and record the notice for the new hearing.',
   not_scheduled: 'Schedule the hearing first.',
   meeting_cancelled: 'The meeting for this hearing was cancelled. Schedule the hearing again.',
   notice_missing: 'Record the landowner notice before the board result.',

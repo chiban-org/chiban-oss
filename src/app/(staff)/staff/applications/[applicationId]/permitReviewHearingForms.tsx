@@ -1,6 +1,6 @@
 import { ActionForm } from '@/components/ActionForm'
 import { AreaField, DateField, SelectField } from '@/components/staff/fields'
-import type { PermitReviewPanelData } from '@/features/permitReview/panelData'
+import type { PermitReviewPanelData, ReviewHearingView } from '@/features/permitReview/panelData'
 import {
   recordReviewBoardResultAction,
   recordReviewHearingNoticeAction,
@@ -27,7 +27,11 @@ export function ScheduleForm({ data, reviewId }: ReviewFormProps) {
   )
 }
 
-export function NoticeForm({ data, reviewId }: ReviewFormProps) {
+export function NoticeForm({
+  data,
+  reviewId,
+  hearing,
+}: ReviewFormProps & { hearing: ReviewHearingView }) {
   return (
     <ActionForm
       action={recordReviewHearingNoticeAction}
@@ -35,6 +39,8 @@ export function NoticeForm({ data, reviewId }: ReviewFormProps) {
       className="max-w-md"
     >
       <input type="hidden" name="reviewId" value={reviewId} />
+      <input type="hidden" name="expectedMeetingId" value={hearing.meetingId} />
+      <input type="hidden" name="expectedNoticeClockId" value={hearing.noticeClockId ?? ''} />
       <DateField label="Date the notice was sent" name="sentOn" today={data.today} />
       <SelectField
         label="Notice"

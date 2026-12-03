@@ -40,6 +40,8 @@ const DATA: PermitReviewPanelData = {
 }
 
 const HEARING: ReviewHearingView = {
+  meetingId: 'm1',
+  noticeClockId: 'notice-clock-1',
   meetingDate: d('2028-05-11'),
   meetingCancelled: false,
   noticeDueOn: d('2028-05-04'),
@@ -94,7 +96,15 @@ describe('the permit review panel', () => {
   })
 
   it('with a scheduled hearing shows the notice due date and the notice form', () => {
-    show(withOpen(HEARING))
+    const { container } = render(
+      <CsrfProvider token="t">
+        <PermitReviewPanel data={withOpen(HEARING)} />
+      </CsrfProvider>,
+    )
+    const value = (name: string) =>
+      (container.querySelector(`input[name="${name}"]`) as HTMLInputElement | null)?.value
+    expect(value('expectedMeetingId')).toBe('m1')
+    expect(value('expectedNoticeClockId')).toBe('notice-clock-1')
     expect(screen.getByText(/Landowner notice due by May 4, 2028/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Record the landowner notice' })).toBeTruthy()
     expect(screen.getByRole('button', { name: "Record the board's findings" })).toBeTruthy()
