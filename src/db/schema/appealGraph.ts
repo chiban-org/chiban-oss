@@ -1,4 +1,13 @@
-import { boolean, date, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import {
+  type AnyPgColumn,
+  boolean,
+  date,
+  index,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core'
 import { boardDecisions } from './decisions'
 import { applications } from './projects'
 
@@ -20,7 +29,7 @@ export const appealNodes = pgTable(
     }).notNull(),
     applicationId: uuid('application_id').references(() => applications.id),
     decisionId: uuid('decision_id').references(() => boardDecisions.id),
-    parentId: uuid('parent_id'),
+    parentId: uuid('parent_id').references((): AnyPgColumn => appealNodes.id),
     linkedPlanningNodeId: uuid('linked_pb_node_id'),
     occurredOn: date('occurred_on', { mode: 'string' }).notNull(),
     outcome: text('outcome'),

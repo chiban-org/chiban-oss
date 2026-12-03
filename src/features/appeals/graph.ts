@@ -4,6 +4,7 @@ import { appealNodes } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { acceptsIssuanceAppeal, recordAppealAuthorizedByCaller } from '@/features/appeals/appeals'
 import { linkedNodeFor, statusFor } from '@/features/appeals/decisionNodes'
+import { parentStillThere } from '@/features/appeals/lockParent'
 import { declareFinalApproval } from '@/features/appeals/projectFinality'
 import {
   chooseRoute,
@@ -180,6 +181,7 @@ export async function addAppealNode(
   }
   return await transactionResult<{ nodeId: string }, AppealError>(db, async (tx) => {
     await lockClosuresShared(tx)
+    if (!(await parentStillThere(tx, parent))) return err('not_found')
     const suspended = await maybeSuspendIssuedPermit(tx, actor, parent, input, signal)
     if (!suspended.ok) return suspended
     const clockApplicationId = parent.applicationId
