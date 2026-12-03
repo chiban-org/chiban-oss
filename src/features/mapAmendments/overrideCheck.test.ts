@@ -15,6 +15,7 @@ import type { CivilDate } from '@/types/civilDate'
 const C1: DecisionCondition = { code: 'C1', text: 'Buffer the north line.', precedent: false }
 const OVERRIDE: ActionKind = { override: true, tieAdoption: false, lapseAdoption: false }
 const LAPSE: ActionKind = { override: false, tieAdoption: false, lapseAdoption: true }
+const MATCHING: ActionKind = { override: false, tieAdoption: false, lapseAdoption: false }
 
 const input: LegislativeActionInput = {
   applicationId: 'a1',
@@ -104,6 +105,16 @@ describe('the override rules', () => {
 
   it('lets a lapse adoption pass on a simple majority with findings', () =>
     expect(actionProblem(LAPSE, { ...input, votesYes: 3, votesNo: 2, bodySize: 7 })).toBeNull())
+
+  it('refuses a matching adoption the council voted down', () =>
+    expect(actionProblem(MATCHING, { ...input, votesYes: 0, votesNo: 7, bodySize: 7 })).toBe(
+      'motion_failed',
+    ))
+
+  it('refuses a lapse adoption that did not carry', () =>
+    expect(actionProblem(LAPSE, { ...input, votesYes: 3, votesNo: 3, bodySize: 7 })).toBe(
+      'motion_failed',
+    ))
 
   it('refuses votes that do not fit the body', () =>
     expect(actionProblem(OVERRIDE, { ...input, votesYes: 6, votesNo: 2, bodySize: 7 })).toBe(

@@ -10,6 +10,7 @@ const REFUSALS: Readonly<Record<string, string>> = {
   already_recommended: 'The commission recommendation is already recorded.',
   votes_tied: 'The votes are tied. Record a tie instead.',
   votes_not_tied: 'A tie needs as many votes for as against.',
+  motion_failed: 'The motion did not carry. Record a vote with more votes for it than against.',
   conditions_mismatch:
     'Enter conditions only for an approval with conditions, and at least one for it.',
   plan_finding_required: 'Choose the finding on the comprehensive plan.',

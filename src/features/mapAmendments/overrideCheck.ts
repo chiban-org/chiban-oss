@@ -39,6 +39,7 @@ export type LegislativeActionError =
   | 'path_inconsistent'
   | 'own_hearing_missing'
   | 'votes_inconsistent'
+  | 'motion_failed'
   | 'conditions_mismatch'
   | 'invalid_state'
   | 'appeal_filed'
@@ -103,6 +104,7 @@ export function actionProblem(
 ): LegislativeActionError | null {
   const shape = shapeProblem(input)
   if (shape !== null) return shape
+  if (input.votesYes <= input.votesNo) return 'motion_failed'
   if (kind.override || kind.tieAdoption) {
     if (input.votesYes < Math.floor(input.bodySize / 2) + 1) {
       return 'majority_of_entire_body_required'
@@ -112,7 +114,6 @@ export function actionProblem(
     return input.path === 'adopted_recommendation' ? 'path_inconsistent' : null
   }
   if (kind.lapseAdoption) {
-    if (input.votesYes <= input.votesNo) return 'votes_inconsistent'
     const reasons = reasonsProblem(input)
     if (reasons !== null) return reasons
     return input.path === 'adopted_recommendation' ? 'path_inconsistent' : null
