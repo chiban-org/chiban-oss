@@ -108,7 +108,7 @@ export async function loadFollowUpsPanel(
     items,
     releaseExpected: certificateOpen && (await unreleasedCertificateId(db, applicationId)) !== null,
     mayAmend: !certificateOpen && certificates.some((i) => i.filing !== null),
-    conditions: await restrictionConditions(db, applicationId),
+    conditions: await restrictionConditions(db, applicationId, signal),
     refund,
     canRecord: await hasCapability(db, actor.userId, 'application.manage', signal),
     documents: await consentDocumentChoices(db, applicationId),
