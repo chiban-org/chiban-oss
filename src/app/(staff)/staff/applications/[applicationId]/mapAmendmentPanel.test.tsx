@@ -51,6 +51,7 @@ const DATA: MapAmendmentPanelData = {
     lateVoteBy: null,
   },
   councilNotices: [],
+  legislativeWait: null,
   locationText: null,
   review: { text: null, offersRequest: false, awaitingRequest: false },
   court: { petitions: [], documents: [] },
