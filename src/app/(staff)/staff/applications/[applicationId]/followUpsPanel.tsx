@@ -1,7 +1,7 @@
 import type { FollowUpItem, FollowUpsPanelData } from '@/features/followUps/panelData'
 import { formatCivilDate } from '@/lib/formatDate'
 import { formatCents } from '@/lib/money'
-import { AmendmentForm, FilingForm } from './followUpForms'
+import { AmendmentForm, FilingForm, ReleaseForm } from './followUpForms'
 
 const OPEN: readonly string[] = ['running', 'overdue']
 
@@ -12,10 +12,14 @@ function filingText(item: FollowUpItem): string {
       : `Due ${formatCivilDate(item.dueOn)}.`
   }
   const filed = `Filed ${formatCivilDate(item.filing.filedOn)}, ${item.filing.reference}.`
-  const { release } = item.filing
-  return release === null
-    ? filed
-    : `${filed} Release of the earlier certificate filed ${formatCivilDate(release.filedOn)}, ${release.reference}.`
+  const { release, released } = item.filing
+  const replacing =
+    release === null
+      ? filed
+      : `${filed} Release of the earlier certificate filed ${formatCivilDate(release.filedOn)}, ${release.reference}.`
+  return released === null
+    ? replacing
+    : `${replacing} Released ${formatCivilDate(released.filedOn)}, ${released.reference}.`
 }
 
 function RefundPrompt({ refund }: { refund: NonNullable<FollowUpsPanelData['refund']> }) {
@@ -68,6 +72,7 @@ export function FollowUpsPanel({ data }: { data: FollowUpsPanelData }) {
         </>
       )}
       {data.canRecord && data.mayAmend ? <AmendmentForm data={data} /> : null}
+      {data.canRecord && data.mayRelease ? <ReleaseForm data={data} /> : null}
     </section>
   )
 }

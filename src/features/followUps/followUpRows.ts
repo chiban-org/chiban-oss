@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 import type { DbOrTx, Tx } from '@/db/client'
-import { clocks, type FollowUpKind, followUpFilings } from '@/db/schema'
+import { clocks, type FollowUpKind, followUpFilings, followUpReleases } from '@/db/schema'
 import { certificateRuleKey, mapUpdateRuleKey } from '@/features/clocks/followUpKeys'
 
 export function ruleKeyOfKind(kind: FollowUpKind): string | null {
@@ -46,6 +46,13 @@ export async function unreleasedCertificateId(
   applicationId: string,
 ): Promise<string | null> {
   const filings = await certificateFilings(db, applicationId)
-  const released = new Set(filings.map((f) => f.releasesFilingId))
+  const outright = await db
+    .select({ id: followUpReleases.releasesFilingId })
+    .from(followUpReleases)
+    .where(eq(followUpReleases.applicationId, applicationId))
+  const released = new Set([
+    ...filings.map((f) => f.releasesFilingId),
+    ...outright.map((r) => r.id),
+  ])
   return filings.filter((f) => !released.has(f.id)).at(-1)?.id ?? null
 }

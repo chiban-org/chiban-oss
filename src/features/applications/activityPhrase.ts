@@ -67,6 +67,7 @@ export const ACTIVITY_PHRASES: ReadonlyMap<string, string> = new Map(
     'permit_review.not_revoked': 'Recorded the decision not to revoke the permit',
     'follow_up.filing.record': 'Recorded a land use follow-up filing',
     'follow_up.restriction.amend': 'Recorded an amended land use restriction',
+    'follow_up.release.record': 'Recorded the release of a land use restriction certificate',
     'hearing.continue': 'Continued a hearing',
     'hearing.held': 'Recorded a hearing as held',
     'hearing.properly_noticed': 'Recorded a hearing as properly noticed',

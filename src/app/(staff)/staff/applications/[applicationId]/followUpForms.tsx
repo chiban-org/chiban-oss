@@ -1,20 +1,28 @@
 import { ActionForm } from '@/components/ActionForm'
 import { AreaField, DateField, SelectField, TextField } from '@/components/staff/fields'
 import type { FollowUpItem, FollowUpsPanelData } from '@/features/followUps/panelData'
-import { recordFollowUpFilingAction, recordRestrictionAmendmentAction } from './followUpActions'
+import {
+  recordCertificateReleaseAction,
+  recordFollowUpFilingAction,
+  recordRestrictionAmendmentAction,
+} from './followUpActions'
 
-export function FilingForm({ data, item }: { data: FollowUpsPanelData; item: FollowUpItem }) {
-  if (data.documents.length === 0) {
-    return (
-      <p>
-        File the recorded document among this application&apos;s documents, then record it here.
-      </p>
-    )
-  }
-  const documents: readonly (readonly [string, string])[] = [
+function documentChoices(data: FollowUpsPanelData): readonly (readonly [string, string])[] {
+  return [
     ['', 'Choose the recorded document'],
     ...data.documents.map((d): readonly [string, string] => [d.id, d.label]),
   ]
+}
+
+function NoDocuments() {
+  return (
+    <p>File the recorded document among this application&apos;s documents, then record it here.</p>
+  )
+}
+
+export function FilingForm({ data, item }: { data: FollowUpsPanelData; item: FollowUpItem }) {
+  if (data.documents.length === 0) return <NoDocuments />
+  const documents = documentChoices(data)
   const asksRelease = data.releaseExpected && item.kind === 'restriction_certificate'
   return (
     <ActionForm
@@ -53,6 +61,28 @@ export function AmendmentForm({ data }: { data: FollowUpsPanelData }) {
       <input type="hidden" name="applicationId" value={data.applicationId} />
       <DateField label="Date of the amendment" name="amendedOn" today={data.today} />
       <AreaField label="What changed" name="description" required />
+    </ActionForm>
+  )
+}
+
+export function ReleaseForm({ data }: { data: FollowUpsPanelData }) {
+  if (data.documents.length === 0) return <NoDocuments />
+  return (
+    <ActionForm
+      action={recordCertificateReleaseAction}
+      submitLabel="Record the release of the certificate"
+      variant="outline"
+      className="max-w-md"
+    >
+      <input type="hidden" name="applicationId" value={data.applicationId} />
+      <DateField label="Date the release was filed" name="releasedOn" today={data.today} />
+      <TextField label="Release book and page or instrument number" name="reference" required />
+      <SelectField
+        label="Recorded release"
+        name="documentId"
+        required
+        options={documentChoices(data)}
+      />
     </ActionForm>
   )
 }

@@ -48,3 +48,25 @@ export const followUpFilings = pgTable(
     ),
   ],
 )
+
+export const followUpReleases = pgTable(
+  'follow_up_releases',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    applicationId: uuid('application_id')
+      .notNull()
+      .references(() => applications.id),
+    releasesFilingId: uuid('releases_filing_id')
+      .notNull()
+      .references(() => followUpFilings.id),
+    releasedOn: date('released_on', { mode: 'string' }).notNull(),
+    reference: text('reference').notNull(),
+    documentId: uuid('document_id').notNull(),
+    recordedBy: uuid('recorded_by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('follow_up_releases_filing_idx').on(t.releasesFilingId),
+    index('follow_up_releases_application_idx').on(t.applicationId),
+  ],
+)

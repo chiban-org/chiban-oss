@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { FOLLOW_UP_KINDS } from '@/db/schema'
 import { recordRestrictionAmendment } from '@/features/followUps/amendment'
 import { recordFollowUpFiling } from '@/features/followUps/filings'
+import { recordCertificateRelease } from '@/features/followUps/release'
 import {
   choice,
   civilDate,
@@ -25,6 +26,13 @@ const FILING_FORM = z.object({
   documentId: recordId('the recorded document'),
   releaseFiledOn: optionalCivilDate('the date the release was filed'),
   releaseReference: optionalText('the release reference', { max: 200 }),
+})
+
+const RELEASE_FORM = z.object({
+  applicationId: applicationIdField(),
+  releasedOn: civilDate('the date the release was filed'),
+  reference: requiredText('the release reference', { max: 200 }),
+  documentId: recordId('the recorded release'),
 })
 
 const AMENDMENT_FORM = z.object({
@@ -109,5 +117,27 @@ export async function recordRestrictionAmendmentAction(formData: FormData): Prom
     }
     if (result.error === 'future_date') return refuseField('amendedOn', FUTURE)
     return { ok: false, error: AMENDMENT_REFUSALS[result.error] ?? errorCopy(result.error) }
+  })
+}
+
+const RELEASE_REFUSALS: Readonly<Record<string, string>> = {
+  not_found: FILING_REFUSALS.not_found ?? '',
+  document_not_found: FILING_REFUSALS.document_not_found ?? '',
+  wrong_document: FILING_REFUSALS.wrong_document ?? '',
+  nothing_to_release: 'No filed certificate is waiting to be released.',
+  certificate_open:
+    'A replacement certificate is waiting to be filed. Record the release with that filing.',
+}
+
+export async function recordCertificateReleaseAction(formData: FormData): Promise<ActionResult> {
+  return await runStaffForm(formData, RELEASE_FORM, async ({ db, actor, signal }, input) => {
+    const result = await recordCertificateRelease(db, actor, input, signal)
+    if (result.ok) return { ok: true, message: 'Release recorded.' }
+    const dated = RELEASE_DATE_COPY[result.error]
+    if (dated !== undefined) return refuseField('releasedOn', dated)
+    if (result.error === 'reference_required') {
+      return refuseField('reference', 'Enter the book and page or instrument number.')
+    }
+    return { ok: false, error: RELEASE_REFUSALS[result.error] ?? errorCopy(result.error) }
   })
 }

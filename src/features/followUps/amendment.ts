@@ -7,7 +7,7 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { createClock } from '@/features/clocks/createClock'
 import { certificateRuleKey } from '@/features/clocks/followUpKeys'
-import { certificateFilings, openFollowUpClock } from '@/features/followUps/followUpRows'
+import { openFollowUpClock, unreleasedCertificateId } from '@/features/followUps/followUpRows'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { townToday } from '@/features/town/today'
@@ -42,7 +42,7 @@ async function amendInTransaction(
   await lockClosuresShared(tx)
   if ((await lockApplication(tx, input.applicationId)) === null) return err('not_found')
   const ruleKey = certificateRuleKey()
-  if (ruleKey === null || (await certificateFilings(tx, input.applicationId)).length === 0) {
+  if (ruleKey === null || (await unreleasedCertificateId(tx, input.applicationId)) === null) {
     return err('no_certificate_filed')
   }
   if ((await openFollowUpClock(tx, input.applicationId, ruleKey)) !== null) {
