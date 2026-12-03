@@ -175,7 +175,7 @@ export async function applyTransition(
       ...(input.closureReason === undefined ? {} : { closureReason: input.closureReason }),
     })
     .where(eq(applications.id, input.applicationId))
-  await runTransitionEffects(tx, app, input.to, today, signal)
+  await runTransitionEffects(tx, app, input.to, today, signal, input.closureReason)
   if (notifiesParties(input, app.state)) {
     await queueForParties(
       tx,

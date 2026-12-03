@@ -59,12 +59,24 @@ async function notifyFeesDue(tx: Tx, applicationId: string, signal: AbortSignal)
   )
 }
 
+const CLOSURES_REVOKING_APPROVAL: readonly string[] = [
+  'revoked_on_appeal',
+  'revoked_under_hold',
+  'revoked_on_review',
+]
+
+function followUpsSurvive(to: CoreState, closureReason: string | undefined): boolean {
+  if (to !== 'closed') return false
+  return closureReason === undefined || !CLOSURES_REVOKING_APPROVAL.includes(closureReason)
+}
+
 export async function runTransitionEffects(
   tx: Tx,
   app: ApplicationContext,
   to: CoreState,
   today: CivilDate,
   signal: AbortSignal,
+  closureReason?: string,
 ): Promise<void> {
   if (to === 'submitted') await startClocksFor(tx, app.id, 'application_received', today, signal)
   const issuedDirectly = to === 'issued' && app.state === 'submitted'
@@ -76,7 +88,8 @@ export async function runTransitionEffects(
     await startClocksFor(tx, app.id, 'permit_issued', today, signal)
   }
   if (TERMINAL_STATES.includes(to)) {
-    await stopRunningClocks(tx, app.id, signal, to === 'closed' ? followUpRuleKeys() : [])
+    const keep = followUpsSurvive(to, closureReason) ? followUpRuleKeys() : []
+    await stopRunningClocks(tx, app.id, signal, keep)
   }
   const inspectionReason = INSPECTION_CANCEL_REASON[to]
   if (inspectionReason !== undefined) {

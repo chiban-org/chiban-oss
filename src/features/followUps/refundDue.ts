@@ -39,7 +39,7 @@ async function restrictionHeld(db: DbOrTx, applicationId: string): Promise<boole
       and(
         eq(clocks.applicationId, applicationId),
         eq(clocks.ruleKey, key),
-        inArray(clocks.status, ['running', 'overdue', 'met']),
+        inArray(clocks.status, ['running', 'overdue', 'met', 'stopped']),
       ),
     )
     .limit(1)
