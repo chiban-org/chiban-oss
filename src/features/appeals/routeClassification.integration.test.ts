@@ -8,11 +8,12 @@ import { loadGraphNodeRows } from '@/features/appeals/graphNodeRows'
 import { townAppealRightsFromRoutes } from '@/features/decisions/appealRights'
 import { toGraphNodes } from '@/features/decisions/decisionView'
 import { setActivePackForTest } from '@/features/packs/registry'
-import type { StatePack } from '@/features/packs/schema'
+import type { PackRule, StatePack } from '@/features/packs/schema'
 import { makeApplication } from '@/test/applicationFixtures'
 import { BOARD_FIXTURE_NOW, type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { XX_TOWN_SET_APPEAL_WINDOW } from '@/test/packs/xx/settingVariants'
+import { XX_PACK } from '@/test/packs/xx'
+import { XX_APPEAL_PERIOD_KEY, XX_TOWN_SET_APPEAL_WINDOW } from '@/test/packs/xx/settingVariants'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -29,6 +30,35 @@ function excluding(classifications: string[]): StatePack {
       ...r,
       excludedClassifications: classifications,
     })),
+  }
+}
+
+const SHORT_APPEAL_KEY = 'xx.zba.appeal_period_short'
+
+function shortAppealRule(): PackRule {
+  const long = XX_TOWN_SET_APPEAL_WINDOW.manifest.rules.find((r) => r.key === XX_APPEAL_PERIOD_KEY)
+  if (long?.kind !== 'clock') throw new Error('no long appeal rule')
+  return {
+    ...long,
+    key: SHORT_APPEAL_KEY,
+    label: 'Appeal of a building decision',
+    length: { unit: 'days', value: 5 },
+    overridePolicy: { policy: 'fixed' },
+  }
+}
+
+function windowPerClassification(): StatePack {
+  const rules = [...XX_TOWN_SET_APPEAL_WINDOW.manifest.rules, shortAppealRule()]
+  const [route] = XX_TOWN_SET_APPEAL_WINDOW.appealRoutes
+  if (route === undefined) throw new Error('no appeal route')
+  return {
+    ...XX_TOWN_SET_APPEAL_WINDOW,
+    manifest: { ...XX_TOWN_SET_APPEAL_WINDOW.manifest, rules },
+    ruleAreas: [{ title: 'All rules', rules }],
+    appealRoutes: [
+      { ...route, excludedClassifications: [BUILDING] },
+      { ...route, excludedClassifications: [VARIANCE], windowRuleKey: SHORT_APPEAL_KEY },
+    ],
   }
 }
 
@@ -118,5 +148,10 @@ describe('an appeal route that excludes classifications', () => {
         signal,
       ),
     ).toBe('')
+  })
+
+  it('shows the window of the route that applies to the classification, not the pack-wide rule', async () => {
+    await setup(windowPerClassification())
+    expect((await observed()).status).toBe('Not appealed. The appeal window ends March 8, 2027.')
   })
 })

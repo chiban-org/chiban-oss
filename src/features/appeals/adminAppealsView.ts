@@ -5,7 +5,8 @@ import { appealNodes, applications } from '@/db/schema'
 import { applicationVisibleTo } from '@/features/access/predicates'
 import { loadGraphNodeRows } from '@/features/appeals/graphNodeRows'
 import { packWaitsForFinalApproval } from '@/features/appeals/projectFinality'
-import { boardAppealExcludes } from '@/features/appeals/routeClassification'
+import { routesServing } from '@/features/appeals/routeClassification'
+import { mostSpecificRoute, routeFacts } from '@/features/appeals/routeWindow'
 import { loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -14,7 +15,8 @@ import { computeRuleDue } from '@/features/clocks/ruleEngine'
 import { toGraphNodes } from '@/features/decisions/decisionView'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
-import { packRoles } from '@/features/packs/roles'
+import { activePack } from '@/features/packs/registry'
+import type { ClockRule } from '@/features/packs/schema'
 import { functionBoardShort } from '@/features/packs/vocabulary'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -39,16 +41,48 @@ export interface ApplicationAppeals {
   offerFinalApproval: boolean
 }
 
-type WindowEnds = (decidedOn: CivilDate) => CivilDate | null
+type WindowEnds = (decision: NodeRow, classification: string | null | undefined) => CivilDate | null
+
+function applicableWindowKey(
+  decision: NodeRow,
+  classification: string | null | undefined,
+): string | null {
+  const routes = activePack().appealRoutes.filter(
+    (r) => r.from === 'administrative_decision' && r.to === 'board_appeal',
+  )
+  const route = mostSpecificRoute(
+    routesServing(routes, classification),
+    routeFacts(decision, false, null, null),
+  )
+  return route?.windowRuleKey ?? null
+}
 
 async function appealWindowEnds(db: Db, signal: AbortSignal): Promise<WindowEnds> {
-  const key = packRoles().rules.adminAppealToBoard
-  if (key === null) return () => null
-  const rule = ruleByKey(loadPack(), key)
-  if (rule.kind !== 'clock' || !hasWindowLength(rule)) return (decidedOn) => decidedOn
-  const length = await resolvedLength(db, rule, signal)
   const calendar = await loadTownCalendar(db, signal)
-  return (decidedOn) => computeRuleDue(rule, length, decidedOn, calendar).due
+  const lengths = new Map<string, Awaited<ReturnType<typeof resolvedLength>>>()
+  const lengthOf = async (rule: ClockRule) => {
+    const known = lengths.get(rule.key)
+    if (known !== undefined) return known
+    const resolved = await resolvedLength(db, rule, signal)
+    lengths.set(rule.key, resolved)
+    return resolved
+  }
+  const windows = new Map<string, (decidedOn: CivilDate) => CivilDate>()
+  for (const route of activePack().appealRoutes) {
+    if (route.windowRuleKey === null || windows.has(route.windowRuleKey)) continue
+    const rule = ruleByKey(loadPack(), route.windowRuleKey)
+    if (rule.kind !== 'clock') continue
+    if (!hasWindowLength(rule)) {
+      windows.set(rule.key, (decidedOn) => decidedOn)
+      continue
+    }
+    const length = await lengthOf(rule)
+    windows.set(rule.key, (decidedOn) => computeRuleDue(rule, length, decidedOn, calendar).due)
+  }
+  return (decision, classification) => {
+    const key = applicableWindowKey(decision, classification)
+    return key === null ? null : (windows.get(key)?.(decision.occurredOn as CivilDate) ?? null)
+  }
 }
 
 export function appealStatusText(
@@ -102,9 +136,7 @@ export async function loadAdministrativeAppeals(
         node,
         appeal,
         today,
-        appeal === undefined && !boardAppealExcludes(app?.typeBody.classification)
-          ? endsFor(node.occurredOn as CivilDate)
-          : null,
+        appeal === undefined ? endsFor(node, app?.typeBody.classification) : null,
       ),
     })
   }
