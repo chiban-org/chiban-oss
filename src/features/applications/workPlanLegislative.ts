@@ -9,7 +9,8 @@ export interface LegislativeWait {
 const NOTE = 'Use the map amendment section below.'
 
 function reviewRequestStep(wait: LegislativeWait, secondary: PlanAction[]): NowStep {
-  const dated = wait.awaitingReview ? `${wait.awaitingReview} ` : ''
+  const dated =
+    wait.awaitingReview === undefined || wait.awaitingReview === '' ? '' : `${wait.awaitingReview} `
   return {
     key: 'legislative.review_request',
     task: 'Wait for a review request or for the recommendation to become final',
