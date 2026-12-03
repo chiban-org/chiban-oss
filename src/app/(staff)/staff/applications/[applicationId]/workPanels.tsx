@@ -13,6 +13,7 @@ import { HearingsPanel } from './hearingsPanel'
 import { NotesPanel } from './notesPanel'
 import type { RecordPanelsInput } from './panelSet'
 import { CompletenessPanel, completenessApplies } from './panels'
+import { PermitReviewPanel } from './permitReviewPanel'
 import { mayAddToRecord, mayAssignReviewers } from './recordStage'
 import { ReliancePanel, reliancePanelApplies } from './reliancePanel'
 import { ReviewersPanel } from './reviewersPanel'
@@ -115,6 +116,14 @@ export function workPanels(input: RecordPanelsInput): Panel[] {
       empty: false,
       node:
         input.followUps == null ? null : <FollowUpsPanel key="followUps" data={input.followUps} />,
+    },
+    {
+      key: 'permitReview',
+      empty: false,
+      node:
+        input.permitReview == null ? null : (
+          <PermitReviewPanel key="permitReview" data={input.permitReview} />
+        ),
     },
     {
       key: 'variance',

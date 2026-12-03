@@ -77,6 +77,19 @@ describe('the official acts on the board authorization', () => {
     expect((await reviewClocks(app)).map((c) => c.status)).toEqual(['met'])
   })
 
+  it('an official who may manage applications but not close permits gets its own refusal', async () => {
+    const review = await authorizedReview()
+    expect(
+      await recordRevocationDecision(
+        handle.db,
+        world.admin,
+        { reviewId: review, actedOn: d('2028-05-15'), revoke: true },
+        signal,
+        NOW,
+      ),
+    ).toEqual({ ok: false, error: 'transition_forbidden' })
+  })
+
   it('revocation without authorization is refused', async () => {
     const review = await survivedReview()
     expect(

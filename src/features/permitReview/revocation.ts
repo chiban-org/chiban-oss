@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import type { Db } from '@/db/client'
+import type { Db, Tx } from '@/db/client'
 import { applications, permitReviewHearings, permitReviews } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { lockApplication } from '@/features/applications/lockApplication'
@@ -21,7 +21,41 @@ export type RevocationError =
   | 'before_board'
   | 'future_date'
   | 'not_issued'
-  | TransitionError
+  | 'transition_forbidden'
+  | Exclude<TransitionError, 'forbidden'>
+
+interface Revoking {
+  actor: Actor
+  review: typeof permitReviews.$inferSelect
+  actedOn: CivilDate
+  now: Date
+}
+
+async function closeAsRevoked(
+  tx: Tx,
+  { actor, review, actedOn, now }: Revoking,
+  signal: AbortSignal,
+): Promise<Exclude<RevocationError, 'forbidden'> | null> {
+  const [app] = await tx
+    .select({ rowVersion: applications.rowVersion })
+    .from(applications)
+    .where(eq(applications.id, review.applicationId))
+  const moved = await transitionApplication(
+    tx,
+    actor,
+    {
+      applicationId: review.applicationId,
+      to: 'closed',
+      expectedRowVersion: app?.rowVersion ?? 0,
+      onDate: actedOn,
+      closureReason: 'revoked_on_review',
+    },
+    signal,
+    now,
+  )
+  if (moved.ok) return null
+  return moved.error === 'forbidden' ? 'transition_forbidden' : moved.error
+}
 
 export async function recordRevocationDecision(
   db: Db,
@@ -61,24 +95,12 @@ export async function recordRevocationDecision(
       if ((await lockApplication(tx, review.applicationId)) !== 'issued') return err('not_issued')
       let nextDueOn: CivilDate | null = null
       if (input.revoke) {
-        const [app] = await tx
-          .select({ rowVersion: applications.rowVersion })
-          .from(applications)
-          .where(eq(applications.id, review.applicationId))
-        const moved = await transitionApplication(
+        const closed = await closeAsRevoked(
           tx,
-          actor,
-          {
-            applicationId: review.applicationId,
-            to: 'closed',
-            expectedRowVersion: app?.rowVersion ?? 0,
-            onDate: input.actedOn,
-            closureReason: 'revoked_on_review',
-          },
+          { actor, review, actedOn: input.actedOn, now },
           signal,
-          now,
         )
-        if (!moved.ok) return err(moved.error)
+        if (closed !== null) return err(closed)
       } else {
         nextDueOn = await restartAfterReview(tx, review, signal)
       }

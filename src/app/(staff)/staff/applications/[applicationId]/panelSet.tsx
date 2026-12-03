@@ -8,6 +8,7 @@ import type { FollowUpsPanelData } from '@/features/followUps/panelData'
 import type { ApplicationHearingsPanel } from '@/features/hearings/applicationPanel'
 import type { LicenseCheckPanelData } from '@/features/licenseChecks/licenseCheckPanel'
 import type { ApplicationPayments } from '@/features/payments/applicationPayments'
+import type { PermitReviewPanelData } from '@/features/permitReview/panelData'
 import type { DueInspection } from './dueInspection'
 import type { InspectionsPanelData } from './inspectionsPanel'
 import type { NotesData } from './notesData'
@@ -28,6 +29,7 @@ export interface RecordPanelsInput {
   license?: LicenseCheckPanelData | null
   determinations?: StandaloneDeterminations | null
   followUps?: FollowUpsPanelData | null
+  permitReview?: PermitReviewPanelData | null
 }
 
 export function applicationPanels(input: RecordPanelsInput) {

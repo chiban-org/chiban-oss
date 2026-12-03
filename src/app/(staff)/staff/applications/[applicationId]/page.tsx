@@ -92,7 +92,7 @@ async function loadAll(ctx: StaffContext, applicationId: string) {
     determinations,
     mapAmendment,
     municipalities,
-    followUps,
+    followUpPanels,
   ] = await Promise.all([
     loading,
     loading.then((v) => (v === null ? null : loadRecordsData(ctx, applicationId, v.projectId))),
@@ -143,7 +143,7 @@ async function loadAll(ctx: StaffContext, applicationId: string) {
     determinations,
     mapAmendment,
     municipalities,
-    followUps,
+    ...followUpPanels,
   }
 }
 
