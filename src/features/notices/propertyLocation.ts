@@ -98,6 +98,7 @@ export async function noticePlaceRecorded(db: DbOrTx, applicationId: string): Pr
 
 export async function noticePropertyLocation(db: DbOrTx, applicationId: string): Promise<string> {
   const location = await noticeLocationOf(db, applicationId)
-  if (location === null) return ''
-  return propertyLocationText(await siteAddressOf(db, applicationId), location)
+  const siteAddress = await siteAddressOf(db, applicationId)
+  if (location === null) return siteAddress.trim()
+  return propertyLocationText(siteAddress, location)
 }
