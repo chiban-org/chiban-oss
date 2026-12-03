@@ -57,3 +57,13 @@ export function reviewRefusal(error: string, dateField: string): ActionResult {
   if (field !== undefined) return refuseField(field[0], field[1])
   return { ok: false, error: REFUSALS[error] ?? errorCopy(error) }
 }
+
+export function standsCopy(nextDueOn: string | null): string {
+  return nextDueOn === null
+    ? 'The permit stands. The next review period starts when the permit is reinstated.'
+    : 'The permit stands and the next period has started.'
+}
+
+export function survivedCopy(nextDueOn: string | null): string {
+  return `Board's findings recorded. ${standsCopy(nextDueOn)}`
+}

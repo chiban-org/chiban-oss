@@ -11,7 +11,7 @@ import { recordConditionsSatisfied } from '@/features/permitReview/satisfied'
 import type { ActionResult } from '@/server/actionRunner'
 import { runStaffForm } from '@/server/formInput'
 import { applicationIdField } from './actionInput'
-import { reviewRefusal } from './permitReviewCopy'
+import { reviewRefusal, standsCopy, survivedCopy } from './permitReviewCopy'
 
 const PERIOD = {
   applicationId: applicationIdField(),
@@ -55,16 +55,6 @@ const REVOCATION_FORM = z.object({
   actedOn: civilDate("the date of the official's decision"),
   revoke: z.enum(['revoke', 'keep']),
 })
-
-function standsCopy(nextDueOn: string | null): string {
-  return nextDueOn === null
-    ? 'The permit stands. The next review period starts when the permit is reinstated.'
-    : 'The permit stands and the next period has started.'
-}
-
-function survivedCopy(nextDueOn: string | null): string {
-  return `Board's findings recorded. ${standsCopy(nextDueOn)}`
-}
 
 export async function recordCompliantReviewAction(formData: FormData): Promise<ActionResult> {
   return await runStaffForm(formData, COMPLIANT_FORM, async ({ db, actor, signal }, input) => {

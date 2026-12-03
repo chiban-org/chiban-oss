@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { feeAssessments } from '@/db/schema'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
+import { postEntry } from '@/features/ledger/postEntry'
 import { activePack } from '@/features/packs/registry'
 import { boardTypeBody, submitBoardApplication } from '@/test/boardFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
@@ -41,9 +42,8 @@ export async function publishMixedFees(): Promise<void> {
   )
 }
 
-export async function paidMixedRezoning(): Promise<string> {
-  const { db, world } = followUpContext()
-  const applicationId = await submitBoardApplication(db, world, MIXED_TYPE, '2027-03-02')
+async function mixedRezoningLines(applicationId: string) {
+  const { db } = followUpContext()
   const [assessment] = await db
     .select({ id: feeAssessments.id })
     .from(feeAssessments)
@@ -56,6 +56,12 @@ export async function paidMixedRezoning(): Promise<string> {
     feeCode,
     amountCents,
   })
+  return [line('application', 5000), line('clerk_filing', 4000), line('clerk_completion', 1000)]
+}
+
+export async function paidMixedRezoning(): Promise<string> {
+  const { db, world } = followUpContext()
+  const applicationId = await submitBoardApplication(db, world, MIXED_TYPE, '2027-03-02')
   const paid = await recordCounterPayment(
     db,
     world.staff,
@@ -63,15 +69,35 @@ export async function paidMixedRezoning(): Promise<string> {
       method: 'cash',
       amountCents: 10000,
       payerName: 'Pat Owner',
-      allocations: [
-        line('application', 5000),
-        line('clerk_filing', 4000),
-        line('clerk_completion', 1000),
-      ],
+      allocations: await mixedRezoningLines(applicationId),
     },
     signal,
     FOLLOW_UP_NOW,
   )
   if (!paid.ok) throw new AppError(ErrorIds.DB_INVARIANT, `payment failed: ${paid.error}`)
+  return applicationId
+}
+
+export async function cardPaidMixedRezoning(processorAccountId: string): Promise<string> {
+  const { db, world } = followUpContext()
+  const applicationId = await submitBoardApplication(db, world, MIXED_TYPE, '2027-03-02')
+  const allocations = await mixedRezoningLines(applicationId)
+  const posted = await db.transaction((tx) =>
+    postEntry(
+      tx,
+      {
+        entryType: 'payment',
+        method: 'card_online',
+        amountCents: 10000,
+        postedAt: FOLLOW_UP_NOW,
+        processor: { name: 'stripe', accountId: processorAccountId, objectId: 'pi_clerk' },
+        payerName: 'Pat Owner',
+        actor: { kind: 'user', userId: world.staff.userId },
+        allocations,
+      },
+      signal,
+    ),
+  )
+  if (!posted.ok) throw new AppError(ErrorIds.DB_INVARIANT, 'card payment failed')
   return applicationId
 }

@@ -3,18 +3,26 @@ import { restrictionFeeRefundDue } from '@/features/followUps/refundDue'
 import { refundRestrictionFees } from '@/features/followUps/restrictionRefund'
 import { feeBalance } from '@/features/ledger/feeBalance'
 import { setActivePackForTest } from '@/features/packs/registry'
+import type { BoardWorld } from '@/test/boardFixtures'
 import type { TestDb } from '@/test/db'
+import { createFakeProcessor } from '@/test/fakes/fakeProcessor'
 import { FOLLOW_UP_NOW, finalAction, setupFollowUpWorld } from '@/test/followUpFixtures'
-import { paidMixedRezoning, publishMixedFees } from '@/test/followUpMixedRefundFixtures'
+import {
+  cardPaidMixedRezoning,
+  paidMixedRezoning,
+  publishMixedFees,
+} from '@/test/followUpMixedRefundFixtures'
 import { staffActor } from '@/test/parcels'
+import { setupPayments } from '@/test/paymentFixtures'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
 const d = (s: string) => s as CivilDate
 let handle: TestDb
+let world: BoardWorld
 
 beforeEach(async () => {
-  ;({ handle } = await setupFollowUpWorld())
+  ;({ handle, world } = await setupFollowUpWorld())
   await publishMixedFees()
 })
 afterEach(async () => {
@@ -60,5 +68,26 @@ describe("refunding the clerk's fee from one receipt that also paid other fees",
       ok: false,
       error: 'forbidden',
     })
+  })
+
+  it('zeroes the clerk lines even while the card refund is still pending at the processor', async () => {
+    const { accountId } = await setupPayments(handle.db, world.admin)
+    const id = await cardPaidMixedRezoning(accountId)
+    await finalAction(id, 'approved', d('2027-05-03'))
+    const fake = createFakeProcessor()
+    fake.refundStatus = 'pending'
+    const finance = await staffActor(handle.db, 'finance')
+    expect(
+      await refundRestrictionFees(handle.db, finance, { applicationId: id }, signal, {
+        now: FOLLOW_UP_NOW,
+        processorFactory: () => fake,
+      }),
+    ).toEqual({ ok: true, value: { refundedCents: 5000, pending: true } })
+    const balance = await feeBalance(handle.db, id, signal)
+    expect(balance.lines.map((l) => [l.feeCode, l.assessedCents])).toEqual([
+      ['application', 5000],
+      ['clerk_filing', 0],
+      ['clerk_completion', 0],
+    ])
   })
 })
