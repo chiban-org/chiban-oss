@@ -2,39 +2,39 @@
 Applicant sees | Submitted
 Application type | Building permit
 Completed | none
-Detail | Marking the application complete meets its completeness review date.
+Detail | Marking the application complete records the date the application was complete.
 Pending | The application has not been marked complete.
 Received | 2027-03-02
 Staff step | none
 ## Complete 2027-03-02
-Marked | Marked complete. The completeness review date is met.
+Marked | Marked complete. The date the application was complete is recorded.
 ## Filed 2027-06-30
 Applicant sees | Submitted
 Application type | Building permit
 Completed | none
-Detail | Marking the application complete meets its completeness review date.
+Detail | Marking the application complete records the date the application was complete.
 Pending | The application has not been marked complete.
 Received | 2027-06-30
 Staff step | none
 ## Complete 2027-06-30
-Marked | Marked complete. The completeness review date is met.
+Marked | Marked complete. The date the application was complete is recorded.
 ## Filed 2027-07-02
 Applicant sees | Submitted
 Application type | Building permit
 Completed | none
-Detail | Marking the application complete meets its completeness review date.
+Detail | Marking the application complete records the date the application was complete.
 Pending | The application has not been marked complete.
 Received | 2027-07-02
 Staff step | none
 ## Complete 2027-07-02
-Marked | Marked complete. The completeness review date is met.
+Marked | Marked complete. The date the application was complete is recorded.
 ## Filed 2027-07-03
 Applicant sees | Submitted
 Application type | Building permit
 Completed | none
-Detail | Marking the application complete meets its completeness review date.
+Detail | Marking the application complete records the date the application was complete.
 Pending | The application has not been marked complete.
 Received | 2027-07-03
 Staff step | none
 ## Complete 2027-07-03
-Marked | Marked complete. The completeness review date is met.
+Marked | Marked complete. The date the application was complete is recorded.
