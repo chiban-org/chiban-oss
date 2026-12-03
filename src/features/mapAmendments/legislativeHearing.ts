@@ -30,7 +30,7 @@ export type HeldCouncilHearingError =
   | 'not_found'
   | 'invalid_state'
   | 'future_date'
-  | 'before_meeting'
+  | 'held_on_other_date'
 
 async function lockApplication(tx: Tx, applicationId: string): Promise<void> {
   await lockClosuresShared(tx)
@@ -170,7 +170,7 @@ export async function markLegislativeHearingHeld(
     const current = await lockCouncilHearing(tx, input.legislativeHearingId)
     if (current === null) return err('not_found')
     if (current.status !== 'scheduled') return err('invalid_state')
-    if (input.heldOn < current.hearingOn) return err('before_meeting')
+    if (input.heldOn !== current.hearingOn) return err('held_on_other_date')
     await tx
       .update(legislativeHearings)
       .set({ status: 'held', heldOn: input.heldOn })
