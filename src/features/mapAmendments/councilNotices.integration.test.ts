@@ -83,6 +83,38 @@ describe('the council hearing notices on the map amendment', () => {
     expect(after?.work.checklist.filter((i) => i.proof !== null)).toHaveLength(1)
   })
 
+  it('labels a recorded certificate of mailing with the mailed notice rule wording', async () => {
+    const council = await scheduleLegislativeHearing(
+      handle.db,
+      world.staff,
+      { applicationId: app, hearingOn: d('2027-05-06') },
+      signal,
+    )
+    if (!council.ok) throw new Error(JSON.stringify(council.error))
+    const certificate = await applicationDocument(handle.db, app, 'Certificate of mailing')
+    const status = await noticeStatus(handle.db, council.value.noticeSetId, signal)
+    const proved = await recordProof(
+      handle.db,
+      world.staff,
+      {
+        itemIds: status.items
+          .filter((i) => i.requirementKey === 'xx.ma.notice.council_mail')
+          .map((i) => i.itemId),
+        method: 'certificate_of_mailing',
+        reference: null,
+        effectiveOn: d('2027-04-20'),
+        documentId: certificate,
+      },
+      signal,
+      at('2027-04-20'),
+    )
+    expect(proved.ok).toBe(true)
+    const [listed] = await councilNotices()
+    expect(listed?.work.checklist.flatMap((i) => i.proof?.method ?? [])).toEqual([
+      'Certificate of mailing signed by the commission secretary',
+    ])
+  })
+
   it('lists no notices before a council hearing is set', async () =>
     expect(await councilNotices()).toEqual([]))
 })
