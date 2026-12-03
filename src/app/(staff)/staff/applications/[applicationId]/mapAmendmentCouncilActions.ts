@@ -1,8 +1,16 @@
 'use server'
 
 import { z } from 'zod'
+import { requiredStartTime } from '@/features/boards/meetingTime'
 import { parseConditions } from '@/features/decisions/formParsing'
-import { choice, civilDate, optionalText, recordId, wholeNumber } from '@/features/input/schemas'
+import {
+  choice,
+  civilDate,
+  optionalText,
+  recordId,
+  requiredText,
+  wholeNumber,
+} from '@/features/input/schemas'
 import {
   markLegislativeHearingHeld,
   moveLegislativeHearing,
@@ -51,12 +59,24 @@ export async function recordTransmittalAction(formData: FormData): Promise<Actio
 const SCHEDULE_FORM = z.object({
   applicationId: applicationIdField(),
   hearingOn: civilDate('the date of the council hearing'),
+  startsAt: requiredStartTime('the start time of the council hearing'),
+  location: requiredText('the place of the council hearing', { max: 200 }),
 })
 
 export async function scheduleCouncilHearingAction(formData: FormData): Promise<ActionResult> {
   return await runStaffForm(formData, SCHEDULE_FORM, async ({ db, actor, signal }, input) =>
     settled(
-      await scheduleLegislativeHearing(db, actor, input, signal),
+      await scheduleLegislativeHearing(
+        db,
+        actor,
+        {
+          applicationId: input.applicationId,
+          hearingOn: input.hearingOn,
+          startsAtMinute: input.startsAt,
+          location: input.location,
+        },
+        signal,
+      ),
       'Council hearing set. Its notices are listed under the map amendment.',
       'hearingOn',
     ),

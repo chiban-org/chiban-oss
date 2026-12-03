@@ -1694,6 +1694,8 @@ File: `data/legislative_hearings.ndjson`. Ordered by id.
 - `id`: uuid
 - `application_id`: uuid
 - `hearing_on`: date
+- `starts_at_minute`: integer, nullable
+- `location`: text, nullable
 - `status`: text
 - `moved_to`: uuid, nullable
 - `notice_set_id`: uuid

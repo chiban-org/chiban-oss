@@ -66,6 +66,8 @@ export const legislativeHearings = pgTable(
       .notNull()
       .references(() => applications.id),
     hearingOn: date('hearing_on', { mode: 'string' }).notNull(),
+    startsAtMinute: integer('starts_at_minute'),
+    location: text('location'),
     status: text('status', { enum: ['scheduled', 'moved', 'held'] }).notNull(),
     movedTo: uuid('moved_to'),
     noticeSetId: uuid('notice_set_id')

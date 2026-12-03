@@ -43,6 +43,19 @@ export function CouncilHearingForm({ applicationId }: { applicationId: string })
     >
       <input type="hidden" name="applicationId" value={applicationId} />
       <TextField label="Date of the council hearing" name="hearingOn" type="date" required />
+      <TextField
+        label="Start time of the council hearing"
+        name="startsAt"
+        type="time"
+        hint="In the town time zone. The mailed notices state it."
+        required
+      />
+      <TextField
+        label="Place of the council hearing"
+        name="location"
+        hint="The mailed notices state it."
+        required
+      />
     </ActionForm>
   )
 }

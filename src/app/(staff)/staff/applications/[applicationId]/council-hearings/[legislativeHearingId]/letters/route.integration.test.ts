@@ -49,7 +49,12 @@ beforeEach(async () => {
   const council = await scheduleLegislativeHearing(
     handle.db,
     world.staff,
-    { applicationId: app, hearingOn: '2027-05-06' as CivilDate },
+    {
+      applicationId: app,
+      hearingOn: '2027-05-06' as CivilDate,
+      startsAtMinute: 1110,
+      location: 'Council Chamber',
+    },
     signal,
   )
   if (!council.ok) throw new Error(JSON.stringify(council.error))

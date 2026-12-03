@@ -48,7 +48,12 @@ describe('the council hearing notices on the map amendment', () => {
     const council = await scheduleLegislativeHearing(
       handle.db,
       world.staff,
-      { applicationId: app, hearingOn: d('2027-05-06') },
+      {
+        applicationId: app,
+        hearingOn: d('2027-05-06'),
+        startsAtMinute: 1110,
+        location: 'Council Chamber',
+      },
       signal,
     )
     if (!council.ok) throw new Error(JSON.stringify(council.error))
@@ -87,7 +92,12 @@ describe('the council hearing notices on the map amendment', () => {
     const council = await scheduleLegislativeHearing(
       handle.db,
       world.staff,
-      { applicationId: app, hearingOn: d('2027-05-06') },
+      {
+        applicationId: app,
+        hearingOn: d('2027-05-06'),
+        startsAtMinute: 1110,
+        location: 'Council Chamber',
+      },
       signal,
     )
     if (!council.ok) throw new Error(JSON.stringify(council.error))

@@ -49,8 +49,8 @@ async function legislativeHearingOf(
     applicationId: row.applicationId,
     boardId: board?.id ?? null,
     date: row.hearingOn,
-    startsAtMinute: null,
-    location: null,
+    startsAtMinute: row.startsAtMinute,
+    location: row.location,
     kind: 'public_hearing',
   }
 }

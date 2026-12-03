@@ -81,7 +81,12 @@ async function councilHearing(hearingOn: string) {
   const made = await scheduleLegislativeHearing(
     handle.db,
     world.staff,
-    { applicationId: app, hearingOn: d(hearingOn) },
+    {
+      applicationId: app,
+      hearingOn: d(hearingOn),
+      startsAtMinute: 1110,
+      location: 'Council Chamber',
+    },
     signal,
   )
   if (!made.ok) throw new Error(`council hearing: ${JSON.stringify(made.error)}`)
@@ -177,7 +182,12 @@ describe('the transmittal and the council hearing', () => {
     const refused = await scheduleLegislativeHearing(
       handle.db,
       world.staff,
-      { applicationId: app, hearingOn: d('2027-05-06') },
+      {
+        applicationId: app,
+        hearingOn: d('2027-05-06'),
+        startsAtMinute: 1110,
+        location: 'Council Chamber',
+      },
       signal,
     )
     expect(refused.ok ? null : refused.error).toBe('not_transmitted')

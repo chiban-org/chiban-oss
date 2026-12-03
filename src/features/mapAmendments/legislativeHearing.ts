@@ -14,6 +14,11 @@ import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import { transmittalOf } from './transmittal'
 
+export interface CouncilHearingTimePlace {
+  startsAtMinute: number | null
+  location: string | null
+}
+
 export interface CouncilHearing {
   legislativeHearingId: string
   noticeSetId: string
@@ -39,7 +44,7 @@ async function lockApplication(tx: Tx, applicationId: string): Promise<void> {
 async function insertCouncilHearing(
   tx: Tx,
   actor: Actor,
-  input: { applicationId: string; hearingOn: CivilDate },
+  input: { applicationId: string; hearingOn: CivilDate } & CouncilHearingTimePlace,
   signal: AbortSignal,
 ): Promise<Result<CouncilHearing, DeriveError>> {
   const id = randomUUID()
@@ -59,6 +64,8 @@ async function insertCouncilHearing(
     id,
     applicationId: input.applicationId,
     hearingOn: input.hearingOn,
+    startsAtMinute: input.startsAtMinute,
+    location: input.location,
     status: 'scheduled',
     noticeSetId: derived.value.setId,
     recordedBy: actor.userId,
@@ -70,7 +77,12 @@ async function insertCouncilHearing(
       action: 'map_amendment.council_hearing',
       entityType: 'application',
       entityId: input.applicationId,
-      after: { legislativeHearingId: id, hearingOn: input.hearingOn },
+      after: {
+        legislativeHearingId: id,
+        hearingOn: input.hearingOn,
+        startsAtMinute: input.startsAtMinute,
+        location: input.location,
+      },
     },
     signal,
   )
@@ -92,7 +104,7 @@ async function lockCouncilHearing(tx: Tx, id: string): Promise<LegislativeHearin
 export async function scheduleLegislativeHearing(
   db: Db,
   actor: Actor,
-  input: { applicationId: string; hearingOn: CivilDate },
+  input: { applicationId: string; hearingOn: CivilDate; startsAtMinute: number; location: string },
   signal: AbortSignal,
 ): Promise<Result<CouncilHearing, DeriveError | 'forbidden' | 'not_transmitted'>> {
   signal.throwIfAborted()
@@ -122,7 +134,12 @@ export async function moveLegislativeHearing(
     const made = await insertCouncilHearing(
       tx,
       actor,
-      { applicationId: current.applicationId, hearingOn: input.hearingOn },
+      {
+        applicationId: current.applicationId,
+        hearingOn: input.hearingOn,
+        startsAtMinute: current.startsAtMinute,
+        location: current.location,
+      },
       signal,
     )
     if (!made.ok) return made

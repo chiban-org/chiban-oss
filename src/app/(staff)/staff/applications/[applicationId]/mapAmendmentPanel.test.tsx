@@ -196,4 +196,17 @@ describe('the map amendment panel', () => {
       screen.getByRole('link', { name: /Print the notice letters/ }).getAttribute('href'),
     ).toBe('/staff/applications/a1/council-hearings/c1/letters')
   })
+
+  it('asks for the time and place when staff set the council hearing', () => {
+    show({ ...DATA, council: { ...DATA.council, offersHearing: true } })
+    expect(screen.getByLabelText(/^Start time of the council hearing/).getAttribute('type')).toBe(
+      'time',
+    )
+    expect(
+      screen.getByLabelText(/^Start time of the council hearing/).hasAttribute('required'),
+    ).toBe(true)
+    expect(screen.getByLabelText(/^Place of the council hearing/).hasAttribute('required')).toBe(
+      true,
+    )
+  })
 })
