@@ -47,6 +47,7 @@ export type ScheduleError =
   | 'determination_missing'
   | 'property_location_missing'
   | 'list_out_of_date'
+  | 'list_missing_required_recipient'
   | { noBoard: BoardKind }
   | { filedTooLate: { lastFilingDay: CivilDate; earliestMeeting: CivilDate | null } }
   | { gateBlocked: GateResult[] }

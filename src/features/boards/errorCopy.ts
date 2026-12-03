@@ -64,6 +64,8 @@ const COPY: Record<string, string> = {
   no_issued_list: 'Issue the abutter list before scheduling a hearing.',
   list_out_of_date:
     'The abutter list was issued before the regional impact or water proximity finding. Draw and issue a new list first.',
+  list_missing_required_recipient:
+    'The issued abutter list leaves out a recipient the recorded determinations now require, such as a neighboring jurisdiction. Draw and issue a new list first.',
   determination_missing: 'Record the regional impact and water proximity determinations first.',
   property_location_missing:
     'Record the property location, with the cross streets, before notice is prepared.',
