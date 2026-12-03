@@ -171,6 +171,8 @@ describe('an appeal route that excludes classifications', () => {
 
   it('shows the window of the route that applies to the classification, not the pack-wide rule', async () => {
     await setup(windowPerClassification())
-    expect((await observed()).status).toBe('Not appealed. The appeal window ends March 8, 2027.')
+    const { status, window } = await observed()
+    expect(window).toBe('March 10, 2027')
+    expect(status).toBe('Not appealed. The appeal window ends March 10, 2027.')
   })
 })
