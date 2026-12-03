@@ -15,6 +15,7 @@ import {
 import { type ActionResult, errorCopy } from '@/server/actionRunner'
 import { refuseField, runStaffForm } from '@/server/formInput'
 import { applicationIdField } from './actionInput'
+import { releaseInput } from './followUpReleaseInput'
 
 const FILING_FORM = z.object({
   applicationId: applicationIdField(),
@@ -52,18 +53,22 @@ const AMENDMENT_REFUSALS: Readonly<Record<string, string>> = {
   description_required: 'Describe what changed in the restriction.',
 }
 
-function releaseOf(input: z.output<typeof FILING_FORM>) {
-  if (input.releaseFiledOn === null && input.releaseReference === null) return {}
-  return {
-    release: {
-      filedOn: input.releaseFiledOn ?? input.filedOn,
-      reference: input.releaseReference ?? '',
-    },
-  }
+const RELEASE_FIELD_COPY: Readonly<Record<string, string>> = {
+  releaseFiledOn: 'Enter the date the release was filed.',
+  releaseReference: 'Enter the book and page or instrument number of the release.',
+}
+
+const RELEASE_DATE_COPY: Readonly<Record<string, string>> = {
+  release_future_date: FUTURE,
+  release_before_certificate:
+    'Enter a release date on or after the date the earlier certificate was filed.',
+  release_before_amendment: 'Enter a release date on or after the amendment.',
 }
 
 export async function recordFollowUpFilingAction(formData: FormData): Promise<ActionResult> {
   return await runStaffForm(formData, FILING_FORM, async ({ db, actor, signal }, input) => {
+    const release = releaseInput(input)
+    if (!release.ok) return refuseField(release.error, RELEASE_FIELD_COPY[release.error] ?? '')
     const result = await recordFollowUpFiling(
       db,
       actor,
@@ -73,7 +78,7 @@ export async function recordFollowUpFilingAction(formData: FormData): Promise<Ac
         filedOn: input.filedOn,
         reference: input.reference,
         documentId: input.documentId,
-        ...releaseOf(input),
+        ...release.value,
       },
       signal,
     )
@@ -87,6 +92,8 @@ export async function recordFollowUpFilingAction(formData: FormData): Promise<Ac
     if (result.error === 'before_final_action') {
       return refuseField('filedOn', 'Enter a date on or after the final action.')
     }
+    const releaseDate = RELEASE_DATE_COPY[result.error]
+    if (releaseDate !== undefined) return refuseField('releaseFiledOn', releaseDate)
     if (result.error === 'reference_required') {
       return refuseField('reference', 'Enter the book and page or instrument number.')
     }
