@@ -64,6 +64,16 @@ const sidebars: SidebarsConfig = {
         collapsed: false,
         items: ['state-packs/maine/starters', 'state-packs/maine/deadlines'],
       },
+      {
+        type: 'category',
+        label: 'Kentucky',
+        collapsed: false,
+        items: [
+          'state-packs/kentucky/starters',
+          'state-packs/kentucky/deadlines',
+          'state-packs/kentucky/duties-outside-chiban',
+        ],
+      },
       'state-packs/writing-a-pack',
     ]),
     section('Reference', [

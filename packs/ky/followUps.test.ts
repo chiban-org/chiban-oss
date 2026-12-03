@@ -54,6 +54,7 @@ describe('Kentucky land use restriction follow-ups', () => {
       if (want === undefined) continue
       expect(c.landUseRestriction).toBe(want.landUseRestriction)
       expect(c.mandatoryRuleKeys).toEqual(expect.arrayContaining([...want.ruleKeys]))
+      expect(c.restrictionExemptDetermination).toBe(want.restrictionExemptDetermination)
     }
     expect(Object.keys(KY_RESTRICTION_CLASSIFICATIONS)).toContain('ky.map_amendment')
     const mapAmendment = KY.manifest.classifications.find((c) => c.key === 'ky.map_amendment')

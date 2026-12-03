@@ -3,6 +3,7 @@ import type { Db } from '@/db/client'
 import { syncPackBoardKeys } from '@/features/boards/packBoardKeys'
 import { type DemoUser, demoUsers, seedTownAndUsers } from '@/features/demo/demoUsers'
 import { DEMO_DOMAIN } from '@/features/demo/domain'
+import { seedKentuckyDemo } from '@/features/demo/ky/seedKentuckyDemo'
 import { seedMaineDemo } from '@/features/demo/me/seedMaineDemo'
 import {
   applyOverlayAfterStory,
@@ -91,6 +92,7 @@ export async function seedDemo(
   signal.throwIfAborted()
   await syncPackBoardKeys(db, signal)
   if (activePack().manifest.id === 'me') return await seedMaineDemo(db, signal, deps)
+  if (activePack().manifest.id === 'ky') return await seedKentuckyDemo(db, signal, deps)
   const name = overlayTownName(deps.overlay)
   const base = await seedTownAndUsers(db, { name, stateCode: 'NH', users: demoUsers() }, signal)
   const overlay =

@@ -1,4 +1,5 @@
 import { KY_ABUTTER_PARAMS } from '@packs/ky/abutters/params'
+import { KY_AGENCY_RECIPIENTS } from '@packs/ky/agencyRecipients'
 import { KY_BOARD_TYPES } from '@packs/ky/boardSchema'
 import { KY_CLASSIFICATIONS } from '@packs/ky/classifications'
 import { KY_CODE_EDITIONS } from '@packs/ky/codeEditions'
@@ -6,20 +7,27 @@ import { KY_DETERMINATIONS } from '@packs/ky/determinations'
 import { KY_LOCAL_OPTIONS } from '@packs/ky/localOptions'
 import { KY_RECORD_SERIES, KY_RECORD_SERIES_DEFAULTS } from '@packs/ky/recordSeries'
 import { KY_ROLES } from '@packs/ky/roles'
+import { KY_BOA_APPEAL_RULES } from '@packs/ky/rules/appeals'
 import { BOARD_OF_ADJUSTMENT_RULES } from '@packs/ky/rules/boardOfAdjustment'
+import { KY_BOA_NOTICE_RULES } from '@packs/ky/rules/boardOfAdjustmentNotices'
 import { KY_CITATION_RULES } from '@packs/ky/rules/citations'
+import { KY_ENFORCEMENT_RULES } from '@packs/ky/rules/enforcement'
 import { KY_FOLLOW_UP_RULES } from '@packs/ky/rules/followUps'
 import { KY_MA_CLOCKS } from '@packs/ky/rules/mapAmendment'
 import { KY_MA_NOTICE_LEADS, KY_MA_NOTICES } from '@packs/ky/rules/mapAmendmentNotices'
 import { KY_PERMIT_REVIEW_RULES } from '@packs/ky/rules/permitReview'
+import { KY_PLAT_RULES } from '@packs/ky/rules/plats'
 import { RECORDS_RULES } from '@packs/ky/rules/records'
 import type { PackManifest } from '@/features/packs/schema'
 
 export const KY_PACK_MANIFEST: PackManifest = {
   id: 'ky',
-  version: '0.11.0',
+  version: '0.12.0',
   rules: [
     ...BOARD_OF_ADJUSTMENT_RULES,
+    ...KY_BOA_NOTICE_RULES,
+    ...KY_BOA_APPEAL_RULES,
+    ...KY_PLAT_RULES,
     ...RECORDS_RULES,
     ...KY_MA_CLOCKS,
     ...KY_MA_NOTICE_LEADS,
@@ -27,6 +35,7 @@ export const KY_PACK_MANIFEST: PackManifest = {
     ...KY_FOLLOW_UP_RULES,
     ...KY_PERMIT_REVIEW_RULES,
     ...KY_CITATION_RULES,
+    ...KY_ENFORCEMENT_RULES,
   ],
   classifications: KY_CLASSIFICATIONS,
   codeEditions: KY_CODE_EDITIONS,
@@ -36,6 +45,6 @@ export const KY_PACK_MANIFEST: PackManifest = {
   roles: KY_ROLES,
   localOptions: KY_LOCAL_OPTIONS,
   determinations: KY_DETERMINATIONS,
-  agencyRecipients: [],
+  agencyRecipients: KY_AGENCY_RECIPIENTS,
   boardTypes: KY_BOARD_TYPES,
 }

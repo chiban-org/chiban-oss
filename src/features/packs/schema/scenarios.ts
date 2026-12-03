@@ -47,6 +47,7 @@ export interface ScenarioDecisionCase {
   readonly significant: boolean | null
   readonly finalMunicipalApproval: boolean
   readonly filedOn: CivilDate | null
+  readonly noticeProvedOn?: CivilDate
 }
 export interface ScenarioDecisionFacts {
   readonly outcome?: string

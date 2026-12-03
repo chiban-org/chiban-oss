@@ -73,7 +73,7 @@ The application image reference, pinned by digest. The bundled Compose file sets
 
 Optional. Default: `nh`. Text matching `^[a-z][a-z0-9]*$`.
 
-The id of the state pack the application, the worker and the command-line tools load, such as `nh`. It is read when the server runs, not when the image is built, and an id no pack has stops the first request that needs the pack. Blank means `nh`.
+The id of the state pack the application, the worker and the command-line tools load: `nh`, `me` or `ky`. It is read when the server runs, not when the image is built, and an id no pack has stops the first request that needs the pack. Blank means `nh`.
 
 ### `MAX_UPLOAD_BYTES`
 

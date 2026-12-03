@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { kyLegalHolidays } from './holidays'
+import { KY_HOLIDAY_CITATION, KY_THANKSGIVING_NAME, kyLegalHolidays } from './holidays'
 
 describe('Kentucky legal holidays', () => {
   it('lists the KRS 2.110 holidays for 2027 on their own dates', () => {
@@ -30,5 +30,22 @@ describe('Kentucky legal holidays', () => {
   it('gives every holiday a distinct key', () => {
     const keys = kyLegalHolidays(2027).map((h) => h.key)
     expect(new Set(keys).size).toBe(keys.length)
+  })
+
+  it('does not observe a Sunday holiday on Monday', () => {
+    const dates = kyLegalHolidays(2027).map((h) => h.date)
+    expect(dates).toContain('2027-07-04')
+    expect(dates).not.toContain('2027-07-05')
+  })
+
+  it('names the thanksgiving day as phase 1 does', () => {
+    expect(kyLegalHolidays(2027).find((h) => h.date === '2027-11-25')?.name).toBe(
+      KY_THANKSGIVING_NAME,
+    )
+  })
+
+  it('cites KRS 2.110(1) on every entry', () => {
+    expect(KY_HOLIDAY_CITATION).toBe('KRS 2.110(1)')
+    expect(new Set(kyLegalHolidays(2027).map((h) => h.citation))).toEqual(new Set(['KRS 2.110(1)']))
   })
 })

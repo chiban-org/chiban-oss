@@ -1,27 +1,13 @@
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import { ATTESTATION_TEXT, type StarterBundle } from '@/features/packs/schema'
-import type { TextTemplateBody } from '@/features/templates/templateSchema'
 import { KY_CLASSIFICATIONS } from '../classifications'
 import { KY_RESTRICTION_FEE_LINES } from '../restrictionFee'
+import { KY_MAP_AMENDMENT_TEMPLATES } from './boards/mapAmendmentTemplates'
 
 export const KY_MA_CLASSIFICATION_KEY = 'ky.map_amendment'
 export const KY_MA_TYPE_KEY = 'MA'
 
-const SIGN_TEXT =
-  '{{town.name}}\n\nNotice of a proposed map amendment\n\n{{application.typeLabel}} {{application.number}} asks to change the zoning map for this property: {{notice.propertyLocation}}.\n\nApplicant {{party.applicant.name}}.'
-
-const HEARING_NOTICE_TEXT =
-  '{{town.name}}\n\nNotice of {{hearing.kindPhrase}}\n\nDate of this notice: {{notice.issuedOn}}\n\nThe {{board.name}} will hold a {{hearing.kindPhrase}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, a proposed change to the zoning map for property located at {{notice.propertyLocation}}. Applicant {{party.applicant.name}}.'
-
-const TEMPLATES: TextTemplateBody[] = [
-  { key: 'ma-sign', label: 'Map amendment sign', kind: 'letter', body: SIGN_TEXT },
-  {
-    key: 'ma-hearing-notice',
-    label: 'Map amendment hearing notice',
-    kind: 'hearing_notice',
-    body: HEARING_NOTICE_TEXT,
-  },
-]
+const TEMPLATES = KY_MAP_AMENDMENT_TEMPLATES
 
 const WORKFLOW: ApplicationTypeBody['workflow'] = {
   allowsDirectIssue: false,

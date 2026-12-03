@@ -75,7 +75,6 @@ export function ContractorAccountFields({
       <TextField
         label="License number"
         name="licenseNumber"
-        required
         value={license}
         onChange={(event) => setLicense(event.currentTarget.value)}
       />

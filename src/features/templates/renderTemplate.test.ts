@@ -40,6 +40,8 @@ describe('renderTemplate', () => {
       'application.issuedOn',
       'application.expiresOn',
       'application.description',
+      'application.currentZone',
+      'application.proposedZone',
       'parcel.displayId',
       'parcel.siteAddress',
       'parcel.ownerName',
@@ -88,6 +90,7 @@ describe('renderTemplate', () => {
       'signer.plumbing_inspector.name',
       'signer.plumbing_inspector.title',
       'permit.contractorWithLicense',
+      'permit.zoningSection',
       'fees.status',
       'certificate.number',
       'certificate.issuedOn',
@@ -138,6 +141,8 @@ describe('renderTemplate', () => {
       'finalOrder.remedy',
       'finalOrder.remedyDueOn',
       'notice.propertyLocation',
+      'transmittal.recommendationLine',
+      'transmittal.legislativeLine',
     ])
   })
 

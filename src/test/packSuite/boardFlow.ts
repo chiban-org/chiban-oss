@@ -166,7 +166,7 @@ export async function decidedBoardCase(
     world,
     scheduled.applicationId,
     scheduled.noticeSetId,
-    NOTICE_PROOF_EFFECTIVE_ON,
+    c.noticeProvedOn ?? NOTICE_PROOF_EFFECTIVE_ON,
     now,
   )
   const noticed = await markProperlyNoticed(db, world.staff, scheduled.hearingId, signal, now)

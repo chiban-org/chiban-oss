@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { TablePager } from '@/components/dataTable/TablePager'
 import { SectionHeader } from '@/components/layout/ListHeader'
 import { DescriptionList } from '@/components/ui/description-list'
+import { LOCAL_OFFICIALS_LINE } from '@/features/abutters/agencies'
 import { pagerLinks } from '@/features/dataTable/pageSlice'
 import type { TableParams } from '@/features/dataTable/params'
 import { NOTICE_CONTACTS_PATH } from '@/features/rosters/links'
@@ -48,6 +49,27 @@ export function GapsSection({ view, params }: { view: RostersView; params: Table
   )
 }
 
+function ContactList({ contacts }: { contacts: RostersView['regionalContacts'] }) {
+  return (
+    <DescriptionList
+      labelWidth="wide"
+      items={contacts.map((c) => ({
+        label: c.role,
+        value:
+          c.lines.length === 0 ? (
+            <span className="text-muted-foreground">None on file</span>
+          ) : (
+            <ul className="m-0 grid list-none gap-1 p-0">
+              {c.lines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          ),
+      }))}
+    />
+  )
+}
+
 export function RegionalSection({ view }: { view: RostersView }) {
   return (
     <section aria-labelledby="regional">
@@ -56,22 +78,13 @@ export function RegionalSection({ view }: { view: RostersView }) {
         title="Regional and state contacts"
         lead={regionalSectionLine()}
       />
-      <DescriptionList
-        labelWidth="wide"
-        items={view.regionalContacts.map((c) => ({
-          label: c.role,
-          value:
-            c.lines.length === 0 ? (
-              <span className="text-muted-foreground">None on file</span>
-            ) : (
-              <ul className="m-0 grid list-none gap-1 p-0">
-                {c.lines.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            ),
-        }))}
-      />
+      <ContactList contacts={view.regionalContacts} />
+      {view.localContacts.length === 0 ? null : (
+        <>
+          <SectionHeader id="local-officials" title="Local officials" lead={LOCAL_OFFICIALS_LINE} />
+          <ContactList contacts={view.localContacts} />
+        </>
+      )}
       {view.canEditSettings ? (
         <p>
           <Link href="/staff/settings/regional_contacts">Change these in Settings</Link>

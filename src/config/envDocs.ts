@@ -54,7 +54,7 @@ export const ENV_DOCS = {
   },
   CHIBAN_PACK: {
     group: 'core',
-    text: 'The id of the state pack the application, the worker and the command-line tools load, such as `nh`. It is read when the server runs, not when the image is built, and an id no pack has stops the first request that needs the pack. Blank means `nh`.',
+    text: 'The id of the state pack the application, the worker and the command-line tools load: `nh`, `me` or `ky`. It is read when the server runs, not when the image is built, and an id no pack has stops the first request that needs the pack. Blank means `nh`.',
   },
   MAX_UPLOAD_BYTES: {
     group: 'core',

@@ -15,6 +15,11 @@ function contractorWithLicense(data: PermitData): string {
     : `${data.contractorName} (license ${data.licenseNumber})`
 }
 
+function zoningSection(data: PermitData): string {
+  const section = data.application.values.zoning_section
+  return typeof section === 'string' ? section.trim() : ''
+}
+
 function codeEditionLabel(data: PermitData): string {
   if (!isBuildingPermit(data.application.typeBody.classification)) return ''
   return data.codeEdition === '' ? NOT_RECORDED : data.codeEdition
@@ -38,6 +43,7 @@ export async function permitDocumentInput(
         ...mergeContextOf(data),
         'codeEdition.label': codeEditionLabel(data),
         'permit.contractorWithLicense': contractorWithLicense(data),
+        'permit.zoningSection': zoningSection(data),
         'fees.status': data.feeStatus,
       },
       conditions: data.conditions,

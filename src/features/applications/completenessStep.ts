@@ -28,6 +28,7 @@ export function completenessStepFor(
 ): CompletenessStep {
   const key = classification ?? undefined
   if (isBuildingPermit(key)) {
+    if (pack.roles.rules.buildingPermitDecision === null) return 'meets_completeness_clock'
     return buildingPermitDecisionRunsFromReceipt(pack)
       ? 'decision_clock_running'
       : 'starts_decision_clock'
@@ -38,11 +39,22 @@ export function completenessStepFor(
   return null
 }
 
-export function offersCompleteness(view: {
-  isBuildingPermit: boolean
-  classification?: string | null
-}): boolean {
-  return view.isBuildingPermit || completenessStepFor(view.classification) !== null
+function acceptedByStaff(classification: string | null | undefined, pack: Pack): boolean {
+  return pack.classifications.find((c) => c.key === classification)?.acceptance === 'staff'
+}
+
+export function offersCompleteness(
+  view: {
+    isBuildingPermit: boolean
+    classification?: string | null
+  },
+  pack: Pack = loadPack(),
+): boolean {
+  return (
+    view.isBuildingPermit ||
+    completenessStepFor(view.classification, pack) !== null ||
+    acceptedByStaff(view.classification, pack)
+  )
 }
 
 export interface CompletenessCopy {
@@ -61,6 +73,18 @@ const COMPLETENESS_CLOCK_COPY: CompletenessCopy = {
   pending: 'The application has not been marked complete.',
   detail: 'Marking the application complete meets its completeness review date.',
   marked: 'Marked complete. The completeness review date is met.',
+}
+
+const RECORDS_COMPLETION_COPY: CompletenessCopy = {
+  pending: 'The application has not been marked complete.',
+  detail: 'Marking the application complete records the date the application was complete.',
+  marked: 'Marked complete. The date the application was complete is recorded.',
+}
+
+function declaresCompletenessDate(classification: string | null | undefined, pack: Pack): boolean {
+  return classificationClocks(classification ?? undefined, pack).some(
+    (r) => r.satisfiedByCompletion === true,
+  )
 }
 
 function runningDecisionCopy(due: string | null): CompletenessCopy {
@@ -91,7 +115,9 @@ export function completenessCopy(
   if (view.isBuildingPermit && step === 'decision_clock_running') {
     return runningDecisionCopy(decisionDue(view, pack))
   }
-  return !view.isBuildingPermit && step === 'meets_completeness_clock'
+  if (step === null && acceptedByStaff(view.classification, pack)) return RECORDS_COMPLETION_COPY
+  if (step !== 'meets_completeness_clock') return DECISION_CLOCK_COPY
+  return declaresCompletenessDate(view.classification, pack)
     ? COMPLETENESS_CLOCK_COPY
-    : DECISION_CLOCK_COPY
+    : RECORDS_COMPLETION_COPY
 }

@@ -1,4 +1,4 @@
-import { packAgencies } from '@/features/abutters/agencies'
+import { agencyScope, packAgencies } from '@/features/abutters/agencies'
 import { primaryAbutterParams, supportsProjection } from '@/features/abutters/packParams'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import { boardBehaviour } from '@/features/boards/boardFunctions'
@@ -19,7 +19,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import { packRoles } from '@/features/packs/roles'
 import { policyText, ruleSummary } from '@/features/packs/ruleSummary'
-import type { BoardKind, ClockRule, PackRule } from '@/features/packs/schema'
+import type { AgencyScope, BoardKind, ClockRule, PackRule } from '@/features/packs/schema'
 import type { TemplateBuilderData } from '@/features/templates/builderData'
 import { MERGE_FIELDS } from '@/features/templates/mergeFields'
 import { lowerFirst, words } from '@/lib/words'
@@ -45,10 +45,15 @@ export function editorBoards(rows: readonly BoardRow[]): EditorBoard[] {
 export interface EditorAgency {
   key: string
   label: string
+  scope: AgencyScope
 }
 
 export function editorAgencies(): EditorAgency[] {
-  return packAgencies().map(({ key, label }) => ({ key, label }))
+  return packAgencies().map((agency) => ({
+    key: agency.key,
+    label: agency.label,
+    scope: agencyScope(agency),
+  }))
 }
 
 export interface EditorContext {

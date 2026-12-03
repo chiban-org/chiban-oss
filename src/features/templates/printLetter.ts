@@ -9,7 +9,11 @@ import { LETTER_PRINTED_ACTION } from '@/features/documents/evidence'
 import type { DocKind } from '@/features/documents/types'
 import { mayUploadTo } from '@/features/documents/uploadAccess'
 import { storeGeneratedBytes } from '@/features/files/ingest'
-import { noticePropertyLocation } from '@/features/notices/propertyLocation'
+import {
+  type TransmittalWords,
+  transmittalWordsOf,
+} from '@/features/mapAmendments/transmittalWords'
+import { letterPropertyLocation } from '@/features/notices/propertyLocation'
 import { documentFrame } from '@/features/pdf/documentFrame'
 import { loadPermitData, mergeContextOf, type PermitData } from '@/features/permits/permitData'
 import type { ObjectStore } from '@/features/storage/objectStore'
@@ -62,6 +66,13 @@ function letterDocKind(data: PermitData): DocKind {
     : 'board_material'
 }
 
+function transmittalFields(words: TransmittalWords) {
+  return {
+    'transmittal.recommendationLine': words.recommendationLine,
+    'transmittal.legislativeLine': words.legislativeLine,
+  }
+}
+
 async function renderLetter(
   db: DbOrTx,
   data: PermitData,
@@ -75,7 +86,8 @@ async function renderLetter(
     context: {
       values: {
         ...mergeContextOf(data),
-        'notice.propertyLocation': await noticePropertyLocation(db, data.application.id),
+        'notice.propertyLocation': await letterPropertyLocation(db, data.application.id),
+        ...transmittalFields(await transmittalWordsOf(db, data.application.id)),
       },
       conditions: data.conditions,
     },

@@ -5,6 +5,7 @@ const SERVER_START_TIMEOUT_MS = 5 * 60 * 1000
 const PHONE_SPECS = '**/*.phone.spec.ts'
 const DEMO_SPECS = '**/*.demo.spec.ts'
 const MAINE_SPECS = '**/*.me.spec.ts'
+const KENTUCKY_SPECS = '**/*.ky.spec.ts'
 
 export default defineConfig({
   testDir: './e2e',
@@ -23,13 +24,13 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: [PHONE_SPECS, DEMO_SPECS, MAINE_SPECS],
+      testIgnore: [PHONE_SPECS, DEMO_SPECS, MAINE_SPECS, KENTUCKY_SPECS],
       use: { ...devices['Desktop Chrome'] },
     },
     {
       name: 'phone',
       testMatch: PHONE_SPECS,
-      testIgnore: MAINE_SPECS,
+      testIgnore: [MAINE_SPECS, KENTUCKY_SPECS],
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 390, height: 844 },

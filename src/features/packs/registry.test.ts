@@ -57,7 +57,7 @@ describe('pack registry', () => {
       expect(activePack()).toBe(XX_PACK)
       expect(loadPack().id).toBe('xx')
       expect(loadPack().rules.map((r) => r.key)).toContain('xx.bp.decision')
-      expect(packInfo()).toMatchObject({ id: 'xx', version: '0.11.0' })
+      expect(packInfo()).toMatchObject({ id: 'xx', version: '0.12.0' })
       expect(activePack().counting.dayCounting.citation).toBe('Vellmora Calendar Act 2')
       expect(packHolidayCalendar().holidayName('2027-03-03' as CivilDate)).toBe('Founding Day')
     })
@@ -76,6 +76,18 @@ describe('pack registry', () => {
       r.when?.finalReviewBoard === undefined ? [] : [r.when.finalReviewBoard],
     )
     expect(named.filter((kind) => !declared.includes(kind))).toEqual([])
+  })
+
+  it.each([
+    ['nh'],
+    ['me'],
+    ['ky'],
+    ['xx'],
+  ])('names only declared classifications in appeal route exclusions for %s', (id) => {
+    const pack = id === 'xx' ? XX_PACK : packById(id)
+    const declared = pack.manifest.classifications.map((c) => c.key)
+    const named = pack.appealRoutes.flatMap((r) => r.excludedClassifications ?? [])
+    expect(named.filter((key) => !declared.includes(key))).toEqual([])
   })
 
   it('validates the overriding pack with the manifest schema', () => {

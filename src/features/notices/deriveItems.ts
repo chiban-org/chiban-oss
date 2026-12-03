@@ -72,7 +72,7 @@ function publicChoices(notice: PublicNotice | null): PlanInput['publicChoice'][]
 
 interface Context {
   classification: ProceedingClassification
-  list: NonNullable<Awaited<ReturnType<typeof currentIssuedList>>>
+  recipients: NonNullable<Awaited<ReturnType<typeof currentIssuedList>>>['snapshot']['recipients']
   flags: DeterminationFlags
   options: LocalOptionValues
   notice: PublicNotice | null
@@ -80,6 +80,26 @@ interface Context {
   calendar: TownCalendar
   all: NoticeRequirementRule[]
   signAddress: string | null
+}
+
+export function mailsToNoOne(classification: ProceedingClassification): boolean {
+  return (
+    classification.hearingNoticeWithoutAbutters === true &&
+    classification.abutters === null &&
+    noticeRequirementRules(classification).every((rule) => !('roles' in rule.recipients))
+  )
+}
+
+async function issuedRecipients(
+  tx: Tx,
+  applicationId: string,
+  classification: ProceedingClassification,
+  signal: AbortSignal,
+): Promise<Result<Context['recipients'], DeriveError>> {
+  const list = await currentIssuedList(tx, applicationId, signal)
+  if (list === null) return mailsToNoOne(classification) ? ok([]) : err('no_issued_list')
+  if (!(await drawnForCurrentParcels(tx, list, signal))) return err('list_out_of_date')
+  return ok(list.snapshot.recipients)
 }
 
 async function loadContext(
@@ -93,9 +113,8 @@ async function loadContext(
   const pack = loadPack()
   const classification = pack.classifications.find((c) => c.key === app.typeBody.classification)
   if (classification === undefined) return err('not_found')
-  const list = await currentIssuedList(tx, applicationId, signal)
-  if (list === null) return err('no_issued_list')
-  if (!(await drawnForCurrentParcels(tx, list, signal))) return err('list_out_of_date')
+  const recipients = await issuedRecipients(tx, applicationId, classification, signal)
+  if (!recipients.ok) return recipients
   const all = noticeRequirementRules(classification)
   const options = optionSnapshotOf(app)
   const enabled = enabledUnder(all, options)
@@ -117,7 +136,17 @@ async function loadContext(
   const signAddress = all.some((r) => r.channel === 'on_property_sign')
     ? await signSiteAddress(tx, applicationId, signal)
     : null
-  return ok({ classification, list, flags, options, notice, leads, calendar, all, signAddress })
+  return ok({
+    classification,
+    recipients: recipients.value,
+    flags,
+    options,
+    notice,
+    leads,
+    calendar,
+    all,
+    signAddress,
+  })
 }
 
 function rowsForRequirement(
@@ -153,9 +182,7 @@ function rowsForRequirement(
       continue
     }
     const wanted = new Set<string>(rule.recipients.roles)
-    for (const r of ctx.list.snapshot.recipients.filter((x) =>
-      x.roles.some((o) => wanted.has(o)),
-    )) {
+    for (const r of ctx.recipients.filter((x) => x.roles.some((o) => wanted.has(o)))) {
       rows.push(
         rowFor(rule, plan, setId, {
           recipientKey: r.key,
@@ -196,7 +223,7 @@ export async function deriveNoticeItems(
   const rows: ItemRow[] = []
   let publicPlan: PlannedRequirement | null = null
   const applicable = requirementsFor(ctx.classification, ctx.flags, input.stage, ctx.options)
-  const listed = ctx.list.snapshot.recipients
+  const listed = ctx.recipients
   if (rolesMissingFromList(ctx.classification, applicable, ctx.flags, listed).length > 0) {
     return err('list_missing_required_recipient')
   }

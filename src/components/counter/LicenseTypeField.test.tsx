@@ -35,7 +35,7 @@ describe('LicenseTypeField', () => {
     field('')
     const select = screen.getByLabelText<HTMLSelectElement>(/^License type( \*)?$/)
     expect(select.value).toBe('')
-    expect(select.required).toBe(true)
+    expect(select.required).toBe(false)
   })
 
   it('Other reveals a text field whose text is what gets stored', () => {

@@ -1,3 +1,4 @@
+import { KY_CONDITIONAL_USE_CASE } from '@packs/ky/scenarios/boardCases'
 import { ME_SUBDIVISION_SOURCE_WATER_CASE } from '@packs/me/scenarios/boardCases'
 import { NH_SITE_PLAN_WATER_CASE, NH_VARIANCE_REGIONAL_CASE } from '@packs/nh/scenarios/boardCases'
 import type { ScenarioBoardCase } from '@/features/packs/schema'
@@ -28,6 +29,22 @@ const NH_SITE_PLAN_DES_NOT_WITHIN: ScenarioBoardCase = {
 const ME_SUBDIVISION_NOT_IN_SOURCE_WATER: ScenarioBoardCase = {
   ...ME_SUBDIVISION_SOURCE_WATER_CASE,
   determinations: [{ key: 'me.source_water', answer: 'not_within', supplierKey: null }],
+}
+
+const KY_CONDITIONAL_USE_ADJOINING: ScenarioBoardCase = {
+  ...KY_CONDITIONAL_USE_CASE,
+  determinations: [
+    { key: 'ky.residential_district', answer: 'within_or_abutting', supplierKey: null },
+    { key: 'ky.adjoins_other_jurisdiction', answer: 'yes', supplierKey: null },
+  ],
+}
+
+const KY_CONDITIONAL_USE_NOT_ADJOINING: ScenarioBoardCase = {
+  ...KY_CONDITIONAL_USE_CASE,
+  determinations: [
+    { key: 'ky.residential_district', answer: 'within_or_abutting', supplierKey: null },
+    { key: 'ky.adjoins_other_jurisdiction', answer: 'no', supplierKey: null },
+  ],
 }
 
 export const RESOLVED_NOTICE_CASES = perPack<readonly ResolvedNoticeCase[]>(
@@ -101,6 +118,27 @@ export const RESOLVED_NOTICE_CASES = perPack<readonly ResolvedNoticeCase[]>(
       ],
     ],
     ['xx', NOT_APPLICABLE],
-    ['ky', NOT_APPLICABLE],
+    [
+      'ky',
+      [
+        {
+          label: 'resolved conditional use adjoining another planning unit',
+          board: KY_CONDITIONAL_USE_ADJOINING,
+          source: {
+            affectedMunicipalityKeys: [],
+            listedMunicipalities: [{ key: 'brindle_fork', relation: 'abutting' }],
+          },
+          shown: ['Administrative official', 'Tessaly County Planning Commission'],
+          absent: [],
+        },
+        {
+          label: 'resolved conditional use not adjoining another planning unit',
+          board: KY_CONDITIONAL_USE_NOT_ADJOINING,
+          source: NO_MUNICIPALITIES,
+          shown: ['Administrative official'],
+          absent: ['City of Brindle Fork', 'Tessaly County Planning Commission'],
+        },
+      ],
+    ],
   ],
 )

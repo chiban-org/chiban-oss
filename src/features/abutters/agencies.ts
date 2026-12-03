@@ -1,9 +1,24 @@
 import { proximityDetermination } from '@/features/determinations/declared'
 import { loadPack } from '@/features/packs/loadPack'
-import type { AgencyRecipient } from '@/features/packs/schema'
+import type { AgencyRecipient, AgencyScope } from '@/features/packs/schema'
+
+export const LOCAL_OFFICIALS_LINE =
+  'Chiban sends notice to each of these whenever a notice names them.'
 
 export function packAgencies(): readonly AgencyRecipient[] {
   return loadPack().agencyRecipients
+}
+
+export function agencyScope(agency: AgencyRecipient): AgencyScope {
+  return agency.scope ?? 'regional'
+}
+
+export function regionalAgencies(): readonly AgencyRecipient[] {
+  return packAgencies().filter((a) => agencyScope(a) === 'regional')
+}
+
+export function localOfficials(): readonly AgencyRecipient[] {
+  return packAgencies().filter((a) => agencyScope(a) === 'local')
 }
 
 export function agencyFor(key: string): AgencyRecipient | null {

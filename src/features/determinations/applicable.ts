@@ -35,6 +35,7 @@ function stageIndependentKeys(scope: DeterminationScope): string[] {
   const packRuleKeys = new Set(loadPack().rules.map((r) => r.key))
   return [
     ...(scope.classification.abutters?.conditionalRoles ?? []).map((c) => c.when),
+    ...(scope.classification.determinationKeys ?? []),
     ...scope.boundRuleKeys.filter((key) => packRuleKeys.has(key)).flatMap(clockDeterminationKeys),
   ].filter((key) => key !== regionalImpactDetermination()?.key)
 }

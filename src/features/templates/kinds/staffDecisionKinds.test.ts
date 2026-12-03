@@ -160,6 +160,22 @@ describe('staff decision kinds', () => {
     expect(of({})).toBe('')
   })
 
+  it('fills the current and proposed zones from the zoning answers', () => {
+    const data = {
+      application: {
+        values: { current_zone: 'R-1', requested_zone: 'B-2' },
+        number: 'MA-1',
+        typeBody: { label: 'Map amendment' },
+      },
+      conditions: [],
+    } as unknown as PermitData
+    const context = mergeContextOf(data)
+    expect(context['application.currentZone']).toBe('R-1')
+    expect(context['application.proposedZone']).toBe('B-2')
+    expect(APPLICATION_FIELDS).toContain('application.currentZone')
+    expect(APPLICATION_FIELDS).toContain('application.proposedZone')
+  })
+
   it('groups the incomplete notice fields with the application', () => {
     const groups = fieldGroups('incomplete_notice', {
       appealsBoardLabel: 'Appeals board',

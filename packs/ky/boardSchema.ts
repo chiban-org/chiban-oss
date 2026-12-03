@@ -1,5 +1,18 @@
 import type { BoardType } from '@/features/packs/schema'
 
+function advisory(key: string, label: string, description: string): BoardType {
+  return {
+    key,
+    function: 'advisory',
+    article: 'a',
+    label,
+    defaultShortName: label,
+    shortLabel: label,
+    abbreviation: label,
+    description,
+  }
+}
+
 export const KY_BOARD_TYPES: BoardType[] = [
   {
     key: 'planning_commission',
@@ -41,5 +54,45 @@ export const KY_BOARD_TYPES: BoardType[] = [
     shortLabel: 'Code Enforcement Board',
     abbreviation: 'CEB',
     description: 'Hears contested code enforcement citations under KRS 65.8801 to 65.8839.',
+  },
+  advisory(
+    'historic_district_commission',
+    'Historic Preservation Commission',
+    'Reviews changes to historic buildings and districts.',
+  ),
+  advisory(
+    'building_code_board_of_appeals',
+    'Building Code Appeals Board',
+    'Hears appeals of building code decisions where the city or county has set one up.',
+  ),
+  advisory(
+    'conservation_commission',
+    'Conservation Commission',
+    'Advises on wetlands, open space and conservation land.',
+  ),
+  advisory(
+    'heritage_commission',
+    'Heritage Commission',
+    'Advises on historic buildings, landmarks and local heritage.',
+  ),
+  advisory(
+    'agricultural_commission',
+    'Agricultural Commission',
+    'Advises on farmland and agricultural use.',
+  ),
+  advisory(
+    'housing_commission',
+    'Housing Commission',
+    'Advises on housing needs and affordable housing.',
+  ),
+  {
+    key: 'other',
+    function: 'advisory',
+    article: 'a',
+    label: 'Other board or committee',
+    defaultShortName: 'Board',
+    shortLabel: 'Board',
+    abbreviation: 'Board',
+    description: 'Any other city or county body that meets and keeps minutes.',
   },
 ]

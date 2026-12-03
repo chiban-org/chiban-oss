@@ -12,7 +12,7 @@ export const KY_CITATION_OPTIONS: OnOffOption[] = [
     label: 'The town has a code enforcement board',
     historyLabel: 'Code enforcement board',
     citation: { label: 'KRS 65.8808', url: KRS_65_8808 },
-    help: "Turn this on when the town's ordinance routes enforcement to a code enforcement board under KRS 65.8801 to 65.8839. A citation can only name a fine schedule entry whose ordinance section the town has confirmed makes each violation a civil offense, as KRS 65.8808(2) requires.",
+    help: "Turn this on when the town's ordinance routes enforcement to a code enforcement board under KRS 65.8801 to 65.8839. A citation can only name a fine schedule entry whose ordinance section the town has confirmed makes each violation a civil offense, as KRS 65.8808(2) requires. An ordinance may not make a violation a civil offense when the same conduct is also a criminal offense or a moving motor vehicle offense under the Kentucky Revised Statutes, except criminal littering under KRS 433.753 and littering of public waters under KRS 433.757 (KRS 65.8808(3)).",
     default: false,
     gates: NO_GATES,
   },

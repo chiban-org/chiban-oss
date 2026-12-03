@@ -184,6 +184,7 @@ export default async function StaffApplicationPage({ params }: Props) {
       finalLabel: ready.finalLabel,
     },
     lateAppeal: ready.lateAppeal,
+    legislative: ready.mapAmendment?.legislativeWait ?? null,
   })
   const plan = withLettersToMail(planned, ready.letters.letters)
   const parts = applicationPanels({ ...ready, hosted: hostedActions(plan) })

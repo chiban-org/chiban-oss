@@ -94,6 +94,22 @@ async function adoptOn(votedOn: string) {
 }
 
 describe('the KRS 100.2111 regime', () => {
+  it('puts the wait for a review request on the work card, then drops it once one is filed', async () => {
+    const waiting = await loadMapAmendmentPanel(
+      handle.db,
+      world.staff,
+      app,
+      signal,
+      at('2027-05-10'),
+    )
+    expect(waiting?.legislativeWait?.awaitingReview).toContain('May 25, 2027')
+    expect(
+      (await recordReviewRequest(handle.db, world.staff, request(), signal, at('2027-05-20'))).ok,
+    ).toBe(true)
+    const asked = await loadMapAmendmentPanel(handle.db, world.staff, app, signal, at('2027-05-20'))
+    expect(asked?.legislativeWait?.awaitingReview).toBeUndefined()
+  })
+
   it('binds no commission clock under the regime', async () =>
     expect(await clockRows(handle.db, app, 'xx.ma.commission')).toEqual([]))
 

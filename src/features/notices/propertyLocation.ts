@@ -101,3 +101,8 @@ export async function noticePropertyLocation(db: DbOrTx, applicationId: string):
   if (location === null) return ''
   return propertyLocationText(await siteAddressOf(db, applicationId), location)
 }
+
+export async function letterPropertyLocation(db: DbOrTx, applicationId: string): Promise<string> {
+  const recorded = await noticePropertyLocation(db, applicationId)
+  return recorded === '' ? (await siteAddressOf(db, applicationId)).trim() : recorded
+}

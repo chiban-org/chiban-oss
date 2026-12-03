@@ -48,7 +48,12 @@ export const PERMIT_KIND: DocumentKindDef = {
   title: 'Permit',
   record: 'Issued permit',
   scale: 'document',
-  fields: [...APPLICATION_FIELDS, 'permit.contractorWithLicense', 'fees.status'],
+  fields: [
+    ...APPLICATION_FIELDS,
+    'permit.contractorWithLicense',
+    'permit.zoningSection',
+    'fees.status',
+  ],
   sections: [],
   locked: [],
   defaultDoc: doc(...PERMIT_SUFFIX),
@@ -80,7 +85,12 @@ export const LETTER_KIND: DocumentKindDef = {
   title: 'Letter',
   record: 'Application',
   scale: 'document',
-  fields: [...APPLICATION_FIELDS, 'notice.propertyLocation'],
+  fields: [
+    ...APPLICATION_FIELDS,
+    'notice.propertyLocation',
+    'transmittal.recommendationLine',
+    'transmittal.legislativeLine',
+  ],
   sections: [],
   locked: [],
   defaultDoc: doc(

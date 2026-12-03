@@ -33,7 +33,6 @@ export function LicenseTypeField({
         <NativeSelect
           id={controlId}
           name={other ? undefined : 'licenseType'}
-          required
           value={choice}
           onChange={(event) => setChoice(event.target.value)}
         >

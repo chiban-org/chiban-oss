@@ -1,0 +1,13 @@
+## Clocks
+Board of Adjustment decision on an administrative appeal | KRS 100.263 | Application received | 2027-02-09 | 2027-04-12 | 2027-04-12 | 2027-04-10 | 60 calendar days after 2027-02-09. Start day excluded, last day included (KRS 446.030(1)(a)). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (KRS 446.030(1)(a)). | KRS 100.263 requires the board to decide the appeal within 60 days and states no consequence for a late decision. The appeal shows as overdue. | KRS 100.263 provides no extension. | overdue
+## State
+Applicant sees | Under review
+Application type | Administrative appeal
+Completed | none
+Received | 2027-02-09
+Staff step | none
+## Board panel
+Acceptance | none
+Board | Larkhaven Board of Adjustment
+Certification offered | no
+Exercise | none

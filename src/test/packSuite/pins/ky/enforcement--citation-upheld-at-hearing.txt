@@ -1,5 +1,6 @@
 ## Before the procedure
-Exposure | none
+Exposure | Statutory range, set by the court | none | 0
+Range | Violation of the zoning regulations, each day a separate offense: $10.00 to $500.00 per day
 Summary | Waiting on: Town. Send a notice of violation.
 Now | Send a notice of violation | Send a notice of violation | Town | none
 Due | none
@@ -132,7 +133,8 @@ Before the case goes to counsel | Finding recorded | done |
 Before the case goes to counsel | Notice of violation sent | open | 
 Before the case goes to counsel | Receipt of the notice recorded | open | 
 Held | none
-Exposure | none
+Exposure | Statutory range, set by the court | none | 0
+Range | Violation of the zoning regulations, each day a separate offense: $10.00 to $500.00 per day
 ## Plan on 2027-03-30
 Summary | Waiting on: Town. Record the fine payment. Court appeal window ends April 29, 2027, 30 days left.
 Now | Record the fine payment | Record the fine payment | Town | none
@@ -141,7 +143,8 @@ Before the case goes to counsel | Finding recorded | done |
 Before the case goes to counsel | Notice of violation sent | open | 
 Before the case goes to counsel | Receipt of the notice recorded | open | 
 Held | none
-Exposure | none
+Exposure | Statutory range, set by the court | none | 0
+Range | Violation of the zoning regulations, each day a separate offense: $10.00 to $500.00 per day
 ## Plan on 2027-04-30
 Summary | Waiting on: Town. Record the fine payment.
 Now | Record the fine payment | Record the fine payment | Town | none
@@ -150,4 +153,5 @@ Before the case goes to counsel | Finding recorded | done |
 Before the case goes to counsel | Notice of violation sent | open | 
 Before the case goes to counsel | Receipt of the notice recorded | open | 
 Held | none
-Exposure | none
+Exposure | Statutory range, set by the court | none | 0
+Range | Violation of the zoning regulations, each day a separate offense: $10.00 to $500.00 per day

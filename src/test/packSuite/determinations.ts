@@ -2,6 +2,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { recordRegionalImpactDetermination } from '@/features/building/regionalImpact'
 import {
+  packDeterminations,
   proximityDetermination,
   regionalImpactDetermination,
   supplierDetermination,
@@ -31,6 +32,31 @@ function answerOf<T extends string>(
   return found
 }
 
+async function recordDeclared(
+  db: Db,
+  world: SuiteWorld,
+  applicationId: string,
+  determination: ScenarioDetermination,
+  on: CivilDate,
+): Promise<void> {
+  const recorded = await recordDetermination(
+    db,
+    world.staff,
+    {
+      applicationId,
+      key: determination.key,
+      answer: determination.answer,
+      reason: '',
+      supplierKey: determination.supplierKey,
+    },
+    signal,
+    atSuiteTime(on),
+  )
+  if (!recorded.ok) {
+    throw new AppError(ErrorIds.DB_INVARIANT, `${determination.key} failed: ${recorded.error}`)
+  }
+}
+
 export async function recordScenarioDeterminations(
   db: Db,
   world: SuiteWorld,
@@ -55,23 +81,11 @@ export async function recordScenarioDeterminations(
       if (!recorded.ok) throw new AppError(ErrorIds.DB_INVARIANT, 'regional impact failed')
     } else if (determination.key === proximityDetermination()?.determination.key) {
       await recordDesProximity(db, world, applicationId, answerOf(determination, DES_ANSWERS), on)
-    } else if (determination.key === supplierDetermination()?.key) {
-      const recorded = await recordDetermination(
-        db,
-        world.staff,
-        {
-          applicationId,
-          key: determination.key,
-          answer: determination.answer,
-          reason: '',
-          supplierKey: determination.supplierKey,
-        },
-        signal,
-        atSuiteTime(on),
-      )
-      if (!recorded.ok) {
-        throw new AppError(ErrorIds.DB_INVARIANT, `source water failed: ${recorded.error}`)
-      }
+    } else if (
+      determination.key === supplierDetermination()?.key ||
+      packDeterminations().some((declared) => declared.key === determination.key)
+    ) {
+      await recordDeclared(db, world, applicationId, determination, on)
     } else {
       throw new AppError(ErrorIds.DB_INVARIANT, `unknown determination ${determination.key}`)
     }

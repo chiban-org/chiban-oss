@@ -4,14 +4,14 @@ export const RECORDS_TITLE = perPack<string>('RECORDS_TITLE', [
   ['nh', 'Right-to-Know requests'],
   ['me', 'FOAA requests'],
   ['xx', 'Open Records inquiries'],
-  ['ky', 'open records requests'],
+  ['ky', 'Open Records requests'],
 ])
 
 export const PENDING_COPY = perPack<string>('PENDING_COPY', [
   ['nh', 'The application has not been marked complete, so the decision clock has not started.'],
   ['me', 'The decision deadline already runs from filing'],
   ['xx', 'The application has not been marked complete, so the decision clock has not started.'],
-  ['ky', 'The application has not been marked complete, so the decision clock has not started.'],
+  ['ky', 'The application has not been marked complete.'],
 ])
 
 export const DUE_DATE_MUST_SHOW = perPack<readonly string[]>('DUE_DATE_MUST_SHOW', [
@@ -44,7 +44,15 @@ export const ENFORCEMENT_MUST_SHOW = perPack<Readonly<Record<string, readonly st
     ['nh', { 'zoning order served': ['## Plan on 2027-03-22'] }],
     ['me', { 'shoreland cure': ['## Plan on 2027-03-11', '2027-03-11'] }],
     ['xx', { 'zoning order served': ['## Plan on 2027-03-16'] }],
-    ['ky', {}],
+    [
+      'ky',
+      {
+        'citation upheld at hearing': [
+          'Hearing notice due | 2027-03-23',
+          'Court appeal window ends | 2027-04-29',
+        ],
+      },
+    ],
   ],
 )
 
@@ -59,15 +67,7 @@ export const RECORDS_MUST_SHOW = perPack<readonly string[]>('RECORDS_MUST_SHOW',
     ],
   ],
   ['xx', ['VR-2026-0001', 'VR-2026-0002']],
-  [
-    'ky',
-    [
-      'ORR-2026-0001',
-      'ORR-2026-0002',
-      'Response due | November 6, 2026',
-      'Response due | November 16, 2026',
-    ],
-  ],
+  ['ky', ['ORR-2027-0001', 'ORR-2027-0002', 'Earliest date the records will be available']],
 ])
 
 export interface NoticeActivityCase {

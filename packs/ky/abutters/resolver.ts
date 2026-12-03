@@ -11,6 +11,7 @@ import {
 } from '@/features/abutters/resolution'
 import { resolveTownParties } from '@/features/abutters/townParties'
 import type { IncompleteReason } from '@/features/abutters/types'
+import { administrativeOfficial } from './administrativeOfficial'
 import {
   associationRepresentatives,
   type KyResolverContext,
@@ -53,6 +54,7 @@ async function resolve(tx: Tx, input: ResolverInput, signal: AbortSignal): Promi
       : []),
     ...(await parcelRecipients(ctx)),
     ...(await neighbouringAuthorities(ctx)),
+    ...(await administrativeOfficial(ctx)),
     ...(await resolveTownParties({ tx, input, signal, incomplete }, input.roles)),
   ]
   return { recipients: mergeRecipients(recipients), incomplete }

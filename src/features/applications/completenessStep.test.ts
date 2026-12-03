@@ -7,6 +7,10 @@ import {
 } from '@/features/applications/completenessStep'
 import { loadPack } from '@/features/packs/loadPack'
 import { setActivePackForTest } from '@/features/packs/registry'
+import { XX_PACK } from '@/test/packs/xx'
+import { XX_MAP_AMENDMENT } from '@/test/packs/xx/mapAmendment'
+import { XX_MA_CLASSIFICATION_KEY } from '@/test/packs/xx/mapAmendmentRules'
+import { XX_NO_BUILDING_DECISION } from '@/test/packs/xx/noBuildingDecision'
 
 afterEach(() => setActivePackForTest(null))
 
@@ -81,5 +85,69 @@ describe('the building permit completeness copy', () => {
     ).toBe(
       'The application has not been marked complete. The decision deadline already runs from filing.',
     )
+  })
+
+  it('says only that marking complete records the date when the pack has no building decision clock and no completeness review date', () => {
+    setActivePackForTest(XX_NO_BUILDING_DECISION)
+    expect(completenessStepFor('xx.building_permit')).toBe('meets_completeness_clock')
+    expect(
+      completenessCopy({ isBuildingPermit: true, classification: 'xx.building_permit' }),
+    ).toEqual({
+      pending: 'The application has not been marked complete.',
+      detail: 'Marking the application complete records the date the application was complete.',
+      marked: 'Marked complete. The date the application was complete is recorded.',
+    })
+  })
+
+  it('in Maine, keeps the completeness review date copy for the wastewater permit, which has one', () => {
+    setActivePackForTest(ME_PACK)
+    expect(
+      completenessCopy({ isBuildingPermit: false, classification: 'me.subsurface_wastewater' }),
+    ).toEqual({
+      pending: 'The application has not been marked complete.',
+      detail: 'Marking the application complete meets its completeness review date.',
+      marked: 'Marked complete. The completeness review date is met.',
+    })
+  })
+
+  it('keeps the decision clock copy for the xx building permit, which has one', () => {
+    setActivePackForTest(XX_PACK)
+    expect(completenessStepFor('xx.building_permit')).not.toBe('meets_completeness_clock')
+    expect(
+      completenessCopy({ isBuildingPermit: true, classification: 'xx.building_permit' }).pending,
+    ).not.toBe('The application has not been marked complete.')
+  })
+})
+
+describe('a classification staff accept as complete', () => {
+  function staffAcceptedWithoutClocks(acceptance: 'staff' | 'board_vote') {
+    return {
+      ...XX_MAP_AMENDMENT,
+      manifest: {
+        ...XX_MAP_AMENDMENT.manifest,
+        classifications: XX_MAP_AMENDMENT.manifest.classifications.map((c) =>
+          c.key === XX_MA_CLASSIFICATION_KEY ? { ...c, acceptance, mandatoryRuleKeys: [] } : c,
+        ),
+      },
+    }
+  }
+
+  it('offers mark complete although no clock starts at completion', () => {
+    setActivePackForTest(staffAcceptedWithoutClocks('staff'))
+    expect(completenessStepFor(XX_MA_CLASSIFICATION_KEY)).toBeNull()
+    expect(
+      offersCompleteness({ isBuildingPermit: false, classification: XX_MA_CLASSIFICATION_KEY }),
+    ).toBe(true)
+    expect(
+      completenessCopy({ isBuildingPermit: false, classification: XX_MA_CLASSIFICATION_KEY })
+        .detail,
+    ).toBe('Marking the application complete records the date the application was complete.')
+  })
+
+  it('does not offer it when a board vote accepts the application', () => {
+    setActivePackForTest(staffAcceptedWithoutClocks('board_vote'))
+    expect(
+      offersCompleteness({ isBuildingPermit: false, classification: XX_MA_CLASSIFICATION_KEY }),
+    ).toBe(false)
   })
 })

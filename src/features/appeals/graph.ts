@@ -5,13 +5,9 @@ import { transactionResult } from '@/db/transactionResult'
 import { acceptsIssuanceAppeal, recordAppealAuthorizedByCaller } from '@/features/appeals/appeals'
 import { linkedNodeFor, statusFor } from '@/features/appeals/decisionNodes'
 import { parentStillThere } from '@/features/appeals/lockParent'
+import { filingWindowDue } from '@/features/appeals/noticeWindow'
 import { declareFinalApproval } from '@/features/appeals/projectFinality'
-import {
-  chooseRoute,
-  finalityForRoute,
-  waitsForFinality,
-  windowDue,
-} from '@/features/appeals/routeWindow'
+import { chooseRoute, finalityForRoute, waitsForFinality } from '@/features/appeals/routeWindow'
 import { loadApplicationContext } from '@/features/applications/context'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
@@ -202,11 +198,13 @@ export async function addAppealNode(
     }
     let untimely = false
     if (route.value.windowRuleKey !== null) {
-      const due = await windowDue(
+      const due = await filingWindowDue(
         tx,
         parent,
         {
-          applicationId: clockApplicationId,
+          appealApplicationId: input.applicationId ?? null,
+          startsFromReceipt: route.value.windowStartsFrom === 'appellant_notice_receipt',
+          clockApplicationId,
           ruleKey: route.value.windowRuleKey,
           finality,
         },

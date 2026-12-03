@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { appealRightsFor } from '@/features/decisions/appealRights'
 import { withPackForTest } from '@/features/packs/registry'
+import { KY_APPEAL_ROUTES } from './appealRoutes'
 import { KY_PACK } from './index'
 
 const BUILDING_PERMITS = ['ky.bp_commercial', 'ky.bp_single_family']
@@ -25,6 +26,26 @@ describe('Kentucky building permit appeals', () => {
       for (const key of BUILDING_PERMITS) {
         expect(appealRightsFor(key)).toContain('KRS 198B.070(4)')
       }
+    })
+  })
+
+  it('keeps building and electrical permits off the Board of Adjustment administrative appeal route', () => {
+    const toBoard = KY_APPEAL_ROUTES.filter(
+      (r) => r.from === 'administrative_decision' && r.to === 'board_appeal',
+    )
+    expect(toBoard.map((r) => r.excludedClassifications)).toEqual([
+      ['ky.bp_commercial', 'ky.bp_single_family', 'ky.electrical'],
+    ])
+  })
+
+  it('sends an electrical permit decision through the building code appeal under KRS 198B.070', () => {
+    withPackForTest(KY_PACK, () => {
+      const text = appealRightsFor('ky.electrical')
+      expect(text).toContain('Uniform State Building Code (KRS 227.480(4))')
+      expect(text).toContain('building inspection program (KRS 198B.060(11))')
+      expect(text).toContain('(KRS 198B.070(3), (5))')
+      expect(text).toContain('KRS 198B.070(4)')
+      expect(text).not.toContain('Board of Adjustment')
     })
   })
 })
