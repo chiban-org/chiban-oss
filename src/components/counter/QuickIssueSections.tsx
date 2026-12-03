@@ -85,12 +85,7 @@ export function ContractorSection({
         <TextField label="Contractor name" name="contractorName" required />
         <ContractorAccountFields typeKey={account.typeKey} findAccount={account.find} />
         <LicenseTypeField groups={licenseGroups} defaultValue={defaultLicenseType} />
-        <SelectField
-          label="Result of the state lookup"
-          name="licenseResult"
-          required
-          options={RESULTS}
-        />
+        <SelectField label="Result of the state lookup" name="licenseResult" options={RESULTS} />
         <TextField label="Note" name="licenseNote" />
       </div>
       {lookup === null ? null : (

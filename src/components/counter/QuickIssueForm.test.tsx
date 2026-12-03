@@ -86,11 +86,16 @@ describe('QuickIssueForm', () => {
     expect(link.getAttribute('rel')).toContain('noopener')
   })
 
-  it('the state lookup result starts unchosen and is required', () => {
+  it('the state lookup result starts unchosen and does not block an exempt applicant', () => {
     form()
     const select = screen.getByLabelText<HTMLSelectElement>(/^Result of the state lookup( \*)?$/)
     expect(select.value).toBe('')
-    expect(select.required).toBe(true)
+    expect(select.required).toBe(false)
+  })
+
+  it('leaves the license number optional so an exempt applicant can submit', () => {
+    form()
+    expect(screen.getByLabelText<HTMLInputElement>(/^License number( \*)?$/).required).toBe(false)
   })
 
   it('a permit type that needs no trade license asks for the applicant only', () => {
