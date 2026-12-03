@@ -33,6 +33,7 @@ export const ProceedingClassificationSchema = z.object({
   hearing: z.enum(['required', 'optional']).default('required'),
   recordingRequired: z.boolean().default(false),
   hearingHeldOnNoticedDate: z.boolean().optional(),
+  certifyConditionalRecipients: z.boolean().optional(),
   significanceApplies: z.boolean().optional(),
   landUseRestriction: z.enum(LAND_USE_RESTRICTIONS).optional(),
   determinationKeys: z.array(z.string().min(1)).optional(),

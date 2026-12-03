@@ -30,6 +30,21 @@ export function rolesMissingFromList(
   return [...new Set(named)].filter((role) => !present.has(role)).sort()
 }
 
+export function rolesMissingAtCertification(
+  classification: ProceedingClassification,
+  rules: readonly NoticeRequirementRule[],
+  flags: DeterminationFlags,
+  listed: readonly { roles: readonly string[] }[],
+): string[] {
+  return rolesMissingFromList(
+    classification,
+    rules,
+    flags,
+    listed,
+    classification.certifyConditionalRecipients === true,
+  )
+}
+
 async function rootSetOf(db: DbOrTx, setId: string): Promise<string> {
   const [row] = await db
     .select({ inheritedFrom: noticeSets.inheritedFrom })
@@ -54,5 +69,5 @@ export async function rolesMissingFromNotices(
     .select({ roles: noticeItems.roles })
     .from(noticeItems)
     .where(eq(noticeItems.setId, await rootSetOf(db, input.setId)))
-  return rolesMissingFromList(classification, rules, flags, items, true)
+  return rolesMissingAtCertification(classification, rules, flags, items)
 }

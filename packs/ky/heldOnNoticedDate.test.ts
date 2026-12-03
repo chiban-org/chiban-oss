@@ -17,4 +17,11 @@ describe('Kentucky classifications that hold a noticed hearing', () => {
     )
     expect(keys.sort()).toEqual([...HEARING_KEYS].sort())
   })
+
+  it('certify the recipients a determination makes required, on conditional use', () => {
+    const keys = KY_CLASSIFICATIONS.filter((c) => c.certifyConditionalRecipients === true).map(
+      (c) => c.key,
+    )
+    expect(keys).toEqual(['ky.boa_conditional_use'])
+  })
 })
