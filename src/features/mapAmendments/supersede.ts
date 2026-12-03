@@ -6,6 +6,7 @@ import {
   clockAdjustments,
   clocks,
   operationOfLawOutcomes,
+  recordEvents,
 } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { liveFiredOutcome } from '@/features/applications/firedOutcomes'
@@ -80,6 +81,18 @@ async function retireFinalActionClocks(tx: Tx, applicationId: string): Promise<v
         eq(clocks.applicationId, applicationId),
         inArray(clocks.ruleKey, keys),
         ne(clocks.status, 'superseded'),
+      ),
+    )
+}
+
+async function dropAppealPeriodExpiry(tx: Tx, applicationId: string): Promise<void> {
+  await tx
+    .delete(recordEvents)
+    .where(
+      and(
+        eq(recordEvents.applicationId, applicationId),
+        eq(recordEvents.kind, 'appeal_period_expired'),
+        eq(recordEvents.recordedByKind, 'system'),
       ),
     )
 }
@@ -176,6 +189,7 @@ export async function supersedeFiredOutcome(
     .where(eq(operationOfLawOutcomes.applicationId, input.applicationId))
   if (node !== null) await tx.delete(appealNodes).where(eq(appealNodes.id, node.id))
   await retireFinalActionClocks(tx, input.applicationId)
+  await dropAppealPeriodExpiry(tx, input.applicationId)
   await tx
     .update(clocks)
     .set({ status: 'met', metOn: input.metOn })

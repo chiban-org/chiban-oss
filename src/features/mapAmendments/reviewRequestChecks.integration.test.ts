@@ -1,8 +1,11 @@
+import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { recordEvents } from '@/db/schema'
 import { scheduleLegislativeHearing } from '@/features/mapAmendments/legislativeHearing'
 import { recordLegislativeAction } from '@/features/mapAmendments/recordLegislativeAction'
 import { recordReviewRequest } from '@/features/mapAmendments/reviewRequest'
 import { setActivePackForTest } from '@/features/packs/registry'
+import { closeAppealPeriods } from '@/jobs/appealsDaily'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { publishLocalOptions } from '@/test/localOptionFixtures'
 import { type MapAmendmentWorld, setupMapAmendmentWorld } from '@/test/mapAmendmentFixtures'
@@ -12,6 +15,7 @@ import {
   completedMapAmendment,
   heldCommissionHearing,
   recommend,
+  runDaily,
   transmit,
 } from '@/test/mapAmendmentSteps'
 import { XX_MAP_AMENDMENT } from '@/test/packs/xx/mapAmendment'
@@ -33,7 +37,7 @@ async function regimeApplication(postRequestDeadline: boolean): Promise<string> 
   return id
 }
 
-async function requestOn(applicationId: string, filedOn: string) {
+async function requestOn(applicationId: string, filedOn: string, enteredOn = filedOn) {
   return await recordReviewRequest(
     handle.db,
     world.staff,
@@ -44,7 +48,7 @@ async function requestOn(applicationId: string, filedOn: string) {
       requesterName: 'Rowan Hale',
     },
     signal,
-    at(filedOn),
+    at(enteredOn),
   )
 }
 
@@ -113,5 +117,32 @@ describe('the council after a KRS 100.2111 review request', () => {
       signal,
     )
     expect(refused.ok ? null : refused.error).toBe('no_request')
+  })
+
+  it('drops the expiry of the superseded court window and records the replacement one', async () => {
+    const app = await regimeApplication(false)
+    const expiries = async () =>
+      (
+        await handle.db
+          .select({ occurredOn: recordEvents.occurredOn })
+          .from(recordEvents)
+          .where(
+            and(
+              eq(recordEvents.applicationId, app),
+              eq(recordEvents.kind, 'appeal_period_expired'),
+            ),
+          )
+      ).map((r) => r.occurredOn)
+    const closeOn = (today: string) =>
+      handle.db.transaction((tx) => closeAppealPeriods(tx, d(today), signal))
+    await runDaily(handle.db, '2027-04-01')
+    await closeOn('2027-04-10')
+    expect(await expiries()).toEqual(['2027-04-10'])
+    await transmit(handle.db, world, app, '2027-04-11')
+    expect((await requestOn(app, '2027-03-30', '2027-04-12')).ok).toBe(true)
+    expect(await expiries()).toEqual([])
+    expect((await adoptOn(app, '2027-04-15')).ok).toBe(true)
+    await closeOn('2027-05-18')
+    expect(await expiries()).toEqual(['2027-05-18'])
   })
 })
