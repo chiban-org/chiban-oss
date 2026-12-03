@@ -2,7 +2,7 @@
 Appeal of an administrative decision to the Board of Adjustment | KRS 100.261 | Administrative decision | 2027-02-05 | 2027-03-08 | 2027-03-08 | 2027-03-07 | 30 calendar days after 2027-02-05. Start day excluded, last day included (KRS 446.030(1)(a)). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (KRS 446.030(1)(a)). | An appeal filed with the administrative official and the board after this date is untimely (KRS 100.261). | 30 days after the appellant or agent receives notice of the official's action (KRS 100.261). Chiban shows the window from the decision date, the earliest day notice can arrive; at filing the form records the receipt date and the late-filing warning counts from it. | running
 ## State
 Applicant sees | Decided
-Application type | VAR
+Application type | Administrative appeal
 Completed | none
 Received | 2027-02-05
 Staff step | none
