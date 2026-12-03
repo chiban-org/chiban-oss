@@ -51,8 +51,9 @@ describe('the property location of a map amendment notice', () => {
 
   it('fills notice.propertyLocation with the address and the cross streets', async () => {
     const app = await completedMapAmendment(handle.db, world)
+    expect(await siteAddressOf(app)).toBe('14 Orchard Lane')
     expect(await noticePropertyLocation(handle.db, app)).toBe(
-      `${await siteAddressOf(app)}, between Mill Street and Ferry Road`,
+      '14 Orchard Lane, between Mill Street and Ferry Road',
     )
   })
 

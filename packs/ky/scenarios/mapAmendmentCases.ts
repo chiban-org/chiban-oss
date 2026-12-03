@@ -18,6 +18,7 @@ export const KY_MAP_AMENDMENT_PLAN = {
   },
   completedOn: date('2027-01-14'),
   crossStreets: 'Tanner Street and Old Mill Road',
+  geographicDescription: 'The corner lot east of the Tanner Street mill pond',
   recipients: [{ name: 'Recipient 1', roles: ['abutter_owner'] }],
   determinations: [{ key: 'ky.adjoins_other_jurisdiction', answer: 'no' }],
   legislativeBody: {
