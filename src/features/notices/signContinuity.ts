@@ -36,7 +36,10 @@ async function earliestAttestation(
       select s.id from notice_sets s join chain c on s.inherited_from = c.id
     )
     select h.status, h.held_on::text as held_on
-    from hearings h join chain on h.notice_set_id = chain.id`)
+    from hearings h join chain on h.notice_set_id = chain.id
+    union all
+    select l.status, l.held_on::text as held_on
+    from legislative_hearings l join chain on l.notice_set_id = chain.id`)
   if (found.rows.length === 0) return anchorDate
   const held = found.rows.find((h) => h.status === 'held' && h.held_on !== null)
   return held?.held_on == null ? 'hearing_not_held' : (held.held_on as CivilDate)

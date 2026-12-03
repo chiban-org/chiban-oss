@@ -25,13 +25,21 @@ export interface CouncilHearing {
   noticeSetId: string
 }
 
-export type MoveCouncilHearingError = DeriveError | 'forbidden' | 'invalid_state'
+export type MoveCouncilHearingError = DeriveError | 'forbidden' | 'invalid_state' | 'no_change'
 export type HeldCouncilHearingError =
   | 'forbidden'
   | 'not_found'
   | 'invalid_state'
   | 'future_date'
-  | 'before_meeting'
+  | 'held_on_other_date'
+
+const CHANNELS_STATING_TIME_AND_PLACE = [
+  'verified_mail',
+  'certified_mail',
+  'first_class_mail',
+  'newspaper',
+  'on_property_sign',
+]
 
 async function lockApplication(tx: Tx, applicationId: string): Promise<void> {
   await lockClosuresShared(tx)
@@ -124,7 +132,12 @@ export async function scheduleLegislativeHearing(
 export async function moveLegislativeHearing(
   db: Db,
   actor: Actor,
-  input: { legislativeHearingId: string; hearingOn: CivilDate },
+  input: {
+    legislativeHearingId: string
+    hearingOn: CivilDate
+    startsAtMinute: number
+    location: string
+  },
   signal: AbortSignal,
 ): Promise<Result<CouncilHearing, MoveCouncilHearingError>> {
   signal.throwIfAborted()
@@ -133,14 +146,17 @@ export async function moveLegislativeHearing(
     const current = await lockCouncilHearing(tx, input.legislativeHearingId)
     if (current === null) return err('not_found')
     if (current.status !== 'scheduled') return err('invalid_state')
+    const timeOrPlaceChanged =
+      input.startsAtMinute !== current.startsAtMinute || input.location !== current.location
+    if (!timeOrPlaceChanged && input.hearingOn === current.hearingOn) return err('no_change')
     const made = await insertCouncilHearing(
       tx,
       actor,
       {
         applicationId: current.applicationId,
         hearingOn: input.hearingOn,
-        startsAtMinute: current.startsAtMinute,
-        location: current.location,
+        startsAtMinute: input.startsAtMinute,
+        location: input.location,
       },
       signal,
     )
@@ -149,6 +165,7 @@ export async function moveLegislativeHearing(
       fromSetId: current.noticeSetId,
       toSetId: made.value.noticeSetId,
       actorUserId: actor.userId,
+      exceptChannels: timeOrPlaceChanged ? CHANNELS_STATING_TIME_AND_PLACE : [],
     })
     await tx
       .update(legislativeHearings)
@@ -172,7 +189,7 @@ export async function markLegislativeHearingHeld(
     const current = await lockCouncilHearing(tx, input.legislativeHearingId)
     if (current === null) return err('not_found')
     if (current.status !== 'scheduled') return err('invalid_state')
-    if (input.heldOn < current.hearingOn) return err('before_meeting')
+    if (input.heldOn !== current.hearingOn) return err('held_on_other_date')
     await tx
       .update(legislativeHearings)
       .set({ status: 'held', heldOn: input.heldOn })

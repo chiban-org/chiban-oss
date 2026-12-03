@@ -64,9 +64,11 @@ const COPY: Record<string, string> = {
   no_issued_list: 'Issue the abutter list before scheduling a hearing.',
   list_out_of_date:
     'The abutter list was issued before the regional impact or water proximity finding. Draw and issue a new list first.',
+  list_missing_required_recipient:
+    'The issued abutter list leaves out a recipient the recorded determinations now require, such as a neighboring jurisdiction. Draw and issue a new list first.',
   determination_missing: 'Record the regional impact and water proximity determinations first.',
   property_location_missing:
-    'Record the property location, with the cross streets, before notice is prepared.',
+    'Record the property location, with the cross streets and a geographic description where the parcel has no street address, before notice is prepared.',
   details_required: 'Enter the date, time, and place that were announced at the meeting.',
   not_properly_noticed:
     'The hearing is not properly noticed. Record timely proof for every notice item.',
@@ -191,6 +193,9 @@ function objectErrorCopy(error: object): string | null {
       const items = (error as { notProperlyNoticed: Parameters<typeof noticeItemsText>[0] })
         .notProperlyNoticed
       return `The hearing is not properly noticed yet. ${noticeItemsText(items)}`
+    }
+    if ('missingRequiredRecipients' in error) {
+      return 'The notices for this hearing leave out a recipient the recorded determinations now require, such as a neighboring jurisdiction. Issue a new abutter list if it lacks that recipient, then move the hearing so its notices are listed again.'
     }
     if ('missingFields' in error) {
       const fields = (error as { missingFields: string[] }).missingFields

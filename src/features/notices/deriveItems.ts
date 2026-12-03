@@ -22,7 +22,8 @@ import {
   rowFor,
   townExtras,
 } from '@/features/notices/deriveItemRows'
-import { noticeLocationOf, requiresPropertyLocation } from '@/features/notices/propertyLocation'
+import { noticePlaceRecorded, requiresPropertyLocation } from '@/features/notices/propertyLocation'
+import { rolesMissingFromList } from '@/features/notices/requiredRecipients'
 import {
   type PlanInput,
   type PlannedRequirement,
@@ -57,6 +58,7 @@ export type DeriveError =
   | 'no_issued_list'
   | 'determination_missing'
   | 'list_out_of_date'
+  | 'list_missing_required_recipient'
   | 'not_found'
   | 'property_location_missing'
 
@@ -194,9 +196,13 @@ export async function deriveNoticeItems(
   const rows: ItemRow[] = []
   let publicPlan: PlannedRequirement | null = null
   const applicable = requirementsFor(ctx.classification, ctx.flags, input.stage, ctx.options)
+  const listed = ctx.list.snapshot.recipients
+  if (rolesMissingFromList(ctx.classification, applicable, ctx.flags, listed).length > 0) {
+    return err('list_missing_required_recipient')
+  }
   if (
     requiresPropertyLocation(applicable) &&
-    (await noticeLocationOf(tx, input.applicationId)) === null
+    !(await noticePlaceRecorded(tx, input.applicationId))
   ) {
     return err('property_location_missing')
   }

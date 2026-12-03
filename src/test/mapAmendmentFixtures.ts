@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
-import { applications } from '@/db/schema'
+import { applications, parcels } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { createBoard } from '@/features/boards/boardAdmin'
 import type { StatePack } from '@/features/packs/schema'
@@ -42,6 +42,10 @@ export async function setupMapAmendmentWorld(db: Db): Promise<MapAmendmentWorld>
       bindings: mandatoryKeysOf(XX_MAP_AMENDMENT, 'xx.building_permit'),
     },
   })
+  await db
+    .update(parcels)
+    .set({ siteAddress: '14 Orchard Lane' })
+    .where(eq(parcels.id, world.parcelId))
   const council = await createCouncil(db, world.admin)
   await saveAndPublish(db, world.admin, 'application_type', XX_MA_TYPE_KEY, {
     ...XX_MA_TYPE,

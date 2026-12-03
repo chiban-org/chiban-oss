@@ -58,4 +58,23 @@ describe('a notice to a role the classification makes conditional', () => {
     expect(roles).toContainEqual(['applicant'])
     expect(roles).toContainEqual(['abutter_owner'])
   })
+
+  it('refuses notice from a list issued before the answer made the owners required', async () => {
+    const id = await submitXxVariance(handle.db, world)
+    expect((await drawAndIssueList(handle.db, world, id)).ok).toBe(true)
+    const recorded = await recordDetermination(
+      handle.db,
+      world.staff,
+      {
+        applicationId: id,
+        key: 'xx.wetland_buffer',
+        answer: 'inside',
+        reason: '',
+        supplierKey: null,
+      },
+      signal,
+    )
+    expect(recorded.ok).toBe(true)
+    expect(await mailRoles(id)).toEqual({ ok: false, error: 'list_missing_required_recipient' })
+  })
 })

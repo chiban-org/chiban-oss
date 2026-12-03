@@ -49,7 +49,7 @@ async function createLegislativeBody(db: Db, world: SuiteWorld, plan: MapAmendme
 async function completedCase(db: Db, world: SuiteWorld, plan: MapAmendmentPlan): Promise<string> {
   const id = await submitScenario(db, world, plan)
   const location = {
-    geographicDescription: null,
+    geographicDescription: plan.geographicDescription,
     crossStreets: plan.crossStreets,
     atIntersection: false,
   }

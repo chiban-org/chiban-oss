@@ -23,7 +23,12 @@ async function setHoldingItems(tx: Tx, setId: string): Promise<string> {
 
 export async function carryProofs(
   tx: Tx,
-  input: { fromSetId: string; toSetId: string; actorUserId: string },
+  input: {
+    fromSetId: string
+    toSetId: string
+    actorUserId: string
+    exceptChannels?: readonly string[]
+  },
 ): Promise<number> {
   const fromItems = await tx
     .select()
@@ -32,6 +37,7 @@ export async function carryProofs(
   const toItems = await tx.select().from(noticeItems).where(eq(noticeItems.setId, input.toSetId))
   let carried = 0
   for (const from of fromItems) {
+    if (input.exceptChannels?.includes(from.channel) === true) continue
     const target = toItems.find((to) => sameItem(from, to))
     if (target === undefined) continue
     const live = await tx

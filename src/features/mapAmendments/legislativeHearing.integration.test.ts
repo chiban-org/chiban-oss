@@ -132,7 +132,12 @@ describe('the transmittal and the council hearing', () => {
     const moved = await moveLegislativeHearing(
       handle.db,
       world.staff,
-      { legislativeHearingId: first.legislativeHearingId, hearingOn: d('2027-05-20') },
+      {
+        legislativeHearingId: first.legislativeHearingId,
+        hearingOn: d('2027-05-20'),
+        startsAtMinute: 1110,
+        location: 'Council Chamber',
+      },
       signal,
     )
     if (!moved.ok) throw new Error(JSON.stringify(moved.error))

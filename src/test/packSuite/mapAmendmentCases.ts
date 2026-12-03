@@ -9,6 +9,7 @@ export interface MapAmendmentPlan {
   readonly values: ScenarioValues
   readonly completedOn: CivilDate
   readonly crossStreets: string
+  readonly geographicDescription: string
   readonly recipients: readonly ScenarioRecipient[]
   readonly determinations: readonly { readonly key: string; readonly answer: string }[]
   readonly legislativeBody: {

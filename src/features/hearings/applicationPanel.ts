@@ -9,6 +9,7 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardAcceptanceStep } from '@/features/boards/acceptanceStep'
 import { boardOfApplication } from '@/features/boards/boardOf'
+import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import { type MeetingEligibility, meetingEligibility } from '@/features/boards/meetingEligibility'
 import { boardForKind } from '@/features/boards/townBoards'
 import { earliestDecisionDate } from '@/features/decisions/decisionVenue'
@@ -41,6 +42,7 @@ export interface NoHearingDecisionForm {
 export interface ApplicationHearingsPanel {
   applicationId: string
   canRecord: boolean
+  canMove: boolean
   canRoute: boolean
   canSchedule: boolean
   scheduleMeetings: ({ id: string; date: string; text: string } & MeetingEligibility)[]
@@ -140,6 +142,7 @@ export async function loadApplicationHearingsPanel(
   return {
     applicationId,
     canRecord,
+    canMove: legislativeBoardOf(app) !== null,
     canRoute,
     canSchedule: !finished && !awaitsStaffAcceptance,
     scheduleMeetings: meetings

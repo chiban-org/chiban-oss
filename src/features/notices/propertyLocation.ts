@@ -79,14 +79,25 @@ export function propertyLocationText(
   return `${place}, ${streets}`
 }
 
-export async function noticePropertyLocation(db: DbOrTx, applicationId: string): Promise<string> {
-  const location = await noticeLocationOf(db, applicationId)
-  if (location === null) return ''
+async function siteAddressOf(db: DbOrTx, applicationId: string): Promise<string> {
   const [row] = await db
     .select({ address: parcels.siteAddress })
     .from(applications)
     .innerJoin(projects, eq(projects.id, applications.projectId))
     .leftJoin(parcels, eq(parcels.id, projects.parcelId))
     .where(eq(applications.id, applicationId))
-  return propertyLocationText(row?.address ?? '', location)
+  return row?.address ?? ''
+}
+
+export async function noticePlaceRecorded(db: DbOrTx, applicationId: string): Promise<boolean> {
+  const location = await noticeLocationOf(db, applicationId)
+  if (location === null) return false
+  if ((location.geographicDescription ?? '').trim() !== '') return true
+  return (await siteAddressOf(db, applicationId)).trim() !== ''
+}
+
+export async function noticePropertyLocation(db: DbOrTx, applicationId: string): Promise<string> {
+  const location = await noticeLocationOf(db, applicationId)
+  if (location === null) return ''
+  return propertyLocationText(await siteAddressOf(db, applicationId), location)
 }

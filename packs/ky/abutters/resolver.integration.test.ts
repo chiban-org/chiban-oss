@@ -185,4 +185,21 @@ describe('the Kentucky recipient resolver', () => {
     await condominium([TREASURER, { name: 'Lena Ostrow', title: 'Board Chair' }])
     expect(namesWithRole(await resolve(), 'condo_association_officer')).toEqual(['Lena Ostrow'])
   })
+
+  it('mails the president when a vice president is listed first', async () => {
+    await condominium([{ name: 'Rhea Dunmore', title: 'Vice President' }, PRESIDENT])
+    expect(namesWithRole(await resolve(), 'condo_association_officer')).toEqual(['Ada Brook'])
+  })
+
+  it('reports a roster with only a vice chair and a past president as incomplete', async () => {
+    await condominium([
+      { name: 'Rhea Dunmore', title: 'Vice Chair' },
+      { name: 'Ivo Marsh', title: 'Past President' },
+    ])
+    const output = await resolve()
+    expect(namesWithRole(output, 'condo_association_officer')).toEqual([])
+    expect(output.incomplete).toMatchObject([
+      { code: 'condo_representative_missing', parcelId: idOf('SE') },
+    ])
+  })
 })

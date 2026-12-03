@@ -72,6 +72,21 @@ export function ScheduledCouncilHearing({
       <ActionForm action={moveCouncilHearingAction} submitLabel="Move the council hearing">
         <input type="hidden" name="legislativeHearingId" value={hearing.id} />
         <TextField label="New date of the council hearing" name="hearingOn" type="date" required />
+        <TextField
+          label="New start time of the council hearing"
+          name="startsAt"
+          type="time"
+          defaultValue={hearing.startsAt ?? undefined}
+          hint="In the town time zone. The mailed notices state it."
+          required
+        />
+        <TextField
+          label="New place of the council hearing"
+          name="location"
+          defaultValue={hearing.location ?? undefined}
+          hint="The mailed notices state it."
+          required
+        />
       </ActionForm>
       <ActionForm
         action={markCouncilHearingHeldAction}

@@ -27,6 +27,7 @@ import type { GateResult } from '@/features/gates/evaluateGates'
 import { lockHearingAfterApplication } from '@/features/hearings/lockHearing'
 import { deriveNoticeItems } from '@/features/notices/deriveItems'
 import { type NoticeStatusItem, noticeStatus } from '@/features/notices/noticeStatus'
+import { rolesMissingFromNotices } from '@/features/notices/requiredRecipients'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { packRoles } from '@/features/packs/roles'
 import type { BoardKind } from '@/features/packs/schema'
@@ -47,6 +48,7 @@ export type ScheduleError =
   | 'determination_missing'
   | 'property_location_missing'
   | 'list_out_of_date'
+  | 'list_missing_required_recipient'
   | { noBoard: BoardKind }
   | { filedTooLate: { lastFilingDay: CivilDate; earliestMeeting: CivilDate | null } }
   | { gateBlocked: GateResult[] }
@@ -185,25 +187,34 @@ export async function scheduleHearing(
   })
 }
 
+export type ProperlyNoticedError =
+  | 'forbidden'
+  | 'not_found'
+  | { notProperlyNoticed: NoticeStatusItem[] }
+  | { missingRequiredRecipients: string[] }
+
 export async function markProperlyNoticed(
   db: Db,
   actor: Actor,
   hearingId: string,
   signal: AbortSignal,
   now: Date = new Date(),
-): Promise<Result<void, 'forbidden' | 'not_found' | { notProperlyNoticed: NoticeStatusItem[] }>> {
+): Promise<Result<void, ProperlyNoticedError>> {
   signal.throwIfAborted()
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
-  return await transactionResult<
-    void,
-    'forbidden' | 'not_found' | { notProperlyNoticed: NoticeStatusItem[] }
-  >(db, async (tx) => {
+  return await transactionResult<void, ProperlyNoticedError>(db, async (tx) => {
     const [hearing] = await tx
       .select()
       .from(hearings)
       .where(eq(hearings.id, hearingId))
       .for('update')
     if (hearing === undefined) return err('not_found')
+    const missing = await rolesMissingFromNotices(
+      tx,
+      { applicationId: hearing.applicationId, setId: hearing.noticeSetId, stage: 'before_hearing' },
+      signal,
+    )
+    if (missing.length > 0) return err({ missingRequiredRecipients: missing })
     const status = await noticeStatus(tx, hearing.noticeSetId, signal)
     if (!status.properlyNoticed) {
       return err({ notProperlyNoticed: status.items.filter((i) => i.state !== 'proved_on_time') })

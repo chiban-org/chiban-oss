@@ -25,6 +25,7 @@ export type ContinueError =
   | 'determination_missing'
   | 'property_location_missing'
   | 'list_out_of_date'
+  | 'list_missing_required_recipient'
 
 export async function continueHearing(
   db: Db,
