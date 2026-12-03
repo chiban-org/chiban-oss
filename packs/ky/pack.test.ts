@@ -40,11 +40,28 @@ describe('ky pack', () => {
   })
 
   it('refuses publication proof earlier than 21 days before the hearing', () => {
-    const rule = KY_PACK_MANIFEST.rules.find((r) => r.key === 'ky.boa.appeal_publication')
-    if (rule === undefined || rule.kind !== 'notice_requirement') throw new Error('no notice rule')
-    expect(rule.earliestBefore).toEqual({ unit: 'days', value: 21 })
-    expect(rule.citation.label).toBe('KRS 100.263')
-    expect(clockOf(rule.leadRuleKey).citation.label).toBe('KRS 424.130(1)(d)')
+    for (const key of ['ky.boa.appeal_publication', 'ky.boa.hearing_publication']) {
+      const rule = KY_PACK_MANIFEST.rules.find((r) => r.key === key)
+      if (rule === undefined || rule.kind !== 'notice_requirement') throw new Error(key)
+      expect(rule.earliestBefore).toEqual({ unit: 'days', value: 21 })
+      expect(clockOf(rule.leadRuleKey).citation.label).toBe('KRS 424.130(1)(d)')
+    }
+  })
+
+  it('cites KRS 100.263 on the appeal hearing notice and KRS 424.130(1)(d) on the variance and conditional use hearing notice', () => {
+    const citationOf = (key: string) =>
+      KY_PACK_MANIFEST.rules.find((r) => r.key === key)?.citation.label
+    const boundTo = (key: string) =>
+      KY_PACK_MANIFEST.classifications
+        .filter((c) => c.noticeRequirementKeys.includes(key))
+        .map((c) => c.key)
+    expect(citationOf('ky.boa.appeal_publication')).toBe('KRS 100.263')
+    expect(boundTo('ky.boa.appeal_publication')).toEqual(['ky.boa_admin_appeal'])
+    expect(citationOf('ky.boa.hearing_publication')).toBe('KRS 424.130(1)(d)')
+    expect(boundTo('ky.boa.hearing_publication')).toEqual([
+      'ky.boa_variance',
+      'ky.boa_conditional_use',
+    ])
   })
 
   it('answers a records request within 5 business days (KRS 61.880(1))', () => {

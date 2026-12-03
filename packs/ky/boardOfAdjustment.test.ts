@@ -88,11 +88,17 @@ describe('Kentucky Board of Adjustment clocks', () => {
 
 describe('Kentucky Board of Adjustment notices', () => {
   it('bounds publication proof between 7 and 21 days before the hearing', () => {
-    const rule = noticeOf('ky.boa.appeal_publication')
-    expect(rule.earliestBefore).toEqual({ unit: 'days', value: 21 })
-    expect(rule.leadRuleKey).toBe('ky.boa.appeal_publication_lead')
+    for (const notice of ['ky.boa.appeal_publication', 'ky.boa.hearing_publication']) {
+      const rule = noticeOf(notice)
+      expect(rule.earliestBefore).toEqual({ unit: 'days', value: 21 })
+      expect(rule.leadRuleKey).toBe('ky.boa.appeal_publication_lead')
+    }
     for (const key of BOARD_KEYS)
-      expect(classificationOf(key).noticeRequirementKeys).toContain('ky.boa.appeal_publication')
+      expect(
+        classificationOf(key).noticeRequirementKeys.filter((k) =>
+          ['ky.boa.appeal_publication', 'ky.boa.hearing_publication'].includes(k),
+        ),
+      ).toHaveLength(1)
   })
 
   it('mails conditional use notice 14 days ahead only within or abutting a residential district', () => {

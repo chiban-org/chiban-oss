@@ -55,7 +55,7 @@ async function conditionalUseHearing() {
 
 async function publicationProvedOn(applicationId: string, setId: string, on: CivilDate) {
   const status = await noticeStatus(handle.db, setId, signal)
-  const item = status.items.find((i) => i.requirementKey === 'ky.boa.appeal_publication')
+  const item = status.items.find((i) => i.requirementKey === 'ky.boa.hearing_publication')
   if (item === undefined) throw new Error('no publication item')
   const proved = await recordProof(
     handle.db,

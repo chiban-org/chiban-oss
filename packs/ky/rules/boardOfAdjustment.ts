@@ -6,6 +6,7 @@ const KRS_424_130 = { label: 'KRS 424.130(1)(d)', url: krs(KY_STATUTE_IDS.krs424
 
 export const KY_BOA_PUBLICATION_LEAD_KEY = 'ky.boa.appeal_publication_lead'
 export const KY_BOA_PUBLICATION_KEY = 'ky.boa.appeal_publication'
+export const KY_BOA_HEARING_PUBLICATION_KEY = 'ky.boa.hearing_publication'
 
 export const BOARD_OF_ADJUSTMENT_RULES: PackRule[] = [
   {
@@ -31,8 +32,21 @@ export const BOARD_OF_ADJUSTMENT_RULES: PackRule[] = [
     kind: 'notice_requirement',
     key: KY_BOA_PUBLICATION_KEY,
     version: 1,
-    label: 'Newspaper notice of a Board of Adjustment hearing',
+    label: 'Newspaper notice of an administrative appeal hearing',
     citation: KRS_100_263,
+    channel: 'newspaper',
+    recipients: { public: true },
+    leadRuleKey: KY_BOA_PUBLICATION_LEAD_KEY,
+    earliestBefore: { unit: 'days', value: 21 },
+    stage: 'before_hearing',
+    overridePolicy: { policy: 'fixed' },
+  },
+  {
+    kind: 'notice_requirement',
+    key: KY_BOA_HEARING_PUBLICATION_KEY,
+    version: 1,
+    label: 'Newspaper notice of a variance or conditional use hearing',
+    citation: KRS_424_130,
     channel: 'newspaper',
     recipients: { public: true },
     leadRuleKey: KY_BOA_PUBLICATION_LEAD_KEY,

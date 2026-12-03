@@ -8,7 +8,11 @@ import {
   type RestrictionDeclaration,
 } from './restrictionClassifications'
 import { KY_AA_DECISION_KEY, KY_ADMIN_TO_BOA_KEY, KY_BOA_COURT_KEY } from './rules/appeals'
-import { KY_BOA_PUBLICATION_KEY, KY_BOA_PUBLICATION_LEAD_KEY } from './rules/boardOfAdjustment'
+import {
+  KY_BOA_HEARING_PUBLICATION_KEY,
+  KY_BOA_PUBLICATION_KEY,
+  KY_BOA_PUBLICATION_LEAD_KEY,
+} from './rules/boardOfAdjustment'
 import {
   KY_AA_LETTER_LEAD_KEY,
   KY_AA_LETTERS_KEY,
@@ -32,6 +36,7 @@ const MAP_AMENDMENT_RESTRICTION = KY_RESTRICTION_CLASSIFICATIONS['ky.map_amendme
 }
 
 interface BoardOfAdjustmentShape {
+  publication: string
   restriction?: RestrictionDeclaration | undefined
   ruleKeys?: readonly string[]
   noticeKeys?: readonly string[]
@@ -63,7 +68,7 @@ function boardOfAdjustment(
       roles: shape.roles,
       conditionalRoles: shape.conditionalRoles ?? [],
     },
-    noticeRequirementKeys: [KY_BOA_PUBLICATION_KEY, ...(shape.noticeKeys ?? [])],
+    noticeRequirementKeys: [shape.publication, ...(shape.noticeKeys ?? [])],
     requiredSubsteps: [{ state: 'under_review', key: 'hearing' }],
     directIssueAllowed: false,
     hearing: 'required',
@@ -140,10 +145,12 @@ export const KY_CLASSIFICATIONS: ProceedingClassification[] = [
     appealRights: BUILDING_OFFICIAL_APPEAL,
   },
   boardOfAdjustment('ky.boa_variance', 'Variance', {
+    publication: KY_BOA_HEARING_PUBLICATION_KEY,
     restriction: KY_RESTRICTION_CLASSIFICATIONS['ky.boa_variance'],
     roles: ['applicant'],
   }),
   boardOfAdjustment('ky.boa_conditional_use', 'Conditional use permit', {
+    publication: KY_BOA_HEARING_PUBLICATION_KEY,
     restriction: KY_RESTRICTION_CLASSIFICATIONS['ky.boa_conditional_use'],
     ruleKeys: [KY_CU_MAIL_LEAD_KEY, ...KY_PERMIT_REVIEW_KEYS],
     noticeKeys: [KY_CU_MAIL_KEY],
@@ -153,6 +160,7 @@ export const KY_CLASSIFICATIONS: ProceedingClassification[] = [
     ],
   }),
   boardOfAdjustment('ky.boa_admin_appeal', 'Administrative appeal', {
+    publication: KY_BOA_PUBLICATION_KEY,
     ruleKeys: [KY_AA_LETTER_LEAD_KEY, KY_AA_DECISION_KEY, KY_ADMIN_TO_BOA_KEY],
     noticeKeys: [KY_AA_LETTERS_KEY],
     roles: ['applicant', 'administrative_official'],
