@@ -55,7 +55,7 @@ export interface ActionKind {
 type Forwarded = Exclude<RecommendationResult, 'tie'>
 
 function conditionKeys(conditions: readonly DecisionCondition[]): string[] {
-  return conditions.map((c) => JSON.stringify([c.code, c.text.trim()])).sort()
+  return conditions.map((c) => JSON.stringify([c.code, c.text.trim(), c.precedent])).sort()
 }
 
 function sameConditions(a: readonly DecisionCondition[], b: readonly DecisionCondition[]): boolean {

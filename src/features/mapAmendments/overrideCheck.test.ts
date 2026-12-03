@@ -42,6 +42,7 @@ const ROWS: Row[] = [
   ['approve_with_conditions', [C1], 'adopted_with_conditions', [C1], false],
   ['approve_with_conditions', [C1], 'adopted', [], true],
   ['approve_with_conditions', [C1], 'adopted_with_conditions', [{ ...C1, text: 'Changed.' }], true],
+  ['approve_with_conditions', [C1], 'adopted_with_conditions', [{ ...C1, precedent: true }], true],
   ['approve', [], 'adopted_with_conditions', [C1], true],
   ['approve', [], 'denied', [], true],
   ['disapprove', [], 'denied', [], false],
@@ -57,7 +58,7 @@ describe('the override rules', () => {
       ).override,
     ).toBe(expected))
 
-  it('compares conditions by code and trimmed text, in any order', () => {
+  it('compares conditions by code, trimmed text and precedent, in any order', () => {
     const C2 = { code: 'C2', text: 'Plant a hedge.', precedent: false }
     expect(
       classifyAction(
