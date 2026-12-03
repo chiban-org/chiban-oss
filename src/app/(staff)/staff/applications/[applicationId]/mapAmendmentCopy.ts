@@ -29,6 +29,7 @@ const REFUSALS: Readonly<Record<string, string>> = {
     'Overriding the recommendation, or adopting after a tie, needs a majority of the entire body.',
   path_inconsistent:
     'An action that differs from the recommendation cannot be recorded as adopting it.',
+  no_change: 'Change the date, start time or place of the council hearing to move it.',
   held_on_other_date:
     'Record the council hearing as held on its scheduled date. If it met on another date, move the hearing to that date first.',
   own_hearing_missing: 'Choose the council hearing, and record it as held on or before the vote.',
