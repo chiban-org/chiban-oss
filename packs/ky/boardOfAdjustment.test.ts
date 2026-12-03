@@ -183,20 +183,21 @@ describe('Kentucky Board of Adjustment classifications', () => {
       expect(clockOf(route.windowRuleKey ?? '').length).toEqual({ unit: 'days', value: 30 })
   })
 
-  it('states same-zone standing, venue and parties', () => {
+  it('states aggrieved and same-zone standing, venue and parties', () => {
     const bodies = [
       [KY_APPEAL_RIGHTS.board, '(KRS 100.347(1), (4), (5))'],
       [KY_APPEAL_RIGHTS.commission, '(KRS 100.347(2), (4), (5))'],
       [KY_APPEAL_RIGHTS.legislative, '(KRS 100.347(3), (4), (5))'],
     ] as const
     for (const [text, subsection] of bodies) {
+      expect(text).toContain('claiming to be injured or aggrieved by this decision')
       expect(text).toContain('same zone')
       expect(text).toContain('Circuit Court of the county')
       expect(text).toContain('owner of the property and the applicants')
       expect(text).toContain(subsection)
     }
     expect(KY_APPEAL_RIGHTS.board).toBe(
-      "Anyone who owns real property in the same zone as the property may appeal this decision to the Circuit Court of the county where the property lies within 30 days after the board's vote. The Board of Adjustment, the owner of the property and the applicants must be made parties (KRS 100.347(1), (4), (5)).",
+      "A person or entity claiming to be injured or aggrieved by this decision who owns real property in the same zone as the property may appeal this decision to the Circuit Court of the county where the property lies within 30 days after the board's vote. The Board of Adjustment, the owner of the property and the applicants must be made parties (KRS 100.347(1), (4), (5)).",
     )
     for (const key of BOARD_KEYS)
       expect(classificationOf(key).appealRights).toBe(KY_APPEAL_RIGHTS.board)
