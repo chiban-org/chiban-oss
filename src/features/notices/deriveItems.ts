@@ -84,6 +84,7 @@ interface Context {
 
 function mailsToNoOne(classification: ProceedingClassification): boolean {
   return (
+    classification.hearingNoticeWithoutAbutters === true &&
     classification.abutters === null &&
     noticeRequirementRules(classification).every((rule) => !('roles' in rule.recipients))
   )

@@ -94,6 +94,7 @@ function plat(
       : { restrictionExemptDetermination: restriction.restrictionExemptDetermination }),
     boardKind: 'planning_commission',
     acceptance: 'staff',
+    hearingNoticeWithoutAbutters: true,
     abutters: null,
     noticeRequirementKeys: [],
     requiredSubsteps: [],

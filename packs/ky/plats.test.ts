@@ -77,4 +77,8 @@ describe('Kentucky plats', () => {
       ),
     ).toBe(true)
   })
+
+  it.each(PLATS)('declares %s hearing notice without an abutter list', (classification) => {
+    expect(classificationOf(classification).hearingNoticeWithoutAbutters).toBe(true)
+  })
 })

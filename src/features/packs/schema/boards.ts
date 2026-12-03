@@ -26,6 +26,7 @@ export const ProceedingClassificationSchema = z.object({
   boardKind: BoardKindSchema.nullable(),
   legislativeBoardKind: BoardKindSchema.optional(),
   acceptance: z.enum(['board_vote', 'staff']).optional(),
+  hearingNoticeWithoutAbutters: z.boolean().optional(),
   abutters: AbuttersSpecSchema.nullable(),
   noticeRequirementKeys: z.array(z.string().min(1)),
   requiredSubsteps: z.array(z.object({ state: z.enum(CORE_STATES), key: z.string().min(1) })),
