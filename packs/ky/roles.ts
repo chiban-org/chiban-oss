@@ -22,7 +22,7 @@ export const KY_ROLES: PackRoles = {
     writtenDecision: null,
     decisionFiling: null,
     appealSuspension: null,
-    adminAppealToBoard: null,
+    adminAppealToBoard: 'ky.appeal.admin_to_boa',
     codeEditionRecord: null,
     codeEditionGate: null,
     regionalImpactGate: null,
