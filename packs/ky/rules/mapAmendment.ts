@@ -72,6 +72,7 @@ export const KY_MA_CLOCKS: ClockRule[] = [
     },
     waivable: true,
     waiverConsent: 'applicant_written',
+    allowedAdjustments: ['waiver'],
     satisfiedByRecommendation: true,
     onlyWhen: REGIME_211,
   }),
@@ -150,6 +151,7 @@ export const KY_MA_CLOCKS: ClockRule[] = [
       text: 'An appeal filed in Circuit Court after this date is untimely.',
     },
     extension: { allowed: false, note: 'KRS 100.347 provides no extension.' },
+    allowedAdjustments: [],
     closureRelief: false,
   }),
 ]

@@ -60,6 +60,20 @@ describe('the Kentucky map amendment data', () => {
       ),
     ).not.toContain(null))
 
+  it('refuses every adjustment of the Circuit Court window', () =>
+    expect(
+      (['extension', 'waiver', 'statutory_exception'] as const).map((kind) =>
+        checkAdjustment(rule('ky.appeal.court'), { kind, applicantConsent: true }),
+      ),
+    ).toEqual(['adjustment_not_allowed', 'adjustment_not_allowed', 'adjustment_not_allowed']))
+
+  it('allows only the consent-evidenced waiver of the commission clock', () =>
+    expect(
+      (['extension', 'statutory_exception'] as const).map((kind) =>
+        checkAdjustment(rule('ky.ma.commission'), { kind, applicantConsent: true }),
+      ),
+    ).toEqual(['adjustment_not_allowed', 'adjustment_not_allowed']))
+
   it('keeps a town office closure from moving the Circuit Court window', () =>
     expect(rule('ky.appeal.court').closureRelief).toBe(false))
 
