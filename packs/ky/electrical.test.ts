@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { itemApplies } from '@/features/applications/documentChecklist'
+import { validateSubmission } from '@/features/forms/validateSubmission'
 import { licenseCheckApplies, licenseGateOutcome } from '@/features/licenseChecks/licenseRules'
 import { gateAcceptedLicenseTypes } from '@/features/licenseChecks/packLicenses'
 import { withPackForTest } from '@/features/packs/registry'
@@ -103,5 +105,30 @@ describe('Kentucky electrical permits', () => {
       requiredIf: DECEASED,
       waivable: false,
     })
+  })
+
+  it('has the counter honour the license exemptions', () => {
+    expect(
+      KY_PACK.manifest.classifications.find((c) => c.key === 'ky.electrical')
+        ?.counterHonoursLicenseExemption,
+    ).toBe(true)
+  })
+
+  it('drops the exception answers and the bond document requirement when the work goes back to a contractor', () => {
+    const submitted = validateSubmission(
+      { key: 'el-form', label: 'Electrical', fields: [...KY_ELECTRICAL_FIELDS] },
+      {
+        work_by: 'contractor',
+        license_exception: 'contractor_death_interim',
+        interim_period_granted: 'Granted by the city, 90 days',
+      },
+      { asStaff: true },
+    )
+    expect(submitted.ok).toBe(true)
+    const values = submitted.ok ? submitted.value.values : {}
+    expect(values).not.toHaveProperty('license_exception')
+    expect(values).not.toHaveProperty('interim_period_granted')
+    expect(itemApplies(KY_ELECTRICAL_BOND_INSURANCE_DOCUMENT, values)).toBe(false)
+    expect(itemApplies(KY_ELECTRICAL_EXCEPTION_DOCUMENT, values)).toBe(false)
   })
 })

@@ -1,3 +1,4 @@
+import { NH_PACK } from '@packs/nh'
 import { eq, sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
@@ -14,6 +15,7 @@ import { sendCounterClaim } from '@/features/contractors/counterClaim'
 import { searchContractors } from '@/features/counter/contractorLookup'
 import { completeQuickIssue, type QuickIssueInput, quickIssue } from '@/features/counter/quickIssue'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
+import { setActivePackForTest } from '@/features/packs/registry'
 import { resolveSimulatedReader } from '@/features/payments/startPayment'
 import type { PermitWorld } from '@/test/applicationFixtures'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
@@ -192,11 +194,31 @@ describe('quickIssue cash and check', () => {
     expect(await counts()).toEqual(baseline)
   })
 
-  it('an exempt trade permit is held only by its exemption document, not by the license', async () => {
+  it('an owner exempt trade permit with no license is license_required unless the pack honours the exemption at the counter', async () => {
     const { license: _omitted, ...withoutLicense } = input({
       values: { description: 'Panel upgrade', service_amps: 200, work_by: 'owner' },
     })
     const r = await quickIssue(handle.db, world.staff, withoutLicense, signal, deps)
+    expect(r).toEqual({ ok: false, error: 'license_required' })
+    expect(await counts()).toEqual(baseline)
+  })
+
+  it('a pack that honours the license exemption at the counter holds the exempt permit only by its exemption document', async () => {
+    const honouring = {
+      ...NH_PACK,
+      manifest: {
+        ...NH_PACK.manifest,
+        classifications: NH_PACK.manifest.classifications.map((c) =>
+          c.key === 'nh.trade_permit' ? { ...c, counterHonoursLicenseExemption: true } : c,
+        ),
+      },
+    }
+    setActivePackForTest(honouring)
+    const { license: _omitted, ...withoutLicense } = input({
+      values: { description: 'Panel upgrade', service_amps: 200, work_by: 'owner' },
+    })
+    const r = await quickIssue(handle.db, world.staff, withoutLicense, signal, deps)
+    setActivePackForTest(null)
     expect(r).toMatchObject({
       ok: false,
       error: { gateBlocked: [{ key: 'documents.to_file' }] },

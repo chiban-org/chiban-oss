@@ -128,6 +128,7 @@ export const KY_CLASSIFICATIONS: ProceedingClassification[] = [
     abutters: null,
     noticeRequirementKeys: [],
     requiredSubsteps: [],
+    counterHonoursLicenseExemption: true,
     directIssueAllowed: true,
     hearing: 'required',
     recordingRequired: false,

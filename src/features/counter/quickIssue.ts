@@ -24,6 +24,7 @@ import {
   retryableApplication,
 } from '@/features/counter/counterApplication'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
+import { requiresTradeLicense } from '@/features/counter/directIssueTypes'
 import { assessFees } from '@/features/fees/assess'
 import type { FieldError } from '@/features/forms/validateSubmission'
 import type { GateResult } from '@/features/gates/evaluateGates'
@@ -32,6 +33,7 @@ import { feeBalance } from '@/features/ledger/feeBalance'
 import type { AllocationInput } from '@/features/ledger/types'
 import { licenseCheckApplies } from '@/features/licenseChecks/licenseRules'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
+import { loadPack } from '@/features/packs/loadPack'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { getActiveProcessor } from '@/features/payments/processorAccounts'
 import type { ProcessorError } from '@/features/payments/processors/types'
@@ -160,6 +162,18 @@ async function collectPayment(
   return paid.ok ? ok(paid.value.receiptNumber) : err(paid.error)
 }
 
+function counterNeedsLicense(
+  typeBody: ApplicationTypeBody,
+  values: Readonly<Record<string, unknown>>,
+): boolean {
+  if (!requiresTradeLicense(typeBody)) return false
+  const honoursExemption = loadPack().classifications.find(
+    (c) => c.key === typeBody.classification,
+  )?.counterHonoursLicenseExemption
+  if (honoursExemption !== true) return true
+  return licenseCheckApplies({ classification: typeBody.classification, values })
+}
+
 export async function quickIssue(
   db: Db,
   actor: Actor,
@@ -174,10 +188,7 @@ export async function quickIssue(
   if (type === null) return err('not_published')
   const typeBody = type.body as ApplicationTypeBody
   if (!(await mayUseCounterFor(db, actor, typeBody.classification, signal))) return err('forbidden')
-  const licenseApplies = licenseCheckApplies({
-    classification: typeBody.classification,
-    values: input.values,
-  })
+  const licenseApplies = counterNeedsLicense(typeBody, input.values)
   if (input.license === undefined && licenseApplies) return err('license_required')
   if (input.license !== undefined && input.license.result !== 'active') {
     return err('license_not_active')
