@@ -23,6 +23,12 @@ export const KY_CONDITIONAL_USE_STARTER = kyBoardStarter({
   documents: [doc('site_plan', 'Site plan')],
   templates: [
     {
+      key: 'cu-permit',
+      label: 'Conditional use permit',
+      kind: 'permit',
+      body: '{{town.name}} conditional use permit {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Authorized under {{permit.zoningSection}}. Conditions: {{conditions.list}}. Fees: {{fees.totalFormatted}}.',
+    },
+    {
       key: 'cu-hearing-notice',
       label: 'Conditional use hearing notice',
       kind: 'hearing_notice',

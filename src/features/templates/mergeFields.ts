@@ -53,6 +53,7 @@ export const MERGE_FIELDS = [
   'signer.plumbing_inspector.name',
   'signer.plumbing_inspector.title',
   'permit.contractorWithLicense',
+  'permit.zoningSection',
   'fees.status',
   'certificate.number',
   'certificate.issuedOn',

@@ -48,7 +48,12 @@ export const PERMIT_KIND: DocumentKindDef = {
   title: 'Permit',
   record: 'Issued permit',
   scale: 'document',
-  fields: [...APPLICATION_FIELDS, 'permit.contractorWithLicense', 'fees.status'],
+  fields: [
+    ...APPLICATION_FIELDS,
+    'permit.contractorWithLicense',
+    'permit.zoningSection',
+    'fees.status',
+  ],
   sections: [],
   locked: [],
   defaultDoc: doc(...PERMIT_SUFFIX),
