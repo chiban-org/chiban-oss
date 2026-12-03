@@ -1,6 +1,6 @@
-import { and, desc, eq, gte, lte, ne } from 'drizzle-orm'
+import { and, desc, eq, gte, isNull, lte, ne, sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
-import { applications, projects } from '@/db/schema'
+import { applications, operationOfLawOutcomes, projects } from '@/db/schema'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { classificationOfApplication } from '@/features/decisions/hearingOptional'
 import { conditionHolds } from '@/features/localOptions/evaluate'
@@ -62,20 +62,30 @@ async function priorDenials(db: DbOrTx, app: ApplicationContext, from: CivilDate
     .from(projects)
     .where(eq(projects.id, app.projectId))
   if (project === undefined) return []
+  const deniedOn = sql<
+    string | null
+  >`coalesce(${operationOfLawOutcomes.legalEffectiveOn}, ${applications.decidedOn})`
   return await db
-    .select({ id: applications.id, number: applications.number, decidedOn: applications.decidedOn })
+    .select({ id: applications.id, number: applications.number, decidedOn: deniedOn })
     .from(applications)
     .innerJoin(projects, eq(projects.id, applications.projectId))
+    .leftJoin(
+      operationOfLawOutcomes,
+      and(
+        eq(operationOfLawOutcomes.applicationId, applications.id),
+        isNull(operationOfLawOutcomes.supersededAt),
+      ),
+    )
     .where(
       and(
         eq(projects.parcelId, project.parcelId),
         ne(applications.id, app.id),
         eq(applications.state, 'denied'),
-        gte(applications.decidedOn, from),
-        lte(applications.decidedOn, to),
+        gte(deniedOn, from),
+        lte(deniedOn, to),
       ),
     )
-    .orderBy(desc(applications.decidedOn), desc(applications.seq))
+    .orderBy(desc(deniedOn), desc(applications.seq))
 }
 
 export async function resubmissionWarning(

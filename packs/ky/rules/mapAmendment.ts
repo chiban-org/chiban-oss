@@ -72,6 +72,7 @@ export const KY_MA_CLOCKS: ClockRule[] = [
     },
     waivable: true,
     waiverConsent: 'applicant_written',
+    allowedAdjustments: ['waiver'],
     satisfiedByRecommendation: true,
     onlyWhen: REGIME_211,
   }),
@@ -132,6 +133,7 @@ export const KY_MA_CLOCKS: ClockRule[] = [
       kind: 'none_stated',
       text: "KRS 100.2111 sets no deadline for the legislative body after a review request; this deadline comes from the city or county's ordinance.",
     },
+    satisfiedByDecision: true,
     onlyWhen: [
       REGIME_2111,
       { fact: 'localOption', option: 'map_amendment_post_request_deadline', is: true },
@@ -150,6 +152,7 @@ export const KY_MA_CLOCKS: ClockRule[] = [
       text: 'An appeal filed in Circuit Court after this date is untimely.',
     },
     extension: { allowed: false, note: 'KRS 100.347 provides no extension.' },
+    allowedAdjustments: [],
     closureRelief: false,
   }),
 ]

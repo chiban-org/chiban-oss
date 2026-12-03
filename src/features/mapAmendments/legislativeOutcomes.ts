@@ -13,6 +13,10 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { liveFiredOutcome } from '@/features/applications/firedOutcomes'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
+import {
+  clockOperationOfLawEffects,
+  recommendationFinalBody,
+} from '@/features/clocks/operationOfLawRule'
 import type { PublicPage } from '@/features/hearings/publicMeetings'
 import type { DecisionOutcome } from '@/features/packs/schema'
 import { boardShort, legislativeBoardShort } from '@/features/packs/vocabulary'
@@ -106,7 +110,8 @@ async function firedDecision(db: DbOrTx, applicationId: string): Promise<LatestD
   }
   const app = await loadApplicationContext(db, applicationId, new AbortController().signal)
   if (app === null) return null
-  const kind = legislativeBoardOf(app) ?? boardOfApplication(app)
+  const commission = recommendationFinalBody(clockOperationOfLawEffects(fired)) === 'commission'
+  const kind = commission ? boardOfApplication(app) : legislativeBoardOf(app)
   if (kind === null) return null
   return {
     applicationId,

@@ -24,6 +24,7 @@ import {
   hasTieRecommendation,
   lockMapAmendment,
   moveSubstep,
+  tiedAfter,
 } from './recommendationRows'
 import type { PlanFinding, RecordedResult } from './recommendationTypes'
 import { resolveRecommendationVenue } from './recommendationVenue'
@@ -53,6 +54,9 @@ export type RecommendationError =
   | 'already_recommended'
   | 'votes_tied'
   | 'votes_not_tied'
+  | 'motion_failed'
+  | 'vote_not_at_meeting'
+  | 'before_tie'
   | 'conditions_mismatch'
   | 'plan_finding_required'
   | 'evidence_summary_required'
@@ -69,7 +73,8 @@ function inputProblem(input: RecommendationInput): RecommendationError | null {
   if (input.result !== 'disapprove' && input.planFinding === null) return 'plan_finding_required'
   if (input.evidenceSummary.trim() === '') return 'evidence_summary_required'
   if (input.findings.trim() === '') return 'findings_required'
-  return input.votes.for === input.votes.against ? 'votes_tied' : null
+  if (input.votes.for === input.votes.against) return 'votes_tied'
+  return input.votes.for > input.votes.against ? null : 'motion_failed'
 }
 
 export async function recordRecommendation(
@@ -93,6 +98,7 @@ export async function recordRecommendation(
       if (!venue.ok) return err(venue.error === 'not_found' ? 'hearing_not_held' : venue.error)
       const problem = inputProblem(input)
       if (problem !== null) return err(problem)
+      if (await tiedAfter(tx, app.id, input.votedOn)) return err('before_tie')
       const open = await openCommissionClocks(tx, app.id)
       if (open.some((c) => input.votedOn > c.currentDue)) return err('after_commission_deadline')
       const tie = input.result === 'tie'

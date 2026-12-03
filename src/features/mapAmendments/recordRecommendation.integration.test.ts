@@ -26,6 +26,7 @@ import {
   completedMapAmendment,
   heldCommissionHearing,
   landBoardMeeting,
+  landBoardMeetingOn,
   scheduledCommissionHearing,
 } from '@/test/mapAmendmentSteps'
 import { XX_MAP_AMENDMENT } from '@/test/packs/xx/mapAmendment'
@@ -129,7 +130,8 @@ describe('the commission recommendation', () => {
   })
 
   it('refuses a vote after the unwaived commission clock ran out', async () => {
-    const refused = await record(approve({ votedOn: d('2027-03-16') }), at('2027-03-16'))
+    const meetingId = await landBoardMeetingOn(handle.db, world, '2027-03-16')
+    const refused = await record(approve({ votedOn: d('2027-03-16'), meetingId }), at('2027-03-16'))
     expect(refused.ok ? null : refused.error).toBe('after_commission_deadline')
   })
 

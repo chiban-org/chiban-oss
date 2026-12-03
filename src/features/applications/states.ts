@@ -52,5 +52,6 @@ export function isTransitionAllowed(
 ): boolean {
   if (!CORE_TRANSITIONS[from].includes(to)) return false
   if (from === 'decided' && to === 'closed') return workflow.closesOn === 'final_action'
+  if (from === 'decided' && to === 'issued') return workflow.closesOn !== 'final_action'
   return !(from === 'submitted' && to === 'issued' && !workflow.allowsDirectIssue)
 }

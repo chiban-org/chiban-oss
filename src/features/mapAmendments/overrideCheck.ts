@@ -29,6 +29,7 @@ export type LegislativeActionError =
   | 'not_a_map_amendment'
   | 'not_transmitted'
   | 'no_request'
+  | 'before_request'
   | 'before_transmittal'
   | 'future_date'
   | 'after_deadline'
@@ -39,11 +40,13 @@ export type LegislativeActionError =
   | 'path_inconsistent'
   | 'own_hearing_missing'
   | 'votes_inconsistent'
+  | 'motion_failed'
   | 'conditions_mismatch'
   | 'invalid_state'
   | 'appeal_filed'
   | 'application_closed'
   | 'fees_incomplete'
+  | 'approval_fees_paid'
   | { gateBlocked: GateResult[] }
 
 export interface ActionKind {
@@ -55,7 +58,7 @@ export interface ActionKind {
 type Forwarded = Exclude<RecommendationResult, 'tie'>
 
 function conditionKeys(conditions: readonly DecisionCondition[]): string[] {
-  return conditions.map((c) => JSON.stringify([c.code, c.text.trim()])).sort()
+  return conditions.map((c) => JSON.stringify([c.code, c.text.trim(), c.precedent])).sort()
 }
 
 function sameConditions(a: readonly DecisionCondition[], b: readonly DecisionCondition[]): boolean {
@@ -103,6 +106,7 @@ export function actionProblem(
 ): LegislativeActionError | null {
   const shape = shapeProblem(input)
   if (shape !== null) return shape
+  if (input.votesYes <= input.votesNo) return 'motion_failed'
   if (kind.override || kind.tieAdoption) {
     if (input.votesYes < Math.floor(input.bodySize / 2) + 1) {
       return 'majority_of_entire_body_required'
@@ -112,10 +116,9 @@ export function actionProblem(
     return input.path === 'adopted_recommendation' ? 'path_inconsistent' : null
   }
   if (kind.lapseAdoption) {
-    if (input.votesYes <= input.votesNo) return 'votes_inconsistent'
     const reasons = reasonsProblem(input)
     if (reasons !== null) return reasons
     return input.path === 'adopted_recommendation' ? 'path_inconsistent' : null
   }
-  return null
+  return input.path === 'own_hearing' ? reasonsProblem(input) : null
 }

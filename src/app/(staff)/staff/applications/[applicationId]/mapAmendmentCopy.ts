@@ -5,11 +5,15 @@ const REFUSALS: Readonly<Record<string, string>> = {
   invalid_state: 'The application is not waiting for this step.',
   hearing_not_held: 'Choose a commission hearing that was held.',
   before_meeting: 'The vote cannot be before the hearing or the meeting.',
+  vote_not_at_meeting:
+    'The date of the vote must be the date of the meeting where the commission voted. Choose that meeting.',
+  before_tie: 'A vote breaking the tie cannot be dated before the tie vote.',
   after_commission_deadline:
     'The commission time ran out before this vote, so the case has already gone forward by law. Send it forward without a recommendation.',
   already_recommended: 'The commission recommendation is already recorded.',
   votes_tied: 'The votes are tied. Record a tie instead.',
   votes_not_tied: 'A tie needs as many votes for as against.',
+  motion_failed: 'The motion did not carry. Record a vote with more votes for it than against.',
   conditions_mismatch:
     'Enter conditions only for an approval with conditions, and at least one for it.',
   plan_finding_required: 'Choose the finding on the comprehensive plan.',
@@ -36,12 +40,19 @@ const REFUSALS: Readonly<Record<string, string>> = {
   application_closed:
     'The application was withdrawn or closed after the outcome became final by operation of law, so a council vote cannot replace that outcome.',
   fees_incomplete: 'Fees due at approval are not paid.',
+  approval_fees_paid:
+    'A payment is recorded against the fees assessed on the approval this replaces. Refund or move that payment first, then record this again.',
   no_request:
     'The legislative body acts on this case only after someone asks it to review the recommendation. Record the review request first.',
+  before_request:
+    'The legislative body vote cannot be before the request for its review was filed.',
   no_review_window: 'This case has no period for asking the legislative body to review it.',
   request_late:
     'The request was filed after the last day to ask for review, so the recommendation is final.',
   already_requested: 'A review request is already recorded.',
+  document_not_found: 'Choose a document filed on this application.',
+  before_petition: 'The ruling cannot be dated before the court petition was filed.',
+  already_ruled: "The court's ruling on this petition is already recorded.",
 }
 
 export function mapAmendmentRefusal(error: unknown): string {

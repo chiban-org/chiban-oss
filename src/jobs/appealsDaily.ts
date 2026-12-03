@@ -3,6 +3,7 @@ import { JOB_NAMES } from '@/constants/jobNames'
 import type { Tx } from '@/db/client'
 import { applications, clocks, recordEvents } from '@/db/schema'
 import { finality } from '@/features/appeals/finality'
+import { lockApplication } from '@/features/applications/lockApplication'
 import { recordFinalApproval } from '@/features/boards/exercise'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
@@ -28,8 +29,19 @@ async function lapseEndedWindows(tx: Tx, today: CivilDate): Promise<string[]> {
   for (const clock of past) {
     const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
     if (rule.kind !== 'clock' || rule.clockType !== 'filing_window') continue
-    await tx.update(clocks).set({ status: 'lapsed' }).where(eq(clocks.id, clock.id))
-    touched.add(clock.applicationId)
+    await lockApplication(tx, clock.applicationId)
+    const lapsed = await tx
+      .update(clocks)
+      .set({ status: 'lapsed' })
+      .where(
+        and(
+          eq(clocks.id, clock.id),
+          inArray(clocks.status, ['running', 'overdue']),
+          lt(clocks.currentDue, today),
+        ),
+      )
+      .returning({ id: clocks.id })
+    if (lapsed.length > 0) touched.add(clock.applicationId)
   }
   return [...touched]
 }

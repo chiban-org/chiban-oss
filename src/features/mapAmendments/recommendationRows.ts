@@ -46,6 +46,11 @@ export async function hasTieRecommendation(tx: Tx, applicationId: string): Promi
   return rows.length > 0
 }
 
+export async function tiedAfter(tx: Tx, applicationId: string, votedOn: string): Promise<boolean> {
+  const rows = await recommendationRowsOf(tx, applicationId)
+  return rows.some((r) => r.result === 'tie' && r.votedOn > votedOn)
+}
+
 export async function lockMapAmendment(
   tx: Tx,
   applicationId: string,

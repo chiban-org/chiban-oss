@@ -74,7 +74,8 @@ export async function loadCouncilPanel(
         ? null
         : `Sent to the legislative body on ${formatCivilDate(transmittal.transmittedOn)}.`,
     offersTransmittal: forwarded && transmittal === null,
-    offersHearing: transmittal !== null && !hearings.some((h) => h.scheduled),
+    offersHearing:
+      transmittal !== null && !status.awaitingRequest && !hearings.some((h) => h.scheduled),
     hearings,
     actionText,
     offersAction:

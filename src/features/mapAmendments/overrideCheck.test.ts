@@ -15,6 +15,7 @@ import type { CivilDate } from '@/types/civilDate'
 const C1: DecisionCondition = { code: 'C1', text: 'Buffer the north line.', precedent: false }
 const OVERRIDE: ActionKind = { override: true, tieAdoption: false, lapseAdoption: false }
 const LAPSE: ActionKind = { override: false, tieAdoption: false, lapseAdoption: true }
+const MATCHING: ActionKind = { override: false, tieAdoption: false, lapseAdoption: false }
 
 const input: LegislativeActionInput = {
   applicationId: 'a1',
@@ -42,6 +43,7 @@ const ROWS: Row[] = [
   ['approve_with_conditions', [C1], 'adopted_with_conditions', [C1], false],
   ['approve_with_conditions', [C1], 'adopted', [], true],
   ['approve_with_conditions', [C1], 'adopted_with_conditions', [{ ...C1, text: 'Changed.' }], true],
+  ['approve_with_conditions', [C1], 'adopted_with_conditions', [{ ...C1, precedent: true }], true],
   ['approve', [], 'adopted_with_conditions', [C1], true],
   ['approve', [], 'denied', [], true],
   ['disapprove', [], 'denied', [], false],
@@ -57,7 +59,7 @@ describe('the override rules', () => {
       ).override,
     ).toBe(expected))
 
-  it('compares conditions by code and trimmed text, in any order', () => {
+  it('compares conditions by code, trimmed text and precedent, in any order', () => {
     const C2 = { code: 'C2', text: 'Plant a hedge.', precedent: false }
     expect(
       classifyAction(
@@ -103,6 +105,26 @@ describe('the override rules', () => {
 
   it('lets a lapse adoption pass on a simple majority with findings', () =>
     expect(actionProblem(LAPSE, { ...input, votesYes: 3, votesNo: 2, bodySize: 7 })).toBeNull())
+
+  it('refuses a matching adoption the council voted down', () =>
+    expect(actionProblem(MATCHING, { ...input, votesYes: 0, votesNo: 7, bodySize: 7 })).toBe(
+      'motion_failed',
+    ))
+
+  it('refuses a lapse adoption that did not carry', () =>
+    expect(actionProblem(LAPSE, { ...input, votesYes: 3, votesNo: 3, bodySize: 7 })).toBe(
+      'motion_failed',
+    ))
+
+  it('needs findings when the council adopts the recommendation after its own hearing', () =>
+    expect(
+      actionProblem(MATCHING, { ...input, path: 'own_hearing', findings: '', planFinding: null }),
+    ).toBe('findings_required'))
+
+  it('lets the council adopt the recommendation without a hearing and without findings', () =>
+    expect(
+      actionProblem(MATCHING, { ...input, path: 'adopted_recommendation', findings: '' }),
+    ).toBeNull())
 
   it('refuses votes that do not fit the body', () =>
     expect(actionProblem(OVERRIDE, { ...input, votesYes: 6, votesNo: 2, bodySize: 7 })).toBe(

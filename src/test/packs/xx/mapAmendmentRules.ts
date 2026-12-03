@@ -110,6 +110,7 @@ export const XX_MA_CLOCKS: ClockRule[] = [
       kind: 'none_stated',
       text: "The statute sets no deadline; the town's ordinance does.",
     },
+    satisfiedByDecision: true,
     onlyWhen: [
       REGIME_2111,
       { fact: 'localOption', option: 'map_amendment_post_request_deadline', is: true },

@@ -6,6 +6,7 @@ import {
   clockAdjustments,
   clocks,
   operationOfLawOutcomes,
+  recordEvents,
 } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { liveFiredOutcome } from '@/features/applications/firedOutcomes'
@@ -19,6 +20,7 @@ import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import { reopenOutcomeSeries } from './reopenOutcomeSeries'
+import { reverseApprovalFees } from './reverseApprovalFees'
 
 export interface SupersedeInput {
   applicationId: string
@@ -28,7 +30,11 @@ export interface SupersedeInput {
   reference: { kind: 'legislative_action' | 'legislative_review_request'; id: string }
 }
 
-export type SupersedeError = 'no_fired_outcome' | 'appeal_filed' | 'application_closed'
+export type SupersedeError =
+  | 'no_fired_outcome'
+  | 'appeal_filed'
+  | 'application_closed'
+  | 'approval_fees_paid'
 
 export const STATES_A_FIRED_OUTCOME_LEAVES: readonly string[] = ['decided', 'denied']
 
@@ -75,6 +81,18 @@ async function retireFinalActionClocks(tx: Tx, applicationId: string): Promise<v
         eq(clocks.applicationId, applicationId),
         inArray(clocks.ruleKey, keys),
         ne(clocks.status, 'superseded'),
+      ),
+    )
+}
+
+async function dropAppealPeriodExpiry(tx: Tx, applicationId: string): Promise<void> {
+  await tx
+    .delete(recordEvents)
+    .where(
+      and(
+        eq(recordEvents.applicationId, applicationId),
+        eq(recordEvents.kind, 'appeal_period_expired'),
+        eq(recordEvents.recordedByKind, 'system'),
       ),
     )
 }
@@ -143,6 +161,10 @@ export async function supersedeFiredOutcome(
   const [app] = await tx.select().from(applications).where(eq(applications.id, input.applicationId))
   if (app === undefined) return err('no_fired_outcome')
   if (!STATES_A_FIRED_OUTCOME_LEAVES.includes(app.state)) return err('application_closed')
+  if (app.state === 'decided' && input.to !== 'decided') {
+    const reversed = await reverseApprovalFees(tx, actor, input.applicationId, signal)
+    if (!reversed.ok) return reversed
+  }
   const auditId = await writeAuditEntry(
     tx,
     {
@@ -167,6 +189,7 @@ export async function supersedeFiredOutcome(
     .where(eq(operationOfLawOutcomes.applicationId, input.applicationId))
   if (node !== null) await tx.delete(appealNodes).where(eq(appealNodes.id, node.id))
   await retireFinalActionClocks(tx, input.applicationId)
+  await dropAppealPeriodExpiry(tx, input.applicationId)
   await tx
     .update(clocks)
     .set({ status: 'met', metOn: input.metOn })

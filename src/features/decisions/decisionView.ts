@@ -50,7 +50,14 @@ function nodeLabels() {
 }
 
 function outcomeWords(): Record<string, string> {
-  return { ...OUTCOME_LABELS, granted: 'Granted' }
+  return {
+    ...OUTCOME_LABELS,
+    granted: 'Granted',
+    affirmed: 'Affirmed',
+    reversed: 'Reversed',
+    remanded: 'Remanded',
+    dismissed: 'Dismissed',
+  }
 }
 
 export interface DecisionView {

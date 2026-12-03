@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
 import {
   applications,
   clocks,
+  documents,
   legislativeReviewRequests,
   type RecommendationRow,
 } from '@/db/schema'
@@ -14,6 +15,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { startClocksFor } from '@/features/clocks/startClocks'
+import { evidenceOf } from '@/features/documents/evidence'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { isAfterTownToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
@@ -43,6 +45,21 @@ export type ReviewRequestError =
   | 'future_date'
   | 'already_requested'
   | 'appeal_filed'
+  | 'approval_fees_paid'
+  | 'document_not_found'
+
+async function evidenceOnApplication(
+  tx: Tx,
+  documentId: string | undefined,
+  applicationId: string,
+): Promise<boolean> {
+  if (documentId === undefined) return true
+  const [doc] = await tx
+    .select({ id: documents.id })
+    .from(documents)
+    .where(and(eq(documents.id, documentId), evidenceOf(applicationId)))
+  return doc !== undefined
+}
 
 interface CheckedRequest {
   app: ApplicationContext
@@ -72,6 +89,9 @@ async function checkRequest(
   if (input.filedOn < recommendation.votedOn) return err('before_recommendation')
   if (input.filedOn > clock.currentDue) return err('request_late')
   if ((await reviewRequestOf(tx, input.applicationId)) !== null) return err('already_requested')
+  if (!(await evidenceOnApplication(tx, input.documentId, input.applicationId))) {
+    return err('document_not_found')
+  }
   return ok({ app, clock, recommendation })
 }
 
@@ -104,7 +124,9 @@ async function reopenForTheBody(
     signal,
   )
   if (superseded.ok) return ok(superseded.value.rowVersion)
-  return err(superseded.error === 'appeal_filed' ? 'appeal_filed' : 'no_review_window')
+  const error = superseded.error
+  if (error === 'appeal_filed' || error === 'approval_fees_paid') return err(error)
+  return err('no_review_window')
 }
 
 async function writeRequest(

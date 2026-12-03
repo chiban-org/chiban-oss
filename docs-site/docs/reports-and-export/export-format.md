@@ -247,12 +247,16 @@ File: `data/appeal_nodes.ndjson`. Ordered by id.
 - `outcome`: text, nullable
 - `status`: text
 - `untimely`: boolean
+- `ruled_on`: date, nullable
+- `ruling_document_id`: uuid, nullable
 - `created_by`: uuid, nullable
 - `created_at`: timestamp with time zone
 
 References:
 - `application_id` refers to `applications`
 - `decision_id` refers to `board_decisions`
+- `parent_id` refers to `appeal_nodes`
+- `ruling_document_id` refers to `documents`
 
 ### appeals
 
