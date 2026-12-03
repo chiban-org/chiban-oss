@@ -2,10 +2,13 @@ import { and, asc, eq } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import { boardMeetings, boards, hearings, type RecommendationRow } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
+import type { LegislativeWait } from '@/features/applications/workPlanLegislative'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { boardType } from '@/features/boards/boardFunctions'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
+import { boardForKind } from '@/features/boards/townBoards'
 import { noticePropertyLocation } from '@/features/notices/propertyLocation'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -32,6 +35,7 @@ export interface MapAmendmentPanelData {
   court: CourtPanel
   councilNotices: CouncilHearingNotices[]
   locationText: string | null
+  legislativeWait: LegislativeWait | null
 }
 
 const RESULT_WORDS: Readonly<Record<RecommendationResult, string>> = {
@@ -81,7 +85,8 @@ export async function loadMapAmendmentPanel(
   now: Date = new Date(),
 ): Promise<MapAmendmentPanelData | null> {
   const app = await loadApplicationContext(db, applicationId, signal)
-  if (app === null || legislativeBoardOf(app) === null) return null
+  const legislativeKind = app === null ? null : legislativeBoardOf(app)
+  if (app === null || legislativeKind === null) return null
   const today = await townToday(db, now, signal)
   const latest = await latestRecommendation(db, applicationId)
   const canRecord = await hasCapability(db, actor.userId, 'board.record', signal)
@@ -89,6 +94,17 @@ export async function loadMapAmendmentPanel(
   const reviewing = app.state === 'under_review' && !forwarded
   const open = await commissionClocksOf(db, applicationId, ['running', 'overdue'])
   const review = await loadReviewPanel(db, applicationId, latest)
+  const council = await loadCouncilPanel(db, applicationId, {
+    forwarded,
+    state: app.state,
+    awaitingRequest: review.awaitingRequest,
+  })
+  const legislativeRow = await boardForKind(db, legislativeKind, signal)
+  const waitingOnLegislature =
+    forwarded &&
+    app.state === 'under_review' &&
+    !review.awaitingRequest &&
+    council.actionText === null
   return {
     applicationId,
     canRecord,
@@ -98,14 +114,13 @@ export async function loadMapAmendmentPanel(
     hearings: await heldHearings(db, applicationId),
     meetings: await boardMeetingChoices(db, boardOfApplication(app)),
     today,
-    council: await loadCouncilPanel(db, applicationId, {
-      forwarded,
-      state: app.state,
-      awaitingRequest: review.awaitingRequest,
-    }),
+    council,
     review,
     court: await loadCourtPanel(db, applicationId),
     councilNotices: await loadCouncilHearingNotices(db, applicationId, today, signal),
     locationText: (await noticePropertyLocation(db, applicationId)) || null,
+    legislativeWait: waitingOnLegislature
+      ? { boardName: legislativeRow?.name ?? boardType(legislativeKind).label }
+      : null,
   }
 }

@@ -18,11 +18,14 @@ import {
   rtkRequests,
   townSettings,
 } from '@/db/schema'
+import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
+import { planWork } from '@/features/applications/workPlan'
 import { getPublished } from '@/features/config/store'
 import { LARKHAVEN_STORIES } from '@/features/demo/ky/larkhavenStories'
 import { LARKHAVEN } from '@/features/demo/ky/larkhavenTown'
 import { seedDemo } from '@/features/demo/seedDemo'
-import { TITLE_PREFIX } from '@/features/demo/seedPermitSupport'
+import { actorFor, TITLE_PREFIX } from '@/features/demo/seedPermitSupport'
+import { loadMapAmendmentPanel } from '@/features/mapAmendments/panelView'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { syncPackParcelIdFormats } from '@/features/parcels/syncPackFormats'
 import { getTownSettings } from '@/features/town/settings'
@@ -154,6 +157,38 @@ describe('the Larkhaven stories', () => {
     const voted = addDays(clock?.currentDue as CivilDate, -90)
     expect(daysBetween(voted, SEED_TODAY)).toBeGreaterThanOrEqual(40)
     expect(daysBetween(voted, SEED_TODAY)).toBeLessThanOrEqual(44)
+  })
+
+  it('waits on the city council, not the commission, once the recommendation is recorded', async () => {
+    const app = await story(LARKHAVEN_STORIES.rezoningBeforeCouncil)
+    const staff = await actorFor(handle.db, 'staff', signal)
+    const panel = await loadMapAmendmentPanel(handle.db, staff, app.id, signal)
+    expect(panel?.legislativeWait).toEqual({ boardName: 'Larkhaven City Council' })
+    const view = await getStaffApplicationView(handle.db, staff, app.id, new Date(), signal)
+    if (view === null) throw new Error('missing view')
+    const plan = planWork(
+      view,
+      {
+        boardKind: 'planning_commission',
+        acceptance: 'staff',
+        boardName: 'Larkhaven Planning Commission',
+        missingBoard: null,
+        acceptanceMeetingId: null,
+        acceptanceDate: null,
+        acceptanceText: null,
+        meetings: [],
+        today: SEED_TODAY,
+      },
+      {
+        reviewers: 0,
+        abilities: new Set(),
+        responsible: null,
+        legislative: panel?.legislativeWait ?? null,
+      },
+    )
+    expect(plan.now?.key).toBe('legislative.action')
+    expect(plan.sentence).toContain('Waiting on: Larkhaven City Council.')
+    expect(plan.sentence).not.toContain('Planning Commission')
   })
 
   it('has a rezoning that became final by operation of law', async () => {

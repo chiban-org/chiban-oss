@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest'
+import { type PlanView, planWork, type WorkPlanExtras } from './workPlan'
+import type { PlanBoard } from './workPlanTypes'
+
+const COMMISSION: PlanBoard = {
+  boardKind: 'planning_board',
+  acceptance: 'staff',
+  boardName: 'Riverside Commission',
+  missingBoard: null,
+  acceptanceMeetingId: null,
+  acceptanceDate: null,
+  acceptanceText: null,
+  meetings: [],
+  today: '2026-11-06',
+}
+
+const REVIEWING = {
+  state: 'under_review',
+  isBuildingPermit: false,
+  classification: 'map_amendment',
+  completedDate: new Date('2026-10-01'),
+  nextTransitions: ['decided'],
+  allowedMoves: ['decided'],
+  gates: [],
+  gatesAhead: [],
+  allowsDirectIssue: false,
+  clocks: [],
+  regionalImpact: { applies: false, answer: null, notices: [] },
+} as unknown as PlanView
+
+function extras(legislative: WorkPlanExtras['legislative']): WorkPlanExtras {
+  return { reviewers: 0, abilities: new Set(), responsible: null, legislative }
+}
+
+describe('a map amendment once the commission stage is finished', () => {
+  it('waits on the legislative body by its own name and asks for its final action', () => {
+    const plan = planWork(REVIEWING, COMMISSION, extras({ boardName: 'Metro Assembly' }))
+    expect(plan.now).toMatchObject({
+      key: 'legislative.action',
+      task: 'Record the final action of the Metro Assembly',
+      actor: 'board',
+      action: null,
+    })
+    expect(plan.sentence).toBe(
+      'Waiting on: Metro Assembly. Record the final action of the Metro Assembly.',
+    )
+  })
+
+  it('keeps the commission hearing step while the commission stage is open', () => {
+    const plan = planWork(REVIEWING, COMMISSION, extras(null))
+    expect(plan.now).toMatchObject({
+      key: 'board.hearing',
+      task: 'Hold the hearing and record the decision',
+    })
+    expect(plan.sentence).toContain('Waiting on: Riverside Commission.')
+  })
+
+  it('keeps the commission hearing step when no legislative facts are given', () => {
+    const plan = planWork(REVIEWING, COMMISSION, {
+      reviewers: 0,
+      abilities: new Set(),
+      responsible: null,
+    })
+    expect(plan.now?.key).toBe('board.hearing')
+  })
+})
