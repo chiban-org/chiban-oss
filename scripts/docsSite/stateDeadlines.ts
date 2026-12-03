@@ -162,6 +162,9 @@ function countingText(rule: ClockRule): string {
   const { length } = rule
   const policy = activePack().counting
   if (length.unit === 'stated_date') return ''
+  if (rule.continuous === true) {
+    return 'Calendar days, every day counted: Saturdays, Sundays and legal holidays count, and the date does not move when it falls on one.'
+  }
   if (length.unit === 'business_days') {
     return `Business days: the start day is not counted, and Saturdays, Sundays and legal holidays are skipped (${policy.businessDays.citation}).`
   }

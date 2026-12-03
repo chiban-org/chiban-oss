@@ -58,6 +58,15 @@ describe('generated documentation pages', () => {
     ).toBe(rendered)
   })
 
+  it('counts a continuous lead on every calendar day and never moves it', () => {
+    const clocks = withPackForTest(packById('ky'), () => renderClocks())
+    const sign = clocks
+      .split('\n### ')
+      .find((block) => block.startsWith('Sign notice of a map amendment hearing\n'))
+    expect(sign).toContain('every day counted')
+    expect(sign).not.toContain('moves to the next business day')
+  })
+
   it('lists the plumbing inspector starters in their own group and not with local permits', () => {
     const catalog = withPackForTest(packById('me'), () => renderStarterCatalog())
     const groups = catalog.split('\n## ')
