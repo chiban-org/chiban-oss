@@ -50,11 +50,11 @@ describe('scheduling a hearing', () => {
 })
 
 describe('moving a hearing', () => {
-  const scheduled = {
+  const scheduled: ApplicationHearingsPanel = {
     ...data,
     canRecord: true,
     hearings: [{ id: 'h1', text: 'Public hearing, November 12, 2026' }],
-  } as unknown as ApplicationHearingsPanel
+  }
 
   it('offers the move only where the classification has a legislative body', () => {
     render(
