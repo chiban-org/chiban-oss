@@ -112,6 +112,8 @@ describe('the map amendment panel', () => {
           {
             id: 'c1',
             hearingOn: '2027-05-06',
+            startsAt: '18:30',
+            location: 'Council Chamber',
             text: 'Council hearing May 6, 2027, scheduled',
             scheduled: true,
           },
@@ -122,6 +124,12 @@ describe('the map amendment panel', () => {
     expect(screen.getByRole('button', { name: 'Move the council hearing' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Record the council hearing as held' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Record the legislative action' })).toBeTruthy()
+    expect(
+      (screen.getByLabelText(/^New start time of the council hearing/) as HTMLInputElement).value,
+    ).toBe('18:30')
+    expect(
+      (screen.getByLabelText(/^New place of the council hearing/) as HTMLInputElement).value,
+    ).toBe('Council Chamber')
   })
 
   it('offers the review request while the recommendation can still be sent to the legislative body', () => {

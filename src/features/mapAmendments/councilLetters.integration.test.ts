@@ -82,17 +82,22 @@ describe('the council hearing notice letters', () => {
     expect(text.match(/Dear /g)).toHaveLength(1)
   })
 
-  it('keeps the time and place on the letters for a moved council hearing', async () => {
+  it('states the new date, time and place on the letters for a moved council hearing', async () => {
     const council = await councilHearing()
     const moved = await moveLegislativeHearing(
       handle.db,
       world.staff,
-      { legislativeHearingId: council.legislativeHearingId, hearingOn: d('2027-05-13') },
+      {
+        legislativeHearingId: council.legislativeHearingId,
+        hearingOn: d('2027-05-13'),
+        startsAtMinute: 1140,
+        location: 'Grange Hall, 4 Elm Street',
+      },
       signal,
     )
     if (!moved.ok) throw new Error(JSON.stringify(moved.error))
     expect(await letterText(moved.value.noticeSetId)).toContain(
-      'Vellmora Council will hold a public hearing on May 13, 2027 at 6:30 PM, Council Chamber, 1 Main Street.',
+      'Vellmora Council will hold a public hearing on May 13, 2027 at 7:00 PM, Grange Hall, 4 Elm Street.',
     )
   })
 

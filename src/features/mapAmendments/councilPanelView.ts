@@ -2,6 +2,7 @@ import { asc, eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { legislativeActions, legislativeHearings } from '@/db/schema'
 import { liveFiredOutcome } from '@/features/applications/firedOutcomes'
+import { minuteToTimeInput } from '@/features/boards/meetingTime'
 import { formatCivilDate } from '@/lib/formatDate'
 import { byLawClockOf } from './legislativeActionChecks'
 import { STATES_A_FIRED_OUTCOME_LEAVES } from './supersede'
@@ -10,6 +11,8 @@ import { transmittalOf } from './transmittal'
 export interface CouncilHearingLine {
   id: string
   hearingOn: string
+  startsAt: string | null
+  location: string | null
   text: string
   scheduled: boolean
 }
@@ -65,6 +68,8 @@ export async function loadCouncilPanel(
   const hearings = rows.map((h) => ({
     id: h.id,
     hearingOn: h.hearingOn,
+    startsAt: h.startsAtMinute === null ? null : minuteToTimeInput(h.startsAtMinute),
+    location: h.location,
     text: `Council hearing ${formatCivilDate(h.hearingOn)}, ${STATUS_WORDS[h.status]}`,
     scheduled: h.status === 'scheduled',
   }))

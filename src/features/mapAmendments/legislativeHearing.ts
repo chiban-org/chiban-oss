@@ -122,7 +122,12 @@ export async function scheduleLegislativeHearing(
 export async function moveLegislativeHearing(
   db: Db,
   actor: Actor,
-  input: { legislativeHearingId: string; hearingOn: CivilDate },
+  input: {
+    legislativeHearingId: string
+    hearingOn: CivilDate
+    startsAtMinute: number
+    location: string
+  },
   signal: AbortSignal,
 ): Promise<Result<CouncilHearing, MoveCouncilHearingError>> {
   signal.throwIfAborted()
@@ -137,8 +142,8 @@ export async function moveLegislativeHearing(
       {
         applicationId: current.applicationId,
         hearingOn: input.hearingOn,
-        startsAtMinute: current.startsAtMinute,
-        location: current.location,
+        startsAtMinute: input.startsAtMinute,
+        location: input.location,
       },
       signal,
     )

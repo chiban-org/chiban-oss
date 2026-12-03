@@ -86,12 +86,24 @@ export async function scheduleCouncilHearingAction(formData: FormData): Promise<
 const MOVE_FORM = z.object({
   legislativeHearingId: recordId('the council hearing'),
   hearingOn: civilDate('the new date of the council hearing'),
+  startsAt: requiredStartTime('the start time of the council hearing'),
+  location: requiredText('the place of the council hearing', { max: 200 }),
 })
 
 export async function moveCouncilHearingAction(formData: FormData): Promise<ActionResult> {
   return await runStaffForm(formData, MOVE_FORM, async ({ db, actor, signal }, input) =>
     settled(
-      await moveLegislativeHearing(db, actor, input, signal),
+      await moveLegislativeHearing(
+        db,
+        actor,
+        {
+          legislativeHearingId: input.legislativeHearingId,
+          hearingOn: input.hearingOn,
+          startsAtMinute: input.startsAt,
+          location: input.location,
+        },
+        signal,
+      ),
       'Council hearing moved. Its notices are listed again for the new date.',
       'hearingOn',
     ),

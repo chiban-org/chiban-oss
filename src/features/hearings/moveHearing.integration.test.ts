@@ -196,7 +196,12 @@ describe('moving a map amendment hearing after notices went out', () => {
     const moved = await moveLegislativeHearing(
       handle.db,
       world.staff,
-      { legislativeHearingId: council.value.legislativeHearingId, hearingOn: d('2027-05-20') },
+      {
+        legislativeHearingId: council.value.legislativeHearingId,
+        hearingOn: d('2027-05-20'),
+        startsAtMinute: 1110,
+        location: 'Council Chamber',
+      },
       signal,
     )
     if (!moved.ok) throw new Error(JSON.stringify(moved.error))
