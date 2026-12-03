@@ -72,7 +72,9 @@ describe('Kentucky plats', () => {
 
   it.each(PLATS)('offers staff the mark complete step on %s', (classification) => {
     expect(
-      withPackForTest(KY_PACK, () => offersCompleteness({ isBuildingPermit: false, classification })),
+      withPackForTest(KY_PACK, () =>
+        offersCompleteness({ isBuildingPermit: false, classification }),
+      ),
     ).toBe(true)
   })
 })

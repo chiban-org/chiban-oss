@@ -135,7 +135,17 @@ async function loadContext(
   const signAddress = all.some((r) => r.channel === 'on_property_sign')
     ? await signSiteAddress(tx, applicationId, signal)
     : null
-  return ok({ classification, recipients: recipients.value, flags, options, notice, leads, calendar, all, signAddress })
+  return ok({
+    classification,
+    recipients: recipients.value,
+    flags,
+    options,
+    notice,
+    leads,
+    calendar,
+    all,
+    signAddress,
+  })
 }
 
 function rowsForRequirement(
@@ -171,9 +181,7 @@ function rowsForRequirement(
       continue
     }
     const wanted = new Set<string>(rule.recipients.roles)
-    for (const r of ctx.recipients.filter((x) =>
-      x.roles.some((o) => wanted.has(o)),
-    )) {
+    for (const r of ctx.recipients.filter((x) => x.roles.some((o) => wanted.has(o)))) {
       rows.push(
         rowFor(rule, plan, setId, {
           recipientKey: r.key,

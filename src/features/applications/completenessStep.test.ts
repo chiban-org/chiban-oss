@@ -135,14 +135,19 @@ describe('a classification staff accept as complete', () => {
   it('offers mark complete although no clock starts at completion', () => {
     setActivePackForTest(staffAcceptedWithoutClocks('staff'))
     expect(completenessStepFor(XX_MA_CLASSIFICATION_KEY)).toBeNull()
-    expect(offersCompleteness({ isBuildingPermit: false, classification: XX_MA_CLASSIFICATION_KEY })).toBe(true)
     expect(
-      completenessCopy({ isBuildingPermit: false, classification: XX_MA_CLASSIFICATION_KEY }).detail,
+      offersCompleteness({ isBuildingPermit: false, classification: XX_MA_CLASSIFICATION_KEY }),
+    ).toBe(true)
+    expect(
+      completenessCopy({ isBuildingPermit: false, classification: XX_MA_CLASSIFICATION_KEY })
+        .detail,
     ).toBe('Marking the application complete records the date the application was complete.')
   })
 
   it('does not offer it when a board vote accepts the application', () => {
     setActivePackForTest(staffAcceptedWithoutClocks('board_vote'))
-    expect(offersCompleteness({ isBuildingPermit: false, classification: XX_MA_CLASSIFICATION_KEY })).toBe(false)
+    expect(
+      offersCompleteness({ isBuildingPermit: false, classification: XX_MA_CLASSIFICATION_KEY }),
+    ).toBe(false)
   })
 })

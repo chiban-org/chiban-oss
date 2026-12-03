@@ -3,8 +3,8 @@ import { KY_CERTIFICATE_KEY } from '@packs/ky/rules/followUps'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { markComplete } from '@/features/building/completeness'
 import { recordDecision } from '@/features/decisions/recordDecision'
-import { scheduleHearing } from '@/features/hearings/hearings'
 import { recordDetermination } from '@/features/determinations/record'
+import { scheduleHearing } from '@/features/hearings/hearings'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { FIXTURE_VOTES } from '@/test/hearingFixtures'
@@ -124,7 +124,10 @@ describe('Kentucky preliminary plat restriction certificate', () => {
 })
 
 describe('Kentucky plat hearing the commission elects to hold', () => {
-  it.each(['PP', 'FP'])('schedules on an accepted %s that mails no abutter notice', async (prefix) => {
+  it.each([
+    'PP',
+    'FP',
+  ])('schedules on an accepted %s that mails no abutter notice', async (prefix) => {
     const id = await filed(prefix)
     const completed = await markComplete(
       handle.db,
