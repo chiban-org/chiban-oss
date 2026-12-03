@@ -750,7 +750,7 @@ When a court route leaves a reconsideration step and its window starts on `board
 
 `excludedClassifications` on a route lists classification keys the route does not serve. A decision of an excluded classification never offers the route, and a route without the field serves every classification. Kentucky excludes its commercial building, single-family building and electrical permits from the administrative appeal route to the Board of Adjustment. Each of the three carries its own appeal rights text, which sends the appeal to the local appeals board or the department (KRS 198B.070(3), (5)).
 
-A form question's `fact` may be `'appealedDecisionDate'`, which marks the answer as the date of the decision being appealed. Both packs tag the decision date question on their administrative appeal form with it.
+A form question's `fact` may be `'appealedDecisionDate'`, which marks the answer as the date the appeal window counts from. Maine tags the date of the decision on its administrative appeal form with it; Kentucky tags the date the applicant received notice of the official's action, because the Kentucky window counts from that notice.
 
 ## Enforcement features
 
