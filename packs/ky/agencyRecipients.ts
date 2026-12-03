@@ -7,5 +7,6 @@ export const KY_AGENCY_RECIPIENTS: AgencyRecipient[] = [
     key: KY_ADMINISTRATIVE_OFFICIAL_ROLE,
     label: 'Administrative official',
     shortLabel: 'Administrative official',
+    scope: 'local',
   },
 ]

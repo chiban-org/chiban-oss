@@ -104,6 +104,7 @@ export function contractProbes(): Record<string, FieldProbe> {
     'agency_recipient.key': mapAgency((a) => ({ ...a, key: 'applicant' })),
     'agency_recipient.label': mapAgency((a) => ({ ...a, label: 'Vellmora Rivers Office' })),
     'agency_recipient.shortLabel': mapAgency((a) => ({ ...a, shortLabel: 'Rivers Office' })),
+    'agency_recipient.scope': mapAgency((a) => ({ ...a, scope: 'local' })),
     'board_type.key': mapBoardType((b) => ({ ...b, key: 'land_board' })),
     'board_type.function': mapBoardType((b) => ({ ...b, function: 'planning' })),
     'board_type.article': mapBoardType((b) => ({ ...b, article: 'an' })),

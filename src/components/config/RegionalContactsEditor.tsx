@@ -2,8 +2,8 @@
 
 import { AddressAreaField } from '@/components/address/AddressAreaField'
 import { Input, RowButton, rowKey } from '@/components/config/primitives'
+import { ContactFields, LocalOfficials } from '@/components/config/RegionalContactFields'
 import { usePackText } from '@/components/PackTextProvider'
-import { Legend } from '@/components/ui/legend'
 import {
   type Contact,
   type RegionalContactsBody,
@@ -23,34 +23,6 @@ interface EditorProps {
   body: StoredRegionalContacts
   agencies: readonly EditorAgency[]
   onChange: (next: RegionalContactsBody) => void
-}
-
-function ContactFields({
-  label,
-  contact,
-  onChange,
-}: {
-  label: string
-  contact: Contact | null
-  onChange: (next: Contact | null) => void
-}) {
-  const current = contact ?? { name: '', mailingAddress: '' }
-  const set = (next: Partial<Contact>) => {
-    const merged = { ...current, ...next }
-    onChange(merged.name === '' && merged.mailingAddress === '' ? null : merged)
-  }
-  return (
-    <fieldset className="grid gap-3 rounded-md border p-3">
-      <Legend bordered>{label}</Legend>
-      <Input label="Name" value={current.name} onChange={(e) => set({ name: e.target.value })} />
-      <AddressAreaField
-        label="Mailing address"
-        rows={3}
-        value={current.mailingAddress}
-        onValue={(mailingAddress) => set({ mailingAddress })}
-      />
-    </fieldset>
-  )
 }
 
 function hasReceiptContacts(body: RegionalContactsBody): boolean {
@@ -170,16 +142,19 @@ export function RegionalContactsEditor({ body: stored, agencies, onChange }: Edi
         contact={body.commission}
         onChange={(commission) => onChange({ ...body, commission })}
       />
-      {agencies.map((agency) => (
-        <ContactFields
-          key={agency.key}
-          label={agency.label}
-          contact={body.agencies[agency.key] ?? null}
-          onChange={(contact) =>
-            onChange({ ...body, agencies: { ...body.agencies, [agency.key]: contact } })
-          }
-        />
-      ))}
+      {agencies
+        .filter((agency) => agency.scope === 'regional')
+        .map((agency) => (
+          <ContactFields
+            key={agency.key}
+            label={agency.label}
+            contact={body.agencies[agency.key] ?? null}
+            onChange={(contact) =>
+              onChange({ ...body, agencies: { ...body.agencies, [agency.key]: contact } })
+            }
+          />
+        ))}
+      <LocalOfficials body={body} agencies={agencies} onChange={onChange} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="m-0 text-lg">Neighboring towns</h2>
         <RowButton

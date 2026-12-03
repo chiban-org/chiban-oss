@@ -47,9 +47,13 @@ export const DeterminationSchema = z
   })
 export type Determination = z.infer<typeof DeterminationSchema>
 
+export const AGENCY_SCOPES = ['regional', 'local'] as const
+export type AgencyScope = (typeof AGENCY_SCOPES)[number]
+
 export const AgencyRecipientSchema = z.object({
   key: z.string().regex(/^[a-z][a-z0-9_]*$/),
   label: z.string().min(1),
   shortLabel: z.string().min(1),
+  scope: z.enum(AGENCY_SCOPES).optional(),
 })
 export type AgencyRecipient = z.infer<typeof AgencyRecipientSchema>

@@ -12,6 +12,7 @@ afterEach(cleanup)
 const MAINE_AGENCIES = packById('me').manifest.agencyRecipients.map((a) => ({
   key: a.key,
   label: a.label,
+  scope: 'regional' as const,
 }))
 
 const stored = {
@@ -39,5 +40,38 @@ describe('regional contacts editor with server-supplied agencies', () => {
     expect(onChange.mock.calls[0]?.[0].agencies).toEqual({
       me_dep: { name: 'Fictional Field Office', mailingAddress: '17 Example Lane' },
     })
+  })
+
+  it('puts a local official in its own group with neutral wording', () => {
+    render(
+      <PackTextProvider value={NEUTRAL_PACK_TEXT}>
+        <RegionalContactsEditor
+          body={EMPTY_REGIONAL_CONTACTS}
+          agencies={[
+            ...MAINE_AGENCIES,
+            { key: 'administrative_official', label: 'Administrative official', scope: 'local' },
+          ]}
+          onChange={vi.fn()}
+        />
+      </PackTextProvider>,
+    )
+    const local = screen.getByRole('region', { name: 'Local officials' })
+    expect(within(local).getByRole('group', { name: 'Administrative official' })).toBeTruthy()
+    expect(local.textContent).toContain(
+      'Chiban sends notice to each of these whenever a notice names them.',
+    )
+    expect(local.textContent).not.toContain('beyond the town')
+    expect(
+      within(local).queryByRole('group', { name: 'Maine Department of Environmental Protection' }),
+    ).toBeNull()
+  })
+
+  it('shows no local officials group when the pack has none', () => {
+    render(
+      <PackTextProvider value={NEUTRAL_PACK_TEXT}>
+        <RegionalContactsEditor body={stored} agencies={MAINE_AGENCIES} onChange={vi.fn()} />
+      </PackTextProvider>,
+    )
+    expect(screen.queryByRole('region', { name: 'Local officials' })).toBeNull()
   })
 })

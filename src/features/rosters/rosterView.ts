@@ -1,5 +1,5 @@
 import type { Db } from '@/db/client'
-import { packAgencies } from '@/features/abutters/agencies'
+import { localOfficials, regionalAgencies } from '@/features/abutters/agencies'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import {
@@ -9,6 +9,7 @@ import {
 } from '@/features/boards/regionalContacts'
 import type { PageWindow } from '@/features/dataTable/pageSlice'
 import { slicePage } from '@/features/dataTable/pageSlice'
+import type { AgencyRecipient } from '@/features/packs/schema'
 import {
   CONTACTS_PAGE_SIZE,
   type ContactsQuery,
@@ -34,25 +35,43 @@ export interface RostersView extends ContactsOverview {
   landRecords: { text: string; due: boolean }
   gapCount: number
   gaps: PageWindow & { rows: CondoGap[] }
-  regionalContacts: { role: string; lines: string[] }[]
+  regionalContacts: ContactLine[]
+  localContacts: ContactLine[]
   canEditSettings: boolean
 }
 
 const FALLBACK_TIME_ZONE = 'UTC'
 
-export function contactLines(contacts: RegionalContactsBody): { role: string; lines: string[] }[] {
-  const line = (c: Contact) => `${c.name}, ${c.mailingAddress}`
+interface ContactLine {
+  role: string
+  lines: string[]
+}
+
+const line = (c: Contact) => `${c.name}, ${c.mailingAddress}`
+
+function agencyLines(
+  agencies: readonly AgencyRecipient[],
+  contacts: RegionalContactsBody,
+): ContactLine[] {
+  return agencies.map((agency) => {
+    const contact = contacts.agencies[agency.key]
+    return { role: agency.shortLabel, lines: contact == null ? [] : [line(contact)] }
+  })
+}
+
+export function contactLines(contacts: RegionalContactsBody): ContactLine[] {
   return [
     {
       role: 'Regional planning commission',
       lines: contacts.commission === null ? [] : [line(contacts.commission)],
     },
     { role: 'Affected municipalities', lines: contacts.municipalities.map(line) },
-    ...packAgencies().map((agency) => {
-      const contact = contacts.agencies[agency.key]
-      return { role: agency.shortLabel, lines: contact == null ? [] : [line(contact)] }
-    }),
+    ...agencyLines(regionalAgencies(), contacts),
   ]
+}
+
+export function localContactLines(contacts: RegionalContactsBody): ContactLine[] {
+  return agencyLines(localOfficials(), contacts)
 }
 
 export function landRecordsText(status: RosterStatus): string {
@@ -92,6 +111,7 @@ export async function loadRostersView(
     signal,
   )
   const review = await rosterStatus(db, 'restrictions', today, signal)
+  const contacts = await getRegionalContacts(db, signal)
   const { totals } = overview
   return {
     ...overview,
@@ -105,7 +125,8 @@ export async function loadRostersView(
     },
     gapCount: gaps.length,
     gaps: gapPage(query.tab === 'missing' ? gaps : [], query),
-    regionalContacts: contactLines(await getRegionalContacts(db, signal)),
+    regionalContacts: contactLines(contacts),
+    localContacts: localContactLines(contacts),
     canEditSettings: await hasCapability(db, actor.userId, 'config.edit', signal),
   }
 }
