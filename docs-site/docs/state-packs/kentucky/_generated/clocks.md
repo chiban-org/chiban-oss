@@ -165,7 +165,7 @@ generated_from:
 - **Extension:** KRS 100.347 provides no extension.
 - **Source:** [KRS 100.347(1), (5)](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=56263)
 
-### Circuit Court appeal of a map amendment
+### Circuit Court appeal of the final action
 
 - **How long:** 30 days after the final action on the application.
 - **Who acts:** Someone outside the town office.

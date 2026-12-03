@@ -55,7 +55,7 @@ generated_from:
   - Legislative body action deadline
   - Time to ask the legislative body to review the recommendation
   - Legislative body deadline after a review request
-  - Circuit Court appeal of a map amendment
+  - Circuit Court appeal of the final action
   - Mailed notice of a map amendment hearing
   - Sign notice of a map amendment hearing
   - Publication of notice of a map amendment hearing
@@ -73,7 +73,7 @@ generated_from:
   - Preliminary plat drawing (to file)
 - **Deadlines Chiban tracks:**
   - Planning Commission decision on a preliminary plat
-  - Circuit Court appeal of a map amendment
+  - Circuit Court appeal of the final action
   - File the land use restriction certificate with the county clerk
 
 ### Final plat
@@ -85,7 +85,7 @@ generated_from:
   - Final plat drawing (to file)
 - **Deadlines Chiban tracks:**
   - Planning Commission decision on a final plat
-  - Circuit Court appeal of a map amendment
+  - Circuit Court appeal of the final action
 
 ## Board of Adjustment applications
 
