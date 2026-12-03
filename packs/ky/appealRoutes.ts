@@ -12,6 +12,12 @@ export const KY_APPEAL_ROUTES: AppealRoute[] = [
     citation: { label: 'KRS 100.261', url: krs(KY_STATUTE_IDS.krs100261) },
   },
   {
+    from: 'board_appeal',
+    to: 'appeals_decision',
+    windowRuleKey: null,
+    citation: { label: 'KRS 100.263', url: krs(KY_STATUTE_IDS.krs100263) },
+  },
+  {
     from: 'appeals_decision',
     to: 'court_petition',
     windowRuleKey: 'ky.appeal.boa_court',

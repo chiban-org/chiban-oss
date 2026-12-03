@@ -175,11 +175,12 @@ describe('Kentucky Board of Adjustment classifications', () => {
   it('routes every decision to Circuit Court in 30 days', () => {
     expect(KY_PACK.appealRoutes.map((r) => [r.from, r.to, r.windowRuleKey])).toEqual([
       ['administrative_decision', 'board_appeal', 'ky.appeal.admin_to_boa'],
+      ['board_appeal', 'appeals_decision', null],
       ['appeals_decision', 'court_petition', 'ky.appeal.boa_court'],
       ['legislative_decision', 'court_petition', 'ky.appeal.court'],
       ['planning_decision', 'court_petition', 'ky.appeal.court'],
     ])
-    for (const route of KY_PACK.appealRoutes)
+    for (const route of KY_PACK.appealRoutes.filter((r) => r.windowRuleKey !== null))
       expect(clockOf(route.windowRuleKey ?? '').length).toEqual({ unit: 'days', value: 30 })
   })
 
