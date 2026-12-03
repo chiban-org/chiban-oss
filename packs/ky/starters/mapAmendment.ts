@@ -2,6 +2,7 @@ import type { ApplicationTypeBody } from '@/features/applications/applicationTyp
 import { ATTESTATION_TEXT, type StarterBundle } from '@/features/packs/schema'
 import type { TextTemplateBody } from '@/features/templates/templateSchema'
 import { KY_CLASSIFICATIONS } from '../classifications'
+import { KY_RESTRICTION_FEE_LINES } from '../restrictionFee'
 
 export const KY_MA_CLASSIFICATION_KEY = 'ky.map_amendment'
 export const KY_MA_TYPE_KEY = 'MA'
@@ -65,6 +66,7 @@ export const KY_MAP_AMENDMENT_STARTER: StarterBundle = {
         expr: { op: 'flat', cents: 0 },
         townSets: true,
       },
+      ...KY_RESTRICTION_FEE_LINES,
     ],
   },
   conditionLibrary: {

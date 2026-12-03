@@ -1,10 +1,16 @@
 import type { ProceedingClassification } from '@/features/packs/schema'
+import { KY_RESTRICTION_CLASSIFICATIONS } from './restrictionClassifications'
 import { KY_MA_CLOCKS } from './rules/mapAmendment'
 import { KY_MA_NOTICE_LEADS, KY_MA_NOTICES } from './rules/mapAmendmentNotices'
 import { KY_STATUTE_IDS, krs } from './urls'
 
 const BUILDING_OFFICIAL_APPEAL =
   'A decision of the building official on this permit may be appealed to the local appeals board where the city or county has appointed one, and otherwise directly to the Department of Housing, Buildings and Construction (KRS 198B.070(3), (5)). A decision of the local appeals board may be appealed only to the Department of Housing, Buildings and Construction (KRS 198B.070(4)).'
+
+const MAP_AMENDMENT_RESTRICTION = KY_RESTRICTION_CLASSIFICATIONS['ky.map_amendment'] ?? {
+  landUseRestriction: 'on_conditions',
+  ruleKeys: [],
+}
 
 export const KY_CLASSIFICATIONS: ProceedingClassification[] = [
   {
@@ -55,7 +61,11 @@ export const KY_CLASSIFICATIONS: ProceedingClassification[] = [
   {
     key: 'ky.map_amendment',
     label: 'Map amendment',
-    mandatoryRuleKeys: [...KY_MA_CLOCKS, ...KY_MA_NOTICE_LEADS].map((r) => r.key),
+    mandatoryRuleKeys: [
+      ...[...KY_MA_CLOCKS, ...KY_MA_NOTICE_LEADS].map((r) => r.key),
+      ...MAP_AMENDMENT_RESTRICTION.ruleKeys,
+    ],
+    landUseRestriction: MAP_AMENDMENT_RESTRICTION.landUseRestriction,
     boardKind: 'planning_commission',
     legislativeBoardKind: 'legislative_body',
     acceptance: 'staff',

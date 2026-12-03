@@ -1,0 +1,80 @@
+import { KY_RESTRICTION_CLASSIFICATIONS } from '@packs/ky/restrictionClassifications'
+import { KY_RESTRICTION_FEE } from '@packs/ky/restrictionFee'
+import { KY_CERTIFICATE_KEY, KY_MAP_UPDATE_KEY } from '@packs/ky/rules/followUps'
+import { describe, expect, it } from 'vitest'
+import { packById } from '@/features/packs/registry'
+import { type ClockRule, PackManifestSchema, type StatePack } from '@/features/packs/schema'
+
+const KY = packById('ky')
+
+function clockOf(pack: StatePack, key: string): ClockRule {
+  const latest = pack.manifest.rules
+    .filter((r): r is ClockRule => r.kind === 'clock' && r.key === key)
+    .sort((a, b) => b.version - a.version)[0]
+  if (latest === undefined) throw new TypeError(`no clock ${key}`)
+  return latest
+}
+
+function issuesOf(manifest: unknown): string[] {
+  const parsed = PackManifestSchema.safeParse(manifest)
+  return parsed.success ? [] : parsed.error.issues.map((i) => i.message)
+}
+
+describe('Kentucky land use restriction follow-ups', () => {
+  it('declares both follow-ups at 30 days from final action, citing KRS 100.3681', () => {
+    for (const key of [KY_CERTIFICATE_KEY, KY_MAP_UPDATE_KEY]) {
+      const rule = clockOf(KY, key)
+      expect(rule).toMatchObject({
+        clockType: 'action_due',
+        startEvent: 'final_action_taken',
+        length: { unit: 'days', value: 30 },
+        cancelledBy: 'final_action_taken',
+        allowedAdjustments: [],
+      })
+      expect(rule.citation.url).toBe(
+        'https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26808',
+      )
+      expect(rule.consequence.kind).toBe('none_stated')
+    }
+  })
+
+  it('names both roles and the fee', () => {
+    expect(KY.manifest.roles.rules).toMatchObject({
+      restrictionCertificate: KY_CERTIFICATE_KEY,
+      officialMapUpdate: KY_MAP_UPDATE_KEY,
+    })
+    expect(KY.restrictionFee).toEqual(KY_RESTRICTION_FEE)
+    expect(KY_RESTRICTION_FEE.completionMaxCents).toBe(1050)
+  })
+
+  it('every declared classification named in KY_RESTRICTION_CLASSIFICATIONS carries its restriction and keys', () => {
+    for (const c of KY.manifest.classifications) {
+      const want = KY_RESTRICTION_CLASSIFICATIONS[c.key]
+      if (want === undefined) continue
+      expect(c.landUseRestriction).toBe(want.landUseRestriction)
+      expect(c.mandatoryRuleKeys).toEqual(expect.arrayContaining([...want.ruleKeys]))
+    }
+    expect(Object.keys(KY_RESTRICTION_CLASSIFICATIONS)).toContain('ky.map_amendment')
+    const mapAmendment = KY.manifest.classifications.find((c) => c.key === 'ky.map_amendment')
+    expect(mapAmendment?.landUseRestriction).toBe('on_conditions')
+  })
+
+  it('every starter for a restriction classification collects both clerk lines at intake', () => {
+    const restricted = KY.starters.filter(
+      (s) =>
+        s.applicationType.classification !== undefined &&
+        KY_RESTRICTION_CLASSIFICATIONS[s.applicationType.classification] !== undefined,
+    )
+    expect(restricted.length).toBeGreaterThan(0)
+    for (const s of restricted) {
+      expect(s.applicationType.payTiming).toBe('at_intake')
+      expect(s.feeSchedule.lines.map((l) => l.code)).toEqual(
+        expect.arrayContaining(['clerk_restriction_filing', 'clerk_restriction_completion']),
+      )
+    }
+  })
+
+  it('the manifest is accepted', () => {
+    expect(issuesOf(KY.manifest)).toEqual([])
+  })
+})

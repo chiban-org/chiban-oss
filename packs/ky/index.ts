@@ -4,6 +4,8 @@ import { KY_COUNTING } from '@packs/ky/counting'
 import { kyLegalHolidays } from '@packs/ky/holidays'
 import { KY_PACK_MANIFEST } from '@packs/ky/manifest'
 import { KY_DELAY_INSPECTION, KY_RESIDENCY } from '@packs/ky/records'
+import { KY_RESTRICTION_FEE } from '@packs/ky/restrictionFee'
+import { KY_RULE_AREAS } from '@packs/ky/ruleAreas'
 import { KY_STARTERS } from '@packs/ky/starters'
 import { KY_STATUTE_IDS, krs } from '@packs/ky/urls'
 import { ME_INSPECTION_SETTINGS_DEFAULT } from '@packs/me/starters/inspectionSettings'
@@ -34,7 +36,7 @@ export const KY_PACK: StatePack = {
   ],
   stateCodeSections: [],
   ruleTransitions: [],
-  ruleAreas: [{ title: 'All rules', rules: KY_PACK_MANIFEST.rules }],
+  ruleAreas: KY_RULE_AREAS,
   orderTexts: {
     motionNotice:
       'If the corrective action is not taken within the time this order provides, the city or county may take the matter to court.',
@@ -52,7 +54,7 @@ export const KY_PACK: StatePack = {
     residency: KY_RESIDENCY,
     delayInspection: KY_DELAY_INSPECTION,
   },
-  restrictionFee: null,
+  restrictionFee: KY_RESTRICTION_FEE,
   portal: {
     commonJobs: [
       {

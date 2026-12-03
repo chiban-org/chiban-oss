@@ -35,18 +35,22 @@ const signal = new AbortController().signal
 
 type Outcome<T> = { ok: true; value: T } | { ok: false; error: unknown }
 
-function must<T>(step: string, result: Outcome<T>): T {
+export function must<T>(step: string, result: Outcome<T>): T {
   if (!result.ok) {
     throw new AppError(ErrorIds.DB_INVARIANT, `${step}: ${JSON.stringify(result.error)}`)
   }
   return result.value
 }
 
-async function createLegislativeBody(db: Db, world: SuiteWorld, plan: MapAmendmentPlan) {
+export async function createLegislativeBody(db: Db, world: SuiteWorld, plan: MapAmendmentPlan) {
   must('legislative body', await createBoard(db, world.admin, plan.legislativeBody, signal))
 }
 
-async function completedCase(db: Db, world: SuiteWorld, plan: MapAmendmentPlan): Promise<string> {
+export async function completedCase(
+  db: Db,
+  world: SuiteWorld,
+  plan: MapAmendmentPlan,
+): Promise<string> {
   const id = await submitScenario(db, world, plan)
   const location = {
     geographicDescription: plan.geographicDescription,
@@ -90,11 +94,17 @@ async function completedCase(db: Db, world: SuiteWorld, plan: MapAmendmentPlan):
   return id
 }
 
-async function recommendedCase(
+export interface CommissionVote {
+  result: 'approve' | 'approve_with_conditions'
+  conditions: MapAmendmentPlan['condition'][]
+}
+
+export async function recommendedCase(
   db: Db,
   world: SuiteWorld,
   plan: MapAmendmentPlan,
   meetingId: string,
+  vote: CommissionVote = { result: 'approve_with_conditions', conditions: [plan.condition] },
 ): Promise<string> {
   const id = await completedCase(db, world, plan)
   const on = plan.hearingOn
@@ -128,10 +138,10 @@ async function recommendedCase(
       world.staff,
       {
         applicationId: id,
-        result: 'approve_with_conditions',
+        result: vote.result,
         hearingId,
         votedOn: on,
-        conditions: [plan.condition],
+        conditions: [...vote.conditions],
         findings: 'The amendment agrees with the comprehensive plan.',
         planFinding: 'agrees_with_plan',
         evidenceSummary: 'Staff report and testimony at the hearing.',
@@ -144,7 +154,7 @@ async function recommendedCase(
   return id
 }
 
-async function transmitted(db: Db, world: SuiteWorld, plan: MapAmendmentPlan, id: string) {
+export async function transmitted(db: Db, world: SuiteWorld, plan: MapAmendmentPlan, id: string) {
   must(
     'transmit',
     await recordTransmittal(
@@ -157,7 +167,7 @@ async function transmitted(db: Db, world: SuiteWorld, plan: MapAmendmentPlan, id
   )
 }
 
-async function commissionMeeting(db: Db, world: SuiteWorld, on: CivilDate): Promise<string> {
+export async function commissionMeeting(db: Db, world: SuiteWorld, on: CivilDate): Promise<string> {
   await scheduleMeetings(db, world.staff, 'planning', [on])
   const [meeting] = await db
     .select({ id: boardMeetings.id })
@@ -167,7 +177,7 @@ async function commissionMeeting(db: Db, world: SuiteWorld, on: CivilDate): Prom
   return meeting.id
 }
 
-async function runDaily(db: Db, today: CivilDate): Promise<void> {
+export async function runDaily(db: Db, today: CivilDate): Promise<void> {
   atSuiteTime(today)
   must('daily job', await runJob(db, clocksDailyJob, { today }, signal))
 }

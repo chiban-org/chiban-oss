@@ -13,6 +13,8 @@ export const KY_STATUTE_IDS = {
   krs61872: 51391,
   krs61880: 51394,
   krs198B060: 52659,
+  krs1003681: 26808,
+  krs100237: 43780,
 } as const
 
 export function krs(id: number): string {

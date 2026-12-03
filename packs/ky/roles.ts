@@ -1,4 +1,5 @@
 import type { PackRoles } from '@/features/packs/schema'
+import { KY_CERTIFICATE_KEY, KY_MAP_UPDATE_KEY } from './rules/followUps'
 
 export const KY_ROLES: PackRoles = {
   classifications: {
@@ -32,8 +33,8 @@ export const KY_ROLES: PackRoles = {
     filingLead: null,
     proximityNotice: null,
     appealsExercise: null,
-    restrictionCertificate: null,
-    officialMapUpdate: null,
+    restrictionCertificate: KY_CERTIFICATE_KEY,
+    officialMapUpdate: KY_MAP_UPDATE_KEY,
   },
   recordSeries: {
     rtkCorrespondence: 'ky.rs.open_records',
