@@ -15,6 +15,8 @@ const isAppealWindow = (rule: PackRule) => rule.key.startsWith('ky.appeal.')
 const exceptAppeals = (rules: readonly PackRule[]) => rules.filter((r) => !isAppealWindow(r))
 
 export const KY_RULE_AREAS: readonly RuleArea[] = [
+  { title: 'Building permits', rules: [] },
+  { title: 'Electrical permits', rules: [] },
   {
     title: 'Planning Commission and map amendments',
     rules: exceptAppeals([...KY_MA_CLOCKS, ...KY_MA_NOTICE_LEADS, ...KY_MA_NOTICES]),

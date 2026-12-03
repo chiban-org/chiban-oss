@@ -54,6 +54,8 @@ describe('ky pack', () => {
     expect(new Set(placed).size).toBe(placed.length)
     expect([...placed].sort()).toEqual(KY_PACK_MANIFEST.rules.map((r) => r.key).sort())
     expect(KY_RULE_AREAS.map((a) => a.title)).toEqual([
+      'Building permits',
+      'Electrical permits',
       'Planning Commission and map amendments',
       'Plats',
       'Board of Adjustment',
