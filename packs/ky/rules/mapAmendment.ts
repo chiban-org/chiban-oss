@@ -141,7 +141,7 @@ export const KY_MA_CLOCKS: ClockRule[] = [
   }),
   clock({
     key: 'ky.appeal.court',
-    label: 'Circuit Court appeal of a map amendment',
+    label: 'Circuit Court appeal of the final action',
     citation: { label: 'KRS 100.347', url: krs(KY_STATUTE_IDS.krs100347) },
     startEvent: 'final_action_taken',
     days: 30,
