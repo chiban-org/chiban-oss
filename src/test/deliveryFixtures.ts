@@ -109,8 +109,8 @@ export const VOTES = {
   ],
 }
 
-async function heldHearing(db: Db, world: BoardWorld) {
-  const applicationId = await submitBoardApplication(db, world, world.zbaTypeKey, '2027-03-02')
+export async function heldXxHearing(db: Db, world: BoardWorld, typeKey: string = world.zbaTypeKey) {
+  const applicationId = await submitBoardApplication(db, world, typeKey, '2027-03-02')
   await issueListWithRecipients(db, world, applicationId, [recipient(1), recipient(2)])
   const meeting = await db.query.boardMeetings.findMany({
     where: (m, { and, eq: same }) =>
@@ -135,7 +135,7 @@ async function heldHearing(db: Db, world: BoardWorld) {
 }
 
 export async function decideUnderXx(db: Db, world: BoardWorld, votedOn: string = HEARING_DATE) {
-  const held = await heldHearing(db, world)
+  const held = await heldXxHearing(db, world)
   const decided = await recordDecision(
     db,
     world.staff,

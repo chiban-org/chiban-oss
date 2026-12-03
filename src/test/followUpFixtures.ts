@@ -1,0 +1,173 @@
+import { asc, eq } from 'drizzle-orm'
+import { AppError, ErrorIds } from '@/constants/errorIds'
+import type { Db } from '@/db/client'
+import { applications, clocks } from '@/db/schema'
+import type { CoreState } from '@/features/applications/states'
+import { type TransitionInput, transitionApplication } from '@/features/applications/transition'
+import type { Actor } from '@/features/auth/actor'
+import { followUpRuleKeys } from '@/features/clocks/followUpKeys'
+import { startClocksFor } from '@/features/clocks/startClocks'
+import { recordDecision } from '@/features/decisions/recordDecision'
+import { setActivePackForTest } from '@/features/packs/registry'
+import type { DecisionOutcome, StatePack } from '@/features/packs/schema'
+import { makeApplication } from '@/test/applicationFixtures'
+import {
+  BOARD_FIXTURE_NOW,
+  type BoardWorld,
+  boardTypeBody,
+  setupBoardWorld,
+} from '@/test/boardFixtures'
+import { saveAndPublish } from '@/test/configFixtures'
+import { makeTestDb, type TestDb } from '@/test/db'
+import { HEARING_DATE, heldXxHearing, VOTES } from '@/test/deliveryFixtures'
+import { XX_FOLLOW_UPS, XX_REZONING_KEY } from '@/test/packs/xx/followUps'
+import type { CivilDate } from '@/types/civilDate'
+
+const signal = new AbortController().signal
+
+export const FOLLOW_UP_NOW = new Date('2027-03-02T15:00:00Z')
+
+let current: { db: Db; world: BoardWorld } | null = null
+
+export function followUpContext(): { db: Db; world: BoardWorld } {
+  if (current === null) throw new AppError(ErrorIds.DB_INVARIANT, 'setupFollowUpWorld has not run')
+  return current
+}
+
+async function publishType(key: string, classification: string, pack: StatePack): Promise<void> {
+  const { db, world } = followUpContext()
+  await saveAndPublish(
+    db,
+    world.admin,
+    'application_type',
+    key,
+    boardTypeBody(classification, key, key, {}, pack),
+  )
+}
+
+export async function setupFollowUpWorld(
+  pack: StatePack = XX_FOLLOW_UPS,
+): Promise<{ handle: TestDb; world: BoardWorld }> {
+  setActivePackForTest(pack)
+  const handle = await makeTestDb()
+  const world = await setupBoardWorld(handle.db, {
+    pack,
+    classificationKey: 'xx.board_variance',
+    zbaMeetings: [HEARING_DATE],
+  })
+  current = { db: handle.db, world }
+  await publishType('VARF', 'xx.board_variance', pack)
+  await publishType('REZ', XX_REZONING_KEY, pack)
+  return { handle, world }
+}
+
+export async function finalAction(
+  applicationId: string,
+  outcome: DecisionOutcome,
+  on: CivilDate,
+): Promise<void> {
+  const { db } = followUpContext()
+  await db.transaction((tx) =>
+    startClocksFor(tx, applicationId, 'final_action_taken', on, signal, undefined, undefined, {
+      outcome,
+    }),
+  )
+}
+
+async function appIn(
+  typeKey: string,
+  state: CoreState,
+  outcome: DecisionOutcome,
+  finalOn: CivilDate,
+): Promise<string> {
+  const { db, world } = followUpContext()
+  const patch = state === 'issued' ? { state, issuedOn: finalOn } : { state }
+  const made = await makeApplication(db, world, patch, FOLLOW_UP_NOW, typeKey)
+  await finalAction(made.applicationId, outcome, finalOn)
+  return made.applicationId
+}
+
+export async function decidedApp(
+  typeKey: string,
+  outcome: DecisionOutcome,
+  finalOn: CivilDate,
+): Promise<string> {
+  return await appIn(typeKey, 'decided', outcome, finalOn)
+}
+
+export async function issuedApp(
+  typeKey: string,
+  outcome: DecisionOutcome,
+  finalOn: CivilDate,
+): Promise<string> {
+  return await appIn(typeKey, 'issued', outcome, finalOn)
+}
+
+export type MoveInput = Omit<TransitionInput, 'expectedRowVersion'>
+
+export async function moveApplication(db: Db, actor: Actor, input: MoveInput): Promise<void> {
+  const { applicationId } = input
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({ rowVersion: applications.rowVersion })
+      .from(applications)
+      .where(eq(applications.id, applicationId))
+    const moved = await transitionApplication(
+      tx,
+      actor,
+      { ...input, expectedRowVersion: row?.rowVersion ?? 0 },
+      signal,
+    )
+    if (!moved.ok) {
+      throw new AppError(ErrorIds.DB_INVARIANT, `move failed: ${JSON.stringify(moved.error)}`)
+    }
+  })
+}
+
+export async function moveTo(
+  applicationId: string,
+  to: CoreState,
+  extra: Partial<MoveInput> = {},
+): Promise<void> {
+  const { db, world } = followUpContext()
+  await moveApplication(db, world.staff, { ...extra, applicationId, to })
+}
+
+export async function followUpClocks(applicationId: string) {
+  const { db } = followUpContext()
+  const keys = new Set(followUpRuleKeys())
+  const rows = await db
+    .select()
+    .from(clocks)
+    .where(eq(clocks.applicationId, applicationId))
+    .orderBy(asc(clocks.createdAt))
+  return rows.filter((c) => keys.has(c.ruleKey))
+}
+
+const VARIANCE_TYPE_KEYS = ['VWA', 'VWB', 'VWC', 'VWD']
+let varianceTypes = 0
+
+export async function decidedVariance(pack: StatePack): Promise<string> {
+  const { db, world } = followUpContext()
+  setActivePackForTest(pack)
+  const typeKey = VARIANCE_TYPE_KEYS[varianceTypes % VARIANCE_TYPE_KEYS.length] ?? 'VWA'
+  varianceTypes += 1
+  await publishType(typeKey, 'xx.board_variance', pack)
+  const held = await heldXxHearing(db, world, typeKey)
+  const decided = await recordDecision(
+    db,
+    world.staff,
+    {
+      ...held,
+      votedOn: HEARING_DATE as CivilDate,
+      outcome: 'approved',
+      motion: 'Approve.',
+      votes: VOTES,
+      findings: 'Meets each criterion.',
+    },
+    signal,
+    BOARD_FIXTURE_NOW,
+  )
+  if (!decided.ok) throw new AppError(ErrorIds.DB_INVARIANT, 'variance not decided')
+  return held.applicationId
+}

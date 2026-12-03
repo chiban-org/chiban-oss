@@ -1,10 +1,11 @@
-import { and, eq, inArray, ne } from 'drizzle-orm'
+import { and, eq, inArray, ne, notInArray } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { boardMeetingCalendar, type MeetingCalendar } from '@/features/boards/calendar'
 import { createClock } from '@/features/clocks/createClock'
 import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
+import { restrictionFact } from '@/features/clocks/restrictionFact'
 import {
   eventMovesClocks,
   hearingDependentRulesForEvent,
@@ -65,6 +66,7 @@ export async function startClocksFor(
     ...(await factsWithDeterminations(tx, applicationId, app.facts)),
     ...(await significanceFact(tx, applicationId, pack)),
     ...decisionFacts,
+    ...restrictionFact(pack, app.typeBody.classification, decisionFacts.outcome),
   }
   const bound = new Set(effectiveBindings(app.typeBody, pack))
   await cancelClocksFor(tx, applicationId, { event, facts }, pack)
@@ -160,14 +162,17 @@ export async function stopRunningClocks(
   tx: Tx,
   applicationId: string,
   signal: AbortSignal,
+  keep: readonly string[] = [],
 ): Promise<void> {
   signal.throwIfAborted()
+  const open = and(
+    eq(clocks.applicationId, applicationId),
+    inArray(clocks.status, ['running', 'overdue']),
+  )
   await tx
     .update(clocks)
     .set({ status: 'stopped' })
-    .where(
-      and(eq(clocks.applicationId, applicationId), inArray(clocks.status, ['running', 'overdue'])),
-    )
+    .where(keep.length === 0 ? open : and(open, notInArray(clocks.ruleKey, [...keep])))
 }
 
 export async function markClockMet(

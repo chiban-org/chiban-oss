@@ -1,4 +1,5 @@
 import type {
+  AppealRoute,
   ClockRule,
   PackRule,
   ProceedingClassification,
@@ -6,6 +7,7 @@ import type {
   StatePack,
 } from '@/features/packs/schema'
 import { XX_PACK } from './index'
+import { courtWindow } from './projectFinality'
 import { xxPackWith } from './variants'
 
 const LAND_ACT = 'https://laws.example/vellmora/land-act'
@@ -56,10 +58,25 @@ export const XX_MAP_UPDATE_RULE = followUpRule(XX_MAP_UPDATE_KEY, 'Update the of
   in: ['approved', 'approved_with_conditions'],
 })
 
+export const XX_DECISION_WINDOW = courtWindow(
+  'xx.appeal.after_decision',
+  'Court appeal after the decision',
+  30,
+  { startEvent: 'board_vote' },
+)
+
+const DECISION_ROUTE: AppealRoute = {
+  from: 'appeals_decision',
+  to: 'court_petition',
+  windowRuleKey: XX_DECISION_WINDOW.key,
+  citation: { label: 'Vellmora Permit Act 22', url: 'https://laws.example/vellmora/permit-act' },
+}
+
 const FOLLOW_UP_RULES: PackRule[] = [
   ...XX_PACK.manifest.rules,
   XX_CERTIFICATE_RULE,
   XX_MAP_UPDATE_RULE,
+  XX_DECISION_WINDOW,
 ]
 
 function variance(): ProceedingClassification {
@@ -71,7 +88,7 @@ function variance(): ProceedingClassification {
 const RESTRICTED_VARIANCE: ProceedingClassification = {
   ...variance(),
   landUseRestriction: 'on_approval',
-  mandatoryRuleKeys: [...variance().mandatoryRuleKeys, XX_CERTIFICATE_KEY],
+  mandatoryRuleKeys: [...variance().mandatoryRuleKeys, XX_DECISION_WINDOW.key, XX_CERTIFICATE_KEY],
 }
 
 const REZONING: ProceedingClassification = {
@@ -79,7 +96,12 @@ const REZONING: ProceedingClassification = {
   key: XX_REZONING_KEY,
   label: 'Rezoning',
   landUseRestriction: 'on_conditions',
-  mandatoryRuleKeys: [...variance().mandatoryRuleKeys, XX_CERTIFICATE_KEY, XX_MAP_UPDATE_KEY],
+  mandatoryRuleKeys: [
+    ...variance().mandatoryRuleKeys,
+    XX_DECISION_WINDOW.key,
+    XX_CERTIFICATE_KEY,
+    XX_MAP_UPDATE_KEY,
+  ],
 }
 
 const FOLLOW_UP_CLASSIFICATIONS: ProceedingClassification[] = [
@@ -97,5 +119,23 @@ export const XX_FOLLOW_UPS: StatePack = xxPackWith({
   pack: {
     restrictionFee: XX_RESTRICTION_FEE,
     ruleAreas: [{ title: 'All rules', rules: FOLLOW_UP_RULES }],
+    appealRoutes: [DECISION_ROUTE],
+  },
+})
+
+const FOLLOW_UP_KEYS = new Set([XX_CERTIFICATE_KEY, XX_MAP_UPDATE_KEY])
+
+export const XX_FOLLOW_UPS_WITHOUT_ROLES: StatePack = xxPackWith({
+  roles: { rules: { restrictionCertificate: null, officialMapUpdate: null } },
+  manifest: {
+    rules: FOLLOW_UP_RULES,
+    classifications: FOLLOW_UP_CLASSIFICATIONS.map((c) => ({
+      ...c,
+      mandatoryRuleKeys: c.mandatoryRuleKeys.filter((k) => !FOLLOW_UP_KEYS.has(k)),
+    })),
+  },
+  pack: {
+    ruleAreas: [{ title: 'All rules', rules: FOLLOW_UP_RULES }],
+    appealRoutes: [DECISION_ROUTE],
   },
 })
