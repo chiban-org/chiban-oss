@@ -12,6 +12,6 @@ export async function parentStillThere(
     .select({ id: appealNodes.id })
     .from(appealNodes)
     .where(eq(appealNodes.id, parent.id))
-    .for('share')
+    .for('key share')
   return row !== undefined
 }
