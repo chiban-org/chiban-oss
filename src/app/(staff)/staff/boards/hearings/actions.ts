@@ -127,6 +127,7 @@ export async function markHeldAction(formData: FormData): Promise<ActionResult> 
     errorOrField(await markHearingHeld(db, actor, input, signal), 'Hearing marked as held.', {
       future_date: 'heldOn',
       before_meeting: 'heldOn',
+      after_meeting: 'heldOn',
     }),
   )
 }

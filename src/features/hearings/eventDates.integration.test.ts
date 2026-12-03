@@ -67,6 +67,32 @@ describe('dates before the meeting', () => {
     ).toEqual({ ok: false, error: 'before_meeting' })
   })
 
+  it('a hearing cannot be marked held after its noticed date', async () => {
+    const hearingId = await noticedHearing()
+    expect(
+      await markHearingHeld(
+        handle.db,
+        world.staff,
+        { hearingId, heldOn: d('2027-04-16') },
+        signal,
+        BOARD_FIXTURE_NOW,
+      ),
+    ).toEqual({ ok: false, error: 'after_meeting' })
+  })
+
+  it('a hearing is marked held on its noticed date', async () => {
+    const hearingId = await noticedHearing()
+    expect(
+      await markHearingHeld(
+        handle.db,
+        world.staff,
+        { hearingId, heldOn: d('2027-04-15') },
+        signal,
+        BOARD_FIXTURE_NOW,
+      ),
+    ).toEqual({ ok: true, value: undefined })
+  })
+
   it('a decision cannot be voted before the hearing was held', async () => {
     const held = await heldZbaHearing(handle.db, world)
     const result = await recordDecision(

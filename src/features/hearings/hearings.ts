@@ -243,6 +243,7 @@ export type HeldError =
   | 'not_found'
   | 'not_properly_noticed'
   | 'before_meeting'
+  | 'after_meeting'
   | 'future_date'
 
 export async function markHearingHeld(
@@ -267,6 +268,9 @@ export async function markHearingHeld(
     const meeting = await getMeeting(tx, hearing.meetingId, signal)
     if (meeting !== null && compareCivil(input.heldOn, meeting.meetingDate as CivilDate) < 0) {
       return err('before_meeting')
+    }
+    if (meeting !== null && compareCivil(input.heldOn, meeting.meetingDate as CivilDate) > 0) {
+      return err('after_meeting')
     }
     await tx
       .update(hearings)
