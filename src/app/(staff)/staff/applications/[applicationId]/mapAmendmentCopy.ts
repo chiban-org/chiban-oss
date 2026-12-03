@@ -40,6 +40,8 @@ const REFUSALS: Readonly<Record<string, string>> = {
   application_closed:
     'The application was withdrawn or closed after the outcome became final by operation of law, so a council vote cannot replace that outcome.',
   fees_incomplete: 'Fees due at approval are not paid.',
+  approval_fees_paid:
+    'A payment is recorded against the fees assessed on the approval this replaces. Refund or move that payment first, then record this again.',
   no_request:
     'The legislative body acts on this case only after someone asks it to review the recommendation. Record the review request first.',
   before_request:

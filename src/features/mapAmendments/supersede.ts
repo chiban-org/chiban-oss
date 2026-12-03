@@ -19,6 +19,7 @@ import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import { reopenOutcomeSeries } from './reopenOutcomeSeries'
+import { reverseApprovalFees } from './reverseApprovalFees'
 
 export interface SupersedeInput {
   applicationId: string
@@ -28,7 +29,11 @@ export interface SupersedeInput {
   reference: { kind: 'legislative_action' | 'legislative_review_request'; id: string }
 }
 
-export type SupersedeError = 'no_fired_outcome' | 'appeal_filed' | 'application_closed'
+export type SupersedeError =
+  | 'no_fired_outcome'
+  | 'appeal_filed'
+  | 'application_closed'
+  | 'approval_fees_paid'
 
 export const STATES_A_FIRED_OUTCOME_LEAVES: readonly string[] = ['decided', 'denied']
 
@@ -143,6 +148,10 @@ export async function supersedeFiredOutcome(
   const [app] = await tx.select().from(applications).where(eq(applications.id, input.applicationId))
   if (app === undefined) return err('no_fired_outcome')
   if (!STATES_A_FIRED_OUTCOME_LEAVES.includes(app.state)) return err('application_closed')
+  if (app.state === 'decided' && input.to !== 'decided') {
+    const reversed = await reverseApprovalFees(tx, actor, input.applicationId, signal)
+    if (!reversed.ok) return reversed
+  }
   const auditId = await writeAuditEntry(
     tx,
     {

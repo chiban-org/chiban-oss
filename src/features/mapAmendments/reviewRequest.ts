@@ -43,6 +43,7 @@ export type ReviewRequestError =
   | 'future_date'
   | 'already_requested'
   | 'appeal_filed'
+  | 'approval_fees_paid'
 
 interface CheckedRequest {
   app: ApplicationContext
@@ -104,7 +105,9 @@ async function reopenForTheBody(
     signal,
   )
   if (superseded.ok) return ok(superseded.value.rowVersion)
-  return err(superseded.error === 'appeal_filed' ? 'appeal_filed' : 'no_review_window')
+  const error = superseded.error
+  if (error === 'appeal_filed' || error === 'approval_fees_paid') return err(error)
+  return err('no_review_window')
 }
 
 async function writeRequest(

@@ -46,6 +46,7 @@ export type LegislativeActionError =
   | 'appeal_filed'
   | 'application_closed'
   | 'fees_incomplete'
+  | 'approval_fees_paid'
   | { gateBlocked: GateResult[] }
 
 export interface ActionKind {
