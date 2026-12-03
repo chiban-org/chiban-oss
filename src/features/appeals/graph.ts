@@ -5,17 +5,9 @@ import { transactionResult } from '@/db/transactionResult'
 import { acceptsIssuanceAppeal, recordAppealAuthorizedByCaller } from '@/features/appeals/appeals'
 import { linkedNodeFor, statusFor } from '@/features/appeals/decisionNodes'
 import { parentStillThere } from '@/features/appeals/lockParent'
-import {
-  dateAppealedDecisionWasReceived,
-  windowDueFromReceipt,
-} from '@/features/appeals/noticeWindow'
+import { filingWindowDue } from '@/features/appeals/noticeWindow'
 import { declareFinalApproval } from '@/features/appeals/projectFinality'
-import {
-  chooseRoute,
-  finalityForRoute,
-  waitsForFinality,
-  windowDue,
-} from '@/features/appeals/routeWindow'
+import { chooseRoute, finalityForRoute, waitsForFinality } from '@/features/appeals/routeWindow'
 import { loadApplicationContext } from '@/features/applications/context'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
@@ -206,30 +198,17 @@ export async function addAppealNode(
     }
     let untimely = false
     if (route.value.windowRuleKey !== null) {
-      const receivedOn = await dateAppealedDecisionWasReceived(
+      const due = await filingWindowDue(
         tx,
         parent,
-        { appealApplicationId: input.applicationId ?? null, ruleKey: route.value.windowRuleKey },
+        {
+          appealApplicationId: input.applicationId ?? null,
+          clockApplicationId,
+          ruleKey: route.value.windowRuleKey,
+          finality,
+        },
         signal,
       )
-      const due =
-        receivedOn === null
-          ? await windowDue(
-              tx,
-              parent,
-              {
-                applicationId: clockApplicationId,
-                ruleKey: route.value.windowRuleKey,
-                finality,
-              },
-              signal,
-            )
-          : await windowDueFromReceipt(
-              tx,
-              parent,
-              { receivedOn, ruleKey: route.value.windowRuleKey },
-              signal,
-            )
       untimely = compareCivil(input.occurredOn, due) > 0
       if (clockApplicationId !== null) {
         await markClockMet(

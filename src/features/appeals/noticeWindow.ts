@@ -1,6 +1,7 @@
 import type { DbOrTx } from '@/db/client'
 import type { appealNodes } from '@/db/schema'
-import { ruleWindowDue } from '@/features/appeals/routeWindow'
+import type { ProjectFinality } from '@/features/appeals/projectFinality'
+import { ruleWindowDue, windowDue } from '@/features/appeals/routeWindow'
 import { loadAppealedDecisionDate } from '@/features/applications/appealTimeliness'
 import { loadApplicationContext } from '@/features/applications/context'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
@@ -9,7 +10,7 @@ import type { CivilDate } from '@/types/civilDate'
 
 type NodeRow = typeof appealNodes.$inferSelect
 
-export async function dateAppealedDecisionWasReceived(
+async function dateAppealedDecisionWasReceived(
   db: DbOrTx,
   parent: NodeRow,
   window: { appealApplicationId: string | null; ruleKey: string },
@@ -23,20 +24,31 @@ export async function dateAppealedDecisionWasReceived(
   return received === parent.occurredOn ? null : received
 }
 
-export async function windowDueFromReceipt(
+export async function filingWindowDue(
   db: DbOrTx,
   parent: NodeRow,
-  window: { receivedOn: CivilDate; ruleKey: string },
+  window: {
+    appealApplicationId: string | null
+    clockApplicationId: string | null
+    ruleKey: string
+    finality: ProjectFinality | null
+  },
   signal: AbortSignal,
 ): Promise<CivilDate> {
+  const { ruleKey, finality } = window
+  const receivedOn = await dateAppealedDecisionWasReceived(db, parent, window, signal)
+  if (receivedOn === null) {
+    return await windowDue(
+      db,
+      parent,
+      { applicationId: window.clockApplicationId, ruleKey, finality },
+      signal,
+    )
+  }
   return await ruleWindowDue(
     db,
-    { ...parent, occurredOn: window.receivedOn },
-    {
-      ruleKey: window.ruleKey,
-      finality: null,
-      calendar: await loadTownCalendar(db, signal),
-    },
+    { ...parent, occurredOn: receivedOn },
+    { ruleKey, finality: null, calendar: await loadTownCalendar(db, signal) },
     signal,
   )
 }
