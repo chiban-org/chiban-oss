@@ -18,8 +18,12 @@ const REFUSALS: Readonly<Record<string, string>> = {
   meeting_not_found: 'Choose a scheduled meeting.',
   wrong_board: 'Choose a meeting of the board that decided this permit.',
   already_decided: 'The board has already recorded its findings on this review.',
+  hearing_changed:
+    'The hearing moved to another meeting after this form opened. Reload the permit and record the notice for the new hearing.',
   not_scheduled: 'Schedule the hearing first.',
   meeting_cancelled: 'The meeting for this hearing was cancelled. Schedule the hearing again.',
+  notice_deadline_missing:
+    'This hearing has no landowner notice deadline. Check that the permit type includes the review hearing notice rule, then schedule the hearing again.',
   notice_missing: 'Record the landowner notice before the board result.',
   notice_late:
     'The landowner notice was sent after the cutoff. Schedule the hearing again and give timely notice.',
@@ -41,6 +45,7 @@ const DATE_FIELDS: Readonly<Record<string, readonly [string, string]>> = {
   ],
   determined_before_request: ['determinedOn', 'Enter a date on or after the request.'],
   before_report: ['meetingId', 'Choose a meeting on or after the report date.'],
+  same_meeting: ['meetingId', 'The hearing is already on that meeting. Choose another meeting.'],
   after_hearing: ['sentOn', 'Enter a date before the hearing.'],
   before_hearing: ['decidedOn', 'Enter the hearing date or later.'],
   before_board: ['actedOn', "Enter a date on or after the board's result."],
@@ -51,4 +56,14 @@ export function reviewRefusal(error: string, dateField: string): ActionResult {
   const field = DATE_FIELDS[error]
   if (field !== undefined) return refuseField(field[0], field[1])
   return { ok: false, error: REFUSALS[error] ?? errorCopy(error) }
+}
+
+export function standsCopy(nextDueOn: string | null): string {
+  return nextDueOn === null
+    ? 'The permit stands. The next review period starts when the permit is reinstated.'
+    : 'The permit stands and the next period has started.'
+}
+
+export function survivedCopy(nextDueOn: string | null): string {
+  return `Board's findings recorded. ${standsCopy(nextDueOn)}`
 }

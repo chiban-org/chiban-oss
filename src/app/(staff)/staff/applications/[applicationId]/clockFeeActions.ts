@@ -14,7 +14,9 @@ import {
   recordId,
   requiredText,
 } from '@/features/input/schemas'
+import { activePack } from '@/features/packs/registry'
 import { formatCivilDate } from '@/lib/formatDate'
+import { formatCents } from '@/lib/money'
 import { type ActionResult, errorCopy } from '@/server/actionRunner'
 import { refuseField, runStaffForm } from '@/server/formInput'
 import type { CivilDate } from '@/types/civilDate'
@@ -111,6 +113,13 @@ export async function feeOverrideAction(formData: FormData): Promise<ActionResul
       },
       signal,
     )
+    const fee = activePack().restrictionFee
+    if (!result.ok && result.error === 'over_completion_cap' && fee !== null) {
+      return refuseField(
+        'amount',
+        `The clerk's completion charge may be at most ${formatCents(fee.completionMaxCents)} (${fee.citation.label}).`,
+      )
+    }
     return outcome(result, 'Fee override saved. It applies at the next assessment.', {
       reason_required: 'reason',
       amount_required: 'amount',

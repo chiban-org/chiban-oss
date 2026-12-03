@@ -35,6 +35,7 @@ export const ProceedingClassificationSchema = z.object({
   significanceApplies: z.boolean().optional(),
   landUseRestriction: z.enum(LAND_USE_RESTRICTIONS).optional(),
   determinationKeys: z.array(z.string().min(1)).optional(),
+  restrictionExemptDetermination: z.string().min(1).optional(),
   resubmissionBar: z
     .object({
       appliesWhen: LocalOptionConditionSchema,

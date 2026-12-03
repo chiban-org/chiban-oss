@@ -62,11 +62,17 @@ export async function startClocksFor(
   signal.throwIfAborted()
   const app = await loadApplicationContext(tx, applicationId, signal)
   if (app === null) return
+  const withDeterminations = await factsWithDeterminations(tx, applicationId, app.facts)
   const facts = {
-    ...(await factsWithDeterminations(tx, applicationId, app.facts)),
+    ...withDeterminations,
     ...(await significanceFact(tx, applicationId, pack)),
     ...decisionFacts,
-    ...restrictionFact(pack, app.typeBody.classification, decisionFacts.outcome),
+    ...restrictionFact(
+      pack,
+      app.typeBody.classification,
+      decisionFacts.outcome,
+      withDeterminations.determinations,
+    ),
   }
   const bound = new Set(effectiveBindings(app.typeBody, pack))
   await cancelClocksFor(tx, applicationId, { event, facts }, pack)

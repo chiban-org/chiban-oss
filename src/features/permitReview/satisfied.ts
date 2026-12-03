@@ -4,6 +4,8 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { lockedReviewPeriod } from '@/features/permitReview/openPeriod'
 import { closePeriod, type ReviewError } from '@/features/permitReview/reviews'
+import { storeConditionsSatisfiedPermit } from '@/features/permits/annotatedPermit'
+import { getObjectStore, type ObjectStore } from '@/features/storage/objectStore'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -19,8 +21,12 @@ export async function recordConditionsSatisfied(
   },
   signal: AbortSignal,
   now: Date = new Date(),
+  deps: { store?: ObjectStore } = {},
 ): Promise<
-  Result<{ reviewId: string }, ReviewError | 'facts_required' | 'determined_before_request'>
+  Result<
+    { reviewId: string; permitDocumentId: string },
+    ReviewError | 'facts_required' | 'determined_before_request'
+  >
 > {
   signal.throwIfAborted()
   if (!(await hasCapability(db, actor.userId, 'application.manage', signal)))
@@ -57,6 +63,12 @@ export async function recordConditionsSatisfied(
       'permit_review.satisfied',
       signal,
     )
-    return ok({ reviewId })
+    const permitDocumentId = await storeConditionsSatisfiedPermit(
+      tx,
+      actor,
+      { applicationId: input.applicationId, store: deps.store ?? getObjectStore() },
+      signal,
+    )
+    return ok({ reviewId, permitDocumentId })
   })
 }

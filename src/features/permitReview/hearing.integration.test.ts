@@ -9,6 +9,7 @@ import { appOf, evidence, REVIEW_NOW } from '@/test/permitReviewFixtures'
 import {
   appOfReview,
   compliantReview,
+  expectedHearing,
   hearingRow,
   MEETINGS,
   nonCompliantReview,
@@ -98,7 +99,12 @@ describe('the review hearing and the landowner notice', () => {
     const sent = await recordReviewHearingNotice(
       handle.db,
       world.staff,
-      { reviewId: review, sentOn: d('2028-05-06'), documentId: evidence() },
+      {
+        reviewId: review,
+        sentOn: d('2028-05-06'),
+        documentId: evidence(),
+        ...(await expectedHearing(review)),
+      },
       signal,
       NOW,
     )
@@ -120,7 +126,12 @@ describe('the review hearing and the landowner notice', () => {
     const late = await recordReviewHearingNotice(
       handle.db,
       world.staff,
-      { reviewId: review, sentOn: d('2028-05-12'), documentId: evidence() },
+      {
+        reviewId: review,
+        sentOn: d('2028-05-12'),
+        documentId: evidence(),
+        ...(await expectedHearing(review)),
+      },
       signal,
       NOW,
     )
@@ -129,7 +140,12 @@ describe('the review hearing and the landowner notice', () => {
     const wrong = await recordReviewHearingNotice(
       handle.db,
       world.staff,
-      { reviewId: review, sentOn: d('2028-05-01'), documentId: evidence(await appOfReview(other)) },
+      {
+        reviewId: review,
+        sentOn: d('2028-05-01'),
+        documentId: evidence(await appOfReview(other)),
+        ...(await expectedHearing(review)),
+      },
       signal,
       NOW,
     )

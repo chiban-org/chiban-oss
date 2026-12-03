@@ -4,6 +4,11 @@ import { z } from 'zod'
 import { FOLLOW_UP_KINDS } from '@/db/schema'
 import { recordRestrictionAmendment } from '@/features/followUps/amendment'
 import { recordFollowUpFiling } from '@/features/followUps/filings'
+import { recordCertificateRelease } from '@/features/followUps/release'
+import {
+  type RestrictionRefundError,
+  refundRestrictionFees,
+} from '@/features/followUps/restrictionRefund'
 import {
   choice,
   civilDate,
@@ -12,9 +17,11 @@ import {
   recordId,
   requiredText,
 } from '@/features/input/schemas'
+import { formatCents } from '@/lib/money'
 import { type ActionResult, errorCopy } from '@/server/actionRunner'
 import { refuseField, runStaffForm } from '@/server/formInput'
 import { applicationIdField } from './actionInput'
+import { releaseInput } from './followUpReleaseInput'
 
 const FILING_FORM = z.object({
   applicationId: applicationIdField(),
@@ -24,6 +31,13 @@ const FILING_FORM = z.object({
   documentId: recordId('the recorded document'),
   releaseFiledOn: optionalCivilDate('the date the release was filed'),
   releaseReference: optionalText('the release reference', { max: 200 }),
+})
+
+const RELEASE_FORM = z.object({
+  applicationId: applicationIdField(),
+  releasedOn: civilDate('the date the release was filed'),
+  reference: requiredText('the release reference', { max: 200 }),
+  documentId: recordId('the recorded release'),
 })
 
 const AMENDMENT_FORM = z.object({
@@ -52,18 +66,22 @@ const AMENDMENT_REFUSALS: Readonly<Record<string, string>> = {
   description_required: 'Describe what changed in the restriction.',
 }
 
-function releaseOf(input: z.output<typeof FILING_FORM>) {
-  if (input.releaseFiledOn === null && input.releaseReference === null) return {}
-  return {
-    release: {
-      filedOn: input.releaseFiledOn ?? input.filedOn,
-      reference: input.releaseReference ?? '',
-    },
-  }
+const RELEASE_FIELD_COPY: Readonly<Record<string, string>> = {
+  releaseFiledOn: 'Enter the date the release was filed.',
+  releaseReference: 'Enter the book and page or instrument number of the release.',
+}
+
+const RELEASE_DATE_COPY: Readonly<Record<string, string>> = {
+  release_future_date: FUTURE,
+  release_before_certificate:
+    'Enter a release date on or after the date the earlier certificate was filed.',
+  release_before_amendment: 'Enter a release date on or after the amendment.',
 }
 
 export async function recordFollowUpFilingAction(formData: FormData): Promise<ActionResult> {
   return await runStaffForm(formData, FILING_FORM, async ({ db, actor, signal }, input) => {
+    const release = releaseInput(input)
+    if (!release.ok) return refuseField(release.error, RELEASE_FIELD_COPY[release.error] ?? '')
     const result = await recordFollowUpFiling(
       db,
       actor,
@@ -73,7 +91,7 @@ export async function recordFollowUpFilingAction(formData: FormData): Promise<Ac
         filedOn: input.filedOn,
         reference: input.reference,
         documentId: input.documentId,
-        ...releaseOf(input),
+        ...release.value,
       },
       signal,
     )
@@ -87,6 +105,8 @@ export async function recordFollowUpFilingAction(formData: FormData): Promise<Ac
     if (result.error === 'before_final_action') {
       return refuseField('filedOn', 'Enter a date on or after the final action.')
     }
+    const releaseDate = RELEASE_DATE_COPY[result.error]
+    if (releaseDate !== undefined) return refuseField('releaseFiledOn', releaseDate)
     if (result.error === 'reference_required') {
       return refuseField('reference', 'Enter the book and page or instrument number.')
     }
@@ -102,5 +122,56 @@ export async function recordRestrictionAmendmentAction(formData: FormData): Prom
     }
     if (result.error === 'future_date') return refuseField('amendedOn', FUTURE)
     return { ok: false, error: AMENDMENT_REFUSALS[result.error] ?? errorCopy(result.error) }
+  })
+}
+
+const RELEASE_REFUSALS: Readonly<Record<string, string>> = {
+  not_found: FILING_REFUSALS.not_found ?? '',
+  document_not_found: FILING_REFUSALS.document_not_found ?? '',
+  wrong_document: FILING_REFUSALS.wrong_document ?? '',
+  nothing_to_release: 'No filed certificate is waiting to be released.',
+  certificate_open:
+    'A replacement certificate is waiting to be filed. Record the release with that filing.',
+}
+
+export async function recordCertificateReleaseAction(formData: FormData): Promise<ActionResult> {
+  return await runStaffForm(formData, RELEASE_FORM, async ({ db, actor, signal }, input) => {
+    const result = await recordCertificateRelease(db, actor, input, signal)
+    if (result.ok) return { ok: true, message: 'Release recorded.' }
+    const dated = RELEASE_DATE_COPY[result.error]
+    if (dated !== undefined) return refuseField('releasedOn', dated)
+    if (result.error === 'reference_required') {
+      return refuseField('reference', 'Enter the book and page or instrument number.')
+    }
+    return { ok: false, error: RELEASE_REFUSALS[result.error] ?? errorCopy(result.error) }
+  })
+}
+
+const REFUND_FORM = z.object({ applicationId: applicationIdField() })
+
+function refundFailure(error: RestrictionRefundError): string {
+  if (typeof error !== 'string') return `The card processor reported a problem: ${error.detail}`
+  if (error === 'no_refund_due') {
+    return "No clerk's fee is waiting to be refunded on this application."
+  }
+  return errorCopy(error)
+}
+
+export async function refundRestrictionFeesAction(formData: FormData): Promise<ActionResult> {
+  return await runStaffForm(formData, REFUND_FORM, async ({ db, actor, signal }, input) => {
+    const result = await refundRestrictionFees(db, actor, input, signal)
+    if (!result.ok) {
+      return {
+        ok: false,
+        error: refundFailure(result.error),
+      }
+    }
+    const amount = formatCents(result.value.refundedCents)
+    return {
+      ok: true,
+      message: result.value.pending
+        ? `Refund of ${amount} sent. The processor has not completed it yet.`
+        : `Refunded ${amount} of the clerk's fee.`,
+    }
   })
 }

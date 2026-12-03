@@ -9,6 +9,7 @@ import {
   permitReviewHearings,
   permitReviews,
 } from '@/db/schema'
+import type { StatePack } from '@/features/packs/schema'
 import { recordReviewBoardResult } from '@/features/permitReview/boardResult'
 import { recordReviewHearingNotice, scheduleReviewHearing } from '@/features/permitReview/hearing'
 import { recordCompliantReview, recordNonCompliantReview } from '@/features/permitReview/reviews'
@@ -65,8 +66,11 @@ async function planningMeeting(db: Db): Promise<string> {
   return row?.id ?? ''
 }
 
-export async function setupHearingWorld(handle: TestDb): Promise<BoardWorld> {
-  const world = await setupReviewWorld(handle, { zbaMeetings: [HEARING_0511, HEARING_0525] })
+export async function setupHearingWorld(handle: TestDb, pack?: StatePack): Promise<BoardWorld> {
+  const world = await setupReviewWorld(handle, {
+    zbaMeetings: [HEARING_0511, HEARING_0525],
+    ...(pack === undefined ? {} : { pack }),
+  })
   current = {
     db: handle.db,
     world,
@@ -135,13 +139,21 @@ export async function scheduledReview(meetingId: string): Promise<string> {
   return reviewId
 }
 
+export async function expectedHearing(reviewId: string) {
+  const row = await hearingRow(reviewId)
+  return {
+    expectedMeetingId: row?.meetingId ?? '',
+    expectedNoticeClockId: row?.noticeClockId ?? null,
+  }
+}
+
 export async function scheduledWithNotice(meetingId: string, sentOn: CivilDate): Promise<string> {
   const { db, world } = context()
   const reviewId = await scheduledReview(meetingId)
   const noticed = await recordReviewHearingNotice(
     db,
     world.staff,
-    { reviewId, sentOn, documentId: evidence() },
+    { reviewId, sentOn, documentId: evidence(), ...(await expectedHearing(reviewId)) },
     signal,
     REVIEW_NOW,
   )

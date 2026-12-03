@@ -12,6 +12,7 @@ import {
   ruleKeyOfKind,
   unreleasedCertificateId,
 } from '@/features/followUps/followUpRows'
+import { type ReleaseDateRefusal, releaseDateRefusal } from '@/features/followUps/releaseDate'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { townToday } from '@/features/town/today'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
@@ -37,6 +38,7 @@ export type FilingError =
   | 'wrong_document'
   | 'release_required'
   | 'release_not_expected'
+  | ReleaseDateRefusal
 
 type Release = { releasesFilingId: string; filedOn: CivilDate; reference: string } | null
 
@@ -53,7 +55,16 @@ async function releaseOf(
   if (input.release === undefined) return err('release_required')
   const reference = input.release.reference.trim()
   if (reference === '') return err('release_required')
-  if (compareCivil(input.release.filedOn, today) > 0) return err('future_date')
+  const refused = await releaseDateRefusal(
+    tx,
+    {
+      applicationId: input.applicationId,
+      releasesFilingId: earlier,
+      releasedOn: input.release.filedOn,
+    },
+    today,
+  )
+  if (refused !== null) return err(refused)
   return ok({ releasesFilingId: earlier, filedOn: input.release.filedOn, reference })
 }
 

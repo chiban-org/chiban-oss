@@ -1,6 +1,6 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import type { Db } from '@/db/client'
-import { permitReviewHearings, permitReviews } from '@/db/schema'
+import { clocks, permitReviewHearings, permitReviews } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { loadApplicationContext } from '@/features/applications/context'
 import { writeAudit } from '@/features/audit/writeAudit'
@@ -8,7 +8,7 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { getMeeting } from '@/features/boards/meetings'
-import { markClockMet, startClocksFor } from '@/features/clocks/startClocks'
+import { startClocksFor } from '@/features/clocks/startClocks'
 import {
   type FollowUpEvidenceRefusal,
   followUpEvidenceRefusal,
@@ -16,6 +16,7 @@ import {
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import {
   currentNoticeClock,
+  hearingNoticeClock,
   reviewNoticeRuleKey,
   supersedeNoticeClocks,
 } from '@/features/permitReview/noticeRule'
@@ -31,6 +32,7 @@ export type ScheduleHearingError =
   | 'wrong_board'
   | 'before_report'
   | 'already_decided'
+  | 'same_meeting'
 
 export async function scheduleReviewHearing(
   db: Db,
@@ -69,19 +71,7 @@ export async function scheduleReviewHearing(
         .where(eq(permitReviewHearings.reviewId, review.id))
         .for('update')
       if (held?.boardDecidedOn != null) return err('already_decided')
-      await tx
-        .insert(permitReviewHearings)
-        .values({ reviewId: review.id, meetingId: meeting.id, scheduledBy: actor.userId })
-        .onConflictDoUpdate({
-          target: permitReviewHearings.reviewId,
-          set: {
-            meetingId: meeting.id,
-            noticeSentOn: null,
-            noticeDocumentId: null,
-            scheduledBy: actor.userId,
-            updatedAt: now,
-          },
-        })
+      if (held?.meetingId === meeting.id) return err('same_meeting')
       const noticeKey = reviewNoticeRuleKey(app)
       await supersedeNoticeClocks(tx, review.applicationId, noticeKey)
       await startClocksFor(
@@ -92,6 +82,20 @@ export async function scheduleReviewHearing(
         signal,
       )
       const clock = await currentNoticeClock(tx, review.applicationId, noticeKey)
+      const placed = {
+        meetingId: meeting.id,
+        noticeClockId: clock?.id ?? null,
+        noticeSentOn: null,
+        noticeDocumentId: null,
+        scheduledBy: actor.userId,
+      }
+      await tx
+        .insert(permitReviewHearings)
+        .values({ reviewId: review.id, ...placed })
+        .onConflictDoUpdate({
+          target: permitReviewHearings.reviewId,
+          set: { ...placed, updatedAt: now },
+        })
       await writeAudit(
         tx,
         {
@@ -112,6 +116,8 @@ export type HearingNoticeError =
   | 'forbidden'
   | 'not_found'
   | 'not_scheduled'
+  | 'already_decided'
+  | 'hearing_changed'
   | 'future_date'
   | 'after_hearing'
   | FollowUpEvidenceRefusal
@@ -119,7 +125,13 @@ export type HearingNoticeError =
 export async function recordReviewHearingNotice(
   db: Db,
   actor: Actor,
-  input: { reviewId: string; sentOn: CivilDate; documentId: string },
+  input: {
+    reviewId: string
+    sentOn: CivilDate
+    documentId: string
+    expectedMeetingId: string
+    expectedNoticeClockId: string | null
+  },
   signal: AbortSignal,
   now: Date = new Date(),
 ): Promise<Result<{ late: boolean }, HearingNoticeError>> {
@@ -140,6 +152,13 @@ export async function recordReviewHearingNotice(
       .where(eq(permitReviewHearings.reviewId, review.id))
       .for('update')
     if (hearing === undefined) return err('not_scheduled')
+    if (hearing.boardDecidedOn !== null) return err('already_decided')
+    if (
+      hearing.meetingId !== input.expectedMeetingId ||
+      hearing.noticeClockId !== input.expectedNoticeClockId
+    ) {
+      return err('hearing_changed')
+    }
     const meeting = await getMeeting(tx, hearing.meetingId, signal)
     if (meeting === null) return err('not_scheduled')
     if (compareCivil(input.sentOn, await townToday(tx, now, signal)) > 0) return err('future_date')
@@ -147,15 +166,18 @@ export async function recordReviewHearingNotice(
       return err('after_hearing')
     const refusal = await followUpEvidenceRefusal(tx, review.applicationId, input.documentId)
     if (refusal !== null) return err(refusal)
-    const app = await loadApplicationContext(tx, review.applicationId, signal)
-    const noticeKey = app === null ? null : reviewNoticeRuleKey(app)
-    const clock = await currentNoticeClock(tx, review.applicationId, noticeKey)
+    const clock = await hearingNoticeClock(tx, hearing.noticeClockId)
     const late = clock !== null && compareCivil(input.sentOn, clock.currentDue as CivilDate) > 0
     await tx
       .update(permitReviewHearings)
       .set({ noticeSentOn: input.sentOn, noticeDocumentId: input.documentId, updatedAt: now })
       .where(eq(permitReviewHearings.reviewId, review.id))
-    await markClockMet(tx, review.applicationId, noticeKey, input.sentOn, signal)
+    if (clock !== null) {
+      await tx
+        .update(clocks)
+        .set({ status: 'met', metOn: input.sentOn })
+        .where(and(eq(clocks.id, clock.id), inArray(clocks.status, ['running', 'overdue'])))
+    }
     await writeAudit(
       tx,
       {

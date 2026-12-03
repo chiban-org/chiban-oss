@@ -47,7 +47,14 @@ export function applicableDeterminationKeys(
   const { classification } = scope
   const everyStage = STAGES.flatMap((s) => noticeDeterminationKeys(classification, s))
   if (stage === null) {
-    return [...new Set([...everyStage, ...stageIndependentKeys(scope)])]
+    const exempt = classification.restrictionExemptDetermination
+    return [
+      ...new Set([
+        ...everyStage,
+        ...stageIndependentKeys(scope),
+        ...(exempt === undefined ? [] : [exempt]),
+      ]),
+    ]
   }
   const staged = noticeDeterminationKeys(classification, stage)
   const unstaged =

@@ -1522,6 +1522,23 @@ References:
 - `application_id` refers to `applications`
 - `clock_id` refers to `clocks`
 
+### follow_up_releases
+
+File: `data/follow_up_releases.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `application_id`: uuid
+- `releases_filing_id`: uuid
+- `released_on`: date
+- `reference`: text
+- `document_id`: uuid
+- `recorded_by`: uuid
+- `created_at`: timestamp with time zone
+
+References:
+- `application_id` refers to `applications`
+- `releases_filing_id` refers to `follow_up_filings`
+
 ### gate_overrides
 
 File: `data/gate_overrides.ndjson`. Ordered by id.
@@ -2399,6 +2416,7 @@ File: `data/permit_review_hearings.ndjson`. Ordered by review_id.
 
 - `review_id`: uuid
 - `meeting_id`: uuid
+- `notice_clock_id`: uuid, nullable
 - `notice_sent_on`: date, nullable
 - `notice_document_id`: uuid, nullable
 - `board_decided_on`: date, nullable
@@ -2414,6 +2432,7 @@ File: `data/permit_review_hearings.ndjson`. Ordered by review_id.
 References:
 - `review_id` refers to `permit_reviews`
 - `meeting_id` refers to `board_meetings`
+- `notice_clock_id` refers to `clocks`
 
 ### permit_reviews
 

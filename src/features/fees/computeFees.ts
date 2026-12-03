@@ -15,12 +15,19 @@ export interface FeeOverrideInput {
   amountCents: number | null
 }
 
+export interface FeeCap {
+  feeCode: string
+  maxCents: number
+  citationLabel: string
+}
+
 export interface FeeContext {
   values: Record<string, FieldValue>
   facts: ProjectFacts
   counts: { abutters: HonestValue<number> }
   stage: FeeStage
   overrides: FeeOverrideInput[]
+  caps?: readonly FeeCap[]
 }
 
 export interface FeeLineResult {
@@ -154,6 +161,21 @@ function evalExpr(expr: FeeExpr, ctx: FeeContext): Node {
   }
 }
 
+function heldToCap(line: FeeLineResult, ctx: FeeContext): FeeLineResult {
+  const cap = ctx.caps?.find((c) => c.feeCode === line.code)
+  if (cap === undefined || !('value' in line.amount) || line.amount.value <= cap.maxCents) {
+    return line
+  }
+  return {
+    ...line,
+    amount: { ...line.amount, value: cap.maxCents },
+    explanation: [
+      ...line.explanation,
+      `Held to the most allowed, ${formatCents(cap.maxCents)} (${cap.citationLabel})`,
+    ],
+  }
+}
+
 function priceLine(line: FeeScheduleBody['lines'][number], ctx: FeeContext): FeeLineResult {
   const head = { code: line.code, label: line.label, due: line.due }
   try {
@@ -187,7 +209,9 @@ function priceLine(line: FeeScheduleBody['lines'][number], ctx: FeeContext): Fee
 }
 
 export function computeFees(schedule: FeeScheduleBody, ctx: FeeContext): FeeComputation {
-  const lines = schedule.lines.filter((l) => l.due === ctx.stage).map((l) => priceLine(l, ctx))
+  const lines = schedule.lines
+    .filter((l) => l.due === ctx.stage)
+    .map((l) => heldToCap(priceLine(l, ctx), ctx))
   const complete = lines.every((l) => 'value' in l.amount)
   const totalCents = complete
     ? lines.reduce((acc, l) => acc + ('value' in l.amount ? l.amount.value : 0), 0)

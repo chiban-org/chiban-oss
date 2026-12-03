@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, ne } from 'drizzle-orm'
 import type { Db } from '@/db/client'
-import { clocks, type FollowUpKind, followUpFilings } from '@/db/schema'
+import { clocks, type FollowUpKind, followUpFilings, followUpReleases } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { consentDocumentChoices, type DocumentChoice } from '@/features/clocks/consentDocuments'
@@ -19,6 +19,7 @@ export interface FollowUpFilingView {
   filedOn: CivilDate
   reference: string
   release: { filedOn: CivilDate; reference: string } | null
+  released: { filedOn: CivilDate; reference: string } | null
 }
 
 export interface FollowUpItem {
@@ -36,9 +37,11 @@ export interface FollowUpsPanelData {
   items: FollowUpItem[]
   releaseExpected: boolean
   mayAmend: boolean
+  mayRelease: boolean
   conditions: string[]
   refund: RestrictionRefundDue | null
   canRecord: boolean
+  canRefund: boolean
   documents: DocumentChoice[]
   today: CivilDate
 }
@@ -48,13 +51,19 @@ const OPEN: readonly string[] = ['running', 'overdue']
 
 function filingView(
   row: typeof followUpFilings.$inferSelect | undefined,
+  releases: (typeof followUpReleases.$inferSelect)[],
 ): FollowUpFilingView | null {
   if (row === undefined) return null
   const release =
     row.releaseFiledOn === null || row.releaseReference === null
       ? null
       : { filedOn: row.releaseFiledOn as CivilDate, reference: row.releaseReference }
-  return { filedOn: row.filedOn as CivilDate, reference: row.reference, release }
+  const outright = releases.find((r) => r.releasesFilingId === row.id)
+  const released =
+    outright === undefined
+      ? null
+      : { filedOn: outright.releasedOn as CivilDate, reference: outright.reference }
+  return { filedOn: row.filedOn as CivilDate, reference: row.reference, release, released }
 }
 
 async function followUpItems(db: Db, applicationId: string, keys: string[]) {
@@ -73,6 +82,10 @@ async function followUpItems(db: Db, applicationId: string, keys: string[]) {
     .select()
     .from(followUpFilings)
     .where(eq(followUpFilings.applicationId, applicationId))
+  const releases = await db
+    .select()
+    .from(followUpReleases)
+    .where(eq(followUpReleases.applicationId, applicationId))
   const pack = loadPack()
   const items = rows.map((c): FollowUpItem => {
     const rule = ruleByKey(pack, c.ruleKey, c.ruleVersion)
@@ -83,7 +96,10 @@ async function followUpItems(db: Db, applicationId: string, keys: string[]) {
       citation: rule.citation,
       dueOn: c.currentDue as CivilDate,
       status: c.status,
-      filing: filingView(filings.find((f) => f.clockId === c.id)),
+      filing: filingView(
+        filings.find((f) => f.clockId === c.id),
+        releases,
+      ),
     }
   })
   return items.sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))
@@ -103,14 +119,17 @@ export async function loadFollowUpsPanel(
   if (items.length === 0 && refund === null) return null
   const certificates = items.filter((i) => i.kind === 'restriction_certificate')
   const certificateOpen = certificates.some((i) => OPEN.includes(i.status))
+  const unreleased = (await unreleasedCertificateId(db, applicationId)) !== null
   return {
     applicationId,
     items,
-    releaseExpected: certificateOpen && (await unreleasedCertificateId(db, applicationId)) !== null,
-    mayAmend: !certificateOpen && certificates.some((i) => i.filing !== null),
-    conditions: await restrictionConditions(db, applicationId),
+    releaseExpected: certificateOpen && unreleased,
+    mayAmend: !certificateOpen && unreleased,
+    mayRelease: !certificateOpen && unreleased,
+    conditions: await restrictionConditions(db, applicationId, signal),
     refund,
     canRecord: await hasCapability(db, actor.userId, 'application.manage', signal),
+    canRefund: await hasCapability(db, actor.userId, 'payment.refund_void_correct', signal),
     documents: await consentDocumentChoices(db, applicationId),
     today: await townToday(db, new Date(), signal),
   }

@@ -2,8 +2,10 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications } from '@/db/schema'
 import { createFeeOverride, listFeeOverrides } from '@/features/fees/feeOverrides'
+import { setActivePackForTest } from '@/features/packs/registry'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { XX_FOLLOW_UPS } from '@/test/packs/xx/followUps'
 
 const signal = new AbortController().signal
 let handle: TestDb
@@ -14,6 +16,7 @@ beforeEach(async () => {
   world = await setupPermitWorld(handle.db)
 })
 afterEach(async () => {
+  setActivePackForTest(null)
   await handle.drop()
 })
 
@@ -25,6 +28,26 @@ const waive = (applicationId: string, feeCode = 'building') => ({
 })
 
 describe('fee overrides', () => {
+  it('refuses a completion charge above the pack cap and accepts one at it', async () => {
+    const app = await makeApplication(handle.db, world)
+    setActivePackForTest(XX_FOLLOW_UPS)
+    const set = (amountCents: number) =>
+      createFeeOverride(
+        handle.db,
+        world.staff,
+        {
+          applicationId: app.applicationId,
+          feeCode: 'clerk_completion',
+          kind: 'set_amount',
+          amountCents,
+          reason: 'Clerk charge',
+        },
+        signal,
+      )
+    expect(await set(2500)).toEqual({ ok: false, error: 'over_completion_cap' })
+    expect((await set(1050)).ok).toBe(true)
+  })
+
   it('override on a code the schedule lacks lists as no_match', async () => {
     const app = await makeApplication(handle.db, world)
     await createFeeOverride(handle.db, world.staff, waive(app.applicationId, 'ghost'), signal)

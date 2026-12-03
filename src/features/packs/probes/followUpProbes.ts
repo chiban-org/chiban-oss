@@ -1,6 +1,6 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { nextPeriodDue, type RecurringClockRule } from '@/features/clocks/recurrenceRule'
-import { imposesRestriction } from '@/features/clocks/restrictionFact'
+import { imposesRestriction, restrictionFact } from '@/features/clocks/restrictionFact'
 import { buildTownCalendar } from '@/features/clocks/townCalendar'
 import {
   applicableDeterminationKeys,
@@ -45,6 +45,12 @@ export function followUpProbes(): Record<string, FieldProbe> {
       }),
       mutate: (c) => ({ ...c, determinationKeys: ['xx.wetland_buffer'] }),
       observe: (c) => applicableDeterminationKeys(classificationScope(c)),
+    }),
+    'classification.restrictionExemptDetermination': probe<ProceedingClassification>({
+      base: () => ({ ...xxVariance(), landUseRestriction: 'on_approval' }),
+      mutate: (c) => ({ ...c, restrictionExemptDetermination: 'xx.wetland_buffer' }),
+      observe: (c) =>
+        restrictionFact({ classifications: [c] }, c.key, 'approved', { 'xx.wetland_buffer': true }),
     }),
     'clock.recurrence.every.value': recurrenceProbe((r) => ({
       ...r,

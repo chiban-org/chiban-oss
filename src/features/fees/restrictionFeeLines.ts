@@ -1,3 +1,4 @@
+import type { FeeCap } from '@/features/fees/computeFees'
 import type { FeeExpr, FeeStage } from '@/features/fees/feeSchema'
 import type { RestrictionFee } from '@/features/packs/schema'
 import { formatCents } from '@/lib/money'
@@ -61,4 +62,23 @@ export function restrictionFeeLineIssues(
     ...completionIssues(line, index, fee),
     ...dueIssues(line, index, fee),
   ])
+}
+
+export function restrictionFeeCaps(fee: RestrictionFee | null): FeeCap[] {
+  if (fee === null) return []
+  return [
+    {
+      feeCode: fee.completionFeeCode,
+      maxCents: fee.completionMaxCents,
+      citationLabel: fee.citation.label,
+    },
+  ]
+}
+
+export function overCompletionCap(
+  fee: RestrictionFee | null,
+  feeCode: string,
+  amountCents: number,
+): boolean {
+  return fee !== null && feeCode === fee.completionFeeCode && amountCents > fee.completionMaxCents
 }

@@ -1,4 +1,5 @@
 import type { Tx } from '@/db/client'
+import { CLOSURES_REVOKING_APPROVAL } from '@/features/applications/closureReasons'
 import type { ApplicationContext } from '@/features/applications/context'
 import { type CoreState, TERMINAL_STATES } from '@/features/applications/states'
 import type { AnyActor } from '@/features/audit/actorRef'
@@ -13,6 +14,7 @@ import {
 } from '@/features/inspections/permitStateEffect'
 import { feeBalance } from '@/features/ledger/feeBalance'
 import { queueForParties } from '@/features/notifications/queue'
+import { restoreReviewPeriodOnReinstatement } from '@/features/permitReview/nextPeriod'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -59,12 +61,18 @@ async function notifyFeesDue(tx: Tx, applicationId: string, signal: AbortSignal)
   )
 }
 
+function followUpsSurvive(to: CoreState, closureReason: string | undefined): boolean {
+  if (to !== 'closed') return false
+  return closureReason === undefined || !CLOSURES_REVOKING_APPROVAL.includes(closureReason)
+}
+
 export async function runTransitionEffects(
   tx: Tx,
   app: ApplicationContext,
   to: CoreState,
   today: CivilDate,
   signal: AbortSignal,
+  closureReason?: string,
 ): Promise<void> {
   if (to === 'submitted') await startClocksFor(tx, app.id, 'application_received', today, signal)
   const issuedDirectly = to === 'issued' && app.state === 'submitted'
@@ -75,8 +83,12 @@ export async function runTransitionEffects(
   if (to === 'issued' && app.state !== 'suspended') {
     await startClocksFor(tx, app.id, 'permit_issued', today, signal)
   }
+  if (to === 'issued' && app.state === 'suspended') {
+    await restoreReviewPeriodOnReinstatement(tx, app.id, signal)
+  }
   if (TERMINAL_STATES.includes(to)) {
-    await stopRunningClocks(tx, app.id, signal, to === 'closed' ? followUpRuleKeys() : [])
+    const keep = followUpsSurvive(to, closureReason) ? followUpRuleKeys() : []
+    await stopRunningClocks(tx, app.id, signal, keep)
   }
   const inspectionReason = INSPECTION_CANCEL_REASON[to]
   if (inspectionReason !== undefined) {

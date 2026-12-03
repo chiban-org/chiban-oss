@@ -8,8 +8,10 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import { getVersion } from '@/features/config/store'
 import { computeFees } from '@/features/fees/computeFees'
 import type { FeeScheduleBody, FeeStage } from '@/features/fees/feeSchema'
+import { restrictionFeeCaps } from '@/features/fees/restrictionFeeLines'
 import type { FieldValue, ProjectFacts } from '@/features/forms/validateSubmission'
 import type { HonestValue } from '@/features/honest/honest'
+import { activePack } from '@/features/packs/registry'
 import { err, ok, type Result } from '@/types/result'
 
 export async function assessFees(
@@ -46,6 +48,7 @@ export async function assessFees(
       kind: o.kind,
       amountCents: o.amountCents,
     })),
+    caps: restrictionFeeCaps(activePack().restrictionFee),
   })
   if (!computation.complete || computation.totalCents === null) return err('incomplete')
   const [seq] = await tx
