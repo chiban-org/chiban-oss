@@ -4,7 +4,7 @@ import { KY_CERTIFICATE_KEY, KY_MAP_UPDATE_KEY } from './rules/followUps'
 export const KY_ROLES: PackRoles = {
   classifications: {
     buildingPermit: ['ky.bp_commercial', 'ky.bp_single_family'],
-    tradePermit: null,
+    tradePermit: 'ky.electrical',
     enforcement: [],
     plumbingInspectorOwns: [],
   },

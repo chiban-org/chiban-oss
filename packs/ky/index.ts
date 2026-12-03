@@ -2,6 +2,7 @@ import { KY_APPEAL_ROUTES } from '@packs/ky/appealRoutes'
 import { KY_CLASSIFICATIONS } from '@packs/ky/classifications'
 import { KY_COUNTING } from '@packs/ky/counting'
 import { kyLegalHolidays } from '@packs/ky/holidays'
+import { KY_LICENSE_LOOKUP, KY_LICENSE_TYPES, kyDefaultLicenseType } from '@packs/ky/licenseTypes'
 import { KY_PACK_MANIFEST } from '@packs/ky/manifest'
 import { KY_PARCEL_ID_FORMATS } from '@packs/ky/parcelIdFormats'
 import { KY_DELAY_INSPECTION, KY_RESIDENCY } from '@packs/ky/records'
@@ -21,9 +22,9 @@ export const KY_PACK: StatePack = {
   inspectionSettingsDefault: ME_INSPECTION_SETTINGS_DEFAULT,
   holidays: kyLegalHolidays,
   counting: KY_COUNTING,
-  licenseTypes: [],
-  defaultLicenseType: () => null,
-  licenseLookup: null,
+  licenseTypes: KY_LICENSE_TYPES,
+  defaultLicenseType: kyDefaultLicenseType,
+  licenseLookup: KY_LICENSE_LOOKUP,
   rtkExemptions: KY_ORA_EXEMPTIONS,
   appealRoutes: KY_APPEAL_ROUTES,
   parcelIdFormats: KY_PARCEL_ID_FORMATS,

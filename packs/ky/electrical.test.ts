@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest'
+import { licenseCheckApplies } from '@/features/licenseChecks/licenseRules'
+import { withPackForTest } from '@/features/packs/registry'
+import { KY_ELECTRICAL_EXCEPTION_DOCUMENT, KY_ELECTRICAL_FIELDS } from './electrical'
+import { KY_PACK } from './index'
+import { KY_LICENSE_LOOKUP, KY_LICENSE_TYPES, kyDefaultLicenseType } from './licenseTypes'
+
+const OWNER = { field: 'work_by', op: 'equals', value: 'owner' }
+
+function fieldOf(key: string) {
+  const found = KY_ELECTRICAL_FIELDS.find((f) => f.key === key)
+  if (found === undefined) throw new Error(`no field ${key}`)
+  return found
+}
+
+describe('Kentucky electrical permits', () => {
+  it('names the electrical permit as the trade permit', () => {
+    expect(KY_PACK.manifest.roles.classifications.tradePermit).toBe('ky.electrical')
+    expect(KY_PACK.manifest.classifications.find((c) => c.key === 'ky.electrical')).toMatchObject({
+      boardKind: null,
+      directIssueAllowed: true,
+    })
+  })
+
+  it('offers the four KRS 227.480(2) exceptions only when the work is exempt', () => {
+    expect(fieldOf('work_by').options).toEqual([
+      { value: 'contractor', label: 'A licensed electrical contractor (KRS 227A)' },
+      { value: 'owner', label: 'Work exempt from licensing under KRS 227.480(2)' },
+    ])
+    const exception = fieldOf('license_exception')
+    expect(exception.showIf).toEqual(OWNER)
+    expect(exception.requireIf).toEqual(OWNER)
+    expect(exception.options?.map((o) => o.value)).toEqual([
+      'homeowner_or_farmer',
+      'government_work',
+      'contractor_death_interim',
+      'disaster_response',
+    ])
+    expect(exception.options?.[0]?.label).toBe(
+      'A homeowner or farmer working on their own premises, or another person exempt under KRS 227A.030 or 227A.150 (KRS 227.480(2)(a))',
+    )
+    expect(KY_ELECTRICAL_EXCEPTION_DOCUMENT).toMatchObject({
+      label: 'Statement of the exception that applies',
+      requiredIf: OWNER,
+    })
+  })
+
+  it('skips the license check only for exempt work', () => {
+    withPackForTest(KY_PACK, () => {
+      expect(
+        licenseCheckApplies({ classification: 'ky.electrical', values: { work_by: 'contractor' } }),
+      ).toBe(true)
+      expect(
+        licenseCheckApplies({ classification: 'ky.electrical', values: { work_by: 'owner' } }),
+      ).toBe(false)
+    })
+  })
+
+  it('lists the KRS 227A electrical license classes', () => {
+    expect(KY_LICENSE_TYPES).toHaveLength(1)
+    expect(KY_LICENSE_TYPES[0]).toMatchObject({ trade: 'electrical' })
+    expect(KY_LICENSE_TYPES[0]?.licenses).toEqual([
+      'Electrical contractor',
+      'Master electrician',
+      'Electrician',
+    ])
+    expect(kyDefaultLicenseType('EL')).toBe('Electrical contractor')
+    expect(kyDefaultLicenseType('BP')).toBeNull()
+    expect(KY_LICENSE_LOOKUP).toBeNull()
+    expect(KY_PACK.licenseTypes).toBe(KY_LICENSE_TYPES)
+  })
+})
