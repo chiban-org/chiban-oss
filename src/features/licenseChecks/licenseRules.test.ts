@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { applicationLicenseNumber, licenseCheckApplies, licenseGateOutcome } from './licenseRules'
 
-const check = (result: 'active' | 'not_found' | 'expired' | 'inactive', note: string | null) => ({
+const check = (
+  result: 'active' | 'not_found' | 'expired' | 'inactive',
+  note: string | null,
+  licenseType = 'Electrical contractor',
+) => ({
   result,
   licenseNumber: 'EL-20418',
+  licenseType,
   note,
 })
 
@@ -52,6 +57,30 @@ describe('the license gate outcome', () => {
     expect(licenseGateOutcome(check('not_found', null), 'EL-20418')).toEqual({
       status: 'blocked',
       reason: 'The latest state license check found license EL-20418 not found.',
+    })
+  })
+})
+
+describe('the license gate when the pack names the license types that satisfy it', () => {
+  const accepted = ['Electrical contractor']
+
+  it('passes an active license of an accepted type', () => {
+    expect(licenseGateOutcome(check('active', null), 'EL-20418', accepted)).toEqual({
+      status: 'pass',
+    })
+  })
+
+  it('blocks an active license of another type and says which types satisfy the gate', () => {
+    expect(licenseGateOutcome(check('active', null, 'Electrician'), 'EL-20418', accepted)).toEqual({
+      status: 'blocked',
+      reason:
+        'The latest state license check recorded license type Electrician. This permit needs one of: Electrical contractor.',
+    })
+  })
+
+  it('passes any active license type when the pack names none', () => {
+    expect(licenseGateOutcome(check('active', null, 'Electrician'), 'EL-20418')).toEqual({
+      status: 'pass',
     })
   })
 })

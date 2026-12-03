@@ -6,6 +6,7 @@ import {
   licenseCheckApplies,
   licenseGateOutcome,
 } from './licenseRules'
+import { gateAcceptedLicenseTypes } from './packLicenses'
 
 registerGate({
   key: LICENSE_GATE_KEY,
@@ -16,5 +17,9 @@ registerGate({
   relevantTo: (app) =>
     licenseCheckApplies({ classification: app.typeBody.classification, values: app.values }),
   evaluate: async (tx, app) =>
-    licenseGateOutcome(await latestLicenseCheck(tx, app.id), applicationLicenseNumber(app.values)),
+    licenseGateOutcome(
+      await latestLicenseCheck(tx, app.id),
+      applicationLicenseNumber(app.values),
+      gateAcceptedLicenseTypes(),
+    ),
 })
