@@ -12,6 +12,7 @@ import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
 import { type CouncilHearingNotices, loadCouncilHearingNotices } from './councilNotices'
 import { type CouncilPanel, loadCouncilPanel } from './councilPanelView'
+import { type CourtPanel, loadCourtPanel } from './courtPanelView'
 import { commissionClocksOf } from './recommendationClocks'
 import { latestRecommendation } from './recommendationRows'
 import type { RecommendationResult } from './recommendationTypes'
@@ -28,6 +29,7 @@ export interface MapAmendmentPanelData {
   today: CivilDate
   council: CouncilPanel
   review: ReviewPanel
+  court: CourtPanel
   councilNotices: CouncilHearingNotices[]
   locationText: string | null
 }
@@ -102,6 +104,7 @@ export async function loadMapAmendmentPanel(
       awaitingRequest: review.awaitingRequest,
     }),
     review,
+    court: await loadCourtPanel(db, applicationId),
     councilNotices: await loadCouncilHearingNotices(db, applicationId, today, signal),
     locationText: (await noticePropertyLocation(db, applicationId)) || null,
   }

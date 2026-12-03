@@ -51,6 +51,8 @@ const REFUSALS: Readonly<Record<string, string>> = {
     'The request was filed after the last day to ask for review, so the recommendation is final.',
   already_requested: 'A review request is already recorded.',
   document_not_found: 'Choose a document filed on this application.',
+  before_petition: 'The ruling cannot be dated before the court petition was filed.',
+  already_ruled: "The court's ruling on this petition is already recorded.",
 }
 
 export function mapAmendmentRefusal(error: unknown): string {

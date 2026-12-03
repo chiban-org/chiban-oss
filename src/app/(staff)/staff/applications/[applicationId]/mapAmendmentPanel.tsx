@@ -7,6 +7,7 @@ import {
   ScheduledCouncilHearing,
   TransmittalForm,
 } from './mapAmendmentCouncilForms'
+import { CourtRulingForms } from './mapAmendmentCourtForm'
 import { ForwardForm, PropertyLocationForm, RecommendationForm } from './mapAmendmentForms'
 import { ReviewRequestForm } from './mapAmendmentReviewForm'
 
@@ -76,6 +77,7 @@ export function MapAmendmentPanel({ data }: { data: MapAmendmentPanelData | null
         <ReviewRequestForm applicationId={data.applicationId} today={data.today} />
       ) : null}
       <CouncilSection data={data} />
+      {data.canRecord ? <CourtRulingForms court={data.court} today={data.today} /> : null}
       <CouncilNoticeSection
         notices={data.councilNotices}
         canRecord={data.canRecord}

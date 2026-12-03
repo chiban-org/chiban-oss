@@ -19,6 +19,7 @@ vi.mock('./mapAmendmentActions', () => ({
 }))
 
 vi.mock('./mapAmendmentReviewActions', () => ({ recordReviewRequestAction: vi.fn() }))
+vi.mock('./mapAmendmentCourtActions', () => ({ recordCourtRulingAction: vi.fn() }))
 vi.mock('@/app/(staff)/staff/boards/hearings/actions', () => ({
   recordProofAction: vi.fn(),
   attestSignContinuityAction: vi.fn(),
@@ -52,6 +53,7 @@ const DATA: MapAmendmentPanelData = {
   councilNotices: [],
   locationText: null,
   review: { text: null, offersRequest: false, awaitingRequest: false },
+  court: { petitions: [], documents: [] },
 }
 
 function show(data: MapAmendmentPanelData) {
@@ -63,6 +65,26 @@ function show(data: MapAmendmentPanelData) {
 }
 
 describe('the map amendment panel', () => {
+  it('offers the court ruling for each pending petition and names the outcomes', () => {
+    show({
+      ...DATA,
+      offersRecommendation: false,
+      court: {
+        petitions: [{ id: 'p1', text: 'Court petition filed June 10, 2027' }],
+        documents: [{ id: 'd1', label: 'Circuit Court order' }],
+      },
+    })
+    expect(screen.getByText('Court petition filed June 10, 2027')).toBeTruthy()
+    expect(screen.getByRole('button', { name: "Record the court's ruling" })).toBeTruthy()
+    expect(screen.getByRole('option', { name: 'Remanded' })).toBeTruthy()
+    expect(screen.getByRole('option', { name: 'Circuit Court order' })).toBeTruthy()
+  })
+
+  it('offers no court ruling without a pending petition', () => {
+    show({ ...DATA, offersRecommendation: false })
+    expect(screen.queryByRole('button', { name: "Record the court's ruling" })).toBeNull()
+  })
+
   it('offers the recommendation form while the commission has not recommended', () => {
     show(DATA)
     expect(screen.getByText('The commission has not made its recommendation.')).toBeTruthy()
