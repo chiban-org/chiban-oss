@@ -1,6 +1,9 @@
+import { KY_PLAT_RECORDED } from '@packs/ky/determinations'
+import { KY_CERTIFICATE_KEY } from '@packs/ky/rules/followUps'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { markComplete } from '@/features/building/completeness'
 import { recordDecision } from '@/features/decisions/recordDecision'
+import { recordDetermination } from '@/features/determinations/record'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { FIXTURE_VOTES } from '@/test/hearingFixtures'
@@ -88,5 +91,33 @@ describe('Kentucky plat decision clocks', () => {
       ]),
     ).toEqual([['running', '2027-06-01']])
     expect(await clocksOf(handle.db, final, 'ky.plat.preliminary_decision')).toEqual([])
+  })
+})
+
+async function answeredPlat(answer: 'recorded' | 'unrecorded'): Promise<string> {
+  const id = await filed('PP')
+  const recorded = await recordDetermination(
+    handle.db,
+    world.staff,
+    { applicationId: id, key: KY_PLAT_RECORDED, answer, reason: '', supplierKey: null },
+    signal,
+    atSuiteTime(d('2027-03-02')),
+  )
+  expect(recorded.ok).toBe(true)
+  await decided(id)
+  return id
+}
+
+describe('Kentucky preliminary plat restriction certificate', () => {
+  it('a preliminary plat recorded with the county clerk starts no certificate (KRS 100.3681(1))', async () => {
+    const id = await answeredPlat('recorded')
+    expect(await clocksOf(handle.db, id, KY_CERTIFICATE_KEY)).toEqual([])
+  })
+
+  it('an unrecorded preliminary plat starts the certificate from the vote date', async () => {
+    const id = await answeredPlat('unrecorded')
+    expect(
+      (await clocksOf(handle.db, id, KY_CERTIFICATE_KEY)).map((c) => [c.status, c.currentDue]),
+    ).toEqual([['running', '2027-05-14']])
   })
 })

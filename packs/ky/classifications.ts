@@ -80,6 +80,9 @@ function plat(
     label,
     mandatoryRuleKeys: [clockKey, 'ky.appeal.court', ...(restriction?.ruleKeys ?? [])],
     ...(restriction === undefined ? {} : { landUseRestriction: restriction.landUseRestriction }),
+    ...(restriction?.restrictionExemptDetermination === undefined
+      ? {}
+      : { restrictionExemptDetermination: restriction.restrictionExemptDetermination }),
     boardKind: 'planning_commission',
     acceptance: 'staff',
     abutters: null,
