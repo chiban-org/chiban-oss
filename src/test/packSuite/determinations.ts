@@ -2,6 +2,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { recordRegionalImpactDetermination } from '@/features/building/regionalImpact'
 import {
+  packDeterminations,
   proximityDetermination,
   regionalImpactDetermination,
   supplierDetermination,
@@ -71,6 +72,23 @@ export async function recordScenarioDeterminations(
       )
       if (!recorded.ok) {
         throw new AppError(ErrorIds.DB_INVARIANT, `source water failed: ${recorded.error}`)
+      }
+    } else if (packDeterminations().some((declared) => declared.key === determination.key)) {
+      const recorded = await recordDetermination(
+        db,
+        world.staff,
+        {
+          applicationId,
+          key: determination.key,
+          answer: determination.answer,
+          reason: '',
+          supplierKey: determination.supplierKey,
+        },
+        signal,
+        atSuiteTime(on),
+      )
+      if (!recorded.ok) {
+        throw new AppError(ErrorIds.DB_INVARIANT, `${determination.key} failed: ${recorded.error}`)
       }
     } else {
       throw new AppError(ErrorIds.DB_INVARIANT, `unknown determination ${determination.key}`)
