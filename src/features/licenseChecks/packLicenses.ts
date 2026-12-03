@@ -24,3 +24,8 @@ export function licenseLookup(): LicenseLookup | null {
 export function licenseLookupUrl(): string {
   return licenseLookup()?.url ?? ''
 }
+
+export function gateAcceptedLicenseTypes(): readonly string[] | undefined {
+  const accepted = activePack().licenseTypes.flatMap((group) => group.gateAcceptedLicenses ?? [])
+  return accepted.length === 0 ? undefined : accepted
+}

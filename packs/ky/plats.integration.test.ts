@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { markComplete } from '@/features/building/completeness'
 import { recordDecision } from '@/features/decisions/recordDecision'
 import { recordDetermination } from '@/features/determinations/record'
+import { scheduleHearing } from '@/features/hearings/hearings'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { FIXTURE_VOTES } from '@/test/hearingFixtures'
@@ -119,5 +120,33 @@ describe('Kentucky preliminary plat restriction certificate', () => {
     expect(
       (await clocksOf(handle.db, id, KY_CERTIFICATE_KEY)).map((c) => [c.status, c.currentDue]),
     ).toEqual([['running', '2027-05-14']])
+  })
+})
+
+describe('Kentucky plat hearing the commission elects to hold', () => {
+  it.each([
+    'PP',
+    'FP',
+  ])('schedules on an accepted %s that mails no abutter notice', async (prefix) => {
+    const id = await filed(prefix)
+    const completed = await markComplete(
+      handle.db,
+      world.staff,
+      { applicationId: id, completedDate: d('2027-03-02') },
+      signal,
+      atSuiteTime(d('2027-03-02')),
+    )
+    expect(completed.ok).toBe(true)
+    const scheduled = await scheduleHearing(
+      handle.db,
+      world.staff,
+      {
+        applicationId: id,
+        meetingId: await boardMeetingOn(handle.db, VOTED, 'planning_commission'),
+        kind: 'public_hearing',
+      },
+      signal,
+    )
+    expect(scheduled).toMatchObject({ ok: true })
   })
 })

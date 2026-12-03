@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { licenseCheckApplies } from '@/features/licenseChecks/licenseRules'
+import { itemApplies } from '@/features/applications/documentChecklist'
+import { validateSubmission } from '@/features/forms/validateSubmission'
+import { licenseCheckApplies, licenseGateOutcome } from '@/features/licenseChecks/licenseRules'
+import { gateAcceptedLicenseTypes } from '@/features/licenseChecks/packLicenses'
 import { withPackForTest } from '@/features/packs/registry'
-import { KY_ELECTRICAL_EXCEPTION_DOCUMENT, KY_ELECTRICAL_FIELDS } from './electrical'
+import {
+  KY_ELECTRICAL_BOND_INSURANCE_DOCUMENT,
+  KY_ELECTRICAL_EXCEPTION_DOCUMENT,
+  KY_ELECTRICAL_FIELDS,
+} from './electrical'
 import { KY_PACK } from './index'
 import { KY_LICENSE_LOOKUP, KY_LICENSE_TYPES, kyDefaultLicenseType } from './licenseTypes'
 
+const DECEASED = { field: 'license_exception', op: 'equals', value: 'contractor_death_interim' }
 const OWNER = { field: 'work_by', op: 'equals', value: 'owner' }
 
 function fieldOf(key: string) {
@@ -68,5 +76,59 @@ describe('Kentucky electrical permits', () => {
     expect(kyDefaultLicenseType('BP')).toBeNull()
     expect(KY_LICENSE_LOOKUP).toBeNull()
     expect(KY_PACK.licenseTypes).toBe(KY_LICENSE_TYPES)
+  })
+
+  it.each([
+    ['Electrical contractor', 'pass'],
+    ['Master electrician', 'blocked'],
+    ['Electrician', 'blocked'],
+  ])('an active %s license check leaves the contractor gate %s', (licenseType, status) => {
+    const outcome = withPackForTest(KY_PACK, () =>
+      licenseGateOutcome(
+        { result: 'active', licenseNumber: 'EC-100', licenseType, note: null },
+        'EC-100',
+        gateAcceptedLicenseTypes(),
+      ),
+    )
+    expect(outcome.status).toBe(status)
+  })
+
+  it('asks the deceased contractor exception for the interim period granted (KRS 227.480(2)(c))', () => {
+    const interim = fieldOf('interim_period_granted')
+    expect(interim.showIf).toEqual(DECEASED)
+    expect(interim.requireIf).toEqual(DECEASED)
+  })
+
+  it('requires proof of current bond and insurance for the deceased contractor exception', () => {
+    expect(KY_ELECTRICAL_BOND_INSURANCE_DOCUMENT).toMatchObject({
+      key: 'deceased_contractor_bond_insurance',
+      requiredIf: DECEASED,
+      waivable: false,
+    })
+  })
+
+  it('has the counter honour the license exemptions', () => {
+    expect(
+      KY_PACK.manifest.classifications.find((c) => c.key === 'ky.electrical')
+        ?.counterHonoursLicenseExemption,
+    ).toBe(true)
+  })
+
+  it('drops the exception answers and the bond document requirement when the work goes back to a contractor', () => {
+    const submitted = validateSubmission(
+      { key: 'el-form', label: 'Electrical', fields: [...KY_ELECTRICAL_FIELDS] },
+      {
+        work_by: 'contractor',
+        license_exception: 'contractor_death_interim',
+        interim_period_granted: 'Granted by the city, 90 days',
+      },
+      { asStaff: true },
+    )
+    expect(submitted.ok).toBe(true)
+    const values = submitted.ok ? submitted.value.values : {}
+    expect(values).not.toHaveProperty('license_exception')
+    expect(values).not.toHaveProperty('interim_period_granted')
+    expect(itemApplies(KY_ELECTRICAL_BOND_INSURANCE_DOCUMENT, values)).toBe(false)
+    expect(itemApplies(KY_ELECTRICAL_EXCEPTION_DOCUMENT, values)).toBe(false)
   })
 })

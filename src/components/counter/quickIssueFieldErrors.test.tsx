@@ -45,4 +45,42 @@ describe('QuickIssueForm refusals', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Issue and print' }))
     await expectRefusalBeside(screen.getByRole('textbox', { name: /Contractor name/ }), MESSAGE)
   })
+
+  it('shows the license required refusal beside the license number field', async () => {
+    const refusal = 'A trade permit needs a license check unless an exemption applies.'
+    render(
+      <CsrfProvider token="t1">
+        <QuickIssueForm
+          parcelId="p1"
+          typeKey="EL"
+          typeLabel="Electrical permit"
+          parcelLabel="007001000000"
+          summary={null}
+          fields={[]}
+          baseCents={4500}
+          convenienceFee={{ basisPoints: 0, fixedCents: 0, appliesTo: [] }}
+          cardAvailable={false}
+          readerSimulated={false}
+          licenseRequired={true}
+          licenseGroups={[{ label: 'Electrical', licenses: ['Master electrician'] }]}
+          defaultLicenseType="Master electrician"
+          lookup={null}
+          actions={{
+            ...actions,
+            issue: () =>
+              Promise.resolve({
+                ok: false,
+                error: refusal,
+                fieldErrors: { licenseNumber: refusal },
+              }),
+          }}
+        />
+      </CsrfProvider>,
+    )
+    fireEvent.change(screen.getByRole('textbox', { name: /Contractor name/ }), {
+      target: { value: 'Pat' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Issue and print' }))
+    await expectRefusalBeside(screen.getByRole('textbox', { name: /License number/ }), refusal)
+  })
 })

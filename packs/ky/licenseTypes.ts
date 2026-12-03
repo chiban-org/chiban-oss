@@ -7,6 +7,7 @@ export const KY_LICENSE_TYPES: readonly LicenseTypeGroup[] = [
     label: 'Electrical',
     source: krs(KY_STATUTE_IDS.krs227A010),
     licenses: ['Electrical contractor', 'Master electrician', 'Electrician'],
+    gateAcceptedLicenses: ['Electrical contractor'],
   },
 ]
 

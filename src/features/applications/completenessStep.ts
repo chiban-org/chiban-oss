@@ -39,11 +39,22 @@ export function completenessStepFor(
   return null
 }
 
-export function offersCompleteness(view: {
-  isBuildingPermit: boolean
-  classification?: string | null
-}): boolean {
-  return view.isBuildingPermit || completenessStepFor(view.classification) !== null
+function acceptedByStaff(classification: string | null | undefined, pack: Pack): boolean {
+  return pack.classifications.find((c) => c.key === classification)?.acceptance === 'staff'
+}
+
+export function offersCompleteness(
+  view: {
+    isBuildingPermit: boolean
+    classification?: string | null
+  },
+  pack: Pack = loadPack(),
+): boolean {
+  return (
+    view.isBuildingPermit ||
+    completenessStepFor(view.classification, pack) !== null ||
+    acceptedByStaff(view.classification, pack)
+  )
 }
 
 export interface CompletenessCopy {
@@ -104,6 +115,7 @@ export function completenessCopy(
   if (view.isBuildingPermit && step === 'decision_clock_running') {
     return runningDecisionCopy(decisionDue(view, pack))
   }
+  if (step === null && acceptedByStaff(view.classification, pack)) return RECORDS_COMPLETION_COPY
   if (step !== 'meets_completeness_clock') return DECISION_CLOCK_COPY
   return declaresCompletenessDate(view.classification, pack)
     ? COMPLETENESS_CLOCK_COPY

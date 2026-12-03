@@ -16,6 +16,7 @@ export const LICENSE_RESULT_LABELS: Readonly<Record<LicenseResult, string>> = {
 export interface LicenseCheckFacts {
   result: LicenseResult
   licenseNumber: string
+  licenseType?: string
   note: string | null
 }
 
@@ -46,13 +47,27 @@ export function namesSameLicense(checked: string, named: string | null): boolean
   return named === null || normalized(checked) === normalized(named)
 }
 
+function acceptedTypeOutcome(
+  latest: LicenseCheckFacts,
+  acceptedTypes: readonly string[] | undefined,
+): GateOutcome {
+  if (acceptedTypes === undefined || acceptedTypes.length === 0) return { status: 'pass' }
+  if (acceptedTypes.includes(latest.licenseType ?? '')) return { status: 'pass' }
+  return {
+    status: 'blocked',
+    reason: `The latest state license check recorded license type ${latest.licenseType ?? 'not stated'}. This permit needs one of: ${acceptedTypes.join(', ')}.`,
+  }
+}
+
 export function licenseGateOutcome(
   latest: LicenseCheckFacts | null,
   named: string | null,
+  acceptedTypes?: readonly string[],
 ): GateOutcome {
   if (latest === null) return { status: 'blocked', reason: 'No state license check is recorded.' }
   if (latest.result !== 'active') return { status: 'blocked', reason: failedCheckReason(latest) }
-  if (namesSameLicense(latest.licenseNumber, named)) return { status: 'pass' }
+  if (namesSameLicense(latest.licenseNumber, named))
+    return acceptedTypeOutcome(latest, acceptedTypes)
   return {
     status: 'blocked',
     reason: `The latest state license check was for license ${latest.licenseNumber}, but the application now names ${named ?? ''}.`,

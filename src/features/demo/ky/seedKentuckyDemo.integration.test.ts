@@ -28,9 +28,11 @@ import { actorFor, TITLE_PREFIX } from '@/features/demo/seedPermitSupport'
 import { loadMapAmendmentPanel } from '@/features/mapAmendments/panelView'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { syncPackParcelIdFormats } from '@/features/parcels/syncPackFormats'
+import { buildPermitPdf } from '@/features/permits/permitDocuments'
 import { getTownSettings } from '@/features/town/settings'
 import { makeEmptyDb, type TestDb } from '@/test/db'
 import { demoSeedDeps, useDemoStoryClock } from '@/test/demoSeedDeps'
+import { pdfWording } from '@/test/pdfWording'
 import { addDays, type CivilDate, daysBetween } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -216,6 +218,15 @@ describe('the Larkhaven stories', () => {
       .where(eq(applicationConditions.applicationId, app.id))
     expect(conditions).toHaveLength(1)
     expect((await clockOf(app.id, 'ky.cup.annual_review'))?.status).toBe('running')
+  })
+
+  it('prints the zoning section and the conditions on the conditional use permit', async () => {
+    const app = await story(LARKHAVEN_STORIES.conditionalUse)
+    const pdf = await buildPermitPdf(handle.db, app.id, signal)
+    if (!pdf.ok) throw new Error(pdf.error)
+    const text = (await pdfWording(pdf.value)).replace(/\s+/g, ' ')
+    expect(text).toContain('Larkhaven Zoning Ordinance 4.12(C)')
+    expect(text).toMatch(/pick-?up/i)
   })
 
   it('has a commercial permit issued with the state plan review recorded as local', async () => {

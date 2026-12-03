@@ -12,6 +12,7 @@ export interface LicenseTypeGroup {
   label: string
   source: string
   licenses: readonly string[]
+  gateAcceptedLicenses?: readonly string[]
 }
 
 export interface LicenseLookup {

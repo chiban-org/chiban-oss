@@ -1,4 +1,8 @@
-import { KY_ELECTRICAL_EXCEPTION_DOCUMENT, KY_ELECTRICAL_FIELDS } from '../electrical'
+import {
+  KY_ELECTRICAL_BOND_INSURANCE_DOCUMENT,
+  KY_ELECTRICAL_EXCEPTION_DOCUMENT,
+  KY_ELECTRICAL_FIELDS,
+} from '../electrical'
 import { doc, permitStarter, setYourFeeLine } from './permitParts'
 
 export const KY_ELECTRICAL_STARTER = permitStarter({
@@ -21,6 +25,7 @@ export const KY_ELECTRICAL_STARTER = permitStarter({
   documents: [
     doc('electrical_plan', 'Electrical plan or description of the work'),
     KY_ELECTRICAL_EXCEPTION_DOCUMENT,
+    KY_ELECTRICAL_BOND_INSURANCE_DOCUMENT,
   ],
   substeps: [{ state: 'issued', key: 'inspections', label: 'Inspections' }],
   closesOn: 'final_inspection_passed',

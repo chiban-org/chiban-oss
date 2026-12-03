@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { offersCompleteness } from '@/features/applications/completenessStep'
+import { withPackForTest } from '@/features/packs/registry'
 import { KY_APPEAL_RIGHTS } from './appealRights'
+import { KY_PACK } from './index'
 import { KY_PACK_MANIFEST } from './manifest'
 
 const PLATS = [
@@ -65,5 +68,17 @@ describe('Kentucky plats', () => {
   it('records a land use restriction only on the preliminary plat', () => {
     expect(classificationOf('ky.plat_preliminary').landUseRestriction).toBe('on_approval')
     expect(classificationOf('ky.plat_final').landUseRestriction).toBeUndefined()
+  })
+
+  it.each(PLATS)('offers staff the mark complete step on %s', (classification) => {
+    expect(
+      withPackForTest(KY_PACK, () =>
+        offersCompleteness({ isBuildingPermit: false, classification }),
+      ),
+    ).toBe(true)
+  })
+
+  it.each(PLATS)('declares %s hearing notice without an abutter list', (classification) => {
+    expect(classificationOf(classification).hearingNoticeWithoutAbutters).toBe(true)
   })
 })

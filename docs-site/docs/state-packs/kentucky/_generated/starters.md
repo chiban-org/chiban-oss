@@ -39,6 +39,7 @@ generated_from:
 - **Documents the applicant provides:**
   - Electrical plan or description of the work (to file)
   - Statement of the exception that applies (to file, when it applies)
+  - Proof of current bond and insurance required by KRS Chapter 227A (to file, when it applies)
 
 ## Planning Commission applications
 

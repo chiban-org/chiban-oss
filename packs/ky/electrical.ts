@@ -1,6 +1,11 @@
 import type { DocumentItem } from '@/features/applications/documentItemSchema'
 import type { FormField } from '@/features/forms/formSchema'
 
+const DECEASED_CONTRACTOR = {
+  field: 'license_exception',
+  op: 'equals',
+  value: 'contractor_death_interim',
+} as const
 const EXEMPT = { field: 'work_by', op: 'equals', value: 'owner' } as const
 
 export const KY_ELECTRICAL_FIELDS: readonly FormField[] = [
@@ -35,6 +40,15 @@ export const KY_ELECTRICAL_FIELDS: readonly FormField[] = [
       { value: 'disaster_response', label: 'A disaster response business (KRS 227.480(2)(d))' },
     ],
   },
+  {
+    key: 'interim_period_granted',
+    label: "Interim period granted to use the deceased contractor's license (KRS 227.480(2)(c))",
+    help: 'Give the dates and who granted it. The interim period is up to 180 continuous calendar days.',
+    type: 'text',
+    required: false,
+    showIf: DECEASED_CONTRACTOR,
+    requireIf: DECEASED_CONTRACTOR,
+  },
 ]
 
 export const KY_ELECTRICAL_EXCEPTION_DOCUMENT: DocumentItem = {
@@ -43,4 +57,12 @@ export const KY_ELECTRICAL_EXCEPTION_DOCUMENT: DocumentItem = {
   stage: 'to_file',
   waivable: false,
   requiredIf: EXEMPT,
+}
+
+export const KY_ELECTRICAL_BOND_INSURANCE_DOCUMENT: DocumentItem = {
+  key: 'deceased_contractor_bond_insurance',
+  label: 'Proof of current bond and insurance required by KRS Chapter 227A',
+  stage: 'to_file',
+  waivable: false,
+  requiredIf: DECEASED_CONTRACTOR,
 }

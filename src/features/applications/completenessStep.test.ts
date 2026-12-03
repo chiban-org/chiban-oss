@@ -8,6 +8,8 @@ import {
 import { loadPack } from '@/features/packs/loadPack'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { XX_PACK } from '@/test/packs/xx'
+import { XX_MAP_AMENDMENT } from '@/test/packs/xx/mapAmendment'
+import { XX_MA_CLASSIFICATION_KEY } from '@/test/packs/xx/mapAmendmentRules'
 import { XX_NO_BUILDING_DECISION } from '@/test/packs/xx/noBuildingDecision'
 
 afterEach(() => setActivePackForTest(null))
@@ -114,5 +116,38 @@ describe('the building permit completeness copy', () => {
     expect(
       completenessCopy({ isBuildingPermit: true, classification: 'xx.building_permit' }).pending,
     ).not.toBe('The application has not been marked complete.')
+  })
+})
+
+describe('a classification staff accept as complete', () => {
+  function staffAcceptedWithoutClocks(acceptance: 'staff' | 'board_vote') {
+    return {
+      ...XX_MAP_AMENDMENT,
+      manifest: {
+        ...XX_MAP_AMENDMENT.manifest,
+        classifications: XX_MAP_AMENDMENT.manifest.classifications.map((c) =>
+          c.key === XX_MA_CLASSIFICATION_KEY ? { ...c, acceptance, mandatoryRuleKeys: [] } : c,
+        ),
+      },
+    }
+  }
+
+  it('offers mark complete although no clock starts at completion', () => {
+    setActivePackForTest(staffAcceptedWithoutClocks('staff'))
+    expect(completenessStepFor(XX_MA_CLASSIFICATION_KEY)).toBeNull()
+    expect(
+      offersCompleteness({ isBuildingPermit: false, classification: XX_MA_CLASSIFICATION_KEY }),
+    ).toBe(true)
+    expect(
+      completenessCopy({ isBuildingPermit: false, classification: XX_MA_CLASSIFICATION_KEY })
+        .detail,
+    ).toBe('Marking the application complete records the date the application was complete.')
+  })
+
+  it('does not offer it when a board vote accepts the application', () => {
+    setActivePackForTest(staffAcceptedWithoutClocks('board_vote'))
+    expect(
+      offersCompleteness({ isBuildingPermit: false, classification: XX_MA_CLASSIFICATION_KEY }),
+    ).toBe(false)
   })
 })
