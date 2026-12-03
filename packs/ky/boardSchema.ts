@@ -32,4 +32,14 @@ export const KY_BOARD_TYPES: BoardType[] = [
     description:
       'Takes final action on map amendments. A county install renames it Fiscal Court in board settings.',
   },
+  {
+    key: 'code_enforcement_board',
+    function: 'enforcement',
+    article: 'a',
+    label: 'Code Enforcement Board',
+    defaultShortName: 'Code Enforcement Board',
+    shortLabel: 'Code Enforcement Board',
+    abbreviation: 'CEB',
+    description: 'Hears contested code enforcement citations under KRS 65.8801 to 65.8839.',
+  },
 ]

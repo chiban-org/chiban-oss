@@ -43,6 +43,7 @@ export const KY_MA_POST_REQUEST_OPTION: OnOffOption = {
   key: 'map_amendment_post_request_deadline',
   label: 'The ordinance sets a deadline for the legislative body after a review request',
   citation: { label: 'KRS 100.2111', url: krs(KY_STATUTE_IDS.krs1002111) },
+  help: "KRS 100.2111 sets no deadline for the legislative body after a request. Turn this on only if the town's ordinance sets one.",
   default: false,
   gates: { classifications: [], provisionKinds: [] },
 }

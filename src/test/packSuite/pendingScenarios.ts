@@ -6,5 +6,5 @@ export const PENDING_SCENARIOS = perPack<readonly PendingScenario[]>('PENDING_SC
   ['nh', []],
   ['me', []],
   ['xx', []],
-  ['ky', ['enforcement']],
+  ['ky', []],
 ])
