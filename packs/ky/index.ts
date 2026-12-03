@@ -12,9 +12,9 @@ import { KY_ORA_EXEMPTIONS } from '@packs/ky/recordsExemptions'
 import { KY_RESTRICTION_FEE } from '@packs/ky/restrictionFee'
 import { KY_RULE_AREAS } from '@packs/ky/ruleAreas'
 import { KY_STARTERS } from '@packs/ky/starters'
+import { KY_INSPECTION_SETTINGS_DEFAULT } from '@packs/ky/starters/inspectionSettings'
 import { KY_RULE_TRANSITIONS } from '@packs/ky/transitions'
 import { KY_STATUTE_IDS, krs } from '@packs/ky/urls'
-import { ME_INSPECTION_SETTINGS_DEFAULT } from '@packs/me/starters/inspectionSettings'
 import type { StatePack } from '@/features/packs/schema'
 
 export const KY_PACK: StatePack = {
@@ -22,7 +22,7 @@ export const KY_PACK: StatePack = {
   docsSlug: 'kentucky',
   classificationKeys: KY_CLASSIFICATIONS.map((c) => c.key),
   starters: KY_STARTERS,
-  inspectionSettingsDefault: ME_INSPECTION_SETTINGS_DEFAULT,
+  inspectionSettingsDefault: KY_INSPECTION_SETTINGS_DEFAULT,
   holidays: kyLegalHolidays,
   counting: KY_COUNTING,
   licenseTypes: KY_LICENSE_TYPES,
