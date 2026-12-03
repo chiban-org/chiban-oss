@@ -20,7 +20,7 @@ export function rolesMissingFromList(
       .map((c) => c.role),
   )
   const named = rules.flatMap((rule) =>
-    rule.onlyWhen === undefined && 'roles' in rule.recipients
+    (rule.onlyWhen === undefined || flags[rule.onlyWhen] === true) && 'roles' in rule.recipients
       ? rule.recipients.roles.filter((role) => required.has(role))
       : [],
   )
