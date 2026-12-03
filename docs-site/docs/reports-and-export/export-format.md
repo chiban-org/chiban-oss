@@ -253,6 +253,7 @@ File: `data/appeal_nodes.ndjson`. Ordered by id.
 References:
 - `application_id` refers to `applications`
 - `decision_id` refers to `board_decisions`
+- `parent_id` refers to `appeal_nodes`
 
 ### appeals
 
