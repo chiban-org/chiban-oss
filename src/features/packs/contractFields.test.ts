@@ -72,7 +72,7 @@ describe('contract 0.11.0 pack fields', () => {
     })
   }
 
-  for (const id of ['nh', 'me'] as const) {
+  for (const id of ['nh', 'me', 'ky'] as const) {
     it(`${id} common jobs name starter prefixes`, () => {
       const pack = packById(id)
       const prefixes = new Set(pack.starters.map((s) => s.applicationType.prefix))
