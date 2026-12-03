@@ -58,6 +58,42 @@ describe('generated documentation pages', () => {
     ).toBe(rendered)
   })
 
+  it.each(
+    withPackForTest(packById('ky'), () =>
+      generatedPages()
+        .filter((page) => page.path.includes('/state-packs/'))
+        .map((page) => [page.path] as const),
+    ),
+  )('%s matches what CHIBAN_PACK=ky pnpm docs:generate writes', (relative) => {
+    const target = path.join(ROOT, relative)
+    expect(
+      existsSync(target),
+      `${relative} is missing; run CHIBAN_PACK=ky pnpm docs:generate`,
+    ).toBe(true)
+    const rendered = withPackForTest(packById('ky'), () =>
+      generatedPages()
+        .find((page) => page.path === relative)
+        ?.render(),
+    )
+    expect(
+      readFileSync(target, 'utf8'),
+      `${relative} is stale; run CHIBAN_PACK=ky pnpm docs:generate`,
+    ).toBe(rendered)
+  })
+
+  it('writes the Kentucky pages under the kentucky folder', () => {
+    withPackForTest(packById('ky'), () => {
+      const state = generatedPages().filter((page) => page.path.includes('/state-packs/'))
+      expect(state.map((page) => path.basename(page.path)).sort()).toEqual(STATE_PAGE_NAMES)
+      for (const page of state) {
+        expect(
+          page.path.startsWith('docs-site/docs/state-packs/kentucky/_generated/'),
+          page.path,
+        ).toBe(true)
+      }
+    })
+  })
+
   it('counts a continuous lead on every calendar day and never moves it', () => {
     const clocks = withPackForTest(packById('ky'), () => renderClocks())
     const sign = clocks
