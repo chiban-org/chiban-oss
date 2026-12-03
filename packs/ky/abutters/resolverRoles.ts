@@ -107,7 +107,15 @@ export async function neighbouringAuthorities(ctx: KyResolverContext): Promise<R
       ),
     )
     .orderBy(asc(applicationMunicipalities.municipalityKey))
-  if (abutting.length === 0) return []
+  if (abutting.length === 0) {
+    ctx.incomplete.push({
+      code: 'neighboring_authority_missing',
+      detail:
+        'The property adjoins another planning unit, city or county, but no abutting jurisdiction is recorded. Record it under Neighboring municipalities so its planning commission, mayor or county judge/executive is mailed.',
+      role: 'municipal_reviewing_authority',
+    })
+    return []
+  }
   const contacts = await getRegionalContacts(ctx.tx, ctx.signal)
   return abutting.flatMap(({ key }) => {
     const authority = contacts.municipalities.find((m) => m.key === key)?.reviewingAuthority

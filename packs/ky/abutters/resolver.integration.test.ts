@@ -140,6 +140,27 @@ describe('the Kentucky recipient resolver', () => {
     ])
   })
 
+  it('reports the neighboring authority missing when the property adjoins another jurisdiction and none is recorded', async () => {
+    await handle.db.delete(applicationMunicipalities)
+    await determine('yes')
+    const output = await resolve()
+    expect(namesWithRole(output, 'municipal_reviewing_authority')).toEqual([])
+    expect(output.incomplete).toEqual([
+      {
+        code: 'neighboring_authority_missing',
+        detail:
+          'The property adjoins another planning unit, city or county, but no abutting jurisdiction is recorded. Record it under Neighboring municipalities so its planning commission, mayor or county judge/executive is mailed.',
+        role: 'municipal_reviewing_authority',
+      },
+    ])
+  })
+
+  it('reports nothing missing when the property adjoins no other jurisdiction and none is recorded', async () => {
+    await handle.db.delete(applicationMunicipalities)
+    await determine('no')
+    expect((await resolve()).incomplete).toEqual([])
+  })
+
   it('reports a condominium with no president or chair as incomplete', async () => {
     await condominium([TREASURER])
     const output = await resolve()
