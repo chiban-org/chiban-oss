@@ -47,4 +47,4 @@ Completed | none
 Received | 2027-03-01
 Staff step | none
 ## Appeal graph
-Administrative decision | March 2, 2027 | Approved | Appeal of an administrative decision to the Board of Adjustment | April 1, 2027 | An appeal filed with the administrative official and the board after this date is untimely (KRS 100.261).
+Administrative decision | March 2, 2027 | Approved | none | none | none
