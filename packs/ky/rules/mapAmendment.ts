@@ -133,6 +133,7 @@ export const KY_MA_CLOCKS: ClockRule[] = [
       kind: 'none_stated',
       text: "KRS 100.2111 sets no deadline for the legislative body after a review request; this deadline comes from the city or county's ordinance.",
     },
+    satisfiedByDecision: true,
     onlyWhen: [
       REGIME_2111,
       { fact: 'localOption', option: 'map_amendment_post_request_deadline', is: true },

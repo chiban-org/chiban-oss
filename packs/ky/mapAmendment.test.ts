@@ -74,6 +74,9 @@ describe('the Kentucky map amendment data', () => {
       ),
     ).toEqual(['adjustment_not_allowed', 'adjustment_not_allowed']))
 
+  it('meets the ordinance deadline after a review request by the council decision', () =>
+    expect(rule('ky.ma.post_request_deadline').satisfiedByDecision).toBe(true))
+
   it('keeps a town office closure from moving the Circuit Court window', () =>
     expect(rule('ky.appeal.court').closureRelief).toBe(false))
 

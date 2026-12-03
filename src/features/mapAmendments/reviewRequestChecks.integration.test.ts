@@ -1,0 +1,91 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { recordLegislativeAction } from '@/features/mapAmendments/recordLegislativeAction'
+import { recordReviewRequest } from '@/features/mapAmendments/reviewRequest'
+import { setActivePackForTest } from '@/features/packs/registry'
+import { makeTestDb, type TestDb } from '@/test/db'
+import { publishLocalOptions } from '@/test/localOptionFixtures'
+import { type MapAmendmentWorld, setupMapAmendmentWorld } from '@/test/mapAmendmentFixtures'
+import {
+  at,
+  clockRows,
+  completedMapAmendment,
+  heldCommissionHearing,
+  recommend,
+  transmit,
+} from '@/test/mapAmendmentSteps'
+import { XX_MAP_AMENDMENT } from '@/test/packs/xx/mapAmendment'
+import type { CivilDate } from '@/types/civilDate'
+
+const signal = new AbortController().signal
+const d = (s: string) => s as CivilDate
+let handle: TestDb
+let world: MapAmendmentWorld
+
+async function regimeApplication(postRequestDeadline: boolean): Promise<string> {
+  await publishLocalOptions(handle.db, world.admin, {
+    map_amendment_regime: 'krs_100_2111',
+    map_amendment_post_request_deadline: postRequestDeadline,
+  })
+  const id = await completedMapAmendment(handle.db, world)
+  const { hearingId } = await heldCommissionHearing(handle.db, world, id)
+  await recommend(handle.db, world, id, hearingId)
+  return id
+}
+
+async function requestOn(applicationId: string, filedOn: string) {
+  return await recordReviewRequest(
+    handle.db,
+    world.staff,
+    {
+      applicationId,
+      filedOn: d(filedOn),
+      requestedBy: 'aggrieved_person',
+      requesterName: 'Rowan Hale',
+    },
+    signal,
+    at(filedOn),
+  )
+}
+
+async function adoptOn(applicationId: string, votedOn: string) {
+  return await recordLegislativeAction(
+    handle.db,
+    world.staff,
+    {
+      applicationId,
+      votedOn: d(votedOn),
+      result: 'adopted',
+      path: 'adopted_recommendation',
+      conditions: [],
+      findings: '',
+      planFinding: 'agrees_with_plan',
+      votesYes: 5,
+      votesNo: 2,
+      bodySize: 7,
+    },
+    signal,
+    at(votedOn),
+  )
+}
+
+beforeEach(async () => {
+  handle = await makeTestDb()
+  setActivePackForTest(XX_MAP_AMENDMENT)
+  world = await setupMapAmendmentWorld(handle.db)
+})
+afterEach(async () => {
+  setActivePackForTest(null)
+  await handle.drop()
+})
+
+describe('the council after a KRS 100.2111 review request', () => {
+  it('meets the optional ordinance deadline when the council adopts in time', async () => {
+    const app = await regimeApplication(true)
+    await transmit(handle.db, world, app, '2027-03-12')
+    expect((await requestOn(app, '2027-03-20')).ok).toBe(true)
+    expect((await adoptOn(app, '2027-04-15')).ok).toBe(true)
+    expect(await clockRows(handle.db, app, 'xx.ma.post_request_deadline')).toMatchObject([
+      { status: 'met', metOn: '2027-04-15' },
+    ])
+  })
+})
