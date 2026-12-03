@@ -53,6 +53,7 @@ export const ACTIVITY_PHRASES: ReadonlyMap<string, string> = new Map(
     'decision.documents': 'Attached the decision documents',
     'fee_override.create': 'Overrode a fee',
     'fees.assess': 'Assessed fees',
+    'fees.restriction_fees_cleared': "Took the refunded clerk's fee off the application",
     'gate.override': 'Overrode a gate',
     'gate.override_revoke': 'Revoked a gate override',
     'gate.statutory_exception': 'Recorded a statutory exception to a gate',

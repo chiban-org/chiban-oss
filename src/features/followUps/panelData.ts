@@ -41,6 +41,7 @@ export interface FollowUpsPanelData {
   conditions: string[]
   refund: RestrictionRefundDue | null
   canRecord: boolean
+  canRefund: boolean
   documents: DocumentChoice[]
   today: CivilDate
 }
@@ -128,6 +129,7 @@ export async function loadFollowUpsPanel(
     conditions: await restrictionConditions(db, applicationId, signal),
     refund,
     canRecord: await hasCapability(db, actor.userId, 'application.manage', signal),
+    canRefund: await hasCapability(db, actor.userId, 'payment.refund_void_correct', signal),
     documents: await consentDocumentChoices(db, applicationId),
     today: await townToday(db, new Date(), signal),
   }

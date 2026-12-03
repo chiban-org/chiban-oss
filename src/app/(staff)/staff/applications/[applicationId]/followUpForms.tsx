@@ -1,10 +1,12 @@
 import { ActionForm } from '@/components/ActionForm'
 import { AreaField, DateField, SelectField, TextField } from '@/components/staff/fields'
 import type { FollowUpItem, FollowUpsPanelData } from '@/features/followUps/panelData'
+import { formatCents } from '@/lib/money'
 import {
   recordCertificateReleaseAction,
   recordFollowUpFilingAction,
   recordRestrictionAmendmentAction,
+  refundRestrictionFeesAction,
 } from './followUpActions'
 
 function documentChoices(data: FollowUpsPanelData): readonly (readonly [string, string])[] {
@@ -83,6 +85,22 @@ export function ReleaseForm({ data }: { data: FollowUpsPanelData }) {
         required
         options={documentChoices(data)}
       />
+    </ActionForm>
+  )
+}
+
+export function RefundForm({ data, cents }: { data: FollowUpsPanelData; cents: number }) {
+  return (
+    <ActionForm
+      action={refundRestrictionFeesAction}
+      submitLabel="Refund the clerk's fee"
+      confirm={{
+        title: "Refund the clerk's fee?",
+        body: `${formatCents(cents)} paid toward the clerk's filing and completion charges is refunded, and those charges are taken off this application. Other fees on the same receipts stay paid. This cannot be undone.`,
+        confirmLabel: 'Refund',
+      }}
+    >
+      <input type="hidden" name="applicationId" value={data.applicationId} />
     </ActionForm>
   )
 }

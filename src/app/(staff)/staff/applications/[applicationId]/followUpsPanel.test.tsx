@@ -9,6 +9,7 @@ vi.mock('./followUpActions', () => ({
   recordFollowUpFilingAction: vi.fn(),
   recordRestrictionAmendmentAction: vi.fn(),
   recordCertificateReleaseAction: vi.fn(),
+  refundRestrictionFeesAction: vi.fn(),
 }))
 
 const { FollowUpsPanel } = await import('./followUpsPanel')
@@ -34,6 +35,7 @@ const DATA: FollowUpsPanelData = {
   conditions: ['Buffer of 25 feet along the north line.'],
   refund: null,
   canRecord: true,
+  canRefund: false,
   documents: [{ id: 'd1', label: 'Recorded certificate' }],
   today: '2027-05-20' as CivilDate,
 }
@@ -144,5 +146,23 @@ describe('the follow-ups panel', () => {
     expect(
       screen.getByRole('link', { name: 'Refund it from fees and payments' }).getAttribute('href'),
     ).toBe('#fees-and-payments')
+    expect(screen.queryByRole('button', { name: "Refund the clerk's fee" })).toBeNull()
+  })
+
+  it('offers the clerk-line refund to someone who can refund payments', () => {
+    show({
+      ...DATA,
+      items: [],
+      canRefund: true,
+      refund: {
+        cents: 5000,
+        lines: [{ feeCode: 'clerk_filing', label: 'Clerk filing', paidCents: 5000 }],
+        citation: {
+          label: 'Vellmora Land Act 9(2)',
+          url: 'https://laws.example/vellmora/land-act',
+        },
+      },
+    })
+    expect(screen.getByRole('button', { name: "Refund the clerk's fee" })).toBeTruthy()
   })
 })

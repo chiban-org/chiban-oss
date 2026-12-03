@@ -6,6 +6,10 @@ import { recordRestrictionAmendment } from '@/features/followUps/amendment'
 import { recordFollowUpFiling } from '@/features/followUps/filings'
 import { recordCertificateRelease } from '@/features/followUps/release'
 import {
+  type RestrictionRefundError,
+  refundRestrictionFees,
+} from '@/features/followUps/restrictionRefund'
+import {
   choice,
   civilDate,
   optionalCivilDate,
@@ -13,6 +17,7 @@ import {
   recordId,
   requiredText,
 } from '@/features/input/schemas'
+import { formatCents } from '@/lib/money'
 import { type ActionResult, errorCopy } from '@/server/actionRunner'
 import { refuseField, runStaffForm } from '@/server/formInput'
 import { applicationIdField } from './actionInput'
@@ -139,5 +144,34 @@ export async function recordCertificateReleaseAction(formData: FormData): Promis
       return refuseField('reference', 'Enter the book and page or instrument number.')
     }
     return { ok: false, error: RELEASE_REFUSALS[result.error] ?? errorCopy(result.error) }
+  })
+}
+
+const REFUND_FORM = z.object({ applicationId: applicationIdField() })
+
+function refundFailure(error: RestrictionRefundError): string {
+  if (typeof error !== 'string') return `The card processor reported a problem: ${error.detail}`
+  if (error === 'no_refund_due') {
+    return "No clerk's fee is waiting to be refunded on this application."
+  }
+  return errorCopy(error)
+}
+
+export async function refundRestrictionFeesAction(formData: FormData): Promise<ActionResult> {
+  return await runStaffForm(formData, REFUND_FORM, async ({ db, actor, signal }, input) => {
+    const result = await refundRestrictionFees(db, actor, input, signal)
+    if (!result.ok) {
+      return {
+        ok: false,
+        error: refundFailure(result.error),
+      }
+    }
+    const amount = formatCents(result.value.refundedCents)
+    return {
+      ok: true,
+      message: result.value.pending
+        ? `Refund of ${amount} sent. The processor has not completed it yet.`
+        : `Refunded ${amount} of the clerk's fee.`,
+    }
   })
 }
