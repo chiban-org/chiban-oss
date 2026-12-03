@@ -7,6 +7,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardOfApplication } from '@/features/boards/boardOf'
+import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import { getMeeting } from '@/features/boards/meetings'
 import { lockHearingAfterApplication } from '@/features/hearings/lockHearing'
 import { carryProofs } from '@/features/notices/carryProofs'
@@ -22,6 +23,7 @@ export type MoveHearingError =
   | 'wrong_board'
   | 'meeting_cancelled'
   | 'same_date'
+  | 'not_map_amendment'
   | DeriveError
 
 export async function moveHearing(
@@ -41,6 +43,7 @@ export async function moveHearing(
     const from = await getMeeting(tx, hearing.meetingId, signal)
     const to = await getMeeting(tx, input.toMeetingId, signal)
     if (app === null || from === null || to === null) return err('not_found')
+    if (legislativeBoardOf(app) === null) return err('not_map_amendment')
     if (to.boardKind !== boardOfApplication(app)) return err('wrong_board')
     if (to.status === 'cancelled') return err('meeting_cancelled')
     if (to.meetingDate === from.meetingDate) return err('same_date')

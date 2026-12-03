@@ -10,6 +10,7 @@ import { runStaffForm } from '@/server/formInput'
 const MOVE_COPY: Readonly<Record<string, string>> = {
   not_scheduled: 'Only a scheduled hearing can be moved.',
   same_date: 'Choose a meeting on a different date.',
+  not_map_amendment: 'Only a map amendment hearing can be moved to another meeting.',
 }
 
 const MOVE_FORM = z.object({

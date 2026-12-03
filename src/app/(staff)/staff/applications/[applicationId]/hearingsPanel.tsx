@@ -56,7 +56,7 @@ export function HearingsPanel({
           </ActionForm>
         </details>
       ) : null}
-      {data.canRecord && data.hearings.length > 0 && data.scheduleMeetings.length > 0 ? (
+      {data.canMove && data.hearings.length > 0 && data.scheduleMeetings.length > 0 ? (
         <details>
           <summary>Move a hearing to another meeting</summary>
           <ActionForm action={moveHearingAction} submitLabel="Move hearing" className="max-w-md">
