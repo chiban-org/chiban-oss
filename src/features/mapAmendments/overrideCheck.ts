@@ -29,6 +29,7 @@ export type LegislativeActionError =
   | 'not_a_map_amendment'
   | 'not_transmitted'
   | 'no_request'
+  | 'before_request'
   | 'before_transmittal'
   | 'future_date'
   | 'after_deadline'

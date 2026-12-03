@@ -72,7 +72,7 @@ async function checkAction(
   }
   if (input.votedOn < transmittal.transmittedOn) return err('before_transmittal')
   if (await hasLegislativeAction(tx, input.applicationId)) return err('already_acted')
-  const requested = await requestCheck(tx, input.applicationId)
+  const requested = await requestCheck(tx, input.applicationId, input.votedOn)
   if (!requested.ok) return requested
   const deadline = await deadlineCheck(tx, input, recommendation)
   if (!deadline.ok) return deadline

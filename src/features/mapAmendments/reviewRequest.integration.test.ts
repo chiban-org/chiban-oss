@@ -222,7 +222,7 @@ describe('the KRS 100.2111 regime', () => {
         text: 'The recommendation becomes final unless review by the legislative body is asked for by May 25, 2027.',
         offersRequest: true,
       },
-      council: { offersAction: false },
+      council: { offersAction: false, offersHearing: false },
     })
     await recordReviewRequest(handle.db, world.staff, request(), signal, at('2027-05-20'))
     expect(await panel()).toMatchObject({
@@ -230,7 +230,7 @@ describe('the KRS 100.2111 regime', () => {
         text: 'Review by the legislative body was asked for by Rowan Hale on May 20, 2027.',
         offersRequest: false,
       },
-      council: { offersAction: true },
+      council: { offersAction: true, offersHearing: true },
     })
   })
 })

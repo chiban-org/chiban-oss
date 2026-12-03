@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { scheduleLegislativeHearing } from '@/features/mapAmendments/legislativeHearing'
 import { recordLegislativeAction } from '@/features/mapAmendments/recordLegislativeAction'
 import { recordReviewRequest } from '@/features/mapAmendments/reviewRequest'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -87,5 +88,30 @@ describe('the council after a KRS 100.2111 review request', () => {
     expect(await clockRows(handle.db, app, 'xx.ma.post_request_deadline')).toMatchObject([
       { status: 'met', metOn: '2027-04-15' },
     ])
+  })
+
+  it('refuses a council vote dated before the review request was filed', async () => {
+    const app = await regimeApplication(false)
+    await transmit(handle.db, world, app, '2027-03-12')
+    expect((await requestOn(app, '2027-03-20')).ok).toBe(true)
+    const refused = await adoptOn(app, '2027-03-15')
+    expect(refused.ok ? null : refused.error).toBe('before_request')
+  })
+
+  it('refuses to schedule a council hearing before anyone asks for review', async () => {
+    const app = await regimeApplication(false)
+    await transmit(handle.db, world, app, '2027-03-12')
+    const refused = await scheduleLegislativeHearing(
+      handle.db,
+      world.staff,
+      {
+        applicationId: app,
+        hearingOn: d('2027-04-20'),
+        startsAtMinute: 1140,
+        location: 'City Hall',
+      },
+      signal,
+    )
+    expect(refused.ok ? null : refused.error).toBe('no_request')
   })
 })

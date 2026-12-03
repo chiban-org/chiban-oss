@@ -42,6 +42,8 @@ const REFUSALS: Readonly<Record<string, string>> = {
   fees_incomplete: 'Fees due at approval are not paid.',
   no_request:
     'The legislative body acts on this case only after someone asks it to review the recommendation. Record the review request first.',
+  before_request:
+    'The legislative body vote cannot be before the request for its review was filed.',
   no_review_window: 'This case has no period for asking the legislative body to review it.',
   request_late:
     'The request was filed after the last day to ask for review, so the recommendation is final.',

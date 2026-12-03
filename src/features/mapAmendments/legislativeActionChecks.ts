@@ -53,10 +53,13 @@ export async function reviewRequestOf(
 export async function requestCheck(
   db: DbOrTx,
   applicationId: string,
-): Promise<Result<null, LegislativeActionError>> {
+  votedOn?: CivilDate,
+): Promise<Result<null, 'no_request' | 'before_request'>> {
   const reviewWindow = await byLawClockOf(db, applicationId, 'commission')
-  if (reviewWindow === null || (await reviewRequestOf(db, applicationId)) !== null) return ok(null)
-  return err('no_request')
+  if (reviewWindow === null) return ok(null)
+  const request = await reviewRequestOf(db, applicationId)
+  if (request === null) return err('no_request')
+  return votedOn !== undefined && votedOn < request.filedOn ? err('before_request') : ok(null)
 }
 
 export async function deadlineCheck(

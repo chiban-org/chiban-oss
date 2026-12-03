@@ -12,6 +12,7 @@ import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { isAfterTownToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
+import { requestCheck } from './legislativeActionChecks'
 import { transmittalOf } from './transmittal'
 
 export interface CouncilHearingTimePlace {
@@ -106,14 +107,15 @@ export async function scheduleLegislativeHearing(
   actor: Actor,
   input: { applicationId: string; hearingOn: CivilDate; startsAtMinute: number; location: string },
   signal: AbortSignal,
-): Promise<Result<CouncilHearing, DeriveError | 'forbidden' | 'not_transmitted'>> {
+): Promise<Result<CouncilHearing, DeriveError | 'forbidden' | 'not_transmitted' | 'no_request'>> {
   signal.throwIfAborted()
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
-  return await transactionResult<CouncilHearing, DeriveError | 'not_transmitted'>(
+  return await transactionResult<CouncilHearing, DeriveError | 'not_transmitted' | 'no_request'>(
     db,
     async (tx) => {
       await lockApplication(tx, input.applicationId)
       if ((await transmittalOf(tx, input.applicationId)) === null) return err('not_transmitted')
+      if (!(await requestCheck(tx, input.applicationId)).ok) return err('no_request')
       return await insertCouncilHearing(tx, actor, input, signal)
     },
   )
