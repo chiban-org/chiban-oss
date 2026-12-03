@@ -5,6 +5,9 @@ const REFUSALS: Readonly<Record<string, string>> = {
   invalid_state: 'The application is not waiting for this step.',
   hearing_not_held: 'Choose a commission hearing that was held.',
   before_meeting: 'The vote cannot be before the hearing or the meeting.',
+  vote_not_at_meeting:
+    'The date of the vote must be the date of the meeting where the commission voted. Choose that meeting.',
+  before_tie: 'A vote breaking the tie cannot be dated before the tie vote.',
   after_commission_deadline:
     'The commission time ran out before this vote, so the case has already gone forward by law. Send it forward without a recommendation.',
   already_recommended: 'The commission recommendation is already recorded.',

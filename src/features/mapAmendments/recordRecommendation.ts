@@ -24,6 +24,7 @@ import {
   hasTieRecommendation,
   lockMapAmendment,
   moveSubstep,
+  tiedAfter,
 } from './recommendationRows'
 import type { PlanFinding, RecordedResult } from './recommendationTypes'
 import { resolveRecommendationVenue } from './recommendationVenue'
@@ -54,6 +55,8 @@ export type RecommendationError =
   | 'votes_tied'
   | 'votes_not_tied'
   | 'motion_failed'
+  | 'vote_not_at_meeting'
+  | 'before_tie'
   | 'conditions_mismatch'
   | 'plan_finding_required'
   | 'evidence_summary_required'
@@ -95,6 +98,7 @@ export async function recordRecommendation(
       if (!venue.ok) return err(venue.error === 'not_found' ? 'hearing_not_held' : venue.error)
       const problem = inputProblem(input)
       if (problem !== null) return err(problem)
+      if (await tiedAfter(tx, app.id, input.votedOn)) return err('before_tie')
       const open = await openCommissionClocks(tx, app.id)
       if (open.some((c) => input.votedOn > c.currentDue)) return err('after_commission_deadline')
       const tie = input.result === 'tie'

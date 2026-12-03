@@ -5,9 +5,15 @@ import {
   recordRecommendation,
 } from '@/features/mapAmendments/recordRecommendation'
 import { setActivePackForTest } from '@/features/packs/registry'
+import { scheduleMeetings } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { type MapAmendmentWorld, setupMapAmendmentWorld } from '@/test/mapAmendmentFixtures'
-import { at, completedMapAmendment, heldCommissionHearing } from '@/test/mapAmendmentSteps'
+import {
+  at,
+  completedMapAmendment,
+  heldCommissionHearing,
+  landBoardMeeting,
+} from '@/test/mapAmendmentSteps'
 import { XX_MAP_AMENDMENT } from '@/test/packs/xx/mapAmendment'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -31,6 +37,15 @@ function approve(overrides: Partial<RecommendationInput> = {}): RecommendationIn
     votes: { for: 4, against: 2, abstain: 0, members: [] },
     ...overrides,
   }
+}
+
+function tie(overrides: Partial<RecommendationInput> = {}): RecommendationInput {
+  return approve({
+    result: 'tie',
+    planFinding: null,
+    votes: { for: 3, against: 3, abstain: 0, members: [] },
+    ...overrides,
+  })
 }
 
 function record(input: RecommendationInput, now = at(input.votedOn)) {
@@ -70,5 +85,25 @@ describe('the commission vote behind a recommendation', () => {
       }),
     )
     expect(errorOf(refused)).toBe('motion_failed')
+  })
+
+  it('refuses a vote date that is not the date of the hearing meeting', async () => {
+    const refused = await record(approve({ votedOn: d('2027-03-15') }))
+    expect(errorOf(refused)).toBe('vote_not_at_meeting')
+  })
+
+  it('refuses a vote date that is not the date of the chosen later meeting', async () => {
+    await scheduleMeetings(handle.db, world.staff, 'planning', ['2027-03-12'])
+    const later = await landBoardMeeting(handle.db, '2027-03-12')
+    const refused = await record(approve({ votedOn: d('2027-03-13'), meetingId: later }))
+    expect(errorOf(refused)).toBe('vote_not_at_meeting')
+  })
+
+  it('refuses a vote breaking a tie that is dated before the tie', async () => {
+    await scheduleMeetings(handle.db, world.staff, 'planning', ['2027-03-12'])
+    const later = await landBoardMeeting(handle.db, '2027-03-12')
+    expect((await record(tie({ votedOn: d('2027-03-12'), meetingId: later }))).ok).toBe(true)
+    const refused = await record(approve(), at('2027-03-12'))
+    expect(errorOf(refused)).toBe('before_tie')
   })
 })

@@ -18,7 +18,7 @@ import { recordRecommendation } from '@/features/mapAmendments/recordRecommendat
 import { recordTransmittal } from '@/features/mapAmendments/transmittal'
 import { recordPropertyLocation } from '@/features/notices/propertyLocation'
 import { markOverdue } from '@/jobs/clocksDaily'
-import { submitBoardApplication } from '@/test/boardFixtures'
+import { scheduleMeetings, submitBoardApplication } from '@/test/boardFixtures'
 import type { MapAmendmentWorld } from '@/test/mapAmendmentFixtures'
 import { issueListWithRecipients, proveEverything, recipient } from '@/test/noticeFixtures'
 import { XX_MA_TYPE_KEY } from '@/test/packs/xx/mapAmendmentRules'
@@ -37,6 +37,21 @@ export async function landBoardMeeting(db: Db, date: string): Promise<string> {
     .where(and(eq(boards.kind, 'land_board'), eq(boardMeetings.meetingDate, date)))
   if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, `no land board meeting ${date}`)
   return row.id
+}
+
+export async function landBoardMeetingOn(
+  db: Db,
+  world: MapAmendmentWorld,
+  date: string,
+): Promise<string> {
+  const [row] = await db
+    .select({ id: boardMeetings.id })
+    .from(boardMeetings)
+    .innerJoin(boards, eq(boards.id, boardMeetings.boardId))
+    .where(and(eq(boards.kind, 'land_board'), eq(boardMeetings.meetingDate, date)))
+  if (row !== undefined) return row.id
+  await scheduleMeetings(db, world.staff, 'planning', [date])
+  return await landBoardMeeting(db, date)
 }
 
 export async function completedMapAmendment(
@@ -179,6 +194,9 @@ export async function recommend(
       applicationId,
       result,
       hearingId,
+      ...(options.votedOn === undefined
+        ? {}
+        : { meetingId: await landBoardMeetingOn(db, world, options.votedOn) }),
       votedOn: d(votedOn),
       conditions: options.conditions ?? [],
       findings: 'Findings.',
