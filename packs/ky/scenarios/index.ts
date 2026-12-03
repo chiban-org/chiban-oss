@@ -7,7 +7,7 @@ import { KY_RUN_OUT_CASES } from './runOutCases'
 const dates = (...isos: string[]): CivilDate[] => isos as CivilDate[]
 const date = (iso: string): CivilDate => iso as CivilDate
 
-const KY_TEST_CONTACTS = {
+export const KY_TEST_CONTACTS = {
   key: 'default',
   commission: null,
   agencies: {

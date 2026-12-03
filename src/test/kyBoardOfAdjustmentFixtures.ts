@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { KY_PACK } from '@packs/ky'
-import { KY_SCENARIOS } from '@packs/ky/scenarios'
+import { KY_SCENARIOS, KY_TEST_CONTACTS } from '@packs/ky/scenarios'
+import { KY_MA_TYPE } from '@packs/ky/scenarios/mapAmendmentCases'
 import { and, eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
@@ -66,8 +67,9 @@ export const KY_BOA_SUITE: SuitePack = {
   pack: KY_PACK,
   scenarios: {
     ...KY_SCENARIOS,
+    world: { ...KY_SCENARIOS.world, boardClassificationKey: 'ky.boa_admin_appeal' },
     types: [
-      ...KY_SCENARIOS.types,
+      KY_MA_TYPE,
       ...(
         [
           ['CU', 'ky.boa_conditional_use'],
@@ -102,6 +104,10 @@ export async function larkhavenWorld(db: Db): Promise<SuiteWorld> {
     )
     if (!imported.ok) throw new AppError(ErrorIds.DB_INVARIANT, `import ${layer.key} failed`)
   }
+  await saveAndPublish(db, world.admin, 'regional_contacts', 'default', {
+    ...KY_TEST_CONTACTS,
+    agencies: {},
+  })
   await saveAndPublish(db, world.admin, 'town_profile', 'default', {
     ...TOWN_PROFILE_SKELETON,
     officeName: 'Planning and Zoning Office',
