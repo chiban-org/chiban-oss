@@ -56,6 +56,16 @@ const REVOCATION_FORM = z.object({
   revoke: z.enum(['revoke', 'keep']),
 })
 
+function standsCopy(nextDueOn: string | null): string {
+  return nextDueOn === null
+    ? 'The permit stands. The next review period starts when the permit is reinstated.'
+    : 'The permit stands and the next period has started.'
+}
+
+function survivedCopy(nextDueOn: string | null): string {
+  return `Board's findings recorded. ${standsCopy(nextDueOn)}`
+}
+
 export async function recordCompliantReviewAction(formData: FormData): Promise<ActionResult> {
   return await runStaffForm(formData, COMPLIANT_FORM, async ({ db, actor, signal }, input) => {
     const result = await recordCompliantReview(db, actor, input, signal)
@@ -108,7 +118,7 @@ export async function recordReviewBoardResultAction(formData: FormData): Promise
       return {
         ok: true,
         message: result.value.survived
-          ? "Board's findings recorded. The permit stands and the next period has started."
+          ? survivedCopy(result.value.nextDueOn)
           : "Board's findings recorded. The official may now decide on revocation.",
       }
     }
@@ -130,7 +140,7 @@ export async function recordRevocationDecisionAction(formData: FormData): Promis
         message:
           input.revoke === 'revoke'
             ? 'The permit is revoked.'
-            : 'Decision recorded. The permit stands and the next period has started.',
+            : `Decision recorded. ${standsCopy(result.value.nextDueOn)}`,
       }
     }
     if (typeof result.error !== 'string') {
