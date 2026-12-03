@@ -85,8 +85,8 @@ describe('Kentucky starter templates', () => {
   it('the recommendation template asks for the summary of evidence and the KRS 100.213(1) finding', () => {
     const t = template('ma-recommendation')
     expect(t.kind).toBe('letter')
+    expect(t.body.split('\n')).toContain('Recommendation')
     for (const heading of [
-      'Recommendation',
       'Findings of fact',
       'Summary of the evidence and testimony of proponents and opponents (KRS 100.211(2)(f))',
       'Finding under KRS 100.213(1)',

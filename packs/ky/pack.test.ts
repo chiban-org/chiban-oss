@@ -29,8 +29,11 @@ describe('ky pack', () => {
 
   it('cites a Kentucky https url on every rule except town rules', () => {
     expect(KY_PACK_MANIFEST.rules.filter((r) => r.citation.url === null)).toEqual([])
-    for (const rule of KY_PACK_MANIFEST.rules) {
-      const url = new URL(rule.citation.url ?? '')
+    const urls = KY_PACK_MANIFEST.rules.flatMap((r) =>
+      r.citation.url === null ? [] : [r.citation.url],
+    )
+    for (const href of urls) {
+      const url = new URL(href)
       expect(url.protocol).toBe('https:')
       expect(url.host).toBe('apps.legislature.ky.gov')
     }
