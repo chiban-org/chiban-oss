@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull, lt } from 'drizzle-orm'
 import { JOB_NAMES } from '@/constants/jobNames'
 import type { Tx } from '@/db/client'
 import { applications, clocks, relianceLinks } from '@/db/schema'
+import { lockApplication } from '@/features/applications/lockApplication'
 import {
   fireAutomaticOutcomes,
   type OperationOfLawSweep,
@@ -35,12 +36,17 @@ export async function markOverdue(tx: Tx, today: CivilDate): Promise<string[]> {
     .select()
     .from(clocks)
     .where(and(eq(clocks.status, 'running'), lt(clocks.currentDue, today)))
-  const flipped = past.filter(isActionDue).map((clock) => clock.id)
-  if (flipped.length > 0) {
-    await tx
+  const flipped: string[] = []
+  for (const clock of past.filter(isActionDue)) {
+    await lockApplication(tx, clock.applicationId)
+    const marked = await tx
       .update(clocks)
       .set({ status: 'overdue' })
-      .where(and(inArray(clocks.id, flipped), eq(clocks.status, 'running')))
+      .where(
+        and(eq(clocks.id, clock.id), eq(clocks.status, 'running'), lt(clocks.currentDue, today)),
+      )
+      .returning({ id: clocks.id })
+    if (marked.length > 0) flipped.push(clock.id)
   }
   return flipped
 }
@@ -51,11 +57,7 @@ async function stillLapsed(
   applicationId: string,
   today: CivilDate,
 ): Promise<boolean> {
-  await tx
-    .select({ id: applications.id })
-    .from(applications)
-    .where(eq(applications.id, applicationId))
-    .for('update')
+  await lockApplication(tx, applicationId)
   const [live] = await tx.select().from(clocks).where(eq(clocks.id, clockId)).for('update')
   const [app] = await tx.select().from(applications).where(eq(applications.id, applicationId))
   return (
@@ -145,10 +147,17 @@ export async function markUnrecordedVoid(
   for (const clock of past) {
     const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
     if (rule.kind !== 'clock' || rule.consequence.kind !== 'void_unless_recorded') continue
+    await lockApplication(tx, clock.applicationId)
     const lapsed = await tx
       .update(clocks)
       .set({ status: 'lapsed' })
-      .where(and(eq(clocks.id, clock.id), inArray(clocks.status, ['running', 'overdue'])))
+      .where(
+        and(
+          eq(clocks.id, clock.id),
+          inArray(clocks.status, ['running', 'overdue']),
+          lt(clocks.currentDue, today),
+        ),
+      )
       .returning({ id: clocks.id })
     if (lapsed.length > 0 && !voided.includes(clock.applicationId)) voided.push(clock.applicationId)
   }
