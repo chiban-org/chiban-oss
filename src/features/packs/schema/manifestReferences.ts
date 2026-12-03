@@ -38,7 +38,15 @@ function determinationReferenceIssues(m: PackManifestData): string[] {
         ]
       : [],
   )
-  return [...role, ...proximity]
+  const classifications = m.classifications.flatMap((c) =>
+    (c.determinationKeys ?? [])
+      .filter((key) => !declared.has(key))
+      .map(
+        (key) =>
+          `classification ${c.key} names determination ${key}, which the pack does not declare`,
+      ),
+  )
+  return [...role, ...proximity, ...classifications]
 }
 
 const REGIONAL_IMPACT_WORKFLOW_ANSWERS = [
