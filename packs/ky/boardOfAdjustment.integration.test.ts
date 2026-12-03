@@ -97,7 +97,7 @@ describe('a Kentucky conditional use hearing', () => {
     expect(mail.map((i) => i.recipientName)).toEqual(
       expect.arrayContaining([
         'Administrative official',
-        'Calloway, Imre',
+        'Corriveth, Imre',
         'Ivescombe, Rowan',
         'Merriwell Holdings LLC',
       ]),
