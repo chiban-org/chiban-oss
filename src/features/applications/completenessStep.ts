@@ -64,6 +64,18 @@ const COMPLETENESS_CLOCK_COPY: CompletenessCopy = {
   marked: 'Marked complete. The completeness review date is met.',
 }
 
+const RECORDS_COMPLETION_COPY: CompletenessCopy = {
+  pending: 'The application has not been marked complete.',
+  detail: 'Marking the application complete records the date the application was complete.',
+  marked: 'Marked complete. The date the application was complete is recorded.',
+}
+
+function declaresCompletenessDate(classification: string | null | undefined, pack: Pack): boolean {
+  return classificationClocks(classification ?? undefined, pack).some(
+    (r) => r.satisfiedByCompletion === true,
+  )
+}
+
 function runningDecisionCopy(due: string | null): CompletenessCopy {
   const fallsOn = due === null ? '' : ` and falls on ${formatCivilDate(due)}`
   return {
@@ -92,5 +104,8 @@ export function completenessCopy(
   if (view.isBuildingPermit && step === 'decision_clock_running') {
     return runningDecisionCopy(decisionDue(view, pack))
   }
-  return step === 'meets_completeness_clock' ? COMPLETENESS_CLOCK_COPY : DECISION_CLOCK_COPY
+  if (step !== 'meets_completeness_clock') return DECISION_CLOCK_COPY
+  return declaresCompletenessDate(view.classification, pack)
+    ? COMPLETENESS_CLOCK_COPY
+    : RECORDS_COMPLETION_COPY
 }
