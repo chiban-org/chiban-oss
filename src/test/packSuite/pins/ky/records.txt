@@ -74,7 +74,7 @@ Status | Responded
 Timeliness | Sent late: due November 16, 2026, sent December 4, 2026.
 ## Time statement letter
 City of Larkhaven
-Response to your open records request
+Response to your Open Records request
 ORR-2026-0002
 Date
 November 6, 2026
@@ -91,8 +91,7 @@ Time the town needs
 Statement made
 November 6, 2026
 Earliest date the records
-will be available (KRS
-61.872(5))
+will be available
 November 30, 2026
 Reason
 The records are in the off-site archive.
