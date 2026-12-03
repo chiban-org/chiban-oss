@@ -8,33 +8,7 @@ generated_from:
   - "src/features/clocks/explainClock.ts"
 ---
 
-## All rules
-
-### Publication of notice of an administrative appeal hearing
-
-- **How long:** 7 days before the meeting.
-- **Who acts:** The board.
-- **Counting:** Calendar days: the start day is not counted and the last day is (KRS 446.030(1)(a)). A last day that falls on a Saturday, Sunday or legal holiday moves to the next business day (KRS 446.030(1)(b)).
-- **If it is missed:** KRS 100.263 requires public notice under KRS Chapter 424. A publication later than this date does not meet KRS 424.130(1)(d).
-- **Extension:** KRS 424.130(1)(d) fixes the publication window.
-- **Source:** [KRS 424.130(1)(d)](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=48657)
-
-### Written decision on an open records request
-
-- **How long:** 5 business days after the request is received.
-- **Who acts:** Town staff.
-- **Counting:** Business days: the start day is not counted, and Saturdays, Sundays and legal holidays are skipped (KRS 446.030(1)(a)).
-- **If it is missed:** KRS 61.880(1) requires a written decision within 5 days, excepting Saturdays, Sundays and legal holidays. The request shows as overdue.
-- **Extension:** KRS 61.880(1) fixes the period for the written decision.
-- **Source:** [KRS 61.880(1)](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=51394)
-
-### Earliest date the town stated for making records available
-
-- **How long:** The date the town gave in its written statement.
-- **Who acts:** Town staff.
-- **If it is missed:** The earliest date the town stated has passed without the records being made available.
-- **Extension:** The date is the one the town stated in writing.
-- **Source:** [KRS 61.872(5)](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=51391)
+## Planning Commission and map amendments
 
 ### Planning commission recommendation deadline
 
@@ -86,15 +60,6 @@ generated_from:
 - **Extension:** KRS Chapter 100 provides no extension.
 - **Source:** [KRS 100.2111](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26727)
 
-### Circuit Court appeal of a map amendment
-
-- **How long:** 30 days after the final action on the application.
-- **Who acts:** Someone outside the town office.
-- **Counting:** Calendar days: the start day is not counted and the last day is (KRS 446.030(1)(a)). A last day that falls on a Saturday, Sunday or legal holiday moves to the next business day (KRS 446.030(1)(a)).
-- **If it is missed:** An appeal filed in Circuit Court after this date is untimely.
-- **Extension:** KRS 100.347 provides no extension.
-- **Source:** [KRS 100.347](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=56263)
-
 ### Mailed notice of a map amendment hearing
 
 - **How long:** 14 days before the meeting.
@@ -121,6 +86,95 @@ generated_from:
 - **If it is missed:** KRS 100.211(4) requires public notice under KRS Chapter 424. A publication later than this date does not meet KRS 424.130(1)(d).
 - **Extension:** The statute sets the minimum notice period.
 - **Source:** [KRS 424.130(1)(d)](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=48657)
+
+## Plats
+
+### Planning Commission decision on a preliminary plat
+
+- **How long:** 90 days after the application is received.
+- **Who acts:** The board.
+- **Counting:** Calendar days: the start day is not counted and the last day is (KRS 446.030(1)(a)). A last day that falls on a Saturday, Sunday or legal holiday moves to the next business day (KRS 446.030(1)(a)).
+- **If it is missed:** KRS 100.281(1) requires every plat to be approved or disapproved within 90 days and states no consequence for a missed deadline. The plat shows as overdue.
+- **Extension:** KRS 100.281(1) provides no extension.
+- **Source:** [KRS 100.281(1)](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26759)
+
+### Planning Commission decision on a final plat
+
+- **How long:** 90 days after the application is received.
+- **Who acts:** The board.
+- **Counting:** Calendar days: the start day is not counted and the last day is (KRS 446.030(1)(a)). A last day that falls on a Saturday, Sunday or legal holiday moves to the next business day (KRS 446.030(1)(a)).
+- **If it is missed:** KRS 100.281(1) requires every plat to be approved or disapproved within 90 days and states no consequence for a missed deadline. The plat shows as overdue.
+- **Extension:** KRS 100.281(1) provides no extension.
+- **Source:** [KRS 100.281(1)](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26759)
+
+## Board of Adjustment
+
+### Publication of notice of a Board of Adjustment hearing
+
+- **How long:** 7 days before the meeting.
+- **Who acts:** The board.
+- **Counting:** Calendar days: the start day is not counted and the last day is (KRS 446.030(1)(a)). A last day that falls on a Saturday, Sunday or legal holiday moves to the next business day (KRS 446.030(1)(b)).
+- **If it is missed:** The hearing notice is published once, not less than 7 nor more than 21 days before the hearing (KRS 424.130(1)(d)). A publication later than this date does not meet that window.
+- **Extension:** KRS 424.130(1)(d) fixes the publication window.
+- **Source:** [KRS 424.130(1)(d)](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=48657)
+
+### Mailed notice of a conditional use permit hearing
+
+- **How long:** 14 days before the meeting.
+- **Who acts:** The board.
+- **Counting:** Calendar days: the start day is not counted and the last day is (KRS 446.030(1)(a)). A last day that falls on a Saturday, Sunday or legal holiday moves to the next business day (KRS 446.030(1)(b)).
+- **If it is missed:** KRS 100.237(6) requires written notice by first-class mail at least 14 days before the hearing when the land is within or abutting a residential zoning district.
+- **Extension:** The statute sets the minimum notice period.
+- **Source:** [KRS 100.237(6)](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=43780)
+
+### Written notice of an administrative appeal hearing
+
+- **How long:** 7 days before the meeting.
+- **Who acts:** The board.
+- **Counting:** Calendar days: the start day is not counted and the last day is (KRS 446.030(1)(a)). A last day that falls on a Saturday, Sunday or legal holiday moves to the next business day (KRS 446.030(1)(b)).
+- **If it is missed:** KRS 100.263 requires written notice to the appellant and the administrative official at least one week before the hearing.
+- **Extension:** The statute sets the minimum notice period.
+- **Source:** [KRS 100.263](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26752)
+
+### Board of Adjustment decision on an administrative appeal
+
+- **How long:** 60 days after the application is received.
+- **Who acts:** The board.
+- **Counting:** Calendar days: the start day is not counted and the last day is (KRS 446.030(1)(a)). A last day that falls on a Saturday, Sunday or legal holiday moves to the next business day (KRS 446.030(1)(a)).
+- **If it is missed:** KRS 100.263 requires the board to decide the appeal within 60 days and states no consequence for a late decision. The appeal shows as overdue.
+- **Extension:** KRS 100.263 provides no extension.
+- **Source:** [KRS 100.263](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26752)
+
+## Appeals
+
+### Appeal of an administrative decision to the Board of Adjustment
+
+- **How long:** 30 days after the administrative decision.
+- **Who acts:** Someone outside the town office.
+- **Counting:** Calendar days: the start day is not counted and the last day is (KRS 446.030(1)(a)). A last day that falls on a Saturday, Sunday or legal holiday moves to the next business day (KRS 446.030(1)(a)).
+- **If it is missed:** An appeal filed with the administrative official and the board after this date is untimely (KRS 100.261).
+- **Extension:** 30 days after the appellant or agent receives notice of the official's action (KRS 100.261). Chiban shows the window from the decision date, the earliest day notice can arrive; at filing the form records the receipt date and the late-filing warning counts from it.
+- **Source:** [KRS 100.261](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26751)
+
+### Circuit Court appeal of a Board of Adjustment decision
+
+- **How long:** 30 days after the board votes.
+- **Who acts:** Someone outside the town office.
+- **Counting:** Calendar days: the start day is not counted and the last day is (KRS 446.030(1)(a)). A last day that falls on a Saturday, Sunday or legal holiday moves to the next business day (KRS 446.030(1)(a)).
+- **If it is missed:** An appeal filed in Circuit Court after this date is untimely.
+- **Extension:** KRS 100.347 provides no extension.
+- **Source:** [KRS 100.347(1), (5)](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=56263)
+
+### Circuit Court appeal of a map amendment
+
+- **How long:** 30 days after the final action on the application.
+- **Who acts:** Someone outside the town office.
+- **Counting:** Calendar days: the start day is not counted and the last day is (KRS 446.030(1)(a)). A last day that falls on a Saturday, Sunday or legal holiday moves to the next business day (KRS 446.030(1)(a)).
+- **If it is missed:** An appeal filed in Circuit Court after this date is untimely.
+- **Extension:** KRS 100.347 provides no extension.
+- **Source:** [KRS 100.347](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=56263)
+
+## Enforcement and citations
 
 ### Time to pay a citation or ask for a hearing
 
@@ -149,7 +203,7 @@ generated_from:
 - **Extension:** KRS 65.8831(1) sets thirty days.
 - **Source:** [KRS 65.8831(1), (3)](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=45194)
 
-## Land use restriction certificates and map updates
+## Follow-ups (restriction certificates, map updates, annual review)
 
 ### File the land use restriction certificate with the county clerk
 
@@ -171,8 +225,6 @@ generated_from:
 - **Extension:** KRS 100.3681 provides no extension.
 - **Source:** [KRS 100.3681(1)](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26808)
 
-## Conditional use permit review
-
 ### Review the conditional use permit
 
 - **How long:** 12 months after the permit is issued.
@@ -190,3 +242,22 @@ generated_from:
 - **If it is missed:** KRS 100.237(4) requires notice of the time and place of the hearing to the landowner at least one week before it.
 - **Extension:** KRS 100.237(4) provides no extension.
 - **Source:** [KRS 100.237(4)](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=43780)
+
+## Open Records requests
+
+### Written decision on an open records request
+
+- **How long:** 5 business days after the request is received.
+- **Who acts:** Town staff.
+- **Counting:** Business days: the start day is not counted, and Saturdays, Sundays and legal holidays are skipped (KRS 446.030(1)(a); KRS 61.880(1)).
+- **If it is missed:** KRS 61.880(1) requires a written decision within 5 days, excepting Saturdays, Sundays and legal holidays. The request shows as overdue.
+- **Extension:** KRS 61.880(1) fixes the period for the written decision.
+- **Source:** [KRS 61.880(1)](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=51394)
+
+### Earliest date the town stated for making records available
+
+- **How long:** The date the town gave in its written statement.
+- **Who acts:** Town staff.
+- **If it is missed:** The earliest date the town gave for records in active use, in storage or not otherwise available has passed.
+- **Extension:** A delay beyond 5 days needs a detailed explanation of the cause and the place, time and earliest date (KRS 61.872(5)).
+- **Source:** [KRS 61.872(5)](https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=51391)
