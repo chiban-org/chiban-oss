@@ -9,6 +9,7 @@ export const KY_APPEAL_ROUTES: AppealRoute[] = [
     excludedClassifications: ['ky.bp_commercial', 'ky.bp_single_family', 'ky.electrical'],
     to: 'board_appeal',
     windowRuleKey: 'ky.appeal.admin_to_boa',
+    windowStartsFrom: 'appellant_notice_receipt',
     citation: { label: 'KRS 100.261', url: krs(KY_STATUTE_IDS.krs100261) },
   },
   {

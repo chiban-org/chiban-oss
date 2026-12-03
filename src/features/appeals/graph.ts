@@ -203,6 +203,7 @@ export async function addAppealNode(
         parent,
         {
           appealApplicationId: input.applicationId ?? null,
+          startsFromReceipt: route.value.windowStartsFrom === 'appellant_notice_receipt',
           clockApplicationId,
           ruleKey: route.value.windowRuleKey,
           finality,

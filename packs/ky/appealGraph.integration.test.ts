@@ -26,14 +26,18 @@ beforeEach(async () => {
   world = await larkhavenWorld(handle.db)
   const adopted = await adoptStarter(handle.db, world.admin, 'ky.starter.boa_admin_appeal', signal)
   if (!adopted.ok) throw new Error(JSON.stringify(adopted.error))
-  setActivePackForTest({
+  setActivePackForTest(kyWithoutExclusions())
+})
+
+function kyWithoutExclusions() {
+  return {
     ...KY_PACK,
     appealRoutes: KY_PACK.appealRoutes.map(({ excludedClassifications, ...route }) => {
       void excludedClassifications
       return route
     }),
-  })
-})
+  }
+}
 
 async function decisionNode(decidedOn: string): Promise<string> {
   const permit = await makeApplication(
@@ -103,6 +107,25 @@ describe('a Kentucky administrative appeal in the graph', () => {
     )
     if (!appeal.ok) throw new Error(appeal.error)
     expect(await untimelyOf(appeal.value.nodeId)).toBe(false)
+  })
+
+  it('ignores a differing applicant-entered date on a route that does not start from the receipt of notice', async () => {
+    const pack = kyWithoutExclusions()
+    setActivePackForTest({
+      ...pack,
+      appealRoutes: pack.appealRoutes.map(({ windowStartsFrom, ...route }) => {
+        void windowStartsFrom
+        return route
+      }),
+    })
+    const decision = await decisionNode('2027-04-01')
+    const appeal = await fileBoardAppeal(
+      decision,
+      await appealApplication('2027-04-15'),
+      '2027-05-10',
+    )
+    if (!appeal.ok) throw new Error(appeal.error)
+    expect(await untimelyOf(appeal.value.nodeId)).toBe(true)
   })
 
   it('marks a filing more than 30 days after the receipt of notice untimely', async () => {
