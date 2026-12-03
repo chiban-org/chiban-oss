@@ -1072,6 +1072,13 @@
       "when": 1796263285199,
       "tag": "0152_appeal_node_parent",
       "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1796265538905,
+      "tag": "0153_court_ruling",
+      "breakpoints": true
     }
   ]
 }

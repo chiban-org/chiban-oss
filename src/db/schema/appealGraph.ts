@@ -9,6 +9,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import { boardDecisions } from './decisions'
+import { documents } from './documents'
 import { applications } from './projects'
 
 export const appealNodes = pgTable(
@@ -37,6 +38,8 @@ export const appealNodes = pgTable(
       .notNull()
       .default('open'),
     untimely: boolean('untimely').notNull().default(false),
+    ruledOn: date('ruled_on', { mode: 'string' }),
+    rulingDocumentId: uuid('ruling_document_id').references(() => documents.id),
     createdBy: uuid('created_by'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
