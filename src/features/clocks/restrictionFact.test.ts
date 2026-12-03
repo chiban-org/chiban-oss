@@ -23,19 +23,30 @@ describe('the restrictionImposed fact', () => {
   })
 
   it('returns no fact for a classification without a restriction declaration', () => {
-    expect(restrictionFact(XX_PACK.manifest, 'xx.board_variance', 'approved')).toEqual({})
+    expect(restrictionFact(XX_PACK.manifest, 'xx.board_variance', 'approved', undefined)).toEqual(
+      {},
+    )
   })
 
   it('returns no fact without an outcome', () => {
-    expect(restrictionFact(XX_FOLLOW_UPS.manifest, 'xx.board_variance', undefined)).toEqual({})
+    expect(
+      restrictionFact(XX_FOLLOW_UPS.manifest, 'xx.board_variance', undefined, undefined),
+    ).toEqual({})
   })
 
   it('returns the fact for a declared classification', () => {
-    expect(restrictionFact(XX_FOLLOW_UPS.manifest, XX_REZONING_KEY, 'approved')).toEqual({
-      restrictionImposed: false,
-    })
+    expect(restrictionFact(XX_FOLLOW_UPS.manifest, XX_REZONING_KEY, 'approved', undefined)).toEqual(
+      {
+        restrictionImposed: false,
+      },
+    )
     expect(
-      restrictionFact(XX_FOLLOW_UPS.manifest, XX_REZONING_KEY, 'approved_with_conditions'),
+      restrictionFact(
+        XX_FOLLOW_UPS.manifest,
+        XX_REZONING_KEY,
+        'approved_with_conditions',
+        undefined,
+      ),
     ).toEqual({
       restrictionImposed: true,
     })

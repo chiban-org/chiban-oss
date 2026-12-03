@@ -38,7 +38,15 @@ function determinationReferenceIssues(m: PackManifestData): string[] {
         ]
       : [],
   )
-  return [...role, ...proximity]
+  const exemptions = m.classifications.flatMap((c) =>
+    c.restrictionExemptDetermination !== undefined &&
+    !declared.has(c.restrictionExemptDetermination)
+      ? [
+          `classification ${c.key} names restriction exemption determination ${c.restrictionExemptDetermination}, which the pack does not declare`,
+        ]
+      : [],
+  )
+  return [...role, ...proximity, ...exemptions]
 }
 
 const REGIONAL_IMPACT_WORKFLOW_ANSWERS = [
