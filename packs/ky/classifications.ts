@@ -17,6 +17,7 @@ import {
 } from './rules/boardOfAdjustmentNotices'
 import { KY_MA_CLOCKS } from './rules/mapAmendment'
 import { KY_MA_NOTICE_LEADS, KY_MA_NOTICES } from './rules/mapAmendmentNotices'
+import { KY_FINAL_PLAT_CLOCK, KY_PRELIMINARY_PLAT_CLOCK } from './rules/plats'
 import { KY_STATUTE_IDS, krs } from './urls'
 
 const BUILDING_OFFICIAL_APPEAL =
@@ -65,6 +66,29 @@ function boardOfAdjustment(
     hearing: 'required',
     recordingRequired: false,
     appealRights: KY_APPEAL_RIGHTS.board,
+  }
+}
+
+function plat(
+  key: string,
+  label: string,
+  clockKey: string,
+  restriction: RestrictionDeclaration | undefined,
+): ProceedingClassification {
+  return {
+    key,
+    label,
+    mandatoryRuleKeys: [clockKey, 'ky.appeal.court', ...(restriction?.ruleKeys ?? [])],
+    ...(restriction === undefined ? {} : { landUseRestriction: restriction.landUseRestriction }),
+    boardKind: 'planning_commission',
+    acceptance: 'staff',
+    abutters: null,
+    noticeRequirementKeys: [],
+    requiredSubsteps: [],
+    directIssueAllowed: false,
+    hearing: 'optional',
+    recordingRequired: false,
+    appealRights: KY_APPEAL_RIGHTS.commission,
   }
 }
 
@@ -144,4 +168,11 @@ export const KY_CLASSIFICATIONS: ProceedingClassification[] = [
     },
     appealRights: KY_APPEAL_RIGHTS.legislative,
   },
+  plat(
+    'ky.plat_preliminary',
+    'Preliminary plat',
+    KY_PRELIMINARY_PLAT_CLOCK,
+    KY_RESTRICTION_CLASSIFICATIONS['ky.plat_preliminary'],
+  ),
+  plat('ky.plat_final', 'Final plat', KY_FINAL_PLAT_CLOCK, undefined),
 ]

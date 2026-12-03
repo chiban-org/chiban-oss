@@ -68,17 +68,16 @@ export const KY_BOA_SUITE: SuitePack = {
     ...KY_SCENARIOS,
     types: [
       ...KY_SCENARIOS.types,
-      ...(['CU', 'AA'] as const).map((key) => ({
+      ...(
+        [
+          ['CU', 'ky.boa_conditional_use'],
+          ['AA', 'ky.boa_admin_appeal'],
+          ['PP', 'ky.plat_preliminary'],
+          ['FP', 'ky.plat_final'],
+        ] as const
+      ).map(([key, classification]) => ({
         key,
-        source: {
-          body: boardTypeBody(
-            key === 'CU' ? 'ky.boa_conditional_use' : 'ky.boa_admin_appeal',
-            key,
-            key,
-            {},
-            KY_PACK,
-          ),
-        },
+        source: { body: boardTypeBody(classification, key, key, {}, KY_PACK) },
       })),
     ],
   },
@@ -198,15 +197,16 @@ export async function hearingOn(
   return { hearingId: scheduled.value.hearingId, noticeSetId: hearing.noticeSetId }
 }
 
-export async function boardMeetingOn(db: Db, on: CivilDate): Promise<string> {
+export async function boardMeetingOn(
+  db: Db,
+  on: CivilDate,
+  kind: 'board_of_adjustment' | 'planning_commission' = 'board_of_adjustment',
+): Promise<string> {
   const [meeting] = await db
     .select({ id: boardMeetings.id })
     .from(boardMeetings)
     .where(
-      and(
-        eq(boardMeetings.meetingDate, on),
-        eq(boardMeetings.boardId, await boardIdOf(db, 'board_of_adjustment')),
-      ),
+      and(eq(boardMeetings.meetingDate, on), eq(boardMeetings.boardId, await boardIdOf(db, kind))),
     )
   if (meeting === undefined) throw new AppError(ErrorIds.DB_INVARIANT, `no meeting on ${on}`)
   return meeting.id

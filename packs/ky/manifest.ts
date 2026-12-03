@@ -15,6 +15,7 @@ import { KY_FOLLOW_UP_RULES } from '@packs/ky/rules/followUps'
 import { KY_MA_CLOCKS } from '@packs/ky/rules/mapAmendment'
 import { KY_MA_NOTICE_LEADS, KY_MA_NOTICES } from '@packs/ky/rules/mapAmendmentNotices'
 import { KY_PERMIT_REVIEW_RULES } from '@packs/ky/rules/permitReview'
+import { KY_PLAT_RULES } from '@packs/ky/rules/plats'
 import { RECORDS_RULES } from '@packs/ky/rules/records'
 import type { PackManifest } from '@/features/packs/schema'
 
@@ -25,6 +26,7 @@ export const KY_PACK_MANIFEST: PackManifest = {
     ...BOARD_OF_ADJUSTMENT_RULES,
     ...KY_BOA_NOTICE_RULES,
     ...KY_BOA_APPEAL_RULES,
+    ...KY_PLAT_RULES,
     ...RECORDS_RULES,
     ...KY_MA_CLOCKS,
     ...KY_MA_NOTICE_LEADS,
