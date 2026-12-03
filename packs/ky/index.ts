@@ -5,6 +5,7 @@ import { kyLegalHolidays } from '@packs/ky/holidays'
 import { KY_PACK_MANIFEST } from '@packs/ky/manifest'
 import { KY_PARCEL_ID_FORMATS } from '@packs/ky/parcelIdFormats'
 import { KY_DELAY_INSPECTION, KY_RESIDENCY } from '@packs/ky/records'
+import { KY_ORA_EXEMPTIONS } from '@packs/ky/recordsExemptions'
 import { KY_RESTRICTION_FEE } from '@packs/ky/restrictionFee'
 import { KY_RULE_AREAS } from '@packs/ky/ruleAreas'
 import { KY_STARTERS } from '@packs/ky/starters'
@@ -23,7 +24,7 @@ export const KY_PACK: StatePack = {
   licenseTypes: [],
   defaultLicenseType: () => null,
   licenseLookup: null,
-  rtkExemptions: [],
+  rtkExemptions: KY_ORA_EXEMPTIONS,
   appealRoutes: KY_APPEAL_ROUTES,
   parcelIdFormats: KY_PARCEL_ID_FORMATS,
   stateCodeSections: [],

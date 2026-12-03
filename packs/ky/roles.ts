@@ -40,7 +40,12 @@ export const KY_ROLES: PackRoles = {
     rtkCorrespondence: 'ky.rs.open_records',
     complaintLog: 'ky.rs.complaints',
     codeEnforcementFiles: 'ky.rs.violation_files',
-    publicParcelFiles: ['ky.rs.building_permits'],
+    publicParcelFiles: [
+      'ky.rs.building_permits',
+      'ky.rs.residential_building',
+      'ky.rs.commercial_building',
+      'ky.rs.certificates_of_occupancy',
+    ],
   },
   ruleGroups: { building: [], board: ['ky.boa.'], portalBoardDeadlines: [] },
   gates: { abutterListFresh: null, varianceRecorded: null },
