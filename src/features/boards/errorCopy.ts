@@ -68,7 +68,7 @@ const COPY: Record<string, string> = {
     'The issued abutter list leaves out a recipient the recorded determinations now require, such as a neighboring jurisdiction. Draw and issue a new list first.',
   determination_missing: 'Record the regional impact and water proximity determinations first.',
   property_location_missing:
-    'Record the property location, with the cross streets, before notice is prepared.',
+    'Record the property location, with the cross streets and a geographic description where the parcel has no street address, before notice is prepared.',
   details_required: 'Enter the date, time, and place that were announced at the meeting.',
   not_properly_noticed:
     'The hearing is not properly noticed. Record timely proof for every notice item.',

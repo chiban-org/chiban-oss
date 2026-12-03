@@ -84,4 +84,28 @@ describe('the property location of a map amendment notice', () => {
     )
     expect(refused.ok ? null : refused.error).toBe('cross_streets_required')
   })
+
+  it('refuses to schedule a hearing when the parcel has no site address and no description is recorded', async () => {
+    const app = await completedMapAmendment(handle.db, world)
+    const [project] = await handle.db
+      .select({ parcelId: projects.parcelId })
+      .from(applications)
+      .innerJoin(projects, eq(projects.id, applications.projectId))
+      .where(eq(applications.id, app))
+    await handle.db
+      .update(parcels)
+      .set({ siteAddress: ' ' })
+      .where(eq(parcels.id, project?.parcelId ?? ''))
+    const scheduled = await scheduleHearing(
+      handle.db,
+      world.staff,
+      {
+        applicationId: app,
+        meetingId: await landBoardMeeting(handle.db, '2027-03-10'),
+        kind: 'public_hearing',
+      },
+      signal,
+    )
+    expect(scheduled.ok ? null : scheduled.error).toBe('property_location_missing')
+  })
 })

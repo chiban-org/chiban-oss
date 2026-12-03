@@ -22,7 +22,7 @@ import {
   rowFor,
   townExtras,
 } from '@/features/notices/deriveItemRows'
-import { noticeLocationOf, requiresPropertyLocation } from '@/features/notices/propertyLocation'
+import { noticePlaceRecorded, requiresPropertyLocation } from '@/features/notices/propertyLocation'
 import { rolesMissingFromList } from '@/features/notices/requiredRecipients'
 import {
   type PlanInput,
@@ -202,7 +202,7 @@ export async function deriveNoticeItems(
   }
   if (
     requiresPropertyLocation(applicable) &&
-    (await noticeLocationOf(tx, input.applicationId)) === null
+    !(await noticePlaceRecorded(tx, input.applicationId))
   ) {
     return err('property_location_missing')
   }
