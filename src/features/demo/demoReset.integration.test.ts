@@ -36,6 +36,15 @@ async function published<T>(
   return (await getPublished(handle.db, kind, key, signal))?.body as T
 }
 
+async function overlayTownNamed(name: string): Promise<boolean> {
+  try {
+    const town = await getTownSettings(handle.db, signal)
+    return town.ok && town.value.name === name
+  } catch {
+    return false
+  }
+}
+
 async function pinnedBuildingFee(): Promise<FeeScheduleBody> {
   const [app] = await handle.db
     .select({ pins: applications.configPins })
@@ -109,12 +118,7 @@ describe('demo reset', () => {
       () => 'resolved',
       () => 'rejected',
     )
-    for (;;) {
-      const named = await handle.db
-        .execute(sql`select to_regclass('public.town_settings') is not null as ready`)
-        .then((r) => r.rows[0]?.ready === true)
-      const town = named ? await getTownSettings(handle.db, signal) : null
-      if (town?.ok === true && town.value.name === name) break
+    while (!(await overlayTownNamed(name))) {
       await new Promise((resolve) => setTimeout(resolve, 200))
     }
     controller.abort()

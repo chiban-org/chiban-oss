@@ -2,14 +2,13 @@ import { eq } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import { permitReviewHearings, permitReviews } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
-import { loadApplicationContext } from '@/features/applications/context'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { getMeeting } from '@/features/boards/meetings'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { restartAfterReview } from '@/features/permitReview/nextPeriod'
-import { currentNoticeClock, reviewNoticeRuleKey } from '@/features/permitReview/noticeRule'
+import { hearingNoticeClock } from '@/features/permitReview/noticeRule'
 import { townToday } from '@/features/town/today'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -19,6 +18,7 @@ export type BoardResultError =
   | 'not_found'
   | 'not_scheduled'
   | 'meeting_cancelled'
+  | 'notice_deadline_missing'
   | 'notice_missing'
   | 'notice_late'
   | 'before_hearing'
@@ -76,17 +76,11 @@ export async function recordReviewBoardResult(
     if (compareCivil(input.decidedOn, meeting.meetingDate as CivilDate) < 0) {
       return err('before_hearing')
     }
-    const app = await loadApplicationContext(tx, review.applicationId, signal)
-    const clock = await currentNoticeClock(
-      tx,
-      review.applicationId,
-      app === null ? null : reviewNoticeRuleKey(app),
-    )
-    if (clock !== null) {
-      if (hearing.noticeSentOn === null) return err('notice_missing')
-      if (compareCivil(hearing.noticeSentOn as CivilDate, clock.currentDue as CivilDate) > 0) {
-        return err('notice_late')
-      }
+    const clock = await hearingNoticeClock(tx, hearing.noticeClockId)
+    if (clock === null) return err('notice_deadline_missing')
+    if (hearing.noticeSentOn === null) return err('notice_missing')
+    if (compareCivil(hearing.noticeSentOn as CivilDate, clock.currentDue as CivilDate) > 0) {
+      return err('notice_late')
     }
     await tx
       .update(permitReviewHearings)

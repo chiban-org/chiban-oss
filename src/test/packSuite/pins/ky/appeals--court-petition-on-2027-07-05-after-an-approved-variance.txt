@@ -1,0 +1,13 @@
+## After the decision: appeal graph
+Board of Adjustment decision | June 4, 2027 | Approved | Circuit Court appeal of a Board of Adjustment decision | July 5, 2027 | An appeal filed in Circuit Court after this date is untimely.
+## After the decision: timeliness
+Board of Adjustment decision | June 4, 2027 | On time
+## After the decision: portal deadlines
+Circuit Court appeal of a Board of Adjustment decision, due July 5, 2027.
+## After a court petition filed on 2027-07-05: appeal graph
+Board of Adjustment decision | June 4, 2027 | Approved | Circuit Court appeal of a Board of Adjustment decision | July 5, 2027 | An appeal filed in Circuit Court after this date is untimely.
+Court petition | July 5, 2027 | none | none | none | none
+## After a court petition filed on 2027-07-05: timeliness
+Board of Adjustment decision | June 4, 2027 | On time
+Court petition | July 5, 2027 | On time
+## After a court petition filed on 2027-07-05: portal deadlines

@@ -5,6 +5,7 @@ import { appealNodes, applications } from '@/db/schema'
 import { applicationVisibleTo } from '@/features/access/predicates'
 import { loadGraphNodeRows } from '@/features/appeals/graphNodeRows'
 import { packWaitsForFinalApproval } from '@/features/appeals/projectFinality'
+import { boardAppealExcludes } from '@/features/appeals/routeClassification'
 import { loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -101,7 +102,9 @@ export async function loadAdministrativeAppeals(
         node,
         appeal,
         today,
-        appeal === undefined ? endsFor(node.occurredOn as CivilDate) : null,
+        appeal === undefined && !boardAppealExcludes(app?.typeBody.classification)
+          ? endsFor(node.occurredOn as CivilDate)
+          : null,
       ),
     })
   }

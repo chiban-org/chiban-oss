@@ -34,9 +34,12 @@ export const RECORDS_RULES: PackRule[] = [
     direction: 'after',
     consequence: {
       kind: 'none_stated',
-      text: 'The earliest date the town stated has passed without the records being made available.',
+      text: 'The earliest date the town gave for records in active use, in storage or not otherwise available has passed.',
     },
-    extension: { allowed: false, note: 'The date is the one the town stated in writing.' },
+    extension: {
+      allowed: false,
+      note: 'A delay beyond 5 days needs a detailed explanation of the cause and the place, time and earliest date (KRS 61.872(5)).',
+    },
     waivable: false,
     overridePolicy: { policy: 'fixed' },
   },

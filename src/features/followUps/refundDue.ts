@@ -1,6 +1,7 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, ne } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
+import { CLOSURES_REVOKING_APPROVAL } from '@/features/applications/closureReasons'
 import { certificateRuleKey } from '@/features/clocks/followUpKeys'
 import { feeBalance } from '@/features/ledger/feeBalance'
 import { activePack } from '@/features/packs/registry'
@@ -14,18 +15,33 @@ export interface RestrictionRefundDue {
 const BEFORE_DECISION: readonly string[] = ['draft', 'submitted', 'under_review']
 const FINAL_ACTION = 'final_action_taken'
 
-async function finalActionClockCount(db: DbOrTx, applicationId: string): Promise<number> {
+async function hasOperativeFinalAction(db: DbOrTx, applicationId: string): Promise<boolean> {
   const rows = await db
     .select({ id: clocks.id })
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.startEvent, FINAL_ACTION)))
+    .where(
+      and(
+        eq(clocks.applicationId, applicationId),
+        eq(clocks.startEvent, FINAL_ACTION),
+        ne(clocks.status, 'superseded'),
+      ),
+    )
     .limit(1)
-  return rows.length
+  return rows.length > 0
 }
+
+type ClockStatus = (typeof clocks.$inferSelect)['status']
+
+const HELD: readonly ClockStatus[] = ['running', 'overdue', 'met']
 
 async function restrictionHeld(db: DbOrTx, applicationId: string): Promise<boolean> {
   const key = certificateRuleKey()
   if (key === null) return false
+  const [app] = await db
+    .select({ closureReason: applications.closureReason })
+    .from(applications)
+    .where(eq(applications.id, applicationId))
+  const revoked = CLOSURES_REVOKING_APPROVAL.includes(app?.closureReason ?? '')
   const rows = await db
     .select({ id: clocks.id })
     .from(clocks)
@@ -33,7 +49,7 @@ async function restrictionHeld(db: DbOrTx, applicationId: string): Promise<boole
       and(
         eq(clocks.applicationId, applicationId),
         eq(clocks.ruleKey, key),
-        inArray(clocks.status, ['running', 'overdue', 'met']),
+        inArray(clocks.status, revoked ? [...HELD, 'stopped'] : [...HELD]),
       ),
     )
     .limit(1)
@@ -47,7 +63,7 @@ async function undecided(db: DbOrTx, applicationId: string): Promise<boolean> {
     .where(eq(applications.id, applicationId))
   if (app === undefined) return true
   if (!BEFORE_DECISION.includes(app.state)) return false
-  return (await finalActionClockCount(db, applicationId)) === 0
+  return !(await hasOperativeFinalAction(db, applicationId))
 }
 
 export async function restrictionFeeRefundDue(

@@ -1,3 +1,4 @@
+import { KY_PLAT_RECORDED } from '@packs/ky/determinations'
 import { KY_RESTRICTION_CLASSIFICATIONS } from '@packs/ky/restrictionClassifications'
 import { KY_RESTRICTION_FEE } from '@packs/ky/restrictionFee'
 import { KY_CERTIFICATE_KEY, KY_MAP_UPDATE_KEY } from '@packs/ky/rules/followUps'
@@ -53,6 +54,7 @@ describe('Kentucky land use restriction follow-ups', () => {
       if (want === undefined) continue
       expect(c.landUseRestriction).toBe(want.landUseRestriction)
       expect(c.mandatoryRuleKeys).toEqual(expect.arrayContaining([...want.ruleKeys]))
+      expect(c.restrictionExemptDetermination).toBe(want.restrictionExemptDetermination)
     }
     expect(Object.keys(KY_RESTRICTION_CLASSIFICATIONS)).toContain('ky.map_amendment')
     const mapAmendment = KY.manifest.classifications.find((c) => c.key === 'ky.map_amendment')
@@ -72,6 +74,22 @@ describe('Kentucky land use restriction follow-ups', () => {
         expect.arrayContaining(['clerk_restriction_filing', 'clerk_restriction_completion']),
       )
     }
+  })
+
+  it('a preliminary plat already recorded with the clerk is exempt from the certificate (KRS 100.3681(1))', () => {
+    expect(KY_RESTRICTION_CLASSIFICATIONS['ky.plat_preliminary']).toMatchObject({
+      landUseRestriction: 'on_approval',
+      restrictionExemptDetermination: KY_PLAT_RECORDED,
+    })
+    const recorded = KY.manifest.determinations.find((d) => d.key === KY_PLAT_RECORDED)
+    expect(recorded?.citation).toEqual({
+      label: 'KRS 100.3681(1)',
+      url: 'https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26808',
+    })
+    expect(recorded?.answers.map((a) => [a.key, a.satisfies])).toEqual([
+      ['recorded', true],
+      ['unrecorded', false],
+    ])
   })
 
   it('the manifest is accepted', () => {

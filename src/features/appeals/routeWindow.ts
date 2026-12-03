@@ -7,6 +7,7 @@ import {
   type ProjectFinality,
   ruleWaitsForFinalApproval,
 } from '@/features/appeals/projectFinality'
+import { classificationForRoutes, routesServing } from '@/features/appeals/routeClassification'
 import { significanceForRoutes } from '@/features/appeals/routeSignificance'
 import { originalDecision, windowAnchor } from '@/features/appeals/windowAnchor'
 import { WAITING_START_EVENTS } from '@/features/appeals/windowStart'
@@ -147,7 +148,11 @@ export async function chooseRoute(
   input: { kind: AppealNodeKind; linkedComponent?: boolean; finality: ProjectFinality | null },
   signal: AbortSignal,
 ): Promise<Result<AppealRoute, 'route_not_allowed' | 'wrong_outcome'>> {
-  const routes = candidateRoutes(parent, input.kind)
+  const candidates = candidateRoutes(parent, input.kind)
+  const routes = routesServing(
+    candidates,
+    await classificationForRoutes(db, parent, candidates, signal),
+  )
   const significant = await significanceForRoutes(db, parent, routes, signal)
   const hit = mostSpecificRoute(routes, {
     ...routeFacts(parent, input.linkedComponent, input.finality, significant),

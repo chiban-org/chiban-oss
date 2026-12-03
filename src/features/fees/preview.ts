@@ -5,6 +5,8 @@ import type { ApplicationContext } from '@/features/applications/context'
 import { getVersion } from '@/features/config/store'
 import { computeFees, type FeeComputation } from '@/features/fees/computeFees'
 import type { FeeScheduleBody } from '@/features/fees/feeSchema'
+import { restrictionFeeCaps } from '@/features/fees/restrictionFeeLines'
+import { activePack } from '@/features/packs/registry'
 
 export async function previewFees(
   db: DbOrTx,
@@ -35,5 +37,6 @@ export async function previewFees(
       kind: o.kind,
       amountCents: o.amountCents,
     })),
+    caps: restrictionFeeCaps(activePack().restrictionFee),
   })
 }

@@ -1,0 +1,13 @@
+## Clocks
+Circuit Court appeal of a Board of Adjustment decision | KRS 100.347(1), (5) | Board vote | 2027-04-13 | 2027-05-13 | 2027-05-13 | none | 30 calendar days after 2027-04-13. Start day excluded, last day included (KRS 446.030(1)(a)). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (KRS 446.030(1)(a)). | An appeal filed in Circuit Court after this date is untimely. | KRS 100.347 provides no extension. | running
+## State
+Applicant sees | Decided
+Application type | Variance
+Completed | none
+Received | 2027-04-13
+Staff step | none
+## Board panel
+Acceptance | none
+Board | Larkhaven Board of Adjustment
+Certification offered | no
+Exercise | none

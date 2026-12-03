@@ -80,10 +80,15 @@ describe('the Kentucky conditional use permit review', () => {
     })
   })
 
-  it('every declared conditional use classification binds both review rules', () => {
+  it('the conditional use classification and its starter bind both review rules', () => {
     const cup = KY.manifest.classifications.find((c) => c.key === 'ky.boa_conditional_use')
-    if (cup !== undefined) {
-      expect(cup.mandatoryRuleKeys).toEqual(expect.arrayContaining([...KY_PERMIT_REVIEW_KEYS]))
-    }
+    expect(cup).toBeDefined()
+    expect(cup?.mandatoryRuleKeys).toEqual(expect.arrayContaining([...KY_PERMIT_REVIEW_KEYS]))
+    const starter = KY.starters.find(
+      (x) => x.applicationType.classification === 'ky.boa_conditional_use',
+    )
+    expect(starter?.applicationType.bindings).toEqual(
+      expect.arrayContaining([...KY_PERMIT_REVIEW_KEYS]),
+    )
   })
 })

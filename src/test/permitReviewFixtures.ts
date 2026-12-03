@@ -5,6 +5,7 @@ import { applications, clocks, documents, permitReviews } from '@/db/schema'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
 import type { CoreState } from '@/features/applications/states'
 import { startClocksFor } from '@/features/clocks/startClocks'
+import type { StatePack } from '@/features/packs/schema'
 import { loadPermitData } from '@/features/permits/permitData'
 import { makeApplication } from '@/test/applicationFixtures'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
@@ -30,10 +31,10 @@ function context(): { db: Db; world: BoardWorld } {
 
 export async function setupReviewWorld(
   handle: TestDb,
-  options: { zbaMeetings?: string[] } = {},
+  options: { zbaMeetings?: string[]; pack?: StatePack } = {},
 ): Promise<BoardWorld> {
   const world = await setupBoardWorld(handle.db, {
-    pack: XX_PERMIT_REVIEW,
+    pack: options.pack ?? XX_PERMIT_REVIEW,
     classificationKey: 'xx.board_variance',
     zbaMeetings: options.zbaMeetings,
   })

@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { SettingsHeader } from '@/components/settings/SettingsHeader'
 import { NoPermission } from '@/components/staff/NoPermission'
 import { hasCapability } from '@/features/authz/capabilities'
 import { packCitationRule } from '@/features/citations/citationRule'
 import { type FineEntryView, listFineEntries } from '@/features/citations/fineSchedule'
+import { configKindLabel } from '@/features/config/kindLabels'
 import { formatCivilDate } from '@/lib/formatDate'
 import { formatCents } from '@/lib/money'
 import { requireStaffContext } from '@/server/requireStaff'
@@ -60,7 +62,11 @@ export default async function CitationFinesPage() {
                 <p className="text-sm text-muted-foreground">{entry.offerLabel}</p>
                 {entry.offerOpenNow ? null : (
                   <p>
-                    Not offered until the town turns on the options for this group in Local options.
+                    Not offered until the town turns on the options for this group in{' '}
+                    <Link href="/staff/settings/local_options" className="underline">
+                      {configKindLabel('local_options')}
+                    </Link>
+                    .
                   </p>
                 )}
                 {entry.effectiveTo === null ? (

@@ -35,6 +35,7 @@ function stageIndependentKeys(scope: DeterminationScope): string[] {
   const packRuleKeys = new Set(loadPack().rules.map((r) => r.key))
   return [
     ...(scope.classification.abutters?.conditionalRoles ?? []).map((c) => c.when),
+    ...(scope.classification.determinationKeys ?? []),
     ...scope.boundRuleKeys.filter((key) => packRuleKeys.has(key)).flatMap(clockDeterminationKeys),
   ].filter((key) => key !== regionalImpactDetermination()?.key)
 }
@@ -46,7 +47,14 @@ export function applicableDeterminationKeys(
   const { classification } = scope
   const everyStage = STAGES.flatMap((s) => noticeDeterminationKeys(classification, s))
   if (stage === null) {
-    return [...new Set([...everyStage, ...stageIndependentKeys(scope)])]
+    const exempt = classification.restrictionExemptDetermination
+    return [
+      ...new Set([
+        ...everyStage,
+        ...stageIndependentKeys(scope),
+        ...(exempt === undefined ? [] : [exempt]),
+      ]),
+    ]
   }
   const staged = noticeDeterminationKeys(classification, stage)
   const unstaged =

@@ -64,6 +64,7 @@ export const permitReviewHearings = pgTable(
     meetingId: uuid('meeting_id')
       .notNull()
       .references(() => boardMeetings.id),
+    noticeClockId: uuid('notice_clock_id').references(() => clocks.id),
     noticeSentOn: date('notice_sent_on', { mode: 'string' }),
     noticeDocumentId: uuid('notice_document_id'),
     boardDecidedOn: date('board_decided_on', { mode: 'string' }),

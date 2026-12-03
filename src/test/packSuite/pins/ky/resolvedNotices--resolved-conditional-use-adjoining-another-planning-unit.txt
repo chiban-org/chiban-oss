@@ -1,0 +1,14 @@
+## Receipt notices
+## Hearing notices
+Mailed notice of a conditional use permit hearing | First class mail | Administrative official | Administrative official | 2027-02-05 | 14 calendar days before 2027-02-19. Start day excluded, last day included (KRS 446.030(1)(a)). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (KRS 446.030(1)(b)).
+Mailed notice of a conditional use permit hearing | First class mail | Recipient 0 | Applicant | 2027-02-05 | 14 calendar days before 2027-02-19. Start day excluded, last day included (KRS 446.030(1)(a)). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (KRS 446.030(1)(b)).
+Mailed notice of a conditional use permit hearing | First class mail | Tessaly County Planning Commission | Municipal reviewing authority | 2027-02-05 | 14 calendar days before 2027-02-19. Start day excluded, last day included (KRS 446.030(1)(a)). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (KRS 446.030(1)(b)).
+Newspaper notice of a variance or conditional use hearing | Newspaper | none | none | 2027-02-16 | 7 calendar days before 2027-02-19. Start day excluded, last day included (KRS 446.030(1)(a)). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (KRS 446.030(1)(b)). Chiban recommends acting by the business day before, 2027-02-11.
+## Clocks
+## Board panel
+Acceptance | none
+Board | Larkhaven Board of Adjustment
+Certification offered | no
+Determination | The land is within or abutting a residential zoning district.
+Determination | The property adjoins another planning unit, city or county.
+Exercise | none

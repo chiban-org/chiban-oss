@@ -1,0 +1,13 @@
+## Clocks
+Planning Commission decision on a preliminary plat | KRS 100.281(1) | Application received | 2027-01-26 | 2027-04-26 | 2027-04-26 | none | 90 calendar days after 2027-01-26. Start day excluded, last day included (KRS 446.030(1)(a)). A last day on a Saturday, Sunday, or legal holiday moves to the next business day (KRS 446.030(1)(a)). | KRS 100.281(1) requires every plat to be approved or disapproved within 90 days and states no consequence for a missed deadline. The plat shows as overdue. | KRS 100.281(1) provides no extension. | overdue
+## State
+Applicant sees | Under review
+Application type | Preliminary plat
+Completed | none
+Received | 2027-01-26
+Staff step | none
+## Board panel
+Acceptance | none
+Board | Larkhaven Planning Commission
+Certification offered | no
+Exercise | none

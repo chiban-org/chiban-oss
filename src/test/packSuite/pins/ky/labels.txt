@@ -1,31 +1,38 @@
 ## Pack words
 acknowledgement | no
+board | Agricultural Commission | Agricultural Commission | Agricultural Commission | Agricultural Commission
 board | Board of Adjustment | Board of Adjustment | BOA | Board of Adjustment
+board | Building Code Appeals Board | Building Code Appeals Board | Building Code Appeals Board | Building Code Appeals Board
 board | City Council | City Council | Council | City Council
 board | Code Enforcement Board | Code Enforcement Board | CEB | Code Enforcement Board
+board | Conservation Commission | Conservation Commission | Conservation Commission | Conservation Commission
+board | Heritage Commission | Heritage Commission | Heritage Commission | Heritage Commission
+board | Historic Preservation Commission | Historic Preservation Commission | Historic Preservation Commission | Historic Preservation Commission
+board | Housing Commission | Housing Commission | Housing Commission | Housing Commission
+board | Other board or committee | Board | Board | Other board or committee
 board | Planning Commission | Planning Commission | PC | Planning Commission
 governing body | legislative body
 records law | Open Records Act
-records request | open records request
-rehearing capitalised | Reconsideration
-rehearing noun | reconsideration
+records request | Open Records request
+rehearing capitalised | Rehearing
+rehearing noun | rehearing
 ## Records request copy
-due this week 1 | open records request due this week
-due this week 2 | open records requests due this week
-log request title | Log an open records request
-no permission action | see open records requests
+due this week 1 | Open Records request due this week
+due this week 2 | Open Records requests due this week
+log request title | Log an Open Records request
+no permission action | see Open Records requests
 open records | Open Open Records Act
-overdue 1 | open records request past its response day
-overdue 2 | open records requests past their response day
-portal section heading | Your open records requests
-received thanks | Thank you. The town has your open records request.
-records custodian persona | Answers open records requests, redacts records and manages holds and retention.
-records manage capability | Log open records requests, respond, withhold, and release records
-redact purpose | An open records request
+overdue 1 | Open Records request past its response day
+overdue 2 | Open Records requests past their response day
+portal section heading | Your Open Records requests
+received thanks | Thank you. The town has your Open Records request.
+records custodian persona | Answers Open Records requests, redacts records and manages holds and retention.
+records manage capability | Log Open Records requests, respond, withhold, and release records
+redact purpose | An Open Records request
 redact purpose | The public website
-release hint for request | A copy for this open records request is approved in the release step on the
-release hint without request | A copy for an open records request is approved in the release step on the request page.
-requests title | open records requests
+release hint for request | A copy for this Open Records request is approved in the release step on the
+release hint without request | A copy for an Open Records request is approved in the release step on the request page.
+requests title | Open Records requests
 ## Engine labels
 appeal words | A decision by the administrative official or another town official on an application or permit. Recording it starts the time to appeal it to the Board of Adjustment.
 appeal words | Appeal to the Board of Adjustment
@@ -33,11 +40,11 @@ appeal words | Board of Adjustment decision
 appeal words | Decisions by the administrative official or another town official that can be appealed to the Board of Adjustment.
 appeal words | For an appeal to the Board of Adjustment. An appeal of an issued permit suspends it.
 appeal words | Is this the Board of Adjustment part of a Planning Commission decision?
-appeal words | Motion for reconsideration
-appeal words | Reconsideration decision
-appeal words | Reconsideration granted
-appeal words | Result, for a Board of Adjustment or reconsideration decision
-appeal words | Result, for a reconsideration decision or a decision after appeal
+appeal words | Motion for rehearing
+appeal words | Rehearing decision
+appeal words | Rehearing granted
+appeal words | Result, for a Board of Adjustment or rehearing decision
+appeal words | Result, for a rehearing decision or a decision after appeal
 appeal words | To appeal a decision by the administrative official to the Board of Adjustment,
 appeal words | the administrative official
 appeal words | the administrative official or another town official
@@ -51,9 +58,10 @@ certification | the legislative body refused | Recorded the legislative body ref
 outcome | Approved
 outcome | Approved with conditions
 outcome | Denied
-outcome | Reconsideration denied
-outcome | Reconsideration granted
+outcome | Rehearing denied
+outcome | Rehearing granted
 recipient role | Abutting owner
+recipient role | Administrative official
 recipient role | Affected municipality
 recipient role | Applicant
 recipient role | Condominium association officer
@@ -88,8 +96,8 @@ start event | Meeting set
 start event | Order served
 start event | Permit issued
 start event | Recommendation made
-start event | Reconsideration vote
 start event | Regional impact notice mailed
+start event | Rehearing vote
 start event | Request received
 start event | Review by the legislative body requested
 start event | Review hearing scheduled
@@ -105,4 +113,23 @@ state | Suspended
 state | Under review
 state | Withdrawn
 ## Exemptions
+exemption | KRS 61.878(1)(a): Personal information whose disclosure would be a clearly unwarranted invasion of privacy
+exemption | KRS 61.878(1)(b): Records confidentially disclosed for scientific research
+exemption | KRS 61.878(1)(c): Confidential or proprietary business records disclosed to the agency
+exemption | KRS 61.878(1)(d): Records on a prospective business location not yet publicly disclosed
+exemption | KRS 61.878(1)(e): Examination and audit criteria for the regulation of financial institutions
+exemption | KRS 61.878(1)(f): Real estate appraisals and estimates for property not yet acquired
+exemption | KRS 61.878(1)(g): Test questions, scoring keys and other examination data
+exemption | KRS 61.878(1)(h): Law enforcement and administrative adjudication investigation records
+exemption | KRS 61.878(1)(i): Preliminary drafts, notes and correspondence with private individuals
+exemption | KRS 61.878(1)(j): Preliminary recommendations and preliminary memoranda
+exemption | KRS 61.878(1)(k): Records whose disclosure federal law or regulation or state law prohibits
+exemption | KRS 61.878(1)(l): Records made confidential by an enactment of the General Assembly
+exemption | KRS 61.878(1)(m): Records that would expose a vulnerability to a terrorist act
+exemption | KRS 61.878(1)(n): Donated historic, literary, artistic or commemorative records
+exemption | KRS 61.878(1)(o): Procurement records before award or cancellation
+exemption | KRS 61.878(1)(p): Department of Public Advocacy client and case files
+exemption | KRS 61.878(1)(q): Photographs or videos depicting a death, killing, rape or sexual assault
+exemption | KRS 61.878(1)(r): Law enforcement wellness program records
+exemption | KRS 61.878(1)(s): Communications of a purely personal nature unrelated to government
 exemption | Made confidential by another law

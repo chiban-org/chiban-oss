@@ -1,7 +1,11 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { nextPeriodDue, type RecurringClockRule } from '@/features/clocks/recurrenceRule'
-import { imposesRestriction } from '@/features/clocks/restrictionFact'
+import { imposesRestriction, restrictionFact } from '@/features/clocks/restrictionFact'
 import { buildTownCalendar } from '@/features/clocks/townCalendar'
+import {
+  applicableDeterminationKeys,
+  classificationScope,
+} from '@/features/determinations/applicable'
 import type { ProceedingClassification } from '@/features/packs/schema'
 import { XX_PACK } from '@/test/packs/xx'
 import { XX_COUNTING } from '@/test/packs/xx/calendar'
@@ -31,6 +35,22 @@ export function followUpProbes(): Record<string, FieldProbe> {
       base: xxVariance,
       mutate: (c) => ({ ...c, landUseRestriction: 'on_approval' }),
       observe: (c) => imposesRestriction(c.landUseRestriction, 'approved'),
+    }),
+    'classification.determinationKeys': probe<ProceedingClassification>({
+      base: () => ({
+        ...xxVariance(),
+        abutters: null,
+        mandatoryRuleKeys: [],
+        noticeRequirementKeys: [],
+      }),
+      mutate: (c) => ({ ...c, determinationKeys: ['xx.wetland_buffer'] }),
+      observe: (c) => applicableDeterminationKeys(classificationScope(c)),
+    }),
+    'classification.restrictionExemptDetermination': probe<ProceedingClassification>({
+      base: () => ({ ...xxVariance(), landUseRestriction: 'on_approval' }),
+      mutate: (c) => ({ ...c, restrictionExemptDetermination: 'xx.wetland_buffer' }),
+      observe: (c) =>
+        restrictionFact({ classifications: [c] }, c.key, 'approved', { 'xx.wetland_buffer': true }),
     }),
     'clock.recurrence.every.value': recurrenceProbe((r) => ({
       ...r,

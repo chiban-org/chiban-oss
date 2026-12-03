@@ -1,17 +1,15 @@
 ## Permit
 City of Larkhaven
 
-Building permit
+Electrical permit
 
-BP-2027-0001
-
-Permit BP-2027-0001 for 007001000000
+EL-2027-0001
 
 Number
-BP-2027-0001
+EL-2027-0001
 
 Type
-Building permit
+Electrical permit
 
 Parcel
 007001000000
@@ -28,9 +26,6 @@ March 2, 2027
 Expires
 Not applicable
 
-Code edition
-Not recorded
-
 Fees
 None assessed
 
@@ -42,7 +37,7 @@ Page 1 of 1
 ## Issued clocks
 ## Issued state
 Applicant sees | Issued
-Application type | Building permit
+Application type | Electrical permit
 Completed | none
 Received | 2027-03-01
 Staff step | none

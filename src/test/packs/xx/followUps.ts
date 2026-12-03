@@ -139,3 +139,24 @@ export const XX_FOLLOW_UPS_WITHOUT_ROLES: StatePack = xxPackWith({
     appealRoutes: [DECISION_ROUTE],
   },
 })
+
+export const XX_EXEMPTING_DETERMINATION = 'xx.wetland_buffer'
+
+export const XX_FOLLOW_UPS_RECORDED_EXEMPT: StatePack = xxPackWith({
+  roles: {
+    rules: { restrictionCertificate: XX_CERTIFICATE_KEY, officialMapUpdate: XX_MAP_UPDATE_KEY },
+  },
+  manifest: {
+    rules: FOLLOW_UP_RULES,
+    classifications: FOLLOW_UP_CLASSIFICATIONS.map((c) =>
+      c.key === XX_REZONING_KEY
+        ? { ...c, restrictionExemptDetermination: XX_EXEMPTING_DETERMINATION }
+        : c,
+    ),
+  },
+  pack: {
+    restrictionFee: XX_RESTRICTION_FEE,
+    ruleAreas: [{ title: 'All rules', rules: FOLLOW_UP_RULES }],
+    appealRoutes: [DECISION_ROUTE],
+  },
+})

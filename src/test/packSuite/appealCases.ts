@@ -94,6 +94,14 @@ const rehearingAfterDenial = (
   ],
 })
 
+const kyCourtPetition = (on: string): AppealFilingCase => ({
+  label: `court petition on ${on} after an approved variance`,
+  decision: { label: 'variance approved', finalMunicipalApproval: null },
+  thenApprovedLast: null,
+  appellantName: 'Alder Pond Shore Association',
+  steps: [petition(on, 'decision', `After a court petition filed on ${on}`)],
+})
+
 export const APPEAL_FILING_CASES = perPack<readonly AppealFilingCase[]>('APPEAL_FILING_CASES', [
   [
     'me',
@@ -129,5 +137,5 @@ export const APPEAL_FILING_CASES = perPack<readonly AppealFilingCase[]>('APPEAL_
     ],
   ],
   ['xx', NOT_APPLICABLE],
-  ['ky', NOT_APPLICABLE],
+  ['ky', [kyCourtPetition('2027-07-05'), kyCourtPetition('2027-07-06')]],
 ])

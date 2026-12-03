@@ -20,6 +20,12 @@ const EXPECTED_LABELS = {
     recordsRequestPrefix: 'FOAA',
     timeStatementDateLabel: 'Estimated response date (a good faith, nonbinding estimate)',
   },
+  ky: {
+    administrativeOfficials: ['administrative official'],
+    recordsRequestPlural: 'Open Records requests',
+    recordsRequestPrefix: 'ORR',
+    timeStatementDateLabel: 'Earliest date the records will be available',
+  },
   xx: {
     administrativeOfficials: ['permit warden'],
     recordsRequestPlural: 'Open Records inquiries',
@@ -35,10 +41,11 @@ const PACKS: readonly [
 ][] = [
   ['nh', () => packById('nh'), EXPECTED_LABELS.nh],
   ['me', () => packById('me'), EXPECTED_LABELS.me],
+  ['ky', () => packById('ky'), EXPECTED_LABELS.ky],
   ['xx', () => XX_PACK, EXPECTED_LABELS.xx],
 ]
 
-describe('contract 0.11.0 pack fields', () => {
+describe('contract 0.12.0 pack fields', () => {
   for (const [id, load, expected] of PACKS) {
     describe(id, () => {
       it('carries the new labels', () => {
@@ -65,7 +72,7 @@ describe('contract 0.11.0 pack fields', () => {
     })
   }
 
-  for (const id of ['nh', 'me'] as const) {
+  for (const id of ['nh', 'me', 'ky'] as const) {
     it(`${id} common jobs name starter prefixes`, () => {
       const pack = packById(id)
       const prefixes = new Set(pack.starters.map((s) => s.applicationType.prefix))
@@ -147,7 +154,7 @@ function factFields(pack: StatePack) {
   )
 }
 
-describe('contract 0.11.0 starter fields', () => {
+describe('contract 0.12.0 starter fields', () => {
   it('accepts the new fields and refuses a wrong type', () => {
     const me = packById('me')
     withPackForTest(me, () => {

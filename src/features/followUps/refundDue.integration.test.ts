@@ -1,4 +1,6 @@
+import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { applications, clocks } from '@/db/schema'
 import { restrictionFeeRefundDue } from '@/features/followUps/refundDue'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { TestDb } from '@/test/db'
@@ -59,6 +61,20 @@ describe("the clerk's fee refund prompt", () => {
   it('prompts nothing once staff refund the lines through the ledger', async () => {
     const id = await deniedPaidRezoning()
     await refundBothLines(id)
+    expect(await restrictionFeeRefundDue(handle.db, id, signal)).toBeNull()
+  })
+
+  it('prompts nothing once a request reopens the decision and supersedes its final action', async () => {
+    const id = await paidRezoning()
+    await finalAction(id, 'approved_with_conditions', d('2027-05-03'))
+    await handle.db
+      .update(clocks)
+      .set({ status: 'superseded', supersededReason: 'outcome_superseded' })
+      .where(and(eq(clocks.applicationId, id), eq(clocks.startEvent, 'final_action_taken')))
+    await handle.db
+      .update(applications)
+      .set({ state: 'under_review' })
+      .where(eq(applications.id, id))
     expect(await restrictionFeeRefundDue(handle.db, id, signal)).toBeNull()
   })
 

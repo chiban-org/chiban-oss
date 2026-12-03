@@ -17,8 +17,12 @@ export function restrictionFact(
   pack: Pick<Pack, 'classifications'>,
   classificationKey: string | undefined,
   outcome: DecisionOutcome | undefined,
+  determinations: ProjectFacts['determinations'],
 ): Pick<ProjectFacts, 'restrictionImposed'> {
-  const declared = pack.classifications.find((c) => c.key === classificationKey)?.landUseRestriction
+  const classification = pack.classifications.find((c) => c.key === classificationKey)
+  const declared = classification?.landUseRestriction
   if (declared === undefined || outcome === undefined) return {}
-  return { restrictionImposed: imposesRestriction(declared, outcome) }
+  const exemptKey = classification?.restrictionExemptDetermination
+  const exempt = exemptKey !== undefined && determinations?.[exemptKey] === true
+  return { restrictionImposed: !exempt && imposesRestriction(declared, outcome) }
 }

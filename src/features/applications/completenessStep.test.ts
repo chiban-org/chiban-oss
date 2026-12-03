@@ -7,6 +7,8 @@ import {
 } from '@/features/applications/completenessStep'
 import { loadPack } from '@/features/packs/loadPack'
 import { setActivePackForTest } from '@/features/packs/registry'
+import { XX_PACK } from '@/test/packs/xx'
+import { XX_NO_BUILDING_DECISION } from '@/test/packs/xx/noBuildingDecision'
 
 afterEach(() => setActivePackForTest(null))
 
@@ -81,5 +83,36 @@ describe('the building permit completeness copy', () => {
     ).toBe(
       'The application has not been marked complete. The decision deadline already runs from filing.',
     )
+  })
+
+  it('says only that marking complete records the date when the pack has no building decision clock and no completeness review date', () => {
+    setActivePackForTest(XX_NO_BUILDING_DECISION)
+    expect(completenessStepFor('xx.building_permit')).toBe('meets_completeness_clock')
+    expect(
+      completenessCopy({ isBuildingPermit: true, classification: 'xx.building_permit' }),
+    ).toEqual({
+      pending: 'The application has not been marked complete.',
+      detail: 'Marking the application complete records the date the application was complete.',
+      marked: 'Marked complete. The date the application was complete is recorded.',
+    })
+  })
+
+  it('in Maine, keeps the completeness review date copy for the wastewater permit, which has one', () => {
+    setActivePackForTest(ME_PACK)
+    expect(
+      completenessCopy({ isBuildingPermit: false, classification: 'me.subsurface_wastewater' }),
+    ).toEqual({
+      pending: 'The application has not been marked complete.',
+      detail: 'Marking the application complete meets its completeness review date.',
+      marked: 'Marked complete. The completeness review date is met.',
+    })
+  })
+
+  it('keeps the decision clock copy for the xx building permit, which has one', () => {
+    setActivePackForTest(XX_PACK)
+    expect(completenessStepFor('xx.building_permit')).not.toBe('meets_completeness_clock')
+    expect(
+      completenessCopy({ isBuildingPermit: true, classification: 'xx.building_permit' }).pending,
+    ).not.toBe('The application has not been marked complete.')
   })
 })

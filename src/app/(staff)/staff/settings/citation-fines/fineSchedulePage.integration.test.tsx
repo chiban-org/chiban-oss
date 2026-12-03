@@ -72,10 +72,25 @@ describe('citation fine schedule page', () => {
       'Vellmora Zoning Code 7.2, Parking in a front yard: $50.00 if not contested, up to $250.00 if contested. Effective January 1, 2027.',
     )
     expect(html).toContain(
-      'Not offered until the town turns on the options for this group in Local options.',
+      'Not offered until the town turns on the options for this group in <a class="underline" href="/staff/settings/local_options">Local options</a>.',
     )
     expect(html).toContain(
       'The town has confirmed that this ordinance section says each violation is a civil offense (<a href="https://laws.example/vellmora/code-board-act" class="underline">Vellmora Code Board Act 2</a>).',
+    )
+  })
+
+  it('names the options page by the pack settings title', async () => {
+    setActivePackForTest({
+      ...XX_CITATION,
+      labels: {
+        ...XX_CITATION.labels,
+        localOptions: { ...XX_CITATION.labels.localOptions, title: 'Vellmora town choices' },
+      },
+    })
+    const html = renderToStaticMarkup(await CitationFinesPage())
+    setActivePackForTest(XX_CITATION)
+    expect(html).toContain(
+      'in <a class="underline" href="/staff/settings/local_options">Vellmora town choices</a>.',
     )
   })
 

@@ -47,20 +47,12 @@ export async function hearingOf(db: Db, reviewId: string) {
   return row ?? null
 }
 
-export async function noticeDueOf(db: Db, applicationId: string, ruleKey: string | null) {
-  if (ruleKey === null) return null
+export async function noticeDueOf(db: Db, clockId: string | null) {
+  if (clockId === null) return null
   const [clock] = await db
     .select({ due: clocks.currentDue })
     .from(clocks)
-    .where(
-      and(
-        eq(clocks.applicationId, applicationId),
-        eq(clocks.ruleKey, ruleKey),
-        ne(clocks.status, 'superseded'),
-      ),
-    )
-    .orderBy(desc(clocks.createdAt), desc(clocks.id))
-    .limit(1)
+    .where(eq(clocks.id, clockId))
   return (clock?.due ?? null) as CivilDate | null
 }
 

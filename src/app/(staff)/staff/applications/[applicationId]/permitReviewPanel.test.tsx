@@ -40,6 +40,8 @@ const DATA: PermitReviewPanelData = {
 }
 
 const HEARING: ReviewHearingView = {
+  meetingId: 'm1',
+  noticeClockId: 'notice-clock-1',
   meetingDate: d('2028-05-11'),
   meetingCancelled: false,
   noticeDueOn: d('2028-05-04'),
@@ -94,7 +96,15 @@ describe('the permit review panel', () => {
   })
 
   it('with a scheduled hearing shows the notice due date and the notice form', () => {
-    show(withOpen(HEARING))
+    const { container } = render(
+      <CsrfProvider token="t">
+        <PermitReviewPanel data={withOpen(HEARING)} />
+      </CsrfProvider>,
+    )
+    const value = (name: string) =>
+      container.querySelector<HTMLInputElement>(`input[name="${name}"]`)?.value
+    expect(value('expectedMeetingId')).toBe('m1')
+    expect(value('expectedNoticeClockId')).toBe('notice-clock-1')
     expect(screen.getByText(/Landowner notice due by May 4, 2028/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Record the landowner notice' })).toBeTruthy()
     expect(screen.getByRole('button', { name: "Record the board's findings" })).toBeTruthy()
@@ -123,6 +133,18 @@ describe('the permit review panel', () => {
       }),
     )
     expect(screen.queryByRole('button', { name: "Record the official's decision" })).toBeNull()
+  })
+
+  it('after a late notice offers to move the undecided hearing to another meeting', () => {
+    show(withOpen({ ...HEARING, noticeSentOn: d('2028-05-06') }))
+    expect(screen.getByRole('button', { name: 'Move the hearing to another meeting' })).toBeTruthy()
+    expect(screen.queryByRole('option', { name: 'May 11, 2028' })).toBeNull()
+    expect(screen.getByRole('option', { name: 'May 25, 2028' })).toBeTruthy()
+  })
+
+  it('offers no move once the board has recorded its findings', () => {
+    show(withOpen({ ...HEARING, noticeSentOn: d('2028-05-01'), boardDecidedOn: d('2028-05-11') }))
+    expect(screen.queryByRole('button', { name: 'Move the hearing to another meeting' })).toBeNull()
   })
 
   it('shows a cancelled hearing meeting and offers to schedule it again', () => {

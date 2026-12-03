@@ -4,7 +4,7 @@ import { ActionForm } from '@/components/ActionForm'
 import { TablePager } from '@/components/dataTable/TablePager'
 import { SectionHeader } from '@/components/layout/ListHeader'
 import { StatusChip } from '@/components/StatusChip'
-import { packAgencies, proximityNotice } from '@/features/abutters/agencies'
+import { proximityNotice, regionalAgencies } from '@/features/abutters/agencies'
 import { pagerLinks } from '@/features/dataTable/pageSlice'
 import { clearHref, type TableParams } from '@/features/dataTable/params'
 import { sortLinks } from '@/features/dataTable/sort'
@@ -46,7 +46,7 @@ export function regionalSectionLine(): string {
   if (proximity !== null) {
     return `Used only when an application has regional impact or is within ${proximity.distanceFt} feet under ${proximity.agency.shortLabel} rules.`
   }
-  const agencies = packAgencies().map((a) => a.shortLabel)
+  const agencies = regionalAgencies().map((a) => a.shortLabel)
   if (agencies.length === 0) return 'Used only when an application has regional impact.'
   return `Regional contacts are used only when an application has regional impact. ${agencyAddressLine(agencies)}`
 }

@@ -1,6 +1,7 @@
 'use server'
 
 import { z } from 'zod'
+import { optionalRecordId } from '@/features/input/optionalRecordId'
 import { checkbox, civilDate, recordId, requiredText } from '@/features/input/schemas'
 import { recordReviewBoardResult } from '@/features/permitReview/boardResult'
 import { recordReviewHearingNotice, scheduleReviewHearing } from '@/features/permitReview/hearing'
@@ -10,7 +11,7 @@ import { recordConditionsSatisfied } from '@/features/permitReview/satisfied'
 import type { ActionResult } from '@/server/actionRunner'
 import { runStaffForm } from '@/server/formInput'
 import { applicationIdField } from './actionInput'
-import { reviewRefusal } from './permitReviewCopy'
+import { reviewRefusal, standsCopy, survivedCopy } from './permitReviewCopy'
 
 const PERIOD = {
   applicationId: applicationIdField(),
@@ -36,6 +37,8 @@ const SATISFIED_FORM = z.object({
 const SCHEDULE_FORM = z.object({ ...REVIEW, meetingId: recordId('the meeting') })
 const NOTICE_FORM = z.object({
   ...REVIEW,
+  expectedMeetingId: recordId('the hearing meeting'),
+  expectedNoticeClockId: optionalRecordId('the notice deadline'),
   sentOn: civilDate('the date the notice was sent'),
   documentId: recordId('the notice'),
 })
@@ -105,7 +108,7 @@ export async function recordReviewBoardResultAction(formData: FormData): Promise
       return {
         ok: true,
         message: result.value.survived
-          ? "Board's findings recorded. The permit stands and the next period has started."
+          ? survivedCopy(result.value.nextDueOn)
           : "Board's findings recorded. The official may now decide on revocation.",
       }
     }
@@ -127,7 +130,7 @@ export async function recordRevocationDecisionAction(formData: FormData): Promis
         message:
           input.revoke === 'revoke'
             ? 'The permit is revoked.'
-            : 'Decision recorded. The permit stands and the next period has started.',
+            : `Decision recorded. ${standsCopy(result.value.nextDueOn)}`,
       }
     }
     if (typeof result.error !== 'string') {
