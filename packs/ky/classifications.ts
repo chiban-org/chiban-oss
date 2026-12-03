@@ -1,7 +1,7 @@
 import type { RecipientRole } from '@/features/abutters/roles'
 import type { ProceedingClassification } from '@/features/packs/schema'
 import { KY_APPEAL_RIGHTS } from './appealRights'
-import { KY_ADJOINS_OTHER_JURISDICTION } from './determinations'
+import { KY_ADJOINS_OTHER_JURISDICTION, KY_STATE_PLAN_REVIEW } from './determinations'
 import {
   KY_PERMIT_REVIEW_KEYS,
   KY_RESTRICTION_CLASSIFICATIONS,
@@ -97,11 +97,12 @@ export const KY_CLASSIFICATIONS: ProceedingClassification[] = [
     key: 'ky.bp_commercial',
     label: 'Building permit',
     mandatoryRuleKeys: [],
+    determinationKeys: [KY_STATE_PLAN_REVIEW],
     boardKind: null,
     abutters: null,
     noticeRequirementKeys: [],
     requiredSubsteps: [],
-    directIssueAllowed: false,
+    directIssueAllowed: true,
     hearing: 'required',
     recordingRequired: false,
     appealRights: BUILDING_OFFICIAL_APPEAL,
@@ -114,7 +115,7 @@ export const KY_CLASSIFICATIONS: ProceedingClassification[] = [
     abutters: null,
     noticeRequirementKeys: [],
     requiredSubsteps: [],
-    directIssueAllowed: false,
+    directIssueAllowed: true,
     hearing: 'required',
     recordingRequired: false,
     appealRights: BUILDING_OFFICIAL_APPEAL,

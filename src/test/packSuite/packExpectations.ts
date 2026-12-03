@@ -11,7 +11,7 @@ export const PENDING_COPY = perPack<string>('PENDING_COPY', [
   ['nh', 'The application has not been marked complete, so the decision clock has not started.'],
   ['me', 'The decision deadline already runs from filing'],
   ['xx', 'The application has not been marked complete, so the decision clock has not started.'],
-  ['ky', 'The application has not been marked complete, so the decision clock has not started.'],
+  ['ky', 'The application has not been marked complete.'],
 ])
 
 export const DUE_DATE_MUST_SHOW = perPack<readonly string[]>('DUE_DATE_MUST_SHOW', [

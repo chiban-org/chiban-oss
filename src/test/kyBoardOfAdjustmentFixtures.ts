@@ -74,6 +74,7 @@ export const KY_BOA_SUITE: SuitePack = {
           ['AA', 'ky.boa_admin_appeal'],
           ['PP', 'ky.plat_preliminary'],
           ['FP', 'ky.plat_final'],
+          ['SF', 'ky.bp_single_family'],
         ] as const
       ).map(([key, classification]) => ({
         key,

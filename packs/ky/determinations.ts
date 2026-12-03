@@ -3,6 +3,7 @@ import type { Determination } from '@/features/packs/schema'
 
 export const KY_ADJOINS_OTHER_JURISDICTION = 'ky.adjoins_other_jurisdiction'
 export const KY_RESIDENTIAL_DISTRICT = 'ky.residential_district'
+export const KY_STATE_PLAN_REVIEW = 'ky.state_plan_review'
 
 export const KY_DETERMINATIONS: Determination[] = [
   {
@@ -54,6 +55,49 @@ export const KY_DETERMINATIONS: Determination[] = [
         recordedText: 'The land is neither within nor abutting a residential zoning district.',
         satisfies: false,
         requires: null,
+      },
+    ],
+  },
+  {
+    key: KY_STATE_PLAN_REVIEW,
+    label: 'State plan review',
+    recordPrompt: null,
+    recordedMessage: 'Plan review determination recorded.',
+    missingText:
+      'Whether the state or the local government reviews the plans has not been recorded.',
+    activityPhrase: 'Recorded who reviews the plans',
+    citation: { label: 'KRS 198B.060(2)', url: krs(KY_STATUTE_IDS.krs198B060) },
+    answers: [
+      {
+        key: 'local_church',
+        label: 'Local review: a church of 400 or fewer persons and 6,000 square feet or less',
+        recordedText: 'The local government reviews the plans: a church within KRS 198B.060(2).',
+        satisfies: false,
+        requires: null,
+      },
+      {
+        key: 'local_building',
+        label:
+          'Local review: no more than 3 stories (not counting attic and basement), 20,000 square feet or less, not educational, institutional or high hazard, not assembly, business or industrial over 100 persons, and not a frozen food locker plant',
+        recordedText: 'The local government reviews the plans: a building within KRS 198B.060(2).',
+        satisfies: false,
+        requires: null,
+      },
+      {
+        key: 'local_by_agreement',
+        label:
+          "Local review under the town's written agreement with the Department of Housing, Buildings and Construction (KRS 198B.060(2)(c), (5))",
+        recordedText:
+          'The local government reviews the plans under its written agreement with the Department of Housing, Buildings and Construction.',
+        satisfies: false,
+        requires: 'reason',
+      },
+      {
+        key: 'state_review',
+        label: 'State plan review: the department approves the plans',
+        recordedText: 'The Department of Housing, Buildings and Construction approves the plans.',
+        satisfies: true,
+        requires: 'reference',
       },
     ],
   },
