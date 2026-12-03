@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'vitest'
+import { KY_CLASSIFICATIONS } from './classifications'
+
+const HEARING_KEYS = [
+  'ky.map_amendment',
+  'ky.boa_variance',
+  'ky.boa_conditional_use',
+  'ky.boa_admin_appeal',
+  'ky.plat_preliminary',
+  'ky.plat_final',
+]
+
+describe('Kentucky classifications that hold a noticed hearing', () => {
+  it('record the hearing as held only on its noticed date', () => {
+    const keys = KY_CLASSIFICATIONS.filter((c) => c.hearingHeldOnNoticedDate === true).map(
+      (c) => c.key,
+    )
+    expect(keys.sort()).toEqual([...HEARING_KEYS].sort())
+  })
+})

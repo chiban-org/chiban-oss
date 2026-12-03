@@ -133,9 +133,9 @@ async function holdOn(heldOn: string) {
 
 describe('sign continuity against the hearing that took place', () => {
   it('refuses a date before the day the hearing was actually held', async () => {
-    await holdOn(HEARING)
-    expect(await attest('2027-04-16')).toEqual(err('before_hearing'))
-    expect(await attest(HEARING)).toEqual(ok(undefined))
+    await holdOn('2027-04-20')
+    expect(await attest('2027-04-18')).toEqual(err('before_hearing'))
+    expect(await attest('2027-04-20')).toEqual(ok(undefined))
   })
 
   it('refuses an attestation for a cancelled hearing', async () => {
@@ -151,7 +151,7 @@ describe('sign continuity against the hearing that took place', () => {
     const scheduled = await loadHearingView(handle.db, world.staff, hearingId, signal)
     expect(scheduled?.proofMethods.at(-1)).toBe('sign_posting')
     expect(scheduled?.signAttestations).toEqual([])
-    await holdOn(HEARING)
+    await holdOn('2027-04-20')
     const held = await loadHearingView(handle.db, world.staff, hearingId, signal)
     expect(held?.signAttestations.map((s) => s.proofId)).toEqual([await signProofId()])
   })

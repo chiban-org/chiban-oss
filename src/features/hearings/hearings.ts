@@ -23,7 +23,9 @@ import {
   markHearingScheduledClocksMet,
   startHearingScheduledClocks,
 } from '@/features/clocks/triggeredClocks'
+import { classificationOfApplication } from '@/features/decisions/hearingOptional'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { heldOnDateError } from '@/features/hearings/heldOnDate'
 import { lockHearingAfterApplication } from '@/features/hearings/lockHearing'
 import { deriveNoticeItems } from '@/features/notices/deriveItems'
 import { type NoticeStatusItem, noticeStatus } from '@/features/notices/noticeStatus'
@@ -32,7 +34,7 @@ import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { packRoles } from '@/features/packs/roles'
 import type { BoardKind } from '@/features/packs/schema'
 import { isAfterTownToday, townToday } from '@/features/town/today'
-import { type CivilDate, compareCivil } from '@/types/civilDate'
+import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
 export type HearingKind = 'submission_and_hearing' | 'public_hearing' | 'rehearing'
@@ -266,17 +268,20 @@ export async function markHearingHeld(
     const status = await noticeStatus(tx, hearing.noticeSetId, signal)
     if (!status.properlyNoticed) return err('not_properly_noticed')
     const meeting = await getMeeting(tx, hearing.meetingId, signal)
-    if (meeting !== null && compareCivil(input.heldOn, meeting.meetingDate as CivilDate) < 0) {
-      return err('before_meeting')
-    }
-    if (meeting !== null && compareCivil(input.heldOn, meeting.meetingDate as CivilDate) > 0) {
-      return err('after_meeting')
-    }
+    const app = await loadApplicationContext(tx, hearing.applicationId, signal)
+    const dateError =
+      meeting === null
+        ? null
+        : heldOnDateError(
+            app === null ? undefined : classificationOfApplication(app),
+            input.heldOn,
+            meeting.meetingDate as CivilDate,
+          )
+    if (dateError !== null) return err(dateError)
     await tx
       .update(hearings)
       .set({ status: 'held', heldOn: input.heldOn })
       .where(eq(hearings.id, hearing.id))
-    const app = await loadApplicationContext(tx, hearing.applicationId, signal)
     const appBoard = app === null ? null : boardOfApplication(app)
     if (app !== null && appBoard !== null && !boardBehaviour(appBoard).acceptanceBeforeHearing) {
       await markClockMet(tx, app.id, packRoles().rules.appealsHearing, input.heldOn, signal)

@@ -74,6 +74,7 @@ function boardOfAdjustment(
     directIssueAllowed: false,
     hearing: 'required',
     recordingRequired: false,
+    hearingHeldOnNoticedDate: true,
     appealRights: KY_APPEAL_RIGHTS.board,
   }
 }
@@ -100,6 +101,7 @@ function plat(
     directIssueAllowed: false,
     hearing: 'optional',
     recordingRequired: false,
+    hearingHeldOnNoticedDate: true,
     appealRights: KY_APPEAL_RIGHTS.commission,
   }
 }
@@ -190,6 +192,7 @@ export const KY_CLASSIFICATIONS: ProceedingClassification[] = [
     directIssueAllowed: false,
     hearing: 'required',
     recordingRequired: false,
+    hearingHeldOnNoticedDate: true,
     resubmissionBar: {
       appliesWhen: { option: 'map_amendment_resubmission_bar', is: true },
       months: 24,
