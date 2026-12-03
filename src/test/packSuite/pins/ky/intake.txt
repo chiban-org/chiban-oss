@@ -2,39 +2,39 @@
 Applicant sees | Submitted
 Application type | Building permit
 Completed | none
-Detail | The decision clock starts when the application is marked complete.
-Pending | The application has not been marked complete, so the decision clock has not started.
+Detail | Marking the application complete meets its completeness review date.
+Pending | The application has not been marked complete.
 Received | 2027-03-02
 Staff step | none
 ## Complete 2027-03-02
-Marked | Marked complete. The decision clock is running.
+Marked | Marked complete. The completeness review date is met.
 ## Filed 2027-06-30
 Applicant sees | Submitted
 Application type | Building permit
 Completed | none
-Detail | The decision clock starts when the application is marked complete.
-Pending | The application has not been marked complete, so the decision clock has not started.
+Detail | Marking the application complete meets its completeness review date.
+Pending | The application has not been marked complete.
 Received | 2027-06-30
 Staff step | none
 ## Complete 2027-06-30
-Marked | Marked complete. The decision clock is running.
+Marked | Marked complete. The completeness review date is met.
 ## Filed 2027-07-02
 Applicant sees | Submitted
 Application type | Building permit
 Completed | none
-Detail | The decision clock starts when the application is marked complete.
-Pending | The application has not been marked complete, so the decision clock has not started.
+Detail | Marking the application complete meets its completeness review date.
+Pending | The application has not been marked complete.
 Received | 2027-07-02
 Staff step | none
 ## Complete 2027-07-02
-Marked | Marked complete. The decision clock is running.
+Marked | Marked complete. The completeness review date is met.
 ## Filed 2027-07-03
 Applicant sees | Submitted
 Application type | Building permit
 Completed | none
-Detail | The decision clock starts when the application is marked complete.
-Pending | The application has not been marked complete, so the decision clock has not started.
+Detail | Marking the application complete meets its completeness review date.
+Pending | The application has not been marked complete.
 Received | 2027-07-03
 Staff step | none
 ## Complete 2027-07-03
-Marked | Marked complete. The decision clock is running.
+Marked | Marked complete. The completeness review date is met.
