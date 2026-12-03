@@ -8,6 +8,8 @@ import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { getVersion } from '@/features/config/store'
 import type { FeeScheduleBody } from '@/features/fees/feeSchema'
+import { overCompletionCap } from '@/features/fees/restrictionFeeLines'
+import { activePack } from '@/features/packs/registry'
 import type { OverrideStatus } from '@/features/parcels/aliasOverrides'
 import { err, ok, type Result } from '@/types/result'
 
@@ -31,7 +33,10 @@ export async function createFeeOverride(
   input: FeeOverrideInput,
   signal: AbortSignal,
 ): Promise<
-  Result<{ overrideId: string }, 'forbidden' | 'reason_required' | 'amount_required' | 'not_found'>
+  Result<
+    { overrideId: string },
+    'forbidden' | 'reason_required' | 'amount_required' | 'over_completion_cap' | 'not_found'
+  >
 > {
   signal.throwIfAborted()
   const allowed = await requireCapability(db, actor.userId, 'fee.override', signal)
@@ -39,6 +44,9 @@ export async function createFeeOverride(
   const reason = input.reason.trim()
   if (reason === '') return err('reason_required')
   if (input.kind === 'set_amount' && input.amountCents === undefined) return err('amount_required')
+  if (overCompletionCap(activePack().restrictionFee, input.feeCode, input.amountCents ?? 0)) {
+    return err('over_completion_cap')
+  }
   return await transactionResult(db, async (tx) => {
     const [app] = await tx
       .select({ id: applications.id })
