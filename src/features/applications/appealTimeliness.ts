@@ -30,7 +30,9 @@ function appealWindowRule(): ClockRule | null {
   return rule.kind === 'clock' ? rule : null
 }
 
-function appealedDecisionDate(input: AppealTimelinessInput): CivilDate | null {
+function appealedDecisionDate(
+  input: Pick<AppealTimelinessInput, 'form' | 'values'>,
+): CivilDate | null {
   const field = input.form.fields.find((f) => f.fact === 'appealedDecisionDate')
   const raw = field === undefined ? undefined : input.values[field.key]
   if (typeof raw !== 'string') return null
@@ -55,6 +57,27 @@ export function lateAppealWarning(input: AppealTimelinessInput): string | null {
   return `Filed after the appeal window closed on ${formatCivilDate(closes)}.`
 }
 
+async function appealFormOf(
+  db: DbOrTx,
+  app: ApplicationContext,
+  signal: AbortSignal,
+): Promise<FormBody | null> {
+  const version = await getVersion(db, app.pins.form, signal)
+  const form = version?.body as FormBody | undefined
+  if (form === undefined || !form.fields.some((f) => f.fact === 'appealedDecisionDate')) return null
+  return form
+}
+
+export async function loadAppealedDecisionDate(
+  db: DbOrTx,
+  app: ApplicationContext | null,
+  signal: AbortSignal,
+): Promise<CivilDate | null> {
+  if (app === null) return null
+  const form = await appealFormOf(db, app, signal)
+  return form === null ? null : appealedDecisionDate({ form, values: app.values })
+}
+
 export async function loadLateAppealWarning(
   db: DbOrTx,
   app: ApplicationContext | null,
@@ -62,9 +85,8 @@ export async function loadLateAppealWarning(
 ): Promise<string | null> {
   const rule = appealWindowRule()
   if (app === null || rule === null) return null
-  const version = await getVersion(db, app.pins.form, signal)
-  const form = version?.body as FormBody | undefined
-  if (form === undefined || !form.fields.some((f) => f.fact === 'appealedDecisionDate')) return null
+  const form = await appealFormOf(db, app, signal)
+  if (form === null) return null
   return lateAppealWarning({
     form,
     values: app.values,

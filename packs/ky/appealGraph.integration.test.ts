@@ -1,5 +1,7 @@
 import { KY_PACK } from '@packs/ky'
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { appealNodes } from '@/db/schema'
 import { addAdministrativeDecision } from '@/features/appeals/adminAppeals'
 import { addAppealNode } from '@/features/appeals/graph'
 import { adoptStarter } from '@/features/config/adoptStarter'
@@ -86,7 +88,34 @@ async function fileBoardAppeal(parentId: string, applicationId: string, on: stri
   )
 }
 
+async function untimelyOf(nodeId: string): Promise<boolean | undefined> {
+  const [row] = await handle.db.select().from(appealNodes).where(eq(appealNodes.id, nodeId))
+  return row?.untimely
+}
+
 describe('a Kentucky administrative appeal in the graph', () => {
+  it('counts the 30 days from the receipt of notice, not the decision date', async () => {
+    const decision = await decisionNode('2027-04-01')
+    const appeal = await fileBoardAppeal(
+      decision,
+      await appealApplication('2027-04-15'),
+      '2027-05-10',
+    )
+    if (!appeal.ok) throw new Error(appeal.error)
+    expect(await untimelyOf(appeal.value.nodeId)).toBe(false)
+  })
+
+  it('marks a filing more than 30 days after the receipt of notice untimely', async () => {
+    const decision = await decisionNode('2027-04-01')
+    const appeal = await fileBoardAppeal(
+      decision,
+      await appealApplication('2027-04-05'),
+      '2027-05-10',
+    )
+    if (!appeal.ok) throw new Error(appeal.error)
+    expect(await untimelyOf(appeal.value.nodeId)).toBe(true)
+  })
+
   it('lets the board vote on a filed appeal', async () => {
     const decision = await decisionNode('2027-04-01')
     const appeal = await fileBoardAppeal(
