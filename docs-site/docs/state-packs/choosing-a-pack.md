@@ -67,4 +67,4 @@ The Kentucky pack serves one city or one county. The staff pages cover its deadl
 
 ## The demo
 
-The demo reset seeds the fictional town that belongs to the active pack. Under `nh` that is the Town of Alder Pond. Under `me` it is the Town of Fernhollow, and the overlay file described in [dressing a demo as another town](../operations/demo-overlay.mdx) is not applied. [Demo mode](../operations/demo-mode.md) covers the rest.
+The demo reset seeds the fictional town that belongs to the active pack. Under `nh` that is the Town of Alder Pond. Under `me` it is the Town of Fernhollow, and the overlay file described in [dressing a demo as another town](../operations/demo-overlay.mdx) is not applied. Under `ky` it is the City of Larkhaven in Tessaly County, seeded with `CHIBAN_PACK=ky pnpm db:reset:demo`; the overlay file is not applied there either. [Demo mode](../operations/demo-mode.md) covers the rest.
