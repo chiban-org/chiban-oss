@@ -23,7 +23,7 @@ describe('ky pack', () => {
     expect(packById('ky')).toBe(KY_PACK)
     withPackForTest(KY_PACK, () => {
       expect(loadPack().id).toBe('ky')
-      expect(loadPack().version).toBe('0.11.0')
+      expect(loadPack().version).toBe('0.12.0')
     })
   })
 

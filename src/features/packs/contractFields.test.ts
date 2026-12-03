@@ -45,7 +45,7 @@ const PACKS: readonly [
   ['xx', () => XX_PACK, EXPECTED_LABELS.xx],
 ]
 
-describe('contract 0.11.0 pack fields', () => {
+describe('contract 0.12.0 pack fields', () => {
   for (const [id, load, expected] of PACKS) {
     describe(id, () => {
       it('carries the new labels', () => {
@@ -154,7 +154,7 @@ function factFields(pack: StatePack) {
   )
 }
 
-describe('contract 0.11.0 starter fields', () => {
+describe('contract 0.12.0 starter fields', () => {
   it('accepts the new fields and refuses a wrong type', () => {
     const me = packById('me')
     withPackForTest(me, () => {
