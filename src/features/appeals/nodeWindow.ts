@@ -6,6 +6,7 @@ import {
   PROJECT_FINAL_APPROVAL,
   ruleWaitsForFinalApproval,
 } from '@/features/appeals/projectFinality'
+import { classificationForRoutes, routesServing } from '@/features/appeals/routeClassification'
 import { significanceForRoutes, usesSignificance } from '@/features/appeals/routeSignificance'
 import {
   clockedWindowDue,
@@ -73,7 +74,8 @@ export async function nodeWindow(
   signal: AbortSignal,
   townCalendar?: TownCalendar,
 ): Promise<GraphNode['window']> {
-  const routes = windowRoutesFrom(node)
+  const fromNode = windowRoutesFrom(node)
+  const routes = routesServing(fromNode, await classificationForRoutes(db, node, fromNode, signal))
   const finality = await finalityForRoutes(db, node, routes, signal)
   const significant = usesSignificance(routes)
     ? await significanceForRoutes(db, node, routes, signal)

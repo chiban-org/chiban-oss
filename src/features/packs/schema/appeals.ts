@@ -24,6 +24,7 @@ export interface AppealRouteWhen {
 export interface AppealRoute {
   from: AppealNodeKind
   when?: AppealRouteWhen
+  excludedClassifications?: readonly string[]
   to: AppealNodeKind
   windowRuleKey: string | null
   citation: { label: string; url: string }

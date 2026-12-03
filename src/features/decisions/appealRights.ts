@@ -1,5 +1,6 @@
 import type { DbOrTx } from '@/db/client'
 import { isApprovingOutcome } from '@/features/appeals/projectFinality'
+import { routesServing } from '@/features/appeals/routeClassification'
 import { waitingText } from '@/features/appeals/windowStart'
 import { boardBehaviour } from '@/features/boards/boardFunctions'
 import { type LengthOf, resolvedLength } from '@/features/clocks/resolvedLength'
@@ -32,6 +33,7 @@ interface KnownFacts {
   outcome: Side | null
   significant: boolean | null
   originalOutcome: Side | null
+  classification: string | null
 }
 
 type Fit = 'no' | 'known' | 'conditional'
@@ -91,7 +93,10 @@ function specificity(when: AppealRoute['when']): number {
 }
 
 function routesFrom(kind: AppealNodeKind, facts: KnownFacts): StatedRoute[] {
-  const from = activePack().appealRoutes.filter((r) => r.from === kind)
+  const from = routesServing(
+    activePack().appealRoutes.filter((r) => r.from === kind),
+    facts.classification,
+  )
   const fits = new Map(from.map((r) => [r, fitOf(r.when, facts)]))
   const best = new Map<AppealNodeKind, AppealRoute>()
   for (const route of from) {
@@ -142,18 +147,39 @@ function sentenceOf(
     : `${rule.label}: ${window}`
 }
 
-function statedRoutes(
-  decisionKind: AppealNodeKind,
-  outcome: DecisionOutcome | null,
-  significant: boolean | null,
-): StatedRoute[] {
-  const side = sideOf(outcome)
-  const direct = routesFrom(decisionKind, { outcome: side, significant, originalOutcome: null })
+interface StatedDecision {
+  kind: AppealNodeKind
+  outcome: DecisionOutcome | null
+  significant: boolean | null
+  classification?: string | null
+}
+
+function statedRoutes(decision: StatedDecision): StatedRoute[] {
+  const side = sideOf(decision.outcome)
+  const classification = decision.classification ?? null
+  const direct = routesFrom(decision.kind, {
+    outcome: side,
+    significant: decision.significant,
+    originalOutcome: null,
+    classification,
+  })
   if (!direct.some(({ route }) => route.to === 'rehearing_motion')) return direct
   return [
     ...direct,
-    ...routesFrom('rehearing_outcome', { outcome: null, significant: null, originalOutcome: side }),
+    ...routesFrom('rehearing_outcome', {
+      outcome: null,
+      significant: null,
+      originalOutcome: side,
+      classification,
+    }),
   ]
+}
+
+function sentencesFor(decision: StatedDecision, lengths: ReadonlyMap<string, LengthOf>): string {
+  return statedRoutes(decision)
+    .map((stated) => sentenceOf(stated, lengths))
+    .filter((s): s is string => s !== null)
+    .join(' ')
 }
 
 export function appealRightsFromRoutes(
@@ -162,24 +188,21 @@ export function appealRightsFromRoutes(
   significant: boolean | null,
   lengths: ReadonlyMap<string, LengthOf> = new Map(),
 ): string {
-  return statedRoutes(decisionKind, outcome, significant)
-    .map((stated) => sentenceOf(stated, lengths))
-    .filter((s): s is string => s !== null)
-    .join(' ')
+  return sentencesFor({ kind: decisionKind, outcome, significant }, lengths)
 }
 
 export async function townAppealRightsFromRoutes(
   db: DbOrTx,
-  decision: { kind: AppealNodeKind; outcome: DecisionOutcome | null; significant: boolean | null },
+  decision: StatedDecision,
   signal: AbortSignal,
 ): Promise<string> {
   const lengths = new Map<string, LengthOf>()
-  for (const { route } of statedRoutes(decision.kind, decision.outcome, decision.significant)) {
+  for (const { route } of statedRoutes(decision)) {
     const rule = clockRule(route.windowRuleKey)
     if (rule !== null && 'fromSetting' in rule.length)
       lengths.set(rule.key, await resolvedLength(db, rule, signal))
   }
-  return appealRightsFromRoutes(decision.kind, decision.outcome, decision.significant, lengths)
+  return sentencesFor(decision, lengths)
 }
 
 export async function appealRightsForDecision(
@@ -189,5 +212,11 @@ export async function appealRightsForDecision(
   signal: AbortSignal,
 ): Promise<string> {
   const stated = appealRightsFor(classificationKey)
-  return stated === '' ? await townAppealRightsFromRoutes(db, decision, signal) : stated
+  return stated === ''
+    ? await townAppealRightsFromRoutes(
+        db,
+        { ...decision, classification: classificationKey },
+        signal,
+      )
+    : stated
 }

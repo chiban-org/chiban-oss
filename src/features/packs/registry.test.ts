@@ -78,6 +78,18 @@ describe('pack registry', () => {
     expect(named.filter((kind) => !declared.includes(kind))).toEqual([])
   })
 
+  it.each([
+    ['nh'],
+    ['me'],
+    ['ky'],
+    ['xx'],
+  ])('names only declared classifications in appeal route exclusions for %s', (id) => {
+    const pack = id === 'xx' ? XX_PACK : packById(id)
+    const declared = pack.manifest.classifications.map((c) => c.key)
+    const named = pack.appealRoutes.flatMap((r) => r.excludedClassifications ?? [])
+    expect(named.filter((key) => !declared.includes(key))).toEqual([])
+  })
+
   it('validates the overriding pack with the manifest schema', () => {
     const broken = { ...XX_PACK, manifest: { ...XX_PACK.manifest, rules: [] } }
     withPackForTest(broken, () => {

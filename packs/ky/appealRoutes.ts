@@ -6,6 +6,7 @@ const KRS_100_347 = krs(KY_STATUTE_IDS.krs100347)
 export const KY_APPEAL_ROUTES: AppealRoute[] = [
   {
     from: 'administrative_decision',
+    excludedClassifications: ['ky.bp_commercial', 'ky.bp_single_family', 'ky.electrical'],
     to: 'board_appeal',
     windowRuleKey: 'ky.appeal.admin_to_boa',
     citation: { label: 'KRS 100.261', url: krs(KY_STATUTE_IDS.krs100261) },

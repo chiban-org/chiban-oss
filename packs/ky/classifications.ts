@@ -23,6 +23,9 @@ import { KY_STATUTE_IDS, krs } from './urls'
 const BUILDING_OFFICIAL_APPEAL =
   'A decision of the building official on this permit may be appealed to the local appeals board where the city or county has appointed one, and otherwise directly to the Department of Housing, Buildings and Construction (KRS 198B.070(3), (5)). A decision of the local appeals board may be appealed only to the Department of Housing, Buildings and Construction (KRS 198B.070(4)).'
 
+const ELECTRICAL_APPEAL =
+  'A decision on this electrical permit is appealed as a building code decision: the electrical inspection applies the electrical standards of the Uniform State Building Code (KRS 227.480(4)) as part of the local building inspection program (KRS 198B.060(11)). The appeal goes to the local appeals board where the city or county has appointed one, and otherwise directly to the Department of Housing, Buildings and Construction (KRS 198B.070(3), (5)). A decision of the local appeals board may be appealed only to the Department of Housing, Buildings and Construction (KRS 198B.070(4)).'
+
 const MAP_AMENDMENT_RESTRICTION = KY_RESTRICTION_CLASSIFICATIONS['ky.map_amendment'] ?? {
   landUseRestriction: 'on_conditions',
   ruleKeys: [],
@@ -121,7 +124,7 @@ export const KY_CLASSIFICATIONS: ProceedingClassification[] = [
     directIssueAllowed: true,
     hearing: 'required',
     recordingRequired: false,
-    appealRights: BUILDING_OFFICIAL_APPEAL,
+    appealRights: ELECTRICAL_APPEAL,
   },
   {
     key: 'ky.bp_single_family',
