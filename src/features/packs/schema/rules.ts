@@ -184,6 +184,7 @@ export const NoticeRequirementRuleSchema = z.object({
     .default('before_hearing'),
   appliesWhen: LocalOptionConditionSchema.optional(),
   proofMethods: z.array(z.enum(PROOF_METHODS)).min(1).optional(),
+  proofMethodLabels: z.partialRecord(z.enum(PROOF_METHODS), z.string().min(1)).optional(),
   requiresPropertyLocation: z.literal(true).optional(),
   overridePolicy: OverridePolicySchema,
 })

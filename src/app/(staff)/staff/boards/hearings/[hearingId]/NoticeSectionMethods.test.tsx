@@ -45,6 +45,7 @@ function showForm(extra: Record<string, unknown> = {}) {
     checklist: [],
     itemChoices: [{ id: 'i1', label: 'Abutter notice' }],
     proofMethods: MAILED_METHODS,
+    proofMethodLabels: {},
     offersAdditionalNotice: false,
     signAttestations: [],
     documentChoices: [],
@@ -58,8 +59,8 @@ function showForm(extra: Record<string, unknown> = {}) {
   fireEvent.click(screen.getByText('Record proof of notice'))
 }
 
-function proofOptions(proofMethods: string[]): string[] {
-  showForm({ proofMethods })
+function proofOptions(proofMethods: string[], proofMethodLabels = {}): string[] {
+  showForm({ proofMethods, proofMethodLabels })
   const select = screen.getByLabelText(/^Proof( \*)?$/)
   return within(select)
     .getAllByRole('option')
@@ -76,6 +77,14 @@ describe('the proof choices on a hearing', () => {
       ...MAILED_CHOICES,
       'Sign posting',
     ])
+  })
+
+  it('names a method by the label the notice rule gives it', () => {
+    expect(
+      proofOptions(['first_class_mail', 'certificate_of_mailing'], {
+        certificate_of_mailing: 'Certificate of mailing signed by the commission secretary',
+      }),
+    ).toEqual(['First class mail', 'Certificate of mailing signed by the commission secretary'])
   })
 })
 

@@ -57,6 +57,10 @@ const MAIL: NoticeShape = {
   },
   leadRuleKey: KY_MA_MAIL_LEAD_KEY,
   proofMethods: ['certificate_of_mailing'],
+  proofMethodLabels: {
+    certificate_of_mailing:
+      'Certificate of mailing signed by the commission secretary or another commission officer (KRS 100.212(2))',
+  },
 }
 
 const SIGN: NoticeShape = {

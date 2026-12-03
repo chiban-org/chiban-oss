@@ -49,6 +49,9 @@ const MAIL: NoticeShape = {
   channel: 'first_class_mail',
   recipients: { roles: ['abutter_owner'] },
   leadRuleKey: XX_MA_MAIL_LEAD_KEY,
+  proofMethodLabels: {
+    certificate_of_mailing: 'Certificate of mailing signed by the commission secretary',
+  },
 }
 
 const SIGN: NoticeShape = {

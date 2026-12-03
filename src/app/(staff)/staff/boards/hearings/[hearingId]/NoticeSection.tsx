@@ -10,7 +10,7 @@ import { NoticeChecklist } from '@/components/notices/NoticeChecklist'
 import { CheckField, SelectField, TextField } from '@/components/staff/fields'
 import type { HearingView } from '@/features/hearings/views'
 import type { NoticeWork } from '@/features/notices/noticeWork'
-import { PROOF_METHOD_LABELS } from '@/features/notices/proofMethods'
+import { proofMethodLabelWith } from '@/features/notices/proofMethods'
 import { attestSignContinuityAction, recordProofAction } from '../actions'
 
 export function ProofForm({ view, today }: { view: NoticeWork; today: string }) {
@@ -36,7 +36,10 @@ export function ProofForm({ view, today }: { view: NoticeWork; today: string }) 
         <SelectField
           label="Proof"
           name="method"
-          options={view.proofMethods.map((m): [string, string] => [m, PROOF_METHOD_LABELS[m]])}
+          options={view.proofMethods.map((m): [string, string] => [
+            m,
+            proofMethodLabelWith(view.proofMethodLabels, m),
+          ])}
         />
         {view.offersAdditionalNotice ? (
           <CheckField

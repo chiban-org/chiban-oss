@@ -63,6 +63,22 @@ describe('the Kentucky map amendment data', () => {
   it('keeps a town office closure from moving the Circuit Court window', () =>
     expect(rule('ky.appeal.court').closureRelief).toBe(false))
 
+  it('says the certificate of mailing is signed by a commission officer on both mailed notices', () =>
+    expect(
+      KY_MA_NOTICES.filter((n) => n.proofMethodLabels !== undefined).map((n) => [
+        n.key,
+        n.proofMethodLabels,
+      ]),
+    ).toEqual(
+      ['ky.ma.notice.mail', 'ky.ma.notice.council_mail'].map((key) => [
+        key,
+        {
+          certificate_of_mailing:
+            'Certificate of mailing signed by the commission secretary or another commission officer (KRS 100.212(2))',
+        },
+      ]),
+    ))
+
   it('names Thomas in the 90-day clock text', () =>
     expect(rule('ky.ma.legislative').consequence.text).toContain('Thomas'))
 })

@@ -60,6 +60,9 @@ describe('the council hearing notices on the map amendment', () => {
       scheduled: true,
     })
     expect(listed?.work.proofMethods).toContain('sign_posting')
+    expect(listed?.work.proofMethodLabels).toEqual({
+      certificate_of_mailing: 'Certificate of mailing signed by the commission secretary',
+    })
     expect(listed?.work.documentChoices.map((c) => c.id)).toContain(sign)
     const status = await noticeStatus(handle.db, council.value.noticeSetId, signal)
     const proved = await recordProof(

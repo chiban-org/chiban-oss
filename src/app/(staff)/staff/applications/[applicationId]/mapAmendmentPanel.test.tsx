@@ -179,6 +179,7 @@ describe('the map amendment panel', () => {
             noticesNotRequired: false,
             itemChoices: [{ id: 'i1', label: 'Sign on the property' }],
             proofMethods: ['sign_posting'],
+            proofMethodLabels: {},
             offersAdditionalNotice: false,
             signAttestations: [],
             documentChoices: [{ id: 'd1', label: 'Sign photo' }],

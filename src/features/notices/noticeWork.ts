@@ -5,11 +5,8 @@ import { documents } from '@/db/schema'
 import { evidenceOf } from '@/features/documents/evidence'
 import { channelLabel } from '@/features/notices/channels'
 import { type NoticeStatus, noticeStatus } from '@/features/notices/noticeStatus'
-import {
-  type ProofMethod,
-  proofMethodLabel,
-  proofMethodsFor,
-} from '@/features/notices/proofMethods'
+import { packNoticeRule, proofLabelOf, proofLabelOverrides } from '@/features/notices/proofLabels'
+import { type ProofMethod, proofMethodsFor } from '@/features/notices/proofMethods'
 import { formatCivilDate } from '@/lib/formatDate'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 
@@ -20,6 +17,7 @@ export interface NoticeWork {
   noticesNotRequired: boolean
   itemChoices: { id: string; label: string }[]
   proofMethods: ProofMethod[]
+  proofMethodLabels: Partial<Record<ProofMethod, string>>
   offersAdditionalNotice: boolean
   signAttestations: { proofId: string; label: string }[]
   documentChoices: { id: string; label: string }[]
@@ -45,7 +43,10 @@ function checklistOf(status: NoticeStatus, input: NoticeWorkInput): ChecklistIte
       i.proof === null
         ? null
         : {
-            method: proofMethodLabel(i.proof.method),
+            method: proofLabelOf(
+              packNoticeRule(i.requirementKey, i.requirementVersion),
+              i.proof.method,
+            ),
             reference: i.proof.reference,
             effectiveOn: formatCivilDate(i.proof.effectiveOn),
           },
@@ -79,6 +80,9 @@ export async function loadNoticeWork(
       label: `${i.channel}${i.recipientName === null ? '' : `, ${i.recipientName}`}`,
     })),
     proofMethods: proofMethodsFor(status.items.map((i) => i.channel)),
+    proofMethodLabels: proofLabelOverrides(
+      status.items.flatMap((i) => packNoticeRule(i.requirementKey, i.requirementVersion) ?? []),
+    ),
     offersAdditionalNotice: status.items.some((i) => i.earliestOn !== null),
     signAttestations: status.items.flatMap((i) =>
       input.held && i.continuity === 'awaiting' && i.proof !== null

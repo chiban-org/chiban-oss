@@ -1,6 +1,7 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { checkAdjustment } from '@/features/clocks/adjustClock'
 import { keysSatisfiedByRecommendation } from '@/features/clocks/ruleEngine'
+import { proofLabelOf } from '@/features/notices/proofLabels'
 import { ruleAllowsProofMethod } from '@/features/notices/proofs'
 import { requiresPropertyLocation } from '@/features/notices/propertyLocation'
 import { clockRule, type FieldProbe, packRule, probe } from '@/features/packs/probes/probe'
@@ -25,6 +26,14 @@ export function recommendationProbes(): Record<string, FieldProbe> {
         ruleAllowsProofMethod(r, 'certified_mail'),
         ruleAllowsProofMethod(r, 'first_class_mail'),
       ],
+    }),
+    'notice_requirement.proofMethodLabels': probe<NoticeRequirementRule>({
+      base: () => noticeRule('nh.pb.notice_req.mail'),
+      mutate: (r) => ({
+        ...r,
+        proofMethodLabels: { certificate_of_mailing: 'Signed certificate' },
+      }),
+      observe: (r) => proofLabelOf(r, 'certificate_of_mailing'),
     }),
     'notice_requirement.requiresPropertyLocation': probe<NoticeRequirementRule>({
       base: () => noticeRule('nh.pb.notice_req.mail'),
