@@ -49,6 +49,8 @@ export const APPLICATION_FIELDS: readonly MergeField[] = [
   'application.issuedOn',
   'application.expiresOn',
   'application.description',
+  'application.currentZone',
+  'application.proposedZone',
   'parcel.displayId',
   'parcel.siteAddress',
   'parcel.ownerName',

@@ -5,6 +5,8 @@ export const MERGE_FIELDS = [
   'application.issuedOn',
   'application.expiresOn',
   'application.description',
+  'application.currentZone',
+  'application.proposedZone',
   'parcel.displayId',
   'parcel.siteAddress',
   'parcel.ownerName',

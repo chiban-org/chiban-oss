@@ -40,6 +40,8 @@ describe('Kentucky starter templates', () => {
     expect(sign.kind).toBe('letter')
     expect(sign.body.startsWith('ZONING CHANGE\n')).toBe(true)
     expect(sign.body).toContain('{{application.description}}')
+    expect(sign.body).toContain('Current zone: {{application.currentZone}}')
+    expect(sign.body).toContain('Proposed zone: {{application.proposedZone}}')
     expect(sign.body).toContain('Planning Commission telephone: {{town.phone}}')
     expect(sign.body).toMatch(/Date: _+/)
     expect(sign.body).toMatch(/Time: _+/)

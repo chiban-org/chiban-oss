@@ -1,7 +1,7 @@
 import type { TextTemplateBody } from '@/features/templates/templateSchema'
 
 export const KY_SIGN_TEXT =
-  'ZONING CHANGE\n\n{{application.description}}\n\nProperty: {{notice.propertyLocation}}\n\nApplicant {{party.applicant.name}}\n\nDate: ____\n\nTime: ____\n\nPlace: ____\n\nPlanning Commission telephone: {{town.phone}}\n\nFor staff: Print with ZONING CHANGE and the proposed change in letters 3 inches high and the date, time and place in letters at least 1 inch high, on durable material (KRS 100.212(1)).'
+  'ZONING CHANGE\n\n{{application.description}}\n\nCurrent zone: {{application.currentZone}}\n\nProposed zone: {{application.proposedZone}}\n\nProperty: {{notice.propertyLocation}}\n\nApplicant {{party.applicant.name}}\n\nDate: ____\n\nTime: ____\n\nPlace: ____\n\nPlanning Commission telephone: {{town.phone}}\n\nFor staff: Print with ZONING CHANGE and the proposed change in letters 3 inches high and the date, time and place in letters at least 1 inch high, on durable material (KRS 100.212(1)).'
 
 const HEARING_HEAD =
   '{{town.name}}\n\nNotice of {{hearing.kindPhrase}}\n\nDate of this notice: {{notice.issuedOn}}\n\nThe {{board.name}} will hold a {{hearing.kindPhrase}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}'
