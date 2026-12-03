@@ -12,6 +12,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import { citationOpenOn } from '@/features/citations/citationPlan'
 import {
   CASE_TRANSITIONS,
   noViolationAllowed,
@@ -107,6 +108,7 @@ export type SetStatusError =
   | 'stale_version'
   | 'reason_required'
   | 'finding_required'
+  | 'citation_open'
   | 'hold_active'
 
 async function holdActiveOn(tx: Tx, caseId: string): Promise<boolean> {
@@ -127,7 +129,8 @@ async function transitionBlock(
   if (STATUSES_SET_BY_THEIR_STEP.includes(to)) return 'invalid_transition'
   if (to === 'closed' && reason === '') return 'reason_required'
   if (to === 'resolved' || to === 'closed') {
-    return (await holdActiveOn(tx, caseId)) ? 'hold_active' : null
+    if (await holdActiveOn(tx, caseId)) return 'hold_active'
+    return (await citationOpenOn(tx, caseId)) ? 'citation_open' : null
   }
   if (to !== 'violation_found') return null
   const [found] = await tx

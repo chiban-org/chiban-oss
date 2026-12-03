@@ -10,7 +10,12 @@ import { openCase, setCaseStatus } from '@/features/enforcement/cases'
 import { applyCureProcedure } from '@/features/enforcement/cureNotices'
 import { recordFinding } from '@/features/enforcement/findings'
 import { planCaseWork } from '@/features/enforcement/workPlan'
-import type { ScenarioEnforcementCase } from '@/features/packs/schema'
+import type {
+  OrderProvisionKind,
+  ProvisionKindOfCase,
+  ScenarioCitationCase,
+  ScenarioEnforcementCase,
+} from '@/features/packs/schema'
 import { cureHelpers } from '@/test/cureFixtures'
 import {
   completeService,
@@ -20,6 +25,7 @@ import {
   judgmentFor,
 } from '@/test/enforcementFixtures'
 import { downloadObject } from '@/test/objectBytes'
+import { citationPath } from '@/test/packSuite/citationPath'
 import { atSuiteTime } from '@/test/packSuite/clock'
 import { type PinSection, renderPin } from '@/test/packSuite/pins'
 import { exposureRows, planRows } from '@/test/packSuite/renderCases'
@@ -57,7 +63,7 @@ export async function enforcementWorldOf(db: Db, world: SuiteWorld): Promise<Enf
 async function foundCase(
   db: Db,
   actor: Actor,
-  provisionKind: ScenarioEnforcementCase['provisionKind'],
+  provisionKind: ProvisionKindOfCase,
 ): Promise<string> {
   const { caseId } = must(
     await openCase(db, actor, { locationText: '14 Birch Lane' }, signal),
@@ -142,8 +148,9 @@ interface Drive {
 async function orderPath(
   { db, world, enforcement, c }: Drive,
   judgment: boolean,
+  provisionKind: OrderProvisionKind,
 ): Promise<{ caseId: string; heading: string; documentId: string | null }> {
-  const order = await issuedOrder(db, world.store, enforcement, { provisionKind: c.provisionKind })
+  const order = await issuedOrder(db, world.store, enforcement, { provisionKind })
   if (judgment) await judgmentFor(db, world.store, enforcement, order)
   else await completeService(db, world.store, enforcement, order, '2027-03-01')
   return {
@@ -176,6 +183,46 @@ async function curePath({ db, world, enforcement, c }: Drive, ruleKey: string, c
   }
 }
 
+function isCitationCase(c: ScenarioEnforcementCase): c is ScenarioCitationCase {
+  return c.procedure.kind === 'citation'
+}
+
+async function pathOf(
+  drive: Drive,
+  caseId: string,
+): Promise<{
+  caseId: string
+  heading: string
+  documentId: string | null
+  finalOrderDocumentId: string | null
+  steps: PinSection[]
+}> {
+  const { c } = drive
+  const steps: PinSection[] = []
+  if (isCitationCase(c)) {
+    const findingId = (
+      await detailOn(drive.db, drive.world.staff, caseId, c.planDates[0] as CivilDate)
+    ).findings[0]?.id
+    if (findingId === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'no finding to cite')
+    const snapshot = async (title: string, on: CivilDate) => {
+      const detail = await detailOn(drive.db, drive.world.staff, caseId, on)
+      steps.push({ title, rows: planRows(planOf(detail)), ordered: true })
+    }
+    const path = await citationPath(
+      { ...drive, planDates: c.planDates, provisionKind: c.provisionKind, snapshot },
+      c.procedure.branch,
+      caseId,
+      findingId,
+    )
+    return { ...path, steps }
+  }
+  const path =
+    c.procedure.kind === 'order'
+      ? await orderPath(drive, c.procedure.judgment, c.provisionKind)
+      : await curePath(drive, c.procedure.ruleKey, caseId)
+  return { ...path, finalOrderDocumentId: null, steps }
+}
+
 export async function enforcementPin(
   db: Db,
   world: SuiteWorld,
@@ -189,19 +236,23 @@ export async function enforcementPin(
     throw new AppError(ErrorIds.DB_INVARIANT, 'enforcement pins need a database with no case')
   }
   const enforcement = await enforcementWorldOf(db, world)
-  const { procedure } = c
   const drive = { db, world, enforcement, c }
   const beforeId = await foundCase(db, world.staff, c.provisionKind)
   const sections = await beforeSection(db, world.staff, beforeId, first)
-  const path =
-    procedure.kind === 'order'
-      ? await orderPath(drive, procedure.judgment)
-      : await curePath(drive, procedure.ruleKey, beforeId)
+  const path = await pathOf(drive, beforeId)
   sections.push({
     title: path.heading,
     rows: await documentRows(db, world, path.documentId),
     ordered: true,
   })
+  if (path.finalOrderDocumentId !== null) {
+    sections.push({
+      title: 'Final order',
+      rows: await documentRows(db, world, path.finalOrderDocumentId),
+      ordered: true,
+    })
+  }
+  sections.push(...path.steps)
   for (const date of [...c.planDates].sort()) {
     const detail = await detailOn(db, world.staff, path.caseId, date)
     sections.push({

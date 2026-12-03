@@ -32,6 +32,13 @@ export const EVERY_CASE_ABILITY: ReadonlySet<CaseActionKind> = new Set([
   'record_service',
   'record_court_step',
   'record_fine_payment',
+  'issue_citation',
+  'record_citation_response',
+  'schedule_citation_hearing',
+  'record_citation_hearing_notice',
+  'record_citation_hearing',
+  'record_final_order_notice',
+  'record_remedy_result',
 ])
 
 export function nextStepOf(plan: CaseWorkPlan): NextStep | null {

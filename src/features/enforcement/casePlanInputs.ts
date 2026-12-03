@@ -15,6 +15,7 @@ import {
   violationFindings,
   violationNotices,
 } from '@/db/schema'
+import { casePlanCitationsById } from '@/features/citations/citationPlan'
 import { buildOrderDetail } from '@/features/enforcement/caseDetail'
 import { remedyFactsFor, withRemedyFacts } from '@/features/enforcement/caseRemedies'
 import { casePlanCure, packHasCureRules } from '@/features/enforcement/cureRules'
@@ -132,6 +133,7 @@ export async function loadCasePlanInputs(
   const referralsBy = groupBy(referrals, (r) => r.caseId)
   const cureBy = groupBy(cureRows, (r) => r.caseId)
   const cureKeyBy = new Map(caseRows.map((r) => [r.id, r.cureRuleKey]))
+  const citationBy = await casePlanCitationsById(db, caseIds, today, signal)
   const stepsBy = groupBy(steps, (s) => s.orderId)
   const checksBy = groupBy(checks, (c) => c.orderId)
   const recipientsBy = groupBy(recipients, (r) => r.orderId)
@@ -167,6 +169,7 @@ export async function loadCasePlanInputs(
         casePlanCure(cureKeyBy.get(caseId) ?? null, cureBy.get(caseId) ?? []),
         remedyFacts.get(caseId),
       ),
+      citation: citationBy.get(caseId) ?? null,
     })
   }
   return inputs

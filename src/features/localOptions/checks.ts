@@ -1,6 +1,6 @@
 import type { ConfigIssue } from '@/features/config/kinds'
 import type { LocalOption, LocalOptionsDeclaration } from '@/features/packs/schema'
-import { normaliseLocalOptions } from './evaluate'
+import { conditionHolds, normaliseLocalOptions, optionOpen } from './evaluate'
 import type { LocalOptionsBody } from './schema'
 
 function optionIssue(option: LocalOption, value: unknown): string | null {
@@ -29,6 +29,17 @@ export function localOptionIssues(
     if (refused.has(constraint.option) || values[constraint.option] === constraint.mustBe) continue
     refused.add(constraint.option)
     issues.push({ path: `values.${constraint.option}`, message: constraint.refusal })
+  }
+  for (const option of decl.options) {
+    const requires = option.requires
+    if (requires === undefined || refused.has(option.key)) continue
+    if (!optionOpen(option, values[option.key] ?? null)) continue
+    if (conditionHolds(requires, values, decl)) continue
+    const parent = decl.options.find((candidate) => candidate.key === requires.option)
+    issues.push({
+      path: `values.${option.key}`,
+      message: `turn on "${parent?.label ?? requires.option}" first`,
+    })
   }
   return issues
 }

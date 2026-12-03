@@ -5,6 +5,7 @@ import {
   AgencyRecipientSchema,
   BoardTypeSchema,
   CeaseAndDesistRuleSchema,
+  CitationRuleSchema,
   CivilPenaltyRuleSchema,
   ClockRuleSchema,
   CodeEditionEntrySchema,
@@ -39,6 +40,7 @@ const KIND_SCHEMAS = {
   cease_and_desist: CeaseAndDesistRuleSchema,
   civil_penalty: CivilPenaltyRuleSchema,
   cure_notice: CureNoticeRuleSchema,
+  citation: CitationRuleSchema,
   classification: ProceedingClassificationSchema,
   code_edition: CodeEditionEntrySchema,
   record_series: RecordSeriesSchema,
@@ -84,6 +86,9 @@ describe('pack field consumers', () => {
         'code_edition.components.code',
         'local_option.gates.classifications',
         'local_option_constraint.refusal',
+        'citation.offers.provisionKinds',
+        'citation.responseBusinessDaysWhen.option',
+        'citation.texts.waiver',
       ]),
     )
   })

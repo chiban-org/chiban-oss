@@ -5,7 +5,14 @@ import type { SuitePack } from './suitePacks'
 
 export type CoverageRoute = 'run_out' | 'decisions' | 'permit' | 'enforcement' | 'records'
 
-const ENFORCEMENT_EVENTS = ['order_served', 'judgment_entered', 'cure_notice_sent']
+const ENFORCEMENT_EVENTS = [
+  'order_served',
+  'judgment_entered',
+  'cure_notice_sent',
+  'citation_issued',
+  'citation_hearing_scheduled',
+  'final_order_entered',
+]
 const RECORDS_EVENTS = ['rtk_request_received', 'rtk_time_statement']
 
 function latestByKey(rules: readonly PackRule[]): Map<string, PackRule> {
@@ -83,12 +90,24 @@ export function runOutRuleKeys(suite: SuitePack): string[] {
   return [...new Set(keys)].sort()
 }
 
+function citationRulesReached(suite: SuitePack, branch: 'default' | 'hearing_upheld'): string[] {
+  const rule = [...latestByKey(suite.pack.manifest.rules).values()].find(
+    (r) => r.kind === 'citation',
+  )
+  if (rule?.kind !== 'citation') return []
+  return branch === 'default'
+    ? [rule.responseRuleKey]
+    : [rule.responseRuleKey, rule.hearingNoticeRuleKey, rule.appealRuleKey]
+}
+
 export function enforcementRulesReached(suite: SuitePack): string[] {
   const keys = suite.scenarios.enforcement.flatMap((c) => {
     if (c.procedure.kind === 'cure') {
       const cure = ruleOfKind(suite, c.procedure.ruleKey, 'cure_notice')
       return cure === null ? [] : [cure.cureRuleKey]
     }
+    if (c.procedure.kind === 'citation') return citationRulesReached(suite, c.procedure.branch)
+    if (c.provisionKind !== 'zoning_ordinance' && c.provisionKind !== 'building_code') return []
     const order = ruleOfKind(suite, orderRuleKeyForKind(c.provisionKind), 'cease_and_desist')
     if (order === null) return []
     return c.procedure.judgment

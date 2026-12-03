@@ -1,6 +1,6 @@
 {
-  "id": "d40eada4-3bbf-4cf8-b054-9ed57ffb2e10",
-  "prevId": "528db918-5583-438d-ab38-9e4ed016c42d",
+  "id": "3a671c05-7caf-4886-b339-67e7994be2a0",
+  "prevId": "48aedeff-049f-44aa-89b0-b17e5b5627f1",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3250,6 +3250,418 @@
       },
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.citation_fine_schedule": {
+      "name": "citation_fine_schedule",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "offer_key": {
+          "name": "offer_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ordinance_section": {
+          "name": "ordinance_section",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fine_cents": {
+          "name": "fine_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "uncontested_fine_cents": {
+          "name": "uncontested_fine_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "contested_max_cents": {
+          "name": "contested_max_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "effective_from": {
+          "name": "effective_from",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "effective_to": {
+          "name": "effective_to",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "civil_offense_confirmed_by": {
+          "name": "civil_offense_confirmed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "civil_offense_confirmed_at": {
+          "name": "civil_offense_confirmed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "citation_fine_schedule_offer_idx": {
+          "name": "citation_fine_schedule_offer_idx",
+          "columns": [
+            {
+              "expression": "offer_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "citation_fine_schedule_one_model": {
+          "name": "citation_fine_schedule_one_model",
+          "value": "(\"citation_fine_schedule\".\"fine_cents\" > 0 and \"citation_fine_schedule\".\"uncontested_fine_cents\" is null and \"citation_fine_schedule\".\"contested_max_cents\" is null) or (\"citation_fine_schedule\".\"fine_cents\" is null and \"citation_fine_schedule\".\"uncontested_fine_cents\" > 0 and \"citation_fine_schedule\".\"contested_max_cents\" > \"citation_fine_schedule\".\"uncontested_fine_cents\")"
+        },
+        "citation_fine_schedule_dates": {
+          "name": "citation_fine_schedule_dates",
+          "value": "\"citation_fine_schedule\".\"effective_to\" is null or \"citation_fine_schedule\".\"effective_to\" > \"citation_fine_schedule\".\"effective_from\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.citations": {
+      "name": "citations",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "case_id": {
+          "name": "case_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "finding_id": {
+          "name": "finding_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fine_entry_id": {
+          "name": "fine_entry_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "number": {
+          "name": "number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rule_key": {
+          "name": "rule_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rule_version": {
+          "name": "rule_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'issued'"
+        },
+        "issued_on": {
+          "name": "issued_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "issued_at_minute": {
+          "name": "issued_at_minute",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "violator_name": {
+          "name": "violator_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "violator_address": {
+          "name": "violator_address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "offense_on": {
+          "name": "offense_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "offense_at_minute": {
+          "name": "offense_at_minute",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "facts": {
+          "name": "facts",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ordinance_section": {
+          "name": "ordinance_section",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fine_label": {
+          "name": "fine_label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fine_cents": {
+          "name": "fine_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "uncontested_fine_cents": {
+          "name": "uncontested_fine_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "contested_max_cents": {
+          "name": "contested_max_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "officer_id": {
+          "name": "officer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "officer_name": {
+          "name": "officer_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "service_method": {
+          "name": "service_method",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "violator_absent": {
+          "name": "violator_absent",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "posting_attempts": {
+          "name": "posting_attempts",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "delivered_to_official_name": {
+          "name": "delivered_to_official_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "delivered_to_official_on": {
+          "name": "delivered_to_official_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "response_due": {
+          "name": "response_due",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "response_kind": {
+          "name": "response_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "response_received_on": {
+          "name": "response_received_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "withdrawn_reason": {
+          "name": "withdrawn_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "document_id": {
+          "name": "document_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "row_version": {
+          "name": "row_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "citations_case_idx": {
+          "name": "citations_case_idx",
+          "columns": [
+            {
+              "expression": "case_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "citations_case_id_enforcement_cases_id_fk": {
+          "name": "citations_case_id_enforcement_cases_id_fk",
+          "tableFrom": "citations",
+          "tableTo": "enforcement_cases",
+          "columnsFrom": ["case_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "citations_finding_id_violation_findings_id_fk": {
+          "name": "citations_finding_id_violation_findings_id_fk",
+          "tableFrom": "citations",
+          "tableTo": "violation_findings",
+          "columnsFrom": ["finding_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "citations_fine_entry_id_citation_fine_schedule_id_fk": {
+          "name": "citations_fine_entry_id_citation_fine_schedule_id_fk",
+          "tableFrom": "citations",
+          "tableTo": "citation_fine_schedule",
+          "columnsFrom": ["fine_entry_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "citations_document_id_documents_id_fk": {
+          "name": "citations_document_id_documents_id_fk",
+          "tableFrom": "citations",
+          "tableTo": "documents",
+          "columnsFrom": ["document_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "citations_number_unique": {
+          "name": "citations_number_unique",
+          "nullsNotDistinct": false,
+          "columns": ["number"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "citations_minutes": {
+          "name": "citations_minutes",
+          "value": "\"citations\".\"issued_at_minute\" between 0 and 1439 and \"citations\".\"offense_at_minute\" between 0 and 1439"
+        },
+        "citations_absent_for_adult": {
+          "name": "citations_absent_for_adult",
+          "value": "\"citations\".\"service_method\" <> 'adult_on_premises' or \"citations\".\"violator_absent\""
+        },
+        "citations_attempts_for_posting": {
+          "name": "citations_attempts_for_posting",
+          "value": "\"citations\".\"service_method\" <> 'posting' or \"citations\".\"posting_attempts\" is not null"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.clock_adjustments": {
@@ -6856,13 +7268,13 @@
           "name": "court",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "docket": {
           "name": "docket",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "judgment_step_id": {
           "name": "judgment_step_id",
@@ -6876,11 +7288,17 @@
           "primaryKey": false,
           "notNull": false
         },
+        "citation_id": {
+          "name": "citation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "recorded_by": {
           "name": "recorded_by",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -6943,6 +7361,15 @@
           "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "enforcement_fines_citation_id_citations_id_fk": {
+          "name": "enforcement_fines_citation_id_citations_id_fk",
+          "tableFrom": "enforcement_fines",
+          "tableTo": "citations",
+          "columnsFrom": ["citation_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -6955,7 +7382,15 @@
         },
         "enforcement_fines_one_basis": {
           "name": "enforcement_fines_one_basis",
-          "value": "(\"enforcement_fines\".\"judgment_step_id\" is not null) <> (\"enforcement_fines\".\"counsel_outcome_id\" is not null)"
+          "value": "num_nonnulls(\"enforcement_fines\".\"judgment_step_id\", \"enforcement_fines\".\"counsel_outcome_id\", \"enforcement_fines\".\"citation_id\") = 1"
+        },
+        "enforcement_fines_court_named": {
+          "name": "enforcement_fines_court_named",
+          "value": "\"enforcement_fines\".\"citation_id\" is not null or (\"enforcement_fines\".\"court\" is not null and \"enforcement_fines\".\"docket\" is not null)"
+        },
+        "enforcement_fines_recorder": {
+          "name": "enforcement_fines_recorder",
+          "value": "\"enforcement_fines\".\"citation_id\" is not null or \"enforcement_fines\".\"recorded_by\" is not null"
         }
       },
       "isRLSEnabled": false
@@ -8312,152 +8747,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.follow_up_filings": {
-      "name": "follow_up_filings",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "application_id": {
-          "name": "application_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "clock_id": {
-          "name": "clock_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "filed_on": {
-          "name": "filed_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reference": {
-          "name": "reference",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "document_id": {
-          "name": "document_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "releases_filing_id": {
-          "name": "releases_filing_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "release_filed_on": {
-          "name": "release_filed_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "release_reference": {
-          "name": "release_reference",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "recorded_by": {
-          "name": "recorded_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "follow_up_filings_clock_idx": {
-          "name": "follow_up_filings_clock_idx",
-          "columns": [
-            {
-              "expression": "clock_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "follow_up_filings_application_idx": {
-          "name": "follow_up_filings_application_idx",
-          "columns": [
-            {
-              "expression": "application_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "follow_up_filings_application_id_applications_id_fk": {
-          "name": "follow_up_filings_application_id_applications_id_fk",
-          "tableFrom": "follow_up_filings",
-          "tableTo": "applications",
-          "columnsFrom": ["application_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "follow_up_filings_clock_id_clocks_id_fk": {
-          "name": "follow_up_filings_clock_id_clocks_id_fk",
-          "tableFrom": "follow_up_filings",
-          "tableTo": "clocks",
-          "columnsFrom": ["clock_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "follow_up_filings_release_shape": {
-          "name": "follow_up_filings_release_shape",
-          "value": "(\"follow_up_filings\".\"releases_filing_id\" is null) = (\"follow_up_filings\".\"release_filed_on\" is null) and (\"follow_up_filings\".\"release_filed_on\" is null) = (\"follow_up_filings\".\"release_reference\" is null)"
-        },
-        "follow_up_filings_release_kind": {
-          "name": "follow_up_filings_release_kind",
-          "value": "\"follow_up_filings\".\"kind\" = 'restriction_certificate' or \"follow_up_filings\".\"releases_filing_id\" is null"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.gate_overrides": {
@@ -13668,278 +13957,6 @@
       },
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.permit_review_hearings": {
-      "name": "permit_review_hearings",
-      "schema": "",
-      "columns": {
-        "review_id": {
-          "name": "review_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "meeting_id": {
-          "name": "meeting_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "notice_sent_on": {
-          "name": "notice_sent_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "notice_document_id": {
-          "name": "notice_document_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "board_decided_on": {
-          "name": "board_decided_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "report_true": {
-          "name": "report_true",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "no_steps_taken": {
-          "name": "no_steps_taken",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "authorizes_revocation": {
-          "name": "authorizes_revocation",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "findings": {
-          "name": "findings",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "official_acted_on": {
-          "name": "official_acted_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "official_action": {
-          "name": "official_action",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "scheduled_by": {
-          "name": "scheduled_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "permit_review_hearings_review_id_permit_reviews_id_fk": {
-          "name": "permit_review_hearings_review_id_permit_reviews_id_fk",
-          "tableFrom": "permit_review_hearings",
-          "tableTo": "permit_reviews",
-          "columnsFrom": ["review_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "permit_review_hearings_meeting_id_board_meetings_id_fk": {
-          "name": "permit_review_hearings_meeting_id_board_meetings_id_fk",
-          "tableFrom": "permit_review_hearings",
-          "tableTo": "board_meetings",
-          "columnsFrom": ["meeting_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "permit_review_hearings_authorization": {
-          "name": "permit_review_hearings_authorization",
-          "value": "\"permit_review_hearings\".\"authorizes_revocation\" is not true or (\"permit_review_hearings\".\"report_true\" is true and \"permit_review_hearings\".\"no_steps_taken\" is true)"
-        },
-        "permit_review_hearings_official": {
-          "name": "permit_review_hearings_official",
-          "value": "\"permit_review_hearings\".\"official_action\" is null or \"permit_review_hearings\".\"authorizes_revocation\" is true"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.permit_reviews": {
-      "name": "permit_reviews",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "application_id": {
-          "name": "application_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "clock_id": {
-          "name": "clock_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "result": {
-          "name": "result",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reviewed_on": {
-          "name": "reviewed_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "noncompliance": {
-          "name": "noncompliance",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "report_document_id": {
-          "name": "report_document_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reported_on": {
-          "name": "reported_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "landowner_copied_on": {
-          "name": "landowner_copied_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "requested_on": {
-          "name": "requested_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "satisfaction_facts": {
-          "name": "satisfaction_facts",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "recorded_by": {
-          "name": "recorded_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "permit_reviews_clock_idx": {
-          "name": "permit_reviews_clock_idx",
-          "columns": [
-            {
-              "expression": "clock_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "permit_reviews_application_idx": {
-          "name": "permit_reviews_application_idx",
-          "columns": [
-            {
-              "expression": "application_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "permit_reviews_application_id_applications_id_fk": {
-          "name": "permit_reviews_application_id_applications_id_fk",
-          "tableFrom": "permit_reviews",
-          "tableTo": "applications",
-          "columnsFrom": ["application_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "permit_reviews_clock_id_clocks_id_fk": {
-          "name": "permit_reviews_clock_id_clocks_id_fk",
-          "tableFrom": "permit_reviews",
-          "tableTo": "clocks",
-          "columnsFrom": ["clock_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "permit_reviews_report_shape": {
-          "name": "permit_reviews_report_shape",
-          "value": "(\"permit_reviews\".\"result\" = 'not_compliant') = (\"permit_reviews\".\"reported_on\" is not null and \"permit_reviews\".\"landowner_copied_on\" is not null and \"permit_reviews\".\"landowner_copied_on\" = \"permit_reviews\".\"reported_on\" and \"permit_reviews\".\"report_document_id\" is not null and \"permit_reviews\".\"noncompliance\" is not null)"
-        },
-        "permit_reviews_satisfied_shape": {
-          "name": "permit_reviews_satisfied_shape",
-          "value": "(\"permit_reviews\".\"result\" = 'permanently_satisfied') = (\"permit_reviews\".\"requested_on\" is not null and \"permit_reviews\".\"satisfaction_facts\" is not null)"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.document_text": {

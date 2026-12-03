@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { base } from './rules'
+import { LocalOptionConditionSchema } from './localOptions'
+import { base, CitationSchema } from './rules'
 
 export const RECIPIENT_ROLES = [
   'record_owner',
@@ -112,3 +113,46 @@ export const CureNoticeRuleSchema = z.object({
   overridePolicy: z.object({ policy: z.literal('fixed') }),
 })
 export type CureNoticeRule = z.infer<typeof CureNoticeRuleSchema>
+
+export const CITABLE_PROVISION_KINDS = [
+  'zoning_ordinance',
+  'permit_condition',
+  'approved_plan',
+  'board_decision',
+  'other_local_ordinance',
+] as const
+export const CITATION_SERVICE_METHODS = [
+  'personal',
+  'adult_on_premises',
+  'first_class_mail',
+  'posting',
+] as const
+
+export const CitationOfferSchema = z.object({
+  key: z.string().regex(/^[a-z][a-z0-9_]*$/),
+  label: z.string().min(1),
+  provisionKinds: z.array(z.enum(CITABLE_PROVISION_KINDS)).min(1),
+  when: z.array(LocalOptionConditionSchema),
+})
+export type CitationOffer = z.infer<typeof CitationOfferSchema>
+
+export const CitationRuleSchema = z.object({
+  ...base,
+  kind: z.literal('citation'),
+  offers: z.array(CitationOfferSchema).min(1),
+  responseRuleKey: z.string().min(1),
+  responseBusinessDaysWhen: LocalOptionConditionSchema.nullable(),
+  hearingNoticeRuleKey: z.string().min(1),
+  appealRuleKey: z.string().min(1),
+  serviceMethods: z.array(z.enum(CITATION_SERVICE_METHODS)).min(1),
+  civilOffenseCitation: CitationSchema,
+  texts: z.object({
+    waiver: z.string().min(1),
+    defaultOrder: z.string().min(1),
+    appealRights: z.string().min(1),
+  }),
+  overridePolicy: z.object({ policy: z.literal('fixed') }),
+})
+export type CitationRule = z.infer<typeof CitationRuleSchema>
+export type CitableProvisionKind = (typeof CITABLE_PROVISION_KINDS)[number]
+export type CitationServiceMethod = (typeof CITATION_SERVICE_METHODS)[number]

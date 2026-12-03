@@ -23,6 +23,13 @@ export type CaseAction =
   | { kind: 'record_service'; orderId: string; recipientId: string | null }
   | { kind: 'record_court_step'; orderId: string; step: CourtStepKind }
   | { kind: 'record_fine_payment'; fineId: string }
+  | { kind: 'issue_citation' }
+  | { kind: 'record_citation_response'; citationId: string }
+  | { kind: 'schedule_citation_hearing'; citationId: string }
+  | { kind: 'record_citation_hearing_notice'; hearingId: string }
+  | { kind: 'record_citation_hearing'; hearingId: string }
+  | { kind: 'record_final_order_notice'; finalOrderId: string }
+  | { kind: 'record_remedy_result'; finalOrderId: string }
 
 export type CaseActionKind = CaseAction['kind']
 
@@ -57,7 +64,15 @@ export interface CaseNowStep {
 }
 
 export interface CaseDue {
-  key: 'answer' | 'judgment_appeal' | 'corrective_action' | 'cure'
+  key:
+    | 'answer'
+    | 'judgment_appeal'
+    | 'corrective_action'
+    | 'cure'
+    | 'citation_response'
+    | 'citation_hearing_notice'
+    | 'citation_appeal'
+    | 'citation_remedy'
   label: string
   date: CivilDate
   daysLeft: number
@@ -89,12 +104,22 @@ export function actionKey(action: CaseAction): string {
       return `${action.kind}:${action.orderId}`
     case 'record_fine_payment':
       return `${action.kind}:${action.fineId}`
+    case 'record_citation_response':
+    case 'schedule_citation_hearing':
+      return `${action.kind}:${action.citationId}`
+    case 'record_citation_hearing_notice':
+    case 'record_citation_hearing':
+      return `${action.kind}:${action.hearingId}`
+    case 'record_final_order_notice':
+    case 'record_remedy_result':
+      return `${action.kind}:${action.finalOrderId}`
     case 'record_finding':
     case 'send_notice':
     case 'send_cure_notice':
     case 'place_hold':
     case 'file_civil_action':
     case 'draft_order':
+    case 'issue_citation':
       return action.kind
   }
 }

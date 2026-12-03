@@ -54,6 +54,8 @@ export function stubDetail(overrides: Record<string, unknown> = {}): CaseDetail 
     varianceValidity: 'not_required',
     reliance: null,
     fines: [],
+    citationNumbers: {},
+    citation: null,
     referrals: [],
     exposure: null,
     documents: [],

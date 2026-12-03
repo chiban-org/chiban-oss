@@ -1,6 +1,7 @@
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import type { CoreState } from '@/features/applications/states'
 import type { CivilDate } from '@/types/civilDate'
+import type { CitableProvisionKind } from './enforcement'
 import type { LocalOptionValues } from './localOptions'
 import type { StartEvent } from './rules'
 
@@ -65,12 +66,22 @@ export interface ScenarioRunOutCase {
 export type ScenarioProcedure =
   | { readonly kind: 'order'; readonly judgment: boolean }
   | { readonly kind: 'cure'; readonly ruleKey: string }
-export interface ScenarioEnforcementCase {
+  | { readonly kind: 'citation'; readonly branch: 'default' | 'hearing_upheld' }
+export type OrderProvisionKind = 'zoning_ordinance' | 'building_code'
+export interface ScenarioOrderCase {
   readonly label: string
-  readonly provisionKind: 'zoning_ordinance' | 'building_code'
-  readonly procedure: ScenarioProcedure
+  readonly provisionKind: OrderProvisionKind
+  readonly procedure: Exclude<ScenarioProcedure, { kind: 'citation' }>
   readonly planDates: readonly CivilDate[]
 }
+export interface ScenarioCitationCase {
+  readonly label: string
+  readonly provisionKind: CitableProvisionKind
+  readonly procedure: Extract<ScenarioProcedure, { kind: 'citation' }>
+  readonly planDates: readonly CivilDate[]
+}
+export type ScenarioEnforcementCase = ScenarioOrderCase | ScenarioCitationCase
+export type ProvisionKindOfCase = ScenarioEnforcementCase['provisionKind']
 export interface ScenarioBoardName {
   readonly kind: string
   readonly name: string

@@ -40,6 +40,26 @@ function HearingsSection({ view }: { view: MeetingView }) {
   )
 }
 
+const CITATION_HEARING_STATUS_TEXT = { scheduled: 'Scheduled', held: 'Held' } as const
+
+function CitationHearingsSection({ view }: { view: MeetingView }) {
+  return (
+    <section aria-labelledby="citation-hearings">
+      <h2 id="citation-hearings">Citation hearings</h2>
+      <ul className="list-none space-y-2 p-0">
+        {view.citationHearings.map((h) => (
+          <li key={`${h.caseId}-${h.citationNumber}`}>
+            <Link href={`/staff/enforcement/${h.caseId}`}>
+              {`Citation ${h.citationNumber}, case ${h.caseNumber}`}
+            </Link>
+            {`. ${CITATION_HEARING_STATUS_TEXT[h.status]}.`}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function packetStepOf(panel: PacketPanel | null): PacketStep {
   if (panel === null || !panel.state.needsWork) return null
   return panel.state.kind === 'changed' ? 'update' : 'prepare'
@@ -73,6 +93,13 @@ export default async function MeetingPage({ params }: { params: Promise<{ meetin
   const canApprove = await hasCapability(ctx.db, ctx.actor.userId, 'document.publish', ctx.signal)
   const sections = splitPanels([
     { empty: view.hearings.length === 0, node: <HearingsSection key="hearings" view={view} /> },
+    {
+      empty: false,
+      node:
+        view.citationHearings.length === 0 ? null : (
+          <CitationHearingsSection key="citation-hearings" view={view} />
+        ),
+    },
     {
       empty: view.agenda === null || view.agenda.items.length === 0,
       node: <AgendaSection key="agenda" view={view} />,

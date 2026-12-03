@@ -4,6 +4,7 @@ import { configKindDescription, configKindLabel } from '@/features/config/kindLa
 import { localOptionEditorModel, localOptionNoun } from '@/features/localOptions/editorModel'
 import { packById, withPackForTest } from '@/features/packs/registry'
 import { XX_PACK } from '@/test/packs/xx'
+import { XX_CITATION } from '@/test/packs/xx/citation'
 import { XX_CODE_OPTION, XX_NO_BUILDING_LOCAL_OPTIONS } from '@/test/packs/xx/localOptions'
 
 function fixedness(decl: Parameters<typeof localOptionEditorModel>[0]) {
@@ -74,5 +75,22 @@ describe('local option editor model', () => {
     expect(fixedness(packById('me').manifest.localOptions)).toEqual([
       ['values.building_code_choice', false],
     ])
+  })
+
+  it('carries help text and the parent option of a child option', () => {
+    const field = localOptionEditorModel(XX_CITATION.manifest.localOptions).find(
+      (f) => f.name === 'values.xx.code_board_zoning',
+    )
+    expect(field).toMatchObject({
+      help: 'Whether the code board may hear zoning citations is unsettled in Vellmora.',
+      requires: { label: 'The town has a code board' },
+    })
+  })
+
+  it.each(['nh', 'me'])('gives every %s option no help and no parent', (id) => {
+    for (const field of localOptionEditorModel(packById(id).manifest.localOptions)) {
+      if (field.kind === 'fact') continue
+      expect([field.name, field.help, field.requires]).toEqual([field.name, null, null])
+    }
   })
 })

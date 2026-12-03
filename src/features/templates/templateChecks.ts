@@ -47,6 +47,7 @@ export type TemplateCheck =
   | { disallowedMergeFields: string[] }
   | { missingLockedBlocks: string[] }
   | { unknownBlocks: string[] }
+  | { missingRequired: string[] }
 
 export function unknownTemplateFields(template: TemplateBody): string[] {
   const use = templateUse(template)
@@ -68,5 +69,14 @@ export function checkTemplate(template: TemplateBody): TemplateCheck | null {
   ])
   if (unknownBlocks.length > 0) return { unknownBlocks }
   const missing = kind.locked.filter((source) => !use.locked.includes(source))
-  return missing.length > 0 ? { missingLockedBlocks: [...missing] } : null
+  if (missing.length > 0) return { missingLockedBlocks: [...missing] }
+  const required = [
+    ...(kind.required?.fields ?? []).filter((name) => !use.fields.includes(name)),
+    ...(kind.required?.sections ?? []).filter((name) => !use.sections.includes(name)),
+  ]
+  return required.length > 0 ? { missingRequired: required } : null
+}
+
+export function completeTemplate(template: TemplateBody | null): TemplateBody | null {
+  return template !== null && checkTemplate(template) === null ? template : null
 }

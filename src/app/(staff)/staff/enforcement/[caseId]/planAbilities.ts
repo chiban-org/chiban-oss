@@ -17,6 +17,13 @@ export function caseAbilities(can: Can): Set<CaseActionKind> {
     ['record_service', can.service],
     ['record_court_step', can.service],
     ['record_fine_payment', can.collect],
+    ['issue_citation', can.manage],
+    ['record_citation_response', can.manage],
+    ['schedule_citation_hearing', can.manage],
+    ['record_citation_hearing_notice', can.manage],
+    ['record_citation_hearing', can.manage],
+    ['record_final_order_notice', can.manage],
+    ['record_remedy_result', can.manage],
   ]
   return new Set(granted.filter(([, allowed]) => allowed).map(([kind]) => kind))
 }

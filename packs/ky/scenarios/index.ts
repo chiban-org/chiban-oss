@@ -99,7 +99,14 @@ export const KY_SCENARIOS: PackScenarios = {
     ...KY_MA_RUN_OUT_CASES,
   ],
   windowsShownBy: { decisions: [], permit: [] },
-  enforcement: [],
+  enforcement: [
+    {
+      label: 'citation upheld at hearing',
+      provisionKind: 'other_local_ordinance',
+      procedure: { kind: 'citation', branch: 'hearing_upheld' },
+      planDates: dates('2027-03-05', '2027-03-30', '2027-04-30'),
+    },
+  ],
   records: {
     receivedOn: date('2026-10-30'),
     secondReceivedOn: date('2026-11-06'),

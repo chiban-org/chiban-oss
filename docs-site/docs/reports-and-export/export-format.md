@@ -717,6 +717,122 @@ References:
 - `final_inspection_id` refers to `inspections`
 - `document_id` refers to `documents`
 
+### citation_final_orders
+
+File: `data/citation_final_orders.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `citation_id`: uuid
+- `hearing_id`: uuid, nullable
+- `kind`: text
+- `entered_on`: date
+- `findings`: text, nullable
+- `fine_cents`: integer, nullable
+- `remedy_text`: text, nullable
+- `remedy_due_on`: date, nullable
+- `fine_if_not_remedied_cents`: integer, nullable
+- `remedy_result`: text, nullable
+- `remedy_result_on`: date, nullable
+- `appeal_waived`: boolean
+- `appeal_due`: jsonb, nullable
+- `appeal_filed_on`: date, nullable
+- `notice_sent_on`: date, nullable
+- `notice_method`: text, nullable
+- `document_id`: uuid, nullable
+- `superseded_at`: timestamp with time zone, nullable
+- `superseded_reason`: text, nullable
+- `entered_by`: uuid, nullable
+- `created_at`: timestamp with time zone
+
+References:
+- `citation_id` refers to `citations`
+- `hearing_id` refers to `citation_hearings`
+- `document_id` refers to `documents`
+
+### citation_fine_schedule
+
+File: `data/citation_fine_schedule.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `offer_key`: text
+- `ordinance_section`: text
+- `label`: text
+- `fine_cents`: integer, nullable
+- `uncontested_fine_cents`: integer, nullable
+- `contested_max_cents`: integer, nullable
+- `effective_from`: date
+- `effective_to`: date, nullable
+- `civil_offense_confirmed_by`: uuid
+- `civil_offense_confirmed_at`: timestamp with time zone
+- `created_by`: uuid
+- `created_at`: timestamp with time zone
+
+### citation_hearings
+
+File: `data/citation_hearings.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `citation_id`: uuid
+- `meeting_id`: uuid
+- `status`: text
+- `notice_due`: jsonb
+- `notice_sent_on`: date, nullable
+- `notice_method`: text, nullable
+- `noticed_starts_at_minute`: integer, nullable
+- `noticed_location`: text, nullable
+- `appeared`: boolean, nullable
+- `scheduled_by`: uuid
+- `created_at`: timestamp with time zone
+
+References:
+- `citation_id` refers to `citations`
+- `meeting_id` refers to `board_meetings`
+
+### citations
+
+File: `data/citations.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_id`: uuid
+- `finding_id`: uuid
+- `fine_entry_id`: uuid
+- `number`: text
+- `rule_key`: text
+- `rule_version`: integer
+- `status`: text
+- `issued_on`: date
+- `issued_at_minute`: integer
+- `violator_name`: text
+- `violator_address`: text
+- `offense_on`: date
+- `offense_at_minute`: integer
+- `facts`: text
+- `ordinance_section`: text
+- `fine_label`: text
+- `fine_cents`: integer, nullable
+- `uncontested_fine_cents`: integer, nullable
+- `contested_max_cents`: integer, nullable
+- `officer_id`: uuid
+- `officer_name`: text
+- `service_method`: text
+- `violator_absent`: boolean
+- `posting_attempts`: text, nullable
+- `delivered_to_official_name`: text
+- `delivered_to_official_on`: date
+- `response_due`: jsonb
+- `response_kind`: text, nullable
+- `response_received_on`: date, nullable
+- `withdrawn_reason`: text, nullable
+- `document_id`: uuid, nullable
+- `row_version`: integer
+- `created_at`: timestamp with time zone
+
+References:
+- `case_id` refers to `enforcement_cases`
+- `finding_id` refers to `violation_findings`
+- `fine_entry_id` refers to `citation_fine_schedule`
+- `document_id` refers to `documents`
+
 ### clock_adjustments
 
 File: `data/clock_adjustments.ndjson`. Ordered by id.
@@ -1260,11 +1376,12 @@ File: `data/enforcement_fines.ndjson`. Ordered by id.
 - `rule_key`: text, nullable
 - `amount_cents`: integer
 - `imposed_on`: date
-- `court`: text
-- `docket`: text
+- `court`: text, nullable
+- `docket`: text, nullable
 - `judgment_step_id`: uuid, nullable
 - `counsel_outcome_id`: uuid, nullable
-- `recorded_by`: uuid
+- `citation_id`: uuid, nullable
+- `recorded_by`: uuid, nullable
 - `created_at`: timestamp with time zone
 
 References:
@@ -1272,6 +1389,7 @@ References:
 - `order_id` refers to `enforcement_orders`
 - `judgment_step_id` refers to `order_court_steps`
 - `counsel_outcome_id` refers to `counsel_outcomes`
+- `citation_id` refers to `citations`
 
 ### enforcement_notes
 

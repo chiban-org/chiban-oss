@@ -12,6 +12,7 @@ export interface BoardBehaviour {
   publishesNoticeByDefault: boolean
   approvalsReadGranted: boolean
   keepsMeetings: boolean
+  holdsCitationHearings: boolean
   sortOrder: number
 }
 
@@ -26,6 +27,7 @@ export const BOARD_FUNCTION_BEHAVIOUR: Readonly<Record<BoardFunction, BoardBehav
     publishesNoticeByDefault: false,
     approvalsReadGranted: false,
     keepsMeetings: true,
+    holdsCitationHearings: false,
     sortOrder: 0,
   },
   appeals: {
@@ -38,6 +40,7 @@ export const BOARD_FUNCTION_BEHAVIOUR: Readonly<Record<BoardFunction, BoardBehav
     publishesNoticeByDefault: true,
     approvalsReadGranted: true,
     keepsMeetings: true,
+    holdsCitationHearings: false,
     sortOrder: 1,
   },
   advisory: {
@@ -50,6 +53,7 @@ export const BOARD_FUNCTION_BEHAVIOUR: Readonly<Record<BoardFunction, BoardBehav
     publishesNoticeByDefault: false,
     approvalsReadGranted: false,
     keepsMeetings: true,
+    holdsCitationHearings: false,
     sortOrder: 2,
   },
   legislative: {
@@ -62,7 +66,21 @@ export const BOARD_FUNCTION_BEHAVIOUR: Readonly<Record<BoardFunction, BoardBehav
     publishesNoticeByDefault: false,
     approvalsReadGranted: false,
     keepsMeetings: false,
+    holdsCitationHearings: false,
     sortOrder: 3,
+  },
+  enforcement: {
+    decidesApplications: false,
+    holdsHearings: false,
+    hasFilingLead: false,
+    uniquePerTown: true,
+    acceptanceBeforeHearing: false,
+    hearsAppeals: false,
+    publishesNoticeByDefault: false,
+    approvalsReadGranted: false,
+    keepsMeetings: true,
+    holdsCitationHearings: true,
+    sortOrder: 4,
   },
 }
 

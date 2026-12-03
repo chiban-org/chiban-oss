@@ -8,6 +8,7 @@ import { KY_RECORD_SERIES, KY_RECORD_SERIES_DEFAULTS } from '@packs/ky/recordSer
 import { KY_ROLES } from '@packs/ky/roles'
 import { BOARD_OF_ADJUSTMENT_RULES } from '@packs/ky/rules/boardOfAdjustment'
 import { KY_FOLLOW_UP_RULES } from '@packs/ky/rules/followUps'
+import { KY_CITATION_RULES } from '@packs/ky/rules/citations'
 import { KY_MA_CLOCKS } from '@packs/ky/rules/mapAmendment'
 import { KY_MA_NOTICE_LEADS, KY_MA_NOTICES } from '@packs/ky/rules/mapAmendmentNotices'
 import { KY_PERMIT_REVIEW_RULES } from '@packs/ky/rules/permitReview'
@@ -25,6 +26,7 @@ export const KY_PACK_MANIFEST: PackManifest = {
     ...KY_MA_NOTICES,
     ...KY_FOLLOW_UP_RULES,
     ...KY_PERMIT_REVIEW_RULES,
+    ...KY_CITATION_RULES,
   ],
   classifications: KY_CLASSIFICATIONS,
   codeEditions: KY_CODE_EDITIONS,

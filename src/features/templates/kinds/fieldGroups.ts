@@ -31,6 +31,8 @@ const GROUP_OF_PREFIX: ReadonlyMap<string, string> = new Map([
   ['rtk', 'Request'],
   ['receipt', 'Receipt'],
   ['packet', 'Packet'],
+  ['citation', 'Citation'],
+  ['finalOrder', 'Final order'],
 ])
 
 const TOWN_GROUP = 'Town and signers'

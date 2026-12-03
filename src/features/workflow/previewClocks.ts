@@ -54,6 +54,9 @@ function eventPlacement(
     case 'order_served':
     case 'cure_notice_sent':
     case 'judgment_entered':
+    case 'citation_issued':
+    case 'citation_hearing_scheduled':
+    case 'final_order_entered':
     case 'rtk_request_received':
     case 'rtk_time_statement':
     case 'review_hearing_scheduled':

@@ -1,0 +1,162 @@
+## Before the procedure
+Exposure | none
+Summary | Waiting on: Town. Send a notice of violation.
+Now | Send a notice of violation | Send a notice of violation | Town | none
+Due | none
+Before the order is issued | Finding recorded | done | 
+Before the order is issued | Notice of violation sent | open | 
+Before the order is issued | Receipt of the notice recorded | open | Penalty accrual starts when written notice is received.
+Before the order is issued | Order drafted | open | 
+Before the order is issued | Order issued | open | Only an officer on record as designated by the town can issue the order.
+Held | none
+Queue | Town: send a notice of violation
+## Citation
+Town of Kestrel Hollow
+
+Citation
+
+CT-2027-0001
+
+Citation number
+CT-2027-0001
+
+Issued
+March 5, 2027 at 10:00 AM
+
+To
+Robin Renter
+
+Address
+14 Birch Lane
+
+Date and time of the
+offense
+
+March 4, 2027 at 9:00 AM
+
+Property
+14 Birch Lane
+
+Ordinance section
+Town Ordinance Section 12
+
+Code enforcement officer
+Ira Inspector
+
+Facts of the offense
+
+Two junked vehicles were kept in the front yard.
+
+Fines
+
+Fine: $100.00. This is also the most the board may impose if you contest it.
+
+How to pay or ask for a hearing
+
+By March 12, 2027, pay the fine of $100.00 or ask in writing for a hearing before the Vellmora Code
+Board. Deliver the payment or request to Dana Clerk.
+
+Not paying or contesting in time waives the hearing and the appeal.
+
+Ira Inspector
+Code Enforcement Officer
+
+Page 1 of 1
+
+
+## Final order
+Town of Kestrel Hollow
+
+Final order
+
+CT-2027-0001
+
+Citation number
+CT-2027-0001
+
+To
+Robin Renter
+
+Address
+14 Birch Lane
+
+Ordinance section
+Town Ordinance Section 12
+
+Entered
+March 30, 2027
+
+Outcome
+The citation is upheld.
+
+Fine
+$100.00
+
+Remedy
+None
+
+Remedy due
+None
+
+Findings
+
+Two junked vehicles were kept in the front yard.
+
+You may appeal to the Vellmora court within 30 days.
+
+Page 1 of 1
+
+
+## Plan after the citation is issued
+Summary | Waiting on: Respondent (Robin Renter). Pay the fine or ask for a hearing. Response due March 12, 2027, 7 days left.
+Now | Pay the fine or ask for a hearing | Pay the fine or ask for a hearing | Respondent (Robin Renter) | none
+Due | Response due | 2027-03-12 | 7
+Before the order is issued | Finding recorded | done | 
+Before the order is issued | Notice of violation sent | open | 
+Before the order is issued | Receipt of the notice recorded | open | Penalty accrual starts when written notice is received.
+Before the order is issued | Order drafted | open | 
+Before the order is issued | Order issued | open | Only an officer on record as designated by the town can issue the order.
+Held | none
+## Plan after the hearing is scheduled
+Summary | Waiting on: Town. Send the hearing notice. Hearing notice due March 23, 2027, 18 days left.
+Now | Send the hearing notice | Send the hearing notice | Town | none
+Due | Hearing notice due | 2027-03-23 | 18
+Before the order is issued | Finding recorded | done | 
+Before the order is issued | Notice of violation sent | open | 
+Before the order is issued | Receipt of the notice recorded | open | Penalty accrual starts when written notice is received.
+Before the order is issued | Order drafted | open | 
+Before the order is issued | Order issued | open | Only an officer on record as designated by the town can issue the order.
+Held | none
+## Plan on 2027-03-05
+Summary | Waiting on: Town. Record the fine payment. Court appeal window ends April 29, 2027, 55 days left.
+Now | Record the fine payment | Record the fine payment | Town | none
+Due | Court appeal window ends | 2027-04-29 | 55
+Before the order is issued | Finding recorded | done | 
+Before the order is issued | Notice of violation sent | open | 
+Before the order is issued | Receipt of the notice recorded | open | Penalty accrual starts when written notice is received.
+Before the order is issued | Order drafted | open | 
+Before the order is issued | Order issued | open | Only an officer on record as designated by the town can issue the order.
+Held | none
+Exposure | none
+## Plan on 2027-03-30
+Summary | Waiting on: Town. Record the fine payment. Court appeal window ends April 29, 2027, 30 days left.
+Now | Record the fine payment | Record the fine payment | Town | none
+Due | Court appeal window ends | 2027-04-29 | 30
+Before the order is issued | Finding recorded | done | 
+Before the order is issued | Notice of violation sent | open | 
+Before the order is issued | Receipt of the notice recorded | open | Penalty accrual starts when written notice is received.
+Before the order is issued | Order drafted | open | 
+Before the order is issued | Order issued | open | Only an officer on record as designated by the town can issue the order.
+Held | none
+Exposure | none
+## Plan on 2027-04-30
+Summary | Waiting on: Town. Record the fine payment.
+Now | Record the fine payment | Record the fine payment | Town | none
+Due | none
+Before the order is issued | Finding recorded | done | 
+Before the order is issued | Notice of violation sent | open | 
+Before the order is issued | Receipt of the notice recorded | open | Penalty accrual starts when written notice is received.
+Before the order is issued | Order drafted | open | 
+Before the order is issued | Order issued | open | Only an officer on record as designated by the town can issue the order.
+Held | none
+Exposure | none

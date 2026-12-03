@@ -42,6 +42,7 @@ export type PublishError =
   | { disallowedMergeFields: string[] }
   | { missingLockedBlocks: string[] }
   | { unknownBlocks: string[] }
+  | { missingRequired: string[] }
   | { unknownFieldRefs: string[] }
   | { finalChecklistCount: number }
   | { workflowIssues: WorkflowIssue[] }

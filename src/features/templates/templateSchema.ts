@@ -18,6 +18,8 @@ export const TEMPLATE_KINDS = [
   'trc_summary',
   'permit_decision_letter',
   'incomplete_notice',
+  'citation',
+  'citation_final_order',
 ] as const
 export type TemplateKind = (typeof TEMPLATE_KINDS)[number]
 

@@ -37,6 +37,18 @@ function Citation({ citation }: { citation: { label: string; url: string | null 
   )
 }
 
+function Guidance({ field }: { field: LocalOptionField }) {
+  if (field.kind === 'fact') return null
+  return (
+    <>
+      {field.help !== null && <p className="text-sm text-muted-foreground">{field.help}</p>}
+      {field.requires !== null && (
+        <p className="text-sm text-muted-foreground">Needs: {field.requires.label}</p>
+      )}
+    </>
+  )
+}
+
 export function LocalOptionsEditor({ body, onChange, errors }: Props) {
   const model = useEditorContext().localOptions ?? []
   const setValue = (key: string, value: LocalOptionValue) =>
@@ -56,6 +68,7 @@ export function LocalOptionsEditor({ body, onChange, errors }: Props) {
                   checked={body.values[key] === true}
                   onChange={(checked) => setValue(key, checked)}
                 />
+                <Guidance field={field} />
                 <Citation citation={field.citation} />
               </>
             )}
@@ -77,6 +90,7 @@ export function LocalOptionsEditor({ body, onChange, errors }: Props) {
                     onChange={(e) => setValue(key, e.target.value === NONE ? null : e.target.value)}
                   />
                 )}
+                <Guidance field={field} />
                 <Citation citation={field.citation} />
               </>
             )}

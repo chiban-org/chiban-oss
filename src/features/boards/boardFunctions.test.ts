@@ -5,11 +5,13 @@ import {
   functionOfBoard,
   isPackBoardKind,
 } from '@/features/boards/boardFunctions'
+import { boardDecidesApplications } from '@/features/boards/townBoards'
 import { packById, withPackForTest } from '@/features/packs/registry'
 import { PackManifestSchema } from '@/features/packs/schema'
 import { functionBoardAbbrev } from '@/features/packs/vocabulary'
 import { signerRoleLabels } from '@/features/town/signerRoleLabels'
 import { XX_PACK } from '@/test/packs/xx'
+import { XX_WITH_CODE_BOARD } from '@/test/packs/xx/citation'
 
 function pick(b: ReturnType<typeof boardBehaviour>) {
   return {
@@ -90,6 +92,32 @@ describe('board functions', () => {
       ),
     ).toContain(
       'classification xx.board_variance names board tree_council, which does not decide applications',
+    )
+  })
+  it('gives the enforcement function its behaviour', () =>
+    withPackForTest(XX_WITH_CODE_BOARD, () => {
+      expect(boardBehaviour('code_board')).toMatchObject({
+        decidesApplications: false,
+        holdsHearings: false,
+        uniquePerTown: true,
+        hearsAppeals: false,
+        holdsCitationHearings: true,
+      })
+      expect(boardBehaviour('land_board').holdsCitationHearings).toBe(false)
+      expect(boardDecidesApplications('code_board')).toBe(false)
+    }))
+
+  it('refuses a classification decided by an enforcement board type', () => {
+    const data = XX_WITH_CODE_BOARD.manifest
+    const classifications = data.classifications.map((c) =>
+      c.key === 'xx.board_variance' ? { ...c, boardKind: 'code_board' } : c,
+    )
+    expect(
+      PackManifestSchema.safeParse({ ...data, classifications }).error?.issues.map(
+        (i) => i.message,
+      ),
+    ).toContain(
+      'classification xx.board_variance names board code_board, which does not decide applications',
     )
   })
 })

@@ -6,6 +6,7 @@ import type {
   violationFindings,
   violationNotices,
 } from '@/db/schema'
+import type { CasePlanCitation } from '@/features/citations/citationPlan'
 import type { SubjectDue } from '@/features/clocks/subjectDue'
 import type { CasePlanCure } from '@/features/enforcement/cureRules'
 import type { MotionBlock } from '@/features/enforcement/motionGate'
@@ -49,9 +50,14 @@ export interface CasePlanInput {
   notices: readonly (Pick<typeof violationNotices.$inferSelect, 'id' | 'receivedOn'> &
     Partial<Pick<typeof violationNotices.$inferSelect, 'correctBy'>>)[]
   orders: readonly CasePlanOrder[]
-  fines: readonly { row: Pick<typeof enforcementFines.$inferSelect, 'id'>; dueCents: number }[]
+  fines: readonly {
+    row: Pick<typeof enforcementFines.$inferSelect, 'id'> &
+      Partial<Pick<typeof enforcementFines.$inferSelect, 'citationId'>>
+    dueCents: number
+  }[]
   referrals: readonly { outcomes: readonly { kind: string }[] }[]
   cure?: CasePlanCure | null
+  citation?: CasePlanCitation | null
 }
 
 export interface CasePlanExtras {

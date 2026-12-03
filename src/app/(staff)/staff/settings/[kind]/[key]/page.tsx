@@ -40,6 +40,7 @@ import { documentKindLabel, getEditorState, labelOfBody } from '@/features/confi
 import { loadFormBuilderData } from '@/features/forms/formBuilderData'
 import { loadTownProfile } from '@/features/pdf/documentFrame'
 import { listReviewerChoices } from '@/features/reviews/reviewerView'
+import { templateKindsForPack } from '@/features/templates/kinds/packTemplateKinds'
 import { getTownSettings } from '@/features/town/settings'
 import { recordStaffContext, type StaffContext } from '@/server/requireStaff'
 import {
@@ -108,6 +109,7 @@ async function builderContextFor(
     ...options.base,
     template: {
       kindLocked: options.published,
+      kinds: templateKindsForPack(),
       townName: options.townName,
       profile: await loadTownProfile(ctx.db, ctx.signal),
       samplesAction: templateSamplesAction,

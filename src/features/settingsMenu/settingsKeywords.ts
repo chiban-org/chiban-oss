@@ -6,6 +6,10 @@ export const SETTINGS_KEYWORDS: ReadonlyMap<string, string> = new Map([
   ['/staff/settings/records', 'open records right to know residency statement requester resident'],
   ['/staff/settings/office-closures', 'snow day closed holiday closure office hours deadlines'],
   [
+    '/staff/settings/citation-fines',
+    'code enforcement board citation fine schedule civil offense ordinance',
+  ],
+  [
     '/staff/settings/parcel-id-formats',
     'parcel id map lot cama gis assessor number digits width import display identifier',
   ],

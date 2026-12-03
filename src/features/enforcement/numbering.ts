@@ -5,7 +5,7 @@ import { type CivilDate, civilYear } from '@/types/civilDate'
 
 export async function nextEnforcementNumber(
   tx: Tx,
-  prefix: 'EC' | 'CP' | 'CD',
+  prefix: 'EC' | 'CP' | 'CD' | 'CT',
   now: Date,
   signal: AbortSignal,
 ): Promise<{ number: string; today: CivilDate }> {

@@ -35,6 +35,8 @@ const COPY: Record<string, string> = {
   counsel_notice_required:
     'Send a notice of violation or a cure notice before referring the case to counsel.',
   hold_active: 'Release the enforcement hold before resolving or closing the case.',
+  citation_open:
+    'Finish the citation first. A citation still waits for payment or a hearing, or its final order has not been sent.',
   case_closed: 'This case is closed, so this can no longer be changed.',
   stay_not_applicable: 'An appeal does not stop enforcement here, so there is nothing to record.',
   stayed:

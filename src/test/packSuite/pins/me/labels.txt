@@ -78,12 +78,15 @@ start event | Application accepted as complete
 start event | Application completed
 start event | Application received
 start event | Board vote
+start event | Citation hearing scheduled
+start event | Citation issued
 start event | Commission tie vote
 start event | Cure notice sent
 start event | Decision filed
 start event | Final action taken
 start event | Final approval
 start event | Final municipal approval of the project
+start event | Final order entered
 start event | Final written approval
 start event | Hearing held
 start event | Judgment entered

@@ -6,6 +6,7 @@ import { functionBoardAbbrev } from '@/features/packs/vocabulary'
 import { formatCivilDate } from '@/lib/formatDate'
 import { noticeOfViolationSent } from './noticeRequirement'
 import { orderAvailableForFindings } from './orderAvailability'
+import { citationStep } from './workPlanCitation'
 import { cureStep } from './workPlanCure'
 import {
   type CasePlanInput,
@@ -256,10 +257,10 @@ export function currentStep(input: CasePlanInput): Step | null {
     case 'investigating':
       return town('finding', 'Record a finding', { kind: 'record_finding' })
     case 'violation_found':
-      return violationStep(input)
+      return citationStep(input) ?? violationStep(input)
     case 'order_issued':
     case 'in_court':
-      return afterOrderStep(input)
+      return citationStep(input) ?? afterOrderStep(input)
     case 'resolved':
       return town('move:closed', 'Close the case', { kind: 'move', to: 'closed' })
     case 'no_violation':

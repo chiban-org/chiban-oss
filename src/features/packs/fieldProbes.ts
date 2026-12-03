@@ -1,6 +1,7 @@
 import { abutterProbes } from '@/features/packs/probes/abutterProbes'
 import { boardProbes } from '@/features/packs/probes/boardProbes'
 import { cancelProbes } from '@/features/packs/probes/cancelProbes'
+import { citationProbes } from '@/features/packs/probes/citationProbes'
 import { clockProbes } from '@/features/packs/probes/clockProbes'
 import { clockShapeProbes } from '@/features/packs/probes/clockShapeProbes'
 import { contractProbes } from '@/features/packs/probes/contractProbes'
@@ -35,6 +36,7 @@ export const FIELD_PROBES: Record<string, FieldProbe> = {
   ...localOptionProbes(),
   ...contractProbes(),
   ...noticeShapeProbes(),
+  ...citationProbes(),
   ...recommendationProbes(),
   ...followUpProbes(),
 }

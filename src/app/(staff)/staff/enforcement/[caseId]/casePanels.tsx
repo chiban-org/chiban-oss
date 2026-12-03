@@ -1,4 +1,5 @@
 import { arrangePanels, type Panel } from '@/components/layout/splitPanels'
+import { packCitationRule } from '@/features/citations/citationRule'
 import type { CaseDetail } from '@/features/enforcement/caseDetail'
 import {
   type CasePanelKey,
@@ -6,6 +7,7 @@ import {
   casePanelPriority,
 } from '@/features/enforcement/panelPriority'
 import { AppealsSection } from './AppealsSection'
+import { CitationSection } from './CitationSection'
 import { ComplaintsSection } from './ComplaintsSection'
 import { CounselSection } from './CounselSection'
 import type { Can } from './can'
@@ -35,8 +37,20 @@ export interface PanelInput {
   hosted: ReadonlySet<string>
 }
 
+function citationPanels({ detail, can, hosted }: PanelInput): CasePanel[] {
+  if (packCitationRule() === null || detail.citation === null) return []
+  return [
+    {
+      key: 'citations',
+      empty: detail.citation.citation === null && !detail.citation.offered,
+      node: <CitationSection key="citations" detail={detail} can={can} hosted={hosted} />,
+    },
+  ]
+}
+
 export function casePanels({ detail, can, hosted }: PanelInput): CasePanel[] {
   return [
+    ...citationPanels({ detail, can, hosted }),
     {
       key: 'complaints',
       empty: detail.staff.complaints.length === 0,

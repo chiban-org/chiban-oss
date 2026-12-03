@@ -1,4 +1,5 @@
 import type { Capability } from '@/constants/capabilities'
+import { packCitationRule } from '@/features/citations/citationRule'
 import { configKindLabel } from '@/features/config/kindLabels'
 import { activePack } from '@/features/packs/registry'
 import type { SettingsMenuItem } from '@/features/settingsMenu/settingsMenu'
@@ -128,6 +129,13 @@ export const SETTINGS_MENU_ITEMS: readonly SettingsMenuItem[] = [
     label: 'Building code editions',
     group: 'townRules',
     access: config,
+  },
+  {
+    href: '/staff/settings/citation-fines',
+    label: 'Citation fine schedule',
+    group: 'townRules',
+    access: config,
+    shown: () => packCitationRule() !== null,
   },
   {
     href: '/staff/settings/sections',

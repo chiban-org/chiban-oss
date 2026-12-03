@@ -15,6 +15,7 @@ export interface DocumentKindDef {
   fields: readonly MergeField[]
   sections: readonly RecordSectionDef[]
   locked: readonly LockedSourceKey[]
+  required?: { fields: readonly MergeField[]; sections: readonly string[] }
   defaultDoc: TemplateDoc
   textSuffix?: readonly DocNode[]
 }

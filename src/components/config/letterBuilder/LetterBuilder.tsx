@@ -101,7 +101,12 @@ export function LetterBuilder({ body, onChange, errors, data }: Props) {
             value={body.label}
             onChange={(e) => onChange({ ...body, label: e.target.value })}
           />
-          <KindPicker value={body.kind} locked={data.kindLocked} onChange={changeKind} />
+          <KindPicker
+            value={body.kind}
+            kinds={data.kinds}
+            locked={data.kindLocked}
+            onChange={changeKind}
+          />
         </div>
         <FieldError errors={errors} name="label" />
         <FieldError errors={errors} name="kind" />
