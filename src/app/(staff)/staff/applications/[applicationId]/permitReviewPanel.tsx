@@ -59,6 +59,9 @@ function HearingSection({ data, open }: { data: PermitReviewPanelData; open: Ope
       {data.canRecordBoard && !decided ? (
         <BoardResultForm data={data} reviewId={open.reviewId} />
       ) : null}
+      {data.canRecord && !decided ? (
+        <ScheduleForm data={data} reviewId={open.reviewId} movingFrom={hearing.meetingId} />
+      ) : null}
       {data.canRecord &&
       hearing.authorizesRevocation === true &&
       hearing.officialAction === null ? (

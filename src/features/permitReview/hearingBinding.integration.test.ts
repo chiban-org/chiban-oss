@@ -82,4 +82,18 @@ describe('the landowner notice binds to the hearing it was opened for', () => {
     await recordReviewBoardResult(handle.db, world.staff, result(review), signal, REVIEW_NOW)
     expect(await notice(review, expected)).toEqual({ ok: false, error: 'already_decided' })
   })
+
+  it('refuses moving the hearing to the meeting it is already on, keeping the notice', async () => {
+    const review = await noticedReview()
+    expect(
+      await scheduleReviewHearing(
+        handle.db,
+        world.staff,
+        { reviewId: review, meetingId: MEETINGS.m0511 },
+        signal,
+        REVIEW_NOW,
+      ),
+    ).toEqual({ ok: false, error: 'same_meeting' })
+    expect(await hearingRow(review)).toMatchObject({ noticeSentOn: '2028-05-01' })
+  })
 })

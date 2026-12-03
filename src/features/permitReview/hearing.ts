@@ -32,6 +32,7 @@ export type ScheduleHearingError =
   | 'wrong_board'
   | 'before_report'
   | 'already_decided'
+  | 'same_meeting'
 
 export async function scheduleReviewHearing(
   db: Db,
@@ -70,6 +71,7 @@ export async function scheduleReviewHearing(
         .where(eq(permitReviewHearings.reviewId, review.id))
         .for('update')
       if (held?.boardDecidedOn != null) return err('already_decided')
+      if (held?.meetingId === meeting.id) return err('same_meeting')
       const noticeKey = reviewNoticeRuleKey(app)
       await supersedeNoticeClocks(tx, review.applicationId, noticeKey)
       await startClocksFor(

@@ -135,6 +135,18 @@ describe('the permit review panel', () => {
     expect(screen.queryByRole('button', { name: "Record the official's decision" })).toBeNull()
   })
 
+  it('after a late notice offers to move the undecided hearing to another meeting', () => {
+    show(withOpen({ ...HEARING, noticeSentOn: d('2028-05-06') }))
+    expect(screen.getByRole('button', { name: 'Move the hearing to another meeting' })).toBeTruthy()
+    expect(screen.queryByRole('option', { name: 'May 11, 2028' })).toBeNull()
+    expect(screen.getByRole('option', { name: 'May 25, 2028' })).toBeTruthy()
+  })
+
+  it('offers no move once the board has recorded its findings', () => {
+    show(withOpen({ ...HEARING, noticeSentOn: d('2028-05-01'), boardDecidedOn: d('2028-05-11') }))
+    expect(screen.queryByRole('button', { name: 'Move the hearing to another meeting' })).toBeNull()
+  })
+
   it('shows a cancelled hearing meeting and offers to schedule it again', () => {
     show(withOpen({ ...HEARING, meetingCancelled: true }))
     expect(screen.getByText(/The meeting for this hearing was cancelled/)).toBeTruthy()

@@ -45,6 +45,7 @@ const DATE_FIELDS: Readonly<Record<string, readonly [string, string]>> = {
   ],
   determined_before_request: ['determinedOn', 'Enter a date on or after the request.'],
   before_report: ['meetingId', 'Choose a meeting on or after the report date.'],
+  same_meeting: ['meetingId', 'The hearing is already on that meeting. Choose another meeting.'],
   after_hearing: ['sentOn', 'Enter a date before the hearing.'],
   before_hearing: ['decidedOn', 'Enter the hearing date or later.'],
   before_board: ['actedOn', "Enter a date on or after the board's result."],

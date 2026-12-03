@@ -14,15 +14,27 @@ interface ReviewFormProps {
   reviewId: string
 }
 
-export function ScheduleForm({ data, reviewId }: ReviewFormProps) {
+export function ScheduleForm({
+  data,
+  reviewId,
+  movingFrom,
+}: ReviewFormProps & { movingFrom?: string }) {
+  const options =
+    movingFrom === undefined
+      ? meetingChoices(data)
+      : meetingChoices(data).filter(([id]) => id !== movingFrom)
   return (
     <ActionForm
       action={scheduleReviewHearingAction}
-      submitLabel="Schedule the review hearing"
+      submitLabel={
+        movingFrom === undefined
+          ? 'Schedule the review hearing'
+          : 'Move the hearing to another meeting'
+      }
       className="max-w-md"
     >
       <input type="hidden" name="reviewId" value={reviewId} />
-      <SelectField label="Meeting" name="meetingId" required options={meetingChoices(data)} />
+      <SelectField label="Meeting" name="meetingId" required options={options} />
     </ActionForm>
   )
 }
