@@ -51,7 +51,7 @@ test('the rezoning that became final shows the Circuit Court window from the 90t
   await signInAs(page, 'staff')
   await page.goto(`/staff/applications/${id}`)
   await expect(page.getByText('became final by operation of law').first()).toBeVisible()
-  await expect(page.getByText('Circuit Court appeal of a map amendment').first()).toBeVisible()
+  await expect(page.getByText('Circuit Court appeal of the final action').first()).toBeVisible()
   await expect(page.getByText(longDate(court.due)).first()).toBeVisible()
   await expectNoOtherStateTerms(page)
 
