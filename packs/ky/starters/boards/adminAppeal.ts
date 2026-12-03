@@ -9,7 +9,14 @@ export const KY_ADMIN_APPEAL_STARTER = kyBoardStarter({
   label: 'Administrative appeal',
   classification: 'ky.boa_admin_appeal',
   withRestrictionFees: false,
+  withOwnerAuthorization: false,
   fields: [
+    {
+      key: 'appellant_interest',
+      label: 'How the decision affects you or your property',
+      type: 'textarea',
+      required: true,
+    },
     { key: 'decision_appealed', label: 'Decision appealed', type: 'text', required: true },
     {
       key: 'notice_received_on',

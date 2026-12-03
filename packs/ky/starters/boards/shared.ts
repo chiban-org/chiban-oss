@@ -10,7 +10,7 @@ import { bindingsOf, setYourFeeLine, YES_NO } from '../permitParts'
 
 const NOT_THE_OWNER = { field: 'is_owner', op: 'not_equals', value: 'yes' } as const
 
-const SHARED_FIELDS: FormField[] = [
+const APPLICANT_FIELDS: FormField[] = [
   { key: 'project_description', label: 'Project description', type: 'textarea', required: true },
   { key: 'applicant_name', label: 'Applicant name', type: 'text', required: true },
   {
@@ -19,6 +19,9 @@ const SHARED_FIELDS: FormField[] = [
     type: 'textarea',
     required: true,
   },
+]
+
+const OWNER_FIELDS: FormField[] = [
   {
     key: 'is_owner',
     label: 'Are you the property owner?',
@@ -79,6 +82,7 @@ export interface KyBoardStarterInput {
   fields: FormField[]
   extraFeeLines?: FeeScheduleBody['lines']
   withRestrictionFees: boolean
+  withOwnerAuthorization?: boolean
   workflow: ApplicationTypeBody['workflow']
   documents: DocumentItem[]
   templates?: TextTemplateBody[]
@@ -93,7 +97,11 @@ export function kyBoardStarter(input: KyBoardStarterInput): StarterBundle {
     form: {
       key: `${slug}-form`,
       label: `${label} application`,
-      fields: [...SHARED_FIELDS, ...input.fields],
+      fields: [
+        ...APPLICANT_FIELDS,
+        ...(input.withOwnerAuthorization === false ? [] : OWNER_FIELDS),
+        ...input.fields,
+      ],
     },
     feeSchedule: {
       key: `${slug}-fees`,
