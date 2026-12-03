@@ -3,6 +3,7 @@ import { getTableConfig, type PgTable } from 'drizzle-orm/pg-core'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import * as t from '@/db/schema'
 import { ENFORCEMENT_SPECS } from '@/features/export/enforcementSpecs'
+import { FOLLOW_UP_SPECS } from '@/features/export/followUpSpecs'
 import { M10_SPECS } from '@/features/export/m10Specs'
 import { MAP_AMENDMENT_SPECS } from '@/features/export/mapAmendmentSpecs'
 
@@ -49,6 +50,7 @@ const SPECS: Spec[] = [
   ...ENFORCEMENT_SPECS,
   ...M10_SPECS,
   ...MAP_AMENDMENT_SPECS,
+  ...FOLLOW_UP_SPECS,
   { table: t.aliasOverrides },
   { table: t.applicationNotes },
   { table: t.applicationParcels },

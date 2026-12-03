@@ -5,6 +5,7 @@ import {
   clocks,
   codeEditionRecords,
   parcels,
+  permitReviews,
   projectParties,
   projects,
 } from '@/db/schema'
@@ -103,6 +104,22 @@ async function permitTemplate(
   return null
 }
 
+async function satisfiedNote(db: DbOrTx, applicationId: string): Promise<string[]> {
+  const [review] = await db
+    .select()
+    .from(permitReviews)
+    .where(
+      and(
+        eq(permitReviews.applicationId, applicationId),
+        eq(permitReviews.result, 'permanently_satisfied'),
+      ),
+    )
+  if (review === undefined) return []
+  return [
+    `All conditions permanently satisfied, determined ${formatCivilDate(review.reviewedOn)} on the applicant's request: ${review.satisfactionFacts ?? ''}`,
+  ]
+}
+
 export async function loadPermitData(
   db: DbOrTx,
   applicationId: string,
@@ -140,7 +157,10 @@ export async function loadPermitData(
     licenseNumber: typeof license === 'string' ? license : '',
     issuedOn: application.issuedOn === null ? '' : formatCivilDate(application.issuedOn),
     expiresOn: await expiresOn(db, applicationId),
-    conditions: conditions.map((c) => c.textSnapshot),
+    conditions: [
+      ...conditions.map((c) => c.textSnapshot),
+      ...(await satisfiedNote(db, applicationId)),
+    ],
     codeEdition: humanizeIsoDates(edition[0]?.label ?? ''),
     feesTotal: fees.total,
     feeStatus: fees.status,

@@ -34,6 +34,11 @@ export const START_EVENT_LABELS: Record<string, string> = {
   commission_tie_vote: 'Commission tie vote',
   legislative_review_requested: 'Review by the legislative body requested',
   final_action_taken: 'Final action taken',
+  review_hearing_scheduled: 'Review hearing scheduled',
+}
+
+export const RECORDED_EVENT_LABELS: Record<string, string> = {
+  review_recorded: 'Review recorded',
 }
 
 export interface ClockExplanation {
@@ -120,7 +125,10 @@ export function explainClock(
     ruleKey: clock.ruleKey,
     ruleVersion: clock.ruleVersion,
     packVersion: clock.packVersion,
-    startEvent: START_EVENT_LABELS[clock.startEvent] ?? clock.startEvent,
+    startEvent:
+      START_EVENT_LABELS[clock.startEvent] ??
+      RECORDED_EVENT_LABELS[clock.startEvent] ??
+      clock.startEvent,
     startDate: clock.startDate as CivilDate,
     countingMethod: clock.countingMethod,
     computedDue: clock.computedDue as CivilDate,

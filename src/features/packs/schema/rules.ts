@@ -18,6 +18,7 @@ import {
   type OnlyWhen,
   OnlyWhenSchema,
 } from './factConditions'
+import { RecurrenceSchema } from './followUps'
 import { LocalOptionConditionSchema } from './localOptions'
 import { type StartEvent, StartEventSchema } from './startEvents'
 
@@ -95,6 +96,7 @@ export const ClockRuleSchema = z
     onlyIfHearingScheduled: z.literal(true).optional(),
     continuous: z.literal(true).optional(),
     closureRelief: z.literal(false).optional(),
+    recurrence: RecurrenceSchema.optional(),
     overridePolicy: OverridePolicySchema,
   })
   .refine(

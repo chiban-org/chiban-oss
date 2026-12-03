@@ -24,5 +24,6 @@ export const StartEventSchema = z.enum([
   'commission_tie_vote',
   'legislative_review_requested',
   'final_action_taken',
+  'review_hearing_scheduled',
 ])
 export type StartEvent = z.infer<typeof StartEventSchema>

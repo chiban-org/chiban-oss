@@ -63,6 +63,7 @@ const START_EVENTS: Record<StartEvent, string> = {
   commission_tie_vote: 'the commission ties',
   legislative_review_requested: 'review by the legislative body is asked for',
   final_action_taken: 'the final action on the application',
+  review_hearing_scheduled: 'the review hearing',
 }
 
 const WHOSE: Record<ClockRule['whose'], string> = {

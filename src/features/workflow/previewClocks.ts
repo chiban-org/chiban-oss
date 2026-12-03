@@ -56,6 +56,7 @@ function eventPlacement(
     case 'judgment_entered':
     case 'rtk_request_received':
     case 'rtk_time_statement':
+    case 'review_hearing_scheduled':
       return null
   }
 }

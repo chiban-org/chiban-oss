@@ -46,6 +46,7 @@ export interface TransitionInput {
     | 'revoked_on_appeal'
     | 'revoked_under_hold'
     | 'final_action'
+    | 'revoked_on_review'
   cutover?: boolean
   boardVote?: boolean
   staffAcceptance?: boolean

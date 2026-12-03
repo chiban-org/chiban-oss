@@ -1079,6 +1079,20 @@
       "when": 1796265538905,
       "tag": "0153_court_ruling",
       "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1796268199986,
+      "tag": "0154_permit_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1796268203988,
+      "tag": "0155_permit_review_hearings",
+      "breakpoints": true
     }
   ]
 }

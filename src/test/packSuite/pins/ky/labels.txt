@@ -88,6 +88,7 @@ start event | Reconsideration vote
 start event | Regional impact notice mailed
 start event | Request received
 start event | Review by the legislative body requested
+start event | Review hearing scheduled
 start event | Time statement made
 state | Closed
 state | Decided
