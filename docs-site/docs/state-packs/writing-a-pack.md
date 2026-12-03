@@ -418,6 +418,8 @@ export const XX_AGENCY_RECIPIENTS: AgencyRecipient[] = [
 
 The key is lower case letters, digits and underscores with no dot, starting with a letter. It becomes a recipient role like the engine's own, and may not reuse an engine role. `label` is the role's name on the notice list, and `shortLabel` is used in running text, such as the notice contacts page and the determination activity. New Hampshire declares `nh_des` for the Department of Environmental Services. Maine declares `me_dep`. The notice contacts page gives a distance only when the pack's `proximityNotice` rule names the agency, as New Hampshire's "within 500 feet under NH DES rules" does. Without one, it says the agency's address is used on any notice that names the agency.
 
+`scope` on an agency recipient is `'regional'` or `'local'`, and leaving it out means `'regional'`. A regional agency has its contact entered under the town's regional notice contacts. A `'local'` one is a local official, such as Kentucky's administrative official, and is grouped separately under **Local officials** with the line "Chiban sends notice to each of these whenever a notice names them."
+
 The manifest refuses a role, in a classification's `abutters` or in a notice requirement's `recipients.roles`, that is neither an engine role nor a declared agency. A `proximity` rule's `recipientRole` must be a declared agency:
 
 ```
@@ -644,6 +646,7 @@ A classification with `legislativeBoardKind` gets the map amendment flow: the pl
 The classification can also set:
 
 - `landUseRestriction` is `on_approval` or `on_conditions`, and says which outcomes impose a land use restriction. It feeds the `restrictionImposed` fact that a certificate follow-up's `onlyWhen` reads. With a `StatePack.restrictionFee`, which names the clerk's filing fee code, the completion fee code, the most the completion charge may be and a citation, staff are prompted to refund those fees when the proceeding ends without a restriction, and a fee schedule whose completion charge is above the maximum is refused.
+- `determinationKeys` lists determinations that staff are asked on every application of the classification, whether or not a notice, recipient or clock needs the answer. Kentucky asks `ky.state_plan_review` on commercial building permits this way. The manifest refuses a key the pack does not declare. A classification without the field asks only what its notices, recipients and bound clocks name.
 - `resubmissionBar` is `{ appliesWhen, months, citation }`. When the condition holds, the application page warns that an application on the same parcel was denied within that many months before this one was received. Filing is not blocked.
 
 Vellmora's map amendment classification, in `src/test/packs/xx/mapAmendmentRules.ts`, sets `boardKind: 'land_board'`, `legislativeBoardKind: 'council'`, `acceptance: 'staff'` and a 24-month `resubmissionBar`.
@@ -744,6 +747,8 @@ A project is final when staff tick "This is the last municipal approval the proj
 Maine gives its Planning Board decisions four court routes and four windows: approval and denial, each with and without significance. It uses `originalOutcome` so that a refused reconsideration of a Board of Appeals approval, on a project whose last approval was the Planning Board's, keeps the 30-day window the approval had.
 
 When a court route leaves a reconsideration step and its window starts on `board_vote`, the window is dated from the vote on the original decision, not from the reconsideration. A route whose window starts on `rehearing_vote` is dated from the reconsideration vote.
+
+`excludedClassifications` on a route lists classification keys the route does not serve. A decision of an excluded classification never offers the route, and a route without the field serves every classification. Kentucky excludes its commercial building, single-family building and electrical permits from the administrative appeal route to the Board of Adjustment. Each of the three carries its own appeal rights text, which sends the appeal to the local appeals board or the department (KRS 198B.070(3), (5)).
 
 A form question's `fact` may be `'appealedDecisionDate'`, which marks the answer as the date of the decision being appealed. Both packs tag the decision date question on their administrative appeal form with it.
 
