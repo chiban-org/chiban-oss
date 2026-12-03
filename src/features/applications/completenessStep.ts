@@ -28,6 +28,7 @@ export function completenessStepFor(
 ): CompletenessStep {
   const key = classification ?? undefined
   if (isBuildingPermit(key)) {
+    if (pack.roles.rules.buildingPermitDecision === null) return 'meets_completeness_clock'
     return buildingPermitDecisionRunsFromReceipt(pack)
       ? 'decision_clock_running'
       : 'starts_decision_clock'
@@ -91,7 +92,5 @@ export function completenessCopy(
   if (view.isBuildingPermit && step === 'decision_clock_running') {
     return runningDecisionCopy(decisionDue(view, pack))
   }
-  return !view.isBuildingPermit && step === 'meets_completeness_clock'
-    ? COMPLETENESS_CLOCK_COPY
-    : DECISION_CLOCK_COPY
+  return step === 'meets_completeness_clock' ? COMPLETENESS_CLOCK_COPY : DECISION_CLOCK_COPY
 }

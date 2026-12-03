@@ -7,6 +7,8 @@ import {
 } from '@/features/applications/completenessStep'
 import { loadPack } from '@/features/packs/loadPack'
 import { setActivePackForTest } from '@/features/packs/registry'
+import { XX_PACK } from '@/test/packs/xx'
+import { XX_NO_BUILDING_DECISION } from '@/test/packs/xx/noBuildingDecision'
 
 afterEach(() => setActivePackForTest(null))
 
@@ -81,5 +83,25 @@ describe('the building permit completeness copy', () => {
     ).toBe(
       'The application has not been marked complete. The decision deadline already runs from filing.',
     )
+  })
+
+  it('shows plain completeness copy when the pack has no building decision clock', () => {
+    setActivePackForTest(XX_NO_BUILDING_DECISION)
+    expect(completenessStepFor('xx.building_permit')).toBe('meets_completeness_clock')
+    expect(
+      completenessCopy({ isBuildingPermit: true, classification: 'xx.building_permit' }),
+    ).toEqual({
+      pending: 'The application has not been marked complete.',
+      detail: 'Marking the application complete meets its completeness review date.',
+      marked: 'Marked complete. The completeness review date is met.',
+    })
+  })
+
+  it('keeps the decision clock copy for the xx building permit, which has one', () => {
+    setActivePackForTest(XX_PACK)
+    expect(completenessStepFor('xx.building_permit')).not.toBe('meets_completeness_clock')
+    expect(
+      completenessCopy({ isBuildingPermit: true, classification: 'xx.building_permit' }).pending,
+    ).not.toBe('The application has not been marked complete.')
   })
 })
