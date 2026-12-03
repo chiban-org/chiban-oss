@@ -4,10 +4,12 @@ import { configVersions } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import type { Actor } from '@/features/auth/actor'
 import { mayUseCounterFor } from '@/features/counter/counterAccess'
+import { licenseCheckApplies } from '@/features/licenseChecks/licenseRules'
 import { classificationOpen } from '@/features/localOptions/evaluate'
 import { getLocalOptions } from '@/features/localOptions/settings'
 import { loadPack } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
+import type { ProceedingClassification } from '@/features/packs/schema'
 
 export interface DirectIssueType {
   key: string
@@ -30,6 +32,15 @@ export interface CounterTypes {
 export function requiresTradeLicense(body: Pick<ApplicationTypeBody, 'classification'>): boolean {
   const trade = packRoles().classifications.tradePermit
   return trade !== null && body.classification === trade
+}
+
+export function counterNeedsLicense(
+  classification: ProceedingClassification | undefined,
+  values: Readonly<Record<string, unknown>>,
+): boolean {
+  if (!requiresTradeLicense({ classification: classification?.key })) return false
+  if (classification?.counterHonoursLicenseExemption !== true) return true
+  return licenseCheckApplies({ classification: classification.key, values })
 }
 
 async function publishedTypes(

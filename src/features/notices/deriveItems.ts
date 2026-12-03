@@ -82,7 +82,7 @@ interface Context {
   signAddress: string | null
 }
 
-function mailsToNoOne(classification: ProceedingClassification): boolean {
+export function mailsToNoOne(classification: ProceedingClassification): boolean {
   return (
     classification.hearingNoticeWithoutAbutters === true &&
     classification.abutters === null &&
