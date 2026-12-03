@@ -1,22 +1,22 @@
-## First request on October 30, 2026
+## First request on February 5, 2027
 Acknowledged on | none
-Due phrase | First response due November 6, 2026, 7 days left.
+Due phrase | First response due February 16, 2027, 11 days left.
 If missed | KRS 61.880(1) requires a written decision within 5 days, excepting Saturdays, Sundays and legal holidays. The request shows as overdue.
-Number | ORR-2026-0001
-Received | October 30, 2026
-Response due | November 6, 2026 | 5 business days after 2026-10-30. Start day excluded. Saturdays, Sundays, and legal holidays are not counted (KRS 446.030(1)(a); KRS 61.880(1)). A last day on which the office is closed moves to the next business day (KRS 446.030(1)(a)).
+Number | ORR-2027-0001
+Received | February 5, 2027
+Response due | February 16, 2027 | 5 business days after 2027-02-05. Start day excluded. Saturdays, Sundays, and legal holidays are not counted (KRS 446.030(1)(a); KRS 61.880(1)). A last day on which the office is closed moves to the next business day (KRS 446.030(1)(a)).
 Response | none | none
 Rolled from | none
 Stated due | none
 Status | Open
 Timeliness | none
-## Second request on November 6, 2026
+## Second request on February 8, 2027
 Acknowledged on | none
-Due phrase | First response due November 16, 2026, 10 days left.
+Due phrase | First response due February 17, 2027, 9 days left.
 If missed | KRS 61.880(1) requires a written decision within 5 days, excepting Saturdays, Sundays and legal holidays. The request shows as overdue.
-Number | ORR-2026-0002
-Received | November 6, 2026
-Response due | November 16, 2026 | 5 business days after 2026-11-06. Start day excluded. Saturdays, Sundays, and legal holidays are not counted (KRS 446.030(1)(a); KRS 61.880(1)). A last day on which the office is closed moves to the next business day (KRS 446.030(1)(a)).
+Number | ORR-2027-0002
+Received | February 8, 2027
+Response due | February 17, 2027 | 5 business days after 2027-02-08. Start day excluded. Saturdays, Sundays, and legal holidays are not counted (KRS 446.030(1)(a); KRS 61.880(1)). A last day on which the office is closed moves to the next business day (KRS 446.030(1)(a)).
 Response | none | none
 Rolled from | none
 Stated due | none
@@ -24,23 +24,23 @@ Status | Open
 Timeliness | none
 ## Time statement
 Acknowledged on | none
-Due phrase | Date the town stated: November 30, 2026, 24 days left.
+Due phrase | Date the town stated: March 5, 2027, 17 days left.
 If missed | KRS 61.880(1) requires a written decision within 5 days, excepting Saturdays, Sundays and legal holidays. The request shows as overdue.
-Number | ORR-2026-0002
-Received | November 6, 2026
-Response due | November 16, 2026 | 5 business days after 2026-11-06. Start day excluded. Saturdays, Sundays, and legal holidays are not counted (KRS 446.030(1)(a); KRS 61.880(1)). A last day on which the office is closed moves to the next business day (KRS 446.030(1)(a)).
-Response | Written statement of the time needed | November 6, 2026
+Number | ORR-2027-0002
+Received | February 8, 2027
+Response due | February 17, 2027 | 5 business days after 2027-02-08. Start day excluded. Saturdays, Sundays, and legal holidays are not counted (KRS 446.030(1)(a); KRS 61.880(1)). A last day on which the office is closed moves to the next business day (KRS 446.030(1)(a)).
+Response | Written statement of the time needed | February 16, 2027
 Rolled from | none
-Stated due | November 30, 2026 | The date the town stated in writing, 2026-11-30. No counting applies. | The earliest date the town gave for records in active use, in storage or not otherwise available has passed.
+Stated due | March 5, 2027 | The date the town stated in writing, 2027-03-05. No counting applies. | The earliest date the town gave for records in active use, in storage or not otherwise available has passed.
 Status filters | Open | Responded | Waiting for the town's estimated date | Closed | Withdrawn by the requester
 Status | Waiting for the town's estimated date
-Time statement | November 6, 2026 | November 30, 2026 | The records are in the off-site archive.
-Timeliness | Sent on time, November 6, 2026.
+Time statement | February 16, 2027 | March 5, 2027 | The records are in the off-site archive.
+Timeliness | Sent on time, February 16, 2027.
 ## Saturday request on November 7, 2026
 Acknowledged on | none
 Due phrase | First response due November 16, 2026, 9 days left.
 If missed | KRS 61.880(1) requires a written decision within 5 days, excepting Saturdays, Sundays and legal holidays. The request shows as overdue.
-Number | ORR-2026-0003
+Number | ORR-2026-0001
 Received | November 7, 2026
 Response due | November 16, 2026 | 5 business days after 2026-11-07. Start day excluded. Saturdays, Sundays, and legal holidays are not counted (KRS 446.030(1)(a); KRS 61.880(1)). A last day on which the office is closed moves to the next business day (KRS 446.030(1)(a)).
 Response | none | none
@@ -52,7 +52,7 @@ Timeliness | none
 Acknowledged on | none
 Due phrase | First response due November 17, 2026, 8 days left.
 If missed | KRS 61.880(1) requires a written decision within 5 days, excepting Saturdays, Sundays and legal holidays. The request shows as overdue.
-Number | ORR-2026-0004
+Number | ORR-2026-0002
 Received | November 9, 2026
 Response due | November 17, 2026 | 5 business days after 2026-11-09. Start day excluded. Saturdays, Sundays, and legal holidays are not counted (KRS 446.030(1)(a); KRS 61.880(1)). A last day on which the office is closed moves to the next business day (KRS 446.030(1)(a)).
 Response | none | none
@@ -64,7 +64,7 @@ Timeliness | none
 Acknowledged on | none
 Due phrase | none
 If missed | KRS 61.880(1) requires a written decision within 5 days, excepting Saturdays, Sundays and legal holidays. The request shows as overdue.
-Number | ORR-2026-0003
+Number | ORR-2026-0001
 Received | November 7, 2026
 Response due | November 16, 2026 | 5 business days after 2026-11-07. Start day excluded. Saturdays, Sundays, and legal holidays are not counted (KRS 446.030(1)(a); KRS 61.880(1)). A last day on which the office is closed moves to the next business day (KRS 446.030(1)(a)).
 Response | Records are posted on the town website | December 4, 2026
@@ -75,24 +75,24 @@ Timeliness | Sent late: due November 16, 2026, sent December 4, 2026.
 ## Time statement letter
 City of Larkhaven
 Response to your Open Records request
-ORR-2026-0002
+ORR-2027-0002
 Date
-November 6, 2026
+February 16, 2027
 To
 Rowan Ashby
 Request number
-ORR-2026-0002
+ORR-2027-0002
 Received
-November 6, 2026
+February 8, 2027
 Your request
 Road crew work orders
 The town needs more time to respond to your request.
 Time the town needs
 Statement made
-November 6, 2026
+February 16, 2027
 Earliest date the records
 will be available
-November 30, 2026
+March 5, 2027
 Reason
 The records are in the off-site archive.
 Place of inspection
