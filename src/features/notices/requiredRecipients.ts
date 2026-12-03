@@ -1,4 +1,11 @@
-import type { DeterminationFlags } from '@/features/determinations/flags'
+import { eq } from 'drizzle-orm'
+import type { DbOrTx } from '@/db/client'
+import { noticeItems, noticeSets } from '@/db/schema'
+import { loadApplicationContext } from '@/features/applications/context'
+import { type DeterminationFlags, recordedFlags } from '@/features/determinations/flags'
+import { optionSnapshotOf } from '@/features/localOptions/snapshot'
+import { requirementsFor } from '@/features/notices/requirementsFor'
+import { loadPack } from '@/features/packs/loadPack'
 import type { NoticeRequirementRule, ProceedingClassification } from '@/features/packs/schema'
 
 export function rolesMissingFromList(
@@ -19,4 +26,31 @@ export function rolesMissingFromList(
   )
   const present = new Set(listed.flatMap((r) => r.roles))
   return [...new Set(named)].filter((role) => !present.has(role)).sort()
+}
+
+async function rootSetOf(db: DbOrTx, setId: string): Promise<string> {
+  const [row] = await db
+    .select({ inheritedFrom: noticeSets.inheritedFrom })
+    .from(noticeSets)
+    .where(eq(noticeSets.id, setId))
+  return row?.inheritedFrom == null ? setId : await rootSetOf(db, row.inheritedFrom)
+}
+
+export async function rolesMissingFromNotices(
+  db: DbOrTx,
+  input: { applicationId: string; setId: string; stage: NoticeRequirementRule['stage'] },
+  signal: AbortSignal,
+): Promise<string[]> {
+  const app = await loadApplicationContext(db, input.applicationId, signal)
+  const classification = loadPack().classifications.find(
+    (c) => c.key === app?.typeBody.classification,
+  )
+  if (app === null || classification === undefined) return []
+  const flags = await recordedFlags(db, input.applicationId)
+  const rules = requirementsFor(classification, flags, input.stage, optionSnapshotOf(app))
+  const items = await db
+    .select({ roles: noticeItems.roles })
+    .from(noticeItems)
+    .where(eq(noticeItems.setId, await rootSetOf(db, input.setId)))
+  return rolesMissingFromList(classification, rules, flags, items)
 }

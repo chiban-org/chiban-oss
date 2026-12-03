@@ -194,6 +194,9 @@ function objectErrorCopy(error: object): string | null {
         .notProperlyNoticed
       return `The hearing is not properly noticed yet. ${noticeItemsText(items)}`
     }
+    if ('missingRequiredRecipients' in error) {
+      return 'The notices for this hearing leave out a recipient the recorded determinations now require, such as a neighboring jurisdiction. Issue a new abutter list if it lacks that recipient, then move the hearing so its notices are listed again.'
+    }
     if ('missingFields' in error) {
       const fields = (error as { missingFields: string[] }).missingFields
       return `The decision cannot be recorded yet. Still needed: ${fields.map((f) => FIELD_WORDS[f] ?? f).join(', ')}.`
