@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { recordEvents } from '@/db/schema'
 import { scheduleLegislativeHearing } from '@/features/mapAmendments/legislativeHearing'
+import { latestLegislativeOutcomes } from '@/features/mapAmendments/legislativeOutcomes'
 import { recordLegislativeAction } from '@/features/mapAmendments/recordLegislativeAction'
 import { recordReviewRequest } from '@/features/mapAmendments/reviewRequest'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -144,5 +145,15 @@ describe('the council after a KRS 100.2111 review request', () => {
     expect((await adoptOn(app, '2027-04-15')).ok).toBe(true)
     await closeOn('2027-05-18')
     expect(await expiries()).toEqual(['2027-05-18'])
+  })
+
+  it('attributes a recommendation final without a request to the commission', async () => {
+    const app = await regimeApplication(false)
+    await runDaily(handle.db, '2027-04-01')
+    expect((await latestLegislativeOutcomes(handle.db, [app])).get(app)).toMatchObject({
+      boardKind: 'land_board',
+      votedOn: '2027-03-10',
+      legislativeBasis: 'operation_of_law',
+    })
   })
 })
