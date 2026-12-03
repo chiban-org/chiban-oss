@@ -108,7 +108,7 @@ export async function seedLarkhavenSingleFamily(ctx: LarkhavenContext): Promise<
 }
 
 export async function seedLarkhavenConditionalUse(ctx: LarkhavenContext): Promise<void> {
-  const heldOn = weekdayOnOrBefore(day(ctx, -45))
+  const heldOn = weekdayOnOrBefore(day(ctx, -20))
   const received = weekdayOnOrBefore(addDays(heldOn, -40))
   const s = await open(ctx.db, ctx.cast, ctx.signal, {
     parcel: '012-00-00-009.00',
