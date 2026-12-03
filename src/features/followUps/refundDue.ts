@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, ne } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
 import { certificateRuleKey } from '@/features/clocks/followUpKeys'
@@ -14,13 +14,19 @@ export interface RestrictionRefundDue {
 const BEFORE_DECISION: readonly string[] = ['draft', 'submitted', 'under_review']
 const FINAL_ACTION = 'final_action_taken'
 
-async function finalActionClockCount(db: DbOrTx, applicationId: string): Promise<number> {
+async function hasOperativeFinalAction(db: DbOrTx, applicationId: string): Promise<boolean> {
   const rows = await db
     .select({ id: clocks.id })
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.startEvent, FINAL_ACTION)))
+    .where(
+      and(
+        eq(clocks.applicationId, applicationId),
+        eq(clocks.startEvent, FINAL_ACTION),
+        ne(clocks.status, 'superseded'),
+      ),
+    )
     .limit(1)
-  return rows.length
+  return rows.length > 0
 }
 
 async function restrictionHeld(db: DbOrTx, applicationId: string): Promise<boolean> {
@@ -47,7 +53,7 @@ async function undecided(db: DbOrTx, applicationId: string): Promise<boolean> {
     .where(eq(applications.id, applicationId))
   if (app === undefined) return true
   if (!BEFORE_DECISION.includes(app.state)) return false
-  return (await finalActionClockCount(db, applicationId)) === 0
+  return !(await hasOperativeFinalAction(db, applicationId))
 }
 
 export async function restrictionFeeRefundDue(
