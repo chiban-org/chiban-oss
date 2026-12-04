@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { reviewAssignments } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
+import { assignReviewer } from '@/features/reviews/assignments'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { staffActor } from '@/test/parcels'
@@ -68,27 +69,21 @@ beforeAll(async () => {
   for (let i = 0; i < 4; i += 1) {
     apps.push((await makeApplication(handle.db, world, { state: 'submitted' })).applicationId)
   }
+  for (const applicationId of apps.slice(0, 2)) {
+    const made = await assignReviewer(
+      handle.db,
+      world.staff,
+      { applicationId, reviewerUserId: world.reviewer.userId },
+      new AbortController().signal,
+    )
+    if (!made.ok) throw new Error('assign')
+  }
 })
 afterAll(async () => {
   await handle.drop()
 })
 
 describe('reviewer assignment actions and pages', () => {
-  it('a reviewer cannot assign reviewers, staff can', async () => {
-    state.actor = world.reviewer
-    const refused = await actions.assignReviewerAction(
-      form({ applicationId: apps[0] ?? '', reviewerUserId: world.reviewer.userId }),
-    )
-    expect(refused).toMatchObject({ ok: false, error: expect.stringContaining('permission') })
-    state.actor = world.staff
-    for (const id of apps.slice(0, 2)) {
-      const ok = await actions.assignReviewerAction(
-        form({ applicationId: id, reviewerUserId: world.reviewer.userId }),
-      )
-      expect(ok).toEqual({ ok: true, message: 'Reviewer assigned.' })
-    }
-  })
-
   it('a reviewer opening the application list lands on their reviews, and the review page is theirs alone', async () => {
     state.actor = world.reviewer
     await expect(ApplicationsPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(

@@ -2,11 +2,7 @@ import { eq } from 'drizzle-orm'
 import type { DbOrTx, Tx } from '@/db/client'
 import { applications } from '@/db/schema'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import {
-  type CoreState,
-  isTransitionAllowed,
-  TERMINAL_STATES,
-} from '@/features/applications/states'
+import { type CoreState, isTransitionAllowed } from '@/features/applications/states'
 import {
   actorMayMove,
   isAllowedActor,
@@ -244,10 +240,6 @@ export async function transitionApplication(
     return err('invalid_transition')
   }
   return await applyTransition(tx, actor, input, signal, now)
-}
-
-export function isTerminal(state: CoreState): boolean {
-  return TERMINAL_STATES.includes(state)
 }
 
 export async function setSubstep(

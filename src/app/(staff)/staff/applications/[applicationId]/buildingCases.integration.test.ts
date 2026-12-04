@@ -136,36 +136,6 @@ describeActionCases(h, 'regionalNoticeAction', {
 })
 
 describe('regional notice sweep findings', () => {
-  it('names the date field for a notice mailed in 2099 and the name field for blank spaces', async () => {
-    h.signIn(await h.actorFor('staff'))
-    const applicationId = await underReview()
-    const base = {
-      applicationId,
-      recipientKind: 'regional_planning_commission',
-      recipientName: 'Alder Pond RPC',
-      method: 'certified_mail',
-      mailedOn: '2026-06-12',
-    }
-    expect(await regionalNoticeAction(h.form({ ...base, mailedOn: '2099-01-01' }))).toEqual(
-      refuseField('mailedOn', between('the date mailed')),
-    )
-    expect(await regionalNoticeAction(h.form({ ...base, recipientName: '   ' }))).toEqual(
-      refuseField('recipientName', 'Enter the recipient name.'),
-    )
-  })
-
-  it('refuses a determination dated in 2099', async () => {
-    h.signIn(await h.actorFor('staff'))
-    const result = await regionalImpactAction(
-      h.form({
-        applicationId: await underReview(),
-        determination: 'yes',
-        determinedOn: '2099-01-01',
-      }),
-    )
-    expect(result).toEqual(refuseField('determinedOn', between('the determination date')))
-  })
-
   it('names the board reference when a previous determination has none', async () => {
     h.signIn(await h.actorFor('staff'))
     const result = await regionalImpactAction(

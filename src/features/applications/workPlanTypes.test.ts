@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  addRequirement,
-  addWarning,
-  hostedActions,
-  type Requirement,
-  type WorkPlan,
-} from './workPlanTypes'
+import { addWarning, hostedActions, type Requirement, type WorkPlan } from './workPlanTypes'
 
 const ROW: Requirement = {
   key: 'abutters.list_issued',
@@ -35,6 +29,10 @@ const PLAN: WorkPlan = {
   terminal: ['withdrawn'],
 }
 
+function withRow(row: Requirement): WorkPlan {
+  return { ...PLAN, groups: [{ to: 'under_review', title: 'Before the hearing', rows: [row] }] }
+}
+
 describe('extending a work plan', () => {
   it('adds a warning inside the card', () => {
     const warned = addWarning(PLAN, {
@@ -48,26 +46,10 @@ describe('extending a work plan', () => {
     expect(addWarning({ ...PLAN, now: null }, { key: 'x', text: 'y' }).now).toBeNull()
   })
 
-  it('adds a row to an existing group, or a new group when none matches', () => {
-    expect(
-      addRequirement(PLAN, { to: 'under_review', title: 'Before the hearing' }, ROW).groups[0]
-        ?.rows,
-    ).toEqual([ROW])
-    const added = addRequirement(PLAN, { to: 'issued', title: 'Before it can be issued' }, ROW)
-    expect(added.groups.map((g) => g.title)).toEqual([
-      'Before the hearing',
-      'Before it can be issued',
-    ])
-  })
-
   it('names every inline form the card and the open rows hold, but not moves', () => {
-    const plan = addRequirement(PLAN, { to: 'under_review', title: 'Before the hearing' }, ROW)
+    const plan = withRow(ROW)
     expect([...hostedActions(plan)].sort()).toEqual(['record_payment', 'set_board_meeting'])
-    const done = addRequirement(
-      PLAN,
-      { to: 'under_review', title: 'Before the hearing' },
-      { ...ROW, done: true },
-    )
+    const done = withRow({ ...ROW, done: true })
     expect([...hostedActions(done)]).toEqual(['set_board_meeting'])
   })
 })

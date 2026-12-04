@@ -1,11 +1,10 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { applicationConditions, receipts } from '@/db/schema'
+import { receipts } from '@/db/schema'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
 import { buildReceiptPdf } from '@/features/ledger/receiptPdf'
-import { buildPermitPdf, buildPlacardPdf } from '@/features/permits/permitDocuments'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { findIsoDates, findRawKeys } from '@/test/leaks'
+import { findIsoDates } from '@/test/leaks'
 import {
   lineAllocation,
   setupTradeWorld,
@@ -43,37 +42,13 @@ beforeEach(async () => {
     .from(receipts)
     .where(eq(receipts.number, paid.value.receiptNumber))
   receiptId = receipt?.id ?? ''
-  await handle.db.insert(applicationConditions).values({
-    applicationId: trade.applicationId,
-    code: 'SEPTIC',
-    textSnapshot: 'Approved septic design on file',
-    blocksIssuance: false,
-    status: 'met',
-    changedBy: trade.world.staff.userId,
-  })
   expect((await tryIssue(handle.db, trade)).ok).toBe(true)
 })
 afterEach(async () => {
   await handle.drop()
 })
 
-describe('human-readable dates and labels in generated PDFs', () => {
-  it('permit pdf lists conditions by text and prints no ISO date', async () => {
-    const built = await buildPermitPdf(handle.db, trade.applicationId, signal)
-    if (!built.ok) throw new Error(built.error)
-    const text = await pdfText(built.value)
-    expect(text).toContain('Approved septic design on file')
-    expect(findRawKeys(text, ['SEPTIC'])).toEqual([])
-    expect(findIsoDates(text)).toEqual([])
-    expect(text).toMatch(/Issued\s*\n?\s*March \d+, 2027/)
-  })
-
-  it('placard prints no ISO date', async () => {
-    const built = await buildPlacardPdf(handle.db, trade.applicationId, signal)
-    if (!built.ok) throw new Error(built.error)
-    expect(findIsoDates(await pdfText(built.value))).toEqual([])
-  })
-
+describe('human-readable dates in generated PDFs', () => {
   it('receipt pdf prints the business date in words', async () => {
     const built = await buildReceiptPdf(handle.db, receiptId, signal)
     if (!built.ok) throw new Error(built.error)

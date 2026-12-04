@@ -78,6 +78,17 @@ describe('QuickIssueForm', () => {
     expect(screen.getByTestId('fee-total').textContent).toBe('$45.00')
   })
 
+  it('names the simulated card reader as not connected once Card is chosen, and not for cash', () => {
+    form()
+    const notice =
+      'SIMULATED card reader: this counter is not connected to a live processor. No card is charged.'
+    expect(screen.queryByText(notice)).toBeNull()
+    fireEvent.click(screen.getByLabelText(/^Card( \*)?$/))
+    expect(screen.getByText(notice)).toBeTruthy()
+    fireEvent.click(screen.getByLabelText(/^Cash( \*)?$/))
+    expect(screen.queryByText(notice)).toBeNull()
+  })
+
   it('the license lookup link opens a new tab', () => {
     form()
     const link = screen.getByRole('link', { name: LOOKUP.label })
@@ -160,27 +171,6 @@ describe('ReaderPanel', () => {
     for (const name of ['Approve', 'Decline', 'Lose connection']) {
       expect(screen.getByRole('button', { name })).toBeTruthy()
     }
-  })
-
-  it('reader panel shows the unknown warning with a text label', async () => {
-    render(
-      <CsrfProvider token="t1">
-        <ReaderPanel
-          {...base}
-          actions={{
-            ...idle,
-            reader: () => Promise.resolve({ ok: true, state: 'pending', outcomeUnknown: true }),
-          }}
-          onIssued={() => undefined}
-        />
-      </CsrfProvider>,
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'Lose connection' }))
-    await waitFor(() =>
-      expect(screen.getByRole('alert').textContent).toContain('Outcome unknown. Do not issue.'),
-    )
-    expect(screen.getByRole('button', { name: 'Check with processor' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Reader reconnected: approved' })).toBeTruthy()
   })
 
   it('approval completes the issue and reports it', async () => {

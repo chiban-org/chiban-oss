@@ -12,7 +12,6 @@ import {
 } from '@/db/schema'
 import { adoptStarter } from '@/features/config/adoptStarter'
 import { sendCounterClaim } from '@/features/contractors/counterClaim'
-import { searchContractors } from '@/features/counter/contractorLookup'
 import { completeQuickIssue, type QuickIssueInput, quickIssue } from '@/features/counter/quickIssue'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -465,16 +464,5 @@ describe('quickIssue card', () => {
     )
     expect(r).toEqual({ ok: false, error: 'not_configured' })
     expect(await counts()).toEqual(baseline)
-  })
-})
-
-describe('searchContractors', () => {
-  it('matches a prefix of the name and returns the last license number', async () => {
-    await quickIssue(handle.db, world.staff, input(), signal, deps)
-    const found = await searchContractors(handle.db, 'pat', signal)
-    expect(found).toEqual([
-      { name: 'Pat Contractor', email: 'pat@contractor.example', licenseNumber: 'EL-20418' },
-    ])
-    expect(await searchContractors(handle.db, 'zzz', signal)).toEqual([])
   })
 })

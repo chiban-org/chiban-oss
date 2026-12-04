@@ -1,4 +1,3 @@
-import { eq } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import { codeEditionRecords } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
@@ -123,14 +122,6 @@ export async function recordCodeEdition(
     )
     return ok({ editionKey: resolved.value.editionKey })
   })
-}
-
-export async function getCodeEditionRecord(db: Db, applicationId: string) {
-  const [row] = await db
-    .select()
-    .from(codeEditionRecords)
-    .where(eq(codeEditionRecords.applicationId, applicationId))
-  return row ?? null
 }
 
 export interface EditionDescription {

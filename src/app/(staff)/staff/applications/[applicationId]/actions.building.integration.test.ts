@@ -1,11 +1,10 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { applications, clocks, feeOverrides, gateOverrides } from '@/db/schema'
+import { clocks, feeOverrides, gateOverrides } from '@/db/schema'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { refuseField } from '@/server/formInput'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
 
 interface MockState {
@@ -220,61 +219,5 @@ describe('application building actions', () => {
     expect(
       await actions.regionalNoticeAction(form({ ...notice, method: 'certified_mail' })),
     ).toMatchObject({ ok: true })
-  })
-
-  it('an appeal suspends and an upheld resolution reinstates through server actions', async () => {
-    const app = await trade({ state: 'issued', issuedOn: '2026-03-15' })
-    state.actor = world.staff
-    expect(
-      await actions.recordAppealAction(
-        form({
-          applicationId: app.applicationId,
-          filedOn: '2098-01-01',
-          appellantName: 'Abutter Smith',
-        }),
-      ),
-    ).toEqual(refuseField('filedOn', 'The filing date cannot be in the future.'))
-    expect(
-      await actions.recordAppealAction(
-        form({
-          applicationId: app.applicationId,
-          filedOn: '2026-05-01',
-          appellantName: 'Abutter Smith',
-        }),
-      ),
-    ).toMatchObject({ ok: true })
-    const [suspended] = await handle.db
-      .select()
-      .from(applications)
-      .where(eq(applications.id, app.applicationId))
-    expect(suspended?.state).toBe('suspended')
-    expect(
-      await actions.resolveAppealAction(
-        form({
-          applicationId: app.applicationId,
-          resolvedOn: '2026-06-10',
-          outcome: 'permit_upheld',
-        }),
-      ),
-    ).toMatchObject({ ok: true })
-    const [issued] = await handle.db
-      .select()
-      .from(applications)
-      .where(eq(applications.id, app.applicationId))
-    expect(issued?.state).toBe('issued')
-  })
-
-  it('invalid dates and ids are rejected before any change', async () => {
-    state.actor = world.staff
-    expect(
-      await actions.markCompleteAction(
-        form({ applicationId: 'not-a-uuid', completedDate: '2027-03-01' }),
-      ),
-    ).toMatchObject({ ok: false })
-    expect(
-      await actions.markCompleteAction(
-        form({ applicationId: '00000000-0000-4000-8000-000000000000', completedDate: 'soon' }),
-      ),
-    ).toEqual(refuseField('completedDate', 'Enter the completed date as a date.'))
   })
 })

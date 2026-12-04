@@ -199,13 +199,14 @@ describe('routeToTrc', () => {
           eq(reviewAssignments.reviewerUserId, police.userId),
         ),
       )
+    expect(policeAssignment).toBeDefined()
     const comment = await addReviewComment(
       handle.db,
       fire,
       { assignmentId: policeAssignment?.id ?? '', body: 'Hydrant spacing is short.' },
       signal,
     )
-    expect(comment.ok).toBe(false)
+    expect(comment).toEqual({ ok: false, error: 'forbidden' })
   })
 
   it('reviewer list query shows 2 of 30 applications with limit 25', async () => {

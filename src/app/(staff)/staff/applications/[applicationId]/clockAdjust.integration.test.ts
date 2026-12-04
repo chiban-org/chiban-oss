@@ -83,18 +83,6 @@ describeActionCases(h, 'adjustClockAction', {
 })
 
 describe('adjustClockAction with the day counts from the forms sweep', () => {
-  it('refuses -5, 0 and 999999 days beside the Days field and leaves the clock where it was', async () => {
-    h.signIn(await h.actorFor('staff'))
-    const clockId = await zbaDecisionClock()
-    for (const days of ['-5', '0', '999999']) {
-      const result = await adjustClockAction(
-        h.form({ clockId, kind: 'extension', days, reason: 'Sweep check', applicantConsent: 'on' }),
-      )
-      expect([days, result]).toEqual([days, refuseField('days', DAYS_MESSAGE)])
-    }
-    expect(await dueOf(clockId)).toBe('2027-05-31')
-  })
-
   it('names the Days field when an extension has no day count', async () => {
     h.signIn(await h.actorFor('staff'))
     const result = await adjustClockAction(

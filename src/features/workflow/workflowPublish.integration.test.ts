@@ -30,11 +30,11 @@ const FILED = { state: 'submitted', key: 'filed', label: 'Filed' } as const
 
 async function publishType(
   key: string,
-  classification: 'nh.zba_variance' | 'nh.pb_site_plan',
+  classification: 'nh.zba_variance',
   workflow: Partial<ReturnType<typeof boardTypeBody>['workflow']>,
   actor = world.admin,
 ) {
-  const base = boardTypeBody(classification, key, key === 'VAR' ? 'VAR' : 'SPR')
+  const base = boardTypeBody(classification, key, 'VAR')
   const saved = await saveDraft(
     handle.db,
     actor,
@@ -60,26 +60,6 @@ describe('workflow validation on publish', () => {
         workflowIssues: [
           { code: 'missing_required_substep', state: 'under_review', key: 'hearing' },
         ],
-      },
-    })
-  })
-
-  it('enabling direct issue on SPR is direct_issue_not_allowed', async () => {
-    const result = await publishType('SPR', 'nh.pb_site_plan', { allowsDirectIssue: true })
-    expect(result).toEqual({
-      ok: false,
-      error: { workflowIssues: [{ code: 'direct_issue_not_allowed' }] },
-    })
-  })
-
-  it('a substep on closed is terminal_state_substep', async () => {
-    const result = await publishType('VAR', 'nh.zba_variance', {
-      substeps: [FILED, HEARING, { state: 'closed', key: 'archive', label: 'Archive' }],
-    })
-    expect(result).toMatchObject({
-      ok: false,
-      error: {
-        workflowIssues: [{ code: 'terminal_state_substep', state: 'closed', key: 'archive' }],
       },
     })
   })

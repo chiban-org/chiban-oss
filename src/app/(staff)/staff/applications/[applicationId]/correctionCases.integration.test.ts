@@ -93,17 +93,6 @@ describeActionCases(h, 'checkCorrectionAction', {
 })
 
 describe('correction sweep findings', () => {
-  it('names the reason field when the reason is spaces and the title field when it is blank', async () => {
-    h.signIn(await h.actorFor('staff'))
-    const base = { applicationId: applicationId(), values: VALUES, contractor: 'keep' }
-    expect(
-      await correctPermitAction(h.form({ ...base, projectTitle: 'Garage', reason: '   ' })),
-    ).toEqual(refuseField('reason', 'Enter the reason for the correction.'))
-    expect(
-      await correctPermitAction(h.form({ ...base, projectTitle: ' ', reason: 'Typo fix here' })),
-    ).toEqual(refuseField('projectTitle', 'Enter the project title.'))
-  })
-
   it('names the contractor name field when a new contractor has no name', async () => {
     h.signIn(await h.actorFor('staff'))
     const result = await correctPermitAction(

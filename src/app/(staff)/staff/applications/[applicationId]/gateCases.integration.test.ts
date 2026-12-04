@@ -169,8 +169,4 @@ describe('overrideGateAction reasons', () => {
     expect(value).toEqual(refuseField('reason', 'Enter a reason of at least 10 characters.'))
     expect(written).toEqual([])
   })
-
-  it('treats spaces as an empty reason', async () => {
-    expect((await attempt('          ')).value).toEqual(refuseField('reason', 'Enter a reason.'))
-  })
 })

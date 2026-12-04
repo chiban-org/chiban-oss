@@ -1,4 +1,6 @@
+import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { applications } from '@/db/schema'
 import { recordAppeal } from '@/features/appeals/appeals'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { CHECK_PASSED, refuseField } from '@/server/formInput'
@@ -39,6 +41,14 @@ beforeAll(async () => {
 
 const issued = async () => (await applicationIn(h.db, world, 'issued', ISSUED)).applicationId
 
+async function stateOf(applicationId: string): Promise<string | undefined> {
+  const [row] = await h.db
+    .select({ state: applications.state })
+    .from(applications)
+    .where(eq(applications.id, applicationId))
+  return row?.state
+}
+
 function dateCopy(noun: string) {
   return {
     missing: `Enter ${noun}.`,
@@ -75,8 +85,9 @@ describeActionCases(h, 'recordAppealAction', {
     }),
     checkOnly: CHECK_PASSED,
   },
-  accepted: (result, { written }) => {
+  accepted: async (result, { input, written }) => {
     expect(result).toEqual({ ok: true, message: 'Appeal recorded. The permit is suspended.' })
+    expect(await stateOf(input.applicationId)).toBe('suspended')
     expect(written).toEqual(['appeals', 'applications', 'audit_log'])
   },
 })
@@ -115,8 +126,9 @@ describeActionCases(h, 'resolveAppealAction', {
     }),
     checkOnly: CHECK_PASSED,
   },
-  accepted: (result, { written }) => {
+  accepted: async (result, { input, written }) => {
     expect(result).toEqual({ ok: true, message: 'Appeal resolved.' })
+    expect(await stateOf(input.applicationId)).toBe('issued')
     expect(written).toEqual(['appeals', 'applications', 'audit_log'])
   },
 })

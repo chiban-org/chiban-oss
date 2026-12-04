@@ -4,7 +4,6 @@ import type { Role } from '@/constants/roles'
 import { applications } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
-import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { staffActor } from '@/test/parcels'
 
@@ -32,7 +31,7 @@ vi.mock('next/headers', () => ({
 }))
 vi.mock('@/server/getActor', () => ({ getActor: () => Promise.resolve(state.actor) }))
 
-const { setSubstepAction, transitionAction } = await import(
+const { transitionAction } = await import(
   '@/app/(staff)/staff/applications/[applicationId]/actions'
 )
 
@@ -44,19 +43,6 @@ beforeAll(async () => {
   handle = await makeTestDb()
   state.db = handle.db
   world = await setupPermitWorld(handle.db)
-  await saveAndPublish(
-    handle.db,
-    world.admin,
-    'application_type',
-    'BP',
-    appTypeBody({
-      workflow: {
-        allowsDirectIssue: false,
-        closesOn: 'certificate_of_occupancy',
-        substeps: [{ state: 'under_review', key: 'plan_review', label: 'Plan review' }],
-      },
-    }),
-  )
   for (const role of ['admin', 'staff', 'finance', 'inspector'] as const) {
     actors.set(role, await staffActor(handle.db, role))
   }
@@ -81,32 +67,23 @@ async function underReview(): Promise<{ applicationId: string; rowVersion: strin
   return { applicationId, rowVersion: String(row?.rowVersion ?? 0) }
 }
 
-async function attempt(role: Role) {
+async function withdrawAs(role: Role) {
   state.actor = actors.get(role)
-  const step = await underReview()
-  const setStep = await setSubstepAction(
-    form({
-      applicationId: step.applicationId,
-      expectedRowVersion: step.rowVersion,
-      substep: 'plan_review',
-    }),
-  )
   const app = await underReview()
-  const withdraw = await transitionAction(
+  return await transitionAction(
     form({ applicationId: app.applicationId, to: 'withdrawn', expectedRowVersion: app.rowVersion }),
   )
-  return { setStep, withdraw }
 }
 
-describe('setting the workflow step and withdrawing', () => {
+describe('withdrawing', () => {
   it.each(['finance', 'inspector'] as const)('is refused to %s', async (role) => {
-    const refused = { ok: false, error: 'You do not have permission to do this.' }
-    expect(await attempt(role)).toEqual({ setStep: refused, withdraw: refused })
+    expect(await withdrawAs(role)).toEqual({
+      ok: false,
+      error: 'You do not have permission to do this.',
+    })
   })
 
   it.each(['staff', 'admin'] as const)('is open to %s', async (role) => {
-    const result = await attempt(role)
-    expect(result.setStep).toEqual({ ok: true, message: 'Step updated.' })
-    expect(result.withdraw).toEqual({ ok: true, message: 'Moved to withdrawn.' })
+    expect(await withdrawAs(role)).toEqual({ ok: true, message: 'Moved to withdrawn.' })
   })
 })

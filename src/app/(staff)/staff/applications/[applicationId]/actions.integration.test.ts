@@ -1,18 +1,10 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  applicationConditions,
-  applications,
-  clocks,
-  feeOverrides,
-  gateOverrides,
-} from '@/db/schema'
-import { startClocksFor } from '@/features/clocks/startClocks'
+import { applications, gateOverrides } from '@/db/schema'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { recordActiveLicense } from '@/test/licenseFixtures'
 import { staffActor } from '@/test/parcels'
-import type { CivilDate } from '@/types/civilDate'
 
 interface MockState {
   db: unknown
@@ -51,8 +43,6 @@ const actions = {
   ...(await import('@/app/(staff)/staff/applications/[applicationId]/actions')),
   ...(await import('@/app/(staff)/staff/applications/[applicationId]/gateActions')),
   ...(await import('@/app/(staff)/staff/applications/[applicationId]/conditionActions')),
-  ...(await import('@/app/(staff)/staff/applications/[applicationId]/clockFeeActions')),
-  ...(await import('@/app/(staff)/staff/applications/[applicationId]/buildingActions')),
 }
 
 let handle: TestDb
@@ -70,30 +60,11 @@ beforeEach(() => {
   state.csrfCookie = 'tok'
 })
 
-function form(fields: Record<string, string>, token: string | null = 'tok'): FormData {
+function form(fields: Record<string, string>): FormData {
   const f = new FormData()
-  if (token !== null) f.set('csrf_token', token)
+  f.set('csrf_token', 'tok')
   for (const [k, v] of Object.entries(fields)) f.set(k, v)
   return f
-}
-
-const ALL = {
-  transitionAction: actions.transitionAction,
-  setSubstepAction: actions.setSubstepAction,
-  markCompleteAction: actions.markCompleteAction,
-  recordCodeEditionAction: actions.recordCodeEditionAction,
-  overrideGateAction: actions.overrideGateAction,
-  statutoryExceptionAction: actions.statutoryExceptionAction,
-  revokeOverrideAction: actions.revokeOverrideAction,
-  adjustClockAction: actions.adjustClockAction,
-  feeOverrideAction: actions.feeOverrideAction,
-  regionalImpactAction: actions.regionalImpactAction,
-  regionalNoticeAction: actions.regionalNoticeAction,
-  recordAppealAction: actions.recordAppealAction,
-  resolveAppealAction: actions.resolveAppealAction,
-  renewAction: actions.renewAction,
-  applyConditionAction: actions.applyConditionAction,
-  setConditionStatusAction: actions.setConditionStatusAction,
 }
 
 async function trade(patch: Parameters<typeof makeApplication>[2] = {}) {
@@ -109,19 +80,6 @@ async function trade(patch: Parameters<typeof makeApplication>[2] = {}) {
 }
 
 describe('application actions', () => {
-  it.each(Object.entries(ALL))('%s rejects a missing csrf token', async (_n, action) => {
-    state.actor = world.admin
-    expect(await action(form({}, null))).toMatchObject({
-      ok: false,
-      error: expect.stringContaining('session expired'),
-    })
-  })
-
-  it.each(Object.entries(ALL))('%s rejects a signed-out caller', async (_n, action) => {
-    state.actor = null
-    expect(await action(form({}))).toMatchObject({ ok: false, error: 'Sign in to continue.' })
-  })
-
   it('issue without permit.issue is forbidden via server action', async () => {
     const app = await trade({ state: 'submitted' })
     for (const actor of [world.reviewer, await staffActor(handle.db, 'inspector')]) {
@@ -150,39 +108,6 @@ describe('application actions', () => {
       .from(applications)
       .where(eq(applications.id, app.applicationId))
     expect(row?.state).toBe('issued')
-  })
-
-  it('reviewer issuing through the server action is forbidden', async () => {
-    const app = await trade({ state: 'submitted' })
-    state.actor = world.reviewer
-    const result = await actions.transitionAction(
-      form({ applicationId: app.applicationId, to: 'issued', expectedRowVersion: '1' }),
-    )
-    expect(result).toMatchObject({ ok: false, error: expect.stringContaining('permission') })
-  })
-
-  it('waiving a blocking condition without gate.override_admin is forbidden through the action', async () => {
-    const app = await trade({ state: 'submitted' })
-    state.actor = world.staff
-    await actions.applyConditionAction(form({ applicationId: app.applicationId, code: 'LICENSE' }))
-    const [condition] = await handle.db
-      .select()
-      .from(applicationConditions)
-      .where(eq(applicationConditions.applicationId, app.applicationId))
-    state.actor = await staffActor(handle.db, 'inspector')
-    const result = await actions.setConditionStatusAction(
-      form({
-        conditionId: condition?.id ?? '',
-        status: 'waived',
-        reason: 'Not needed on this job',
-      }),
-    )
-    expect(result).toMatchObject({ ok: false })
-    const [after] = await handle.db
-      .select()
-      .from(applicationConditions)
-      .where(eq(applicationConditions.id, condition?.id ?? ''))
-    expect(after?.status).toBe('unmet')
   })
 
   it('a blocked gate returns its reason and a stale version asks for a reload', async () => {

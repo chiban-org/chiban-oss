@@ -89,18 +89,6 @@ export function addWarning(plan: WorkPlan, warning: PlanWarning): WorkPlan {
   return { ...plan, now: { ...plan.now, warnings: [...plan.now.warnings, warning] } }
 }
 
-export function addRequirement(
-  plan: WorkPlan,
-  group: Pick<RequirementGroup, 'to' | 'title'>,
-  row: Requirement,
-): WorkPlan {
-  const found = plan.groups.some((g) => g.to === group.to)
-  const groups = found
-    ? plan.groups.map((g) => (g.to === group.to ? { ...g, rows: [...g.rows, row] } : g))
-    : [...plan.groups, { ...group, rows: [row] }]
-  return { ...plan, groups }
-}
-
 export function hostedActions(plan: WorkPlan): Set<PlanActionKind> {
   const rows = plan.groups.flatMap((g) => g.rows).filter((r) => !r.done)
   const actions = [plan.now?.action ?? null, ...rows.map((r) => r.action)]
