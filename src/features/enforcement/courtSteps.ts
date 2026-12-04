@@ -48,7 +48,7 @@ export type CourtStepError =
   | 'order_not_active'
   | 'date_before_motion'
   | 'date_in_future'
-  | 'proof_required'
+  | 'court_document_required'
   | 'filing_needs_complete_service'
   | 'motion_required'
   | MotionBlock
@@ -167,7 +167,7 @@ export async function recordCourtStep(
     if (INACTIVE_STATUSES.includes(order.status)) return err('order_not_active')
     if (value.occurredOn > (await townToday(tx, now, signal))) return err('date_in_future')
     if (!(await validCourtDocument(tx, order.caseId, value.documentId)))
-      return err('proof_required')
+      return err('court_document_required')
     const rule = orderRule(order)
     const state = await loadServiceState(tx, order.id, signal)
     const status = statusOf(rule, state)

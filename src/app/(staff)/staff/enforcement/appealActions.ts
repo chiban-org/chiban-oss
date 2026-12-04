@@ -62,7 +62,7 @@ export async function restrainingOrderAction(formData: FormData): Promise<Action
         await recordRestrainingOrder(db, actor, input, signal),
         'Restraining order recorded.',
         {
-          proof_required: 'documentId',
+          court_document_required: 'documentId',
         },
       ),
   )

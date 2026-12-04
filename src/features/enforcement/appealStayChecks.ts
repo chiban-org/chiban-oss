@@ -121,7 +121,7 @@ export async function recordRestrainingOrder(
 ): Promise<
   Result<
     { restrainingOrderId: string },
-    'forbidden' | 'invalid' | 'not_found' | 'proof_required' | 'stay_not_applicable'
+    'forbidden' | 'invalid' | 'not_found' | 'court_document_required' | 'stay_not_applicable'
   >
 > {
   signal.throwIfAborted()
@@ -148,7 +148,7 @@ export async function recordRestrainingOrder(
           eq(documents.docKind, 'court_document'),
         ),
       )
-    if (doc === undefined) return err('proof_required')
+    if (doc === undefined) return err('court_document_required')
     const [row] = await tx
       .insert(restrainingOrders)
       .values({

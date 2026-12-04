@@ -151,7 +151,12 @@ describe('courtStepAction refusals beside their fields', () => {
     const proof = await uploadProof(h.db, h.store, world.staff, (await served()).caseId)
     const { value, written } = await refusedWith({ documentId: proof })
     expect(written).toEqual([])
-    expect(value).toMatchObject({ ok: false, fieldErrors: { documentId: expect.any(String) } })
+    expect(value).toEqual(
+      refuseField(
+        'documentId',
+        'Choose the court document. Upload it in the Documents section first, as a court document.',
+      ),
+    )
   })
 
   it('refuses a filing for an order whose service is not complete, in words', async () => {

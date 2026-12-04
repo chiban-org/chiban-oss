@@ -356,7 +356,12 @@ describe('restrainingOrderAction with a document that is not a court document', 
       ),
     )
     expect(written).toEqual([])
-    expect(value).toMatchObject({ ok: false, fieldErrors: { documentId: expect.any(String) } })
+    expect(value).toEqual(
+      refuseField(
+        'documentId',
+        'Choose the court document. Upload it in the Documents section first, as a court document.',
+      ),
+    )
   })
 })
 

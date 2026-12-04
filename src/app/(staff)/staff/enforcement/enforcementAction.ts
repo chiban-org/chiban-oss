@@ -3,6 +3,7 @@ import { NO_ORDER_TEXT } from '@/features/enforcement/orderAvailability'
 import { formatCivilDate } from '@/lib/formatDate'
 import { errorCopy } from '@/server/actionRunner'
 import type { CivilDate } from '@/types/civilDate'
+import { COURT_DOCUMENT_MESSAGE } from './serviceInputs'
 
 const COPY: Record<string, string> = {
   forbidden: errorCopy('forbidden'),
@@ -48,6 +49,7 @@ const COPY: Record<string, string> = {
   recipient_not_found: 'That recipient is not on this order.',
   proof_required:
     'Upload the proof first, then choose it here. Proof of service is a return of service, an affidavit of posting, or a newspaper tear sheet.',
+  court_document_required: COURT_DOCUMENT_MESSAGE,
   fallback_needs_owner_not_found:
     'Posting and publication are allowed only after the owner of record is marked as not found.',
   server_role_required:
