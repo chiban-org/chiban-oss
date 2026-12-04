@@ -18,7 +18,7 @@ Where things live. `docs-site/`, `e2e/` and `packs/` each have their own `CLAUDE
 
 - `src/app/`: Next.js routes and pages for the staff, public, auth and portal areas, plus API handlers.
 - `src/components/`: shared React components, grouped by feature.
-- `src/config/`: the env schema and parser. The only place that reads `process.env`.
+- `src/config/`: the env schema and parser.
 - `src/constants/`: roles, capabilities, error IDs, cookie names, job names, anonymous routes.
 - `src/db/`: database client, migration runner, statement timeout, Drizzle schema.
 - `src/entrypoints/`: command-line programs: backup, migrate, import, demo reset, staff creation, deploy polling, worker.
