@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { inspections } from '@/db/schema'
+import { errorCopy } from '@/server/actionRunner'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   type InspectionWorld,
@@ -81,48 +82,16 @@ async function target() {
 
 const NOT_ASSIGNED = 'Only the assigned inspector or the building official can record this result.'
 
-const ALL = {
-  recordResultAction: actions.recordResultAction,
+const WITHOUT_CASE_TABLE = {
   createPhotoUploadIntentAction: actions.createPhotoUploadIntentAction,
   finalizePhotoUploadAction: actions.finalizePhotoUploadAction,
 }
 
 describe('inspection actions', () => {
-  it.each(Object.entries(ALL))('%s rejects a missing csrf token', async (_name, action) => {
-    expect(await action(form({}, null))).toMatchObject({ ok: false })
-  })
-
-  it('record result action without csrf is refused and records nothing', async () => {
-    const t = await target()
-    const r = await actions.recordResultAction(
-      form(
-        {
-          inspectionId: t.id,
-          expectedRowVersion: String(t.rowVersion),
-          result: 'passed',
-          'item:rough-1': 'pass',
-        },
-        null,
-      ),
-    )
-    expect(r).toMatchObject({ ok: false })
-    const [row] = await handle.db.select().from(inspections).where(eq(inspections.id, t.id))
-    expect(row?.status).toBe('scheduled')
-  })
-
-  it('records a passed result for the assigned inspector', async () => {
-    const t = await target()
-    const r = await actions.recordResultAction(
-      form({
-        inspectionId: t.id,
-        expectedRowVersion: String(t.rowVersion),
-        result: 'passed',
-        'item:rough-1': 'pass',
-      }),
-    )
-    expect(r).toMatchObject({ ok: true })
-    const [row] = await handle.db.select().from(inspections).where(eq(inspections.id, t.id))
-    expect(row?.status).toBe('passed')
+  it.each(
+    Object.entries(WITHOUT_CASE_TABLE),
+  )('%s rejects a missing csrf token', async (_name, action) => {
+    expect(await action(form({}, null))).toEqual({ ok: false, error: errorCopy('csrf') })
   })
 
   it('a stale version says the inspection changed', async () => {
@@ -157,30 +126,6 @@ describe('inspection actions', () => {
       )
       expect(r).toEqual({ ok: false, error })
     }
-  })
-
-  it('a public user is signed out of the staff action', async () => {
-    const t = await target()
-    state.actor = w.world.applicant
-    const r = await actions.recordResultAction(
-      form({
-        inspectionId: t.id,
-        expectedRowVersion: String(t.rowVersion),
-        result: 'passed',
-        'item:rough-1': 'pass',
-      }),
-    )
-    expect(r).toEqual({ ok: false, error: 'Sign in to continue.' })
-  })
-
-  it('malformed input is refused before the database', async () => {
-    const r = await actions.recordResultAction(
-      form({ inspectionId: 'nope', expectedRowVersion: 'x', result: 'maybe' }),
-    )
-    expect(r).toMatchObject({
-      ok: false,
-      fieldErrors: { inspectionId: 'Choose an inspection.', result: 'Choose a result.' },
-    })
   })
 
   it('the photo intent action is refused for an inspector who is not assigned and a clerk', async () => {

@@ -53,8 +53,6 @@ export const oneDriveSettingsSchema = z.object({
 
 export const oneDriveCredentialsSchema = z.object({ clientSecret: text })
 
-export const targetKindSchema = z.enum(['local_fs', 's3', 'onedrive'])
-
 export const SETTINGS_SCHEMAS = {
   local_fs: { settings: localFsSettingsSchema, credentials: null },
   s3: { settings: s3SettingsSchema, credentials: s3CredentialsSchema },

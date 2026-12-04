@@ -1,14 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { errorCopy } from '@/server/actionRunner'
-import {
-  ID_FORMATS_SETTINGS_PATH,
-  NO_ID_FORMATS_SENTENCE,
-  unknownFormatSentence,
-} from './idFormatCopy'
+import { ID_FORMATS_SETTINGS_PATH, unknownFormatSentence } from './idFormatCopy'
 
 describe('parcel ID format copy', () => {
-  it('points to the settings screen from every sentence', () => {
-    expect(NO_ID_FORMATS_SENTENCE).toContain('Parcel ID formats')
+  it('names the unknown format and points to the settings screen', () => {
     expect(unknownFormatSentence('cama15')).toContain('cama15')
     expect(unknownFormatSentence('cama15')).toContain(ID_FORMATS_SETTINGS_PATH)
   })

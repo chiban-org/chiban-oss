@@ -145,7 +145,17 @@ describe('listExceptions', () => {
     expect(filtered.map((e) => e.kind)).toEqual(['missing_geometry'])
   })
 
-  it('returns fewer rows than the page cap when few exist', async () => {
-    expect(await listExceptions(handle.db, { limit: 100 }, signal)).toEqual([])
+  it('caps the rows at the limit and returns every row without one', async () => {
+    const actor = await staffActor(handle.db)
+    const features = loadGeoJsonFixture('alder-pond-parcels.geojson')
+    for (const feature of features.slice(0, 3)) feature.geometry = null
+    await runImport(
+      handle.db,
+      { kind: 'user' as const, userId: actor.userId },
+      { layerKey: 'parcels', adapter: 'file_geojson', features, fullLayer: true },
+      signal,
+    )
+    expect(await listExceptions(handle.db, { limit: 2 }, signal)).toHaveLength(2)
+    expect(await listExceptions(handle.db, {}, signal)).toHaveLength(3)
   })
 })

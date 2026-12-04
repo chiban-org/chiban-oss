@@ -59,4 +59,23 @@ describe('wrapping a 5000 character word with no spaces', () => {
       expect(width).toBeLessThanOrEqual(WIDTH)
     }
   })
+  it('splits a long word that follows other words in a bold run, fitting and losing nothing', async () => {
+    const doc = await PDFDocument.create()
+    const fonts = await embedFonts(doc)
+    const url = `https://example.org/${'segment'.repeat(30)}`
+    const lines = layoutRuns([{ text: `See ${url} now`, bold: true }], fonts, SIZE, 150)
+    for (const line of lines) {
+      const width = line.reduce(
+        (sum, p) => sum + p.font.widthOfTextAtSize(p.text.trimEnd(), SIZE),
+        0,
+      )
+      expect(width).toBeLessThanOrEqual(150)
+    }
+    expect(
+      lines
+        .map((l) => l.map((p) => p.text).join(''))
+        .join('')
+        .replaceAll(' ', ''),
+    ).toBe(`See${url}now`)
+  })
 })

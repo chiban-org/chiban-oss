@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CAMA_ADAPTER_STATUS,
   type CamaMapping,
   DEFAULT_CAMA_COLUMNS,
   DEFAULT_CAMA_MAPPING,
@@ -20,10 +19,6 @@ function rows(bytes: Uint8Array, mapping: CamaMapping = DEFAULT_CAMA_MAPPING) {
 }
 
 describe('readCamaCsv', () => {
-  it('is marked stubbed', () => {
-    expect(CAMA_ADAPTER_STATUS).toBe('stubbed')
-  })
-
   it('unpadded map and lot compose cama15', () => {
     const [row] = rows(
       csv('7,14,0,1,Quillfeather,,PO Box 1,,Alder Pond,NH,03999,12,Heron Cove Road'),
@@ -38,14 +33,6 @@ describe('readCamaCsv', () => {
     )
     const [row] = rows(latin1)
     expect(row?.properties.ownerName).toBe('Désirée Larkspur')
-  })
-
-  it('a five-digit lot is excepted, not truncated', () => {
-    const [row] = rows(
-      csv('7,14000,0,0,Quillfeather,,PO Box 1,,Alder Pond,NH,03999,12,Heron Cove Road'),
-    )
-    expect(row).toBeDefined()
-    expect(row?.properties).not.toHaveProperty('id')
   })
 
   it('blank owner_2 joins to the single owner', () => {

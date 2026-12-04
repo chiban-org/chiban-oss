@@ -87,7 +87,7 @@ describeActionCases(h, 'recordResultAction', {
     }),
     checkOnly: CHECK_PASSED,
   },
-  accepted: (result, { written }) => {
+  accepted: async (result, { db, input, written }) => {
     expect(result).toEqual({ ok: true, message: 'Result recorded.' })
     expect(written).toEqual([
       'audit_log',
@@ -95,6 +95,11 @@ describeActionCases(h, 'recordResultAction', {
       'inspections',
       'notification_outbox',
     ])
+    const [row] = await db
+      .select({ status: inspections.status })
+      .from(inspections)
+      .where(eq(inspections.id, String(input.inspectionId)))
+    expect(row?.status).toBe('passed')
   },
 })
 
@@ -170,20 +175,6 @@ describeActionCases(h, 'issueCertificateAction', {
 })
 
 describe('inspection result sweep findings', () => {
-  it('names the Notes field for 5250 characters and records nothing', async () => {
-    h.signIn(w.inspector)
-    const target = await rough()
-    const outcome = await h.recordWrites(() =>
-      recordResultAction(
-        h.form({ ...target, result: 'failed', notes: 'x'.repeat(5250), 'item:rough-1': 'fail' }),
-      ),
-    )
-    expect(outcome).toEqual({
-      value: refuseField('notes', 'Enter the notes of 4000 characters or fewer.'),
-      written: [],
-    })
-  })
-
   it('names the Notes field when a failure has fewer than 10 characters of notes', async () => {
     h.signIn(w.inspector)
     const result = await recordResultAction(

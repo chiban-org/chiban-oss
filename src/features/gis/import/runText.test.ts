@@ -3,7 +3,7 @@ import { LAYER_ADAPTERS } from '@/features/gis/exceptionKinds'
 import {
   adapterLabel,
   exceptionDetailText,
-  exceptionTitle,
+  exceptionSubject,
   importRunSummary,
   importRunTitle,
   layerLabel,
@@ -11,16 +11,12 @@ import {
 import { findIsoDates } from '@/test/leaks'
 
 describe('gis import text', () => {
-  it('titles an exception without the internal row key prefix', () => {
-    expect(exceptionTitle('owner_changed', 'id:007001000000')).toBe(
-      'Owner changed: parcel ID 007001000000',
-    )
-    expect(exceptionTitle('missing_required_field', 'line:12')).toBe(
-      'Required field is empty: line 12',
-    )
-    expect(exceptionTitle('invalid_geometry', 'src:abc')).toBe(
-      'Shape is not valid: source feature abc',
-    )
+  it('words an exception subject without the internal row key prefix', () => {
+    expect(exceptionSubject('id:007001000000')).toBe('parcel ID 007001000000')
+    expect(exceptionSubject('line:12')).toBe('line 12')
+    expect(exceptionSubject('src:abc')).toBe('source feature abc')
+    expect(exceptionSubject('other:abc')).toBe('other:abc')
+    expect(exceptionSubject('plainkey')).toBe('plainkey')
   })
 
   it('names every adapter and layer in words', () => {

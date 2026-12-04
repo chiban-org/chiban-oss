@@ -3,9 +3,6 @@ import { parcelIdFormats } from '@/db/schema'
 
 export const ID_FORMATS_SETTINGS_PATH = '/staff/settings/parcel-id-formats'
 
-export const NO_ID_FORMATS_SENTENCE =
-  'No parcel ID formats are set up yet. Add them under Settings, then Parcel ID formats, before importing parcels, owner data or scanned files.'
-
 export const UNKNOWN_FORMAT_COPY =
   'No parcel ID format matches that name. Check the formats under Settings, then Parcel ID formats.'
 

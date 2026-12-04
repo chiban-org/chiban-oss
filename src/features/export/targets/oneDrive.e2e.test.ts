@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { Readable } from 'node:stream'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { readAll } from '@/features/export/readArchive'
-import { createOneDriveTarget, ONEDRIVE_TARGET_STATUS } from '@/features/export/targets/oneDrive'
+import { createOneDriveTarget } from '@/features/export/targets/oneDrive'
 import { FAKE_CLIENT_ID, FAKE_CLIENT_SECRET, FAKE_TENANT_ID } from '@/test/fakes/graphFakeServer'
 import {
   FAKE_DRIVE_ID,
@@ -119,9 +119,5 @@ describe('onedrive target against the fake tenant', () => {
     expect(await t.delete('deleting/backups/a.bin', signal)).toEqual({ ok: true, value: undefined })
     expect(fake.files.has('deleting/backups/a.bin')).toBe(false)
     expect(await t.delete('deleting/backups/a.bin', signal)).toEqual({ ok: true, value: undefined })
-  })
-
-  it('adapter reports stubbed', () => {
-    expect(ONEDRIVE_TARGET_STATUS).toBe('stubbed')
   })
 })

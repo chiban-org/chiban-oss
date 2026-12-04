@@ -5,6 +5,7 @@ describe('canonicalJson', () => {
   it('sorts nested keys at every level', () => {
     const a = canonicalJson({ b: 1, a: { d: 2, c: [{ z: 1, y: 2 }] } })
     expect(a).toBe('{"a":{"c":[{"y":2,"z":1}],"d":2},"b":1}')
+    expect(canonicalJson({ a: { c: [{ y: 2, z: 1 }], d: 2 }, b: 1 })).toBe(a)
   })
 
   it('renders a date column as 2027-03-01 and a timestamp as ISO UTC', () => {
@@ -23,11 +24,5 @@ describe('canonicalJson', () => {
   it('keeps geometry as GeoJSON with sorted keys', () => {
     const geometry = { type: 'Point', coordinates: [1, 2] }
     expect(canonicalJson({ geom: geometry })).toBe('{"geom":{"coordinates":[1,2],"type":"Point"}}')
-  })
-
-  it('is identical for the same value built in a different key order', () => {
-    expect(canonicalJson({ a: 1, b: { x: 1, y: 2 } })).toBe(
-      canonicalJson({ b: { y: 2, x: 1 }, a: 1 }),
-    )
   })
 })
