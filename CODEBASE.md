@@ -1,0 +1,124 @@
+# Codebase map
+
+Where things live. `docs-site/`, `e2e/` and `packs/` each have their own `CLAUDE.md` with the commands for that area.
+
+## Repo root
+
+- `deploy/`: production deploy, backup and restore scripts, Caddy config, Compose file, storage config.
+- `docker/`: the veraPDF install config used when building images.
+- `docs-site/`: Docusaurus documentation site, its screenshots and plugins.
+- `drizzle/`: generated SQL migrations and their metadata. `pnpm db:generate` writes them from `src/db/schema`.
+- `e2e/`: Playwright end-to-end tests, grouped by area.
+- `packs/`: state rule packs for NH, ME and KY: statutes, deadlines, fees and wording.
+- `public/`: site icons.
+- `scripts/`: build and fixture scripts, the entrypoint bundler, the term gate and the docs page generator.
+- `tests/`, `src/migrations/`, `src/schemas/`, `src/services/`: empty placeholders.
+
+## src
+
+- `src/app/`: Next.js routes and pages for the staff, public, auth and portal areas, plus API handlers.
+- `src/components/`: shared React components, grouped by feature.
+- `src/config/`: the env schema and parser. The only place that reads `process.env`.
+- `src/constants/`: roles, capabilities, error IDs, cookie names, job names, anonymous routes.
+- `src/db/`: database client, migration runner, statement timeout, Drizzle schema.
+- `src/entrypoints/`: command-line programs: backup, migrate, import, demo reset, staff creation, deploy polling, worker.
+- `src/jobs/`: scheduled and queued pg-boss jobs.
+- `src/lib/`: small helpers for money, dates, ranked sorting, retry attempts and the tRPC client.
+- `src/ops/`: deploy polling that waits for a release to become healthy.
+- `src/server/`: server action guards and runners, form input parsing, actor lookup, logging.
+- `src/test/`: shared test fixtures, builders, the test database harness and the fictional `xx` pack.
+- `src/types/`: civil date and the `Result` type.
+- `src/utils/`: the UUID helper.
+
+## src/features
+
+- `abutters/`: neighboring parcels and owners, abutter notice lists, freshness and notice costs.
+- `access/`: role predicates and record access checks.
+- `address/`: address question wording and suggestion layout.
+- `agendas/`: meeting agendas, agenda PDFs and meeting packets.
+- `anonymousIntake/`: anonymous public submissions: probe tokens, image sanitizing, refusals, retention purge.
+- `appeals/`: appeals of decisions: decision graph, finality, notice windows, admin views.
+- `applications/`: core application records: states, types, activity, amendments, closure, requirements.
+- `audit/`: audit log entries and who performed an action.
+- `auth/`: sign-in, magic links, CSRF protection, logout, account changes.
+- `authz/`: capability checks, default grants, classification scope.
+- `backup/`: creating, scheduling, restoring and verifying backups.
+- `boards/`: Planning Board and ZBA setup, meetings, packets, minutes, members, application lists.
+- `building/`: building permit rules: code edition, completeness, gates, renewal, regional impact.
+- `calendar/`: calendar publishing through ICS, email or Microsoft Graph.
+- `cama/`: assessor CAMA CSV import with column mapping and preview.
+- `census/`: building permit statistics reporting.
+- `certificates/`: issuing certificates and their PDFs.
+- `checkpointB/`: integration tests only, on inspection records and shared receipts.
+- `citations/`: enforcement citations: fines, cure periods, default and final orders, hearings, PDFs.
+- `clocks/`: statutory deadline clocks: due dates, adjustments, explanations, counting rules.
+- `conditions/`: conditions attached to approvals.
+- `config/`: versioned town configuration: starter adoption, diffs, bindings, labels.
+- `contractors/`: contractor accounts, claims on applications, contractor dashboard data.
+- `counter/`: front counter intake: quick issue, counter payments, walk-in applications.
+- `cutover/`: importing legacy records from CSV when a town leaves its old software.
+- `dataTable/`: shared table facets, sorting, paging, quick filters, URL params.
+- `decisions/`: board decisions: documents, delivery to parties, appeal rights, clocks.
+- `demo/`: demo mode: fixtures, sample users, resets, per-state demo data.
+- `design/`: design tokens.
+- `determinations/`: staff determinations on applications: answers, applicability, declared facts.
+- `disposition/`: records disposition batches, destruction or transfer, tombstones.
+- `documents/`: document upload, versions, publishing, download, visibility.
+- `enforcement/`: code enforcement cases: complaints, assignment, remedies, court steps, orders, appeals.
+- `export/`: town data export as archive bundles in canonical formats.
+- `fees/`: fee schedules, computation, overrides, previews.
+- `files/`: file ingest, content sniffing, locking and release.
+- `followUps/`: post-approval follow-ups: conditions, filings, refunds, releases.
+- `forms/`: application form schema, builder, conditional questions, submission validation.
+- `gates/`: rules that block or allow a state change, with overrides.
+- `gis/`: parcel map layers: import, adapters, geometry validity, exceptions.
+- `health/`: system health checks, alerts, job and backup status.
+- `hearings/`: public hearings: scheduling, moving, notice deadlines, letters, continuations.
+- `historical/`: historical records as a parcel record source.
+- `honest/`: a value that marks data as known, stale, unknown or failed to import.
+- `input/`: form input parsers for dates, numbers, text, emails and choices.
+- `inspections/`: inspection scheduling, availability, checklists, results, day lists.
+- `issuance/`: issuing an approved application as a permit.
+- `ledger/`: money ledger: balances, payments, receipts, refunds, prorating, fund moves.
+- `licenseChecks/`: contractor license checks and recorded results.
+- `localOptions/`: town options on top of a pack: schema, evaluation, snapshots, history.
+- `m4Review/`: one integration test on review findings.
+- `mail/`: mailbox config and transports, including the in-memory test transport.
+- `mapAmendments/`: zoning map amendments: notices, legislative hearings, outcomes, court rulings.
+- `microsoft/`: Microsoft Graph tokens for calendar publishing.
+- `migration/`: bulk import of scanned paper files: folder patterns, OCR, batches, reports.
+- `notices/`: public notices: due dates, delivery channels, proofs of service.
+- `notifications/`: outbound messages: queue, recipients, wording, settings, sending.
+- `officeClosures/`: office closures and holidays, and how they move clocks and notice dates.
+- `overrides/`: staff overrides of aliases, clocks and fees.
+- `packs/`: loading and validating state packs: registry, schema, text, holidays.
+- `parcels/`: parcel records: aliases, display IDs, search, ownership history.
+- `payments/`: payment attempts, card reader, convenience fees.
+- `pdf/`: shared PDF building blocks: frames, fonts, layout, rich text.
+- `permitReview/`: permit review periods, notice rules, revocation, board results.
+- `permits/`: permit data, documents, access, plumbing signer, corrections.
+- `portal/`: applicant portal: home, drafts, status, documents, money history.
+- `preservation/`: PDF/A preservation through Ghostscript and veraPDF, with a retry queue.
+- `projects/`: projects and their parties.
+- `publicSite/`: public website navigation and links.
+- `queue/`: the staff work queue: filters, sorting, chips, headline deadlines.
+- `records/`: records management: retention schedules, series, holds, events.
+- `redaction/`: redacting PDFs and images: jobs, previews, verification.
+- `renditions/`: thumbnails and preview copies of documents, approvals, public release.
+- `reports/`: staff reports such as cash receipts and processing time, with CSV export.
+- `reviews/`: reviewer and board assignments, review lists, technical review routing.
+- `rosters/`: contact rosters, associations, gaps.
+- `rtk/`: right-to-know requests: clarification, denial, exemptions, release delivery.
+- `search/`: search across addresses, applications and records.
+- `settingsMenu/`: the admin settings menu and its keyword search.
+- `snapshots/`: frozen copies of an application at submission: canonical JSON, public view, PDF.
+- `staffHome/`: role-based staff home pages.
+- `staffNav/`: staff navigation entries and role labels.
+- `staffTables/`: shared filtering and sorting for staff lists.
+- `storage/`: object store access, buckets, CORS, Garage admin.
+- `templates/`: letter and document templates, merge fields, rendering.
+- `temporaryUse/`: temporary use permit gate and limits.
+- `town/`: town profile, settings, time zone, signer roles, public info.
+- `users/`: staff invites, accounts, credentials, history.
+- `usps/`: USPS address lookup with token handling, caching and a stub.
+- `workflow/`: workflow validation and previews of clocks and determinations.
