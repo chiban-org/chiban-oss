@@ -1,7 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { inspections, userRoles, users } from '@/db/schema'
-import { plumbingInspectorOwns } from '@/features/authz/classificationScope'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { getInspectionSettings } from '@/features/inspections/inspectionSettings'
 import { schedulingDates, slotStarts } from '@/features/inspections/slots'
@@ -27,21 +26,6 @@ export async function listInspectors(
     .from(users)
     .innerJoin(userRoles, eq(userRoles.userId, users.id))
     .where(and(inArray(userRoles.role, INSPECTOR_ROLES), eq(users.isActive, true)))
-    .orderBy(users.displayName)
-}
-
-export async function listInspectorsFor(
-  db: DbOrTx,
-  classification: string | undefined,
-  signal: AbortSignal,
-): Promise<{ userId: string; name: string }[]> {
-  signal.throwIfAborted()
-  const role = plumbingInspectorOwns(classification) ? 'plumbing_inspector' : 'inspector'
-  return await db
-    .selectDistinct({ userId: users.id, name: users.displayName })
-    .from(users)
-    .innerJoin(userRoles, eq(userRoles.userId, users.id))
-    .where(and(eq(userRoles.role, role), eq(users.isActive, true)))
     .orderBy(users.displayName)
 }
 

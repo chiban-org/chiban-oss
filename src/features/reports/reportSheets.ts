@@ -2,7 +2,7 @@ import type { PermitVolumeRow } from '@/features/reports/permitVolume'
 import type { ProcessingTimeRow } from '@/features/reports/processingTime'
 import type { FieldSums, ReportFieldColumn } from '@/features/reports/reportFields'
 import type { RevenueRow } from '@/features/reports/revenue'
-import { type SheetCell, sheetCsv } from '@/features/reports/sheet'
+import type { SheetCell } from '@/features/reports/sheet'
 
 const CENTS_PER_DOLLAR = 100
 
@@ -84,15 +84,3 @@ export function revenueSheet(rows: readonly RevenueRow[]): SheetCell[][] {
     ...rows.map((r) => [r.month, r.code, r.label, { cents: r.netCents }]),
   ]
 }
-
-export const permitVolumeCsv = (
-  rows: readonly PermitVolumeRow[],
-  columns: readonly ReportFieldColumn[] = [],
-): string => sheetCsv(permitVolumeSheet(rows, columns))
-
-export const processingTimeCsv = (
-  rows: readonly ProcessingTimeRow[],
-  columns: readonly ReportFieldColumn[] = [],
-): string => sheetCsv(processingTimeSheet(rows, columns))
-
-export const revenueCsv = (rows: readonly RevenueRow[]): string => sheetCsv(revenueSheet(rows))

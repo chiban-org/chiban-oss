@@ -18,7 +18,3 @@ export function describePhoneHours(settings: InspectionSettingsBody): string {
   const hours = settings.phoneRequestHours
   return `${describeDays(hours.days)}, ${minutesToClock(hours.startMinute)} to ${minutesToClock(hours.endMinute)}`
 }
-
-export function describeInspectionDays(settings: InspectionSettingsBody): string {
-  return describeDays(settings.schedulingDays)
-}
