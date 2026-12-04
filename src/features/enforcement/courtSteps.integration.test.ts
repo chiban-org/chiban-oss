@@ -288,7 +288,7 @@ describe('answer periods and the motion gate', () => {
     })
   })
 
-  it('a court step with a photo instead of a court document is court_document_required', async () => {
+  it('a court step with a photo instead of a court document is court_step_document_required', async () => {
     await completeService(handle.db, store, world, order, '2027-03-01')
     const photo = await uploadProof(
       handle.db,
@@ -300,7 +300,7 @@ describe('answer periods and the motion gate', () => {
     )
     expect(await step('filed_with_clerk', '2027-03-10', { documentId: photo })).toEqual({
       ok: false,
-      error: 'court_document_required',
+      error: 'court_step_document_required',
     })
   })
 

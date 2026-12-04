@@ -86,7 +86,7 @@ export async function courtStepAction(formData: FormData): Promise<ActionResult>
       {
         date_in_future: 'occurredOn',
         date_before_motion: 'occurredOn',
-        court_document_required: 'documentId',
+        court_step_document_required: 'documentId',
       },
     )
   })

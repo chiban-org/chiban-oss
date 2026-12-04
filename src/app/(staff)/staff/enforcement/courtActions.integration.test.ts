@@ -154,7 +154,7 @@ describe('courtStepAction refusals beside their fields', () => {
     expect(value).toEqual(
       refuseField(
         'documentId',
-        'Choose the court document. Upload it in the Documents section first, as a court document.',
+        'Choose the court document. Upload it above the form if it is not listed.',
       ),
     )
   })
