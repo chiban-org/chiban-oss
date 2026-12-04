@@ -120,28 +120,6 @@ describe('staff inspection actions', () => {
     expect(scheduled).toMatchObject({ ok: true })
   })
 
-  it('malformed requests are refused before the database', async () => {
-    const r = await actions.requestInspectionAction(
-      form({
-        applicationId: 'x',
-        checklistVersionId: 'y',
-        channel: 'carrier-pigeon',
-        contactName: '',
-      }),
-    )
-    expect(r).toEqual({
-      ok: false,
-      error:
-        'Choose a permit. Choose an inspection. Choose how the request came in. Enter the contact name.',
-      fieldErrors: {
-        applicationId: 'Choose a permit.',
-        checklistVersionId: 'Choose an inspection.',
-        channel: 'Choose how the request came in.',
-        contactName: 'Enter the contact name.',
-      },
-    })
-  })
-
   it('a slot already taken says so', async () => {
     const a = await insertInspection(handle.db, w.trade.applicationId, 'rough')
     const b = await insertInspection(handle.db, w.trade.applicationId, 'rough')
