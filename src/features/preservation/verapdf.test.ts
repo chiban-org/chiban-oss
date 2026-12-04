@@ -79,9 +79,7 @@ describe('veraPDF validator batches', () => {
     const bin = fakeBinary(`echo run >> ${log}\ncat <<'JSON'\n${body}\nJSON\nexit 1`)
     const validator = createVeraPdfValidator({ path: bin, timeoutMs: 30_000 })
     const results = await validator.validateMany([PDF, PDF, PDF], signal())
-    expect(results.map((r) => r.status)).toEqual(
-      ['passed', 'passed', 'passed'].map((_, i) => (i === 1 ? 'failed' : 'passed')),
-    )
+    expect(results.map((r) => r.status)).toEqual(['passed', 'failed', 'passed'])
     expect(readFileSync(log, 'utf8').trim().split('\n')).toHaveLength(1)
   })
 

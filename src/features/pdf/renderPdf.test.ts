@@ -191,6 +191,15 @@ describe('renderPdf', () => {
       ...SHORT,
       blocks: [{ kind: 'paragraph', text: 'W'.repeat(400) }],
     })
+    const page = mupdf.Document.openDocument(bytes, 'application/pdf').loadPage(0)
+    const pageWidth = page.getBounds()[2]
+    const { blocks } = JSON.parse(page.toStructuredText('preserve-whitespace').asJSON()) as {
+      blocks: { lines: { bbox: { x: number; w: number }; text: string }[] }[]
+    }
+    const wLines = blocks.flatMap((b) => b.lines).filter((l) => l.text.startsWith('W'))
+    expect(wLines.length).toBeGreaterThan(1)
+    for (const line of wLines) expect(line.bbox.x + line.bbox.w).toBeLessThanOrEqual(pageWidth)
+    expect(wLines.map((l) => l.text.trim()).join('')).toBe('W'.repeat(400))
     expect(await pageCount(bytes)).toBe(1)
   })
 })

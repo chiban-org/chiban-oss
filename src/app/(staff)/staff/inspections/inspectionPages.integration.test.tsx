@@ -86,6 +86,7 @@ describe('the inspector day list', () => {
     const picker = await html(DayPage({ searchParams: Promise.resolve({}) }))
     expect(picker).toContain('Choose an inspector')
     expect(picker).toContain('Ira Inspector')
+    expect(picker).toContain(`inspector=${inspectorId}`)
     const chosen = await html(
       DayPage({ searchParams: Promise.resolve({ inspector: inspectorId }) }),
     )

@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { configVersions, inspections, inspectorCalendars } from '@/db/schema'
+import { errorCopy } from '@/server/actionRunner'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   checklistIdFor,
@@ -72,54 +73,18 @@ function form(fields: Record<string, string>, token: string | null = 'tok'): For
   return f
 }
 
-const ALL = {
-  requestInspectionAction: actions.requestInspectionAction,
-  scheduleInspectionAction: actions.scheduleInspectionAction,
-  cancelInspectionAction: actions.cancelInspectionAction,
-  issueCertificateAction: actions.issueCertificateAction,
+const WITHOUT_CASE_TABLE = {
   saveInspectorCalendarAction: actions.saveInspectorCalendarAction,
   saveCalendarAccountAction: actions.saveCalendarAccountAction,
   publishInspectionSettingsAction: actions.publishInspectionSettingsAction,
 }
 
 describe('staff inspection actions', () => {
-  it.each(Object.entries(ALL))('%s rejects a missing csrf token', async (_n, action) => {
+  it.each(
+    Object.entries(WITHOUT_CASE_TABLE),
+  )('%s rejects a missing csrf token', async (_n, action) => {
     state.actor = w.world.admin
-    expect(await action(form({}, null))).toMatchObject({ ok: false })
-  })
-
-  it('schedule action without csrf is refused and changes nothing', async () => {
-    const id = await insertInspection(handle.db, w.trade.applicationId, 'rough')
-    const r = await actions.scheduleInspectionAction(
-      form(
-        {
-          inspectionId: id,
-          inspectorUserId: w.inspector.userId,
-          date: '2027-07-07',
-          startMinute: '570',
-          expectedRowVersion: '1',
-        },
-        null,
-      ),
-    )
-    expect(r).toMatchObject({ ok: false })
-    const [row] = await handle.db.select().from(inspections).where(eq(inspections.id, id))
-    expect(row?.status).toBe('requested')
-  })
-
-  it('schedule action as finance is forbidden', async () => {
-    const id = await insertInspection(handle.db, w.trade.applicationId, 'rough')
-    state.actor = w.finance
-    const r = await actions.scheduleInspectionAction(
-      form({
-        inspectionId: id,
-        inspectorUserId: w.inspector.userId,
-        date: '2027-07-07',
-        startMinute: '570',
-        expectedRowVersion: '1',
-      }),
-    )
-    expect(r).toEqual({ ok: false, error: 'You do not have permission to do this.' })
+    expect(await action(form({}, null))).toEqual({ ok: false, error: errorCopy('csrf') })
   })
 
   it('staff take a phone request and schedule it', async () => {
@@ -253,17 +218,5 @@ describe('staff inspection actions', () => {
       .from(inspectorCalendars)
       .where(eq(inspectorCalendars.userId, w.inspector.userId))
     expect(row).toMatchObject({ kind: 'ics_email', email: 'field@alderpond.example' })
-  })
-
-  it('an inspector may not issue a certificate', async () => {
-    state.actor = w.inspector
-    const r = await actions.issueCertificateAction(
-      form({
-        applicationId: w.building.applicationId,
-        issuedOn: '2027-07-01',
-        expectedRowVersion: '1',
-      }),
-    )
-    expect(r).toEqual({ ok: false, error: 'You do not have permission to do this.' })
   })
 })

@@ -1,6 +1,7 @@
+import { eq } from 'drizzle-orm'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { importExceptions } from '@/db/schema'
+import { gisLayers, importExceptions } from '@/db/schema'
 import { loadActor } from '@/features/auth/actor'
 import { seedDemo } from '@/features/demo/seedDemo'
 import { exceptionParcelId } from '@/features/gis/exceptionView'
@@ -142,6 +143,23 @@ describe('imports page', () => {
     expect(html).toMatch(new RegExp(`<a [^>]*href="/staff/gis/imports/${run?.id}"[^>]*>[A-Z]`))
     expect(html).not.toMatch(/>Report</)
     expect(html).toContain('Newest first')
+  })
+
+  it('tells staff the AxisGIS connection is not yet verified on a layer that uses it', async () => {
+    await actAs('staff')
+    const parcels = await handle.db.query.gisLayers.findFirst({
+      where: (l, { eq }) => eq(l.key, 'parcels'),
+    })
+    await handle.db
+      .update(gisLayers)
+      .set({ adapter: 'axisgis' })
+      .where(eq(gisLayers.key, 'parcels'))
+    const html = renderToStaticMarkup(await ImportsPage({ searchParams: Promise.resolve({}) }))
+    await handle.db
+      .update(gisLayers)
+      .set({ adapter: parcels?.adapter ?? null })
+      .where(eq(gisLayers.key, 'parcels'))
+    expect(html).toContain('AxisGIS connection is not yet verified against a live town service.')
   })
 })
 

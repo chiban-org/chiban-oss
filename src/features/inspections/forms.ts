@@ -1,16 +1,5 @@
 import { z } from 'zod'
 import type { CalendarAccountInput } from '@/features/calendar/calendarAccounts'
-import type { RequestInspectionInput } from '@/features/inspections/types'
-import { parseCivilDate } from '@/types/civilDate'
-
-const CivilField = z.string().transform((value, ctx) => {
-  const parsed = parseCivilDate(value)
-  if (!parsed.ok) {
-    ctx.addIssue({ code: 'custom', message: 'invalid date' })
-    return z.NEVER
-  }
-  return parsed.value
-})
 
 function Optional<T extends z.ZodType>(schema: T) {
   return z.preprocess(
@@ -19,22 +8,6 @@ function Optional<T extends z.ZodType>(schema: T) {
     schema.optional(),
   )
 }
-
-const RequestSchema = z.object({
-  applicationId: z.uuid(),
-  checklistVersionId: z.uuid(),
-  channel: z.enum(['phone', 'counter', 'portal']),
-  preferredDate: Optional(CivilField),
-  contactName: z.string().trim().min(1).max(200),
-  contactPhone: Optional(z.string().max(60)),
-  accessNotes: Optional(z.string().max(1000)),
-  reinspectionOf: Optional(z.uuid()),
-})
-
-const CancelSchema = z.object({
-  inspectionId: z.uuid(),
-  expectedRowVersion: z.coerce.number().int().min(1),
-})
 
 const CalendarSchema = z.object({
   userId: z.uuid(),
@@ -53,29 +26,6 @@ function entries(formData: FormData): Record<string, string> {
   const out: Record<string, string> = {}
   for (const [key, value] of formData.entries()) if (typeof value === 'string') out[key] = value
   return out
-}
-
-export function parseRequestForm(
-  formData: FormData,
-  channels: readonly string[],
-): RequestInspectionInput | null {
-  const { preferredDate: rawDate, ...others } = entries(formData)
-  const raw = rawDate === 'any' ? others : { ...others, preferredDate: rawDate }
-  const parsed = RequestSchema.safeParse(raw)
-  if (!parsed.success || !channels.includes(parsed.data.channel)) return null
-  const { preferredDate, contactPhone, accessNotes, reinspectionOf, ...rest } = parsed.data
-  return {
-    ...rest,
-    ...(preferredDate === undefined ? {} : { preferredDate }),
-    ...(contactPhone === undefined ? {} : { contactPhone }),
-    ...(accessNotes === undefined ? {} : { accessNotes }),
-    ...(reinspectionOf === undefined ? {} : { reinspectionOf }),
-  }
-}
-
-export function parseCancelForm(formData: FormData) {
-  const parsed = CancelSchema.safeParse(entries(formData))
-  return parsed.success ? parsed.data : null
 }
 
 export function parseCalendarForm(formData: FormData) {

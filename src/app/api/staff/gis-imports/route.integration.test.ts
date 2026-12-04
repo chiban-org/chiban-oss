@@ -90,6 +90,15 @@ describe('POST /api/staff/gis-imports', () => {
     expect(await res.json()).toEqual({ error: 'csrf' })
   })
 
+  it('refuses a signed-out request with 403 and imports nothing', async () => {
+    state.actor = null
+    const before = await handle.db.select().from(importRuns)
+    const res = await POST(upload('tok'))
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ error: 'forbidden' })
+    expect(await handle.db.select().from(importRuns)).toEqual(before)
+  })
+
   it('rejects an applicant with 403', async () => {
     state.actor = await staffActor(handle.db, 'applicant')
     expect((await POST(upload('tok'))).status).toBe(403)

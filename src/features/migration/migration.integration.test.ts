@@ -170,8 +170,8 @@ describe('legacy migration run', () => {
   })
 
   it('a file seen under a second parcel reuses the first ocr output', () => {
-    const MAX_OCR_RUNS = 4
-    expect(world.ocrCalls()).toBeLessThanOrEqual(MAX_OCR_RUNS)
+    const DISTINCT_FILES_NEEDING_OCR = 4
+    expect(world.ocrCalls()).toBe(DISTINCT_FILES_NEEDING_OCR)
   })
 
   it('rerunning a batch changes nothing', async () => {
