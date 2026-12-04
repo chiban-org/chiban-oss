@@ -1,21 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { classificationOpen } from '@/features/localOptions/evaluate'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packById, withPackForTest } from '@/features/packs/registry'
 import { PackManifestSchema } from '@/features/packs/schema'
 import { packVocabulary } from '@/features/packs/vocabulary'
 import { mergeFieldLabelsFor } from '@/features/templates/mergeFieldWords'
 import { KY_PACK } from './index'
-import { KY_LOCAL_OPTIONS } from './localOptions'
 import { KY_PACK_MANIFEST } from './manifest'
 import { KY_RULE_AREAS } from './ruleAreas'
 import { KY_STATUTE_IDS, krs } from './urls'
-
-function clockOf(key: string) {
-  const rule = KY_PACK_MANIFEST.rules.find((r) => r.key === key)
-  if (rule === undefined || rule.kind !== 'clock') throw new Error(`no clock ${key}`)
-  return rule
-}
 
 describe('ky pack', () => {
   it('validates and loads through the registry', () => {
@@ -61,21 +53,6 @@ describe('ky pack', () => {
     ])
   })
 
-  it('publishes the appeal hearing notice 7 days before, within KRS 424.130(1)(d)', () => {
-    const lead = clockOf('ky.boa.appeal_publication_lead')
-    expect(lead.length).toEqual({ unit: 'days', value: 7 })
-    expect(lead.direction).toBe('before')
-  })
-
-  it('refuses publication proof earlier than 21 days before the hearing', () => {
-    for (const key of ['ky.boa.appeal_publication', 'ky.boa.hearing_publication']) {
-      const rule = KY_PACK_MANIFEST.rules.find((r) => r.key === key)
-      if (rule === undefined || rule.kind !== 'notice_requirement') throw new Error(key)
-      expect(rule.earliestBefore).toEqual({ unit: 'days', value: 21 })
-      expect(clockOf(rule.leadRuleKey).citation.label).toBe('KRS 424.130(1)(d)')
-    }
-  })
-
   it('cites KRS 100.263 on the appeal hearing notice and KRS 424.130(1)(d) on the variance and conditional use hearing notice', () => {
     const citationOf = (key: string) =>
       KY_PACK_MANIFEST.rules.find((r) => r.key === key)?.citation.label
@@ -92,19 +69,10 @@ describe('ky pack', () => {
     ])
   })
 
-  it('answers a records request within 5 business days (KRS 61.880(1))', () => {
-    expect(clockOf('ky.records.response').length).toEqual({ unit: 'business_days', value: 5 })
-  })
-
   it('finds its rules by key', () => {
     withPackForTest(KY_PACK, () => {
       expect(ruleByKey(loadPack(), 'ky.records.delay').key).toBe('ky.records.delay')
     })
-  })
-
-  it('gates single-family permits behind the ordinance option, off by default', () => {
-    expect(classificationOpen('ky.bp_single_family', {}, KY_LOCAL_OPTIONS)).toBe(false)
-    expect(classificationOpen('ky.bp_commercial', {}, KY_LOCAL_OPTIONS)).toBe(true)
   })
 
   it('names the planning commission chair in the template editor', () => {

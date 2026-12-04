@@ -4,8 +4,6 @@ import type { CalendarError, CalendarPublisher } from '@/features/calendar/publi
 import { createTokenProvider, type TokenDeps } from '@/features/microsoft/graphToken'
 import { err, ok, type Result } from '@/types/result'
 
-export const GRAPH_ADAPTER_STATUS = 'stubbed' as const
-
 const EventResponseSchema = z.object({ id: z.string().min(1) })
 
 export interface GraphAccount {

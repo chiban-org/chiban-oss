@@ -52,18 +52,6 @@ export async function getBoardLocked(db: DbOrTx, id: string): Promise<BoardRow |
   return row ?? null
 }
 
-export async function boardsById(
-  db: DbOrTx,
-  ids: readonly string[],
-): Promise<Map<string, BoardRow>> {
-  if (ids.length === 0) return new Map()
-  const rows = await db
-    .select()
-    .from(boards)
-    .where(inArray(boards.id, [...new Set(ids)]))
-  return new Map(rows.map((row) => [row.id, row]))
-}
-
 export async function boardForKind(
   db: DbOrTx,
   kind: BoardKind,

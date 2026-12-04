@@ -4,7 +4,7 @@ import { KY_RESTRICTION_FEE } from '@packs/ky/restrictionFee'
 import { KY_CERTIFICATE_KEY, KY_MAP_UPDATE_KEY } from '@packs/ky/rules/followUps'
 import { describe, expect, it } from 'vitest'
 import { packById } from '@/features/packs/registry'
-import { type ClockRule, PackManifestSchema, type StatePack } from '@/features/packs/schema'
+import type { ClockRule, StatePack } from '@/features/packs/schema'
 
 const KY = packById('ky')
 
@@ -14,11 +14,6 @@ function clockOf(pack: StatePack, key: string): ClockRule {
     .sort((a, b) => b.version - a.version)[0]
   if (latest === undefined) throw new TypeError(`no clock ${key}`)
   return latest
-}
-
-function issuesOf(manifest: unknown): string[] {
-  const parsed = PackManifestSchema.safeParse(manifest)
-  return parsed.success ? [] : parsed.error.issues.map((i) => i.message)
 }
 
 describe('Kentucky land use restriction follow-ups', () => {
@@ -90,9 +85,5 @@ describe('Kentucky land use restriction follow-ups', () => {
       ['recorded', true],
       ['unrecorded', false],
     ])
-  })
-
-  it('the manifest is accepted', () => {
-    expect(issuesOf(KY.manifest)).toEqual([])
   })
 })

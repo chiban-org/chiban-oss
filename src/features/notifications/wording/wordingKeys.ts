@@ -223,7 +223,3 @@ export const WORDING_KEY_INFO: Record<WordingKey, WordingKeyInfo> = {
     link: 'none',
   },
 }
-
-export function isWordingKey(value: string): value is WordingKey {
-  return (WORDING_KEYS as readonly string[]).includes(value)
-}

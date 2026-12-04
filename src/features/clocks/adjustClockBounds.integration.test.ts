@@ -2,7 +2,6 @@ import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { clockAdjustments, clocks } from '@/db/schema'
 import { adjustClock } from '@/features/clocks/adjustClock'
-import { MAX_ADJUSTMENT_DAYS } from '@/features/clocks/adjustmentKinds'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -52,10 +51,6 @@ function exception(clockId: string, days: number) {
 }
 
 describe('adjustClock day bounds', () => {
-  it('caps a move at 365 days', () => {
-    expect(MAX_ADJUSTMENT_DAYS).toBe(365)
-  })
-
   it('refuses -5, 0, 366, 999999 and 1.5 days and records nothing', async () => {
     const clock = await decisionClock()
     for (const days of [-5, 0, 366, 999_999, 1.5]) {

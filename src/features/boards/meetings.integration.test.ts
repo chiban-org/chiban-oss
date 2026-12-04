@@ -6,6 +6,7 @@ import { cancelMeeting, nextRegularMeeting, scheduleMeeting } from '@/features/b
 import { activeBoards } from '@/features/boards/townBoards'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { publishConfig } from '@/features/config/publish'
+import { fieldErrorsFor } from '@/features/config/publishErrors'
 import { getVersion, saveDraft } from '@/features/config/store'
 import { makeApplication } from '@/test/applicationFixtures'
 import { type BoardWorld, boardIdOf, setupBoardWorld } from '@/test/boardFixtures'
@@ -240,17 +241,24 @@ describe('board settings publish', () => {
     return await publishConfig(handle.db, world.admin, saved.value.versionId, signal)
   }
 
+  async function refusedFields(body: unknown) {
+    const result = await publish(body)
+    return result.ok ? null : fieldErrorsFor(result.error)
+  }
+
   async function defaults() {
     return boardSettingsDefault(await activeBoards(handle.db))
   }
 
   it('projection enabled without a layer confirmation is rejected at publish', async () => {
     const settings = await defaults()
-    const result = await publish({
+    const fields = await refusedFields({
       ...settings,
       abutters: { ...settings.abutters, projectionEnabled: true },
     })
-    expect(result.ok).toBe(false)
+    expect(fields).toEqual({
+      abutters: 'Name who confirmed the road and water layers before turning projection on.',
+    })
   })
 
   it('projection enabled with a confirmation publishes', async () => {
@@ -273,7 +281,9 @@ describe('board settings publish', () => {
     const boards = settings.boards.map((b) =>
       b.boardId === planningId ? { ...b, filingLeadDays: 14 } : b,
     )
-    expect((await publish({ ...settings, boards })).ok).toBe(false)
+    expect(Object.keys((await refusedFields({ ...settings, boards })) ?? {})).toEqual([
+      'filingLeadAdoption',
+    ])
     const adopted = boards.map((b) =>
       b.boardId === planningId
         ? {

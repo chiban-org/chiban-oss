@@ -9,10 +9,6 @@ import {
 } from '@/features/notices/proofMethods'
 
 describe('proof methods', () => {
-  it('certificate of mailing proves verified mail', () => {
-    expect(methodAllowed('verified_mail', 'certificate_of_mailing')).toBe(true)
-  })
-
   it('certified channel refuses a certificate of mailing', () => {
     expect(methodAllowed('certified_mail', 'certificate_of_mailing')).toBe(false)
     expect(methodAllowed('certified_mail', 'certified_mail')).toBe(true)

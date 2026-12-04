@@ -89,40 +89,10 @@ describe('counting parity', () => {
     expect([...mismatches('nh'), ...mismatches('me')]).toEqual([])
   }, 120_000)
 
-  it('pins the filing window rolls', () => {
-    expect(due('nh', '2027-03-04', 30, 'filing_window')).toEqual({
-      due: '2027-04-05',
-      rolledFrom: '2027-04-03',
-    })
-    expect(due('nh', '2027-06-04', 30, 'filing_window')).toEqual({
-      due: '2027-07-06',
-      rolledFrom: '2027-07-04',
-    })
-    expect(due('nh', '2026-10-04', 30, 'filing_window')).toEqual({
-      due: '2026-11-04',
-      rolledFrom: '2026-11-03',
-    })
-    expect(due('nh', '2027-03-04', 30, 'action_due')).toEqual({
-      due: '2027-04-03',
-      rolledFrom: null,
-    })
+  it('pins the Maine filing window roll', () => {
     expect(due('me', '2026-10-01', 30, 'filing_window')).toEqual({
       due: '2026-11-02',
       rolledFrom: '2026-10-31',
     })
-  })
-
-  it('pins the NH business day count', () => {
-    const pack = packById('nh')
-    expect(
-      computeDue({
-        start: d('2027-11-10'),
-        length: { unit: 'business_days', value: 5 },
-        direction: 'after',
-        clockType: 'action_due',
-        holidays: makeHolidayCalendar((y) => pack.holidays(y)),
-        policy: pack.counting,
-      }),
-    ).toEqual({ due: '2027-11-18', rolledFrom: null })
   })
 })

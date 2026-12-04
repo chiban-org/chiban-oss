@@ -1,5 +1,4 @@
 export const KY_STATUTE_IDS = {
-  krs2110: 46,
   krs446030: 19391,
   krs424130: 48657,
   krs100211: 42977,

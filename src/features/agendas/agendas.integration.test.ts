@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { agendaItems, agendas, boardPacketItems, boardPackets, documents } from '@/db/schema'
-import { agendaBlocks } from '@/features/agendas/agendaPdf'
+import { renderAgendaPdf } from '@/features/agendas/agendaPdf'
 import {
   addAgendaItem,
   buildAgenda,
@@ -24,10 +24,12 @@ import {
 } from '@/test/boardFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { profileFrame } from '@/test/frameFixtures'
 import { findIsoDates, findRawKeys, findUuids } from '@/test/leaks'
 import { issueListWithRecipients, proofDocument, recipient } from '@/test/noticeFixtures'
 import { makeTestStore } from '@/test/objectStore'
 import { staffActor } from '@/test/parcels'
+import { pdfWording } from '@/test/pdfWording'
 
 const signal = new AbortController().signal
 let handle: TestDb
@@ -237,8 +239,8 @@ describe('agenda publication', () => {
 })
 
 describe('agenda pdf', () => {
-  it('agenda pdf lists the application number and site address', () => {
-    const blocks = agendaBlocks({
+  it('agenda pdf lists the application number and site address', async () => {
+    const pdf = await renderAgendaPdf(await profileFrame(), {
       boardName: 'Alder Pond Zoning Board of Adjustment',
       boardShortName: 'Zoning Board of Adjustment',
       boardChairName: '',
@@ -260,7 +262,7 @@ describe('agenda pdf', () => {
         },
       ],
     })
-    const text = JSON.stringify(blocks)
+    const text = await pdfWording(pdf)
     expect(text).toContain('VAR-2027-0001')
     expect(text).toContain('12 Osprey Lane')
     expect(text).toContain('007-001-000')

@@ -181,12 +181,14 @@ describe('resolveAppeal', () => {
         signal,
       ),
     )
-    expect(r.ok).toBe(false)
-    if (!r.ok && typeof r.error === 'object') {
-      expect(r.error.gateBlocked.find((g) => g.key === 'nh.appeal.suspension')?.effective).toBe(
-        'blocked',
-      )
-    }
+    expect(r).toMatchObject({
+      ok: false,
+      error: {
+        gateBlocked: expect.arrayContaining([
+          expect.objectContaining({ key: 'nh.appeal.suspension', effective: 'blocked' }),
+        ]),
+      },
+    })
     expect((await appRow(app.applicationId))?.state).toBe('suspended')
   })
 

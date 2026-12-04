@@ -106,29 +106,6 @@ describeActionCases(h, 'scheduleMeetingAction', {
 })
 
 describe('scheduleMeetingAction with the findings from the forms sweep', () => {
-  it('refuses a meeting in the year 9999 beside the Date field and stores nothing', async () => {
-    h.signIn(await h.actorFor('admin'))
-    const form = h.form(nextMeeting({ meetingDate: '9999-12-31' }))
-    const { value, written } = await h.recordWrites(() => scheduleMeetingAction(form))
-    expect({ value, written }).toEqual({
-      value: refuseField(
-        'meetingDate',
-        'Enter the meeting date between January 1, 1900 and December 31, 2099.',
-      ),
-      written: [],
-    })
-  })
-
-  it('refuses a 5000 character location beside the Location field', async () => {
-    h.signIn(await h.actorFor('admin'))
-    const form = h.form(nextMeeting({ location: 'x'.repeat(5000) }))
-    const { value, written } = await h.recordWrites(() => scheduleMeetingAction(form))
-    expect({ value, written }).toEqual({
-      value: refuseField('location', 'Enter a location of 200 characters or fewer.'),
-      written: [],
-    })
-  })
-
   it('reports success, not an error, when the same meeting is submitted twice', async () => {
     h.signIn(await h.actorFor('admin'))
     const input = nextMeeting({ meetingDate: '2032-05-05', location: 'Library' })

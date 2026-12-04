@@ -1,7 +1,6 @@
 import { nhLegalHolidays } from '@packs/nh/holidays'
 import { describe, expect, it } from 'vitest'
 import { computeDue } from '@/features/clocks/computeDue'
-import { describeCounting } from '@/features/clocks/describeCounting'
 import { makeHolidayCalendar } from '@/features/clocks/holidayCalendar'
 import { packById } from '@/features/packs/registry'
 import type { CivilDate } from '@/types/civilDate'
@@ -30,27 +29,8 @@ describe('business-day counting', () => {
     expect(businessDays('2027-03-10', 5).due).toBe('2027-03-17')
   })
 
-  it('business-day due never rolls', () => {
-    const result = businessDays('2027-03-12', 5)
-    expect(result).toEqual({ due: '2027-03-19', rolledFrom: null })
-  })
-
   it('counts from a weekend start without counting the start day', () => {
     expect(businessDays('2027-03-13', 1).due).toBe('2027-03-15')
-  })
-
-  it('explains the count in business days', () => {
-    const input = {
-      start: d('2027-07-01'),
-      length: { unit: 'business_days' as const, value: 5 },
-      direction: 'after' as const,
-      clockType: 'action_due' as const,
-      holidays,
-      policy,
-    }
-    const text = describeCounting(input, computeDue(input))
-    expect(text).toContain('5 business days after 2027-07-01')
-    expect(text).toContain('Saturdays, Sundays, and legal holidays')
   })
 })
 

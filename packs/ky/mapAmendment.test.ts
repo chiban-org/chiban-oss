@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { checkAdjustment } from '@/features/clocks/adjustClock'
 import { resolveRuleLength } from '@/features/clocks/ruleEngine'
 import { withPackForTest } from '@/features/packs/registry'
-import { type ClockRule, PackManifestSchema } from '@/features/packs/schema'
+import type { ClockRule } from '@/features/packs/schema'
 import { KY_PACK } from './index'
 import { KY_MA_CLOCKS } from './rules/mapAmendment'
 import { KY_MA_NOTICE_LEADS, KY_MA_NOTICES } from './rules/mapAmendmentNotices'
@@ -25,10 +25,6 @@ const factsWith = (localOptions: Record<string, string>) => ({
 })
 
 describe('the Kentucky map amendment data', () => {
-  it('declares a valid Kentucky manifest', () => {
-    expect(PackManifestSchema.safeParse(KY_PACK.manifest).error?.issues ?? []).toEqual([])
-  })
-
   it('cites a KRS section with its statute URL on every map amendment rule', () =>
     expect(
       mapAmendmentRules().filter(

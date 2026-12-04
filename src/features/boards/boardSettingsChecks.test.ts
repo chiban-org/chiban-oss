@@ -75,7 +75,9 @@ describe('board settings filing deadline', () => {
     expect(
       errorsFor(withFilingLead(14, { adoptingAuthority: 'Planning Board', adoptedOn: null }))
         .filingLeadAdoption,
-    ).toBeDefined()
+    ).toBe(
+      "Enter who adopted the Alder Pond Planning Board's filing deadline and the date they adopted it.",
+    )
   })
 
   it('publishes a shorter deadline once who adopted it and when are on file', () => {

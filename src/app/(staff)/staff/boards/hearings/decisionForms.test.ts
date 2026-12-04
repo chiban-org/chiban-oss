@@ -36,7 +36,7 @@ describe('the last municipal approval checkbox', () => {
 
   it('reads an absent box as no declaration', () => {
     const parsed = parseForm(RECORD_DECISION_FORM, decisionForm({}, 'hearingId'))
-    expect(parsed.ok && parsed.value.finalMunicipalApproval).toBe(false)
+    expect(parsed).toMatchObject({ ok: true, value: { finalMunicipalApproval: false } })
   })
 })
 
@@ -48,7 +48,7 @@ describe('the significant land use decision question', () => {
       decisionForm({ significant: 'no' }, 'meetingId'),
     )
     expect(yes.ok && yes.value.significant).toBe(true)
-    expect(no.ok && no.value.significant).toBe(false)
+    expect(no).toMatchObject({ ok: true, value: { significant: false } })
   })
 
   it('reads an unanswered or absent question as no answer', () => {

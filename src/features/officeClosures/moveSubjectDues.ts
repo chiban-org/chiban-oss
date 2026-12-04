@@ -35,10 +35,6 @@ function movedWith(due: SubjectDue, calendar: TownCalendar, pack: Pack): Subject
   return compareCivil(recomputed.due, due.due) > 0 ? recomputed : null
 }
 
-export function movedSubjectDue(due: SubjectDue, calendar: TownCalendar): SubjectDue | null {
-  return movedWith(due, calendar, loadPack())
-}
-
 export async function moveOpenSubjectDues(
   tx: Tx,
   actor: AnyActor,

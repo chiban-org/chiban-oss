@@ -65,10 +65,14 @@ describe('nh pack', () => {
     }
   })
 
-  it('every mandatory rule key exists', () => {
-    const keys = new Set(NH_PACK_MANIFEST.rules.map((r) => r.key))
-    for (const c of NH_CLASSIFICATIONS) {
-      for (const k of c.mandatoryRuleKeys) expect(keys.has(k)).toBe(true)
+  it('the board filing and notice rules cite gc.nh.gov', () => {
+    for (const key of [
+      'nh.pb.filing_lead',
+      'nh.pb.abutter_list_age',
+      'nh.pb.des_500ft',
+      'nh.ri.determination',
+    ]) {
+      expect(ruleByKey(loadPack(), key).citation.url).toMatch(/gc\.nh\.gov/)
     }
   })
 
@@ -82,19 +86,13 @@ describe('nh pack', () => {
   })
 
   it('a manifest naming a mandatory rule that does not exist is rejected', () => {
+    const [complete] = NH_CLASSIFICATIONS
     const broken = {
       ...NH_PACK_MANIFEST,
-      classifications: [
-        {
-          key: 'nh.trade_permit',
-          label: 'Trade',
-          mandatoryRuleKeys: ['nope'],
-          board: null,
-          abutters: null,
-        },
-      ],
+      classifications: [{ ...complete, mandatoryRuleKeys: ['nope'] }],
     }
-    expect(PackManifestSchema.safeParse(broken).success).toBe(false)
+    const parsed = PackManifestSchema.safeParse(broken)
+    expect(parsed.error?.issues.map((i) => i.message)).toContain('unknown mandatory rule nope')
   })
 
   it('every NH_CODE_EDITIONS entry has a citation url', () => {

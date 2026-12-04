@@ -62,6 +62,7 @@ const decisionOf = (hearingId: string) =>
       id: boardDecisions.id,
       outcome: boardDecisions.outcome,
       votedOn: boardDecisions.votedOn,
+      votes: boardDecisions.votes,
     })
     .from(boardDecisions)
     .where(eq(boardDecisions.hearingId, hearingId))
@@ -165,6 +166,18 @@ describeActionCases(h, 'recordDecisionAction', {
     expect(await decisionOf(String(input.hearingId))).toMatchObject({
       outcome: 'approved',
       votedOn: '2027-04-15',
+      votes: {
+        for: 4,
+        against: 1,
+        abstain: 0,
+        members: [
+          { name: 'Avery Stone', vote: 'for' },
+          { name: 'Robin Vale', vote: 'for' },
+          { name: 'Morgan Reed', vote: 'for' },
+          { name: 'Casey Lund', vote: 'for' },
+          { name: 'Drew Hale', vote: 'against' },
+        ],
+      },
     })
   },
 })

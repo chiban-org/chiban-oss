@@ -11,7 +11,6 @@ import { makeCalendarPushJob } from '@/jobs/calendarPush'
 import { runJob } from '@/jobs/defineJob'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
-  civil,
   INSPECTION_NOW,
   type InspectionWorld,
   insertInspection,
@@ -215,7 +214,11 @@ describe('calendar push outbox', () => {
     )
     expect(a).toBeTruthy()
     expect(again.ok && again.value).toBeNull()
-    void civil
+    const rows = await handle.db
+      .select()
+      .from(calendarPushes)
+      .where(eq(calendarPushes.inspectionId, id))
+    expect(rows).toHaveLength(1)
   })
 
   it('the push job delivers through the job runner, and a failing mail server keeps the attempt count', async () => {

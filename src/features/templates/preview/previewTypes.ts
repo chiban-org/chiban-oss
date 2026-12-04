@@ -19,8 +19,3 @@ export interface PreviewSource {
 }
 
 export const SAMPLE_LIMIT = 25
-
-export const NO_PREVIEW: PreviewSource = {
-  samples: () => Promise.resolve([]),
-  input: () => Promise.resolve(null),
-}

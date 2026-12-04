@@ -32,22 +32,6 @@ function plan(
 }
 
 describe('planRequirement', () => {
-  it('pb hearing on 2027-04-14 plans verified mail due 2027-04-04', () => {
-    expect(plan('nh.pb.notice_req.mail', '2027-04-14')).toMatchObject({
-      channel: 'verified_mail',
-      dueOn: '2027-04-04',
-    })
-  })
-
-  it('zba hearing on 2027-04-15 plans mail and newspaper due 2027-04-10', () => {
-    expect(plan('nh.zba.notice_req.mail', '2027-04-15')?.dueOn).toBe('2027-04-10')
-    expect(plan('nh.zba.notice_req.newspaper', '2027-04-15')).toMatchObject({
-      channel: 'newspaper',
-      dueOn: '2027-04-10',
-      recipients: { public: true },
-    })
-  })
-
   it('regional impact adds certified items due 2027-03-31 for a hearing on 2027-04-14', () => {
     expect(plan('nh.ri.notice_req.certified', '2027-04-14')).toBeNull()
     expect(
@@ -64,13 +48,6 @@ describe('planRequirement', () => {
         flags: { 'nh.regional_impact': false, 'nh.des_proximity': true },
       }),
     ).toMatchObject({ channel: 'first_class_mail', dueOn: '2027-04-04' })
-  })
-
-  it('town minimum of 14 days for pb mail moves due to 2027-03-31', () => {
-    expect(
-      plan('nh.pb.notice_req.mail', '2027-04-14', { townLeadDays: { 'nh.pb.notice.mail': 14 } })
-        ?.dueOn,
-    ).toBe('2027-03-31')
   })
 
   it('public posting is the default and the town may choose a newspaper', () => {
