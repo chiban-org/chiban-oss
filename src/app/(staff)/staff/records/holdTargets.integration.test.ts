@@ -68,13 +68,4 @@ describe('placing a hold on a Right-to-Know request or a case', () => {
     expect(await place('enforcement_case', row?.number ?? '')).toMatchObject({ ok: true })
     expect(await holdOn(complaint.value.caseId)).toEqual(['enforcement_case'])
   })
-
-  it('names every kind of reference when none is given', async () => {
-    expect(await place('rtk_request', '')).toEqual(
-      refuseField(
-        'targetRef',
-        'Enter the application number, case number, request number, project title, or document title.',
-      ),
-    )
-  })
 })

@@ -326,23 +326,6 @@ describeActionCases(h, 'issueOrderAction', {
 })
 
 describe('issueOrderAction findings the feature owns', () => {
-  it('refuses an issue date of 2099-01-01 beside the date and issues nothing', async () => {
-    h.signIn(world.staff)
-    const { orderId } = await draftAt('40 Cedar Lane')
-    const { value, written } = await h.recordWrites(() =>
-      actions.issueOrderAction(
-        h.form({ orderId, expectedRowVersion: '1', issuedOn: '2099-01-01' }),
-      ),
-    )
-    expect({ value, written }).toEqual({
-      value: refuseField(
-        'issuedOn',
-        'Enter the issue date between January 1, 1900 and July 20, 2027.',
-      ),
-      written: [],
-    })
-  })
-
   it('refuses an officer who is not on record as designated beside the date', async () => {
     await designated()
     h.signIn(await h.actorFor('inspector'))

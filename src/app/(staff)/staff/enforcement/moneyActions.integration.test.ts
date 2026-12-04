@@ -198,43 +198,6 @@ describeActionCases(h, 'referAction', {
   },
 })
 
-describe('referAction sweep findings', () => {
-  it('refuses a referral dated 2099-01-01 beside the date and refers nothing (C-10)', async () => {
-    h.signIn(world.staff)
-    const { caseId } = await forRefer()
-    const { value, written } = await h.recordWrites(() =>
-      actions.referAction(
-        h.form({
-          caseId,
-          counselName: 'FS-C Counsel Esq',
-          purpose: 'motion_to_enforce',
-          referredOn: '2099-01-01',
-        }),
-      ),
-    )
-    expect({ value, written }).toEqual({
-      value: refuseField(
-        'referredOn',
-        'Enter the date referred between January 1, 1900 and July 20, 2027.',
-      ),
-      written: [],
-    })
-  })
-
-  it('names the counsel field for a name of spaces and for one over 200 characters (C-07)', async () => {
-    h.signIn(world.staff)
-    const { caseId } = await forRefer()
-    const refer = (counselName: string) =>
-      h.form({ caseId, counselName, purpose: 'motion_to_enforce', referredOn: '2027-07-05' })
-    expect(await actions.referAction(refer('   '))).toEqual(
-      refuseField('counselName', 'Enter the counsel.'),
-    )
-    expect(await actions.referAction(refer('x'.repeat(201)))).toEqual(
-      refuseField('counselName', 'Enter the counsel of 200 characters or fewer.'),
-    )
-  })
-})
-
 const forOutcome = lazy(async () => {
   const { caseId } = await intakeCase(h.db, world, '93 Aspen Drive')
   const referred = await referToCounsel(

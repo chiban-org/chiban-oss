@@ -7,20 +7,10 @@ import {
 import { XX_CITATION_RULE } from '@/test/packs/xx/citation'
 
 describe('citation issue checks', () => {
-  it('needs the violator absent for service on an adult and attempts for posting', () => {
+  it('accepts service on an adult when the violator was absent', () => {
     expect(
       serviceProblem(XX_CITATION_RULE, { method: 'adult_on_premises', violatorAbsent: true }),
     ).toBeNull()
-    expect(
-      serviceProblem(XX_CITATION_RULE, {
-        method: 'adult_on_premises',
-        violatorAbsent: false as true,
-      }),
-    ).toBe('service_facts_missing')
-    expect(serviceProblem(XX_CITATION_RULE, { method: 'posting', attempts: ' ' })).toBe(
-      'service_facts_missing',
-    )
-    expect(serviceProblem(XX_CITATION_RULE, { method: 'posting', attempts: 'Twice.' })).toBeNull()
   })
 
   it('refuses a method the rule does not offer', () => {

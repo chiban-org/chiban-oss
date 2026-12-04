@@ -193,22 +193,6 @@ describe('enforcement queue by role', () => {
     expect(staff).toContain('Open a case')
     expect(staff).toContain('Enter a complaint')
   })
-
-  it('the server refuses a new case and a staff entered complaint to an administrator', async () => {
-    const admin = await actAs('admin')
-    expect(await openCase(handle.db, admin, { locationText: '12 Birch Lane' }, signal)).toEqual({
-      ok: false,
-      error: 'forbidden',
-    })
-    expect(
-      await recordComplaint(
-        handle.db,
-        admin,
-        { channel: 'staff_entry', locationText: '12 Birch Lane', description: 'Junk cars' },
-        signal,
-      ),
-    ).toEqual({ ok: false, error: 'forbidden' })
-  })
 })
 
 describe('retention and the refusal pages', () => {

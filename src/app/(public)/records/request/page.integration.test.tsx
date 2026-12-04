@@ -54,6 +54,7 @@ describe('the public records request page', () => {
   it('fills in the email of the signed-in resident from their account', async () => {
     state.actor = await actorWith({ role: 'applicant', email: 'wren.ashby@fernhollow.example' })
     expect(await emailValue()).toBe('wren.ashby@fernhollow.example')
+    expect(renderToStaticMarkup(await RecordsRequestPage())).toContain('Your email')
   })
 
   it('leaves the email empty for a visitor and for a signed-in staff member', async () => {

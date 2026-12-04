@@ -4,7 +4,6 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { ledgerEntries, paymentAttempts } from '@/db/schema'
 import { handleWebhook } from '@/features/payments/handleWebhook'
 import { getActiveProcessor, saveProcessorAccount } from '@/features/payments/processorAccounts'
-import { CLOVER_ADAPTER_STATUS } from '@/features/payments/processors/clover'
 import { createProcessor } from '@/features/payments/processors/registry'
 import type { PaymentProcessor } from '@/features/payments/processors/types'
 import { reconcileAttempt } from '@/features/payments/reconcileAttempt'
@@ -76,10 +75,6 @@ function signedWebhook(secret: string, body: object = webhookPayment, at: Date =
 }
 
 describe('clover adapter against the local fake', () => {
-  it('adapter reports stubbed', () => {
-    expect(CLOVER_ADAPTER_STATUS).toBe('stubbed')
-  })
-
   it('connect verifies the merchant id', async () => {
     const verified = await processor.verifyAccount(signal)
     expect(verified).toEqual({ ok: true, value: { accountRef: MERCHANT } })

@@ -8,7 +8,6 @@ const actual = await vi.importActual<typeof ObjectStoreModule>('@/features/stora
 export const {
   contentDisposition,
   createObjectStore,
-  ensureBucket,
   isPreconditionFailure,
   objectStoreConfigFromEnv,
 } = actual
@@ -22,7 +21,6 @@ export function getObjectStore(): ObjectStoreModule.ObjectStore {
 export const everyExportMocked = {
   contentDisposition,
   createObjectStore,
-  ensureBucket,
   isPreconditionFailure,
   objectStoreConfigFromEnv,
   getObjectStore,

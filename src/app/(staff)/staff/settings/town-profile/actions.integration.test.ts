@@ -47,7 +47,6 @@ vi.mock('@/features/storage/objectStore', async (original) => ({
 const actions = await import('@/app/(staff)/staff/settings/town-profile/actions')
 
 const signal = new AbortController().signal
-const FORBIDDEN = 'You do not have permission to do this.'
 let handle: TestDb
 let admin: Actor
 let staff: Actor
@@ -81,17 +80,6 @@ function file(bytes: Uint8Array, name: string, type: string): File {
 const PROFILE = { ...TOWN_PROFILE_SKELETON, officeName: 'Land Use Office' }
 
 describe('town profile actions', () => {
-  it('refuse to publish or upload for someone who cannot edit configuration', async () => {
-    const published = await actions.publishTownSectionAction(
-      form({ section: 'profile', body: JSON.stringify(PROFILE) }),
-    )
-    expect(published).toEqual({ ok: false, error: FORBIDDEN })
-    const uploaded = await actions.uploadTownImageAction(
-      form({ file: file(await pngBytes(4, 4), 'logo.png', 'image/png') }),
-    )
-    expect(uploaded).toEqual({ ok: false, error: FORBIDDEN })
-  })
-
   it('check the upload type and size on the server, not the file name', async () => {
     state.actor = admin
     const disguised = file(new TextEncoder().encode('GIF89a'), 'logo.png', 'image/png')

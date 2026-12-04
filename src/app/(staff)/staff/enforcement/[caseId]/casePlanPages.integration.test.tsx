@@ -153,6 +153,7 @@ describe('the case page status sentence, stage strip and Do this now card', () =
     expect(text).toContain('Before the motion to enforce')
     expect(text).toMatch(/Not done:\s+Service on the occupying tenant\s+Not served: Robin Renter\./)
     expect(text).not.toContain('Service on the owner agent')
+    expect(text).toContain('Service is not complete.')
   })
 
   it('puts Resolve under More actions as an outline button', async () => {

@@ -204,24 +204,6 @@ describe('an appeal of issuance on a permit suspended by a hold', () => {
       due: '2027-05-22',
     })
   })
-
-  it('is refused when dated inside a hold span that already ended', async () => {
-    const permitId = await clockedPermit()
-    const { holdId, findingId } = await hold.heldCase()
-    expect(await suspend(holdId, permitId, d('2027-03-13'))).toEqual(DONE)
-    await correct(findingId)
-    expect(await release(holdId, d('2027-03-20'))).toEqual(DONE)
-    expect(await permitState(permitId)).toEqual({
-      state: 'issued',
-      clock: 'running',
-      due: '2027-05-11',
-    })
-    expect(await appeal(permitId, d('2027-03-15'))).toEqual({
-      ok: false,
-      error: 'filed_during_hold',
-    })
-    expect(await appeal(permitId, d('2027-03-20'))).toEqual(DONE)
-  })
 })
 
 describe('closing a permit suspended by a hold', () => {

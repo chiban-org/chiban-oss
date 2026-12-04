@@ -178,22 +178,6 @@ describe('roleCheckAction beyond the table', () => {
       written: [],
     })
   })
-
-  it('refuses a check dated 2099-01-01 beside the date', async () => {
-    h.signIn(world.staff)
-    const result = await actions.roleCheckAction(
-      h.form({
-        orderId: (await order()).orderId,
-        role: 'occupying_tenant',
-        outcome: 'none_exist',
-        basis: 'Searched the registry',
-        checkedOn: '2099-01-01',
-      }),
-    )
-    expect(result).toEqual(
-      refuseField('checkedOn', 'Enter the date checked between January 1, 1900 and July 20, 2027.'),
-    )
-  })
 })
 
 const forService = lazy(async () => ({

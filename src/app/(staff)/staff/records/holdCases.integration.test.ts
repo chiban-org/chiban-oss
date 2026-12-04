@@ -1,6 +1,7 @@
+import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { CHECK_ONLY_FIELD } from '@/constants/formCheck'
-import { legalHolds, recordEvents } from '@/db/schema'
+import { legalHolds, projects, recordEvents } from '@/db/schema'
 import { placeHold } from '@/features/records/holds'
 import { CHECK_PASSED, refuseField } from '@/server/formInput'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
@@ -116,6 +117,20 @@ describe('placeHoldAction reasons and references', () => {
     expect((await attempt({ targetRef: '', targetId: applicationId })).value).toMatchObject({
       ok: true,
     })
+  })
+
+  it('holds a project named by its title', async () => {
+    const [project] = await h.db
+      .select({ title: projects.title })
+      .from(projects)
+      .where(eq(projects.id, world.projectId))
+    const outcome = await attempt({ targetKind: 'project', targetRef: project?.title ?? '' })
+    expect(outcome.value).toMatchObject({ ok: true })
+    const [held] = await h.db
+      .select({ targetKind: legalHolds.targetKind, targetId: legalHolds.targetId })
+      .from(legalHolds)
+      .where(eq(legalHolds.targetId, world.projectId))
+    expect(held).toEqual({ targetKind: 'project', targetId: world.projectId })
   })
 
   it('says no record has that reference, beside the reference', async () => {

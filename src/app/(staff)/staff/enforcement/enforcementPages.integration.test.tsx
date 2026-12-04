@@ -176,19 +176,6 @@ describe('enforcement queue and case pages', () => {
     expect(pages.some((p) => p.includes('The motion to enforce cannot be filed yet.'))).toBe(true)
   })
 
-  it('the owner served case shows the unserved tenant as a text label and the answer due date', async () => {
-    await actAs('staff')
-    const pages = await Promise.all(
-      caseIds.map(async (c) =>
-        visibleText(await html(CasePage({ params: Promise.resolve({ caseId: c.id }) }))),
-      ),
-    )
-    const served = pages.find((p) => p.includes('Robin Renter'))
-    expect(served).toContain('Not served')
-    expect(served).toContain('Service is not complete.')
-    expect(served).toContain('days left')
-  })
-
   it('the judgment case shows the fine with its balance and an exposure label that does not deny the fine is owed', async () => {
     await actAs('finance')
     const pages = await Promise.all(

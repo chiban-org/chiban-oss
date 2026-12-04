@@ -168,10 +168,3 @@ export const MOTION_BLOCK_TEXT = {
   not_filed_with_clerk: 'The order has not been filed with the court clerk.',
   stayed: 'Enforcement is stayed by an appeal.',
 } as const
-
-export const DOCUMENT_KIND_LABELS = {
-  enforcement_photo: 'Photo',
-  enforcement_letter: 'Case document',
-  service_proof: 'Proof of service',
-  court_document: 'Court document',
-} as const

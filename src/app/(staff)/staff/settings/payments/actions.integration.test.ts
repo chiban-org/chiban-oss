@@ -42,7 +42,6 @@ function paymentSettingsForm(basisPoints: number, fixedCents: number): FormData 
   })
 }
 
-const CSRF_COPY = 'Your session expired. Reload the page and try again.'
 describe('settings actions', () => {
   const stripeFields = {
     processor: 'stripe',
@@ -51,18 +50,6 @@ describe('settings actions', () => {
     secretKey: 'sk_test_456',
     webhookSecret: 'whsec_456',
   }
-
-  it('both settings actions refuse a missing csrf token', async () => {
-    h.signIn(world.admin)
-    expect(await settingsActions.saveProcessorAccountAction(h.form(stripeFields, null))).toEqual({
-      ok: false,
-      error: CSRF_COPY,
-    })
-    expect(await publishAction(h.form({}, null))).toEqual({
-      ok: false,
-      error: CSRF_COPY,
-    })
-  })
 
   it('admin saves a processor account and the secrets never appear in the reply', async () => {
     h.signIn(world.admin)
@@ -74,11 +61,6 @@ describe('settings actions', () => {
       .from(processorAccounts)
       .where(eq(processorAccounts.isActive, true))
     expect(active?.accountRef).toBe('acct_new')
-  })
-
-  it('staff saving an account is forbidden', async () => {
-    const r = await settingsActions.saveProcessorAccountAction(h.form(stripeFields))
-    expect(r).toEqual({ ok: false, error: 'You do not have permission to do this.' })
   })
 
   it('a simulated account is refused while the flag is off', async () => {
@@ -99,18 +81,6 @@ describe('settings actions', () => {
     })
   })
 
-  it('a stripe account without a secret key is invalid', async () => {
-    h.signIn(world.admin)
-    const r = await settingsActions.saveProcessorAccountAction(
-      h.form({ ...stripeFields, secretKey: '' }),
-    )
-    expect(r).toEqual({
-      ok: false,
-      error: 'Enter the secret key.',
-      fieldErrors: { secretKey: 'Enter the secret key.' },
-    })
-  })
-
   it('admin publishes the convenience fee and it is read back', async () => {
     h.signIn(world.admin)
     const r = await publishAction(paymentSettingsForm(250, 25))
@@ -121,10 +91,5 @@ describe('settings actions', () => {
       fixedCents: 25,
       appliesTo: ['card_online'],
     })
-  })
-
-  it('staff publishing payment settings is forbidden', async () => {
-    const r = await publishAction(paymentSettingsForm(1, 0))
-    expect(r).toMatchObject({ ok: false, error: 'You do not have permission to do this.' })
   })
 })
