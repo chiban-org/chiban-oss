@@ -1,7 +1,5 @@
 import { addDays, type CivilDate, dayOfWeek } from '@/types/civilDate'
 
-export const NH_ELECTION_DATE_CITATION = 'RSA 653:7'
-
 export interface NhHoliday {
   date: CivilDate
   name: string

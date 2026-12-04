@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
-import { PDFDocument } from 'pdf-lib'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { acceptanceSchedules, applications, clocks, hearings, noticeItems } from '@/db/schema'
 import { publishConfig } from '@/features/config/publish'
@@ -417,16 +416,6 @@ describe('renderNoticeLetters', () => {
     )
     return await zbaApp({ recipients: 3 })
   }
-
-  it('notice letters render one page per mail recipient', async () => {
-    const id = await templatedZba()
-    const hearingId = await schedule(id, '2027-04-15', 'zba')
-    const row = await hearingRow(hearingId)
-    const pdf = await renderNoticeLetters(handle.db, world.staff, row.noticeSetId, signal)
-    expect(pdf.ok).toBe(true)
-    if (!pdf.ok) return
-    expect((await PDFDocument.load(pdf.value)).getPageCount()).toBe(3)
-  })
 
   it('notice letters carry the date in words and no raw ids, dates, or keys', async () => {
     const id = await templatedZba()

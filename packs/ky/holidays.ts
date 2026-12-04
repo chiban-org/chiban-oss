@@ -1,8 +1,6 @@
 import { addDays, type CivilDate, compareCivil, dayOfWeek } from '@/types/civilDate'
-import { KY_STATUTE_IDS, krs } from './urls'
 
 export const KY_HOLIDAY_CITATION = 'KRS 2.110(1)'
-export const KY_HOLIDAY_URL = krs(KY_STATUTE_IDS.krs2110)
 export const KY_THANKSGIVING_NAME = 'Thanksgiving Day (appointed by the President)'
 
 export interface KyHoliday {

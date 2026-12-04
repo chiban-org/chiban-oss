@@ -101,7 +101,16 @@ describe('ClockCard', () => {
   })
 
   it('writes the counting method and rolled-forward date in words', () => {
-    render(<ClockCard clock={{ ...BASE, adjustments: [], rolledFrom: d('2027-03-27') }} />)
+    render(
+      <ClockCard
+        clock={{
+          ...BASE,
+          adjustments: [],
+          currentDue: { value: d('2027-03-29'), source: 'pack_rule', replaced: null },
+          rolledFrom: d('2027-03-27'),
+        }}
+      />,
+    )
     const text = screen.getByRole('article').textContent
     expect(text).toContain('Rolled forward from March 27, 2027.')
     expect(findIsoDates(text)).toEqual([])
@@ -184,19 +193,5 @@ describe('ClockCard', () => {
     expect(screen.getByText('Met').closest('[data-status]')?.getAttribute('data-status')).toBe(
       'passed',
     )
-  })
-
-  it('shows the rolled-from date for a filing window', () => {
-    render(
-      <ClockCard
-        clock={{
-          ...BASE,
-          adjustments: [],
-          currentDue: { value: d('2027-07-06'), source: 'pack_rule', replaced: null },
-          rolledFrom: d('2027-07-04'),
-        }}
-      />,
-    )
-    expect(screen.getByText(/Rolled forward from July 4, 2027/)).toBeTruthy()
   })
 })

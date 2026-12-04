@@ -51,10 +51,6 @@ export type LockedSourceKey = keyof typeof LOCKED_SOURCES
 
 const BY_KEY: ReadonlyMap<string, LockedSource> = new Map(Object.entries(LOCKED_SOURCES))
 
-export function isLockedSource(name: string): name is LockedSourceKey {
-  return BY_KEY.has(name)
-}
-
 export function lockedSource(name: string): LockedSource | null {
   return BY_KEY.get(name) ?? null
 }

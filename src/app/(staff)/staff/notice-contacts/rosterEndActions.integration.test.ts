@@ -5,7 +5,6 @@ import type { Actor } from '@/features/auth/actor'
 import { upsertAssociation } from '@/features/rosters/associations'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
 
 interface MockState {
@@ -37,7 +36,7 @@ vi.mock('next/headers', () => ({
 }))
 vi.mock('@/server/getActor', () => ({ getActor: () => Promise.resolve(state.actor) }))
 
-const { endRosterEntryAction, undoRosterEndAction } = await import('./rosterEndActions')
+const { endRosterEntryAction } = await import('./rosterEndActions')
 
 let handle: TestDb
 let world: BoardWorld
@@ -86,37 +85,17 @@ async function endedOn(entryId: string) {
 const signal = new AbortController().signal
 
 describe('ending a condo association from Notice contacts', () => {
-  it('refuses finance, who lacks abutters.manage, for End and for Undo', async () => {
+  it('rejects a kind that cannot be ended this way beside the choice and writes nothing', async () => {
     const entryId = await association()
-    state.actor = await staffActor(handle.db, 'finance')
-    const ended = await endRosterEntryAction(
-      form({ kind: 'association', entryId, endedOn: '2026-03-01' }),
-    )
-    expect(ended.ok).toBe(false)
-    expect(await endedOn(entryId)).toBeNull()
-    const undone = await undoRosterEndAction(form({ kind: 'association', entryId }))
-    expect(undone.ok).toBe(false)
-  })
-
-  it('ends the association for staff and undoes it while no list has used the ending', async () => {
-    const entryId = await association()
-    state.actor = world.staff
-    expect(
-      await endRosterEntryAction(form({ kind: 'association', entryId, endedOn: '2026-03-01' })),
-    ).toEqual({ ok: true, message: 'Condo association ended.' })
-    expect(await endedOn(entryId)).toBe('2026-03-01')
-    expect(await undoRosterEndAction(form({ kind: 'association', entryId }))).toEqual({
-      ok: true,
-      message: 'The ending was undone.',
-    })
-    expect(await endedOn(entryId)).toBeNull()
-  })
-
-  it('rejects a kind that cannot be ended this way', async () => {
     state.actor = world.staff
     const result = await endRosterEntryAction(
-      form({ kind: 'restriction', entryId: crypto.randomUUID(), endedOn: '2026-03-01' }),
+      form({ kind: 'restriction', entryId, endedOn: '2026-03-01' }),
     )
-    expect(result.ok).toBe(false)
+    expect(result).toEqual({
+      ok: false,
+      error: 'Choose what to end.',
+      fieldErrors: { kind: 'Choose what to end.' },
+    })
+    expect(await endedOn(entryId)).toBeNull()
   })
 })

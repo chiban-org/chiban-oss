@@ -146,7 +146,7 @@ describe('ending a condo association or park', () => {
     expect(sw?.noticeTo).toBeNull()
   })
 
-  it('names the park owner on an issued list only when the issued recipients do', async () => {
+  it('keeps naming the park owner on a list issued while the park was active', async () => {
     await upsertPark(
       handle.db,
       world.staff,
@@ -163,35 +163,34 @@ describe('ending a condo association or park', () => {
       },
       signal,
     )
-    const park = await handle.db.query.parkRosters.findFirst()
-    await end('park', park?.id ?? '')
     const drawn = await generateList(
       handle.db,
       world.staff,
       { applicationId: lw.applicationId },
       signal,
-      new Date('2027-03-15T16:00:00Z'),
+      LIST_NOW,
     )
     if (!drawn.ok) throw new Error(JSON.stringify(drawn.error))
     const listId = drawn.value.listId
     const tenant = (await handle.db.query.abutterListRecipients.findMany()).find(
       (r) => r.listId === listId && (r.data as Recipient).name === 'Lee Marsh',
     )
-    if (tenant !== undefined) {
-      await decideTenant(
-        handle.db,
-        world.staff,
-        { listId, recipientId: tenant.id, qualifies: true, reason: 'Adjoins' },
-        signal,
-        LIST_NOW,
-      )
-    }
+    await decideTenant(
+      handle.db,
+      world.staff,
+      { listId, recipientId: tenant?.id ?? '', qualifies: true, reason: 'Adjoins' },
+      signal,
+    )
     const issued = await issueList(handle.db, world.staff, { listId }, signal, LIST_NOW)
     if (!issued.ok) throw new Error(JSON.stringify(issued.error))
-    const view = await loadListView(handle.db, world.staff, listId, signal)
-    const owners = view?.recipients.filter((r) => r.name === 'Heron Park LLC') ?? []
-    const sw = view?.candidates.find((c) => c.parcelId === lw.ids.SW)
-    expect(sw?.noticeTo ?? null).toBe(owners.length > 0 ? 'Heron Park LLC' : null)
+    const noticeToOnSw = async () => {
+      const view = await loadListView(handle.db, world.staff, listId, signal)
+      return view?.candidates.find((c) => c.parcelId === lw.ids.SW)?.noticeTo
+    }
+    expect(await noticeToOnSw()).toBe('Heron Park LLC')
+    const park = await handle.db.query.parkRosters.findFirst()
+    await end('park', park?.id ?? '')
+    expect(await noticeToOnSw()).toBe('Heron Park LLC')
   })
 
   it('refuses someone without abutters.manage', async () => {

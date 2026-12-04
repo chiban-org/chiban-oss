@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { Db, DbOrTx, Tx } from '@/db/client'
 import { boardMeetings, boards } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
@@ -25,19 +25,6 @@ export type MeetingRow = typeof boardMeetings.$inferSelect
 export type MeetingWithBoard = MeetingRow & { boardKind: BoardKind }
 
 export { boardMeetingCalendar, type MeetingCalendar, nextRegularMeeting, nextRegularMeetingOfBoard }
-
-export async function listMeetings(
-  db: DbOrTx,
-  boardId: string,
-  signal: AbortSignal,
-): Promise<MeetingRow[]> {
-  signal.throwIfAborted()
-  return await db
-    .select()
-    .from(boardMeetings)
-    .where(eq(boardMeetings.boardId, boardId))
-    .orderBy(asc(boardMeetings.meetingDate))
-}
 
 export async function getMeeting(
   db: DbOrTx,

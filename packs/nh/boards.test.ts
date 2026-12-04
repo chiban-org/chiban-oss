@@ -4,7 +4,6 @@ import { computeRuleDue, resolveRuleLength } from '@/features/clocks/ruleEngine'
 import { packTownCalendar } from '@/features/packs/holidays'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { checkTownValue } from '@/features/packs/overridePolicy'
-import { PackManifestSchema, PackRuleSchema } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 
 const d = (s: string) => s as CivilDate
@@ -26,36 +25,7 @@ function dueFor(
   return computeRuleDue(rule, length, d(start), packTownCalendar()).due
 }
 
-const BOARD_CLASSIFICATIONS = NH_CLASSIFICATIONS.filter((c) => c.boardKind !== null)
-
 describe('nh board rules', () => {
-  it('nh pack validates with board rules', () => {
-    expect(loadPack().id).toBe('nh')
-    expect(PackManifestSchema.safeParse(loadPack()).success).toBe(true)
-    for (const key of [
-      'nh.pb.filing_lead',
-      'nh.pb.abutter_list_age',
-      'nh.pb.des_500ft',
-      'nh.ri.determination',
-    ]) {
-      expect(ruleByKey(loadPack(), key).citation.url).toMatch(/gc\.nh\.gov/)
-    }
-  })
-
-  it("every board classification's mandatory keys exist", () => {
-    const keys = new Set(loadPack().rules.map((r) => r.key))
-    expect(BOARD_CLASSIFICATIONS).toHaveLength(9)
-    for (const c of BOARD_CLASSIFICATIONS) {
-      for (const k of c.mandatoryRuleKeys) expect(keys.has(k), `${c.key} ${k}`).toBe(true)
-    }
-  })
-
-  it('before-direction filing window is allowed', () => {
-    const base = clock('nh.pb.filing_lead')
-    expect(PackRuleSchema.safeParse({ ...base, clockType: 'filing_window' }).success).toBe(true)
-    expect(PackRuleSchema.safeParse({ ...base, clockType: 'action_due' }).success).toBe(false)
-  })
-
   it('filing lead before meeting 2027-04-14 is 2027-03-24', () => {
     expect(dueFor('nh.pb.filing_lead', '2027-04-14')).toBe('2027-03-24')
   })

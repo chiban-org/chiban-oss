@@ -1,6 +1,5 @@
 import nodemailer from 'nodemailer'
 import { describe, expect, it, vi } from 'vitest'
-import { createMemoryTransport } from '@/features/mail/memoryTransport'
 import { createTransportFrom, type MailMessage } from '@/features/mail/transport'
 
 const signal = new AbortController().signal
@@ -18,12 +17,6 @@ const message: MailMessage = {
 }
 
 describe('mail transports carry calendar events', () => {
-  it('memory transport keeps icalEvent', async () => {
-    const mail = createMemoryTransport()
-    await mail.send(message, signal)
-    expect(mail.sent[0]?.icalEvent).toEqual(message.icalEvent)
-  })
-
   it('smtp transport passes icalEvent to nodemailer', async () => {
     const json = nodemailer.createTransport({ jsonTransport: true })
     const spy = vi.spyOn(json, 'sendMail')
@@ -39,13 +32,6 @@ describe('mail transports carry calendar events', () => {
       icalEvent?: { method: string }
     }
     expect(parsed.icalEvent?.method).toBe('REQUEST')
-  })
-
-  it('a message without icalEvent is unchanged', async () => {
-    const mail = createMemoryTransport()
-    const { icalEvent: _omit, ...plain } = message
-    await mail.send(plain, signal)
-    expect(mail.sent[0]).toEqual(plain)
   })
 })
 

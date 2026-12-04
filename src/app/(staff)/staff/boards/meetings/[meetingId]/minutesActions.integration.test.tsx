@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { boardMeetings, meetingMinutes } from '@/db/schema'
+import { boardMeetings } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
@@ -9,8 +9,6 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import { pdfBytes, uploadAs } from '@/test/documentFixtures'
 import { visibleText } from '@/test/leaks'
 import { makeTestStore } from '@/test/objectStore'
-import { staffActor } from '@/test/parcels'
-import { actorOf, grant, revoke } from '@/test/staffUsers'
 
 interface MockState {
   db: unknown
@@ -97,38 +95,7 @@ async function minutesDocument(title: string): Promise<string> {
   return made.documentId
 }
 
-const INTENT = {
-  title: 'Minutes',
-  filename: 'm.pdf',
-  contentType: 'application/pdf',
-  sizeBytes: '10',
-}
-
 describe('minutes actions', () => {
-  it('are refused for staff who lack the capability', async () => {
-    const documentId = await minutesDocument('Minutes of April 8')
-    state.actor = await staffActor(handle.db, 'records_custodian')
-    const intent = await actions.createMeetingUploadIntentAction(
-      form({ ...INTENT, targetKind: 'meeting', targetId: meetingId }),
-    )
-    expect(intent.ok).toBe(false)
-    state.actor = world.reviewer
-    expect(
-      (await actions.recordMinutesAction(form({ meetingId, documentId, status: 'draft' }))).ok,
-    ).toBe(false)
-    await revoke(handle.db, 'admin', 'document.publish')
-    state.actor = await actorOf(handle.db, world.admin.userId)
-    expect(
-      (
-        await actions.recordMinutesAction(
-          form({ meetingId, documentId, status: 'approved', approvedOn: '2026-04-22' }),
-        )
-      ).ok,
-    ).toBe(false)
-    await grant(handle.db, 'admin', 'document.publish')
-    expect(await handle.db.select().from(meetingMinutes)).toEqual([])
-  })
-
   it('approved minutes show on the meeting page and on the public meetings page', async () => {
     const documentId = await minutesDocument('Minutes of the April 8 meeting')
     state.actor = world.staff

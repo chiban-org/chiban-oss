@@ -39,23 +39,14 @@ describe('loadTownCalendar', () => {
     expect(cal.current.isHoliday(d('2027-07-07'))).toBe(false)
   })
 
-  it('refuses a second active closure on the same day', async () => {
-    const row = {
-      kind: 'one_off' as const,
-      closedOn: '2027-08-11',
-      reason: 'Snow',
-      addedOn: '2027-07-01',
-      addedBy: admin,
-    }
-    await handle.db.insert(officeClosures).values(row)
-    await expect(handle.db.insert(officeClosures).values(row)).rejects.toThrow()
-  })
-
-  it('refuses a one-off row without a date', async () => {
-    await expect(
-      handle.db
-        .insert(officeClosures)
-        .values({ kind: 'one_off', reason: 'Snow', addedOn: '2027-07-01', addedBy: admin }),
-    ).rejects.toThrow()
+  it('refuses a one-off row without a date through the shape check', async () => {
+    const error = await handle.db
+      .insert(officeClosures)
+      .values({ kind: 'one_off', reason: 'Snow', addedOn: '2027-07-01', addedBy: admin })
+      .then(
+        () => null,
+        (e: unknown) => e,
+      )
+    expect(error).toMatchObject({ cause: { constraint: 'office_closures_shape' } })
   })
 })

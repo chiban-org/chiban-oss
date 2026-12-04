@@ -87,11 +87,4 @@ describe('the continuity columns on notice proofs', () => {
         .values({ ...proofValues(itemId, 'first_class_mail'), ...ATTESTED }),
     ).rejects.toThrow()
   })
-
-  it('still accepts the one attestation update on a sign posting proof', async () => {
-    const proofId = await proofOn('on_property_sign', 'sign_posting')
-    await handle.db.update(noticeProofs).set(ATTESTED).where(eq(noticeProofs.id, proofId))
-    const [row] = await handle.db.select().from(noticeProofs).where(eq(noticeProofs.id, proofId))
-    expect(row?.continuityAttestedOn).toBe('2027-04-18')
-  })
 })

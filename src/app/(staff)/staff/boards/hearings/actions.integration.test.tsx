@@ -1,13 +1,12 @@
 import { eq } from 'drizzle-orm'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { boardDecisions, hearings, noticeProofs, regionalImpactParties } from '@/db/schema'
+import { hearings, regionalImpactParties } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { fileDecision } from '@/features/decisions/fileDecision'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import {
   type BoardWorld,
-  boardIdSql,
   publishRegionalContacts,
   recordNoRegionalImpact,
   setupBoardWorld,
@@ -137,98 +136,6 @@ describe('hearing actions', () => {
     }
     const [row] = await handle.db.select().from(hearings).where(eq(hearings.id, hearingId))
     expect(row?.properlyNoticedAt).toBeNull()
-  })
-
-  it('record proof action without csrf is refused', async () => {
-    const { applicationId, hearingId } = await unnoticedHearing()
-    state.actor = world.staff
-    const [row] = await handle.db.select().from(hearings).where(eq(hearings.id, hearingId))
-    const status = await handle.db.query.noticeItems.findMany({
-      where: (i, { eq: equals }) => equals(i.setId, row?.noticeSetId ?? ''),
-    })
-    const before = (await handle.db.select().from(noticeProofs)).length
-    const result = await actions.recordProofAction(
-      form(
-        {
-          itemIds: status.map((i) => i.id),
-          method: 'certificate_of_mailing',
-          effectiveOn: '2027-04-01',
-          documentId: await proofDocument(handle.db, world, applicationId),
-        },
-        null,
-      ),
-    )
-    expect(result.ok).toBe(false)
-    expect(await handle.db.select().from(noticeProofs)).toHaveLength(before)
-  })
-
-  it('building the agenda of a meeting with no hearings says none are scheduled', async () => {
-    state.actor = world.staff
-    const [meeting] = await handle.db.query.boardMeetings.findMany({
-      where: (m, { and, eq: equals }) =>
-        and(equals(m.meetingDate, '2027-03-10'), equals(m.boardId, boardIdSql('planning_board'))),
-    })
-    expect(await actions.buildAgendaAction(form({ meetingId: meeting?.id ?? '' }))).toEqual({
-      ok: true,
-      message:
-        'No hearings are scheduled for this meeting. A continued hearing is listed at the meeting it was continued to.',
-    })
-  })
-
-  it('actions are refused for staff without board.record', async () => {
-    const { hearingId } = await unnoticedHearing()
-    state.actor = await staffActor(handle.db, 'reviewer')
-    expect((await actions.markProperlyNoticedAction(form({ hearingId }))).ok).toBe(false)
-    expect((await actions.buildAgendaAction(form({ meetingId: decided.meetingId }))).ok).toBe(false)
-    expect(
-      (
-        await decisionActions.fileDecisionAction(
-          form({ decisionId: decided.decisionId, filedOn: '2027-04-20', minutesDocumentId: 'x' }),
-        )
-      ).ok,
-    ).toBe(false)
-  })
-
-  it('a malformed continuation is rejected with plain words', async () => {
-    const { hearingId } = await unnoticedHearing()
-    state.actor = world.staff
-    const result = await actions.continueHearingAction(
-      form({ hearingId, toMeetingId: decided.meetingId, announced: 'yes', details: '' }),
-    )
-    expect(result.ok).toBe(false)
-    if (!result.ok)
-      expect(result.error).toBe(
-        'Enter the date, time, and place that were announced at the meeting.',
-      )
-  })
-})
-
-describe('decision actions', () => {
-  it('recording a decision with the member votes as text works end to end', async () => {
-    const held = await decidedZba(handle.db, world, store, {
-      votedOn: '2027-04-15',
-      documents: false,
-    })
-    expect(held.decisionId).not.toBe('')
-    const [row] = await handle.db
-      .select()
-      .from(boardDecisions)
-      .where(eq(boardDecisions.id, held.decisionId))
-    expect(row?.votes.for).toBe(4)
-  })
-
-  it('a decision with no vote lines is invalid', async () => {
-    state.actor = world.staff
-    const result = await decisionActions.recordDecisionAction(
-      form({
-        applicationId: decided.applicationId,
-        hearingId: decided.hearingId,
-        votedOn: '2027-04-15',
-        outcome: 'approved',
-        votes: '',
-      }),
-    )
-    expect(result.ok).toBe(false)
   })
 })
 

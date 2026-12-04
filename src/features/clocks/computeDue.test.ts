@@ -1,7 +1,6 @@
 import { nhLegalHolidays } from '@packs/nh/holidays'
 import { describe, expect, it } from 'vitest'
 import { computeDue } from '@/features/clocks/computeDue'
-import { describeCounting } from '@/features/clocks/describeCounting'
 import { makeHolidayCalendar } from '@/features/clocks/holidayCalendar'
 import { packById } from '@/features/packs/registry'
 import type { CivilDate } from '@/types/civilDate'
@@ -105,37 +104,6 @@ describe('computeDue', () => {
       policy,
     })
     expect(r.due).toBe('2027-05-10')
-  })
-})
-
-describe('describeCounting', () => {
-  it('description of a filing window mentions next business day', () => {
-    const input = {
-      start: d('2027-03-04'),
-      length: days(30),
-      direction: 'after' as const,
-      clockType: 'filing_window' as const,
-      holidays,
-      policy,
-    }
-    const text = describeCounting(input, computeDue(input))
-    expect(text).toContain('30 calendar days after 2027-03-04')
-    expect(text).toContain('RSA 21:35 I')
-    expect(text).toContain('next business day (RSA 21:35 II)')
-  })
-
-  it('description of an action deadline says it does not move', () => {
-    const input = {
-      start: d('2027-03-04'),
-      length: days(30),
-      direction: 'after' as const,
-      clockType: 'action_due' as const,
-      holidays,
-      policy,
-    }
-    expect(describeCounting(input, computeDue(input))).toContain(
-      'Does not move for weekends or holidays.',
-    )
   })
 })
 

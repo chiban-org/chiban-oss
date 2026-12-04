@@ -6,7 +6,6 @@ import {
   type TableParams,
 } from '@/features/dataTable/params'
 import { parseSort, type SortConfig, type SortState } from '@/features/dataTable/sort'
-import type { EntryKind } from '@/features/rosters/confirm'
 import { NOTICE_CONTACTS_PATH } from '@/features/rosters/links'
 import { isUuid } from '@/utils/uuid'
 
@@ -17,12 +16,6 @@ export const ENTRY_TABS = ['associations', 'parks', 'holders'] as const
 export type EntryTab = (typeof ENTRY_TABS)[number]
 
 export const DEFAULT_TAB: ContactTab = 'associations'
-
-export const TAB_KIND: Readonly<Record<EntryTab, EntryKind>> = {
-  associations: 'association',
-  parks: 'park',
-  holders: 'restriction',
-}
 
 export const KIND_PARAM = 'kind'
 export const SEARCH_PARAM = 'q'
@@ -53,10 +46,6 @@ export interface ContactsQuery {
   entry: string | null
   sort: SortState<ContactSortKey>
   offset: number
-}
-
-export function isEntryTab(tab: ContactTab): tab is EntryTab {
-  return (ENTRY_TABS as readonly string[]).includes(tab)
 }
 
 function readTab(params: TableParams): ContactTab {

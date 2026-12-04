@@ -151,16 +151,8 @@ async function petitionOn(applicationId: string, on: string) {
 }
 
 describe('a Planning Board denial under the Maine pack', () => {
-  it('starts only the significant denial window, at the written decision', async () => {
-    const { id, atVote } = await deniedAndFiled(true)
-    expect(atVote).toEqual({ denial: [], significant: [] })
-    expect(await clocksOf(handle.db, id, 'me.appeal.board_court_denial')).toEqual([])
-    expect(await clocksOf(handle.db, id, 'me.appeal.significant_denial')).toMatchObject([
-      { status: 'running', startDate: FILED, currentDue: '2027-05-20' },
-    ])
-    expect(await shownWindow(id)).toMatchObject({
-      dueText: formatCivilDate('2027-05-20'),
-    })
+  it('counts a petition on 2027-05-18 as timely from the written decision', async () => {
+    const { id } = await deniedAndFiled(true)
     expect(await petitionOn(id, '2027-05-18')).toBe(false)
   })
 

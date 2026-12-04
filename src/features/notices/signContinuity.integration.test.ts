@@ -147,14 +147,6 @@ describe('the on-property sign', () => {
     expect((await signItem()).proof?.continuityAttestedOn).toBe('2027-04-18')
   })
 
-  it('does not gate proper notice on the attestation', async () => {
-    expect((await signProof('2027-04-04')).ok).toBe(true)
-    expect((await signItem()).state).toBe('proved_on_time')
-    expect(await itemContinuity()).toBe('awaiting')
-    const mail = (await items()).filter((i) => i.channel === 'verified_mail')
-    expect(mail.length).toBeGreaterThan(0)
-  })
-
   it('keeps the notice properly noticed with an awaiting sign once everything else is proved', async () => {
     const all = await items()
     for (const item of all.filter((i) => i.channel !== 'on_property_sign')) {

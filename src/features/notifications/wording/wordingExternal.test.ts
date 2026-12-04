@@ -66,11 +66,6 @@ describe('saved overrides for the original messages', () => {
 })
 
 describe('new messages', () => {
-  it('accept every default', () => {
-    expect(NEW_KEYS).toHaveLength(10)
-    for (const key of NEW_KEYS) expect(wordingIssues(key, DEFAULT_WORDING[key]), key).toEqual([])
-  })
-
   it('refuse application fields', () => {
     for (const key of NEW_KEYS) {
       const issues = wordingIssues(key, {

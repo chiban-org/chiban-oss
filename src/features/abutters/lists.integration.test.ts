@@ -114,10 +114,12 @@ describe('draft lists', () => {
       signal,
       LIST_NOW,
     )
-    await generate()
+    const second = await generate()
     const candidates = await handle.db.query.abutterListCandidates.findMany()
-    const held = candidates.filter((c) => c.parcelId === lw.ids.N5)
-    expect(held.length).toBeGreaterThan(0)
+    const held = candidates.find((c) => c.listId === second.listId && c.parcelId === lw.ids.N5)
+    expect(held?.reasons ?? []).toContainEqual(
+      expect.objectContaining({ kind: 'staff_selected', note: 'Across the road' }),
+    )
   })
 
   it('excluding a candidate removes its owner with a recorded reason', async () => {

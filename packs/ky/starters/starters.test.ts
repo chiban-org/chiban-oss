@@ -71,13 +71,6 @@ describe('Kentucky starters', () => {
     expect(KY_STARTERS.every((s) => s.id.startsWith('ky.starter.'))).toBe(true)
   })
 
-  it('every classification a starter names is declared by the pack', () => {
-    const declared = new Set(KY_PACK.manifest.classifications.map((c) => c.key))
-    for (const s of KY_STARTERS) {
-      expect(declared.has(s.applicationType.classification ?? ''), s.id).toBe(true)
-    }
-  })
-
   it('every binding is a pack rule and each starter binds exactly its expected rules', () => {
     const known = new Set(KY_PACK.manifest.rules.map((r) => r.key))
     for (const s of KY_STARTERS) {

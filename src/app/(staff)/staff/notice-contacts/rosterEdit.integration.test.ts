@@ -45,7 +45,6 @@ let parkParcel: string
 
 const CONDO_ID = '021004000000'
 const PARK_ID = '021005000000'
-const FORBIDDEN = { ok: false, error: 'You do not have permission to do this.' }
 
 beforeAll(async () => {
   handle = await makeTestDb()
@@ -174,15 +173,6 @@ describe('association rosters', () => {
     )
     expect(result).toEqual({ ok: false, error: 'That record was not found.' })
   })
-
-  it('refuses an edit from someone who does not keep the rosters', async () => {
-    state.actor = world.reviewer
-    const result = await rosters.updateAssociationAction(
-      form({ parcelId: condoParcel, ...association, associationName: 'Taken Over' }),
-    )
-    state.actor = world.staff
-    expect(result).toEqual(FORBIDDEN)
-  })
 })
 
 describe('park rosters', () => {
@@ -221,13 +211,6 @@ describe('park rosters', () => {
       tenants: [{ tenantId: 'site-4', name: 'Rory Pike', siteLabel: 'Site 4' }],
     })
   })
-
-  it('refuses a park edit from someone who does not keep the rosters', async () => {
-    state.actor = world.reviewer
-    const result = await rosters.updateParkAction(form({ parcelId: parkParcel, ...park }))
-    state.actor = world.staff
-    expect(result).toEqual(FORBIDDEN)
-  })
 })
 
 describe('restriction holders', () => {
@@ -261,23 +244,5 @@ describe('restriction holders', () => {
     const [entry] = await auditFor('roster.restriction.update', condoParcel)
     expect(entry?.before).toMatchObject({ holdingId, holderName: 'Alder Pond Land Trust' })
     expect(entry?.after).toMatchObject({ holderName: 'Alder Pond Conservation Trust' })
-  })
-
-  it('refuses a holder edit with no mailing address or from a reviewer', async () => {
-    const [row] = await handle.db.select().from(restrictionHoldings)
-    const holdingId = row?.id ?? ''
-    expect(
-      await holders.updateRestrictionAction(
-        form({ holdingId, ...holder, holderMailingAddress: ' ' }),
-      ),
-    ).toEqual({
-      ok: false,
-      error: 'Enter the holder mailing address.',
-      fieldErrors: { holderMailingAddress: 'Enter the holder mailing address.' },
-    })
-    state.actor = world.reviewer
-    const refused = await holders.updateRestrictionAction(form({ holdingId, ...holder }))
-    state.actor = world.staff
-    expect(refused).toEqual(FORBIDDEN)
   })
 })

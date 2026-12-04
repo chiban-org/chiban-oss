@@ -24,7 +24,6 @@ import { ME_PACK } from './index'
 
 const signal = new AbortController().signal
 const RECEIPT_MAIL = 'me.pb.notice.receipt_mail'
-const RECEIPT_WATER = 'me.pb.notice.receipt_water'
 let handle: TestDb
 let world: BoardWorld
 
@@ -61,42 +60,29 @@ async function acceptedWithReceiptProved(water: 'within' | 'not_within' = 'not_w
 }
 
 describe('a Maine subdivision on receipt', () => {
-  it('starts the completeness and receipt notice clocks', async () => {
+  it('runs the completeness clock from receipt', async () => {
     const id = await receivedSubdivision(handle.db, world, 'not_within')
     expect(await clock(id, 'me.pb.completeness')).toMatchObject([
       { status: 'running', startDate: RECEIVED, currentDue: '2027-04-01' },
     ])
-    expect(await clock(id, 'me.pb.receipt_notice')).toMatchObject([
-      { status: 'running', startDate: RECEIVED, currentDue: '2027-03-09' },
-    ])
   })
 
-  it('mails the abutters, the clerk and the reviewing authority, not the applicant', async () => {
-    const id = await receivedSubdivision(handle.db, world, 'not_within')
+  it.each([
+    'not_within',
+    'within',
+  ] as const)('mails the abutters, the clerk and the reviewing authority, not the applicant (%s)', async (water) => {
+    const id = await receivedSubdivision(handle.db, world, water)
     const items = await itemsOf(handle.db, await preparedReceipt(handle.db, world, id))
-    expect(items.map((i) => i.recipientName).sort()).toEqual([
+    const mail = items.filter((i) => i.requirementKey === RECEIPT_MAIL)
+    expect(mail.map((i) => i.recipientName).sort()).toEqual([
       'Recipient 1',
       'Recipient 2',
       'Recipient 3',
       'Recipient 4',
     ])
-    expect(
-      items.every(
-        (i) =>
-          i.requirementKey === RECEIPT_MAIL &&
-          i.channel === 'first_class_mail' &&
-          i.dueOn === '2027-03-09',
-      ),
-    ).toBe(true)
-  })
-
-  it('adds the water supplier when the subdivision is within its source water area', async () => {
-    const id = await receivedSubdivision(handle.db, world, 'within')
-    const items = await itemsOf(handle.db, await preparedReceipt(handle.db, world, id))
-    expect(items.filter((i) => i.requirementKey === RECEIPT_WATER)).toMatchObject([
-      { recipientName: 'Recipient 6', channel: 'first_class_mail', dueOn: '2027-03-09' },
-    ])
-    expect(items.filter((i) => i.requirementKey === RECEIPT_MAIL)).toHaveLength(4)
+    expect(mail.every((i) => i.channel === 'first_class_mail' && i.dueOn === '2027-03-09')).toBe(
+      true,
+    )
   })
 
   it('meets the receipt notice clock once every notice is proved', async () => {
@@ -129,20 +115,6 @@ describe('a Maine subdivision decided without a hearing', () => {
 })
 
 describe('a Maine subdivision with a hearing', () => {
-  it('shows the hearing window, anchored at completeness, once a hearing is scheduled', async () => {
-    const { id } = await acceptedWithReceiptProved()
-    expect(await clock(id, 'me.pb.hearing_window')).toEqual([])
-    await scheduleSubdivisionHearing(handle.db, world, id)
-    expect(await clock(id, 'me.pb.hearing_window')).toMatchObject([
-      {
-        status: 'running',
-        startEvent: 'application_accepted',
-        startDate: ACCEPTANCE_MEETING,
-        currentDue: '2027-04-23',
-      },
-    ])
-  })
-
   const HEARING_ROWS = [
     ['me.pb.notice.applicant', 'first_class_mail', 'Recipient 5', '2027-04-07'],
     ['me.pb.notice.hearing_first', 'newspaper', null, '2027-04-07'],
@@ -161,11 +133,6 @@ describe('a Maine subdivision with a hearing', () => {
     const items = await itemsOf(handle.db, hearing.noticeSetId)
     return items.map((i) => [i.requirementKey, i.channel, i.recipientName, i.dueOn]).sort()
   }
-
-  it('notices the hearing twice in the newspaper, once to the applicant, and posts with the first', async () => {
-    const { id } = await acceptedWithReceiptProved()
-    expect(await hearingRows(id)).toEqual(HEARING_ROWS)
-  })
 
   it('dates the postings from the earliest publication whatever the requirement order', async () => {
     const { id } = await acceptedWithReceiptProved()

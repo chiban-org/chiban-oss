@@ -15,7 +15,6 @@ import {
 } from '@/features/decisions/significance'
 import { HEARING_KIND_LABELS } from '@/features/hearings/labels'
 import { loadNoticeWork, type NoticeWork } from '@/features/notices/noticeWork'
-import { displayIdsFor } from '@/features/parcels/displayId'
 import { getTownSettings } from '@/features/town/settings'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -176,8 +175,4 @@ export async function loadHearingView(
 
 export async function loadApplicationAppealNodes(db: Db, applicationId: string) {
   return await loadGraphNodeRows(db, applicationId)
-}
-
-export async function parcelDisplayFor(db: Db, parcelId: string): Promise<string> {
-  return (await displayIdsFor(db, [parcelId])).get(parcelId) ?? ''
 }

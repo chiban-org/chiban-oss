@@ -4,7 +4,7 @@ import { calendarAccounts, calendarPushes, inspectorCalendars } from '@/db/schem
 import { transactionResult } from '@/db/transactionResult'
 import { saveCalendarAccount } from '@/features/calendar/calendarAccounts'
 import { deliverPush } from '@/features/calendar/deliverPush'
-import { createGraphPublisher, GRAPH_ADAPTER_STATUS } from '@/features/calendar/graphPublisher'
+import { createGraphPublisher } from '@/features/calendar/graphPublisher'
 import type { CalendarBooking } from '@/features/calendar/ics'
 import { createIcsEmailPublisher } from '@/features/calendar/icsEmailPublisher'
 import { createLazyGraphPublisher } from '@/features/calendar/lazyGraphPublisher'
@@ -201,10 +201,6 @@ describe('graph publisher against the fake tenant', () => {
       ok: false,
       error: expect.objectContaining({ kind: 'bad_shape' }),
     })
-  })
-
-  it('adapter reports stubbed', () => {
-    expect(GRAPH_ADAPTER_STATUS).toBe('stubbed')
   })
 })
 

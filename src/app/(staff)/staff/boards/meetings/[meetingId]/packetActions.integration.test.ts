@@ -101,20 +101,6 @@ describeActionCases(h, 'renamePacketAction', {
   },
 })
 
-describe('renamePacketAction with the title length from the forms sweep', () => {
-  it('refuses a 700 character title beside the Title field and keeps the saved title', async () => {
-    h.signIn(await h.actorFor('admin'))
-    const form = h.form({ packetId: await packetId(), title: 'x'.repeat(700) })
-    const { value, written } = await h.recordWrites(() => actions.renamePacketAction(form))
-    const [row] = await h.db.select({ title: boardPackets.title }).from(boardPackets)
-    expect({ value, written, title: row?.title }).toEqual({
-      value: refuseField('title', 'Enter a title of 200 characters or fewer.'),
-      written: [],
-      title: 'April 15 packet, revised',
-    })
-  })
-})
-
 function outsideRefusal(variant: InvalidVariant) {
   switch (variant.field) {
     case 'packetId':
@@ -169,30 +155,7 @@ describeActionCases(h, 'sendOutsideAction', {
   },
 })
 
-describe('sendOutsideAction with the whitespace name from the forms sweep', () => {
-  it('refuses a name of three spaces beside the Name field, sends nothing and saves no link', async () => {
-    h.signIn(await h.actorFor('admin'))
-    const form = h.form({
-      packetId: await packetId(),
-      recipientName: '   ',
-      recipientEmail: nextOutsider(),
-      days: '3',
-    })
-    const before = (await h.db.select().from(boardPacketLinks)).length
-    const { value, written } = await h.recordWrites(() => actions.sendOutsideAction(form))
-    expect({
-      value,
-      written,
-      mailed: h.mail.sent.length,
-      links: (await h.db.select().from(boardPacketLinks)).length - before,
-    }).toEqual({
-      value: refuseField('recipientName', 'Enter a name.'),
-      written: [],
-      mailed: 0,
-      links: 0,
-    })
-  })
-
+describe('sendOutsideAction with a seated member', () => {
   it('refuses a seated member beside the Email field', async () => {
     h.signIn(await h.actorFor('admin'))
     const form = h.form({

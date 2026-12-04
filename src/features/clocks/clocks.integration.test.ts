@@ -128,9 +128,31 @@ describe('startClocksFor', () => {
   })
 
   it('stopRunningClocks stops running clocks only', async () => {
-    const app = await makeApplication(handle.db, world)
+    const app = await makeApplication(handle.db, world, {
+      facts: { classification: 'residential', dwellingUnits: 1, afterTheFact: false },
+    })
+    await start(app.applicationId, 'application_completed', '2027-03-01')
     await start(app.applicationId, 'permit_issued', '2027-03-15')
+    const decision = await clockOf(app.applicationId, 'nh.bp.decision')
+    await handle.db
+      .update(clocks)
+      .set({ status: 'met', metOn: '2027-03-20' })
+      .where(eq(clocks.id, decision.id))
+    const { id: _id, ...copy } = decision
+    await handle.db
+      .insert(clocks)
+      .values({ ...copy, ruleKey: 'nh.bp.lapsed_probe', status: 'lapsed', metOn: null })
     await handle.db.transaction((tx) => stopRunningClocks(tx, app.applicationId, signal))
-    expect((await clockOf(app.applicationId, 'town.bp.expiration')).status).toBe('stopped')
+    expect(await clockOf(app.applicationId, 'town.bp.expiration')).toMatchObject({
+      status: 'stopped',
+    })
+    expect(await clockOf(app.applicationId, 'nh.bp.decision')).toMatchObject({
+      status: 'met',
+      metOn: '2027-03-20',
+    })
+    expect(await clockOf(app.applicationId, 'nh.bp.lapsed_probe')).toMatchObject({
+      status: 'lapsed',
+      metOn: null,
+    })
   })
 })

@@ -140,11 +140,3 @@ export function finalRecipients(rows: RecipientRow[]): Recipient[] {
     })
   return mergeRecipients(kept)
 }
-
-export async function applicantParcelsOf(
-  tx: Tx,
-  applicationId: string,
-  signal: AbortSignal,
-): Promise<string[]> {
-  return await applicantParcelIds(tx, applicationId, signal)
-}

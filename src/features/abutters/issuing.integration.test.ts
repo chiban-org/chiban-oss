@@ -86,10 +86,10 @@ describe('issuing', () => {
     )
     const { listId } = await generate()
     const refused = await issue(listId)
-    expect(refused.ok).toBe(false)
-    if (!refused.ok && typeof refused.error === 'object') {
-      expect(refused.error.incomplete.map((i) => i.code)).toEqual(['park_tenants_undecided'])
-    }
+    expect(refused).toMatchObject({
+      ok: false,
+      error: { incomplete: [{ code: 'park_tenants_undecided' }] },
+    })
     const tenant = (await handle.db.query.abutterListRecipients.findMany()).find(
       (r) => (r.data as { name: string }).name === 'Lee Marsh',
     )
@@ -163,10 +163,10 @@ describe('issuing', () => {
     )
     const { listId } = await generate()
     const refused = await issue(listId)
-    expect(refused.ok).toBe(false)
-    if (!refused.ok && typeof refused.error === 'object') {
-      expect(refused.error.incomplete.map((i) => i.code)).toEqual(['crossing_layers_unavailable'])
-    }
+    expect(refused).toMatchObject({
+      ok: false,
+      error: { incomplete: [{ code: 'crossing_layers_unavailable' }] },
+    })
     expect(await attestCrossings(handle.db, world.staff, { listId }, signal, LIST_NOW)).toEqual({
       ok: true,
       value: undefined,
