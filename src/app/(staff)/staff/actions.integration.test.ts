@@ -85,7 +85,10 @@ describe('staff actions', () => {
   it.each(Object.entries(ALL_ACTIONS))('%s rejects a missing csrf token', async (_name, action) => {
     state.actor = await staffActor(handle.db, 'admin')
     const result = await action(form({}, null))
-    expect(result).toMatchObject({ ok: false, error: expect.stringContaining('session expired') })
+    expect(result).toEqual({
+      ok: false,
+      error: 'Your session expired. Reload the page and try again.',
+    })
   })
 
   it.each(Object.entries(ALL_ACTIONS))('%s rejects a signed-out caller', async (_name, action) => {
