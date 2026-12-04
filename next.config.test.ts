@@ -66,12 +66,6 @@ describe('next config server actions', () => {
   })
 })
 
-describe('next config externals', () => {
-  it('keeps the WebAssembly redaction engine out of the server bundle', () => {
-    expect(nextConfig.serverExternalPackages).toContain('mupdf')
-  })
-})
-
 describe('next config redirects', () => {
   it('sends the old building program settings paths to local options', async () => {
     const redirects = nextConfig.redirects

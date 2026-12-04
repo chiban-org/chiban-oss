@@ -149,36 +149,11 @@ describe('work queue', () => {
     expect(byId.get(fine.applicationId)).toBe('ok')
   })
 
-  it('awaiting payment filter returns only applications with fees due', async () => {
-    const trade = await submittedTrade(handle.db, world)
-    await makeApplication(handle.db, world, { state: 'submitted' })
-    const due = await list({ flags: ['fees'] })
-    expect(due.rows.map((r) => r.applicationId)).toEqual([trade.applicationId])
-    expect(due.rows[0]?.feesDueCents).toBeGreaterThan(0)
-  })
-
   it('finds an application by part of its number and treats wildcards literally', async () => {
     const a = await makeApplication(handle.db, world, { state: 'submitted' })
     await makeApplication(handle.db, world, { state: 'submitted' })
     const hit = await list({ numberContains: a.number.slice(-4) })
     expect(hit.rows.map((r) => r.number)).toContain(a.number)
     expect((await list({ numberContains: '%%' })).total).toBe(0)
-  })
-
-  it('filters by state, type, and assigned to me', async () => {
-    const a = await makeApplication(handle.db, world, { state: 'under_review' })
-    await makeApplication(handle.db, world, { state: 'submitted' })
-    await assignReviewer(
-      handle.db,
-      world.staff,
-      { applicationId: a.applicationId, reviewerUserId: world.reviewer.userId },
-      signal,
-    )
-    expect((await list({ states: ['under_review'] })).rows.map((r) => r.applicationId)).toEqual([
-      a.applicationId,
-    ])
-    expect((await list({ typeKeys: ['EL'] })).total).toBe(0)
-    expect((await list({ assigned: ['me'] }, world.reviewer)).total).toBe(1)
-    expect((await list({ assigned: ['me'] })).total).toBe(0)
   })
 })

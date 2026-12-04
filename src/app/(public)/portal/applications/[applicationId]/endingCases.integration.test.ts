@@ -2,9 +2,15 @@ import { and, eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { applications, auditLog, projectParties } from '@/db/schema'
 import { type Actor, loadActor } from '@/features/auth/actor'
+import { refuseField } from '@/server/formInput'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeUser } from '@/test/factories'
-import { actionHarness } from '@/test/testHarness/actions'
+import {
+  actionHarness,
+  describeActionCases,
+  PORTAL_REFUSALS,
+  uuid,
+} from '@/test/testHarness/actions'
 
 vi.mock('@/db/client', () => import('@/test/testHarness/actions/mocks/dbClient'))
 vi.mock('next/cache', () => import('@/test/testHarness/actions/mocks/nextCache'))
@@ -115,4 +121,34 @@ describe('deleteDraftAction', () => {
     expect(await deleteDraftAction(h.form(draft))).toEqual(NOT_ALLOWED)
     expect(await stateOf(draft.applicationId)).toBe('draft')
   })
+})
+
+const APPLICATION_REFUSED = refuseField('applicationId', 'Choose an application.')
+
+describeActionCases(h, 'withdrawApplicationAction', {
+  invoke: withdrawApplicationAction,
+  actor: () => world.applicant,
+  input: () => app('submitted'),
+  fields: { applicationId: uuid({ required: true }) },
+  refusedRoles: [],
+  refusals: { ...PORTAL_REFUSALS, invalid: APPLICATION_REFUSED },
+  accepted: async (result, { input, written }) => {
+    expect(result).toEqual({ ok: true, message: 'Application withdrawn.' })
+    expect(written).toEqual(expect.arrayContaining(['applications', 'audit_log']))
+    expect(await stateOf(input.applicationId)).toBe('withdrawn')
+  },
+})
+
+describeActionCases(h, 'deleteDraftAction', {
+  invoke: deleteDraftAction,
+  actor: () => world.applicant,
+  input: () => app('draft'),
+  fields: { applicationId: uuid({ required: true }) },
+  refusedRoles: [],
+  refusals: { ...PORTAL_REFUSALS, invalid: APPLICATION_REFUSED },
+  accepted: async (result, { input, written }) => {
+    expect(result).toEqual({ ok: true, message: 'Draft deleted.' })
+    expect(written).toEqual(expect.arrayContaining(['applications', 'audit_log']))
+    expect(await stateOf(input.applicationId)).toBe('withdrawn')
+  },
 })

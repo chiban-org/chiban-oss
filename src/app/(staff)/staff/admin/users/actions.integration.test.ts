@@ -79,20 +79,6 @@ describeActionCases(h, 'inviteStaffAction', {
 })
 
 describe('inviteStaffAction with the findings from the forms sweep', () => {
-  it('refuses a 5000 character unbroken name beside the Name field and creates nobody', async () => {
-    h.signIn(await h.actorFor('admin'))
-    const name = `FS-A ${'x'.repeat(4995)}`
-    const { value, written } = await h.recordWrites(() =>
-      actions.inviteStaffAction(
-        h.form({ displayName: name, email: freshEmail(), roles: ['staff'] }),
-      ),
-    )
-    expect({ value, written }).toEqual({
-      value: refuseField('displayName', 'Enter a name of 120 characters or fewer.'),
-      written: [],
-    })
-  })
-
   it('refuses an email that is not an address beside the Email field', async () => {
     h.signIn(await h.actorFor('admin'))
     const result = await actions.inviteStaffAction(

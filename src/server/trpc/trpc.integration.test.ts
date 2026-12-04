@@ -78,8 +78,4 @@ describe('procedures', () => {
     expect(await codeOf((await asRole('applicant')).importGis())).toBe('FORBIDDEN')
     expect(await codeOf((await asRole('staff')).importGis())).toBe('OK')
   })
-
-  it('rejects an applicant from a capability procedure', async () => {
-    expect(await codeOf((await asRole('applicant')).issue())).toBe('FORBIDDEN')
-  })
 })

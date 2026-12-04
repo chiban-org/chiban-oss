@@ -193,6 +193,16 @@ describe('work queue quick filters', () => {
     expect(new Set(await ids({ flags: ['fees'] }))).toEqual(
       new Set([trade.applicationId, unknown.applicationId]),
     )
+    const due = await listWorkQueue(
+      handle.db,
+      world.staff,
+      { filters: { flags: ['fees'] }, limit: 50 },
+      signal,
+      NOW,
+    )
+    expect(
+      due.rows.find((r) => r.applicationId === trade.applicationId)?.feesDueCents,
+    ).toBeGreaterThan(0)
     expect(await ids({ flags: ['payment'] })).toEqual([unknown.applicationId])
     expect(await ids({ flags: ['preservation'] })).toEqual([preserved])
     expect(await ids({ flags: ['preservation'] }, world.reviewer)).toEqual([])

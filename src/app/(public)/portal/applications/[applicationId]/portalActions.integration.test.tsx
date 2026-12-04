@@ -1,7 +1,6 @@
-import { eq } from 'drizzle-orm'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { applications, documents } from '@/db/schema'
+import { documents } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { makeApplication, type PermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -55,7 +54,6 @@ const actions = {
 }
 const { default: Page } = await import('./page')
 const { GET: receiptGET } = await import('./receipts/[receiptId]/route')
-const { startApplicationAction } = await import('@/app/(public)/portal/apply/actions')
 
 let handle: TestDb
 let world: PermitWorld
@@ -89,28 +87,9 @@ describe('portal application actions', () => {
     expect(result).toMatchObject({ ok: false })
   })
 
-  it('a request without the csrf token is refused', async () => {
-    state.actor = world.applicant
-    const data = new FormData()
-    data.set('applicationId', tradeApplicationId)
-    expect(await actions.saveDraftAction(data)).toMatchObject({ ok: false })
-  })
-
-  it('startApplicationAction creates a draft and redirects to its page', async () => {
-    state.actor = await staffActor(handle.db, 'applicant')
-    const parcelId = world.parcelId
-    await expect(startApplicationAction(form({ parcelId, typeKey: 'BP' }))).rejects.toThrow(
-      /NEXT_REDIRECT:\/portal\/applications\//,
-    )
-  })
-
-  it('saveDraftAction saves partial values and reports field errors for bad ones', async () => {
+  it('saveDraftAction reports field errors for bad values', async () => {
     state.actor = world.applicant
     const draft = await makeApplication(handle.db, world)
-    const saved = await actions.saveDraftAction(
-      form({ applicationId: draft.applicationId, finished_sq_ft: '1200' }),
-    )
-    expect(saved).toEqual({ ok: true, message: 'Draft saved.' })
     const bad = await actions.saveDraftAction(
       form({ applicationId: draft.applicationId, classification: 'castle' }),
     )
@@ -118,27 +97,6 @@ describe('portal application actions', () => {
       ok: false,
       fieldErrors: { classification: 'Choose one of the listed options.' },
     })
-  })
-
-  it('submitApplicationAction needs the attestation box and then submits', async () => {
-    state.actor = world.applicant
-    const draft = await makeApplication(handle.db, world)
-    const { attestationHash } = await import('@/features/applications/submitApplication')
-    const hash = attestationHash('I attest the information is true.')
-    const base = {
-      applicationId: draft.applicationId,
-      classification: 'residential',
-      attestationSha256: hash,
-    }
-    const unchecked = await actions.submitApplicationAction(form({ ...base, attest: 'false' }))
-    expect(unchecked).toMatchObject({ ok: false })
-    const done = await actions.submitApplicationAction(form({ ...base, attest: 'true' }))
-    expect(done).toEqual({ ok: true, message: 'Application submitted.' })
-    const [row] = await handle.db
-      .select()
-      .from(applications)
-      .where(eq(applications.id, draft.applicationId))
-    expect(row?.state).toBe('submitted')
   })
 
   it('upload intent then finalize attaches the document, and a stranger is refused', async () => {

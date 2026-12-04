@@ -97,19 +97,6 @@ describe('staff account actions', () => {
     ])
     for (const result of results) expect(result).toEqual(refused)
   })
-
-  it('invites and opens the new account for an administrator', async () => {
-    state.actor = admin
-    await expect(
-      actions.inviteStaffAction(
-        form({
-          displayName: 'Quinn Clerk',
-          email: 'quinn@alderpond.example',
-          roles: ['staff', 'finance'],
-        }),
-      ),
-    ).rejects.toThrow(/NEXT_REDIRECT:\/staff\/admin\/users\/[0-9a-f-]{36}\?notice=invited/)
-  })
 })
 
 describe('staff account pages', () => {

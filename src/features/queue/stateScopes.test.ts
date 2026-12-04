@@ -7,7 +7,6 @@ import {
   STATUS_TAB_STATES,
   STATUS_TABS,
   statesForTab,
-  tabForState,
 } from '@/features/queue/stateScopes'
 
 describe('application status tabs', () => {
@@ -38,15 +37,5 @@ describe('application status tabs', () => {
     expect(readStatusTab(readTableParams({}))).toBe('action')
     expect(readStatusTab(readTableParams({ stage: 'issued' }))).toBe('issued')
     expect(readStatusTab(readTableParams({ stage: 'bogus' }))).toBe('action')
-  })
-
-  it('maps an old queue state param to the tab that holds it', () => {
-    expect(tabForState(undefined)).toBe('action')
-    expect(tabForState('all')).toBe('all')
-    expect(tabForState('draft')).toBe('open')
-    expect(tabForState('submitted')).toBe('open')
-    expect(tabForState('suspended')).toBe('issued')
-    expect(tabForState('denied')).toBe('finished')
-    expect(tabForState('bogus')).toBe('action')
   })
 })

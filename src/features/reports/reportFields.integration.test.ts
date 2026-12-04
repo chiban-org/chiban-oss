@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { permitVolumeReport } from '@/features/reports/permitVolume'
 import { processingTimeReport } from '@/features/reports/processingTime'
 import { loadReportFields } from '@/features/reports/reportFields'
-import { permitVolumeCsv, processingTimeCsv } from '@/features/reports/reportSheets'
+import { permitVolumeSheet, processingTimeSheet } from '@/features/reports/reportSheets'
+import { sheetCsv } from '@/features/reports/sheet'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -95,13 +96,13 @@ describe('reporting fields', () => {
     const volume = await permitVolumeReport(handle.db, world.staff, MARCH, signal)
     const processing = await processingTimeReport(handle.db, world.staff, MARCH, signal)
     if (!volume.ok || !processing.ok) throw new Error('report failed')
-    const volumeCsv = permitVolumeCsv(volume.value, fields.columns)
+    const volumeCsv = sheetCsv(permitVolumeSheet(volume.value, fields.columns))
     expect(
       volumeCsv.startsWith('Month,Type,Received,Issued,Closed,Denied,Withdrawn,Finished sq ft\r\n'),
     ).toBe(true)
     expect(volumeCsv).toContain('2027-03,BP,3,3,0,0,0,1500.5\r\n')
     expect(volumeCsv).toContain('2027-03,EL,1,0,0,0,0,\r\n')
-    expect(processingTimeCsv(processing.value, fields.columns)).toContain(',1500.5\r\n')
+    expect(sheetCsv(processingTimeSheet(processing.value, fields.columns))).toContain(',1500.5\r\n')
   })
 
   it('keeps a field from another form apart when it shares the key but not the label or kind', async () => {
@@ -137,7 +138,7 @@ describe('reporting fields', () => {
     ])
     const volume = await permitVolumeReport(handle.db, world.staff, MARCH, signal)
     if (!volume.ok) throw new Error(volume.error)
-    const csv = permitVolumeCsv(volume.value, fields.columns)
+    const csv = sheetCsv(permitVolumeSheet(volume.value, fields.columns))
     expect(csv).toContain(',Project value,Finished sq ft\r\n')
     expect(csv).toContain('2027-03,AL,1,0,0,0,0,25000.50,\r\n')
     expect(csv).toContain('2027-03,BP,3,3,0,0,0,,1500.5\r\n')

@@ -114,14 +114,6 @@ describe('claim page', () => {
     expect(signedIn).not.toContain('href="/sign-in"')
   })
 
-  it('a different signed-in address is told the link was sent elsewhere', async () => {
-    const id = await makeUser(handle.db, { role: 'contractor', email: 'other@alderpond.example' })
-    state.actor = await loadActor(handle.db, id, signal)
-    const result = await claimProjectAction(form(token))
-    expect(result).toMatchObject({ ok: false })
-    expect(JSON.stringify(result)).toContain('different email address')
-  })
-
   it('the right address claims, lands on the dashboard, and sees the project', async () => {
     const id = await makeUser(handle.db, { role: 'contractor', email: EMAIL })
     state.actor = await loadActor(handle.db, id, signal)

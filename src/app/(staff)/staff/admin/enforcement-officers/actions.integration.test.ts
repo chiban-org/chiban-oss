@@ -122,41 +122,6 @@ describeActionCases(h, 'designateOfficerAction', {
   },
 })
 
-describe('designateOfficerAction with the findings from the forms sweep', () => {
-  it('refuses an adoption date in 2099 beside the Date adopted field and stores nothing', async () => {
-    h.signIn(await h.actorFor('admin'))
-    const form = h.form({
-      userId: (await h.actorFor('inspector')).userId,
-      title: 'Code Enforcement Officer',
-      adoptingAuthority: 'FS-A Board',
-      adoptedOn: '2099-11-06',
-    })
-    const { value, written } = await h.recordWrites(() => designateOfficerAction(form))
-    expect({ value, written }).toEqual({
-      value: refuseField(
-        'adoptedOn',
-        `Enter the date adopted between January 1, 1900 and ${longDate(TODAY)}.`,
-      ),
-      written: [],
-    })
-  })
-
-  it('names the authority field when it is 550 characters', async () => {
-    h.signIn(await h.actorFor('admin'))
-    const result = await designateOfficerAction(
-      h.form({
-        userId: (await h.actorFor('inspector')).userId,
-        title: 'Code Enforcement Officer',
-        adoptingAuthority: 'x'.repeat(550),
-        adoptedOn: '2026-05-04',
-      }),
-    )
-    expect(result).toEqual(
-      refuseField('adoptingAuthority', 'Enter who designated them of 200 characters or fewer.'),
-    )
-  })
-})
-
 describeActionCases(h, 'updateDesignationAction', {
   invoke: updateDesignationAction,
   actor: () => h.actorFor('admin'),

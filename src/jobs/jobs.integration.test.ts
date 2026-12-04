@@ -61,9 +61,14 @@ describe('enqueue', () => {
     expect((await queuedCount()) - before).toBe(2)
   })
 
-  it('ensureQueue is idempotent', async () => {
-    await ensureQueue(JOB_NAMES.HEARTBEAT)
-    await ensureQueue(JOB_NAMES.HEARTBEAT)
+  it('ensureQueue creates an exclusive queue and keeps it on a second call', async () => {
+    expect(await boss.getQueue(JOB_NAMES.EXPORTS_BUILD)).toBeNull()
+    await ensureQueue(JOB_NAMES.EXPORTS_BUILD)
+    await ensureQueue(JOB_NAMES.EXPORTS_BUILD)
+    expect(await boss.getQueue(JOB_NAMES.EXPORTS_BUILD)).toMatchObject({
+      name: JOB_NAMES.EXPORTS_BUILD,
+      policy: 'exclusive',
+    })
   })
 })
 

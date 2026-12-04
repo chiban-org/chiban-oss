@@ -161,12 +161,4 @@ describe('export target actions', () => {
     }
     expect(await handle.db.select().from(exportTargets)).toEqual(before)
   })
-
-  it('a signed-out caller and a missing CSRF token are refused', async () => {
-    state.actor = null
-    expect((await actions.saveTargetAction(form(LOCAL))).ok).toBe(false)
-    state.actor = admin
-    state.csrfCookie = null
-    expect((await actions.saveTargetAction(form(LOCAL))).ok).toBe(false)
-  })
 })

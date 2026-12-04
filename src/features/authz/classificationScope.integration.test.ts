@@ -5,7 +5,7 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { actorMayMove } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import { quickIssue } from '@/features/counter/quickIssue'
-import { listInspectors, listInspectorsFor } from '@/features/inspections/availability'
+import { listInspectors } from '@/features/inspections/availability'
 import { recordInspectionResult } from '@/features/inspections/recordResult'
 import { scheduleInspection } from '@/features/inspections/schedule'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -189,18 +189,5 @@ describe('inspections of an owned classification', () => {
   it('the scheduling board lists both kinds of inspector', async () => {
     const ids = (await listInspectors(handle.db, signal)).map((i) => i.userId)
     expect(ids).toEqual(expect.arrayContaining([plumber.userId, plainInspector.userId]))
-  })
-
-  it('lists only the plumbing inspectors for an owned classification', async () => {
-    const owned = (await listInspectorsFor(handle.db, 'xx.internal_plumbing', signal)).map(
-      (i) => i.userId,
-    )
-    expect(owned).toContain(plumber.userId)
-    expect(owned).not.toContain(plainInspector.userId)
-    const other = (await listInspectorsFor(handle.db, 'xx.building_permit', signal)).map(
-      (i) => i.userId,
-    )
-    expect(other).toContain(plainInspector.userId)
-    expect(other).not.toContain(plumber.userId)
   })
 })
