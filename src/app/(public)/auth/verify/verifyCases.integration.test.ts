@@ -1,9 +1,11 @@
 import { expect, vi } from 'vitest'
+import { SESSION_COOKIE } from '@/constants/cookies'
 import { magicLinks, sessions } from '@/db/schema'
 import { requestMagicLink, resetMagicLinkLimiter } from '@/features/auth/magicLink'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
 import { actionHarness, redirectsTo, text } from '@/test/testHarness/actions'
 import { describeAnonymousCases } from '@/test/testHarness/actions/anonymousCases'
+import { harnessState } from '@/test/testHarness/actions/state'
 
 vi.mock('@/db/client', () => import('@/test/testHarness/actions/mocks/dbClient'))
 vi.mock('next/cache', () => import('@/test/testHarness/actions/mocks/nextCache'))
@@ -36,5 +38,6 @@ describeAnonymousCases(h, 'confirmMagicLinkAction', {
     const links = await db.select({ consumed: magicLinks.consumedAt }).from(magicLinks)
     expect(links.map((l) => l.consumed !== null)).toEqual([true])
     expect(await db.select({ id: sessions.id }).from(sessions)).toHaveLength(1)
+    expect(harnessState.cookies.get(SESSION_COOKIE)).toBeTruthy()
   },
 })

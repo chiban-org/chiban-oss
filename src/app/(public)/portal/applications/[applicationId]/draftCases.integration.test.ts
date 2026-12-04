@@ -184,3 +184,14 @@ it('reports every missing answer and the unchecked confirmation in one round', a
     .where(eq(applications.id, applicationId))
   expect(row?.state).toBe('draft')
 })
+
+it('refuses an attestation sent as false beside the confirmation box and stays a draft', async () => {
+  const input = { ...(await submitInput()), attest: 'false' }
+  h.signIn(world.applicant)
+  expect(await submitApplicationAction(h.form(input))).toEqual(SUBMIT_FIELD_COPY.attest)
+  const [row] = await h.db
+    .select({ state: applications.state })
+    .from(applications)
+    .where(eq(applications.id, input.applicationId))
+  expect(row?.state).toBe('draft')
+})

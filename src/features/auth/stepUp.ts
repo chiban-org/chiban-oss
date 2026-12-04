@@ -15,10 +15,6 @@ const DUMMY_HASH = `scrypt$32768$8$1$${'A'.repeat(22)}$${'A'.repeat(86)}`
 
 const limiter = createRateLimiter({ max: MAX_FAILURES, windowMs: WINDOW_MS })
 
-export function resetStepUpLimiter(): void {
-  limiter.reset()
-}
-
 async function consumeCounter(db: DbOrTx, userId: string, counter: number): Promise<boolean> {
   const consumed = await db
     .update(users)

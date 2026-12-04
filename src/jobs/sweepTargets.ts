@@ -239,7 +239,7 @@ const renditionsTarget: SweepTarget = {
   },
 }
 
-const targets: SweepTarget[] = [
+export const SWEEP_TARGETS: readonly SweepTarget[] = [
   clocksDailyTarget,
   appealsDailyTarget,
   notificationsTarget,
@@ -252,10 +252,3 @@ const targets: SweepTarget[] = [
   filesDeleteTarget,
   filesReleaseTarget,
 ]
-
-export const SWEEP_TARGETS: readonly SweepTarget[] = targets
-
-export function registerSweepTarget(target: SweepTarget): void {
-  if (targets.some((t) => t.name === target.name)) return
-  targets.push(target)
-}

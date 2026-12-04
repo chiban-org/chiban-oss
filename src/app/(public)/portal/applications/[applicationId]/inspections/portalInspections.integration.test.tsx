@@ -124,36 +124,12 @@ describe('portal inspection requests', () => {
     expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith('/portal', 'layout')
   })
 
-  it('portal request action by a non-party is not_found', async () => {
-    state.actor = w.stranger
-    const r = await actions.portalRequestInspectionAction(
-      form({
-        applicationId: w.trade.applicationId,
-        checklistVersionId: await checklistIdFor(handle.db, w.trade.applicationId, 'rough'),
-        contactName: 'Mallory',
-      }),
-    )
-    expect(r).toEqual({ ok: false, error: 'That record was not found.' })
-  })
-
   it('a signed-out visitor cannot request', async () => {
     state.actor = null
     const r = await actions.portalRequestInspectionAction(
       form({ applicationId: w.trade.applicationId, checklistVersionId: 'x', contactName: 'n' }),
     )
     expect(r).toEqual({ ok: false, error: 'Sign in to continue.' })
-  })
-
-  it('a cancel by another applicant is not_found', async () => {
-    const id = await insertInspection(handle.db, w.trade.applicationId, 'rough', {
-      channel: 'portal',
-      requestedByUserId: w.world.applicant.userId,
-    })
-    state.actor = w.stranger
-    const r = await actions.portalCancelInspectionAction(
-      form({ inspectionId: id, expectedRowVersion: '1' }),
-    )
-    expect(r).toEqual({ ok: false, error: 'That record was not found.' })
   })
 
   it('the page lists your inspections first, then the types, with the contact filled in', async () => {

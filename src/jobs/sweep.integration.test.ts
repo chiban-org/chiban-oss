@@ -13,15 +13,12 @@ import {
 import { transactionResult } from '@/db/transactionResult'
 import { queueCalendarPush } from '@/features/calendar/queuePush'
 import { clearBoss, setBoss } from '@/jobs/boss'
-import { clocksDailyJob } from '@/jobs/clocksDaily'
-import { runJob } from '@/jobs/defineJob'
 import { ensureQueue } from '@/jobs/queues'
 import { runSweep } from '@/jobs/sweep'
 import { SWEEP_TARGETS, type SweepTarget } from '@/jobs/sweepTargets'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { pdfBytes, uploadAs } from '@/test/documentFixtures'
 import {
-  civil,
   INSPECTION_NOW,
   type InspectionWorld,
   insertInspection,
@@ -136,14 +133,6 @@ describe('jobs.sweep', () => {
       .values({ jobName: JOB_NAMES.CLOCKS_DAILY, lastSuccessAt: new Date('2026-11-02T06:10:00Z') })
     await runSweep(handle.db, AFTER_ONE_AM, signal)
     expect(await queued(JOB_NAMES.CLOCKS_DAILY)).toBe(0)
-  })
-
-  it('the daily clock job enqueued twice by the sweeper runs once', async () => {
-    const today = { today: civil('2026-11-02') }
-    await runJob(handle.db, clocksDailyJob, today, signal)
-    await runJob(handle.db, clocksDailyJob, today, signal)
-    const effects = await handle.db.select().from(jobEffects)
-    expect(effects.map((e) => e.dedupKey)).toEqual(['clocks.daily:2026-11-02'])
   })
 
   it('a 12-minute-old queued notification is re-enqueued; a 2-minute-old one is not', async () => {

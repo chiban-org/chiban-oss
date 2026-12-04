@@ -28,16 +28,6 @@ export type TokenName = keyof typeof TOKENS
 export const STATUSES = ['passed', 'failed', 'overdue', 'neutral'] as const
 export type Status = (typeof STATUSES)[number]
 
-export const LAYOUT = {
-  radiusPx: 10,
-  spaceBasePx: 4,
-  cardPaddingPx: 24,
-  contentMaxWidthPx: 1200,
-  publicMinBodyPx: 16,
-  publicMinTapTargetPx: 44,
-  typeScaleRatio: 1.125,
-} as const
-
 const CHANNEL_MAX = 255
 const LINEARIZE_THRESHOLD = 0.03928
 const WEIGHTS = { r: 0.2126, g: 0.7152, b: 0.0722 } as const

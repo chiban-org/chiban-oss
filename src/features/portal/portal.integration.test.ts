@@ -164,7 +164,7 @@ describe('starting and saving', () => {
     expect(row?.values).toEqual({ finished_sq_ft: '1200' })
   })
 
-  it('a draft save rejects wrong types and staff-only fields but not blanks', async () => {
+  it('a draft save rejects a value outside the options', async () => {
     const app = await makeApplication(handle.db, world)
     const bad = await saveDraftValues(
       handle.db,

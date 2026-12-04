@@ -1,4 +1,5 @@
 import { expect, vi } from 'vitest'
+import { exportsTable } from '@/db/schema'
 import { CHECK_PASSED } from '@/server/formInput'
 import { actionHarness, describeActionCases, STAFF_REFUSALS } from '@/test/testHarness/actions'
 
@@ -19,11 +20,12 @@ describeActionCases(h, 'requestExportAction', {
   fields: {},
   capability: 'export.download',
   refusals: { ...STAFF_REFUSALS, checkOnly: CHECK_PASSED },
-  accepted: (result, { written }) => {
+  accepted: async (result, { db, written }) => {
     expect(result).toEqual({
       ok: true,
       message: 'Export requested. It is ready in a few minutes. Reload this page to see it.',
     })
     expect(written).toEqual(['audit_log', 'exports'])
+    expect((await db.select({ id: exportsTable.id }).from(exportsTable)).length).toBe(1)
   },
 })

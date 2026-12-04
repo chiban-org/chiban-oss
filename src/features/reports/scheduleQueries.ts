@@ -98,20 +98,3 @@ export async function listSchedules(
   )
   return ok(kept.map((r) => toView(r, recipients.get(r.id) ?? [])))
 }
-
-export async function getSchedule(
-  db: DbOrTx,
-  actor: Actor,
-  id: string,
-  signal: AbortSignal,
-): Promise<Result<ScheduleView, 'forbidden' | 'not_found'>> {
-  if (!(await hasCapability(db, actor.userId, SCHEDULE_CAPABILITY, signal))) {
-    return err('forbidden')
-  }
-  if (!isUuid(id)) return err('not_found')
-  const [row] = await db.select().from(reportSchedules).where(eq(reportSchedules.id, id))
-  if (row === undefined) return err('not_found')
-  if (!(await canUseReport(db, actor.userId, row.report, signal))) return err('forbidden')
-  const recipients = await recipientsOf(db, [row.id])
-  return ok(toView(row, recipients.get(row.id) ?? []))
-}

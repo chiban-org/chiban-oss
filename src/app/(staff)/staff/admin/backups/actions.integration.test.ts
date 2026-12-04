@@ -130,7 +130,7 @@ describe('backup actions', () => {
   it('staff without config.edit cannot change the schedule', async () => {
     state.actor = reviewer
     const result = await actions.saveBackupScheduleAction(form({ ...SCHEDULE, targetId }))
-    expect(result.ok).toBe(false)
+    expect(result).toEqual({ ok: false, error: 'You do not have permission to do this.' })
     const [row] = await handle.db.select().from(backupSchedule)
     expect(row?.targetId).toBeNull()
   })

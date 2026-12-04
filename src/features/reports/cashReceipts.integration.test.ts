@@ -6,7 +6,8 @@ import { recordReturnedCheck } from '@/features/ledger/otherReversals'
 import { postEntry } from '@/features/ledger/postEntry'
 import type { AllocationInput, PostEntryInput } from '@/features/ledger/types'
 import { cashReceiptsReport } from '@/features/reports/cashReceipts'
-import { toCsv } from '@/features/reports/cashReceiptsCsv'
+import { CASH_RECEIPTS_HEADER, cashReceiptsRows } from '@/features/reports/cashReceiptsCsv'
+import { sheetCsv } from '@/features/reports/sheet'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   lineAllocation,
@@ -204,7 +205,7 @@ describe('cashReceiptsReport', () => {
   })
 })
 
-describe('toCsv', () => {
+describe('cash receipts csv', () => {
   it('csv header matches exactly and a fee label with a comma is quoted', async () => {
     const [assessment] = await handle.db
       .select()
@@ -222,7 +223,7 @@ describe('toCsv', () => {
       .where(eq(feeAssessments.id, trade.assessmentId))
     await cash(trade)
     await post(cardEntry(second))
-    const csv = toCsv(await report())
+    const csv = sheetCsv([CASH_RECEIPTS_HEADER, ...cashReceiptsRows(await report())])
     const lines = csv.split('\r\n')
     expect(lines[0]).toBe('Date,Fee code,Fee,Cash,Check,Card present,Card online,Simulated,Total')
     expect(lines[1]).toBe('2027-03-01,el,"Permit, ""electrical""",45.00,0.00,0.00,45.00,0.00,90.00')
@@ -235,7 +236,10 @@ describe('toCsv', () => {
   })
 
   it('an empty day is a header and zero rows', async () => {
-    const csv = toCsv(await report('2027-04-01' as CivilDate))
+    const csv = sheetCsv([
+      CASH_RECEIPTS_HEADER,
+      ...cashReceiptsRows(await report('2027-04-01' as CivilDate)),
+    ])
     expect(csv.split('\r\n')).toEqual([
       'Date,Fee code,Fee,Cash,Check,Card present,Card online,Simulated,Total',
       '2027-04-01,,Convenience fee,0.00,0.00,0.00,0.00,0.00,0.00',

@@ -6,8 +6,13 @@ import { postEntry } from '@/features/ledger/postEntry'
 import type { PostEntryInput } from '@/features/ledger/types'
 import { permitVolumeReport } from '@/features/reports/permitVolume'
 import { processingTimeReport } from '@/features/reports/processingTime'
-import { permitVolumeCsv, processingTimeCsv, revenueCsv } from '@/features/reports/reportSheets'
+import {
+  permitVolumeSheet,
+  processingTimeSheet,
+  revenueSheet,
+} from '@/features/reports/reportSheets'
 import { revenueReport } from '@/features/reports/revenue'
+import { sheetCsv } from '@/features/reports/sheet'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { lineAllocation, submittedTrade } from '@/test/ledgerFixtures'
@@ -86,18 +91,20 @@ describe('permit volume', () => {
   })
 
   it('csv has the documented header and quotes a type label containing a comma', () => {
-    const csv = permitVolumeCsv([
-      {
-        month: '2027-03',
-        type: 'Fence, wall',
-        received: 1,
-        issued: 0,
-        closed: 0,
-        denied: 0,
-        withdrawn: 0,
-        fields: {},
-      },
-    ])
+    const csv = sheetCsv(
+      permitVolumeSheet([
+        {
+          month: '2027-03',
+          type: 'Fence, wall',
+          received: 1,
+          issued: 0,
+          closed: 0,
+          denied: 0,
+          withdrawn: 0,
+          fields: {},
+        },
+      ]),
+    )
     expect(csv.startsWith('Month,Type,Received,Issued,Closed,Denied,Withdrawn\r\n')).toBe(true)
     expect(csv).toContain('2027-03,"Fence, wall",1,0,0,0,0\r\n')
   })
@@ -122,7 +129,7 @@ describe('processing time', () => {
     if (!result.ok) throw new Error(result.error)
     const row = result.value.find((r) => r.type === 'EL')
     expect(row).toMatchObject({ issued: 3, medianReceivedToIssued: 4, p90ReceivedToIssued: 8 })
-    expect(processingTimeCsv(result.value)).toContain('EL,3,4.0,8.0,')
+    expect(sheetCsv(processingTimeSheet(result.value))).toContain('EL,3,4.0,8.0,')
   })
 
   it('a building decision on its due date is on time; one day after is late', async () => {
@@ -217,7 +224,7 @@ describe('decision turnaround', () => {
     expect(result.value.find((r) => r.type === 'BP')).toBeUndefined()
     const feb = await processingTimeReport(handle.db, world.staff, FEB, signal)
     if (!feb.ok) throw new Error(feb.error)
-    const csv = processingTimeCsv(feb.value)
+    const csv = sheetCsv(processingTimeSheet(feb.value))
     expect(csv.split('\r\n')[0]).toBe(
       'Type,Issued,Median days received to issued,P90 days received to issued,Median days complete to decision,Decided on time,Decided late,Decided,Decided not issued,Median days received to decision,P90 days received to decision',
     )
@@ -280,7 +287,7 @@ describe('revenue', () => {
     const convenience = result.value.find((r) => r.kind === 'convenience_fee')
     expect(fee?.netCents).toBe(3529)
     expect(convenience?.netCents).toBe(106)
-    expect(revenueCsv(result.value)).toContain('2027-11,el,')
+    expect(sheetCsv(revenueSheet(result.value))).toContain('2027-11,el,')
   })
 
   it('simulated payments are not town revenue', async () => {
@@ -330,9 +337,11 @@ describe('revenue', () => {
   })
 
   it('csv quotes a fee label containing a comma', () => {
-    const csv = revenueCsv([
-      { month: '2027-03', kind: 'fee', code: 'fence', label: 'Fence, wall', netCents: 1250 },
-    ])
+    const csv = sheetCsv(
+      revenueSheet([
+        { month: '2027-03', kind: 'fee', code: 'fence', label: 'Fence, wall', netCents: 1250 },
+      ]),
+    )
     expect(csv.startsWith('Month,Fee code,Fee,Net\r\n')).toBe(true)
     expect(csv).toContain('2027-03,fence,"Fence, wall",12.50\r\n')
   })

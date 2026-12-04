@@ -97,13 +97,6 @@ describe('seedDemo', () => {
     )
   })
 
-  it('creates nothing and fails nothing on the second run', async () => {
-    const before = await counts()
-    const report = await seedDemo(handle.db, signal, SEED_DEPS)
-    expect(await counts()).toEqual(before)
-    expect(report.usersCreated).toBe(0)
-  })
-
   it('seeds 36 imported parcels, 24 board scenario parcels, two placeholder children, and one retired parent', async () => {
     const all = await handle.db.select().from(parcels)
     expect(all).toHaveLength(62)
@@ -160,8 +153,9 @@ describe('seedDemo', () => {
   it('seed twice leaves identical row counts', async () => {
     const before = await counts()
     await seedDemo(handle.db, signal, SEED_DEPS)
-    await seedDemo(handle.db, signal, SEED_DEPS)
+    const report = await seedDemo(handle.db, signal, SEED_DEPS)
     expect(await counts()).toEqual(before)
+    expect(report.usersCreated).toBe(0)
     expect(before.applications).toBe(25)
     expect(before.inspections).toBeGreaterThan(5)
     expect(before.certificates).toBe(1)

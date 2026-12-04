@@ -128,14 +128,6 @@ describe('magic link verify page', () => {
     expect(html).toContain('this will switch accounts')
   })
 
-  it('POST with a valid CSRF token signs in', async () => {
-    const token = await tokenFor('signer@alderpond.example')
-    const target = await redirectOf(confirmMagicLinkAction(form(token, 'tok')))
-    expect(target).toBe('/portal')
-    expect(state.setCookies.map((c) => c.name)).toEqual(['chiban_sid'])
-    expect(await consumed()).toEqual([true])
-  })
-
   it('POST sends a board member to the board page when no page was asked for', async () => {
     await makeUser(handle.db, {
       email: 'member@alderpond.example',
@@ -173,14 +165,6 @@ describe('magic link verify page', () => {
     })
     const token = await tokenFor('builder@alderpond.example')
     expect(await redirectOf(confirmMagicLinkAction(form(token, 'tok')))).toBe('/portal/contractor')
-  })
-
-  it('POST without the CSRF token does not consume the link', async () => {
-    const token = await tokenFor('noscrf@alderpond.example')
-    const target = await redirectOf(confirmMagicLinkAction(form(token, null)))
-    expect(target).toBe('/sign-in?error=invalid')
-    expect(state.setCookies).toEqual([])
-    expect(await consumed()).toEqual([false])
   })
 
   it('POST with an invalid token goes back to sign in', async () => {

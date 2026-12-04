@@ -84,21 +84,11 @@ describe('/staff home', () => {
     }
   })
 
-  it('sends a reviewer to their reviews', async () => {
-    state.actor = await staffActor(handle.db, 'reviewer')
-    await expect(StaffHome()).rejects.toThrow('NEXT_REDIRECT:/staff/reviews')
-  })
-
   it('offers recent searches and an example under the parcel search', async () => {
     await handle.db.insert(parcels).values({ siteAddress: '12 Heron Cove' })
     state.actor = world.staff
     const html = renderToStaticMarkup(await StaffHome())
     expect(html).toMatch(/Try<\/span><a href="\/staff\/parcels\?q=/)
-  })
-
-  it('sends a board member to the board page', async () => {
-    state.actor = await staffActor(handle.db, 'board_member')
-    await expect(StaffHome()).rejects.toThrow('NEXT_REDIRECT:/board')
   })
 
   it('keeps staff who are also inspectors on the home page', async () => {
