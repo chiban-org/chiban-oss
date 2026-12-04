@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { Readable } from 'node:stream'
 import { describe, expect, it } from 'vitest'
-import { ensureBucket } from '@/features/storage/objectStore'
 import { makeTestStore } from '@/test/objectStore'
 
 const FIVE_BYTES = new TextEncoder().encode('hello')
@@ -116,12 +115,6 @@ describe('object store', () => {
     await store.delete('a', signal)
     expect((await store.head('a', signal)).ok).toBe(false)
     expect((await store.head('b', signal)).ok).toBe(true)
-  })
-
-  it('ensureBucket twice succeeds', async () => {
-    const { store } = await makeTestStore()
-    await expect(ensureBucket(store, AbortSignal.timeout(10_000))).resolves.toBeUndefined()
-    await expect(ensureBucket(store, AbortSignal.timeout(10_000))).resolves.toBeUndefined()
   })
 
   it('upload streams a body larger than one part and list pages through every key', async () => {

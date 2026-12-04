@@ -139,9 +139,13 @@ describeActionCases(h, 'proposeDispositionAction', {
 describe('proposeDispositionAction dates', () => {
   it('says nothing is eligible beside the date', async () => {
     h.signIn(await h.actorFor('staff'))
-    expect(await actions.proposeDispositionAction(h.form({ asOf: '2020-01-01' }))).toEqual(
-      refuseField('asOf', 'No records are eligible on that date.'),
+    const { value, written } = await h.recordWrites(() =>
+      actions.proposeDispositionAction(h.form({ asOf: '2020-01-01' })),
     )
+    expect({ value, written }).toEqual({
+      value: refuseField('asOf', 'No records are eligible on that date.'),
+      written: [],
+    })
   })
 })
 

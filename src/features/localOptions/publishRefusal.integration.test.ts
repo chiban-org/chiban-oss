@@ -53,7 +53,10 @@ describe('publishing Maine local options', () => {
 
   it('refuses no code above 4000 residents', async () => {
     const refused = await publishWith(null, 4001)
-    expect(refused.ok).toBe(false)
+    expect(refused).toEqual({
+      ok: false,
+      error: { invalid: [{ path: 'values.building_code_choice', message: REFUSAL }] },
+    })
   })
 
   it('publishes MUBEC above 4000 residents and any code at 4000', async () => {

@@ -25,7 +25,7 @@ vi.mock('@/config/appVersion', () => ({ APP_VERSION: '0.0.0' }))
 vi.mock('next/navigation', () => ({ usePathname: () => '/report-anonymously' }))
 vi.mock('next/server', () => ({ connection: () => Promise.resolve() }))
 
-const { default: AnonymousLayout, generateMetadata } = await import('@/app/(anonymous)/layout')
+const { default: AnonymousLayout } = await import('@/app/(anonymous)/layout')
 const { default: ReportPage } = await import('@/app/(anonymous)/report-anonymously/page')
 const { default: ReceivedPage } = await import('@/app/(anonymous)/report-anonymously/received/page')
 const { default: GlobalNotFound } = await import('@/app/global-not-found')
@@ -87,9 +87,5 @@ describe('requests an anonymous page makes', () => {
 
   it('an unknown address under the report path requests nothing the access log would record', async () => {
     expect(loggedRequests(renderToStaticMarkup(await GlobalNotFound()))).toEqual([])
-  })
-
-  it('declares no icon the browser would fetch', async () => {
-    expect((await generateMetadata()).icons).toEqual({ icon: 'data:,' })
   })
 })

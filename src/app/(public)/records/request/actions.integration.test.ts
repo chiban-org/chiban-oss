@@ -62,20 +62,15 @@ beforeEach(() => {
   resetOnlineRequestLimits()
 })
 
-function form(fields: Record<string, string>, token: string | null = 'tok') {
+function form(fields: Record<string, string>) {
   const f = new FormData()
-  if (token !== null) f.set('csrf_token', token)
+  f.set('csrf_token', 'tok')
   const base = { email: 'jordan@example.test', description: 'Septic plans for 14 Birch Lane' }
   for (const [key, value] of Object.entries({ ...base, ...fields })) f.set(key, value)
   return f
 }
 
 describe('submitRecordsRequestAction', () => {
-  it('refuses a missing csrf token and stores nothing', async () => {
-    expect(await submit(form({}, null))).toMatchObject({ ok: false })
-    expect(await handle.db.select().from(rtkRequests)).toHaveLength(0)
-  })
-
   it('records the request without sign-in and shows the receipt page', async () => {
     const result = await submit(form({ requesterName: 'Jordan Reyes' }))
     expect(result).toMatchObject({

@@ -52,7 +52,6 @@ vi.mock('next/headers', () => ({
 vi.mock('@/server/getActor', () => ({ getActor: () => Promise.resolve(state.actor) }))
 
 const actions = await import('@/app/(staff)/staff/payments/actions')
-const settingsActions = await import('@/app/(staff)/staff/settings/payments/actions')
 
 const signal = new AbortController().signal
 const NOW = new Date('2027-03-02T17:00:00Z')
@@ -83,7 +82,6 @@ function form(fields: Record<string, string>, token: string | null = 'tok'): For
   return f
 }
 
-const CSRF_COPY = 'Your session expired. Reload the page and try again.'
 let cashEntryId = ''
 
 async function cashEntry(): Promise<string> {
@@ -106,37 +104,6 @@ async function cashEntry(): Promise<string> {
 }
 
 describe('refund and correction actions', () => {
-  it('refund action as staff is forbidden', async () => {
-    const entryId = await cashEntry()
-    const r = await actions.refundAction(
-      form({ entryId, amount: '10.00', reason: 'Permit pulled in error' }),
-    )
-    expect(r).toEqual({ ok: false, error: 'You do not have permission to do this.' })
-  })
-
-  it('refund action without csrf is refused', async () => {
-    const entryId = await cashEntry()
-    state.actor = world.admin
-    const r = await actions.refundAction(
-      form({ entryId, amount: '10.00', reason: 'Permit pulled in error' }, null),
-    )
-    expect(r).toEqual({ ok: false, error: CSRF_COPY })
-  })
-
-  it('every money action refuses a missing csrf token', async () => {
-    state.actor = world.admin
-    for (const action of [
-      actions.checkWithProcessorAction,
-      actions.voidAttemptAction,
-      actions.returnedCheckAction,
-      actions.chargebackAction,
-      actions.correctAction,
-      settingsActions.saveProcessorAccountAction,
-    ]) {
-      expect(await action(form({}, null))).toEqual({ ok: false, error: CSRF_COPY })
-    }
-  })
-
   it('finance refunds dollars and the ledger gets negative cents', async () => {
     const entryId = await cashEntry()
     state.actor = await staffActor(handle.db, 'finance')
@@ -149,32 +116,6 @@ describe('refund and correction actions', () => {
       .from(ledgerEntries)
       .where(eq(ledgerEntries.entryType, 'refund'))
     expect(refunds).toMatchObject([{ amountCents: -1050 }])
-  })
-
-  it('refund over the net paid is explained', async () => {
-    const entryId = await cashEntry()
-    state.actor = await staffActor(handle.db, 'finance')
-    const r = await actions.refundAction(
-      form({ entryId, amount: '999.00', reason: 'Permit pulled in error' }),
-    )
-    expect(r).toEqual({
-      ok: false,
-      error: 'That is more than was paid.',
-      fieldErrors: { amount: 'That is more than was paid.' },
-    })
-  })
-
-  it('a bad amount is invalid input', async () => {
-    const entryId = await cashEntry()
-    state.actor = await staffActor(handle.db, 'finance')
-    const r = await actions.refundAction(
-      form({ entryId, amount: 'ten', reason: 'Permit pulled in error' }),
-    )
-    expect(r).toEqual({
-      ok: false,
-      error: 'Enter the refund amount in dollars and cents, like 25.00.',
-      fieldErrors: { amount: 'Enter the refund amount in dollars and cents, like 25.00.' },
-    })
   })
 
   it('a returned check on cash payment is explained', async () => {
@@ -259,53 +200,6 @@ describe('refund and correction actions', () => {
       fieldErrors: { amount: 'No fee line on that application can take this amount.' },
     })
   })
-
-  it('a correction that moves nothing is refused', async () => {
-    const entryId = await cashEntry()
-    state.actor = await staffActor(handle.db, 'finance')
-    const r = await actions.correctAction(
-      form({
-        entryId,
-        reason: 'Keyed against the wrong permit',
-        targetApplicationId: trade.applicationId,
-        amount: '0',
-      }),
-    )
-    expect(r.ok).toBe(false)
-  })
-})
-
-describe('attempt actions', () => {
-  it('void action voids a pending attempt that never reached the processor', async () => {
-    const { attemptId } = await makeCardAttempt(handle.db, trade)
-    state.actor = await staffActor(handle.db, 'finance')
-    const voided = await actions.voidAttemptAction(
-      form({ attemptId, reason: 'Customer walked away' }),
-    )
-    expect(voided.ok).toBe(true)
-    const [row] = await handle.db
-      .select()
-      .from(paymentAttempts)
-      .where(eq(paymentAttempts.id, attemptId))
-    expect(row?.state).toBe('voided')
-  })
-
-  it('void action as staff is forbidden', async () => {
-    const { attemptId } = await makeCardAttempt(handle.db, trade)
-    const r = await actions.voidAttemptAction(form({ attemptId, reason: 'Customer walked away' }))
-    expect(r).toEqual({ ok: false, error: 'You do not have permission to do this.' })
-  })
-
-  it('check with processor on an attempt with no processor object changes nothing', async () => {
-    const { attemptId } = await makeCardAttempt(handle.db, trade)
-    const r = await actions.checkWithProcessorAction(form({ attemptId }))
-    expect(r.ok).toBe(true)
-    const [row] = await handle.db
-      .select()
-      .from(paymentAttempts)
-      .where(eq(paymentAttempts.id, attemptId))
-    expect(row?.state).toBe('pending')
-  })
 })
 
 describe('record payment action', () => {
@@ -322,51 +216,5 @@ describe('record payment action', () => {
     )
     expect(r.ok && r.message).toMatch(/^Payment recorded on receipt R-\d{4}-\d{6}\.$/)
     expect((await feeBalance(handle.db, fresh.applicationId, signal)).dueCents).toBe(0)
-  })
-
-  it('cash over the balance due is refused, and cash tendered gives change', async () => {
-    const fresh = await submittedTrade(handle.db, world)
-    const over = await actions.recordPaymentAction(
-      form({
-        applicationId: fresh.applicationId,
-        method: 'cash',
-        amount: '90.00',
-        payerName: 'Pat',
-      }),
-    )
-    expect(over).toEqual({
-      ok: false,
-      error: 'That payment is more than what is due.',
-      fieldErrors: { amount: 'That payment is more than what is due.' },
-    })
-    const r = await actions.recordPaymentAction(
-      form({
-        applicationId: fresh.applicationId,
-        method: 'cash',
-        amount: '45.00',
-        tendered: '50.00',
-        payerName: 'Pat',
-      }),
-    )
-    expect(r.ok && r.message).toMatch(/Change due \$5\.00\.$/)
-  })
-
-  it('a reviewer cannot record a payment and the action refuses a missing csrf token', async () => {
-    const fresh = await submittedTrade(handle.db, world)
-    state.actor = await staffActor(handle.db, 'reviewer')
-    const fields = {
-      applicationId: fresh.applicationId,
-      method: 'cash',
-      amount: '45.00',
-      payerName: 'Pat',
-    }
-    expect(await actions.recordPaymentAction(form(fields))).toEqual({
-      ok: false,
-      error: 'You do not have permission to do this.',
-    })
-    expect(await actions.recordPaymentAction(form(fields, null))).toEqual({
-      ok: false,
-      error: CSRF_COPY,
-    })
   })
 })

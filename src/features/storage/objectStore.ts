@@ -222,11 +222,6 @@ export function isPreconditionFailure(e: unknown): boolean {
   return status === 412 || (e instanceof Error && e.name === 'PreconditionFailed')
 }
 
-export async function ensureBucket(store: ObjectStore, signal: AbortSignal): Promise<void> {
-  if (await store.bucketExists(signal)) return
-  await store.createBucket(signal)
-}
-
 export function objectStoreConfigFromEnv(): ObjectStoreConfig {
   return {
     endpoint: env.S3_ENDPOINT,

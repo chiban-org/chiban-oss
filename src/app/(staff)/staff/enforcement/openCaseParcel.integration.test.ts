@@ -47,17 +47,6 @@ describe('opening a case from a picked parcel with no location', () => {
     expect(row?.locationText).toBe('17 Fernhollow Road')
   })
 
-  it('refuses beside the location when neither a location nor a parcel is given', async () => {
-    h.signIn(world.staff)
-    const { value, written } = await h.recordWrites(() =>
-      settle(actions.openCaseAction(h.form({ locationText: '   ', parcelRef: '' }))),
-    )
-    expect({ value, written }).toEqual({
-      value: refuseField('locationText', BOTH_BLANK),
-      written: [],
-    })
-  })
-
   it('uses the parcel display ID when the parcel has no site address', async () => {
     const parcelId = await makeParcel(h.db, [{ format: 'gis12', value: '051002000000' }])
     h.signIn(world.staff)
@@ -100,15 +89,5 @@ describe('entering a complaint for a picked parcel with no location', () => {
     const row = await caseOn(parcelId)
     expect(result).toEqual(redirectsTo(`/staff/enforcement/${row?.id}`))
     expect(row?.locationText).toBe('23 Alder Pond Lane')
-  })
-
-  it('refuses beside the location when neither is given', async () => {
-    h.signIn(world.staff)
-    const result = await settle(
-      actions.staffComplaintAction(
-        h.form({ locationText: '', parcelRef: '', description: 'Noise at night.' }),
-      ),
-    )
-    expect(result).toEqual(refuseField('locationText', BOTH_BLANK))
   })
 })

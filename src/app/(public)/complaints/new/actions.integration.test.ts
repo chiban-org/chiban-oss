@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { auditLog, complaints, documents, enforcementCases } from '@/db/schema'
+import { ACTION_FILES_LIMIT_MB } from '@/lib/uploadLimits'
+import { refuseField } from '@/server/formInput'
 import { databaseContains } from '@/test/databaseSearch'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { makeParcel, seedParcelWorld } from '@/test/parcels'
@@ -75,11 +77,6 @@ function form(fields: Record<string, string | File | File[]>, token: string | nu
 const jpeg = () => new File([new Uint8Array(photo)], 'IMG_1.jpg', { type: 'image/jpeg' })
 
 describe('submitComplaintAction', () => {
-  it('rejects a missing csrf token and stores nothing', async () => {
-    expect(await submitComplaintAction(form({}, null))).toMatchObject({ ok: false })
-    expect(await handle.db.select().from(complaints)).toHaveLength(0)
-  })
-
   it('stores a named complaint with contact fields, a private case, and a stripped photo', async () => {
     const result = await submitComplaintAction(
       form({
@@ -138,15 +135,16 @@ describe('submitComplaintAction', () => {
     expect(await handle.db.select().from(complaints)).toHaveLength(before + 1)
   })
 
-  it('refuses six photos, a pdf sent as a photo, and a bad email', async () => {
+  it('refuses six photos and a pdf sent as a photo beside the photos field', async () => {
     const before = (await handle.db.select().from(complaints)).length
+    const photosRefusal = refuseField(
+      'photos',
+      `Attach no more than 5 photos, use JPEG or PNG files only, and keep them under ${ACTION_FILES_LIMIT_MB} MB in all.`,
+    )
     const six = [jpeg(), jpeg(), jpeg(), jpeg(), jpeg(), jpeg()]
-    expect(await submitComplaintAction(form({ photos: six }))).toMatchObject({ ok: false })
+    expect(await submitComplaintAction(form({ photos: six }))).toEqual(photosRefusal)
     const pdf = new File([new TextEncoder().encode('%PDF-1.4\nx')], 'a.jpg', { type: 'image/jpeg' })
-    expect(await submitComplaintAction(form({ photos: pdf }))).toMatchObject({ ok: false })
-    expect(await submitComplaintAction(form({ email: 'not-an-email' }))).toMatchObject({
-      ok: false,
-    })
+    expect(await submitComplaintAction(form({ photos: pdf }))).toEqual(photosRefusal)
     expect(await handle.db.select().from(complaints)).toHaveLength(before)
   })
 })

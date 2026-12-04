@@ -225,6 +225,11 @@ describe('an appeal of a permit suspended under a hold', () => {
     expect(await suspend(holdId, permitId, '2027-03-13')).toEqual(DONE)
     await correct(findingId)
     expect(await release(holdId, '2027-03-20')).toEqual(DONE)
+    expect(await permitState(permitId)).toEqual({
+      state: 'issued',
+      clock: 'running',
+      due: '2027-05-11',
+    })
     expect(await appeal(permitId, '2027-03-15')).toEqual({
       ok: false,
       error: 'filed_during_hold',

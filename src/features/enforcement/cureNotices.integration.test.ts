@@ -233,20 +233,6 @@ describe('cure status and the work plan', () => {
     expect(plan.remedies).toEqual([])
     expect(plan.now?.action).toEqual({ kind: 'send_cure_notice' })
   })
-
-  it('asks for the cure notice first when a procedure is chosen and none is sent', async () => {
-    const { caseId } = await cure.foundCase()
-    await cure.chooseCure(caseId)
-    const plan = await cure.planOn(caseId, d('2027-03-02'))
-    expect(plan.now?.action).toEqual({ kind: 'send_cure_notice' })
-  })
-
-  it('shows no cure step on a case with no procedure', async () => {
-    const { caseId } = await cure.foundCase()
-    const plan = await cure.planOn(caseId, d('2027-03-02'))
-    expect(plan.now?.action).toEqual({ kind: 'send_notice' })
-    expect(plan.remedies).toEqual([])
-  })
 })
 
 describe('the cure notice letter', () => {

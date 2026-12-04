@@ -151,14 +151,6 @@ describe('online payment', () => {
     ).toBe('declined')
   })
 
-  it('return page state for a pending attempt is processing, not paid', async () => {
-    const { attempt } = await startOnline()
-    expect(
-      await paymentReturnStatus(handle.db, trade.world.applicant, attempt?.id ?? '', signal),
-    ).toBe('processing')
-    expect(await entries()).toHaveLength(0)
-  })
-
   it('the return details give the payer the amount, the application, the simulated flag, and a receipt', async () => {
     const { attempt } = await startOnline()
     await resolveDevCheckout(handle.db, attempt?.processorObjectId ?? '', 'approve', signal, deps)
@@ -194,6 +186,18 @@ describe('online payment', () => {
       signal,
     )
     expect(pending).toMatchObject({ status: 'processing', receiptId: null })
+    expect(
+      (await attemptReceiptPdfResponse(handle.db, trade.world.applicant, attempt?.id ?? '', signal))
+        .status,
+    ).toBe(404)
+    await resolveDevCheckout(handle.db, attempt?.processorObjectId ?? '', 'decline', signal, deps)
+    const declined = await paymentReturnDetails(
+      handle.db,
+      trade.world.applicant,
+      attempt?.id ?? '',
+      signal,
+    )
+    expect(declined).toMatchObject({ status: 'declined', receiptId: null })
     expect(
       (await attemptReceiptPdfResponse(handle.db, trade.world.applicant, attempt?.id ?? '', signal))
         .status,

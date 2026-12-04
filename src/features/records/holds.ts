@@ -1,14 +1,11 @@
-import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm'
+import { and, eq, isNull, or, sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import {
   applicationSnapshots,
   applications,
   documents,
-  enforcementCases,
   type LegalHoldRow,
   legalHolds,
-  projects,
-  rtkRequests,
 } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
@@ -61,50 +58,6 @@ export async function placeHold(
     )
     return ok({ holdId: row?.id ?? '' })
   })
-}
-
-export async function holdSubjects(
-  db: DbOrTx,
-  holds: LegalHoldRow[],
-): Promise<Map<string, string>> {
-  const idsOf = (kind: HoldTarget['kind']) =>
-    holds.filter((h) => h.targetKind === kind).map((h) => h.targetId)
-  const [apps, projs, docs, cases, requests] = await Promise.all([
-    idsOf('application').length === 0
-      ? []
-      : db
-          .select({ id: applications.id, label: applications.number })
-          .from(applications)
-          .where(inArray(applications.id, idsOf('application'))),
-    idsOf('project').length === 0
-      ? []
-      : db
-          .select({ id: projects.id, label: projects.title })
-          .from(projects)
-          .where(inArray(projects.id, idsOf('project'))),
-    idsOf('document').length === 0
-      ? []
-      : db
-          .select({ id: documents.id, label: documents.title })
-          .from(documents)
-          .where(inArray(documents.id, idsOf('document'))),
-    idsOf('enforcement_case').length === 0
-      ? []
-      : db
-          .select({ id: enforcementCases.id, label: enforcementCases.number })
-          .from(enforcementCases)
-          .where(inArray(enforcementCases.id, idsOf('enforcement_case'))),
-    idsOf('rtk_request').length === 0
-      ? []
-      : db
-          .select({ id: rtkRequests.id, label: rtkRequests.number })
-          .from(rtkRequests)
-          .where(inArray(rtkRequests.id, idsOf('rtk_request'))),
-  ])
-  const labels = new Map(
-    [...apps, ...projs, ...docs, ...cases, ...requests].map((r) => [r.id, r.label]),
-  )
-  return new Map(holds.map((h) => [h.id, labels.get(h.targetId) ?? h.targetId]))
 }
 
 export async function releaseHold(
@@ -232,17 +185,6 @@ export async function holdsCovering(
     .select()
     .from(legalHolds)
     .where(and(isNull(legalHolds.releasedAt), or(...targets)))
-}
-
-export async function listHolds(
-  db: DbOrTx,
-  actor: Actor,
-  signal: AbortSignal,
-): Promise<Result<LegalHoldRow[], 'forbidden'>> {
-  signal.throwIfAborted()
-  const allowed = await requireCapability(db, actor.userId, 'hold.place_release', signal)
-  if (!allowed.ok) return err('forbidden')
-  return ok(await db.select().from(legalHolds).orderBy(desc(legalHolds.placedAt)))
 }
 
 export async function applicationHolds(

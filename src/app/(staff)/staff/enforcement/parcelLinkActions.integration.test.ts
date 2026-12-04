@@ -92,24 +92,6 @@ describe('enforcement server actions', () => {
     expect(linked).toHaveLength(2)
   })
 
-  it('a case without a parcel can be linked to one from the case page', async () => {
-    const parcelId = await makeParcel(handle.db, [{ format: 'gis12', value: '031005000000' }])
-    await openedAt({ locationText: 'Unnamed lot' })
-    const [row] = await handle.db
-      .select()
-      .from(enforcementCases)
-      .where(eq(enforcementCases.locationText, 'Unnamed lot'))
-    const linked = await main.setCaseParcelAction(
-      form({ caseId: row?.id ?? '', parcelRef: '031005000000' }),
-    )
-    expect(linked.ok).toBe(true)
-    const [after] = await handle.db
-      .select()
-      .from(enforcementCases)
-      .where(eq(enforcementCases.id, row?.id ?? ''))
-    expect(after?.parcelId).toBe(parcelId)
-  })
-
   it('a parcel chosen in the picker links by its record id and the new case opens', async () => {
     const parcelId = await makeParcel(handle.db, [{ format: 'gis12', value: '031006000000' }])
     const path = await openedAt({

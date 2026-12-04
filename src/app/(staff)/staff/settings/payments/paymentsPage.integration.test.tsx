@@ -73,6 +73,13 @@ describe('card payments page', () => {
     )
   })
 
+  it('warns that the Clover connection is not yet verified against a live merchant account', async () => {
+    const html = renderToStaticMarkup(await CardPaymentsPage())
+    expect(html.replace(/<[^>]+>/g, ' ')).toContain(
+      'Clover connection is not yet verified against a live merchant account.',
+    )
+  })
+
   it('sends the separate payment settings editor back to the card payments page', async () => {
     const opened = SettingsKeyPage({
       params: Promise.resolve({ kind: 'payment_settings', key: 'default' }),

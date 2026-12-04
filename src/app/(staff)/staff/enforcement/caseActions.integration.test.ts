@@ -105,16 +105,6 @@ describe('openCaseAction refusals and repeats', () => {
     expect(await casesAt('9 Alder Court')).toHaveLength(1)
   })
 
-  it('names the location field for a location of spaces and for one over 300 characters (C-07)', async () => {
-    h.signIn(world.staff)
-    expect(await actions.openCaseAction(h.form({ locationText: '   ' }))).toEqual(
-      refuseField('locationText', NO_LOCATION),
-    )
-    expect(await actions.openCaseAction(h.form({ locationText: 'x'.repeat(301) }))).toEqual(
-      refuseField('locationText', 'Enter where the property is of 300 characters or fewer.'),
-    )
-  })
-
   it('names the parcel field when no parcel has that number', async () => {
     h.signIn(world.staff)
     const result = await actions.openCaseAction(

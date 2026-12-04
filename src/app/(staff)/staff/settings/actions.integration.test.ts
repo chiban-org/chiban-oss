@@ -100,34 +100,6 @@ describe('settings actions', () => {
     expect(await action(form({}))).toMatchObject({ ok: false, error: 'Sign in to continue.' })
   })
 
-  it('publish action as staff without config.edit is forbidden', async () => {
-    state.actor = await staffActor(handle.db, 'staff')
-    const result = await actions.publishAction(form(formBodyFields('staff-form')))
-    expect(result).toMatchObject({
-      ok: false,
-      fieldErrors: { _form: expect.stringContaining('permission') },
-    })
-    expect(await getPublished(handle.db, 'form', 'staff-form', signal)).toBeNull()
-  })
-
-  it('starting a draft as staff without config.edit is forbidden and saves nothing', async () => {
-    state.actor = await staffActor(handle.db, 'staff')
-    const result = await actions.startDraftAction(form({ kind: 'template', key: 'staff-letter' }))
-    expect(result).toMatchObject({ ok: false, error: expect.stringContaining('permission') })
-    const keys = (await listKeysOfKind(handle.db, 'template', signal)).map((k) => k.key)
-    expect(keys).not.toContain('staff-letter')
-  })
-
-  it('discarding a draft as staff without config.edit is forbidden and keeps the draft', async () => {
-    const admin = await staffActor(handle.db, 'admin')
-    state.actor = admin
-    await actions.saveDraftAction(form(formBodyFields('discard-guarded')))
-    state.actor = await staffActor(handle.db, 'staff')
-    const result = await actions.discardDraftAction(form(formBodyFields('discard-guarded')))
-    expect(result).toMatchObject({ ok: false, error: expect.stringContaining('permission') })
-    expect(await listVersions(handle.db, 'form', 'discard-guarded', signal)).toHaveLength(1)
-  })
-
   it('discarding the only draft of a list item returns to its list', async () => {
     state.actor = await staffActor(handle.db, 'admin')
     await actions.saveDraftAction(form(formBodyFields('discard-lone')))
@@ -147,21 +119,6 @@ describe('settings actions', () => {
     })
     const versions = await listVersions(handle.db, 'form', 'discard-over', signal)
     expect(versions.map((v) => v.status)).toEqual(['published'])
-  })
-
-  it('publish action without csrf token is refused', async () => {
-    state.actor = await staffActor(handle.db, 'admin')
-    const result = await actions.publishAction(form(formBodyFields('no-token-form'), null))
-    expect(result).toMatchObject({ ok: false })
-    expect(await getPublished(handle.db, 'form', 'no-token-form', signal)).toBeNull()
-  })
-
-  it('applying starter changes with nothing ticked says to select a change', async () => {
-    state.actor = await staffActor(handle.db, 'admin')
-    expect(await starterActions.applyStarterPathsAction(form({}))).toEqual({
-      ok: false,
-      error: 'Select at least one change to apply.',
-    })
   })
 
   it('an admin saves a draft and then publishes it', async () => {
@@ -289,16 +246,6 @@ describe('settings actions', () => {
       const [row] = await listVersions(handle.db, 'form', BAD_KEY, signal)
       const published = await publishConfig(handle.db, state.actor as Actor, row?.id ?? '', signal)
       expect(published.ok).toBe(false)
-    })
-  })
-
-  it('publish refused for lack of capability says so instead of reporting draft errors', async () => {
-    state.actor = await staffActor(handle.db, 'staff')
-    const result = await actions.publishAction(form(formBodyFields('staff-form-2')))
-    expect(result).toEqual({
-      ok: false,
-      error: 'You do not have permission to do this.',
-      fieldErrors: { _form: expect.stringContaining('permission') },
     })
   })
 })

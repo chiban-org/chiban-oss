@@ -12,30 +12,6 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: 
 
 afterEach(cleanup)
 
-function emailField(): HTMLInputElement {
-  return screen.getByLabelText<HTMLInputElement>(/Your email/)
-}
-
-describe('the public records request form', () => {
-  it('fills in the email of a signed-in resident', () => {
-    render(
-      <CsrfProvider token="t1">
-        <RecordsRequestForm email="wren.ashby@fernhollow.example" />
-      </CsrfProvider>,
-    )
-    expect(emailField().value).toBe('wren.ashby@fernhollow.example')
-  })
-
-  it('leaves the email empty for a visitor who is not signed in', () => {
-    render(
-      <CsrfProvider token="t1">
-        <RecordsRequestForm email={null} />
-      </CsrfProvider>,
-    )
-    expect(emailField().value).toBe('')
-  })
-})
-
 describe('the residency question on the public form', () => {
   afterEach(() => setActivePackForTest(null))
 

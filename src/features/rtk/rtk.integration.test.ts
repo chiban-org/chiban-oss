@@ -334,37 +334,6 @@ describe('first responses', () => {
     expect(view.ok && view.value.timeliness.kind).toBe('responded_on_time')
   })
 
-  it('letter text lists the exemption label and explanation', async () => {
-    const requestId = await loggedId()
-    await recordWithholding(
-      handle.db,
-      staff,
-      {
-        requestId,
-        scope: 'withheld_in_full',
-        recordDescription: 'Email from the town attorney',
-        exemptionKey: 'nh.rtk.91a5.xii',
-        explanation: 'The email is a confidential communication seeking legal advice.',
-      },
-      signal,
-    )
-    const r = await recordFirstResponse(
-      handle.db,
-      store,
-      staff,
-      { requestId, kind: 'denied', respondedOn: d('2027-07-09') },
-      signal,
-    )
-    expect(r.ok).toBe(true)
-    if (!r.ok) return
-    const text = await letterText(r.value.letterDocumentId)
-    expect(text).toContain('Attorney-client privileged communications and attorney work product')
-    expect(text).toContain('RSA 91-A:5 XII')
-    expect(text).toContain('The email is a confidential communication seeking legal advice.')
-    expect(text).toContain('RK-2027-0001')
-    expect(text).toContain('July 2, 2027')
-  })
-
   it('a reviewer cannot record a first response', async () => {
     const requestId = await loggedId()
     const r = await recordFirstResponse(

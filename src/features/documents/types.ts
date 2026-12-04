@@ -60,7 +60,3 @@ export interface DocumentListRow {
   supersededBy: string | null
   createdAt: string
 }
-
-export function isRecordKind(value: string): value is RecordKind {
-  return (RECORD_KINDS as readonly string[]).includes(value)
-}

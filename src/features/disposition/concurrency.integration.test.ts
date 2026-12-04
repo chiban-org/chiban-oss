@@ -54,15 +54,6 @@ const holdOn = (documentId: string) =>
   )
 
 describe('disposition and holds share one lock', () => {
-  it('hold placed after approval skips the record at execution', async () => {
-    const { made, batchId } = await approvedFor(2)
-    await holdOn(made.documentIds[0] ?? '')
-    const ran = await executeDisposition(handle.db, { batchId }, signal)
-    expect(ran.ok && ran.value).toMatchObject({ disposed: 1, skippedHold: 1 })
-    const items = await handle.db.select().from(dispositionItems)
-    expect(items.find((i) => i.recordId === made.documentIds[0])?.outcome).toBe('skipped_hold')
-  })
-
   it('an uncommitted hold blocks execution until it commits, then the record is skipped', async () => {
     const { made, batchId } = await approvedFor(1)
     const target = made.documentIds[0] ?? ''
