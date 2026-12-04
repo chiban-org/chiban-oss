@@ -108,6 +108,14 @@ export function describeActionCases<R, I extends Fields>(
       await expectRefused(await cases.actor(), await cases.input(), null, cases.refusals.csrf)
     })
 
+    it('refuses an empty form from a signed-out caller before reading it', async () => {
+      await expectRefused(null, {}, CSRF_TOKEN, cases.refusals.signedOut)
+    })
+
+    it('refuses an empty form without a csrf token before reading it', async () => {
+      await expectRefused(await cases.actor(), {}, null, cases.refusals.csrf)
+    })
+
     it('refuses a mismatched csrf token', async () => {
       const input = await cases.input()
       await expectRefused(await cases.actor(), input, MISMATCHED_CSRF_TOKEN, cases.refusals.csrf)
