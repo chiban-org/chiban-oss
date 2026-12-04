@@ -93,7 +93,7 @@ describe('buildIcs', () => {
       'REQUEST',
       NOW,
     )
-    expect(ics.replace(/\r\n /g, '')).toContain('DESCRIPTION:Gate\; code 12\\, dog\\nback door')
+    expect(ics.replace(/\r\n /g, '')).toContain('DESCRIPTION:Gate\\; code 12\\, dog\\nback door')
   })
 
   it('backslash is escaped', () => {
