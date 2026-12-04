@@ -5,7 +5,6 @@ import {
   ledgerEntries,
   paymentAttempts,
   processorAccounts,
-  receipts,
   simulatedProcessorObjects,
 } from '@/db/schema'
 import { recordApplicationPayment } from '@/features/counter/applicationPayment'
@@ -202,14 +201,6 @@ describe('online payment', () => {
       (await attemptReceiptPdfResponse(handle.db, trade.world.applicant, attempt?.id ?? '', signal))
         .status,
     ).toBe(404)
-  })
-
-  it('the simulated receipt says no card was charged', async () => {
-    const { attempt } = await startOnline()
-    await resolveDevCheckout(handle.db, attempt?.processorObjectId ?? '', 'approve', signal, deps)
-    expect(await handle.db.select({ simulated: receipts.simulated }).from(receipts)).toEqual([
-      { simulated: true },
-    ])
   })
 
   it('dev checkout page is unavailable when the flag is off', async () => {

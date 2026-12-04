@@ -174,7 +174,9 @@ describe('receipt documents', () => {
     if (!started.ok) throw new Error(JSON.stringify(started.error))
     const objectId = started.value.redirectUrl.split('/').at(-1) ?? ''
     await resolveDevCheckout(handle.db, objectId, 'approve', signal, { now: NOON, enabled: true })
-    const [row] = await handle.db.select().from(receipts)
+    const issued = await handle.db.select().from(receipts)
+    expect(issued.map((r) => r.simulated)).toEqual([true])
+    const [row] = issued
     const built = await buildReceiptPdf(handle.db, row?.id ?? '', signal)
     if (!built.ok) throw new Error(built.error)
     const text = await pdfText(built.value)
