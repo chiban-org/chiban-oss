@@ -211,7 +211,7 @@ describe('contractor dashboard', () => {
     expect(new Set(page.rows.map((r) => r.parcelDisplayId)).size).toBe(2)
     const withApp = page.rows.find((r) => r.projectId === world.projectId)
     expect(withApp?.applications).toHaveLength(1)
-    expect(withApp?.siteAddress.state).toBeDefined()
+    expect(withApp?.siteAddress).toEqual({ state: 'unknown' })
   })
 
   it('shows nothing before a claim', async () => {

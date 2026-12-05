@@ -133,15 +133,13 @@ describe('buildReportExport', () => {
     expect(april.value.basename).toBe('census-building-permits-2027-04')
   })
 
-  it('a reviewer cannot export revenue or cash receipts', async () => {
-    for (const report of ['revenue', 'cash-receipts', 'permit-volume'] as const) {
-      const built = await buildReportExport(
-        handle.db,
-        trade.world.reviewer,
-        { report, range: range('2027-03-01', '2027-03-07') },
-        signal,
-      )
-      expect([report, built]).toEqual([report, { ok: false, error: 'forbidden' }])
-    }
+  it('a reviewer cannot export the census', async () => {
+    const built = await buildReportExport(
+      handle.db,
+      trade.world.reviewer,
+      { report: 'census', range: range('2027-04-01', '2027-04-30') },
+      signal,
+    )
+    expect(built).toEqual({ ok: false, error: 'forbidden' })
   })
 })

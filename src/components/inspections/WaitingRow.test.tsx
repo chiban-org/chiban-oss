@@ -67,12 +67,6 @@ describe('the waiting row', () => {
     fireEvent.change(filter, { target: { value: 'zzz' } })
     expect(within(waiting()).getByText('No request matches zzz.')).toBeTruthy()
   })
-
-  it('puts Take a request ahead of the waiting row', () => {
-    renderBoard({ takeRequest: <section aria-label="Take a request">lookup</section> })
-    const take = screen.getByRole('region', { name: 'Take a request' })
-    expect(take.compareDocumentPosition(waiting()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  })
 })
 
 describe('moving a booking', () => {

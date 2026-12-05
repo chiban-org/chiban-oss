@@ -126,6 +126,9 @@ describe('report schedules', () => {
       signal,
     )
     expect(paused.ok).toBe(true)
+    const whilePaused = await listSchedules(handle.db, staff, signal)
+    if (!whilePaused.ok) throw new Error(whilePaused.error)
+    expect(whilePaused.value.find((s) => s.id === id)).toMatchObject({ paused: true })
     const resumed = await setSchedulePaused(
       handle.db,
       staff,

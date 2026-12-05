@@ -36,6 +36,8 @@ vi.mock('@/server/getActor', () => ({ getActor: () => Promise.resolve(state.acto
 
 const actions = await import('./actions')
 
+const FORBIDDEN = { ok: false, error: 'You do not have permission to schedule this report.' }
+
 let handle: TestDb
 let staff: Actor
 let inspector: Actor
@@ -95,7 +97,7 @@ describe('schedule actions', () => {
     const create = await actions.createScheduleAction(
       form({ report: 'permit-volume', frequency: 'weekly', recipientIds: [staff.userId] }),
     )
-    expect(create.ok).toBe(false)
+    expect(create).toEqual(FORBIDDEN)
     const update = await actions.updateScheduleAction(
       form({
         scheduleId: id,
@@ -104,10 +106,10 @@ describe('schedule actions', () => {
         recipientIds: [staff.userId],
       }),
     )
-    expect(update.ok).toBe(false)
-    expect((await actions.pauseScheduleAction(form({ scheduleId: id }))).ok).toBe(false)
-    expect((await actions.resumeScheduleAction(form({ scheduleId: id }))).ok).toBe(false)
-    expect((await actions.deleteScheduleAction(form({ scheduleId: id }))).ok).toBe(false)
+    expect(update).toEqual(FORBIDDEN)
+    expect(await actions.pauseScheduleAction(form({ scheduleId: id }))).toEqual(FORBIDDEN)
+    expect(await actions.resumeScheduleAction(form({ scheduleId: id }))).toEqual(FORBIDDEN)
+    expect(await actions.deleteScheduleAction(form({ scheduleId: id }))).toEqual(FORBIDDEN)
     expect(await onlySchedule()).toMatchObject({ report: 'revenue', paused: false })
   })
 

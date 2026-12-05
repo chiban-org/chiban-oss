@@ -102,7 +102,14 @@ describe('town closures block inspection slots', () => {
     const rows = () =>
       handle.db.select().from(inspections).where(eq(inspections.scheduledDate, '2027-07-07'))
     const before = await rows()
-    await closureRow({ closedOn: '2027-07-07', removedOn: null })
+    const closed = await addOneOffClosure(
+      handle.db,
+      w.world.admin,
+      { closedOn: civil('2027-07-07'), reason: 'Storm' },
+      signal,
+      INSPECTION_NOW,
+    )
+    expect(closed.ok).toBe(true)
     expect(await rows()).toEqual(before)
     expect(before.length).toBeGreaterThan(0)
   })

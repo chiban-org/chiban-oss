@@ -149,16 +149,25 @@ describe('staff inspection actions', () => {
       phoneRequestHours: { days: [1, 2, 3, 4, 5], startMinute: 480, endMinute: 720 },
       portalRequestsEnabled: true,
     })
+    const publishedSettings = async () =>
+      (
+        await handle.db
+          .select()
+          .from(configVersions)
+          .where(eq(configVersions.kind, 'inspection_settings'))
+      ).filter((v) => v.status === 'published')
+    const before = (await publishedSettings()).length
     const r = await actions.publishInspectionSettingsAction(form({ body }))
-    expect(r).toMatchObject({ ok: false })
+    expect(r).toEqual({
+      ok: false,
+      error: 'You do not have permission to do this.',
+      fieldErrors: { _form: 'You do not have permission to change configuration.' },
+    })
+    expect(await publishedSettings()).toHaveLength(before)
     state.actor = w.world.admin
     const ok = await actions.publishInspectionSettingsAction(form({ body }))
     expect(ok).toMatchObject({ ok: true })
-    const rows = await handle.db
-      .select()
-      .from(configVersions)
-      .where(eq(configVersions.kind, 'inspection_settings'))
-    expect(rows.filter((v) => v.status === 'published')).toHaveLength(1)
+    expect(await publishedSettings()).toHaveLength(1)
   })
 
   it('settings with a window that does not divide into slots show the error beside the field', async () => {

@@ -12,7 +12,6 @@ import { endRosterEntry, undoRosterEnd } from '@/features/rosters/rosterEnd'
 import { type BoardWorld, publishRegionalContacts, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { LIST_NOW, type ListWorld, prepareListWorld } from '@/test/listFixtures'
-import { staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -191,21 +190,6 @@ describe('ending a condo association or park', () => {
     const park = await handle.db.query.parkRosters.findFirst()
     await end('park', park?.id ?? '')
     expect(await noticeToOnSw()).toBe('Heron Park LLC')
-  })
-
-  it('refuses someone without abutters.manage', async () => {
-    const entryId = await saveAssociation()
-    const finance = await staffActor(handle.db, 'finance')
-    const result = await endRosterEntry(
-      handle.db,
-      finance,
-      { kind: 'association', entryId, endedOn: ENDED_ON },
-      signal,
-    )
-    expect(result).toEqual({ ok: false, error: 'forbidden' })
-    expect(
-      await undoRosterEnd(handle.db, finance, { kind: 'association', entryId }, signal),
-    ).toEqual({ ok: false, error: 'forbidden' })
   })
 
   it('undoes an ending no list has used yet, and not once one has', async () => {

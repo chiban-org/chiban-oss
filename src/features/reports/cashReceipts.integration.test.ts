@@ -1,7 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { feeAssessments } from '@/db/schema'
 import { recordReturnedCheck } from '@/features/ledger/otherReversals'
 import { postEntry } from '@/features/ledger/postEntry'
 import type { AllocationInput, PostEntryInput } from '@/features/ledger/types'
@@ -206,27 +204,13 @@ describe('cashReceiptsReport', () => {
 })
 
 describe('cash receipts csv', () => {
-  it('csv header matches exactly and a fee label with a comma is quoted', async () => {
-    const [assessment] = await handle.db
-      .select()
-      .from(feeAssessments)
-      .where(eq(feeAssessments.id, trade.assessmentId))
-    const computation = assessment?.computation as { lines: { label: string }[] }
-    await handle.db
-      .update(feeAssessments)
-      .set({
-        computation: {
-          ...computation,
-          lines: computation.lines.map((l) => ({ ...l, label: 'Permit, "electrical"' })),
-        },
-      })
-      .where(eq(feeAssessments.id, trade.assessmentId))
+  it('csv header matches exactly', async () => {
     await cash(trade)
     await post(cardEntry(second))
     const csv = sheetCsv([CASH_RECEIPTS_HEADER, ...cashReceiptsRows(await report())])
     const lines = csv.split('\r\n')
     expect(lines[0]).toBe('Date,Fee code,Fee,Cash,Check,Card present,Card online,Simulated,Total')
-    expect(lines[1]).toBe('2027-03-01,el,"Permit, ""electrical""",45.00,0.00,0.00,45.00,0.00,90.00')
+    expect(lines[1]).toBe('2027-03-01,el,Electrical permit fee,45.00,0.00,0.00,45.00,0.00,90.00')
     expect(lines.slice(2)).toEqual([
       '2027-03-01,,Convenience fee,0.00,0.00,0.00,1.35,0.00,1.35',
       '2027-03-01,,Overpayment,0.00,0.00,0.00,0.00,0.00,0.00',

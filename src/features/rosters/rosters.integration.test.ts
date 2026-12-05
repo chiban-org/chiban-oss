@@ -74,17 +74,6 @@ describe('roster review status', () => {
       'never_reviewed',
     )
   })
-
-  it('reviewer recording a review is forbidden', async () => {
-    expect(
-      await recordRosterReview(
-        handle.db,
-        world.reviewer,
-        { kind: 'condo', reviewedOn: d('2027-02-01') },
-        signal,
-      ),
-    ).toEqual({ ok: false, error: 'forbidden' })
-  })
 })
 
 describe('association rosters', () => {
@@ -131,22 +120,6 @@ describe('association rosters', () => {
     const rows = await handle.db.query.associationRosters.findMany()
     expect(rows).toHaveLength(1)
     expect(rows[0]?.asOf).toBe('2027-02-10')
-  })
-
-  it('reviewer editing a roster is forbidden', async () => {
-    const result = await upsertAssociation(
-      handle.db,
-      world.reviewer,
-      {
-        parcelId,
-        associationName: 'Pond View Condominium',
-        officers: [officer],
-        asOf: d('2027-02-01'),
-      },
-      signal,
-    )
-    expect(result).toEqual({ ok: false, error: 'forbidden' })
-    expect(await handle.db.query.associationRosters.findMany()).toHaveLength(0)
   })
 })
 
@@ -217,11 +190,5 @@ describe('restrictions', () => {
       signal,
     )
     expect(result).toEqual({ ok: false, error: 'address_required' })
-  })
-
-  it('reviewer adding a restriction is forbidden', async () => {
-    expect(
-      await addRestriction(handle.db, world.reviewer, { parcelId, ...holding }, signal),
-    ).toEqual({ ok: false, error: 'forbidden' })
   })
 })

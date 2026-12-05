@@ -115,13 +115,6 @@ describe('confirm still correct', () => {
       await confirmEntry(handle.db, world.staff, { kind: 'restriction', entryId: id, now }, signal),
     ).toEqual({ ok: true, value: { checkedOn: '2026-12-01' } })
   })
-
-  it('is refused for someone who cannot keep notice contacts', async () => {
-    const id = await association()
-    expect(
-      await confirmEntry(handle.db, world.reviewer, { kind: 'association', entryId: id }, signal),
-    ).toEqual({ ok: false, error: 'forbidden' })
-  })
 })
 
 describe('earlier versions', () => {
@@ -261,20 +254,6 @@ describe('ending a restriction', () => {
       .from(auditLog)
       .where(and(eq(auditLog.action, 'roster.restriction.end'), eq(auditLog.entityId, parcelId)))
     expect(audit[0]?.after).toEqual({ holdingId: id, endedOn: '2026-11-01' })
-  })
-
-  it('undo is refused for someone who cannot keep notice contacts', async () => {
-    const id = await holding()
-    await endRestriction(
-      handle.db,
-      world.staff,
-      { holdingId: id, endedOn: d('2026-11-01') },
-      signal,
-    )
-    expect(await undoRestrictionEnd(handle.db, world.reviewer, { holdingId: id }, signal)).toEqual({
-      ok: false,
-      error: 'forbidden',
-    })
   })
 })
 

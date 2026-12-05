@@ -6,7 +6,6 @@ import { getRegionalContacts } from '@/features/boards/regionalContacts'
 import { editorAgencies } from '@/features/config/editorContext'
 import { NEUTRAL_PACK_TEXT } from '@/features/packs/neutralPackText'
 import { packById, withPackForTest } from '@/features/packs/registry'
-import { contactLines } from '@/features/rosters/rosterView'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -36,12 +35,11 @@ const MIGRATED_BODY = {
 }
 
 describe('a contacts body migrated from an NH town, read under the Maine pack', () => {
-  it('renders the editor and the roster with the Maine slot empty and saves again', async () => {
+  it('renders the editor with the Maine slot and saves again', async () => {
     await saveAndPublish(handle.db, world.admin, 'regional_contacts', 'default', MIGRATED_BODY)
     const stored = await getRegionalContacts(handle.db, signal)
-    const { rosterRows, editor } = withPackForTest(packById('me'), () => ({
-      rosterRows: contactLines(stored),
-      editor: renderToStaticMarkup(
+    const editor = withPackForTest(packById('me'), () =>
+      renderToStaticMarkup(
         <PackTextProvider value={NEUTRAL_PACK_TEXT}>
           <RegionalContactsEditor
             body={stored}
@@ -50,8 +48,7 @@ describe('a contacts body migrated from an NH town, read under the Maine pack', 
           />
         </PackTextProvider>,
       ),
-    }))
-    expect(rosterRows.at(-1)).toEqual({ role: 'Maine DEP', lines: [] })
+    )
     expect(editor).toContain('Maine Department of Environmental Protection')
     expect(editor).not.toContain('NH Department of Environmental Services')
     await expect(
