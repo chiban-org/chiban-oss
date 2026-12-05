@@ -36,3 +36,7 @@ export const SILENCE_DATED_AT_START = xxLifecycleWith((l) =>
     ),
   ),
 )
+
+export const CLERK_TAKES_UP = xxLifecycleWith(mapTransition('take_up', { actors: ['clerk'] }), {
+  lifecycleRoles: [{ key: 'clerk', label: 'Clerk' }],
+})

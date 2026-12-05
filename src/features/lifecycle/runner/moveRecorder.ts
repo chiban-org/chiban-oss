@@ -6,6 +6,7 @@ import { hasCapability } from '@/features/authz/capabilities'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
 import { type CaseRow, loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
+import { loadPack } from '@/features/packs/loadPack'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { ENDING_ROLES } from '@/features/portal/endApplication'
 import { deciderFits, type RecorderPath } from './moveChecks'
@@ -36,7 +37,8 @@ async function staffMayRecord(
   if (!(await hasCapability(tx, input.recordedBy.userId, capability, signal))) return false
   const boardKind =
     input.decidedBy.kind === 'body' ? await activeBoardKind(tx, input.decidedBy.boardId) : null
-  return deciderFits(t, input.decidedBy, boardKind, [])
+  const roles = (loadPack().lifecycleRoles ?? []).map((r) => r.key)
+  return deciderFits(t, input.decidedBy, boardKind, roles)
 }
 
 export async function recorderAdmitted(

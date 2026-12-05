@@ -11,7 +11,11 @@ import {
   setupLifecycleWorld,
   sweep,
 } from '@/test/lifecycleFixtures'
-import { SILENCE_DATED_AT_START, UNMAPPED_STATE_NAME } from '@/test/packs/xx/runnerEdgeVariants'
+import {
+  CLERK_TAKES_UP,
+  SILENCE_DATED_AT_START,
+  UNMAPPED_STATE_NAME,
+} from '@/test/packs/xx/runnerEdgeVariants'
 import { availableMoves } from './availableMoves'
 
 const APPLICANT = { kind: 'reserved', actor: 'applicant' } as const
@@ -94,5 +98,18 @@ describe('the admissible date range', () => {
       '2027-02-05',
     )
     expect(reconsidered.ok).toBe(true)
+  })
+})
+
+describe('a move declared for a lifecycle role', () => {
+  it('is listed for staff and recorded with a person as decider', async () => {
+    setActivePackForTest(CLERK_TAKES_UP)
+    const listed = await availableMoves(handle.db, ref, world.staff, signal)
+    expect(listed.map((m) => m.transitionKey)).toContain('take_up')
+    const moved = await move(handle.db, world, ref, 'take_up', {}, '2027-01-15', {
+      kind: 'person',
+      userId: world.staff.userId,
+    })
+    expect(moved.ok).toBe(true)
   })
 })
