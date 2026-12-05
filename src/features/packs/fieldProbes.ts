@@ -11,6 +11,7 @@ import { enforcementProbes } from '@/features/packs/probes/enforcementProbes'
 import { factProbes } from '@/features/packs/probes/factProbes'
 import { followUpProbes } from '@/features/packs/probes/followUpProbes'
 import { gateConditionProbes } from '@/features/packs/probes/gateConditionProbes'
+import { lifecycleProbes } from '@/features/packs/probes/lifecycleProbes'
 import { localOptionProbes } from '@/features/packs/probes/localOptionProbes'
 import { noticeShapeProbes } from '@/features/packs/probes/noticeShapeProbes'
 import { otherProbes } from '@/features/packs/probes/otherProbes'
@@ -41,4 +42,5 @@ export const FIELD_PROBES: Record<string, FieldProbe> = {
   ...recommendationProbes(),
   ...followUpProbes(),
   ...factProbes(),
+  ...lifecycleProbes(),
 }

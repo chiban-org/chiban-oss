@@ -48,6 +48,10 @@ export const ProceedingClassificationSchema = z.object({
     })
     .optional(),
   appealRights: z.string(),
+  lifecycleKey: z
+    .string()
+    .regex(/^[a-z][a-z0-9]*\.[a-z0-9_]+$/)
+    .optional(),
 })
 export type ProceedingClassification = z.infer<typeof ProceedingClassificationSchema>
 

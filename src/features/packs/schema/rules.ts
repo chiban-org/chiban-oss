@@ -74,6 +74,12 @@ export const base = {
   citation: z.object({ label: z.string().min(1), url: z.string().url().nullable() }),
 }
 
+export const SatisfiedBySchema = z.union([
+  z.array(EventKeySchema).min(1),
+  z.object({ allOf: z.array(EventKeySchema).min(2) }),
+])
+export type SatisfiedBy = z.infer<typeof SatisfiedBySchema>
+
 export const ClockRuleSchema = z
   .object({
     ...base,
@@ -99,6 +105,7 @@ export const ClockRuleSchema = z
     cancelledBy: z
       .union([StartEventSchema, z.object({ event: StartEventSchema, onlyWhen: OnlyWhenSchema })])
       .optional(),
+    satisfiedBy: SatisfiedBySchema.optional(),
     satisfiedByDecision: z.boolean().optional(),
     satisfiedByInspection: z.literal(true).optional(),
     satisfiedByCompletion: z.literal(true).optional(),

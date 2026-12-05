@@ -63,7 +63,7 @@ The Kentucky pack serves one city or one county. The staff pages cover its deadl
 
 ## Check which pack is running
 
-`/api/version` answers with `pack`, the pack's id, version and hash, as described in [upgrading](../operations/upgrading.md). In the application, **Settings**, **State law** shows a line such as "Jurisdiction pack me version 0.12.0, fingerprint" followed by the first 12 characters of the hash.
+`/api/version` answers with `pack`, the pack's id, version and hash, as described in [upgrading](../operations/upgrading.md). In the application, **Settings**, **State law** shows a line such as "Jurisdiction pack me version 0.13.0, fingerprint" followed by the first 12 characters of the hash.
 
 ## The demo
 

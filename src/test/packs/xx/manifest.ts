@@ -10,7 +10,7 @@ const PERMIT_ACT = 'https://laws.example/vellmora/permit-act'
 
 export const XX_PACK_MANIFEST: PackManifest = {
   id: 'xx',
-  version: '0.12.0',
+  version: '0.13.0',
   rules: [...XX_RULES, ...XX_ENFORCEMENT_RULES],
   classifications: [
     {
