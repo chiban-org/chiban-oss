@@ -1,11 +1,13 @@
+import { and, asc, eq, inArray } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Tx } from '@/db/client'
+import { clocks } from '@/db/schema'
 import type { AnyActor } from '@/features/audit/actorRef'
+import type { ClockRow } from '@/features/clocks/adjustClock'
 import type { DecisionFacts } from '@/features/clocks/startFacts'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { EffectContext } from '@/features/lifecycle/effects/types'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
-import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { appendCaseEvents, maxEventSeq } from '@/features/lifecycle/store/events'
 import { loadPack } from '@/features/packs/loadPack'
@@ -57,6 +59,23 @@ async function emitOn(
   )
 }
 
+async function lockedOpenClock(tx: Tx, ref: CaseRef, ruleKey: string): Promise<ClockRow | null> {
+  const open = await tx
+    .select()
+    .from(clocks)
+    .where(
+      and(
+        eq(clocks.caseKind, ref.kind),
+        eq(clocks.caseId, ref.id),
+        eq(clocks.ruleKey, ruleKey),
+        inArray(clocks.status, ['running', 'overdue']),
+      ),
+    )
+    .orderBy(asc(clocks.createdAt), asc(clocks.id))
+    .for('update')
+  return open.at(-1) ?? null
+}
+
 export async function effectContextFor(
   tx: Tx,
   move: EffectMove,
@@ -71,10 +90,7 @@ export async function effectContextFor(
     signal,
     lastEventSeq: await maxEventSeq(tx, move.ref),
     async openClock(ruleKey) {
-      const open = (await clocksForCase(tx, move.ref)).filter(
-        (c) => c.ruleKey === ruleKey && (c.status === 'running' || c.status === 'overdue'),
-      )
-      return open.at(-1) ?? null
+      return await lockedOpenClock(tx, move.ref, ruleKey)
     },
     async startClock(ruleKey, startedByEventSeq) {
       return await startRuleClock(

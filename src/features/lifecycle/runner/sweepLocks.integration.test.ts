@@ -1,0 +1,79 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { adjustClock } from '@/features/clocks/adjustClock'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
+import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
+import { setActivePackForTest } from '@/features/packs/registry'
+import { makeTestDb, type TestDb } from '@/test/db'
+import {
+  at16,
+  type LifecycleWorld,
+  move,
+  openSiteReview,
+  setupLifecycleWorld,
+} from '@/test/lifecycleFixtures'
+import { blockedOrSettled, heldBeforeCommit } from '@/test/lockWait'
+import { EXTENSIONS_ON } from '@/test/packs/xx/runnerVariants'
+import type { CivilDate } from '@/types/civilDate'
+import { ok } from '@/types/result'
+import { sweepLifecycleOutcomes } from './sweep'
+
+const signal = new AbortController().signal
+
+let handle: TestDb
+let world: LifecycleWorld
+let ref: CaseRef
+
+beforeEach(async () => {
+  handle = await makeTestDb()
+  world = await setupLifecycleWorld(handle.db)
+  ref = await openSiteReview(handle.db, world, '2027-01-04')
+  await move(handle.db, world, ref, 'take_up', {}, '2027-01-15')
+})
+afterEach(async () => {
+  setActivePackForTest(null)
+  await handle.drop()
+})
+
+async function decisionClock() {
+  const [clock] = await clocksForCase(handle.db, ref)
+  return clock!
+}
+
+async function heldExtension(days: number) {
+  const gate = heldBeforeCommit(handle.db)
+  const adjusted = adjustClock(
+    gate.db,
+    world.staff,
+    { clockId: (await decisionClock()).id, kind: 'extension', days, reason: 'Board asked' },
+    signal,
+  )
+  await gate.written
+  return { adjusted, commit: () => gate.commit() }
+}
+
+describe('a staff extension racing the runner', () => {
+  it('keeps the sweep from firing on a clock extended before it locked the clock', async () => {
+    const held = await heldExtension(7)
+    const swept = handle.db.transaction((tx) =>
+      sweepLifecycleOutcomes(tx, '2027-02-16' as CivilDate, signal, at16('2027-02-16')),
+    )
+    await blockedOrSettled(handle.db, swept)
+    held.commit()
+    expect(await held.adjusted).toEqual(ok({ newDue: '2027-02-22' }))
+    expect(await swept).toEqual({ fired: [], noOutcome: [], failures: [] })
+    expect(await decisionClock()).toMatchObject({ status: 'running', currentDue: '2027-02-22' })
+    expect(await loadCaseRow(handle.db, ref)).toMatchObject({ state: 'before_land_board' })
+  })
+
+  it('adds an extension effect on top of a concurrent staff extension', async () => {
+    setActivePackForTest(EXTENSIONS_ON)
+    const held = await heldExtension(7)
+    const extended = move(handle.db, world, ref, 'extend_review', {}, '2027-02-01')
+    await blockedOrSettled(handle.db, extended)
+    held.commit()
+    expect(await held.adjusted).toEqual(ok({ newDue: '2027-02-22' }))
+    expect((await extended).ok).toBe(true)
+    expect(await decisionClock()).toMatchObject({ currentDue: '2027-03-08' })
+  })
+})

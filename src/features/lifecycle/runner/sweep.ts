@@ -47,7 +47,7 @@ function firstMatching(lifecycle: Lifecycle, clock: ClockRow, state: string) {
 }
 
 async function stillPastDue(tx: Tx, clock: ClockRow, today: CivilDate): Promise<ClockRow | null> {
-  const [fresh] = await tx.select().from(clocks).where(eq(clocks.id, clock.id))
+  const [fresh] = await tx.select().from(clocks).where(eq(clocks.id, clock.id)).for('update')
   const open = fresh?.status === 'running' || fresh?.status === 'overdue'
   return fresh !== undefined && open && compareCivil(fresh.currentDue as CivilDate, today) === -1
     ? fresh
