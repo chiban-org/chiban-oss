@@ -2,7 +2,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { LifecycleTransition } from '@/features/packs/schema'
 import type { OperationOfLawSpec } from '@/features/packs/schema/lifecycle'
 import { XX_LIFECYCLE, XX_REVIEW_PROCESS } from './lifecycle'
-import { XX_SR_DECISION_KEY, XX_SR_RECORD_GRANT_KEY } from './lifecycleRules'
+import { XX_SR_RECORD_GRANT_KEY } from './lifecycleRules'
 import {
   mapTransition,
   REQUEST_GRANT,
@@ -58,12 +58,6 @@ export const COURT_ORDER = xxLifecycleWith((l) => ({
 
 export const EMIT_ON_PARENT_ON_TAKE_UP = xxLifecycleWith(
   mapTransition('take_up', { effects: [{ type: 'emit_on_parent', event: 'xx.review_opened' }] }),
-)
-
-export const DECIDE_ONLY_WHILE_RUNNING = xxLifecycleWith(
-  mapTransition('decide', {
-    when: { fact: 'clock', clock: XX_SR_DECISION_KEY, status: 'running' },
-  }),
 )
 
 function silenceSpec(): OperationOfLawSpec {

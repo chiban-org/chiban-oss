@@ -40,3 +40,13 @@ export const SILENCE_DATED_AT_START = xxLifecycleWith((l) =>
 export const CLERK_TAKES_UP = xxLifecycleWith(mapTransition('take_up', { actors: ['clerk'] }), {
   lifecycleRoles: [{ key: 'clerk', label: 'Clerk' }],
 })
+
+export const DECIDE_AFTER_SILENCE_GUARD = {
+  fact: 'event',
+  event: 'xx.granted_by_silence',
+  occurred: true,
+} as const
+
+export const DECIDE_AFTER_SILENCE = xxLifecycleWith(
+  mapTransition('decide', { when: DECIDE_AFTER_SILENCE_GUARD }),
+)

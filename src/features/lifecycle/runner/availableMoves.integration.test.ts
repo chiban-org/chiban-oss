@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { StatePack } from '@/features/packs/schema'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -10,7 +11,11 @@ import {
   openSiteReview,
   setupLifecycleWorld,
 } from '@/test/lifecycleFixtures'
-import { DECIDE_ONLY_WHILE_RUNNING, EXTENSIONS_ON } from '@/test/packs/xx/runnerVariants'
+import {
+  DECIDE_AFTER_SILENCE,
+  DECIDE_AFTER_SILENCE_GUARD,
+} from '@/test/packs/xx/runnerEdgeVariants'
+import { EXTENSIONS_ON } from '@/test/packs/xx/runnerVariants'
 import { staffActor } from '@/test/parcels'
 import { availableMoves } from './availableMoves'
 
@@ -67,12 +72,14 @@ describe('the moves a viewer may make', () => {
     })
   })
 
-  it('keeps a conditional move listed after its window has passed', async () =>
+  it('keeps a conditional move listed while its guard is false', async () => {
+    setActivePackForTest(DECIDE_AFTER_SILENCE)
+    const ctx = await loadFactContext(handle.db, ref, signal)
+    expect(evaluateCondition(ctx, DECIDE_AFTER_SILENCE_GUARD)).toBe(false)
     expect(
-      (await availableUnder(DECIDE_ONLY_WHILE_RUNNING, new Date('2027-02-20T16:00:00Z'))).find(
-        (m) => m.transitionKey === 'decide',
-      ),
-    ).toMatchObject({ conditional: true }))
+      (await availableUnder(DECIDE_AFTER_SILENCE)).find((m) => m.transitionKey === 'decide'),
+    ).toMatchObject({ conditional: true })
+  })
 
   it('shows a party only the applicant moves, and a draft nothing', async () => {
     const stranger = await staffActor(handle.db, 'applicant')
