@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest'
+import { packById } from '@/features/packs/registry'
+import { XX_PACK } from '@/test/packs/xx'
+import { CountingPolicySchema } from './counting'
+import type { StatePack } from './statePack'
+
+const PACKS: [string, StatePack][] = [
+  ['nh', packById('nh')],
+  ['me', packById('me')],
+  ['ky', packById('ky')],
+  ['xx', XX_PACK],
+]
+
+describe('counting policy schema', () => {
+  it.each(PACKS)('parses the %s counting policy', (_id, pack) => {
+    expect(CountingPolicySchema.safeParse(pack.counting).error?.issues ?? []).toEqual([])
+  })
+
+  it('refuses an unknown roll forward scope', () => {
+    const counting = { ...XX_PACK.counting, rollForward: { scope: 'sometimes', citation: 'x' } }
+    expect(CountingPolicySchema.safeParse(counting).success).toBe(false)
+  })
+
+  it('names the move when a before-direction move is unknown', () => {
+    const counting = { ...XX_PACK.counting, beforeDirection: { move: 'sideways', citation: 'x' } }
+    const issues = CountingPolicySchema.safeParse(counting).error?.issues ?? []
+    expect(issues.map((i) => i.path.join('.'))).toEqual(['beforeDirection.move'])
+  })
+
+  it('refuses a short period that is not a positive whole number of days', () => {
+    for (const underDays of [0, 2.5, -1])
+      expect(
+        CountingPolicySchema.safeParse({
+          ...XX_PACK.counting,
+          shortPeriod: { underDays, citation: 'x' },
+        }).success,
+      ).toBe(false)
+  })
+})
