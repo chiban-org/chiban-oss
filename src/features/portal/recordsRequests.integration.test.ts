@@ -102,7 +102,7 @@ describe('records requests in the portal', () => {
     if (!closed.ok) throw new Error(closed.error)
     const [row] = await loadPortalRecordsRequests(handle.db, resident, signal)
     expect(row).toMatchObject({ status: 'Closed', due: null })
-    expect(row?.endedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(row?.endedOn).toBe('2027-07-14')
   })
 })
 

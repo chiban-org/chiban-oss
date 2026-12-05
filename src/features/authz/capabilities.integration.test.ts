@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Capability } from '@/constants/capabilities'
 import type { Role } from '@/constants/roles'
-import { userRoles, users } from '@/db/schema'
+import { roleCapabilities, userRoles, users } from '@/db/schema'
 import { hasCapability, requireCapability } from '@/features/authz/capabilities'
 import { seedDefaultGrants } from '@/features/authz/defaultGrants'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -93,8 +93,14 @@ describe('default grants from the spec table', () => {
   })
 
   it('seeding twice changes nothing', async () => {
+    const grants = async () =>
+      (await handle.db.select().from(roleCapabilities))
+        .map((r) => `${r.role}:${r.capability}`)
+        .sort()
+    const before = await grants()
     await seedDefaultGrants(handle.db, signal)
-    expect(await check('staff', 'permit.issue')).toBe(true)
+    expect(await grants()).toEqual(before)
+    expect(before).toContain('staff:permit.issue')
   })
 })
 

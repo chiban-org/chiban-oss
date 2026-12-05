@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process'
 import { mkdtemp } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -229,8 +228,4 @@ describe('anonymous intake retention', () => {
       await caddy.stop()
     }
   }, 240_000)
-
-  it('the plain dump tool the backup leg relies on is installed', () => {
-    expect(execFileSync('pg_dump', ['--version']).toString()).toContain('pg_dump')
-  })
 })

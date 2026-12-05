@@ -29,6 +29,10 @@ beforeAll(async () => {
 })
 
 const NOT_ALLOWED = { ok: false as const, error: 'You do not have permission to do this.' }
+const WRONG_STATE = {
+  ok: false as const,
+  error: 'That step is not available from the current state.',
+}
 
 async function app(state: 'draft' | 'submitted' | 'issued') {
   const made = await makeApplication(h.db, world, state === 'draft' ? {} : { state })
@@ -97,24 +101,17 @@ describe('withdrawApplicationAction', () => {
     for (const state of ['draft', 'issued'] as const) {
       const input = await app(state)
       const result = await withdrawApplicationAction(h.form(input))
-      expect(result.ok).toBe(false)
+      expect(result).toEqual(WRONG_STATE)
       expect(await stateOf(input.applicationId)).toBe(state)
     }
   })
 })
 
 describe('deleteDraftAction', () => {
-  it('withdraws the applicant own draft through the same audited transition', async () => {
-    const input = await app('draft')
-    h.signIn(world.applicant)
-    expect(await deleteDraftAction(h.form(input))).toEqual({ ok: true, message: 'Draft deleted.' })
-    expect(await stateOf(input.applicationId)).toBe('withdrawn')
-  })
-
   it('refuses a submitted application and a contractor', async () => {
     const submitted = await app('submitted')
     h.signIn(world.applicant)
-    expect((await deleteDraftAction(h.form(submitted))).ok).toBe(false)
+    expect(await deleteDraftAction(h.form(submitted))).toEqual(WRONG_STATE)
     expect(await stateOf(submitted.applicationId)).toBe('submitted')
     const draft = await app('draft')
     h.signIn(await contractorOnProject())

@@ -139,9 +139,6 @@ describe('application visibility', () => {
       { assignmentId: assigned.value.assignmentId },
       signal,
     )
-  })
-
-  it('removed reviewer loses access', async () => {
     expect(await visibility(world.reviewer, mineApp)).toEqual({
       inList: false,
       total: 0,

@@ -10,6 +10,7 @@ import { completeStaffLink } from '@/features/users/links'
 import { setStaffRoles } from '@/features/users/manage'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { makeUser } from '@/test/factories'
+import { blockedOrSettled } from '@/test/lockWait'
 import { lastToken, staffWith } from '@/test/staffUsers'
 
 const signal = new AbortController().signal
@@ -33,14 +34,13 @@ afterEach(async () => {
 })
 
 const ctxOf = (actor: Actor) => ({ db: handle.db, actor, signal, mail })
-const settle = () => new Promise((resolve) => setTimeout(resolve, 300))
 
 describe('serialised staff account changes', () => {
   it('rechecks permission once the account lock is held', async () => {
     const demoted = await staffWith(handle.db, ['admin'])
     await holder.query(LOCK)
     const queued = setStaffRoles(ctxOf(demoted), demoted.userId, ['admin', 'finance'])
-    await settle()
+    expect(await blockedOrSettled(handle.db, queued)).toBe('blocked')
     await handle.db
       .delete(userRoles)
       .where(and(eq(userRoles.userId, demoted.userId), eq(userRoles.role, 'admin')))
@@ -58,17 +58,12 @@ describe('serialised staff account changes', () => {
     const target = await makeUser(handle.db, { role: 'staff' })
     await sendPasswordReset(ctxOf(admin), target)
     await holder.query(LOCK)
-    let finished = false
     const completing = completeStaffLink(
       handle.db,
       { token: lastToken(mail), password: 'correct horse battery' },
       signal,
-    ).then((r) => {
-      finished = true
-      return r
-    })
-    await settle()
-    expect(finished).toBe(false)
+    )
+    expect(await blockedOrSettled(handle.db, completing)).toBe('blocked')
     await holder.query(UNLOCK)
     expect((await completing).ok).toBe(true)
   })

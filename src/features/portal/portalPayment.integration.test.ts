@@ -96,6 +96,7 @@ describe('paying from the portal', () => {
     expect(view.value.canPay).toBe(true)
     expect(view.value.payAtOffice).toBe(false)
     expect(view.value.record.mayEnd).toBe(true)
+    expect(view.value.canEdit).toBe(false)
   })
 })
 

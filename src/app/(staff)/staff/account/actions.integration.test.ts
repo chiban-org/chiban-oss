@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { users } from '@/db/schema'
-import { hashPassword } from '@/features/auth/password'
+import { hashPassword, verifyPassword } from '@/features/auth/password'
 import { CHECK_PASSED, refuseField } from '@/server/formInput'
 import { makeUser } from '@/test/factories'
 import { actorOf } from '@/test/staffUsers'
@@ -125,8 +125,16 @@ describe('changePasswordAction refusals beside their fields', () => {
 
   it('keeps passwords with spaces and emoji exactly as typed', async () => {
     const spaced = '  pass phrase \u{1F511} 2026  '
-    const { value } = await change({ password: spaced, confirm: spaced })
-    expect(value).toMatchObject({ ok: true })
+    const actor = await staffWithPassword()
+    h.signIn(actor)
+    const result = await actions.changePasswordAction(
+      h.form({ current: OLD, password: spaced, confirm: spaced }),
+    )
+    expect(result).toMatchObject({ ok: true })
+    const [row] = await h.db.select().from(users).where(eq(users.id, actor.userId))
+    const stored = row?.passwordHash ?? ''
+    expect(await verifyPassword(spaced, stored, signal)).toBe(true)
+    expect(await verifyPassword(spaced.trim(), stored, signal)).toBe(false)
   })
 
   it('refuses more wrong attempts once the limit is reached', async () => {

@@ -88,7 +88,10 @@ describe('contractor dashboard page', () => {
 
   it('offers a filled Start an application button', async () => {
     state.actor = contractor
-    expect(await render()).toContain('href="/portal/apply"')
+    const anchor =
+      /<a\b[^>]*href="\/portal\/apply"[^>]*>Start an application<\/a>/.exec(await render())?.[0] ??
+      ''
+    expect(anchor).toContain('bg-primary')
   })
 
   it('counts each status tab and keeps only matching applications when one is chosen', async () => {

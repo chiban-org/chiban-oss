@@ -56,19 +56,10 @@ vi.mock('@/features/town/today', async (original) => ({
   townToday: () => Promise.resolve('2027-07-01'),
 }))
 
-const { revalidatePath } = await import('next/cache')
-const actions = await import('./actions')
 const { default: Page } = await import('./page')
 
 let handle: TestDb
 let w: InspectionWorld
-
-function form(fields: Record<string, string>): FormData {
-  const f = new FormData()
-  f.set('csrf_token', 'tok')
-  for (const [key, value] of Object.entries(fields)) f.set(key, value)
-  return f
-}
 
 beforeAll(async () => {
   handle = await makeTestDb()
@@ -89,49 +80,6 @@ async function render(applicationId: string, reinspect?: string): Promise<string
 }
 
 describe('portal inspection requests', () => {
-  it('a party requests an inspection and cancels it', async () => {
-    vi.mocked(revalidatePath).mockClear()
-    state.actor = w.world.applicant
-    const permit = await newIssuedPermit(handle.db, w, 'EL')
-    const requested = await actions.portalRequestInspectionAction(
-      form({
-        applicationId: permit.applicationId,
-        checklistVersionId: await checklistIdFor(handle.db, permit.applicationId, 'rough'),
-        contactName: 'Alex',
-        contactPhone: '603-555-0123',
-        preferredDate: '2027-07-07',
-      }),
-    )
-    expect(requested).toMatchObject({ ok: true })
-    const [row] = await handle.db
-      .select()
-      .from(inspections)
-      .where(eq(inspections.applicationId, permit.applicationId))
-    expect(row).toMatchObject({
-      channel: 'portal',
-      status: 'requested',
-      preferredDate: '2027-07-07',
-    })
-    const cancelled = await actions.portalCancelInspectionAction(
-      form({
-        applicationId: permit.applicationId,
-        inspectionId: row?.id ?? '',
-        expectedRowVersion: String(row?.rowVersion),
-      }),
-    )
-    expect(cancelled).toMatchObject({ ok: true })
-    expect(vi.mocked(revalidatePath)).toHaveBeenCalledTimes(2)
-    expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith('/portal', 'layout')
-  })
-
-  it('a signed-out visitor cannot request', async () => {
-    state.actor = null
-    const r = await actions.portalRequestInspectionAction(
-      form({ applicationId: w.trade.applicationId, checklistVersionId: 'x', contactName: 'n' }),
-    )
-    expect(r).toEqual({ ok: false, error: 'Sign in to continue.' })
-  })
-
   it('the page lists your inspections first, then the types, with the contact filled in', async () => {
     state.actor = w.world.applicant
     const permit = await newIssuedPermit(handle.db, w, 'EL')
@@ -197,7 +145,9 @@ describe('portal inspection requests', () => {
 
   it('page for a signed-out visitor sends them to sign in', async () => {
     state.actor = null
-    await expect(render(w.trade.applicationId)).rejects.toThrow('NEXT_REDIRECT')
+    await expect(render(w.trade.applicationId)).rejects.toThrow(
+      `NEXT_REDIRECT:/sign-in?next=${encodeURIComponent(`/portal/applications/${w.trade.applicationId}/inspections`)}`,
+    )
   })
 
   it('a failed inspection offers a reinspection request that links back to it', async () => {

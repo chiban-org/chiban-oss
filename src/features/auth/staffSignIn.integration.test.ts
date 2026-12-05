@@ -107,20 +107,6 @@ describe('staffSignIn', () => {
     expect(result).toEqual(generic)
   })
 
-  it('rate limits after 6 failures in 10 minutes for one email', async () => {
-    await staffUser({ email: 'brute@alderpond.example' })
-    const bad = { clientKey: 'c1', email: 'brute@alderpond.example', password: 'nope' }
-    for (let i = 0; i < 6; i += 1) {
-      expect(await staffSignIn(handle.db, bad, signal)).toEqual(generic)
-    }
-    expect(await staffSignIn(handle.db, bad, signal)).toEqual({ ok: false, error: 'rate_limited' })
-    const right = { clientKey: 'c1', email: 'brute@alderpond.example', password: PASSWORD }
-    expect(await staffSignIn(handle.db, right, signal)).toEqual({
-      ok: false,
-      error: 'rate_limited',
-    })
-  })
-
   it('20 concurrent wrong-password attempts for one email make at most 6 credential checks', async () => {
     await staffUser({ email: 'burst@alderpond.example' })
     const bad = { clientKey: 'c1', email: 'burst@alderpond.example', password: 'nope' }

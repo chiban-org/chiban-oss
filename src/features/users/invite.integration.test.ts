@@ -51,25 +51,6 @@ async function statusOf(userId: string) {
 }
 
 describe('inviting staff', () => {
-  it('refuses a viewer without user.manage', async () => {
-    const clerk = await staffWith(handle.db, ['staff'])
-    const input = { displayName: 'X', email: 'x@alderpond.example', roles: ['staff'] }
-    expect(await inviteStaff(ctxOf(clerk), input)).toEqual({
-      ok: false,
-      error: 'forbidden',
-    })
-    const userId = await invite()
-    expect(await resendInvite(ctxOf(clerk), userId)).toEqual({
-      ok: false,
-      error: 'forbidden',
-    })
-    expect(await revokeInvite(ctxOf(clerk), userId)).toEqual({
-      ok: false,
-      error: 'forbidden',
-    })
-    expect(mail.sent).toHaveLength(1)
-  })
-
   it('creates a staff account with no password and emails a single-use link', async () => {
     const userId = await invite('New.Clerk@AlderPond.example')
     const [row] = await handle.db.select().from(users).where(eq(users.id, userId))

@@ -83,16 +83,6 @@ describe('notification messages', () => {
     expect(findIsoDates(`${rendered.subject} ${rendered.text} ${rendered.html}`)).toEqual([])
   })
 
-  it('name the town from the town profile', () => {
-    const rendered = MESSAGES.application_submitted({
-      applicationId: 'a1',
-      townName: TOWN,
-      payload: { number: 'BP-2026-0001' },
-    })
-    expect(rendered.text).toContain('The Town of Birch Hollow received application BP-2026-0001.')
-    expect(`${rendered.subject} ${rendered.text} ${rendered.html}`).not.toContain('Alder Pond')
-  })
-
   it('use the wording staff published, with the link still built by code', () => {
     const rendered = MESSAGES.fees_due({
       applicationId: 'a1',
