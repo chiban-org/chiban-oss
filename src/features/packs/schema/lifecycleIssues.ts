@@ -1,3 +1,4 @@
+import { eventKeyIssues } from './eventKeyIssues'
 import { lifecycleActionIssues } from './lifecycleActionIssues'
 import { lifecycleGraphIssues } from './lifecycleGraphIssues'
 import { lifecycleReferenceIssues } from './lifecycleReferenceIssues'
@@ -8,5 +9,6 @@ export function lifecycleIssues(m: PackManifestData): string[] {
     ...lifecycleGraphIssues(m.lifecycles ?? []),
     ...lifecycleReferenceIssues(m),
     ...lifecycleActionIssues(m),
+    ...eventKeyIssues(m),
   ]
 }
