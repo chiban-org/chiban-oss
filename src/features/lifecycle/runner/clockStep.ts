@@ -1,0 +1,184 @@
+import { and, eq, inArray } from 'drizzle-orm'
+import type { Tx } from '@/db/client'
+import { clocks } from '@/db/schema'
+import type { ClockRow } from '@/features/clocks/adjustClock'
+import { createClock } from '@/features/clocks/createClock'
+import type { DecisionFacts } from '@/features/clocks/startFacts'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
+import type { FactContext } from '@/features/lifecycle/facts/types'
+import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
+import type { CaseEventRow } from '@/features/lifecycle/store/events'
+import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
+import type { ClockRule } from '@/features/packs/schema'
+import type { Lifecycle, StateCategory } from '@/features/packs/schema/lifecycle'
+import type { CivilDate } from '@/types/civilDate'
+import { boundClockRules } from './boundRules'
+import { isTerminalCategory } from './categories'
+import { satisfiedOn } from './satisfiers'
+
+export interface ClockStepInput {
+  ref: CaseRef
+  lifecycle: Lifecycle
+  emitted: readonly CaseEventRow[]
+  entered: StateCategory | null
+  decisionFacts: DecisionFacts
+  now?: Date
+}
+
+const OPEN = ['running', 'overdue'] as const
+
+async function openClocks(tx: Tx, ref: CaseRef): Promise<ClockRow[]> {
+  return (await clocksForCase(tx, ref)).filter(
+    (c) => c.status === 'running' || c.status === 'overdue',
+  )
+}
+
+function clockRuleOf(pack: Pack, clock: ClockRow): ClockRule | null {
+  const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
+  return rule.kind === 'clock' ? rule : null
+}
+
+function cancelledOn(rule: ClockRule, eventKey: string, ctx: FactContext): boolean {
+  const by = rule.cancelledBy
+  if (by === undefined) return false
+  if (typeof by === 'string') return by === eventKey
+  return by.event === eventKey && evaluateCondition(ctx, by.onlyWhen)
+}
+
+async function cancelClocks(
+  tx: Tx,
+  input: ClockStepInput,
+  pack: Pack,
+  ctx: FactContext,
+): Promise<void> {
+  for (const event of input.emitted) {
+    for (const clock of await openClocks(tx, input.ref)) {
+      const rule = clockRuleOf(pack, clock)
+      if (rule === null || !cancelledOn(rule, event.key, ctx)) continue
+      await tx
+        .update(clocks)
+        .set({ status: 'superseded', supersededReason: 'cancelled_by_event' })
+        .where(eq(clocks.id, clock.id))
+    }
+  }
+}
+
+async function satisfyClock(tx: Tx, pack: Pack, clock: ClockRow, ctx: FactContext): Promise<void> {
+  const rule = clockRuleOf(pack, clock)
+  if (rule === null) return
+  const on = satisfiedOn(rule.satisfiedBy, ctx.events, clock.startedByEventSeq)
+  if (on === null) return
+  await tx.update(clocks).set({ status: 'met', metOn: on }).where(eq(clocks.id, clock.id))
+}
+
+function followUpKeys(lifecycle: Lifecycle): Set<string> {
+  return new Set(
+    lifecycle.transitions.flatMap((t) =>
+      (t.effects ?? []).flatMap((e) =>
+        e.type === 'start_follow_up' && typeof e.clock === 'string' ? [e.clock] : [],
+      ),
+    ),
+  )
+}
+
+async function stopClocks(tx: Tx, input: ClockStepInput): Promise<void> {
+  const keep = followUpKeys(input.lifecycle)
+  const ids = (await openClocks(tx, input.ref)).filter((c) => !keep.has(c.ruleKey)).map((c) => c.id)
+  if (ids.length === 0) return
+  await tx
+    .update(clocks)
+    .set({ status: 'stopped' })
+    .where(and(inArray(clocks.id, ids), inArray(clocks.status, [...OPEN])))
+}
+
+function startsOn(rule: ClockRule, eventKey: string, ctx: FactContext): boolean {
+  if (rule.startEvent !== eventKey || rule.onlyIfHearingScheduled === true) return false
+  return rule.onlyWhen === undefined || evaluateCondition(ctx, rule.onlyWhen)
+}
+
+async function startClocks(
+  tx: Tx,
+  input: ClockStepInput,
+  pack: Pack,
+  ctx: FactContext,
+  signal: AbortSignal,
+): Promise<void> {
+  const rules = await boundClockRules(tx, input.ref.id, pack, signal)
+  const events = [...input.emitted].sort((a, b) => a.seq - b.seq)
+  for (const event of events) {
+    for (const rule of rules) {
+      if (!startsOn(rule, event.key, ctx)) continue
+      const open = await openClocks(tx, input.ref)
+      if (open.some((c) => c.ruleKey === rule.key)) continue
+      const id = await createClock(
+        tx,
+        {
+          applicationId: input.ref.id,
+          rule,
+          facts: ctx.facts,
+          event: event.key,
+          onDate: event.effectiveOn,
+          pack,
+          startedByEventSeq: event.seq,
+          factContext: ctx,
+        },
+        signal,
+      )
+      const created = (await clocksForCase(tx, input.ref)).find((c) => c.id === id)
+      if (created !== undefined) await satisfyClock(tx, pack, created, ctx)
+    }
+  }
+}
+
+export async function runClockStep(
+  tx: Tx,
+  input: ClockStepInput,
+  signal: AbortSignal,
+): Promise<void> {
+  const pack = loadPack()
+  const ctx = await loadFactContext(tx, input.ref, signal, input.decisionFacts, input.now)
+  await cancelClocks(tx, input, pack, ctx)
+  for (const clock of await openClocks(tx, input.ref)) await satisfyClock(tx, pack, clock, ctx)
+  if (input.entered !== null && isTerminalCategory(input.entered)) {
+    await stopClocks(tx, input)
+  }
+  await startClocks(tx, input, pack, ctx, signal)
+}
+
+export async function startRuleClock(
+  tx: Tx,
+  input: {
+    ref: CaseRef
+    ruleKey: string
+    onDate: CivilDate
+    startedByEventSeq: number
+    decisionFacts: DecisionFacts
+    now: Date
+  },
+  signal: AbortSignal,
+): Promise<'started' | 'already_running' | 'not_bound'> {
+  const pack = loadPack()
+  const rule = (await boundClockRules(tx, input.ref.id, pack, signal)).find(
+    (r) => r.key === input.ruleKey,
+  )
+  if (rule === undefined) return 'not_bound'
+  const open = await openClocks(tx, input.ref)
+  if (open.some((c) => c.ruleKey === rule.key)) return 'already_running'
+  const ctx = await loadFactContext(tx, input.ref, signal, input.decisionFacts, input.now)
+  await createClock(
+    tx,
+    {
+      applicationId: input.ref.id,
+      rule,
+      facts: ctx.facts,
+      event: rule.startEvent,
+      onDate: input.onDate,
+      pack,
+      startedByEventSeq: input.startedByEventSeq,
+      factContext: ctx,
+    },
+    signal,
+  )
+  return 'started'
+}

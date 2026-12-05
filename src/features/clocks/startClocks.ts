@@ -4,8 +4,6 @@ import { clocks } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { boardMeetingCalendar, type MeetingCalendar } from '@/features/boards/calendar'
 import { createClock } from '@/features/clocks/createClock'
-import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
-import { restrictionFact } from '@/features/clocks/restrictionFact'
 import {
   eventMovesClocks,
   hearingDependentRulesForEvent,
@@ -13,7 +11,7 @@ import {
   keysOnlyIfHearingScheduled,
   rulesForEvent,
 } from '@/features/clocks/ruleEngine'
-import { significanceFact } from '@/features/clocks/significanceFact'
+import { type DecisionFacts, startFactsFor } from '@/features/clocks/startFacts'
 import { effectiveBindings } from '@/features/config/bindings'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import { electedHearing } from '@/features/hearings/electedHearing'
@@ -57,23 +55,12 @@ export async function startClocksFor(
   signal: AbortSignal,
   pack: Pack = loadPack(),
   calendar: MeetingCalendar = boardMeetingCalendar(tx),
-  decisionFacts: Pick<ProjectFacts, 'outcome' | 'decisionFiledLate' | 'finalReviewBoard'> = {},
+  decisionFacts: DecisionFacts = {},
 ): Promise<void> {
   signal.throwIfAborted()
   const app = await loadApplicationContext(tx, applicationId, signal)
   if (app === null) return
-  const withDeterminations = await factsWithDeterminations(tx, applicationId, app.facts)
-  const facts = {
-    ...withDeterminations,
-    ...(await significanceFact(tx, applicationId, pack)),
-    ...decisionFacts,
-    ...restrictionFact(
-      pack,
-      app.typeBody.classification,
-      decisionFacts.outcome,
-      withDeterminations.determinations,
-    ),
-  }
+  const facts = await startFactsFor(tx, app, pack, decisionFacts)
   const bound = new Set(effectiveBindings(app.typeBody, pack))
   await cancelClocksFor(tx, applicationId, { event, facts }, pack)
   const hearing = await hearingDependentStart(tx, applicationId, { pack, event, bound, facts })

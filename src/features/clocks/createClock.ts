@@ -12,10 +12,12 @@ import {
   dueInputFor,
   hasLocalBound,
   type ResolvedLength,
-  resolveRuleLength,
+  resolveRuleLengthIn,
 } from '@/features/clocks/ruleEngine'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
+import { factContextOf } from '@/features/lifecycle/facts/evaluate'
+import type { FactContext } from '@/features/lifecycle/facts/types'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { type Pack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule, StartEvent } from '@/features/packs/schema'
@@ -27,14 +29,16 @@ export async function resolveClockLength(
   facts: ProjectFacts,
   pack: Pack,
   signal: AbortSignal,
+  factContext?: FactContext,
 ): Promise<ResolvedLength> {
+  const ctx = factContext ?? factContextOf(facts)
   if (!('fromSetting' in rule.length)) {
-    if (!hasLocalBound(rule)) return resolveRuleLength(rule, facts, null, undefined)
-    return resolveRuleLength(rule, facts, null, await townSettingValue(tx, rule.key, signal))
+    if (!hasLocalBound(rule)) return resolveRuleLengthIn(rule, ctx, null, undefined)
+    return resolveRuleLengthIn(rule, ctx, null, await townSettingValue(tx, rule.key, signal))
   }
   const setting = ruleByKey(pack, rule.length.fromSetting)
   const townValue = await townSettingValue(tx, rule.length.fromSetting, signal)
-  return resolveRuleLength(rule, facts, setting, townValue)
+  return resolveRuleLengthIn(rule, ctx, setting, townValue)
 }
 
 export type RecordedStartEvent = 'review_recorded' | 'restriction_amended'
@@ -51,6 +55,7 @@ export interface NewClockInput {
   lengthOverrideDays?: number
   recordedEvent?: RecordedStartEvent
   startedByEventSeq?: number
+  factContext?: FactContext
 }
 
 export async function createClock(
@@ -60,7 +65,7 @@ export async function createClock(
 ): Promise<string> {
   const { applicationId, event, onDate, pack } = input
   const rule = timedRule(input.rule, input.recordedEvent ?? event)
-  const resolved = await resolveClockLength(tx, rule, input.facts, pack, signal)
+  const resolved = await resolveClockLength(tx, rule, input.facts, pack, signal, input.factContext)
   const length: ResolvedLength =
     input.lengthOverrideDays === undefined
       ? resolved

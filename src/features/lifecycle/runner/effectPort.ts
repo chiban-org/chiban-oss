@@ -1,0 +1,97 @@
+import { AppError, ErrorIds } from '@/constants/errorIds'
+import type { Tx } from '@/db/client'
+import type { AnyActor } from '@/features/audit/actorRef'
+import type { DecisionFacts } from '@/features/clocks/startFacts'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
+import type { EffectContext } from '@/features/lifecycle/effects/types'
+import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
+import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
+import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
+import { appendCaseEvents, maxEventSeq } from '@/features/lifecycle/store/events'
+import { loadPack } from '@/features/packs/loadPack'
+import type { Lifecycle } from '@/features/packs/schema/lifecycle'
+import type { CivilDate } from '@/types/civilDate'
+import { runClockStep, startRuleClock } from './clockStep'
+
+export interface EffectMove {
+  ref: CaseRef
+  transitionId: string
+  effectiveOn: CivilDate
+  recordedBy: AnyActor
+  lifecycle: Lifecycle
+  recordedAt: Date
+  decisionFacts: DecisionFacts
+}
+
+async function emitOn(
+  tx: Tx,
+  move: EffectMove,
+  target: CaseRef,
+  eventKey: string,
+  signal: AbortSignal,
+): Promise<void> {
+  const row = await lockCaseRow(tx, target)
+  if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) {
+    throw new AppError(ErrorIds.DB_INVARIANT, 'An emitted event needs a pinned case', {
+      kind: target.kind,
+      id: target.id,
+    })
+  }
+  const emitted = await appendCaseEvents(
+    tx,
+    target,
+    [{ key: eventKey, effectiveOn: move.effectiveOn, source: 'link', sourceId: move.transitionId }],
+    move.recordedAt,
+  )
+  await runClockStep(
+    tx,
+    {
+      ref: target,
+      lifecycle: pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion),
+      emitted,
+      entered: null,
+      decisionFacts: {},
+      now: move.recordedAt,
+    },
+    signal,
+  )
+}
+
+export async function effectContextFor(
+  tx: Tx,
+  move: EffectMove,
+  signal: AbortSignal,
+): Promise<EffectContext> {
+  return {
+    case: move.ref,
+    transitionId: move.transitionId,
+    effectiveOn: move.effectiveOn,
+    recordedBy: move.recordedBy,
+    parent: null,
+    signal,
+    lastEventSeq: await maxEventSeq(tx, move.ref),
+    async openClock(ruleKey) {
+      const open = (await clocksForCase(tx, move.ref)).filter(
+        (c) => c.ruleKey === ruleKey && (c.status === 'running' || c.status === 'overdue'),
+      )
+      return open.at(-1) ?? null
+    },
+    async startClock(ruleKey, startedByEventSeq) {
+      return await startRuleClock(
+        tx,
+        {
+          ref: move.ref,
+          ruleKey,
+          onDate: move.effectiveOn,
+          startedByEventSeq,
+          decisionFacts: move.decisionFacts,
+          now: move.recordedAt,
+        },
+        signal,
+      )
+    },
+    async emit(target, eventKey) {
+      await emitOn(tx, move, target, eventKey, signal)
+    },
+  }
+}
