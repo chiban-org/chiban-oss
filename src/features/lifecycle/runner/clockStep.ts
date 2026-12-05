@@ -53,9 +53,10 @@ async function cancelClocks(
   ctx: FactContext,
 ): Promise<void> {
   for (const event of input.emitted) {
+    const onEvent = { ...ctx, moveOn: event.effectiveOn }
     for (const clock of await openClocks(tx, input.ref)) {
       const rule = clockRuleOf(pack, clock)
-      if (rule === null || !cancelledOn(rule, event.key, ctx)) continue
+      if (rule === null || !cancelledOn(rule, event.key, onEvent)) continue
       await tx
         .update(clocks)
         .set({ status: 'superseded', supersededReason: 'cancelled_by_event' })
@@ -107,8 +108,9 @@ async function startClocks(
   const rules = await boundClockRules(tx, input.ref.id, pack, signal)
   const events = [...input.emitted].sort((a, b) => a.seq - b.seq)
   for (const event of events) {
+    const onEvent = { ...ctx, moveOn: event.effectiveOn }
     for (const rule of rules) {
-      if (!startsOn(rule, event.key, ctx)) continue
+      if (!startsOn(rule, event.key, onEvent)) continue
       const open = await openClocks(tx, input.ref)
       if (open.some((c) => c.ruleKey === rule.key)) continue
       const id = await createClock(
@@ -121,7 +123,7 @@ async function startClocks(
           onDate: event.effectiveOn,
           pack,
           startedByEventSeq: event.seq,
-          factContext: ctx,
+          factContext: onEvent,
         },
         signal,
       )
@@ -176,7 +178,7 @@ export async function startRuleClock(
       onDate: input.onDate,
       pack,
       startedByEventSeq: input.startedByEventSeq,
-      factContext: ctx,
+      factContext: { ...ctx, moveOn: input.onDate },
     },
     signal,
   )
