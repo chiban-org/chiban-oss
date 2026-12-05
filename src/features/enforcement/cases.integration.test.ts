@@ -4,10 +4,19 @@ import { auditLog, complaints, enforcementCases } from '@/db/schema'
 import { openCase, setCaseStatus } from '@/features/enforcement/cases'
 import { recordComplaint } from '@/features/enforcement/complaints'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { expectDbError } from '@/test/dbErrors'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
 
 const signal = new AbortController().signal
 const NOW = new Date('2027-03-02T15:00:00Z')
+const anonymousIdentityCheck = /complaints_anonymous_has_no_identity/
+const anonymousComplaint = {
+  number: 'CP-2027-0001',
+  channel: 'anonymous_web',
+  receivedOn: '2027-03-02',
+  locationText: 'Birch Lane',
+  descriptionOriginal: 'Junk in the yard',
+} as const
 let handle: TestDb
 
 beforeEach(async () => {
@@ -34,28 +43,22 @@ describe('enforcement cases', () => {
   })
 
   it('anonymous channel with a name is rejected by the check constraint', async () => {
-    const attempt = handle.db.insert(complaints).values({
-      number: 'CP-2027-0001',
-      channel: 'anonymous_web',
-      receivedOn: '2027-03-02',
-      locationText: 'Birch Lane',
-      descriptionOriginal: 'Junk in the yard',
-      complainantName: 'Pat Neighbor',
-    })
-    await expect(attempt).rejects.toThrow()
+    await expect(handle.db.insert(complaints).values(anonymousComplaint)).resolves.toBeDefined()
+    await handle.db.delete(complaints)
+    await expectDbError(
+      handle.db
+        .insert(complaints)
+        .values({ ...anonymousComplaint, complainantName: 'Pat Neighbor' }),
+      anonymousIdentityCheck,
+    )
   })
 
   it('anonymous channel with a creator is rejected by the check constraint', async () => {
     const staff = await staffActor(handle.db, 'staff')
-    const attempt = handle.db.insert(complaints).values({
-      number: 'CP-2027-0001',
-      channel: 'anonymous_web',
-      receivedOn: '2027-03-02',
-      locationText: 'Birch Lane',
-      descriptionOriginal: 'Junk in the yard',
-      createdBy: staff.userId,
-    })
-    await expect(attempt).rejects.toThrow()
+    await expectDbError(
+      handle.db.insert(complaints).values({ ...anonymousComplaint, createdBy: staff.userId }),
+      anonymousIdentityCheck,
+    )
   })
 
   it('transition from intake to order_issued is invalid_transition', async () => {

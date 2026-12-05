@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { appealNodes, applications, clocks, recordEvents } from '@/db/schema'
-import { addAdministrativeDecision } from '@/features/appeals/adminAppeals'
+import { recordAdministrativeDecision } from '@/features/appeals/adminAppeals'
 import { finality } from '@/features/appeals/finality'
 import { addAppealNode } from '@/features/appeals/graph'
 import { recordDecision } from '@/features/decisions/recordDecision'
@@ -301,10 +301,10 @@ describe('planning board routes', () => {
 describe('administrative decisions and issued permits', () => {
   it('zba appeal of an issued building permit suspends it', async () => {
     const permit = await makeApplication(handle.db, world, { state: 'issued' })
-    const root = await addAdministrativeDecision(
+    const root = await recordAdministrativeDecision(
       handle.db,
       world.staff,
-      { applicationId: permit.applicationId, occurredOn: d('2027-03-01'), now: BOARD_FIXTURE_NOW },
+      { applicationNumber: permit.number, occurredOn: d('2027-03-01'), now: BOARD_FIXTURE_NOW },
       signal,
     )
     if (!root.ok) throw new Error(root.error)
@@ -320,10 +320,10 @@ describe('administrative decisions and issued permits', () => {
 
   it('an administrative appeal on 2027-04-01 is untimely after a 2027-03-01 decision', async () => {
     const permit = await makeApplication(handle.db, world, { state: 'issued' })
-    const root = await addAdministrativeDecision(
+    const root = await recordAdministrativeDecision(
       handle.db,
       world.staff,
-      { applicationId: permit.applicationId, occurredOn: d('2027-03-01'), now: BOARD_FIXTURE_NOW },
+      { applicationNumber: permit.number, occurredOn: d('2027-03-01'), now: BOARD_FIXTURE_NOW },
       signal,
     )
     if (!root.ok) throw new Error(root.error)

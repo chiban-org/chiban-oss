@@ -2,7 +2,6 @@ import { and, eq } from 'drizzle-orm'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
-  complaints,
   documents,
   enforcementCases,
   enforcementOrders,
@@ -265,15 +264,6 @@ describe('enforcement queue and case pages', () => {
     }
   })
 
-  it('anonymous complaints store no identity at all', async () => {
-    const rows = await handle.db.select().from(complaints)
-    for (const row of rows.filter((r) => r.channel === 'anonymous_web')) {
-      expect(row.complainantName).toBeNull()
-      expect(row.complainantEmail).toBeNull()
-      expect(row.createdBy).toBeNull()
-    }
-  })
-
   it('the anonymous intake admin page needs the capability and explains the closed state', async () => {
     await actAs('staff')
     expect(await html(AnonymousAdminPage())).toContain('You do not have permission')
@@ -288,9 +278,12 @@ describe('enforcement queue and case pages', () => {
 
   it('administrators can see and add designated enforcement officers, staff cannot', async () => {
     await actAs('staff')
-    expect(await html(OfficersPage())).toContain('You do not have permission')
+    const staffPage = visibleText(await html(OfficersPage()))
+    expect(staffPage).toContain('You do not have permission')
+    expect(staffPage).not.toContain('Designate an officer')
     await actAs('admin')
     const page = visibleText(await html(OfficersPage()))
+    expect(page).toContain('Designate an officer')
     expect(page).toContain('Sam Clerk, Code Enforcement Officer. Designated by Select Board on')
     expect(findIsoDates(page)).toEqual([])
     expect(findUuids(page)).toEqual([])
