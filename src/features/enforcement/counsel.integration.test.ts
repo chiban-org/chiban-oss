@@ -7,6 +7,7 @@ import { recordCounselOutcome, referToCounsel } from '@/features/enforcement/cou
 import { recordFine } from '@/features/enforcement/fines'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { expectDbError } from '@/test/dbErrors'
 import {
   completeService,
   type EnforcementWorld,
@@ -147,15 +148,17 @@ describe('counsel referrals', () => {
       signal,
     )
     if (!recorded.ok) throw new Error(recorded.error)
-    await expect(
+    await expectDbError(
       handle.db
         .update(counselOutcomes)
         .set({ note: 'edited' })
         .where(eq(counselOutcomes.id, recorded.value.outcomeId)),
-    ).rejects.toThrow()
-    await expect(
+      /UPDATE on counsel_outcomes is not allowed/,
+    )
+    await expectDbError(
       handle.db.execute(sql`delete from counsel_outcomes where id = ${recorded.value.outcomeId}`),
-    ).rejects.toThrow()
+      /DELETE on counsel_outcomes is not allowed/,
+    )
   })
 
   it('a referral records two outcomes in order', async () => {

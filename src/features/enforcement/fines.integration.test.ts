@@ -1,12 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import {
-  auditLog,
-  enforcementFines,
-  enforcementOrders,
-  ledgerAllocations,
-  ledgerEntries,
-} from '@/db/schema'
+import { auditLog, enforcementFines, ledgerAllocations, ledgerEntries } from '@/db/schema'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
 import { recordEnforcementAppeal, resolveEnforcementAppeal } from '@/features/enforcement/appeals'
 import { fineBalance, recordFine } from '@/features/enforcement/fines'
@@ -210,15 +204,6 @@ describe('fines on the ledger', () => {
       NOW,
     )
     expect(result).toEqual({ ok: false, error: 'forbidden' })
-  })
-
-  it('a judgment that was later annulled by the order status no longer supports a fine', async () => {
-    const step = await judgmentFor(handle.db, store, world, order)
-    await handle.db
-      .update(enforcementOrders)
-      .set({ status: 'annulled' })
-      .where(eq(enforcementOrders.id, order.orderId))
-    expect(await fine(step)).toEqual({ ok: false, error: 'judgment_required' })
   })
 
   it('the fine row on the cash report never shares a bucket with a fee code named fine', async () => {

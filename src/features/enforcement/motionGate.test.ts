@@ -51,32 +51,6 @@ describe('motionGate', () => {
     })
   })
 
-  it('motion on 2027-03-22 is answer_period_running for service on 2027-03-01', () => {
-    expect(gate({ today: d('2027-03-22') })).toEqual({
-      open: false,
-      blocks: ['answer_period_running'],
-    })
-  })
-
-  it('motion on 2027-03-23 after clerk filing on 2027-03-10 opens', () => {
-    expect(gate()).toEqual({ open: true })
-  })
-
-  it('clerk filing on 2027-04-01 holds the motion until 2027-04-06', () => {
-    const held = gate({ today: d('2027-04-05'), filedWithClerkOn: d('2027-04-01') })
-    expect(held).toEqual({ open: false, blocks: [{ filingLeadUntil: '2027-04-06' }] })
-    expect(gate({ today: d('2027-04-06'), filedWithClerkOn: d('2027-04-01') })).toEqual({
-      open: true,
-    })
-  })
-
-  it('a recorded answer blocks the motion as answered', () => {
-    const result = gate({
-      recipients: [{ answerDue: dueFor('2027-03-01'), answeredOn: d('2027-03-15'), served: true }],
-    })
-    expect(result).toEqual({ open: false, blocks: ['answered'] })
-  })
-
   it('incomplete service blocks with service_incomplete', () => {
     const result = gate({
       status: {

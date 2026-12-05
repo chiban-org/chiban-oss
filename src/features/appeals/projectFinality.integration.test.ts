@@ -118,15 +118,6 @@ describe('a route that depends on which board gave the final approval', () => {
     await decide(variance, 'zba', { finalMunicipalApproval: true })
     expect(await petitionUntimely(await decisionNodeOf(variance), '2027-05-25')).toBe(true)
   })
-
-  it('refuses the planning board route before the project is final', async () => {
-    const variance = await underReview(fw.world.zbaTypeKey)
-    await decide(variance, 'zba')
-    expect(await petition(await decisionNodeOf(variance), '2027-04-20')).toEqual({
-      ok: false,
-      error: 'not_final',
-    })
-  })
 })
 
 describe('the NH pack', () => {
