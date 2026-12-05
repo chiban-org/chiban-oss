@@ -5,6 +5,7 @@ import { loadApplicationContext } from '@/features/applications/context'
 import type { AnyActor } from '@/features/audit/actorRef'
 import { clockApplicationId } from '@/features/clocks/clockOwner'
 import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
+import { replacementStart } from '@/features/clocks/replacementStart'
 import { createClock } from '@/features/clocks/startClocks'
 import { rewriteReceiptNoticeItems } from '@/features/officeClosures/moveNoticeItems'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
@@ -35,6 +36,7 @@ export async function recomputeClockLength(
       event: running.startEvent,
       onDate: running.startDate as CivilDate,
       pack: loadPack(),
+      ...(await replacementStart(tx, running, signal)),
     },
     signal,
   )

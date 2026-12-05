@@ -82,3 +82,24 @@ export const LONGER_FOLLOW_UP_FOR_OLD_FILINGS = xxLifecycleWith(
     length: { unit: 'days', cases: [{ when: RECEIVED_LONG_AGO, value: 120 }], otherwise: 90 },
   }),
 )
+
+function decisionRule(): ClockRule {
+  const rule = XX_LIFECYCLE.manifest.rules.find((r) => r.key === XX_SR_DECISION_KEY)
+  if (rule?.kind !== 'clock') throw new AppError(ErrorIds.DB_INVARIANT, 'xx has no decision clock')
+  return rule
+}
+
+export const DECISION_V2_BY_SWITCH = xxLifecycleWith((l) => l, {
+  rules: [
+    ...XX_LIFECYCLE.manifest.rules,
+    {
+      ...decisionRule(),
+      version: 2,
+      length: {
+        unit: 'days',
+        cases: [{ when: { fact: 'switch', key: 'xx.silence_grants', is: true }, value: 45 }],
+        otherwise: 30,
+      },
+    },
+  ],
+})

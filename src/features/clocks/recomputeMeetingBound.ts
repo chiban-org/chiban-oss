@@ -8,6 +8,7 @@ import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
 import { meetingBoundSpec } from '@/features/clocks/meetingBound'
 import { meetingBoundTiming } from '@/features/clocks/meetingBoundTiming'
 import { effectiveNoticeLeadDays } from '@/features/clocks/noticeLead'
+import { replacementStart } from '@/features/clocks/replacementStart'
 import { createClock } from '@/features/clocks/startClocks'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { BoardKind, ClockRule } from '@/features/packs/schema'
@@ -81,6 +82,7 @@ export async function recomputeMeetingBoundClocks(
         onDate: clock.startDate as CivilDate,
         pack,
         calendar,
+        ...(await replacementStart(tx, clock, signal)),
       },
       signal,
     )

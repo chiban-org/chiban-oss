@@ -9,6 +9,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import { hasCapability } from '@/features/authz/capabilities'
 import { clockApplicationId } from '@/features/clocks/clockOwner'
 import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
+import { replacementStart } from '@/features/clocks/replacementStart'
 import { computeRuleDue } from '@/features/clocks/ruleEngine'
 import { createClock, resolveClockLength } from '@/features/clocks/startClocks'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
@@ -189,6 +190,7 @@ async function switchClock(
       onDate: clock.startDate as CivilDate,
       pack: scope.pack,
       townCalendar: scope.calendar,
+      ...(await replacementStart(tx, clock, signal)),
     },
     signal,
   )
