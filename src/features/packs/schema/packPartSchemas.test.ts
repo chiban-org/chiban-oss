@@ -2,7 +2,14 @@ import { describe, expect, expectTypeOf, it } from 'vitest'
 import { packById } from '@/features/packs/registry'
 import { XX_PACK } from '@/test/packs/xx'
 import { CountingPolicySchema } from './counting'
-import { type PackLabels, PackLabelsSchema, type StatePack } from './statePack'
+import {
+  type PackCommonJob,
+  type PackLabels,
+  PackLabelsSchema,
+  type PackPortal,
+  PackPortalSchema,
+  type StatePack,
+} from './statePack'
 
 const PACKS: [string, StatePack][] = [
   ['nh', packById('nh')],
@@ -61,5 +68,22 @@ describe('labels schema', () => {
     expectTypeOf<PackLabels['administrativeOfficials']>().toEqualTypeOf<
       readonly [string, ...string[]]
     >()
+  })
+})
+
+describe('portal schema', () => {
+  it.each(PACKS)('parses the %s portal settings', (_id, pack) => {
+    expect(PackPortalSchema.safeParse(pack.portal).error?.issues ?? []).toEqual([])
+  })
+
+  it('refuses a common job with no title', () => {
+    const portal = { ...XX_PACK.portal, commonJobs: [{ key: 'BP', description: 'Build' }] }
+    const issues = PackPortalSchema.safeParse(portal).error?.issues ?? []
+    expect(issues.map((i) => i.path.join('.'))).toEqual(['commonJobs.0.title'])
+  })
+
+  it('keeps the portal lists readonly', () => {
+    expectTypeOf<PackPortal['commonJobs']>().toEqualTypeOf<readonly PackCommonJob[]>()
+    expectTypeOf<PackPortal['officeClassifications']>().toEqualTypeOf<readonly string[]>()
   })
 })

@@ -66,16 +66,18 @@ export const PackLabelsSchema = z.object({
 })
 export type PackLabels = z.infer<typeof PackLabelsSchema>
 
-export interface PackCommonJob {
-  key: string
-  title: string
-  description: string
-}
+export const PackCommonJobSchema = z.object({
+  key: z.string(),
+  title: z.string(),
+  description: z.string(),
+})
+export type PackCommonJob = z.infer<typeof PackCommonJobSchema>
 
-export interface PackPortal {
-  commonJobs: readonly PackCommonJob[]
-  officeClassifications: readonly string[]
-}
+export const PackPortalSchema = z.object({
+  commonJobs: z.array(PackCommonJobSchema).readonly(),
+  officeClassifications: z.array(z.string()).readonly(),
+})
+export type PackPortal = z.infer<typeof PackPortalSchema>
 
 export interface ResidencyCategory {
   key: string
