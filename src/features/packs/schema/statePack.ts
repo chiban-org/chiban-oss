@@ -1,9 +1,10 @@
+import { z } from 'zod'
 import type { InspectionSettingsBody } from '@/features/inspections/settingsSchema'
 import type { RuleTransition } from '@/features/packs/ruleTransitions'
 import type { CivilDate } from '@/types/civilDate'
 import type { AppealRoute } from './appeals'
 import type { StateCodeSection } from './codeSections'
-import type { CountingPolicy } from './counting'
+import { type CountingPolicy, CountingPolicySchema } from './counting'
 import type { RestrictionFee } from './followUps'
 import type { LicenseLookup, LicenseTypeGroup } from './licenses'
 import type { PackManifest, PackRule } from './manifest'
@@ -34,42 +35,55 @@ export interface OrderTexts {
   noticeOfViolationRequest: string
 }
 
-export interface PackCitations {
-  exerciseFloorAuthority: string
-  abutterListIssued: { label: string; url: string | null }
-}
+const ArticleSchema = z.enum(['a', 'an'])
 
-export interface LabelForms {
-  singular: string
-  plural: string
-  article: 'a' | 'an'
-}
+export const PackCitationsSchema = z.object({
+  exerciseFloorAuthority: z.string(),
+  abutterListIssued: z.object({ label: z.string(), url: z.string().nullable() }),
+})
+export type PackCitations = z.infer<typeof PackCitationsSchema>
 
-export interface PackLabels {
-  stateLicenseNumber: string
-  recordsLaw: string
-  recordsRequest: LabelForms
-  governingBody: string
-  rehearing: { noun: string; capitalised: string; article: 'a' | 'an' }
-  significantDecisionQuestion: string | null
-  significantDecisionHelp: string | null
-  administrativeOfficials: readonly [string, ...string[]]
-  recordsRequestPrefix: string
-  timeStatementDateLabel: string
-  citations: PackCitations
-  localOptions: { title: string; description: string }
-}
+export const LabelFormsSchema = z.object({
+  singular: z.string(),
+  plural: z.string(),
+  article: ArticleSchema,
+})
+export type LabelForms = z.infer<typeof LabelFormsSchema>
 
-export interface PackCommonJob {
-  key: string
-  title: string
-  description: string
-}
+export const PackLabelsSchema = z.object({
+  stateLicenseNumber: z.string(),
+  recordsLaw: z.string(),
+  recordsRequest: LabelFormsSchema,
+  governingBody: z.string(),
+  rehearing: z.object({ noun: z.string(), capitalised: z.string(), article: ArticleSchema }),
+  significantDecisionQuestion: z.string().nullable(),
+  significantDecisionHelp: z.string().nullable(),
+  administrativeOfficials: z.tuple([z.string()], z.string()).readonly(),
+  recordsRequestPrefix: z.string(),
+  timeStatementDateLabel: z.string(),
+  citations: PackCitationsSchema,
+  localOptions: z.object({ title: z.string(), description: z.string() }),
+})
+export type PackLabels = z.infer<typeof PackLabelsSchema>
 
-export interface PackPortal {
-  commonJobs: readonly PackCommonJob[]
-  officeClassifications: readonly string[]
-}
+export const PackCommonJobSchema = z.object({
+  key: z.string(),
+  title: z.string(),
+  description: z.string(),
+})
+export type PackCommonJob = z.infer<typeof PackCommonJobSchema>
+
+export const PackPortalSchema = z.object({
+  commonJobs: z.array(PackCommonJobSchema).readonly(),
+  officeClassifications: z.array(z.string()).readonly(),
+})
+export type PackPortal = z.infer<typeof PackPortalSchema>
+
+export const PackPartsSchema = z.object({
+  counting: CountingPolicySchema,
+  labels: PackLabelsSchema,
+  portal: PackPortalSchema,
+})
 
 export interface ResidencyCategory {
   key: string
