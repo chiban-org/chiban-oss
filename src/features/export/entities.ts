@@ -86,7 +86,6 @@ const SPECS: Spec[] = [
   { table: t.calendarPushes },
   { table: t.certificatesOfOccupancy },
   { table: t.clockAdjustments },
-  { table: t.clocks },
   { table: t.completenessVotes },
   { table: t.decisionDeliveries },
   { table: t.decisionNotices },

@@ -1,3 +1,4 @@
+import { clockApplicationId } from '@/features/clocks/clockOwner'
 import { and, eq, gte, inArray, lte, notInArray, type SQL, sql } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import {
@@ -112,7 +113,7 @@ const FINISHED_STATES: readonly CoreState[] = ['closed', 'withdrawn', 'expired']
 const OPEN_APPLICATION = notInArray(applications.state, [...FINISHED_STATES])
 
 async function noticeClocks(tx: Tx, where: SQL | undefined): Promise<NoticeClock[]> {
-  return await tx
+  const rows = await tx
     .select({
       id: clocks.id,
       applicationId: clocks.applicationId,
@@ -123,6 +124,7 @@ async function noticeClocks(tx: Tx, where: SQL | undefined): Promise<NoticeClock
     .from(clocks)
     .innerJoin(applications, eq(applications.id, clocks.applicationId))
     .where(and(where, OPEN_APPLICATION))
+  return rows.map((row) => ({ ...row, applicationId: clockApplicationId(row) }))
 }
 
 export async function warnClocksDueSoon(

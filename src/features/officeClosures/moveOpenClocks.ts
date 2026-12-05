@@ -9,6 +9,7 @@ import { type ClosureCalendars, movedClock } from '@/features/officeClosures/mov
 import { moveReceiptNoticeItems } from '@/features/officeClosures/moveNoticeItems'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
+import { clockApplicationId } from '@/features/clocks/clockOwner'
 
 export async function moveOpenClocks(
   tx: Tx,
@@ -47,7 +48,7 @@ export async function moveOpenClocks(
         actor: toAuditActor(actor),
         action: 'clock.office_closure',
         entityType: 'application',
-        entityId: clock.applicationId,
+        entityId: clockApplicationId(clock),
         before: {
           computedDue: clock.computedDue,
           currentDue: clock.currentDue,
@@ -68,7 +69,7 @@ export async function moveOpenClocks(
       tx,
       actor,
       {
-        applicationId: clock.applicationId,
+        applicationId: clockApplicationId(clock),
         leadRuleKey: clock.ruleKey,
         from: clock.computedDue as CivilDate,
         to: move.computedDue,

@@ -11,6 +11,7 @@ import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { ok } from '@/types/result'
 import { defineJob } from './defineJob'
+import { clockApplicationId } from '@/features/clocks/clockOwner'
 
 const SECONDS_PER_DAY = 86_400
 const SYSTEM_ACTOR = { kind: 'system', job: JOB_NAMES.APPEALS_DAILY } as const
@@ -29,7 +30,7 @@ async function lapseEndedWindows(tx: Tx, today: CivilDate): Promise<string[]> {
   for (const clock of past) {
     const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
     if (rule.kind !== 'clock' || rule.clockType !== 'filing_window') continue
-    await lockApplication(tx, clock.applicationId)
+    await lockApplication(tx, clockApplicationId(clock))
     const lapsed = await tx
       .update(clocks)
       .set({ status: 'lapsed' })
@@ -41,7 +42,7 @@ async function lapseEndedWindows(tx: Tx, today: CivilDate): Promise<string[]> {
         ),
       )
       .returning({ id: clocks.id })
-    if (lapsed.length > 0) touched.add(clock.applicationId)
+    if (lapsed.length > 0) touched.add(clockApplicationId(clock))
   }
   return [...touched]
 }

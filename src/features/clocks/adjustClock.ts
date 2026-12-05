@@ -17,6 +17,7 @@ import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
 import { addDays, type CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
+import { clockApplicationId } from '@/features/clocks/clockOwner'
 
 export type ClockRow = typeof clocks.$inferSelect
 
@@ -101,7 +102,7 @@ export async function recordAdjustment(
       actor: toAuditActor(actor),
       action: `clock.${adj.kind}`,
       entityType: 'application',
-      entityId: clock.applicationId,
+      entityId: clockApplicationId(clock),
       before: { currentDue: clock.currentDue },
       after: { clockId: clock.id, ruleKey: clock.ruleKey, newDue: adj.newDue, reason: adj.reason },
     },
@@ -187,7 +188,7 @@ export async function adjustClock(
     await lockClosuresShared(tx)
     const [fresh] = await tx.select().from(clocks).where(eq(clocks.id, input.clockId)).for('update')
     if (fresh === undefined) return err('not_found')
-    if (!(await evidenceBelongs(tx, input.evidenceDocumentId, fresh.applicationId))) {
+    if (!(await evidenceBelongs(tx, input.evidenceDocumentId, clockApplicationId(fresh)))) {
       return err('consent_evidence_required')
     }
     if (fresh.status !== 'running' && fresh.status !== 'overdue') return err('clock_not_open')

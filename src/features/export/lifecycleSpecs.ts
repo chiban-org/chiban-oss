@@ -6,6 +6,7 @@ const CASE_OWNER = [
 ]
 
 export const LIFECYCLE_SPECS: Spec[] = [
+  { table: t.clocks, poly: CASE_OWNER },
   { table: t.caseTransitions, poly: CASE_OWNER },
   { table: t.caseEvents, poly: CASE_OWNER },
 ]

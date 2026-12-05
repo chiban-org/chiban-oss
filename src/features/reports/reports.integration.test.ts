@@ -151,6 +151,8 @@ describe('processing time', () => {
     ] as const) {
       await handle.db.insert(clocks).values({
         applicationId: app.applicationId,
+        caseKind: 'application',
+        caseId: app.applicationId,
         ruleKey: 'nh.bp.decision',
         ruleVersion: 1,
         packVersion: 'test',

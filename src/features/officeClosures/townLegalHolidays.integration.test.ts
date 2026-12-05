@@ -126,6 +126,8 @@ async function openClock(startDate: string, due: string): Promise<string> {
     .insert(clocks)
     .values({
       applicationId,
+      caseKind: 'application',
+      caseId: applicationId,
       ruleKey: 'ky.records.response',
       ruleVersion: 1,
       packVersion: '1',

@@ -38,6 +38,9 @@ export function clockRow(overrides: Partial<ClockRow>): ClockRow {
   return {
     id: 'clock-1',
     applicationId: 'application-1',
+    caseKind: 'application',
+    caseId: 'application-1',
+    startedByEventSeq: null,
     ruleKey: 'nh.rtk.response',
     ruleVersion: 1,
     packVersion: '1',

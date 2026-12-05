@@ -50,6 +50,7 @@ export interface NewClockInput {
   townCalendar?: TownCalendar
   lengthOverrideDays?: number
   recordedEvent?: RecordedStartEvent
+  startedByEventSeq?: number
 }
 
 export async function createClock(
@@ -87,6 +88,9 @@ export async function createClock(
     .insert(clocks)
     .values({
       applicationId,
+      caseKind: 'application',
+      caseId: applicationId,
+      startedByEventSeq: input.startedByEventSeq ?? null,
       ruleKey: rule.key,
       ruleVersion: rule.version,
       packVersion: pack.version,

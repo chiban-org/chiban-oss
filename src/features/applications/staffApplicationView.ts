@@ -164,7 +164,7 @@ async function clockExplanations(db: Db, applicationId: string, today: CivilDate
       consent ??= await consentDocumentChoices(db, applicationId)
     }
     const explained = explainClock(clock, adjustments, rule, today)
-    const noRecommendation = await noRecommendationConsequence(db, clock)
+    const noRecommendation = await noRecommendationConsequence(db, { ...clock, applicationId })
     out.push({
       ...explained,
       consequence: noRecommendation ?? explained.consequence,

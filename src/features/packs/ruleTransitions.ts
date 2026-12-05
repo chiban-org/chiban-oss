@@ -17,6 +17,7 @@ import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
+import { clockApplicationId } from '@/features/clocks/clockOwner'
 
 export interface RuleTransition {
   id: string
@@ -88,10 +89,10 @@ export async function previewRuleTransition(
   const affected: TransitionPreviewRow[] = []
   const calendar = await loadTownCalendar(db, signal)
   for (const clock of await affectedClocks(db, t)) {
-    const app = await loadApplicationContext(db, clock.applicationId, signal)
+    const app = await loadApplicationContext(db, clockApplicationId(clock), signal)
     if (app === null) continue
     affected.push({
-      applicationId: clock.applicationId,
+      applicationId: clockApplicationId(clock),
       clockId: clock.id,
       oldDue: clock.currentDue as CivilDate,
       newDue:
@@ -137,7 +138,7 @@ export async function applyRuleTransition(
       const targets = await affectedClocks(tx, t)
       const calendar = await loadTownCalendar(tx, signal)
       for (const clock of targets) {
-        const app = await loadApplicationContext(tx, clock.applicationId, signal)
+        const app = await loadApplicationContext(tx, clockApplicationId(clock), signal)
         if (app === null) continue
         if (t.policy === 'switch') {
           await switchClock(tx, t, clock, toRule, app, { pack, calendar }, signal)
@@ -181,7 +182,7 @@ async function switchClock(
   const freshId = await createClock(
     tx,
     {
-      applicationId: clock.applicationId,
+      applicationId: clockApplicationId(clock),
       rule: toRule,
       facts: await factsWithDeterminations(tx, app.id, app.facts),
       event: clock.startEvent,
@@ -202,7 +203,7 @@ async function switchClock(
   if (adjustments.length > 0) {
     await tx.insert(remediationTasks).values(
       adjustments.map(() => ({
-        applicationId: clock.applicationId,
+        applicationId: clockApplicationId(clock),
         kind: 'review_adjustment',
         description: 'Review adjustment after rule change',
         transitionId: t.id,

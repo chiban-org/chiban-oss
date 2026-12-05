@@ -58,6 +58,9 @@ function syntheticClock(rule: ClockRule): typeof clocks.$inferSelect {
   return {
     id: 'c1',
     applicationId: 'a1',
+    caseKind: 'application',
+    caseId: 'a1',
+    startedByEventSeq: null,
     ruleKey: rule.key,
     ruleVersion: rule.version,
     packVersion: '0',

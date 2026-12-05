@@ -225,6 +225,8 @@ describe('a closure that lands inside open and closed deadlines', () => {
       source: 'pack_rule',
       status: 'lapsed',
       applicationId,
+      caseKind: 'application',
+      caseId: applicationId,
     } as const
     const [clock] = await handle.db.insert(clocks).values(lapsed).returning({ id: clocks.id })
     await handle.db.insert(operationOfLawOutcomes).values({
