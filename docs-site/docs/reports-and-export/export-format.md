@@ -414,6 +414,8 @@ File: `data/applications.ndjson`. Ordered by id.
 - `state`: text
 - `substep`: text, nullable
 - `row_version`: integer
+- `lifecycle_key`: text, nullable
+- `lifecycle_version`: integer, nullable
 - `values`: jsonb
 - `facts`: jsonb
 - `received_date`: date, nullable
@@ -682,6 +684,52 @@ File: `data/calendar_pushes.ndjson`. Ordered by id.
 References:
 - `inspection_id` refers to `inspections`
 
+### case_events
+
+File: `data/case_events.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `seq`: bigserial
+- `case_kind`: text
+- `case_id`: uuid
+- `event_key`: text
+- `effective_on`: date
+- `source`: text
+- `source_id`: uuid, nullable
+- `payload`: jsonb
+- `recorded_at`: timestamp with time zone
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`
+
+### case_transitions
+
+File: `data/case_transitions.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `seq`: bigserial
+- `case_kind`: text
+- `case_id`: uuid
+- `lifecycle_key`: text
+- `lifecycle_version`: integer
+- `transition_key`: text
+- `from_state`: text
+- `to_state`: text, nullable
+- `outcome`: text, nullable
+- `step_type`: text
+- `payload`: jsonb
+- `decided_by`: jsonb
+- `recorded_by`: uuid, nullable
+- `effective_on`: date
+- `fired_on`: date, nullable
+- `recorded_at`: timestamp with time zone
+- `setting_versions`: jsonb
+- `superseded_by`: uuid, nullable
+- `superseded_at`: timestamp with time zone, nullable
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`
+
 ### census_classifications
 
 File: `data/census_classifications.ndjson`. Ordered by application_id.
@@ -859,7 +907,10 @@ References:
 File: `data/clocks.ndjson`. Ordered by id.
 
 - `id`: uuid
-- `application_id`: uuid
+- `application_id`: uuid, nullable
+- `case_kind`: text
+- `case_id`: uuid
+- `started_by_event_seq`: bigint, nullable
 - `rule_key`: text
 - `rule_version`: integer
 - `pack_version`: text
@@ -881,6 +932,9 @@ File: `data/clocks.ndjson`. Ordered by id.
 
 References:
 - `application_id` refers to `applications`
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`
 
 ### code_edition_records
 
