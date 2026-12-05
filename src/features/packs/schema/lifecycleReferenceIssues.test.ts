@@ -125,6 +125,25 @@ describe('lifecycle reference checks', () => {
   ])('refuses %#', (change, manifest, message) =>
     expect(issuesOf(xxLifecycleWith(change, manifest).manifest)).toContain(message))
 
+  it('lets an administrative close go without a citation', () =>
+    expect(
+      issuesOf(xxLifecycleWith(mapTransition('abandon', { citation: undefined })).manifest),
+    ).toEqual([]))
+
+  it('asks a citation of a move into a denied state', () => {
+    const pack = xxLifecycleWith((l) =>
+      mapTransition('abandon', { citation: undefined })({
+        ...l,
+        states: l.states.map((s) =>
+          s.key === 'abandoned' ? { ...s, category: 'closed_denied' } : s,
+        ),
+      }),
+    )
+    expect(issuesOf(pack.manifest)).toContain(
+      `${L} transition abandon has legal effect and needs a citation with a url`,
+    )
+  })
+
   it('lets a transition emit a legacy engine event', () =>
     expect(
       issuesOf(

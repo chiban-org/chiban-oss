@@ -11,7 +11,9 @@ function issuesOf(manifest: unknown): string[] {
 
 const withRule = (key: string, patch: Partial<ClockRule>) =>
   xxLifecycleWith((l) => l, {
-    rules: XX_LIFECYCLE.manifest.rules.map((r) => (r.key === key ? { ...r, ...patch } : r)),
+    rules: XX_LIFECYCLE.manifest.rules.map((r) =>
+      r.key === key && r.kind === 'clock' ? { ...r, ...patch } : r,
+    ),
   })
 const withClock = (patch: Partial<ClockRule>) => withRule('xx.sr.decision', patch)
 

@@ -54,12 +54,14 @@ function emitIssues(t: LifecycleTransition, at: string, declared: ReadonlySet<st
   })
 }
 
+const CITED_CATEGORIES: ReadonlySet<string> = new Set(['decided', 'closed_denied'])
+
 function hasLegalEffect(l: Lifecycle, t: LifecycleTransition): boolean {
-  const terminal = new Set(l.states.filter((s) => s.terminal === true).map((s) => s.key))
+  const cited = new Set(l.states.filter((s) => CITED_CATEGORIES.has(s.category)).map((s) => s.key))
   return (
     t.reopens === true ||
     t.operationOfLaw !== undefined ||
-    targetsOf(t).some((state) => terminal.has(state))
+    targetsOf(t).some((state) => cited.has(state))
   )
 }
 
