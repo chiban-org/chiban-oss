@@ -5,7 +5,14 @@ import { attestationHash, submitApplication } from '@/features/applications/subm
 import type { AnyActor } from '@/features/audit/actorRef'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { runMove } from '@/features/lifecycle/runner/runMove'
-import type { DeciderRef, MoveError, MoveRecord, MoveVia } from '@/features/lifecycle/runner/types'
+import { sweepLifecycleOutcomes } from '@/features/lifecycle/runner/sweep'
+import type {
+  DeciderRef,
+  MoveError,
+  MoveRecord,
+  MoveVia,
+  SweepResult,
+} from '@/features/lifecycle/runner/types'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
@@ -15,6 +22,8 @@ import { loadPack } from '@/features/packs/loadPack'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { StatePack } from '@/features/packs/schema'
 import type { ReservedActor } from '@/features/packs/schema/lifecycle'
+import { clocksDailyJob, markOverdue } from '@/jobs/clocksDaily'
+import { runJob } from '@/jobs/defineJob'
 import { makeApplication } from '@/test/applicationFixtures'
 import { type BoardWorld, boardIdOf, setupBoardWorld } from '@/test/boardFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
@@ -183,4 +192,25 @@ export async function move(
     { recordedBy: world.staff, ...(decidedBy === undefined ? {} : { decidedBy }) },
     { ref, transitionKey, payload, effectiveOn },
   )
+}
+
+export async function sweep(db: Db, day: string): Promise<SweepResult> {
+  return await db.transaction(async (tx) => {
+    await markOverdue(tx, day as CivilDate)
+    return await sweepLifecycleOutcomes(tx, day as CivilDate, signal, at16(day))
+  })
+}
+
+export async function runClocksDaily(db: Db, day: string) {
+  return await runJob(db, clocksDailyJob, { today: day as CivilDate }, signal)
+}
+
+export async function recordedAtOf(db: Db, ref: CaseRef, transitionKey: string) {
+  const rows = await caseTransitionsFor(db, ref)
+  const row = rows.find((t) => t.transitionKey === transitionKey)
+  return {
+    effectiveOn: row?.effectiveOn,
+    recordedAt: row?.recordedAt.toISOString(),
+    firedOn: row?.firedOn,
+  }
 }

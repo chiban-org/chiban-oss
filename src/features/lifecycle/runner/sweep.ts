@@ -1,0 +1,160 @@
+import { eq } from 'drizzle-orm'
+import { JOB_NAMES } from '@/constants/jobNames'
+import type { Tx } from '@/db/client'
+import { clocks } from '@/db/schema'
+import { transactionResult } from '@/db/transactionResult'
+import type { ClockRow } from '@/features/clocks/adjustClock'
+import { type CaseRef, caseLabel } from '@/features/lifecycle/caseRef'
+import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
+import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
+import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
+import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
+import { loadPack } from '@/features/packs/loadPack'
+import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
+import { addDays, type CivilDate, compareCivil } from '@/types/civilDate'
+import { err, ok } from '@/types/result'
+import { effectiveDateOf } from './effectiveDate'
+import { runMove } from './runMove'
+import {
+  certifiedRequest,
+  lifecycleCandidates,
+  packFiresLifecycleOutcomes,
+} from './sweepCandidates'
+import type { SweepResult } from './types'
+
+const SYSTEM = { kind: 'system', job: JOB_NAMES.CLOCKS_DAILY } as const
+
+type Chosen = { outcome: string | null } | null
+
+async function chooseOutcome(
+  tx: Tx,
+  scope: { ref: CaseRef; transition: LifecycleTransition; today: CivilDate; now: Date },
+  signal: AbortSignal,
+): Promise<Chosen> {
+  const spec = scope.transition.operationOfLaw
+  if (spec === undefined) return null
+  const loaded = await loadFactContext(tx, scope.ref, signal, {}, scope.now)
+  const ctx = { ...loaded, today: scope.today }
+  if (spec.precondition !== undefined && !evaluateCondition(ctx, spec.precondition)) return null
+  if (spec.select === undefined) return { outcome: null }
+  const hit = spec.select.find((s) => evaluateCondition(ctx, s.when))
+  return hit === undefined || hit.outcome === null ? null : { outcome: hit.outcome }
+}
+
+function firstMatching(lifecycle: Lifecycle, clock: ClockRow, state: string) {
+  return lifecycle.transitions.find(
+    (t) => t.operationOfLaw?.clock === clock.ruleKey && [t.from].flat().includes(state),
+  )
+}
+
+async function stillPastDue(tx: Tx, clock: ClockRow, today: CivilDate): Promise<ClockRow | null> {
+  const [fresh] = await tx.select().from(clocks).where(eq(clocks.id, clock.id))
+  const open = fresh?.status === 'running' || fresh?.status === 'overdue'
+  return fresh !== undefined && open && compareCivil(fresh.currentDue as CivilDate, today) === -1
+    ? fresh
+    : null
+}
+
+async function fire(
+  tx: Tx,
+  scope: {
+    ref: CaseRef
+    clock: ClockRow
+    transition: LifecycleTransition
+    outcome: string | null
+    effectiveOn: CivilDate
+    rowVersion: number
+  },
+  signal: AbortSignal,
+  now: Date,
+) {
+  const due = scope.clock.currentDue as CivilDate
+  return await transactionResult(tx, async (sp) => {
+    await sp.update(clocks).set({ status: 'lapsed' }).where(eq(clocks.id, scope.clock.id))
+    const moved = await runMove(
+      sp,
+      {
+        case: scope.ref,
+        transitionKey: scope.transition.key,
+        expectedRowVersion: scope.rowVersion,
+        payload: {
+          outcome: scope.outcome,
+          clock: scope.clock.ruleKey,
+          trigger: scope.transition.operationOfLaw?.trigger,
+          due_on: due,
+          fired_on: addDays(due, 1),
+        },
+        effectiveOn: scope.effectiveOn,
+        decidedBy: { kind: 'reserved', actor: 'operation_of_law' },
+        recordedBy: SYSTEM,
+      },
+      signal,
+      now,
+    )
+    return moved.ok ? ok(undefined) : err(moved.error)
+  })
+}
+
+async function sweepOne(
+  tx: Tx,
+  candidate: { clock: ClockRow; ref: CaseRef },
+  run: { today: CivilDate; signal: AbortSignal; now: Date },
+  result: SweepResult,
+): Promise<void> {
+  const row = await lockCaseRow(tx, candidate.ref)
+  const clock = await stillPastDue(tx, candidate.clock, run.today)
+  if (
+    row === null ||
+    row.lifecycleKey === null ||
+    row.lifecycleVersion === null ||
+    clock === null
+  ) {
+    return
+  }
+  const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
+  const transition = firstMatching(lifecycle, clock, row.state)
+  const spec = transition?.operationOfLaw
+  if (transition === undefined || spec === undefined) return
+  const requestedOn =
+    spec.trigger === 'on_request_after_elapse'
+      ? certifiedRequest(await caseTransitionsFor(tx, candidate.ref), lifecycle, clock)
+      : null
+  if (spec.trigger === 'on_request_after_elapse' && requestedOn === null) return
+  const chosen = await chooseOutcome(tx, { ref: candidate.ref, transition, ...run }, run.signal)
+  const effectiveOn = effectiveDateOf(spec.effectiveOn, clock, requestedOn)
+  const label = caseLabel(candidate.ref)
+  if (chosen === null || effectiveOn === null) {
+    result.noOutcome.push(label)
+    return
+  }
+  const fired = await fire(
+    tx,
+    {
+      ref: candidate.ref,
+      clock,
+      transition,
+      outcome: chosen.outcome,
+      effectiveOn,
+      rowVersion: row.rowVersion,
+    },
+    run.signal,
+    run.now,
+  )
+  if (fired.ok) result.fired.push(label)
+  else result.failures.push(`${label}: ${fired.error}`)
+}
+
+export async function sweepLifecycleOutcomes(
+  tx: Tx,
+  today: CivilDate,
+  signal: AbortSignal,
+  now: Date = new Date(),
+): Promise<SweepResult> {
+  const result: SweepResult = { fired: [], noOutcome: [], failures: [] }
+  if (!packFiresLifecycleOutcomes(loadPack())) return result
+  for (const candidate of await lifecycleCandidates(tx, today)) {
+    signal.throwIfAborted()
+    await sweepOne(tx, candidate, { today, signal, now }, result)
+  }
+  return result
+}
