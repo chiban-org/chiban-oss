@@ -1,0 +1,163 @@
+import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
+import { EFFECT_PARAMS } from '@/features/lifecycle/effects/params'
+import { STEP_PARAMS, type StepAction, stepOutcomes } from '@/features/lifecycle/steps/params'
+import { clockRulesOf } from './conditionReferences'
+import type { Lifecycle, LifecycleTransition } from './lifecycle'
+import type { PackManifestData } from './manifest'
+import type { ClockRule } from './rules'
+
+interface Scope {
+  m: PackManifestData
+  l: Lifecycle
+  t: LifecycleTransition
+  where: string
+  clocks: ReadonlyMap<string, ClockRule>
+}
+
+function paramsIssue(
+  schema: {
+    safeParse(v: unknown): { success: boolean; error?: { issues: { path: PropertyKey[] }[] } }
+  },
+  value: unknown,
+): string | null {
+  const parsed = schema.safeParse(value)
+  if (parsed.success) return null
+  const path = parsed.error?.issues[0]?.path.map(String).join('.') ?? ''
+  return path === '' ? 'the action' : path
+}
+
+function outcomeMapIssues(s: Scope, outcomes: readonly string[] | null): string[] {
+  const { t, where } = s
+  if (typeof t.to !== 'object') return []
+  if (outcomes === null) return [`${where} maps outcomes but ${t.action.type} returns none here`]
+  const mapped = Object.keys(t.to)
+  return [
+    ...mapped
+      .filter((o) => !outcomes.includes(o))
+      .map((o) => `${where} maps outcome ${o}, which ${t.action.type} does not return`),
+    ...outcomes.filter((o) => !mapped.includes(o)).map((o) => `${where} does not map outcome ${o}`),
+  ]
+}
+
+function outcomeEmitIssues(s: Scope, outcomes: readonly string[] | null): string[] {
+  return Object.keys(s.t.outcomeEmits ?? {})
+    .filter((o) => !(outcomes ?? []).includes(o))
+    .map((o) => `${s.where} emits on outcome ${o}, which ${s.t.action.type} does not return`)
+}
+
+function requestIssues(s: Scope, clock: string): string[] {
+  const { l, t, where } = s
+  const spec = t.operationOfLaw
+  if (spec === undefined) return []
+  const requested = l.transitions.some(
+    (other) => other.action.type === 'review_request' && other.action.clock === clock,
+  )
+  return [
+    ...(spec.effectiveOn === 'request_on' && spec.trigger !== 'on_request_after_elapse'
+      ? [`${where} effectiveOn request_on needs trigger on_request_after_elapse`]
+      : []),
+    ...(spec.trigger === 'on_request_after_elapse' && !requested
+      ? [
+          `${where} trigger on_request_after_elapse needs a review_request transition naming ${clock}`,
+        ]
+      : []),
+  ]
+}
+
+function selectIssues(s: Scope, outcomes: readonly string[] | null): string[] {
+  const { t, where } = s
+  const mapped = typeof t.to === 'object' ? Object.keys(t.to) : null
+  return (t.operationOfLaw?.select ?? []).flatMap((entry) => {
+    const outcome = entry.outcome
+    if (outcome === null) return []
+    if (!(outcomes ?? []).includes(outcome)) {
+      return [`${where} selects outcome ${outcome}, which ${t.action.type} does not return`]
+    }
+    return mapped !== null && !mapped.includes(outcome)
+      ? [`${where} selects outcome ${outcome}, which is not a key of its to map`]
+      : []
+  })
+}
+
+function lawIssues(s: Scope, outcomes: readonly string[] | null): string[] {
+  const spec = s.t.operationOfLaw
+  if (spec === undefined) return []
+  const rule = s.clocks.get(spec.clock)
+  const clockIssues =
+    rule === undefined
+      ? [`${s.where} fires on ${spec.clock}, which is not a clock rule`]
+      : [
+          ...(rule.direction === 'after'
+            ? []
+            : [`${s.where} fires on ${spec.clock}, which must count after its start`]),
+          ...(rule.consequence.kind === 'by_operation_of_law'
+            ? [
+                `${s.where} fires on ${spec.clock}, whose consequence must not be by_operation_of_law`,
+              ]
+            : []),
+        ]
+  return [
+    ...clockIssues,
+    ...(spec.trigger === 'on_finality' && spec.select === undefined
+      ? [`${s.where} trigger on_finality needs a select`]
+      : []),
+    ...requestIssues(s, spec.clock),
+    ...selectIssues(s, outcomes),
+  ]
+}
+
+function adjustmentRefusal(rule: ClockRule, kind: 'extension' | 'tolling'): string | null {
+  if (!adjustmentAllowed(rule, kind)) return 'adjustment_not_allowed'
+  if (kind !== 'extension') return null
+  if (!rule.extension.allowed) return 'not_extendable'
+  return rule.extension.by === 'applicant_consent' ? 'consent_required' : null
+}
+
+function effectIssues(s: Scope): string[] {
+  const declaredEvents = new Set((s.m.events ?? []).map((e) => e.key))
+  return (s.t.effects ?? []).flatMap((effect) => {
+    const at = `${s.where} effect ${effect.type}`
+    const invalid = paramsIssue(EFFECT_PARAMS[effect.type], effect)
+    if (invalid !== null) return [`${at} params are invalid at ${invalid}`]
+    if (effect.type === 'emit_on_parent') {
+      const event = String(effect.event)
+      return declaredEvents.has(event) ? [] : [`${at} emits undeclared event ${event}`]
+    }
+    const clock = String(effect.clock)
+    const rule = s.clocks.get(clock)
+    if (rule === undefined) return [`${at} names ${clock}, which is not a clock rule`]
+    if (effect.type !== 'adjust_clock') return []
+    const kind = effect.kind as 'extension' | 'tolling'
+    const refusal = adjustmentRefusal(rule, kind)
+    return refusal === null ? [] : [`${at} kind ${kind} is refused by ${clock}: ${refusal}`]
+  })
+}
+
+function transitionIssues(s: Scope): string[] {
+  const invalid = paramsIssue(STEP_PARAMS[s.t.action.type], s.t.action)
+  if (invalid !== null) {
+    return [`${s.where} action ${s.t.action.type} params are invalid at ${invalid}`]
+  }
+  const outcomes = stepOutcomes(s.t.action)
+  return [
+    ...outcomeMapIssues(s, outcomes),
+    ...outcomeEmitIssues(s, outcomes),
+    ...lawIssues(s, outcomes),
+    ...effectIssues(s),
+  ]
+}
+
+export function lifecycleActionIssues(m: PackManifestData): string[] {
+  const clocks = new Map(clockRulesOf(m).map((r) => [r.key, r]))
+  return (m.lifecycles ?? []).flatMap((l) =>
+    l.transitions.flatMap((t) =>
+      transitionIssues({
+        m,
+        l,
+        t,
+        clocks,
+        where: `lifecycle ${l.key}@${l.version}: transition ${t.key}`,
+      }),
+    ),
+  )
+}

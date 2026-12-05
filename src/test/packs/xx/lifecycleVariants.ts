@@ -48,3 +48,11 @@ export function withSwitchDefault(key: string, value: boolean): Partial<PackMani
     ),
   }
 }
+
+export const REQUEST_GRANT: LifecycleTransition = {
+  key: 'request_grant',
+  label: 'Ask for the grant by silence',
+  from: 'before_land_board',
+  action: { type: 'review_request', clock: 'xx.sr.decision' },
+  actors: ['applicant'],
+}
