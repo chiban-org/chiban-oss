@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import { packById } from '@/features/packs/registry'
 import { XX_PACK } from '@/test/packs/xx'
 import { CountingPolicySchema } from './counting'
-import type { StatePack } from './statePack'
+import { type PackLabels, PackLabelsSchema, type StatePack } from './statePack'
 
 const PACKS: [string, StatePack][] = [
   ['nh', packById('nh')],
@@ -35,5 +35,31 @@ describe('counting policy schema', () => {
           shortPeriod: { underDays, citation: 'x' },
         }).success,
       ).toBe(false)
+  })
+})
+
+describe('labels schema', () => {
+  it.each(PACKS)('parses the %s labels', (_id, pack) => {
+    expect(PackLabelsSchema.safeParse(pack.labels).error?.issues ?? []).toEqual([])
+  })
+
+  it('refuses a pack with no administrative official', () => {
+    const labels = { ...XX_PACK.labels, administrativeOfficials: [] }
+    expect(PackLabelsSchema.safeParse(labels).success).toBe(false)
+  })
+
+  it('refuses an article other than a or an', () => {
+    const labels = {
+      ...XX_PACK.labels,
+      recordsRequest: { ...XX_PACK.labels.recordsRequest, article: 'the' },
+    }
+    const issues = PackLabelsSchema.safeParse(labels).error?.issues ?? []
+    expect(issues.map((i) => i.path.join('.'))).toEqual(['recordsRequest.article'])
+  })
+
+  it('keeps the officials a readonly non-empty list', () => {
+    expectTypeOf<PackLabels['administrativeOfficials']>().toEqualTypeOf<
+      readonly [string, ...string[]]
+    >()
   })
 })

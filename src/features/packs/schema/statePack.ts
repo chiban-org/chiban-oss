@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import type { InspectionSettingsBody } from '@/features/inspections/settingsSchema'
 import type { RuleTransition } from '@/features/packs/ruleTransitions'
 import type { CivilDate } from '@/types/civilDate'
@@ -34,31 +35,36 @@ export interface OrderTexts {
   noticeOfViolationRequest: string
 }
 
-export interface PackCitations {
-  exerciseFloorAuthority: string
-  abutterListIssued: { label: string; url: string | null }
-}
+const ArticleSchema = z.enum(['a', 'an'])
 
-export interface LabelForms {
-  singular: string
-  plural: string
-  article: 'a' | 'an'
-}
+export const PackCitationsSchema = z.object({
+  exerciseFloorAuthority: z.string(),
+  abutterListIssued: z.object({ label: z.string(), url: z.string().nullable() }),
+})
+export type PackCitations = z.infer<typeof PackCitationsSchema>
 
-export interface PackLabels {
-  stateLicenseNumber: string
-  recordsLaw: string
-  recordsRequest: LabelForms
-  governingBody: string
-  rehearing: { noun: string; capitalised: string; article: 'a' | 'an' }
-  significantDecisionQuestion: string | null
-  significantDecisionHelp: string | null
-  administrativeOfficials: readonly [string, ...string[]]
-  recordsRequestPrefix: string
-  timeStatementDateLabel: string
-  citations: PackCitations
-  localOptions: { title: string; description: string }
-}
+export const LabelFormsSchema = z.object({
+  singular: z.string(),
+  plural: z.string(),
+  article: ArticleSchema,
+})
+export type LabelForms = z.infer<typeof LabelFormsSchema>
+
+export const PackLabelsSchema = z.object({
+  stateLicenseNumber: z.string(),
+  recordsLaw: z.string(),
+  recordsRequest: LabelFormsSchema,
+  governingBody: z.string(),
+  rehearing: z.object({ noun: z.string(), capitalised: z.string(), article: ArticleSchema }),
+  significantDecisionQuestion: z.string().nullable(),
+  significantDecisionHelp: z.string().nullable(),
+  administrativeOfficials: z.tuple([z.string()], z.string()).readonly(),
+  recordsRequestPrefix: z.string(),
+  timeStatementDateLabel: z.string(),
+  citations: PackCitationsSchema,
+  localOptions: z.object({ title: z.string(), description: z.string() }),
+})
+export type PackLabels = z.infer<typeof PackLabelsSchema>
 
 export interface PackCommonJob {
   key: string
