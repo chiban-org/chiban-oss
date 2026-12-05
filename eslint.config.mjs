@@ -121,6 +121,7 @@ export default tseslint.config(
       'vitest.setup.ts',
       'vitest.globalSetup.ts',
       'scripts/termGate.ts',
+      'scripts/unitWest.ts',
       'src/test/packSuite/pins.ts',
     ],
     rules: {

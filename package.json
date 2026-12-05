@@ -19,7 +19,7 @@
     "start": "next start",
     "build:entrypoints": "node scripts/buildEntrypoints.mjs",
     "test:unit": "vitest run --project unit",
-    "test:unit:west": "TZ=America/Los_Angeles vitest run --project unit",
+    "test:unit:west": "tsx scripts/unitWest.ts",
     "test:integration": "vitest run --project integration --passWithNoTests",
     "test:e2e": "playwright test",
     "test:e2e:demo": "playwright test -c playwright.demo.config.ts",

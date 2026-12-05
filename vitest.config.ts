@@ -19,7 +19,12 @@ export default defineConfig({
     projects: [
       {
         extends: true,
-        test: { name: 'unit', include: unit },
+        test: {
+          name: 'unit',
+          include: unit,
+          setupFiles: ['./vitest.setup.ts', './src/test/localTime/setup.ts'],
+          globalSetup: ['./src/test/localTime/globalSetup.ts'],
+        },
       },
       {
         extends: true,
