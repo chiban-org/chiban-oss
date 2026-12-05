@@ -6,6 +6,7 @@ import { finality } from '@/features/appeals/finality'
 import { lockApplication } from '@/features/applications/lockApplication'
 import { recordFinalApproval } from '@/features/boards/exercise'
 import { clockApplicationId } from '@/features/clocks/clockOwner'
+import { firesPinnedLifecycleOutcome } from '@/features/lifecycle/runner/sweepCandidates'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { townToday } from '@/features/town/today'
@@ -30,6 +31,7 @@ async function lapseEndedWindows(tx: Tx, today: CivilDate): Promise<string[]> {
   for (const clock of past) {
     const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
     if (rule.kind !== 'clock' || rule.clockType !== 'filing_window') continue
+    if (await firesPinnedLifecycleOutcome(tx, clock)) continue
     await lockApplication(tx, clockApplicationId(clock))
     const lapsed = await tx
       .update(clocks)

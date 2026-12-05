@@ -113,3 +113,8 @@ export const SILENCE_WHILE_RUNNING = xxLifecycleWith(
 export const SILENCE_AFTER_ISSUE = xxLifecycleWith(
   mapTransition('grant_by_silence', { when: { fact: 'event', event: 'issued', occurred: true } }),
 )
+
+export const DECISION_AS_FILING_WINDOW = xxLifecycleWith(
+  (l) => l,
+  withClockRule(XX_SR_DECISION_KEY, { clockType: 'filing_window' }),
+)

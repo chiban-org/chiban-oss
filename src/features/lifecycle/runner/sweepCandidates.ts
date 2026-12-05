@@ -1,16 +1,28 @@
 import { and, asc, eq, inArray, isNotNull, lt } from 'drizzle-orm'
-import type { Tx } from '@/db/client'
+import type { DbOrTx, Tx } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
 import type { ClockRow } from '@/features/clocks/adjustClock'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import type { CaseTransitionRow } from '@/features/lifecycle/store/transitions'
-import type { Pack } from '@/features/packs/loadPack'
+import { loadPack, type Pack } from '@/features/packs/loadPack'
 import type { Lifecycle } from '@/features/packs/schema/lifecycle'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 
 export function packFiresLifecycleOutcomes(pack: Pack): boolean {
   return (pack.lifecycles ?? []).some((l) =>
     l.transitions.some((t) => t.operationOfLaw !== undefined),
+  )
+}
+
+export async function firesPinnedLifecycleOutcome(db: DbOrTx, clock: ClockRow): Promise<boolean> {
+  const [app] = await db
+    .select({ key: applications.lifecycleKey, version: applications.lifecycleVersion })
+    .from(applications)
+    .where(eq(applications.id, clock.caseId))
+  if (app === undefined || app.key === null || app.version === null) return false
+  return pinnedLifecycle(loadPack(), app.key, app.version).transitions.some(
+    (t) => t.operationOfLaw?.clock === clock.ruleKey,
   )
 }
 
