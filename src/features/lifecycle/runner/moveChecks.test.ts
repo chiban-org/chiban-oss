@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { XX_REVIEW_PROCESS } from '@/test/packs/xx/lifecycle'
+import { err, ok } from '@/types/result'
 import { deciderFits, outcomeEvents, targetFor } from './moveChecks'
 
 const get = (key: string): LifecycleTransition =>
@@ -20,10 +21,12 @@ describe('move checks', () => {
   })
 
   it('maps outcomes to targets', () => {
-    expect(targetFor(decide, 'deny')).toBe('turned_down')
-    expect(targetFor(decide, 'maybe')).toBe('unmapped')
-    expect(targetFor(extendReview, null)).toBeNull()
-    expect(targetFor(takeUp, null)).toBe('before_land_board')
+    expect(targetFor(decide, 'deny')).toEqual(ok('turned_down'))
+    expect(targetFor(decide, 'maybe')).toEqual(err('unmapped'))
+    expect(targetFor(decide, null)).toEqual(err('unmapped'))
+    expect(targetFor(extendReview, null)).toEqual(ok(null))
+    expect(targetFor(takeUp, null)).toEqual(ok('before_land_board'))
+    expect(targetFor({ ...decide, to: { grant: 'unmapped' } }, 'grant')).toEqual(ok('unmapped'))
   })
 
   it("appends only the chosen outcome's events after the plain ones", () => {

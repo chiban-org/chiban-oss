@@ -22,7 +22,6 @@ import {
   outcomeEvents,
   recorderMayRecord,
   targetFor,
-  UNMAPPED_TARGET,
 } from './moveChecks'
 import { recorderAdmitted } from './moveRecorder'
 import { reservedEventsFor } from './reservedEvents'
@@ -101,11 +100,11 @@ function parsePayload(scope: Scope, byLaw: boolean): CheckedPayload | null {
     const parsed = OperationOfLawPayloadSchema.safeParse(input.payload)
     if (!parsed.success) return null
     const target = targetFor(transition, parsed.data.outcome)
-    if (target === UNMAPPED_TARGET) return null
+    if (!target.ok) return null
     return {
       payload: parsed.data,
       outcome: parsed.data.outcome,
-      target,
+      target: target.value,
       firedOn: parsed.data.fired_on,
     }
   }
@@ -117,7 +116,7 @@ function parsePayload(scope: Scope, byLaw: boolean): CheckedPayload | null {
   if (payload[def.dateKey] !== input.effectiveOn) return null
   const outcome = def.outcomes(action) === null ? null : (payload.outcome as string)
   const target = targetFor(transition, outcome)
-  return target === UNMAPPED_TARGET ? null : { payload, outcome, target, firedOn: null }
+  return target.ok ? { payload, outcome, target: target.value, firedOn: null } : null
 }
 
 async function checkPayload(

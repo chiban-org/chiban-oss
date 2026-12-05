@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { civilDateSchema } from '@/features/packs/schema/rules'
+import { err, ok, type Result } from '@/types/result'
 import type { DeciderRef, MoveInput } from './types'
 
 export const OperationOfLawPayloadSchema = z.strictObject({
@@ -24,13 +25,14 @@ export function deciderFits(
   return t.actors.includes('official') || roles.some((role) => t.actors.includes(role))
 }
 
-export const UNMAPPED_TARGET = 'unmapped'
-
-export function targetFor(t: LifecycleTransition, outcome: string | null): string | null {
-  if (t.to === undefined) return null
-  if (typeof t.to === 'string') return t.to
-  if (outcome === null || !Object.hasOwn(t.to, outcome)) return UNMAPPED_TARGET
-  return t.to[outcome] ?? UNMAPPED_TARGET
+export function targetFor(
+  t: LifecycleTransition,
+  outcome: string | null,
+): Result<string | null, 'unmapped'> {
+  if (t.to === undefined) return ok(null)
+  if (typeof t.to === 'string') return ok(t.to)
+  const mapped = outcome === null || !Object.hasOwn(t.to, outcome) ? undefined : t.to[outcome]
+  return typeof mapped === 'string' ? ok(mapped) : err('unmapped')
 }
 
 function reservedListed(input: MoveInput, t: LifecycleTransition, actor?: string): boolean {
