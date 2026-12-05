@@ -153,7 +153,7 @@ describe('transition condition references', () => {
       ...l,
       transitions: [
         ...l.transitions,
-        { ...REQUEST_GRANT, action: { type: 'review_request', clock: 'xx.nope' } },
+        { ...REQUEST_GRANT, action: { type: 'review_request' as const, clock: 'xx.nope' } },
       ],
     })
     expect(issuesOf(xxLifecycleWith(change).manifest)).toContain(
