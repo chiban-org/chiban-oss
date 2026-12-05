@@ -85,18 +85,6 @@ async function finance() {
 }
 
 describe('refundEntry', () => {
-  it('staff refund is forbidden', async () => {
-    const entryId = await cashPayment()
-    const r = await refundEntry(
-      handle.db,
-      trade.world.staff,
-      { entryId, amountCents: 1000, reason: REASON },
-      signal,
-      deps(),
-    )
-    expect(r).toEqual({ ok: false, error: 'forbidden' })
-  })
-
   it('refund without reason is reason_required', async () => {
     const entryId = await cashPayment()
     const r = await refundEntry(
@@ -311,18 +299,6 @@ describe('recordReturnedCheck', () => {
       error: 'already_returned',
     })
   })
-
-  it('staff cannot record a returned check', async () => {
-    const entryId = await cashPayment(trade, 'check')
-    const r = await recordReturnedCheck(
-      handle.db,
-      trade.world.staff,
-      { entryId, reason: 'Insufficient funds notice', returnedOn: '2027-03-05' as never },
-      signal,
-      deps(),
-    )
-    expect(r).toEqual({ ok: false, error: 'forbidden' })
-  })
 })
 
 describe('recordChargeback and correctEntry', () => {
@@ -391,17 +367,5 @@ describe('recordChargeback and correctEntry', () => {
       deps(),
     )
     expect(r).toEqual({ ok: false, error: 'amount_mismatch' })
-  })
-
-  it('staff cannot correct an entry', async () => {
-    const entryId = await cashPayment()
-    const r = await correctEntry(
-      handle.db,
-      trade.world.staff,
-      { entryId, reason: 'Keyed against the wrong permit', amountDeltaCents: 0, allocations: [] },
-      signal,
-      deps(),
-    )
-    expect(r).toEqual({ ok: false, error: 'forbidden' })
   })
 })

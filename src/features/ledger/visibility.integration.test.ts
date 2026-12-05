@@ -5,7 +5,7 @@ import type { Actor } from '@/features/auth/actor'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
 import { postEntry } from '@/features/ledger/postEntry'
 import { receiptPdfResponse } from '@/features/ledger/receiptAccess'
-import { listVisibleEntries } from '@/features/ledger/visibility'
+import { getPortalApplicationView } from '@/features/portal/portalView'
 import { addParty } from '@/features/projects/parties'
 import { createProject } from '@/features/projects/projects'
 import type { PermitWorld } from '@/test/applicationFixtures'
@@ -63,18 +63,30 @@ async function otherProject() {
   return { stranger, projectId: project.value.projectId }
 }
 
+async function historyAmounts(actor: Actor | null, applicationId: string) {
+  if (actor === null) return null
+  const view = await getPortalApplicationView(handle.db, actor, applicationId, signal)
+  return view.ok ? view.value.history.map((h) => h.amountCents) : null
+}
+
 describe('ledgerEntryVisibleTo', () => {
-  it('applicant sees 2 of 30 entries with limit 25', async () => {
+  it('applicant sees only the payments on their own applications, not the other 28', async () => {
     const mine = [await submittedTrade(handle.db, world), await submittedTrade(handle.db, world)]
     for (const trade of mine) await payFor(trade)
     const other = await otherProject()
+    const theirs: TradeFixture[] = []
     for (let i = 0; i < 28; i += 1) {
-      await payFor(await submittedTrade(handle.db, world, undefined, other.projectId))
+      const trade = await submittedTrade(handle.db, world, undefined, other.projectId)
+      await payFor(trade)
+      theirs.push(trade)
     }
-    const seen = await listVisibleEntries(handle.db, world.applicant, { limit: 25 }, signal)
-    expect(seen).toHaveLength(2)
-    const staffSeen = await listVisibleEntries(handle.db, world.staff, { limit: 25 }, signal)
-    expect(staffSeen).toHaveLength(25)
+    for (const trade of mine) {
+      expect(await historyAmounts(world.applicant, trade.applicationId)).toEqual([4500])
+    }
+    const first = theirs[0] as TradeFixture
+    expect(await historyAmounts(world.applicant, first.applicationId)).toBeNull()
+    const finance = await staffActor(handle.db, 'finance')
+    expect(await historyAmounts(finance, first.applicationId)).toEqual([4500])
   })
 
   it('contractor party who did not pay sees no entries', async () => {
@@ -88,34 +100,39 @@ describe('ledgerEntryVisibleTo', () => {
       signal,
     )
     expect(added.ok).toBe(true)
-    expect(await listVisibleEntries(handle.db, contractor, { limit: 25 }, signal)).toHaveLength(0)
+    expect(await historyAmounts(contractor, trade.applicationId)).toEqual([])
   })
 
   it('a contractor sees the entry they paid', async () => {
     const trade = await submittedTrade(handle.db, world)
     const contractor = await staffActor(handle.db, 'contractor')
+    const added = await addParty(
+      handle.db,
+      world.staff,
+      { projectId: world.projectId, role: 'contractor', name: 'Pat', userId: contractor.userId },
+      signal,
+    )
+    expect(added.ok).toBe(true)
     await payFor(trade, contractor.userId)
-    expect(await listVisibleEntries(handle.db, contractor, { limit: 25 }, signal)).toHaveLength(1)
+    expect(await historyAmounts(contractor, trade.applicationId)).toEqual([4500])
   })
 
-  it('reviewer sees no entries', async () => {
-    await payFor(await submittedTrade(handle.db, world))
-    expect(await listVisibleEntries(handle.db, world.reviewer, { limit: 25 }, signal)).toHaveLength(
-      0,
-    )
+  it('reviewer cannot open the application, so sees no entries', async () => {
+    const trade = await submittedTrade(handle.db, world)
+    await payFor(trade)
+    expect(await historyAmounts(world.reviewer, trade.applicationId)).toBeNull()
   })
 
   it("another applicant's entry is invisible", async () => {
-    await payFor(await submittedTrade(handle.db, world))
+    const trade = await submittedTrade(handle.db, world)
+    await payFor(trade)
     const other = await otherProject()
-    expect(await listVisibleEntries(handle.db, other.stranger, { limit: 25 }, signal)).toHaveLength(
-      0,
-    )
+    expect(await historyAmounts(other.stranger, trade.applicationId)).toBeNull()
   })
 
   it('a null actor sees nothing', async () => {
     await payFor(await submittedTrade(handle.db, world))
-    expect(await listVisibleEntries(handle.db, null, { limit: 25 }, signal)).toHaveLength(0)
+    expect(await historyAmounts(null, world.projectId)).toBeNull()
   })
 })
 

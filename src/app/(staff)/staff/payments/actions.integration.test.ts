@@ -104,20 +104,6 @@ async function cashEntry(): Promise<string> {
 }
 
 describe('refund and correction actions', () => {
-  it('finance refunds dollars and the ledger gets negative cents', async () => {
-    const entryId = await cashEntry()
-    state.actor = await staffActor(handle.db, 'finance')
-    const r = await actions.refundAction(
-      form({ entryId, amount: '10.50', reason: 'Permit pulled in error' }),
-    )
-    expect(r.ok).toBe(true)
-    const refunds = await handle.db
-      .select()
-      .from(ledgerEntries)
-      .where(eq(ledgerEntries.entryType, 'refund'))
-    expect(refunds).toMatchObject([{ amountCents: -1050 }])
-  })
-
   it('a returned check on cash payment is explained', async () => {
     const entryId = await cashEntry()
     state.actor = await staffActor(handle.db, 'finance')

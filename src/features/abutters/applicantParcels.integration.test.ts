@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { abutterListCandidates, abutterLists, remediationTasks } from '@/db/schema'
-import { setApplicantParcels } from '@/features/abutters/applicantParcels'
+import { addApplicantParcel } from '@/features/abutters/applicantParcels'
 import { issueList } from '@/features/abutters/issue'
 import { generateList, selectParcel } from '@/features/abutters/lists'
 import { hasOpenRegeneration } from '@/features/abutters/staleList'
@@ -38,11 +38,11 @@ async function draft(): Promise<string> {
   return made.value.listId
 }
 
-async function setParcels(...names: string[]) {
-  return await setApplicantParcels(
+async function addParcel(name: string) {
+  return await addApplicantParcel(
     handle.db,
     world.staff,
-    { applicationId: lw.applicationId, parcelIds: names.map((n) => lw.ids[n] ?? '') },
+    { applicationId: lw.applicationId, parcelId: lw.ids[name] ?? '' },
     signal,
   )
 }
@@ -55,7 +55,7 @@ async function statusOf(listId: string) {
 describe('changing the applicant parcels', () => {
   it('adding a parcel after a draft discards the draft so it cannot be issued', async () => {
     const listId = await draft()
-    expect(await setParcels('A', 'M6')).toEqual({ ok: true, value: undefined })
+    expect(await addParcel('M6')).toEqual({ ok: true, value: undefined })
     expect(await statusOf(listId)).toBe('discarded')
     expect(await issueList(handle.db, world.staff, { listId }, signal, LIST_NOW)).toEqual({
       ok: false,
@@ -73,7 +73,7 @@ describe('changing the applicant parcels', () => {
       signal,
       LIST_NOW,
     )
-    await setParcels('A', 'M6')
+    await addParcel('M6')
     const next = await draft()
     const rows = await handle.db
       .select()
@@ -84,16 +84,16 @@ describe('changing the applicant parcels', () => {
     )
   })
 
-  it('setting the same parcels again keeps the draft', async () => {
+  it('adding a parcel already on the application keeps the draft', async () => {
     const listId = await draft()
-    await setParcels('A')
+    await addParcel('A')
     expect(await statusOf(listId)).toBe('draft')
   })
 
   it('an issued list cannot support notice after the applicant parcels change', async () => {
     const listId = await draft()
     expect((await issueList(handle.db, world.staff, { listId }, signal, LIST_NOW)).ok).toBe(true)
-    await setParcels('A', 'M6')
+    await addParcel('M6')
     const derived = await handle.db.transaction((tx) =>
       deriveNoticeItems(
         tx,
@@ -119,7 +119,7 @@ describe('changing the applicant parcels', () => {
   it('issuing a new list clears the reminder to regenerate', async () => {
     const listId = await draft()
     await issueList(handle.db, world.staff, { listId }, signal, LIST_NOW)
-    await setParcels('A', 'M6')
+    await addParcel('M6')
     const next = await draft()
     expect((await issueList(handle.db, world.staff, { listId: next }, signal, LIST_NOW)).ok).toBe(
       true,

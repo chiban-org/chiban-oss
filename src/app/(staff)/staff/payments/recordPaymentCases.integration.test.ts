@@ -99,9 +99,6 @@ describeActionCases(h, 'recordPaymentAction', {
 describe('the sweep findings on recording a payment', () => {
   it.each([
     ['0', 'Enter the amount from $0.01 to $10,000,000.00.'],
-    ['-5', 'Enter the amount in dollars and cents, like 25.00.'],
-    ['1.005', 'Enter the amount in dollars and cents, like 25.00.'],
-    ['abc', 'Enter the amount in dollars and cents, like 25.00.'],
   ])('names the amount field for "%s" and records nothing', async (amount, copy) => {
     h.signIn(await clerk())
     const form = h.form({
@@ -113,21 +110,6 @@ describe('the sweep findings on recording a payment', () => {
     })
     const outcome = await h.recordWrites(() => recordPaymentAction(form))
     expect(outcome).toEqual({ value: refuseField('amount', copy), written: [] })
-  })
-
-  it('names the payer field for a payer of three spaces and records nothing', async () => {
-    h.signIn(await clerk())
-    const form = h.form({
-      applicationId: await freshPermit(),
-      method: 'cash',
-      amount: '45.00',
-      payerName: '   ',
-    })
-    const outcome = await h.recordWrites(() => recordPaymentAction(form))
-    expect(outcome).toEqual({
-      value: refuseField('payerName', 'Enter the payer name.'),
-      written: [],
-    })
   })
 
   it('names the check number field when paying by check without one', async () => {

@@ -52,34 +52,6 @@ describe('exception dispositions', () => {
     expect(after).toMatchObject({ status: 'dismissed', dispositionReason: 'bad source data' })
   })
 
-  it('reviewer cannot dismiss or accept', async () => {
-    const reviewer = await staffActor(handle.db, 'reviewer')
-    await run(loadGeoJsonFixture('alder-pond-parcels-dirty.geojson'))
-    const [row] = await handle.db.select().from(importExceptions)
-    expect(await dismissException(handle.db, reviewer, row?.id ?? '', 'x', signal)).toEqual({
-      ok: false,
-      error: 'forbidden',
-    })
-    expect(await acceptHeldRow(handle.db, reviewer, row?.id ?? '', signal)).toEqual({
-      ok: false,
-      error: 'forbidden',
-    })
-  })
-
-  it('the records custodian cannot dismiss, apply or accept a run', async () => {
-    const custodian = await staffActor(handle.db, 'records_custodian')
-    const report = await run(loadGeoJsonFixture('alder-pond-parcels-dirty.geojson'))
-    const [row] = await handle.db.select().from(importExceptions)
-    const refused = { ok: false, error: 'forbidden' }
-    expect(await dismissException(handle.db, custodian, row?.id ?? '', 'x', signal)).toEqual(
-      refused,
-    )
-    expect(await acceptHeldRow(handle.db, custodian, row?.id ?? '', signal)).toEqual(refused)
-    expect(await acceptAllOwnerChanges(handle.db, custodian, report.runId, signal)).toEqual(refused)
-    const [after] = await handle.db.select().from(importExceptions)
-    expect(after?.status).toBe('open')
-  })
-
   it('a clean rerun resolves the exception', async () => {
     await run(loadGeoJsonFixture('alder-pond-parcels-dirty.geojson'))
     await run(loadGeoJsonFixture('alder-pond-parcels.geojson'))

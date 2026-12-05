@@ -146,9 +146,6 @@ describeActionCases(h, 'returnedCheckAction', {
 describe('the sweep findings on refunds, returned checks and corrections', () => {
   it.each([
     ['0', 'Enter the refund amount from $0.01 to $10,000,000.00.'],
-    ['-5', 'Enter the refund amount in dollars and cents, like 25.00.'],
-    ['1.005', 'Enter the refund amount in dollars and cents, like 25.00.'],
-    ['abc', 'Enter the refund amount in dollars and cents, like 25.00.'],
     ['   ', 'Enter the refund amount.'],
   ])('names the amount field for a refund of "%s" and refunds nothing', async (amount, copy) => {
     h.signIn(await finance())

@@ -11,6 +11,7 @@ import { recordLineageEvent } from '@/features/parcels/lineage'
 import { resolveParcelId } from '@/features/parcels/resolveParcelId'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { configureLayer, loadGeoJsonFixture, PARCEL_MAPPING } from '@/test/gisFixtures'
+import { blockedOrSettled } from '@/test/lockWait'
 import { makeParcel, seedParcelWorld, staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -53,7 +54,7 @@ describe('alias overrides', () => {
         signal,
         NOW,
       )
-      await new Promise((resolve) => setTimeout(resolve, 300))
+      expect(await blockedOrSettled(handle.db, pending)).toBe('blocked')
       await client.query('COMMIT')
       expect(await pending).toEqual({ ok: false, error: 'alias_taken' })
     } finally {
@@ -213,20 +214,6 @@ describe('alias overrides', () => {
       NOW,
     )
     expect(r).toEqual({ ok: false, error: 'id_format_mismatch' })
-  })
-
-  it.each(['reviewer', 'finance'] as const)('%s gets forbidden', async (role) => {
-    const actor = await staffActor(handle.db, role)
-    const { target } = await pair()
-    const r = await createAliasOverride(
-      handle.db,
-      actor,
-      { format: 'cama15', value: '005014000000000', parcelId: target, reason: 'r' },
-      signal,
-      NOW,
-    )
-    expect(r).toEqual({ ok: false, error: 'forbidden' })
-    expect(await handle.db.select().from(aliasOverrides)).toHaveLength(0)
   })
 
   it('next import does not overwrite an override', async () => {

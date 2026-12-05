@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CsrfProvider } from '@/components/CsrfProvider'
 import { ContractorAccountFields } from '@/components/counter/ContractorAccountFields'
@@ -115,8 +115,10 @@ describe('contractor account lookup on the quick issue form', () => {
     lookUp(email, 'a@co.example')
     lookUp(email, 'b@co.example')
     await waitFor(() => expect(license.value).toBe('EL-B'))
-    slow.resolve(matchFor('A Co', 'EL-A'))
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    await act(async () => {
+      slow.resolve(matchFor('A Co', 'EL-A'))
+      await slow.promise
+    })
     expect(license.value).toBe('EL-B')
     expect(screen.getByRole('status').textContent).toContain('B Co')
   })
@@ -126,8 +128,10 @@ describe('contractor account lookup on the quick issue form', () => {
     const { email, license } = fields(() => slow.promise)
     lookUp(email, 'a@co.example')
     lookUp(email, '')
-    slow.resolve(matchFor('A Co', 'EL-A'))
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    await act(async () => {
+      slow.resolve(matchFor('A Co', 'EL-A'))
+      await slow.promise
+    })
     expect(screen.queryByRole('status')).toBeNull()
     expect(license.value).toBe('')
   })

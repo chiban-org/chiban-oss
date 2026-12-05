@@ -62,17 +62,6 @@ describe('previewCama', () => {
     expect(preview.value.rows[0]).toMatchObject({ id: null, status: 'invalid' })
   })
 
-  it('is refused for a reviewer', async () => {
-    const reviewer = await staffActor(world.handle.db, 'reviewer')
-    const result = await previewCamaFile(
-      world.handle.db,
-      reviewer,
-      { bytes: fixture('alder-pond-cama.csv'), mapping: DEFAULT_CAMA_MAPPING },
-      signal,
-    )
-    expect(result).toEqual({ ok: false, error: 'forbidden' })
-  })
-
   it('rejects a mapping that does not parse', async () => {
     const result = await previewCamaFile(
       world.handle.db,

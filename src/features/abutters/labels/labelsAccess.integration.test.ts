@@ -1,3 +1,4 @@
+import * as mupdf from 'mupdf'
 import { PDFDocument } from 'pdf-lib'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { issueList } from '@/features/abutters/issue'
@@ -57,10 +58,20 @@ describe('labels route access', () => {
     expect(text).toContain('PO Box 302')
   })
 
-  it('the 5163 sheet can be requested', async () => {
+  it('the 5163 sheet starts its first label further left than the default sheet', async () => {
     const listId = await issued()
-    const response = await labelsPdfResponse(handle.db, world.staff, listId, 'avery_5163', signal)
-    expect((await PDFDocument.load(response.body as Uint8Array)).getPageCount()).toBe(1)
+    const firstLineX = async (sheet: string | null) => {
+      const response = await labelsPdfResponse(handle.db, world.staff, listId, sheet, signal)
+      const page = mupdf.Document.openDocument(response.body, 'application/pdf').loadPage(0)
+      const { blocks } = JSON.parse(page.toStructuredText('preserve-whitespace').asJSON()) as {
+        blocks: { lines: { bbox: { x: number } }[] }[]
+      }
+      return Math.min(...blocks.flatMap((b) => b.lines.map((l) => l.bbox.x)))
+    }
+    const defaultX = await firstLineX(null)
+    const shift = defaultX - (await firstLineX('avery_5163'))
+    expect(shift).toBeGreaterThan(0)
+    expect(shift).toBeLessThan(5)
   })
 
   it('the labels show no ISO date, enum key, or id', async () => {

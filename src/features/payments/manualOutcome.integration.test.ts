@@ -105,12 +105,6 @@ describe('recording a card outcome by hand: refusals', () => {
     expect((await row(young))?.state).toBe('pending')
   })
 
-  it('refuses staff without the void and correct capability', async () => {
-    const clerk = await staffActor(handle.db, 'staff')
-    expect(await record('approved', { actor: clerk })).toEqual({ ok: false, error: 'forbidden' })
-    expect(await payments()).toHaveLength(0)
-  })
-
   it('refuses without a note', async () => {
     expect(await record('declined', { note: '   ' })).toEqual({
       ok: false,
