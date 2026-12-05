@@ -45,6 +45,12 @@ describe('/api/version', () => {
     })
   })
 
+  it('reports null when no image ref is configured', async () => {
+    const response = await versionResponse(handle.db, signal, null)
+    const body = (await response.json()) as Record<string, unknown>
+    expect(body.imageRef).toBeNull()
+  })
+
   it('answers 503 when the database cannot be queried', async () => {
     const dead = await makeTestDb()
     await dead.drop()

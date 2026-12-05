@@ -2,12 +2,10 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   applications,
-  documentVersions,
   files,
   ledgerEntries,
   notificationOutbox,
   preservationRecords,
-  projects,
   recordEvents,
   userRoles,
 } from '@/db/schema'
@@ -160,6 +158,13 @@ describe('finding 2: a receipt shows only lines for the application being viewed
       { applicationId: a.applicationId, receiptId: entry?.receipt_id ?? '' },
       signal,
     )
+    const foreign = await portalReceiptPdfResponse(
+      handle.db,
+      w.applicant,
+      { applicationId: b.applicationId, receiptId: entry?.receipt_id ?? '' },
+      signal,
+    )
+    expect(foreign.status).toBe(404)
     const bytes = await buildReceiptPdf(handle.db, entry?.receipt_id ?? '', signal, {
       applicationId: a.applicationId,
     })
@@ -342,7 +347,6 @@ describe('findings 3 to 8', () => {
     expect(changed.ok).toBe(true)
     const [after] = await handle.db.select().from(preservationRecords)
     expect(after).toMatchObject({ required: true, status: 'pending' })
-    expect(documentVersions).toBeDefined()
   })
 
   it('8: the queue flags hidden preservation problems only for staff who can see the document', async () => {
@@ -375,7 +379,6 @@ describe('findings 3 to 8', () => {
     expect(
       asReviewer.rows.find((r) => r.applicationId === app.applicationId)?.preservationIncomplete,
     ).toBe(false)
-    expect(projects).toBeDefined()
   })
 
   it('9: one failed send does not roll back the messages already delivered', async () => {

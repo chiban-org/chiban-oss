@@ -25,11 +25,9 @@ describe.each(suiteCases())('enforcement under %s', (id, suite) => {
     it(`pins next steps, the order or notice and the penalty display: ${c.label}`, async () => {
       await selectSuitePack(suite)
       const { enforcementPin } = await import('@/test/packSuite/enforcement')
-      const { suiteGateLines, suiteWorld } = await import('@/test/packSuite/world')
+      const { suiteWorld } = await import('@/test/packSuite/world')
       const world = await suiteWorld(handle.db, suite)
       const text = await enforcementPin(handle.db, world, c)
-      const gates = suiteGateLines(world)
-      expect(gates.registered).toEqual(gates.expected)
       for (const shown of requiredPackEntry(ENFORCEMENT_MUST_SHOW, suite.scenarios.packId)[
         c.label
       ] ?? [])

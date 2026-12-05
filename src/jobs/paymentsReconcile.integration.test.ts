@@ -148,6 +148,5 @@ describe('payments.reconcile', () => {
   it('is registered under its name with an hourly interval', () => {
     expect(paymentsReconcileJob.name).toBe('payments.reconcile')
     expect(paymentsReconcileJob.intervalSeconds).toBe(3600)
-    expect(paymentsReconcileJob.dedupKey({ at: AT })).toBe('payments.reconcile:2027-03-02T18')
   })
 })

@@ -36,6 +36,7 @@ import { syncPackParcelIdFormats } from '@/features/parcels/syncPackFormats'
 import { getTownSettings } from '@/features/town/settings'
 import { makeEmptyDb, type TestDb } from '@/test/db'
 import { demoSeedDeps, useDemoStoryClock } from '@/test/demoSeedDeps'
+import { expectedStaffDecision, seededStaffDecisions } from '@/test/seededStaffDecisions'
 import { addDays, type CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -266,6 +267,14 @@ describe('the Fernhollow stories', () => {
   it('has an acknowledged FOAA request', async () => {
     const rows = await handle.db.select().from(rtkRequests)
     expect(rows.map((r) => r.firstResponseKind)).toContain('acknowledged')
+  })
+})
+
+describe('staff decisions in the Maine demo', () => {
+  it('gives every decided or issued staff permit one register entry and each decision its letter', async () => {
+    const rows = await seededStaffDecisions(handle.db)
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows).toEqual(rows.map(expectedStaffDecision))
   })
 })
 

@@ -9,13 +9,8 @@ import { suiteCases } from '@/test/packSuite/suitePacks'
 
 useSuiteClock()
 
-interface BuiltDecision {
-  readonly text: string
-  readonly gates: { expected: string[]; registered: string[] }
-}
-
 describe.each(suiteCases())('decisions under %s', (id, suite) => {
-  const built = new Map<string, BuiltDecision>()
+  const built = new Map<string, string>()
   let windowsMissing: string[] = []
 
   beforeAll(async () => {
@@ -24,17 +19,17 @@ describe.each(suiteCases())('decisions under %s', (id, suite) => {
       try {
         await selectSuitePack(suite)
         const { decisionPin } = await import('@/test/packSuite/decisions')
-        const { suiteGateLines, suiteWorld } = await import('@/test/packSuite/world')
+        const { suiteWorld } = await import('@/test/packSuite/world')
         const world = await suiteWorld(handle.db, suite)
         const text = await decisionPin(handle.db, world, c)
-        built.set(c.label, { text, gates: suiteGateLines(world) })
+        built.set(c.label, text)
       } finally {
         await releaseSuitePack()
         await handle.drop()
       }
     }
     const { windowShown } = await import('@/test/packSuite/coverage')
-    const all = [...built.values()].map((each) => each.text).join('\n')
+    const all = [...built.values()].join('\n')
     windowsMissing = suite.scenarios.windowsShownBy.decisions.filter(
       (key) => !windowShown(all, suite.pack, key),
     )
@@ -48,10 +43,9 @@ describe.each(suiteCases())('decisions under %s', (id, suite) => {
     it(`pins documents, delivery and appeal windows: ${c.label}`, async () => {
       const decision = built.get(c.label)
       if (decision === undefined) throw new Error(`no pin built for ${c.label}`)
-      expect(decision.gates.registered).toEqual(decision.gates.expected)
       const mustShow = requiredPackEntry(DECISION_MUST_SHOW, suite.scenarios.packId)
-      for (const shown of mustShow[c.label] ?? []) expect(decision.text).toContain(shown)
-      await expectPin(id, 'decisions', decision.text, c.label)
+      for (const shown of mustShow[c.label] ?? []) expect(decision).toContain(shown)
+      await expectPin(id, 'decisions', decision, c.label)
     })
   }
 

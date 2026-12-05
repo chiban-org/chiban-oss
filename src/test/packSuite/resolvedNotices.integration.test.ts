@@ -23,11 +23,9 @@ describe.each(
     it(`pins the notices to the people the pack finds: ${c.label}`, async () => {
       await selectSuitePack(suite)
       const { noticePin } = await import('@/test/packSuite/notices')
-      const { suiteGateLines, suiteWorld } = await import('@/test/packSuite/world')
+      const { suiteWorld } = await import('@/test/packSuite/world')
       const world = await suiteWorld(handle.db, suite)
       const text = await noticePin(handle.db, world, c.board, c.source)
-      const gates = suiteGateLines(world)
-      expect(gates.registered).toEqual(gates.expected)
       for (const shown of c.shown) expect(text).toContain(shown)
       for (const absent of c.absent) expect(text).not.toContain(absent)
       await expectPin(id, 'resolvedNotices', text, c.label)

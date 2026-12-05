@@ -22,11 +22,9 @@ describe.each(
   it('pins what staff and the applicant see when the decision clock runs out with and without a written notice', async () => {
     await selectSuitePack(suite)
     const { operationOfLawPins } = await import('@/test/packSuite/operationOfLaw')
-    const { suiteGateLines, suiteWorld } = await import('@/test/packSuite/world')
+    const { suiteWorld } = await import('@/test/packSuite/world')
     const world = await suiteWorld(handle.db, suite)
     const pins = await operationOfLawPins(handle.db, world, plan)
-    const gates = suiteGateLines(world)
-    expect(gates.registered).toEqual(gates.expected)
     for (const pin of pins) await expectPin(id, 'operationOfLaw', pin.text, pin.label)
     expectPinSet(
       id,

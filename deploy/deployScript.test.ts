@@ -98,14 +98,6 @@ describe('deploy.sh text', () => {
     expect(head[0]).toBe('#!/usr/bin/env bash')
     expect(head[1]).toBe('set -euo pipefail')
   })
-
-  it('runs the documented sequence', () => {
-    expect(script).toContain('docker compose pull')
-    expect(script).toContain('docker compose up -d migrate')
-    expect(script).toContain('docker compose up -d app worker')
-    expect(script).toContain('node dist/deploy-poll.mjs --url http://app:3000 --expect-image')
-    expect(script).toContain('docker image prune -a -f --filter until=168h')
-  })
 })
 
 describe('deploy.sh behaviour', () => {
@@ -140,7 +132,9 @@ describe('deploy.sh behaviour', () => {
     const positions = order.map((needle) => run.calls.findIndex((c) => c.includes(needle)))
     expect(positions.every((p) => p >= 0)).toBe(true)
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)
-    expect(run.calls.some((c) => c.includes(`--expect-image ${NEW}`))).toBe(true)
+    expect(run.calls.some((c) => c.includes(`--url http://app:3000 --expect-image ${NEW}`))).toBe(
+      true,
+    )
     expect(run.calls.at(-1)).toBe('image prune -a -f --filter until=168h')
   })
 

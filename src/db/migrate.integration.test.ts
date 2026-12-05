@@ -25,7 +25,16 @@ describe('applyMigrations', () => {
   it('is a no-op the second time', async () => {
     const handle = await makeEmptyDb()
     opened.push(handle)
+    const appliedMigrations = async () =>
+      (
+        await handle.db.execute<{ n: number }>(
+          sql`select count(*)::int as n from drizzle.__drizzle_migrations`,
+        )
+      ).rows[0]?.n
     expect((await applyMigrations(handle.db, signal)).ok).toBe(true)
+    const afterFirst = await appliedMigrations()
+    expect(afterFirst).toBeGreaterThan(0)
     expect((await applyMigrations(handle.db, signal)).ok).toBe(true)
+    expect(await appliedMigrations()).toBe(afterFirst)
   })
 })

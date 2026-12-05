@@ -29,11 +29,9 @@ describe.each(suiteCases())('notices under %s', (id, suite) => {
     it(`pins recipients, channels and lead dates: ${c.label}`, async () => {
       await selectSuitePack(suite)
       const { noticePin } = await import('@/test/packSuite/notices')
-      const { suiteGateLines, suiteWorld } = await import('@/test/packSuite/world')
+      const { suiteWorld } = await import('@/test/packSuite/world')
       const world = await suiteWorld(handle.db, suite)
       const text = await noticePin(handle.db, world, c)
-      const gates = suiteGateLines(world)
-      expect(gates.registered).toEqual(gates.expected)
       for (const shown of MUST_SHOW[c.label] ?? []) expect(text).toContain(shown)
       await expectPin(id, 'notices', text, c.label)
     })

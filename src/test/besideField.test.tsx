@@ -53,6 +53,6 @@ describe('refusal helpers', () => {
         () => screen.getByLabelText('Amount'),
         'Something else.',
       ),
-    ).rejects.toThrow()
+    ).rejects.toThrow(/Something else\./)
   })
 })
