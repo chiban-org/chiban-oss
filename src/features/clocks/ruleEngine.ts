@@ -7,6 +7,7 @@ import {
   evaluateCondition as evaluateFact,
   factContextOf,
 } from '@/features/lifecycle/facts/evaluate'
+import type { FactContext } from '@/features/lifecycle/facts/types'
 import type {
   ClockRule,
   FactCondition,
@@ -29,7 +30,7 @@ export function onlyWhenConditions(onlyWhen: OnlyWhen | undefined): readonly Fac
 }
 
 function onlyWhenMatches(onlyWhen: OnlyWhen, facts: ProjectFacts): boolean {
-  return onlyWhenConditions(onlyWhen).every((c) => factMatches(c, facts))
+  return evaluateFact(factContextOf(facts), onlyWhen)
 }
 
 export function factMatches(when: FactCondition, facts: ProjectFacts): boolean {
@@ -46,6 +47,15 @@ export function resolveRuleLength(
   setting: PackRule | null,
   townValue: number | undefined,
 ): ResolvedLength {
+  return resolveRuleLengthIn(rule, factContextOf(facts), setting, townValue)
+}
+
+export function resolveRuleLengthIn(
+  rule: ClockRule,
+  ctx: FactContext,
+  setting: PackRule | null,
+  townValue: number | undefined,
+): ResolvedLength {
   const length = rule.length
   if ('fromSetting' in length) {
     const fallback = settingDefault(setting)
@@ -57,7 +67,7 @@ export function resolveRuleLength(
     }
   }
   if ('cases' in length) {
-    const hit = length.cases.find((c) => factMatches(c.when, facts))
+    const hit = length.cases.find((c) => evaluateFact(ctx, c.when))
     const value = hit?.value ?? length.otherwise
     return { unit: length.unit, value, source: 'pack_rule', packDefault: value }
   }

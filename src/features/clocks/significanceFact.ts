@@ -1,15 +1,15 @@
 import { and, desc, eq, isNotNull } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { boardDecisions } from '@/db/schema'
-import { onlyWhenConditions } from '@/features/clocks/ruleEngine'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import type { Pack } from '@/features/packs/loadPack'
+import { flattenConditions } from '@/features/packs/schema/factConditions'
 
 function packStartsOnSignificance(pack: Pack): boolean {
   return pack.rules.some(
     (r) =>
       r.kind === 'clock' &&
-      onlyWhenConditions(r.onlyWhen).some((c) => c.fact === 'significantDecision'),
+      flattenConditions(r.onlyWhen).some((c) => c.fact === 'significantDecision'),
   )
 }
 

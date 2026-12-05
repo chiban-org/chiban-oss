@@ -1,0 +1,11 @@
+import { ADJUST_CLOCK } from './adjustClockEffect'
+import { EMIT_ON_PARENT } from './emitOnParent'
+import type { EffectKey } from './params'
+import { START_FOLLOW_UP } from './startFollowUp'
+import type { EffectDef } from './types'
+
+export const EFFECTS: Record<EffectKey, EffectDef> = {
+  start_follow_up: START_FOLLOW_UP,
+  adjust_clock: ADJUST_CLOCK,
+  emit_on_parent: EMIT_ON_PARENT,
+}
