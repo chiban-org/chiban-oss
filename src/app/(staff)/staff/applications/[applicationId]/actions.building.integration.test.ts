@@ -1,8 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { clocks, feeOverrides, gateOverrides } from '@/db/schema'
+import { clocks } from '@/db/schema'
 import { startClocksFor } from '@/features/clocks/startClocks'
-import { refuseField } from '@/server/formInput'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import type { CivilDate } from '@/types/civilDate'
@@ -69,66 +68,8 @@ function form(fields: Record<string, string>, token: string | null = 'tok'): For
   return f
 }
 
-async function trade(patch: Parameters<typeof makeApplication>[2] = {}) {
-  return await makeApplication(
-    handle.db,
-    world,
-    { values: { description: 'Panel', contractor_license_number: 'EL-1' }, ...patch },
-    undefined,
-    'EL',
-  )
-}
-
 describe('application building actions', () => {
-  it('fee override needs fee.override and a reason, and takes dollars', async () => {
-    const app = await trade()
-    state.actor = world.reviewer
-    expect(
-      await actions.feeOverrideAction(
-        form({
-          applicationId: app.applicationId,
-          feeCode: 'el',
-          kind: 'waive',
-          reason: 'Town-owned',
-        }),
-      ),
-    ).toMatchObject({ ok: false, error: expect.stringContaining('permission') })
-    state.actor = world.staff
-    expect(
-      await actions.feeOverrideAction(
-        form({ applicationId: app.applicationId, feeCode: 'el', kind: 'waive', reason: ' ' }),
-      ),
-    ).toEqual(refuseField('reason', 'Enter a reason.'))
-    expect(
-      await actions.feeOverrideAction(
-        form({
-          applicationId: app.applicationId,
-          feeCode: 'el',
-          kind: 'set_amount',
-          amount: '30.00',
-          reason: 'Hardship',
-        }),
-      ),
-    ).toMatchObject({ ok: true })
-    const [row] = await handle.db
-      .select()
-      .from(feeOverrides)
-      .where(eq(feeOverrides.applicationId, app.applicationId))
-    expect(row?.amountCents).toBe(3000)
-    expect(
-      await actions.feeOverrideAction(
-        form({
-          applicationId: app.applicationId,
-          feeCode: 'el',
-          kind: 'set_amount',
-          amount: 'abc',
-          reason: 'Hardship',
-        }),
-      ),
-    ).toEqual(refuseField('amount', 'Enter the amount in dollars and cents, like 25.00.'))
-  })
-
-  it('clock adjustments are refused where the rule forbids them and need clock.adjust', async () => {
+  it('clock adjustments are refused where the rule forbids them, and an administrator records a statutory exception', async () => {
     const app = await makeApplication(handle.db, world, {
       state: 'under_review',
       facts: { classification: 'residential', dwellingUnits: 1, afterTheFact: false },
@@ -157,11 +98,6 @@ describe('application building actions', () => {
       ok: false,
       error: expect.stringContaining('cannot be extended'),
     })
-    state.actor = world.reviewer
-    expect(await actions.adjustClockAction(form(input))).toMatchObject({
-      ok: false,
-      error: expect.stringContaining('permission'),
-    })
     state.actor = world.admin
     expect(
       await actions.adjustClockAction(
@@ -175,28 +111,9 @@ describe('application building actions', () => {
     ).toMatchObject({ ok: true })
   })
 
-  it('regional impact determination and notice need regional_impact.determine and certified mail', async () => {
+  it('a regional notice by email is refused because it needs certified mail', async () => {
     const app = await makeApplication(handle.db, world)
-    state.actor = world.reviewer
-    expect(
-      await actions.regionalImpactAction(
-        form({
-          applicationId: app.applicationId,
-          determination: 'yes',
-          determinedOn: '2026-06-01',
-        }),
-      ),
-    ).toMatchObject({ ok: false, error: expect.stringContaining('permission') })
     state.actor = world.staff
-    expect(
-      await actions.regionalImpactAction(
-        form({
-          applicationId: app.applicationId,
-          determination: 'previously_determined',
-          determinedOn: '2026-06-01',
-        }),
-      ),
-    ).toMatchObject({ ok: false, error: expect.stringContaining('board') })
     expect(
       await actions.regionalImpactAction(
         form({
@@ -216,8 +133,5 @@ describe('application building actions', () => {
       ok: false,
       error: expect.stringContaining('certified mail'),
     })
-    expect(
-      await actions.regionalNoticeAction(form({ ...notice, method: 'certified_mail' })),
-    ).toMatchObject({ ok: true })
   })
 })

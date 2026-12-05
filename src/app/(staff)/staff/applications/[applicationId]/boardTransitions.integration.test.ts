@@ -125,7 +125,10 @@ describe('board application decisions', () => {
     const result = await transitionAction(
       form({ applicationId: app.applicationId, to: 'under_review', expectedRowVersion: '1' }),
     )
-    expect(result.ok).toBe(false)
+    expect(result).toEqual({
+      ok: false,
+      error: 'That step is not available from the current state.',
+    })
   })
 })
 
@@ -147,7 +150,7 @@ describe('moves offered to each role', () => {
       const result = await transitionAction(
         form({ applicationId: app.applicationId, to: 'closed', expectedRowVersion: '1' }),
       )
-      expect(result.ok).toBe(false)
+      expect(result).toEqual({ ok: false, error: 'You do not have permission to do this.' })
     }
     const staffView = await getStaffApplicationView(
       handle.db,

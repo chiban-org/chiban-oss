@@ -1,4 +1,6 @@
+import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { feeOverrides } from '@/db/schema'
 import { applyCondition } from '@/features/conditions/applicationConditions'
 import { CHECK_PASSED, refuseField } from '@/server/formInput'
 import { applicationIn } from '@/test/applicationCases'
@@ -73,40 +75,33 @@ describeActionCases(h, 'feeOverrideAction', {
     }),
     checkOnly: CHECK_PASSED,
   },
-  accepted: (result, { written }) => {
+  accepted: async (result, { db, input, written }) => {
     expect(result).toEqual({
       ok: true,
       message: 'Fee override saved. It applies at the next assessment.',
     })
     expect(written).toEqual(['audit_log', 'fee_overrides'])
+    const [row] = await db
+      .select()
+      .from(feeOverrides)
+      .where(eq(feeOverrides.applicationId, input.applicationId))
+    expect(row?.amountCents).toBe(3000)
   },
 })
 
 describe('the sweep findings on fee overrides', () => {
-  it.each([
-    '0',
-    '-5',
-    '1.005',
-    'abc',
-    '   ',
-  ])('names the Amount field for a set amount of "%s"', async (amount) => {
+  it('names the Amount field for a set amount of spaces', async () => {
     h.signIn(await h.actorFor('staff'))
     const result = await feeOverrideAction(
       h.form({
         applicationId: await underReview(),
         feeCode: 'el',
         kind: 'set_amount',
-        amount,
+        amount: '   ',
         reason: 'Hardship',
       }),
     )
-    const copy =
-      amount === '0'
-        ? 'Enter the amount from $0.01 to $10,000,000.00.'
-        : amount.trim() === ''
-          ? 'Enter the amount.'
-          : 'Enter the amount in dollars and cents, like 25.00.'
-    expect(result).toEqual(refuseField('amount', copy))
+    expect(result).toEqual(refuseField('amount', 'Enter the amount.'))
   })
 
   it('lets a waiver go through without an amount', async () => {

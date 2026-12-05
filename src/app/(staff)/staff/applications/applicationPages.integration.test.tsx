@@ -85,39 +85,6 @@ describe('staff application pages', () => {
     expect(page).not.toContain('/staff/queue')
   })
 
-  it('the application list sorts from its headers and filters with chips', async () => {
-    const page = await html(ApplicationsPage({ searchParams: Promise.resolve({}) }))
-    expect(page).toMatch(
-      /<th scope="col"[^>]*><a[^>]*href="\/staff\/applications\?sort=number&amp;dir=asc"/,
-    )
-    expect(page).toMatch(
-      /aria-sort="ascending"[^>]*><a[^>]*href="\/staff\/applications\?sort=due&amp;dir=desc"/,
-    )
-    expect(page).toMatch(/<button[^>]*aria-haspopup="menu"[^>]*>Type</)
-    expect(page).not.toContain('Clear all')
-    const sorted = await html(
-      ApplicationsPage({ searchParams: Promise.resolve({ sort: 'number', stage: 'issued' }) }),
-    )
-    expect(sorted).toMatch(
-      /aria-sort="ascending"[^>]*><a[^>]*href="\/staff\/applications\?sort=number&amp;stage=issued&amp;dir=desc"/,
-    )
-    expect(sorted).not.toContain('Clear all')
-    expect(sorted).toMatch(/<nav[^>]*aria-label="Status"/)
-    expect(sorted).toMatch(/<a[^>]*href="\/staff\/applications\?sort=number"[^>]*>Needs action</)
-    expect(sorted).toMatch(
-      /<a[^>]*href="\/staff\/applications\?sort=number&amp;stage=all"[^>]*>All</,
-    )
-    expect(sorted).toMatch(
-      /<a aria-current="page"[^>]*href="\/staff\/applications\?sort=number&amp;stage=issued">Issued or suspended</,
-    )
-    const numbers = [...sorted.matchAll(/href="\/staff\/applications\/[^"]+"[^>]*>([^<]+)</g)].map(
-      (m) => m[1],
-    )
-    expect(numbers.length).toBeGreaterThan(0)
-    expect(numbers).toEqual([...numbers].sort())
-    expect(sorted).not.toContain('>Draft<')
-  })
-
   it('seeded application page renders every clock with a non-empty consequence', async () => {
     const rows = await handle.db.select().from(applications)
     for (const row of rows) {

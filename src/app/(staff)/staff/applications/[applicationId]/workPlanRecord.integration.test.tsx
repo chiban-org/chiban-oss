@@ -200,7 +200,7 @@ describe('the ends of the workflow', () => {
     expect(html).not.toContain('Print permit')
   })
 
-  it('an issued permit keeps its print links, which the PDF endpoints serve only while issued', async () => {
+  it('an issued permit offers its print links', async () => {
     expect(await page('BP-2025-0001')).toContain('Print permit')
   })
 })

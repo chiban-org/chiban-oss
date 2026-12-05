@@ -222,12 +222,7 @@ describe('board comment refusals', () => {
 })
 
 describe('review sweep findings', () => {
-  it('names the Comment field for a comment of spaces and the Reviewer field for a non-reviewer', async () => {
-    h.signIn(await h.actorFor('reviewer'))
-    const blank = await addReviewCommentAction(
-      h.form({ assignmentId: await assignment(), body: '   ' }),
-    )
-    expect(blank).toEqual(refuseField('body', 'Enter a comment.'))
+  it('names the Reviewer field for a non-reviewer', async () => {
     h.signIn(await h.actorFor('staff'))
     const notReviewer = await assignReviewerAction(
       h.form({

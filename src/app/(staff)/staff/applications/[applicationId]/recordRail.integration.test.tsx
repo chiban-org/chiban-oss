@@ -184,7 +184,10 @@ describe('deadlines above the fold', () => {
 
   it('keeps the status chip in the header only, not again in the phone status strip', async () => {
     const html = await page('BP-2026-0005')
-    expect(sectionOf(html, 'Status') ?? 'missing').not.toContain('data-status=')
+    const strip = sectionOf(html, 'Status')
+    expect(strip).not.toBeNull()
+    expect(strip).not.toContain('data-status=')
+    expect(html.slice(0, html.indexOf('</header>'))).toMatch(/<h1>[^<]*<\/h1><span data-status=/)
   })
 
   it('lists clocks overdue first and folds met and stopped clocks to one line', async () => {
