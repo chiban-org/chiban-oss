@@ -3,7 +3,11 @@ import { recomputeClockLength } from '@/features/clocks/recomputeForDeterminatio
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
 import { setActivePackForTest } from '@/features/packs/registry'
-import { applyRuleTransition } from '@/features/packs/ruleTransitions'
+import {
+  applyRuleTransition,
+  previewRuleTransition,
+  type RuleTransition,
+} from '@/features/packs/ruleTransitions'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   type LifecycleWorld,
@@ -14,10 +18,19 @@ import {
 } from '@/test/lifecycleFixtures'
 import { XX_SR_DECISION_KEY } from '@/test/packs/xx/lifecycleRules'
 import { DECISION_V2_BY_SWITCH } from '@/test/packs/xx/runnerEdgeVariants'
+import type { CivilDate } from '@/types/civilDate'
 import { ok } from '@/types/result'
 
 const signal = new AbortController().signal
 const SYSTEM = { kind: 'system', job: 'rules:migrate' } as const
+const TO_V2: RuleTransition = {
+  id: 'xx-decision-v2',
+  ruleKey: XX_SR_DECISION_KEY,
+  fromVersion: 1,
+  toVersion: 2,
+  policy: 'switch',
+  reason: 'Decision length now follows the silence switch',
+}
 const vote = (outcome: string, on: string) => ({
   outcome,
   voted_on: on,
@@ -68,21 +81,15 @@ describe('a reopened runner clock replaced by a recompute', () => {
   it('keeps its decision cycle and its case facts across a rule version switch', async () => {
     const reopened = await openDecisionClock()
     setActivePackForTest(DECISION_V2_BY_SWITCH)
-    const applied = await applyRuleTransition(
+    const previewed = await previewRuleTransition(
       handle.db,
-      SYSTEM,
-      {
-        id: 'xx-decision-v2',
-        ruleKey: XX_SR_DECISION_KEY,
-        fromVersion: 1,
-        toVersion: 2,
-        policy: 'switch',
-        reason: 'Decision length now follows the silence switch',
-      },
+      TO_V2,
+      '2027-03-02' as CivilDate,
       signal,
     )
-    expect(applied).toEqual(ok({ affected: 1 }))
+    expect(await applyRuleTransition(handle.db, SYSTEM, TO_V2, signal)).toEqual(ok({ affected: 1 }))
     const replaced = await openDecisionClock()
+    expect(previewed.affected.map((r) => r.newDue)).toEqual([replaced.computedDue])
     expect(replaced).toMatchObject({
       ruleVersion: 2,
       startedByEventSeq: reopened.startedByEventSeq,

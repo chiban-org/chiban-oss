@@ -69,7 +69,8 @@ async function recomputedDue(
   calendar: TownCalendar,
   signal: AbortSignal,
 ): Promise<CivilDate> {
-  const length = await resolveClockLength(tx, rule, facts, pack, signal)
+  const { factContext } = await replacementStart(tx, clock, signal)
+  const length = await resolveClockLength(tx, rule, facts, pack, signal, factContext)
   return computeRuleDue(
     rule,
     { unit: length.unit, value: length.value },
