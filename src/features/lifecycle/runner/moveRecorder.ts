@@ -1,0 +1,62 @@
+import { and, eq, isNull } from 'drizzle-orm'
+import type { Tx } from '@/db/client'
+import { boards } from '@/db/schema'
+import { isProjectParty } from '@/features/access/queries'
+import { hasCapability } from '@/features/authz/capabilities'
+import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
+import { type CaseRow, loadCaseRow } from '@/features/lifecycle/store/caseRow'
+import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
+import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
+import { ENDING_ROLES } from '@/features/portal/endApplication'
+import { deciderFits, type RecorderPath } from './moveChecks'
+import type { MoveInput } from './types'
+
+async function activeBoardKind(tx: Tx, boardId: string): Promise<string | null> {
+  const [board] = await tx
+    .select({ kind: boards.kind })
+    .from(boards)
+    .where(and(eq(boards.id, boardId), isNull(boards.archivedAt)))
+  return board?.kind ?? null
+}
+
+async function childEffectIsReal(tx: Tx, input: MoveInput): Promise<boolean> {
+  const via = input.via
+  if (via === undefined || (await loadCaseRow(tx, via.child)) === null) return false
+  return (await caseTransitionsFor(tx, via.child)).some((t) => t.id === via.childTransitionId)
+}
+
+async function staffMayRecord(
+  tx: Tx,
+  input: MoveInput,
+  t: LifecycleTransition,
+  signal: AbortSignal,
+): Promise<boolean> {
+  if (input.recordedBy.kind !== 'staff') return false
+  const capability = STEP_TYPES[t.action.type].capability
+  if (!(await hasCapability(tx, input.recordedBy.userId, capability, signal))) return false
+  const boardKind =
+    input.decidedBy.kind === 'body' ? await activeBoardKind(tx, input.decidedBy.boardId) : null
+  return deciderFits(t, input.decidedBy, boardKind, [])
+}
+
+export async function recorderAdmitted(
+  tx: Tx,
+  path: RecorderPath,
+  scope: { input: MoveInput; transition: LifecycleTransition; row: CaseRow },
+  signal: AbortSignal,
+): Promise<boolean> {
+  const { input, transition, row } = scope
+  if (path === 'system_by_law') return true
+  if (path === 'system_child') return await childEffectIsReal(tx, input)
+  if (path === 'staff') return await staffMayRecord(tx, input, transition, signal)
+  if (path === 'applicant' && input.recordedBy.kind === 'public' && row.projectId !== null) {
+    return await isProjectParty(
+      tx,
+      input.recordedBy,
+      row.projectId,
+      [...ENDING_ROLES.withdraw],
+      signal,
+    )
+  }
+  return false
+}
