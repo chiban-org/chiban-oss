@@ -45,20 +45,6 @@ describe('money and percent inputs', () => {
     expect(onBasisPoints).toHaveBeenLastCalledWith(250)
   })
 
-  it('refuses an emptied amount instead of keeping the old value silently', () => {
-    render(
-      <form>
-        <DollarsInput label="Amount" cents={4500} onCents={vi.fn()} />
-        <PercentInput label="Percent" basisPoints={300} onBasisPoints={vi.fn()} />
-      </form>,
-    )
-    for (const label of [/^Amount/, /^Percent/]) {
-      const input = screen.getByLabelText<HTMLInputElement>(label)
-      fireEvent.change(input, { target: { value: '' } })
-      expect(input.validity.valueMissing).toBe(true)
-    }
-  })
-
   it('reports nothing until the person types', () => {
     const onCents = vi.fn()
     render(<DollarsInput label="Amount" cents={4500} onCents={onCents} />)

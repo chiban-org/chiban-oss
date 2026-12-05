@@ -279,3 +279,17 @@ describe('board follow-up that only the NH pack models', () => {
     expect(withPackForTest(ME_PACK, () => incompleteVoteDenies())).toBe(false)
   })
 })
+
+describe('the Maine site plan hearing notice to abutters', () => {
+  it('is a town rule that leads from the site plan hearing notice', () => {
+    const rule = ME_PACK.manifest.rules.find((r) => r.key === 'town.sp.notice.abutters')
+    expect(rule).toMatchObject({
+      kind: 'notice_requirement',
+      label: 'Site plan hearing notice to abutters',
+      citation: { label: 'Town rule', url: null },
+      recipients: { roles: ['abutter_owner'] },
+      leadRuleKey: 'town.sp.hearing_notice',
+      stage: 'before_hearing',
+    })
+  })
+})

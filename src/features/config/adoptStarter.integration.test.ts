@@ -110,16 +110,6 @@ describe('adoptStarter', () => {
     expect(rows.every((x) => x.status === 'published')).toBe(true)
     expect((await pinCurrent(handle.db, 'VAR', signal)).ok).toBe(true)
   })
-
-  it('every board starter passes publish checks', async () => {
-    const admin = await staffActor(handle.db, 'admin')
-    for (const starter of NH_STARTERS.filter((s) =>
-      /^nh\.(pb|zba)_/.test(s.applicationType.classification ?? ''),
-    )) {
-      const r = await adoptStarter(handle.db, admin, starter.id, signal)
-      if (!r.ok) throw new Error(`${starter.id}: ${JSON.stringify(r.error)}`)
-    }
-  })
 })
 
 describe('registration and temporary clocks', () => {

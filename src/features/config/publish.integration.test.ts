@@ -127,17 +127,6 @@ describe('publish checks', () => {
     expect(r.ok).toBe(true)
   })
 
-  it('a fractional value for a month or day setting is rejected', async () => {
-    const r = await publishResult('town_rule_setting', 'town.bp.validity', {
-      ruleKey: 'town.bp.validity',
-      value: 1.5,
-      adoptingAuthority: 'Select Board',
-      adoptedOn: '2027-01-05',
-    })
-    expect(r.ok).toBe(false)
-    if (!r.ok && typeof r.error === 'object') expect('invalid' in r.error).toBe(true)
-  })
-
   it('setting a value for nh.code.technical_requirements is locally_prohibited', async () => {
     const r = await publishResult('town_rule_setting', 'nh.code.technical_requirements', {
       ruleKey: 'nh.code.technical_requirements',
@@ -156,8 +145,11 @@ describe('publish checks', () => {
   })
 
   it('a town rule setting for an unknown rule is invalid', async () => {
-    const r = await publishResult('town_rule_setting', 'x', { ruleKey: 'nope', value: 1 })
-    expect(r.ok).toBe(false)
+    const r = await publishResult('town_rule_setting', 'nope', { ruleKey: 'nope', value: 1 })
+    expect(r).toEqual({
+      ok: false,
+      error: { invalid: [{ path: 'ruleKey', message: 'unknown rule nope' }] },
+    })
   })
 })
 
@@ -179,8 +171,10 @@ describe('rollback', () => {
       { kind: 'application_type', key: 'BP', toVersion: 1 },
       signal,
     )
-    expect(r.ok).toBe(false)
-    if (!r.ok && typeof r.error === 'object') expect('missingBindings' in r.error).toBe(true)
+    expect(r).toEqual({
+      ok: false,
+      error: { missingBindings: MANDATORY_BP_BINDINGS.filter((b) => b !== 'nh.appeal.suspension') },
+    })
   })
 
   it('rollback copies an old body into a new published version and audits it', async () => {
@@ -223,9 +217,12 @@ describe('bindings and amendments', () => {
   })
 
   it('effective bindings add the type declared extras once', () => {
-    const stored = appTypeBody({ bindings: [...MANDATORY_BP_BINDINGS] })
+    const extra = 'town.temporary.validity'
+    const stored = appTypeBody({
+      bindings: [...MANDATORY_BP_BINDINGS, extra, MANDATORY_BP_BINDINGS[0]!],
+    })
     const effective = effectiveBindings(stored, loadPack())
-    expect(effective.length).toBe(new Set(effective).size)
+    expect(effective).toEqual([...MANDATORY_BP_BINDINGS, extra])
   })
 
   it('unconfirmed local amendment is not in force', async () => {

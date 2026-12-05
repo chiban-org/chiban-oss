@@ -1,4 +1,6 @@
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { users } from '@/db/schema'
 import { adoptStarter } from '@/features/config/adoptStarter'
 import {
   documentKindLabel,
@@ -74,8 +76,7 @@ describe('settings views', () => {
       signal,
     )
     const [rule] = await listKeysOfKind(handle.db, 'town_rule_setting', signal)
-    expect(rule?.label).not.toBeNull()
-    expect(rule?.label).not.toBe('town.bp.expiration')
+    expect(rule?.label).toBe('Building permit exercise-by date')
     expect(labelOfBody('town_rule_setting', { ruleKey: 'no.such.rule', value: 1 })).toBeNull()
     expect(labelOfBody('fee_schedule', { lines: [] })).toBeNull()
   })
@@ -85,11 +86,17 @@ describe('settings views', () => {
     await saveAndPublish(handle.db, admin, 'form', 'a-form', FORM_BODY)
     const published = await getEditorState(handle.db, 'form', 'a-form', signal)
     expect((published.body as { label: string }).label).toBe('Building permit form')
+    const [adminRow] = await handle.db
+      .select({ name: users.displayName })
+      .from(users)
+      .where(eq(users.id, admin.userId))
+    const adminName = adminRow?.name
+    expect(adminName).toEqual(expect.any(String))
     expect(published.versions).toMatchObject([
       {
         version: 1,
         status: 'published',
-        publishedBy: admin.userId.length > 0 ? expect.any(String) : '',
+        publishedBy: adminName,
       },
     ])
     await saveDraft(

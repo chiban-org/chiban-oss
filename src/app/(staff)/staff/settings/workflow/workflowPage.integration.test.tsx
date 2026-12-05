@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { applications, clocks } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
+import { errorCopy } from '@/server/actionRunner'
 import { type BoardWorld, boardTypeBody, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { staffActor } from '@/test/parcels'
@@ -135,7 +136,7 @@ describe('previewWorkflowAction', () => {
     const result = await actions.previewWorkflowAction(
       form({ kind: 'application_type', key: 'SPR', body: body(), ...sampleFields }, null),
     )
-    expect(result.ok).toBe(false)
+    expect(result).toEqual({ ok: false, error: errorCopy('csrf') })
   })
 
   it('is forbidden for staff without config.edit', async () => {
@@ -143,24 +144,34 @@ describe('previewWorkflowAction', () => {
     const result = await actions.previewWorkflowAction(
       form({ kind: 'application_type', key: 'SPR', body: body(), ...sampleFields }),
     )
-    expect(result.ok).toBe(false)
+    expect(result).toEqual({
+      ok: false,
+      error: errorCopy('forbidden'),
+      fieldErrors: { _form: 'You do not have permission to change configuration.' },
+    })
   })
 
-  it('rejects a bad body or a missing received date', async () => {
+  it('refuses a body that is not a workflow', async () => {
     state.actor = world.admin
-    expect(
-      (
-        await actions.previewWorkflowAction(
-          form({ kind: 'application_type', key: 'SPR', body: 'nope' }),
-        )
-      ).ok,
-    ).toBe(false)
-    expect(
-      (
-        await actions.previewWorkflowAction(
-          form({ kind: 'application_type', key: 'SPR', body: body() }),
-        )
-      ).ok,
-    ).toBe(false)
+    const result = await actions.previewWorkflowAction(
+      form({ kind: 'application_type', key: 'SPR', body: 'nope', ...sampleFields }),
+    )
+    expect(result).toEqual({
+      ok: false,
+      error: 'The settings could not be read. Reload the page and try again.',
+      fieldErrors: { body: 'The settings could not be read. Reload the page and try again.' },
+    })
+  })
+
+  it('refuses a preview without a received date', async () => {
+    state.actor = world.admin
+    const result = await actions.previewWorkflowAction(
+      form({ kind: 'application_type', key: 'SPR', body: body() }),
+    )
+    expect(result).toEqual({
+      ok: false,
+      error: 'Enter the received date.',
+      fieldErrors: { previewReceived: 'Enter the received date.' },
+    })
   })
 })

@@ -62,7 +62,10 @@ describe('a town value for a bounded clock', () => {
 
   it('refuses a value below the floor', async () => {
     const result = await publishValue(5)
-    expect(result.ok).toBe(false)
+    expect(result).toEqual({
+      ok: false,
+      error: { policyViolations: [{ ruleKey: RULE_KEY, error: 'below_minimum' }] },
+    })
     expect(await leadDays()).toBe(7)
   })
 

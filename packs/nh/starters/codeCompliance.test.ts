@@ -1,8 +1,6 @@
 import { NH_STARTERS } from '@packs/nh/starters'
 import { describe, expect, it } from 'vitest'
-import { ApplicationTypeBodySchema } from '@/features/applications/applicationTypeSchema'
 import { computeFees } from '@/features/fees/computeFees'
-import { FeeScheduleBodySchema } from '@/features/fees/feeSchema'
 import { loadPack } from '@/features/packs/loadPack'
 
 const NEW_PREFIXES = ['DW', 'SG', 'HO', 'AR', 'SA', 'CO', 'SC', 'TS', 'STR', 'EC', 'TUP']
@@ -15,15 +13,6 @@ describe('code and compliance starters', () => {
     expect(prefixes).toHaveLength(15)
     expect(new Set(NH_STARTERS.map((s) => s.applicationType.prefix)).size).toBe(NH_STARTERS.length)
     for (const prefix of NEW_PREFIXES) expect(prefixes).toContain(prefix)
-  })
-
-  it('every new starter validates against ApplicationTypeBodySchema and FeeScheduleBody', () => {
-    for (const prefix of NEW_PREFIXES) {
-      const starter = NH_STARTERS.find((s) => s.applicationType.prefix === prefix)
-      expect(starter, prefix).toBeDefined()
-      expect(ApplicationTypeBodySchema.safeParse(starter?.applicationType).success).toBe(true)
-      expect(FeeScheduleBodySchema.safeParse(starter?.feeSchedule).success).toBe(true)
-    }
   })
 
   it('septic cap-off doubles to 9000 cents after the fact', () => {

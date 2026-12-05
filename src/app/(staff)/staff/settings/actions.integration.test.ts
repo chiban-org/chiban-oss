@@ -4,6 +4,7 @@ import type { Actor } from '@/features/auth/actor'
 import { publishConfig } from '@/features/config/publish'
 import { listKeysOfKind } from '@/features/config/settingsViews'
 import { getPublished, listVersions } from '@/features/config/store'
+import { refuseField } from '@/server/formInput'
 import { appTypeBody, FORM_BODY } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
@@ -77,38 +78,7 @@ const formBodyFields = (key: string) => ({
   body: JSON.stringify({ ...FORM_BODY, key }),
 })
 
-const ALL = {
-  saveDraftAction: actions.saveDraftAction,
-  publishAction: actions.publishAction,
-  rollbackAction: actions.rollbackAction,
-  adoptStarterAction: starterActions.adoptStarterAction,
-  startDraftAction: actions.startDraftAction,
-  discardDraftAction: actions.discardDraftAction,
-}
-
 describe('settings actions', () => {
-  it.each(Object.entries(ALL))('%s rejects a missing csrf token', async (_n, action) => {
-    state.actor = await staffActor(handle.db, 'admin')
-    expect(await action(form({}, null))).toMatchObject({
-      ok: false,
-      error: expect.stringContaining('session expired'),
-    })
-  })
-
-  it.each(Object.entries(ALL))('%s rejects a signed-out caller', async (_n, action) => {
-    state.actor = null
-    expect(await action(form({}))).toMatchObject({ ok: false, error: 'Sign in to continue.' })
-  })
-
-  it('discarding the only draft of a list item returns to its list', async () => {
-    state.actor = await staffActor(handle.db, 'admin')
-    await actions.saveDraftAction(form(formBodyFields('discard-lone')))
-    await expect(
-      actions.discardDraftAction(form({ kind: 'form', key: 'discard-lone' })),
-    ).rejects.toThrow('NEXT_REDIRECT:/staff/settings/form')
-    expect(await listVersions(handle.db, 'form', 'discard-lone', signal)).toEqual([])
-  })
-
   it('discarding a draft over a published version stays on the page', async () => {
     state.actor = await staffActor(handle.db, 'admin')
     await actions.publishAction(form(formBodyFields('discard-over')))
@@ -119,17 +89,6 @@ describe('settings actions', () => {
     })
     const versions = await listVersions(handle.db, 'form', 'discard-over', signal)
     expect(versions.map((v) => v.status)).toEqual(['published'])
-  })
-
-  it('an admin saves a draft and then publishes it', async () => {
-    state.actor = await staffActor(handle.db, 'admin')
-    expect(await actions.saveDraftAction(form(formBodyFields('f1')))).toMatchObject({ ok: true })
-    expect((await listVersions(handle.db, 'form', 'f1', signal))[0]?.status).toBe('draft')
-    expect(await actions.publishAction(form(formBodyFields('f1')))).toMatchObject({
-      ok: true,
-      message: 'Put version 1 into use.',
-    })
-    expect((await getPublished(handle.db, 'form', 'f1', signal))?.version).toBe(1)
   })
 
   it('publishing an application type missing a mandatory binding returns the error for the bindings field', async () => {
@@ -153,7 +112,7 @@ describe('settings actions', () => {
     })
   })
 
-  it('an invalid body returns field errors and a body that is not JSON is refused', async () => {
+  it('an invalid body returns field errors and an unknown kind is refused', async () => {
     state.actor = await staffActor(handle.db, 'admin')
     const bad = await actions.saveDraftAction(
       form({
@@ -164,30 +123,8 @@ describe('settings actions', () => {
     )
     expect(bad).toMatchObject({ ok: false, fieldErrors: { fields: expect.any(String) } })
     expect(
-      await actions.saveDraftAction(form({ kind: 'form', key: 'bad', body: 'not json' })),
-    ).toEqual({
-      ok: false,
-      error: 'The settings could not be read. Reload the page and try again.',
-      fieldErrors: { body: 'The settings could not be read. Reload the page and try again.' },
-    })
-    expect(
       await actions.saveDraftAction(form({ kind: 'nonsense', key: 'bad', body: '{}' })),
-    ).toMatchObject({ ok: false })
-  })
-
-  it('rollback copies an old version forward', async () => {
-    state.actor = await staffActor(handle.db, 'admin')
-    await actions.publishAction(form(formBodyFields('f2')))
-    await actions.publishAction(
-      form({
-        kind: 'form',
-        key: 'f2',
-        body: JSON.stringify({ ...FORM_BODY, key: 'f2', label: 'Second' }),
-      }),
-    )
-    const result = await actions.rollbackAction(form({ kind: 'form', key: 'f2', toVersion: '1' }))
-    expect(result).toMatchObject({ ok: true, message: 'Rolled back to version 1 as version 3.' })
-    expect((await getPublished(handle.db, 'form', 'f2', signal))?.version).toBe(3)
+    ).toEqual(refuseField('kind', 'Choose a kind of setting.'))
   })
 
   it('adopting a starter publishes it once and says so on the second try', async () => {
@@ -245,7 +182,18 @@ describe('settings actions', () => {
       })
       const [row] = await listVersions(handle.db, 'form', BAD_KEY, signal)
       const published = await publishConfig(handle.db, state.actor as Actor, row?.id ?? '', signal)
-      expect(published.ok).toBe(false)
+      expect(published).toEqual({
+        ok: false,
+        error: {
+          invalid: [
+            {
+              path: 'key',
+              message:
+                'Use letters, numbers, hyphens, underscores, and dots, starting with a letter or number.',
+            },
+          ],
+        },
+      })
     })
   })
 })

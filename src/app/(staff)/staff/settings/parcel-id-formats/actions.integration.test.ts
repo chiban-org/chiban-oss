@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { refuseField } from '@/server/formInput'
 import { makeParcel } from '@/test/parcels'
 import { actionHarness } from '@/test/testHarness/actions'
 
@@ -36,7 +37,12 @@ describe('parcel ID format actions', () => {
     const refused = await addFormatAction(
       h.form({ key: 'Town PID', label: 'Town', kind: 'free_text' }),
     )
-    expect(refused.ok).toBe(false)
+    expect(refused).toEqual(
+      refuseField(
+        'key',
+        'Use 2 to 32 lowercase letters, digits or underscores, starting with a letter.',
+      ),
+    )
   })
 
   it('explains in plain words why a used format cannot be narrowed or deleted', async () => {
