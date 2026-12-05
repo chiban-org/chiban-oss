@@ -102,6 +102,8 @@ async function sampleContext(
     state: 'draft',
     substep: null,
     rowVersion: 1,
+    lifecycleKey: null,
+    lifecycleVersion: null,
     facts,
     values: {},
     typeBody: body,

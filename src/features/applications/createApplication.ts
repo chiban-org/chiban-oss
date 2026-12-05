@@ -10,6 +10,7 @@ import { checkApplicationType } from '@/features/config/publishChecks'
 import { getVersion } from '@/features/config/store'
 import { activeHoldFor } from '@/features/enforcement/holdReads'
 import { intakeOpenNow } from '@/features/localOptions/settings'
+import { lifecycleForClassification } from '@/features/lifecycle/pinnedLifecycle'
 import { loadPack } from '@/features/packs/loadPack'
 import { linkRecordToParcel } from '@/features/parcels/recordLinks'
 import { hasFullRecordAccess, isActiveParty } from '@/features/projects/access'
@@ -71,6 +72,10 @@ export async function createApplication(
     if (!(await intakeOpenNow(tx, typeBody.classification, signal))) {
       return err('not_published')
     }
+    const lifecycle =
+      typeBody.classification === undefined
+        ? null
+        : lifecycleForClassification(loadPack(), typeBody.classification)
     const prefix = typeBody.prefix
     const number = await nextNumber(tx, prefix, year)
     const [created] = await tx
@@ -80,6 +85,8 @@ export async function createApplication(
         number,
         applicationTypeKey: input.applicationTypeKey,
         configPins: pins.value,
+        lifecycleKey: lifecycle?.key ?? null,
+        lifecycleVersion: lifecycle?.version ?? null,
         createdBy: actor.userId,
       })
       .returning({ id: applications.id })

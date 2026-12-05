@@ -1,4 +1,4 @@
-import { and, eq, inArray, lt } from 'drizzle-orm'
+import { and, eq, inArray, isNull, lt } from 'drizzle-orm'
 import { JOB_NAMES } from '@/constants/jobNames'
 import type { Tx } from '@/db/client'
 import { applications, clocks, decisionNotices } from '@/db/schema'
@@ -240,7 +240,13 @@ export async function fireAutomaticOutcomes(
     .select({ clock: clocks, state: applications.state })
     .from(clocks)
     .innerJoin(applications, eq(applications.id, clocks.applicationId))
-    .where(and(inArray(clocks.status, [...OPEN_CLOCK]), lt(clocks.currentDue, today)))
+    .where(
+      and(
+        inArray(clocks.status, [...OPEN_CLOCK]),
+        lt(clocks.currentDue, today),
+        isNull(applications.lifecycleKey),
+      ),
+    )
   for (const listed of past) {
     await considerClock(tx, listed, today, sweep, (found) => fire(tx, found, signal))
   }

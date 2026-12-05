@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import type { DbOrTx, Tx } from '@/db/client'
 import { applications } from '@/db/schema'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
@@ -131,6 +132,12 @@ async function auditDeferredFees(
   )
 }
 
+function coreTransitionRefused(app: ApplicationContext, to: CoreState): boolean {
+  const portalDraftDeletion = app.state === PRE_FILING_STATE && to === 'withdrawn'
+  if (app.lifecycleKey !== null && !portalDraftDeletion) return true
+  return !isTransitionAllowed(app.state, to, app.typeBody.workflow)
+}
+
 export async function applyTransition(
   tx: Tx,
   actor: AnyActor,
@@ -147,8 +154,7 @@ export async function applyTransition(
   const app = await loadApplicationContext(tx, input.applicationId, signal)
   if (app === null) return err('not_found')
   if (app.rowVersion !== input.expectedRowVersion) return err('stale_version')
-  if (!isTransitionAllowed(app.state, input.to, app.typeBody.workflow))
-    return err('invalid_transition')
+  if (coreTransitionRefused(app, input.to)) return err('invalid_transition')
   const today = input.onDate ?? (await townToday(tx, now, signal))
   const hold = await holdChecks(tx, app, input, signal)
   if (hold.issuanceHeld) return err('parcel_held')

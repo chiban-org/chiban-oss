@@ -1,6 +1,8 @@
+import { sql } from 'drizzle-orm'
 import {
   bigserial,
   boolean,
+  check,
   date,
   index,
   integer,
@@ -66,6 +68,8 @@ export const applications = pgTable(
     state: text('state').notNull().default('draft'),
     substep: text('substep'),
     rowVersion: integer('row_version').notNull().default(1),
+    lifecycleKey: text('lifecycle_key'),
+    lifecycleVersion: integer('lifecycle_version'),
     values: jsonb('values').notNull().default({}),
     facts: jsonb('facts').notNull().default({}),
     receivedDate: date('received_date', { mode: 'string' }),
@@ -86,6 +90,7 @@ export const applications = pgTable(
     index('applications_project_idx').on(t.projectId),
     index('applications_state_idx').on(t.state),
     index('applications_responsible_idx').on(t.responsibleUserId),
+    check('applications_lifecycle_pin_check', sql`(${t.lifecycleKey} is null) = (${t.lifecycleVersion} is null)`),
   ],
 )
 

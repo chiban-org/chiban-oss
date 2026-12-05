@@ -95,7 +95,13 @@ export async function expireLapsedPermits(
     .select({ clock: clocks, state: applications.state, rowVersion: applications.rowVersion })
     .from(clocks)
     .innerJoin(applications, eq(applications.id, clocks.applicationId))
-    .where(and(eq(clocks.status, 'running'), lt(clocks.currentDue, today)))
+    .where(
+      and(
+        eq(clocks.status, 'running'),
+        lt(clocks.currentDue, today),
+        isNull(applications.lifecycleKey),
+      ),
+    )
   const failures: string[] = []
   for (const { clock, state, rowVersion } of past) {
     const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
