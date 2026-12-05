@@ -35,13 +35,13 @@ export async function submitCounterIntake(
   actor: Actor,
   input: SubmitIntakeInput,
   signal: AbortSignal,
-): Promise<Result<{ state: 'submitted' }, SubmitIntakeError>> {
+): Promise<Result<{ state: string }, SubmitIntakeError>> {
   signal.throwIfAborted()
   const { now = new Date(), store = getObjectStore() } = input
   if (!(await mayUseCounter(db, actor, signal))) return err('forbidden')
   if (!input.signedOnPaper) return err('paper_attestation_required')
   const recordedBy = (await userName(db, actor.userId)) ?? 'Town staff'
-  return await transactionResult<{ state: 'submitted' }, SubmitIntakeError>(db, async (tx) => {
+  return await transactionResult<{ state: string }, SubmitIntakeError>(db, async (tx) => {
     await lockClosuresShared(tx)
     await lockApplication(tx, input.applicationId)
     const values = await draftValues(tx, input.applicationId)

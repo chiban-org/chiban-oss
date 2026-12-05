@@ -1,0 +1,12 @@
+## Transitions
+take_up | lodged | before_land_board | none | staff_action | 2027-01-15 | person
+grant_by_silence | before_land_board | granted_by_silence | grant | staff_action | 2027-02-14 | operation_of_law
+## Events
+received | 2027-01-04 | reserved
+completed | 2027-01-15 | reserved
+xx.review_opened | 2027-01-15 | transition
+decided | 2027-02-14 | reserved
+xx.granted_by_silence | 2027-02-14 | transition
+## Clocks
+xx.sr.court_window | 2027-02-14 | 2027-03-16 | none | 2027-03-16 | running | none
+xx.sr.decision | 2027-01-15 | 2027-02-15 | 2027-02-14 | 2027-02-15 | lapsed | none

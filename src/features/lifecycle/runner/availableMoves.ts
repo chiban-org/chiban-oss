@@ -1,0 +1,83 @@
+import type { DbOrTx } from '@/db/client'
+import { isProjectParty } from '@/features/access/queries'
+import type { Actor } from '@/features/auth/actor'
+import { hasCapability } from '@/features/authz/capabilities'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
+import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
+import type { StepAction } from '@/features/lifecycle/steps/params'
+import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
+import { type CaseRow, loadCaseRow } from '@/features/lifecycle/store/caseRow'
+import { loadPack } from '@/features/packs/loadPack'
+import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
+import { ENDING_ROLES } from '@/features/portal/endApplication'
+import { admissibleRange, type DateRange } from './dateRange'
+import type { AvailableMove } from './types'
+
+function listedFrom(t: LifecycleTransition, state: string): boolean {
+  return [t.from].flat().includes(state)
+}
+
+function switchedOn(t: LifecycleTransition): boolean {
+  if (t.requiresSwitch === undefined) return true
+  return (loadPack().switches ?? []).some((s) => s.key === t.requiresSwitch && s.default)
+}
+
+function toMove(t: LifecycleTransition, range: DateRange): AvailableMove {
+  const def = STEP_TYPES[t.action.type]
+  const action = t.action as StepAction
+  return {
+    transitionKey: t.key,
+    label: t.label,
+    stepType: t.action.type,
+    outcomes: def.outcomes(action),
+    fields: def.fields(action),
+    dateKey: def.dateKey,
+    earliestOn: range.earliestOn,
+    latestOn: range.latestOn,
+    conditional: t.when !== undefined,
+  }
+}
+
+async function viewerMay(
+  db: DbOrTx,
+  viewer: Actor,
+  row: CaseRow,
+  signal: AbortSignal,
+): Promise<(t: LifecycleTransition) => Promise<boolean>> {
+  if (viewer.kind === 'staff') {
+    return async (t) =>
+      await hasCapability(db, viewer.userId, STEP_TYPES[t.action.type].capability, signal)
+  }
+  const party =
+    row.projectId !== null &&
+    (await isProjectParty(db, viewer, row.projectId, [...ENDING_ROLES.withdraw], signal))
+  return (t) => Promise.resolve(party && t.actors.includes('applicant'))
+}
+
+export async function availableMoves(
+  db: DbOrTx,
+  ref: CaseRef,
+  viewer: Actor,
+  signal: AbortSignal,
+  now: Date = new Date(),
+): Promise<AvailableMove[]> {
+  const row = await loadCaseRow(db, ref)
+  if (
+    row === null ||
+    row.lifecycleKey === null ||
+    row.lifecycleVersion === null ||
+    row.state === PRE_FILING_STATE
+  ) {
+    return []
+  }
+  const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
+  const range = await admissibleRange(db, ref, now, signal)
+  const may = await viewerMay(db, viewer, row, signal)
+  const moves: AvailableMove[] = []
+  for (const t of lifecycle.transitions) {
+    if (!listedFrom(t, row.state) || t.operationOfLaw !== undefined || !switchedOn(t)) continue
+    if (await may(t)) moves.push(toMove(t, range))
+  }
+  return moves
+}

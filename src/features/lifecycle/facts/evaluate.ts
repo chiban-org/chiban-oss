@@ -53,3 +53,5 @@ export function evaluateCondition(ctx: FactContext, cond: OnlyWhen): boolean {
   const list = Array.isArray(cond) ? cond : [cond]
   return list.every((c) => conditionHolds(ctx, c))
 }
+
+export { loadFactContext } from './loadContext'

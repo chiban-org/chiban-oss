@@ -20,6 +20,7 @@ import {
   validateSubmission,
 } from '@/features/forms/validateSubmission'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { openCase } from '@/features/lifecycle/runner/openCase'
 import { captureLocalOptions } from '@/features/localOptions/snapshot'
 import { queueForParties } from '@/features/notifications/queue'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -91,6 +92,45 @@ async function heldAfterLock(tx: Tx, applicationId: string, signal: AbortSignal)
   return await holdBlocksApplication(tx, applicationId, signal)
 }
 
+async function fileApplication(
+  tx: Tx,
+  actor: Actor,
+  app: ApplicationContext,
+  filing: { today: CivilDate; cutover: boolean },
+  signal: AbortSignal,
+  now: Date,
+): Promise<Result<{ state: string }, SubmitError>> {
+  if (app.lifecycleKey !== null) {
+    const opened = await openCase(
+      tx,
+      actor,
+      {
+        case: { kind: 'application', id: app.id },
+        onDate: filing.today,
+        expectedRowVersion: app.rowVersion,
+      },
+      signal,
+      now,
+    )
+    return opened.ok ? ok({ state: opened.value.state }) : err('invalid_transition')
+  }
+  const moved = await applyTransition(
+    tx,
+    actor,
+    {
+      applicationId: app.id,
+      to: 'submitted',
+      expectedRowVersion: app.rowVersion,
+      onDate: filing.today,
+      ...(filing.cutover ? { cutover: true } : {}),
+    },
+    signal,
+    now,
+  )
+  if (!moved.ok) return err(typeof moved.error === 'object' ? moved.error : 'invalid_transition')
+  return ok({ state: moved.value.state })
+}
+
 export async function submitApplication(
   db: DbOrTx,
   actor: Actor,
@@ -104,7 +144,7 @@ export async function submitApplication(
   signal: AbortSignal,
   now: Date = new Date(),
   store: ObjectStore = getObjectStore(),
-): Promise<Result<{ state: 'submitted' }, SubmitError>> {
+): Promise<Result<{ state: string }, SubmitError>> {
   signal.throwIfAborted()
   const app = await loadApplicationContext(db, input.applicationId, signal)
   if (app === null) return err('not_found')
@@ -128,7 +168,7 @@ export async function submitApplication(
     ? checked.value.values
     : keepStaffOnlyValues(formBody, app.values, checked.value.values)
   const facts = staff ? checked.value.facts : extractFacts(formBody, values)
-  return await transactionResult<{ state: 'submitted' }, SubmitError>(db, async (tx) => {
+  return await transactionResult<{ state: string }, SubmitError>(db, async (tx) => {
     await lockClosuresShared(tx)
     if (cutover === undefined && (await heldAfterLock(tx, app.id, signal))) {
       return err('parcel_held')
@@ -145,22 +185,15 @@ export async function submitApplication(
       statementSha256,
     })
     await captureLocalOptions(tx, input.applicationId, signal)
-    const moved = await applyTransition(
+    const moved = await fileApplication(
       tx,
       actor,
-      {
-        applicationId: input.applicationId,
-        to: 'submitted',
-        expectedRowVersion: app.rowVersion,
-        onDate: today,
-        ...(cutover === undefined ? {} : { cutover: true }),
-      },
+      app,
+      { today, cutover: cutover !== undefined },
       signal,
       now,
     )
-    if (!moved.ok) {
-      return err(typeof moved.error === 'object' ? moved.error : 'invalid_transition')
-    }
+    if (!moved.ok) return err(moved.error)
     await captureSnapshot(tx, input.applicationId, 'submission', actor, signal, store, now)
     if (cutover === undefined) {
       await queueForParties(
@@ -169,7 +202,7 @@ export async function submitApplication(
         signal,
       )
     }
-    return ok({ state: 'submitted' })
+    return ok({ state: moved.value.state })
   })
 }
 

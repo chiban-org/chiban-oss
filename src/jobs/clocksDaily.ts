@@ -10,6 +10,7 @@ import {
 import { transitionApplication } from '@/features/applications/transition'
 import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
 import { clockApplicationId } from '@/features/clocks/clockOwner'
+import { sweepLifecycleOutcomes } from '@/features/lifecycle/runner/sweep'
 import {
   isActionDue,
   noticeOverdueClocks,
@@ -193,14 +194,21 @@ export const clocksDailyJob = defineJob<DailyPayload>({
     const today = payload.today ?? (await townToday(ctx.db, new Date(), ctx.signal))
     const overdue = await markOverdue(ctx.db, today)
     const refusal = await fireAutomaticOutcomes(ctx.db, today, ctx.signal)
+    const lifecycle = await sweepLifecycleOutcomes(ctx.db, today, ctx.signal)
     const defaults = await enterDefaultFinalOrders(ctx.db, today, ctx.signal)
     await markUnrecordedVoid(ctx.db, today, ctx.signal)
     await noticeOverdueClocks(ctx.db, overdue, ctx.signal)
     await warnClocksDueSoon(ctx.db, today, ctx.signal)
     const failures = await expireLapsedPermits(ctx.db, today, ctx.signal)
     logSweepLists(refusal)
+    if (lifecycle.noOutcome.length > 0) {
+      log.info(`[clocks.daily] lifecycle no outcome: ${lifecycle.noOutcome.join(', ')}`)
+    }
     if (refusal.failures.length > 0) {
       return failKeepingWrites(`refusal failed: ${refusal.failures.join('; ')}`)
+    }
+    if (lifecycle.failures.length > 0) {
+      return failKeepingWrites(`lifecycle outcome failed: ${lifecycle.failures.join('; ')}`)
     }
     if (defaults.failures.length > 0) {
       return failKeepingWrites(`citation default failed: ${defaults.failures.join('; ')}`)

@@ -1,0 +1,16 @@
+## Transitions
+take_up | lodged | before_land_board | none | staff_action | 2027-01-15 | person
+decide | before_land_board | land_board_granted | grant | body_vote | 2027-02-10 | body
+reconsider | land_board_granted | before_land_board | reopen | body_vote | 2027-03-01 | body
+decide | before_land_board | turned_down | deny | body_vote | 2027-03-18 | body
+## Events
+received | 2027-01-04 | reserved
+completed | 2027-01-15 | reserved
+xx.review_opened | 2027-01-15 | transition
+decided | 2027-02-10 | reserved
+xx.review_opened | 2027-03-01 | transition
+decided | 2027-03-18 | reserved
+## Clocks
+xx.sr.decision | 2027-01-15 | 2027-02-15 | 2027-02-14 | 2027-02-15 | met | 2027-02-10
+xx.sr.decision | 2027-03-01 | 2027-03-31 | none | 2027-03-31 | met | 2027-03-18
+xx.sr.record_grant | 2027-02-10 | 2027-05-11 | none | 2027-05-11 | running | none
