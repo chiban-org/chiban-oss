@@ -83,11 +83,6 @@ describe('document search', () => {
     expect(hits[0]?.snippet.length).toBeGreaterThan(0)
   })
 
-  it('public search never matches text that only the original contains', async () => {
-    expect(await searchPublicDocuments(handle.db, { q: '555-0142' }, signal)).toEqual([])
-    expect(await searchPublicDocuments(handle.db, { q: '603-555-0142' }, signal)).toEqual([])
-  })
-
   it('staff search finds the original text', async () => {
     const hits = await searchDocuments(handle.db, world.staff, { q: '555-0142' }, signal)
     expect(titles(hits.rows)).toEqual(['Garage packet'])

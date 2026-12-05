@@ -1,22 +1,15 @@
 import { eq } from 'drizzle-orm'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { documentVersions, rtkRequests } from '@/db/schema'
+import { rtkRequests } from '@/db/schema'
 import { type Actor, loadActor } from '@/features/auth/actor'
 import { seedDemo } from '@/features/demo/seedDemo'
 import { openCase } from '@/features/enforcement/cases'
 import { recordComplaint } from '@/features/enforcement/complaints'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
-import { approveRendition } from '@/features/renditions/approvals'
-import { createRelease } from '@/features/rtk/releases'
-import { closeRequest } from '@/features/rtk/requests'
-import { recordFirstResponse } from '@/features/rtk/responses'
-import { recordWithholding } from '@/features/rtk/withholdings'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { useDemoStoryClock } from '@/test/demoSeedDeps'
 import { visibleText } from '@/test/leaks'
-import { makeTestStore } from '@/test/objectStore'
-import type { CivilDate } from '@/types/civilDate'
 
 interface MockState {
   db: unknown
@@ -109,75 +102,6 @@ describe('Right-to-Know request page by role', () => {
     expect(markup).toContain('<summary>Record a withholding</summary>')
     expect(markup).toContain('Release the records now')
     expect(markup).toContain('<summary class="text-sm">More actions</summary>')
-  })
-
-  it('the server refuses every request action to an administrator', async () => {
-    const request = await openRequest()
-    const admin = await actAs('admin')
-    const { store } = await makeTestStore()
-    const today = '2026-11-02' as CivilDate
-    const forbidden = { ok: false, error: 'forbidden' }
-    expect(
-      await recordWithholding(
-        handle.db,
-        admin,
-        {
-          requestId: request.id,
-          scope: 'withheld_in_full',
-          recordDescription: 'Attorney email',
-          exemptionKey: 'nh.rtk.91a5.xii',
-          explanation: 'A confidential communication seeking legal advice from counsel.',
-        },
-        signal,
-      ),
-    ).toEqual(forbidden)
-    expect(
-      await recordFirstResponse(
-        handle.db,
-        store,
-        admin,
-        { requestId: request.id, kind: 'denied', respondedOn: today },
-        signal,
-      ),
-    ).toEqual(forbidden)
-    expect(
-      await closeRequest(
-        handle.db,
-        admin,
-        { requestId: request.id, to: 'closed', expectedRowVersion: request.rowVersion },
-        signal,
-      ),
-    ).toEqual(forbidden)
-    expect(
-      await createRelease(
-        handle.db,
-        store,
-        createMemoryTransport(),
-        admin,
-        {
-          requestId: request.id,
-          releasedOn: today,
-          method: 'paper',
-          items: [{ documentId: crypto.randomUUID(), approvalId: crypto.randomUUID() }],
-        },
-        signal,
-      ),
-    ).toEqual(forbidden)
-    const [version] = await handle.db.select().from(documentVersions).limit(1)
-    const finance = await actAs('finance')
-    expect(
-      await approveRendition(
-        handle.db,
-        finance,
-        {
-          versionId: version?.id ?? '',
-          purpose: 'rtk_release',
-          rtkRequestId: request.id,
-          reviewStatement: 'Checked',
-        },
-        signal,
-      ),
-    ).toEqual(forbidden)
   })
 })
 

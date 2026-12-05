@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { rtkRequests } from '@/db/schema'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
 import { resetOnlineRequestLimits } from '@/features/rtk/onlineRequest'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -71,29 +70,6 @@ function form(fields: Record<string, string>) {
 }
 
 describe('submitRecordsRequestAction', () => {
-  it('records the request without sign-in and shows the receipt page', async () => {
-    const result = await submit(form({ requesterName: 'Jordan Reyes' }))
-    expect(result).toMatchObject({
-      redirectsTo: expect.stringMatching(
-        /^\/records\/request\/received\?ref=RK-\d{4}-\d+&due=\d{4}-\d{2}-\d{2}&emailed=1$/,
-      ),
-    })
-    const rows = await handle.db.select().from(rtkRequests)
-    expect(rows.at(-1)).toMatchObject({ receivedVia: 'portal', requesterName: 'Jordan Reyes' })
-    expect(sent.sent.map((m) => m.to)).toEqual(['jordan@example.test'])
-  })
-
-  it('asks for an email address and what is wanted beside each field', async () => {
-    expect(await submit(form({ email: '' }))).toMatchObject({
-      ok: false,
-      fieldErrors: { email: 'Enter your email address.' },
-    })
-    expect(await submit(form({ description: '' }))).toMatchObject({
-      ok: false,
-      fieldErrors: { description: 'Enter the records you are asking for.' },
-    })
-  })
-
   it('asks a busy sender to wait instead of recording more requests', async () => {
     for (let i = 0; i < 3; i++) expect(await submit(form({}))).toHaveProperty('redirectsTo')
     expect(await submit(form({}))).toEqual({

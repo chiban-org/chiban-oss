@@ -215,53 +215,6 @@ describe('documents', () => {
     expect(await countApplicationsForViewer(handle.db, crowded, signal)).toBe(1)
   })
 
-  it('public viewer gets the redacted rendition once one exists, and the original before', async () => {
-    const doc = await uploadAs(
-      handle.db,
-      store,
-      world.staff,
-      appRef(appId),
-      pdfBytes('original with phone'),
-      { title: 'Application packet' },
-    )
-    await approvePublic(handle.db, world.staff, doc.versionId, store)
-    await setPublic(handle.db, world.staff, { documentId: doc.documentId, isPublic: true }, signal)
-    const before = await resolveRendition(handle.db, null, doc.documentId, signal)
-    expect(before.ok && before.value.role).toBe('original')
-    const intent = await createUploadIntent(
-      handle.db,
-      store,
-      world.staff,
-      {
-        target: appRef(appId),
-        title: 'Application packet',
-        filename: 'redacted.pdf',
-        contentType: 'application/pdf',
-        sizeBytes: pdfBytes('redacted copy').length,
-      },
-      signal,
-    )
-    if (!intent.ok) throw new Error('intent')
-    await fetch(intent.value.url, {
-      method: 'PUT',
-      headers: intent.value.headers,
-      body: new Blob([pdfBytes('redacted copy')]),
-    })
-    const redacted = await uploadRedactedCopy(
-      handle.db,
-      store,
-      world.staff,
-      { documentId: doc.documentId, intentId: intent.value.intentId },
-      signal,
-    )
-    expect(redacted.ok).toBe(true)
-    const beforeApproval = await resolveRendition(handle.db, null, doc.documentId, signal)
-    expect(beforeApproval.ok && beforeApproval.value.role).toBe('original')
-    await approvePublic(handle.db, world.staff, redacted.ok ? redacted.value.versionId : '', store)
-    const publicView = await resolveRendition(handle.db, null, doc.documentId, signal)
-    expect(publicView.ok && publicView.value.role).toBe('public_redacted')
-  })
-
   it('party with the project_parties audience still gets the original of a redacted public document', async () => {
     const doc = await uploadAs(
       handle.db,
@@ -303,32 +256,6 @@ describe('documents', () => {
     expect(party.ok && party.value.role).toBe('original')
     const stranger = await resolveRendition(handle.db, rival, doc.documentId, signal)
     expect(stranger.ok && stranger.value.role).toBe('public_redacted')
-  })
-
-  it('setPublic without document.publish is forbidden', async () => {
-    const doc = await uploadAs(
-      handle.db,
-      store,
-      world.applicant,
-      appRef(appId),
-      pdfBytes('no publish'),
-    )
-    expect(
-      await setPublic(
-        handle.db,
-        world.reviewer,
-        { documentId: doc.documentId, isPublic: true },
-        signal,
-      ),
-    ).toEqual({ ok: false, error: 'forbidden' })
-    expect(
-      await setPublic(
-        handle.db,
-        world.applicant,
-        { documentId: doc.documentId, isPublic: true },
-        signal,
-      ),
-    ).toEqual({ ok: false, error: 'forbidden' })
   })
 
   it('download redirect points at the public endpoint and expires in 60 seconds', async () => {

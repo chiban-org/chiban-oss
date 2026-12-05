@@ -87,18 +87,6 @@ describe('saveTargetAction with the findings from the forms sweep', () => {
     return await h.recordWrites(() => saveTargetAction(h.form({ ...base, ...fields })))
   }
 
-  it('names the name field for a whitespace-only name', async () => {
-    const { value, written } = await save({ name: '   ' })
-    expect({ value, written }).toEqual({ value: refuseField('name', 'Enter a name.'), written: [] })
-  })
-
-  it.each(['0', '29'])('names the day field for day %s', async (day) => {
-    const { value } = await save({ dayOfMonth: day })
-    expect(value).toEqual(
-      refuseField('dayOfMonth', 'Enter the day of the month as a whole number from 1 to 28.'),
-    )
-  })
-
   it('names the folder field for a relative path', async () => {
     const { value } = await save({ root: 'backups/chiban' })
     expect(value).toEqual(

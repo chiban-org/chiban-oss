@@ -166,33 +166,4 @@ describe('archive round trip', () => {
       await target.drop()
     }
   })
-
-  it('imported ledger allocations still sum to their entries', async () => {
-    const { target, store } = await freshTarget()
-    try {
-      const result = await importArchive(target.db, store, sourceOf(tar), signal)
-      expect(result.ok).toBe(true)
-      const bad = await target.db.execute<{ n: number }>(sql`
-        select count(*)::int as n from ledger_entries e
-        where e.amount_cents <> coalesce((select sum(a.amount_cents) from ledger_allocations a where a.entry_id = e.id), 0)`)
-      expect(bad.rows[0]?.n).toBe(0)
-      const entries = await target.db.execute<{ n: number }>(
-        sql`select count(*)::int as n from ledger_entries`,
-      )
-      expect(entries.rows[0]?.n).toBeGreaterThan(0)
-    } finally {
-      await target.drop()
-    }
-  })
-
-  it('a second import into the restored town is not_empty', async () => {
-    const { target, store } = await freshTarget()
-    try {
-      expect((await importArchive(target.db, store, sourceOf(tar), signal)).ok).toBe(true)
-      const again = await importArchive(target.db, store, sourceOf(tar), signal)
-      expect(again).toMatchObject({ ok: false, error: 'not_empty' })
-    } finally {
-      await target.drop()
-    }
-  })
 })

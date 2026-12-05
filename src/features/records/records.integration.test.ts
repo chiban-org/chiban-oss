@@ -235,6 +235,22 @@ describe('legal holds', () => {
       signal,
     )
     expect(result).toEqual({ ok: false, error: 'permanent' })
+    const blueprint = await uploadAs(
+      handle.db,
+      store,
+      world.staff,
+      { kind: 'parcel', id: world.parcelId },
+      pdfBytes('untriggered blueprint'),
+      { seriesKey: 'nh.rs.blueprints_architectural' },
+    )
+    expect(
+      await checkDisposition(
+        handle.db,
+        { kind: 'document', id: blueprint.documentId },
+        '2090-01-01' as CivilDate,
+        signal,
+      ),
+    ).toEqual({ ok: false, error: 'not_yet_triggered' })
   })
 
   it('a building removal event starts the clock on a blueprint', async () => {

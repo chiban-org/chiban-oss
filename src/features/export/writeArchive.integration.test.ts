@@ -160,7 +160,7 @@ describe('writeArchive', () => {
     expect(entries.get('FORMAT.md')?.toString('utf8')).toBe(renderFormatDoc(EXPORT_ENTITIES))
   })
 
-  it('prune expires a 7-day-old export and deletes its object', async () => {
+  it('prune expires an export whose expiry has passed and deletes its object', async () => {
     const key = `exports/${crypto.randomUUID()}/old.zip`
     await store.putBytes(key, Buffer.from('x'), 'application/zip', signal)
     const [row] = await handle.db

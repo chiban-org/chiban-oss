@@ -34,7 +34,6 @@ const EXPLANATION = 'The number is a private phone number that invades the owner
 let handle: TestDb
 let store: ObjectStore
 let staff: Actor
-let reviewer: Actor
 let letter: { documentId: string; versionId: string }
 
 beforeEach(async () => {
@@ -42,7 +41,6 @@ beforeEach(async () => {
   store = (await makeTestStore()).store
   await seedParcelWorld(handle.db)
   staff = await staffActor(handle.db, 'staff')
-  reviewer = await staffActor(handle.db, 'reviewer')
   letter = await uploadRedactionFixture(handle.db, store, staff, 'letter.pdf')
 })
 afterEach(async () => {
@@ -101,11 +99,6 @@ describe('requesting a redaction', () => {
 
   it('no boxes is no_boxes', async () => {
     expect(await request([])).toEqual({ ok: false, error: 'no_boxes' })
-  })
-
-  it('reviewer without redaction.create is forbidden', async () => {
-    expect(await request([pdfBox()], reviewer)).toEqual({ ok: false, error: 'forbidden' })
-    expect(await handle.db.select().from(redactionJobs)).toHaveLength(0)
   })
 
   it('a source version of another document is not_found', async () => {

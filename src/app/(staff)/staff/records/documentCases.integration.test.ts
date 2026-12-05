@@ -7,6 +7,7 @@ import { pdfBytes, uploadAs } from '@/test/documentFixtures'
 import { textCopy } from '@/test/recordsCases'
 import { RECORDS_NOW } from '@/test/recordsClock'
 import { refusalFor } from '@/test/refusalCopy'
+import { approvePublic } from '@/test/renditionFixtures'
 import {
   actionHarness,
   describeActionCases,
@@ -31,6 +32,7 @@ const h = actionHarness()
 h.useObjectStore()
 let world: PermitWorld
 let documentId = ''
+let versionId = ''
 let preservationRecordId = ''
 
 beforeAll(async () => {
@@ -44,6 +46,7 @@ beforeAll(async () => {
     pdfBytes('records'),
   )
   documentId = uploaded.documentId
+  versionId = uploaded.versionId
   const [record] = await h.db
     .update(preservationRecords)
     .set({ status: 'incomplete' })
@@ -177,4 +180,18 @@ describeActionCases(h, 'retryPreservationAction', {
     })
     expect(written).toContain('preservation_records')
   },
+})
+
+describe('setPublicAction after an approval', () => {
+  it('shows the document on the public site once a version is approved', async () => {
+    await approvePublic(h.db, await h.actorFor('staff'), versionId, h.store)
+    h.signIn(await h.actorFor('staff'))
+    const { value, written } = await h.recordWrites(() =>
+      actions.setPublicAction(h.form({ documentId, isPublic: 'yes' })),
+    )
+    expect(value).toMatchObject({ ok: true })
+    expect(written).toContain('documents')
+    const [doc] = await h.db.select().from(documents).where(eq(documents.id, documentId))
+    expect(doc?.isPublic).toBe(true)
+  })
 })

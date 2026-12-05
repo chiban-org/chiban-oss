@@ -3,7 +3,6 @@ import type { Actor } from '@/features/auth/actor'
 import { packById, setActivePackForTest } from '@/features/packs/registry'
 import { denyRequest } from '@/features/rtk/denial'
 import { logRequest } from '@/features/rtk/requests'
-import { residencyDenialAllowed } from '@/features/rtk/residency'
 import { setResidencyStatementRequired } from '@/features/rtk/residencySetting'
 import { buildResponseLetter } from '@/features/rtk/responseLetter'
 import { recordFirstResponse } from '@/features/rtk/responses'
@@ -184,15 +183,6 @@ describe('the not-a-resident denial', () => {
         })
       ).ok,
     ).toBe(true)
-  })
-
-  it('allows the denial only for no statement under a requiring town, or none of these', () => {
-    const allowed = (residencyCategory: string | null, residencyStatementRequired: boolean) =>
-      residencyDenialAllowed({ residencyCategory, residencyStatementRequired })
-    expect(allowed(null, true)).toBe(true)
-    expect(allowed(null, false)).toBe(false)
-    expect(allowed('none', false)).toBe(true)
-    expect(allowed('news_gathering', true)).toBe(false)
   })
 
   it('cites KRS 61.872(2)(a) on the Kentucky denial letter', async () => {

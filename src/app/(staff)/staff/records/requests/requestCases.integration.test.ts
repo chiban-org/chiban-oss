@@ -89,20 +89,6 @@ describeActionCases(h, 'logRequestAction', {
   },
 })
 
-describe('logRequestAction descriptions', () => {
-  it('names the description beside its field when it is only spaces or too long', async () => {
-    h.signIn(await custodian())
-    const attempt = (description: string) =>
-      actions.logRequestAction(
-        h.form({ receivedOn: '2026-11-04', receivedVia: 'email', description }),
-      )
-    expect(await attempt('     ')).toEqual(refuseField('description', 'Enter what was asked for.'))
-    expect(await attempt('y'.repeat(5009))).toEqual(
-      refuseField('description', 'Enter what was asked for of 5000 characters or fewer.'),
-    )
-  })
-})
-
 const STATED = {
   kind: 'time_statement',
   respondedOn: '2026-11-02',

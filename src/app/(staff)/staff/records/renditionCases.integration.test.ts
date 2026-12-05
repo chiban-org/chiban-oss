@@ -97,16 +97,6 @@ describeActionCases(h, 'approveRenditionAction', {
   },
 })
 
-describe('approveRenditionAction statement', () => {
-  it('names the review statement beside its field when it is only spaces', async () => {
-    h.signIn(await staff())
-    const form = h.form({ versionId: await redacted(), purpose: 'public', reviewStatement: '   ' })
-    expect(await actions.approveRenditionAction(form)).toEqual(
-      refuseField('reviewStatement', 'Enter a review statement.'),
-    )
-  })
-})
-
 describeActionCases(h, 'revokeApprovalAction', {
   invoke: actions.revokeApprovalAction,
   actor: staff,

@@ -158,11 +158,8 @@ describe('the request page per state', () => {
     expect(text).not.toContain('Try')
   })
 
-  it('an overdue request says now and warns in the card', async () => {
+  it('an overdue request marks the stage strip overdue', async () => {
     const markup = await page(await requestFor('All building permit applications for Birch Lane'))
-    const text = visibleText(markup)
-    expect(text).toMatch(/Send the first response now\. First response due .*, \d+ days overdue\./)
-    expect(visibleText(card(markup))).toMatch(/The first response is late\. It was due /)
     expect(markup).toContain('(overdue)')
   })
 

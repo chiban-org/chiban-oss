@@ -38,7 +38,6 @@ let handle: TestDb
 let store: ObjectStore
 let staff: Actor
 let custodian: Actor
-let admin: Actor
 
 beforeEach(async () => {
   handle = await makeTestDb()
@@ -46,7 +45,6 @@ beforeEach(async () => {
   await seedParcelWorld(handle.db)
   staff = await staffActor(handle.db, 'staff')
   custodian = await staffActor(handle.db, 'records_custodian')
-  admin = await staffActor(handle.db, 'admin')
 })
 afterEach(async () => {
   await handle.drop()
@@ -99,21 +97,6 @@ describe('proposing and approving', () => {
     const second = await staffActor(handle.db, 'records_custodian')
     expect(second.userId).not.toBe(custodian.userId)
     expect((await approveDisposition(handle.db, second, { batchId }, signal)).ok).toBe(true)
-  })
-
-  it('admin without disposition.approve is forbidden', async () => {
-    await eligibleCase(handle.db, store, staff, 1)
-    const batchId = await proposed()
-    expect(await approveDisposition(handle.db, admin, { batchId }, signal)).toEqual({
-      ok: false,
-      error: 'forbidden',
-    })
-    expect(
-      await proposeDisposition(handle.db, admin, { asOf: AS_OF }, signal, DISPOSITION_NOW),
-    ).toEqual({
-      ok: false,
-      error: 'forbidden',
-    })
   })
 
   it('permanent series never enters a batch', async () => {

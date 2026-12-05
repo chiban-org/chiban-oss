@@ -167,6 +167,10 @@ describe('export bundle: tables', () => {
         skip_empty_lines: true,
       })
       const ndjson = entityRows(entries, manifest, entity.name)
+      const headerRow = (
+        parse((bytes ?? Buffer.alloc(0)).toString('utf8'), { bom: true, to_line: 1 }) as string[][]
+      )[0]
+      expect(headerRow, entity.name).toEqual(entityColumns(entity))
       expect(records, entity.name).toHaveLength(ndjson.length)
       expectSameShape(entity.name, entityColumns(entity), ndjson, records)
     }

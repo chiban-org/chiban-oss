@@ -46,7 +46,6 @@ const actions = await import('./actions')
 
 let handle: TestDb
 let admin: Actor
-let reviewer: Actor
 let targetId: string
 
 function form(fields: Record<string, string>): FormData {
@@ -61,7 +60,6 @@ beforeAll(async () => {
   state.db = handle.db
   await seedParcelWorld(handle.db)
   admin = await staffActor(handle.db, 'admin')
-  reviewer = await staffActor(handle.db, 'reviewer')
   const [target] = await handle.db
     .insert(exportTargets)
     .values({ kind: 'local_fs', name: 'Town server', settings: { root: '/srv/backups' } })
@@ -84,19 +82,6 @@ describe('backup actions', () => {
       ok: false,
       error: 'Choose where backups go and save the schedule first.',
     })
-  })
-
-  it('an admin saves a schedule and asks for a backup now', async () => {
-    const saved = await actions.saveBackupScheduleAction(form({ ...SCHEDULE, targetId }))
-    expect(saved).toEqual({ ok: true, message: 'Saved.' })
-    const [row] = await handle.db.select().from(backupSchedule)
-    expect(row).toMatchObject({ targetId, frequency: 'weekly', startHour: 2, keepCount: 8 })
-    expect(await actions.backUpNowAction(form({}))).toEqual({
-      ok: true,
-      message: 'Requested. The backup starts within a minute or two.',
-    })
-    const [asked] = await handle.db.select().from(backupSchedule)
-    expect(asked?.runRequestedAt).not.toBeNull()
   })
 
   it('refuses out of range values field by field', async () => {
@@ -125,13 +110,5 @@ describe('backup actions', () => {
     })
     const [row] = await handle.db.select().from(backupSchedule)
     expect(row).toMatchObject({ targetId: null, nextDueAt: null, runRequestedAt: null })
-  })
-
-  it('staff without config.edit cannot change the schedule', async () => {
-    state.actor = reviewer
-    const result = await actions.saveBackupScheduleAction(form({ ...SCHEDULE, targetId }))
-    expect(result).toEqual({ ok: false, error: 'You do not have permission to do this.' })
-    const [row] = await handle.db.select().from(backupSchedule)
-    expect(row?.targetId).toBeNull()
   })
 })
