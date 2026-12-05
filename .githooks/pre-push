@@ -1,2 +1,2 @@
 #!/bin/sh
-exec pnpm gate
+exec pnpm gate:push
