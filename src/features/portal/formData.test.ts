@@ -54,7 +54,24 @@ describe('rawValuesFromForm', () => {
 
 describe('fieldErrorCopy', () => {
   it('words every error code', () => {
-    expect(fieldErrorCopy('required')).toBe('This is required.')
-    expect(fieldErrorCopy('option')).toBe('Choose one of the listed options.')
+    expect({
+      required: fieldErrorCopy('required'),
+      type: fieldErrorCopy('type'),
+      min: fieldErrorCopy('min'),
+      max: fieldErrorCopy('max'),
+      min_length: fieldErrorCopy('min_length'),
+      max_length: fieldErrorCopy('max_length'),
+      option: fieldErrorCopy('option'),
+      staff_only: fieldErrorCopy('staff_only'),
+    }).toEqual({
+      required: 'This is required.',
+      type: 'Enter a valid value.',
+      min: 'That is below the allowed minimum.',
+      max: 'That is above the allowed maximum.',
+      min_length: 'That is too short.',
+      max_length: 'That is too long.',
+      option: 'Choose one of the listed options.',
+      staff_only: 'The town fills this in.',
+    })
   })
 })

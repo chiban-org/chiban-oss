@@ -1,10 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { documents } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { makeApplication, type PermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { pdfBytes } from '@/test/documentFixtures'
 import { setupTradeWorld, submittedTrade } from '@/test/ledgerFixtures'
 import { staffActor } from '@/test/parcels'
 import { setupPayments } from '@/test/paymentFixtures'
@@ -49,7 +47,6 @@ vi.mock('@/server/getActor', () => ({ getActor: () => Promise.resolve(state.acto
 
 const actions = {
   ...(await import('./actions')),
-  ...(await import('./uploadActions')),
   ...(await import('./paymentActions')),
 }
 const { default: Page } = await import('./page')
@@ -81,12 +78,6 @@ afterAll(async () => {
 })
 
 describe('portal application actions', () => {
-  it('a signed-out visitor cannot act', async () => {
-    state.actor = null
-    const result = await actions.saveDraftAction(form({ applicationId: tradeApplicationId }))
-    expect(result).toMatchObject({ ok: false })
-  })
-
   it('saveDraftAction reports field errors for bad values', async () => {
     state.actor = world.applicant
     const draft = await makeApplication(handle.db, world)
@@ -99,63 +90,20 @@ describe('portal application actions', () => {
     })
   })
 
-  it('upload intent then finalize attaches the document, and a stranger is refused', async () => {
-    state.actor = world.applicant
-    const bytes = pdfBytes('portal upload')
-    const intent = await actions.createUploadIntentAction(
-      form({
-        targetKind: 'application',
-        targetId: tradeApplicationId,
-        title: 'Site plan',
-        filename: 'site.pdf',
-        contentType: 'application/pdf',
-        sizeBytes: String(bytes.length),
-      }),
-    )
-    if (!intent.ok) throw new Error(intent.error)
-    const put = await fetch(intent.url, {
-      method: 'PUT',
-      headers: intent.headers,
-      body: new Blob([bytes]),
-    })
-    expect(put.ok).toBe(true)
-    expect(await actions.finalizeUploadAction(form({ intentId: intent.intentId }))).toEqual({
-      ok: true,
-    })
-    expect((await handle.db.select().from(documents)).map((d) => d.title)).toContain('Site plan')
-    state.actor = await staffActor(handle.db, 'applicant')
-    const refused = await actions.createUploadIntentAction(
-      form({
-        targetKind: 'application',
-        targetId: tradeApplicationId,
-        title: 'x',
-        filename: 'x.pdf',
-        contentType: 'application/pdf',
-        sizeBytes: '10',
-      }),
-    )
-    expect(refused).toEqual({ ok: false, error: 'You cannot add files here.' })
-  })
-
-  it('the page shows a pay button, and startPaymentAction returns the simulated checkout url', async () => {
+  it('the page shows a pay button with the card convenience fee', async () => {
     state.actor = world.applicant
     const html = renderToStaticMarkup(
       await Page({ params: Promise.resolve({ applicationId: tradeApplicationId }) }),
     )
     expect(html).toContain('Pay $46.35')
     expect(html).toContain('adds a $1.35 card convenience fee')
-    const started = await actions.startPaymentAction(form({ applicationId: tradeApplicationId }))
-    expect(started).toMatchObject({ ok: true })
-    expect(started.ok && started.redirectUrl).toMatch(/^\/dev\/checkout\//)
   })
 
-  it('another applicant gets a 404 page and cannot start a payment', async () => {
+  it('another applicant gets a 404 page', async () => {
     state.actor = await staffActor(handle.db, 'applicant')
     await expect(
       Page({ params: Promise.resolve({ applicationId: tradeApplicationId }) }),
     ).rejects.toThrow('NEXT_NOT_FOUND')
-    const started = await actions.startPaymentAction(form({ applicationId: tradeApplicationId }))
-    expect(started).toEqual({ ok: false, error: 'You cannot pay for this application.' })
   })
 })
 

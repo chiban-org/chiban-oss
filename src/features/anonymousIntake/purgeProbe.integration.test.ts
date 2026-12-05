@@ -19,6 +19,7 @@ import type { ObjectStore } from '@/features/storage/objectStore'
 import { createRateLimiter } from '@/server/rateLimiter'
 import { openAnonymousIntake } from '@/test/anonymousFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { expectDbError } from '@/test/dbErrors'
 import { makeTestStore } from '@/test/objectStore'
 import { seedParcelWorld } from '@/test/parcels'
 
@@ -123,10 +124,11 @@ describe('probe submissions', () => {
 
   it('document versions stay insert-only outside a probe purge', async () => {
     await submit()
-    await expect(handle.db.delete(documentVersions)).rejects.toThrow()
-    await expect(
+    await expectDbError(handle.db.delete(documentVersions), /insert-only/)
+    await expectDbError(
       handle.db.update(documentVersions).set({ filename: 'edited.jpg' }),
-    ).rejects.toThrow()
+      /insert-only/,
+    )
     expect(await handle.db.select().from(documentVersions)).toHaveLength(1)
   })
 })

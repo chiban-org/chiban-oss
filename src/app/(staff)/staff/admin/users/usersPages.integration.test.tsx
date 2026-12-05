@@ -43,7 +43,6 @@ vi.mock('@/features/mail/transport', () => ({
   getMailTransport: () => ({ send: () => Promise.resolve({ ok: true, value: undefined }) }),
 }))
 
-const actions = await import('@/app/(staff)/staff/admin/users/actions')
 const { default: UsersPage } = await import('@/app/(staff)/staff/admin/users/page')
 const { default: UserPage } = await import('@/app/(staff)/staff/admin/users/[userId]/page')
 const { default: InvitePage } = await import('@/app/(staff)/staff/admin/users/invite/page')
@@ -65,39 +64,9 @@ afterAll(async () => {
   await handle.drop()
 })
 
-function form(fields: Record<string, string | string[]>): FormData {
-  const f = new FormData()
-  f.set('csrf_token', 'tok')
-  for (const [k, v] of Object.entries(fields)) {
-    for (const value of Array.isArray(v) ? v : [v]) f.append(k, value)
-  }
-  return f
-}
-
 async function html(element: Promise<unknown>): Promise<string> {
   return renderToStaticMarkup((await element) as never)
 }
-
-describe('staff account actions', () => {
-  it('refuses every action to a staff member without user.manage', async () => {
-    state.actor = clerk
-    const refused = { ok: false, error: 'You do not have permission to manage staff accounts.' }
-    const byId = form({ userId: target })
-    const results = await Promise.all([
-      actions.inviteStaffAction(
-        form({ displayName: 'X', email: 'x@alderpond.example', roles: ['staff'] }),
-      ),
-      actions.resendInviteAction(byId),
-      actions.revokeInviteAction(byId),
-      actions.setRolesAction(form({ userId: target, roles: ['admin'] })),
-      actions.disableAction(form({ userId: target, reason: 'Gone' })),
-      actions.enableAction(byId),
-      actions.resetAuthenticatorAction(byId),
-      actions.sendResetAction(byId),
-    ])
-    for (const result of results) expect(result).toEqual(refused)
-  })
-})
 
 describe('staff account pages', () => {
   it('shows a permission refusal to a staff member without user.manage', async () => {

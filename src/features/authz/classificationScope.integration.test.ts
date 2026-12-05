@@ -16,6 +16,7 @@ import {
   INSPECTION_NOW,
   type InspectionWorld,
   insertInspection,
+  passingItems,
   scheduledInspection,
   setupInspectionWorld,
 } from '@/test/inspectionFixtures'
@@ -169,12 +170,18 @@ describe('inspections of an owned classification', () => {
   })
 
   it('only the plumbing inspector records an owned result', async () => {
-    const id = await scheduledInspection(handle.db, plumber, permitId, 'rough')
+    const id = await scheduledInspection(handle.db, plumber, permitId, 'rough', {
+      scheduledDate: '2027-06-30',
+    })
+    const [current] = await handle.db
+      .select({ rowVersion: inspections.rowVersion })
+      .from(inspections)
+      .where(eq(inspections.id, id))
     const input = {
       inspectionId: id,
-      result: 'failed' as const,
-      items: [],
-      expectedRowVersion: 0,
+      result: 'passed' as const,
+      items: await passingItems(handle.db, permitId, 'rough'),
+      expectedRowVersion: current?.rowVersion ?? 0,
     }
     const denied = await recordInspectionResult(handle.db, plainInspector, input, signal, {
       now: INSPECTION_NOW,
@@ -183,7 +190,7 @@ describe('inspections of an owned classification', () => {
     const allowed = await recordInspectionResult(handle.db, plumber, input, signal, {
       now: INSPECTION_NOW,
     })
-    expect(allowed.ok || allowed.error !== 'forbidden').toBe(true)
+    expect(allowed).toMatchObject({ ok: true })
   })
 
   it('the scheduling board lists both kinds of inspector', async () => {

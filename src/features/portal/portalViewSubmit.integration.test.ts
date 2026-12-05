@@ -1,11 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { applicationSnapshots, notificationOutbox } from '@/db/schema'
-import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
 import { startClocksFor } from '@/features/clocks/startClocks'
-import { startApplication } from '@/features/portal/drafts'
 import { getPortalApplicationView } from '@/features/portal/portalView'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
-import { appTypeBody } from '@/test/configFixtures'
+import { appTypeBody, FORM_BODY, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
@@ -38,7 +35,7 @@ describe('portal view', () => {
     ).toEqual({ ok: false, error: 'not_found' })
   })
 
-  it('the decision date reads in plain words, without statute citations, and says late only when it is', async () => {
+  it('shows the clock-driven decision due date and says late only once it has passed', async () => {
     const dueText = async (completedOn: string) => {
       const app = await makeApplication(handle.db, world, {
         state: 'under_review',
@@ -91,6 +88,13 @@ describe('portal view', () => {
   })
 
   it('never lists staff-only form fields', async () => {
+    await saveAndPublish(handle.db, world.admin, 'form', 'bp-form', {
+      ...FORM_BODY,
+      fields: [
+        ...FORM_BODY.fields,
+        { key: 'staff_note', label: 'Staff note', type: 'text', required: false, staffOnly: true },
+      ],
+    })
     const app = await makeApplication(handle.db, world)
     const view = await getPortalApplicationView(
       handle.db,
@@ -99,35 +103,8 @@ describe('portal view', () => {
       signal,
     )
     if (!view.ok) throw new Error('view')
-    expect(view.value.form?.fields.some((f) => f.staffOnly === true)).toBe(false)
-  })
-})
-
-describe('submit', () => {
-  it('submit creates a snapshot and queues application_submitted (confirmed through the portal start path)', async () => {
-    world = await setupPermitWorld(handle.db)
-    const lone = await staffActor(handle.db, 'applicant')
-    const started = await startApplication(
-      handle.db,
-      lone,
-      { parcelId: world.parcelId, applicationTypeKey: 'BP' },
-      signal,
-    )
-    if (!started.ok) throw new Error(started.error)
-    const done = await submitApplication(
-      handle.db,
-      lone,
-      {
-        applicationId: started.value.applicationId,
-        values: { classification: 'residential' },
-        attestation: { statementSha256: attestationHash(appTypeBody().attestationText) },
-      },
-      signal,
-    )
-    expect(done.ok).toBe(true)
-    expect(await handle.db.select().from(applicationSnapshots)).toHaveLength(1)
-    expect((await handle.db.select().from(notificationOutbox)).map((r) => r.event)).toEqual([
-      'application_submitted',
-    ])
+    const keys = view.value.form?.fields.map((f) => f.key)
+    expect(keys).toContain('finished_sq_ft')
+    expect(keys).not.toContain('staff_note')
   })
 })

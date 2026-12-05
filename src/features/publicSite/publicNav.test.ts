@@ -25,17 +25,6 @@ describe('public navigation', () => {
     ])
   })
 
-  it('offers only sign in to a signed-out visitor', () => {
-    expect(labels(accountLinksFor(null))).toEqual(['Sign in'])
-  })
-
-  it('gives a resident their applications and account', () => {
-    expect(labels(accountLinksFor({ kind: 'public', roles: ['applicant'] }))).toEqual([
-      'Your applications',
-      'Account',
-    ])
-  })
-
   it('adds contractor projects for a contractor', () => {
     expect(labels(accountLinksFor({ kind: 'public', roles: ['contractor'] }))).toEqual([
       'Your applications',

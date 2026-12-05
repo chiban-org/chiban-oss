@@ -78,7 +78,9 @@ describe('claim links minted by the notification job', () => {
     await queue(applicationId, 'application_denied')
     const sent: MailMessage[] = []
     const job = makeNotificationsSendJob({ mail: abortAfterFirst(sent) })
-    await expect(runJob(handle.db, job, { at: NOW.toISOString() }, signal)).rejects.toThrow()
+    await expect(runJob(handle.db, job, { at: NOW.toISOString() }, signal)).rejects.toMatchObject({
+      name: 'AbortError',
+    })
     expect(sent).toHaveLength(1)
     const live = await handle.db
       .select({ id: contractorClaims.id })

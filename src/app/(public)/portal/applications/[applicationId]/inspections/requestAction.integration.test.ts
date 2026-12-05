@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { beforeAll, expect, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { ROLES } from '@/constants/roles'
 import { inspections } from '@/db/schema'
 import { refuseField } from '@/server/formInput'
@@ -106,6 +106,22 @@ describeActionCases(h, 'portalRequestInspectionAction', {
       },
     ])
   },
+})
+
+describe('portalRequestInspectionAction with a chosen day', () => {
+  it('stores the preferred day on the request', async () => {
+    const input = await requestInput()
+    h.signIn(w.world.applicant)
+    const result = await portalRequestInspectionAction(
+      h.form({ ...input, preferredDate: '2027-07-07' }),
+    )
+    expect(result).toMatchObject({ ok: true })
+    const [row] = await h.db
+      .select({ preferredDate: inspections.preferredDate })
+      .from(inspections)
+      .where(eq(inspections.applicationId, input.applicationId))
+    expect(row).toEqual({ preferredDate: '2027-07-07' })
+  })
 })
 
 describeForeignRecordCase(h, 'portalRequestInspectionAction on another applicant record', {

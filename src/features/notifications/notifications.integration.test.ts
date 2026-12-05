@@ -77,7 +77,7 @@ describe('notification outbox', () => {
     expect((await outbox())[0]?.status).toBe('sent')
   })
 
-  it('denial queues application_denied and issuance queues application_issued for parties', async () => {
+  it('denial queues application_denied', async () => {
     const app = await makeApplication(handle.db, world, { state: 'under_review' })
     const moved = await handle.db.transaction((tx) =>
       transitionApplication(

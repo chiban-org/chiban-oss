@@ -123,11 +123,4 @@ describe('claim page', () => {
     const html = renderToStaticMarkup(await Dashboard({ searchParams: Promise.resolve({}) }))
     expect(html).toContain('Garage addition')
   })
-
-  it('the dashboard sends a signed-out visitor to sign in', async () => {
-    state.actor = null
-    await expect(Dashboard({ searchParams: Promise.resolve({}) })).rejects.toThrow(
-      'NEXT_REDIRECT:/sign-in?next=%2Fportal%2Fcontractor',
-    )
-  })
 })

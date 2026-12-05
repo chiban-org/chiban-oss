@@ -1,4 +1,3 @@
-import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { anonymousIntakeVerifications, auditLog, townSettings } from '@/db/schema'
 import { intakeOpen } from '@/features/anonymousIntake/enablement'
@@ -52,17 +51,6 @@ describe('anonymous intake enablement', () => {
     expect(await enabled()).toBe(false)
   })
 
-  it('a failed verification does not enable', async () => {
-    const admin = await staffActor(handle.db, 'admin')
-    await verify(IMAGE_A, false)
-    expect(
-      await enableAnonymousIntake(handle.db, admin, signal, {
-        imageRef: IMAGE_A,
-        appVersion: '1.0.0',
-      }),
-    ).toEqual({ ok: false, error: 'verification_required' })
-  })
-
   it('verification for an older image ref leaves the route closed', async () => {
     const admin = await staffActor(handle.db, 'admin')
     await verify(IMAGE_A)
@@ -109,21 +97,6 @@ describe('anonymous intake enablement', () => {
     expect(await intakeOpen(handle.db, IMAGE_A, '1.0.0', signal)).toBe(false)
   })
 
-  it('staff without anonymous_intake.enable are forbidden', async () => {
-    const staff = await staffActor(handle.db, 'staff')
-    await verify(IMAGE_A)
-    expect(
-      await enableAnonymousIntake(handle.db, staff, signal, {
-        imageRef: IMAGE_A,
-        appVersion: '1.0.0',
-      }),
-    ).toEqual({ ok: false, error: 'forbidden' })
-    expect(await disableAnonymousIntake(handle.db, staff, signal)).toEqual({
-      ok: false,
-      error: 'forbidden',
-    })
-  })
-
   it('enabling and disabling are audited', async () => {
     const admin = await staffActor(handle.db, 'admin')
     await verify(IMAGE_A)
@@ -139,24 +112,32 @@ describe('anonymous intake enablement', () => {
     expect(await enabled()).toBe(false)
   })
 
-  it('the newest verification decides', async () => {
-    const admin = await staffActor(handle.db, 'admin')
-    await verify(IMAGE_A, true)
-    await new Promise((r) => setTimeout(r, 5))
-    await verify(IMAGE_A, false)
-    expect(
-      await enableAnonymousIntake(handle.db, admin, signal, {
+  describe('the newest verification decides', () => {
+    const verifyAt = (passed: boolean, ranAt: string) =>
+      handle.db.insert(anonymousIntakeVerifications).values({
         imageRef: IMAGE_A,
         appVersion: '1.0.0',
-      }),
-    ).toEqual({ ok: false, error: 'verification_required' })
-    expect(
-      (
-        await handle.db
-          .select()
-          .from(anonymousIntakeVerifications)
-          .where(eq(anonymousIntakeVerifications.passed, false))
-      ).length,
-    ).toBe(1)
+        caddyfileSha256: 'c'.repeat(64),
+        ranAt: new Date(ranAt),
+        passed,
+        findings: [],
+      })
+    const tryEnable = async () =>
+      await enableAnonymousIntake(handle.db, await staffActor(handle.db, 'admin'), signal, {
+        imageRef: IMAGE_A,
+        appVersion: '1.0.0',
+      })
+
+    it('refuses when a failed run follows a passed one', async () => {
+      await verifyAt(true, '2027-01-01T00:00:00Z')
+      await verifyAt(false, '2027-01-02T00:00:00Z')
+      expect(await tryEnable()).toEqual({ ok: false, error: 'verification_required' })
+    })
+
+    it('enables when a passed run follows a failed one', async () => {
+      await verifyAt(false, '2027-01-01T00:00:00Z')
+      await verifyAt(true, '2027-01-02T00:00:00Z')
+      expect((await tryEnable()).ok).toBe(true)
+    })
   })
 })

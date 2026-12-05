@@ -126,25 +126,21 @@ describe('starting and saving', () => {
     const lone = await staffActor(handle.db, 'applicant')
     const before = (await handle.db.select().from(projects)).length
     expect(
-      (
-        await startApplication(
-          handle.db,
-          lone,
-          { parcelId: world.parcelId, applicationTypeKey: 'ZZ' },
-          signal,
-        )
-      ).ok,
-    ).toBe(false)
+      await startApplication(
+        handle.db,
+        lone,
+        { parcelId: world.parcelId, applicationTypeKey: 'ZZ' },
+        signal,
+      ),
+    ).toEqual({ ok: false, error: 'not_published' })
     expect(
-      (
-        await startApplication(
-          handle.db,
-          lone,
-          { parcelId: crypto.randomUUID(), applicationTypeKey: 'BP' },
-          signal,
-        )
-      ).ok,
-    ).toBe(false)
+      await startApplication(
+        handle.db,
+        lone,
+        { parcelId: crypto.randomUUID(), applicationTypeKey: 'BP' },
+        signal,
+      ),
+    ).toEqual({ ok: false, error: 'unknown_parcel' })
     expect((await handle.db.select().from(projects)).length).toBe(before)
   })
 
