@@ -77,7 +77,7 @@ describe('clock rule version selection', () => {
     ['non-extendable v2 declared first', [nonExtendable, extendable]],
     ['non-extendable v2 declared last', [extendable, nonExtendable]],
   ])('judges an extension against the latest version, %s', (_name, versions) => {
-    const pack = xxLifecycleWith((l) => l, { rules: withRuleVersions(versions) as never })
+    const pack = xxLifecycleWith((l) => l, { rules: withRuleVersions(versions) })
     expect(issuesOf(pack.manifest)).toContain(
       `${L} transition extend_review effect adjust_clock kind extension is refused by xx.sr.decision: not_extendable`,
     )
@@ -93,7 +93,7 @@ describe('clock rule version selection', () => {
       [{ version: 1, extension: { allowed: false, note: 'None.' } }, { version: 2 }],
     ],
   ])('accepts an extension when the latest version allows it, %s', (_name, versions) => {
-    const pack = xxLifecycleWith((l) => l, { rules: withRuleVersions(versions) as never })
+    const pack = xxLifecycleWith((l) => l, { rules: withRuleVersions(versions) })
     expect(issuesOf(pack.manifest)).toEqual([])
   })
 })
