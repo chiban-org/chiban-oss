@@ -2,7 +2,6 @@ import { eq } from 'drizzle-orm'
 import { JOB_NAMES } from '@/constants/jobNames'
 import type { Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
-import { transactionResult } from '@/db/transactionResult'
 import type { ClockRow } from '@/features/clocks/adjustClock'
 import { type CaseRef, caseLabel } from '@/features/lifecycle/caseRef'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
@@ -14,7 +13,7 @@ import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lif
 import { addDays, type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok } from '@/types/result'
 import { effectiveDateOf } from './effectiveDate'
-import { runMove } from './runMove'
+import { runMoveWith } from './runMove'
 import {
   certifiedRequest,
   lifecycleCandidates,
@@ -69,30 +68,32 @@ async function fire(
   now: Date,
 ) {
   const due = scope.clock.currentDue as CivilDate
-  return await transactionResult(tx, async (sp) => {
-    await sp.update(clocks).set({ status: 'lapsed' }).where(eq(clocks.id, scope.clock.id))
-    const moved = await runMove(
-      sp,
-      {
-        case: scope.ref,
-        transitionKey: scope.transition.key,
-        expectedRowVersion: scope.rowVersion,
-        payload: {
-          outcome: scope.outcome,
-          clock: scope.clock.ruleKey,
-          trigger: scope.transition.operationOfLaw?.trigger,
-          due_on: due,
-          fired_on: addDays(due, 1),
-        },
-        effectiveOn: scope.effectiveOn,
-        decidedBy: { kind: 'reserved', actor: 'operation_of_law' },
-        recordedBy: SYSTEM,
+  const moved = await runMoveWith(
+    tx,
+    {
+      case: scope.ref,
+      transitionKey: scope.transition.key,
+      expectedRowVersion: scope.rowVersion,
+      payload: {
+        outcome: scope.outcome,
+        clock: scope.clock.ruleKey,
+        trigger: scope.transition.operationOfLaw?.trigger,
+        due_on: due,
+        fired_on: addDays(due, 1),
       },
+      effectiveOn: scope.effectiveOn,
+      decidedBy: { kind: 'reserved', actor: 'operation_of_law' },
+      recordedBy: SYSTEM,
+    },
+    {
       signal,
       now,
-    )
-    return moved.ok ? ok(undefined) : err(moved.error)
-  })
+      beforeWrite: async (sp) => {
+        await sp.update(clocks).set({ status: 'lapsed' }).where(eq(clocks.id, scope.clock.id))
+      },
+    },
+  )
+  return moved.ok ? ok(undefined) : err(moved.error)
 }
 
 async function sweepOne(

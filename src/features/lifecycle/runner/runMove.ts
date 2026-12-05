@@ -214,12 +214,18 @@ async function applyEffects(scope: Scope, record: MoveRecord): Promise<boolean> 
   return true
 }
 
+export interface MoveRun {
+  signal: AbortSignal
+  now: Date
+  beforeWrite?: (tx: Tx) => Promise<void>
+}
+
 async function perform(
   tx: Tx,
   input: MoveInput,
-  signal: AbortSignal,
-  now: Date,
+  run: MoveRun,
 ): Promise<Result<MoveRecord, MoveError>> {
+  const { signal, now } = run
   const loaded = await loadScope(tx, input, signal, now)
   if (!loaded.ok) return err(loaded.error)
   const scope = loaded.value
@@ -227,6 +233,7 @@ async function perform(
   if (!admitted.ok) return err(admitted.error)
   const checked = await checkPayload(scope, admitted.value)
   if (!checked.ok) return err(checked.error)
+  await run.beforeWrite?.(tx)
   const { record, emitted } = await writeMove(scope, checked.value)
   if (!(await applyEffects(scope, record))) return err('effect_failed')
   await runClockStep(
@@ -247,11 +254,19 @@ async function perform(
   return ok(record)
 }
 
+export async function runMoveWith(
+  tx: Tx,
+  input: MoveInput,
+  run: MoveRun,
+): Promise<Result<MoveRecord, MoveError>> {
+  return await transactionResult(tx, (sp) => perform(sp, input, run))
+}
+
 export async function runMove(
   tx: Tx,
   input: MoveInput,
   signal: AbortSignal,
   now: Date = new Date(),
 ): Promise<Result<MoveRecord, MoveError>> {
-  return await transactionResult(tx, (sp) => perform(sp, input, signal, now))
+  return await runMoveWith(tx, input, { signal, now })
 }

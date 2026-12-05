@@ -103,3 +103,13 @@ export const DECISION_V2_BY_SWITCH = xxLifecycleWith((l) => l, {
     },
   ],
 })
+
+export const SILENCE_WHILE_RUNNING = xxLifecycleWith(
+  mapTransition('grant_by_silence', {
+    when: { fact: 'clock', clock: XX_SR_DECISION_KEY, status: 'running' },
+  }),
+)
+
+export const SILENCE_AFTER_ISSUE = xxLifecycleWith(
+  mapTransition('grant_by_silence', { when: { fact: 'event', event: 'issued', occurred: true } }),
+)
