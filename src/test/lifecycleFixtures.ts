@@ -1,4 +1,7 @@
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
+import { loadApplicationContext } from '@/features/applications/context'
+import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
 import { caseEventsFor } from '@/features/lifecycle/store/events'
@@ -14,6 +17,8 @@ import {
   XX_SR_TYPE,
   XX_SR_TYPE_KEY,
 } from '@/test/packs/xx/lifecycle'
+
+const signal = new AbortController().signal
 
 export interface LifecycleWorld extends BoardWorld {
   landBoardId: string
@@ -37,8 +42,43 @@ export async function setupLifecycleWorld(
 export async function makeSiteReview(
   db: Db,
   world: LifecycleWorld,
+  now: Date = new Date('2027-03-02T15:00:00Z'),
 ): Promise<{ applicationId: string }> {
-  return await makeApplication(db, world, {}, new Date('2027-03-02T15:00:00Z'), XX_SR_TYPE_KEY)
+  return await makeApplication(db, world, {}, now, XX_SR_TYPE_KEY)
+}
+
+export async function submitAsApplicant(
+  db: Db,
+  world: LifecycleWorld,
+  applicationId: string,
+  now: Date = new Date('2027-03-02T15:00:00Z'),
+) {
+  const app = await loadApplicationContext(db, applicationId, signal)
+  return await submitApplication(
+    db,
+    world.applicant,
+    {
+      applicationId,
+      values: { classification: 'residential' },
+      attestation: { statementSha256: attestationHash(app?.typeBody.attestationText ?? '') },
+    },
+    signal,
+    now,
+  )
+}
+
+export async function openSiteReview(
+  db: Db,
+  world: LifecycleWorld,
+  receivedOn: string,
+): Promise<CaseRef> {
+  const now = new Date(`${receivedOn}T12:00:00Z`)
+  const { applicationId } = await makeSiteReview(db, world, now)
+  const submitted = await submitAsApplicant(db, world, applicationId, now)
+  if (!submitted.ok) {
+    throw new AppError(ErrorIds.DB_INVARIANT, `submit failed: ${JSON.stringify(submitted.error)}`)
+  }
+  return { kind: 'application', id: applicationId }
 }
 
 export async function eventRows(db: Db, ref: CaseRef): Promise<string[][]> {
