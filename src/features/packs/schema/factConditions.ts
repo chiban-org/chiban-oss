@@ -11,7 +11,7 @@ export const DECISION_OUTCOMES = [
 export const DecisionOutcomeSchema = z.enum(DECISION_OUTCOMES)
 export type DecisionOutcome = z.infer<typeof DecisionOutcomeSchema>
 
-export const FactConditionSchema = z.union([
+const LegacyFactConditionSchema = z.union([
   z.object({
     fact: z.literal('classification'),
     in: z.array(z.enum(['residential', 'nonresidential'])).min(1),
@@ -34,7 +34,40 @@ export const FactConditionSchema = z.union([
       message: 'localOption needs exactly one of is and in',
     }),
 ])
-export type FactCondition = z.infer<typeof FactConditionSchema>
+export type LegacyFactCondition = z.infer<typeof LegacyFactConditionSchema>
+
+export const RUNNER_FACTS = ['event', 'clock', 'eventDate', 'switch'] as const
+
+export type FactCondition =
+  | LegacyFactCondition
+  | { fact: 'event'; event: string; occurred: boolean }
+  | { fact: 'clock'; clock: string; status: 'running' | 'met' | 'elapsed' }
+  | { fact: 'eventDate'; event: string; onOrBefore: { daysBeforeTransition: number } }
+  | { fact: 'switch'; key: string; is: boolean }
+  | { fact: 'atLeast'; n: number; of: FactCondition[] }
+
+export const FactConditionSchema: z.ZodType<FactCondition> = z.union([
+  LegacyFactConditionSchema,
+  z.object({ fact: z.literal('event'), event: z.string().min(1), occurred: z.boolean() }),
+  z.object({
+    fact: z.literal('clock'),
+    clock: z.string().min(1),
+    status: z.enum(['running', 'met', 'elapsed']),
+  }),
+  z.object({
+    fact: z.literal('eventDate'),
+    event: z.string().min(1),
+    onOrBefore: z.object({ daysBeforeTransition: z.number().int().min(0) }),
+  }),
+  z.object({ fact: z.literal('switch'), key: z.string().min(1), is: z.boolean() }),
+  z
+    .object({
+      fact: z.literal('atLeast'),
+      n: z.number().int().positive(),
+      of: z.array(z.lazy(() => FactConditionSchema)).min(1),
+    })
+    .refine((c) => c.n <= c.of.length, { message: 'atLeast asks for more than it lists' }),
+])
 
 export const OnlyWhenSchema = z.union([FactConditionSchema, z.array(FactConditionSchema).min(1)])
 export type OnlyWhen = z.infer<typeof OnlyWhenSchema>
@@ -61,3 +94,9 @@ export const LengthSchema = z.union([
   z.object({ unit: z.enum(['days', 'months']), fromSetting: z.string().min(1) }),
 ])
 export type ClockLength = z.infer<typeof LengthSchema>
+
+export function flattenConditions(onlyWhen: OnlyWhen | undefined): readonly FactCondition[] {
+  if (onlyWhen === undefined) return []
+  const top = Array.isArray(onlyWhen) ? onlyWhen : [onlyWhen]
+  return top.flatMap((c) => [c, ...(c.fact === 'atLeast' ? flattenConditions(c.of) : [])])
+}

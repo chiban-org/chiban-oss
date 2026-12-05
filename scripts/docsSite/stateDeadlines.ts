@@ -119,6 +119,16 @@ function factText(fact: FactCondition): string {
       return fact.is
         ? 'the decision imposes a land use restriction'
         : 'the decision imposes no land use restriction'
+    case 'event':
+      return `event ${fact.event} has ${fact.occurred ? '' : 'not '}happened`
+    case 'clock':
+      return `the ${fact.clock} clock is ${fact.status}`
+    case 'eventDate':
+      return `event ${fact.event} happened at least ${fact.onOrBefore.daysBeforeTransition} days before the move`
+    case 'switch':
+      return `the town has turned ${fact.is ? 'on' : 'off'} ${fact.key}`
+    case 'atLeast':
+      return `at least ${fact.n} of these hold: ${listInWords(fact.of.map(factText), 'and')}`
   }
 }
 

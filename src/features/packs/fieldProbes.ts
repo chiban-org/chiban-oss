@@ -8,6 +8,7 @@ import { contractProbes } from '@/features/packs/probes/contractProbes'
 import { decisionProbes } from '@/features/packs/probes/decisionProbes'
 import { deliveryProbes } from '@/features/packs/probes/deliveryProbes'
 import { enforcementProbes } from '@/features/packs/probes/enforcementProbes'
+import { factProbes } from '@/features/packs/probes/factProbes'
 import { followUpProbes } from '@/features/packs/probes/followUpProbes'
 import { gateConditionProbes } from '@/features/packs/probes/gateConditionProbes'
 import { localOptionProbes } from '@/features/packs/probes/localOptionProbes'
@@ -39,4 +40,5 @@ export const FIELD_PROBES: Record<string, FieldProbe> = {
   ...citationProbes(),
   ...recommendationProbes(),
   ...followUpProbes(),
+  ...factProbes(),
 }

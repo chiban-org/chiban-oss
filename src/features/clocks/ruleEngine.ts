@@ -2,15 +2,14 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DueInput } from '@/features/clocks/computeDue'
 import { computeDue, type DueResult } from '@/features/clocks/computeDue'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
-import { evaluateCondition } from '@/features/forms/condition'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
-import { defaultOptionValues } from '@/features/localOptions/evaluate'
-import { loadPack } from '@/features/packs/loadPack'
+import {
+  evaluateCondition as evaluateFact,
+  factContextOf,
+} from '@/features/lifecycle/facts/evaluate'
 import type {
-  ClockLength,
   ClockRule,
   FactCondition,
-  LocalOptionValue,
   OnlyWhen,
   PackRule,
   StartEvent,
@@ -24,9 +23,6 @@ export interface ResolvedLength {
   packDefault: number
 }
 
-type LocalOptionFact = Extract<FactCondition, { fact: 'localOption' }>
-type CaseCondition = Extract<ClockLength, { cases: unknown }>['cases'][number]['when']
-
 export function onlyWhenConditions(onlyWhen: OnlyWhen | undefined): readonly FactCondition[] {
   if (onlyWhen === undefined) return []
   return Array.isArray(onlyWhen) ? onlyWhen : [onlyWhen]
@@ -36,36 +32,8 @@ function onlyWhenMatches(onlyWhen: OnlyWhen, facts: ProjectFacts): boolean {
   return onlyWhenConditions(onlyWhen).every((c) => factMatches(c, facts))
 }
 
-function optionValueOf(option: string, facts: ProjectFacts): LocalOptionValue {
-  if (facts.localOptions !== undefined && Object.hasOwn(facts.localOptions, option)) {
-    return facts.localOptions[option] ?? null
-  }
-  return defaultOptionValues(loadPack().localOptions)[option] ?? null
-}
-
-function localOptionMatches(when: LocalOptionFact, facts: ProjectFacts): boolean {
-  const value = optionValueOf(when.option, facts)
-  if (when.is !== undefined) return value === when.is
-  return typeof value === 'string' && (when.in ?? []).includes(value)
-}
-
-export function factMatches(when: CaseCondition, facts: ProjectFacts): boolean {
-  if (when.fact === 'classification') {
-    return facts.classification !== null && when.in.includes(facts.classification)
-  }
-  if (when.fact === 'determination') return (facts.determinations?.[when.key] ?? false) === when.is
-  if (when.fact === 'decisionFiledLate') return facts.decisionFiledLate === when.is
-  if (when.fact === 'outcome') return facts.outcome !== undefined && when.in.includes(facts.outcome)
-  if (when.fact === 'significantDecision') return (facts.significantDecision ?? false) === when.is
-  if (when.fact === 'finalReviewBoard') {
-    return facts.finalReviewBoard !== undefined && when.in.includes(facts.finalReviewBoard)
-  }
-  if (when.fact === 'localOption') return localOptionMatches(when, facts)
-  if (when.fact === 'restrictionImposed') return (facts.restrictionImposed ?? false) === when.is
-  return evaluateCondition(
-    { field: 'dwellingUnits', op: 'gt', value: when.gt },
-    { dwellingUnits: facts.dwellingUnits ?? 0 },
-  )
+export function factMatches(when: FactCondition, facts: ProjectFacts): boolean {
+  return evaluateFact(factContextOf(facts), when)
 }
 
 export function settingDefault(setting: PackRule | null): number {
