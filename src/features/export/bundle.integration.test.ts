@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { parse } from 'csv-parse/sync'
@@ -25,6 +24,7 @@ import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { uploadAs } from '@/test/documentFixtures'
+import { entityRows, expectSameShape, sha } from '@/test/exportBundleShape'
 import { memoryArchive } from '@/test/memoryArchive'
 import { makeTestStore } from '@/test/objectStore'
 import { collectEntries, freshTarget, rebuildZip, sourceOf } from '@/test/roundTrip'
@@ -72,8 +72,6 @@ async function secondPdf(): Promise<Uint8Array<ArrayBuffer>> {
   doc.addPage().drawText('Second plan for the export test')
   return new Uint8Array(await doc.save())
 }
-const sha = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
-
 let handle: TestDb
 let world: PermitWorld
 let store: ObjectStore
@@ -122,35 +120,6 @@ async function build(conv: PdfaConverter, maxSheetRows?: number, validator?: Pdf
   return { manifest, entries: out.entries, order: out.order }
 }
 
-function entityRows(entries: Map<string, Buffer>, manifest: ExportManifest, name: string) {
-  const entity = manifest.entities.find((e) => e.name === name)
-  const text = entries.get(entity?.path ?? '')?.toString('utf8') ?? ''
-  return text
-    .split('\n')
-    .filter(Boolean)
-    .map((l) => JSON.parse(l) as Record<string, unknown>)
-}
-
-function expectSameShape(
-  name: string,
-  header: string[],
-  ndjson: Record<string, unknown>[],
-  records: Record<string, string>[],
-): void {
-  for (const row of ndjson) {
-    for (const key of Object.keys(row)) expect(header, `${name}.${key}`).toContain(key)
-  }
-  const first = new Map(Object.entries(ndjson[0] ?? {}))
-  const firstCsv = new Map(Object.entries(records[0] ?? {}))
-  if (first.size === 0) return
-  expect([...firstCsv.keys()]).toEqual(header)
-  const key = header.find((c) => {
-    const v = first.get(c)
-    return typeof v === 'string' && !/^[=+\-@\t\r]/.test(v)
-  })
-  if (key !== undefined) expect(firstCsv.get(key)).toBe(first.get(key))
-}
-
 describe('export bundle: tables', () => {
   it('writes one BOM-prefixed CSV per entity whose header and rows match the NDJSON', async () => {
     const { manifest, entries } = await build(converter)
@@ -167,9 +136,10 @@ describe('export bundle: tables', () => {
         skip_empty_lines: true,
       })
       const ndjson = entityRows(entries, manifest, entity.name)
-      const headerRow = (
-        parse((bytes ?? Buffer.alloc(0)).toString('utf8'), { bom: true, to_line: 1 }) as string[][]
-      )[0]
+      const headerRow = parse((bytes ?? Buffer.alloc(0)).toString('utf8'), {
+        bom: true,
+        to_line: 1,
+      })[0]
       expect(headerRow, entity.name).toEqual(entityColumns(entity))
       expect(records, entity.name).toHaveLength(ndjson.length)
       expectSameShape(entity.name, entityColumns(entity), ndjson, records)
