@@ -8,6 +8,7 @@ import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/e
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { addDays, type CivilDate, compareCivil } from '@/types/civilDate'
@@ -153,6 +154,7 @@ export async function sweepLifecycleOutcomes(
 ): Promise<SweepResult> {
   const result: SweepResult = { fired: [], noOutcome: [], failures: [] }
   if (!packFiresLifecycleOutcomes(loadPack())) return result
+  await lockClosuresShared(tx)
   for (const candidate of await lifecycleCandidates(tx, today)) {
     signal.throwIfAborted()
     await sweepOne(tx, candidate, { today, signal, now }, result)

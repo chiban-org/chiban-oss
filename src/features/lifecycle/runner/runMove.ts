@@ -10,6 +10,7 @@ import { type CaseRow, lockCaseRow, writeCaseState } from '@/features/lifecycle/
 import { appendCaseEvents, type CaseEventRow } from '@/features/lifecycle/store/events'
 import { refsBelongTo } from '@/features/lifecycle/store/refs'
 import { recordCaseTransition } from '@/features/lifecycle/store/transitions'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import type { CivilDate } from '@/types/civilDate'
@@ -259,6 +260,7 @@ export async function runMoveWith(
   input: MoveInput,
   run: MoveRun,
 ): Promise<Result<MoveRecord, MoveError>> {
+  await lockClosuresShared(tx)
   return await transactionResult(tx, (sp) => perform(sp, input, run))
 }
 
