@@ -5,7 +5,12 @@ import { classifyTests } from './vitest.classify.ts'
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url))
 
-const { unit, integration } = classifyTests(ROOT)
+const { unit, integration: allIntegration } = classifyTests(ROOT)
+const DEMO_SEED_TEST_DIR = 'src/features/demo/'
+const skipDemoSeedTests = process.env.GATE_SKIP_DEMO_SEED_TESTS === '1'
+const integration = skipDemoSeedTests
+  ? allIntegration.filter((file) => !file.startsWith(DEMO_SEED_TEST_DIR))
+  : allIntegration
 
 export default defineConfig({
   plugins: [react()],

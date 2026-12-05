@@ -26,8 +26,9 @@ function changedSinceUpstream(): string[] | null {
   }
 }
 
-function vitest(args: readonly string[]): number {
-  const run = spawnSync('vitest', [...args], { stdio: 'inherit' })
+function vitest(args: readonly string[], skipDemoSeedTests = false): number {
+  const env = { ...process.env, GATE_SKIP_DEMO_SEED_TESTS: skipDemoSeedTests ? '1' : '0' }
+  const run = spawnSync('vitest', [...args], { stdio: 'inherit', env })
   return run.status ?? 1
 }
 
@@ -48,7 +49,8 @@ function main(): number {
   process.stdout.write(
     `Running integration tests related to ${scope.files.length} changed files.\n`,
   )
-  return vitest(['related', '--run', ...integration, ...scope.files])
+  if (!scope.includeDemoSeed) process.stdout.write('Leaving the demo seed tests to pnpm gate.\n')
+  return vitest(['related', '--run', ...integration, ...scope.files], !scope.includeDemoSeed)
 }
 
 process.exit(main())

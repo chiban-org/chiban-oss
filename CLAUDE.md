@@ -206,7 +206,7 @@ implementation notes described above while executing an already-approved spec.
 
 **Map:** `CODEBASE.md` lists every top-level folder and every `src/features` folder in one line each. Read it before searching for where something lives.
 
-**Commands:** `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test:unit`, `pnpm test:unit:west`, `pnpm test:integration`, `pnpm term-gate`, and `pnpm gate`, which runs all of them: lint, typecheck, unit tests and the term gate together, then the west time zone rerun and the integration tests. The pre-push hook calls `pnpm gate:push`, the same gate with a cached lint and only the integration tests the push can reach; run `pnpm gate` before merging anything that touches shared code. Database: `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:seed:demo`. Worker: `pnpm worker`.
+**Commands:** `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test:unit`, `pnpm test:unit:west`, `pnpm test:integration`, `pnpm term-gate`, and `pnpm gate`, which runs all of them: lint, typecheck, unit tests and the term gate together, then the west time zone rerun and the integration tests. The pre-push hook calls `pnpm gate:push`, the same gate with a cached lint and only the integration tests the push can reach, leaving the demo seed tests out unless the push changes the demo seed; run `pnpm gate` before merging anything that touches shared code. Database: `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:seed:demo`. Worker: `pnpm worker`.
 
 ## Global constraints
 

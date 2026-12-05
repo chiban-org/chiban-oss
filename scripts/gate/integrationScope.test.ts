@@ -18,10 +18,25 @@ describe('integration scope for a push', () => {
     expect(integrationScope([])).toEqual({ kind: 'none' })
   })
 
-  it('runs the tests related to changed TypeScript sources', () => {
+  it('runs the tests related to changed TypeScript sources, leaving the demo seed tests to the full gate', () => {
     expect(
       integrationScope(['src/features/fees/assess.ts', 'packs/me/holidays.ts', 'README.md']),
-    ).toEqual({ kind: 'related', files: ['packs/me/holidays.ts', 'src/features/fees/assess.ts'] })
+    ).toEqual({
+      kind: 'related',
+      files: ['packs/me/holidays.ts', 'src/features/fees/assess.ts'],
+      includeDemoSeed: false,
+    })
+  })
+
+  it.each([
+    'src/features/demo/seedHearings.ts',
+    'scripts/seedDemo.ts',
+  ])('keeps the demo seed tests when %s changes', (path) => {
+    expect(integrationScope(['src/features/fees/assess.ts', path])).toEqual({
+      kind: 'related',
+      files: [path, 'src/features/fees/assess.ts'].sort(),
+      includeDemoSeed: true,
+    })
   })
 
   it.each([

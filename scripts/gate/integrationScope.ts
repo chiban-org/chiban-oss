@@ -1,10 +1,15 @@
 export type IntegrationScope =
   | { kind: 'none' }
   | { kind: 'full' }
-  | { kind: 'related'; files: string[] }
+  | { kind: 'related'; files: string[]; includeDemoSeed: boolean }
 
 const NO_INTEGRATION_EFFECT_DIRS = ['e2e/', '.claude/', 'docs/']
 const DOCS_SITE_DIR = 'docs-site/'
+const DEMO_SEED_SOURCES = [
+  'src/features/demo/',
+  'scripts/seedDemo.ts',
+  'scripts/resetDemoDatabase.ts',
+]
 const TEST_RUNNER_CONFIG = /^(vitest\.[^/]+|drizzle\.config)\.ts$/
 const TYPESCRIPT_SOURCE = /\.tsx?$/
 
@@ -21,5 +26,9 @@ export function integrationScope(changedPaths: readonly string[]): IntegrationSc
   const relevant = changedPaths.filter((path) => !affectsNoIntegrationTest(path))
   if (relevant.length === 0) return { kind: 'none' }
   if (relevant.some(needsFullRun)) return { kind: 'full' }
-  return { kind: 'related', files: [...new Set(relevant)].sort() }
+  const files = [...new Set(relevant)].sort()
+  const includeDemoSeed = files.some((path) =>
+    DEMO_SEED_SOURCES.some((source) => path.startsWith(source)),
+  )
+  return { kind: 'related', files, includeDemoSeed }
 }

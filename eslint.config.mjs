@@ -119,6 +119,8 @@ export default tseslint.config(
     files: [
       'src/config/env.ts',
       'vitest.setup.ts',
+      'vitest.config.ts',
+      'scripts/gate/integrationChanged.ts',
       'vitest.globalSetup.ts',
       'scripts/termGate.ts',
       'scripts/unitWest.ts',
