@@ -9,6 +9,7 @@ import { rewriteReceiptNoticeItems } from '@/features/officeClosures/moveNoticeI
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { clockFactConditions } from '@/features/packs/schema/clockFacts'
 import { addDays, type CivilDate, daysBetween } from '@/types/civilDate'
+import { clockApplicationId } from '@/features/clocks/clockOwner'
 
 export const DETERMINATION_RECORDED = 'determination_recorded'
 
@@ -20,15 +21,15 @@ export async function recomputeClockLength(
   supersededReason: string,
   signal: AbortSignal,
 ): Promise<{ from: CivilDate; to: CivilDate } | null> {
-  const app = await loadApplicationContext(tx, running.applicationId, signal)
+  const app = await loadApplicationContext(tx, clockApplicationId(running), signal)
   if (app === null) return null
   const rule = ruleByKey(loadPack(), running.ruleKey, running.ruleVersion)
   if (rule.kind !== 'clock') return null
-  const facts = await factsWithDeterminations(tx, running.applicationId, app.facts)
+  const facts = await factsWithDeterminations(tx, clockApplicationId(running), app.facts)
   const freshId = await createClock(
     tx,
     {
-      applicationId: running.applicationId,
+      applicationId: clockApplicationId(running),
       rule,
       facts,
       event: running.startEvent,

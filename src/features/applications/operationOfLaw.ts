@@ -1,4 +1,4 @@
-import { and, eq, inArray, lt } from 'drizzle-orm'
+import { and, eq, inArray, isNull, lt } from 'drizzle-orm'
 import { JOB_NAMES } from '@/constants/jobNames'
 import type { Tx } from '@/db/client'
 import { applications, clocks, decisionNotices } from '@/db/schema'
@@ -15,6 +15,7 @@ import {
 import { resolveRecommendationFinal } from '@/features/mapAmendments/recommendationFinal'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { addDays, type CivilDate } from '@/types/civilDate'
+import { clockApplicationId } from '@/features/clocks/clockOwner'
 
 const SYSTEM_ACTOR = { kind: 'system', job: JOB_NAMES.CLOCKS_DAILY } as const
 const OPEN_CLOCK = ['running', 'overdue'] as const
@@ -59,7 +60,7 @@ async function lockedCandidate(
   today: CivilDate,
   effects: OperationOfLawEffects,
 ): Promise<Found | null> {
-  const applicationId = listed.applicationId
+  const applicationId = clockApplicationId(listed)
   await tx
     .select({ id: applications.id })
     .from(applications)
@@ -209,15 +210,16 @@ async function considerClock(
   const effects = automaticEffectsOf(clock.ruleKey, clock.ruleVersion)
   if (effects === null) return
   if (OWED.includes(state)) {
-    if (effects.metByDecisionNotice && !sweep.noticeOverdue.includes(clock.applicationId)) {
-      sweep.noticeOverdue.push(clock.applicationId)
+    const applicationId = clockApplicationId(clock)
+    if (effects.metByDecisionNotice && !sweep.noticeOverdue.includes(applicationId)) {
+      sweep.noticeOverdue.push(applicationId)
     }
     return
   }
   if (!FIRABLE.includes(state)) return
   const found = await lockedCandidate(tx, clock, today, effects)
   if (found === null || !FIRABLE.includes(found.app.state)) return
-  tally(sweep, clock.applicationId, await fireWith(found))
+  tally(sweep, clockApplicationId(clock), await fireWith(found))
 }
 
 export async function fireAutomaticOutcomes(
@@ -238,7 +240,13 @@ export async function fireAutomaticOutcomes(
     .select({ clock: clocks, state: applications.state })
     .from(clocks)
     .innerJoin(applications, eq(applications.id, clocks.applicationId))
-    .where(and(inArray(clocks.status, [...OPEN_CLOCK]), lt(clocks.currentDue, today)))
+    .where(
+      and(
+        inArray(clocks.status, [...OPEN_CLOCK]),
+        lt(clocks.currentDue, today),
+        isNull(applications.lifecycleKey),
+      ),
+    )
   for (const listed of past) {
     await considerClock(tx, listed, today, sweep, (found) => fire(tx, found, signal))
   }

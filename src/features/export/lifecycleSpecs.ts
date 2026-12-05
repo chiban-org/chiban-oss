@@ -1,0 +1,12 @@
+import * as t from '@/db/schema'
+import type { Spec } from '@/features/export/entities'
+
+const CASE_OWNER = [
+  { kindColumn: 'case_kind', idColumn: 'case_id', map: { application: 'applications' } },
+]
+
+export const LIFECYCLE_SPECS: Spec[] = [
+  { table: t.clocks, poly: CASE_OWNER },
+  { table: t.caseTransitions, poly: CASE_OWNER },
+  { table: t.caseEvents, poly: CASE_OWNER },
+]

@@ -69,6 +69,8 @@ async function regionalDecisionClock() {
     .insert(clocks)
     .values({
       applicationId: app.applicationId,
+      caseKind: 'application',
+      caseId: app.applicationId,
       ruleKey: DECISION_KEY,
       ruleVersion: 1,
       packVersion: PACK.version,

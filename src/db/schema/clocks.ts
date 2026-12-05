@@ -1,5 +1,8 @@
+import { sql } from 'drizzle-orm'
 import {
+  bigint,
   boolean,
+  check,
   date,
   index,
   integer,
@@ -9,6 +12,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { CASE_KINDS } from '@/features/lifecycle/caseRef'
 import { documents } from './documents'
 import { applications } from './projects'
 
@@ -16,9 +20,10 @@ export const clocks = pgTable(
   'clocks',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    applicationId: uuid('application_id')
-      .notNull()
-      .references(() => applications.id),
+    applicationId: uuid('application_id').references(() => applications.id),
+    caseKind: text('case_kind', { enum: CASE_KINDS }).notNull(),
+    caseId: uuid('case_id').notNull(),
+    startedByEventSeq: bigint('started_by_event_seq', { mode: 'number' }),
     ruleKey: text('rule_key').notNull(),
     ruleVersion: integer('rule_version').notNull(),
     packVersion: text('pack_version').notNull(),
@@ -44,7 +49,12 @@ export const clocks = pgTable(
   },
   (t) => [
     index('clocks_application_idx').on(t.applicationId),
+    index('clocks_case_idx').on(t.caseKind, t.caseId),
     index('clocks_status_idx').on(t.status),
+    check(
+      'clocks_application_owner_check',
+      sql`${t.caseKind} <> 'application' or (${t.applicationId} is not null and ${t.applicationId} = ${t.caseId})`,
+    ),
   ],
 )
 

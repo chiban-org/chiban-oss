@@ -1,3 +1,4 @@
+import { clockApplicationId } from '@/features/clocks/clockOwner'
 import { desc, eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, clockAdjustments, clocks } from '@/db/schema'
@@ -37,7 +38,7 @@ export async function listClockAdjustments(
   return rows.map(({ a, ruleKey, applicationId, applicationNumber, clockStatus }) => ({
     ...a,
     ruleKey,
-    applicationId,
+    applicationId: clockApplicationId({ id: a.clockId, applicationId }),
     applicationNumber,
     status: statusOf(a.supersededBy !== null, clockStatus),
   }))

@@ -128,6 +128,8 @@ describe('the administrative appeals views', () => {
     await decided(permit.number)
     await handle.db.insert(clocks).values({
       applicationId: permit.applicationId,
+      caseKind: 'application',
+      caseId: permit.applicationId,
       ruleKey: 'nh.appeal.admin_to_zba',
       ruleVersion: 1,
       packVersion: '0.8.0',

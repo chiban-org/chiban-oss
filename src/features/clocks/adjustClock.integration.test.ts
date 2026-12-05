@@ -1,3 +1,4 @@
+import { clockApplicationId } from '@/features/clocks/clockOwner'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clockAdjustments, clocks } from '@/db/schema'
@@ -149,7 +150,7 @@ describe('adjustClock', () => {
       signal,
     )
     expect(r.ok).toBe(true)
-    const updated = await clockOf(clock.applicationId, 'nh.bp.decision')
+    const updated = await clockOf(clockApplicationId(clock), 'nh.bp.decision')
     expect(updated.currentDue).toBe('2027-04-14')
     expect(updated.computedDue).toBe('2027-03-31')
     const adjustments = await handle.db
@@ -189,7 +190,7 @@ describe('adjustClock', () => {
       signal,
     )
     expect(r.ok).toBe(true)
-    expect((await clockOf(clock.applicationId, 'nh.bp.decision')).status).toBe('running')
+    expect((await clockOf(clockApplicationId(clock), 'nh.bp.decision')).status).toBe('running')
   })
 
   it('an extension needing applicant consent is consent_required without it', async () => {
@@ -219,7 +220,7 @@ describe('adjustClock', () => {
       pack,
     )
     expect(ok.ok).toBe(true)
-    expect((await clockOf(clock.applicationId, 'test.consent')).currentDue).toBe('2027-04-07')
+    expect((await clockOf(clockApplicationId(clock), 'test.consent')).currentDue).toBe('2027-04-07')
   })
 
   it('an adjustment without a reason is reason_required', async () => {

@@ -40,6 +40,8 @@ async function addClock(
 ) {
   await handle.db.insert(clocks).values({
     applicationId,
+    caseKind: 'application',
+    caseId: applicationId,
     ruleKey,
     ruleVersion: 1,
     packVersion: '0.3.0',

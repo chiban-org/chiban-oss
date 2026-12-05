@@ -11,6 +11,7 @@ import { createClock } from '@/features/clocks/startClocks'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { BoardKind, ClockRule } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
+import { clockApplicationId } from '@/features/clocks/clockOwner'
 
 export const MEETING_CALENDAR_CHANGED = 'meeting_calendar_changed'
 
@@ -50,9 +51,9 @@ export async function recomputeMeetingBoundClocks(
     if (rule.kind !== 'clock') continue
     const spec = meetingBoundSpec(rule, pack)
     if (spec === null || spec.boardKind !== boardKind) continue
-    const app = await loadApplicationContext(tx, clock.applicationId, signal)
+    const app = await loadApplicationContext(tx, clockApplicationId(clock), signal)
     if (app === null) continue
-    const facts = await factsWithDeterminations(tx, clock.applicationId, app.facts)
+    const facts = await factsWithDeterminations(tx, clockApplicationId(clock), app.facts)
     const timing = await meetingBoundTiming(
       {
         rule,
@@ -73,7 +74,7 @@ export async function recomputeMeetingBoundClocks(
     const freshId = await createClock(
       tx,
       {
-        applicationId: clock.applicationId,
+        applicationId: clockApplicationId(clock),
         rule,
         facts,
         event: clock.startEvent,

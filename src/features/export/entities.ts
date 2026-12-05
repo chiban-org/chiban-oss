@@ -4,6 +4,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import * as t from '@/db/schema'
 import { ENFORCEMENT_SPECS } from '@/features/export/enforcementSpecs'
 import { FOLLOW_UP_SPECS } from '@/features/export/followUpSpecs'
+import { LIFECYCLE_SPECS } from '@/features/export/lifecycleSpecs'
 import { M10_SPECS } from '@/features/export/m10Specs'
 import { MAP_AMENDMENT_SPECS } from '@/features/export/mapAmendmentSpecs'
 
@@ -51,6 +52,7 @@ const SPECS: Spec[] = [
   ...M10_SPECS,
   ...MAP_AMENDMENT_SPECS,
   ...FOLLOW_UP_SPECS,
+  ...LIFECYCLE_SPECS,
   { table: t.aliasOverrides },
   { table: t.applicationNotes },
   { table: t.applicationParcels },
@@ -84,7 +86,6 @@ const SPECS: Spec[] = [
   { table: t.calendarPushes },
   { table: t.certificatesOfOccupancy },
   { table: t.clockAdjustments },
-  { table: t.clocks },
   { table: t.completenessVotes },
   { table: t.decisionDeliveries },
   { table: t.decisionNotices },

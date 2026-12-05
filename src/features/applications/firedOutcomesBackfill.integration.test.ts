@@ -67,6 +67,8 @@ function decisionClock(
 ): typeof clocks.$inferInsert {
   return {
     applicationId,
+    caseKind: 'application',
+    caseId: applicationId,
     ruleKey,
     ruleVersion: 1,
     packVersion: '0',

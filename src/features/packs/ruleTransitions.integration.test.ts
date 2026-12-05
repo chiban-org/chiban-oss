@@ -59,6 +59,8 @@ async function runningV1(startDate = '2027-03-01') {
     .insert(clocks)
     .values({
       applicationId: app.applicationId,
+      caseKind: 'application',
+      caseId: app.applicationId,
       ruleKey: 'test.decision',
       ruleVersion: 1,
       packVersion: PACK.version,

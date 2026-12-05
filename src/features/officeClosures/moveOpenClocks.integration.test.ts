@@ -44,7 +44,7 @@ async function insertClock(
 ) {
   const [row] = await handle.db
     .insert(clocks)
-    .values({ ...rtk, ...values })
+    .values({ ...rtk, caseKind: 'application', caseId: values.applicationId, ...values })
     .returning({ id: clocks.id })
   return row?.id ?? ''
 }

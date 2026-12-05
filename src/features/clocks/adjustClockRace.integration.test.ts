@@ -29,6 +29,8 @@ async function openRecordsClock(): Promise<string> {
     .insert(clocks)
     .values({
       applicationId,
+      caseKind: 'application',
+      caseId: applicationId,
       ruleKey: 'nh.rtk.response',
       ruleVersion: 1,
       packVersion: '1',

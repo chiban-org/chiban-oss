@@ -3,6 +3,7 @@ import type { DbOrTx } from '@/db/client'
 import { clocks } from '@/db/schema'
 import { loadPack } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
+import { clockApplicationId } from '@/features/clocks/clockOwner'
 
 let lapseKeys: string[] | null = null
 
@@ -20,7 +21,7 @@ export async function expiryDates(
   const keys = lapseRuleKeys()
   if (applicationIds.length === 0 || keys.length === 0) return new Map()
   const rows = await db
-    .select({ applicationId: clocks.applicationId, due: clocks.currentDue })
+    .select({ id: clocks.id, applicationId: clocks.applicationId, due: clocks.currentDue })
     .from(clocks)
     .where(
       and(
@@ -33,7 +34,8 @@ export async function expiryDates(
     .orderBy(desc(clocks.createdAt), desc(clocks.id))
   const out = new Map<string, CivilDate>()
   for (const row of rows) {
-    if (!out.has(row.applicationId)) out.set(row.applicationId, row.due as CivilDate)
+    const applicationId = clockApplicationId(row)
+    if (!out.has(applicationId)) out.set(applicationId, row.due as CivilDate)
   }
   return out
 }

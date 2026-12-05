@@ -23,6 +23,7 @@ import { log } from '@/server/log'
 import { type CivilDate, todayInTimeZone } from '@/types/civilDate'
 import { ok } from '@/types/result'
 import { defineJob, failKeepingWrites } from './defineJob'
+import { clockApplicationId } from '@/features/clocks/clockOwner'
 
 const SECONDS_PER_DAY = 86_400
 const EXPIRABLE = ['issued', 'decided']
@@ -39,7 +40,7 @@ export async function markOverdue(tx: Tx, today: CivilDate): Promise<string[]> {
     .where(and(eq(clocks.status, 'running'), lt(clocks.currentDue, today)))
   const flipped: string[] = []
   for (const clock of past.filter(isActionDue)) {
-    await lockApplication(tx, clock.applicationId)
+    await lockApplication(tx, clockApplicationId(clock))
     const marked = await tx
       .update(clocks)
       .set({ status: 'overdue' })
@@ -94,20 +95,26 @@ export async function expireLapsedPermits(
     .select({ clock: clocks, state: applications.state, rowVersion: applications.rowVersion })
     .from(clocks)
     .innerJoin(applications, eq(applications.id, clocks.applicationId))
-    .where(and(eq(clocks.status, 'running'), lt(clocks.currentDue, today)))
+    .where(
+      and(
+        eq(clocks.status, 'running'),
+        lt(clocks.currentDue, today),
+        isNull(applications.lifecycleKey),
+      ),
+    )
   const failures: string[] = []
   for (const { clock, state, rowVersion } of past) {
     const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
     if (rule.kind !== 'clock' || rule.clockType !== 'exercise_by' || !EXPIRABLE.includes(state))
       continue
-    if (await hasUnresolvedReliance(tx, clock.applicationId)) continue
-    if (!(await stillLapsed(tx, clock.id, clock.applicationId, today))) continue
+    if (await hasUnresolvedReliance(tx, clockApplicationId(clock))) continue
+    if (!(await stillLapsed(tx, clock.id, clockApplicationId(clock), today))) continue
     await tx.update(clocks).set({ status: 'lapsed' }).where(eq(clocks.id, clock.id))
     const moved = await transitionApplication(
       tx,
       SYSTEM_ACTOR,
       {
-        applicationId: clock.applicationId,
+        applicationId: clockApplicationId(clock),
         to: 'expired',
         expectedRowVersion: rowVersion,
         onDate: today,
@@ -120,7 +127,7 @@ export async function expireLapsedPermits(
     } else if (expiresPermit(rule)) {
       await recordSystemEvent(
         tx,
-        { kind: 'permit_expired', applicationId: clock.applicationId },
+        { kind: 'permit_expired', applicationId: clockApplicationId(clock) },
         today,
       )
     }
@@ -147,7 +154,7 @@ export async function markUnrecordedVoid(
   for (const clock of past) {
     const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
     if (rule.kind !== 'clock' || rule.consequence.kind !== 'void_unless_recorded') continue
-    await lockApplication(tx, clock.applicationId)
+    await lockApplication(tx, clockApplicationId(clock))
     const lapsed = await tx
       .update(clocks)
       .set({ status: 'lapsed' })
@@ -159,7 +166,7 @@ export async function markUnrecordedVoid(
         ),
       )
       .returning({ id: clocks.id })
-    if (lapsed.length > 0 && !voided.includes(clock.applicationId)) voided.push(clock.applicationId)
+    if (lapsed.length > 0 && !voided.includes(clockApplicationId(clock))) voided.push(clockApplicationId(clock))
   }
   return { voided }
 }

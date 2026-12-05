@@ -4,6 +4,7 @@ import { seedDemo } from '@/features/demo/seedDemo'
 import { demoSeedDeps } from '@/test/demoSeedDeps'
 import { CITATION_TOP_UPS } from '@/test/exportCitationTopUps'
 import { FOLLOW_UP_TOP_UPS } from '@/test/exportFollowUpTopUps'
+import { LIFECYCLE_TOP_UPS } from '@/test/exportLifecycleTopUps'
 import { MAP_AMENDMENT_TOP_UPS } from '@/test/exportMapAmendmentTopUps'
 
 const TOP_UPS: { table: string; statement: ReturnType<typeof sql> }[] = [
@@ -250,6 +251,7 @@ const TOP_UPS: { table: string; statement: ReturnType<typeof sql> }[] = [
   },
   ...MAP_AMENDMENT_TOP_UPS,
   ...FOLLOW_UP_TOP_UPS,
+  ...LIFECYCLE_TOP_UPS,
 ]
 
 async function ensureProcessorAccount(db: Db): Promise<void> {

@@ -16,6 +16,8 @@ export interface ApplicationContext {
   state: CoreState
   substep: string | null
   rowVersion: number
+  lifecycleKey: string | null
+  lifecycleVersion: number | null
   facts: ProjectFacts
   values: Record<string, FieldValue>
   typeBody: ApplicationTypeBody
@@ -48,6 +50,8 @@ export async function loadApplicationContext(
     state: row.state as CoreState,
     substep: row.substep,
     rowVersion: row.rowVersion,
+    lifecycleKey: row.lifecycleKey,
+    lifecycleVersion: row.lifecycleVersion,
     facts: row.facts as ProjectFacts,
     values: row.values as Record<string, FieldValue>,
     typeBody: type.body as ApplicationTypeBody,
