@@ -5,13 +5,26 @@ import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   type LifecycleWorld,
+  move,
   moveBy,
   openSiteReview,
   setupLifecycleWorld,
+  sweep,
 } from '@/test/lifecycleFixtures'
-import { UNMAPPED_STATE_NAME } from '@/test/packs/xx/runnerEdgeVariants'
+import { SILENCE_DATED_AT_START, UNMAPPED_STATE_NAME } from '@/test/packs/xx/runnerEdgeVariants'
+import { availableMoves } from './availableMoves'
 
 const APPLICANT = { kind: 'reserved', actor: 'applicant' } as const
+const signal = new AbortController().signal
+const vote = (outcome: string, on: string) => ({
+  outcome,
+  voted_on: on,
+  motion: 'Move to reconsider',
+  votes_for: 3,
+  votes_against: 0,
+  votes_abstain: 0,
+  votes_recused: 0,
+})
 
 let handle: TestDb
 let world: LifecycleWorld
@@ -38,5 +51,48 @@ describe('move targets', () => {
     )
     expect(moved.ok).toBe(true)
     expect(await loadCaseRow(handle.db, ref)).toMatchObject({ state: 'unmapped' })
+  })
+})
+
+describe('the admissible date range', () => {
+  it('starts at the latest move, not the latest effective date', async () => {
+    setActivePackForTest(SILENCE_DATED_AT_START)
+    await move(handle.db, world, ref, 'take_up', {}, '2027-01-15')
+    const asked = await moveBy(
+      handle.db,
+      world,
+      { recordedBy: world.staff, decidedBy: APPLICANT },
+      {
+        ref,
+        transitionKey: 'request_grant',
+        payload: {
+          requested_by: 'aggrieved_person',
+          requester_name: 'Ada Moss',
+          status: 'pending',
+        },
+        effectiveOn: '2027-02-10',
+      },
+    )
+    expect(asked.ok).toBe(true)
+    expect((await sweep(handle.db, '2027-02-16')).fired).toHaveLength(1)
+    const listed = await availableMoves(
+      handle.db,
+      ref,
+      world.staff,
+      signal,
+      new Date('2027-02-20T16:00:00Z'),
+    )
+    expect(listed.find((m) => m.transitionKey === 'reconsider')).toMatchObject({
+      earliestOn: '2027-01-15',
+    })
+    const reconsidered = await move(
+      handle.db,
+      world,
+      ref,
+      'reconsider',
+      vote('reopen', '2027-02-05'),
+      '2027-02-05',
+    )
+    expect(reconsidered.ok).toBe(true)
   })
 })

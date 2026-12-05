@@ -1,6 +1,6 @@
 import type { DbOrTx } from '@/db/client'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
-import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
+import { type CaseTransitionRow, caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { townToday } from '@/features/town/today'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 
@@ -15,11 +15,13 @@ export async function admissibleRange(
   now: Date,
   signal: AbortSignal,
 ): Promise<DateRange> {
-  const moves = (await caseTransitionsFor(db, ref)).filter((t) => t.supersededBy === null)
-  const earliestOn = moves.reduce<CivilDate | null>((latest, t) => {
-    const on = t.effectiveOn as CivilDate
-    return latest === null || compareCivil(on, latest) === 1 ? on : latest
-  }, null)
+  const latestMove = (await caseTransitionsFor(db, ref))
+    .filter((t) => t.supersededBy === null)
+    .reduce<CaseTransitionRow | null>(
+      (best, t) => (best === null || t.seq > best.seq ? t : best),
+      null,
+    )
+  const earliestOn = latestMove === null ? null : (latestMove.effectiveOn as CivilDate)
   return { earliestOn, latestOn: await townToday(db, now, signal) }
 }
 
