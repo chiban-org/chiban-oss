@@ -92,8 +92,10 @@ describe('config store', () => {
       { kind: 'fee_schedule', key: 'bad', body: { ...FEE_BODY, lines: [] } },
       signal,
     )
-    expect(r.ok).toBe(false)
-    if (!r.ok && typeof r.error === 'object') expect(r.error.invalid.length).toBeGreaterThan(0)
+    expect(r).toEqual({
+      ok: false,
+      error: { invalid: [{ path: 'lines', message: 'Add a fee.' }] },
+    })
     expect(await listVersions(handle.db, 'fee_schedule', 'bad', signal)).toEqual([])
   })
 

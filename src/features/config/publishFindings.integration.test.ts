@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { ConfigKind } from '@/features/config/kinds'
 import { publishConfig } from '@/features/config/publish'
 import { fieldErrorsFor } from '@/features/config/publishErrors'
-import { saveDraft } from '@/features/config/store'
+import { getPublished, saveDraft } from '@/features/config/store'
 import { CONDITIONS_BODY, FEE_BODY, FORM_BODY } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
@@ -82,6 +82,8 @@ describe('whitespace-only names (FS-A-02)', () => {
     const lines = [{ ...FEE_BODY.lines[1], label: '  Renewal  ' }]
     const r = await attempt('fee_schedule', 'padded-fee', { ...FEE_BODY, lines })
     expect(r.stage).toBe('published')
+    const stored = await getPublished(handle.db, 'fee_schedule', 'padded-fee', signal)
+    expect((stored?.body as typeof FEE_BODY).lines[0]?.label).toBe('Renewal')
   })
 })
 

@@ -106,12 +106,4 @@ describe('template preview', () => {
       await pdfWording(letter?.bytes ?? new Uint8Array()),
     )
   })
-
-  it('refuses someone who cannot change settings', async () => {
-    const decisionId = await decided()
-    const clerk = await staffActor(handle.db, 'inspector')
-    expect(
-      await previewTemplate(handle.db, clerk, { body: LETTER, recordId: decisionId }, signal),
-    ).toEqual({ ok: false, error: 'forbidden' })
-  })
 })

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { townSettings } from '@/db/schema'
 import { getTownSettings } from '@/features/town/settings'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { expectDbError } from '@/test/dbErrors'
 
 let handle: TestDb
 const signal = new AbortController().signal
@@ -49,8 +50,9 @@ describe('getTownSettings', () => {
   })
 
   it('refuses a second row', async () => {
-    await expect(
+    await expectDbError(
       handle.db.insert(townSettings).values({ id: 2, name: 'x', stateCode: 'NH', timeZone: 'UTC' }),
-    ).rejects.toThrow()
+      /town_settings_single_row/,
+    )
   })
 })

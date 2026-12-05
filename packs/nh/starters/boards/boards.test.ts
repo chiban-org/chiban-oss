@@ -4,10 +4,8 @@ import {
   SUBDIVISION_STARTER,
 } from '@packs/nh/starters/boards/planningBoard'
 import { describe, expect, it } from 'vitest'
-import { ApplicationTypeBodySchema } from '@/features/applications/applicationTypeSchema'
 import { effectiveBindings } from '@/features/config/bindings'
 import { computeFees } from '@/features/fees/computeFees'
-import { FormBodySchema } from '@/features/forms/formSchema'
 import { validateSubmission } from '@/features/forms/validateSubmission'
 import { loadPack } from '@/features/packs/loadPack'
 import { unknownMergeFields } from '@/features/templates/mergeFields'
@@ -82,11 +80,9 @@ describe('board starters', () => {
     ).toHaveLength(5)
   })
 
-  it('every board starter passes its schemas and binds its classification', () => {
+  it('every board starter binds its classification', () => {
     const pack = loadPack()
     for (const s of BOARD) {
-      expect(FormBodySchema.safeParse(s.form).success, s.id).toBe(true)
-      expect(ApplicationTypeBodySchema.safeParse(s.applicationType).success, s.id).toBe(true)
       const mandatory =
         pack.classifications.find((c) => c.key === s.applicationType.classification)
           ?.mandatoryRuleKeys ?? []

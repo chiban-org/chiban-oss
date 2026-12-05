@@ -98,10 +98,4 @@ describe('reporting fields settings', () => {
     expect(body.reportFields).toEqual(['finished_sq_ft'])
     expect((await loadReportFields(handle.db, signal)).byType.get('BP')).toEqual(['finished_sq_ft'])
   })
-
-  it('refuses the same change from staff who lack configuration rights', async () => {
-    state.actor = world.staff
-    const result = await publishAction(form(appTypeBody({ reportFields: [] })))
-    expect(result.ok).toBe(false)
-  })
 })

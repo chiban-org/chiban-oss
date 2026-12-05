@@ -5,6 +5,7 @@ import { loadFollowUpsPanel } from '@/features/followUps/panelData'
 import { restrictionFeeRefundDue } from '@/features/followUps/refundDue'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { moveApplication } from '@/test/followUpFixtures'
 import {
   adopted,
   adoptedWithConditions,
@@ -94,8 +95,18 @@ describe('Kentucky follow-ups after a map amendment', () => {
     expect(await restrictionFeeRefundDue(handle.db, id, signal)).not.toBeNull()
   })
 
-  it('an adopted map amendment that closes keeps its follow-ups running', async () => {
+  it('an adopted map amendment cannot close while its follow-ups are running', async () => {
     const id = await adoptedWithConditions({ votedOn: d('2027-05-03') })
+    await expect(
+      moveApplication(handle.db, world.staff, {
+        applicationId: id,
+        to: 'closed',
+        onDate: d('2027-05-04'),
+      }),
+    ).rejects.toThrow(
+      /closure\.requirement_met.*Open deadlines remain:.*File the land use restriction certificate with the county clerk/,
+    )
+    expect((await applicationRow(handle.db, id)).state).toBe('decided')
     expect((await followUpClocks(id)).map((c) => c.status)).toEqual(['running', 'running'])
   })
 

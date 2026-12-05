@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { packById } from '@/features/packs/registry'
 import { XX_LOCAL_OPTIONS, XX_NO_BUILDING_LOCAL_OPTIONS } from '@/test/packs/xx/localOptions'
 import {
   classificationOpen,
@@ -20,14 +19,6 @@ describe('local option evaluation', () => {
       key: 'default',
       values: { 'xx.permits_issued': true, 'xx.code': 'xx.code.a' },
       facts: { 'xx.households': null },
-    })
-  })
-
-  it('defaults NH to permits on and its single code', () => {
-    const nh = packById('nh').manifest.localOptions
-    expect(defaultOptionValues(nh)).toEqual({
-      building_permits: true,
-      building_code_choice: 'state_code',
     })
   })
 

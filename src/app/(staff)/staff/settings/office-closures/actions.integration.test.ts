@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { officeClosures } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { DEMO_REFUSAL } from '@/features/demo/demoCopy'
+import { refuseField } from '@/server/formInput'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
 
@@ -85,7 +86,7 @@ describe('office closure actions', () => {
 
   it('asks for a reason', async () => {
     const result = await actions.addClosureAction(form({ closedOn: '2027-12-09', reason: ' ' }))
-    expect(result.ok).toBe(false)
+    expect(result).toEqual(refuseField('reason', 'Enter a reason.'))
   })
 
   it('removes a closure by id and refuses an unknown one', async () => {
@@ -99,7 +100,7 @@ describe('office closure actions', () => {
       message: 'Removed the closure.',
     })
     const again = await actions.removeClosureAction(form({ closureId: row.id }))
-    expect(again.ok).toBe(false)
+    expect(again).toEqual({ ok: false, error: 'That closure has already been removed.' })
   })
 
   it('refuses everyone without config.edit', async () => {
@@ -124,7 +125,9 @@ describe('office closure actions', () => {
     const result = await actions.setHolidayObservedAction(
       form({ holidayKey: 'christmas', observed: 'on' }),
     )
-    expect(result.ok).toBe(false)
+    expect(result).toEqual(
+      refuseField('holidayKey', 'The office does not choose whether to close on that holiday.'),
+    )
   })
 
   it('locks all three actions in the demo', async () => {
