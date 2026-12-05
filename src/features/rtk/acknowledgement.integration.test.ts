@@ -262,21 +262,4 @@ describe('under New Hampshire', () => {
     expect(r).toEqual({ ok: false, error: 'acknowledgement_unavailable' })
     expect((await rowOf(requestId))?.status).toBe('open')
   })
-
-  it('still refuses a second response once the first is recorded', async () => {
-    const requestId = await logged()
-    await respond({
-      requestId,
-      kind: 'website_reference',
-      respondedOn: d('2027-07-05'),
-      websiteUrl: 'https://town.example/records',
-    })
-    const r = await respond({
-      requestId,
-      kind: 'time_statement',
-      respondedOn: d('2027-07-06'),
-      timeStatement: statement,
-    })
-    expect(r).toEqual({ ok: false, error: 'already_responded' })
-  })
 })

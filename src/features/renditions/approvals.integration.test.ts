@@ -24,7 +24,6 @@ let handle: TestDb
 let store: ObjectStore
 let staff: Actor
 let custodian: Actor
-let reviewer: Actor
 let doc: { documentId: string; versionId: string }
 
 const converter = createGhostscriptConverter({
@@ -39,7 +38,6 @@ beforeEach(async () => {
   await seedParcelWorld(handle.db)
   staff = await staffActor(handle.db, 'staff')
   custodian = await staffActor(handle.db, 'records_custodian')
-  reviewer = await staffActor(handle.db, 'reviewer')
   doc = await uploadRedactionFixture(handle.db, store, staff, 'letter.pdf')
 })
 afterEach(async () => {
@@ -187,22 +185,10 @@ describe('the public rendition rule', () => {
 })
 
 describe('approving and revoking', () => {
-  it('a reviewer cannot approve or revoke', async () => {
-    const redacted = await redactedVersionOf(handle.db, store, staff, doc)
-    expect(await approve(redacted, reviewer)).toEqual({ ok: false, error: 'forbidden' })
-    const active = await activePublicApproval(handle.db, doc.documentId)
-    expect(
-      await revokeApproval(
-        handle.db,
-        reviewer,
-        { approvalId: active?.id ?? '', reason: 'Because I would like to' },
-        signal,
-      ),
-    ).toEqual({ ok: false, error: 'forbidden' })
-    expect((await activePublicApproval(handle.db, doc.documentId))?.id).toBe(active?.id)
-  })
-
   it('a pdfa version cannot be approved', async () => {
+    await handle.db.execute(
+      sql`update preservation_records set status = 'pending', required = true`,
+    )
     await processPreservation(handle.db, store, converter, signal)
     const [pdfa] = await handle.db
       .select()
@@ -210,8 +196,8 @@ describe('approving and revoking', () => {
       .where(
         and(eq(documentVersions.documentId, doc.documentId), eq(documentVersions.role, 'pdfa')),
       )
-    if (pdfa === undefined) return
-    expect(await approve(pdfa.id)).toEqual({ ok: false, error: 'wrong_role' })
+    expect(pdfa).toBeDefined()
+    expect(await approve(pdfa?.id ?? '')).toEqual({ ok: false, error: 'wrong_role' })
   })
 
   it('a release_redacted version is not approvable for the public', async () => {

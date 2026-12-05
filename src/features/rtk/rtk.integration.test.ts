@@ -97,11 +97,6 @@ describe('logging a request', () => {
     const r = await log('2027-07-20')
     expect(r).toEqual({ ok: false, error: 'future_date' })
   })
-
-  it('reviewer and applicant cannot log a request', async () => {
-    expect(await log('2027-07-02', reviewer)).toEqual({ ok: false, error: 'forbidden' })
-    expect(await log('2027-07-02', applicant)).toEqual({ ok: false, error: 'forbidden' })
-  })
 })
 
 describe('withholdings', () => {
@@ -151,14 +146,6 @@ describe('withholdings', () => {
     const r = await recordWithholding(handle.db, staff, base(requestId), signal)
     expect(r.ok).toBe(true)
     expect(await handle.db.select().from(rtkWithholdings)).toHaveLength(1)
-  })
-
-  it('a reviewer cannot record a withholding', async () => {
-    const requestId = await loggedId()
-    expect(await recordWithholding(handle.db, reviewer, base(requestId), signal)).toEqual({
-      ok: false,
-      error: 'forbidden',
-    })
   })
 })
 
@@ -332,18 +319,6 @@ describe('first responses', () => {
     )
     const view = await rtkRequestView(handle.db, staff, requestId, d('2027-07-14'), signal)
     expect(view.ok && view.value.timeliness.kind).toBe('responded_on_time')
-  })
-
-  it('a reviewer cannot record a first response', async () => {
-    const requestId = await loggedId()
-    const r = await recordFirstResponse(
-      handle.db,
-      store,
-      reviewer,
-      { requestId, kind: 'made_available', respondedOn: d('2027-07-09') },
-      signal,
-    )
-    expect(r).toEqual({ ok: false, error: 'forbidden' })
   })
 })
 

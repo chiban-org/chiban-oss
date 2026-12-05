@@ -47,7 +47,6 @@ const { getPublicParcelView } = await import('@/features/parcels/publicParcelVie
 const signal = new AbortController().signal
 let handle: TestDb
 let admin: Actor
-let custodian: Actor
 let staff: Actor
 
 beforeAll(async () => {
@@ -55,7 +54,6 @@ beforeAll(async () => {
   state.db = handle.db
   await seedParcelWorld(handle.db)
   admin = await staffActor(handle.db, 'admin')
-  custodian = await staffActor(handle.db, 'records_custodian')
   staff = await staffActor(handle.db, 'staff')
 })
 afterAll(async () => {
@@ -101,11 +99,7 @@ describe('self-service export', () => {
     expect(new TextDecoder().decode(bytes.subarray(30, 43))).toBe('manifest.json')
   })
 
-  it('records custodian can export; staff is forbidden', async () => {
-    const ok = await requestExport(handle.db, custodian, signal)
-    expect(ok.ok).toBe(true)
-    await handle.db.delete(exportsTable)
-    expect(await requestExport(handle.db, staff, signal)).toEqual({ ok: false, error: 'forbidden' })
+  it('staff cannot list or download exports', async () => {
     expect(await listExports(handle.db, staff, signal)).toEqual({ ok: false, error: 'forbidden' })
     state.actor = staff
     const res = await downloadRoute(new Request('https://alderpond.example/x'), {

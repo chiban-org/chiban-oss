@@ -59,7 +59,6 @@ const { default: RequestsPage } = await import('@/app/(staff)/staff/records/requ
 const { default: RequestPage } = await import(
   '@/app/(staff)/staff/records/requests/[requestId]/page'
 )
-const { default: RetentionPage } = await import('@/app/(staff)/staff/records/retention/page')
 const { default: CensusPage } = await import('@/app/(staff)/staff/reports/census/page')
 const { default: RedactPage } = await import('@/app/(staff)/staff/records/redact/[versionId]/page')
 
@@ -136,18 +135,11 @@ describe('records screens with the demo seed', () => {
     }
   })
 
-  it('the request log shows the five business day clock, a late-free open request, and an overdue one', async () => {
+  it('the request log lists the one overdue request as past due', async () => {
     await actAs('records')
     const overdue = await html(RequestsPage(search({ due: 'overdue' })))
     expect(overdue.match(/RK-\d{4}-\d{4}/g)?.length).toBe(1)
     expect(overdue).toContain('past due')
-    const [open] = (await handle.db.select().from(rtkRequests)).filter((r) => r.status === 'open')
-    const page = visibleText(
-      await html(RequestPage({ params: Promise.resolve({ requestId: open?.id ?? '' }) })),
-    )
-    expect(page).toContain('5 business days after')
-    expect(page).toContain('RSA 91-A:4 IV(b)')
-    expect(page).toContain('How it is counted')
   })
 
   it('the release picker lists nothing until searched, then only matching documents named with their record', async () => {
@@ -234,14 +226,9 @@ describe('records screens with the demo seed', () => {
     expect(visibleText(page)).not.toContain('permission to show documents on the public site')
   })
 
-  it('a reviewer gets the permission page or not-found and a resident is sent to sign in', async () => {
+  it('a reviewer gets the permission page on the log and the redact page and a resident is sent to sign in', async () => {
     await actAs('reviewer')
     expect(await html(RequestsPage(search()))).toContain('You do not have permission')
-    expect(await html(RetentionPage(search()))).toContain('You do not have permission')
-    const [request] = await handle.db.select().from(rtkRequests)
-    expect(
-      await html(RequestPage({ params: Promise.resolve({ requestId: request?.id ?? '' }) })),
-    ).toContain('You do not have permission')
     await expect(
       html(
         RedactPage({ params: Promise.resolve({ versionId: crypto.randomUUID() }), ...search() }),

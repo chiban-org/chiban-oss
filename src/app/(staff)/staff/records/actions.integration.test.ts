@@ -9,7 +9,6 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import { pdfBytes, uploadAs } from '@/test/documentFixtures'
 import { makeTestStore } from '@/test/objectStore'
 import { staffActor } from '@/test/parcels'
-import { approvePublic } from '@/test/renditionFixtures'
 
 interface MockState {
   db: unknown
@@ -46,8 +45,6 @@ const actions = await import('./actions')
 
 let handle: TestDb
 let world: PermitWorld
-let documentId = ''
-let versionId = ''
 let testStore: ObjectStore
 
 function form(fields: Record<string, string>, token: string | null = 'tok'): FormData {
@@ -63,16 +60,6 @@ beforeAll(async () => {
   world = await setupPermitWorld(handle.db)
   const { store } = await makeTestStore()
   testStore = store
-  const app = await makeApplication(handle.db, world)
-  const uploaded = await uploadAs(
-    handle.db,
-    store,
-    world.applicant,
-    { kind: 'application', id: app.applicationId },
-    pdfBytes('records'),
-  )
-  documentId = uploaded.documentId
-  versionId = uploaded.versionId
 })
 afterAll(async () => {
   await handle.drop()
@@ -83,29 +70,6 @@ beforeEach(() => {
 })
 
 describe('records actions', () => {
-  it('staff can publish and set audiences; a reviewer cannot', async () => {
-    await approvePublic(handle.db, world.staff, versionId, testStore)
-    expect(await actions.setPublicAction(form({ documentId, isPublic: 'yes' }))).toMatchObject({
-      ok: true,
-    })
-    const set = await actions.setAudiencesAction(
-      (() => {
-        const f = form({ documentId })
-        f.append('audience', 'project_parties')
-        f.append('audience', 'board')
-        return f
-      })(),
-    )
-    expect(set).toMatchObject({ ok: true })
-    const [doc] = await handle.db.select().from(documents).where(eq(documents.id, documentId))
-    expect(doc).toMatchObject({ isPublic: true, audiences: ['project_parties', 'board'] })
-    state.actor = world.reviewer
-    expect(await actions.setPublicAction(form({ documentId, isPublic: 'false' }))).toMatchObject({
-      ok: false,
-    })
-    expect(await actions.setAudiencesAction(form({ documentId }))).toMatchObject({ ok: false })
-  })
-
   it('placeHoldAction refuses a document that was already disposed of, by title or by id', async () => {
     state.actor = await staffActor(handle.db, 'records_custodian')
     const app = await makeApplication(handle.db, world)

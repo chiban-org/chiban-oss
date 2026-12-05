@@ -493,8 +493,10 @@ describe('release links', () => {
       store,
     )
     const res = await openReleaseVersion(handle.db, token, redacted, NOW, signal)
-    expect(res.ok).toBe(false)
-    expect(!res.ok && typeof res.error === 'object').toBe(true)
+    expect(res).toEqual({
+      ok: false,
+      error: { withdrawnOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) },
+    })
   })
 
   it('superseding a public approval leaves earlier release links working', async () => {
@@ -560,7 +562,10 @@ describe('release links', () => {
     )
     expect(revoked.ok).toBe(true)
     const res = await openReleaseVersion(handle.db, token, redacted, NOW, signal)
-    expect(!res.ok && typeof res.error === 'object').toBe(true)
+    expect(res).toEqual({
+      ok: false,
+      error: { withdrawnOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) },
+    })
   })
 
   it('expired link answers expired and an unknown token is invalid', async () => {

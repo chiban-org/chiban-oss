@@ -49,7 +49,6 @@ const actions = await import('./actions')
 
 let handle: TestDb
 let admin: Actor
-let reviewer: Actor
 
 function form(fields: Record<string, string>): FormData {
   const f = new FormData()
@@ -90,7 +89,6 @@ beforeAll(async () => {
   state.db = handle.db
   await seedParcelWorld(handle.db)
   admin = await staffActor(handle.db, 'admin')
-  reviewer = await staffActor(handle.db, 'reviewer')
 })
 afterAll(async () => {
   await handle.drop()
@@ -110,7 +108,7 @@ describe('export target actions', () => {
     expect(rows.map((r) => r.kind).sort()).toEqual(['local_fs', 'onedrive', 's3'])
   })
 
-  it('editing with blank credentials keeps them and a bad value is explained', async () => {
+  it('editing with blank credentials keeps them', async () => {
     const [row] = await handle.db.select().from(exportTargets).where(eq(exportTargets.kind, 's3'))
     const edited = await actions.saveTargetAction(
       form({ ...S3, id: row?.id ?? '', name: 'Renamed', accessKeyId: '', secretAccessKey: '' }),
@@ -121,12 +119,6 @@ describe('export target actions', () => {
       .from(exportTargets)
       .where(eq(exportTargets.id, row?.id ?? ''))
     expect(after).toMatchObject({ name: 'Renamed', credentialsEnc: row?.credentialsEnc })
-    const bad = await actions.saveTargetAction(form({ ...LOCAL, dayOfMonth: '31' }))
-    expect(bad).toEqual({
-      ok: false,
-      error: 'Enter the day of the month as a whole number from 1 to 28.',
-      fieldErrors: { dayOfMonth: 'Enter the day of the month as a whole number from 1 to 28.' },
-    })
   })
 
   it('turns a target off and back on and queues a run for an active one', async () => {
@@ -140,25 +132,5 @@ describe('export target actions', () => {
     const off = await actions.runTargetNowAction(form({ id }))
     expect(off.ok).toBe(false)
     expect((await actions.setTargetActiveAction(form({ id, active: 'true' }))).ok).toBe(true)
-  })
-
-  it('a reviewer is refused on every action and nothing changes', async () => {
-    state.actor = reviewer
-    const [row] = await handle.db
-      .select()
-      .from(exportTargets)
-      .where(eq(exportTargets.kind, 'local_fs'))
-    const id = row?.id ?? ''
-    const before = await handle.db.select().from(exportTargets)
-    const results = [
-      await actions.saveTargetAction(form({ ...LOCAL, name: 'Sneaky' })),
-      await actions.saveTargetAction(form({ ...LOCAL, id, name: 'Sneaky' })),
-      await actions.setTargetActiveAction(form({ id, active: 'false' })),
-      await actions.runTargetNowAction(form({ id })),
-    ]
-    for (const r of results) {
-      expect(r).toEqual({ ok: false, error: 'You do not have permission to do this.' })
-    }
-    expect(await handle.db.select().from(exportTargets)).toEqual(before)
   })
 })

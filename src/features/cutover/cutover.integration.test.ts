@@ -214,7 +214,9 @@ describe('cutover import', () => {
   })
 
   it('writes no notifications to the people on imported rows', async () => {
-    const [{ n } = { n: 0 }] = await handle.db.select({ n: count() }).from(notificationOutbox)
+    const report = await run([electrical('L-N')])
+    expect(report.counts.imported).toBe(1)
+    const [{ n } = { n: -1 }] = await handle.db.select({ n: count() }).from(notificationOutbox)
     expect(n).toBe(0)
   })
 

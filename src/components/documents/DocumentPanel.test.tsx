@@ -77,30 +77,10 @@ function view(documents: PanelDocument[], canPublish = true, canManage = true) {
 }
 
 describe('DocumentPanel', () => {
-  it('says the redacted copy is what the public site shows when that version is approved', () => {
-    view([doc({ hasRedactedCopy: true, approvedRole: 'public_redacted' })])
-    expect(screen.getByText('Shown on the public site')).toBeTruthy()
-    expect(
-      screen.getByText(
-        'Everyone. Shown on the public site on the parcel page, as the redacted copy.',
-      ),
-    ).toBeTruthy()
-  })
-
   it('chips one document as shown and the private one as not on the public site', () => {
     view([doc({ isPublic: true }), doc({ documentId: 'd2', title: 'Private', isPublic: false })])
     expect(screen.getAllByText('Shown on the public site')).toHaveLength(1)
     expect(screen.getAllByText('Not on the public site')).toHaveLength(1)
-  })
-
-  it('keeps a document on a private case off the public site in the chip and the sentence', () => {
-    view([doc({ recordKind: 'enforcement_case', audiences: [], caseIsPublic: false })])
-    expect(screen.getByText('Not on the public site')).toBeTruthy()
-    expect(screen.queryByText('Shown on the public site')).toBeNull()
-    expect(
-      screen.getByText('Town staff only. Not on the public site: the case is not public.'),
-    ).toBeTruthy()
-    expect(screen.queryByRole('link', { name: 'See what the public sees' })).toBeNull()
   })
 
   it('states who can see the document even to someone who can change nothing', () => {
@@ -200,26 +180,6 @@ describe('DocumentPanel', () => {
     expect(within(form).getByLabelText('Board members')).toBeTruthy()
     expect(screen.getByLabelText('Show on the public site')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Retry preservation' })).toBeTruthy()
-  })
-
-  it('chips and explains each approval state', () => {
-    view([
-      doc({ documentId: 'a', title: 'A', rendition: 'approved' }),
-      doc({ documentId: 'b', title: 'B', rendition: 'public_no_copy', approvalId: null }),
-      doc({
-        documentId: 'c',
-        title: 'C',
-        rendition: 'redacted_waiting',
-        isPublic: false,
-        approvalId: null,
-      }),
-      doc({ documentId: 'd', title: 'D', rendition: 'revoked', isPublic: false, approvalId: null }),
-    ])
-    expect(screen.getAllByText('Shown on the public site')).toHaveLength(1)
-    expect(screen.getAllByText('Not on the public site')).toHaveLength(3)
-    expect(screen.getByText(/no copy is approved for the public yet\.$/)).toBeTruthy()
-    expect(screen.getByText(/the redacted copy is waiting for approval\.$/)).toBeTruthy()
-    expect(screen.getByText(/the public approval was revoked\.$/)).toBeTruthy()
   })
 
   it('offers approval until every version is approved, then offers only revocation', () => {

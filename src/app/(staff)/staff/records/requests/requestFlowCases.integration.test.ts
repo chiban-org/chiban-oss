@@ -1,6 +1,7 @@
+import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { CHECK_ONLY_FIELD } from '@/constants/formCheck'
-import { rtkReleases, rtkRequests, rtkWithholdings } from '@/db/schema'
+import { rtkReleaseItems, rtkReleases, rtkRequests, rtkWithholdings } from '@/db/schema'
 import { CHECK_PASSED, refuseField } from '@/server/formInput'
 import { lazy } from '@/test/boardPanelFixtures'
 import { seedParcelWorld } from '@/test/parcels'
@@ -44,9 +45,17 @@ const releasing = lazy(async () => {
   return { requestId, item: `${record.documentId}:${record.approvalId}`, record }
 })
 
+const releasingTwo = lazy(async () => {
+  const requestId = await newRequest()
+  const first = await releasableRecord(h.db, h.store, await custodian(), requestId)
+  const second = await releasableRecord(h.db, h.store, await custodian(), requestId)
+  return { requestId, records: [first, second] }
+})
+
 beforeAll(async () => {
   await seedParcelWorld(h.db)
   await releasing()
+  await releasingTwo()
   vi.useFakeTimers({ toFake: ['Date'], now: RTK_TODAY })
 })
 afterAll(() => {
@@ -244,8 +253,19 @@ describe('createReleaseAction items and recipient', () => {
     )
   })
 
-  it('accepts two ticked records as a list', async () => {
-    const { item } = await releasing()
-    expect((await attempt({ items: [item] })).value).toMatchObject({ ok: true })
+  it('accepts two ticked records as a list and releases both', async () => {
+    const { requestId, records } = await releasingTwo()
+    const items = records.map((r) => `${r.documentId}:${r.approvalId}`)
+    const { value } = await attempt({ requestId, items })
+    expect(value).toMatchObject({ ok: true })
+    const [release] = await h.db
+      .select({ id: rtkReleases.id })
+      .from(rtkReleases)
+      .where(eq(rtkReleases.requestId, requestId))
+    const rows = await h.db
+      .select({ documentId: rtkReleaseItems.documentId })
+      .from(rtkReleaseItems)
+      .where(eq(rtkReleaseItems.releaseId, release?.id ?? ''))
+    expect(rows.map((r) => r.documentId).sort()).toEqual(records.map((r) => r.documentId).sort())
   })
 })

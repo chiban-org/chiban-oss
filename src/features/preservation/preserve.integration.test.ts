@@ -105,13 +105,13 @@ describe('preservation validation record', () => {
     )
     const recorded = await validatePendingPreservation(handle.db, store, validator, signal)
     expect(validator.batches).toHaveLength(1)
-    expect(recorded).toBeGreaterThanOrEqual(2)
+    expect(recorded).toBe(2)
     const statuses = [
       (await recordOf(first.documentId)).record?.validation,
       (await recordOf(second.documentId)).record?.validation,
     ]
     expect(statuses.every((v) => v !== null)).toBe(true)
-    expect(statuses.map((v) => (v as PdfaValidation).status).sort()).toContain('passed')
+    expect(statuses.map((v) => (v as PdfaValidation).status).sort()).toEqual(['failed', 'passed'])
   })
 
   it('leaves a copy unvalidated when the validator could not run, so a later sweep retries it', async () => {

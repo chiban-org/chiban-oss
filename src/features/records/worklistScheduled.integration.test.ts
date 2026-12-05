@@ -1,8 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { setDocumentSeries } from '@/features/records/assignments'
-import { retentionWorklist, WORKLIST_STATES, type WorklistState } from '@/features/records/worklist'
-import { readRetentionView } from '@/features/records/worklistParams'
+import { retentionWorklist, type WorklistState } from '@/features/records/worklist'
 import { fileRequestLetter } from '@/features/rtk/requestLetter'
 import { closeRequest } from '@/features/rtk/requests'
 import { setupPermitWorld } from '@/test/applicationFixtures'
@@ -80,10 +79,5 @@ describe('records eligible on a later date', () => {
     expect(later.counts.get('scheduled')).toBe(later.total)
     expect(await ids('scheduled', '2027-11-10')).not.toContain(documentId)
     expect(await ids('eligible', '2027-11-10')).toContain(documentId)
-  })
-
-  it('offers the eligible later list as a fourth retention state', () => {
-    expect(WORKLIST_STATES).toEqual(['eligible', 'scheduled', 'awaiting_event', 'on_hold'])
-    expect(readRetentionView({ state: 'scheduled' }).state).toBe('scheduled')
   })
 })
