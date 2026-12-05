@@ -2,6 +2,7 @@ import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
 import { EFFECT_PARAMS } from '@/features/lifecycle/effects/params'
 import { STEP_PARAMS, type StepAction, stepOutcomes } from '@/features/lifecycle/steps/params'
 import { clockRulesOf } from './conditionReferences'
+import { latestClockRules } from './latestClockRules'
 import type { Lifecycle, LifecycleTransition } from './lifecycle'
 import type { PackManifestData } from './manifest'
 import type { ClockRule } from './rules'
@@ -79,6 +80,21 @@ function selectIssues(s: Scope, outcomes: readonly string[] | null): string[] {
   })
 }
 
+function selectorIssues(s: Scope): string[] {
+  const spec = s.t.operationOfLaw
+  if (spec === undefined || typeof s.t.to !== 'object') return []
+  const names = spec.select?.every((entry) => entry.outcome !== null) ?? false
+  return names ? [] : [`${s.where} maps outcomes and needs a select that names an outcome`]
+}
+
+function requestClockIssues(s: Scope): string[] {
+  const action = s.t.action
+  if (action.type !== 'review_request' || typeof action.clock !== 'string') return []
+  return s.clocks.has(action.clock)
+    ? []
+    : [`${s.where} review_request names ${action.clock}, which is not a clock rule`]
+}
+
 function lawIssues(s: Scope, outcomes: readonly string[] | null): string[] {
   const spec = s.t.operationOfLaw
   if (spec === undefined) return []
@@ -142,13 +158,15 @@ function transitionIssues(s: Scope): string[] {
   return [
     ...outcomeMapIssues(s, outcomes),
     ...outcomeEmitIssues(s, outcomes),
+    ...selectorIssues(s),
+    ...requestClockIssues(s),
     ...lawIssues(s, outcomes),
     ...effectIssues(s),
   ]
 }
 
 export function lifecycleActionIssues(m: PackManifestData): string[] {
-  const clocks = new Map(clockRulesOf(m).map((r) => [r.key, r]))
+  const clocks = new Map(latestClockRules(clockRulesOf(m)).map((r) => [r.key, r]))
   return (m.lifecycles ?? []).flatMap((l) =>
     l.transitions.flatMap((t) =>
       transitionIssues({

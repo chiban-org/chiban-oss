@@ -5,6 +5,7 @@ import {
   RESERVED_ACTORS,
   RESERVED_EVENTS,
 } from './lifecycle'
+import { declaredFactIssues } from './lifecycleFactIssues'
 import { targetsOf } from './lifecycleGraphIssues'
 import type { PackManifestData } from './manifest'
 import { LEGACY_ENGINE_EVENTS } from './startEvents'
@@ -80,7 +81,10 @@ function transitionIssues(l: Lifecycle, at: string, m: PackManifestData): string
         ? [`${where} requires undeclared switch ${t.requiresSwitch}`]
         : []),
       ...emitIssues(t, at, declaredEvents),
-      ...conditions.flatMap((c) => conditionIssues(where, c, m)),
+      ...conditions.flatMap((c) => [
+        ...conditionIssues(where, c, m),
+        ...declaredFactIssues(where, c, m),
+      ]),
       ...(hasLegalEffect(l, t) && (t.citation?.url ?? null) === null
         ? [`${where} has legal effect and needs a citation with a url`]
         : []),

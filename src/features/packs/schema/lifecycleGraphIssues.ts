@@ -97,7 +97,9 @@ function terminalIssues(l: Lifecycle, at: string): string[] {
 }
 
 function enteringActors(l: Lifecycle, state: string): string[][] {
-  return l.transitions.filter((t) => targetsOf(t).includes(state)).map((t) => t.actors)
+  return l.transitions
+    .filter((t) => targetsOf(t).includes(state) && !fromOf(t).includes(state))
+    .map((t) => t.actors)
 }
 
 function reopenActorsAllowed(l: Lifecycle, t: LifecycleTransition, state: string): boolean {
@@ -128,6 +130,13 @@ function reopenIssues(l: Lifecycle, at: string): string[] {
   })
 }
 
+function bypassTakenOnEntry(l: Lifecycle, bypass: LifecycleTransition, skipped: string): boolean {
+  const entering = l.transitions
+    .filter((t) => targetsOf(t).includes(skipped) && !fromOf(t).includes(skipped))
+    .flatMap(fromOf)
+  return fromOf(bypass).some((state) => entering.includes(state)) && targetsOf(bypass).length > 0
+}
+
 function bypassIssues(l: Lifecycle, at: string): string[] {
   return l.states.flatMap((s) => {
     if (s.optional === undefined) return []
@@ -137,9 +146,14 @@ function bypassIssues(l: Lifecycle, at: string): string[] {
         `${at} optional state ${s.key} bypass ${s.optional.bypass} is not a declared transition`,
       ]
     }
-    return targetsOf(bypass).includes(s.key)
-      ? [`${at} optional state ${s.key} bypass ${bypass.key} enters the state it skips`]
-      : []
+    if (targetsOf(bypass).includes(s.key)) {
+      return [`${at} optional state ${s.key} bypass ${bypass.key} enters the state it skips`]
+    }
+    return bypassTakenOnEntry(l, bypass, s.key)
+      ? []
+      : [
+          `${at} optional state ${s.key} bypass ${bypass.key} cannot be taken on the way into the state it skips`,
+        ]
   })
 }
 
