@@ -22,6 +22,17 @@ import {
   CureNoticeRuleSchema,
 } from './enforcement'
 import { followUpIssues } from './followUpIssues'
+import {
+  type Lifecycle,
+  type LifecycleRole,
+  LifecycleRoleSchema,
+  LifecycleSchema,
+  type PackEvent,
+  PackEventSchema,
+  type PackSwitch,
+  PackSwitchSchema,
+} from './lifecycle'
+import { lifecycleIssues } from './lifecycleIssues'
 import { type LocalOptionsDeclaration, LocalOptionsDeclarationSchema } from './localOptions'
 import { contractReferenceIssues } from './manifestReferences'
 import { mapAmendmentIssues } from './mapAmendmentIssues'
@@ -195,6 +206,10 @@ export const PackManifestSchema = z
     determinations: z.array(DeterminationSchema),
     agencyRecipients: z.array(AgencyRecipientSchema),
     boardTypes: z.array(BoardTypeSchema),
+    lifecycles: z.array(LifecycleSchema).optional(),
+    lifecycleRoles: z.array(LifecycleRoleSchema).optional(),
+    events: z.array(PackEventSchema).optional(),
+    switches: z.array(PackSwitchSchema).optional(),
   })
   .superRefine((m, ctx) => {
     const keys = new Set(m.rules.map((r) => r.key))
@@ -232,6 +247,7 @@ export const PackManifestSchema = z
       ...operationOfLawIssues(m.rules),
       ...mapAmendmentIssues(m.rules),
       ...contractReferenceIssues(m),
+      ...lifecycleIssues(m),
     ]
     for (const message of issues) ctx.addIssue({ code: 'custom', message })
   })
@@ -254,4 +270,8 @@ export interface PackManifest {
   determinations: Determination[]
   agencyRecipients: AgencyRecipient[]
   boardTypes: BoardType[]
+  lifecycles?: Lifecycle[]
+  lifecycleRoles?: LifecycleRole[]
+  events?: PackEvent[]
+  switches?: PackSwitch[]
 }

@@ -1,0 +1,114 @@
+import { z } from 'zod'
+import { CaseKindSchema } from '@/features/lifecycle/caseRef'
+import { EFFECT_KEYS } from '@/features/lifecycle/effects/params'
+import { STEP_TYPE_KEYS } from '@/features/lifecycle/steps/params'
+import { OnlyWhenSchema } from './factConditions'
+import { EventKeySchema } from './startEvents'
+
+export const STATE_CATEGORIES = [
+  'intake',
+  'open',
+  'decided',
+  'active',
+  'closed_approved',
+  'closed_denied',
+  'closed_other',
+] as const
+export type StateCategory = (typeof STATE_CATEGORIES)[number]
+
+export const TERMINAL_CATEGORIES = ['closed_approved', 'closed_denied', 'closed_other'] as const
+
+export const RESERVED_ACTORS = [
+  'operation_of_law',
+  'applicant',
+  'town_clerk',
+  'state_agency',
+  'official',
+  'court',
+  'third_party_reviewer',
+  'third_party_inspector',
+  'other_local_government',
+] as const
+export type ReservedActor = (typeof RESERVED_ACTORS)[number]
+
+export const RESERVED_EVENTS = ['received', 'completed', 'issued', 'decided'] as const
+export type ReservedEvent = (typeof RESERVED_EVENTS)[number]
+
+export const LIFECYCLE_KEY = /^[a-z][a-z0-9]*\.[a-z0-9_]+$/
+export const LOCAL_KEY = /^[a-z][a-z0-9_]*$/
+
+const CitationShape = z.object({ label: z.string().min(1), url: z.string().url().nullable() })
+
+export const LifecycleStateSchema = z.object({
+  key: z.string().regex(LOCAL_KEY),
+  label: z.string().min(1),
+  category: z.enum(STATE_CATEGORIES),
+  terminal: z.literal(true).optional(),
+  optional: z.object({ bypass: z.string().min(1) }).optional(),
+  authority: z.string().min(1).optional(),
+})
+export type LifecycleState = z.infer<typeof LifecycleStateSchema>
+
+export const OperationOfLawSpecSchema = z.object({
+  clock: z.string().min(1),
+  trigger: z.enum(['on_elapse', 'on_request_after_elapse', 'on_finality']),
+  select: z
+    .array(z.object({ when: OnlyWhenSchema, outcome: z.string().min(1).nullable() }))
+    .min(1)
+    .optional(),
+  effectiveOn: z.enum(['original_due', 'adjusted_due', 'fired_on', 'request_on', 'clock_start']),
+  precondition: OnlyWhenSchema.optional(),
+})
+export type OperationOfLawSpec = z.infer<typeof OperationOfLawSpecSchema>
+
+export const LifecycleTransitionSchema = z.object({
+  key: z.string().regex(LOCAL_KEY),
+  label: z.string().min(1),
+  from: z.union([z.string().min(1), z.array(z.string().min(1)).min(1)]),
+  to: z.union([z.string().min(1), z.record(z.string(), z.string().min(1))]).optional(),
+  action: z.looseObject({ type: z.enum(STEP_TYPE_KEYS) }),
+  actors: z.array(z.string().min(1)).min(1),
+  when: OnlyWhenSchema.optional(),
+  emits: z.array(EventKeySchema).optional(),
+  outcomeEmits: z.record(z.string(), z.array(EventKeySchema)).optional(),
+  effects: z.array(z.looseObject({ type: z.enum(EFFECT_KEYS) })).optional(),
+  requiresSwitch: z.string().min(1).optional(),
+  reopens: z.literal(true).optional(),
+  operationOfLaw: OperationOfLawSpecSchema.optional(),
+  citation: CitationShape.optional(),
+})
+export type LifecycleTransition = z.infer<typeof LifecycleTransitionSchema>
+
+export const LifecycleSchema = z.object({
+  key: z.string().regex(LIFECYCLE_KEY),
+  version: z.number().int().positive(),
+  caseKind: CaseKindSchema,
+  initial: z.string().regex(LOCAL_KEY),
+  states: z.array(LifecycleStateSchema).min(1),
+  transitions: z.array(LifecycleTransitionSchema),
+  lifecycleTransitions: z
+    .array(
+      z.object({
+        fromVersion: z.number().int().positive(),
+        states: z.record(z.string(), z.string().min(1)),
+      }),
+    )
+    .optional(),
+})
+export type Lifecycle = z.infer<typeof LifecycleSchema>
+
+export const LifecycleRoleSchema = z.object({
+  key: z.string().regex(LOCAL_KEY),
+  label: z.string().min(1),
+})
+export type LifecycleRole = z.infer<typeof LifecycleRoleSchema>
+
+export const PackEventSchema = z.object({ key: EventKeySchema, label: z.string().min(1) })
+export type PackEvent = z.infer<typeof PackEventSchema>
+
+export const PackSwitchSchema = z.object({
+  key: EventKeySchema,
+  label: z.string().min(1),
+  default: z.boolean(),
+})
+export type PackSwitch = z.infer<typeof PackSwitchSchema>

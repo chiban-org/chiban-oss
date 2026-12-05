@@ -2,21 +2,8 @@ import type { AnyActor } from '@/features/audit/actorRef'
 import type { FormField } from '@/features/forms/formSchema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { StepTypeKey } from '@/features/lifecycle/steps/params'
+import type { ReservedActor } from '@/features/packs/schema/lifecycle'
 import type { CivilDate } from '@/types/civilDate'
-
-export const RESERVED_ACTORS = [
-  'operation_of_law',
-  'applicant',
-  'town_clerk',
-  'state_agency',
-  'official',
-  'court',
-  'third_party_reviewer',
-  'third_party_inspector',
-  'other_local_government',
-] as const
-
-export type ReservedActor = (typeof RESERVED_ACTORS)[number]
 
 export type DeciderRef =
   | { kind: 'person'; userId: string }
