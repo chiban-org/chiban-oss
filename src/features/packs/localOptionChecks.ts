@@ -86,12 +86,12 @@ function conditionIssues(
 
 type OptionFact = Extract<FactCondition, { fact: 'localOption' }>
 
-function factIssues(
-  clockKey: string,
+export function localOptionFactIssues(
+  owner: string,
   fact: OptionFact,
-  options: Map<string, LocalOption>,
+  options: ReadonlyMap<string, LocalOption>,
 ): string[] {
-  const where = `clock ${clockKey} localOption`
+  const where = `${owner} localOption`
   const option = options.get(fact.option)
   if (!option) return [`${where} names unknown option ${fact.option}`]
   if (fact.is !== undefined) {
@@ -126,7 +126,7 @@ function clockIssues(rules: PackRule[], options: Map<string, LocalOption>): stri
   return rules.flatMap((rule) =>
     rule.kind === 'clock'
       ? clockFactConditions(rule).flatMap((c) =>
-          c.fact === 'localOption' ? factIssues(rule.key, c, options) : [],
+          c.fact === 'localOption' ? localOptionFactIssues(`clock ${rule.key}`, c, options) : [],
         )
       : [],
   )
