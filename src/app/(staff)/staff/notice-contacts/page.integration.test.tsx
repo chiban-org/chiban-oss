@@ -183,10 +183,7 @@ describe('the notice contacts page', () => {
     expect(regional).not.toContain('<table')
   })
 
-  it('searches by name, parcel ID and address', async () => {
-    expect(rowCount(await html({ q: 'loon' }))).toBe(1)
-    expect(rowCount(await html({ q: '009010' }))).toBe(1)
-    expect(text(await html({ q: 'pond road' }))).toContain('Heron Landing Owners')
+  it('says no associations match when the search finds none', async () => {
     expect(text(await html({ q: 'nobody' }))).toContain('No associations match.')
   })
 

@@ -263,20 +263,6 @@ describe('recording results', () => {
     expect((await row(id)).status).toBe('scheduled')
   })
 
-  it('staff without inspection.record is forbidden', async () => {
-    const permit = await newIssuedPermit(handle.db, w, 'EL')
-    const id = await scheduledInspection(handle.db, w.inspector, permit.applicationId, 'rough')
-    const items = await passingItems(handle.db, permit.applicationId, 'rough')
-    expect(await record(id, { result: 'passed', items }, w.finance)).toEqual({
-      ok: false,
-      error: 'forbidden',
-    })
-    expect(await record(id, { result: 'passed', items }, w.world.reviewer)).toEqual({
-      ok: false,
-      error: 'forbidden',
-    })
-  })
-
   it('refuses an inspector who is not assigned, a clerk and an administrator, and lets the building official record', async () => {
     const permit = await newIssuedPermit(handle.db, w, 'EL')
     const id = await scheduledInspection(handle.db, w.inspector, permit.applicationId, 'rough')

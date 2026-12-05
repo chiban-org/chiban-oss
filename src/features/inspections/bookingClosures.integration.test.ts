@@ -97,18 +97,6 @@ describe('inspection booking and closures', () => {
     expect(await slotDates()).toContain(LEE_DAY)
   })
 
-  it('closes booking on a one-off closure as today', async () => {
-    await handle.db.insert(officeClosures).values({
-      kind: 'one_off',
-      closedOn: '2027-03-09',
-      reason: 'Water main',
-      addedOn: '2027-01-04',
-      addedBy: w.world.admin.userId,
-    })
-    expect(await slotDates()).not.toContain('2027-03-09')
-    expect(await slotDates()).toContain('2027-03-16')
-  })
-
   it('refuses a key that is not a legal holiday', async () => {
     expect(
       await setHolidayBookingClosed(

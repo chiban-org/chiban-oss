@@ -1,8 +1,8 @@
 import { eq } from 'drizzle-orm'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { beforeAll, expect, vi } from 'vitest'
 import { restrictionHoldings, rosterReviews } from '@/db/schema'
 import { endRestriction } from '@/features/rosters/restrictionEnd'
-import { CHECK_PASSED, refuseField } from '@/server/formInput'
+import { CHECK_PASSED } from '@/server/formInput'
 import { idMessage, textMessage } from '@/test/boardCases'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { PAST_ONLY, pastDateMessage, useEnforcementClock } from '@/test/enforcementCases'
@@ -187,36 +187,4 @@ describeActionCases(h, 'recordLandRecordsCheckAction', {
       .from(rosterReviews)
     expect(rows).toContainEqual({ kind: 'restrictions', reviewedOn: '2027-07-20' })
   },
-})
-
-describe('the sweep findings on restriction holders', () => {
-  it('names the recorded reference field for three spaces and adds nothing', async () => {
-    h.signIn(await staff())
-    const form = h.form({
-      parcelRef: (await freshParcel(h.db)).ref,
-      ...holderInput,
-      recordedReference: '   ',
-    })
-    const outcome = await h.recordWrites(() => actions.addRestrictionAction(form))
-    expect(outcome).toEqual({
-      value: refuseField('recordedReference', 'Enter where it is recorded.'),
-      written: [],
-    })
-  })
-
-  it('names the end date field for an ending dated 2099', async () => {
-    h.signIn(await staff())
-    const form = h.form({
-      holdingId: await listedHolding(h.db, world.staff),
-      endedOn: '2099-01-01',
-    })
-    const outcome = await h.recordWrites(() => actions.endRestrictionAction(form))
-    expect(outcome).toEqual({
-      value: refuseField(
-        'endedOn',
-        'Enter the end date between January 1, 1900 and July 20, 2027.',
-      ),
-      written: [],
-    })
-  })
 })

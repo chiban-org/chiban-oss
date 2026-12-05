@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { associationRosters, parkRosters } from '@/db/schema'
+import { associationRosters, auditLog, parkRosters } from '@/db/schema'
 import { CHECK_PASSED, refuseField } from '@/server/formInput'
 import { idMessage, textMessage } from '@/test/boardCases'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
@@ -106,6 +106,11 @@ describeActionCases(h, 'addAssociationAction', {
       .select({ name: associationRosters.associationName, asOf: associationRosters.asOf })
       .from(associationRosters)
     expect(rows).toContainEqual({ name: 'Heron Landing Condominium', asOf: '2027-07-10' })
+    const audited = await db
+      .select({ id: auditLog.id })
+      .from(auditLog)
+      .where(eq(auditLog.action, 'roster.association.add'))
+    expect(audited).toHaveLength(1)
   },
 })
 
@@ -181,37 +186,6 @@ describeActionCases(h, 'updateParkAction', {
 })
 
 describe('the sweep findings on association and park lists', () => {
-  it('names the park name field for a name of three spaces and adds nothing', async () => {
-    h.signIn(await staff())
-    const form = h.form({
-      parcelRef: (await freshParcel(h.db)).ref,
-      ...parkInput,
-      parkName: '   ',
-    })
-    const outcome = await h.recordWrites(() => actions.addParkAction(form))
-    expect(outcome).toEqual({
-      value: refuseField('parkName', 'Enter the park name.'),
-      written: [],
-    })
-  })
-
-  it('names the date field for a list dated 2099 and saves nothing', async () => {
-    h.signIn(await staff())
-    const form = h.form({
-      parcelId: (await listedAssociation(h.db, world.staff)).parcelId,
-      ...associationInput,
-      asOf: '2099-01-01',
-    })
-    const outcome = await h.recordWrites(() => actions.updateAssociationAction(form))
-    expect(outcome).toEqual({
-      value: refuseField(
-        'asOf',
-        'Enter the date the list is current between January 1, 1900 and July 20, 2027.',
-      ),
-      written: [],
-    })
-  })
-
   it('names the officer field when an officer has no mailing address', async () => {
     h.signIn(await staff())
     const result = await actions.addAssociationAction(

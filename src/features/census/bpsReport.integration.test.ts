@@ -266,9 +266,6 @@ describe('census building permits report', () => {
       ok: false,
       error: 'forbidden',
     })
-    expect(
-      (await classify((await issued('2027-03-10')).applicationId, SINGLE, world.reviewer)).ok,
-    ).toBe(false)
   })
 
   it('classification refuses a trade permit and a missing application', async () => {

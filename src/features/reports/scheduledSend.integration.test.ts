@@ -167,12 +167,23 @@ describe('scheduled report delivery', () => {
     await setSchedulePaused(handle.db, world.staff, { id, paused: true }, signal)
   })
 
-  it('a paused schedule sends nothing', async () => {
-    const mail = createMemoryTransport()
-    expect(await run(mail, new Date('2027-06-01T15:00:00Z'))).toEqual({
-      ok: true,
-      value: { sent: 0 },
+  it('a paused schedule sends nothing, and sends again once resumed', async () => {
+    const created = new Date('2027-05-15T15:00:00Z')
+    const due = new Date('2027-06-01T15:00:00Z')
+    const id = await schedule({
+      report: 'permit-volume',
+      frequency: 'monthly',
+      recipientIds: [world.staff.userId],
+      now: created,
     })
+    await setSchedulePaused(handle.db, world.staff, { id, paused: true, now: created }, signal)
+    const silent = createMemoryTransport()
+    expect(await run(silent, due)).toEqual({ ok: true, value: { sent: 0 } })
+    expect(silent.sent).toHaveLength(0)
+    await setSchedulePaused(handle.db, world.staff, { id, paused: false, now: created }, signal)
+    const resumed = createMemoryTransport()
+    expect(await run(resumed, due)).toEqual({ ok: true, value: { sent: 1 } })
+    await setSchedulePaused(handle.db, world.staff, { id, paused: true, now: created }, signal)
   })
 
   it('an incomplete census month says what is missing instead of attaching files', async () => {

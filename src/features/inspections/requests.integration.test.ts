@@ -1,5 +1,7 @@
 import { NH_INSPECTION_SETTINGS_DEFAULT } from '@packs/nh/starters'
+import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { inspections } from '@/db/schema'
 import { recordAppeal } from '@/features/appeals/appeals'
 import { loadActor } from '@/features/auth/actor'
 import { publishConfig } from '@/features/config/publish'
@@ -62,6 +64,17 @@ describe('inspection requests', () => {
   it('staff phone request on an issued electrical permit is requested', async () => {
     const r = await request(w.world.staff, w.trade.applicationId, 'rough')
     expect(r.ok).toBe(true)
+    const [row] = await handle.db
+      .select()
+      .from(inspections)
+      .where(eq(inspections.applicationId, w.trade.applicationId))
+    expect(row).toMatchObject({
+      status: 'requested',
+      channel: 'phone',
+      inspectionType: 'rough',
+      contactName: 'Pat Contact',
+      requestedByUserId: w.world.staff.userId,
+    })
   })
 
   it('a type that is already requested, scheduled, or passed is not requested again', async () => {
@@ -374,8 +387,14 @@ describe('inspection visibility', () => {
   })
 
   it('inspector and staff see every inspection', async () => {
-    const asInspector = await listVisibleInspections(handle.db, w.inspector, { limit: 100 }, signal)
-    expect(asInspector.length).toBeGreaterThanOrEqual(30)
+    const stored = (await handle.db.select({ id: inspections.id }).from(inspections))
+      .map((r) => r.id)
+      .sort()
+    expect(stored.length).toBeGreaterThan(0)
+    for (const actor of [w.inspector, w.world.staff]) {
+      const visible = await listVisibleInspections(handle.db, actor, { limit: 1000 }, signal)
+      expect(visible.map((r) => r.id).sort()).toEqual(stored)
+    }
   })
 })
 

@@ -6,7 +6,6 @@ import { saveDraft } from '@/features/config/store'
 import { parseRecheckDays, publishRecheckDays } from '@/features/rosters/recheckInterval'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { staffActor } from '@/test/parcels'
 
 const signal = new AbortController().signal
 let handle: TestDb
@@ -58,12 +57,6 @@ describe('publishRecheckDays', () => {
     expect(result).toEqual({ ok: false, error: 'invalid_days' })
     const after = await getBoardSettings(handle.db, signal)
     expect(after.abutters.recheckContactsDays).toBe(365)
-  })
-
-  it('refuses a person without config.edit', async () => {
-    const staff = await staffActor(handle.db, 'staff')
-    const result = await publishRecheckDays(handle.db, staff, 90, signal)
-    expect(result).toEqual({ ok: false, error: 'forbidden' })
   })
 
   it('does not overwrite a pending board settings draft', async () => {

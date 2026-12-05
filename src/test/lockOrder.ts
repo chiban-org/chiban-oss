@@ -1,8 +1,7 @@
 import { eq } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
 import { applications } from '@/db/schema'
-
-const BLOCKED_MS = 400
+import { blockedOrSettled } from '@/test/lockWait'
 
 export interface LockOrderOutcome<T> {
   finishedWhileLocked: boolean
@@ -35,13 +34,8 @@ export async function runWhileApplicationLocked<T>(
     return await lockRowSkippingLocked(tx)
   })
   await holding
-  let finished = false
-  const running = operation().then((r) => {
-    finished = true
-    return r
-  })
-  await new Promise((resolve) => setTimeout(resolve, BLOCKED_MS))
-  const finishedWhileLocked = finished
+  const running = operation()
+  const finishedWhileLocked = (await blockedOrSettled(db, running)) === 'settled'
   release()
   const rows = await holder
   return { finishedWhileLocked, rowFreeToHolder: rows.length === 1, result: await running }

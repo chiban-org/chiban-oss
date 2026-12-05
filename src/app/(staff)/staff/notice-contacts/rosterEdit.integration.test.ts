@@ -94,10 +94,8 @@ const park = {
 }
 
 describe('association rosters', () => {
-  it('adds a roster for a parcel that has none', async () => {
-    const result = await rosters.addAssociationAction(form({ parcelRef: CONDO_ID, ...association }))
-    expect(result).toEqual({ ok: true, message: 'Association added.' })
-    expect(await auditFor('roster.association.add', condoParcel)).toHaveLength(1)
+  beforeAll(async () => {
+    await rosters.addAssociationAction(form({ parcelRef: CONDO_ID, ...association }))
   })
 
   it('refuses a second roster for the same parcel and points to Edit', async () => {

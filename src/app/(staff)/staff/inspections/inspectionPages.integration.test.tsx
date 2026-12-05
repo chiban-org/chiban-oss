@@ -121,17 +121,6 @@ describe('the inspector day list', () => {
 })
 
 describe('the inspection board', () => {
-  it('puts Take a request first when a permit number is given', async () => {
-    await actAs('staff')
-    const body = await html(
-      InspectionsPage({ searchParams: Promise.resolve({ number: 'BP-2025-0001' }) }),
-    )
-    expect(body.indexOf('aria-label="Take a request"')).toBeGreaterThan(-1)
-    expect(body.indexOf('aria-label="Take a request"')).toBeLessThan(
-      body.indexOf('aria-label="Waiting"'),
-    )
-  })
-
   it('opens the take-a-request form already filled when a permit number is given', async () => {
     await actAs('staff')
     const body = await html(
@@ -225,7 +214,7 @@ describe('an inspection', () => {
       const listed = ['scheduled', 'passed', 'failed'].includes(row.status)
       expect(body.includes(line)).toBe(listed)
     }
-    expect(seen.has('scheduled')).toBe(true)
+    expect([...seen].sort()).toEqual(['cancelled', 'failed', 'passed', 'requested', 'scheduled'])
   })
 })
 

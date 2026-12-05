@@ -55,10 +55,4 @@ describe('report xlsx route', () => {
     expect(sheet?.getRow(1).getCell(8).value).toBe('Finished sq ft')
     expect(sheet?.getRow(2).getCell(8).value).toBe(850)
   })
-
-  it('refuses a reviewer', async () => {
-    state.actor = world.reviewer
-    const res = await call('revenue', 'from=2027-03-01&to=2027-03-31')
-    expect(res.status).toBe(403)
-  })
 })

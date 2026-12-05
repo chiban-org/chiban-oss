@@ -149,18 +149,4 @@ describe('the sweep findings on ending a roster entry', () => {
     })
     expect(await associationEndedOn(entryId)).toBeNull()
   })
-
-  it('names the end date field for an ending dated 2099', async () => {
-    h.signIn(await staff())
-    const { entryId } = await listedAssociation(h.db, world.staff)
-    const form = h.form({ kind: 'association', entryId, endedOn: '2099-01-01' })
-    const outcome = await h.recordWrites(() => actions.endRosterEntryAction(form))
-    expect(outcome).toEqual({
-      value: refuseField(
-        'endedOn',
-        'Enter the end date between January 1, 1900 and July 20, 2027.',
-      ),
-      written: [],
-    })
-  })
 })

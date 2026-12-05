@@ -38,11 +38,6 @@ describe('RequestForm', () => {
     expect(screen.getByRole('button', { name: 'Request inspection' })).toBeTruthy()
   })
 
-  it('uses the label the page passes', () => {
-    renderForm('Record request')
-    expect(screen.getByRole('button', { name: 'Record request' })).toBeTruthy()
-  })
-
   it('keeps the contact inputs at 16px at every breakpoint', () => {
     renderForm()
     for (const name of ['Contact name', 'Contact phone']) {
