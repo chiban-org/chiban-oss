@@ -76,7 +76,7 @@ export async function recomputeMeetingBoundClocks(
         applicationId: clock.applicationId,
         rule,
         facts,
-        event: clock.startEvent as ClockRule['startEvent'],
+        event: clock.startEvent,
         onDate: clock.startDate as CivilDate,
         pack,
         calendar,

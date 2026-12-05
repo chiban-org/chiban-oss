@@ -6,7 +6,7 @@ import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import { packTownCalendar } from '@/features/packs/holidays'
 import { loadPack } from '@/features/packs/loadPack'
 import type { ClockRule, DecisionOutcome } from '@/features/packs/schema'
-import { StartEventSchema } from '@/features/packs/schema'
+import { LEGACY_ENGINE_EVENTS } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 
 const d = (s: string) => s as CivilDate
@@ -190,7 +190,7 @@ describe('nh board classifications', () => {
 
 describe('start event labels', () => {
   it('every start event has a human label without underscores', () => {
-    for (const event of StartEventSchema.options) {
+    for (const event of LEGACY_ENGINE_EVENTS) {
       const label = START_EVENT_LABELS[event]
       expect(label, event).toBeDefined()
       expect(label).not.toContain('_')

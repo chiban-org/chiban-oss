@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const StartEventSchema = z.enum([
+export const LEGACY_ENGINE_EVENTS = [
   'application_received',
   'application_completed',
   'permit_issued',
@@ -28,5 +28,18 @@ export const StartEventSchema = z.enum([
   'legislative_review_requested',
   'final_action_taken',
   'review_hearing_scheduled',
-])
-export type StartEvent = z.infer<typeof StartEventSchema>
+] as const
+
+export type LegacyEngineEvent = (typeof LEGACY_ENGINE_EVENTS)[number]
+export const LegacyEngineEventSchema = z.enum(LEGACY_ENGINE_EVENTS)
+
+export const EventKeySchema = z
+  .string()
+  .regex(/^[a-z][a-z0-9_.]*$/)
+  .refine((key) => !key.includes('..') && !key.endsWith('.'))
+export const StartEventSchema = EventKeySchema
+export type StartEvent = string
+
+export function isLegacyEngineEvent(key: string): key is LegacyEngineEvent {
+  return (LEGACY_ENGINE_EVENTS as readonly string[]).includes(key)
+}

@@ -184,7 +184,7 @@ async function switchClock(
       applicationId: clock.applicationId,
       rule: toRule,
       facts: await factsWithDeterminations(tx, app.id, app.facts),
-      event: clock.startEvent as ClockRule['startEvent'],
+      event: clock.startEvent,
       onDate: clock.startDate as CivilDate,
       pack: scope.pack,
       townCalendar: scope.calendar,

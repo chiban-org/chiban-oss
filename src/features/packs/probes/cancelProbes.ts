@@ -6,7 +6,7 @@ import { clockRule, type FieldProbe, probe } from './probe'
 
 type ConditionalCancel = Extract<NonNullable<ClockRule['cancelledBy']>, { event: unknown }>
 
-const EVENTS = Object.keys(START_EVENT_LABELS) as StartEvent[]
+const EVENTS = Object.keys(START_EVENT_LABELS)
 const BASE: ProjectFacts = { classification: null, dwellingUnits: null, afterTheFact: false }
 const FACT_SETS: ProjectFacts[] = [
   BASE,

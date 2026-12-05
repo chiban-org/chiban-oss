@@ -12,7 +12,7 @@ import { effectiveBindings } from '@/features/config/bindings'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import { channelsLedBy, noticeLeadInput } from '@/features/notices/requirementPlan'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
-import { type ClockRule, StartEventSchema } from '@/features/packs/schema'
+import { type ClockRule, LEGACY_ENGINE_EVENTS } from '@/features/packs/schema'
 import type { PreviewInput, WorkflowPreviewStep } from '@/features/workflow/previewWorkflow'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -60,6 +60,7 @@ function eventPlacement(
     case 'rtk_request_received':
     case 'rtk_time_statement':
     case 'review_hearing_scheduled':
+    default:
       return null
   }
 }
@@ -103,7 +104,7 @@ export function clocksFor(
   const pack = loadPack()
   const bound = new Set(effectiveBindings(body, pack))
   const byState = new Map<CoreState, WorkflowPreviewStep['clocks']>()
-  for (const event of StartEventSchema.options) {
+  for (const event of LEGACY_ENGINE_EVENTS) {
     const eventFacts: ProjectFacts =
       event === 'board_vote' ? { ...facts, outcome: 'approved' } : facts
     const placed = eventPlacement(event, dates)

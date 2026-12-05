@@ -52,7 +52,7 @@ const FACT_SETS: ProjectFacts[] = [
   },
 ]
 const START_DATES = ['2026-10-04', '2027-03-04', '2027-06-04', '2027-11-25'].map(d)
-const EVENTS = Object.keys(START_EVENT_LABELS) as StartEvent[]
+const EVENTS = Object.keys(START_EVENT_LABELS)
 
 function syntheticClock(rule: ClockRule): typeof clocks.$inferSelect {
   return {

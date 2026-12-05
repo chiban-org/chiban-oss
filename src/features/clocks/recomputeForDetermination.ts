@@ -31,7 +31,7 @@ export async function recomputeClockLength(
       applicationId: running.applicationId,
       rule,
       facts,
-      event: running.startEvent as typeof rule.startEvent,
+      event: running.startEvent,
       onDate: running.startDate as CivilDate,
       pack: loadPack(),
     },

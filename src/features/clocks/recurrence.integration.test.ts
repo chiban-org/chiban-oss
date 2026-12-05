@@ -69,7 +69,7 @@ describe('the recurring review clock', () => {
           applicationId: id,
           rule: threeMonthFirst,
           facts: NO_FACTS,
-          event: 'review_recorded' as StartEvent,
+          event: 'review_recorded',
           onDate: d('2028-02-22'),
           pack: loadPack(),
         },
