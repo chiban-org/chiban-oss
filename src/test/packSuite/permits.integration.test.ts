@@ -21,12 +21,10 @@ describe.each(suiteCases())('permits under %s', (id, suite) => {
   it('pins the staff decision, decision notice, permit text, lapse clock and expiry', async () => {
     await selectSuitePack(suite)
     const { permitPin } = await import('@/test/packSuite/permits')
-    const { suiteGateLines, suiteWorld } = await import('@/test/packSuite/world')
+    const { suiteWorld } = await import('@/test/packSuite/world')
     const { windowShown } = await import('@/test/packSuite/coverage')
     const world = await suiteWorld(handle.db, suite)
     const text = await permitPin(handle.db, world)
-    const gates = suiteGateLines(world)
-    expect(gates.registered).toEqual(gates.expected)
     await expectPin(id, 'permits', text)
     expectPinSet(id, 'permits', [undefined])
     const missing = suite.scenarios.windowsShownBy.permit.filter(

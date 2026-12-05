@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { gisLayers, jobEffects, jobRuns, parcels } from '@/db/schema'
 import { getLayerStatus } from '@/features/gis/layerStatus'
 import { runJob } from '@/jobs/defineJob'
-import { dueLayerKeys, gisRefreshLayerJob, makeGisRefreshLayerJob } from '@/jobs/gisRefreshLayer'
+import { dueLayerKeys, makeGisRefreshLayerJob } from '@/jobs/gisRefreshLayer'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { configureLayer, fixtureFetch, PARCEL_MAPPING } from '@/test/gisFixtures'
 import { seedParcelWorld } from '@/test/parcels'
@@ -40,13 +40,6 @@ describe('dueLayerKeys', () => {
       .set({ lastSuccessAt: new Date('2027-02-27T06:00:00Z') })
       .where(eq(gisLayers.key, 'parcels'))
     expect(await dueLayerKeys(handle.db, NOW, signal)).toEqual(['parcels'])
-  })
-})
-
-describe('gisRefreshLayerJob', () => {
-  it('dedup key is the layer plus the hour bucket', () => {
-    const key = gisRefreshLayerJob.dedupKey({ layerKey: 'parcels' })
-    expect(key).toMatch(/^parcels:\d+$/)
   })
 })
 

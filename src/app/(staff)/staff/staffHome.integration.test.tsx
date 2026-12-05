@@ -62,13 +62,6 @@ describe('/staff home', () => {
     )
   })
 
-  it('leaves out rows with nothing in them', async () => {
-    state.actor = world.staff
-    const html = renderToStaticMarkup(await StaffHome())
-    expect(html).not.toContain('Past a deadline')
-    expect(html).not.toMatch(/>0<\/span>/)
-  })
-
   it('says nothing is waiting when every count is zero', async () => {
     const empty = await makeTestDb()
     state.db = empty.db

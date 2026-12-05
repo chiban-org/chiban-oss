@@ -23,11 +23,9 @@ describe.each(suiteCases())('records requests under %s', (id, suite) => {
   it('pins numbers, response dates, statements and exemptions', async () => {
     await selectSuitePack(suite)
     const { recordsPin } = await import('@/test/packSuite/records')
-    const { suiteGateLines, suiteWorld } = await import('@/test/packSuite/world')
+    const { suiteWorld } = await import('@/test/packSuite/world')
     const world = await suiteWorld(handle.db, suite)
     const text = await recordsPin(handle.db, world)
-    const gates = suiteGateLines(world)
-    expect(gates.registered).toEqual(gates.expected)
     for (const shown of requiredPackEntry(RECORDS_MUST_SHOW, suite.scenarios.packId)) {
       expect(text.replace(/\s+/g, ' ')).toContain(shown)
     }

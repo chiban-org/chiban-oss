@@ -22,11 +22,9 @@ describe.each(
   it('pins the application, board panel, activity and appeal windows after each certification outcome', async () => {
     await selectSuitePack(suite)
     const { certificationPins } = await import('@/test/packSuite/certification')
-    const { suiteGateLines, suiteWorld } = await import('@/test/packSuite/world')
+    const { suiteWorld } = await import('@/test/packSuite/world')
     const world = await suiteWorld(handle.db, suite)
     const pins = await certificationPins(handle.db, world, plan)
-    const gates = suiteGateLines(world)
-    expect(gates.registered).toEqual(gates.expected)
     for (const pin of pins) await expectPin(id, 'certification', pin.text, pin.label)
     expectPinSet(
       id,

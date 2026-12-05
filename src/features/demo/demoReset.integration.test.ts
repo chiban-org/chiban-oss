@@ -123,6 +123,7 @@ describe('demo reset', () => {
     }
     controller.abort()
     expect(await settled).toBe('rejected')
+    expect(await overlayTownNamed(name)).toBe(true)
     const tables = await handle.db.execute(sql`select to_regclass('public.users') as t`)
     expect(tables.rows[0]?.t).not.toBeNull()
   }, 420_000)

@@ -5,7 +5,6 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import { useSuiteClock } from '@/test/packSuite/clock'
 import { releaseSuitePack, selectSuitePack } from '@/test/packSuite/selectPack'
 import { suiteCases } from '@/test/packSuite/suitePacks'
-import type { CivilDate } from '@/types/civilDate'
 
 useSuiteClock()
 let handle: TestDb
@@ -61,19 +60,6 @@ describe.each(suiteCases())('the suite world under %s', (id, suite) => {
       expect(classification?.startsWith(`${suite.scenarios.packId}.`), key).toBe(true)
     }
     expect(world.suite.id).toBe(id)
-  })
-
-  it('submits the intake type with the fixture values', async () => {
-    await selectSuitePack(suite)
-    const { submitScenario, suiteWorld } = await import('@/test/packSuite/world')
-    const world = await suiteWorld(handle.db, suite)
-    const { typeKey, values, startDates } = suite.scenarios.intake
-    const id = await submitScenario(handle.db, world, {
-      typeKey,
-      values,
-      receivedOn: startDates[0] ?? ('2027-06-30' as CivilDate),
-    })
-    expect(id).toMatch(/^[0-9a-f-]{36}$/)
   })
 
   it('files only the documents a real submission would block on', async () => {

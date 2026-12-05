@@ -257,7 +257,11 @@ describe('the Larkhaven stories', () => {
     expect(request?.residencyCategory).toBe('individual')
     expect(request?.number.startsWith('ORR-')).toBe(true)
     expect(request?.status).toBe('open')
-    expect(request?.responseDue.due).toBeDefined()
+    expect(request?.responseDue.startDate).toBe(request?.receivedOn)
+    expect(
+      daysBetween(request?.receivedOn as CivilDate, request?.responseDue.due as CivilDate),
+    ).toBeGreaterThan(0)
+    expect(daysBetween(SEED_TODAY, request?.responseDue.due as CivilDate)).toBeGreaterThanOrEqual(0)
   })
 
   it('has a tall grass citation with a final order by default and no appeal window', async () => {

@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import { afterAll, describe, expect, it } from 'vitest'
 import { applyMigrations } from '@/db/migrate'
 import { makeEmptyDb, type TestDb } from '@/test/db'
+import { expectDbError } from '@/test/dbErrors'
 import { migrationsBefore } from '@/test/migrationsBefore'
 
 const signal = new AbortController().signal
@@ -234,11 +235,18 @@ describe('town boards migration', () => {
   it('allows only one active Planning Board and one active ZBA', async () => {
     const seeded = await seedBefore(false)
     await applyMigrations(seeded.handle.db, signal)
-    await expect(
+    await expectDbError(
       seeded.handle.db.execute(
         sql`insert into boards (kind, board_function, name, short_name) values ('zba', 'appeals', 'Second', 'Second')`,
       ),
-    ).rejects.toThrow()
+      /boards_one_active_per_function_idx/,
+    )
+    await expectDbError(
+      seeded.handle.db.execute(
+        sql`insert into boards (kind, board_function, name, short_name) values ('planning_board', 'planning', 'Second', 'Second')`,
+      ),
+      /boards_one_active_per_function_idx/,
+    )
     await seeded.handle.db.execute(
       sql`insert into boards (kind, board_function, name, short_name) values ('conservation_commission', 'advisory', 'A', 'A')`,
     )

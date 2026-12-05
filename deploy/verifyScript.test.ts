@@ -9,26 +9,47 @@ const script = readDeployFile('verify-anonymous-intake.sh')
 
 function run(
   args: string[],
-  options: { passphrase?: string; dotEnv?: string } = {},
-): { status: number; stderr: string; calls: string } {
+  options: { passphrase?: string; dotEnv?: string; submit?: string; logs?: string } = {},
+): { status: number; stderr: string; calls: string; logsSeen: string } {
   const dir = mkdtempSync(path.join(tmpdir(), 'chiban-verify-script-'))
   const bin = path.join(dir, 'bin')
   const deployDir = path.join(dir, 'deploy')
   mkdirSync(bin)
   mkdirSync(deployDir)
-  writeFileSync(path.join(bin, 'docker'), '#!/bin/bash\necho "$*" >> "$STUB_CALLS"\nexit 0\n', {
-    mode: 0o755,
-  })
+  writeFileSync(
+    path.join(bin, 'docker'),
+    [
+      '#!/bin/bash',
+      'echo "$*" >> "$STUB_CALLS"',
+      'case "$*" in',
+      '  *submit*) printf "%s" "$STUB_SUBMIT" ;;',
+      '  *" logs "*) printf "%s" "$STUB_LOGS" ;;',
+      'esac',
+      'for arg in "$@"; do',
+      '  case "$arg" in',
+      '    *:/srv/probe:ro) cp "${arg%%:*}/logs.txt" "$STUB_LOGS_SEEN" ;;',
+      '  esac',
+      'done',
+      'exit 0',
+      '',
+    ].join('\n'),
+    { mode: 0o755 },
+  )
   writeFileSync(path.join(deployDir, 'verify-anonymous-intake.sh'), script, { mode: 0o755 })
   writeFileSync(path.join(deployDir, 'Caddyfile'), 'x\n')
   if (options.dotEnv !== undefined) writeFileSync(path.join(deployDir, '.env'), options.dotEnv)
   const calls = path.join(dir, 'calls.log')
+  const logsSeen = path.join(dir, 'logs-seen.txt')
   writeFileSync(calls, '')
+  writeFileSync(logsSeen, '')
   const result = spawnSync('bash', [path.join(deployDir, 'verify-anonymous-intake.sh'), ...args], {
     env: {
       ...process.env,
       PATH: `${bin}:${process.env.PATH ?? ''}`,
       STUB_CALLS: calls,
+      STUB_SUBMIT: options.submit ?? '',
+      STUB_LOGS: options.logs ?? '',
+      STUB_LOGS_SEEN: logsSeen,
       BACKUP_PASSPHRASE: options.passphrase ?? '',
     },
     encoding: 'utf8',
@@ -37,6 +58,7 @@ function run(
     status: result.status ?? -1,
     stderr: result.stderr,
     calls: spawnSync('cat', [calls], { encoding: 'utf8' }).stdout,
+    logsSeen: spawnSync('cat', [logsSeen], { encoding: 'utf8' }).stdout,
   }
 }
 
@@ -70,13 +92,30 @@ describe('verify-anonymous-intake.sh', () => {
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)
   })
 
-  it('the control request is removed from the logs the check reads', () => {
-    expect(script).toContain('grep -vF "$control"')
-    expect(script).toContain('remote_ip')
+  const CONTROL = 'control-7f3a'
+  const SUBMIT = `{"controlQuery":"${CONTROL}"}`
+  const CONTROL_LINE = `GET /?${CONTROL} {"remote_ip":"10.0.0.9"}`
+
+  it('the control request is removed from the logs the check reads and its client ip is passed on', () => {
+    const result = run(['--backup-dir', '/tmp'], {
+      passphrase: PASSPHRASE,
+      submit: SUBMIT,
+      logs: `${CONTROL_LINE}\nGET /other {"remote_ip":"10.0.0.2"}\n`,
+    })
+    expect(result.status).toBe(0)
+    expect(result.logsSeen).not.toContain(CONTROL)
+    expect(result.logsSeen).toContain('GET /other')
+    expect(result.calls).toContain('--client-ip 10.0.0.9')
   })
 
   it('the check refuses a run whose control request is not in the access log', () => {
-    expect(script).toContain('logging was off during the run')
+    const result = run(['--backup-dir', '/tmp'], {
+      passphrase: PASSPHRASE,
+      submit: SUBMIT,
+      logs: 'GET /other {"remote_ip":"10.0.0.2"}\n',
+    })
+    expect(result.status).toBe(1)
+    expect(result.calls).not.toContain('anonymous-intake-verify.mjs check')
   })
 
   it('script refuses to run without the backup passphrase', () => {

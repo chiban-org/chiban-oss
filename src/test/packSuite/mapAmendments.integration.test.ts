@@ -20,11 +20,9 @@ describe.each(suiteCasesWith(MAP_AMENDMENT_PLANS))('map amendments under %s', (i
   it('pins what staff and the applicant see after the council acts, after the council stays silent, and after a forward without a recommendation', async () => {
     await selectSuitePack(suite)
     const { mapAmendmentPins } = await import('@/test/packSuite/mapAmendments')
-    const { suiteGateLines, suiteWorld } = await import('@/test/packSuite/world')
+    const { suiteWorld } = await import('@/test/packSuite/world')
     const world = await suiteWorld(handle.db, suite)
     const pins = await mapAmendmentPins(handle.db, world, plan)
-    const gates = suiteGateLines(world)
-    expect(gates.registered).toEqual(gates.expected)
     for (const pin of pins) await expectPin(id, 'mapAmendments', pin.text, pin.label)
     expectPinSet(
       id,

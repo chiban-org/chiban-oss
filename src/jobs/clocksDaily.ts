@@ -88,7 +88,6 @@ export async function expireLapsedPermits(
   tx: Tx,
   today: CivilDate,
   signal: AbortSignal,
-  move: typeof transitionApplication = transitionApplication,
 ): Promise<string[]> {
   const pack = loadPack()
   const past = await tx
@@ -104,7 +103,7 @@ export async function expireLapsedPermits(
     if (await hasUnresolvedReliance(tx, clock.applicationId)) continue
     if (!(await stillLapsed(tx, clock.id, clock.applicationId, today))) continue
     await tx.update(clocks).set({ status: 'lapsed' }).where(eq(clocks.id, clock.id))
-    const moved = await move(
+    const moved = await transitionApplication(
       tx,
       SYSTEM_ACTOR,
       {

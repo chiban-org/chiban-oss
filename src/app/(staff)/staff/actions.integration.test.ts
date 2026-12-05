@@ -98,7 +98,7 @@ describe('staff actions', () => {
   })
 
   it('reviewer calling recordLineageAction directly gets forbidden', async () => {
-    const p = await makeParcel(handle.db, [{ format: 'gis12', value: '007020000000' }])
+    await makeParcel(handle.db, [{ format: 'gis12', value: '007020000000' }])
     state.actor = await staffActor(handle.db, 'reviewer')
     const result = await parcelActions.recordLineageAction(
       form({
@@ -110,7 +110,6 @@ describe('staff actions', () => {
       }),
     )
     expect(result).toEqual({ ok: false, error: 'You do not have permission to do this.' })
-    expect(p).toBeTruthy()
     expect(await handle.db.select().from(parcelLineageEvents)).toHaveLength(0)
   })
 

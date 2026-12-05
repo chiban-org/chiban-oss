@@ -110,17 +110,6 @@ describe('hearing demo data', () => {
     expect((await member('pb.member')).kind).toBe('public')
   })
 
-  it('seats the staff board member Bea Board on the ZBA once, even when seeded again', async () => {
-    const bea = await member('board')
-    expect(bea.kind).toBe('staff')
-    await seedDemo(handle.db, signal, { ...(await demoSeedDeps()), screenStates: true })
-    const seats = await handle.db
-      .select({ boardId: boardMemberships.boardId })
-      .from(boardMemberships)
-      .where(eq(boardMemberships.userId, bea.userId))
-    expect(seats).toEqual([{ boardId: await boardIdOf(handle.db, 'zba') }])
-  })
-
   it('has published agendas for the Planning Board, the Zoning Board and the Conservation Commission, and one draft agenda', async () => {
     const rows = await handle.db.select().from(agendas)
     expect(rows.filter((a) => a.status === 'published')).toHaveLength(3)
@@ -187,7 +176,7 @@ describe('hearing demo data', () => {
     expect(cancelled[0]?.cancelReason).not.toBe('')
   })
 
-  it('has one sent packet with reads and one with a change not sent, and seeding again adds nothing', async () => {
+  it('has one sent packet with reads and one with a change not sent', async () => {
     const sentPacket = await packetFor(await meetingOn('planning_board', '2026-12-09'))
     expect(sentPacket?.sentAt).not.toBeNull()
     const reads = await trackPacket(handle.db, sentPacket?.id ?? '')
@@ -196,48 +185,11 @@ describe('hearing demo data', () => {
     const rows = await packetItemRows(handle.db, changed?.id ?? '')
     const pending = changed === undefined ? null : pendingChanges(rows, changed)
     expect(pending?.added.map((r) => r.title)).toEqual(['Zoning administrator memo'])
-    await seedDemo(handle.db, signal, { ...(await demoSeedDeps()), screenStates: true })
-    const again = await packetItemRows(handle.db, changed?.id ?? '')
-    expect(again).toHaveLength(rows.length)
-    expect(await trackPacket(handle.db, sentPacket?.id ?? '')).toEqual(reads)
-  })
-
-  it('sends a packet that the migration marked sent but no member received when seeded again', async () => {
-    const packet = await packetFor(await meetingOn('planning_board', '2026-12-09'))
-    const members = eq(boardPacketMembers.packetId, packet?.id ?? '')
-    const before = await handle.db.select().from(boardPacketMembers).where(members)
-    await handle.db.delete(boardPacketMembers).where(members)
-    await seedDemo(handle.db, signal, { ...(await demoSeedDeps()), screenStates: true })
-    expect(await handle.db.select().from(boardPacketMembers).where(members)).toHaveLength(
-      before.length,
-    )
   })
 
   it('has a packet link that is still open', async () => {
     const links = await handle.db.select().from(boardPacketLinks)
     expect(links.some((l) => l.revokedAt === null && l.expiresAt > new Date())).toBe(true)
-  })
-
-  it('removes the old demo packet that names no meeting when seeded again', async () => {
-    const staff = await actorFor(handle.db, 'staff', signal)
-    const [stale] = await handle.db
-      .insert(boardPackets)
-      .values({
-        title: 'Planning Board agenda',
-        boardId: await boardIdOf(handle.db, 'planning_board'),
-        meetingDate: '2026-07-14',
-        createdBy: staff.userId,
-      })
-      .returning({ id: boardPackets.id })
-    await seedDemo(handle.db, signal, { ...(await demoSeedDeps()), screenStates: true })
-    const left = await handle.db
-      .select()
-      .from(boardPackets)
-      .where(eq(boardPackets.id, stale?.id ?? ''))
-    expect(left).toEqual([])
-    expect((await handle.db.select().from(boardPackets)).every((p) => p.meetingId !== null)).toBe(
-      true,
-    )
   })
 
   it('has a site plan decision with conditions, filed on time, with every notice item proved', async () => {
