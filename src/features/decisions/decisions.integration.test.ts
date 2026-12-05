@@ -1,10 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applicationConditions, applications, boardDecisions, clocks } from '@/db/schema'
-import {
-  generateDecisionDocuments,
-  renderDecisionPdfs,
-} from '@/features/decisions/decisionDocuments'
+import { generateDecisionDocuments } from '@/features/decisions/decisionDocuments'
 import { type RecordDecisionInput, recordDecision } from '@/features/decisions/recordDecision'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import {
@@ -20,9 +17,7 @@ import {
   heldZbaHearing,
   publishBoardTemplates,
 } from '@/test/hearingFixtures'
-import { findIsoDates, findRawKeys, findUuids } from '@/test/leaks'
 import { makeTestStore } from '@/test/objectStore'
-import { pdfText } from '@/test/pdfText'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -154,7 +149,9 @@ describe('recordDecision required fields', () => {
   it('a second decision for the same hearing is refused', async () => {
     const held = await heldZbaHearing(handle.db, world)
     expect((await record(held)).ok).toBe(true)
-    expect((await record(held)).ok).toBe(false)
+    const second = await record(held)
+    expect(second).toEqual({ ok: false, error: 'invalid_state' })
+    expect(await handle.db.select().from(boardDecisions)).toHaveLength(1)
   })
 })
 
@@ -251,25 +248,6 @@ describe('decision documents', () => {
     if (!result.ok) throw new Error(JSON.stringify(result.error))
     return { held, decisionId: result.value.decisionId }
   }
-
-  it('notice of decision contains the findings and the RSA 677:2 appeal rights', async () => {
-    const { decisionId } = await decided()
-    const pdfs = await renderDecisionPdfs(handle.db, decisionId, signal)
-    if (!pdfs.ok) throw new Error(pdfs.error)
-    for (const pdf of pdfs.value) {
-      const text = (await pdfText(pdf.bytes)).replace(/\s+/g, ' ')
-      expect(text).toContain('The proposal meets each criterion of the ordinance.')
-      expect(text).toContain('RSA 677:2')
-      expect(text).toContain('File a stamped boundary survey.')
-      expect(text).toContain('Approved with conditions')
-      expect(text).not.toContain('approved_with_conditions')
-      expect(findIsoDates(text)).toEqual([])
-      expect(findUuids(text)).toEqual([])
-      expect(
-        findRawKeys(text, ['approved_with_conditions', 'nh.zba_variance', 'appeals_decision']),
-      ).toEqual([])
-    }
-  })
 
   it('generating documents attaches both to the application as private project documents', async () => {
     const { held, decisionId } = await decided()

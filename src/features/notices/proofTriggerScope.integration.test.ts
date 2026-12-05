@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { noticeItems, noticeProofs, noticeSets } from '@/db/schema'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { expectDbError } from '@/test/dbErrors'
 
 let handle: TestDb
 let setId = ''
@@ -53,38 +54,43 @@ async function proofOn(channel: string, method: string) {
   return proof?.id ?? ''
 }
 
+const SIGN_CONTINUITY = /sign continuity needs both the date and the attesting user/
 const ATTESTED = { continuityAttestedOn: '2027-04-18', continuityAttestedBy: randomUUID() }
 
 describe('the continuity columns on notice proofs', () => {
   it('refuses attesting continuity on a certified mail proof', async () => {
     const proofId = await proofOn('certified_mail', 'certified_mail')
-    await expect(
+    await expectDbError(
       handle.db.update(noticeProofs).set(ATTESTED).where(eq(noticeProofs.id, proofId)),
-    ).rejects.toThrow()
+      /notice proofs are insert-only/,
+    )
   })
 
   it('refuses inserting a proof with only the attested date or only the attesting user', async () => {
     const itemId = await itemOn('on_property_sign')
-    await expect(
+    await expectDbError(
       handle.db.insert(noticeProofs).values({
         ...proofValues(itemId, 'sign_posting'),
         continuityAttestedOn: '2027-04-18',
       }),
-    ).rejects.toThrow()
-    await expect(
+      SIGN_CONTINUITY,
+    )
+    await expectDbError(
       handle.db.insert(noticeProofs).values({
         ...proofValues(itemId, 'sign_posting'),
         continuityAttestedBy: randomUUID(),
       }),
-    ).rejects.toThrow()
+      SIGN_CONTINUITY,
+    )
   })
 
   it('refuses inserting continuity on a proof that is not a sign posting', async () => {
     const itemId = await itemOn('first_class_mail')
-    await expect(
+    await expectDbError(
       handle.db
         .insert(noticeProofs)
         .values({ ...proofValues(itemId, 'first_class_mail'), ...ATTESTED }),
-    ).rejects.toThrow()
+      SIGN_CONTINUITY,
+    )
   })
 })

@@ -134,11 +134,9 @@ describe('review: regional impact recalculation keeps an extension', () => {
       signal,
       BOARD_FIXTURE_NOW,
     )
-    const [clock] = await handle.db.select().from(clocks).where(eq(clocks.applicationId, id))
     const decision = (
       await handle.db.select().from(clocks).where(eq(clocks.applicationId, id))
     ).find((c) => c.ruleKey === 'nh.pb.decision')
-    expect(clock).toBeDefined()
     await adjustClock(
       handle.db,
       world.staff,

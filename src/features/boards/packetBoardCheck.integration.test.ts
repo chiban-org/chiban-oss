@@ -1,61 +1,57 @@
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { createPacket } from '@/features/boards/packets'
-import { setAudiences } from '@/features/documents/publish'
+import { boardMeetings, boardPacketItems, boardPackets } from '@/db/schema'
+import { gatherPacket } from '@/features/boards/packetGather'
+import { savePacket } from '@/features/boards/packetSave'
+import { boardIdOf } from '@/features/boards/townBoards'
 import type { ObjectStore } from '@/features/storage/objectStore'
-import { type BoardWorld, setupBoardWorld, submitBoardApplication } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { pdfBytes, uploadAs } from '@/test/documentFixtures'
 import { makeTestStore } from '@/test/objectStore'
-import { packetMeeting } from '@/test/packetFixtures'
-import type { CivilDate } from '@/types/civilDate'
+import { applicationDocument, type PacketFlow, packetFlow } from '@/test/packetFlowFixtures'
 
 const signal = new AbortController().signal
-const MEETING = '2027-04-15' as CivilDate
 let handle: TestDb
-let world: BoardWorld
 let store: ObjectStore
+let flow: PacketFlow
 
 beforeEach(async () => {
   handle = await makeTestDb()
-  world = await setupBoardWorld(handle.db)
   store = (await makeTestStore()).store
+  flow = await packetFlow(handle.db, store)
 })
 afterEach(async () => {
   await handle.drop()
 })
 
-async function boardDocument(applicationId: string, title: string): Promise<string> {
-  const up = await uploadAs(
-    handle.db,
-    store,
-    world.applicant,
-    { kind: 'application', id: applicationId },
-    pdfBytes(`${title} ${Math.random()}`),
-    { title },
-  )
-  await setAudiences(
-    handle.db,
-    world.staff,
-    { documentId: up.documentId, audiences: ['board'] },
-    signal,
-  )
-  return up.documentId
-}
-
 describe('packet board check', () => {
   it('a zoning board document cannot go into a planning board packet', async () => {
-    const variance = await submitBoardApplication(handle.db, world, world.zbaTypeKey, '2027-03-02')
-    const documentId = await boardDocument(variance, 'Site plan')
-    const made = await createPacket(
-      handle.db,
-      world.staff,
-      {
-        title: 'April',
-        meetingId: await packetMeeting(handle.db, 'planning_board', MEETING),
-        documentIds: [documentId],
-      },
-      signal,
-    )
-    expect(made).toEqual({ ok: false, error: { notForBoard: [documentId] } })
+    const documentId = await applicationDocument(handle.db, store, flow, {
+      title: 'Site plan',
+      audiences: ['board'],
+    })
+    await handle.db
+      .update(boardMeetings)
+      .set({ boardId: await boardIdOf(handle.db, 'planning_board') })
+      .where(eq(boardMeetings.id, flow.meetingId))
+    const view = await gatherPacket(handle.db, flow.world.staff, flow.meetingId, signal)
+    if (!view.ok) throw new Error(view.error)
+    const candidate = view.value.groups
+      .flatMap((g) => g.candidates)
+      .find((c) => c.documentId === documentId)
+    expect(candidate?.exclusion).toEqual({
+      kind: 'other_board',
+      boardShortName: 'Zoning Board of Adjustment',
+    })
+    expect(
+      await savePacket(
+        handle.db,
+        store,
+        flow.world.staff,
+        { meetingId: flow.meetingId, documentIds: [documentId], trcApplicationIds: [] },
+        signal,
+      ),
+    ).toEqual({ ok: false, error: { notForBoard: [documentId] } })
+    expect(await handle.db.select().from(boardPackets)).toEqual([])
+    expect(await handle.db.select().from(boardPacketItems)).toEqual([])
   })
 })

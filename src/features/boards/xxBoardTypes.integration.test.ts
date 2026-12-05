@@ -1,4 +1,6 @@
+import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { hearings } from '@/db/schema'
 import { scheduleHearing } from '@/features/hearings/hearings'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { boardIdSql, setupBoardWorld, submitBoardApplication } from '@/test/boardFixtures'
@@ -76,5 +78,10 @@ describe('board workflow on the fictional board keys', () => {
       signal,
     )
     expect(scheduled.ok).toBe(true)
+    const stored = await handle.db
+      .select()
+      .from(hearings)
+      .where(eq(hearings.applicationId, applicationId))
+    expect(stored).toMatchObject([{ status: 'scheduled', kind: 'public_hearing', meetingId }])
   })
 })

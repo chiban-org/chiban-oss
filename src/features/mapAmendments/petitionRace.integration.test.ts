@@ -6,6 +6,7 @@ import { recordLegislativeAction } from '@/features/mapAmendments/recordLegislat
 import { recordTransmittal } from '@/features/mapAmendments/transmittal'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { expectDbError } from '@/test/dbErrors'
 import { type MapAmendmentWorld, setupMapAmendmentWorld } from '@/test/mapAmendmentFixtures'
 import {
   at,
@@ -99,7 +100,7 @@ describe('a court petition filed while a council vote supersedes the fired outco
 
   it('refuses a node whose parent does not exist', async () => {
     const { app } = await firedApproval()
-    await expect(
+    await expectDbError(
       handle.db.insert(appealNodes).values({
         kind: 'court_petition',
         applicationId: app,
@@ -107,6 +108,7 @@ describe('a court petition filed while a council vote supersedes the fired outco
         occurredOn: '2027-06-12',
         createdBy: world.staff.userId,
       }),
-    ).rejects.toThrow()
+      /appeal_nodes_parent_id_appeal_nodes_id_fk/,
+    )
   })
 })

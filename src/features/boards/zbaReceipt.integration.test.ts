@@ -44,8 +44,8 @@ describe('zba submission', () => {
   })
 })
 
-describe('zba hearing opened', () => {
-  it('opening the hearing marks the hearing deadline met', async () => {
+describe('zba acceptance', () => {
+  it('accepting the application at its acceptance meeting marks the hearing deadline met', async () => {
     const id = await submitBoardApplication(handle.db, world, world.zbaTypeKey, '2027-03-02')
     await recordNoRegionalImpact(handle.db, world, id)
     await issueFixtureList(handle.db, world, id, '2027-03-02')

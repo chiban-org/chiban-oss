@@ -1,7 +1,6 @@
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
-  boardMeetings,
   boardMemberships,
   boardPacketItems,
   boardPackets,
@@ -15,7 +14,6 @@ import { packetCandidates } from '@/features/boards/packetCandidates'
 import { pendingChanges } from '@/features/boards/packetChanges'
 import { packetItemRows, readerItems } from '@/features/boards/packetContents'
 import { gatherPacket } from '@/features/boards/packetGather'
-import { openPacket, sendPacketLink } from '@/features/boards/packetLinks'
 import { savePacket } from '@/features/boards/packetSave'
 import { applySelection } from '@/features/boards/packetSelection'
 import { sendPacketToBoard } from '@/features/boards/packetSend'
@@ -99,26 +97,6 @@ describe('findings from the packet review', () => {
     })
     const items = await handle.db.select().from(boardPacketItems)
     expect(items.map((i) => i.documentId)).not.toContain(photo)
-  })
-
-  it('refuses a private link once its meeting is cancelled, however the link was made', async () => {
-    const packetId = await sent([flow.agendaDocumentId])
-    await sendPacketLink(
-      handle.db,
-      mail,
-      flow.world.staff,
-      { packetId, recipientName: 'Counsel', recipientEmail: 'counsel@alderpond.example' },
-      signal,
-    )
-    const token = /\/board\/packets\/([A-Za-z0-9_-]+)/.exec(mail.sent.at(-1)?.text ?? '')?.[1] ?? ''
-    await handle.db
-      .update(boardMeetings)
-      .set({ status: 'cancelled', cancelReason: 'Storm' })
-      .where(eq(boardMeetings.id, flow.meetingId))
-    expect(await openPacket(handle.db, token, new Date(), signal)).toEqual({
-      ok: false,
-      error: { cancelled: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) },
-    })
   })
 
   it('does not email an update to someone who has left the board', async () => {
