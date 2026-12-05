@@ -1,27 +1,42 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { activePack } from '@/features/packs/registry'
+import type { z } from 'zod'
 import {
   type PackManifest,
   type PackManifestData,
   PackManifestSchema,
+  PackPartsSchema,
   type PackRule,
+  type StatePack,
 } from '@/features/packs/schema'
 
 export type Pack = PackManifestData
 
 const parsedByManifest = new WeakMap<PackManifest, Pack>()
+const checkedParts = new WeakSet<StatePack>()
+
+function packInvalid(error: z.ZodError): AppError {
+  return new AppError(ErrorIds.PACK_INVALID, 'The jurisdiction pack failed its schema', {
+    issues: error.issues.map((i) => `${i.path.join('.')}: ${i.message}`),
+  })
+}
+
+function checkParts(pack: StatePack): void {
+  if (checkedParts.has(pack)) return
+  const parts = { counting: pack.counting, labels: pack.labels, portal: pack.portal }
+  const parsed = PackPartsSchema.safeParse(parts)
+  if (!parsed.success) throw packInvalid(parsed.error)
+  checkedParts.add(pack)
+}
 
 export function loadPack(): Pack {
-  const manifest = activePack().manifest
-  const cached = parsedByManifest.get(manifest)
+  const pack = activePack()
+  checkParts(pack)
+  const cached = parsedByManifest.get(pack.manifest)
   if (cached !== undefined) return cached
-  const parsed = PackManifestSchema.safeParse(manifest)
-  if (!parsed.success) {
-    throw new AppError(ErrorIds.PACK_INVALID, 'The jurisdiction pack failed its schema', {
-      issues: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`),
-    })
-  }
-  parsedByManifest.set(manifest, parsed.data)
+  const parsed = PackManifestSchema.safeParse(pack.manifest)
+  if (!parsed.success) throw packInvalid(parsed.error)
+  parsedByManifest.set(pack.manifest, parsed.data)
   return parsed.data
 }
 

@@ -4,7 +4,7 @@ import type { RuleTransition } from '@/features/packs/ruleTransitions'
 import type { CivilDate } from '@/types/civilDate'
 import type { AppealRoute } from './appeals'
 import type { StateCodeSection } from './codeSections'
-import type { CountingPolicy } from './counting'
+import { type CountingPolicy, CountingPolicySchema } from './counting'
 import type { RestrictionFee } from './followUps'
 import type { LicenseLookup, LicenseTypeGroup } from './licenses'
 import type { PackManifest, PackRule } from './manifest'
@@ -78,6 +78,12 @@ export const PackPortalSchema = z.object({
   officeClassifications: z.array(z.string()).readonly(),
 })
 export type PackPortal = z.infer<typeof PackPortalSchema>
+
+export const PackPartsSchema = z.object({
+  counting: CountingPolicySchema,
+  labels: PackLabelsSchema,
+  portal: PackPortalSchema,
+})
 
 export interface ResidencyCategory {
   key: string
