@@ -178,18 +178,6 @@ describe('the clerk and the inspector keep the views they had', () => {
     expect(sectionOf(html, 'Inspections') ?? '').toContain('Cancel')
   })
 
-  it('shows the inspector the inspector view on the seeded permit', async () => {
-    const html = await pageAs('inspector', SEEDED_NUMBER)
-    expect(countSections(html, 'Do this now')).toBe(0)
-    expect(countSections(html, 'Next inspection')).toBe(1)
-    expect(countSections(html, 'Fees and payments')).toBe(0)
-    expect(filledButtons(html)).toEqual([])
-    expect(filledLinks(html)).toEqual(['Record the result'])
-    expect(statusSentence(html)).toMatch(
-      /^Waiting on: Inspector \(you\)\. Framing reinspection from /,
-    )
-  })
-
   it('shows the inspector the same view on the official permit, not the official card', async () => {
     const html = await pageAs('inspector', officialNumber)
     expect(countSections(html, 'Do this now')).toBe(0)

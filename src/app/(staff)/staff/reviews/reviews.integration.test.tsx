@@ -112,7 +112,7 @@ describe('reviewer assignment actions and pages', () => {
     expect(other).toContain('You do not have permission to open this review.')
     expect(other).not.toContain('Garage addition')
     const signOff = await actions.signOffReviewAction(form({ assignmentId }))
-    expect(signOff).toMatchObject({ ok: false })
+    expect(signOff).toEqual({ ok: false, error: 'You do not have permission to do this.' })
   })
 
   it('a signed-off review or a finished application offers no comment form and no sign-off', async () => {

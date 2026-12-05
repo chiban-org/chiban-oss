@@ -83,6 +83,7 @@ describe('/staff/applications page', () => {
 
   it('counts every tab and keeps drafts in open and all only', async () => {
     const html = await render({})
+    expect(html).toMatch(/<nav[^>]*aria-label="Status"/)
     expect(tab(html, 'Needs action')).toContain('>26</span>')
     expect(tab(html, 'Open')).toContain('>27</span>')
     expect(tab(html, 'Open')).toContain('href="/staff/applications?stage=open"')
@@ -150,6 +151,7 @@ describe('/staff/applications page', () => {
       'href="/staff/applications?sort=number&amp;due=week&amp;stage=open"',
     )
     expect(html).toMatch(/<button[^>]*aria-haspopup="menu"[^>]*>Flags</)
+    expect(html).toMatch(/<button[^>]*aria-haspopup="menu"[^>]*>Type</)
     expect(html).toContain('<input type="hidden" name="stage" value="open"/>')
     expect(html).toContain('<input type="hidden" name="due" value="overdue"/>')
     expect(html).toContain('<input type="hidden" name="sort" value="number"/>')
@@ -171,6 +173,21 @@ describe('/staff/applications page', () => {
     expect(byNumber).toContain('href="/staff/applications?sort=number&amp;dir=desc&amp;cursor=25"')
     const numbers = [...byNumber.matchAll(/>([A-Z]+-\d{4}-\d{4})</g)].map((m) => m[1])
     expect(numbers).toEqual([...numbers].sort().reverse())
+  })
+
+  it('sorts ascending by number and keeps the sort on the tab links', async () => {
+    const html = await render({ sort: 'number', stage: 'all' })
+    expect(html).toMatch(
+      /aria-sort="ascending"[^>]*><a[^>]*href="\/staff\/applications\?sort=number&amp;stage=all&amp;dir=desc"/,
+    )
+    expect(tab(html, 'Needs action')).toContain('href="/staff/applications?sort=number"')
+    expect(tab(html, 'All')).toContain('aria-current="page"')
+    expect(tab(html, 'Issued or suspended')).toContain(
+      'href="/staff/applications?sort=number&amp;stage=issued"',
+    )
+    const numbers = [...html.matchAll(/>([A-Z]+-\d{4}-\d{4})</g)].map((m) => m[1])
+    expect(numbers.length).toBeGreaterThan(0)
+    expect(numbers).toEqual([...numbers].sort())
   })
 
   it('sends an old queue address to the matching tab with a permanent redirect', async () => {

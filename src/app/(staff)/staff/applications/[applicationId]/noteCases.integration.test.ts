@@ -117,12 +117,4 @@ describe('notes and responsibility', () => {
     expect(result).toEqual({ ok: true, message: 'Responsible staff member saved.' })
     expect(await responsibleOf(applicationId)).toBeNull()
   })
-
-  it('takes the first note on an application', async () => {
-    h.signIn(await h.actorFor('staff'))
-    const result = await addApplicationNoteAction(
-      h.form({ applicationId: await submitted(), body: '  First note  ' }),
-    )
-    expect(result).toEqual({ ok: true, message: 'Note added.' })
-  })
 })

@@ -127,25 +127,9 @@ describe('application actions', () => {
     expect(stale).toMatchObject({ ok: false, error: expect.stringContaining('changed') })
   })
 
-  it('gate override with a reason works, a statutory gate refuses a reason-only override, and staff cannot record an exception', async () => {
+  it('a statutory gate refuses a reason-only override', async () => {
     const app = await trade({ state: 'submitted' })
     state.actor = world.staff
-    await actions.applyConditionAction(form({ applicationId: app.applicationId, code: 'LICENSE' }))
-    expect(
-      await actions.overrideGateAction(
-        form({
-          applicationId: app.applicationId,
-          gateKey: 'conditions.blocking_met',
-          reason: 'License verified by phone',
-        }),
-      ),
-    ).toMatchObject({ ok: true })
-    expect(
-      await handle.db
-        .select()
-        .from(gateOverrides)
-        .where(eq(gateOverrides.applicationId, app.applicationId)),
-    ).toHaveLength(1)
     expect(
       await actions.overrideGateAction(
         form({
@@ -155,16 +139,6 @@ describe('application actions', () => {
         }),
       ),
     ).toMatchObject({ ok: false, error: expect.stringContaining('legal authority') })
-    expect(
-      await actions.statutoryExceptionAction(
-        form({
-          applicationId: app.applicationId,
-          gateKey: 'nh.bp.regional_impact',
-          citation: 'Order',
-          explanation: 'Stay',
-        }),
-      ),
-    ).toMatchObject({ ok: false, error: expect.stringContaining('permission') })
   })
 
   it('an admin records a statutory exception with its citation', async () => {

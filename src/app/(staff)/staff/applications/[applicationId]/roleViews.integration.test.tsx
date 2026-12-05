@@ -119,6 +119,7 @@ describe('the inspector view of an issued permit', () => {
 
   it('puts the reinspection on top with a link to record it on its page as the one filled action', async () => {
     const html = await pageAs('inspector', 'BP-2025-0001')
+    expect(countSections(html, 'Next inspection')).toBe(1)
     const next = sectionOf(html, 'Next inspection') ?? ''
     expect(next).toContain('Framing reinspection')
     expect(next).toContain('Last time: failed on')

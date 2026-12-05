@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { applications } from '@/db/schema'
@@ -72,6 +73,11 @@ describe('panels fit the application type and state', () => {
     expect(countSections(await page('EL-2026-0006'), 'Completeness')).toBe(0)
     expect(countSections(await page('VAR-2026-0003'), 'Completeness')).toBe(0)
     expect(countSections(await page('BP-2026-0004'), 'Completeness')).toBe(0)
+    await handle.db
+      .update(applications)
+      .set({ completedDate: null })
+      .where(eq(applications.id, ids.get('BP-2026-0005') ?? ''))
+    expect(countSections(await page('BP-2026-0005'), 'Completeness')).toBe(1)
   })
 
   it('a denied variance does not talk about exercising an approval', async () => {
@@ -88,7 +94,9 @@ describe('panels fit the application type and state', () => {
   })
 
   it('the board panel summarises the scheduled hearings, not a missing acceptance meeting', async () => {
-    const board = sectionOf(await page('VAR-2026-0003'), 'Board') ?? ''
+    const board = sectionOf(await page('VAR-2026-0003'), 'Board')
+    expect(board).not.toBeNull()
+    expect(board).toContain('The hearings are listed under Hearings and decisions.')
     expect(board).not.toContain('No hearing meeting is set.')
   })
 
