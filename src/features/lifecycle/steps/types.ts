@@ -17,4 +17,5 @@ export interface StepTypeDef {
   fields(params: StepAction): FormField[]
   dateKey: string
   refs(payload: Record<string, unknown>): StepRefs
+  publicMayRecord?(payload: Record<string, unknown>): boolean
 }

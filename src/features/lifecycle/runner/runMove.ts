@@ -20,6 +20,7 @@ import { effectContextFor } from './effectPort'
 import {
   OperationOfLawPayloadSchema,
   outcomeEvents,
+  type RecorderPath,
   recorderMayRecord,
   targetFor,
 } from './moveChecks'
@@ -67,7 +68,7 @@ async function loadScope(
   return ok({ tx, input, signal, now, row, lifecycle, transition })
 }
 
-async function checkAdmission(scope: Scope): Promise<Result<boolean, MoveError>> {
+async function checkAdmission(scope: Scope): Promise<Result<RecorderPath, MoveError>> {
   const { tx, input, transition, row, signal, now } = scope
   const path = recorderMayRecord(input, transition)
   if (!(await recorderAdmitted(tx, path, { input, transition, row }, signal))) {
@@ -91,7 +92,7 @@ async function checkAdmission(scope: Scope): Promise<Result<boolean, MoveError>>
       return err('condition_unmet')
     }
   }
-  return ok(byLaw)
+  return ok(path)
 }
 
 function parsePayload(scope: Scope, byLaw: boolean): CheckedPayload | null {
@@ -121,14 +122,18 @@ function parsePayload(scope: Scope, byLaw: boolean): CheckedPayload | null {
 
 async function checkPayload(
   scope: Scope,
-  byLaw: boolean,
+  path: RecorderPath,
 ): Promise<Result<CheckedPayload, MoveError>> {
+  const byLaw = path === 'system_by_law'
   const checked = parsePayload(scope, byLaw)
   if (checked === null) return err('payload_invalid')
-  if (!byLaw) {
-    const refs = STEP_TYPES[scope.transition.action.type].refs(checked.payload)
-    if (!(await refsBelongTo(scope.tx, scope.input.case, refs))) return err('payload_invalid')
+  if (byLaw) return ok(checked)
+  const def = STEP_TYPES[scope.transition.action.type]
+  if (path === 'applicant' && def.publicMayRecord?.(checked.payload) === false) {
+    return err('forbidden')
   }
+  const refs = def.refs(checked.payload)
+  if (!(await refsBelongTo(scope.tx, scope.input.case, refs))) return err('payload_invalid')
   return ok(checked)
 }
 

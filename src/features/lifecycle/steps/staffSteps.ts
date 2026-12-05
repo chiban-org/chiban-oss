@@ -76,4 +76,5 @@ export const REVIEW_REQUEST: StepTypeDef = {
     ...NO_REFS,
     documentIds: typeof payload.document_id === 'string' ? [payload.document_id] : [],
   }),
+  publicMayRecord: (payload) => payload.status === 'pending',
 }

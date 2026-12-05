@@ -16,6 +16,8 @@ import {
   SILENCE_DATED_AT_START,
   UNMAPPED_STATE_NAME,
 } from '@/test/packs/xx/runnerEdgeVariants'
+import { ON_REQUEST } from '@/test/packs/xx/runnerVariants'
+import { err } from '@/types/result'
 import { availableMoves } from './availableMoves'
 
 const APPLICANT = { kind: 'reserved', actor: 'applicant' } as const
@@ -111,5 +113,33 @@ describe('a move declared for a lifecycle role', () => {
       userId: world.staff.userId,
     })
     expect(moved.ok).toBe(true)
+  })
+})
+
+describe('a review request recorded by a party', () => {
+  const asked = {
+    requested_by: 'aggrieved_person',
+    requester_name: 'Ada Moss',
+  }
+  const request = (status: string) =>
+    moveBy(
+      handle.db,
+      world,
+      { recordedBy: world.applicant, decidedBy: APPLICANT },
+      {
+        ref,
+        transitionKey: 'request_grant',
+        payload: { ...asked, status },
+        effectiveOn: '2027-02-18',
+      },
+    )
+
+  it('may be pending but never certified or refused', async () => {
+    await move(handle.db, world, ref, 'take_up', {}, '2027-01-15')
+    setActivePackForTest(ON_REQUEST)
+    expect(await request('certified')).toEqual(err('forbidden'))
+    expect(await request('refused')).toEqual(err('forbidden'))
+    expect((await request('pending')).ok).toBe(true)
+    expect((await sweep(handle.db, '2027-02-19')).fired).toEqual([])
   })
 })
