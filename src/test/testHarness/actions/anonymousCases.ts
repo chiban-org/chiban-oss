@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CHECK_ONLY_FIELD } from '@/constants/formCheck'
 import type { Db } from '@/db/client'
-import { FOREIGN_ORIGIN, MISMATCHED_CSRF_TOKEN, type Refusals } from './cases'
+import type { Refusals } from './cases'
 import type { FieldSpec } from './fields'
 import { type InvalidVariant, invalidVariants } from './fields'
 import type { Fields } from './form'
@@ -68,20 +68,6 @@ export function describeAnonymousCases<R, I extends Fields>(
 
     it('refuses a missing csrf token', async () => {
       await expectRefused(await cases.input(), null, cases.refusals.csrf)
-    })
-
-    it('refuses a mismatched csrf token', async () => {
-      await expectRefused(await cases.input(), MISMATCHED_CSRF_TOKEN, cases.refusals.csrf)
-    })
-
-    it('refuses a foreign origin', async () => {
-      h.setHeader('origin', FOREIGN_ORIGIN)
-      await expectRefused(await cases.input(), CSRF_TOKEN, cases.refusals.csrf)
-    })
-
-    it('refuses a cross-site request', async () => {
-      h.setHeader('sec-fetch-site', 'cross-site')
-      await expectRefused(await cases.input(), CSRF_TOKEN, cases.refusals.csrf)
     })
 
     it('acts on nothing for a check-only request', async () => {

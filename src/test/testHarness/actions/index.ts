@@ -3,7 +3,6 @@ export {
   type ActionCases,
   describeActionCases,
   type Expected,
-  FOREIGN_ORIGIN,
   MISMATCHED_CSRF_TOKEN,
   type Refusals,
   type RoleRule,

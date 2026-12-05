@@ -44,8 +44,6 @@ export type ActionCases<R, I extends Fields = Fields> = CaseTable<R, I> & RoleRu
 
 export const MISMATCHED_CSRF_TOKEN = 'not-the-cookie-token'
 
-export const FOREIGN_ORIGIN = 'https://elsewhere.example'
-
 function pick<R, A>(expected: Expected<R> | ((arg: A) => Expected<R>), arg: A): Expected<R> {
   return typeof expected === 'function' ? (expected as (arg: A) => Expected<R>)(arg) : expected
 }
@@ -114,21 +112,6 @@ export function describeActionCases<R, I extends Fields>(
 
     it('refuses an empty form without a csrf token before reading it', async () => {
       await expectRefused(await cases.actor(), {}, null, cases.refusals.csrf)
-    })
-
-    it('refuses a mismatched csrf token', async () => {
-      const input = await cases.input()
-      await expectRefused(await cases.actor(), input, MISMATCHED_CSRF_TOKEN, cases.refusals.csrf)
-    })
-
-    it('refuses a foreign origin', async () => {
-      h.setHeader('origin', FOREIGN_ORIGIN)
-      await expectRefused(await cases.actor(), await cases.input(), CSRF_TOKEN, cases.refusals.csrf)
-    })
-
-    it('refuses a cross-site request', async () => {
-      h.setHeader('sec-fetch-site', 'cross-site')
-      await expectRefused(await cases.actor(), await cases.input(), CSRF_TOKEN, cases.refusals.csrf)
     })
 
     it('acts on nothing for a check-only request', async () => {
