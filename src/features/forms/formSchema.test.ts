@@ -3,6 +3,13 @@ import { FormBodySchema, questionsOf } from '@/features/forms/formSchema'
 
 const base = { key: 'f', label: 'F' }
 
+function firstIssue(body: unknown) {
+  const parsed = FormBodySchema.safeParse(body)
+  if (parsed.success) return null
+  const issue = parsed.error.issues[0]
+  return { path: issue?.path, message: issue?.message }
+}
+
 describe('form schema', () => {
   it('condition referencing a later field fails form publish', () => {
     const body = {
@@ -18,7 +25,10 @@ describe('form schema', () => {
         { key: 'b', label: 'B', type: 'checkbox', required: false },
       ],
     }
-    expect(FormBodySchema.safeParse(body).success).toBe(false)
+    expect(firstIssue(body)).toEqual({
+      path: ['fields', 0, 'showIf'],
+      message: 'condition references b, which is not an earlier field',
+    })
   })
 
   it('duplicate field keys are rejected', () => {
@@ -29,12 +39,15 @@ describe('form schema', () => {
         { key: 'a', label: 'A2', type: 'text', required: false },
       ],
     }
-    expect(FormBodySchema.safeParse(body).success).toBe(false)
+    expect(firstIssue(body)).toEqual({ path: ['fields', 1, 'key'], message: 'duplicate key' })
   })
 
   it('select without options is rejected', () => {
     const body = { ...base, fields: [{ key: 'a', label: 'A', type: 'select', required: false }] }
-    expect(FormBodySchema.safeParse(body).success).toBe(false)
+    expect(firstIssue(body)).toEqual({
+      path: ['fields', 0, 'options'],
+      message: 'options required',
+    })
   })
 
   it('a condition on an earlier field is accepted', () => {
@@ -71,21 +84,28 @@ describe('form schema', () => {
     expect(FormBodySchema.safeParse(body).success).toBe(true)
   })
 
-  it('a section cannot be required, carry a fact or choices, or have conditions', () => {
-    const section = { key: 's', label: 'S', type: 'section' }
-    const bad = [
-      { ...section, required: true },
-      { ...section, required: false, fact: 'classification' },
-      { ...section, required: false, options: [{ value: 'x', label: 'X' }] },
-      { ...section, required: false, showIf: { field: 'a', op: 'is_true' } },
-    ]
-    for (const entry of bad) {
-      const body = {
-        ...base,
-        fields: [{ key: 'a', label: 'A', type: 'checkbox', required: false }, entry],
-      }
-      expect(FormBodySchema.safeParse(body).success).toBe(false)
+  it.each([
+    ['be required', { required: true }, 'a section cannot be required'],
+    ['carry a fact', { required: false, fact: 'classification' }, 'a section cannot have fact'],
+    [
+      'carry choices',
+      { required: false, options: [{ value: 'x', label: 'X' }] },
+      'a section cannot have options',
+    ],
+    [
+      'have conditions',
+      { required: false, showIf: { field: 'a', op: 'is_true' } },
+      'a section cannot have showIf',
+    ],
+  ])('a section cannot %s', (_name, extra, message) => {
+    const body = {
+      ...base,
+      fields: [
+        { key: 'a', label: 'A', type: 'checkbox', required: false },
+        { key: 's', label: 'S', type: 'section', ...extra },
+      ],
     }
+    expect(firstIssue(body)).toEqual({ path: ['fields', 1, 'type'], message })
   })
 
   it('a condition cannot point at a section', () => {
@@ -102,7 +122,10 @@ describe('form schema', () => {
         },
       ],
     }
-    expect(FormBodySchema.safeParse(body).success).toBe(false)
+    expect(firstIssue(body)).toEqual({
+      path: ['fields', 1, 'showIf'],
+      message: 'condition references s, which is not an earlier field',
+    })
   })
 
   it('questionsOf leaves out sections and keeps question order', () => {

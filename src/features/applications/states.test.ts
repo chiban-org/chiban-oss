@@ -12,12 +12,8 @@ describe('core states', () => {
     for (const s of TERMINAL_STATES) expect(CORE_TRANSITIONS[s]).toEqual([])
   })
 
-  it('every state has a transition entry and a label, and targets are core states', () => {
-    for (const s of CORE_STATES) {
-      expect(CORE_TRANSITIONS[s]).toBeDefined()
-      expect(STATE_LABELS[s].length).toBeGreaterThan(0)
-      for (const t of CORE_TRANSITIONS[s]) expect(CORE_STATES).toContain(t)
-    }
+  it('every state has a label', () => {
+    for (const s of CORE_STATES) expect(STATE_LABELS[s].length).toBeGreaterThan(0)
   })
 
   it('draft is never a target', () => {

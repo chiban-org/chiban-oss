@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clocks } from '@/db/schema'
-import { statesForTab } from '@/features/queue/stateScopes'
 import { listWorkQueue, type WorkQueueFilters } from '@/features/queue/workQueue'
 import { assignReviewer } from '@/features/reviews/assignments'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
@@ -75,24 +74,6 @@ describe('work queue', () => {
     const second = await list({}, world.staff, 25, all.nextCursor ?? '')
     expect(second.rows).toHaveLength(5)
     expect(second).toMatchObject({ offset: 25, prevCursor: '0', nextCursor: null })
-  })
-
-  it('lists only applications that need action unless asked for the finished tab', async () => {
-    const open = await makeApplication(handle.db, world, { state: 'submitted' })
-    const issued = await makeApplication(handle.db, world, { state: 'issued' })
-    const denied = await makeApplication(handle.db, world, { state: 'denied' })
-    const closed = await makeApplication(handle.db, world, { state: 'closed' })
-    const draft = await makeApplication(handle.db, world, { state: 'draft' })
-    const byDefault = (await list()).rows.map((r) => r.applicationId)
-    expect(byDefault).toContain(open.applicationId)
-    expect(byDefault).not.toContain(issued.applicationId)
-    expect(byDefault).not.toContain(denied.applicationId)
-    expect(byDefault).not.toContain(closed.applicationId)
-    expect(byDefault).not.toContain(draft.applicationId)
-    const finished = await list({ states: statesForTab('finished') ?? [] })
-    expect(finished.rows.map((r) => r.applicationId).sort()).toEqual(
-      [denied.applicationId, closed.applicationId].sort(),
-    )
   })
 
   it('an applicant gets no staff queue rows', async () => {

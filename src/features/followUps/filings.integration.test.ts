@@ -62,6 +62,7 @@ describe('recording a follow-up filing', () => {
     expect(
       (await record(await filing(id, 'map_update', '2027-05-10', 'Map revision 2027-04'))).ok,
     ).toBe(true)
+    expect((await followUpClocks(id))[0]).toMatchObject({ status: 'met', metOn: '2027-05-10' })
   })
 
   it('refuses a kind with no open follow-up', async () => {

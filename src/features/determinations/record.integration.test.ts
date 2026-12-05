@@ -159,10 +159,26 @@ describe('recordDetermination', () => {
   })
 
   it('recording again replaces the answer', async () => {
-    for (const answer of ['within_500ft', 'within_500ft']) {
-      await recordDetermination(handle.db, world.staff, des(appId, answer), signal, NOW)
-    }
+    await recordDetermination(handle.db, world.staff, des(appId, 'within_500ft'), signal, NOW)
+    const later = new Date('2027-03-25T16:00:00Z')
+    expect(
+      (
+        await recordDetermination(
+          handle.db,
+          world.staff,
+          des(appId, 'not_within', 'Surveyed on site, beyond 500 feet.'),
+          signal,
+          later,
+        )
+      ).ok,
+    ).toBe(true)
     expect(await answersFor(handle.db, appId)).toHaveLength(1)
+    expect(await answerFor(handle.db, appId, 'nh.des_proximity')).toMatchObject({
+      answer: 'not_within',
+      reason: 'Surveyed on site, beyond 500 feet.',
+      determinedOn: '2027-03-25',
+    })
+    expect(await auditRowsFor(appId, 'determination.record')).toHaveLength(2)
   })
 })
 

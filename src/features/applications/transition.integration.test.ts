@@ -167,6 +167,7 @@ describe('transitions', () => {
       .select()
       .from(clocks)
       .where(eq(clocks.applicationId, app.applicationId))
+    expect(rows.length).toBeGreaterThan(0)
     expect(rows.every((c) => c.status === 'stopped')).toBe(true)
   })
 

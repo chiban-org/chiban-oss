@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { AppError, ErrorIds } from '@/constants/errorIds'
+import { ErrorIds } from '@/constants/errorIds'
 import { applications, clockAdjustments, clocks } from '@/db/schema'
 import { stopExerciseClocks, tollStoppedClocks } from '@/features/appeals/suspensionClocks'
 import {
@@ -167,7 +167,7 @@ describe('a clock whose rule allows no adjustments', () => {
           signal,
         ),
       ),
-    ).rejects.toBeInstanceOf(AppError)
+    ).rejects.toMatchObject({ id: ErrorIds.PACK_INVALID })
     expect(await handle.db.select().from(clockAdjustments)).toHaveLength(0)
   })
 

@@ -17,6 +17,7 @@ import {
 } from '@/test/applicationFixtures'
 import { appTypeBody, FORM_BODY, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { blockedOrSettled, holdOpen } from '@/test/lockWait'
 
 const signal = new AbortController().signal
 const ATTESTATION = appTypeBody().attestationText
@@ -166,37 +167,24 @@ describe('amendApplication', () => {
       state: 'submitted',
       values: { classification: 'residential' },
     })
-    let locked: () => void = () => undefined
-    let release: () => void = () => undefined
-    const lockTaken = new Promise<void>((resolve) => {
-      locked = resolve
-    })
-    const mayCommit = new Promise<void>((resolve) => {
-      release = resolve
-    })
-    const staffMove = handle.db.transaction(async (tx) => {
+    const held = await holdOpen(handle.db, async (tx) => {
       await tx
         .select()
         .from(applications)
         .where(eq(applications.id, app.applicationId))
         .for('update')
-      locked()
-      await mayCommit
       await tx
         .update(applications)
         .set({ state: 'under_review', rowVersion: 2 })
         .where(eq(applications.id, app.applicationId))
     })
-    await lockTaken
     const amend = amendApplication(
       handle.db,
       world.applicant,
       { applicationId: app.applicationId, values: { classification: 'nonresidential' } },
       signal,
     )
-    await new Promise((resolve) => setTimeout(resolve, 150))
-    release()
-    await staffMove
+    expect(await blockedOrSettled(handle.db, amend).finally(() => held.commit())).toBe('blocked')
     expect(await amend).toEqual({ ok: false, error: 'forbidden' })
     expect(await row(app.applicationId)).toMatchObject({
       state: 'under_review',

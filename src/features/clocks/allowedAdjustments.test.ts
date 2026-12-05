@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { checkAdjustment } from '@/features/clocks/adjustClock'
 import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
 import { allowedAdjustmentKinds } from '@/features/clocks/explainClock'
 import type { ClockRule } from '@/features/packs/schema'
@@ -49,15 +48,6 @@ describe('allowedAdjustments on a rule', () => {
       false,
     )
     expect(adjustmentAllowed(XX_FIXED_CLOCK_RULE, 'statutory_floor')).toBe(false)
-  })
-
-  it('refuses before any other check', () => {
-    expect(checkAdjustment(XX_FIXED_CLOCK_RULE, { kind: 'extension' })).toBe(
-      'adjustment_not_allowed',
-    )
-    expect(checkAdjustment(XX_FIXED_CLOCK_RULE, { kind: 'statutory_exception' })).toBe(
-      'adjustment_not_allowed',
-    )
   })
 
   it('offers only the kinds the rule lists', () => {

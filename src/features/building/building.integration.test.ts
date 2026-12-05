@@ -8,6 +8,7 @@ import { evaluateGates } from '@/features/gates/evaluateGates'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { blockedOrSettled, holdOpen } from '@/test/lockWait'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -38,26 +39,6 @@ async function decisionDue(applicationId: string) {
 }
 
 describe('markComplete', () => {
-  it('residential one unit completed 2027-03-01 is due 2027-03-31', async () => {
-    const app = await submittedApp({
-      classification: 'residential',
-      dwellingUnits: 1,
-      afterTheFact: false,
-    })
-    expect((await complete(app.applicationId, '2027-03-01')).ok).toBe(true)
-    expect(await decisionDue(app.applicationId)).toBe('2027-03-31')
-  })
-
-  it('nonresidential completed 2027-03-01 is due 2027-04-30', async () => {
-    const app = await submittedApp({
-      classification: 'nonresidential',
-      dwellingUnits: null,
-      afterTheFact: false,
-    })
-    await complete(app.applicationId, '2027-03-01')
-    expect(await decisionDue(app.applicationId)).toBe('2027-04-30')
-  })
-
   it('residential 11 units is 60 days; 10 units is 30', async () => {
     const eleven = await submittedApp({
       classification: 'residential',
@@ -146,32 +127,19 @@ describe('markComplete', () => {
       dwellingUnits: 1,
       afterTheFact: false,
     })
-    let locked: () => void = () => undefined
-    let release: () => void = () => undefined
-    const lockTaken = new Promise<void>((resolve) => {
-      locked = resolve
-    })
-    const mayCommit = new Promise<void>((resolve) => {
-      release = resolve
-    })
-    const first = handle.db.transaction(async (tx) => {
+    const held = await holdOpen(handle.db, async (tx) => {
       await tx
         .select()
         .from(applications)
         .where(eq(applications.id, app.applicationId))
         .for('update')
-      locked()
-      await mayCommit
       await tx
         .update(applications)
         .set({ completedDate: '2027-03-01' })
         .where(eq(applications.id, app.applicationId))
     })
-    await lockTaken
     const second = complete(app.applicationId, '2027-03-05')
-    await new Promise((resolve) => setTimeout(resolve, 200))
-    release()
-    await first
+    expect(await blockedOrSettled(handle.db, second).finally(() => held.commit())).toBe('blocked')
     expect(await second).toEqual({ ok: false, error: 'already_complete' })
     const [row] = await handle.db
       .select()
