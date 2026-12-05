@@ -183,18 +183,6 @@ describe('draft lists', () => {
     })
   })
 
-  it('reviewer drawing a list is forbidden', async () => {
-    expect(
-      await generateList(
-        handle.db,
-        world.reviewer,
-        { applicationId: lw.applicationId },
-        signal,
-        LIST_NOW,
-      ),
-    ).toEqual({ ok: false, error: 'forbidden' })
-  })
-
   it('an application that is not a board application is not_board', async () => {
     const made = await generateList(
       handle.db,

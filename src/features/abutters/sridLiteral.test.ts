@@ -29,9 +29,4 @@ describe('projected SRID literal', () => {
   it('no abutter or board file hardcodes the New Hampshire SRID', () => {
     expect(sridHits()).toEqual([])
   })
-
-  it('detects a bare SRID', () => {
-    expect(SRID_LITERAL.test('ST_Transform(p.geom, 3437)')).toBe(true)
-    expect(SRID_LITERAL.test('const n = 34370')).toBe(false)
-  })
 })

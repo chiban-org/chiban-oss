@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { DEFAULT_CAMA_MAPPING } from '@/features/cama/mapping'
 import { runCamaImport } from '@/features/cama/runCamaImport'
-import { saveCamaMapping } from '@/features/cama/saveMapping'
 import { updateLayerSettings } from '@/features/gis/layerSettings'
 import { PARCEL_MAPPING } from '@/test/gisFixtures'
 import { staffActor } from '@/test/parcels'
@@ -72,7 +70,7 @@ describe('CAMA authorization', () => {
     expect((await parcelFor(world, '007001000000')).ownerName).toBeNull()
   })
 
-  it('a reviewer can neither import nor save the mapping', async () => {
+  it('a reviewer cannot import', async () => {
     const reviewer = await staffActor(world.handle.db, 'reviewer')
     const run = await runCamaImport(
       world.handle.db,
@@ -81,19 +79,6 @@ describe('CAMA authorization', () => {
       signal,
     )
     expect(run).toEqual({ ok: false, error: 'forbidden' })
-    const save = await saveCamaMapping(world.handle.db, reviewer, DEFAULT_CAMA_MAPPING, signal)
-    expect(save).toEqual({ ok: false, error: 'forbidden' })
-  })
-
-  it('an applicant cannot save the mapping', async () => {
-    const applicant = await staffActor(world.handle.db, 'applicant')
-    const save = await saveCamaMapping(world.handle.db, applicant, DEFAULT_CAMA_MAPPING, signal)
-    expect(save).toEqual({ ok: false, error: 'forbidden' })
-  })
-
-  it('saving a mapping that does not parse is invalid_mapping', async () => {
-    const save = await saveCamaMapping(world.handle.db, world.staff, { id: 1 }, signal)
-    expect(save).toEqual({ ok: false, error: 'invalid_mapping' })
   })
 
   it('a file missing a mapped column is reported as malformed and imports nothing', async () => {

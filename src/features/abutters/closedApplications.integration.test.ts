@@ -6,7 +6,7 @@ import {
   applicationProfessionals,
   applications,
 } from '@/db/schema'
-import { addApplicantParcel, setApplicantParcels } from '@/features/abutters/applicantParcels'
+import { addApplicantParcel } from '@/features/abutters/applicantParcels'
 import { generateList } from '@/features/abutters/lists'
 import type { CoreState } from '@/features/applications/states'
 import { recordDetermination } from '@/features/determinations/record'
@@ -69,7 +69,7 @@ describe.each<CoreState>([
     expect(lists).toEqual([])
   })
 
-  it('refuse to add or replace applicant parcels', async () => {
+  it('refuse to add applicant parcels', async () => {
     const before = await parcelsHeld()
     const extra = lw.ids.M6 ?? ''
     expect(
@@ -77,14 +77,6 @@ describe.each<CoreState>([
         handle.db,
         world.staff,
         { applicationId: lw.applicationId, parcelId: extra },
-        signal,
-      ),
-    ).toEqual(CLOSED)
-    expect(
-      await setApplicantParcels(
-        handle.db,
-        world.staff,
-        { applicationId: lw.applicationId, parcelIds: [extra] },
         signal,
       ),
     ).toEqual(CLOSED)

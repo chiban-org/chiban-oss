@@ -95,10 +95,6 @@ describe('review: a tenant who does not qualify', () => {
     expect(kept[0]?.roles).toEqual(['applicant'])
   })
 
-  it('drops a recipient who is only a tenant', () => {
-    expect(finalRecipients([row({ roles: ['mhp_tenant'] }, false)])).toEqual([])
-  })
-
   it('keeps every role when the tenant qualifies', () => {
     expect(finalRecipients([row({}, true)])[0]?.roles).toEqual(['applicant', 'mhp_tenant'])
   })

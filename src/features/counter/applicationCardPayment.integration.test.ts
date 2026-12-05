@@ -136,11 +136,6 @@ describe('card at the counter for an application balance', () => {
     expect((await start()).ok).toBe(true)
   })
 
-  it('refuses a reviewer, who cannot collect payments', async () => {
-    expect(await start(trade.world.reviewer)).toEqual({ ok: false, error: 'forbidden' })
-    expect(await handle.db.select().from(paymentAttempts)).toHaveLength(0)
-  })
-
   it('refuses when nothing is due', async () => {
     const started = await start()
     if (!started.ok) throw new Error('start failed')

@@ -213,7 +213,8 @@ describe('nh strategy without projection', () => {
           ),
         ),
       )
-      expect(row).toEqual(centerline)
+      expect(centerline).toEqual(['N1', 'N2', 'N3', 'N4', 'R', 'RD', 'SE', 'SW'])
+      expect(row).toEqual(['N1', 'N2', 'N3', 'N4', 'R', 'RD', 'SE', 'SW'])
     } finally {
       await other.drop()
     }
@@ -242,7 +243,8 @@ describe('nh strategy without projection', () => {
           ),
         ),
       )
-      expect(line).toEqual(polygon)
+      expect(polygon).toEqual(['E1', 'E2'])
+      expect(line).toEqual(['E1', 'E2'])
     } finally {
       await other.drop()
     }

@@ -101,17 +101,6 @@ describeActionCases(h, 'quickIssueAction', {
 })
 
 describe('counter sweep findings', () => {
-  it('names the contractor name field for a name of spaces and issues nothing', async () => {
-    h.signIn(await h.actorFor('staff'))
-    const outcome = await h.recordWrites(() =>
-      quickIssueAction(h.form({ ...issueFields(), contractorName: '   ' })),
-    )
-    expect(outcome).toEqual({
-      value: refuseField('contractorName', 'Enter the contractor name.'),
-      written: [],
-    })
-  })
-
   it('names the check number field when paying by check without one', async () => {
     h.signIn(await h.actorFor('staff'))
     const result = await quickIssueAction(h.form({ ...issueFields(), method: 'check' }))

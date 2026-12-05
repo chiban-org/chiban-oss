@@ -130,6 +130,8 @@ describe('assessFees', () => {
   })
 
   it('an unknown application is a programmer error', async () => {
-    await expect(assess('00000000-0000-4000-8000-000000000000')).rejects.toThrow()
+    await expect(assess('00000000-0000-4000-8000-000000000000')).rejects.toMatchObject({
+      message: 'Application not found for fee assessment',
+    })
   })
 })

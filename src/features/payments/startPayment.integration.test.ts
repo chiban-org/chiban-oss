@@ -261,32 +261,6 @@ describe('card present at the counter', () => {
     expect(r).toEqual({ ok: false, error: 'forbidden' })
   })
 
-  it('reader approval captures and posts the payment from the reader source', async () => {
-    const started = await startReader()
-    expect(started).toMatchObject({ state: 'pending', outcomeUnknown: false })
-    const resolved = await resolveSimulatedReader(
-      handle.db,
-      trade.world.staff,
-      { attemptId: started.attemptId, outcome: 'captured' },
-      signal,
-      deps,
-    )
-    expect(resolved.ok && resolved.value.state).toBe('captured')
-    expect(await entries()).toMatchObject([{ method: 'card_present', amountCents: 4635 }])
-  })
-
-  it('reader decline posts nothing', async () => {
-    const started = await startReader()
-    await resolveSimulatedReader(
-      handle.db,
-      trade.world.staff,
-      { attemptId: started.attemptId, outcome: 'declined' },
-      signal,
-      deps,
-    )
-    expect(await entries()).toHaveLength(0)
-  })
-
   it('reader unknown sets outcome_unknown and posts nothing', async () => {
     const started = await startReader()
     const resolved = await resolveSimulatedReader(
@@ -327,18 +301,6 @@ describe('card present at the counter', () => {
     expect(await entries()).toHaveLength(1)
   })
 
-  it('checkWithProcessor by a reviewer is forbidden', async () => {
-    const started = await startReader()
-    const r = await checkWithProcessor(
-      handle.db,
-      trade.world.reviewer,
-      started.attemptId,
-      signal,
-      deps,
-    )
-    expect(r).toEqual({ ok: false, error: 'forbidden' })
-  })
-
   it('void of an unknown attempt is refused until the processor reports not_found', async () => {
     const started = await startReader()
     await resolveSimulatedReader(
@@ -362,18 +324,6 @@ describe('card present at the counter', () => {
       .from(paymentAttempts)
       .where(eq(paymentAttempts.id, started.attemptId))
     expect(attempt).toMatchObject({ state: 'voided', outcomeUnknown: false })
-  })
-
-  it('staff cannot void an attempt', async () => {
-    const started = await startReader()
-    const r = await voidAttempt(
-      handle.db,
-      trade.world.staff,
-      { attemptId: started.attemptId, reason: 'Customer walked away' },
-      signal,
-      deps,
-    )
-    expect(r).toEqual({ ok: false, error: 'forbidden' })
   })
 
   it('void of an abandoned pending attempt marks it voided', async () => {

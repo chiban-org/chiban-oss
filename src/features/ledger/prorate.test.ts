@@ -54,7 +54,7 @@ describe('prorate', () => {
   })
 
   it('no weight is a programmer error', () => {
-    expect(() => prorate(10, [])).toThrow()
-    expect(() => prorate(10, [{ key: 'a', cents: 0 }])).toThrow()
+    expect(() => prorate(10, [])).toThrow('Cannot prorate over zero weight')
+    expect(() => prorate(10, [{ key: 'a', cents: 0 }])).toThrow('Cannot prorate over zero weight')
   })
 })

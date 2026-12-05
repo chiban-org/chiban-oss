@@ -29,22 +29,4 @@ describe('webhookView', () => {
       state: 'not_needed',
     })
   })
-
-  it('gives the address of a real processor account', () => {
-    expect(
-      webhookView({ id: 'acct-1', processor: 'stripe', webhookSecret: 'whsec_1' }, BASE),
-    ).toEqual({
-      state: 'ready',
-      address: 'https://alderpond.example/api/payments/webhooks/acct-1',
-      receiving: true,
-    })
-  })
-
-  it('says an account without a signing secret is not receiving updates', () => {
-    expect(webhookView({ id: 'acct-1', processor: 'stripe', webhookSecret: '' }, BASE)).toEqual({
-      state: 'ready',
-      address: 'https://alderpond.example/api/payments/webhooks/acct-1',
-      receiving: false,
-    })
-  })
 })

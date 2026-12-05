@@ -105,8 +105,10 @@ describe('the webhook signing secret', () => {
     })
     const active = await getActiveProcessor(handle.db, signal)
     if (active.state !== 'known') throw new Error(active.state)
-    expect(() =>
-      createProcessor(active.value.account, active.value.credentials, { fetch, db: handle.db }),
-    ).not.toThrow()
+    const processor = createProcessor(active.value.account, active.value.credentials, {
+      fetch,
+      db: handle.db,
+    })
+    expect(processor.processor).toBe('clover')
   })
 })

@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { adjacentParcels } from '@/features/abutters/adjacency'
-import { applicantParcelIds, setApplicantParcels } from '@/features/abutters/applicantParcels'
+import { addApplicantParcel, applicantParcelIds } from '@/features/abutters/applicantParcels'
 import { selectAdjacency } from '@/features/abutters/baseSelection'
 import { loadCrossingInputs } from '@/features/abutters/crossingInputs'
 import { BOARD_SETTINGS_DEFAULT } from '@/features/boards/boardSettingsSchema'
@@ -147,10 +147,10 @@ describe('applicant parcels', () => {
     )
     const initial = await applicantParcelIds(handle.db, applicationId, signal)
     expect(initial).toHaveLength(1)
-    const set = await setApplicantParcels(
+    const set = await addApplicantParcel(
       handle.db,
       world.staff,
-      { applicationId, parcelIds: [...initial, ids.SE ?? ''] },
+      { applicationId, parcelId: ids.SE ?? '' },
       signal,
     )
     expect(set.ok).toBe(true)
@@ -165,10 +165,10 @@ describe('applicant parcels', () => {
       '2027-03-24',
     )
     expect(
-      await setApplicantParcels(
+      await addApplicantParcel(
         handle.db,
         world.reviewer,
-        { applicationId, parcelIds: [ids.SE ?? ''] },
+        { applicationId, parcelId: ids.SE ?? '' },
         signal,
       ),
     ).toEqual({ ok: false, error: 'forbidden' })

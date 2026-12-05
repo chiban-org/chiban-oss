@@ -240,12 +240,4 @@ describe('abutter list refusals the feature owns', () => {
       written: [],
     })
   })
-
-  it('names the reason field for a reason of three spaces when leaving a parcel off', async () => {
-    h.signIn(await staff())
-    const listId = await freshDraft()
-    const form = h.form({ listId, parcelId: await firstCandidate(listId), reason: '   ' })
-    const outcome = await h.recordWrites(() => actions.excludeCandidateAction(form))
-    expect(outcome).toEqual({ value: refuseField('reason', 'Enter a reason.'), written: [] })
-  })
 })

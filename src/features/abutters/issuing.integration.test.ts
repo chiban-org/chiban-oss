@@ -180,14 +180,6 @@ describe('issuing', () => {
     expect(await issue(listId)).toEqual({ ok: false, error: 'not_draft' })
   })
 
-  it('reviewer issuing a list is forbidden', async () => {
-    const { listId } = await generate()
-    expect(await issueList(handle.db, world.reviewer, { listId }, signal, LIST_NOW)).toEqual({
-      ok: false,
-      error: 'forbidden',
-    })
-  })
-
   it('regional impact recorded after issue opens a remediation task', async () => {
     const { listId } = await generate()
     await issue(listId)

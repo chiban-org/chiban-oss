@@ -70,9 +70,10 @@ describe('label layout', () => {
     expect(page).toContain(medium)
   })
 
-  it('a name outside WinAnsi renders without throwing', async () => {
+  it('a name outside WinAnsi renders with its letters folded and the rest marked', async () => {
     const bytes = await renderLabels(AVERY_5160, [['Łukasz Żółć 日本', 'PO Box 1']])
     expect(await pageCount(bytes)).toBe(1)
+    expect(await pdfText(bytes)).toContain('Lukasz Zólc ??')
   })
 })
 

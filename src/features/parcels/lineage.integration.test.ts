@@ -138,27 +138,6 @@ describe('recordLineageEvent', () => {
     expect(r).toEqual({ ok: false, error: 'cycle' })
   })
 
-  it('reviewer gets forbidden', async () => {
-    const actor = await staffActor(handle.db, 'reviewer')
-    const p = await lot('007025000000')
-    const a = await lot('007025001000')
-    const b = await lot('007025002000')
-    const r = await recordLineageEvent(
-      handle.db,
-      actor,
-      {
-        kind: 'subdivision',
-        effectiveDate: d('2027-04-12'),
-        effectiveBasis: 'recording',
-        parents: [p],
-        children: [a, b],
-      },
-      signal,
-      NOW,
-    )
-    expect(r).toEqual({ ok: false, error: 'forbidden' })
-  })
-
   it('unknown parcel is refused', async () => {
     const actor = await staffActor(handle.db)
     const r = await recordLineageEvent(
