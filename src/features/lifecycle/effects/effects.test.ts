@@ -32,13 +32,14 @@ function fakePort(init: PortInit) {
     parent: init.parent ?? null,
     signal: new AbortController().signal,
     lastEventSeq: 7,
-    openClock: async () => init.openClock ?? null,
-    startClock: async (key, seq) => {
+    openClock: () => Promise.resolve(init.openClock ?? null),
+    startClock: (key, seq) => {
       calls.push(['startClock', key, seq])
-      return init.startClock ?? 'started'
+      return Promise.resolve(init.startClock ?? 'started')
     },
-    emit: async (target, key) => {
+    emit: (target, key) => {
       calls.push(['emit', target, key])
+      return Promise.resolve()
     },
   }
   return { ctx, calls }

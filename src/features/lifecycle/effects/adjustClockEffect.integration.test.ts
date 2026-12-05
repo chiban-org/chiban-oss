@@ -59,16 +59,16 @@ async function ctxFor(ruleKey: string): Promise<EffectContext> {
     parent: null,
     signal,
     lastEventSeq: 1,
-    openClock: async () => clock,
-    startClock: async () => 'started',
-    emit: async () => undefined,
+    openClock: () => Promise.resolve(clock),
+    startClock: () => Promise.resolve('started'),
+    emit: () => Promise.resolve(),
   }
 }
 
 async function adjustmentsOf() {
   const clock = await clockOf('xx.sr.decision')
   const bp = await clockOf('xx.bp.decision')
-  return handle.db
+  return await handle.db
     .select()
     .from(clockAdjustments)
     .then((rows) => rows.filter((r) => r.clockId === clock.id || r.clockId === bp.id))
