@@ -44,8 +44,6 @@ export type FireResult =
   | { kind: 'no_outcome' }
   | { kind: 'failed'; reason: string }
 
-type Move = typeof transitionApplication
-
 function automaticEffectsOf(ruleKey: string, ruleVersion: number): OperationOfLawEffects | null {
   const effects = operationOfLawEffects(ruleByKey(loadPack(), ruleKey, ruleVersion))
   return effects?.firesAutomatically === true ? effects : null
@@ -86,11 +84,10 @@ async function moveByLaw(
   to: 'decided' | 'denied',
   firedOn: CivilDate,
   signal: AbortSignal,
-  move: Move,
 ): Promise<FireResult> {
   const { clock, app } = found
   await tx.update(clocks).set({ status: 'lapsed' }).where(eq(clocks.id, clock.id))
-  const moved = await move(
+  const moved = await transitionApplication(
     tx,
     SYSTEM_ACTOR,
     {
@@ -145,7 +142,6 @@ async function fireRecommendationFinal(
   tx: Tx,
   found: Found,
   signal: AbortSignal,
-  move: Move,
 ): Promise<FireResult> {
   const resolution = await resolveRecommendationFinal(tx, {
     applicationId: found.app.id,
@@ -154,7 +150,7 @@ async function fireRecommendationFinal(
   })
   if (resolution.kind === 'no_outcome') return resolution
   const firedOn = addDays(found.clock.currentDue as CivilDate, 1)
-  const moved = await moveByLaw(tx, found, resolution.to, firedOn, signal, move)
+  const moved = await moveByLaw(tx, found, resolution.to, firedOn, signal)
   if (moved.kind !== 'fired') return moved
   const { legalEffectiveOn, node } = resolution
   await recordFiredOutcome(tx, { ...firedRow(found, firedOn), legalEffectiveOn })
@@ -168,17 +164,17 @@ async function fireRecommendationFinal(
   return moved
 }
 
-async function fire(tx: Tx, found: Found, signal: AbortSignal, move: Move): Promise<FireResult> {
+async function fire(tx: Tx, found: Found, signal: AbortSignal): Promise<FireResult> {
   const { app, effects } = found
   if (effects.result === 'recommendation_final') {
-    return await fireRecommendationFinal(tx, found, signal, move)
+    return await fireRecommendationFinal(tx, found, signal)
   }
   const firedOn = addDays(found.clock.currentDue as CivilDate, 1)
   const to = effects.resultState
   if (to !== 'decided' && to !== 'denied') {
     return { kind: 'failed', reason: `${app.id}: no state for result ${effects.result}` }
   }
-  const moved = await moveByLaw(tx, found, to, firedOn, signal, move)
+  const moved = await moveByLaw(tx, found, to, firedOn, signal)
   if (moved.kind !== 'fired') return moved
   await recordFiredOutcome(tx, firedRow(found, firedOn))
   await auditFiring(tx, found, AUTOMATIC_OUTCOME_AUDIT_ACTION, firedOn, signal)
@@ -228,7 +224,6 @@ export async function fireAutomaticOutcomes(
   tx: Tx,
   today: CivilDate,
   signal: AbortSignal,
-  move: Move = transitionApplication,
 ): Promise<OperationOfLawSweep> {
   signal.throwIfAborted()
   const sweep: OperationOfLawSweep = {
@@ -245,7 +240,7 @@ export async function fireAutomaticOutcomes(
     .innerJoin(applications, eq(applications.id, clocks.applicationId))
     .where(and(inArray(clocks.status, [...OPEN_CLOCK]), lt(clocks.currentDue, today)))
   for (const listed of past) {
-    await considerClock(tx, listed, today, sweep, (found) => fire(tx, found, signal, move))
+    await considerClock(tx, listed, today, sweep, (found) => fire(tx, found, signal))
   }
   return sweep
 }

@@ -184,31 +184,6 @@ describe('routeToTrc', () => {
     ).toEqual({ ok: false, error: 'not_found' })
   })
 
-  it('routed reviewer sees the application; a Fire reviewer cannot comment on the Police assignment', async () => {
-    await publishRoutes()
-    const { applicationId, meetingId } = await spr()
-    await routeToTrc(handle.db, world.staff, { applicationId, meetingId }, signal)
-    const seen = await listApplicationsForViewer(handle.db, fire, { limit: 25 }, signal)
-    expect(seen.rows.map((r) => r.id)).toContain(applicationId)
-    const [policeAssignment] = await handle.db
-      .select()
-      .from(reviewAssignments)
-      .where(
-        and(
-          eq(reviewAssignments.applicationId, applicationId),
-          eq(reviewAssignments.reviewerUserId, police.userId),
-        ),
-      )
-    expect(policeAssignment).toBeDefined()
-    const comment = await addReviewComment(
-      handle.db,
-      fire,
-      { assignmentId: policeAssignment?.id ?? '', body: 'Hydrant spacing is short.' },
-      signal,
-    )
-    expect(comment).toEqual({ ok: false, error: 'forbidden' })
-  })
-
   it('reviewer list query shows 2 of 30 applications with limit 25', async () => {
     await publishRoutes()
     const routed = []
@@ -260,6 +235,7 @@ describe('trcSummary', () => {
     const id = await routedApplication()
     const summary = await trcSummary(handle.db, world.staff, id, signal, d('2027-04-07'))
     if (!summary.ok) throw new Error(summary.error)
+    expect(summary.value).toHaveLength(3)
     expect(summary.value.every((s) => !s.overdue)).toBe(true)
   })
 

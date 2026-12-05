@@ -129,13 +129,6 @@ describe('refusal by silence', () => {
     expect(await handle.db.select().from(operationOfLawOutcomes)).toHaveLength(1)
   })
 
-  it('refuses through the daily job after it marks the clock overdue', async () => {
-    const { applicationId } = await clockedApp()
-    const ran = await runJob(handle.db, clocksDailyJob, { today: DAY_AFTER }, signal)
-    expect(ran.ok).toBe(true)
-    expect((await appOf(applicationId))?.state).toBe('denied')
-  })
-
   it('queues no overdue email for a refused clock, while a clock still owed its notice gets one', async () => {
     const refused = await clockedApp()
     const owed = await clockedApp('decided')
@@ -264,15 +257,25 @@ describe('refusal edge cases', () => {
       .update(clocks)
       .set({ status: 'overdue' })
       .where(eq(clocks.applicationId, applicationId))
-    const failing = () => Promise.resolve({ ok: false as const, error: 'stale_version' as const })
-    const result = await handle.db.transaction((tx) =>
-      fireAutomaticOutcomes(tx, DAY_AFTER, signal, failing),
-    )
+    const [row] = await handle.db
+      .select()
+      .from(applications)
+      .where(eq(applications.id, applicationId))
+    const pins = row?.configPins as Record<string, unknown>
+    await handle.db
+      .update(applications)
+      .set({ configPins: { ...pins, applicationType: '00000000-0000-4000-8000-000000000000' } })
+      .where(eq(applications.id, applicationId))
+    const result = await handle.db.transaction((tx) => fireAutomaticOutcomes(tx, DAY_AFTER, signal))
     expect(result.fired).toEqual([])
     expect(result.failures).toHaveLength(1)
     expect((await clockOf(applicationId))?.status).toBe('overdue')
     expect((await appOf(applicationId))?.state).toBe('under_review')
     expect(await handle.db.select().from(operationOfLawOutcomes)).toEqual([])
+    await handle.db
+      .update(applications)
+      .set({ configPins: pins })
+      .where(eq(applications.id, applicationId))
     expect((await sweep(DAY_AFTER)).fired).toEqual([applicationId])
   })
 

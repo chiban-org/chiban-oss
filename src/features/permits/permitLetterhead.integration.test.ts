@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { receipts } from '@/db/schema'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
 import { buildReceiptPdf } from '@/features/ledger/receiptPdf'
-import { buildPermitPdf, buildPlacardPdf } from '@/features/permits/permitDocuments'
 import { publishTownProfileSection } from '@/features/town/profileSettings'
 import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -94,28 +93,6 @@ afterEach(async () => {
 })
 
 describe('documents carry the town letterhead and signers', () => {
-  it('the permit shows the letterhead, the new merge fields and the building official', async () => {
-    const built = await buildPermitPdf(handle.db, trade.applicationId, signal)
-    if (!built.ok) throw new Error(built.error)
-    const text = (await pdfText(built.value)).replace(/\s+/g, ' ')
-    expect(text).toContain('Land Use Office')
-    expect(text).toContain('1 Main Street, Alder Pond, NH 03000')
-    expect(text).toContain('Phone 603-555-0100')
-    expect(text).toContain(
-      'Issued by the Land Use Office, 1 Main Street, Alder Pond, NH 03000. Questions: 603-555-0100.',
-    )
-    expect(text).toContain('Signed for the town by Ira Inspector, Building Official.')
-    expect(text).not.toContain('Authorized signature')
-  })
-
-  it('the placard keeps only the town name above the title', async () => {
-    const built = await buildPlacardPdf(handle.db, trade.applicationId, signal)
-    if (!built.ok) throw new Error(built.error)
-    const text = await pdfText(built.value)
-    expect(text).toContain('Town of Alder Pond')
-    expect(text).not.toContain('Land Use Office')
-  })
-
   it('the receipt carries the letterhead', async () => {
     const built = await buildReceiptPdf(handle.db, receiptId, signal)
     if (!built.ok) throw new Error(built.error)

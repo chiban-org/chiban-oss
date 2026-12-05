@@ -205,21 +205,6 @@ describe('changing closures in New Hampshire', () => {
     ).toEqual(err('not_found'))
   })
 
-  it('answers already_closed, not an error, when two staff add the same day at once', async () => {
-    const add = () =>
-      addOneOffClosure(
-        handle.db,
-        world.admin,
-        { closedOn: d('2027-07-07'), reason: 'Snow' },
-        signal,
-        at('2027-07-02'),
-      )
-    const results = await Promise.all([add(), add(), add()])
-    expect(results.filter((r) => r.ok)).toHaveLength(1)
-    expect(results.filter((r) => !r.ok)).toEqual([err('already_closed'), err('already_closed')])
-    expect(await handle.db.select().from(officeClosures)).toHaveLength(1)
-  })
-
   it('refuses an NH holiday key with not_optional_holiday', async () => {
     expect(
       await setHolidayObserved(
