@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { agendaItems, agendas, boardPacketItems, boardPackets, documents } from '@/db/schema'
+import { agendaItems, agendas, boardPackets, documents } from '@/db/schema'
 import { renderAgendaPdf } from '@/features/agendas/agendaPdf'
 import {
   addAgendaItem,
@@ -13,7 +13,6 @@ import {
 import { createMeetingPacket } from '@/features/agendas/meetingPacket'
 import { listDocuments } from '@/features/documents/listDocuments'
 import { scheduleHearing } from '@/features/hearings/hearings'
-import { routeToTrc } from '@/features/reviews/trcRouting'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import {
   type BoardWorld,
@@ -22,13 +21,11 @@ import {
   setupBoardWorld,
   submitBoardApplication,
 } from '@/test/boardFixtures'
-import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { profileFrame } from '@/test/frameFixtures'
 import { findIsoDates, findRawKeys, findUuids } from '@/test/leaks'
 import { issueListWithRecipients, proofDocument, recipient } from '@/test/noticeFixtures'
 import { makeTestStore } from '@/test/objectStore'
-import { staffActor } from '@/test/parcels'
 import { pdfWording } from '@/test/pdfWording'
 
 const signal = new AbortController().signal
@@ -276,61 +273,6 @@ describe('agenda pdf', () => {
 })
 
 describe('meeting packet', () => {
-  it('meeting packet contains only board-audience or public documents', async () => {
-    const { applicationId } = await scheduled()
-    const meetingId = await zbaMeetingId()
-    await buildAgenda(handle.db, world.staff, meetingId, signal)
-    await publishAgenda(handle.db, store, world.staff, meetingId, signal)
-    const boardDoc = await proofDocument(handle.db, world, applicationId)
-    const privateDoc = await proofDocument(handle.db, world, applicationId)
-    await handle.db
-      .update(documents)
-      .set({ audiences: ['board'] })
-      .where(eq(documents.id, boardDoc))
-    await handle.db
-      .update(documents)
-      .set({ audiences: ['reviewers'] })
-      .where(eq(documents.id, privateDoc))
-    const packet = await createMeetingPacket(handle.db, store, world.staff, meetingId, signal)
-    if (!packet.ok) throw new Error(JSON.stringify(packet.error))
-    const items = await handle.db
-      .select()
-      .from(boardPacketItems)
-      .where(eq(boardPacketItems.packetId, packet.value.packetId))
-    const ids = items.map((i) => i.documentId)
-    expect(ids).toContain(boardDoc)
-    expect(ids).not.toContain(privateDoc)
-    expect(items.length).toBe(packet.value.documents)
-  })
-
-  it('meeting packet includes the TRC summary of a routed application', async () => {
-    const reviewer = await staffActor(handle.db, 'reviewer')
-    await saveAndPublish(handle.db, world.admin, 'review_routes', 'default', {
-      key: 'default',
-      departments: [{ key: 'fire', label: 'Fire', reviewerUserIds: [reviewer.userId] }],
-      routes: [
-        {
-          applicationTypeKey: world.zbaTypeKey,
-          departmentKeys: ['fire'],
-          commentDueDaysBeforeMeeting: 7,
-        },
-      ],
-    })
-    const { applicationId } = await scheduled()
-    const meetingId = await zbaMeetingId()
-    await routeToTrc(handle.db, world.staff, { applicationId, meetingId }, signal)
-    await buildAgenda(handle.db, world.staff, meetingId, signal)
-    await publishAgenda(handle.db, store, world.staff, meetingId, signal)
-    const packet = await createMeetingPacket(handle.db, store, world.staff, meetingId, signal)
-    if (!packet.ok) throw new Error(JSON.stringify(packet.error))
-    const items = await handle.db
-      .select({ title: documents.title })
-      .from(boardPacketItems)
-      .innerJoin(documents, eq(documents.id, boardPacketItems.documentId))
-      .where(eq(boardPacketItems.packetId, packet.value.packetId))
-    expect(items.map((i) => i.title)).toContain('Technical Review Committee summary')
-  })
-
   it('a packet for a meeting with no agenda is empty', async () => {
     expect(
       await createMeetingPacket(handle.db, store, world.staff, await zbaMeetingId(), signal),

@@ -380,6 +380,9 @@ describe('regional transmittal', () => {
       ok: true,
       value: { met: false },
     })
+    expect(
+      (await clockRows(made.applicationId)).find((c) => c.ruleKey === 'nh.ri.transmittal')?.status,
+    ).toBe('running')
   })
 
   it('a commission missing from the settings is contacts_missing', async () => {

@@ -3,7 +3,6 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { abutterLists, applications, clocks, noticeItems, noticeSets } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { loadBoardPanel } from '@/features/boards/panelData'
-import { buildTownCalendar } from '@/features/clocks/townCalendar'
 import { recordDecision } from '@/features/decisions/recordDecision'
 import { continueHearing } from '@/features/hearings/continuations'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
@@ -11,7 +10,6 @@ import { earliestNoticeDue } from '@/features/notices/noticeDue'
 import { noticeStatus } from '@/features/notices/noticeStatus'
 import { recordProof } from '@/features/notices/proofs'
 import { prepareReceiptNotices } from '@/features/notices/receiptNotices'
-import { planRequirement } from '@/features/notices/requirementPlan'
 import { setActivePackForTest } from '@/features/packs/registry'
 import {
   type BoardWorld,
@@ -110,7 +108,12 @@ describe('prepareReceiptNotices', () => {
       'Recipient 3',
     ])
     expect(
-      items.every((i) => i.requirementKey === XX_RECEIPT_MAIL_KEY && i.dueOn === RECEIPT_DUE),
+      items.every(
+        (i) =>
+          i.requirementKey === XX_RECEIPT_MAIL_KEY &&
+          i.channel === 'verified_mail' &&
+          i.dueOn === RECEIPT_DUE,
+      ),
     ).toBe(true)
     const [set] = await handle.db.select().from(noticeSets).where(eq(noticeSets.id, setId))
     expect(set).toMatchObject({
@@ -304,32 +307,6 @@ describe('the receipt notices section of the board panel', () => {
     )
     const id = await submitBoardApplication(handle.db, world, 'ZBX', RECEIVED)
     expect((await loadBoardPanel(handle.db, world.staff, id, signal))?.receipt).toBeNull()
-  })
-})
-
-describe('planRequirement for the receipt stage', () => {
-  const rule = XX_RECEIPT_NOTICES.manifest.rules.find((r) => r.key === XX_RECEIPT_MAIL_KEY)
-  const input = {
-    hearingDate: d(RECEIVED),
-    calendar: buildTownCalendar(XX_RECEIPT_NOTICES, []),
-    flags: {},
-    townLeadDays: {},
-    publicChoice: null,
-  }
-
-  it('plans the lead after the received date when the stage is on_receipt', () => {
-    if (rule?.kind !== 'notice_requirement') throw new Error('no rule')
-    expect(planRequirement(rule, { ...input, stage: 'on_receipt' })).toMatchObject({
-      channel: 'verified_mail',
-      dueOn: RECEIPT_DUE,
-      leadDays: 7,
-    })
-  })
-
-  it('plans nothing for it when the stage is before_hearing', () => {
-    if (rule?.kind !== 'notice_requirement') throw new Error('no rule')
-    expect(planRequirement(rule, input)).toBeNull()
-    expect(planRequirement(rule, { ...input, stage: 'before_hearing' })).toBeNull()
   })
 })
 

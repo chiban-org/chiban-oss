@@ -48,7 +48,7 @@ describe('public hearing notice listing', () => {
     await scheduledZbaHearing(handle.db, world)
     await handle.db.execute(sql`update parcels set site_address = '14 Mill Road'`)
     const [notice] = await loadPublicHearingNotices(handle.db, BEFORE, signal)
-    expect(notice?.boardShortName).toBeTruthy()
+    expect(notice?.boardShortName).toBe('Zoning Board of Adjustment')
     expect(notice?.meetingDate).toBe('2027-04-15')
     expect(notice?.kindLabel).toBe('Public hearing')
     expect(notice?.withdrawn).toBe(false)

@@ -17,6 +17,7 @@ import {
 } from '@/test/boardFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { expectDbError } from '@/test/dbErrors'
 import {
   issueListWithRecipients,
   proofDocument,
@@ -415,7 +416,10 @@ describe('recordProof', () => {
     expect(status.items.find((i) => i.channel === 'verified_mail')?.proof?.effectiveOn).toBe(
       '2027-04-05',
     )
-    await expect(handle.db.update(noticeProofs).set({ method: 'posting' })).rejects.toThrow()
+    await expectDbError(
+      handle.db.update(noticeProofs).set({ method: 'posting' }),
+      /notice proofs are insert-only/,
+    )
   })
 
   it('two proofs submitted together leave exactly one live proof per item', async () => {

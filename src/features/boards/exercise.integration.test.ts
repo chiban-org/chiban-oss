@@ -118,7 +118,13 @@ describe('recordFinalApproval', () => {
         adoptingAuthority: 'Town Meeting',
         adoptedOn: '2027-03-09',
       }),
-    ).rejects.toThrow()
+    ).rejects.toMatchObject({
+      context: {
+        error: JSON.stringify({
+          policyViolations: [{ ruleKey: 'nh.zba.exercise', error: 'below_minimum' }],
+        }),
+      },
+    })
   })
 
   it('final approval on an administrative appeal is not_bound', async () => {

@@ -11,6 +11,7 @@ import {
   submitBoardApplication,
 } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { blockedOrSettled } from '@/test/lockWait'
 import { issueListWithRecipients, proveEverything, recipient } from '@/test/noticeFixtures'
 import { XX_HEARING_BY_KEY, XX_TRIGGER_CLOCKS } from '@/test/packs/xx/triggerVariants'
 import { XX_PB_SUBDIVISION_KEY } from '@/test/packs/xx/variants'
@@ -21,7 +22,6 @@ const signal = new AbortController().signal
 const d = (s: string) => s as CivilDate
 const MEETING = d('2027-04-14')
 const HELD_NOW = new Date(`${MEETING}T16:00:00Z`)
-const BLOCKED_MS = 400
 let handle: TestDb
 let world: BoardWorld
 
@@ -116,8 +116,11 @@ describe('a hearing held while the board is accepting the application', () => {
       signal,
       HELD_NOW,
     )
-    await new Promise((resolve) => setTimeout(resolve, BLOCKED_MS))
-    acceptance.release()
+    try {
+      expect(await blockedOrSettled(handle.db, holding)).toBe('blocked')
+    } finally {
+      acceptance.release()
+    }
     await acceptance.done
     expect(await holding).toEqual({ ok: true, value: undefined })
     const rows = (await clockRows(handle.db, applicationId)).filter(

@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { noticeItems, noticeProofs, noticeSets } from '@/db/schema'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { expectDbError } from '@/test/dbErrors'
 
 let handle: TestDb
 let proofId = ''
@@ -45,6 +46,7 @@ function update(values: Partial<typeof noticeProofs.$inferInsert>) {
   return handle.db.update(noticeProofs).set(values).where(eq(noticeProofs.id, proofId))
 }
 
+const INSERT_ONLY = /notice proofs are insert-only/
 const ATTESTED = { continuityAttestedOn: '2027-04-18', continuityAttestedBy: randomUUID() }
 
 describe('the notice proof update trigger', () => {
@@ -56,23 +58,25 @@ describe('the notice proof update trigger', () => {
 
   it('refuses a second attestation update on an attested proof', async () => {
     await update(ATTESTED)
-    await expect(
+    await expectDbError(
       update({ continuityAttestedOn: '2027-04-19', continuityAttestedBy: randomUUID() }),
-    ).rejects.toThrow()
+      INSERT_ONLY,
+    )
   })
 
   it('refuses setting the continuity columns together with another column', async () => {
-    await expect(update({ ...ATTESTED, effectiveOn: '2027-04-05' })).rejects.toThrow()
+    await expectDbError(update({ ...ATTESTED, effectiveOn: '2027-04-05' }), INSERT_ONLY)
   })
 
   it('refuses setting only one of the two continuity columns', async () => {
-    await expect(update({ continuityAttestedOn: '2027-04-18' })).rejects.toThrow()
-    await expect(update({ continuityAttestedBy: randomUUID() })).rejects.toThrow()
+    await expectDbError(update({ continuityAttestedOn: '2027-04-18' }), INSERT_ONLY)
+    await expectDbError(update({ continuityAttestedBy: randomUUID() }), INSERT_ONLY)
   })
 
   it('refuses a delete', async () => {
-    await expect(
+    await expectDbError(
       handle.db.delete(noticeProofs).where(eq(noticeProofs.id, proofId)),
-    ).rejects.toThrow()
+      INSERT_ONLY,
+    )
   })
 })

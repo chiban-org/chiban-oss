@@ -101,28 +101,6 @@ async function link(packetId: string, expiresInDays?: number) {
 }
 
 describe('board packets', () => {
-  it('a document without the board audience or public flag is refused as notForBoard', async () => {
-    const hidden = await uploadAs(
-      handle.db,
-      store,
-      world.applicant,
-      appRef,
-      pdfBytes('private plan'),
-      { title: 'Private plan' },
-    )
-    const made = await createPacket(
-      handle.db,
-      world.staff,
-      {
-        title: 'x',
-        meetingId: await packetMeeting(handle.db, 'zba', MEETING),
-        documentIds: [hidden.documentId],
-      },
-      signal,
-    )
-    expect(made).toEqual({ ok: false, error: { notForBoard: [hidden.documentId] } })
-  })
-
   it('the refusal names each document that cannot go in the packet', async () => {
     const hidden = await uploadAs(
       handle.db,

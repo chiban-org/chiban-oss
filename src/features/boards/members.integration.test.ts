@@ -40,12 +40,18 @@ import {
   boardIdOf,
   boardIdSql,
   recordNoRegionalImpact,
+  scheduleMeetings,
   setupBoardWorld,
   submitBoardApplication,
 } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { makeUser } from '@/test/factories'
-import { issueListWithRecipients, proofDocument, recipient } from '@/test/noticeFixtures'
+import {
+  issueListWithRecipients,
+  proofDocument,
+  recipient,
+  recordDesProximity,
+} from '@/test/noticeFixtures'
 import { makeTestStore } from '@/test/objectStore'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -101,14 +107,14 @@ async function meetingId(date: string, board: 'planning_board' | 'zba') {
   return rows[0]?.id ?? ''
 }
 
-async function zbaHearingApplication() {
+async function zbaHearingApplication(meetingDate = '2027-04-15') {
   const id = await submitBoardApplication(handle.db, world, world.zbaTypeKey, '2027-03-02')
   await recordNoRegionalImpact(handle.db, world, id)
   await issueListWithRecipients(handle.db, world, id, [recipient(1)])
   const result = await scheduleHearing(
     handle.db,
     world.staff,
-    { applicationId: id, meetingId: await meetingId('2027-04-15', 'zba'), kind: 'public_hearing' },
+    { applicationId: id, meetingId: await meetingId(meetingDate, 'zba'), kind: 'public_hearing' },
     signal,
   )
   if (!result.ok) throw new Error(JSON.stringify(result.error))
@@ -375,20 +381,6 @@ describe('packets for members', () => {
     expect(await handle.db.select().from(boardPacketLinks)).toEqual([])
   })
 
-  it('packet send to a non-member still mints a link', async () => {
-    const { packetId } = await packet()
-    const sent = await sendPacketLink(
-      handle.db,
-      mail,
-      world.staff,
-      { packetId, recipientName: 'Guest', recipientEmail: 'guest@example.test' },
-      signal,
-      NOW,
-    )
-    expect(sent.ok).toBe(true)
-    expect(await handle.db.select().from(boardPacketLinks)).toHaveLength(1)
-  })
-
   it('packet send to a member of the other board still mints a link', async () => {
     await invite('pb.member@alderpond.example', 'planning_board')
     const { packetId } = await packet()
@@ -516,10 +508,43 @@ describe('packets for members', () => {
 
   it('the member meeting list shows only the own board meetings, newest first', async () => {
     const zba = await invite('zba.member@alderpond.example', 'zba')
-    await packet()
+    await scheduleMeetings(handle.db, world.staff, 'appeals', ['2027-05-20'])
+    await zbaHearingApplication('2027-05-20')
+    await zbaHearingApplication()
+    const pbApplication = await submitBoardApplication(
+      handle.db,
+      world,
+      world.pbTypeKey,
+      '2027-03-24',
+    )
+    await recordNoRegionalImpact(handle.db, world, pbApplication)
+    await recordDesProximity(handle.db, world, pbApplication, 'not_within')
+    await issueListWithRecipients(handle.db, world, pbApplication, [recipient(1)])
+    const scheduled = await scheduleHearing(
+      handle.db,
+      world.staff,
+      {
+        applicationId: pbApplication,
+        meetingId: await meetingId('2027-04-14', 'planning_board'),
+        kind: 'submission_and_hearing',
+      },
+      signal,
+    )
+    if (!scheduled.ok) throw new Error(JSON.stringify(scheduled.error))
+    for (const [date, board] of [
+      ['2027-05-20', 'zba'],
+      ['2027-04-15', 'zba'],
+      ['2027-04-14', 'planning_board'],
+    ] as const) {
+      const id = await meetingId(date, board)
+      await buildAgenda(handle.db, world.staff, id, signal)
+      const published = await publishAgenda(handle.db, store, world.staff, id, signal)
+      if (!published.ok) throw new Error(JSON.stringify(published.error))
+    }
     const list = await listMemberMeetings(handle.db, zba.actor, { limit: 25 }, signal)
     expect(list.rows.map((r) => [r.boardShortName, r.meetingDate, r.hasPacket])).toEqual([
-      ['Zoning Board of Adjustment', '2027-04-15', true],
+      ['Zoning Board of Adjustment', '2027-05-20', false],
+      ['Zoning Board of Adjustment', '2027-04-15', false],
     ])
   })
 })

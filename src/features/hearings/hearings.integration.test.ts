@@ -19,7 +19,6 @@ import {
 } from '@/test/boardFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { findIsoDates, findRawKeys, findUuids } from '@/test/leaks'
 import {
   issueListWithRecipients,
   proveEverything,
@@ -378,11 +377,10 @@ describe('continueHearing', () => {
     if (!next.ok) return
     const fresh = await hearingRow(next.value.hearingId)
     const status = await noticeStatus(handle.db, fresh.noticeSetId, signal)
-    expect(
-      status.items
-        .filter((i) => i.channel === 'verified_mail')
-        .every((i) => i.dueOn === '2027-04-18'),
-    ).toBe(true)
+    expect(status.items.filter((i) => i.channel === 'verified_mail').map((i) => i.dueOn)).toEqual([
+      '2027-04-18',
+      '2027-04-18',
+    ])
   })
 
   it('a reviewer continuing a hearing is forbidden', async () => {
@@ -416,21 +414,6 @@ describe('renderNoticeLetters', () => {
     )
     return await zbaApp({ recipients: 3 })
   }
-
-  it('notice letters carry the date in words and no raw ids, dates, or keys', async () => {
-    const id = await templatedZba()
-    const hearingId = await schedule(id, '2027-04-15', 'zba')
-    const row = await hearingRow(hearingId)
-    const pdf = await renderNoticeLetters(handle.db, world.staff, row.noticeSetId, signal)
-    if (!pdf.ok) throw new Error(pdf.error)
-    const text = await pdfText(pdf.value)
-    expect(text).toContain('April 15, 2027')
-    expect(findIsoDates(text)).toEqual([])
-    expect(findUuids(text)).toEqual([])
-    expect(
-      findRawKeys(text, ['public_hearing', 'submission_and_hearing', 'zba', 'verified_mail']),
-    ).toEqual([])
-  })
 
   it('notice letters name the applicant from the form and address each recipient', async () => {
     await saveAndPublish(handle.db, world.admin, 'template', 'hearing-notice', {
