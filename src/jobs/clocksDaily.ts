@@ -9,6 +9,7 @@ import {
 } from '@/features/applications/operationOfLaw'
 import { transitionApplication } from '@/features/applications/transition'
 import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
+import { clockApplicationId } from '@/features/clocks/clockOwner'
 import {
   isActionDue,
   noticeOverdueClocks,
@@ -23,7 +24,6 @@ import { log } from '@/server/log'
 import { type CivilDate, todayInTimeZone } from '@/types/civilDate'
 import { ok } from '@/types/result'
 import { defineJob, failKeepingWrites } from './defineJob'
-import { clockApplicationId } from '@/features/clocks/clockOwner'
 
 const SECONDS_PER_DAY = 86_400
 const EXPIRABLE = ['issued', 'decided']
@@ -166,7 +166,8 @@ export async function markUnrecordedVoid(
         ),
       )
       .returning({ id: clocks.id })
-    if (lapsed.length > 0 && !voided.includes(clockApplicationId(clock))) voided.push(clockApplicationId(clock))
+    if (lapsed.length > 0 && !voided.includes(clockApplicationId(clock)))
+      voided.push(clockApplicationId(clock))
   }
   return { voided }
 }

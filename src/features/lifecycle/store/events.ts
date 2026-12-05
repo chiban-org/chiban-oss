@@ -1,4 +1,5 @@
 import { and, asc, desc, eq } from 'drizzle-orm'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx, Tx } from '@/db/client'
 import { caseEvents } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
@@ -52,7 +53,9 @@ export async function appendCaseEvents(
         recordedAt,
       })
       .returning()
-    rows.push(toRow(row!))
+    if (row === undefined)
+      throw new AppError(ErrorIds.DB_INVARIANT, 'case event insert returned no row')
+    rows.push(toRow(row))
   }
   return rows
 }

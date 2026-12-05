@@ -1,10 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { appendCaseEvents, caseEventsFor, maxEventSeq } from '@/features/lifecycle/store/events'
-import {
-  caseTransitionsFor,
-  recordCaseTransition,
-} from '@/features/lifecycle/store/transitions'
+import { caseTransitionsFor, recordCaseTransition } from '@/features/lifecycle/store/transitions'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import type { CivilDate } from '@/types/civilDate'

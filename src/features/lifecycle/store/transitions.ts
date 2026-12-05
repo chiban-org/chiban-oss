@@ -1,4 +1,5 @@
 import { and, asc, eq } from 'drizzle-orm'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx, Tx } from '@/db/client'
 import { caseTransitions } from '@/db/schema'
 import type { CaseKind, CaseRef } from '@/features/lifecycle/caseRef'
@@ -34,7 +35,9 @@ export async function recordCaseTransition(
     .insert(caseTransitions)
     .values(row)
     .returning({ id: caseTransitions.id, seq: caseTransitions.seq })
-  return made!
+  if (made === undefined)
+    throw new AppError(ErrorIds.DB_INVARIANT, 'case transition insert returned no row')
+  return made
 }
 
 export async function caseTransitionsFor(db: DbOrTx, ref: CaseRef): Promise<CaseTransitionRow[]> {

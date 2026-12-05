@@ -12,12 +12,12 @@ import {
   type ClockAdjustmentKind,
   MAX_ADJUSTMENT_DAYS,
 } from '@/features/clocks/adjustmentKinds'
+import { clockApplicationId } from '@/features/clocks/clockOwner'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
 import { addDays, type CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
-import { clockApplicationId } from '@/features/clocks/clockOwner'
 
 export type ClockRow = typeof clocks.$inferSelect
 

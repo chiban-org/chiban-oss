@@ -4,12 +4,12 @@ import type { Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
 import { type AnyActor, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
+import { clockApplicationId } from '@/features/clocks/clockOwner'
 import { meetingBoundSpec } from '@/features/clocks/meetingBound'
 import { type ClosureCalendars, movedClock } from '@/features/officeClosures/movedClock'
 import { moveReceiptNoticeItems } from '@/features/officeClosures/moveNoticeItems'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
-import { clockApplicationId } from '@/features/clocks/clockOwner'
 
 export async function moveOpenClocks(
   tx: Tx,

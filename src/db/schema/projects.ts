@@ -90,7 +90,10 @@ export const applications = pgTable(
     index('applications_project_idx').on(t.projectId),
     index('applications_state_idx').on(t.state),
     index('applications_responsible_idx').on(t.responsibleUserId),
-    check('applications_lifecycle_pin_check', sql`(${t.lifecycleKey} is null) = (${t.lifecycleVersion} is null)`),
+    check(
+      'applications_lifecycle_pin_check',
+      sql`(${t.lifecycleKey} is null) = (${t.lifecycleVersion} is null)`,
+    ),
   ],
 )
 

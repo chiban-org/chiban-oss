@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx, Tx } from '@/db/client'
 import { applications } from '@/db/schema'
-import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 
 export interface CaseRow {
@@ -36,7 +36,11 @@ function toCaseRow(ref: CaseRef, row: typeof applications.$inferSelect): CaseRow
 
 export async function lockCaseRow(tx: Tx, ref: CaseRef): Promise<CaseRow | null> {
   requireApplication(ref)
-  const [row] = await tx.select().from(applications).where(eq(applications.id, ref.id)).for('update')
+  const [row] = await tx
+    .select()
+    .from(applications)
+    .where(eq(applications.id, ref.id))
+    .for('update')
   return row === undefined ? null : toCaseRow(ref, row)
 }
 

@@ -1,7 +1,7 @@
-import { clockApplicationId } from '@/features/clocks/clockOwner'
 import { desc, eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, clockAdjustments, clocks } from '@/db/schema'
+import { clockApplicationId } from '@/features/clocks/clockOwner'
 import type { OverrideStatus } from '@/features/parcels/aliasOverrides'
 
 export type ClockAdjustmentRow = typeof clockAdjustments.$inferSelect & {

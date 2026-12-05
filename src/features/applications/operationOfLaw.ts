@@ -8,6 +8,7 @@ import { recordFiredOutcome } from '@/features/applications/firedOutcomes'
 import { addOutcomeNodeTx } from '@/features/applications/outcomeNodes'
 import { transitionApplication } from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
+import { clockApplicationId } from '@/features/clocks/clockOwner'
 import {
   type OperationOfLawEffects,
   operationOfLawEffects,
@@ -15,7 +16,6 @@ import {
 import { resolveRecommendationFinal } from '@/features/mapAmendments/recommendationFinal'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { addDays, type CivilDate } from '@/types/civilDate'
-import { clockApplicationId } from '@/features/clocks/clockOwner'
 
 const SYSTEM_ACTOR = { kind: 'system', job: JOB_NAMES.CLOCKS_DAILY } as const
 const OPEN_CLOCK = ['running', 'overdue'] as const

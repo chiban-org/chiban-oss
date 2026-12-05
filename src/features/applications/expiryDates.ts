@@ -1,9 +1,9 @@
 import { and, desc, inArray, isNull, ne } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { clocks } from '@/db/schema'
+import { clockApplicationId } from '@/features/clocks/clockOwner'
 import { loadPack } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
-import { clockApplicationId } from '@/features/clocks/clockOwner'
 
 let lapseKeys: string[] | null = null
 

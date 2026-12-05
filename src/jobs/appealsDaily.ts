@@ -5,13 +5,13 @@ import { applications, clocks, recordEvents } from '@/db/schema'
 import { finality } from '@/features/appeals/finality'
 import { lockApplication } from '@/features/applications/lockApplication'
 import { recordFinalApproval } from '@/features/boards/exercise'
+import { clockApplicationId } from '@/features/clocks/clockOwner'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { ok } from '@/types/result'
 import { defineJob } from './defineJob'
-import { clockApplicationId } from '@/features/clocks/clockOwner'
 
 const SECONDS_PER_DAY = 86_400
 const SYSTEM_ACTOR = { kind: 'system', job: JOB_NAMES.APPEALS_DAILY } as const

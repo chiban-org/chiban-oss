@@ -6,7 +6,6 @@ import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { FactClock } from '@/features/lifecycle/facts/types'
 import type { CivilDate } from '@/types/civilDate'
 
-
 export async function clocksForCase(db: DbOrTx, ref: CaseRef): Promise<ClockRow[]> {
   return await db
     .select()
