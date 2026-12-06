@@ -1,3 +1,4 @@
+import { ME_DIRECT_ISSUE_SWITCH } from '@packs/me/lifecycles/shared'
 import { and, eq, isNull } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, documents } from '@/db/schema'
@@ -74,7 +75,11 @@ async function publishType(
     classification,
     bindings: ME_CLASSIFICATIONS.find((c) => c.key === classification)?.mandatoryRuleKeys ?? [],
     templateKeys: templates,
-    workflow: { ...body.workflow, allowsDirectIssue: true },
+    workflow: {
+      ...body.workflow,
+      switches: { [ME_DIRECT_ISSUE_SWITCH]: true },
+      allowsDirectIssue: true,
+    },
   })
 }
 

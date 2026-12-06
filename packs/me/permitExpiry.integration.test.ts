@@ -1,3 +1,4 @@
+import { ME_DIRECT_ISSUE_SWITCH } from '@packs/me/lifecycles/shared'
 import { and, eq, isNull } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { clocks, codeEditionRecords, inspections } from '@/db/schema'
@@ -53,7 +54,11 @@ async function publishType(typeKey: string, prefix: string, classification: stri
     prefix,
     classification,
     bindings: bindingsOf(classification),
-    workflow: { ...body.workflow, allowsDirectIssue: true },
+    workflow: {
+      ...body.workflow,
+      switches: { [ME_DIRECT_ISSUE_SWITCH]: true },
+      allowsDirectIssue: true,
+    },
   })
 }
 
