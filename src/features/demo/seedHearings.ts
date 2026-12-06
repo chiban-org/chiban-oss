@@ -166,6 +166,12 @@ async function proveChannels(
   }
 }
 
+function openedAt(date: string): Date {
+  const meeting = noon(date)
+  const now = new Date()
+  return meeting < now ? meeting : now
+}
+
 async function schedule(
   db: Db,
   cast: Cast,
@@ -180,7 +186,7 @@ async function schedule(
       cast.staff,
       { applicationId, meetingId: await meetingId(db, board, date), kind: 'public_hearing' },
       signal,
-      noon(date),
+      openedAt(date),
     ),
     `hearing ${date}`,
   )
