@@ -42,12 +42,12 @@ async function submitted(typeKey: string): Promise<string> {
   return made.applicationId
 }
 
-function send(applicationId: string, actor: Actor = plumber) {
+function send(applicationId: string, actor: Actor = plumber, now: Date = NOW) {
   return sendIncompleteNotice(
     handle.db,
     actor,
     { applicationId, reason: REASON },
-    { store, signal, now: NOW },
+    { store, signal, now },
   )
 }
 
@@ -104,6 +104,22 @@ describe('an incomplete notice on a subsurface wastewater application', () => {
       .from(applications)
       .where(eq(applications.id, applicationId))
     expect(row).toEqual({ state: 'submitted', completedDate: null })
+  })
+
+  it('sends a corrected second notice while the application is still incomplete', async () => {
+    const applicationId = await submitted('SSW')
+    expect(await send(applicationId)).toMatchObject({ ok: true })
+    const second = await send(applicationId, plumber, new Date('2027-03-09T17:00:00Z'))
+    expect(second).toMatchObject({ ok: true })
+    const sent = await handle.db
+      .select({ sentOn: incompleteNotices.sentOn })
+      .from(incompleteNotices)
+      .where(eq(incompleteNotices.applicationId, applicationId))
+    expect(sent.map((n) => n.sentOn).sort()).toEqual(['2027-03-04', '2027-03-09'])
+    const clock = (await clockRows(handle.db, applicationId)).find(
+      (c) => c.ruleKey === 'me.ssw.completeness',
+    )
+    expect(clock).toMatchObject({ status: 'met', metOn: '2027-03-04' })
   })
 
   it('is not offered on a building permit', async () => {

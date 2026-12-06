@@ -13,12 +13,13 @@ export const DECISION_TARGETS = {
   denied: 'denied',
 }
 
-const COMPLETENESS_NOTICE_OPEN: OnlyWhen = {
+const COMPLETENESS_NOTICE_BOUND: OnlyWhen = {
   fact: 'atLeast',
   n: 1,
   of: [
     { fact: 'clock', clock: ME_SSW_COMPLETENESS_KEY, status: 'running' },
     { fact: 'clock', clock: ME_SSW_COMPLETENESS_KEY, status: 'elapsed' },
+    { fact: 'clock', clock: ME_SSW_COMPLETENESS_KEY, status: 'met' },
   ],
 }
 
@@ -30,7 +31,7 @@ const NOTIFY_INCOMPLETE: LifecycleTransition = {
   actors: ['official'],
   purpose: 'notify_incomplete',
   emits: ['incomplete_notice_sent'],
-  when: COMPLETENESS_NOTICE_OPEN,
+  when: COMPLETENESS_NOTICE_BOUND,
 }
 
 export const ME_CORE_STATES: LifecycleState[] = [
