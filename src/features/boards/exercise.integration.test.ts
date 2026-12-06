@@ -43,7 +43,11 @@ async function decidedVariance(
   const id = await submitBoardApplication(handle.db, world, typeKey, '2027-03-02')
   await handle.db
     .update(applications)
-    .set({ state, decidedOn: '2027-05-12' })
+    .set({
+      state,
+      stateCategory: state === 'issued' ? 'active' : 'decided',
+      decidedOn: '2027-05-12',
+    })
     .where(eq(applications.id, id))
   return id
 }

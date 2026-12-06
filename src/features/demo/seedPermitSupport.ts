@@ -105,6 +105,7 @@ export class Scenario {
       .select()
       .from(applications)
       .where(eq(applications.id, this.applicationId))
+    if (row?.state === to) return
     const moved = await this.db.transaction(async (tx) => {
       const result = await moveApplication(
         tx,

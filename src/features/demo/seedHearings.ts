@@ -22,6 +22,7 @@ import {
   type Cast,
   d,
   must,
+  noon,
   open,
   type Scenario,
 } from '@/features/demo/seedPermitSupport'
@@ -179,6 +180,7 @@ async function schedule(
       cast.staff,
       { applicationId, meetingId: await meetingId(db, board, date), kind: 'public_hearing' },
       signal,
+      noon(date),
     ),
     `hearing ${date}`,
   )

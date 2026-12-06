@@ -171,7 +171,7 @@ describe('board demo data', () => {
     const lists = await handle.db.select().from(abutterLists)
     expect(lists.filter((l) => l.status === 'issued')).toHaveLength(10)
     expect(lists.filter((l) => l.status === 'draft')).toHaveLength(1)
-    expect(await handle.db.select().from(completenessVotes)).toHaveLength(3)
+    expect(await handle.db.select().from(completenessVotes)).toHaveLength(2)
     expect((await handle.db.select().from(selectmenCertifications))[0]?.outcome).toBe('pending')
   })
 })

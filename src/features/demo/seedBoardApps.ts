@@ -236,28 +236,16 @@ export async function seedGrantedVariance(
     'regional impact',
   )
   await issueFor(db, cast, s, now)
-  await setMeeting(db, cast, s, 'zba', storyDay('2026-09-15'))
-  must(
-    await recordCompletenessVote(
-      db,
-      cast.staff,
-      {
-        applicationId: s.applicationId,
-        meetingId: await meetingId(db, 'zba', storyDay('2026-09-15')),
-        votedOn: storyDay('2026-09-15'),
-        outcome: 'accepted',
-      },
-      signal,
-    ),
-    'hearing opened',
-  )
   await decide(s.applicationId)
   must(
     await db.transaction((tx) =>
       recordFinalApproval(
         tx,
         cast.staff,
-        { applicationId: s.applicationId, finalOn: storyDay('2026-10-13') },
+        {
+          applicationId: s.applicationId,
+          finalOn: storyDay('2026-10-13'),
+        },
         signal,
       ),
     ),
@@ -267,7 +255,10 @@ export async function seedGrantedVariance(
     await linkReliance(
       db,
       cast.staff,
-      { varianceApplicationId: s.applicationId, planningApplicationId: planning.applicationId },
+      {
+        varianceApplicationId: s.applicationId,
+        planningApplicationId: planning.applicationId,
+      },
       signal,
     ),
     'reliance link',

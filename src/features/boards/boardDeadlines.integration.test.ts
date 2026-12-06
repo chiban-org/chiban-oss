@@ -72,7 +72,7 @@ describe('board list deadlines', () => {
     const decided = await decidedZba(handle.db, world, store, { documents: false })
     await handle.db
       .update(applications)
-      .set({ state: 'denied' })
+      .set({ state: 'denied', stateCategory: 'closed_denied' })
       .where(eq(applications.id, decided.applicationId))
     const now = new Date('2027-04-26T16:00:00Z')
     expect(await boardLine(decided.applicationId, now)).toMatchObject({
