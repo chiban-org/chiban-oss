@@ -16,6 +16,7 @@ import {
 import { documentItemsOf } from '@/features/applications/documentItemSchema'
 import type { CoreState } from '@/features/applications/states'
 import type { ConfigPins } from '@/features/config/bindings'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { missingNow } from '@/features/portal/applicantStatus'
 
 type Records = Map<string, Map<string, ItemRecord>>
@@ -70,6 +71,7 @@ export async function missingDocumentsByApplication(
     .select({
       id: applications.id,
       state: applications.state,
+      lifecycleKey: applications.lifecycleKey,
       values: applications.values,
       pins: applications.configPins,
     })
@@ -86,6 +88,7 @@ export async function missingDocumentsByApplication(
   const bodyOf = new Map(types.map((t) => [t.id, t.body as ApplicationTypeBody]))
   return new Map(
     apps.map((app) => {
+      if (app.lifecycleKey !== null && app.state !== PRE_FILING_STATE) return [app.id, []]
       const state = app.state as CoreState
       const values = app.values as Record<string, unknown>
       const body = bodyOf.get((app.pins as ConfigPins).applicationType)

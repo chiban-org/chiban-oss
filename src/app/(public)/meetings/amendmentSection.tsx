@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { PublicPager } from '@/components/public/PublicPager'
 import type { PublicPage } from '@/features/hearings/publicMeetings'
-import type { PublicLegislativeOutcome } from '@/features/mapAmendments/legislativeOutcomes'
+import type { PublicLegislativeOutcome } from '@/features/lifecycle/readers/publicOutcomes'
 
 function AmendmentRow({ outcome }: { outcome: PublicLegislativeOutcome }) {
   const { parcel } = outcome

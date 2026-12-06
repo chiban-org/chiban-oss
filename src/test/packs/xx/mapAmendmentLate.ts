@@ -8,10 +8,12 @@ import {
 import {
   ACTED_ON_TIME,
   REQUESTABLE,
+  XX_FINAL_PUBLIC_TEXT,
   XX_MA_CITATION,
   XX_MA_FINAL_TO,
   XX_MA_RESUBMISSION_BAR,
   XX_MA_REVIEW_ACTION,
+  XX_REVIEW_LETTER,
 } from './mapAmendmentMoves'
 import { XX_FINAL_ACTION } from './mapAmendmentVote'
 
@@ -136,6 +138,7 @@ export const XX_MA_LATE_MOVES: LifecycleTransition[] = [
       approved_with_conditions: 'Adopted with conditions',
       denied: 'Denied',
     },
+    publicText: XX_FINAL_PUBLIC_TEXT,
     effects: [
       REVERSE,
       { type: 'supersede', transitions: ['recommendation_final'] },
@@ -155,6 +158,7 @@ export const XX_MA_LATE_MOVES: LifecycleTransition[] = [
     reopens: true,
     lateEntry: true,
     emits: [XX_MA_EVENTS.reviewRequested],
+    letterText: XX_REVIEW_LETTER,
     effects: [REVERSE, { type: 'supersede', transitions: ['commission_final'] }],
     ...cited,
   },

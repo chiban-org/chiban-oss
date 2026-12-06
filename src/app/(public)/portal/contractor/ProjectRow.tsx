@@ -2,13 +2,11 @@ import Link from 'next/link'
 import { RecordRow, RecordRowLine, RecordRowLines } from '@/components/portal/RecordRow'
 import { StatusChip } from '@/components/StatusChip'
 import { applicationChipStatus } from '@/features/applications/chipStatus'
-import { stateLabel } from '@/features/applications/stateLabel'
 import type {
   ContractorApplicationRow,
   ContractorProjectRow,
 } from '@/features/contractors/dashboard'
 import { honestText } from '@/features/honest/honest'
-import { coreStatusOf } from '@/features/lifecycle/caseStatus'
 import { formatCivilDate } from '@/lib/formatDate'
 import { formatCents } from '@/lib/money'
 
@@ -28,10 +26,7 @@ function ApplicationLine({ app }: { app: ContractorApplicationRow }) {
   return (
     <RecordRowLine>
       <Link href={href} className={LINK}>{`${app.typeLabel} ${app.number}`}</Link>
-      <StatusChip
-        status={applicationChipStatus(coreStatusOf(app.state))}
-        label={stateLabel(app.state)}
-      />
+      <StatusChip status={applicationChipStatus(app.status)} label={app.status.portalLabel} />
       {app.dueCents > 0 ? (
         <Link href={`${href}#fees-heading`} className={LINK}>
           {`Balance due ${formatCents(app.dueCents)}`}

@@ -2,9 +2,8 @@ import { and, desc, eq, ilike, or, sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, parcels, projects } from '@/db/schema'
 import { applicationChipStatus } from '@/features/applications/chipStatus'
-import type { CoreState } from '@/features/applications/states'
 import { applicationStatusText } from '@/features/applications/statusText'
-import { coreStatusOf } from '@/features/lifecycle/caseStatus'
+import { applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import { APPLICATIONS_PATH } from '@/features/queue/queueParams'
 import { STATUS_TAB_PARAM } from '@/features/queue/stateScopes'
 import { typeLabels } from '@/features/queue/workQueue'
@@ -30,6 +29,9 @@ export async function applicationMatches(
       id: applications.id,
       number: applications.number,
       state: applications.state,
+      stateCategory: applications.stateCategory,
+      lifecycleKey: applications.lifecycleKey,
+      lifecycleVersion: applications.lifecycleVersion,
       substep: applications.substep,
       configPins: applications.configPins,
       siteAddress: parcels.siteAddress,
@@ -64,15 +66,15 @@ export async function applicationMatches(
     seeAll: offerList ? { href: seeAllHref(query), label: 'See all application matches' } : null,
     rows: rows.map((r) => {
       const type = labels.get(pinOf(r.configPins))
-      const state = r.state as CoreState
+      const status = applicationStatusOf(r)
       return {
         key: r.id,
         href: `/staff/applications/${r.id}`,
         title: r.number,
         detail: joinDetail([type?.label, r.siteAddress]),
         chip: {
-          status: applicationChipStatus(coreStatusOf(state)),
-          label: applicationStatusText(coreStatusOf(state), r.substep, type?.substeps ?? []),
+          status: applicationChipStatus(status),
+          label: applicationStatusText(status, r.substep, type?.substeps ?? []),
         },
         newTab: false,
       }

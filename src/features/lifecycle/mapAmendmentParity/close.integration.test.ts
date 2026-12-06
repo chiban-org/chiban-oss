@@ -1,9 +1,14 @@
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clocks } from '@/db/schema'
+import { summarizeApplications } from '@/features/applications/recordSource'
 import { blockedMoves } from '@/features/lifecycle/blockedMoves'
-import { operativeDecisionMove } from '@/features/lifecycle/readers/outcomeMoves'
+import {
+  latestBodyOutcomes,
+  operativeDecisionMove,
+} from '@/features/lifecycle/readers/outcomeMoves'
 import { setActivePackForTest } from '@/features/packs/registry'
+import { loadLotConditions } from '@/features/parcels/lotConditions'
 import { closeAppealPeriods } from '@/jobs/appealsDaily'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { filePetition, firedNodeId } from '@/test/mapAmendmentFired'
@@ -110,6 +115,15 @@ describe('closing an adopted map amendment on the runner', () => {
     const decision = await operativeDecisionMove(handle.db, ref())
     expect(decision).toMatchObject({ outcome: 'approved', effectiveOn: '2027-05-20' })
     expect(await decisionRowOf(handle.db, app)).toMatchObject({ closureReason: 'final_action' })
+    expect((await latestBodyOutcomes(handle.db, [app])).get(app)).toMatchObject({
+      outcome: 'approved',
+      votedOn: '2027-05-20',
+      label: 'Adopted',
+    })
+    const [summary] = await summarizeApplications(handle.db, [app], { kind: 'public' }, signal)
+    expect(summary?.status.label).toBe('Adopted')
+    const lot = await loadLotConditions(handle.db, world.parcelId, signal)
+    expect(lot.map((entry) => entry.applicationId)).toContain(app)
   })
 
   it('keeps it open while a follow-up deadline is unmet', async () => {

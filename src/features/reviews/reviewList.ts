@@ -2,7 +2,6 @@ import { and, desc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, projects, reviewAssignments } from '@/db/schema'
 import { isReviewer } from '@/features/access/roles'
-import { TERMINAL_STATES } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import {
   firstParam,
@@ -12,6 +11,7 @@ import {
 } from '@/features/dataTable/params'
 import { parseSort, type SortConfig, type SortState } from '@/features/dataTable/sort'
 import { orderBySql } from '@/features/dataTable/sortSql'
+import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 
 export const REVIEWS_PATH = '/staff/reviews'
 
@@ -61,7 +61,7 @@ export interface ReviewList {
 
 const OPEN_STATUSES = ['pending', 'commented'] as const
 
-const APPLICATION_FINISHED = inArray(applications.state, [...TERMINAL_STATES])
+const APPLICATION_FINISHED = inArray(applications.stateCategory, [...TERMINAL_CATEGORIES])
 
 function tabClause(tab: ReviewTab): SQL {
   const unsigned = inArray(reviewAssignments.status, [...OPEN_STATUSES])

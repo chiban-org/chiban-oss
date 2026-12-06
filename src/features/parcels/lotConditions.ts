@@ -24,8 +24,7 @@ export interface LotDecision {
   conditions: LotCondition[]
 }
 
-const STANDING_STATES = ['issued', 'suspended', 'decided', 'denied'] as const
-const LOADED_STATES = [...STANDING_STATES, 'closed'] as const
+const LOADED_CATEGORIES = ['decided', 'active', 'closed_approved', 'closed_denied'] as const
 const PERMIT_WORDS = new Map<string, { label: string; chip: Status }>([
   ['issued', { label: 'Issued', chip: 'passed' }],
   ['suspended', { label: 'Suspended', chip: 'overdue' }],
@@ -117,18 +116,21 @@ export async function loadLotConditions(
       id: applications.id,
       number: applications.number,
       state: applications.state,
+      stateCategory: applications.stateCategory,
       issuedOn: applications.issuedOn,
     })
     .from(applications)
     .innerJoin(projects, eq(projects.id, applications.projectId))
-    .where(and(eq(projects.parcelId, parcelId), inArray(applications.state, LOADED_STATES)))
+    .where(
+      and(eq(projects.parcelId, parcelId), inArray(applications.stateCategory, LOADED_CATEGORIES)),
+    )
   if (loaded.length === 0) return []
   const decisions = await latestDecisions(
     db,
     loaded.map((a) => a.id),
   )
   const apps = loaded.filter(
-    (a) => a.state !== 'closed' || decisions.get(a.id)?.legislativeBasis !== undefined,
+    (a) => a.stateCategory !== 'closed_approved' || decisions.get(a.id)?.label !== undefined,
   )
   const ids = apps.map((a) => a.id)
   if (ids.length === 0) return []

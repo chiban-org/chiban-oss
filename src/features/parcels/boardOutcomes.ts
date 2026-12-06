@@ -1,8 +1,7 @@
 import { desc, eq, inArray } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { boardDecisions, boardMeetings, boards, type DecisionCondition } from '@/db/schema'
-import { latestLegislativeOutcomes } from '@/features/mapAmendments/legislativeOutcomes'
-import type { LegislativeBasis } from '@/features/mapAmendments/outcomeLabel'
+import { latestBodyOutcomes } from '@/features/lifecycle/readers/outcomeMoves'
 import type { DecisionOutcome } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -13,7 +12,7 @@ export interface LatestDecision {
   votedOn: CivilDate
   filedOn: CivilDate | null
   conditions: DecisionCondition[]
-  legislativeBasis?: LegislativeBasis
+  label?: string
 }
 
 export async function latestDecisions(
@@ -44,7 +43,7 @@ export async function latestDecisions(
       filedOn: row.filedOn as CivilDate | null,
     })
   }
-  for (const [id, outcome] of await latestLegislativeOutcomes(db, applicationIds)) {
+  for (const [id, outcome] of await latestBodyOutcomes(db, applicationIds)) {
     latest.set(id, outcome)
   }
   return latest

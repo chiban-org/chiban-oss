@@ -11,10 +11,11 @@ import {
 } from '@/db/schema'
 import { activeMembershipOn, isBoardMember } from '@/features/access/predicates'
 import { loadApplicationContext } from '@/features/applications/context'
-import { isTerminalState, TERMINAL_STATES } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { listDocuments } from '@/features/documents/listDocuments'
 import type { DocumentListRow } from '@/features/documents/types'
+import { isTerminalCategory } from '@/features/lifecycle/runner/categories'
+import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { boardReviewStatusLabel } from '@/features/reviews/statusLabels'
 
@@ -161,7 +162,12 @@ export async function listMemberBoardAssignments(
     .innerJoin(boards, eq(boards.id, reviewAssignments.boardId))
     .innerJoin(applications, eq(applications.id, reviewAssignments.applicationId))
     .innerJoin(projects, eq(projects.id, applications.projectId))
-    .where(and(seatedOnAssignedBoard(actor), notInArray(applications.state, [...TERMINAL_STATES])))
+    .where(
+      and(
+        seatedOnAssignedBoard(actor),
+        notInArray(applications.stateCategory, [...TERMINAL_CATEGORIES]),
+      ),
+    )
     .orderBy(
       sql`${reviewAssignments.commentBy} asc nulls last`,
       asc(reviewAssignments.assignedAt),
@@ -207,7 +213,7 @@ export async function getBoardAssignmentView(
       parcelId: projects.parcelId,
       siteAddress: parcels.siteAddress,
       values: applications.values,
-      state: applications.state,
+      stateCategory: applications.stateCategory,
     })
     .from(reviewAssignments)
     .innerJoin(boards, eq(boards.id, reviewAssignments.boardId))
@@ -227,7 +233,7 @@ export async function getBoardAssignmentView(
     ),
     commentsFor(db, [assignmentId]),
   ])
-  const { parcelId, state, values, siteAddress, ...fields } = row
+  const { parcelId, stateCategory, values, siteAddress, ...fields } = row
   const thread = comments.get(assignmentId) ?? []
   return {
     ...fields,
@@ -237,7 +243,7 @@ export async function getBoardAssignmentView(
     parcelDisplayId: display.get(parcelId) ?? null,
     siteAddress: siteAddress === null || siteAddress.trim() === '' ? null : siteAddress,
     workDescription: workDescriptionOf(values),
-    open: !isTerminalState(state),
+    open: !isTerminalCategory(stateCategory),
     comments: thread,
     documents: documents.rows,
   }

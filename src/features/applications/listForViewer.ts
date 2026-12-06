@@ -3,6 +3,7 @@ import type { DbOrTx } from '@/db/client'
 import { applications, projects } from '@/db/schema'
 import { applicationPartyOf, applicationVisibleTo } from '@/features/access/predicates'
 import type { Actor } from '@/features/auth/actor'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
 export interface ApplicationListRow {
   id: string
@@ -10,6 +11,9 @@ export interface ApplicationListRow {
   number: string
   applicationTypeKey: string
   state: string
+  stateCategory: StateCategory
+  lifecycleKey: string | null
+  lifecycleVersion: number | null
   substep: string | null
   projectId: string
   projectTitle: string
@@ -48,6 +52,9 @@ export async function listApplicationsForViewer(
       number: applications.number,
       applicationTypeKey: applications.applicationTypeKey,
       state: applications.state,
+      stateCategory: applications.stateCategory,
+      lifecycleKey: applications.lifecycleKey,
+      lifecycleVersion: applications.lifecycleVersion,
       substep: applications.substep,
       projectId: applications.projectId,
       projectTitle: projects.title,
@@ -90,6 +97,9 @@ export async function getApplicationForViewer(
       number: applications.number,
       applicationTypeKey: applications.applicationTypeKey,
       state: applications.state,
+      stateCategory: applications.stateCategory,
+      lifecycleKey: applications.lifecycleKey,
+      lifecycleVersion: applications.lifecycleVersion,
       substep: applications.substep,
       projectId: applications.projectId,
       projectTitle: projects.title,

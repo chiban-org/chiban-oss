@@ -4,8 +4,6 @@ import { RecordsRequestsSection } from '@/components/portal/RecordsRequestsSecti
 import { StatusChip } from '@/components/StatusChip'
 import { Button } from '@/components/ui/button'
 import { applicationChipStatus } from '@/features/applications/chipStatus'
-import { stateLabel } from '@/features/applications/stateLabel'
-import { coreStatusOf } from '@/features/lifecycle/caseStatus'
 import type { HomeGroup } from '@/features/portal/homeGroups'
 import { type HomeRow, loadPortalHome } from '@/features/portal/homeView'
 import { loadPortalRecordsRequests } from '@/features/portal/recordsRequests'
@@ -33,10 +31,7 @@ function Row({ row }: { row: HomeRow }) {
         <p className="m-0 text-ink-secondary">{`${row.projectTitle}, ${row.number}`}</p>
         <p className="m-0">{row.nextStep}</p>
       </div>
-      <StatusChip
-        status={applicationChipStatus(coreStatusOf(row.state))}
-        label={stateLabel(row.state)}
-      />
+      <StatusChip status={applicationChipStatus(row.status)} label={row.status.portalLabel} />
     </li>
   )
 }

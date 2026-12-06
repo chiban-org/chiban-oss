@@ -1,5 +1,8 @@
 import type { DbOrTx } from '@/db/client'
 import type { DecisionCondition } from '@/db/schema'
+import { loadApplicationContext } from '@/features/applications/context'
+import { boardOfApplication } from '@/features/boards/boardOf'
+import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { conditionsOf } from '@/features/lifecycle/steps/bodyVoteRules'
@@ -7,7 +10,11 @@ import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { type CaseTransitionRow, caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { loadPack } from '@/features/packs/loadPack'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema'
+import { DECISION_OUTCOMES } from '@/features/packs/schema/factConditions'
+import type { LatestDecision } from '@/features/parcels/boardOutcomes'
+import { lowerFirst, words } from '@/lib/words'
 import type { CivilDate } from '@/types/civilDate'
+import { outcomeText } from './publicText'
 
 export interface FiredMove {
   transitionKey: string
@@ -24,10 +31,13 @@ function laterThan(a: CaseTransitionRow, b: CaseTransitionRow): boolean {
   return a.seq > b.seq
 }
 
-async function pinnedOf(
-  db: DbOrTx,
-  ref: CaseRef,
-): Promise<{ lifecycle: Lifecycle; state: string; rows: CaseTransitionRow[] } | null> {
+export interface LiveMoves {
+  lifecycle: Lifecycle
+  state: string
+  rows: CaseTransitionRow[]
+}
+
+export async function liveMovesOf(db: DbOrTx, ref: CaseRef): Promise<LiveMoves | null> {
   const row = await loadCaseRow(db, ref)
   if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) return null
   return {
@@ -37,12 +47,12 @@ async function pinnedOf(
   }
 }
 
-function transitionOf(lifecycle: Lifecycle, key: string): LifecycleTransition | undefined {
+export function transitionOf(lifecycle: Lifecycle, key: string): LifecycleTransition | undefined {
   return lifecycle.transitions.find((t) => t.key === key)
 }
 
 export async function firedMoveOf(db: DbOrTx, ref: CaseRef): Promise<FiredMove | null> {
-  const pinned = await pinnedOf(db, ref)
+  const pinned = await liveMovesOf(db, ref)
   if (pinned === null) return null
   const entered = pinned.rows
     .filter(
@@ -62,21 +72,36 @@ export async function firedMoveOf(db: DbOrTx, ref: CaseRef): Promise<FiredMove |
   }
 }
 
+export interface OperativeDecision {
+  move: CaseTransitionRow
+  transition: LifecycleTransition
+  live: LiveMoves
+}
+
+export async function operativeDecisionOf(
+  db: DbOrTx,
+  ref: CaseRef,
+): Promise<OperativeDecision | null> {
+  const live = await liveMovesOf(db, ref)
+  if (live === null) return null
+  const deciding = live.rows.filter((r) =>
+    (transitionOf(live.lifecycle, r.transitionKey)?.effects ?? []).some(
+      (e) => e.type === 'add_decision_node',
+    ),
+  )
+  const move = deciding.reduce<CaseTransitionRow | null>(
+    (best, r) => (best === null || laterThan(r, best) ? r : best),
+    null,
+  )
+  const transition = move === null ? undefined : transitionOf(live.lifecycle, move.transitionKey)
+  return move === null || transition === undefined ? null : { move, transition, live }
+}
+
 export async function operativeDecisionMove(
   db: DbOrTx,
   ref: CaseRef,
 ): Promise<CaseTransitionRow | null> {
-  const pinned = await pinnedOf(db, ref)
-  if (pinned === null) return null
-  const deciding = pinned.rows.filter((r) =>
-    (transitionOf(pinned.lifecycle, r.transitionKey)?.effects ?? []).some(
-      (e) => e.type === 'add_decision_node',
-    ),
-  )
-  return deciding.reduce<CaseTransitionRow | null>(
-    (best, r) => (best === null || laterThan(r, best) ? r : best),
-    null,
-  )
+  return (await operativeDecisionOf(db, ref))?.move ?? null
 }
 
 function selectedEvents(transition: LifecycleTransition, outcome: string | null): string[] {
@@ -94,25 +119,76 @@ function emittedBy(transition: LifecycleTransition, outcome: string | null): str
   return [...(transition.emits ?? []), ...byOutcome]
 }
 
-export async function conditionsInForce(
-  db: DbOrTx,
-  applicationId: string,
-): Promise<DecisionCondition[]> {
-  const ref = { kind: 'application', id: applicationId } as const
-  const pinned = await pinnedOf(db, ref)
-  const decision = await operativeDecisionMove(db, ref)
-  if (pinned === null || decision === null) return []
-  const own = transitionOf(pinned.lifecycle, decision.transitionKey)
-  if (own === undefined) return []
-  if (own.operationOfLaw === undefined) {
-    return conditionsOf((decision.payload as Record<string, unknown>).conditions)
+function numbered(conditions: DecisionCondition[]): DecisionCondition[] {
+  return conditions.map((c, index) => ({ ...c, code: `C${index + 1}` }))
+}
+
+function conditionsOfDecision(found: OperativeDecision): DecisionCondition[] {
+  return numbered(conditionsOfRecorded(found))
+}
+
+function conditionsOfRecorded(found: OperativeDecision): DecisionCondition[] {
+  const { move, transition, live } = found
+  if (transition.operationOfLaw === undefined) {
+    return conditionsOf((move.payload as Record<string, unknown>).conditions)
   }
-  const wanted = selectedEvents(own, decision.outcome)
-  const source = pinned.rows
+  const wanted = selectedEvents(transition, move.outcome)
+  const source = live.rows
     .filter((r) => {
-      const t = transitionOf(pinned.lifecycle, r.transitionKey)
+      const t = transitionOf(live.lifecycle, r.transitionKey)
       return t !== undefined && emittedBy(t, r.outcome).some((e) => wanted.includes(e))
     })
     .at(-1)
   return conditionsOf((source?.payload as Record<string, unknown> | undefined)?.conditions)
+}
+
+export async function conditionsInForce(
+  db: DbOrTx,
+  applicationId: string,
+): Promise<DecisionCondition[]> {
+  const found = await operativeDecisionOf(db, { kind: 'application', id: applicationId })
+  return found === null ? [] : conditionsOfDecision(found)
+}
+
+function decisionNodeKind(transition: LifecycleTransition): string | null {
+  const effect = (transition.effects ?? []).find((e) => e.type === 'add_decision_node')
+  return typeof effect?.kind === 'string' ? effect.kind : null
+}
+
+function bodyLabel(found: OperativeDecision, outcome: string): string {
+  const { move, transition, live } = found
+  const base = outcomeText(transition.outcomeLabels, outcome) ?? words(outcome)
+  const entered = live.lifecycle.states.find((st) => st.key === move.toState)
+  return entered?.portalLabel === undefined ? base : `${entered.portalLabel}: ${lowerFirst(base)}`
+}
+
+async function boardKindOf(applicationId: string, db: DbOrTx, nodeKind: string | null) {
+  const app = await loadApplicationContext(db, applicationId, new AbortController().signal)
+  if (app === null) return null
+  if (nodeKind === 'legislative_decision') return legislativeBoardOf(app)
+  return nodeKind === 'planning_decision' ? boardOfApplication(app) : null
+}
+
+export async function latestBodyOutcomes(
+  db: DbOrTx,
+  applicationIds: readonly string[],
+): Promise<Map<string, LatestDecision>> {
+  const out = new Map<string, LatestDecision>()
+  for (const id of applicationIds) {
+    const found = await operativeDecisionOf(db, { kind: 'application', id })
+    const outcome = DECISION_OUTCOMES.find((o) => o === found?.move.outcome)
+    if (found === null || outcome === undefined) continue
+    const boardKind = await boardKindOf(id, db, decisionNodeKind(found.transition))
+    if (boardKind === null) continue
+    out.set(id, {
+      applicationId: id,
+      outcome,
+      boardKind,
+      votedOn: found.move.effectiveOn as CivilDate,
+      filedOn: null,
+      conditions: conditionsOfDecision(found),
+      label: bodyLabel(found, outcome),
+    })
+  }
+  return out
 }

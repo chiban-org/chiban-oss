@@ -52,8 +52,24 @@ export async function permitVolumeReport(
       l.after ->> 'state', count(*)::int
       from audit_log l join applications a on a.id::text = l.entity_id
       where l.action = 'application.transition' and l.entity_type = 'application'
+        and l.after ->> 'transitionKey' is null
         and l.after ->> 'state' in ('closed', 'denied', 'withdrawn')
         and (l.at at time zone ${zone})::date between ${range.from}::date and ${range.to}::date
+      group by 1, 2, 3
+    union all
+    select to_char(t.effective_on, 'YYYY-MM'), a.application_type_key,
+      case a.state_category when 'closed_approved' then 'closed'
+        when 'closed_denied' then 'denied' else 'withdrawn' end,
+      count(*)::int
+      from applications a
+      join lateral (
+        select ct.effective_on from case_transitions ct
+        where ct.case_kind = 'application' and ct.case_id = a.id and ct.to_state = a.state
+          and ct.superseded_by is null and ct.superseded_at is null
+        order by ct.seq desc limit 1) t on true
+      where a.lifecycle_key is not null
+        and a.state_category in ('closed_approved', 'closed_denied', 'closed_other')
+        and t.effective_on between ${range.from}::date and ${range.to}::date
       group by 1, 2, 3`)
   const sums = await fieldSums(
     db,

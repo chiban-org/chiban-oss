@@ -1,5 +1,5 @@
-import type { CoreState } from '@/features/applications/states'
 import { firstParam, type TableParams } from '@/features/dataTable/params'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
 export const CONTRACTOR_TABS = ['all', 'review', 'issued', 'closed'] as const
 export type ContractorTab = (typeof CONTRACTOR_TABS)[number]
@@ -15,19 +15,29 @@ export const TAB_LABELS: ReadonlyMap<ContractorTab, string> = new Map([
   ['closed', 'Closed'],
 ])
 
-export const TAB_STATES: Readonly<Record<Exclude<ContractorTab, 'all'>, readonly CoreState[]>> = {
-  review: ['submitted', 'under_review', 'decided'],
-  issued: ['issued', 'suspended'],
-  closed: ['closed', 'denied', 'withdrawn', 'expired'],
+export const TAB_CATEGORIES: Readonly<
+  Record<Exclude<ContractorTab, 'all'>, readonly StateCategory[]>
+> = {
+  review: ['intake', 'open', 'decided'],
+  issued: ['active'],
+  closed: ['closed_approved', 'closed_denied', 'closed_other'],
 }
 
-export const OPEN_STATES: readonly CoreState[] = [...TAB_STATES.review, ...TAB_STATES.issued]
+export const OPEN_CATEGORIES: readonly StateCategory[] = [
+  ...TAB_CATEGORIES.review,
+  ...TAB_CATEGORIES.issued,
+]
 
-export function tabOfState(state: CoreState): Exclude<ContractorTab, 'all'> | null {
-  if (TAB_STATES.review.includes(state)) return 'review'
-  if (TAB_STATES.issued.includes(state)) return 'issued'
-  if (TAB_STATES.closed.includes(state)) return 'closed'
-  return null
+const DRAFT = 'draft'
+
+export function tabOfCase(
+  state: string,
+  category: StateCategory,
+): Exclude<ContractorTab, 'all'> | null {
+  if (state === DRAFT) return null
+  if (TAB_CATEGORIES.review.includes(category)) return 'review'
+  if (TAB_CATEGORIES.issued.includes(category)) return 'issued'
+  return 'closed'
 }
 
 export function readTab(params: TableParams): ContractorTab {

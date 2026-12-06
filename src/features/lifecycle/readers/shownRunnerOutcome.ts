@@ -1,9 +1,8 @@
 import type { DbOrTx } from '@/db/client'
 import type { ShownOutcome } from '@/features/applications/firedOutcomes'
-import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
-import { firedMoveOf } from '@/features/lifecycle/readers/outcomeMoves'
+import { operativeDecisionOf } from '@/features/lifecycle/readers/outcomeMoves'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
-import { loadPack } from '@/features/packs/loadPack'
+import type { CivilDate } from '@/types/civilDate'
 
 export async function shownRunnerOutcome(
   db: DbOrTx,
@@ -12,15 +11,14 @@ export async function shownRunnerOutcome(
   const ref = { kind: 'application', id: applicationId } as const
   const row = await loadCaseRow(db, ref)
   if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) return undefined
-  const fired = await firedMoveOf(db, ref)
-  if (fired === null) return null
-  const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
-  const citation = lifecycle.transitions.find((t) => t.key === fired.transitionKey)?.citation
+  const decision = await operativeDecisionOf(db, ref)
+  if (decision === null || decision.transition.operationOfLaw === undefined) return null
+  const payload = decision.move.payload as Record<string, unknown>
   return {
     result: 'recommendation_final',
-    firedOn: fired.firedOn,
-    dueOn: fired.dueOn,
-    legalEffectiveOn: fired.effectiveOn,
-    citation: citation?.label ?? '',
+    firedOn: (decision.move.firedOn ?? String(payload.fired_on)) as CivilDate,
+    dueOn: String(payload.due_on) as CivilDate,
+    legalEffectiveOn: decision.move.effectiveOn as CivilDate,
+    citation: decision.transition.citation?.label ?? '',
   }
 }

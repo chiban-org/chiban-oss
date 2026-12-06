@@ -6,6 +6,8 @@ import { activityPhrase } from '@/features/applications/activityPhrase'
 import { loadApplicationContext } from '@/features/applications/context'
 import { hasBoardClassification } from '@/features/applications/workPlan'
 import type { Actor } from '@/features/auth/actor'
+import { lifecycleStateLabels } from '@/features/lifecycle/pinnedLifecycle'
+import { loadPack } from '@/features/packs/loadPack'
 
 export const ACTIVITY_LIMIT = 10
 
@@ -45,11 +47,15 @@ export async function recentApplicationActivity(
     .orderBy(desc(auditLog.at), desc(auditLog.id))
     .limit(ACTIVITY_LIMIT)
   const app = await loadApplicationContext(db, applicationId, signal)
+  const declared =
+    app?.lifecycleKey == null || app.lifecycleVersion == null
+      ? new Map<string, string>()
+      : lifecycleStateLabels(loadPack(), app.lifecycleKey, app.lifecycleVersion)
   const board = app === null || hasBoardClassification(app.typeBody.classification)
   return rows.map((r) => ({
     id: r.id,
     at: r.at,
     who: whoDid(r),
-    what: activityPhrase(r.action, r.after, board),
+    what: activityPhrase(r.action, r.after, board, declared),
   }))
 }

@@ -79,6 +79,14 @@ export const XX_MA_RESUBMISSION_BAR = {
   citation: { label: 'Vellmora Code 9', url: 'https://laws.example/vellmora/code' },
 } as const
 
+export const XX_FINAL_PUBLIC_TEXT = {
+  approved: '{legislativeBody} adopted the amendment, final vote {on}.',
+  approved_with_conditions:
+    '{legislativeBody} adopted the amendment with conditions, final vote {on}.',
+  denied: '{legislativeBody} denied the amendment, final vote {on}.',
+}
+export const XX_REVIEW_LETTER = { '*': 'Review by the legislative body was asked for on {on}.' }
+
 const cited = { citation: XX_MA_CITATION }
 const IN_COMMISSION = ['commission_review', 'tied']
 const BEFORE_FINAL = ['awaiting_legislative_body', 'with_legislative_body']
@@ -102,6 +110,7 @@ export const XX_MA_MOVES: LifecycleTransition[] = [
     actors: ['land_board'],
     when: COMMISSION_OPEN,
     emits: [XX_MA_EVENTS.tieVote],
+    publicText: { tie: '{actor} tied, voted {on}.' },
     ...cited,
   },
   {
@@ -123,6 +132,14 @@ export const XX_MA_MOVES: LifecycleTransition[] = [
       approved_with_conditions: 'Approval with conditions',
       denied: 'Disapproval',
     },
+    publicText: {
+      approved: '{actor} recommended approval, voted {on}.',
+      approved_with_conditions: '{actor} recommended approval with conditions, voted {on}.',
+      denied: '{actor} recommended disapproval, voted {on}.',
+    },
+    letterText: {
+      '*': 'The recommendation and the record of the proceeding are transmitted with this letter.',
+    },
     ...cited,
   },
   {
@@ -133,6 +150,12 @@ export const XX_MA_MOVES: LifecycleTransition[] = [
     action: { type: 'record_lapse', clocks: [XX_MA_COMMISSION, XX_MA_TIE] },
     actors: ['official'],
     emits: [XX_MA_EVENTS.recommendationMade, XX_MA_EVENTS.forwarded],
+    publicText: {
+      '*': 'The case went to the {legislativeBody} without a recommendation on {on}.',
+    },
+    letterText: {
+      '*': 'The commission forwards this case without a recommendation. The record of the proceeding is transmitted with this letter.',
+    },
     ...cited,
   },
   {
@@ -154,6 +177,7 @@ export const XX_MA_MOVES: LifecycleTransition[] = [
     actors: ['aggrieved_person', 'council'],
     when: REQUESTABLE,
     emits: [XX_MA_EVENTS.reviewRequested],
+    letterText: XX_REVIEW_LETTER,
     ...cited,
   },
   {
@@ -170,6 +194,7 @@ export const XX_MA_MOVES: LifecycleTransition[] = [
       approved_with_conditions: 'Adopted with conditions',
       denied: 'Denied',
     },
+    publicText: XX_FINAL_PUBLIC_TEXT,
     effects: [{ type: 'add_decision_node', kind: 'legislative_decision' }, XX_MA_RESUBMISSION_BAR],
     ...cited,
   },

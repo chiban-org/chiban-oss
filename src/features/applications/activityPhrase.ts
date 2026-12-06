@@ -102,8 +102,14 @@ function field(after: unknown, key: string): unknown {
     : undefined
 }
 
-function stateWord(state: unknown, board: boolean): string | undefined {
+function stateWord(
+  state: unknown,
+  board: boolean,
+  declared: ReadonlyMap<string, string> | undefined,
+): string | undefined {
   if (typeof state !== 'string') return undefined
+  const lifecycleLabel = declared?.get(state)
+  if (lifecycleLabel !== undefined) return lifecycleLabel
   return !board && state === 'decided' ? APPROVED : STATE_PHRASES.get(state)
 }
 
@@ -123,10 +129,15 @@ export function determinationActivity(after: unknown): string | null {
   return packDeterminations().find((d) => d.key === key)?.activityPhrase ?? null
 }
 
-export function activityPhrase(action: string, after: unknown, board = true): string {
+export function activityPhrase(
+  action: string,
+  after: unknown,
+  board = true,
+  declaredStates?: ReadonlyMap<string, string>,
+): string {
   if (action === 'gate.override') return overridePhrase(after)
   if (action === 'application.transition') {
-    const label = stateWord(field(after, 'state'), board)
+    const label = stateWord(field(after, 'state'), board, declaredStates)
     return label === undefined
       ? 'Moved the application to a new status'
       : `Moved the application to ${label}`

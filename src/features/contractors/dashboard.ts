@@ -1,8 +1,7 @@
-import { and, desc, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, ne, or, type SQL, sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, parcels, projectParties, projects } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
-import type { CoreState } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { getVersion } from '@/features/config/store'
 import { type ApplicationExtras, loadExtras } from '@/features/contractors/dashboardExtras'
@@ -10,13 +9,14 @@ import { type NeedItem, type NeedSource, needsFrom } from '@/features/contractor
 import {
   CONTRACTOR_TABS,
   type ContractorTab,
-  OPEN_STATES,
-  TAB_STATES,
+  OPEN_CATEGORIES,
+  TAB_CATEGORIES,
   type TabCounts,
-  tabOfState,
+  tabOfCase,
 } from '@/features/contractors/dashboardTabs'
 import { getLayerStatus } from '@/features/gis/layerStatus'
 import { type HonestValue, honestFromLayer, honestText } from '@/features/honest/honest'
+import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
@@ -25,7 +25,8 @@ export interface ContractorApplicationRow extends ApplicationExtras {
   applicationId: string
   number: string
   typeLabel: string
-  state: CoreState
+  state: string
+  status: ApplicationStatus
   issuedOn: CivilDate | null
 }
 
@@ -81,7 +82,12 @@ function matchesSearch(pattern: string | null): SQL | undefined {
 }
 
 function matchesTab(tab: ContractorTab): SQL | undefined {
-  return tab === 'all' ? undefined : inArray(applications.state, [...TAB_STATES[tab]])
+  return tab === 'all'
+    ? undefined
+    : and(
+        ne(applications.state, 'draft'),
+        inArray(applications.stateCategory, [...TAB_CATEGORIES[tab]]),
+      )
 }
 
 async function typeLabels(
@@ -104,7 +110,11 @@ async function typeLabels(
 
 async function countTabs(db: DbOrTx, actor: Actor, pattern: string | null): Promise<TabCounts> {
   const rows = await db
-    .select({ projectId: projects.id, state: applications.state })
+    .select({
+      projectId: projects.id,
+      state: applications.state,
+      stateCategory: applications.stateCategory,
+    })
     .from(projects)
     .innerJoin(parcels, eq(parcels.id, projects.parcelId))
     .innerJoin(projectParties, partyJoin(actor.userId))
@@ -113,7 +123,10 @@ async function countTabs(db: DbOrTx, actor: Actor, pattern: string | null): Prom
   const sets = new Map<ContractorTab, Set<string>>(CONTRACTOR_TABS.map((t) => [t, new Set()]))
   for (const row of rows) {
     sets.get('all')?.add(row.projectId)
-    const tab = row.state === null ? null : tabOfState(row.state as CoreState)
+    const tab =
+      row.state === null || row.stateCategory === null
+        ? null
+        : tabOfCase(row.state, row.stateCategory)
     if (tab !== null) sets.get(tab)?.add(row.projectId)
   }
   return Object.fromEntries(CONTRACTOR_TABS.map((t) => [t, sets.get(t)?.size ?? 0])) as TabCounts
@@ -154,7 +167,12 @@ async function openSources(
     .innerJoin(projects, eq(projects.id, applications.projectId))
     .innerJoin(parcels, eq(parcels.id, projects.parcelId))
     .innerJoin(projectParties, partyJoin(actor.userId))
-    .where(inArray(applications.state, [...OPEN_STATES]))
+    .where(
+      and(
+        ne(applications.state, 'draft'),
+        inArray(applications.stateCategory, [...OPEN_CATEGORIES]),
+      ),
+    )
   const layer = await getLayerStatus(db, 'parcels', now, signal)
   const labels = await typeLabels(
     db,
@@ -242,7 +260,8 @@ export async function listContractorProjects(
           typeLabel:
             labels.get((app.configPins as { applicationType: string }).applicationType) ??
             app.applicationTypeKey,
-          state: app.state as CoreState,
+          state: app.state,
+          status: applicationStatusOf(app),
           issuedOn: app.issuedOn as CivilDate | null,
           ...(extras.get(app.id) ?? empty),
         })),

@@ -1,8 +1,13 @@
 import { StatusChip } from '@/components/StatusChip'
 import { applicationChipStatus } from '@/features/applications/chipStatus'
-import type { CoreState } from '@/features/applications/states'
-import { coreStatusOf } from '@/features/lifecycle/caseStatus'
+import type { ApplicationStatus } from '@/features/lifecycle/caseStatus'
 
-export function ApplicationStatusChip({ state, label }: { state: CoreState; label: string }) {
-  return <StatusChip status={applicationChipStatus(coreStatusOf(state))} label={label} />
+export function ApplicationStatusChip({
+  status,
+  label,
+}: {
+  status: ApplicationStatus
+  label: string
+}) {
+  return <StatusChip status={applicationChipStatus(status)} label={label} />
 }
