@@ -17,5 +17,5 @@ export async function disqualifiedCountOn(
   ref: CaseRef,
   on: CivilDate,
 ): Promise<number> {
-  return (await disqualifiedOn(db, ref, on)).length
+  return new Set((await disqualifiedOn(db, ref, on)).map((d) => d.userId)).size
 }

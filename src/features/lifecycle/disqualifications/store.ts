@@ -38,7 +38,10 @@ export async function recordDisqualification(
         eq(caseDisqualifications.caseKind, input.case.kind),
         eq(caseDisqualifications.caseId, input.case.id),
         eq(caseDisqualifications.userId, input.userId),
-        isNull(caseDisqualifications.withdrawnOn),
+        or(
+          isNull(caseDisqualifications.withdrawnOn),
+          gt(caseDisqualifications.withdrawnOn, input.recordedOn),
+        ),
       ),
     )
   if (open !== undefined) return err('already_disqualified')

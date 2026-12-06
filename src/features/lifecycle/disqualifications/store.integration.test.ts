@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Tx } from '@/db/client'
+import { caseDisqualifications } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { lockClosuresExclusive } from '@/features/officeClosures/closureLock'
@@ -11,6 +12,7 @@ import { blockedOrSettled, holdOpen } from '@/test/lockWait'
 import { staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
 import { err } from '@/types/result'
+import { disqualifiedCountOn } from './checks'
 import { disqualifiedOn, recordDisqualification, withdrawDisqualification } from './store'
 
 const signal = new AbortController().signal
@@ -77,6 +79,39 @@ describe('case disqualifications', () => {
     expect(await record(official, 'Related to the applicant', '2027-04-02')).toEqual(
       err('already_disqualified'),
     )
+  })
+
+  it('refuses a backdated disqualification that overlaps a withdrawn one', async () => {
+    const first = await record(official, 'Owns an abutting lot', '2027-04-10')
+    await withdraw(idOf(first), '2027-04-20')
+    expect(await record(official, 'Related to the applicant', '2027-04-05')).toEqual(
+      err('already_disqualified'),
+    )
+    expect(await disqualifiedCountOn(handle.db, ref, d('2027-04-15'))).toBe(1)
+  })
+
+  it('records a disqualification that starts once an earlier one is withdrawn', async () => {
+    const first = await record(official, 'Owns an abutting lot', '2027-04-10')
+    await withdraw(idOf(first), '2027-04-20')
+    expect(await record(official, 'Related to the applicant', '2027-04-20')).toMatchObject({
+      ok: true,
+    })
+  })
+
+  it('counts a person once when stored intervals overlap', async () => {
+    const values = (on: string) => ({
+      caseKind: ref.kind,
+      caseId: ref.id,
+      userId: official,
+      ground: 'Owns an abutting lot',
+      kind: 'recused' as const,
+      recordedBy: world.staff.userId,
+      recordedOn: on,
+    })
+    await handle.db
+      .insert(caseDisqualifications)
+      .values([values('2027-04-01'), values('2027-04-03')])
+    expect(await disqualifiedCountOn(handle.db, ref, d('2027-04-05'))).toBe(1)
   })
 
   it('refuses a user without application.manage', async () =>
