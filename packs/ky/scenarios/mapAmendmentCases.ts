@@ -45,8 +45,8 @@ export const KY_MAP_AMENDMENT_PLAN = {
 const RECOMMENDED: ScenarioRunOutCase = {
   label: 'map amendment legislative deadline',
   typeKey: 'MA',
-  state: 'under_review',
-  event: 'recommendation_made',
+  state: 'awaiting_legislative_body',
+  event: 'ky.recommendation_made',
   startOn: date('2027-03-15'),
   determinations: [],
   decisionFacts: {},
@@ -62,7 +62,7 @@ export const KY_MA_RUN_OUT_CASES: ScenarioRunOutCase[] = [
   {
     label: 'map amendment court appeal window',
     typeKey: 'MA',
-    state: 'decided',
+    state: 'adopted',
     event: 'final_action_taken',
     startOn: date('2027-05-20'),
     determinations: [],

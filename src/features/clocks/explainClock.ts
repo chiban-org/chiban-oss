@@ -1,9 +1,14 @@
 import type { clockAdjustments, clocks } from '@/db/schema'
 import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
 import type { Sourced } from '@/features/fees/sourced'
+import { loadPack } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
 import { rehearingWords } from '@/features/packs/vocabulary'
 import { type CivilDate, daysBetween } from '@/types/civilDate'
+
+function packEventLabel(key: string): string | undefined {
+  return loadPack().events?.find((e) => e.key === key)?.label
+}
 
 type ClockRow = typeof clocks.$inferSelect
 type AdjustmentRow = typeof clockAdjustments.$inferSelect
@@ -132,6 +137,7 @@ export function explainClock(
     startEvent:
       START_EVENT_LABELS[clock.startEvent] ??
       RECORDED_EVENT_LABELS[clock.startEvent] ??
+      packEventLabel(clock.startEvent) ??
       clock.startEvent,
     startDate: clock.startDate as CivilDate,
     countingMethod: clock.countingMethod,

@@ -18,7 +18,7 @@ const SOURCE_FILE = /\.tsx?$/
 
 const LIFECYCLE_PACKS = [packById('nh'), packById('me'), packById('ky'), XX_LIFECYCLE]
 const ENGINE_WORDS = new Set<string>([...CORE_STATES, ...STATE_CATEGORIES, 'draft'])
-const EXPECTED_OVERLAP: readonly string[] = []
+const EXPECTED_OVERLAP: readonly string[] = ['closed', 'denied', 'withdrawn']
 const STATE_IDENTIFIERS =
   'states?|fromState|toState|from_state|to_state|initial|lifecycleKey|lifecycle_key'
 

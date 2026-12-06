@@ -4,7 +4,6 @@ import type { Db } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
 import { loadGraphNodeRows } from '@/features/appeals/graphNodeRows'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
-import { CORE_STATES, type CoreState } from '@/features/applications/states'
 import { boardMeetingCalendar } from '@/features/boards/calendar'
 import { loadBoardPanel } from '@/features/boards/panelData'
 import { startClocksFor } from '@/features/clocks/startClocks'
@@ -59,12 +58,6 @@ function outcomeOf(outcome: string) {
   return found
 }
 
-function coreStateOf(state: string): CoreState {
-  const found = CORE_STATES.find((s) => s === state)
-  if (found === undefined) throw new AppError(ErrorIds.DB_INVARIANT, `${state} is not a core state`)
-  return found
-}
-
 function decisionFactsOf(c: ScenarioRunOutCase) {
   const { finalReviewBoard, outcome, ...rest } = c.decisionFacts
   return {
@@ -84,7 +77,7 @@ export async function startCase(
   const made = await makeApplication(
     db,
     world,
-    { state: coreStateOf(c.state), receivedDate: c.startOn },
+    { state: c.state, receivedDate: c.startOn },
     atSuiteTime(c.startOn),
     c.typeKey,
   )

@@ -1,33 +1,21 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
-import { boardMeetings, hearings } from '@/db/schema'
+import { boardMeetings, clocks, hearings } from '@/db/schema'
 import { RecipientRoleSchema } from '@/features/abutters/roles'
-import { loadGraphNodeRows } from '@/features/appeals/graphNodeRows'
-import { liveFiredOutcome } from '@/features/applications/firedOutcomes'
-import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
 import { createBoard } from '@/features/boards/boardAdmin'
 import { markComplete } from '@/features/building/completeness'
-import { toGraphNodes } from '@/features/decisions/decisionView'
 import { recordDetermination } from '@/features/determinations/record'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
-import { recordLegislativeAction } from '@/features/mapAmendments/recordLegislativeAction'
-import {
-  recordForwardWithoutRecommendation,
-  recordRecommendation,
-} from '@/features/mapAmendments/recordRecommendation'
-import { recordTransmittal } from '@/features/mapAmendments/transmittal'
 import { recordPropertyLocation } from '@/features/notices/propertyLocation'
-import { getPortalApplicationView } from '@/features/portal/portalView'
 import { clocksDailyJob } from '@/jobs/clocksDaily'
 import { runJob } from '@/jobs/defineJob'
+import { conditionLines, moveCase } from '@/test/mapAmendmentMoves'
 import { issueListWithRecipients, proveEverything, recipient } from '@/test/noticeFixtures'
 import { scheduleMeetings } from '@/test/packBoards'
 import { atSuiteTime } from '@/test/packSuite/clock'
 import type { MapAmendmentPlan } from '@/test/packSuite/mapAmendmentCases'
-import { type PinSection, renderPin } from '@/test/packSuite/pins'
-import { clockRows, stateRows } from '@/test/packSuite/renderApplication'
-import { graphRows } from '@/test/packSuite/renderBoard'
+import { pinAt } from '@/test/packSuite/mapAmendmentPins'
 import { type SuiteWorld, submitScenario } from '@/test/packSuite/world'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -133,21 +121,27 @@ export async function recommendedCase(
   )
   must(
     'recommend',
-    await recordRecommendation(
+    await moveCase(
       db,
       world.staff,
       {
         applicationId: id,
-        result: vote.result,
-        hearingId,
-        votedOn: on,
-        conditions: [...vote.conditions],
-        findings: 'The amendment agrees with the comprehensive plan.',
-        planFinding: 'agrees_with_plan',
-        evidenceSummary: 'Staff report and testimony at the hearing.',
-        votes: { for: 5, against: 2, abstain: 0, members: [] },
+        transitionKey: 'recommend',
+        effectiveOn: on,
+        payload: {
+          outcome: vote.result === 'approve' ? 'approved' : 'approved_with_conditions',
+          motion: 'Motion to recommend.',
+          votes_for: 5,
+          votes_against: 2,
+          votes_abstain: 0,
+          votes_recused: 0,
+          findings: 'The amendment agrees with the comprehensive plan.',
+          plan_finding: 'agrees_with_plan',
+          evidence_summary: 'Staff report and testimony at the hearing.',
+          hearing_id: hearingId,
+          ...(vote.conditions.length === 0 ? {} : { conditions: conditionLines(vote.conditions) }),
+        },
       },
-      signal,
       atSuiteTime(on),
     ),
   )
@@ -157,12 +151,51 @@ export async function recommendedCase(
 export async function transmitted(db: Db, world: SuiteWorld, plan: MapAmendmentPlan, id: string) {
   must(
     'transmit',
-    await recordTransmittal(
+    await moveCase(
       db,
       world.staff,
-      { applicationId: id, transmittedOn: plan.transmittedOn },
-      signal,
+      {
+        applicationId: id,
+        transitionKey: 'transmit',
+        effectiveOn: plan.transmittedOn,
+        payload: { recipient: plan.legislativeBody.name },
+      },
       atSuiteTime(plan.transmittedOn),
+    ),
+  )
+}
+
+export async function councilAdopts(
+  db: Db,
+  world: SuiteWorld,
+  plan: MapAmendmentPlan,
+  id: string,
+  votedOn: CivilDate,
+) {
+  must(
+    'council action',
+    await moveCase(
+      db,
+      world.staff,
+      {
+        applicationId: id,
+        transitionKey: 'final_action',
+        effectiveOn: votedOn,
+        payload: {
+          outcome: 'approved_with_conditions',
+          motion: 'Motion to act.',
+          votes_for: 5,
+          votes_against: 2,
+          votes_abstain: 0,
+          votes_recused: 0,
+          findings: '',
+          plan_finding: 'agrees_with_plan',
+          conditions: conditionLines([plan.condition]),
+          body_size: 7,
+          basis: 'adopted_recommendation',
+        },
+      },
+      atSuiteTime(votedOn),
     ),
   )
 }
@@ -177,35 +210,18 @@ export async function commissionMeeting(db: Db, world: SuiteWorld, on: CivilDate
   return meeting.id
 }
 
+async function commissionDue(db: Db, applicationId: string): Promise<CivilDate> {
+  const [clock] = await db
+    .select({ due: clocks.currentDue })
+    .from(clocks)
+    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, 'ky.ma.commission')))
+  if (clock === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'no commission clock')
+  return clock.due as CivilDate
+}
+
 export async function runDaily(db: Db, today: CivilDate): Promise<void> {
   atSuiteTime(today)
   must('daily job', await runJob(db, clocksDailyJob, { today }, signal))
-}
-
-async function firedRows(db: Db, id: string): Promise<(string | null)[][]> {
-  const fired = await liveFiredOutcome(db, id)
-  if (fired === null) return [['none']]
-  return [
-    ['Result', fired.result],
-    ['Due', fired.dueOn],
-    ['Fired', fired.firedOn],
-    ['Legal date', fired.legalEffectiveOn],
-  ]
-}
-
-async function pinAt(db: Db, world: SuiteWorld, id: string, today: CivilDate): Promise<string> {
-  const now = atSuiteTime(today)
-  const staff = await getStaffApplicationView(db, world.staff, id, now, signal)
-  if (staff === null) throw new AppError(ErrorIds.DB_INVARIANT, 'no staff view for the case')
-  const portal = await getPortalApplicationView(db, world.applicant, id, signal, now)
-  const nodes = await toGraphNodes(db, await loadGraphNodeRows(db, id), signal)
-  const sections: PinSection[] = [
-    { title: 'Clocks', rows: clockRows(staff.clocks) },
-    { title: 'State', rows: stateRows(staff, portal.ok ? portal.value : null) },
-    { title: 'Appeal graph', rows: nodes.length === 0 ? [['none']] : graphRows(nodes) },
-    { title: 'Outcome by operation of law', rows: await firedRows(db, id), ordered: true },
-  ]
-  return renderPin(sections)
 }
 
 export async function mapAmendmentPins(
@@ -220,39 +236,24 @@ export async function mapAmendmentPins(
   const forwarded = await completedCase(db, world, plan)
   must(
     'forward',
-    await recordForwardWithoutRecommendation(
+    await moveCase(
       db,
       world.staff,
-      { applicationId: forwarded },
-      signal,
+      {
+        applicationId: forwarded,
+        transitionKey: 'forward',
+        effectiveOn: await commissionDue(db, forwarded),
+        payload: {},
+      },
       atSuiteTime(plan.forwarded.forwardedOn),
     ),
   )
   await transmitted(db, world, plan, adopted)
   await transmitted(db, world, plan, byLaw)
-  const { votedOn } = plan.adopted
-  must(
-    'council action',
-    await recordLegislativeAction(
-      db,
-      world.staff,
-      {
-        applicationId: adopted,
-        votedOn,
-        result: 'adopted_with_conditions',
-        path: 'adopted_recommendation',
-        conditions: [plan.condition],
-        findings: '',
-        planFinding: 'agrees_with_plan',
-        votesYes: 5,
-        votesNo: 2,
-        bodySize: 7,
-      },
-      signal,
-      atSuiteTime(votedOn),
-    ),
-  )
-  const pins = [{ label: plan.adopted.label, text: await pinAt(db, world, adopted, votedOn) }]
+  await councilAdopts(db, world, plan, adopted, plan.adopted.votedOn)
+  const pins = [
+    { label: plan.adopted.label, text: await pinAt(db, world, adopted, plan.adopted.votedOn) },
+  ]
   await runDaily(db, plan.finalByLaw.dailyRunOn)
   pins.push({
     label: plan.finalByLaw.label,

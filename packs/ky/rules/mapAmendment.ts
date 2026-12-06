@@ -1,4 +1,5 @@
-import type { ClockRule, FactCondition, OperationOfLawConsequence } from '@/features/packs/schema'
+import type { ClockRule, FactCondition } from '@/features/packs/schema'
+import { KY_MA_EVENTS } from '../events'
 import { KY_STATUTE_IDS, krs } from '../urls'
 
 const KRS_100_211 = krs(KY_STATUTE_IDS.krs100211)
@@ -20,13 +21,6 @@ const commissionDays = (days: string): FactCondition => ({
   option: 'commission_recommendation_days',
   is: days,
 })
-
-const RECOMMENDATION_FINAL: Omit<OperationOfLawConsequence, 'text' | 'satisfiedBy'> = {
-  kind: 'by_operation_of_law',
-  trigger: 'automatic',
-  result: 'recommendation_final',
-  showsOutcomeAndAppeal: true,
-}
 
 function clock(
   shape: Pick<ClockRule, 'key' | 'label' | 'citation' | 'startEvent' | 'consequence'> &
@@ -73,32 +67,33 @@ export const KY_MA_CLOCKS: ClockRule[] = [
     waivable: true,
     waiverConsent: 'applicant_written',
     allowedAdjustments: ['waiver'],
-    satisfiedByRecommendation: true,
+    satisfiedBy: [KY_MA_EVENTS.recommendationVoted, KY_MA_EVENTS.tieVote],
     onlyWhen: REGIME_211,
   }),
   clock({
     key: 'ky.ma.tie',
     label: 'Planning commission tie deadline',
     citation: { label: 'KRS 100.211(2)(g)', url: KRS_100_211 },
-    startEvent: 'commission_tie_vote',
+    startEvent: KY_MA_EVENTS.tieVote,
     days: 30,
     consequence: {
       kind: 'none_stated',
       text: 'If the planning commission does not break the tie within 30 days, the application goes to the legislative body without a recommendation.',
     },
     allowedAdjustments: [],
-    satisfiedByRecommendation: true,
+    satisfiedBy: [KY_MA_EVENTS.recommendationVoted],
     onlyWhen: REGIME_211,
   }),
   clock({
     key: 'ky.ma.legislative',
     label: 'Legislative body action deadline',
     citation: { label: 'KRS 100.211(2)(h), (i), (8), 100.347(5)', url: KRS_100_211 },
-    startEvent: 'recommendation_made',
+    startEvent: KY_MA_EVENTS.recommendationMade,
+    satisfiedBy: ['final_action_taken'],
     days: 90,
+    letterText: { open: 'The legislative body must take final action by {due}.' },
     consequence: {
-      ...RECOMMENDATION_FINAL,
-      satisfiedBy: 'decision',
+      kind: 'lifecycle_outcome',
       text: "If the legislative body does not act within 90 days, the planning commission's recommendation becomes final action by operation of law. The deemed final action date is the 90th day itself, even when the last day to act moves to the next business day (Thomas v. Cynthiana-Harrison County-Berry Joint Planning Commission, Ky. App. 2008, unpublished).",
     },
     extension: {
@@ -112,12 +107,17 @@ export const KY_MA_CLOCKS: ClockRule[] = [
     key: 'ky.ma.review_window',
     label: 'Time to ask the legislative body to review the recommendation',
     citation: { label: 'KRS 100.2111(4), 100.347(5)', url: KRS_100_2111 },
-    startEvent: 'recommendation_made',
+    startEvent: KY_MA_EVENTS.recommendationMade,
+    satisfiedBy: [KY_MA_EVENTS.reviewRequested],
     days: 21,
     whose: 'third_party',
+    letterText: {
+      open: 'The recommendation becomes final unless review by the legislative body is asked for by {due}.',
+      lapsed:
+        'The recommendation became final because review by the legislative body was not asked for by {due}.',
+    },
     consequence: {
-      ...RECOMMENDATION_FINAL,
-      satisfiedBy: 'legislative_review_request',
+      kind: 'lifecycle_outcome',
       text: "If no one asks the legislative body to review the recommendation within 21 days, the planning commission's recommendation becomes final action. No court has settled whether the court appeal window runs from the commission's vote or from day 21; Chiban shows the earlier date, the vote.",
     },
     allowedAdjustments: [],
@@ -127,13 +127,14 @@ export const KY_MA_CLOCKS: ClockRule[] = [
     key: 'ky.ma.post_request_deadline',
     label: 'Legislative body deadline after a review request',
     citation: { label: 'KRS 100.2111', url: KRS_100_2111 },
-    startEvent: 'legislative_review_requested',
+    startEvent: KY_MA_EVENTS.reviewRequested,
+    anchorEvent: KY_MA_EVENTS.recommendationMade,
+    satisfiedBy: ['final_action_taken'],
     days: 90,
     consequence: {
       kind: 'none_stated',
       text: "KRS 100.2111 sets no deadline for the legislative body after a review request; this deadline comes from the city or county's ordinance.",
     },
-    satisfiedByDecision: true,
     onlyWhen: [
       REGIME_2111,
       { fact: 'localOption', option: 'map_amendment_post_request_deadline', is: true },

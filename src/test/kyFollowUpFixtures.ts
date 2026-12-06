@@ -6,9 +6,10 @@ import type { Db } from '@/db/client'
 import { clocks, type DecisionCondition, feeAssessments } from '@/db/schema'
 import { followUpRuleKeys } from '@/features/clocks/followUpKeys'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
+import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import type { LegislativeResult } from '@/features/mapAmendments/recommendationTypes'
-import { recordLegislativeAction } from '@/features/mapAmendments/recordLegislativeAction'
 import { saveAndPublish } from '@/test/configFixtures'
+import { conditionLines, moveCase } from '@/test/mapAmendmentMoves'
 import { atSuiteTime } from '@/test/packSuite/clock'
 import type { MapAmendmentPlan } from '@/test/packSuite/mapAmendmentCases'
 import {
@@ -65,27 +66,41 @@ interface CouncilVote {
   enteredOn?: CivilDate
 }
 
+const OUTCOME_OF: Readonly<Record<LegislativeResult, string>> = {
+  adopted: 'approved',
+  adopted_with_conditions: 'approved_with_conditions',
+  denied: 'denied',
+}
+
 async function councilActs(applicationId: string, vote: CouncilVote): Promise<void> {
   const { db, world } = context()
   const adopting = vote.result !== 'denied'
+  const row = await loadCaseRow(db, { kind: 'application', id: applicationId })
+  const fired = row?.state === 'final_by_law' || row?.state === 'denied_by_law'
+  const conditions = (vote.conditions ?? []).map(condition)
   must(
     'council action',
-    await recordLegislativeAction(
+    await moveCase(
       db,
       world.staff,
       {
         applicationId,
-        votedOn: vote.votedOn,
-        result: vote.result,
-        path: adopting ? 'adopted_recommendation' : 'commission_record',
-        conditions: (vote.conditions ?? []).map(condition),
-        findings: adopting ? '' : 'The amendment does not agree with the comprehensive plan.',
-        planFinding: adopting ? 'agrees_with_plan' : null,
-        votesYes: 5,
-        votesNo: 2,
-        bodySize: 7,
+        transitionKey: fired ? 'final_action_late' : 'final_action',
+        effectiveOn: vote.votedOn,
+        payload: {
+          outcome: OUTCOME_OF[vote.result],
+          motion: 'Motion to act.',
+          votes_for: 5,
+          votes_against: 2,
+          votes_abstain: 0,
+          votes_recused: 0,
+          body_size: 7,
+          basis: adopting ? 'adopted_recommendation' : 'commission_record',
+          findings: adopting ? '' : 'The amendment does not agree with the comprehensive plan.',
+          ...(adopting ? { plan_finding: 'agrees_with_plan' } : {}),
+          ...(conditions.length === 0 ? {} : { conditions: conditionLines(conditions) }),
+        },
       },
-      signal,
       atSuiteTime(vote.enteredOn ?? vote.votedOn),
     ),
   )

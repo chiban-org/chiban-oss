@@ -3,9 +3,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { recordFollowUpFiling } from '@/features/followUps/filings'
 import { loadFollowUpsPanel } from '@/features/followUps/panelData'
 import { restrictionFeeRefundDue } from '@/features/followUps/refundDue'
+import { blockedMoves } from '@/features/lifecycle/blockedMoves'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { moveApplication } from '@/test/followUpFixtures'
 import {
   adopted,
   adoptedWithConditions,
@@ -14,6 +14,7 @@ import {
   lateLegislativeAction,
   setupKyFollowUps,
 } from '@/test/kyFollowUpFixtures'
+import { moveCase } from '@/test/mapAmendmentMoves'
 import { applicationDocument, applicationRow } from '@/test/mapAmendmentSteps'
 import { atSuiteTime, useSuiteClock } from '@/test/packSuite/clock'
 import { runDaily } from '@/test/packSuite/mapAmendments'
@@ -97,22 +98,30 @@ describe('Kentucky follow-ups after a map amendment', () => {
 
   it('an adopted map amendment cannot close while its follow-ups are running', async () => {
     const id = await adoptedWithConditions({ votedOn: d('2027-05-03') })
-    await expect(
-      moveApplication(handle.db, world.staff, {
-        applicationId: id,
-        to: 'closed',
-        onDate: d('2027-05-04'),
-      }),
-    ).rejects.toThrow(
-      /closure\.requirement_met.*Open deadlines remain:.*File the land use restriction certificate with the county clerk/,
+    const closed = await moveCase(handle.db, world.staff, {
+      applicationId: id,
+      transitionKey: 'close',
+      effectiveOn: d('2027-05-04'),
+      payload: {},
+    })
+    expect(closed.ok ? null : closed.error).toBe('condition_unmet')
+    const blocked = await blockedMoves(
+      handle.db,
+      { kind: 'application', id },
+      world.staff,
+      signal,
+      atSuiteTime(d('2027-05-04')),
     )
-    expect((await applicationRow(handle.db, id)).state).toBe('decided')
+    expect(blocked.find((m) => m.transitionKey === 'close')?.reasons.join(' ')).toMatch(
+      /Open deadlines remain:.*File the land use restriction certificate with the county clerk/,
+    )
+    expect((await applicationRow(handle.db, id)).state).toBe('adopted')
     expect((await followUpClocks(id)).map((c) => c.status)).toEqual(['running', 'running'])
   })
 
   it('a follow-up on an adopted map amendment goes overdue and still takes a late filing', async () => {
     const id = await adoptedWithConditions({ votedOn: d('2027-05-03') })
-    expect((await applicationRow(handle.db, id)).state).toBe('decided')
+    expect((await applicationRow(handle.db, id)).state).toBe('adopted')
     await runDaily(handle.db, d('2027-06-10'))
     expect((await followUpClocks(id)).map((c) => c.status)).toEqual(['overdue', 'overdue'])
     const documentId = await applicationDocument(handle.db, id, 'Recorded certificate')

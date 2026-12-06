@@ -4,6 +4,9 @@ import { KY_BOARD_TYPES } from '@packs/ky/boardSchema'
 import { KY_CLASSIFICATIONS } from '@packs/ky/classifications'
 import { KY_CODE_EDITIONS } from '@packs/ky/codeEditions'
 import { KY_DETERMINATIONS } from '@packs/ky/determinations'
+import { KY_PACK_EVENTS } from '@packs/ky/events'
+import { KY_LIFECYCLE_ROLES, KY_LINK_KINDS } from '@packs/ky/lifecycleRoles'
+import { KY_MAP_AMENDMENT_LIFECYCLE } from '@packs/ky/lifecycles/mapAmendment'
 import { KY_LOCAL_OPTIONS } from '@packs/ky/localOptions'
 import { KY_RECORD_SERIES, KY_RECORD_SERIES_DEFAULTS } from '@packs/ky/recordSeries'
 import { KY_ROLES } from '@packs/ky/roles'
@@ -47,4 +50,8 @@ export const KY_PACK_MANIFEST: PackManifest = {
   determinations: KY_DETERMINATIONS,
   agencyRecipients: KY_AGENCY_RECIPIENTS,
   boardTypes: KY_BOARD_TYPES,
+  lifecycles: [KY_MAP_AMENDMENT_LIFECYCLE],
+  lifecycleRoles: KY_LIFECYCLE_ROLES,
+  events: KY_PACK_EVENTS,
+  linkKinds: KY_LINK_KINDS,
 }

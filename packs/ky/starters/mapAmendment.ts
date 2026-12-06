@@ -12,11 +12,16 @@ const TEMPLATES = KY_MAP_AMENDMENT_TEMPLATES
 const WORKFLOW: ApplicationTypeBody['workflow'] = {
   allowsDirectIssue: false,
   substeps: [
-    { state: 'under_review', key: 'hearing', label: 'Hearing' },
-    { state: 'under_review', key: 'tie', label: 'Tie vote' },
-    { state: 'under_review', key: 'recommended', label: 'Recommended' },
-    { state: 'under_review', key: 'with_legislative_body', label: 'With the legislative body' },
-    { state: 'decided', key: 'adopted', label: 'Adopted' },
+    { state: 'commission_review', key: 'hearing', label: 'Hearing', onEntry: true },
+    { state: 'tied', key: 'tie', label: 'Tie vote', onEntry: true },
+    { state: 'awaiting_legislative_body', key: 'recommended', label: 'Recommended', onEntry: true },
+    {
+      state: 'with_legislative_body',
+      key: 'with_legislative_body',
+      label: 'With the legislative body',
+      onEntry: true,
+    },
+    { state: 'adopted', key: 'adopted', label: 'Adopted', onEntry: true },
   ],
   closesOn: 'final_action',
 }

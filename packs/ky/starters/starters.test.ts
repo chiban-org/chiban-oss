@@ -225,4 +225,16 @@ describe('Kentucky starters', () => {
       /\bRSA\b|MRSA|\bZBA\b|[Ss]electmen|Right-to-Know|New Hampshire|Maine/,
     )
   })
+
+  it('keys the map amendment substeps to the lifecycle states, each set on entry', () => {
+    expect(
+      starter('MA').applicationType.workflow.substeps.map((s) => [s.state, s.key, s.onEntry]),
+    ).toEqual([
+      ['commission_review', 'hearing', true],
+      ['tied', 'tie', true],
+      ['awaiting_legislative_body', 'recommended', true],
+      ['with_legislative_body', 'with_legislative_body', true],
+      ['adopted', 'adopted', true],
+    ])
+  })
 })

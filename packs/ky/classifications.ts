@@ -2,6 +2,7 @@ import type { RecipientRole } from '@/features/abutters/roles'
 import type { ProceedingClassification } from '@/features/packs/schema'
 import { KY_APPEAL_RIGHTS } from './appealRights'
 import { KY_ADJOINS_OTHER_JURISDICTION, KY_STATE_PLAN_REVIEW } from './determinations'
+import { KY_MA_LIFECYCLE_KEY } from './lifecycles/mapAmendment'
 import {
   KY_PERMIT_REVIEW_KEYS,
   KY_RESTRICTION_CLASSIFICATIONS,
@@ -204,6 +205,7 @@ export const KY_CLASSIFICATIONS: ProceedingClassification[] = [
       citation: { label: 'KRS 100.213(2)', url: krs(KY_STATUTE_IDS.krs100213) },
     },
     appealRights: KY_APPEAL_RIGHTS.legislative,
+    lifecycleKey: KY_MA_LIFECYCLE_KEY,
   },
   plat(
     'ky.plat_preliminary',

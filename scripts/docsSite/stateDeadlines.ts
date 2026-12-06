@@ -69,6 +69,21 @@ const START_EVENTS: Record<StartEvent, string> = {
   review_hearing_scheduled: 'the review hearing',
 }
 
+const PACK_EVENT_PHRASES = new Map<string, string>([
+  ['review_requested', 'review by the legislative body is asked for'],
+])
+
+function startEventText(event: string): string {
+  const phrases = new Map<string, string>(Object.entries(START_EVENTS))
+  const local = event.slice(event.indexOf('.') + 1)
+  const labelled = activePack()
+    .manifest.events?.find((e) => e.key === event)
+    ?.label.toLowerCase()
+  return (
+    phrases.get(event) ?? phrases.get(local) ?? PACK_EVENT_PHRASES.get(local) ?? labelled ?? event
+  )
+}
+
 const WHOSE: Record<ClockRule['whose'], string> = {
   official: 'Town staff',
   board: 'The board',
@@ -170,7 +185,7 @@ function townSettingDefault(key: string): string {
 
 function lengthText(rule: ClockRule): string {
   const length: ClockLength = rule.length
-  const anchor = `${rule.direction} ${START_EVENTS[rule.startEvent]}`
+  const anchor = `${rule.direction} ${startEventText(rule.startEvent)}`
   if (length.unit === 'stated_date') return 'The date the town gave in its written statement.'
   if ('fromSetting' in length) return `${townSettingDefault(length.fromSetting)}, ${anchor}.`
   if ('cases' in length) {
