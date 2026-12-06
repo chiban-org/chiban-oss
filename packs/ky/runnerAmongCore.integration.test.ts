@@ -91,6 +91,12 @@ async function surfacesFor(id: string) {
   }
 }
 
+function undefinedPaths(value: unknown, path = 'surface'): string[] {
+  if (value === undefined) return [path]
+  if (value === null || typeof value !== 'object') return []
+  return Object.entries(value).flatMap(([key, inner]) => undefinedPaths(inner, `${path}.${key}`))
+}
+
 describe('a map amendment on the runner among core cases, in the queue, search and activity', () => {
   it('lists the map amendment in the queue with its lifecycle label', async () => {
     const rows = await queue()
@@ -127,9 +133,10 @@ describe('a map amendment on the runner among core cases, in the queue, search a
   })
 
   it('shows no raw key on any of these surfaces', async () => {
-    const text = JSON.stringify(await surfacesFor(ma))
+    const surfaces = await surfacesFor(ma)
+    const text = JSON.stringify(surfaces)
     expect(text).not.toContain('awaiting_legislative_body')
-    expect(text).not.toContain('undefined')
+    expect(undefinedPaths(surfaces)).toEqual([])
   })
 
   it('words a runner move in the activity feed with the lifecycle state label', async () => {

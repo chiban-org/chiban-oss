@@ -270,7 +270,11 @@ describe('recording a move through the generic action', () => {
       { voted_on: '2027-03-21' },
       at('2027-03-21'),
     )
-    expect(refused).toMatchObject({ ok: false, fieldErrors: expect.any(Object) })
+    expect(refused).toEqual({
+      ok: false,
+      error: 'Enter outcome.',
+      fieldErrors: { outcome: 'Enter outcome.' },
+    })
   })
 
   it('records the property location and a court ruling through their forms', async () => {
