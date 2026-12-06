@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import { applications, configVersions } from '@/db/schema'
 import { loadLateAppealWarning } from '@/features/applications/appealTimeliness'
 import { loadApplicationContext } from '@/features/applications/context'
@@ -105,7 +106,7 @@ async function withAppealedDecisionOn(date: string) {
 describe('reads of a setting scoped to the case type', () => {
   it('leads a meeting notice by the value for the case type', async () => {
     const rule = ruleByKey(loadPack(), XX_BP_MEETING_REVIEW_KEY)
-    if (rule.kind !== 'clock') throw new TypeError('not a clock')
+    if (rule.kind !== 'clock') throw new AppError(ErrorIds.DB_INVARIANT, 'not a clock')
     const facts = { classification: null, dwellingUnits: null, afterTheFact: false }
     expect(
       await effectiveNoticeLeadDays(handle.db, rule, facts, loadPack(), signal, applicationId),
