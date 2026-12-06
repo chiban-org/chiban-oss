@@ -47,6 +47,15 @@ export function directIssueSwitchOf(lifecycle: Lifecycle): string | null {
   return found?.requiresSwitch ?? null
 }
 
+export function issuesDirectlyOn(
+  switches: Readonly<Record<string, boolean>> | undefined,
+  lifecycle: Lifecycle | null,
+  switchDefaults: Readonly<Record<string, boolean>>,
+): boolean {
+  const key = lifecycle === null ? null : directIssueSwitchOf(lifecycle)
+  return key !== null && (switches?.[key] ?? switchDefaults[key]) === true
+}
+
 export function switchDefaultsOf(pack: {
   switches?: readonly { key: string; default: boolean }[] | undefined
 }): Record<string, boolean> {

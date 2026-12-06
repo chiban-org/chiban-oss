@@ -44,6 +44,7 @@ import type { ClockRule } from '@/features/packs/schema'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { hasFullRecordAccess } from '@/features/projects/access'
 import { townToday } from '@/features/town/today'
+import { caseIssuesDirectly } from '@/features/workflow/directIssue'
 import type { CivilDate } from '@/types/civilDate'
 import { type ClockView, clockExplanations } from './clockExplanations'
 import { type DecisionNoticeView, loadDecisionNotice } from './decisionNoticeView'
@@ -195,7 +196,7 @@ export async function getStaffApplicationView(
     heldParcel,
     gates,
     gatesAhead,
-    allowsDirectIssue: app.typeBody.workflow.allowsDirectIssue,
+    allowsDirectIssue: caseIssuesDirectly(app),
     conditionLibrary: library,
     classification: app.typeBody.classification ?? null,
     isBuildingPermit: isBuildingPermit(app.typeBody.classification),

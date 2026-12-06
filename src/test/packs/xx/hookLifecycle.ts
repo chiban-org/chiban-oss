@@ -86,6 +86,7 @@ export const XX_HOOK_TRANSITIONS: LifecycleTransition[] = [
     to: 'withdrawn',
     action: { type: 'staff_action' },
     actors: ['official', 'applicant'],
+    purpose: 'withdraw',
   },
   {
     key: 'by_law_grant',

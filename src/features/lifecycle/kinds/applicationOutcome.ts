@@ -15,9 +15,7 @@ import { applicationMoveInput } from './applicationPayloads'
 import type { RecordedMove } from './registry'
 
 function endsApplication(move: RecordedMove): boolean {
-  const purpose = move.transition.purpose
-  if (purpose !== undefined) return purpose === 'withdraw'
-  return move.transition.actors.some((a) => a === 'applicant' || a === 'official')
+  return move.transition.purpose === 'withdraw'
 }
 
 export async function recordOutcome(

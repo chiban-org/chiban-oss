@@ -9,6 +9,7 @@ import type { FormBody } from '@/features/forms/formSchema'
 import type { FieldValue } from '@/features/forms/validateSubmission'
 import { activeParties, currentContractor } from '@/features/permits/correction/contractor'
 import { isCorrectablePermit, mayCorrectPermits } from '@/features/permits/correction/policy'
+import { caseIssuesDirectly } from '@/features/workflow/directIssue'
 
 export interface CorrectionFormData {
   applicationId: string
@@ -68,7 +69,7 @@ export async function loadCorrectionForm(
     otherParties: parties
       .filter((p) => p.id !== contractor?.id)
       .map((p) => ({ id: p.id, label: `${p.name} (${ROLE_LABELS[p.role]})` })),
-    amendedHref: app.typeBody.workflow.allowsDirectIssue
+    amendedHref: caseIssuesDirectly(app)
       ? `/staff/counter?parcel=${project?.parcelId ?? ''}&type=${encodeURIComponent(app.typeBody.key)}`
       : null,
   }

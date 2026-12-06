@@ -41,6 +41,7 @@ import { applicantMayWithdraw, ENDING_ROLES } from '@/features/portal/endApplica
 import { portalStateLabel } from '@/features/portal/portalStateLabel'
 import { hasFullRecordAccess, isActiveParty } from '@/features/projects/access'
 import { townToday } from '@/features/town/today'
+import { caseIssuesDirectly } from '@/features/workflow/directIssue'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import { isUuid } from '@/utils/uuid'
@@ -103,7 +104,7 @@ function recordFacts(
     rowVersion: app.rowVersion,
     substep: app.substep,
     board: boardKindOf(app.typeBody.classification) !== null,
-    allowsDirectIssue: app.typeBody.workflow.allowsDirectIssue,
+    allowsDirectIssue: caseIssuesDirectly(app),
     completeness: completenessStepFor(app.typeBody.classification) !== null,
     receivedDate: app.receivedDate,
     completedDate: app.completedDate,

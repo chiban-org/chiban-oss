@@ -15,6 +15,7 @@ import type { RuleChoiceGroups } from '@/features/config/ruleChoices'
 import { TOWN_RULE_BOUNDS } from '@/features/config/townRuleBounds'
 import type { FormBuilderData } from '@/features/forms/formReferences'
 import type { FormField } from '@/features/forms/formSchema'
+import { lifecycleForClassification } from '@/features/lifecycle/pinnedLifecycle'
 import { type LocalOptionField, localOptionEditorModel } from '@/features/localOptions/editorModel'
 import { loadPack } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
@@ -23,6 +24,7 @@ import { policyText, ruleSummary } from '@/features/packs/ruleSummary'
 import type { AgencyScope, BoardKind, ClockRule, PackRule } from '@/features/packs/schema'
 import type { TemplateBuilderData } from '@/features/templates/builderData'
 import { MERGE_FIELDS } from '@/features/templates/mergeFields'
+import { directIssueSwitchOf, switchDefaultsOf } from '@/features/workflow/lifecycleSwitches'
 import { lowerFirst, words } from '@/lib/words'
 
 export interface EditorBoard {
@@ -57,6 +59,15 @@ export function editorAgencies(): EditorAgency[] {
   }))
 }
 
+function directIssueSwitchFor(
+  pack: ReturnType<typeof loadPack>,
+  classificationKey: string,
+): { key: string; default: boolean } | null {
+  const lifecycle = lifecycleForClassification(pack, classificationKey)
+  const key = lifecycle === null ? null : directIssueSwitchOf(lifecycle)
+  return key === null ? null : { key, default: switchDefaultsOf(pack)[key] === true }
+}
+
 export interface EditorContext {
   packRules: { key: string; label: string }[]
   classifications: {
@@ -64,6 +75,7 @@ export interface EditorContext {
     label: string
     mandatoryRuleKeys: string[]
     boardKind: string | null
+    directIssueSwitch?: { key: string; default: boolean } | null
   }[]
   mergeFields: string[]
   localOptions?: LocalOptionField[]
@@ -212,6 +224,7 @@ export function editorContext(
       label: c.label,
       mandatoryRuleKeys: c.mandatoryRuleKeys,
       boardKind: c.boardKind ?? null,
+      directIssueSwitch: directIssueSwitchFor(pack, c.key),
     })),
     mergeFields: [...MERGE_FIELDS],
     localOptions: localOptionEditorModel(activePack().manifest.localOptions),

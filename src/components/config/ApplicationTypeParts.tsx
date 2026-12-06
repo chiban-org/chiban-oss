@@ -84,7 +84,12 @@ export function WorkflowSummary({
   body: ApplicationTypeBody
   errors: FieldErrors
 }) {
-  const { substeps, closesOn, allowsDirectIssue } = body.workflow
+  const { substeps, closesOn, switches } = body.workflow
+  const directIssue = useEditorContext().classifications.find(
+    (c) => c.key === body.classification,
+  )?.directIssueSwitch
+  const issuesAtCounter =
+    directIssue != null && (switches?.[directIssue.key] ?? directIssue.default)
   const states = [...new Set(substeps.map((s) => s.state))]
   return (
     <FieldGroup name="workflow" label="Workflow" errors={errors}>
@@ -105,7 +110,7 @@ export function WorkflowSummary({
         </ul>
       )}
       <p className="m-0 mt-2 text-sm">
-        {`Closes ${CLOSES_TEXT[closesOn]}.${allowsDirectIssue ? ' Staff may issue it at the counter.' : ''}`}
+        {`Closes ${CLOSES_TEXT[closesOn]}.${issuesAtCounter ? ' Staff may issue it at the counter.' : ''}`}
       </p>
       <p className="m-0 mt-2 text-sm">
         <Link href={`/staff/settings/workflow/${encodeURIComponent(body.key)}`}>
