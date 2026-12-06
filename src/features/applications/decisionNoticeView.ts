@@ -5,6 +5,7 @@ import type { ApplicationContext } from '@/features/applications/context'
 import { type ShownOutcome, shownOutcomeOf } from '@/features/applications/firedOutcomes'
 import { operationOfLawEffects } from '@/features/clocks/operationOfLawRule'
 import { effectiveBindings } from '@/features/config/bindings'
+import { noticeClockKeys } from '@/features/lifecycle/readers/byLawClocks'
 import { loadPack } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -40,8 +41,11 @@ export async function loadDecisionNotice(
 ): Promise<DecisionNoticeView | null> {
   const pack = loadPack()
   const bound = new Set(effectiveBindings(app.typeBody, pack))
+  const pinned = app.lifecycleKey !== null ? new Set(noticeClockKeys(pack)) : new Set<string>()
   const rule = pack.rules.find(
-    (r) => bound.has(r.key) && operationOfLawEffects(r)?.metByDecisionNotice === true,
+    (r) =>
+      bound.has(r.key) &&
+      (pinned.has(r.key) || operationOfLawEffects(r)?.metByDecisionNotice === true),
   )
   const shown = await shownOutcomeOf(db, app.id)
   if (rule === undefined) {

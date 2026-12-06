@@ -250,7 +250,7 @@ export const PackManifestSchema = z
       ...citationIssues(m.rules, m.boardTypes, m.localOptions),
       ...penaltyRoleIssues(m.roles, m.rules),
       ...localOptionManifestIssues(m),
-      ...operationOfLawIssues(m.rules),
+      ...operationOfLawIssues(m.rules, m.lifecycles ?? []),
       ...mapAmendmentIssues(m.rules),
       ...contractReferenceIssues(m),
       ...lifecycleIssues(m),

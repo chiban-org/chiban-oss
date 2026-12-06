@@ -1,8 +1,29 @@
+import type { Lifecycle } from './lifecycle'
 import type { PackRule } from './manifest'
 
-export function operationOfLawIssues(rules: PackRule[]): string[] {
+function namedByLifecycles(lifecycles: readonly Lifecycle[]): Set<string> {
+  return new Set(
+    lifecycles.flatMap((l) =>
+      l.transitions.flatMap((t) => [
+        ...(t.operationOfLaw === undefined ? [] : [t.operationOfLaw.clock]),
+        ...(t.action.type === 'review_request' && typeof t.action.clock === 'string'
+          ? [t.action.clock]
+          : []),
+      ]),
+    ),
+  )
+}
+
+export function operationOfLawIssues(
+  rules: PackRule[],
+  lifecycles: readonly Lifecycle[] = [],
+): string[] {
+  const named = namedByLifecycles(lifecycles)
   return rules.flatMap((r) => {
     if (r.kind !== 'clock' || r.consequence.kind !== 'by_operation_of_law') return []
+    if (named.has(r.key)) {
+      return [`clock ${r.key}: by_operation_of_law is refused on a clock a lifecycle names`]
+    }
     const { trigger, result, satisfiedBy, showsOutcomeAndAppeal } = r.consequence
     const prefix = `clock ${r.key}: by_operation_of_law with trigger ${trigger}`
     const issues: string[] = []

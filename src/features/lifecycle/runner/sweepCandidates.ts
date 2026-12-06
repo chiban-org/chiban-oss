@@ -29,6 +29,7 @@ export async function firesPinnedLifecycleOutcome(db: DbOrTx, clock: ClockRow): 
 export async function lifecycleCandidates(
   tx: Tx,
   today: CivilDate,
+  only?: CaseRef,
 ): Promise<{ clock: ClockRow; ref: CaseRef }[]> {
   const rows = await tx
     .select({ clock: clocks })
@@ -40,6 +41,7 @@ export async function lifecycleCandidates(
         inArray(clocks.status, ['running', 'overdue']),
         lt(clocks.currentDue, today),
         isNotNull(applications.lifecycleKey),
+        ...(only === undefined ? [] : [eq(clocks.caseId, only.id)]),
       ),
     )
     .orderBy(asc(clocks.createdAt), asc(clocks.id))
@@ -77,6 +79,8 @@ export function certifiedRequest(
     null,
   )
   if (latest === null) return null
-  const status = (latest.payload as Record<string, unknown>).status
-  return status === 'certified' ? requestedOnOf(latest) : null
+  const payload = latest.payload as Record<string, unknown>
+  if (payload.status !== 'certified') return null
+  const decidedOn = payload.decided_on
+  return typeof decidedOn === 'string' ? (decidedOn as CivilDate) : requestedOnOf(latest)
 }

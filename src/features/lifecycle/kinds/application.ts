@@ -88,7 +88,10 @@ function rowPatch(move: RecordedMove, app: ApplicationContext) {
   const category = move.toCategory
   patch.substep = substepOnEntry(app.typeBody.workflow.substeps, move.toState)
   if (category === 'decided' || category === 'closed_denied') {
-    patch.decidedOn = move.byLaw ? (move.firedOn ?? move.effectiveOn) : move.effectiveOn
+    patch.decidedOn =
+      move.byLaw && move.transition.operationOfLaw?.trigger !== 'on_request_after_elapse'
+        ? (move.firedOn ?? move.effectiveOn)
+        : move.effectiveOn
   }
   patch.closureReason = closureReasonFor(move, app)
   if (category === 'active') patch.issuedOn = issuedOnFor(move, app)
@@ -123,7 +126,7 @@ export const APPLICATION_HOOK: CaseKindHook = {
     if (reopened) {
       await restartStoppedClocks(tx, move.case.id, await townToday(tx, move.recordedAt, signal))
     }
-    await auditMove(tx, move, category, signal)
+    if (changed) await auditMove(tx, move, category, signal)
     return ok(undefined)
   },
 }

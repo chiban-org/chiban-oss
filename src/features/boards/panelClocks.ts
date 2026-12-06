@@ -3,6 +3,9 @@ import type { Db } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
 import { clockOffersRequest } from '@/features/clocks/operationOfLawRule'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
+import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
+import { offersRequestMove } from '@/features/lifecycle/readers/byLawClocks'
+import { loadPack } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
 
 export interface BoardPanelClocks {
@@ -13,7 +16,11 @@ export interface BoardPanelClocks {
 export async function boardPanelClocks(db: Db, applicationId: string): Promise<BoardPanelClocks> {
   const { rules } = packRoles()
   const [application] = await db
-    .select({ state: applications.state })
+    .select({
+      state: applications.state,
+      lifecycleKey: applications.lifecycleKey,
+      lifecycleVersion: applications.lifecycleVersion,
+    })
     .from(applications)
     .where(eq(applications.id, applicationId))
   const open = await db
@@ -32,8 +39,20 @@ export async function boardPanelClocks(db: Db, applicationId: string): Promise<B
         eq(clocks.status, 'running'),
       ),
     )
+  const pinned =
+    application?.lifecycleKey != null && application.lifecycleVersion !== null
+      ? pinnedLifecycle(loadPack(), application.lifecycleKey, application.lifecycleVersion)
+      : null
+  const decisionOpen =
+    pinned !== null && application !== undefined
+      ? offersRequestMove(
+          pinned,
+          application.state,
+          open.map((c) => c.ruleKey),
+        )
+      : application?.state === 'under_review' && open.some(clockOffersRequest)
   return {
-    decisionOpen: application?.state === 'under_review' && open.some(clockOffersRequest),
+    decisionOpen,
     exerciseDue: exercise?.currentDue ?? null,
   }
 }

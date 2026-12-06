@@ -10,6 +10,7 @@ import { setSubstep, transitionApplication } from '@/features/applications/trans
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { recordPinnedCertification } from '@/features/boards/pinnedCertification'
 import { clockOperationOfLawEffects } from '@/features/clocks/operationOfLawRule'
 import type { GateResult } from '@/features/gates/evaluateGates'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -62,6 +63,40 @@ async function certify(
   return stepped.ok ? ok(undefined) : err('invalid_state')
 }
 
+async function recordCertificationRow(
+  tx: Tx,
+  actor: Actor,
+  input: {
+    applicationId: string
+    requestedOn: CivilDate
+    outcome: 'pending' | 'certified' | 'refused'
+  },
+  decidedOn: CivilDate,
+  signal: AbortSignal,
+): Promise<void> {
+  await tx.insert(selectmenCertifications).values({
+    applicationId: input.applicationId,
+    requestedOn: input.requestedOn,
+    outcome: input.outcome,
+    decidedOn: input.outcome === 'certified' ? decidedOn : null,
+    recordedBy: actor.userId,
+  })
+  await writeAudit(
+    tx,
+    {
+      actor: { kind: 'user', userId: actor.userId },
+      action: `board.certification.${input.outcome}`,
+      entityType: 'application',
+      entityId: input.applicationId,
+      after: {
+        requestedOn: input.requestedOn,
+        decidedOn: input.outcome === 'certified' ? decidedOn : null,
+      },
+    },
+    signal,
+  )
+}
+
 export async function recordSelectmenCertification(
   db: Db,
   actor: Actor,
@@ -72,6 +107,7 @@ export async function recordSelectmenCertification(
     decidedOn?: CivilDate
   },
   signal: AbortSignal,
+  now: Date = new Date(),
 ): Promise<Result<void, CertificationError>> {
   signal.throwIfAborted()
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
@@ -84,6 +120,19 @@ export async function recordSelectmenCertification(
       .for('update')
     const app = await loadApplicationContext(tx, input.applicationId, signal)
     if (app === null) return err('not_found')
+    if (app.lifecycleKey !== null) {
+      const decidedOn = input.decidedOn ?? input.requestedOn
+      const pinned = await recordPinnedCertification(
+        tx,
+        actor,
+        app,
+        { requestedOn: input.requestedOn, outcome: input.outcome, decidedOn },
+        { signal, now },
+      )
+      if (!pinned.ok) return pinned
+      await recordCertificationRow(tx, actor, input, decidedOn, signal)
+      return ok(undefined)
+    }
     if (app.state !== 'under_review') return err('not_under_review')
     const overdueClocks = await tx
       .select({
@@ -125,27 +174,7 @@ export async function recordSelectmenCertification(
         signal,
       )
     }
-    await tx.insert(selectmenCertifications).values({
-      applicationId: app.id,
-      requestedOn: input.requestedOn,
-      outcome: input.outcome,
-      decidedOn: input.outcome === 'certified' ? decidedOn : null,
-      recordedBy: actor.userId,
-    })
-    await writeAudit(
-      tx,
-      {
-        actor: { kind: 'user', userId: actor.userId },
-        action: `board.certification.${input.outcome}`,
-        entityType: 'application',
-        entityId: app.id,
-        after: {
-          requestedOn: input.requestedOn,
-          decidedOn: input.outcome === 'certified' ? decidedOn : null,
-        },
-      },
-      signal,
-    )
+    await recordCertificationRow(tx, actor, input, decidedOn, signal)
     return ok(undefined)
   })
 }

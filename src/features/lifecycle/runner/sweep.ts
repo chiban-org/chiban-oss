@@ -168,3 +168,19 @@ export async function sweepLifecycleOutcomes(
   }
   return result
 }
+
+export async function sweepCase(
+  tx: Tx,
+  ref: CaseRef,
+  today: CivilDate,
+  signal: AbortSignal,
+  now: Date = new Date(),
+): Promise<SweepResult> {
+  const result: SweepResult = { fired: [], noOutcome: [], feesDeferred: [], failures: [] }
+  await lockClosuresShared(tx)
+  for (const candidate of await lifecycleCandidates(tx, today, ref)) {
+    signal.throwIfAborted()
+    await sweepOne(tx, candidate, { today, signal, now }, result)
+  }
+  return result
+}
