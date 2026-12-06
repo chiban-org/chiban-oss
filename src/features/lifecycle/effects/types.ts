@@ -9,7 +9,13 @@ import type { EffectSpec } from './params'
 
 export type ClockRow = typeof clocks.$inferSelect
 
-export type EffectError = 'clock_not_open' | 'clock_not_bound' | 'no_parent' | 'adjustment_refused'
+export type EffectError =
+  | 'clock_not_open'
+  | 'clock_not_bound'
+  | 'no_parent'
+  | 'adjustment_refused'
+  | 'hold_exists'
+  | 'hold_not_active'
 
 export interface EffectContext {
   case: CaseRef

@@ -3,6 +3,7 @@ import type { DbOrTx } from '@/db/client'
 import { loadApplicationContext } from '@/features/applications/context'
 import { type DecisionFacts, startFactsFor } from '@/features/clocks/startFacts'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { holdFactsOf } from '@/features/lifecycle/holds/caseHolds'
 import { clocksForCase, factClocksOf } from '@/features/lifecycle/store/caseClocks'
 import { caseEventsFor } from '@/features/lifecycle/store/events'
 import { loadPack } from '@/features/packs/loadPack'
@@ -42,6 +43,6 @@ export async function loadFactContext(
     today: await townToday(tx, now, signal),
     moveOn: null,
     links: [],
-    holds: [],
+    holds: await holdFactsOf(tx, ref),
   }
 }

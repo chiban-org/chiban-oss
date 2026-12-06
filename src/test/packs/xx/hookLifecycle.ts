@@ -6,16 +6,18 @@ import type {
   ProceedingClassification,
   StatePack,
 } from '@/features/packs/schema'
+import { XX_HOLD_KINDS, XX_STAY_KIND } from './holdKinds'
+import {
+  XX_HOOK_ANSWER_KEY,
+  XX_HOOK_CLASSIFICATION_KEY,
+  XX_HOOK_KEY,
+  XX_HOOK_OPENED,
+  XX_HOOK_TYPE_KEY,
+  XX_HOOK_WINDOW_KEY,
+} from './hookKeys'
 import { XX_LIFECYCLE, XX_SR_TYPE } from './lifecycle'
 import { XX_SR_CITATION } from './lifecycleRules'
 import { xxPackWith } from './variants'
-
-export const XX_HOOK_KEY = 'xx.hook'
-export const XX_HOOK_CLASSIFICATION_KEY = 'xx.hook_case'
-export const XX_HOOK_TYPE_KEY = 'HK'
-export const XX_HOOK_ANSWER_KEY = 'xx.hook.answer'
-export const XX_HOOK_WINDOW_KEY = 'xx.hook.window'
-export const XX_HOOK_OPENED = 'xx.hook.opened'
 
 const cited = { citation: XX_SR_CITATION }
 
@@ -97,6 +99,22 @@ export const XX_HOOK_TRANSITIONS: LifecycleTransition[] = [
       effectiveOn: 'original_due',
     },
     ...cited,
+  },
+  {
+    key: 'stay',
+    label: 'Stay the case',
+    from: 'open',
+    action: { type: 'staff_action' },
+    actors: ['official'],
+    effects: [{ type: 'place_hold', holdKind: XX_STAY_KIND, target: 'self' }],
+  },
+  {
+    key: 'lift',
+    label: 'Lift the stay',
+    from: 'open',
+    action: { type: 'staff_action' },
+    actors: ['official'],
+    effects: [{ type: 'release_hold', holdKind: XX_STAY_KIND, target: 'self' }],
   },
   {
     key: 'close',
@@ -189,6 +207,16 @@ export const XX_HOOK_PACK: StatePack = xxPackWith({
       { key: XX_HOOK_OPENED, label: 'Hook case opened' },
     ],
     switches: XX_LIFECYCLE.manifest.switches ?? [],
+    holdKinds: XX_HOLD_KINDS,
   },
   pack: { ruleAreas: [{ title: 'All rules', rules: RULES }] },
 })
+
+export {
+  XX_HOOK_ANSWER_KEY,
+  XX_HOOK_CLASSIFICATION_KEY,
+  XX_HOOK_KEY,
+  XX_HOOK_OPENED,
+  XX_HOOK_TYPE_KEY,
+  XX_HOOK_WINDOW_KEY,
+}

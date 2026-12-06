@@ -1,7 +1,13 @@
 import { z } from 'zod'
 import { EventKeySchema } from '@/features/packs/schema/startEvents'
 
-export const EFFECT_KEYS = ['start_follow_up', 'adjust_clock', 'emit_on_parent'] as const
+export const EFFECT_KEYS = [
+  'start_follow_up',
+  'adjust_clock',
+  'emit_on_parent',
+  'place_hold',
+  'release_hold',
+] as const
 
 export type EffectKey = (typeof EFFECT_KEYS)[number]
 
@@ -15,6 +21,16 @@ export const EFFECT_PARAMS: { [K in EffectKey]: z.ZodType } = {
     reason: z.string().min(1),
   }),
   emit_on_parent: z.strictObject({ type: z.literal('emit_on_parent'), event: EventKeySchema }),
+  place_hold: z.strictObject({
+    type: z.literal('place_hold'),
+    holdKind: z.string().min(1),
+    target: z.enum(['self', 'parent']),
+  }),
+  release_hold: z.strictObject({
+    type: z.literal('release_hold'),
+    holdKind: z.string().min(1),
+    target: z.enum(['self', 'parent']),
+  }),
 }
 
 export type EffectSpec = { type: EffectKey } & Record<string, unknown>

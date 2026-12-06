@@ -139,6 +139,12 @@ function effectIssues(s: Scope): string[] {
       const event = String(effect.event)
       return declaredEvents.has(event) ? [] : [`${at} emits undeclared event ${event}`]
     }
+    if (effect.type === 'place_hold' || effect.type === 'release_hold') {
+      const kind = String(effect.holdKind)
+      return (s.m.holdKinds ?? []).some((k) => k.key === kind)
+        ? []
+        : [`${at} names holdKind ${kind}, which the pack does not declare`]
+    }
     const clock = String(effect.clock)
     const rule = s.clocks.get(clock)
     if (rule === undefined) return [`${at} names ${clock}, which is not a clock rule`]

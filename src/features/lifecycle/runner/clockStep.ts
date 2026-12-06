@@ -7,6 +7,7 @@ import type { DecisionFacts } from '@/features/clocks/startFacts'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import type { FactContext } from '@/features/lifecycle/facts/types'
+import { heldClockRules, pauseStartedClock } from '@/features/lifecycle/holds/caseHolds'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
 import type { CaseEventRow } from '@/features/lifecycle/store/events'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
@@ -106,13 +107,14 @@ async function startClocks(
   signal: AbortSignal,
 ): Promise<void> {
   const rules = await boundClockRules(tx, input.ref.id, pack, signal)
+  const held = await heldClockRules(tx, input.ref)
   const events = [...input.emitted].sort((a, b) => a.seq - b.seq)
   for (const event of events) {
     const onEvent = { ...ctx, moveOn: event.effectiveOn }
     for (const rule of rules) {
       if (!startsOn(rule, event.key, onEvent)) continue
       const open = await openClocks(tx, input.ref)
-      if (open.some((c) => c.ruleKey === rule.key)) continue
+      if (open.some((c) => c.ruleKey === rule.key) || held.has(rule.key)) continue
       const id = await createClock(
         tx,
         {
@@ -128,7 +130,16 @@ async function startClocks(
         signal,
       )
       const created = (await clocksForCase(tx, input.ref)).find((c) => c.id === id)
-      if (created !== undefined) await satisfyClock(tx, pack, created, ctx)
+      if (
+        created !== undefined &&
+        !(await pauseStartedClock(tx, input.ref, {
+          id,
+          ruleKey: rule.key,
+          startDate: event.effectiveOn,
+        }))
+      ) {
+        await satisfyClock(tx, pack, created, ctx)
+      }
     }
   }
 }
@@ -166,9 +177,10 @@ export async function startRuleClock(
   )
   if (rule === undefined) return 'not_bound'
   const open = await openClocks(tx, input.ref)
-  if (open.some((c) => c.ruleKey === rule.key)) return 'already_running'
+  const held = await heldClockRules(tx, input.ref)
+  if (open.some((c) => c.ruleKey === rule.key) || held.has(rule.key)) return 'already_running'
   const ctx = await loadFactContext(tx, input.ref, signal, input.decisionFacts, input.now)
-  await createClock(
+  const id = await createClock(
     tx,
     {
       applicationId: input.ref.id,
@@ -182,5 +194,6 @@ export async function startRuleClock(
     },
     signal,
   )
+  await pauseStartedClock(tx, input.ref, { id, ruleKey: rule.key, startDate: input.onDate })
   return 'started'
 }

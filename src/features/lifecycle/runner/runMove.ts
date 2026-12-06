@@ -1,8 +1,9 @@
 import type { Tx } from '@/db/client'
 import { transactionResult } from '@/db/transactionResult'
-import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
+import { type CaseRef, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { EFFECTS } from '@/features/lifecycle/effects/registry'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
+import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
 import { pinnedLifecycle, stateOf, transitionOf } from '@/features/lifecycle/pinnedLifecycle'
 import type { StepAction } from '@/features/lifecycle/steps/params'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
@@ -16,8 +17,8 @@ import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lif
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import { runClockStep } from './clockStep'
-import { admissibleRange, withinRange } from './dateRange'
 import { effectContextFor } from './effectPort'
+import { checkAdmission } from './moveAdmission'
 import {
   OperationOfLawPayloadSchema,
   outcomeEvents,
@@ -26,18 +27,9 @@ import {
   targetFor,
 } from './moveChecks'
 import { recorderAdmitted } from './moveRecorder'
+import type { Scope } from './moveScope'
 import { reservedEventsFor } from './reservedEvents'
 import type { MoveError, MoveInput, MoveRecord } from './types'
-
-interface Scope {
-  tx: Tx
-  input: MoveInput
-  signal: AbortSignal
-  now: Date
-  row: CaseRow
-  lifecycle: Lifecycle
-  transition: LifecycleTransition
-}
 
 interface CheckedPayload {
   payload: Record<string, unknown>
@@ -67,33 +59,6 @@ async function loadScope(
   const from = transition === null ? [] : [transition.from].flat()
   if (transition === null || !from.includes(row.state)) return err('invalid_transition')
   return ok({ tx, input, signal, now, row, lifecycle, transition })
-}
-
-async function checkAdmission(scope: Scope): Promise<Result<RecorderPath, MoveError>> {
-  const { tx, input, transition, row, signal, now } = scope
-  const path = recorderMayRecord(input, transition)
-  if (!(await recorderAdmitted(tx, path, { input, transition, row }, signal))) {
-    return err('forbidden')
-  }
-  const loaded = loadPack()
-  const switchOff =
-    transition.requiresSwitch !== undefined &&
-    !(loaded.switches ?? []).some((s) => s.key === transition.requiresSwitch && s.default)
-  if (switchOff) return err('switch_off')
-  const byLaw = path === 'system_by_law'
-  if (
-    !byLaw &&
-    !withinRange(await admissibleRange(tx, input.case, now, signal), input.effectiveOn)
-  ) {
-    return err('date_out_of_range')
-  }
-  if (transition.when !== undefined) {
-    const ctx = await loadFactContext(tx, input.case, signal, {}, now)
-    if (!evaluateCondition({ ...ctx, moveOn: input.effectiveOn }, transition.when)) {
-      return err('condition_unmet')
-    }
-  }
-  return ok(path)
 }
 
 function parsePayload(scope: Scope, byLaw: boolean): CheckedPayload | null {

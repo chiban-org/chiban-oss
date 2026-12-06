@@ -1,0 +1,6 @@
+export const XX_HOOK_KEY = 'xx.hook'
+export const XX_HOOK_CLASSIFICATION_KEY = 'xx.hook_case'
+export const XX_HOOK_TYPE_KEY = 'HK'
+export const XX_HOOK_ANSWER_KEY = 'xx.hook.answer'
+export const XX_HOOK_WINDOW_KEY = 'xx.hook.window'
+export const XX_HOOK_OPENED = 'xx.hook.opened'
