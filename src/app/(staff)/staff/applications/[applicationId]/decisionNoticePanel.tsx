@@ -29,6 +29,7 @@ export function noticeStatusText(
   notice: DecisionNoticeView,
   state: string,
   today: CivilDate,
+  owed: boolean = OWED_STATES.includes(state),
 ): string {
   const cited = notice.citation === null ? '' : ` (${notice.citation})`
   if (notice.finalOn !== null) {
@@ -42,7 +43,7 @@ export function noticeStatusText(
   }
   if (notice.mailedOn !== null) return `${LABEL} mailed on ${formatCivilDate(notice.mailedOn)}.`
   if (notice.dueOn === null) return `${LABEL} required${cited}.`
-  if (OWED_STATES.includes(state) && notice.dueOn < today) {
+  if (owed && notice.dueOn < today) {
     return `${LABEL} was due ${formatCivilDate(notice.dueOn)} and is not recorded.`
   }
   return `${LABEL} due ${formatCivilDate(notice.dueOn)}${cited}.`
@@ -95,18 +96,24 @@ function RecordForm({
 export function DecisionNoticePanel({
   view,
   documents,
+  phase = null,
 }: {
   view: StaffApplicationView
   documents: readonly NoticeDocument[]
+  phase?: { open: boolean; owed: boolean } | null
 }) {
   const notice = view.decisionNotice
   if (notice == null) return null
-  const open = notice.required && notice.mailedOn === null && NOTICE_STATES.includes(view.state)
+  const stage = phase ?? {
+    open: NOTICE_STATES.includes(view.state),
+    owed: OWED_STATES.includes(view.state),
+  }
+  const open = notice.required && notice.mailedOn === null && stage.open
   const heading = notice.required ? LABEL : OUTCOME_LABEL
   return (
     <section aria-label={heading} id="decision-notice">
       <h2>{heading}</h2>
-      <p>{noticeStatusText(notice, view.state, view.today)}</p>
+      <p>{noticeStatusText(notice, view.state, view.today, stage.owed)}</p>
       {open && view.permissions.canIssue ? (
         <RecordForm applicationId={view.id} documents={documents} today={view.today} />
       ) : null}

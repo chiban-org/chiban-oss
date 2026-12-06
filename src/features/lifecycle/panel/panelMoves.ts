@@ -20,8 +20,19 @@ import { loadPanelChoices, type PanelChoice, type PanelChoices } from './panelCh
 
 export type PanelValue = string | number | boolean
 
+export const PANEL_FORMS = [
+  'generic',
+  'acceptance',
+  'board_decision',
+  'staff_decision',
+  'certificate',
+] as const
+
+export type PanelForm = (typeof PANEL_FORMS)[number]
+
 export interface PanelMove {
   transitionKey: string
+  form: PanelForm
   label: string
   dateKey: string
   outcomes: { key: string; label: string }[]
@@ -124,6 +135,16 @@ async function lateHint(db: DbOrTx, ref: CaseRef, t: LifecycleTransition): Promi
   ]
 }
 
+function formOf(t: LifecycleTransition, app: ApplicationContext): PanelForm {
+  if (t.action.type === 'completeness') return 'acceptance'
+  if (t.purpose === 'decide') {
+    if (t.action.type === 'body_vote') return 'board_decision'
+    return t.action.type === 'staff_action' ? 'staff_decision' : 'generic'
+  }
+  const certifies = app.typeBody.workflow.closesOn === 'certificate_of_occupancy'
+  return t.purpose === 'close' && certifies ? 'certificate' : 'generic'
+}
+
 function staffRecords(t: LifecycleTransition): boolean {
   return t.actors.some((a) => a !== 'applicant')
 }
@@ -153,6 +174,7 @@ export async function loadPanelMoves(
       fields.some((f) => f.key === 'hearing_id') && choices.heldHearings.length === 0
     out.push({
       transitionKey: t.key,
+      form: formOf(t, world.app),
       label: t.label,
       dateKey: move.dateKey,
       outcomes: (move.outcomes ?? []).map((key) => ({

@@ -12,6 +12,7 @@ import type { PermitReviewPanelData } from '@/features/permitReview/panelData'
 import type { DueInspection } from './dueInspection'
 import type { InspectionsPanelData } from './inspectionsPanel'
 import type { NotesData } from './notesData'
+import type { PinnedFacts } from './pinnedFacts'
 import { recordPanels } from './recordPanelList'
 import type { loadRecordsData } from './recordsData'
 import { workPanels } from './workPanels'
@@ -30,6 +31,7 @@ export interface RecordPanelsInput {
   determinations?: StandaloneDeterminations | null
   followUps?: FollowUpsPanelData | null
   permitReview?: PermitReviewPanelData | null
+  pinned?: PinnedFacts | null
 }
 
 export function applicationPanels(input: RecordPanelsInput) {

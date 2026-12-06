@@ -204,7 +204,7 @@ export function InspectionsPanel({
 }) {
   const { history, canSchedule, certificateReady, rowVersion, today } = data
   return (
-    <section aria-label="Inspections" id="inspections">
+    <section aria-label="Inspections" id="inspections" data-panel="inspections">
       <h2>Inspections</h2>
       {history.length === 0 ? <p>No inspections have been requested.</p> : null}
       <ul className="list-none p-0">

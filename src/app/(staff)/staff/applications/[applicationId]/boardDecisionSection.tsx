@@ -1,8 +1,12 @@
+import Link from 'next/link'
 import { ActionForm } from '@/components/ActionForm'
 import { SelectField, TextField } from '@/components/staff/fields'
 import { certificationOptions, requestToGoverningBody } from '@/features/boards/certificationWords'
 import type { BoardPanelData } from '@/features/boards/panelData'
+import type { ApplicationHearingsPanel } from '@/features/hearings/applicationPanel'
+import type { PanelMove } from '@/features/lifecycle/panel/panelMoves'
 import { certificationAction, finalApprovalAction } from '../../boards/actions'
+import { NoHearingDecision } from './noHearingDecision'
 
 const APPROVED_STATES: readonly string[] = ['decided', 'issued', 'suspended', 'closed', 'expired']
 
@@ -69,5 +73,30 @@ export function DecisionSection({ data }: { data: BoardPanelData }) {
         </>
       ) : null}
     </section>
+  )
+}
+
+export function BoardDecisionForm({
+  hearings,
+  move,
+}: {
+  hearings: ApplicationHearingsPanel | null
+  move: PanelMove
+}) {
+  if (hearings?.noHearing) {
+    return <NoHearingDecision applicationId={hearings.applicationId} form={hearings.noHearing} />
+  }
+  const held = move.fields.find((f) => f.key === 'hearing_id')?.options ?? []
+  if (held.length === 0) return <p>Hold the hearing before recording the decision.</p>
+  return (
+    <ul className="list-none p-0">
+      {held.map((h) => (
+        <li key={h.value}>
+          <Link
+            href={`/staff/boards/hearings/${h.value}`}
+          >{`Record the decision from the hearing: ${h.label}`}</Link>
+        </li>
+      ))}
+    </ul>
   )
 }

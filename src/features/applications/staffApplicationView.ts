@@ -55,6 +55,7 @@ import type { CivilDate } from '@/types/civilDate'
 import { type ClockView, clockExplanations } from './clockExplanations'
 import { type DecisionNoticeView, loadDecisionNotice } from './decisionNoticeView'
 import { type IncompleteNoticeRow, listIncompleteNotices } from './incompleteNotice'
+import { pinnedNextTransitions } from './pinnedNextMoves'
 import { permissionsOf, type StaffViewPermissions } from './staffViewPermissions'
 import { evaluateViewGates, type GateGroups } from './viewGates'
 import { loadViewParties, type ViewParty } from './viewParties'
@@ -158,7 +159,9 @@ export async function getStaffApplicationView(
   const display = await displayIdsFor(db, [project.parcelId])
   const status = applicationStatusOf({ ...app, state: app.stateKey })
   const nextTransitions =
-    status.core === null ? [] : CORE_TRANSITIONS[status.core].filter((to) => offersMove(app, to))
+    status.core === null
+      ? await pinnedNextTransitions(db, { applicationId, viewer: actor, signal, now })
+      : CORE_TRANSITIONS[status.core].filter((to) => offersMove(app, to))
   const heldParcel =
     nextTransitions.includes('issued') && (await holdBlocksApplication(db, app.id, signal))
   const { gates, gatesAhead } = await evaluateViewGates(db, { app, nextTransitions, today }, signal)
@@ -209,9 +212,10 @@ export async function getStaffApplicationView(
     clocks: await clockExplanations(db, applicationId, today),
     noticeDeadlines: await loadNoticeDeadlines(db, applicationId, today, signal),
     nextTransitions,
-    allowedMoves: (await movesFor(db, actor, app, nextTransitions, signal)).filter(
-      (to) => !heldParcel || to !== 'issued',
-    ),
+    allowedMoves: (status.core === null
+      ? nextTransitions
+      : await movesFor(db, actor, app, nextTransitions, signal)
+    ).filter((to) => !heldParcel || to !== 'issued'),
     heldParcel,
     gates,
     gatesAhead,
