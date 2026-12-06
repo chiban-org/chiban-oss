@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { caseLinks, caseTransitions, feeAssessments } from '@/db/schema'
+import { loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { feeBalance } from '@/features/ledger/feeBalance'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
@@ -10,6 +11,7 @@ import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/e
 import { linkKindOf } from '@/features/lifecycle/links/caseLinks'
 import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { availableMoves } from '@/features/lifecycle/runner/availableMoves'
+import { gateReasonsFor } from '@/features/lifecycle/runner/gateReasons'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack } from '@/features/packs/loadPack'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
@@ -113,6 +115,7 @@ export async function blockedMoves(
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
   const facts = await loadFactContext(db, ref, signal, {}, now)
   const today = await townToday(db, now, signal)
+  const app = ref.kind === 'application' ? await loadApplicationContext(db, ref.id, signal) : null
   const out: BlockedMove[] = []
   for (const move of await availableMoves(db, ref, viewer, signal, now)) {
     const t = lifecycle.transitions.find((x) => x.key === move.transitionKey)
@@ -120,10 +123,15 @@ export async function blockedMoves(
     const judged = t.lateEntry === true ? withoutDeadlines(t.when) : listOf(t.when)
     const unmet = judged.filter((c) => !evaluateCondition({ ...facts, moveOn: today }, c))
     const target = typeof t.to === 'string' ? stateOf(lifecycle, t.to).category : null
+    const gates =
+      app === null
+        ? []
+        : await gateReasonsFor(db, app, t, lifecycle, row.stateCategory, today, signal)
     const reasons = [
       ...new Set([
         ...unmet.map((c) => describeUnmet(c, facts)),
         ...(await guardReasons(db, ref, t, { from: row.stateCategory, to: target }, signal)),
+        ...gates,
       ]),
     ]
     const settingOff = unmet.some((c) => c.fact === 'localOption')

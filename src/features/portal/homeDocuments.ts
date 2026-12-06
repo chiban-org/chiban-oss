@@ -14,9 +14,8 @@ import {
   stageOpenFor,
 } from '@/features/applications/documentChecklist'
 import { documentItemsOf } from '@/features/applications/documentItemSchema'
-import type { CoreState } from '@/features/applications/states'
+import { coreEquivalentOf } from '@/features/applications/states'
 import type { ConfigPins } from '@/features/config/bindings'
-import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { missingNow } from '@/features/portal/applicantStatus'
 
 type Records = Map<string, Map<string, ItemRecord>>
@@ -71,6 +70,7 @@ export async function missingDocumentsByApplication(
     .select({
       id: applications.id,
       state: applications.state,
+      stateCategory: applications.stateCategory,
       lifecycleKey: applications.lifecycleKey,
       values: applications.values,
       pins: applications.configPins,
@@ -88,15 +88,15 @@ export async function missingDocumentsByApplication(
   const bodyOf = new Map(types.map((t) => [t.id, t.body as ApplicationTypeBody]))
   return new Map(
     apps.map((app) => {
-      if (app.lifecycleKey !== null && app.state !== PRE_FILING_STATE) return [app.id, []]
-      const state = app.state as CoreState
+      const pinned = app.lifecycleKey !== null
+      const state = coreEquivalentOf(app.state, app.stateCategory, pinned)
       const values = app.values as Record<string, unknown>
       const body = bodyOf.get((app.pins as ConfigPins).applicationType)
       const rows = documentItemsOf(body ?? {}).map((item) => ({
         label: item.label,
         stage: item.stage,
         status: itemStatus(item, values, records.get(app.id)?.get(item.key)),
-        open: stageOpenFor(item.stage, state),
+        open: stageOpenFor(item.stage, { state: app.state, category: app.stateCategory }),
       }))
       return [app.id, missingNow(rows, state)]
     }),

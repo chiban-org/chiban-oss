@@ -8,6 +8,7 @@ import {
 } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import {
+  gatedStages,
   gatedStagesForCore,
   type ItemRecord,
   itemStatus,
@@ -26,6 +27,8 @@ import type { ConfigPins } from '@/features/config/bindings'
 import { getVersion } from '@/features/config/store'
 import type { FieldValue } from '@/features/forms/validateSubmission'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
+import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
+import { loadPack } from '@/features/packs/loadPack'
 
 function stagesToCheck(
   state: CoreState,
@@ -35,6 +38,25 @@ function stagesToCheck(
     .filter((to) => isTransitionAllowed(state, to, workflow))
     .flatMap((to) => gatedStagesForCore(to, workflow.closesOn))
   return [...new Set(stages)]
+}
+
+function pinnedStagesToCheck(
+  app: ApplicationRow,
+  workflow: ApplicationTypeBody['workflow'],
+): DocumentStage[] {
+  const lifecycle = pinnedLifecycle(loadPack(), app.lifecycleKey ?? '', app.lifecycleVersion ?? 0)
+  const targets = lifecycle.transitions
+    .filter((t) => [t.from].flat().includes(app.state))
+    .flatMap((t) =>
+      t.to === undefined ? [] : typeof t.to === 'string' ? [t.to] : Object.values(t.to),
+    )
+  return [
+    ...new Set(
+      targets.flatMap((state) =>
+        gatedStages(stateOf(lifecycle, state).category, workflow.closesOn),
+      ),
+    ),
+  ]
 }
 
 type ApplicationRow = typeof applications.$inferSelect
@@ -60,8 +82,10 @@ async function candidatesOf(
     }
     const body = bodies.get(versionId)
     if (body === null || body === undefined) continue
-    if (app.lifecycleKey !== null && app.state !== PRE_FILING_STATE) continue
-    const stages = stagesToCheck(app.state as CoreState, body.workflow)
+    const runner = app.lifecycleKey !== null && app.state !== PRE_FILING_STATE
+    const stages = runner
+      ? pinnedStagesToCheck(app, body.workflow)
+      : stagesToCheck(app.state as CoreState, body.workflow)
     const items = documentItemsOf(body).filter((item) => stages.includes(item.stage))
     if (items.length > 0)
       out.push({ applicationId: app.id, values: app.values as Record<string, FieldValue>, items })

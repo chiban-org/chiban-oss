@@ -123,12 +123,21 @@ describe('which stages a transition checks', () => {
 
 describe('when an applicant can still add a document for a stage', () => {
   it('keeps later stages open after the filing window closes', () => {
-    expect(stageOpenFor('to_file', 'submitted')).toBe(true)
-    expect(stageOpenFor('to_file', 'under_review')).toBe(false)
-    expect(stageOpenFor('before_issue', 'decided')).toBe(true)
-    expect(stageOpenFor('before_issue', 'issued')).toBe(false)
-    expect(stageOpenFor('before_co', 'issued')).toBe(true)
+    expect(stageOpenFor('to_file', { state: 'submitted', category: 'intake' })).toBe(true)
+    expect(stageOpenFor('to_file', { state: 'under_review', category: 'open' })).toBe(false)
+    expect(stageOpenFor('before_issue', { state: 'decided', category: 'decided' })).toBe(true)
+    expect(stageOpenFor('before_issue', { state: 'issued', category: 'active' })).toBe(false)
+    expect(stageOpenFor('before_co', { state: 'issued', category: 'active' })).toBe(true)
   })
+
+  it('opens the decision documents while a runner case is under review', () =>
+    expect(stageOpenFor('before_decision', { state: 'open', category: 'open' })).toBe(true))
+
+  it('closes the decision documents once decided', () =>
+    expect(stageOpenFor('before_decision', { state: 'granted', category: 'decided' })).toBe(false))
+
+  it('keeps the certificate documents open while a permit is active', () =>
+    expect(stageOpenFor('before_co', { state: 'suspended', category: 'active' })).toBe(true))
 })
 
 describe('the type validator', () => {

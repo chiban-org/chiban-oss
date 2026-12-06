@@ -9,6 +9,7 @@ import { gatesForClosureReason } from '@/features/gates/closureFilter'
 import { evaluateGates, type GateResult } from '@/features/gates/evaluateGates'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
 import type { MoveError } from '@/features/lifecycle/runner/types'
+import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { err, ok, type Result } from '@/types/result'
 import { type ApplicationMoveInput, applicationMoveInput } from './applicationPayloads'
 import type { PendingMove } from './registry'
@@ -58,7 +59,15 @@ async function staffMay(
       return await may('permit.issue')
     case 'close':
       return (await may('permit.issue')) || (await may('inspection.record'))
-    default:
+    case 'accept':
+    case 'complete':
+    case 'expire':
+    case 'notify_incomplete':
+    case 'open_hearing':
+    case 'request_certification':
+    case 'resume':
+    case 'suspend':
+    case 'withdraw':
       return false
   }
 }
@@ -87,17 +96,23 @@ async function holdRefuses(
   return heldClose && (await holdSuspends(tx, move.case.id, signal))
 }
 
+export function transitionSkipsGates(t: LifecycleTransition): boolean {
+  return (
+    t.operationOfLaw !== undefined ||
+    t.reopens === true ||
+    (t.purpose !== undefined && GATE_SKIPPING.includes(t.purpose))
+  )
+}
+
 function gatesSkipped(move: PendingMove, input: ApplicationMoveInput): boolean {
   const purpose = move.transition.purpose
   const holdMove =
     input.holdId !== undefined && purpose !== undefined && HOLD_PURPOSES.includes(purpose)
   return (
     move.recordedBy.kind === 'system' ||
-    move.byLaw ||
-    move.transition.reopens === true ||
     input.cutover === true ||
     holdMove ||
-    (purpose !== undefined && GATE_SKIPPING.includes(purpose)) ||
+    transitionSkipsGates(move.transition) ||
     move.fromCategory === move.toCategory
   )
 }

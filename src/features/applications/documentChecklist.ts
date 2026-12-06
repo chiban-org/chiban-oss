@@ -64,15 +64,18 @@ export function gatedStagesForCore(to: CoreState, closesOn: ClosesOn): DocumentS
   return category === null ? [] : gatedStages(category, closesOn)
 }
 
-const OPEN_STATES: ReadonlyMap<DocumentStage, readonly string[]> = new Map([
-  ['to_file', ['draft', 'submitted']],
-  ['before_decision', ['draft', 'submitted', 'under_review']],
-  ['before_issue', ['draft', 'submitted', 'under_review', 'decided']],
-  ['before_co', ['draft', 'submitted', 'under_review', 'decided', 'issued']],
+const OPEN_CATEGORIES: ReadonlyMap<DocumentStage, readonly StateCategory[]> = new Map([
+  ['to_file', ['intake']],
+  ['before_decision', ['intake', 'open']],
+  ['before_issue', ['intake', 'open', 'decided']],
+  ['before_co', ['intake', 'open', 'decided', 'active']],
 ])
 
-export function stageOpenFor(stage: DocumentStage, state: string): boolean {
-  return OPEN_STATES.get(stage)?.includes(state) ?? false
+export function stageOpenFor(
+  stage: DocumentStage,
+  at: { state: string; category: StateCategory },
+): boolean {
+  return OPEN_CATEGORIES.get(stage)?.includes(at.category) ?? false
 }
 
 export function missingNames(items: readonly DocumentItem[]): string {

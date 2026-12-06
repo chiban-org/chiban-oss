@@ -222,7 +222,7 @@ export async function loadDocumentChecklist(
     records,
     visible,
     names: await namesOf(db, records, overrides),
-    state: app.state,
+    state: { state: app.stateKey, category: app.stateCategory },
     overrideOf: stageOverrides(overrides, app.typeBody.workflow.closesOn),
     staffView: actor.kind === 'staff',
   }

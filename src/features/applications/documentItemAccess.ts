@@ -44,7 +44,12 @@ async function roleAllowed(
   }
   if (hasFullRecordAccess(actor) || !(await isActiveParty(db, actor.userId, target.app.projectId)))
     return 'forbidden'
-  return stageOpenFor(target.item.stage, target.app.state) ? null : 'stage_closed'
+  return stageOpenFor(target.item.stage, {
+    state: target.app.stateKey,
+    category: target.app.stateCategory,
+  })
+    ? null
+    : 'stage_closed'
 }
 
 export async function itemTarget(

@@ -35,7 +35,11 @@ function moveOnWhileHeld(applicationId: string) {
     await lockApplication(tx, applicationId)
     await tx
       .update(applications)
-      .set({ state: 'under_review', rowVersion: sql`${applications.rowVersion} + 1` })
+      .set({
+        state: 'under_review',
+        stateCategory: 'open',
+        rowVersion: sql`${applications.rowVersion} + 1`,
+      })
       .where(eq(applications.id, applicationId))
   })
 }
