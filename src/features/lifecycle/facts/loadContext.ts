@@ -40,7 +40,7 @@ export async function loadFactContext(
     facts: await startFactsFor(tx, app, pack, decisionFacts),
     events: events.map((e) => ({ key: e.key, seq: e.seq, effectiveOn: e.effectiveOn })),
     clocks: factClocksOf(clockRows),
-    switches: switchDefaults(pack.switches),
+    switches: { ...switchDefaults(pack.switches), ...app.typeBody.workflow.switches },
     today: await townToday(tx, now, signal),
     moveOn: null,
     links: await linkFactsOf(tx, ref),
