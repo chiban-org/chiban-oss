@@ -94,7 +94,17 @@ async function checkPayload(
   }
   const refs = def.refs(checked.payload)
   if (!(await refsBelongTo(scope.tx, scope.input.case, refs))) return err('payload_invalid')
-  return ok(checked)
+  const ctx = {
+    case: scope.input.case,
+    transition: scope.transition,
+    effectiveOn: scope.input.effectiveOn,
+    signal: scope.signal,
+    now: scope.now,
+  }
+  const problem = await def.problem?.(scope.tx, ctx, checked.payload)
+  if (typeof problem === 'string') return err('payload_invalid')
+  const derived = (await def.derive?.(scope.tx, ctx, checked.payload)) ?? checked.payload
+  return ok({ ...checked, payload: derived })
 }
 
 async function writeMove(

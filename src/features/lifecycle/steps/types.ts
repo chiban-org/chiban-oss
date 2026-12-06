@@ -23,9 +23,14 @@ export interface StepTypeDef {
   dateKey: string
   refs(payload: Record<string, unknown>): StepRefs
   publicMayRecord?(payload: Record<string, unknown>): boolean
-  derive?(
-    tx: Tx,
-    ctx: { case: CaseRef; transition: LifecycleTransition; effectiveOn: CivilDate },
-    payload: Record<string, unknown>,
-  ): Promise<Record<string, unknown>>
+  derive?(tx: Tx, ctx: StepCtx, payload: Record<string, unknown>): Promise<Record<string, unknown>>
+  problem?(tx: Tx, ctx: StepCtx, payload: Record<string, unknown>): Promise<string | null>
+}
+
+export interface StepCtx {
+  case: CaseRef
+  transition: LifecycleTransition
+  effectiveOn: CivilDate
+  signal: AbortSignal
+  now: Date
 }

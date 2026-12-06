@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { bodyVoteDerive, bodyVoteProblem } from './bodyVoteChecks'
 import {
   civilDateField,
   countField,
@@ -41,7 +42,9 @@ export const BODY_VOTE: StepTypeDef = {
       votes_against: countSchema,
       votes_abstain: countSchema,
       votes_recused: countSchema,
-      ...(params.findings === true ? { findings: noteSchema } : {}),
+      ...(params.findings === true
+        ? { findings: params.thresholds === undefined ? noteSchema : z.string().trim() }
+        : {}),
       ...(params.conditions === true ? { conditions: noteSchema.optional() } : {}),
       ...venueShape(params),
       ...bodySizeShape(params),
@@ -64,6 +67,8 @@ export const BODY_VOTE: StepTypeDef = {
     ...voteExtraFields(params),
   ],
   dateKey: 'voted_on',
+  derive: bodyVoteDerive,
+  problem: bodyVoteProblem,
   refs: (payload) => ({
     ...NO_REFS,
     hearingIds: typeof payload.hearing_id === 'string' ? [payload.hearing_id] : [],
