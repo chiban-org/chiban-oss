@@ -6,6 +6,7 @@ import {
 } from '@/features/lifecycle/optionalStates'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
+import { switchesRuleOut } from '@/features/workflow/lifecycleSwitches'
 import type { WorkflowIssue } from '@/features/workflow/validateWorkflow'
 
 export interface GraphSettings {
@@ -27,8 +28,9 @@ function switchedOn(
   settings: GraphSettings,
   defaults: Readonly<Record<string, boolean>>,
 ): boolean {
-  if (t.requiresSwitch === undefined) return true
-  return (settings.switches?.[t.requiresSwitch] ?? defaults[t.requiresSwitch]) === true
+  const switches = { ...defaults, ...settings.switches }
+  if (switchesRuleOut(t.when, switches)) return false
+  return t.requiresSwitch === undefined || switches[t.requiresSwitch] === true
 }
 
 export function effectiveGraph(
@@ -91,7 +93,11 @@ export function effectiveGraphIssues(
   if (refused.length > 0) return refused
   const graph = effectiveGraph(lifecycle, settings, switchDefaults)
   const edges = graph.transitions.flatMap((t) =>
-    fromOf(t).flatMap((from) => targetsOf(t).map((to): [string, string] => [from, to])),
+    fromOf(t).flatMap((from) =>
+      targetsOf(t)
+        .filter((to) => graph.states.includes(to))
+        .map((to): [string, string] => [from, to]),
+    ),
   )
   const reachable = reachableFrom([lifecycle.initial], edges)
   const finals = lifecycle.states

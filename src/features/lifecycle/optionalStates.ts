@@ -49,3 +49,23 @@ export function unavailableUnderOptionalStates(
     entersOnlySwitchedOffStates(lifecycle, t, off) || bypassesOnlyStatesThatAreOn(lifecycle, t, off)
   )
 }
+
+export function outcomeLeadsOff(
+  lifecycle: Lifecycle,
+  t: LifecycleTransition,
+  target: string | null,
+  off: readonly string[],
+): boolean {
+  return target !== null && targetsOf(t).length > 1 && optionalOff(lifecycle, off).includes(target)
+}
+
+export function outcomesStillOn(
+  lifecycle: Lifecycle,
+  t: LifecycleTransition,
+  outcomes: readonly string[] | null,
+  off: readonly string[],
+): readonly string[] | null {
+  if (outcomes === null || t.to === undefined || typeof t.to === 'string') return outcomes
+  const to = t.to
+  return outcomes.filter((o) => !outcomeLeadsOff(lifecycle, t, to[o] ?? null, off))
+}
