@@ -120,7 +120,7 @@ async function addDocument(
 async function decide(): Promise<void> {
   await handle.db
     .update(applications)
-    .set({ state: 'decided' })
+    .set({ state: 'decided', stateCategory: 'decided' })
     .where(eq(applications.id, applicationId))
 }
 
