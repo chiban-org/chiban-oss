@@ -14,35 +14,34 @@ const statusIn = (label: string, category: StateCategory): ApplicationStatus => 
 })
 
 const applicationStatusText = (
-  label: string,
-  category: StateCategory,
+  at: [string, StateCategory],
   substep: string | null,
   declared: { key: string; label: string }[],
   board?: boolean,
-) => textOf(statusIn(label, category), substep, declared, board)
+) => textOf(statusIn(...at), substep, declared, board)
 
 const declared = [{ key: 'co_pending', label: 'Certificate of occupancy pending' }]
 
 describe('applicationStatusText', () => {
   it('uses the declared substep label in lower case after the state label', () => {
-    expect(applicationStatusText('Issued', 'active', 'co_pending', declared)).toBe(
+    expect(applicationStatusText(['Issued', 'active'], 'co_pending', declared)).toBe(
       'Issued, certificate of occupancy pending',
     )
   })
 
   it('falls back to readable words for an undeclared substep', () => {
-    expect(applicationStatusText('Under review', 'open', 'plan_review', [])).toBe(
+    expect(applicationStatusText(['Under review', 'open'], 'plan_review', [])).toBe(
       'Under review, plan review',
     )
   })
 
   it('shows only the state when there is no substep', () => {
-    expect(applicationStatusText('Submitted', 'intake', null, declared)).toBe('Submitted')
+    expect(applicationStatusText(['Submitted', 'intake'], null, declared)).toBe('Submitted')
   })
 
   it('reads Approved for a decided category when there is no board, whatever the lifecycle calls it', () => {
-    expect(applicationStatusText('Permit granted', 'decided', null, [], false)).toBe('Approved')
-    expect(applicationStatusText('Permit granted', 'decided', null, [], true)).toBe(
+    expect(applicationStatusText(['Permit granted', 'decided'], null, [], false)).toBe('Approved')
+    expect(applicationStatusText(['Permit granted', 'decided'], null, [], true)).toBe(
       'Permit granted',
     )
   })
