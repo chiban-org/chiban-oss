@@ -1,18 +1,25 @@
 import { type E2eDb, expect, test } from '../fixtures/test'
-import { demoTitle, expectConfirmation, openApplication } from './support'
+import {
+  demoTitle,
+  expectConfirmation,
+  openApplication,
+  openMoreActions,
+  seededNumber,
+} from './support'
 
 interface StateRow {
   state: string
+  completed_date: string | null
 }
 
 const stateOf = (db: E2eDb, id: string) =>
-  db.one<StateRow>('select state from applications where id = $1', [id])
+  db.one<StateRow>('select state, completed_date from applications where id = $1', [id])
 
 test.describe('moving an application through its workflow', () => {
   test.describe('as the clerk', () => {
     test.use({ role: 'staff' })
 
-    test('records the completeness finding on a submitted electrical permit and stores the new state', async ({
+    test('records the completeness finding on a submitted electrical permit and keeps it submitted', async ({
       page,
       db,
     }) => {
@@ -20,17 +27,33 @@ test.describe('moving an application through its workflow', () => {
       const move = page.getByRole('region', { name: 'Find complete' })
       await move.getByRole('button', { name: 'Mark complete' }).click()
 
-      await expect.poll(async () => (await stateOf(db, id)).state).toBe('under_review')
+      await expectConfirmation(page, 'Marked complete. The decision clock is running.')
+      const row = await stateOf(db, id)
+      expect(row.state).toBe('submitted')
+      expect(row.completed_date).not.toBeNull()
     })
 
-    test('withdraws an application from its withdraw move and stores the new state', async ({
+    test('withdrawing asks first, keeps the application when declined, and withdraws when confirmed', async ({
       page,
       db,
     }) => {
       const id = await openApplication(page, db, demoTitle('Brookside setback variance'))
-      const move = page.getByRole('region', { name: 'Withdraw' })
-      await move.getByRole('button', { name: 'Record: Withdraw' }).click()
+      await expect(page.getByRole('region', { name: 'Withdraw' })).toContainText(
+        'Record this under More actions.',
+      )
+      await openMoreActions(page)
+      const trigger = page.getByRole('button', { name: 'Withdraw the application' })
+      await trigger.click()
 
+      const number = await seededNumber(db, demoTitle('Brookside setback variance'))
+      const dialog = page.getByRole('dialog', { name: `Withdraw ${number}?` })
+      await expect(dialog).toContainText('This ends the application. It cannot be undone.')
+      await dialog.getByRole('button', { name: 'Cancel' }).click()
+      await expect(dialog).toHaveCount(0)
+      expect((await stateOf(db, id)).state).toBe('submitted')
+
+      await trigger.click()
+      await dialog.getByRole('button', { name: 'Withdraw the application' }).click()
       await expectConfirmation(page, 'Withdraw recorded.')
       expect((await stateOf(db, id)).state).toBe('withdrawn')
     })

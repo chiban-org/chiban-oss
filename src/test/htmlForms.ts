@@ -22,6 +22,10 @@ export function routedSection(html: string, form: string): string {
   const marker = `data-form="${form}"`
   const start = html.indexOf(marker)
   if (start === -1) return ''
-  const next = html.indexOf('data-form="', start + marker.length)
-  return html.slice(start, next === -1 ? undefined : next)
+  const ends = [
+    html.indexOf('data-form="', start + marker.length),
+    html.indexOf('</section>', start),
+  ]
+  const end = Math.min(...ends.filter((at) => at !== -1))
+  return html.slice(start, Number.isFinite(end) ? end : undefined)
 }

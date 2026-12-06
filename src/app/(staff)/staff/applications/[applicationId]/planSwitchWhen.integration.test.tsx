@@ -81,6 +81,6 @@ describe('the work plan of a type whose switch rules out a shortcut', () => {
     )
     const section = await doThisNow(made.applicationId)
     expect(section).not.toContain('fast track')
-    expect(section).toContain('Record: Take up for review')
+    expect(section).toMatch(/data-variant="default"[^>]*>Take up for review<\/button>/)
   })
 })

@@ -74,12 +74,19 @@ function rowsOf(c: PlanContext, t: LifecycleTransition): Requirement[] {
   ]
 }
 
+export function followedMoves(c: PlanContext): LifecycleTransition[] {
+  const { board, input } = c
+  const opensHearing = input.next.some((t) => t.purpose === 'open_hearing')
+  if (board?.acceptance !== 'hearing_opens' || !opensHearing) return input.next
+  return input.next.filter((t) => t.purpose !== 'accept')
+}
+
 export function groupsOf(c: PlanContext): RequirementGroup[] {
   const { board, input } = c
   const boardPlan = boardPlanOf(c)
   const ownBoardDecision = (t: LifecycleTransition) =>
     t.purpose === 'decide' && board !== null && t.actors[0] === board.boardKind
-  const steps = input.next.filter((t) => !ownBoardDecision(t))
+  const steps = followedMoves(c).filter((t) => !ownBoardDecision(t))
   const ahead = boardPlan ? [] : input.ahead
   return [...steps, ...ahead]
     .map((t) => ({

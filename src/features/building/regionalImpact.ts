@@ -5,7 +5,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
-import { REGIONAL_IMPACT_OPEN_STATES } from '@/features/building/regionalImpactStates'
+import { REGIONAL_IMPACT_OPEN_CATEGORIES } from '@/features/building/regionalImpactStates'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import { startClocksFor } from '@/features/clocks/startClocks'
@@ -26,11 +26,11 @@ export type Determination = 'yes' | 'no' | 'previously_determined'
 
 async function stillBeforeIssuance(tx: Tx, applicationId: string): Promise<boolean> {
   const [row] = await tx
-    .select({ state: applications.state })
+    .select({ category: applications.stateCategory })
     .from(applications)
     .where(eq(applications.id, applicationId))
     .for('update')
-  return row !== undefined && REGIONAL_IMPACT_OPEN_STATES.includes(row.state)
+  return row !== undefined && REGIONAL_IMPACT_OPEN_CATEGORIES.includes(row.category)
 }
 
 export async function recordRegionalImpactDetermination(

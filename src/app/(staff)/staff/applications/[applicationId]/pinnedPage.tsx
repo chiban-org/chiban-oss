@@ -6,6 +6,7 @@ import { withLettersToMail } from '@/features/decisions/letterPlan'
 import type { StaffContext } from '@/server/requireStaff'
 import { CaseSectionsView } from './caseSectionsView'
 import { loadDueInspection } from './dueInspection'
+import { moveHosts } from './movePointer'
 import type { LoadedPage } from './pageData'
 import { applicationPanels } from './panelSet'
 import { loadPinnedFacts } from './pinnedFacts'
@@ -45,7 +46,7 @@ export async function PinnedPage({ ctx, loaded }: { ctx: StaffContext; loaded: L
       ready={ready}
       plan={plan}
       parts={parts}
-      caseView={<CaseSectionsView sections={caseSections} input={ready} />}
+      caseView={<CaseSectionsView sections={caseSections} input={ready} hostOf={moveHosts(plan)} />}
     />
   )
 }

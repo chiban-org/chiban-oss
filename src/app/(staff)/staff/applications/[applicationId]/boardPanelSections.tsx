@@ -7,6 +7,7 @@ import { DeterminationForm } from '@/components/staff/DeterminationForm'
 import { SelectField, TextField } from '@/components/staff/fields'
 import { determinationVisibility } from '@/features/boards/determinationVisibility'
 import type { BoardPanelData } from '@/features/boards/panelData'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { addProfessionalAction, generateListAction } from '../../abutters/actions'
 import { addApplicantParcelAction, terminateUnpaidAction } from '../../boards/actions'
 import { BoardRegionalForm } from './boardForms'
@@ -132,10 +133,15 @@ export function ListSection({ data }: { data: BoardPanelData }) {
   )
 }
 
+const UNPAID_ENDABLE: readonly StateCategory[] = ['intake', 'open']
+
 export function CostSection({ data }: { data: BoardPanelData }) {
   const { notice } = data
   const ending =
-    data.canRecord && notice.dueCents > 0 && ['submitted', 'under_review'].includes(data.state)
+    data.canRecord &&
+    notice.dueCents > 0 &&
+    !data.stage.draft &&
+    UNPAID_ENDABLE.includes(data.stage.category)
   return (
     <section aria-label="Notice costs">
       <h3>Notice costs</h3>

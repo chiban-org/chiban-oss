@@ -11,6 +11,7 @@ import { applicationPublicHref } from '@/features/publicSite/publicHref'
 import { ApplicationFacts, ApplicationRail, StatusStrip } from './applicationRail'
 import { DoThisNow } from './doThisNow'
 import type { DueInspection } from './dueInspection'
+import { EndingMoves } from './endingMoves'
 import { LettersToMail } from './lettersToMail'
 import { MunicipalitiesPanel } from './municipalitiesPanel'
 import type { LoadedPage } from './pageData'
@@ -52,6 +53,14 @@ export function RecordFrame({
     canManage: ready.responsible.canManage && mayAddToRecord(view.stage),
   }
   const responsible = <ResponsibleStaff applicationId={view.id} data={responsibleData} />
+  const endings =
+    (plan.endings ?? []).length === 0 ? null : (
+      <EndingMoves
+        view={view}
+        endings={plan.endings ?? []}
+        panel={ready.caseSections?.panel ?? null}
+      />
+    )
   return (
     <main>
       <PageHeader
@@ -71,6 +80,7 @@ export function RecordFrame({
             notice={notice}
             correction={correction}
             amend={amend}
+            endings={endings}
           />
         }
         railFooter={<ApplicationFacts view={view} origin={origin} responsible={responsible} />}
@@ -83,6 +93,7 @@ export function RecordFrame({
             correction={correction}
             amend={amend}
             responsible={responsible}
+            endings={endings}
           />
         }
         empty={parts.empty}

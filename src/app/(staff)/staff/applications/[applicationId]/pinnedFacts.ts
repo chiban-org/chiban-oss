@@ -19,6 +19,7 @@ export interface PinnedFacts {
 
 const DECISION_FOLLOWS: readonly StateCategory[] = ['decided', 'active', 'closed_denied']
 const DECISION_OWED: readonly StateCategory[] = ['decided', 'active']
+const DECIDING_PURPOSES: readonly string[] = ['decide', 'refuse', 'issue']
 
 export async function loadPinnedFacts(
   db: DbOrTx,
@@ -68,7 +69,8 @@ export function noticePhase(
   facts: PinnedFacts | null | undefined,
 ): { open: boolean; owed: boolean } | null {
   if (facts == null) return null
-  const decided = (facts.recordedPurposes.has('decide') || facts.refusedByLaw) && !facts.suspended
+  const decidedByMove = DECIDING_PURPOSES.some((p) => facts.recordedPurposes.has(p))
+  const decided = (decidedByMove || facts.refusedByLaw) && !facts.suspended
   return {
     open: decided && DECISION_FOLLOWS.includes(facts.category),
     owed: decided && DECISION_OWED.includes(facts.category),

@@ -3,9 +3,16 @@ import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { meetingStep } from '../boardRequirements'
 import { meetingConflict, meetingDeadline } from '../meetingDeadline'
 import type { PlanView, WorkPlanExtras } from '../workPlan'
-import { addWarning, type PlanBoard, type Requirement, type WorkPlan } from '../workPlanTypes'
+import {
+  addWarning,
+  type PlanBoard,
+  type PlanEnding,
+  type Requirement,
+  type WorkPlan,
+} from '../workPlanTypes'
 import { DRAFT_SENTENCE } from '../workSentence'
-import { boardPlanOf, groupsOf, type PlanContext } from './planGroups'
+import { taskOfMove } from './moveWords'
+import { boardPlanOf, followedMoves, groupsOf, type PlanContext } from './planGroups'
 import type { PlanInput } from './planInput'
 import { moveRow, nowStep, type PlanMovesView, planMoves } from './planMoves'
 import { planSentence } from './planSentence'
@@ -25,9 +32,20 @@ function movesOf(c: PlanContext): Requirement[] {
     closesOn: input.closesOn,
   }
   const offered = planMoves(view)
-  return input.next.flatMap((t) => {
+  return followedMoves(c).flatMap((t) => {
     const found = offered.find((r) => r.key === `move:${t.key}`)
     return found === undefined ? [moveRow(t.key, t.label, view, false)] : [found]
+  })
+}
+
+function endingsOf(input: PlanInput, now: WorkPlan['now']): PlanEnding[] {
+  const inCard = now?.action?.kind === 'move' ? now.action.transitionKey : undefined
+  const blocked = new Set(input.blockedKeys)
+  return input.offeredMoves.flatMap((m) => {
+    const t = input.lifecycle.transitions.find((x) => x.key === m.transitionKey)
+    if (t?.purpose !== 'withdraw' || blocked.has(m.transitionKey) || m.transitionKey === inCard)
+      return []
+    return [{ transitionKey: m.transitionKey, task: taskOfMove(t, m.label, {}) }]
   })
 }
 
@@ -94,5 +112,6 @@ export function pinnedPlan(
     now,
     groups,
     terminal: [],
+    endings: endingsOf(input, now),
   })
 }

@@ -40,14 +40,21 @@ function confirmOf(view: StaffApplicationView, choice: Choice): ConfirmStep | un
   return moveConfirm(view, choice.kind === 'denial' ? 'denied' : 'decided')
 }
 
+function variantOf(choice: Choice, primary: boolean): 'default' | 'outline' | 'destructive' {
+  if (choice.kind === 'denial') return 'destructive'
+  return primary && choice.kind === 'approval' ? 'default' : 'outline'
+}
+
 export function StaffDecisionForms({
   view,
   move,
   rowVersion,
+  primary = false,
 }: {
   view: StaffApplicationView
   move: PanelMove
   rowVersion: number
+  primary?: boolean
 }) {
   return (
     <div className="flex flex-wrap gap-3">
@@ -56,7 +63,7 @@ export function StaffDecisionForms({
           key={choice.outcome}
           action={staffDecisionAction}
           submitLabel={choice.label}
-          variant={choice.kind === 'denial' ? 'destructive' : 'default'}
+          variant={variantOf(choice, primary)}
           compact
           confirm={confirmOf(view, choice)}
         >

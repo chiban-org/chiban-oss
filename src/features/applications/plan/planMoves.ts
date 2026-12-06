@@ -1,9 +1,11 @@
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { gateDetail } from '@/features/gates/gateDetail'
 import type { BlockedMove } from '@/features/lifecycle/blockedMoves'
 import type { AvailableMove } from '@/features/lifecycle/runner/types'
 import { loadPack } from '@/features/packs/loadPack'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { RESERVED_ACTORS } from '@/features/packs/schema/lifecycle'
+import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import type {
   NowStep,
   PlanAction,
@@ -27,12 +29,23 @@ export interface PlanMovesView {
 
 export const NOT_YOUR_MOVE = 'Your role cannot make this move.'
 
+function endsCase(t: LifecycleTransition | undefined, lifecycle: Lifecycle | undefined): boolean {
+  if (t?.to === undefined || lifecycle === undefined) return false
+  const targets = typeof t.to === 'string' ? [t.to] : Object.values(t.to)
+  const terminal: readonly string[] = TERMINAL_CATEGORIES
+  return targets.every((key) =>
+    terminal.includes(lifecycle.states.find((s) => s.key === key)?.category ?? ''),
+  )
+}
+
 function actionOf(
   t: LifecycleTransition | undefined,
   key: string,
   view: PlanMovesView,
 ): PlanAction | null {
-  const move: PlanAction = { kind: 'move', transitionKey: key }
+  const move: PlanAction = endsCase(t, view.lifecycle)
+    ? { kind: 'move', transitionKey: key, ends: true }
+    : { kind: 'move', transitionKey: key }
   const abilities = view.abilities
   if (abilities === undefined) return move
   if (t?.purpose === 'complete')
@@ -46,7 +59,9 @@ function actionOf(
 function reasonsOf(key: string, view: PlanMovesView): string {
   const own = view.blocked.find((b) => b.transitionKey === key)?.reasons ?? []
   const gated = (view.gates.get(key) ?? []).flatMap((g) =>
-    g.effective === 'blocked' && g.outcome.status !== 'pass' ? [g.outcome.reason] : [],
+    g.effective === 'blocked' && g.outcome.status !== 'pass'
+      ? [gateDetail(g.label, g.outcome.reason)]
+      : [],
   )
   return [...new Set([...own, ...gated])].join(' ')
 }

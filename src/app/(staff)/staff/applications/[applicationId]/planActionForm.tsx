@@ -5,8 +5,10 @@ import { hasBoardClassification, moveTask } from '@/features/applications/moveTa
 import type { PlanAction } from '@/features/applications/workPlanTypes'
 import type { BoardPanelData } from '@/features/boards/panelData'
 import type { CasePanelView } from '@/features/lifecycle/panel/casePanelView'
+import type { PanelMove } from '@/features/lifecycle/panel/panelMoves'
 import { BoardRegionalForm, MeetingForm, ScheduleHearingForm, VoteFormBody } from './boardForms'
 import { CodeEditionForm, RegionalDeterminationForm } from './buildingForms'
+import { endingConfirm } from './endingMoves'
 import { IssueCertificateForm } from './inspectionsPanel'
 import { RecordResultLink } from './inspectorSections'
 import { LicenseCheckForm } from './licensePanel'
@@ -69,11 +71,35 @@ export function actionSummary(action: PlanAction, input: PlanFormInput): string 
   }
 }
 
-function PanelMoveForm({ input, transitionKey }: { input: PlanFormInput; transitionKey: string }) {
+function lookOf(input: PlanFormInput, move: PanelMove, task: string | undefined, ends: boolean) {
+  if (task === undefined) return { primary: false }
+  if (ends) {
+    return { primary: false, task, ending: endingConfirm(move.label, input.view.number, task) }
+  }
+  return move.hints.length === 0 ? { primary: true, task } : { primary: false }
+}
+
+function PanelMoveForm({
+  input,
+  transitionKey,
+  task,
+  ends,
+}: {
+  input: PlanFormInput
+  transitionKey: string
+  task: string | undefined
+  ends: boolean
+}) {
   const panel = input.caseSections?.panel
   const move = panelMove(input, transitionKey)
   if (panel === undefined || move === null) return null
-  return <RoutedMoveForm input={{ ...input, panel }} move={move} />
+  return (
+    <RoutedMoveForm
+      input={{ ...input, panel }}
+      move={move}
+      look={lookOf(input, move, task, ends)}
+    />
+  )
 }
 
 function requestLabel(action: Extract<PlanAction, { kind: 'take_inspection_request' }>): string {
@@ -148,13 +174,22 @@ function MoveAction({
   action,
   input,
   variant,
+  task,
 }: {
   action: Extract<PlanAction, { kind: 'move' }>
   input: PlanFormInput
   variant: Variant
+  task: string | undefined
 }) {
   if (action.transitionKey !== undefined) {
-    return <PanelMoveForm input={input} transitionKey={action.transitionKey} />
+    return (
+      <PanelMoveForm
+        input={input}
+        transitionKey={action.transitionKey}
+        task={task}
+        ends={action.ends === true}
+      />
+    )
   }
   const { view } = input
   return (
@@ -171,10 +206,12 @@ export function PlanActionForm({
   action,
   input,
   primary,
+  task,
 }: {
   action: PlanAction
   input: PlanFormInput
   primary: boolean
+  task?: string
 }) {
   const variant: Variant = primary ? 'default' : 'outline'
   const { view, records, payments, board, due } = input
@@ -221,6 +258,13 @@ export function PlanActionForm({
         <LicenseCheckForm data={input.license} variant={variant} />
       )
     case 'move':
-      return <MoveAction action={action} input={input} variant={variant} />
+      return (
+        <MoveAction
+          action={action}
+          input={input}
+          variant={variant}
+          task={primary ? task : undefined}
+        />
+      )
   }
 }

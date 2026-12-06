@@ -1,6 +1,7 @@
 import type { DbOrTx } from '@/db/client'
 import type { ApplicationContext } from '@/features/applications/context'
 import { evaluateGates } from '@/features/gates/evaluateGates'
+import { gateDetail } from '@/features/gates/gateDetail'
 import { transitionSkipsGates } from '@/features/lifecycle/kinds/applicationChecks'
 import { stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
@@ -32,7 +33,7 @@ export async function gateReasonsFor(
     const results = await db.transaction((tx) => evaluateGates(tx, app, category, today, signal))
     for (const gate of results) {
       if (gate.effective === 'blocked' && gate.outcome.status !== 'pass') {
-        reasons.push(gate.outcome.reason)
+        reasons.push(gateDetail(gate.label, gate.outcome.reason))
       }
     }
   }
