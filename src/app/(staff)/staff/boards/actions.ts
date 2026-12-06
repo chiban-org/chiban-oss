@@ -118,7 +118,7 @@ export async function certificationAction(formData: FormData): Promise<ActionRes
       { ...rest, ...(decidedOn === null ? {} : { decidedOn }) },
       signal,
     )
-    return errorOrField(recorded, 'Recorded.')
+    return errorOrField(recorded, 'Recorded.', { future_date: 'decidedOn' })
   })
 }
 

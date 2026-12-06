@@ -14,6 +14,7 @@ import { recordPinnedCertification } from '@/features/boards/pinnedCertification
 import { clockOperationOfLawEffects } from '@/features/clocks/operationOfLawRule'
 import type { GateResult } from '@/features/gates/evaluateGates'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
+import { isAfterTownToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -23,6 +24,7 @@ export type CertificationError =
   | 'not_under_review'
   | 'clock_not_overdue'
   | 'invalid_state'
+  | 'future_date'
   | { gateBlocked: GateResult[] }
 
 async function certify(
@@ -122,6 +124,7 @@ export async function recordSelectmenCertification(
     if (app === null) return err('not_found')
     if (app.lifecycleKey !== null) {
       const decidedOn = input.decidedOn ?? input.requestedOn
+      if (await isAfterTownToday(tx, decidedOn, now, signal)) return err('future_date')
       const pinned = await recordPinnedCertification(
         tx,
         actor,
