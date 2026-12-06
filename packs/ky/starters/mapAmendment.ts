@@ -23,7 +23,7 @@ const WORKFLOW: ApplicationTypeBody['workflow'] = {
     },
     { state: 'adopted', key: 'adopted', label: 'Adopted', onEntry: true },
   ],
-  closesOn: 'final_action',
+  closesOn: 'staff_closes',
 }
 
 const BINDINGS = [

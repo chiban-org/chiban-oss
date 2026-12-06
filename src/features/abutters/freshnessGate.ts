@@ -38,7 +38,7 @@ export function listFreshGateDefinitions(): GateDefinition[] {
       label: 'Abutter list drawn no more than 5 days before filing',
       citation: ageRule(ruleKey).citation,
       kind: 'statutory',
-      appliesTo: ['under_review'],
+      appliesTo: ['open'],
       boundBy: ruleKey,
       evaluate: async (tx, app, _today, signal) => {
         const list = await currentIssuedList(tx, app.id, signal)
@@ -66,7 +66,7 @@ registerGate({
   label: 'Abutter list issued',
   citation: activePack().labels.citations.abutterListIssued,
   kind: 'statutory',
-  appliesTo: ['under_review'],
+  appliesTo: ['open'],
   boundBy: null,
   relevantTo: (app) => needsAbutters(app.typeBody.classification),
   evaluate: async (tx, app, _today, signal) => {

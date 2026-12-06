@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { RecipientRoleSchema as AbutterRecipientRoleSchema } from '@/features/abutters/roles'
-import { CORE_STATES } from '@/features/applications/states'
 import { ADJUSTMENT_KINDS } from '@/features/clocks/adjustmentKinds'
 import { NOTICE_CHANNELS } from '@/features/notices/channels'
 import { PROOF_METHODS } from '@/features/notices/proofMethods'
@@ -28,6 +27,7 @@ import {
   type StartEvent,
   StartEventSchema,
 } from './startEvents'
+import { STATE_CATEGORIES } from './stateCategories'
 
 export type { ClockLength, DecisionOutcome, FactCondition, LegacyEngineEvent, OnlyWhen, StartEvent }
 export {
@@ -64,8 +64,6 @@ export const OverridePolicySchema = z.discriminatedUnion('policy', [
   z.object({ policy: z.literal('locally_prohibited') }),
 ])
 export type OverridePolicy = z.infer<typeof OverridePolicySchema>
-
-const CoreStateSchema = z.enum(CORE_STATES)
 
 export const base = {
   key: z.string().min(1),
@@ -133,7 +131,7 @@ export const GateRuleSchema = z.object({
   ...base,
   kind: z.literal('gate'),
   gateKind: z.literal('statutory'),
-  appliesTo: z.array(CoreStateSchema).min(1),
+  appliesTo: z.array(z.enum(STATE_CATEGORIES)).min(1),
   overridePolicy: z.object({ policy: z.literal('fixed') }),
   appliesWhen: LocalOptionConditionSchema.optional(),
 })

@@ -21,8 +21,8 @@ import { heldClose, holdChecks } from '@/features/applications/transitionHold'
 import type { AnyActor } from '@/features/audit/actorRef'
 import { toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
-import { CLOSURE_GATE_KEY } from '@/features/gates/coreGates'
-import { DOCUMENT_GATE_KEYS } from '@/features/gates/documentGates'
+import { entryCategoryOf } from '@/features/gates/categoryEntry'
+import { gatesForClosureReason } from '@/features/gates/closureFilter'
 import { evaluateGates, type GateResult } from '@/features/gates/evaluateGates'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { queueForParties } from '@/features/notifications/queue'
@@ -85,13 +85,10 @@ async function gateResultsFor(
   signal: AbortSignal,
 ): Promise<GateResult[]> {
   if (skipGates || input.cutover === true || input.byOperationOfLaw === true) return []
-  const results = await evaluateGates(tx, app, input.to, today, signal)
-  const reason = input.closureReason
-  if (reason === undefined || reason === 'final_action') return results
-  const certificate = reason === 'certificate_of_occupancy'
-  return results.filter(
-    (g) => g.key !== CLOSURE_GATE_KEY && (certificate || g.key !== DOCUMENT_GATE_KEYS.closed),
-  )
+  const category = entryCategoryOf(input.to)
+  if (category === null) return []
+  const results = await evaluateGates(tx, app, category, today, signal)
+  return gatesForClosureReason(results, input.closureReason)
 }
 
 function notifiesParties(input: TransitionInput, from: CoreState): boolean {

@@ -22,7 +22,7 @@ export const XX_SITE_REVIEW_GATE: GateRule = {
   label: 'Site review recorded before filing',
   citation: { label: 'Vellmora Permit Act 4', url: 'https://laws.example/vellmora/permit-act' },
   gateKind: 'statutory',
-  appliesTo: ['submitted'],
+  appliesTo: ['intake'],
   overridePolicy: { policy: 'fixed' },
   appliesWhen: { option: XX_SITE_REVIEW_OPTION_KEY, is: true },
 }

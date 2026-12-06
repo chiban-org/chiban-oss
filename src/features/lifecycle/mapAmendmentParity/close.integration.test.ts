@@ -99,7 +99,7 @@ describe('closing an adopted map amendment on the runner', () => {
     await closeAppeals('2027-06-22')
     expect((await closeOn('2027-06-22')).ok).toBe(true)
     expect(await stateOf(handle.db, app)).toMatchObject({ state: 'closed' })
-    expect(await applicationRow(handle.db, app)).toMatchObject({ closureReason: 'final_action' })
+    expect(await applicationRow(handle.db, app)).toMatchObject({ closureReason: 'staff_closes' })
     const court = await handle.db
       .select({ status: clocks.status })
       .from(clocks)
@@ -114,7 +114,7 @@ describe('closing an adopted map amendment on the runner', () => {
     expect((await closeOn('2027-06-22')).ok).toBe(true)
     const decision = await operativeDecisionMove(handle.db, ref())
     expect(decision).toMatchObject({ outcome: 'approved', effectiveOn: '2027-05-20' })
-    expect(await decisionRowOf(handle.db, app)).toMatchObject({ closureReason: 'final_action' })
+    expect(await decisionRowOf(handle.db, app)).toMatchObject({ closureReason: 'staff_closes' })
     expect((await latestBodyOutcomes(handle.db, [app])).get(app)).toMatchObject({
       outcome: 'approved',
       votedOn: '2027-05-20',

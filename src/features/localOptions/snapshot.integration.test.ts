@@ -55,7 +55,7 @@ async function codeGate(applicationId: string) {
   const app = await loadApplicationContext(handle.db, applicationId, signal)
   if (app === null) throw new Error('missing')
   const results = await handle.db.transaction((tx) =>
-    evaluateGates(tx, app, 'issued', TODAY, signal),
+    evaluateGates(tx, app, 'active', TODAY, signal),
   )
   return results.find((g) => g.key === CODE_GATE)
 }

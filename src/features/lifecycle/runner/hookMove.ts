@@ -3,8 +3,9 @@ import { CASE_KIND_HOOKS, type RecordedMove } from '@/features/lifecycle/kinds/r
 import { stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
 import { DECISION_OUTCOMES } from '@/features/packs/schema/factConditions'
+import { ok, type Result } from '@/types/result'
 import type { CheckedPayload, Scope } from './moveScope'
-import type { MoveRecord } from './types'
+import type { MoveError, MoveRecord } from './types'
 
 export function decisionFactsFor(outcome: string | null): DecisionFacts {
   const found = DECISION_OUTCOMES.find((o) => o === outcome)
@@ -21,18 +22,31 @@ export async function runAfterWrite(scope: Scope, checked: CheckedPayload): Prom
   )
 }
 
-export async function kindAdmits(scope: Scope, checked: CheckedPayload): Promise<boolean> {
+export async function kindBeforeMove(
+  scope: Scope,
+  checked: CheckedPayload,
+): Promise<Result<void, MoveError>> {
   const { input, lifecycle, transition, row, tx, signal } = scope
-  const admits = CASE_KIND_HOOKS[input.case.kind]?.admits
-  if (admits === undefined) return true
+  const beforeMove = CASE_KIND_HOOKS[input.case.kind]?.beforeMove
+  if (beforeMove === undefined) return ok(undefined)
   const fromCategory = stateOf(lifecycle, row.state).category
   const toCategory =
     checked.target === null ? fromCategory : stateOf(lifecycle, checked.target).category
-  const byLaw = transition.operationOfLaw !== undefined
-  const effectiveOn = input.effectiveOn
-  return await admits(
+  return await beforeMove(
     tx,
-    { case: input.case, fromCategory, toCategory, byLaw, effectiveOn },
+    {
+      case: input.case,
+      lifecycle,
+      transition,
+      fromState: row.state,
+      fromCategory,
+      toCategory,
+      byLaw: transition.operationOfLaw !== undefined,
+      effectiveOn: input.effectiveOn,
+      recordedBy: input.recordedBy,
+      decidedBy: input.decidedBy,
+      kindInput: input.kindInput ?? null,
+    },
     signal,
   )
 }

@@ -31,7 +31,7 @@ async function gate(applicationId: string, today: string) {
   const app = await loadApplicationContext(handle.db, applicationId, signal)
   if (app === null) throw new Error('missing')
   const results = await handle.db.transaction((tx) =>
-    evaluateGates(tx, app, 'issued', d(today), signal),
+    evaluateGates(tx, app, 'active', d(today), signal),
   )
   return results.find((g) => g.key === KEY)
 }
@@ -256,7 +256,7 @@ describe('binding', () => {
     const app2 = await loadApplicationContext(handle.db, app.applicationId, signal)
     if (app2 === null) throw new Error('missing')
     const results = await handle.db.transaction((tx) =>
-      evaluateGates(tx, app2, 'issued', d('2027-06-02'), signal),
+      evaluateGates(tx, app2, 'active', d('2027-06-02'), signal),
     )
     expect(results.map((r) => r.key)).not.toContain(KEY)
   })

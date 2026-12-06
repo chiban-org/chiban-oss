@@ -89,7 +89,7 @@ describe('the reliance view on a variance', () => {
       evaluateGates(
         tx,
         app as NonNullable<typeof app>,
-        'issued',
+        'active',
         '2027-06-01' as CivilDate,
         signal,
       ),

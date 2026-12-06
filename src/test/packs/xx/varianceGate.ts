@@ -10,7 +10,7 @@ export const XX_VARIANCE_GATE_RULE: PackRule = {
   label: 'Variance relied on is recorded',
   citation: { label: 'Vellmora Permit Act 14', url: 'https://laws.example/vellmora/permit-act' },
   gateKind: 'statutory',
-  appliesTo: ['issued', 'decided'],
+  appliesTo: ['active', 'decided'],
   overridePolicy: { policy: 'fixed' },
 }
 

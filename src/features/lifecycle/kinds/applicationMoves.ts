@@ -2,6 +2,7 @@ import type { Tx } from '@/db/client'
 import { loadApplicationContext } from '@/features/applications/context'
 import type { CoreState } from '@/features/applications/states'
 import {
+  applyTransition,
   type TransitionError,
   type TransitionInput,
   transitionApplication,
@@ -17,11 +18,12 @@ import type { DeciderRef, MoveError } from '@/features/lifecycle/runner/types'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
-import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
+import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
-import { applicationPayload } from './applicationPayloads'
+import { type ApplicationMoveInput, applicationPayload } from './applicationPayloads'
+import { preflightRefusal } from './applicationPreflight'
 
 export interface ApplicationMoveRequest {
   applicationId: string
@@ -51,6 +53,7 @@ export type ApplicationMoveError =
   | MoveError
 
 const BOARD_VOTE_PURPOSES: readonly MovePurpose[] = ['accept', 'open_hearing']
+const ENGINE_CORE_PURPOSES: readonly MovePurpose[] = ['suspend', 'resume']
 
 function moveActorOf(actor: AnyActor): string {
   if (actor.kind === 'system') return 'operation_of_law'
@@ -64,7 +67,8 @@ function deciderOf(actor: AnyActor, given: DeciderRef | undefined): DeciderRef {
   return { kind: 'person', userId: actor.userId }
 }
 
-function heldError(purpose: MovePurpose): ApplicationMoveError {
+function heldOr(error: ApplicationMoveError, purpose: MovePurpose): ApplicationMoveError {
+  if (error !== 'blocked_by_hold') return error
   return purpose === 'issue' ? 'parcel_held' : 'held_suspension'
 }
 
@@ -75,7 +79,9 @@ async function moveCore(
   signal: AbortSignal,
   now: Date,
 ): Promise<Result<ApplicationMoveOutcome, ApplicationMoveError>> {
-  const moved = await transitionApplication(
+  const engineOwned = actor.kind === 'system' && ENGINE_CORE_PURPOSES.includes(request.purpose)
+  const run = engineOwned ? applyTransition : transitionApplication
+  const moved = await run(
     tx,
     actor,
     {
@@ -104,10 +110,9 @@ async function resolveMove(
   tx: Tx,
   actor: AnyActor,
   request: ApplicationMoveRequest,
-  row: { lifecycleKey: string; lifecycleVersion: number; state: string },
+  planned: { lifecycle: Lifecycle; state: string },
   signal: AbortSignal,
 ) {
-  const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
   const settings = await caseTypeSettings(
     tx,
     { kind: 'application', id: request.applicationId },
@@ -117,15 +122,15 @@ async function resolveMove(
     ...settings,
     ...(request.outcome === undefined ? {} : { outcome: request.outcome }),
   }
-  const first = resolvePurpose(lifecycle, row.state, request.purpose, options)
+  const first = resolvePurpose(planned.lifecycle, planned.state, request.purpose, options)
   if (first.ok || first.error !== 'ambiguous_transition') return first
-  return resolvePurpose(lifecycle, row.state, request.purpose, {
+  return resolvePurpose(planned.lifecycle, planned.state, request.purpose, {
     ...options,
     actor: moveActorOf(actor),
   })
 }
 
-function kindInputOf(request: ApplicationMoveRequest) {
+function kindInputOf(request: ApplicationMoveRequest): ApplicationMoveInput {
   return {
     ...(request.holdId === undefined ? {} : { holdId: request.holdId }),
     ...(request.cutover === undefined ? {} : { cutover: true }),
@@ -133,16 +138,31 @@ function kindInputOf(request: ApplicationMoveRequest) {
   }
 }
 
+interface RunnerPlan {
+  lifecycle: Lifecycle
+  transition: LifecycleTransition
+  state: string
+  signal: AbortSignal
+  now: Date
+}
+
 async function moveRunner(
   tx: Tx,
   actor: AnyActor,
   request: ApplicationMoveRequest,
-  run: { signal: AbortSignal; now: Date; state: string },
-  transition: LifecycleTransition,
+  plan: RunnerPlan,
 ): Promise<Result<ApplicationMoveOutcome, ApplicationMoveError>> {
-  const { signal, now } = run
+  const { signal, now, transition } = plan
   const ref: CaseRef = { kind: 'application', id: request.applicationId }
   const effectiveOn = request.effectiveOn ?? (await townToday(tx, now, signal))
+  const decidedBy = deciderOf(actor, request.decidedBy)
+  const kindInput = kindInputOf(request)
+  const refused = await preflightRefusal(
+    tx,
+    { ...plan, ref, actor, decidedBy, effectiveOn, kindInput, outcome: request.outcome },
+    signal,
+  )
+  if (refused !== null) return err(heldOr(refused, request.purpose))
   const moved = await runMove(
     tx,
     {
@@ -155,19 +175,17 @@ async function moveRunner(
         ...(request.payload === undefined ? {} : { payload: request.payload }),
       }),
       effectiveOn,
-      decidedBy: deciderOf(actor, request.decidedBy),
+      decidedBy,
       recordedBy: actor,
-      kindInput: kindInputOf(request),
+      kindInput,
     },
     signal,
     now,
   )
-  if (!moved.ok) {
-    return err(moved.error === 'blocked_by_hold' ? heldError(request.purpose) : moved.error)
-  }
+  if (!moved.ok) return err(heldOr(moved.error, request.purpose))
   const after = await loadApplicationContext(tx, ref.id, signal)
   return ok({
-    state: moved.value.toState ?? run.state,
+    state: moved.value.toState ?? plan.state,
     substep: after?.substep ?? null,
     rowVersion: moved.value.rowVersion,
   })
@@ -189,8 +207,15 @@ export async function moveApplication(
   if (row.lifecycleKey === null || row.lifecycleVersion === null) {
     return await moveCore(tx, actor, request, signal, now)
   }
-  const pinned = { ...row, lifecycleKey: row.lifecycleKey, lifecycleVersion: row.lifecycleVersion }
-  const resolved = await resolveMove(tx, actor, request, pinned, signal)
+  if (row.rowVersion !== request.expectedRowVersion) return err('stale_version')
+  const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
+  const resolved = await resolveMove(tx, actor, request, { lifecycle, state: row.state }, signal)
   if (!resolved.ok) return err(resolved.error)
-  return await moveRunner(tx, actor, request, { signal, now, state: row.state }, resolved.value)
+  return await moveRunner(tx, actor, request, {
+    lifecycle,
+    transition: resolved.value,
+    state: row.state,
+    signal,
+    now,
+  })
 }

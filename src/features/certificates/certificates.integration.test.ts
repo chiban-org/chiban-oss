@@ -34,7 +34,7 @@ const blockClosing = { on: false }
 registerGate({
   key: 'test.block_closing',
   kind: 'administrative',
-  appliesTo: ['closed'],
+  appliesTo: ['closed_approved'],
   boundBy: null,
   evaluate: () =>
     Promise.resolve(
@@ -131,7 +131,7 @@ describe('certificate of occupancy', () => {
       const app = await loadApplicationContext(handle.db, permit.applicationId, signal)
       if (app === null) throw new Error('no app')
       const results = await handle.db.transaction((tx) =>
-        evaluateGates(tx, app, 'closed', '2027-07-07' as CivilDate, signal),
+        evaluateGates(tx, app, 'closed_approved', '2027-07-07' as CivilDate, signal),
       )
       const outcome = results.find((g) => g.key === 'closure.requirement_met')?.outcome
       return outcome?.status === 'blocked' ? outcome.reason : null

@@ -134,7 +134,7 @@ async function applicationRows(
   const now = atSuiteTime(on)
   const app = await loadApplicationContext(db, applicationId, signal)
   if (app === null) throw new AppError(ErrorIds.DB_INVARIANT, 'no application')
-  const gates = await db.transaction((tx) => evaluateGates(tx, app, 'issued', on, signal))
+  const gates = await db.transaction((tx) => evaluateGates(tx, app, 'active', on, signal))
   const staff = await getStaffApplicationView(db, world.staff, applicationId, now, signal)
   if (staff === null) throw new AppError(ErrorIds.DB_INVARIANT, 'no staff view')
   return [

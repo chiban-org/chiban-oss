@@ -16,7 +16,7 @@ export async function fileRunnerCase(
   if (!input.cutover) {
     const app = await loadApplicationContext(tx, input.applicationId, signal)
     if (app === null) return err('invalid_transition')
-    const gates = await evaluateGates(tx, app, 'submitted', input.today, signal)
+    const gates = await evaluateGates(tx, app, 'intake', input.today, signal)
     if (gates.some((g) => g.effective === 'blocked')) return err({ gateBlocked: gates })
   }
   const opened = await openCase(

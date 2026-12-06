@@ -24,7 +24,7 @@ registerGate({
   key: TEMPORARY_USE_GATE_KEY,
   label: 'Temporary use limits',
   kind: 'administrative',
-  appliesTo: ['submitted'],
+  appliesTo: ['intake'],
   boundBy: null,
   relevantTo: (app) => app.typeBody.key === TEMPORARY_USE_TYPE_KEY,
   evaluate: async (tx, app, today) => {

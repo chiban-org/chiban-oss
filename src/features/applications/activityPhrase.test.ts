@@ -75,7 +75,7 @@ describe('the gate override phrase', () => {
       key: 'fernhollow.test_gate',
       label: 'Fernhollow test gate',
       kind: 'administrative',
-      appliesTo: ['issued'],
+      appliesTo: ['active'],
       boundBy: null,
       evaluate: () => Promise.resolve({ status: 'pass' }),
     })

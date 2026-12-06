@@ -1,0 +1,134 @@
+import type { Tx } from '@/db/client'
+import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
+import type { Actor } from '@/features/auth/actor'
+import { hasCapability } from '@/features/authz/capabilities'
+import { mayActOnClassification } from '@/features/authz/classificationScope'
+import { boardOfApplication } from '@/features/boards/boardOf'
+import { holdBlocksApplication, holdSuspends } from '@/features/enforcement/holdReads'
+import { gatesForClosureReason } from '@/features/gates/closureFilter'
+import { evaluateGates, type GateResult } from '@/features/gates/evaluateGates'
+import type { MovePurpose } from '@/features/lifecycle/purposes'
+import type { MoveError } from '@/features/lifecycle/runner/types'
+import { err, ok, type Result } from '@/types/result'
+import { type ApplicationMoveInput, applicationMoveInput } from './applicationPayloads'
+import type { PendingMove } from './registry'
+
+export type PreflightError = 'forbidden' | 'blocked_by_hold' | { gateBlocked: GateResult[] }
+
+const BOARD_RECORDED: readonly MovePurpose[] = [
+  'complete',
+  'accept',
+  'open_hearing',
+  'request_certification',
+]
+const MANAGED: readonly MovePurpose[] = ['withdraw', 'notify_incomplete']
+const GATE_SKIPPING: readonly MovePurpose[] = ['resume', 'suspend']
+const HOLD_PURPOSES: readonly MovePurpose[] = ['suspend', 'close', 'revoke']
+
+type Recorder = Actor
+
+async function staffMay(
+  tx: Tx,
+  actor: Recorder,
+  move: PendingMove,
+  app: ApplicationContext,
+  signal: AbortSignal,
+): Promise<boolean> {
+  const input = applicationMoveInput(move.kindInput)
+  const purpose = move.transition.purpose
+  if (purpose === undefined) return true
+  const classification = app.typeBody.classification
+  const may = (capability: 'permit.issue' | 'inspection.record') =>
+    mayActOnClassification(tx, actor, capability, classification, signal)
+  const can = (capability: 'board.record' | 'enforcement.manage' | 'application.manage') =>
+    hasCapability(tx, actor.userId, capability, signal)
+  if (input.cutover === true) return await hasCapability(tx, actor.userId, 'cutover.import', signal)
+  const underHold = input.holdId !== undefined && HOLD_PURPOSES.includes(purpose)
+  if (underHold && (await can('enforcement.manage'))) return true
+  if (BOARD_RECORDED.includes(purpose)) return await can('board.record')
+  if (MANAGED.includes(purpose)) return await can('application.manage')
+  switch (purpose) {
+    case 'decide':
+      return boardOfApplication(app) === null
+        ? await may('permit.issue')
+        : await can('board.record')
+    case 'refuse':
+    case 'issue':
+    case 'revoke':
+      return await may('permit.issue')
+    case 'close':
+      return (await may('permit.issue')) || (await may('inspection.record'))
+    default:
+      return false
+  }
+}
+
+function enteredBySuspend(move: PendingMove): boolean {
+  return move.lifecycle.transitions.some(
+    (t) =>
+      t.purpose === 'suspend' &&
+      t.to !== undefined &&
+      Object.values(typeof t.to === 'string' ? { to: t.to } : t.to).includes(move.fromState),
+  )
+}
+
+async function holdRefuses(
+  tx: Tx,
+  move: PendingMove,
+  input: ApplicationMoveInput,
+  signal: AbortSignal,
+): Promise<boolean> {
+  const purpose = move.transition.purpose
+  if (input.cutover === true) return false
+  if (purpose === 'issue' && move.toCategory === 'active') {
+    return await holdBlocksApplication(tx, move.case.id, signal)
+  }
+  const heldClose = purpose === 'close' && input.holdId === undefined && enteredBySuspend(move)
+  return heldClose && (await holdSuspends(tx, move.case.id, signal))
+}
+
+function gatesSkipped(move: PendingMove, input: ApplicationMoveInput): boolean {
+  const purpose = move.transition.purpose
+  const holdMove =
+    input.holdId !== undefined && purpose !== undefined && HOLD_PURPOSES.includes(purpose)
+  return (
+    move.recordedBy.kind === 'system' ||
+    move.byLaw ||
+    move.transition.reopens === true ||
+    input.cutover === true ||
+    holdMove ||
+    (purpose !== undefined && GATE_SKIPPING.includes(purpose)) ||
+    move.fromCategory === move.toCategory
+  )
+}
+
+export async function applicationPreflight(
+  tx: Tx,
+  move: PendingMove,
+  signal: AbortSignal,
+): Promise<Result<void, PreflightError>> {
+  const app = await loadApplicationContext(tx, move.case.id, signal)
+  if (app === null) return ok(undefined)
+  const input = applicationMoveInput(move.kindInput)
+  const actor = move.recordedBy
+  if (actor.kind === 'staff' && !(await staffMay(tx, actor, move, app, signal))) {
+    return err('forbidden')
+  }
+  if (await holdRefuses(tx, move, input, signal)) return err('blocked_by_hold')
+  if (gatesSkipped(move, input)) return ok(undefined)
+  const results = await evaluateGates(tx, app, move.toCategory, move.effectiveOn, signal)
+  const blocking = gatesForClosureReason(results, input.closureReason)
+  return blocking.some((g) => g.effective === 'blocked')
+    ? err({ gateBlocked: blocking })
+    : ok(undefined)
+}
+
+export async function applicationBeforeMove(
+  tx: Tx,
+  move: PendingMove,
+  signal: AbortSignal,
+): Promise<Result<void, MoveError>> {
+  const checked = await applicationPreflight(tx, move, signal)
+  if (checked.ok) return checked
+  return err(typeof checked.error === 'string' ? checked.error : 'condition_unmet')
+}

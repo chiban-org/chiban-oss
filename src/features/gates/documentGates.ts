@@ -2,8 +2,8 @@ import type { ApplicationContext } from '@/features/applications/context'
 import { gatedStages, missingNames, unmetItems } from '@/features/applications/documentChecklist'
 import { documentItemsOf } from '@/features/applications/documentItemSchema'
 import { loadItemRecords } from '@/features/applications/documentRecords'
-import type { CoreState } from '@/features/applications/states'
 import { type GateEvaluator, registerGate } from '@/features/gates/registry'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
 export const DOCUMENT_GATE_KEYS = {
   submitted: 'documents.to_file',
@@ -12,14 +12,14 @@ export const DOCUMENT_GATE_KEYS = {
   closed: 'documents.before_co',
 } as const
 
-function hasItemsFor(to: CoreState): (app: ApplicationContext) => boolean {
+function hasItemsFor(to: StateCategory): (app: ApplicationContext) => boolean {
   return (app) => {
     const stages = gatedStages(to, app.typeBody.workflow.closesOn)
     return documentItemsOf(app.typeBody).some((item) => stages.includes(item.stage))
   }
 }
 
-function documentsProvidedFor(to: CoreState): GateEvaluator {
+function documentsProvidedFor(to: StateCategory): GateEvaluator {
   return async (tx, app) => {
     const items = documentItemsOf(app.typeBody)
     const stages = gatedStages(to, app.typeBody.workflow.closesOn)
@@ -32,10 +32,14 @@ function documentsProvidedFor(to: CoreState): GateEvaluator {
 }
 
 const GATES = [
-  ['submitted', DOCUMENT_GATE_KEYS.submitted, 'Documents needed to file'],
+  ['intake', DOCUMENT_GATE_KEYS.submitted, 'Documents needed to file'],
   ['decided', DOCUMENT_GATE_KEYS.decided, 'Documents needed before the decision'],
-  ['issued', DOCUMENT_GATE_KEYS.issued, 'Documents needed before issuance'],
-  ['closed', DOCUMENT_GATE_KEYS.closed, 'Documents needed before the certificate of occupancy'],
+  ['active', DOCUMENT_GATE_KEYS.issued, 'Documents needed before issuance'],
+  [
+    'closed_approved',
+    DOCUMENT_GATE_KEYS.closed,
+    'Documents needed before the certificate of occupancy',
+  ],
 ] as const
 
 for (const [to, key, label] of GATES) {

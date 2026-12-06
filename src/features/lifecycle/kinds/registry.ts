@@ -5,6 +5,7 @@ import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lif
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
 import type { Result } from '@/types/result'
+import type { DeciderRef, MoveError } from '../runner/types'
 import { APPLICATION_HOOK } from './application'
 
 export interface RecordedMove {
@@ -24,16 +25,23 @@ export interface RecordedMove {
   recordedAt: Date
 }
 
-export interface PlannedMove {
+export interface PendingMove {
   case: CaseRef
+  lifecycle: Lifecycle
+  transition: LifecycleTransition
+  fromState: string
   fromCategory: StateCategory
   toCategory: StateCategory
   byLaw: boolean
   effectiveOn: CivilDate
+  recordedBy: AnyActor
+  decidedBy: DeciderRef
+  kindInput: unknown
 }
 
 export interface CaseKindHook {
-  admits?: (tx: Tx, move: PlannedMove, signal: AbortSignal) => Promise<boolean>
+  recordsByPurpose?: true
+  beforeMove?: (tx: Tx, move: PendingMove, signal: AbortSignal) => Promise<Result<void, MoveError>>
   afterMove(
     tx: Tx,
     move: RecordedMove,

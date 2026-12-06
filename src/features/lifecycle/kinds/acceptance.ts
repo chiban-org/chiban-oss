@@ -55,7 +55,7 @@ export async function acceptApplication(
   if (app.receivedDate !== null && input.completedOn < app.receivedDate) {
     return err('before_receipt')
   }
-  const gates = await evaluateGates(tx, app, 'under_review', input.completedOn, signal)
+  const gates = await evaluateGates(tx, app, 'open', input.completedOn, signal)
   const blocked = gates.filter((g) => g.effective === 'blocked')
   if (blocked.length > 0) return err({ gateBlocked: gates })
   const moved = await runMove(

@@ -104,7 +104,13 @@ async function numberOf(applicationId: string) {
 async function gateResult(applicationId: string, to: 'issued' | 'decided') {
   const app = await loadApplicationContext(handle.db, applicationId, signal)
   const results = await handle.db.transaction((tx) =>
-    evaluateGates(tx, app as NonNullable<typeof app>, to, d('2027-06-01'), signal),
+    evaluateGates(
+      tx,
+      app as NonNullable<typeof app>,
+      to === 'issued' ? 'active' : to,
+      d('2027-06-01'),
+      signal,
+    ),
   )
   return results.find((g) => g.key === XX_VARIANCE_GATE_KEY)
 }

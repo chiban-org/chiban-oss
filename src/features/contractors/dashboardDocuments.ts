@@ -7,7 +7,11 @@ import {
   documents,
 } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
-import { gatedStages, type ItemRecord, itemStatus } from '@/features/applications/documentChecklist'
+import {
+  gatedStagesForCore,
+  type ItemRecord,
+  itemStatus,
+} from '@/features/applications/documentChecklist'
 import {
   type DocumentItem,
   type DocumentStage,
@@ -29,7 +33,7 @@ function stagesToCheck(
 ): DocumentStage[] {
   const stages = CORE_TRANSITIONS[state]
     .filter((to) => isTransitionAllowed(state, to, workflow))
-    .flatMap((to) => gatedStages(to, workflow.closesOn))
+    .flatMap((to) => gatedStagesForCore(to, workflow.closesOn))
   return [...new Set(stages)]
 }
 

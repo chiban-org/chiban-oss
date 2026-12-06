@@ -149,7 +149,7 @@ describe('recordBoardRegionalImpact', () => {
     const id = await submitBoardApplication(handle.db, world, world.pbTypeKey, '2027-03-24')
     const app = await loadApplicationContext(handle.db, id, signal)
     const results = await handle.db.transaction((tx) =>
-      evaluateGates(tx, app as NonNullable<typeof app>, 'under_review', d('2027-04-14'), signal),
+      evaluateGates(tx, app as NonNullable<typeof app>, 'open', d('2027-04-14'), signal),
     )
     const gate = results.find((g) => g.key === 'nh.ri.determination')
     expect(gate?.outcome).toEqual({

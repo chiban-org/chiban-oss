@@ -98,7 +98,7 @@ async function gateOf(applicationId: string) {
   const app = await loadApplicationContext(handle.db, applicationId, signal)
   if (app === null) throw new Error('missing application')
   const results = await handle.db.transaction((tx) =>
-    evaluateGates(tx, app, 'issued', d('2027-06-01'), signal),
+    evaluateGates(tx, app, 'active', d('2027-06-01'), signal),
   )
   return results.find((g) => g.key === GATE)
 }

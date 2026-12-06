@@ -8,7 +8,7 @@ registerGate({
   key: FEES_PAID_GATE_KEY,
   label: 'Fees paid',
   kind: 'administrative',
-  appliesTo: ['issued'],
+  appliesTo: ['active'],
   boundBy: null,
   evaluate: async (tx, app, _today, signal) => {
     const balance = await feeBalance(tx, app.id, signal)

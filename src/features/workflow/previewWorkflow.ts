@@ -8,6 +8,7 @@ import { requireCapability } from '@/features/authz/capabilities'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { getVersion } from '@/features/config/store'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
+import { entryCategoryOf } from '@/features/gates/categoryEntry'
 import { evaluateGates } from '@/features/gates/evaluateGates'
 import { lifecycleStateKeys } from '@/features/lifecycle/pinnedLifecycle'
 import { optionSnapshotOf } from '@/features/localOptions/snapshot'
@@ -138,7 +139,9 @@ async function gatesFor(
 ): Promise<WorkflowPreviewStep['gates']> {
   try {
     return await tx.transaction(async (inner) => {
-      const results = await evaluateGates(inner, app, state, today, signal)
+      const category = entryCategoryOf(state)
+      const results =
+        category === null ? [] : await evaluateGates(inner, app, category, today, signal)
       return results.map((g) => ({
         key: g.key,
         label: g.label,

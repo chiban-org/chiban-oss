@@ -116,10 +116,10 @@ interface RowContext {
 }
 
 const GATE_OF_STATE: readonly (readonly [Parameters<typeof gatedStages>[0], string])[] = [
-  ['submitted', DOCUMENT_GATE_KEYS.submitted],
+  ['intake', DOCUMENT_GATE_KEYS.submitted],
   ['decided', DOCUMENT_GATE_KEYS.decided],
-  ['issued', DOCUMENT_GATE_KEYS.issued],
-  ['closed', DOCUMENT_GATE_KEYS.closed],
+  ['active', DOCUMENT_GATE_KEYS.issued],
+  ['closed_approved', DOCUMENT_GATE_KEYS.closed],
 ]
 
 async function activeDocumentOverrides(db: DbOrTx, applicationId: string): Promise<OverrideRow[]> {

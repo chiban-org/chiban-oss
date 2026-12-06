@@ -29,7 +29,7 @@ async function gateFor(applicationId: string) {
   const app = await loadApplicationContext(handle.db, applicationId, signal)
   if (app === null) throw new Error('no app')
   const results = await handle.db.transaction((tx) =>
-    evaluateGates(tx, app, 'submitted', TODAY, signal),
+    evaluateGates(tx, app, 'intake', TODAY, signal),
   )
   return results.find((r) => r.key === TEMPORARY_USE_GATE_KEY)
 }

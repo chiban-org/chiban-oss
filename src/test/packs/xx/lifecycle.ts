@@ -155,7 +155,7 @@ export const XX_SR_TYPE: ApplicationTypeBody = {
   payTiming: 'at_intake',
   attestationText: 'I attest the information is true.',
   bindings: XX_SITE_REVIEW.mandatoryRuleKeys,
-  workflow: { allowsDirectIssue: false, substeps: [], closesOn: 'final_action' },
+  workflow: { allowsDirectIssue: false, substeps: [], closesOn: 'staff_closes' },
 }
 
 const RULES = [...XX_PACK.manifest.rules, ...XX_SR_RULES]

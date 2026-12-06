@@ -96,7 +96,7 @@ describe('the next step follows the gates', () => {
     const app = await loadApplicationContext(handle.db, applicationId, signal)
     if (app === null) throw new Error('no app')
     const results = await handle.db.transaction((tx) =>
-      evaluateGates(tx, app, 'issued', '2026-11-03' as CivilDate, signal),
+      evaluateGates(tx, app, 'active', '2026-11-03' as CivilDate, signal),
     )
     for (const gate of results.filter((g) => g.effective === 'blocked')) {
       const done =

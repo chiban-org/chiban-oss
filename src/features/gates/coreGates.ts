@@ -36,7 +36,7 @@ registerGate({
       )
     if (
       active.length === 0 &&
-      app.state === 'under_review' &&
+      app.stateCategory === 'open' &&
       app.typeBody.workflow.reviewRequired !== false
     ) {
       return { status: 'blocked', reason: 'No reviewer is assigned.' }
@@ -124,7 +124,7 @@ registerGate({
   key: CLOSURE_GATE_KEY,
   label: 'Closing requirement met',
   kind: 'administrative',
-  appliesTo: ['closed'],
+  appliesTo: ['closed_approved'],
   boundBy: null,
   evaluate: async (tx, app) => {
     const closesOn = app.typeBody.workflow.closesOn
@@ -152,7 +152,7 @@ registerGate({
   key: CONDITIONS_GATE_KEY,
   label: 'Blocking conditions met',
   kind: 'administrative',
-  appliesTo: ['issued'],
+  appliesTo: ['active'],
   boundBy: null,
   evaluate: async (tx, app) => {
     const unmet = await tx

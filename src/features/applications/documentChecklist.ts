@@ -2,6 +2,8 @@ import type { ApplicationTypeBody } from '@/features/applications/applicationTyp
 import type { DocumentItem, DocumentStage } from '@/features/applications/documentItemSchema'
 import type { CoreState } from '@/features/applications/states'
 import { type ConditionValues, evaluateCondition } from '@/features/forms/condition'
+import { entryCategoryOf } from '@/features/gates/categoryEntry'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
 export type ItemStatus =
   | 'provided'
@@ -49,12 +51,17 @@ export function unmetItems(
 
 type ClosesOn = ApplicationTypeBody['workflow']['closesOn']
 
-export function gatedStages(to: CoreState, closesOn: ClosesOn): DocumentStage[] {
-  if (to === 'submitted') return ['to_file']
+export function gatedStages(to: StateCategory, closesOn: ClosesOn): DocumentStage[] {
+  if (to === 'intake') return ['to_file']
   if (to === 'decided') return ['before_decision']
-  if (to === 'issued') return ['before_decision', 'before_issue']
-  if (to === 'closed' && closesOn === 'certificate_of_occupancy') return ['before_co']
+  if (to === 'active') return ['before_decision', 'before_issue']
+  if (to === 'closed_approved' && closesOn === 'certificate_of_occupancy') return ['before_co']
   return []
+}
+
+export function gatedStagesForCore(to: CoreState, closesOn: ClosesOn): DocumentStage[] {
+  const category = entryCategoryOf(to)
+  return category === null ? [] : gatedStages(category, closesOn)
 }
 
 const OPEN_STATES: ReadonlyMap<DocumentStage, readonly string[]> = new Map([

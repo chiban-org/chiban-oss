@@ -61,7 +61,7 @@ describe('the application hook', () => {
       await steps().moveOn(app, 'close', '2027-05-15')
       expect(await steps().rowOf(app)).toMatchObject({
         state: 'closed',
-        closureReason: 'final_action',
+        closureReason: 'staff_closes',
       })
       const other = await openHookCase(handle.db, world, '2027-04-01')
       await steps().moveOn(other, 'withdraw', '2027-04-14')

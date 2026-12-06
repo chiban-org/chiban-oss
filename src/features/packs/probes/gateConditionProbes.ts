@@ -14,7 +14,7 @@ const BASE_RULE: GateRule = {
   label: 'Condition probe gate',
   citation: { label: 'Vellmora Permit Act 14', url: null },
   gateKind: 'statutory',
-  appliesTo: ['issued'],
+  appliesTo: ['active'],
   overridePolicy: { policy: 'fixed' },
   appliesWhen: BASE_CONDITION,
 }

@@ -53,7 +53,7 @@ async function clearGates(applicationId: string, to: 'issued' | 'decided') {
   const app = await loadApplicationContext(handle.db, applicationId, signal)
   if (app === null) throw new Error('no application')
   const results = await handle.db.transaction((tx) =>
-    evaluateGates(tx, app, to, '2027-03-10' as CivilDate, signal),
+    evaluateGates(tx, app, to === 'issued' ? 'active' : to, '2027-03-10' as CivilDate, signal),
   )
   const admin = await staffActor(handle.db, 'admin')
   for (const gate of results.filter((g) => g.effective === 'blocked')) {

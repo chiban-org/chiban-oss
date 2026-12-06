@@ -5,6 +5,7 @@ import type { CoreState } from '@/features/applications/states'
 import { linkReliance } from '@/features/boards/exercise'
 import { recordFinalWrittenApproval } from '@/features/decisions/recording'
 import { varianceGateDefinitions } from '@/features/decisions/recordingGate'
+import { entryCategoryOf } from '@/features/gates/categoryEntry'
 import { evaluateGates } from '@/features/gates/evaluateGates'
 import { registerGate } from '@/features/gates/registry'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -20,8 +21,10 @@ let handle: TestDb
 
 async function gateResults(applicationId: string, to: CoreState) {
   const app = await loadApplicationContext(handle.db, applicationId, signal)
+  const category = entryCategoryOf(to)
+  if (category === null) return []
   return await handle.db.transaction((tx) =>
-    evaluateGates(tx, app as NonNullable<typeof app>, to, '2027-06-01' as CivilDate, signal),
+    evaluateGates(tx, app as NonNullable<typeof app>, category, '2027-06-01' as CivilDate, signal),
   )
 }
 

@@ -1,10 +1,10 @@
 import type { Tx } from '@/db/client'
 import type { ApplicationContext } from '@/features/applications/context'
-import type { CoreState } from '@/features/applications/states'
 import { conditionHolds } from '@/features/localOptions/evaluate'
 import { optionSnapshotOf } from '@/features/localOptions/snapshot'
 import { loadPack } from '@/features/packs/loadPack'
 import type { GateRule } from '@/features/packs/schema'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
 
 export type GateOutcome =
@@ -17,7 +17,7 @@ export interface GateDefinition {
   label?: string
   citation?: { label: string; url: string | null }
   kind: 'administrative' | 'statutory'
-  appliesTo: CoreState[]
+  appliesTo: StateCategory[]
   boundBy: string | null
   relevantTo?: (app: ApplicationContext) => boolean
   evaluate(

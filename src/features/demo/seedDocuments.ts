@@ -1,7 +1,7 @@
 import { PDFDocument, StandardFonts } from 'pdf-lib'
 import type { Db } from '@/db/client'
 import { loadApplicationContext } from '@/features/applications/context'
-import { gatedStages, unmetItems } from '@/features/applications/documentChecklist'
+import { gatedStagesForCore, unmetItems } from '@/features/applications/documentChecklist'
 import { documentItemsOf } from '@/features/applications/documentItemSchema'
 import { insertItemLink } from '@/features/applications/documentItems'
 import { loadItemRecords } from '@/features/applications/documentRecords'
@@ -43,7 +43,7 @@ export async function fileDemoDocuments(
 ): Promise<void> {
   const app = await loadApplicationContext(db, input.applicationId, signal)
   if (app === null) return
-  const stages = gatedStages(input.to, app.typeBody.workflow.closesOn)
+  const stages = gatedStagesForCore(input.to, app.typeBody.workflow.closesOn)
   const values = input.values ?? app.values
   const items = documentItemsOf(app.typeBody)
   if (unmetItems(items, stages, values).length === 0) return

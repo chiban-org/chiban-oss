@@ -103,21 +103,21 @@ describe('unmet items for a stage', () => {
 
 describe('which stages a transition checks', () => {
   it('checks filing items at submission and decision items at approval', () => {
-    expect(gatedStages('submitted', 'issuance')).toEqual(['to_file'])
+    expect(gatedStages('intake', 'issuance')).toEqual(['to_file'])
     expect(gatedStages('decided', 'issuance')).toEqual(['before_decision'])
-    expect(gatedStages('denied', 'issuance')).toEqual([])
+    expect(gatedStages('closed_denied', 'issuance')).toEqual([])
   })
 
   it('checks decision and issuance items at issuance, so a direct issue cannot skip them', () => {
-    expect(gatedStages('issued', 'certificate_of_occupancy')).toEqual([
+    expect(gatedStages('active', 'certificate_of_occupancy')).toEqual([
       'before_decision',
       'before_issue',
     ])
   })
 
   it('checks certificate items only when the type closes on a certificate', () => {
-    expect(gatedStages('closed', 'certificate_of_occupancy')).toEqual(['before_co'])
-    expect(gatedStages('closed', 'final_inspection_passed')).toEqual([])
+    expect(gatedStages('closed_approved', 'certificate_of_occupancy')).toEqual(['before_co'])
+    expect(gatedStages('closed_approved', 'final_inspection_passed')).toEqual([])
   })
 })
 

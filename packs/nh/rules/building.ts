@@ -56,7 +56,7 @@ export const BUILDING_RULES: PackRule[] = [
     label: 'Code edition recorded before issuance',
     citation: { label: 'RSA 155-A:2', url: RSA_155A_2 },
     gateKind: 'statutory',
-    appliesTo: ['issued'],
+    appliesTo: ['active'],
     overridePolicy: { policy: 'fixed' },
     appliesWhen: { option: 'building_code_choice', in: ['state_code'] },
   },
@@ -67,7 +67,7 @@ export const BUILDING_RULES: PackRule[] = [
     label: 'Regional impact determination and comment period',
     citation: { label: 'RSA 36:57 IV', url: RSA_36_57 },
     gateKind: 'statutory',
-    appliesTo: ['issued'],
+    appliesTo: ['active'],
     overridePolicy: { policy: 'fixed' },
   },
   {

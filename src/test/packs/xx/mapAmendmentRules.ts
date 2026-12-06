@@ -200,6 +200,6 @@ export const XX_MA_TYPE: ApplicationTypeBody = {
       },
       { state: 'adopted', key: 'adopted', label: 'Adopted', onEntry: true },
     ],
-    closesOn: 'final_action',
+    closesOn: 'staff_closes',
   },
 }

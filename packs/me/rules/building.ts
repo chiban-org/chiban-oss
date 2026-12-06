@@ -52,7 +52,7 @@ export const BUILDING_RULES: PackRule[] = [
     label: 'Code edition recorded before issuance',
     citation: SECTION_9724,
     gateKind: 'statutory',
-    appliesTo: ['issued'],
+    appliesTo: ['active'],
     overridePolicy: { policy: 'fixed' },
     appliesWhen: {
       option: 'building_code_choice',

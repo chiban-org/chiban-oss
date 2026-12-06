@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { ApplicationContext } from '@/features/applications/context'
-import { buildGateDefinition } from '@/features/gates/registry'
+import '@/features/gates/coreGates'
+import '@/features/gates/registerAll'
+import { buildGateDefinition, registeredGates } from '@/features/gates/registry'
 import { withPackForTest } from '@/features/packs/registry'
 import type { GateRule } from '@/features/packs/schema'
+import { STATE_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import { XX_PACK } from '@/test/packs/xx'
 
 const gate: GateRule = {
@@ -12,7 +15,7 @@ const gate: GateRule = {
   label: 'Gate',
   citation: { label: 'Vellmora Permit Act 14', url: null },
   gateKind: 'statutory',
-  appliesTo: ['issued'],
+  appliesTo: ['active'],
   overridePolicy: { policy: 'fixed' },
 }
 const NOOP = () => Promise.resolve({ status: 'pass' as const })
@@ -36,5 +39,11 @@ describe('gate definitions', () => {
       expect(def.relevantTo?.({ applicability: null } as unknown as ApplicationContext)).toBe(false)
     })
     expect(buildGateDefinition(gate, NOOP).relevantTo).toBeUndefined()
+  })
+
+  it('applies every registered gate to state categories only', () => {
+    for (const definition of registeredGates()) {
+      expect(definition.appliesTo.every((c) => STATE_CATEGORIES.includes(c))).toBe(true)
+    }
   })
 })

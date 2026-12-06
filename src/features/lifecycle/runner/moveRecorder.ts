@@ -3,6 +3,7 @@ import type { Tx } from '@/db/client'
 import { boards } from '@/db/schema'
 import { isProjectParty } from '@/features/access/queries'
 import { hasCapability } from '@/features/authz/capabilities'
+import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
 import { linkKindOf, openLinkBetween } from '@/features/lifecycle/links/caseLinks'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
 import { type CaseRow, loadCaseRow } from '@/features/lifecycle/store/caseRow'
@@ -42,7 +43,13 @@ async function staffMayRecord(
 ): Promise<boolean> {
   if (input.recordedBy.kind !== 'staff') return false
   const capability = STEP_TYPES[t.action.type].capability
-  if (!(await hasCapability(tx, input.recordedBy.userId, capability, signal))) return false
+  const byPurpose = t.purpose !== undefined && CASE_KIND_HOOKS[input.case.kind]?.recordsByPurpose
+  if (
+    byPurpose !== true &&
+    !(await hasCapability(tx, input.recordedBy.userId, capability, signal))
+  ) {
+    return false
+  }
   const boardKind =
     input.decidedBy.kind === 'body' ? await activeBoardKind(tx, input.decidedBy.boardId) : null
   const roles = (loadPack().lifecycleRoles ?? []).map((r) => r.key)

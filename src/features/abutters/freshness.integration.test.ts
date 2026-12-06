@@ -39,13 +39,7 @@ async function issueDrawnOn(drawn: string) {
 async function gates(applicationId: string): Promise<GateResult[]> {
   const app = await loadApplicationContext(handle.db, applicationId, signal)
   return await handle.db.transaction((tx) =>
-    evaluateGates(
-      tx,
-      app as NonNullable<typeof app>,
-      'under_review',
-      '2027-04-14' as CivilDate,
-      signal,
-    ),
+    evaluateGates(tx, app as NonNullable<typeof app>, 'open', '2027-04-14' as CivilDate, signal),
   )
 }
 

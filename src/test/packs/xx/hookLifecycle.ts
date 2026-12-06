@@ -218,7 +218,8 @@ export const XX_HOOK_TYPE: ApplicationTypeBody = {
       { state: 'granted', key: 'recorded', label: 'Recorded', onEntry: true },
       { state: 'granted', key: 'filed', label: 'Filed' },
     ],
-    closesOn: 'final_action',
+    closesOn: 'staff_closes',
+    reviewRequired: false,
   },
 }
 

@@ -48,7 +48,7 @@ export function suspensionGateDefinitions(): GateDefinition[] {
       label: effect.label,
       citation: effect.citation,
       kind: 'statutory',
-      appliesTo: ['closed'],
+      appliesTo: ['closed_approved'],
       boundBy: effect.key,
       evaluate: async (tx, app, _today, signal) =>
         (await appealOpen(tx, app.id, signal))

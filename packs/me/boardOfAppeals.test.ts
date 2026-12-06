@@ -267,7 +267,7 @@ describe('Board of Appeals classifications and roles', () => {
     expect(ME_ROLES.gates.varianceRecorded).toBe('me.boa.variance_recorded')
     expect(rule('me.boa.variance_recorded')).toMatchObject({
       kind: 'gate',
-      appliesTo: ['issued', 'decided'],
+      appliesTo: ['active', 'decided'],
     })
     expect(ME_ROLES.ruleGroups.board).toEqual(['me.pb.', 'me.boa.'])
     expect(ME_ROLES.ruleGroups.portalBoardDeadlines).toEqual(['me.appeal.'])

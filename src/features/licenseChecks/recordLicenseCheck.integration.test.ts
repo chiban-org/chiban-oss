@@ -42,7 +42,7 @@ async function licenseGate() {
   return await handle.db.transaction(async (tx) => {
     const app = await loadApplicationContext(tx, trade.applicationId, signal)
     if (app === null) throw new Error('application missing')
-    const gates = await evaluateGates(tx, app, 'issued', '2027-03-03' as CivilDate, signal)
+    const gates = await evaluateGates(tx, app, 'active', '2027-03-03' as CivilDate, signal)
     return gates.find((g) => g.key === LICENSE_GATE_KEY) ?? null
   })
 }

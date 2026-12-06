@@ -1,5 +1,6 @@
 import type { Db } from '@/db/client'
 import { boardOfApplication } from '@/features/boards/boardOf'
+import { entryCategoryOf } from '@/features/gates/categoryEntry'
 import { evaluateGates, type GateResult } from '@/features/gates/evaluateGates'
 import type { CivilDate } from '@/types/civilDate'
 import type { ApplicationContext } from './context'
@@ -21,8 +22,12 @@ export async function evaluateViewGates(
   return await db.transaction(async (tx) => {
     const evaluate = async (targets: readonly CoreState[]) => {
       const out: GateGroups = []
-      for (const to of targets)
-        out.push({ to, results: await evaluateGates(tx, app, to, today, signal) })
+      for (const to of targets) {
+        const category = entryCategoryOf(to)
+        const results =
+          category === null ? [] : await evaluateGates(tx, app, category, today, signal)
+        out.push({ to, results })
+      }
       return out
     }
     return { gates: await evaluate(nextTransitions), gatesAhead: await evaluate(ahead) }

@@ -9,7 +9,7 @@ export const REGIONAL_IMPACT_BOARD_RULES: PackRule[] = [
     label: 'Regional impact determination recorded',
     citation: { label: 'RSA 36:57 I', url: RSA_36_57_URL },
     gateKind: 'statutory',
-    appliesTo: ['under_review'],
+    appliesTo: ['open'],
     overridePolicy: { policy: 'fixed' },
   },
   {

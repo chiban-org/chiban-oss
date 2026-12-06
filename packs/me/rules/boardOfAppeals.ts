@@ -123,7 +123,7 @@ const VARIANCE_RECORDING_RULES: PackRule[] = [
     label: 'Variance relied on is recorded',
     citation: SECTION_4353_5,
     gateKind: 'statutory',
-    appliesTo: ['issued', 'decided'],
+    appliesTo: ['active', 'decided'],
     overridePolicy: { policy: 'fixed' },
   },
 ]

@@ -22,14 +22,14 @@ let statutoryOutcome: GateOutcome = { status: 'pass' }
 registerGate({
   key: 'test.statutory',
   kind: 'statutory',
-  appliesTo: ['issued'],
+  appliesTo: ['active'],
   boundBy: null,
   evaluate: () => Promise.resolve(statutoryOutcome),
 })
 registerGate({
   key: 'test.unbound',
   kind: 'statutory',
-  appliesTo: ['issued'],
+  appliesTo: ['active'],
   boundBy: 'nh.not.in.bindings',
   evaluate: () => Promise.resolve({ status: 'blocked', reason: 'should not run' }),
 })
@@ -46,7 +46,7 @@ afterEach(async () => {
 async function gates(applicationId: string) {
   const app = await loadApplicationContext(handle.db, applicationId, signal)
   if (app === null) throw new Error('no app')
-  return await handle.db.transaction((tx) => evaluateGates(tx, app, 'issued', TODAY, signal))
+  return await handle.db.transaction((tx) => evaluateGates(tx, app, 'active', TODAY, signal))
 }
 
 const effectiveOf = (results: Awaited<ReturnType<typeof gates>>, key: string) =>

@@ -12,7 +12,7 @@ registerGate({
   key: LICENSE_GATE_KEY,
   label: 'State license active',
   kind: 'administrative',
-  appliesTo: ['issued'],
+  appliesTo: ['active'],
   boundBy: null,
   relevantTo: (app) =>
     licenseCheckApplies({ classification: app.typeBody.classification, values: app.values }),

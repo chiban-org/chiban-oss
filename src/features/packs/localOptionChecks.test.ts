@@ -36,7 +36,7 @@ function issuesForGate(appliesWhen: LocalOptionCondition): string[] {
     label: 'Gate',
     citation: { label: 'Vellmora Permit Act 14', url: null },
     gateKind: 'statutory',
-    appliesTo: ['issued'],
+    appliesTo: ['active'],
     overridePolicy: { policy: 'fixed' },
     appliesWhen,
   }

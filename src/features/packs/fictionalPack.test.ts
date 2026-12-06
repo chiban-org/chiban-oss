@@ -45,7 +45,7 @@ describe('a fictional pack with every optional role absent', () => {
     withPackForTest(XX_PACK, () => expect(varianceGateDefinitions()).toEqual([]))
     withPackForTest(XX_VARIANCE_GATE, () =>
       expect(varianceGateDefinitions().map((g) => [g.key, g.appliesTo, g.boundBy])).toEqual([
-        [XX_VARIANCE_GATE_KEY, ['issued', 'decided'], null],
+        [XX_VARIANCE_GATE_KEY, ['active', 'decided'], null],
       ]),
     )
   })

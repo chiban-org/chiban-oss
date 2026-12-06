@@ -18,7 +18,7 @@ import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import { runClockStep } from './clockStep'
 import { effectContextFor } from './effectPort'
-import { decisionFactsFor, kindAdmits, runAfterWrite, runKindHook } from './hookMove'
+import { decisionFactsFor, kindBeforeMove, runAfterWrite, runKindHook } from './hookMove'
 import { checkAdmission } from './moveAdmission'
 import {
   OperationOfLawPayloadSchema,
@@ -215,7 +215,8 @@ async function perform(
   if (!admitted.ok) return err(admitted.error)
   const checked = await checkPayload(scope, admitted.value)
   if (!checked.ok) return err(checked.error)
-  if (!(await kindAdmits(scope, checked.value))) return err('condition_unmet')
+  const before = await kindBeforeMove(scope, checked.value)
+  if (!before.ok) return err(before.error)
   await run.beforeWrite?.(tx)
   const { record, emitted } = await writeMove(scope, checked.value)
   await runAfterWrite(scope, checked.value)

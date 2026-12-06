@@ -29,7 +29,7 @@ afterEach(async () => {
 async function gates(applicationId: string) {
   const app = await loadApplicationContext(handle.db, applicationId, signal)
   if (app === null) throw new Error('no app')
-  return await handle.db.transaction((tx) => evaluateGates(tx, app, 'issued', TODAY, signal))
+  return await handle.db.transaction((tx) => evaluateGates(tx, app, 'active', TODAY, signal))
 }
 
 const effectiveOf = (results: Awaited<ReturnType<typeof gates>>, key: string) =>

@@ -2,12 +2,12 @@ import { and, eq, isNull } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { gateOverrides } from '@/db/schema'
 import type { ApplicationContext } from '@/features/applications/context'
-import type { CoreState } from '@/features/applications/states'
 import { effectiveBindings } from '@/features/config/bindings'
 import '@/features/gates/coreGates'
 import '@/features/gates/registerAll'
 import { type GateDefinition, type GateOutcome, registeredGates } from '@/features/gates/registry'
 import { loadPack } from '@/features/packs/loadPack'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
 
 export type GateOverrideRow = typeof gateOverrides.$inferSelect
@@ -30,7 +30,7 @@ const OVERRIDE_KIND: Record<GateDefinition['kind'], GateOverrideRow['kind']> = {
 export async function evaluateGates(
   tx: Tx,
   app: ApplicationContext,
-  to: CoreState,
+  to: StateCategory,
   today: CivilDate,
   signal: AbortSignal,
 ): Promise<GateResult[]> {

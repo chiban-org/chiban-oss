@@ -114,7 +114,7 @@ export function otherProbes(): Record<string, FieldProbe> {
   return {
     ...ruleProbes('gate', 'nh.bp.regional_impact', ['policy']),
     'gate.gateKind': gateProbe((r) => ({ ...r, gateKind: 'administrative' as never })),
-    'gate.appliesTo': gateProbe((r) => ({ ...r, appliesTo: ['closed'] })),
+    'gate.appliesTo': gateProbe((r) => ({ ...r, appliesTo: ['closed_approved'] })),
     ...ruleProbes('required_record', 'nh.bp.code_edition', ALL_POLICY_FIELDS),
     'required_record.fields': recordProbe((r) => ({ ...r, fields: [...r.fields].reverse() })),
     ...ruleProbes('effect', 'nh.appeal.suspension', ALL_POLICY_FIELDS),
