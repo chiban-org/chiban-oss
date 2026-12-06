@@ -6,6 +6,7 @@ import { lifecycleGraphIssues } from './lifecycleGraphIssues'
 import { lifecycleParentIssues, reopeningFiredByLinks } from './lifecycleParentIssues'
 import { purposeIssues } from './lifecyclePurposeIssues'
 import { lifecycleReferenceIssues } from './lifecycleReferenceIssues'
+import { lifecycleVersionKeyIssues } from './lifecycleVersionKeyIssues'
 import type { PackManifestData } from './manifest'
 
 export function lifecycleIssues(m: PackManifestData): string[] {
@@ -18,5 +19,6 @@ export function lifecycleIssues(m: PackManifestData): string[] {
     ...lifecycleParentIssues(m),
     ...purposeIssues(m),
     ...lifecycleChoiceIssues(m),
+    ...lifecycleVersionKeyIssues(m.lifecycles ?? []),
   ]
 }
