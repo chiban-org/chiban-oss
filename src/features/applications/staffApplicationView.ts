@@ -13,6 +13,7 @@ import {
 } from '@/db/schema'
 import { acceptsIssuanceAppeal } from '@/features/appeals/appeals'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
+import { resubmissionWarning } from '@/features/applications/resubmissionWarning'
 import {
   CORE_TRANSITIONS,
   type CoreState,
@@ -44,7 +45,6 @@ import { loadNoticeDeadlines, type NoticeDeadline } from '@/features/hearings/no
 import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import { runnerResubmissionWarning } from '@/features/lifecycle/readers/resubmissionWarning'
 import { optionSnapshotOf } from '@/features/localOptions/snapshot'
-import { resubmissionWarning } from '@/features/mapAmendments/resubmissionWarning'
 import { loadPack } from '@/features/packs/loadPack'
 import { isBuildingPermit, packRoles } from '@/features/packs/roles'
 import type { ClockRule } from '@/features/packs/schema'

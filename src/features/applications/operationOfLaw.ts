@@ -13,7 +13,6 @@ import {
   type OperationOfLawEffects,
   operationOfLawEffects,
 } from '@/features/clocks/operationOfLawRule'
-import { resolveRecommendationFinal } from '@/features/mapAmendments/recommendationFinal'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { addDays, type CivilDate } from '@/types/civilDate'
 
@@ -22,7 +21,6 @@ const OPEN_CLOCK = ['running', 'overdue'] as const
 const FIRABLE = ['submitted', 'under_review']
 const OWED = ['decided', 'issued']
 export const AUTOMATIC_OUTCOME_AUDIT_ACTION = 'application.deemed_refusal'
-export const RECOMMENDATION_FINAL_AUDIT_ACTION = 'application.recommendation_final'
 
 type ClockRow = typeof clocks.$inferSelect
 
@@ -139,37 +137,8 @@ function firedRow(found: Found, firedOn: CivilDate) {
   }
 }
 
-async function fireRecommendationFinal(
-  tx: Tx,
-  found: Found,
-  signal: AbortSignal,
-): Promise<FireResult> {
-  const resolution = await resolveRecommendationFinal(tx, {
-    applicationId: found.app.id,
-    clock: found.clock,
-    effects: found.effects,
-  })
-  if (resolution.kind === 'no_outcome') return resolution
-  const firedOn = addDays(found.clock.currentDue as CivilDate, 1)
-  const moved = await moveByLaw(tx, found, resolution.to, firedOn, signal)
-  if (moved.kind !== 'fired') return moved
-  const { legalEffectiveOn, node } = resolution
-  await recordFiredOutcome(tx, { ...firedRow(found, firedOn), legalEffectiveOn })
-  await auditFiring(tx, found, RECOMMENDATION_FINAL_AUDIT_ACTION, firedOn, signal)
-  await addOutcomeNodeTx(tx, { ...node, applicationId: found.app.id, createdBy: null }, signal)
-  await emitFinalActionTaken(
-    tx,
-    { applicationId: found.app.id, on: legalEffectiveOn, outcome: node.outcome },
-    signal,
-  )
-  return moved
-}
-
 async function fire(tx: Tx, found: Found, signal: AbortSignal): Promise<FireResult> {
   const { app, effects } = found
-  if (effects.result === 'recommendation_final') {
-    return await fireRecommendationFinal(tx, found, signal)
-  }
   const firedOn = addDays(found.clock.currentDue as CivilDate, 1)
   const to = effects.resultState
   if (to !== 'decided' && to !== 'denied') {

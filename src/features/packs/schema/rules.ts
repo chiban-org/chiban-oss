@@ -113,7 +113,6 @@ export const ClockRuleSchema = z
     satisfiedByDecision: z.boolean().optional(),
     satisfiedByInspection: z.literal(true).optional(),
     satisfiedByCompletion: z.literal(true).optional(),
-    satisfiedByRecommendation: z.literal(true).optional(),
     onlyIfHearingScheduled: z.literal(true).optional(),
     continuous: z.literal(true).optional(),
     closureRelief: z.literal(false).optional(),

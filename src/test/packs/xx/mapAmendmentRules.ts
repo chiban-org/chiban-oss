@@ -1,10 +1,5 @@
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
-import type {
-  ClockRule,
-  FactCondition,
-  OperationOfLawConsequence,
-  ProceedingClassification,
-} from '@/features/packs/schema'
+import type { ClockRule, FactCondition, ProceedingClassification } from '@/features/packs/schema'
 import { XX_PACK } from './index'
 import { XX_MA_CERTIFICATE, XX_MA_EVENTS, XX_MA_LIFECYCLE_KEY } from './mapAmendmentKeys'
 import { XX_MA_NOTICE_LEADS, XX_MA_NOTICES } from './mapAmendmentNotices'
@@ -25,14 +20,8 @@ const REGIME_2111: FactCondition = {
   is: 'krs_100_2111',
 }
 
-export const XX_MA_LEGISLATIVE_CONSEQUENCE: OperationOfLawConsequence = {
-  kind: 'by_operation_of_law',
-  text: 'If the council does not act in time, the commission recommendation becomes final.',
-  trigger: 'automatic',
-  result: 'recommendation_final',
-  satisfiedBy: 'decision',
-  showsOutcomeAndAppeal: true,
-}
+const LEGISLATIVE_TEXT =
+  'If the council does not act in time, the commission recommendation becomes final.'
 
 function clock(
   shape: Pick<ClockRule, 'key' | 'label' | 'startEvent' | 'consequence'> &
@@ -90,7 +79,7 @@ export const XX_MA_CLOCKS: ClockRule[] = [
     days: 90,
     consequence: {
       kind: 'lifecycle_outcome',
-      text: XX_MA_LEGISLATIVE_CONSEQUENCE.text,
+      text: LEGISLATIVE_TEXT,
     },
     letterText: { open: 'The legislative body must take final action by {due}.' },
     extension: { allowed: false, note: 'The act allows no extension of the council deadline.' },
@@ -103,7 +92,7 @@ export const XX_MA_CLOCKS: ClockRule[] = [
     startEvent: XX_MA_EVENTS.recommendationMade,
     satisfiedBy: [XX_MA_EVENTS.reviewRequested],
     days: 21,
-    consequence: { kind: 'lifecycle_outcome', text: XX_MA_LEGISLATIVE_CONSEQUENCE.text },
+    consequence: { kind: 'lifecycle_outcome', text: LEGISLATIVE_TEXT },
     letterText: {
       open: 'The recommendation becomes final unless review by the legislative body is asked for by {due}.',
       lapsed:

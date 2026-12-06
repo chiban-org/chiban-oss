@@ -6,7 +6,7 @@ import { INSPECTION_CANCEL_REASON } from '@/features/applications/transitionEffe
 import { toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import { cancelOpenInspections } from '@/features/inspections/permitStateEffect'
-import { reopenOutcomeSeries } from '@/features/mapAmendments/reopenOutcomeSeries'
+import { reopenOutcomeSeries } from '@/features/lifecycle/kinds/reopenOutcomeSeries'
 import { queueForParties } from '@/features/notifications/queue'
 import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import { applyOutcomeSeries } from '@/features/records/assignments'

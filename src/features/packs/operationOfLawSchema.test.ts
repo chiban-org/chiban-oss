@@ -1,7 +1,12 @@
 import { ME_PACK_MANIFEST } from '@packs/me/manifest'
 import { NH_PACK_MANIFEST } from '@packs/nh/manifest'
 import { describe, expect, it } from 'vitest'
-import { type ClockConsequence, type ClockRule, PackManifestSchema } from '@/features/packs/schema'
+import {
+  type ClockConsequence,
+  type ClockRule,
+  ConsequenceSchema,
+  PackManifestSchema,
+} from '@/features/packs/schema'
 import { XX_PACK_MANIFEST } from '@/test/packs/xx/manifest'
 import { XX_OPERATION_OF_LAW } from '@/test/packs/xx/operationOfLaw'
 
@@ -67,23 +72,18 @@ describe('by_operation_of_law consequence', () => {
     )
   })
 
-  it('refuses recommendation_final under either trigger as not supported yet', () => {
-    expect(issuesOf(xxWith({ ...MAINE, result: 'recommendation_final' }))).toContain(
-      'clock xx.bp.decision: by_operation_of_law with trigger automatic and result recommendation_final is not supported yet',
-    )
-    expect(
-      issuesOf(
-        xxWith({
-          ...MAINE,
-          trigger: 'on_request',
-          result: 'recommendation_final',
-          satisfiedBy: 'decision',
-          showsOutcomeAndAppeal: false,
-        }),
-      ),
-    ).toContain(
-      'clock xx.bp.decision: by_operation_of_law with trigger on_request and result recommendation_final is not supported yet',
-    )
+  it.each([
+    'automatic',
+    'on_request',
+  ])('no longer accepts recommendation_final as a clock result under the %s trigger', (trigger) => {
+    const consequence = {
+      ...MAINE,
+      trigger,
+      result: 'recommendation_final',
+      satisfiedBy: 'decision',
+    }
+    expect(ConsequenceSchema.safeParse(consequence).success).toBe(false)
+    expect(issuesOf(xxWith(consequence))).not.toEqual([])
   })
 
   it('refuses an on-request refusal as not supported yet', () => {

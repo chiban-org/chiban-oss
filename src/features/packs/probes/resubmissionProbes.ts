@@ -2,7 +2,7 @@ import {
   applicableResubmissionBar,
   barWindowStart,
   resubmissionWarningText,
-} from '@/features/mapAmendments/resubmissionWarning'
+} from '@/features/applications/resubmissionWarning'
 import { loadPack } from '@/features/packs/loadPack'
 import { withPackForTest } from '@/features/packs/registry'
 import type { LocalOptionValues, ProceedingClassification } from '@/features/packs/schema'

@@ -10,19 +10,28 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import {
-  LEGISLATIVE_PATHS,
-  LEGISLATIVE_RESULTS,
-  NONE_REASONS,
-  PLAN_FINDINGS,
-  RECOMMENDATION_RESULTS,
-} from '@/features/mapAmendments/recommendationTypes'
 import { boardMeetings } from './boards'
 import type { DecisionCondition, DecisionVotes } from './decisions'
 import { documents } from './documents'
 import { hearings } from './hearings'
 import { legislativeHearings } from './legislativeHearings'
 import { applications } from './projects'
+
+const RECOMMENDATION_RESULTS = [
+  'approve',
+  'approve_with_conditions',
+  'disapprove',
+  'tie',
+  'none',
+] as const
+const NONE_REASONS = ['lapsed', 'tie_unbroken'] as const
+const PLAN_FINDINGS = [
+  'agrees_with_plan',
+  'existing_zoning_inappropriate',
+  'major_changes_unanticipated',
+] as const
+const LEGISLATIVE_RESULTS = ['adopted', 'adopted_with_conditions', 'denied'] as const
+const LEGISLATIVE_PATHS = ['adopted_recommendation', 'commission_record', 'own_hearing'] as const
 
 export const mapAmendmentRecommendations = pgTable(
   'map_amendment_recommendations',

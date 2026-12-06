@@ -5,12 +5,11 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import { conditionsInForce as runnerConditionsInForce } from '@/features/lifecycle/readers/outcomeMoves'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
-import { conditionsInForce as coreConditionsInForce } from '@/features/mapAmendments/legislativeOutcomes'
 
 async function inForceOf(db: DbOrTx, applicationId: string) {
   const row = await loadCaseRow(db, { kind: 'application', id: applicationId })
-  return row?.lifecycleKey === null || row === null
-    ? await coreConditionsInForce(db, applicationId)
+  return row === null || row.lifecycleKey === null
+    ? []
     : await runnerConditionsInForce(db, applicationId)
 }
 

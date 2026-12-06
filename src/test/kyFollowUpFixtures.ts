@@ -7,7 +7,6 @@ import { clocks, type DecisionCondition, feeAssessments } from '@/db/schema'
 import { followUpRuleKeys } from '@/features/clocks/followUpKeys'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
-import type { LegislativeResult } from '@/features/mapAmendments/recommendationTypes'
 import { saveAndPublish } from '@/test/configFixtures'
 import { conditionLines, moveCase } from '@/test/mapAmendmentMoves'
 import { atSuiteTime } from '@/test/packSuite/clock'
@@ -58,6 +57,8 @@ async function recommended(plan: MapAmendmentPlan, vote: CommissionVote): Promis
   await transmitted(db, world, plan, id)
   return id
 }
+
+type LegislativeResult = 'adopted' | 'adopted_with_conditions' | 'denied'
 
 interface CouncilVote {
   votedOn: CivilDate

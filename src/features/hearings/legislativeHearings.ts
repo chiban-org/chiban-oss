@@ -8,11 +8,6 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
-import {
-  hasLegislativeAction,
-  requestCheck,
-} from '@/features/mapAmendments/legislativeActionChecks'
-import { transmittalOf } from '@/features/mapAmendments/transmittal'
 import { carryProofs } from '@/features/notices/carryProofs'
 import { type DeriveError, deriveNoticeItems } from '@/features/notices/deriveItems'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -65,11 +60,7 @@ async function gateFor(
   const board = app === null ? null : legislativeBoardOf(app)
   const runner =
     board === null ? null : await runnerHearingGate(tx, applicationId, board, new Date())
-  if (runner !== null) return runner
-  if ((await transmittalOf(tx, applicationId)) === null) return err('not_transmitted')
-  if (!(await requestCheck(tx, applicationId)).ok) return err('no_request')
-  if (await hasLegislativeAction(tx, applicationId)) return err('already_acted')
-  return ok(null)
+  return runner ?? err('not_transmitted')
 }
 
 async function insertCouncilHearing(
