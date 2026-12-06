@@ -117,6 +117,10 @@ async function holdRefuses(
   return heldClose && (await holdSuspends(tx, move.case.id, signal))
 }
 
+function systemMayRecord(purpose: MovePurpose | undefined, input: ApplicationMoveInput): boolean {
+  return purpose !== 'revoke' || input.closureReason === 'revoked_on_appeal'
+}
+
 export function transitionSkipsGates(t: LifecycleTransition): boolean {
   return (
     t.operationOfLaw !== undefined ||
@@ -149,6 +153,9 @@ export async function applicationPreflight(
   const actor = move.recordedBy
   const recording = { transition: move.transition, kindInput: move.kindInput, app }
   if (actor.kind === 'staff' && !(await staffMayRecordPurpose(tx, actor, recording, signal))) {
+    return err('forbidden')
+  }
+  if (actor.kind === 'system' && !systemMayRecord(move.transition.purpose, input)) {
     return err('forbidden')
   }
   if (await holdRefuses(tx, move, input, signal)) return err('blocked_by_hold')

@@ -65,10 +65,10 @@ export const XX_CORE_SHAPED_TAIL: LifecycleTransition[] = [
   {
     key: 'revoke',
     label: 'Revoke',
-    from: 'issued',
+    from: ['issued', 'suspended'],
     to: 'closed',
     action: STAFF,
-    actors: ['official'],
+    actors: ['official', 'operation_of_law'],
     purpose: 'revoke',
   },
   {

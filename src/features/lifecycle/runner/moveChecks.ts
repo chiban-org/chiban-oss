@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ENGINE_ONLY_PURPOSES } from '@/features/lifecycle/purposes'
+import { SYSTEM_RECORDED_PURPOSES } from '@/features/lifecycle/purposes'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { civilDateSchema } from '@/features/packs/schema/rules'
 import { err, ok, type Result } from '@/types/result'
@@ -50,8 +50,8 @@ function reservedListed(input: MoveInput, t: LifecycleTransition, actor?: string
 
 function systemPath(input: MoveInput, t: LifecycleTransition): RecorderPath {
   if (input.via !== undefined) return reservedListed(input, t) ? 'system_child' : 'forbidden'
-  const engineOnly = t.purpose !== undefined && ENGINE_ONLY_PURPOSES.includes(t.purpose)
-  const lawful = engineOnly && t.actors.includes('operation_of_law')
+  const engineRecorded = t.purpose !== undefined && SYSTEM_RECORDED_PURPOSES.includes(t.purpose)
+  const lawful = engineRecorded && t.actors.includes('operation_of_law')
   return lawful && reservedListed(input, t, 'operation_of_law') ? 'system_engine' : 'forbidden'
 }
 
