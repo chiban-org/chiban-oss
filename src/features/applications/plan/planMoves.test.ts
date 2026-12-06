@@ -58,30 +58,28 @@ const WORK_SENTENCE_UNDER_REVIEW = workSentence({ state: 'under_review', clocks:
 
 describe('the path of a permit lifecycle', () => {
   it('walks a permit from review to closing', () =>
-    expect(planPath(XX_PERMIT_LIFECYCLE, 'under_review', {})).toEqual([
-      'under_review',
-      'decided',
-      'issued',
-      'closed',
-    ]))
+    expect(
+      planPath(XX_PERMIT_LIFECYCLE, 'under_review', { switches: {}, optionalStatesOff: [] }),
+    ).toEqual(['under_review', 'decided', 'issued', 'closed']))
   it('walks a submitted permit through the review', () =>
-    expect(planPath(XX_PERMIT_LIFECYCLE, 'submitted', {})).toEqual([
-      'submitted',
-      'under_review',
-      'decided',
-      'issued',
-      'closed',
-    ]))
+    expect(
+      planPath(XX_PERMIT_LIFECYCLE, 'submitted', { switches: {}, optionalStatesOff: [] }),
+    ).toEqual(['submitted', 'under_review', 'decided', 'issued', 'closed']))
   it('skips review when the town issues at the counter', () =>
-    expect(planPath(XX_PERMIT_LIFECYCLE, 'submitted', { [XX_DIRECT_ISSUE_SWITCH]: true })).toEqual([
-      'submitted',
-      'issued',
-      'closed',
-    ]))
+    expect(
+      planPath(XX_PERMIT_LIFECYCLE, 'submitted', {
+        switches: { [XX_DIRECT_ISSUE_SWITCH]: true },
+        optionalStatesOff: [],
+      }),
+    ).toEqual(['submitted', 'issued', 'closed']))
   it('goes from a suspended permit to closing', () =>
-    expect(planPath(XX_PERMIT_LIFECYCLE, 'suspended', {})).toEqual(['suspended', 'closed']))
+    expect(
+      planPath(XX_PERMIT_LIFECYCLE, 'suspended', { switches: {}, optionalStatesOff: [] }),
+    ).toEqual(['suspended', 'closed']))
   it('stays put at a closed state', () =>
-    expect(planPath(XX_PERMIT_LIFECYCLE, 'closed', {})).toEqual(['closed']))
+    expect(
+      planPath(XX_PERMIT_LIFECYCLE, 'closed', { switches: {}, optionalStatesOff: [] }),
+    ).toEqual(['closed']))
 })
 
 describe('the moves of the next step', () => {
