@@ -11,10 +11,19 @@ import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
 import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
+import type { DeciderRef } from '@/features/lifecycle/runner/types'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { buildPermitPdf } from '@/features/permits/permitDocuments'
 import { getObjectStore, type ObjectStore } from '@/features/storage/objectStore'
+import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
+
+export interface IssueInput {
+  applicationId: string
+  expectedRowVersion?: number
+  effectiveOn?: CivilDate
+  decidedBy?: DeciderRef
+}
 
 export interface IssueDeps {
   store?: ObjectStore
@@ -24,7 +33,7 @@ export interface IssueDeps {
 export async function issueInTransaction(
   tx: Tx,
   actor: Actor,
-  input: { applicationId: string; expectedRowVersion?: number },
+  input: IssueInput,
   signal: AbortSignal,
   deps: IssueDeps = {},
 ): Promise<Result<{ documentId: string }, TransitionError>> {
@@ -40,6 +49,8 @@ export async function issueInTransaction(
       purpose: 'issue',
       coreTarget: 'issued',
       expectedRowVersion: input.expectedRowVersion ?? row?.rowVersion ?? 0,
+      ...(input.effectiveOn === undefined ? {} : { effectiveOn: input.effectiveOn }),
+      ...(input.decidedBy === undefined ? {} : { decidedBy: input.decidedBy }),
     },
     signal,
     deps.now,
@@ -108,7 +119,7 @@ async function closeIfIssuanceCloses(
 export async function issueApplication(
   db: Db,
   actor: Actor,
-  input: { applicationId: string; expectedRowVersion?: number },
+  input: IssueInput,
   signal: AbortSignal,
   deps: IssueDeps = {},
 ): Promise<Result<{ documentId: string }, TransitionError>> {

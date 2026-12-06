@@ -95,7 +95,7 @@ describe('an acceptance vote records no invented counts', () => {
     expect(row).toMatchObject({ state: 'under_review' })
   })
 
-  it('records the acceptance from the panel form, which asks for no counts', async () => {
+  it('refuses the acceptance from the panel form, which checks no meeting', async () => {
     const target = await submittedBoardCase()
     const recorded = await submitPanelForm(
       handle.db,
@@ -109,8 +109,7 @@ describe('an acceptance vote records no invented counts', () => {
       },
       at('2027-03-24'),
     )
-    expect(recorded).toMatchObject({ ok: true })
-    const [move] = await acceptanceMoves(target)
-    expect(Object.keys(move?.payload ?? {}).filter((k) => VOTE_COUNT_KEYS.includes(k))).toEqual([])
+    expect(recorded).toMatchObject({ ok: false })
+    expect(await acceptanceMoves(target)).toEqual([])
   })
 })

@@ -21,7 +21,7 @@ export interface RoutedFormInput {
 function StaffDecisionForms({ view, move }: { view: StaffApplicationView; move: PanelMove }) {
   const keys = move.outcomes.map((o) => o.key)
   const approves = keys.some((k) => k !== 'denied')
-  const denies = keys.includes('denied')
+  const denies = keys.includes('denied') || keys.length === 0
   return (
     <div className="flex flex-wrap gap-3">
       {approves ? (
@@ -51,6 +51,21 @@ function FormOf({ input, move }: { input: RoutedFormInput; move: PanelMove }) {
       return <MarkCompleteForm view={view} variant="default" />
     case 'staff_decision':
       return <StaffDecisionForms view={view} move={move} />
+    case 'board_acceptance':
+      return (
+        <p>
+          <a href="#board">Record the completeness vote from the board panel.</a>
+        </p>
+      )
+    case 'issue':
+      return (
+        <StaffMoveForm
+          view={view}
+          to="issued"
+          label={moveTask('issued', false)}
+          variant="default"
+        />
+      )
     case 'board_decision':
       return <BoardDecisionForm hearings={input.hearings ?? null} move={move} />
     case 'certificate':
