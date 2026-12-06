@@ -41,10 +41,12 @@ describe('record_lapse racing a waiver', () => {
     )
     await gate.written
     const lapsing = steps().tryMove(app, 'lapse', '2027-03-16', { now: at('2027-03-17') })
-    expect(await blockedOrSettled(handle.db, lapsing)).toBe('blocked')
+    const waited = await blockedOrSettled(handle.db, lapsing)
     gate.commit()
-    expect((await waiving).ok).toBe(true)
+    const waived = await waiving
     const lapsed = await lapsing
+    expect(waited).toBe('blocked')
+    expect(waived.ok).toBe(true)
     expect(lapsed.ok ? null : lapsed.error).toBe('payload_invalid')
     expect(await steps().clockOf(app, XX_HOOK_ANSWER_KEY)).toMatchObject({ status: 'stopped' })
   })
