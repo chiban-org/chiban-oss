@@ -19,20 +19,24 @@ export function isQueueStatus(value: string | undefined): value is QueueStatus {
   return QUEUE_STATUSES.some((status) => status === value)
 }
 
-const STATUS_CATEGORY: Readonly<Record<QueueStatus, StateCategory>> = {
-  draft: 'intake',
-  submitted: 'intake',
-  under_review: 'open',
-  decided: 'decided',
-  issued: 'active',
-  suspended: 'active',
-  closed: 'closed_approved',
-  denied: 'closed_denied',
-  withdrawn: 'closed_other',
-  expired: 'closed_other',
-}
+const STATUS_CATEGORY: ReadonlyMap<QueueStatus, StateCategory> = new Map<
+  QueueStatus,
+  StateCategory
+>([
+  ['draft', 'intake'],
+  ['submitted', 'intake'],
+  ['under_review', 'open'],
+  ['decided', 'decided'],
+  ['issued', 'active'],
+  ['suspended', 'active'],
+  ['closed', 'closed_approved'],
+  ['denied', 'closed_denied'],
+  ['withdrawn', 'closed_other'],
+  ['expired', 'closed_other'],
+])
 
-export const categoryOfStatus = (status: QueueStatus): StateCategory => STATUS_CATEGORY[status]
+export const categoryOfStatus = (status: QueueStatus): StateCategory =>
+  STATUS_CATEGORY.get(status) ?? 'intake'
 
 export const NEEDS_ACTION_STATES: readonly QueueStatus[] = ['submitted', 'under_review']
 
