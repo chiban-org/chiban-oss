@@ -87,6 +87,19 @@ async function meetAll(applicationId: string, on: string): Promise<void> {
     .where(eq(clocks.applicationId, applicationId))
 }
 
+const XX_BP_DECISION_KEY = 'xx.bp.decision'
+const OVERDUE_THEN_RUNNING = [
+  { startDate: '2027-05-04', status: 'overdue' },
+  { startDate: '2027-05-06', status: 'running' },
+]
+
+async function markOverdue(applicationId: string): Promise<void> {
+  await handle.db
+    .update(clocks)
+    .set({ status: 'overdue' })
+    .where(eq(clocks.applicationId, applicationId))
+}
+
 async function clocksOf(applicationId: string, ruleKey: string) {
   return await handle.db
     .select({ startDate: clocks.startDate, status: clocks.status })
@@ -132,5 +145,24 @@ describe('a pinned case starts a rule clock only where core would', () => {
     expect(await clocksOf(pinned, XX_CS_DELIVERY_DUE_KEY)).toEqual(
       await clocksOf(core, XX_CS_DELIVERY_DUE_KEY),
     )
+  })
+
+  it('starts a second clock on an engine event while the first is only overdue', async () => {
+    const { core, pinned } = await twins()
+    for (const id of [core, pinned]) {
+      await emit(id, 'application_completed', '2027-05-04')
+      await markOverdue(id)
+      await emit(id, 'application_completed', '2027-05-06')
+    }
+    expect(await clocksOf(core, XX_BP_DECISION_KEY)).toEqual(OVERDUE_THEN_RUNNING)
+    expect(await clocksOf(pinned, XX_BP_DECISION_KEY)).toEqual(OVERDUE_THEN_RUNNING)
+  })
+
+  it('starts a second clock on a follow-up while the first is only overdue', async () => {
+    const { pinned } = await twins()
+    await followUp(pinned, XX_BP_DECISION_KEY, '2027-05-04')
+    await markOverdue(pinned)
+    await followUp(pinned, XX_BP_DECISION_KEY, '2027-05-06')
+    expect(await clocksOf(pinned, XX_BP_DECISION_KEY)).toEqual(OVERDUE_THEN_RUNNING)
   })
 })

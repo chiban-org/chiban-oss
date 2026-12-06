@@ -63,7 +63,7 @@ export async function alreadyStarted(
   if (ONCE_PER_CASE_EVENTS.includes(rule.startEvent)) {
     return await startedBefore(tx, scope.ref, rule.key, null)
   }
-  return scope.open.some((c) => c.ruleKey === rule.key)
+  return scope.open.some((c) => c.ruleKey === rule.key && c.status === 'running')
 }
 
 export async function meetIfHeld(tx: Tx, clockId: string, hearing: HearingState): Promise<void> {
