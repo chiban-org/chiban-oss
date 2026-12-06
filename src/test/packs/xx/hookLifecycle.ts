@@ -62,8 +62,17 @@ export const XX_HOOK_TRANSITIONS: LifecycleTransition[] = [
     label: 'Open the case',
     from: 'open',
     action: { type: 'staff_action' },
+    actors: ['official', 'court'],
+    emits: [XX_HOOK_OPENED],
+  },
+  {
+    key: 'open_case_and_tell_parent',
+    label: 'Open the case and tell the parent',
+    from: 'open',
+    action: { type: 'staff_action' },
     actors: ['official'],
     emits: [XX_HOOK_OPENED],
+    effects: [{ type: 'emit_on_parent', event: XX_HOOK_OPENED }],
   },
   {
     key: 'grant',
@@ -208,6 +217,16 @@ export const XX_HOOK_PACK: StatePack = xxPackWith({
     ],
     switches: XX_LIFECYCLE.manifest.switches ?? [],
     holdKinds: XX_HOLD_KINDS,
+    linkKinds: [
+      ...(XX_LIFECYCLE.manifest.linkKinds ?? []),
+      {
+        key: 'court_petition',
+        label: 'Court petition',
+        from: 'appeal',
+        to: 'application',
+        targetsMove: true,
+      },
+    ],
   },
   pack: { ruleAreas: [{ title: 'All rules', rules: RULES }] },
 })

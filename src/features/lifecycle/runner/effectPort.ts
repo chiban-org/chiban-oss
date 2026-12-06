@@ -7,6 +7,7 @@ import type { ClockRow } from '@/features/clocks/adjustClock'
 import type { DecisionFacts } from '@/features/clocks/startFacts'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { EffectContext } from '@/features/lifecycle/effects/types'
+import { parentLinkOf } from '@/features/lifecycle/links/caseLinks'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { appendCaseEvents, maxEventSeq } from '@/features/lifecycle/store/events'
@@ -76,6 +77,11 @@ async function lockedOpenClock(tx: Tx, ref: CaseRef, ruleKey: string): Promise<C
   return open.at(-1) ?? null
 }
 
+async function parentOf(tx: Tx, ref: CaseRef): Promise<CaseRef | null> {
+  const link = await parentLinkOf(tx, ref)
+  return link === null ? null : { kind: link.toKind, id: link.toId }
+}
+
 export async function effectContextFor(
   tx: Tx,
   move: EffectMove,
@@ -86,7 +92,7 @@ export async function effectContextFor(
     transitionId: move.transitionId,
     effectiveOn: move.effectiveOn,
     recordedBy: move.recordedBy,
-    parent: null,
+    parent: await parentOf(tx, move.ref),
     signal,
     lastEventSeq: await maxEventSeq(tx, move.ref),
     async openClock(ruleKey) {

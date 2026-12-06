@@ -3,6 +3,7 @@ import type { Tx } from '@/db/client'
 import { boards } from '@/db/schema'
 import { isProjectParty } from '@/features/access/queries'
 import { hasCapability } from '@/features/authz/capabilities'
+import { linkKindOf, openLinkBetween } from '@/features/lifecycle/links/caseLinks'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
 import { type CaseRow, loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
@@ -20,9 +21,16 @@ async function activeBoardKind(tx: Tx, boardId: string): Promise<string | null> 
   return board?.kind ?? null
 }
 
-async function childEffectIsReal(tx: Tx, input: MoveInput): Promise<boolean> {
+async function childEffectIsReal(
+  tx: Tx,
+  input: MoveInput,
+  transition: LifecycleTransition,
+): Promise<boolean> {
   const via = input.via
   if (via === undefined || (await loadCaseRow(tx, via.child)) === null) return false
+  const link = await openLinkBetween(tx, via.linkId, via.child, input.case)
+  if (link === null) return false
+  if (transition.reopens === true && linkKindOf(link.linkKind)?.mayReopen !== true) return false
   return (await caseTransitionsFor(tx, via.child)).some((t) => t.id === via.childTransitionId)
 }
 
@@ -49,7 +57,7 @@ export async function recorderAdmitted(
 ): Promise<boolean> {
   const { input, transition, row } = scope
   if (path === 'system_by_law') return true
-  if (path === 'system_child') return await childEffectIsReal(tx, input)
+  if (path === 'system_child') return await childEffectIsReal(tx, input, transition)
   if (path === 'staff') return await staffMayRecord(tx, input, transition, signal)
   if (path === 'applicant' && input.recordedBy.kind === 'public' && row.projectId !== null) {
     return await isProjectParty(

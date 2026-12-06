@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { JOB_NAMES } from '@/constants/jobNames'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { linkCases } from '@/features/lifecycle/links/caseLinks'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
@@ -12,6 +13,7 @@ import {
   setupLifecycleWorld,
 } from '@/test/lifecycleFixtures'
 import { COURT_ORDER } from '@/test/packs/xx/runnerVariants'
+import type { CivilDate } from '@/types/civilDate'
 import { err } from '@/types/result'
 
 let handle: TestDb
@@ -34,6 +36,7 @@ describe('a parent move from a child effect', () => {
   const ruling = { ruled_on: '2027-02-01', court: 'Vellmora court' }
   let childRef: CaseRef
   let childTransitionId: string
+  let linkId: string
 
   beforeEach(async () => {
     setActivePackForTest(COURT_ORDER)
@@ -41,6 +44,16 @@ describe('a parent move from a child effect', () => {
     childRef = await openSiteReview(handle.db, world, '2027-01-04')
     const made = await move(handle.db, world, childRef, 'take_up', {}, '2027-01-15')
     childTransitionId = made.ok ? made.value.transitionId : ''
+    const link = await handle.db.transaction((tx) =>
+      linkCases(tx, {
+        linkKind: 'xx.related',
+        from: childRef,
+        to: ref,
+        targetTransitionId: null,
+        createdOn: '2027-01-15' as CivilDate,
+      }),
+    )
+    linkId = link.linkId
   })
 
   const childMove = (payload: Record<string, unknown>, withVia: boolean) =>
@@ -63,7 +76,7 @@ describe('a parent move from a child effect', () => {
                 kind: 'child_effect' as const,
                 child: childRef,
                 childTransitionId,
-                linkId: crypto.randomUUID(),
+                linkId,
               },
             }
           : {}),

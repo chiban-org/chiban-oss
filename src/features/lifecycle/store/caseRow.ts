@@ -8,6 +8,7 @@ import type { StateCategory } from '@/features/packs/schema/stateCategories'
 export interface CaseRow {
   ref: CaseRef
   state: string
+  stateCategory: StateCategory
   rowVersion: number
   lifecycleKey: string | null
   lifecycleVersion: number | null
@@ -27,6 +28,7 @@ function toCaseRow(ref: CaseRef, row: typeof applications.$inferSelect): CaseRow
   return {
     ref,
     state: row.state,
+    stateCategory: row.stateCategory,
     rowVersion: row.rowVersion,
     lifecycleKey: row.lifecycleKey,
     lifecycleVersion: row.lifecycleVersion,

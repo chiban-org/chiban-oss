@@ -4,6 +4,7 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { type DecisionFacts, startFactsFor } from '@/features/clocks/startFacts'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { holdFactsOf } from '@/features/lifecycle/holds/caseHolds'
+import { linkFactsOf } from '@/features/lifecycle/links/linkedFact'
 import { clocksForCase, factClocksOf } from '@/features/lifecycle/store/caseClocks'
 import { caseEventsFor } from '@/features/lifecycle/store/events'
 import { loadPack } from '@/features/packs/loadPack'
@@ -42,7 +43,7 @@ export async function loadFactContext(
     switches: switchDefaults(pack.switches),
     today: await townToday(tx, now, signal),
     moveOn: null,
-    links: [],
+    links: await linkFactsOf(tx, ref),
     holds: await holdFactsOf(tx, ref),
   }
 }

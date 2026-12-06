@@ -166,6 +166,9 @@ export const XX_LIFECYCLE: StatePack = xxPackWith({
     classifications: [...XX_PACK.manifest.classifications, XX_SITE_REVIEW],
     lifecycles: [XX_REVIEW_PROCESS],
     lifecycleRoles: [],
+    linkKinds: [
+      { key: 'xx.related', label: 'Related case', from: 'application', to: 'application' },
+    ],
     events: [
       { key: 'xx.review_opened', label: 'Review opened' },
       { key: 'xx.granted_by_silence', label: 'Granted by silence' },
