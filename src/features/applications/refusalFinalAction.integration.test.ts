@@ -1,13 +1,15 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { auditLog, operationOfLawOutcomes } from '@/db/schema'
+import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { StatePack } from '@/features/packs/schema'
+import { markOverdue } from '@/jobs/clocksDaily'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { clockRows, nodesOf, runDaily } from '@/test/mapAmendmentSteps'
+import { clockRows, nodesOf } from '@/test/mapAmendmentSteps'
 import { XX_FINAL_PROBE_RULE } from '@/test/packs/xx/mapAmendment'
 import { XX_AUTOMATIC_KEY, XX_OPERATION_OF_LAW } from '@/test/packs/xx/operationOfLaw'
 import type { CivilDate } from '@/types/civilDate'
@@ -22,6 +24,14 @@ const PACK: StatePack = {
   },
   ruleAreas: [{ title: 'All rules', rules: [...XX_OPERATION_OF_LAW.manifest.rules, PROBE] }],
 }
+
+function runDaily(db: TestDb['db'], today: string) {
+  return db.transaction(async (tx) => {
+    await markOverdue(tx, today as CivilDate)
+    return await fireAutomaticOutcomes(tx, today as CivilDate, signal)
+  })
+}
+
 let handle: TestDb
 let world: PermitWorld
 

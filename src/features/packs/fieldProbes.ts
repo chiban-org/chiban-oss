@@ -13,11 +13,11 @@ import { followUpProbes } from '@/features/packs/probes/followUpProbes'
 import { gateConditionProbes } from '@/features/packs/probes/gateConditionProbes'
 import { lifecycleProbes } from '@/features/packs/probes/lifecycleProbes'
 import { localOptionProbes } from '@/features/packs/probes/localOptionProbes'
+import { noticeClockProbes } from '@/features/packs/probes/noticeClockProbes'
 import { noticeShapeProbes } from '@/features/packs/probes/noticeShapeProbes'
 import { otherProbes } from '@/features/packs/probes/otherProbes'
 import { penaltyProbes } from '@/features/packs/probes/penaltyProbes'
 import type { FieldProbe } from '@/features/packs/probes/probe'
-import { recommendationProbes } from '@/features/packs/probes/recommendationProbes'
 import { seriesProbes } from '@/features/packs/probes/seriesProbes'
 
 export type { FieldProbe } from '@/features/packs/probes/probe'
@@ -39,7 +39,7 @@ export const FIELD_PROBES: Record<string, FieldProbe> = {
   ...contractProbes(),
   ...noticeShapeProbes(),
   ...citationProbes(),
-  ...recommendationProbes(),
+  ...noticeClockProbes(),
   ...followUpProbes(),
   ...factProbes(),
   ...lifecycleProbes(),

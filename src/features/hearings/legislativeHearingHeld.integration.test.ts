@@ -93,6 +93,15 @@ function attest(proofId: string, attestedOn: string) {
 }
 
 describe('recording a council hearing as held', () => {
+  it('records the council hearing as held', async () => {
+    expect((await held('2027-05-06')).ok).toBe(true)
+    const [row] = await handle.db
+      .select()
+      .from(legislativeHearings)
+      .where(eq(legislativeHearings.id, council.legislativeHearingId))
+    expect(row).toMatchObject({ status: 'held', heldOn: '2027-05-06' })
+  })
+
   it('refuses a held date other than the scheduled date and leaves the hearing scheduled', async () => {
     expect(await held('2027-05-13')).toEqual({ ok: false, error: 'held_on_other_date' })
     const [row] = await handle.db

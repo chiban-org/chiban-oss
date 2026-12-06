@@ -117,7 +117,7 @@ describe('clock deadline notices', () => {
     const denied = await reviewedApp(world.staff.userId)
     await handle.db
       .update(applications)
-      .set({ state: 'denied' })
+      .set({ state: 'denied', stateCategory: 'closed_denied' })
       .where(eq(applications.id, denied.applicationId))
     await run('2027-03-26')
     expect(await notices('clock_due_soon')).toHaveLength(1)
@@ -148,7 +148,7 @@ describe('clock deadline notices', () => {
       .where(eq(clocks.applicationId, met.applicationId))
     await handle.db
       .update(applications)
-      .set({ state: 'withdrawn' })
+      .set({ state: 'withdrawn', stateCategory: 'closed_other' })
       .where(eq(applications.id, withdrawn.applicationId))
     await run('2027-03-26')
     await run('2027-04-01')

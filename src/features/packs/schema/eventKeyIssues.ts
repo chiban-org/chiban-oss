@@ -36,7 +36,6 @@ function firstSatisfierFlag(rule: ClockRule): string | undefined {
   if (rule.satisfiedByDecision === true) return 'satisfiedByDecision'
   if (rule.satisfiedByInspection === true) return 'satisfiedByInspection'
   if (rule.satisfiedByCompletion === true) return 'satisfiedByCompletion'
-  if (rule.satisfiedByRecommendation === true) return 'satisfiedByRecommendation'
   return undefined
 }
 

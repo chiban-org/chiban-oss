@@ -107,6 +107,13 @@ describe('classifyAgainst', () => {
       [{ ...C1, text: 'Changed.' }],
       true,
     ],
+    [
+      'approved_with_conditions',
+      [C1],
+      'approved_with_conditions',
+      [{ ...C1, precedent: true }],
+      true,
+    ],
     ['approved', [], 'approved_with_conditions', [C1], true],
     ['approved', [], 'denied', [], true],
     ['denied', [], 'denied', [], false],
@@ -135,6 +142,19 @@ describe('classifyAgainst', () => {
       ),
     ).toEqual({ override: false, tieAdoption: false, lapseAdoption: true }))
 
+  it('compares conditions by code, trimmed text and precedent, in any order', () => {
+    const C2 = { code: 'C2', text: 'Plant a hedge.', precedent: false }
+    expect(
+      classifyAgainst(
+        { outcome: 'approved_with_conditions', conditions: [C1, C2], noneReason: null },
+        {
+          outcome: 'approved_with_conditions',
+          conditions: [C2, { ...C1, text: ` ${C1.text} ` }],
+        },
+      ).override,
+    ).toBe(false)
+  })
+
   it('reads conditions as one per line', () =>
     expect(conditionsOf('A.\n\n B.')).toEqual([
       { code: '', text: 'A.', precedent: false },
@@ -151,6 +171,21 @@ describe('votingProblem', () => {
       votingProblem(KY_FINAL, vote({ votes_for: 4, votes_against: 1 }), OVERRIDE, never),
     ).toBeNull()
   })
+
+  it('needs findings for an override', () =>
+    expect(votingProblem(KY_FINAL, vote({ findings: '' }), OVERRIDE, never)).toBe(
+      'findings_required',
+    ))
+
+  it('needs a plan finding for an adopting override', () =>
+    expect(votingProblem(KY_FINAL, vote({ plan_finding: '' }), OVERRIDE, never)).toBe(
+      'field_required:plan_finding',
+    ))
+
+  it('refuses a lapse adoption that did not carry', () =>
+    expect(votingProblem(KY_FINAL, vote({ votes_for: 1, votes_against: 3 }), LAPSE, lapsed)).toBe(
+      'motion_failed',
+    ))
 
   it('needs findings when the council adopts the recommendation after its own hearing', () =>
     expect(

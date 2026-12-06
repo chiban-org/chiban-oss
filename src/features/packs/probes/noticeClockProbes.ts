@@ -1,19 +1,13 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { checkAdjustment } from '@/features/clocks/adjustClock'
-import { keysSatisfiedByRecommendation } from '@/features/clocks/ruleEngine'
 import { proofLabelOf } from '@/features/notices/proofLabels'
 import { ruleAllowsProofMethod } from '@/features/notices/proofs'
 import { requiresPropertyLocation } from '@/features/notices/propertyLocation'
 import { clockRule, type FieldProbe, packRule, probe } from '@/features/packs/probes/probe'
 import type { ClockRule, NoticeRequirementRule } from '@/features/packs/schema'
 
-export function recommendationProbes(): Record<string, FieldProbe> {
+export function noticeClockProbes(): Record<string, FieldProbe> {
   return {
-    'clock.satisfiedByRecommendation': probe<ClockRule>({
-      base: () => clockRule('nh.pb.decision'),
-      mutate: (r) => ({ ...r, satisfiedByRecommendation: true }),
-      observe: (r) => keysSatisfiedByRecommendation([r]),
-    }),
     'clock.waiverConsent': probe<ClockRule>({
       base: () => ({ ...clockRule('nh.pb.decision'), waivable: true }),
       mutate: (r) => ({ ...r, waiverConsent: 'applicant_written' }),

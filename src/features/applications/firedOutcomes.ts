@@ -34,8 +34,10 @@ export async function recordFiredOutcome(tx: Tx, outcome: FiredOutcome): Promise
   await tx.insert(operationOfLawOutcomes).values(outcome)
 }
 
+export type ShownResult = OperationOfLawResult | 'recommendation_final'
+
 export interface ShownOutcome {
-  result: OperationOfLawResult
+  result: ShownResult
   firedOn: CivilDate
   dueOn: CivilDate
   legalEffectiveOn: CivilDate | null

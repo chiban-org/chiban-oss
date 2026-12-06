@@ -2,10 +2,10 @@ import { and, eq, isNotNull, ne } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, projects } from '@/db/schema'
 import type { ApplicationContext } from '@/features/applications/context'
+import { resubmissionWarningText } from '@/features/applications/resubmissionWarning'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { pinnedLifecycle, transitionOf } from '@/features/lifecycle/pinnedLifecycle'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
-import { resubmissionWarningText } from '@/features/mapAmendments/resubmissionWarning'
 import { loadPack } from '@/features/packs/loadPack'
 import type { OnlyWhen } from '@/features/packs/schema/factConditions'
 import { addMonthsClamped, type CivilDate, compareCivil } from '@/types/civilDate'
@@ -107,8 +107,12 @@ export async function runnerResubmissionWarning(
   const latest = hits.sort((a, b) => compareCivil(b.decidedOn, a.decidedOn)).at(0)
   if (latest === undefined) return null
   const bar = { months: latest.months, citation: { label: latest.label, url: '' } }
-  return resubmissionWarningText(bar, { label: app.typeBody.label }, {
-    number: latest.number,
-    decidedOn: latest.decidedOn,
-  })
+  return resubmissionWarningText(
+    bar,
+    { label: app.typeBody.label },
+    {
+      number: latest.number,
+      decidedOn: latest.decidedOn,
+    },
+  )
 }

@@ -46,7 +46,6 @@ describe('operationOfLawEffects', () => {
       resultState: 'denied',
       metByDecisionNotice: true,
       metByDecision: false,
-      metByReviewRequest: false,
       showsOutcomeAndAppeal: true,
     })
   })
@@ -60,12 +59,11 @@ describe('operationOfLawEffects', () => {
       resultState: 'decided',
       metByDecisionNotice: false,
       metByDecision: true,
-      metByReviewRequest: false,
       showsOutcomeAndAppeal: false,
     })
   })
 
   it('maps each result to the state it leaves the application in', () => {
-    expect(OPERATION_OF_LAW_RESULTS.map(resultStateOf)).toEqual(['denied', 'decided', null])
+    expect(OPERATION_OF_LAW_RESULTS.map(resultStateOf)).toEqual(['denied', 'decided'])
   })
 })

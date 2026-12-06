@@ -184,9 +184,7 @@ describe('the Kentucky map amendment lifecycle', () => {
     ))
 
   it('drops the old satisfier flags', () =>
-    expect(
-      KY_MA_CLOCKS.filter((r) => 'satisfiedByRecommendation' in r || 'satisfiedByDecision' in r),
-    ).toEqual([]))
+    expect(KY_MA_CLOCKS.filter((r) => 'satisfiedByDecision' in r)).toEqual([]))
 
   it('fires both deemed outcomes on finality', () =>
     expect(
