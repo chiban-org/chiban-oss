@@ -69,5 +69,6 @@ export interface AvailableMove {
 export interface SweepResult {
   fired: string[]
   noOutcome: string[]
+  feesDeferred: string[]
   failures: string[]
 }

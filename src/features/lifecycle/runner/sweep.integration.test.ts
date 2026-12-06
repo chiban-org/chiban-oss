@@ -27,7 +27,7 @@ import {
 } from '@/test/packs/xx/runnerVariants'
 import { ok } from '@/types/result'
 
-const NONE = { fired: [], noOutcome: [], failures: [] }
+const NONE = { fired: [], noOutcome: [], feesDeferred: [], failures: [] }
 const asked = {
   requested_on: '2027-02-18',
   requested_by: 'aggrieved_person',

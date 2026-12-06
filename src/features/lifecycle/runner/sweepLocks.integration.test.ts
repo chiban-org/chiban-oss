@@ -105,7 +105,7 @@ describe('a staff extension racing the runner', () => {
     await blockedOrSettled(handle.db, swept)
     held.commit()
     expect(await held.adjusted).toEqual(ok({ newDue: '2027-02-22' }))
-    expect(await swept).toEqual({ fired: [], noOutcome: [], failures: [] })
+    expect(await swept).toEqual({ fired: [], noOutcome: [], feesDeferred: [], failures: [] })
     expect(await decisionClock()).toMatchObject({ status: 'running', currentDue: '2027-02-22' })
     expect(await loadCaseRow(handle.db, ref)).toMatchObject({ state: 'before_land_board' })
   })

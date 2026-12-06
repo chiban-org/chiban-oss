@@ -13,6 +13,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { addDays, type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok } from '@/types/result'
+import { deferredAuditCount } from './deferredFees'
 import { effectiveDateOf } from './effectiveDate'
 import { runMoveWith } from './runMove'
 import {
@@ -129,6 +130,7 @@ async function sweepOne(
     result.noOutcome.push(label)
     return
   }
+  const deferredBefore = await deferredAuditCount(tx, candidate.ref)
   const fired = await fire(
     tx,
     {
@@ -142,8 +144,13 @@ async function sweepOne(
     run.signal,
     run.now,
   )
-  if (fired.ok) result.fired.push(label)
-  else result.failures.push(`${label}: ${fired.error}`)
+  if (!fired.ok) {
+    result.failures.push(`${label}: ${fired.error}`)
+    return
+  }
+  result.fired.push(label)
+  if ((await deferredAuditCount(tx, candidate.ref)) > deferredBefore)
+    result.feesDeferred.push(label)
 }
 
 export async function sweepLifecycleOutcomes(
@@ -152,7 +159,7 @@ export async function sweepLifecycleOutcomes(
   signal: AbortSignal,
   now: Date = new Date(),
 ): Promise<SweepResult> {
-  const result: SweepResult = { fired: [], noOutcome: [], failures: [] }
+  const result: SweepResult = { fired: [], noOutcome: [], feesDeferred: [], failures: [] }
   if (!packFiresLifecycleOutcomes(loadPack())) return result
   await lockClosuresShared(tx)
   for (const candidate of await lifecycleCandidates(tx, today)) {
