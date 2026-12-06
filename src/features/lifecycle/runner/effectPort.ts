@@ -28,6 +28,7 @@ export interface EffectMove {
   lifecycle: Lifecycle
   recordedAt: Date
   decisionFacts: DecisionFacts
+  viaLinkId?: string
 }
 
 async function emitOn(
@@ -101,6 +102,7 @@ export async function effectContextFor(
     effectiveOn: move.effectiveOn,
     recordedBy: move.recordedBy,
     parent: await parentOf(tx, move.ref),
+    viaLinkId: move.viaLinkId,
     signal,
     lastEventSeq: await maxEventSeq(tx, move.ref),
     async openClock(ruleKey) {

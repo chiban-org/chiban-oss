@@ -21,6 +21,7 @@ export interface StepTypeDef {
   capability: Capability
   fields(params: StepAction): FormField[]
   dateKey: string
+  unorderedAfter?: readonly string[]
   refs(payload: Record<string, unknown>): StepRefs
   publicMayRecord?(payload: Record<string, unknown>): boolean
   derive?(tx: Tx, ctx: StepCtx, payload: Record<string, unknown>): Promise<Record<string, unknown>>

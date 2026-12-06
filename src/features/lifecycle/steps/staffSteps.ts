@@ -71,6 +71,7 @@ export const REVIEW_REQUEST: StepTypeDef = {
     }),
   outcomes: () => null,
   capability: 'board.record',
+  unorderedAfter: ['transmittal'],
   fields: (params) => [
     dateField('requested_on', 'Date requested'),
     choiceField('requested_by', 'Requested by', REVIEW_REQUESTERS),

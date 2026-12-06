@@ -49,6 +49,22 @@ describe('lifecycle graph checks', () => {
       `${L} transition reconsider leaves terminal state land_board_granted without reopens`,
     ],
     [
+      mapTransition('reconsider', {
+        to: undefined,
+        reopens: undefined,
+        effects: [{ type: 'supersede', transitions: ['decide'] }],
+      }),
+      `${L} transition reconsider runs supersede on terminal state land_board_granted without reopens`,
+    ],
+    [
+      mapTransition('reconsider', {
+        to: undefined,
+        reopens: undefined,
+        effects: [{ type: 'reverse_fees', stage: 'at_approval', leaving: ['decided'] }],
+      }),
+      `${L} transition reconsider runs reverse_fees on terminal state land_board_granted without reopens`,
+    ],
+    [
       mapTransition('take_up', { reopens: true }),
       `${L} transition take_up has reopens but leaves no terminal state`,
     ],

@@ -9,6 +9,7 @@ import { supersedeHearingDependentClocks } from '@/features/clocks/triggeredCloc
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok } from '@/types/result'
+import { decisionDocumentsProvided } from './applicationGates'
 import { auditMove, recordOutcome, reopenOutcome } from './applicationOutcome'
 import type { CaseKindHook, RecordedMove } from './registry'
 
@@ -70,6 +71,7 @@ function rowPatch(move: RecordedMove, app: ApplicationContext) {
 }
 
 export const APPLICATION_HOOK: CaseKindHook = {
+  admits: decisionDocumentsProvided,
   async afterMove(tx, move: RecordedMove, signal) {
     const app = await loadApplicationContext(tx, move.case.id, signal)
     if (app === null) return ok(undefined)

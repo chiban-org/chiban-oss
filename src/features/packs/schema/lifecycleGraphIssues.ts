@@ -114,6 +114,17 @@ function reopenActorsAllowed(
   return enteringActors(l, state).some((actors) => t.actors.every((a) => actors.includes(a)))
 }
 
+const DECISION_RETIRING_EFFECTS: readonly string[] = ['supersede', 'reverse_fees']
+
+function retiringIssues(t: LifecycleTransition, at: string, leaving: string[]): string[] {
+  const retiring = (t.effects ?? []).filter((e) => DECISION_RETIRING_EFFECTS.includes(e.type))
+  return retiring.flatMap((e) =>
+    leaving.map(
+      (s) => `${at} transition ${t.key} runs ${e.type} on terminal state ${s} without reopens`,
+    ),
+  )
+}
+
 function reopenIssues(l: Lifecycle, at: string, firedByLink: ReadonlySet<string>): string[] {
   const terminal = new Set(l.states.filter((s) => s.terminal === true).map((s) => s.key))
   return l.transitions.flatMap((t) => {
@@ -124,7 +135,7 @@ function reopenIssues(l: Lifecycle, at: string, firedByLink: ReadonlySet<string>
         : []
     }
     if (t.reopens !== true) {
-      if (t.to === undefined) return []
+      if (t.to === undefined) return retiringIssues(t, at, leaving)
       return leaving.map(
         (s) => `${at} transition ${t.key} leaves terminal state ${s} without reopens`,
       )

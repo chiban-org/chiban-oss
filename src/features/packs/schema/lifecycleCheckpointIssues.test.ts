@@ -108,6 +108,29 @@ describe('transition condition references', () => {
     )
   })
 
+  it('refuses a deadline guard on an undeclared clock', () => {
+    const change = guarded({ fact: 'clockDeadline', clock: 'xx.sr.nope', passed: false })
+    expect(issuesOf(xxLifecycleWith(change).manifest)).toContain(
+      `${L} transition take_up condition names clock xx.sr.nope, which is not a clock rule`,
+    )
+  })
+
+  it('refuses a link guard on an undeclared link kind, nested in atLeast', () => {
+    const change = guarded({
+      fact: 'atLeast',
+      n: 1,
+      of: [{ fact: 'linked', link: 'xx.nope', quantifier: 'none', match: { open: true } }],
+    })
+    expect(issuesOf(xxLifecycleWith(change).manifest)).toContain(
+      `${L} transition take_up condition names link kind xx.nope, which the pack does not declare`,
+    )
+  })
+
+  it('accepts a link guard on a declared link kind', () => {
+    const change = guarded({ fact: 'linked', link: 'xx.related', quantifier: 'none', match: {} })
+    expect(issuesOf(xxLifecycleWith(change).manifest)).toEqual([])
+  })
+
   it('refuses a precondition on an undeclared determination', () => {
     const change = mapTransition('grant_by_silence', {
       operationOfLaw: {

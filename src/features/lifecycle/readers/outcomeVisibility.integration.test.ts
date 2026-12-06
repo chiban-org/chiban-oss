@@ -144,7 +144,7 @@ describe('outcome visibility from the operative decision move', () => {
       (await loadPublicBodyOutcomes(handle.db, { page: 1 }, signal)).outcomes.map(
         (o) => o.applicationId,
       ),
-    ).toEqual([firedDisapproval, fired, adopted]))
+    ).toEqual([fired, firedDisapproval, adopted]))
 
   it('states the result of each listed amendment publicly', async () => {
     const { outcomes } = await loadPublicBodyOutcomes(handle.db, { page: 1 }, signal)

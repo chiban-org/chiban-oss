@@ -48,6 +48,7 @@ describe('a guarded move fired by law', () => {
     expect(await sweep(handle.db, '2027-02-16')).toEqual({
       fired: [],
       noOutcome: [],
+      feesDeferred: [],
       failures: [`${caseLabel(ref)}: condition_unmet`],
     })
     expect((await clockRows(handle.db, ref))[0]![5]).toBe('overdue')

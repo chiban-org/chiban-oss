@@ -32,6 +32,7 @@ afterEach(async () => {
 
 interface Earlier {
   decidedOn: string
+  firedOn?: string
   transitionKey?: string
   superseded?: boolean
   projectId?: string
@@ -66,7 +67,7 @@ async function deniedEarlier(input: Earlier): Promise<string> {
       effectiveOn: input.decidedOn as never,
       settingVersions: {},
       recordedAt: new Date(`${input.decidedOn}T12:00:00Z`),
-      firedOn: null,
+      firedOn: (input.firedOn ?? null) as never,
     })
     if (input.superseded === true) {
       await tx.execute(
@@ -121,6 +122,19 @@ describe('the resubmission bar read from the operative denial', () => {
         ),
       ),
     ).toBe(WARNING))
+
+  it('counts the bar from the legal effective date, not the firing date', async () =>
+    expect(
+      await warn(
+        await ctx(() =>
+          deniedEarlier({
+            decidedOn: '2024-12-20',
+            firedOn: '2025-01-15',
+            transitionKey: 'recommendation_final',
+          }),
+        ),
+      ),
+    ).toBeNull())
 
   it('says nothing once the denial was superseded by an adoption', async () =>
     expect(

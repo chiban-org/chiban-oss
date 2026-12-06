@@ -24,6 +24,7 @@ describe('lifecycle outcomes under the New Hampshire pack', () => {
     expect(await sweepLifecycleOutcomes(unqueryable, today, signal)).toEqual({
       fired: [],
       noOutcome: [],
+      feesDeferred: [],
       failures: [],
     }))
 })

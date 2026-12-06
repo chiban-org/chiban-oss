@@ -100,7 +100,7 @@ export async function loadPublicBodyOutcomes(
   outcomes.sort(
     (a, b) =>
       b.decidedOn.localeCompare(a.decidedOn) ||
-      b.applicationNumber.localeCompare(a.applicationNumber),
+      a.applicationNumber.localeCompare(b.applicationNumber),
   )
   const start = (page - 1) * LEGISLATIVE_PAGE_SIZE
   return {

@@ -109,7 +109,7 @@ describe('the council after a KRS 100.2111 review request', () => {
     await runDaily(handle.db, '2027-04-01')
     await closeOn('2027-04-10')
     expect(await expiries()).toEqual(['2027-04-10'])
-    await transmitOn(handle.db, world, app, '2027-03-25', 'transmit_late')
+    expect((await transmitOn(handle.db, world, app, '2027-04-11', 'transmit_late')).ok).toBe(true)
     const late = await requestReview(
       handle.db,
       world,
@@ -123,6 +123,17 @@ describe('the council after a KRS 100.2111 review request', () => {
     expect((await adoptOn(app, '2027-04-15')).ok).toBe(true)
     await closeOn('2027-05-18')
     expect(await expiries()).toEqual(['2027-05-18'])
+  })
+
+  it('enters a request filed before the transmittal after the transmittal is recorded', async () => {
+    const app = await regimeApplication(false)
+    expect((await transmitOn(handle.db, world, app, '2027-03-15')).ok).toBe(true)
+    expect(errorOf(await requestOn(app, '2027-03-12', '2027-03-16'))).toBeNull()
+  })
+
+  it('still refuses a request dated before the recommendation', async () => {
+    const app = await regimeApplication(false)
+    expect(errorOf(await requestOn(app, '2027-03-09', '2027-03-16'))).toBe('date_out_of_range')
   })
 
   it('refuses evidence that belongs to another application', async () => {

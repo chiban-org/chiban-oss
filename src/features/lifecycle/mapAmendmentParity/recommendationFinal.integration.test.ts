@@ -142,6 +142,7 @@ describe('firing recommendation_final on the runner', () => {
       .where(eq(abutterLists.applicationId, app))
     expect(await runDaily(handle.db, '2027-06-09')).toMatchObject({
       fired: [`application:${app}`],
+      feesDeferred: [`application:${app}`],
       failures: [],
     })
     expect(await stateOf(handle.db, app)).toMatchObject({ state: 'final_by_law' })

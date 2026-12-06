@@ -4,6 +4,7 @@ import { caseTransitions } from '@/db/schema'
 import { parentLinkOf } from '@/features/lifecycle/links/caseLinks'
 import { invokeLinked } from '@/features/lifecycle/links/childMoves'
 import { STEP_PAYLOAD_KEYS } from '@/features/lifecycle/steps/payloads'
+import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { err, ok, type Result } from '@/types/result'
 import { findActiveHold, placeHold, releaseHold } from '../holds/caseHolds'
 import { EFFECT_PARAMS, type EffectSpec } from './params'
@@ -20,6 +21,7 @@ export const SUSPEND_PARENT: EffectDef = {
   async apply(tx, ctx, params) {
     const found = await parentOf(tx, ctx, params.link)
     if (found === null) return err('no_parent')
+    await lockCaseRow(tx, found.parent)
     const placed = await placeHold(
       tx,
       {

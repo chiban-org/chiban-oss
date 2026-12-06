@@ -11,7 +11,7 @@ import { type CaseRow, loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack } from '@/features/packs/loadPack'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { ENDING_ROLES } from '@/features/portal/endApplication'
-import { admissibleRange, type DateRange } from './dateRange'
+import { admissibleRange, type DateRange, rangeScopeOf } from './dateRange'
 import type { AvailableMove } from './types'
 
 function listedFrom(t: LifecycleTransition, state: string): boolean {
@@ -72,13 +72,21 @@ export async function availableMoves(
     return []
   }
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
-  const range = await admissibleRange(db, ref, now, signal)
-  const lateRange = await admissibleRange(db, ref, now, signal, true)
+  const ranges = new Map<string, DateRange>()
+  const rangeFor = async (t: LifecycleTransition): Promise<DateRange> => {
+    const scope = rangeScopeOf(t)
+    const key = JSON.stringify(scope)
+    const known = ranges.get(key)
+    if (known !== undefined) return known
+    const range = await admissibleRange(db, ref, { now, signal }, scope)
+    ranges.set(key, range)
+    return range
+  }
   const may = await viewerMay(db, viewer, row, signal)
   const moves: AvailableMove[] = []
   for (const t of lifecycle.transitions) {
     if (!listedFrom(t, row.state) || t.operationOfLaw !== undefined || !switchedOn(t)) continue
-    if (await may(t)) moves.push(toMove(t, t.lateEntry === true ? lateRange : range))
+    if (await may(t)) moves.push(toMove(t, await rangeFor(t)))
   }
   return moves
 }

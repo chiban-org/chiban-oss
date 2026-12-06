@@ -21,6 +21,22 @@ export async function runAfterWrite(scope: Scope, checked: CheckedPayload): Prom
   )
 }
 
+export async function kindAdmits(scope: Scope, checked: CheckedPayload): Promise<boolean> {
+  const { input, lifecycle, transition, row, tx, signal } = scope
+  const admits = CASE_KIND_HOOKS[input.case.kind]?.admits
+  if (admits === undefined) return true
+  const fromCategory = stateOf(lifecycle, row.state).category
+  const toCategory =
+    checked.target === null ? fromCategory : stateOf(lifecycle, checked.target).category
+  const byLaw = transition.operationOfLaw !== undefined
+  const effectiveOn = input.effectiveOn
+  return await admits(
+    tx,
+    { case: input.case, fromCategory, toCategory, byLaw, effectiveOn },
+    signal,
+  )
+}
+
 export async function runKindHook(
   scope: Scope,
   checked: CheckedPayload,

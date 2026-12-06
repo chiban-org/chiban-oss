@@ -1,8 +1,7 @@
-import { eq } from 'drizzle-orm'
+import { and, asc, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
-import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
 import { townToday } from '@/features/town/today'
 import { civilDateField, dateField, NO_REFS, noteField, noteSchema } from './fields'
 import { STEP_PARAMS, type StepAction } from './params'
@@ -10,8 +9,20 @@ import type { StepCtx, StepTypeDef } from './types'
 
 async function namedClocks(tx: Tx, ctx: StepCtx) {
   const keys = ((ctx.transition.action as StepAction).clocks as string[] | undefined) ?? []
-  const rows = await clocksForCase(tx, ctx.case)
-  return rows.filter((c) => keys.includes(c.ruleKey) && c.status !== 'superseded')
+  if (keys.length === 0) return []
+  const rows = await tx
+    .select()
+    .from(clocks)
+    .where(
+      and(
+        eq(clocks.caseKind, ctx.case.kind),
+        eq(clocks.caseId, ctx.case.id),
+        inArray(clocks.ruleKey, keys),
+      ),
+    )
+    .orderBy(asc(clocks.createdAt), asc(clocks.id))
+    .for('update')
+  return rows.filter((c) => c.status !== 'superseded')
 }
 
 async function lapsingClock(tx: Tx, ctx: StepCtx) {

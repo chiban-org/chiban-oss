@@ -42,13 +42,23 @@ function holdKindOf(kind: string) {
   return (loadPack().holdKinds ?? []).find((k) => k.key === kind) ?? null
 }
 
-async function openPauseClockIds(tx: Tx, clockIds: readonly string[]): Promise<Set<string>> {
-  if (clockIds.length === 0) return new Set()
+async function openEpisodeStarts(
+  tx: Tx,
+  clockIds: readonly string[],
+): Promise<Map<string, CivilDate>> {
+  const starts = new Map<string, CivilDate>()
+  if (clockIds.length === 0) return starts
   const rows = await tx
-    .select({ clockId: clockPauses.clockId })
+    .select({ clockId: clockPauses.clockId, pausedOn: clockPauses.pausedOn })
     .from(clockPauses)
     .where(and(inArray(clockPauses.clockId, [...clockIds]), isNull(clockPauses.resumedOn)))
-  return new Set(rows.map((r) => r.clockId))
+  for (const row of rows) {
+    const known = starts.get(row.clockId)
+    const pausedOn = row.pausedOn as CivilDate
+    if (known === undefined || compareCivil(pausedOn, known) === -1)
+      starts.set(row.clockId, pausedOn)
+  }
+  return starts
 }
 
 export async function placeHold(
@@ -91,15 +101,20 @@ export async function placeHold(
   const holdId = created?.id ?? ''
   const pauses = new Set(holdKindOf(input.holdKind)?.pausesClocks ?? [])
   const rows = (await clocksForCase(tx, input.case)).filter((c) => pauses.has(c.ruleKey))
-  const alreadyHeld = await openPauseClockIds(
+  const episodeStarts = await openEpisodeStarts(
     tx,
     rows.map((c) => c.id),
   )
   for (const clock of rows) {
     const running = clock.status === 'running' || clock.status === 'overdue'
-    if (!running && !alreadyHeld.has(clock.id)) continue
+    const episodeStart = episodeStarts.get(clock.id)
+    if (!running && episodeStart === undefined) continue
     if (running) await tx.update(clocks).set({ status: 'stopped' }).where(eq(clocks.id, clock.id))
-    await tx.insert(clockPauses).values({ clockId: clock.id, holdId, pausedOn: input.placedOn })
+    const pausedOn =
+      episodeStart !== undefined && compareCivil(episodeStart, input.placedOn) === -1
+        ? episodeStart
+        : input.placedOn
+    await tx.insert(clockPauses).values({ clockId: clock.id, holdId, pausedOn })
   }
   return ok({ holdId })
 }
@@ -114,9 +129,11 @@ export async function pauseStartedClock(
   )
   if (holds.length === 0) return false
   await tx.update(clocks).set({ status: 'stopped' }).where(eq(clocks.id, clock.id))
+  const pausedOn = holds
+    .map((h) => h.placedOn as CivilDate)
+    .map((placed) => (compareCivil(placed, clock.startDate) === 1 ? placed : clock.startDate))
+    .reduce((earliest, d) => (compareCivil(d, earliest) === -1 ? d : earliest))
   for (const hold of holds) {
-    const placed = hold.placedOn as CivilDate
-    const pausedOn = compareCivil(placed, clock.startDate) === 1 ? placed : clock.startDate
     await tx.insert(clockPauses).values({ clockId: clock.id, holdId: hold.id, pausedOn })
   }
   return true

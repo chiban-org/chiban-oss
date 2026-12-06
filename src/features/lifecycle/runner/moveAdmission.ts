@@ -4,7 +4,7 @@ import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/e
 import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
 import { loadPack } from '@/features/packs/loadPack'
 import { err, ok, type Result } from '@/types/result'
-import { admissibleRange, withinRange } from './dateRange'
+import { admissibleRange, rangeScopeOf, withinRange } from './dateRange'
 import { type RecorderPath, recorderMayRecord } from './moveChecks'
 import { recorderAdmitted } from './moveRecorder'
 import type { Scope } from './moveScope'
@@ -34,7 +34,7 @@ export async function checkAdmission(scope: Scope): Promise<Result<RecorderPath,
   if (
     !byLaw &&
     !withinRange(
-      await admissibleRange(tx, input.case, now, signal, transition.lateEntry === true),
+      await admissibleRange(tx, input.case, { now, signal }, rangeScopeOf(transition)),
       input.effectiveOn,
     )
   ) {

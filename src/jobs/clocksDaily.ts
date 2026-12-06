@@ -204,6 +204,9 @@ export const clocksDailyJob = defineJob<DailyPayload>({
     if (lifecycle.noOutcome.length > 0) {
       log.info(`[clocks.daily] lifecycle no outcome: ${lifecycle.noOutcome.join(', ')}`)
     }
+    if (lifecycle.feesDeferred.length > 0) {
+      log.info(`[clocks.daily] lifecycle fees deferred: ${lifecycle.feesDeferred.join(', ')}`)
+    }
     if (refusal.failures.length > 0) {
       return failKeepingWrites(`refusal failed: ${refusal.failures.join('; ')}`)
     }

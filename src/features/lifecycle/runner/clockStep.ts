@@ -116,6 +116,7 @@ async function startClocks(
       if (!startsOn(rule, event.key, onEvent)) continue
       const open = await openClocks(tx, input.ref)
       if (open.some((c) => c.ruleKey === rule.key) || held.has(rule.key)) continue
+      const startDate = anchoredStartDate(rule, ctx.events, event.effectiveOn)
       const id = await createClock(
         tx,
         {
@@ -123,7 +124,7 @@ async function startClocks(
           rule,
           facts: ctx.facts,
           event: event.key,
-          onDate: anchoredStartDate(rule, ctx.events, event.effectiveOn),
+          onDate: startDate,
           pack,
           startedByEventSeq: event.seq,
           factContext: onEvent,
@@ -136,7 +137,7 @@ async function startClocks(
         !(await pauseStartedClock(tx, input.ref, {
           id,
           ruleKey: rule.key,
-          startDate: event.effectiveOn,
+          startDate,
         }))
       ) {
         await satisfyClock(tx, pack, created, ctx)
