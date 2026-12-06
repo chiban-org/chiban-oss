@@ -46,6 +46,11 @@ const SECTION_4403_5 = {
   url: 'https://legislature.maine.gov/statutes/30-A/title30-Asec4403.html',
 }
 
+const SECTION_4353 = {
+  label: '30-A MRSA §4353(1), (4); §2691(3)(E)',
+  url: 'https://legislature.maine.gov/statutes/30-A/title30-Asec4353.html',
+}
+
 const EXPECTED_LIFECYCLES: Record<string, string> = {
   'me.building_permit': 'me.building_permit',
   'me.shoreland_permit': 'me.permit',
@@ -116,6 +121,7 @@ describe('the Maine application lifecycles', () => {
     ['me.permit', { decide: TOWN_RULE, refuse_at_intake: TOWN_RULE }],
     ['me.subdivision', { decide: SECTION_4403_5, refuse_at_intake: TOWN_RULE }],
     ['me.planning_board', { decide: TOWN_RULE, refuse_at_intake: TOWN_RULE }],
+    ['me.board_of_appeals', { decide: SECTION_4353, refuse_at_intake: TOWN_RULE }],
   ])('cites what governs each decision on %s', (key, expected) =>
     expect(citationsOf(key)).toEqual(expected))
 

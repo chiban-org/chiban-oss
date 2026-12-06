@@ -23,10 +23,6 @@ const APPEALS_DECISION_CITATION: LifecycleCitation = {
   label: '30-A MRSA §4353(1), (4); §2691(3)(E)',
   url: ME_URLS.title30Asec4353,
 }
-const APPEALS_CITATION: LifecycleCitation = {
-  label: '30-A MRSA §2691(3)(E)',
-  url: ME_URLS.title30Asec2691,
-}
 
 function boardDecide(kind: string, citation: LifecycleCitation): LifecycleTransition {
   return {
@@ -90,7 +86,7 @@ export const ME_SUBDIVISION_LIFECYCLE: Lifecycle = boardLifecycle(
 export const ME_BOARD_OF_APPEALS_LIFECYCLE: Lifecycle = boardLifecycle(
   ME_BOARD_OF_APPEALS_KEY,
   APPEALS_KIND,
-  APPEALS_CITATION,
+  TOWN_RULE,
   {
     key: 'open_hearing',
     label: 'Open the hearing',
