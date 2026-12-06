@@ -5,6 +5,7 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { mayActOnClassification } from '@/features/authz/classificationScope'
 import { boardOfApplication } from '@/features/boards/boardOf'
+import { mayCompleteApplication } from '@/features/building/markCompleteAccess'
 import { holdBlocksApplication, holdSuspends } from '@/features/enforcement/holdReads'
 import { gatesForClosureReason } from '@/features/gates/closureFilter'
 import { evaluateGates, type GateResult } from '@/features/gates/evaluateGates'
@@ -18,12 +19,7 @@ import type { PendingMove } from './registry'
 
 export type PreflightError = 'forbidden' | 'blocked_by_hold' | { gateBlocked: GateResult[] }
 
-const BOARD_RECORDED: readonly MovePurpose[] = [
-  'complete',
-  'accept',
-  'open_hearing',
-  'request_certification',
-]
+const BOARD_RECORDED: readonly MovePurpose[] = ['accept', 'open_hearing', 'request_certification']
 const MANAGED: readonly MovePurpose[] = ['withdraw', 'notify_incomplete']
 const GATE_SKIPPING: readonly MovePurpose[] = ['resume', 'suspend']
 const HOLD_PURPOSES: readonly MovePurpose[] = ['suspend', 'resume', 'close', 'revoke']
@@ -68,8 +64,9 @@ export async function staffMayRecordPurpose(
       return await may('permit.issue')
     case 'close':
       return (await may('permit.issue')) || (await may('inspection.record'))
-    case 'accept':
     case 'complete':
+      return (await can('board.record')) || (await mayCompleteApplication(db, actor, app, signal))
+    case 'accept':
     case 'expire':
     case 'notify_incomplete':
     case 'open_hearing':

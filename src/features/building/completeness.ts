@@ -7,13 +7,8 @@ import { type ApplicationContext, loadApplicationContext } from '@/features/appl
 import { setSubstep, transitionApplication } from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
-import { hasCapability } from '@/features/authz/capabilities'
-import {
-  classificationOfApplication,
-  mayActOnClassification,
-} from '@/features/authz/classificationScope'
-import { acceptanceOf } from '@/features/boards/acceptanceStep'
 import { declaresSubstep } from '@/features/boards/boardOf'
+import { acceptsOnStaffCompleteness, mayMarkComplete } from '@/features/building/markCompleteAccess'
 import { keysSatisfiedByCompletion } from '@/features/clocks/ruleEngine'
 import { markClockMet, startClocksFor } from '@/features/clocks/startClocks'
 import type { GateResult } from '@/features/gates/evaluateGates'
@@ -25,6 +20,8 @@ import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
+export { mayMarkComplete }
+
 type AcceptanceRefusal = 'forbidden' | 'invalid_state' | { gateBlocked: GateResult[] }
 
 export type MarkCompleteError =
@@ -34,27 +31,6 @@ export type MarkCompleteError =
   | 'future_date'
   | 'already_complete'
   | AcceptanceRefusal
-
-function acceptsOnStaffCompleteness(classificationKey: string | undefined): boolean {
-  return (
-    acceptanceOf(loadPack().classifications.find((c) => c.key === classificationKey)) === 'staff'
-  )
-}
-
-export async function mayMarkComplete(
-  db: DbOrTx,
-  actor: Actor,
-  applicationId: string,
-  signal: AbortSignal,
-): Promise<boolean> {
-  const context = await loadApplicationContext(db, applicationId, signal)
-  if (acceptsOnStaffCompleteness(context?.typeBody.classification)) {
-    return await hasCapability(db, actor.userId, 'board.record', signal)
-  }
-  if (await hasCapability(db, actor.userId, 'application.manage', signal)) return true
-  const classification = await classificationOfApplication(db, applicationId, signal)
-  return await mayActOnClassification(db, actor, 'permit.issue', classification, signal)
-}
 
 async function acceptOnCompleteness(
   tx: Tx,

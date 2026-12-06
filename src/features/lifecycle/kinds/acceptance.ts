@@ -4,6 +4,7 @@ import { applications } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { mayCompleteApplication } from '@/features/building/markCompleteAccess'
 import type { GateResult } from '@/features/gates/evaluateGates'
 import { evaluateGates } from '@/features/gates/evaluateGates'
 import { emitCaseEvent } from '@/features/lifecycle/events/caseEvents'
@@ -50,10 +51,13 @@ export async function acceptApplication(
     (t) => t.action.type === 'completeness' && [t.from].flat().includes(row.state),
   )
   if (transition === undefined) return err('invalid_state')
-  const capability = STEP_TYPES.completeness.capability
-  if (!(await hasCapability(tx, actor.userId, capability, signal))) return err('forbidden')
-  if (input.completedOn > (await townToday(tx, now, signal))) return err('future_date')
   const app = await loadApplicationContext(tx, input.applicationId, signal)
+  const capability = STEP_TYPES.completeness.capability
+  const permitted =
+    (await hasCapability(tx, actor.userId, capability, signal)) ||
+    (await mayCompleteApplication(tx, actor, app, signal))
+  if (!permitted) return err('forbidden')
+  if (input.completedOn > (await townToday(tx, now, signal))) return err('future_date')
   if (app === null) return err('not_found')
   if (app.receivedDate !== null && input.completedOn < app.receivedDate) {
     return err('before_receipt')
