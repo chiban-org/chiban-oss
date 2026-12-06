@@ -13,6 +13,7 @@ const TODAY = '2027-03-10' as CivilDate
 
 const RECOMMEND: PanelMove = {
   transitionKey: 'recommend',
+  form: 'generic',
   label: 'Commission recommendation',
   dateKey: 'voted_on',
   outcomes: [

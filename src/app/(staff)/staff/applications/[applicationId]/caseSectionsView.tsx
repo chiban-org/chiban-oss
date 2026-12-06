@@ -6,13 +6,24 @@ import type { CaseSections } from './caseSections'
 import { recordCourtRulingAction } from './courtRulingActions'
 import { LegislativeHearingSection } from './legislativeHearingSection'
 import { recordPropertyLocationAction } from './propertyLocationActions'
+import { type RoutedFormInput, RoutedMoveForm } from './routedMoveForm'
 
-export function CaseSectionsView({ sections }: { sections: CaseSections | null }) {
+export function CaseSectionsView({
+  sections,
+  input,
+}: {
+  sections: CaseSections | null
+  input: Omit<RoutedFormInput, 'panel'>
+}) {
   if (sections === null) return null
   const { panel, canRecord, today } = sections
   return (
     <>
-      <CasePanel panel={panel} action={recordMoveAction} />
+      <CasePanel
+        panel={panel}
+        action={recordMoveAction}
+        renderForm={(move) => <RoutedMoveForm input={{ ...input, panel }} move={move} />}
+      />
       {sections.location === null ? null : (
         <PropertyLocationForm
           applicationId={panel.ref.id}
