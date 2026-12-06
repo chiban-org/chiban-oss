@@ -89,7 +89,11 @@ export const STEP_PARAMS: { [K in StepTypeKey]: z.ZodType } = {
         message:
           'An uncounted vote takes no body size, denominator, floor, thresholds or override.',
       },
-    ),
+    )
+    .refine((params) => params.denominator !== 'eligible' || params.bodySize === true, {
+      message: 'An eligible-voter denominator needs the body size.',
+      path: ['denominator'],
+    }),
   hearing: bare('hearing'),
   notice: bare('notice'),
   transmittal: bare('transmittal'),

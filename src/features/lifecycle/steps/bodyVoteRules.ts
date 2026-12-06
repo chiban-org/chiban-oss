@@ -83,6 +83,7 @@ function moreBallotsThanEligible(
   disqualified: number,
 ): boolean {
   if (params.denominator !== 'eligible') return false
+  if (typeof payload.body_size !== 'number') return true
   const eligible = Number(payload.body_size) - disqualified - Number(payload.votes_recused ?? 0)
   return ballots(payload) > eligible
 }
