@@ -53,6 +53,17 @@ export const TRANSMITTAL: StepTypeDef = {
   refs: (payload) => refsOf(payload, 'documentIds', 'document_id'),
 }
 
+export const LETTER: StepTypeDef = {
+  paramsSchema: STEP_PARAMS.letter,
+  payloadSchema: () =>
+    z.strictObject({ sent_on: civilDateField, document_id: uuidSchema.optional() }),
+  outcomes: none,
+  capability: 'application.manage',
+  fields: () => [dateField('sent_on', 'Date sent')],
+  dateKey: 'sent_on',
+  refs: (payload) => refsOf(payload, 'documentIds', 'document_id'),
+}
+
 export const SERVICE: StepTypeDef = {
   paramsSchema: STEP_PARAMS.service,
   payloadSchema(params) {

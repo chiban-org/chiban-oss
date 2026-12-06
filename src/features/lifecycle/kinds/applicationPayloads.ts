@@ -3,6 +3,23 @@ import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import type { CivilDate } from '@/types/civilDate'
 
+function declaredKeys(transition: LifecycleTransition): Set<string> {
+  const def = STEP_TYPES[transition.action.type]
+  return new Set(Object.keys((def.payloadSchema(transition.action) as z.ZodObject).shape))
+}
+
+function declaredEntries(
+  transition: LifecycleTransition,
+  payload: Record<string, unknown> | undefined,
+): Record<string, unknown> {
+  const declared = declaredKeys(transition)
+  return Object.fromEntries(
+    Object.entries(payload ?? {}).filter(
+      ([key, value]) => declared.has(key) && value !== undefined,
+    ),
+  )
+}
+
 export function applicationPayload(
   transition: LifecycleTransition,
   input: { effectiveOn: CivilDate; outcome?: string; payload?: Record<string, unknown> },
@@ -12,7 +29,7 @@ export function applicationPayload(
   return {
     [def.dateKey]: input.effectiveOn,
     ...(takesOutcome && input.outcome !== undefined ? { outcome: input.outcome } : {}),
-    ...input.payload,
+    ...declaredEntries(transition, input.payload),
   }
 }
 

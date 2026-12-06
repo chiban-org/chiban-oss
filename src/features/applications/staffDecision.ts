@@ -5,16 +5,17 @@ import { transactionResult } from '@/db/transactionResult'
 import { addAdministrativeDecisionTx } from '@/features/appeals/adminAppeals'
 import { loadApplicationContext } from '@/features/applications/context'
 import { emitFinalActionTaken } from '@/features/applications/finalAction'
-import {
-  type TransitionError,
-  type TransitionOutcome,
-  transitionApplication,
-} from '@/features/applications/transition'
+import type { TransitionError } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { appealRightsForDecision } from '@/features/decisions/appealRights'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
+import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
+import {
+  type ApplicationMoveOutcome,
+  moveApplication,
+} from '@/features/lifecycle/kinds/applicationMoves'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import type { DecisionOutcome } from '@/features/packs/schema'
 import { documentFrame } from '@/features/pdf/documentFrame'
@@ -142,22 +143,25 @@ export async function decideStaffApplication(
   input: StaffDecisionInput & { expectedRowVersion: number },
   store: ObjectStore,
   signal: AbortSignal,
-): Promise<Result<TransitionOutcome, TransitionError | StaffDecisionError>> {
-  return await transactionResult<TransitionOutcome, TransitionError | StaffDecisionError>(
+): Promise<Result<ApplicationMoveOutcome, TransitionError | StaffDecisionError>> {
+  return await transactionResult<ApplicationMoveOutcome, TransitionError | StaffDecisionError>(
     db,
     async (tx) => {
       await lockClosuresShared(tx)
-      const moved = await transitionApplication(
+      const data = await loadPermitData(tx, input.applicationId, signal)
+      const moved = await moveApplication(
         tx,
         actor,
         {
           applicationId: input.applicationId,
-          to: input.outcome,
+          purpose: 'decide',
+          coreTarget: input.outcome,
+          outcome: recordedOutcome(input.outcome === 'denied', data?.conditions ?? []),
           expectedRowVersion: input.expectedRowVersion,
         },
         signal,
       )
-      if (!moved.ok) return moved
+      if (!moved.ok) return err(transitionErrorOf(moved.error))
       const decided = await recordStaffDecisionTx(tx, actor, input, store, signal)
       return decided.ok ? moved : decided
     },

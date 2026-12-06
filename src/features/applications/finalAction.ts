@@ -1,4 +1,6 @@
+import { eq } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
+import { applications } from '@/db/schema'
 import { eventMovesClocks } from '@/features/clocks/ruleEngine'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { loadPack } from '@/features/packs/loadPack'
@@ -21,6 +23,11 @@ export async function emitFinalActionTaken(
   signal: AbortSignal,
 ): Promise<void> {
   if (!eventMovesClocks(loadPack().rules, 'final_action_taken')) return
+  const [row] = await tx
+    .select({ lifecycleKey: applications.lifecycleKey })
+    .from(applications)
+    .where(eq(applications.id, input.applicationId))
+  if (row?.lifecycleKey != null) return
   await startClocksFor(
     tx,
     input.applicationId,

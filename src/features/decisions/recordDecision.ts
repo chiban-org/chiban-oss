@@ -12,7 +12,6 @@ import { recordDecisionNode } from '@/features/appeals/decisionNodes'
 import { declareFinalApproval } from '@/features/appeals/projectFinality'
 import { loadApplicationContext } from '@/features/applications/context'
 import { emitFinalActionTaken, isFinalOutcome } from '@/features/applications/finalAction'
-import { transitionApplication } from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -21,11 +20,14 @@ import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { markBoardDecisionClocksMet } from '@/features/decisions/decisionClocks'
 import { inputProblem } from '@/features/decisions/decisionInputProblems'
+import { decisionMovePayload } from '@/features/decisions/decisionMovePayload'
 import { cancelUnheldHearings, resolveVenue } from '@/features/decisions/decisionVenue'
 import { planDeliveries } from '@/features/decisions/delivery'
 import { classificationOfApplication } from '@/features/decisions/hearingOptional'
 import { storedSignificance } from '@/features/decisions/significance'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import type { DecisionOutcome } from '@/features/packs/schema'
 import { isAfterTownToday } from '@/features/town/today'
@@ -85,6 +87,27 @@ async function applyConditions(
   }
 }
 
+async function startBoardVoteClocks(
+  tx: Tx,
+  lifecycleKey: string | null,
+  input: RecordDecisionInput,
+  signal: AbortSignal,
+): Promise<void> {
+  if (lifecycleKey !== null) return
+  await startClocksFor(
+    tx,
+    input.applicationId,
+    'board_vote',
+    input.votedOn,
+    signal,
+    undefined,
+    undefined,
+    {
+      outcome: input.outcome,
+    },
+  )
+}
+
 export async function recordDecision(
   db: Db,
   actor: Actor,
@@ -112,19 +135,22 @@ export async function recordDecision(
     const seatingBoardId = boardOfApplication(app) === null ? null : boardId
     const problem = await inputProblem(tx, seatingBoardId, input, classification)
     if (problem !== null) return err(problem)
-    const moved = await transitionApplication(
+    const moved = await moveApplication(
       tx,
       actor,
       {
         applicationId: app.id,
-        to: DENIAL_OUTCOMES.includes(input.outcome) ? 'denied' : 'decided',
+        purpose: 'decide',
+        coreTarget: DENIAL_OUTCOMES.includes(input.outcome) ? 'denied' : 'decided',
+        outcome: input.outcome,
+        payload: decisionMovePayload(input, { hearingId, meetingId }),
         expectedRowVersion: app.rowVersion,
-        onDate: input.votedOn,
+        effectiveOn: input.votedOn,
       },
       signal,
     )
     if (!moved.ok) {
-      const error = moved.error
+      const error = transitionErrorOf(moved.error)
       if (typeof error !== 'string') return err(error)
       return err(error === 'forbidden' || error === 'not_found' ? error : 'invalid_state')
     }
@@ -159,9 +185,7 @@ export async function recordDecision(
         createdBy: actor.userId,
       })
     }
-    await startClocksFor(tx, app.id, 'board_vote', input.votedOn, signal, undefined, undefined, {
-      outcome: input.outcome,
-    })
+    await startBoardVoteClocks(tx, app.lifecycleKey, input, signal)
     if (isFinalOutcome(input.outcome)) {
       await emitFinalActionTaken(
         tx,

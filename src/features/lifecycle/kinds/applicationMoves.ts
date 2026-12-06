@@ -9,6 +9,7 @@ import {
 } from '@/features/applications/transition'
 import type { AnyActor } from '@/features/audit/actorRef'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { deciderFor } from '@/features/lifecycle/panel/moveDecider'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { type MovePurpose, PERSONLESS_PURPOSES } from '@/features/lifecycle/purposes'
 import { caseTypeSettings } from '@/features/lifecycle/runner/caseSwitches'
@@ -60,11 +61,16 @@ function moveActorOf(actor: AnyActor): string {
   return actor.kind === 'public' ? 'applicant' : 'official'
 }
 
-function deciderOf(actor: AnyActor, given: DeciderRef | undefined): DeciderRef {
-  if (given !== undefined) return given
+async function decidedByOf(
+  tx: Tx,
+  actor: AnyActor,
+  request: ApplicationMoveRequest,
+  transition: LifecycleTransition,
+): Promise<DeciderRef> {
+  if (request.decidedBy !== undefined) return request.decidedBy
   if (actor.kind === 'system') return { kind: 'reserved', actor: 'operation_of_law' }
   if (actor.kind === 'public') return { kind: 'reserved', actor: 'applicant' }
-  return { kind: 'person', userId: actor.userId }
+  return await deciderFor(tx, actor, transition, request.payload)
 }
 
 function heldOr(error: ApplicationMoveError, purpose: MovePurpose): ApplicationMoveError {
@@ -155,7 +161,7 @@ async function moveRunner(
   const { signal, now, transition } = plan
   const ref: CaseRef = { kind: 'application', id: request.applicationId }
   const effectiveOn = request.effectiveOn ?? (await townToday(tx, now, signal))
-  const decidedBy = deciderOf(actor, request.decidedBy)
+  const decidedBy = await decidedByOf(tx, actor, request, transition)
   const kindInput = kindInputOf(request)
   const refused = await preflightRefusal(
     tx,

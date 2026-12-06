@@ -3,11 +3,12 @@ import type { Db, DbOrTx } from '@/db/client'
 import { applications } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { loadApplicationContext } from '@/features/applications/context'
-import { transitionApplication } from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { feeBalance } from '@/features/ledger/feeBalance'
+import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { err, ok, type Result } from '@/types/result'
 import { issuedRecipientCount } from './queries'
@@ -79,12 +80,13 @@ export async function terminateForUnpaidNoticeCosts(
     if (app === null) return err('not_found')
     const summary = await noticeCostSummary(tx, input.applicationId, signal)
     if (summary.dueCents <= 0) return err('notice_costs_paid')
-    const moved = await transitionApplication(
+    const moved = await moveApplication(
       tx,
       actor,
       {
         applicationId: input.applicationId,
-        to: 'denied',
+        purpose: 'refuse',
+        coreTarget: 'denied',
         expectedRowVersion: app.rowVersion,
         closureReason: 'notice_costs_unpaid',
       },
@@ -92,9 +94,8 @@ export async function terminateForUnpaidNoticeCosts(
       now,
     )
     if (!moved.ok) {
-      return err(
-        moved.error === 'forbidden' || moved.error === 'not_found' ? moved.error : 'invalid_state',
-      )
+      const error = transitionErrorOf(moved.error)
+      return err(error === 'forbidden' || error === 'not_found' ? error : 'invalid_state')
     }
     await writeAudit(
       tx,

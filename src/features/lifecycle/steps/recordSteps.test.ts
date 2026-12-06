@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { FormFieldSchema } from '@/features/forms/formSchema'
 import type { StepAction } from './params'
 import { STEP_PAYLOAD_KEYS } from './payloads'
-import { HEARING, NOTICE, PAYMENT, SERVICE, TRANSMITTAL } from './recordSteps'
+import { HEARING, LETTER, NOTICE, PAYMENT, SERVICE, TRANSMITTAL } from './recordSteps'
 import { COMPLETENESS, REVIEW_REQUEST, STAFF_ACTION } from './staffSteps'
 import { FULL_PARAMS, payloadKeysOf } from './stepTestSupport'
 import type { StepTypeDef } from './types'
@@ -71,6 +71,7 @@ describe('record and staff step types', () => {
       [HEARING, 'hearing'],
       [NOTICE, 'notice'],
       [TRANSMITTAL, 'transmittal'],
+      [LETTER, 'letter'],
       [SERVICE, 'service'],
       [PAYMENT, 'payment'],
     ]

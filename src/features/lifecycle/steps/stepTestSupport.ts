@@ -21,6 +21,7 @@ export const FULL_PARAMS: Record<StepTypeKey, StepAction> = {
   hearing: { type: 'hearing' },
   notice: { type: 'notice' },
   transmittal: { type: 'transmittal' },
+  letter: { type: 'letter' },
   service: { type: 'service', methods: ['hand', 'mail'] },
   payment: { type: 'payment' },
   court_ruling: { type: 'court_ruling', outcomes: ['upheld', 'reversed'] },

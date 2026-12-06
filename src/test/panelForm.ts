@@ -105,3 +105,24 @@ export async function postMoveForm(
     vi.useRealTimers()
   }
 }
+
+export async function postAction(
+  db: Db,
+  actor: Actor,
+  action: (formData: FormData) => Promise<ActionResult>,
+  entries: Record<string, string>,
+  now: Date,
+): Promise<ActionResult> {
+  const data = new FormData()
+  data.set('csrf_token', 'tok')
+  for (const [key, value] of Object.entries(entries)) data.set(key, value)
+  state.db = db
+  state.actor = actor
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(now)
+  try {
+    return await action(data)
+  } finally {
+    vi.useRealTimers()
+  }
+}

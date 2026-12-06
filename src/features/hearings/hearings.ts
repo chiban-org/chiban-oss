@@ -4,7 +4,7 @@ import type { Db, Tx } from '@/db/client'
 import { applications, hearings } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { loadApplicationContext } from '@/features/applications/context'
-import { setSubstep, transitionApplication } from '@/features/applications/transition'
+import { setSubstep } from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -28,6 +28,8 @@ import type { GateResult } from '@/features/gates/evaluateGates'
 import { holdsHearingAuthority } from '@/features/hearings/hearingAuthority'
 import { heldOnDateError } from '@/features/hearings/heldOnDate'
 import { lockHearingAfterApplication } from '@/features/hearings/lockHearing'
+import { openZbaHearing } from '@/features/hearings/openHearing'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { deriveNoticeItems } from '@/features/notices/deriveItems'
 import { type NoticeStatusItem, noticeStatus } from '@/features/notices/noticeStatus'
@@ -58,47 +60,6 @@ export type ScheduleError =
   | { filedTooLate: { lastFilingDay: CivilDate; earliestMeeting: CivilDate | null } }
   | { gateBlocked: GateResult[] }
 
-async function openZbaHearing(
-  tx: Tx,
-  actor: Actor,
-  applicationId: string,
-  signal: AbortSignal,
-): Promise<Result<void, ScheduleError>> {
-  const app = await loadApplicationContext(tx, applicationId, signal)
-  if (app === null) return err('not_found')
-  const today = await townToday(tx, new Date(), signal)
-  const moved = await transitionApplication(
-    tx,
-    actor,
-    {
-      applicationId,
-      to: 'under_review',
-      boardVote: true,
-      expectedRowVersion: app.rowVersion,
-      onDate: today,
-    },
-    signal,
-  )
-  if (!moved.ok) {
-    return err(typeof moved.error === 'string' ? 'invalid_state' : moved.error)
-  }
-  await tx
-    .update(applications)
-    .set({ completedDate: today })
-    .where(eq(applications.id, applicationId))
-  if (declaresSubstep(app, 'under_review', 'hearing')) {
-    const stepped = await setSubstep(
-      tx,
-      actor,
-      { applicationId, substep: 'hearing', expectedRowVersion: moved.value.rowVersion },
-      signal,
-    )
-    if (!stepped.ok) return err('invalid_state')
-  }
-  await startClocksFor(tx, applicationId, 'application_accepted', today, signal)
-  return ok(undefined)
-}
-
 function acceptanceFailure(error: AcceptanceError): ScheduleError {
   if (error === 'not_submitted' || error === 'meeting_cancelled') return error
   return error
@@ -107,7 +68,7 @@ function acceptanceFailure(error: AcceptanceError): ScheduleError {
 async function bringToHearing(
   tx: Tx,
   actor: Actor,
-  input: { applicationId: string; meetingId: string; kind: HearingKind },
+  input: { applicationId: string; meetingId: string; kind: HearingKind; hearingId: string },
   state: string,
   step: BoardAcceptanceStep | null,
   signal: AbortSignal,
@@ -116,7 +77,7 @@ async function bringToHearing(
     return input.kind === 'submission_and_hearing' ? err('invalid_state') : ok(undefined)
   }
   if (state !== 'submitted' || step === 'staff') return err('invalid_state')
-  if (step !== 'board_vote') return await openZbaHearing(tx, actor, input.applicationId, signal)
+  if (step !== 'board_vote') return await openZbaHearing(tx, actor, input, signal)
   if (input.kind !== 'submission_and_hearing') return err('invalid_state')
   const set = await setAcceptanceMeetingTx(tx, actor, input, signal)
   return set.ok ? ok(undefined) : err(acceptanceFailure(set.error))
@@ -160,15 +121,6 @@ export async function scheduleHearing(
     )
     if (!derived.ok) return err(derived.error)
     if (!holdsHearingAuthority(app, boardKind)) return err('invalid_state')
-    const brought = await bringToHearing(
-      tx,
-      actor,
-      input,
-      app.state,
-      boardAcceptanceStep(app),
-      signal,
-    )
-    if (!brought.ok) return brought
     await tx.insert(hearings).values({
       id: hearingId,
       applicationId: app.id,
@@ -177,6 +129,15 @@ export async function scheduleHearing(
       noticeSetId: derived.value.setId,
       createdBy: actor.userId,
     })
+    const brought = await bringToHearing(
+      tx,
+      actor,
+      { ...input, hearingId },
+      app.state,
+      boardAcceptanceStep(app),
+      signal,
+    )
+    if (!brought.ok) return brought
     if (input.kind !== 'rehearing') await startHearingScheduledClocks(tx, app.id, signal)
     await writeAudit(
       tx,

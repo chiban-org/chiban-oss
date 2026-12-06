@@ -9,6 +9,7 @@ export const STEP_TYPE_KEYS = [
   'hearing',
   'notice',
   'transmittal',
+  'letter',
   'service',
   'payment',
   'court_ruling',
@@ -77,6 +78,7 @@ export const STEP_PARAMS: { [K in StepTypeKey]: z.ZodType } = {
   hearing: bare('hearing'),
   notice: bare('notice'),
   transmittal: bare('transmittal'),
+  letter: bare('letter'),
   service: z.strictObject({
     type: z.literal('service'),
     methods: z.array(z.enum(['hand', 'mail', 'posting'])).min(1),

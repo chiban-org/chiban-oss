@@ -4,11 +4,7 @@ import type { Db, Tx } from '@/db/client'
 import { acceptanceSchedules, applications, clocks, completenessVotes } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { loadApplicationContext } from '@/features/applications/context'
-import {
-  setSubstep,
-  type TransitionError,
-  transitionApplication,
-} from '@/features/applications/transition'
+import { setSubstep } from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -28,6 +24,10 @@ import {
 } from '@/features/clocks/startClocks'
 import { effectiveBindings } from '@/features/config/bindings'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import {
+  type ApplicationMoveError,
+  moveApplication,
+} from '@/features/lifecycle/kinds/applicationMoves'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
@@ -84,11 +84,13 @@ async function votingBoardKind(
   return ok(boardKind)
 }
 
-function voteErrorFrom(error: TransitionError): VoteError {
+function voteErrorFrom(error: ApplicationMoveError): VoteError {
   if (typeof error !== 'string') return error
   if (error === 'forbidden' || error === 'not_found') return error
   return 'invalid_state'
 }
+
+const ACCEPTANCE_MOTION = 'Accept the application as complete.'
 
 export function incompleteVoteDenies(): boolean {
   const key = packRoles().rules.filingLead
@@ -109,27 +111,47 @@ async function moveOnVote(
 ): Promise<Result<number, VoteError>> {
   const { app } = vote
   if (vote.outcome === 'not_accepted' && !incompleteVoteDenies()) return ok(app.rowVersion)
-  const moved = await transitionApplication(
+  const moved = await moveApplication(
     tx,
     actor,
     vote.outcome === 'accepted'
       ? {
           applicationId: app.id,
-          to: 'under_review',
-          boardVote: true,
+          purpose: 'accept',
+          coreTarget: 'under_review',
+          outcome: 'accepted',
+          payload: {
+            motion: ACCEPTANCE_MOTION,
+            votes_for: 1,
+            votes_against: 0,
+            votes_abstain: 0,
+            votes_recused: 0,
+          },
           expectedRowVersion: app.rowVersion,
-          onDate: vote.votedOn,
+          effectiveOn: vote.votedOn,
         }
       : {
           applicationId: app.id,
-          to: 'denied',
+          purpose: 'refuse',
+          coreTarget: 'denied',
           expectedRowVersion: app.rowVersion,
-          onDate: vote.votedOn,
+          effectiveOn: vote.votedOn,
           closureReason: 'not_accepted_incomplete',
         },
     signal,
   )
   return moved.ok ? ok(moved.value.rowVersion) : err(voteErrorFrom(moved.error))
+}
+
+async function startAcceptedClocks(
+  tx: Tx,
+  app: { id: string; lifecycleKey: string | null },
+  votedOn: CivilDate,
+  signal: AbortSignal,
+): Promise<void> {
+  if (app.lifecycleKey === null) {
+    await startClocksFor(tx, app.id, 'application_accepted', votedOn, signal)
+  }
 }
 
 export async function recordCompletenessVote(
@@ -207,7 +229,7 @@ export async function recordCompletenessVote(
         )
         if (!stepped.ok) return err('invalid_state')
       }
-      await startClocksFor(tx, app.id, 'application_accepted', input.votedOn, signal)
+      await startAcceptedClocks(tx, app, input.votedOn, signal)
       await applyHearingHeldBeforeAcceptance(tx, app.id, signal)
     }
     await writeAudit(

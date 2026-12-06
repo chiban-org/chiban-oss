@@ -25,6 +25,7 @@ export const STEP_PAYLOAD_KEYS: Record<StepTypeKey, readonly string[]> = {
   hearing: ['hearing_id', 'held_on'],
   notice: ['notice_set_id', 'given_on'],
   transmittal: ['sent_on', 'recipient', 'document_id'],
+  letter: ['sent_on', 'document_id'],
   service: ['served_on', 'method', 'served_party'],
   payment: ['paid_on', 'amount_cents', 'reference'],
   court_ruling: ['outcome', 'ruled_on', 'court', 'docket'],

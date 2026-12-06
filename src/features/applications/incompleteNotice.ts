@@ -11,6 +11,9 @@ import { keysSatisfiedByCompletion } from '@/features/clocks/ruleEngine'
 import { markClockMet } from '@/features/clocks/startClocks'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
+import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import { documentFrame } from '@/features/pdf/documentFrame'
 import { loadPermitData, mergeContextOf } from '@/features/permits/permitData'
@@ -44,9 +47,18 @@ export function offersIncompleteNotice(classification: string | null | undefined
   return completenessStepFor(classification) === 'meets_completeness_clock'
 }
 
+function offersNoticeFrom(app: ApplicationContext): boolean {
+  if (app.lifecycleKey === null || app.lifecycleVersion === null) {
+    return offersIncompleteNotice(app.typeBody.classification)
+  }
+  return pinnedLifecycle(loadPack(), app.lifecycleKey, app.lifecycleVersion).transitions.some(
+    (t) => t.purpose === 'notify_incomplete' && [t.from].flat().includes(app.stateKey),
+  )
+}
+
 function refusal(app: ApplicationContext | null): IncompleteNoticeError | null {
   if (app === null) return 'not_found'
-  if (!offersIncompleteNotice(app.typeBody.classification)) return 'not_applicable'
+  if (!offersNoticeFrom(app)) return 'not_applicable'
   if (app.completedDate !== null) return 'already_complete'
   if (app.state !== 'submitted' || app.receivedDate === null) return 'not_submitted'
   return null
@@ -122,6 +134,7 @@ export async function sendIncompleteNotice(
   if (reason === '') return err('reason_required')
   if (!(await mayMarkComplete(db, actor, input.applicationId, signal))) return err('forbidden')
   return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
     await tx
       .select({ id: applications.id })
       .from(applications)
@@ -137,6 +150,24 @@ export async function sendIncompleteNotice(
       .insert(incompleteNotices)
       .values({ applicationId: app.id, sentOn, reason, documentId, createdBy: actor.userId })
       .returning({ id: incompleteNotices.id })
+    if (app.lifecycleKey !== null) {
+      const current = await loadApplicationContext(tx, app.id, signal)
+      const moved = await moveApplication(
+        tx,
+        actor,
+        {
+          applicationId: app.id,
+          purpose: 'notify_incomplete',
+          coreTarget: 'submitted',
+          expectedRowVersion: current?.rowVersion ?? app.rowVersion,
+          effectiveOn: sentOn,
+          payload: { document_id: documentId },
+        },
+        signal,
+        now,
+      )
+      if (!moved.ok) return err(moved.error === 'forbidden' ? 'forbidden' : 'not_applicable')
+    }
     for (const key of keysSatisfiedByCompletion(loadPack().rules)) {
       await markClockMet(tx, app.id, key, sentOn, signal)
     }
