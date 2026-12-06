@@ -156,7 +156,7 @@ describe('LocalOptionsEditor', () => {
     })
     const onChange = vi.fn()
     renderEditor(model, {}, { 'xx.procedure': 'county' }, {}, onChange)
-    const select = screen.getByLabelText('Procedure') as HTMLSelectElement
+    const select = screen.getByLabelText<HTMLSelectElement>('Procedure')
     expect(select.value).toBe('county')
     fireEvent.change(select, { target: { value: 'city' } })
     expect(onChange).toHaveBeenCalledWith({
