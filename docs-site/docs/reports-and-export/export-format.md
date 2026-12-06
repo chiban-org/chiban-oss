@@ -688,6 +688,24 @@ File: `data/calendar_pushes.ndjson`. Ordered by id.
 References:
 - `inspection_id` refers to `inspections`
 
+### case_disqualifications
+
+File: `data/case_disqualifications.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_kind`: text
+- `case_id`: uuid
+- `user_id`: uuid
+- `ground`: text
+- `kind`: text
+- `recorded_by`: uuid
+- `recorded_on`: date
+- `withdrawn_on`: date, nullable
+- `created_at`: timestamp with time zone
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`
+
 ### case_events
 
 File: `data/case_events.ndjson`. Ordered by id.
