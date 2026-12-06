@@ -60,6 +60,17 @@ export async function lapsedCase(db: Db, world: MapAmendmentWorld): Promise<stri
   return await completedMapAmendment(db, world)
 }
 
+export async function recommendedUnderRegime(db: Db, world: MapAmendmentWorld): Promise<string> {
+  await publishLocalOptions(db, world.admin, {
+    map_amendment_regime: 'krs_100_2111',
+    map_amendment_post_request_deadline: false,
+  })
+  const app = await completedMapAmendment(db, world)
+  const { hearingId } = await heldCommissionHearing(db, world, app)
+  await recommend(db, world, app, hearingId, { votedOn: '2027-05-04' })
+  return app
+}
+
 export async function firedUnderRegime(db: Db, world: MapAmendmentWorld): Promise<string> {
   await publishLocalOptions(db, world.admin, {
     map_amendment_regime: 'krs_100_2111',

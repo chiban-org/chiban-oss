@@ -85,7 +85,7 @@ export async function recordPanelMove(
           expectedRowVersion: input.expectedRowVersion,
           payload,
           effectiveOn,
-          decidedBy: await deciderFor(tx, actor, transition),
+          decidedBy: await deciderFor(tx, actor, transition, payload),
           recordedBy: actor,
         },
         signal,

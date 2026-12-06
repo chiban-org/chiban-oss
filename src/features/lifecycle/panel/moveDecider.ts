@@ -17,14 +17,19 @@ export async function deciderFor(
   db: DbOrTx,
   viewer: Actor,
   transition: LifecycleTransition,
+  payload: Record<string, unknown> = {},
 ): Promise<DeciderRef> {
   const person: DeciderRef = { kind: 'person', userId: viewer.userId }
-  const first = transition.actors[0] ?? 'official'
+  const requester = transition.action.type === 'review_request' ? payload.requested_by : undefined
+  const chosen =
+    typeof requester === 'string' && transition.actors.includes(requester) ? requester : null
+  const first = chosen ?? transition.actors[0] ?? 'official'
   if (first === 'official') return person
   if (isReserved(first)) {
     return { kind: 'reserved', actor: first }
   }
   const roles = (loadPack().lifecycleRoles ?? []).map((r) => r.key)
+  if (chosen !== null && roles.includes(chosen)) return person
   const board = transition.actors.find((a) => !roles.includes(a))
   if (board === undefined) return person
   return { kind: 'body', boardId: await boardIdOf(db, board) }
