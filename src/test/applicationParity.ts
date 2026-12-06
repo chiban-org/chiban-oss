@@ -13,6 +13,7 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
 import { startClocksWhenPackUses } from '@/features/clocks/startClocks'
 import type { ConfigPins } from '@/features/config/bindings'
+import { bookingFor } from '@/features/inspections/booking'
 import type { ApplicationMoveRequest } from '@/features/lifecycle/kinds/applicationMoves'
 import type { AppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { makeApplication } from '@/test/applicationFixtures'
@@ -178,6 +179,7 @@ export function parityRunner(db: Db, world: AppLifecycleWorld) {
       isFinal: false,
       channel: 'phone',
       contactName: 'Pat Contact',
+      bookingStatus: bookingFor('requested'),
     })
   }
 
