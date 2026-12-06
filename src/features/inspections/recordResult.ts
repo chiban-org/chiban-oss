@@ -153,7 +153,7 @@ async function recordInTransaction(
       updatedAt: new Date(),
     })
     .where(eq(inspections.id, locked.id))
-  await markInspectionClocksMet(tx, locked.applicationId, today, signal)
+  await markInspectionClocksMet(tx, locked.applicationId, today, input.result, signal)
   const passedFinal = input.result === 'passed' && locked.isFinal
   const outcome = passedFinal
     ? await applyPassedFinal(tx, actor, locked.applicationId, today, signal)

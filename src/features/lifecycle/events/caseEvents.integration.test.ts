@@ -106,7 +106,9 @@ async function issueOn(target: CaseRef, day: string) {
 }
 
 const passFinalInspection = (target: CaseRef, day: string) =>
-  handle.db.transaction((tx) => markInspectionClocksMet(tx, target.id, day as CivilDate, signal))
+  handle.db.transaction((tx) =>
+    markInspectionClocksMet(tx, target.id, day as CivilDate, 'passed', signal),
+  )
 
 const emitInOwnTransaction = (target: CaseRef, event: string, day: CivilDate) =>
   handle.db.transaction((tx) => startClocksWhenPackUses(tx, target.id, event, day, signal))
