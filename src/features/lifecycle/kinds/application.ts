@@ -1,8 +1,8 @@
 import { and, eq } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { applications, clockAdjustments, clockPauses, clocks } from '@/db/schema'
+import { CLOSURES_REVOKING_APPROVAL } from '@/features/applications/closureReasons'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import { assessForTransition } from '@/features/applications/transitionEffects'
 import { toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import { supersedeHearingDependentClocks } from '@/features/clocks/triggeredClocks'
@@ -10,7 +10,15 @@ import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok } from '@/types/result'
 import { applicationBeforeMove } from './applicationChecks'
+import {
+  assessForTransition,
+  closureReasonFor,
+  issuedOnFor,
+  notifiesIssue,
+  queueIssueNotice,
+} from './applicationEffects'
 import { auditMove, recordOutcome, reopenOutcome } from './applicationOutcome'
+import { applicationMoveInput } from './applicationPayloads'
 import type { CaseKindHook, RecordedMove } from './registry'
 
 async function restartStoppedClocks(tx: Tx, applicationId: string, today: CivilDate) {
@@ -65,13 +73,16 @@ function rowPatch(move: RecordedMove, app: ApplicationContext) {
   if (category === 'decided' || category === 'closed_denied') {
     patch.decidedOn = move.byLaw ? (move.firedOn ?? move.effectiveOn) : move.effectiveOn
   }
-  if (category === 'closed_approved') patch.closureReason = app.typeBody.workflow.closesOn
+  if (category === 'closed_approved') patch.closureReason = closureReasonFor(move, app)
+  if (category === 'active') patch.issuedOn = issuedOnFor(move, app)
   if (move.transition.reopens === true && category === 'open') patch.decidedOn = null
   return patch
 }
 
 export const APPLICATION_HOOK: CaseKindHook = {
   recordsByPurpose: true,
+  closureKeepsFollowUps: (kindInput) =>
+    !CLOSURES_REVOKING_APPROVAL.includes(applicationMoveInput(kindInput).closureReason ?? ''),
   beforeMove: applicationBeforeMove,
   async afterMove(tx, move: RecordedMove, signal) {
     const app = await loadApplicationContext(tx, move.case.id, signal)
@@ -92,6 +103,7 @@ export const APPLICATION_HOOK: CaseKindHook = {
       await tx.update(applications).set(patch).where(eq(applications.id, move.case.id))
     }
     if (changed) await recordOutcome(tx, move, signal)
+    if (notifiesIssue(move)) await queueIssueNotice(tx, move, signal)
     if (reopened) {
       await restartStoppedClocks(tx, move.case.id, await townToday(tx, move.recordedAt, signal))
     }

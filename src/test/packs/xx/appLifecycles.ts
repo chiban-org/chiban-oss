@@ -20,6 +20,11 @@ export const XX_APP_LIFECYCLES: StatePack = xxPackWith({
     classifications: XX_PACK.manifest.classifications.map((c) =>
       Object.hasOwn(LIFECYCLE_OF, c.key) ? { ...c, lifecycleKey: LIFECYCLE_OF[c.key] } : c,
     ),
+    rules: XX_PACK.manifest.rules.map((r) =>
+      r.key === 'xx.bp.decision' && r.kind === 'clock'
+        ? { ...r, satisfiedBy: ['decided', 'issued'] }
+        : r,
+    ),
     lifecycles: [XX_PERMIT_LIFECYCLE, XX_BOARD_LIFECYCLE],
     lifecycleRoles: [],
     switches: [{ key: XX_DIRECT_ISSUE_SWITCH, label: 'Issue at the counter', default: false }],

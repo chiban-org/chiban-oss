@@ -3,6 +3,7 @@ import type { Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
 import type { ClockRow } from '@/features/clocks/adjustClock'
 import { createClock } from '@/features/clocks/createClock'
+import { followUpRuleKeys } from '@/features/clocks/followUpKeys'
 import type { DecisionFacts } from '@/features/clocks/startFacts'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { anchoredStartDate } from '@/features/lifecycle/clockAnchor'
@@ -24,6 +25,7 @@ export interface ClockStepInput {
   lifecycle: Lifecycle
   emitted: readonly CaseEventRow[]
   entered: StateCategory | null
+  keepsFollowUps?: boolean
   decisionFacts: DecisionFacts
   now?: Date
 }
@@ -86,7 +88,13 @@ function followUpKeys(lifecycle: Lifecycle): Set<string> {
 }
 
 async function stopClocks(tx: Tx, input: ClockStepInput): Promise<void> {
-  const keep = followUpKeys(input.lifecycle)
+  const keep =
+    input.keepsFollowUps === false
+      ? new Set<string>()
+      : new Set([
+          ...followUpKeys(input.lifecycle),
+          ...(input.entered === 'closed_approved' ? followUpRuleKeys() : []),
+        ])
   const ids = (await openClocks(tx, input.ref)).filter((c) => !keep.has(c.ruleKey)).map((c) => c.id)
   if (ids.length === 0) return
   await tx

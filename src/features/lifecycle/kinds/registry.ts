@@ -23,6 +23,7 @@ export interface RecordedMove {
   effectiveOn: CivilDate
   firedOn: CivilDate | null
   recordedAt: Date
+  kindInput: unknown
 }
 
 export interface PendingMove {
@@ -41,6 +42,7 @@ export interface PendingMove {
 
 export interface CaseKindHook {
   recordsByPurpose?: true
+  closureKeepsFollowUps?: (kindInput: unknown) => boolean
   beforeMove?: (tx: Tx, move: PendingMove, signal: AbortSignal) => Promise<Result<void, MoveError>>
   afterMove(
     tx: Tx,

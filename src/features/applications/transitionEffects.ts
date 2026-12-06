@@ -2,64 +2,17 @@ import type { Tx } from '@/db/client'
 import { CLOSURES_REVOKING_APPROVAL } from '@/features/applications/closureReasons'
 import type { ApplicationContext } from '@/features/applications/context'
 import { type CoreState, TERMINAL_STATES } from '@/features/applications/states'
-import type { AnyActor } from '@/features/audit/actorRef'
 import { followUpRuleKeys } from '@/features/clocks/followUpKeys'
 import { startClocksFor, stopRunningClocks } from '@/features/clocks/startClocks'
 import { supersedeHearingDependentClocks } from '@/features/clocks/triggeredClocks'
 import { markDecisionClocksMet } from '@/features/decisions/decisionClocks'
-import { assessFees } from '@/features/fees/assess'
+import { cancelOpenInspections } from '@/features/inspections/permitStateEffect'
 import {
-  cancelOpenInspections,
-  type PermitStateReason,
-} from '@/features/inspections/permitStateEffect'
-import { feeBalance } from '@/features/ledger/feeBalance'
-import { queueForParties } from '@/features/notifications/queue'
+  assessForTransition,
+  INSPECTION_CANCEL_REASON,
+} from '@/features/lifecycle/kinds/applicationEffects'
 import { restoreReviewPeriodOnReinstatement } from '@/features/permitReview/nextPeriod'
 import type { CivilDate } from '@/types/civilDate'
-import { err, ok, type Result } from '@/types/result'
-
-export const INSPECTION_CANCEL_REASON: Partial<Record<CoreState, PermitStateReason>> = {
-  suspended: 'permit_suspended',
-  expired: 'permit_expired',
-  closed: 'permit_closed',
-  withdrawn: 'permit_closed',
-}
-
-export async function assessForTransition(
-  tx: Tx,
-  actor: AnyActor,
-  app: ApplicationContext,
-  to: CoreState,
-  signal: AbortSignal,
-): Promise<Result<void, 'fees_incomplete'>> {
-  const payAtIntake = app.typeBody.payTiming === 'at_intake'
-  const stage =
-    to === 'submitted' && payAtIntake
-      ? 'at_intake'
-      : to === 'decided' || (to === 'issued' && app.state === 'submitted' && !payAtIntake)
-        ? 'at_approval'
-        : null
-  if (stage === null) return ok(undefined)
-  const assessed = await assessFees(tx, app.id, stage, actor, signal)
-  if (!assessed.ok) return err('fees_incomplete')
-  if (stage === 'at_approval') await notifyFeesDue(tx, app.id, signal)
-  return ok(undefined)
-}
-
-async function notifyFeesDue(tx: Tx, applicationId: string, signal: AbortSignal): Promise<void> {
-  const balance = await feeBalance(tx, applicationId, signal)
-  if (balance.dueCents <= 0) return
-  await queueForParties(
-    tx,
-    {
-      event: 'fees_due',
-      applicationId,
-      discriminator: String(balance.dueCents),
-      extra: { amountCents: balance.dueCents },
-    },
-    signal,
-  )
-}
 
 function followUpsSurvive(to: CoreState, closureReason: string | undefined): boolean {
   if (to !== 'closed') return false
@@ -95,3 +48,5 @@ export async function runTransitionEffects(
     await cancelOpenInspections(tx, app.id, inspectionReason, signal)
   }
 }
+
+export { assessForTransition, INSPECTION_CANCEL_REASON }

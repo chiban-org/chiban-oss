@@ -1,19 +1,21 @@
 import { and, desc, eq, isNull, or } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { caseTransitions } from '@/db/schema'
-import { coreEquivalentOf } from '@/features/applications/states'
-import { INSPECTION_CANCEL_REASON } from '@/features/applications/transitionEffects'
 import { toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import { cancelOpenInspections } from '@/features/inspections/permitStateEffect'
 import { reopenOutcomeSeries } from '@/features/lifecycle/kinds/reopenOutcomeSeries'
 import { queueForParties } from '@/features/notifications/queue'
-import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import { applyOutcomeSeries } from '@/features/records/assignments'
 import type { CivilDate } from '@/types/civilDate'
+import { inspectionCancelReason } from './applicationEffects'
 import type { RecordedMove } from './registry'
 
-const TERMINAL: readonly string[] = TERMINAL_CATEGORIES
+function endsApplication(move: RecordedMove): boolean {
+  const purpose = move.transition.purpose
+  if (purpose !== undefined) return purpose === 'withdraw'
+  return move.transition.actors.some((a) => a === 'applicant' || a === 'official')
+}
 
 export async function recordOutcome(
   tx: Tx,
@@ -27,14 +29,14 @@ export async function recordOutcome(
     if (!move.byLaw)
       await queueForParties(tx, { event: 'application_denied', applicationId: id }, signal)
   }
-  const staffEnded = move.transition.actors.some((a) => a === 'applicant' || a === 'official')
-  if (move.toCategory === 'closed_other' && staffEnded) {
+  if (move.toCategory === 'closed_other' && endsApplication(move)) {
     await applyOutcomeSeries(tx, id, 'withdrawn', move.effectiveOn, signal)
   }
-  if (TERMINAL.includes(move.toCategory)) {
-    const reason = INSPECTION_CANCEL_REASON[coreEquivalentOf('', move.toCategory, true)]
-    if (reason !== undefined) await cancelOpenInspections(tx, id, reason, signal)
+  if (move.transition.purpose === 'expire') {
+    await applyOutcomeSeries(tx, id, 'expired', move.effectiveOn, signal)
   }
+  const reason = inspectionCancelReason(move)
+  if (reason !== undefined) await cancelOpenInspections(tx, id, reason, signal)
 }
 
 export async function enteredOn(tx: Tx, move: RecordedMove): Promise<CivilDate | null> {

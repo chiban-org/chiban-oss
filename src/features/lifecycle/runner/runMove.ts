@@ -4,6 +4,7 @@ import { type CaseRef, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { EFFECTS } from '@/features/lifecycle/effects/registry'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
+import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
 import { pinnedLifecycle, stateOf, transitionOf } from '@/features/lifecycle/pinnedLifecycle'
 import type { StepAction } from '@/features/lifecycle/steps/params'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
@@ -233,6 +234,8 @@ async function perform(
           ? null
           : stateOf(scope.lifecycle, checked.value.target).category,
       decisionFacts: decisionFactsFor(checked.value.outcome),
+      keepsFollowUps:
+        CASE_KIND_HOOKS[input.case.kind]?.closureKeepsFollowUps?.(input.kindInput) ?? true,
       now,
     },
     signal,

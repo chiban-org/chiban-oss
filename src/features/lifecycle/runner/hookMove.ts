@@ -76,6 +76,7 @@ export async function runKindHook(
     effectiveOn: input.effectiveOn,
     firedOn: checked.firedOn,
     recordedAt: now,
+    kindInput: input.kindInput ?? null,
   }
   return (await hook.afterMove(scope.tx, move, signal)).ok
 }
