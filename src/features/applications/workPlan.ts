@@ -4,6 +4,8 @@ import { loadPack } from '@/features/packs/loadPack'
 import { boardMeetingRow, boardVoteRow, meetingStep } from './boardRequirements'
 import { meetingConflict, meetingDeadline } from './meetingDeadline'
 import { type NextStepPlan, planNextStep } from './nextStep'
+import { pinnedPlan } from './plan/pinnedPlan'
+import type { PlanInput } from './plan/planInput'
 import { type ClosureFacts, gateRow, type RowFacts } from './requirementRows'
 import type { StaffApplicationView } from './staffApplicationView'
 import { type CoreState, isTerminalState } from './states'
@@ -46,6 +48,7 @@ export interface WorkPlanExtras {
   inspection?: InspectionStep | null
   closure?: ClosureFacts
   lateAppeal?: string | null
+  pinned?: PlanInput | null
 }
 
 const MOVE_TASKS: ReadonlyMap<CoreState, string> = new Map([
@@ -249,6 +252,7 @@ export function planWork(
   board: PlanBoard | null,
   extras: WorkPlanExtras,
 ): WorkPlan {
+  if (extras.pinned != null) return pinnedPlan(view, board, extras, extras.pinned)
   const moves = planNextStep(view.nextTransitions, view.gates, view.allowedMoves)
   const groups = buildGroups(view, board, moves, extras)
   const conflict =

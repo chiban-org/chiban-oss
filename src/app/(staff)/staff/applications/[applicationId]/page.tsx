@@ -14,6 +14,7 @@ import { loadLateAppealWarning } from '@/features/applications/appealTimeliness'
 import { closureStage, finalChecklistLabel } from '@/features/applications/closureStage'
 import { loadApplicationContext } from '@/features/applications/context'
 import { getLimitedApplicationView } from '@/features/applications/limitedApplicationView'
+import { loadPlanInput } from '@/features/applications/plan/planInput'
 import {
   getStaffApplicationView,
   type StaffApplicationView,
@@ -173,7 +174,18 @@ export default async function StaffApplicationPage({ params }: Props) {
   const ready = { ...loaded, due }
   const { view, balanceNotices, correction, amend } = ready
   const origin = { legacyNumber: ready.legacyNumber, intake: ready.intake }
+  const pinned = await loadPlanInput(ctx.db, {
+    ref: { kind: 'application', id: applicationId },
+    viewer: ctx.actor,
+    signal: ctx.signal,
+    now: new Date(),
+    offered:
+      ready.caseSections === null
+        ? null
+        : new Set(ready.caseSections.panel.moves.map((m) => m.transitionKey)),
+  })
   const planned = planWork(view, ready.board, {
+    pinned,
     reviewers: ready.records.reviewers.length,
     abilities: abilitiesOf(ready),
     responsible: ready.responsible.current?.name ?? null,
