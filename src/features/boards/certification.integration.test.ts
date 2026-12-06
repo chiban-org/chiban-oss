@@ -51,6 +51,15 @@ async function meetingIdOn(date: string, board: 'planning_board' | 'zba' = 'plan
   return rows[0]?.id ?? ''
 }
 
+async function deemedApprovalsOf(id: string) {
+  return await handle.db
+    .select({ key: caseTransitions.transitionKey })
+    .from(caseTransitions)
+    .where(
+      and(eq(caseTransitions.caseId, id), eq(caseTransitions.transitionKey, 'deemed_approval')),
+    )
+}
+
 async function filed(received: string) {
   const applicationId = await submitBoardApplication(handle.db, world, world.pbTypeKey, received)
   await recordNoRegionalImpact(handle.db, world, applicationId)
@@ -201,6 +210,7 @@ describe('selectmen certification', () => {
       'refused',
     ])
     expect(await handle.db.select().from(operationOfLawOutcomes)).toEqual([])
+    expect(await deemedApprovalsOf(id)).toEqual([])
   })
 
   it('pending records the request and fires nothing', async () => {
@@ -216,6 +226,7 @@ describe('selectmen certification', () => {
       'pending',
     ])
     expect(await handle.db.select().from(operationOfLawOutcomes)).toEqual([])
+    expect(await deemedApprovalsOf(id)).toEqual([])
   })
 
   it('a variance application offers no request', async () => {
