@@ -59,10 +59,10 @@ export async function staffMayRecordPurpose(
   if (MANAGED.includes(purpose)) return await can('application.manage')
   switch (purpose) {
     case 'decide':
+    case 'refuse':
       return boardOfApplication(app) === null
         ? await may('permit.issue')
         : await can('board.record')
-    case 'refuse':
     case 'issue':
     case 'revoke':
       return await may('permit.issue')
