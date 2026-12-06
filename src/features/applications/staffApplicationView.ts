@@ -12,6 +12,7 @@ import {
   regionalImpactNotices,
 } from '@/db/schema'
 import { acceptsIssuanceAppeal } from '@/features/appeals/appeals'
+import { type ApplicationStage, stageOf } from '@/features/applications/applicationStage'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { resubmissionWarning } from '@/features/applications/resubmissionWarning'
 import {
@@ -71,6 +72,7 @@ export interface StaffApplicationView {
   state: CoreState
   stateKey: string
   status: ApplicationStatus
+  stage: ApplicationStage
   substep: string | null
   substeps: { key: string; label: string }[]
   rowVersion: number
@@ -195,6 +197,7 @@ export async function getStaffApplicationView(
     state: app.state,
     stateKey: app.stateKey,
     status,
+    stage: stageOf({ ...app, state: app.stateKey }),
     substep: app.substep,
     substeps: app.typeBody.workflow.substeps
       .filter((s) => s.state === app.stateKey)

@@ -1,7 +1,11 @@
 import type { Db } from '@/db/client'
 import { isProjectParty } from '@/features/access/queries'
+import {
+  type ApplicationStage,
+  isUnderReview,
+  stageOf,
+} from '@/features/applications/applicationStage'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import type { CoreState } from '@/features/applications/states'
 import { type TransitionError, transitionApplication } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import { caseTypeSettings } from '@/features/lifecycle/runner/caseSwitches'
@@ -20,9 +24,8 @@ export const ENDING_ROLES = {
   delete_draft: ['applicant', 'owner', 'agent'],
 } as const satisfies Record<Ending, readonly string[]>
 
-export const ENDABLE_FROM: Record<Ending, readonly string[]> = {
-  withdraw: ['submitted', 'under_review'],
-  delete_draft: ['draft'],
+export function mayEndFrom(ending: Ending, stage: ApplicationStage): boolean {
+  return ending === 'delete_draft' ? stage.draft : isUnderReview(stage)
 }
 
 export async function applicantMayWithdraw(
@@ -30,7 +33,7 @@ export async function applicantMayWithdraw(
   app: ApplicationContext,
   signal: AbortSignal,
 ): Promise<boolean> {
-  if (!isRunnerCase(app)) return ENDABLE_FROM.withdraw.includes(app.state)
+  if (!isRunnerCase(app)) return mayEndFrom('withdraw', stageOf({ ...app, state: app.stateKey }))
   const settings = await caseTypeSettings(db, { kind: 'application', id: app.id }, signal)
   return applicantWithdrawal(app, settings) !== null
 }
@@ -56,7 +59,9 @@ export async function endApplication(
       signal,
     )
   }
-  if (!ENDABLE_FROM[input.ending].includes(app.state)) return err('invalid_transition')
+  if (!mayEndFrom(input.ending, stageOf({ ...app, state: app.stateKey }))) {
+    return err('invalid_transition')
+  }
   const moved = await db.transaction(async (tx) => {
     await lockClosuresShared(tx)
     return await transitionApplication(

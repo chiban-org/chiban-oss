@@ -289,7 +289,7 @@ describe('refusal edge cases', () => {
     expect(open.ok && open.value.decisionDue?.late).toBe(true)
     await handle.db
       .update(applications)
-      .set({ state: 'issued' })
+      .set({ state: 'issued', stateCategory: 'active' })
       .where(eq(applications.id, applicationId))
     const view = await getPortalApplicationView(handle.db, world.applicant, applicationId, signal)
     expect(view.ok && view.value.decisionDue).toBeNull()

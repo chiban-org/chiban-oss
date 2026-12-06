@@ -23,7 +23,7 @@ afterEach(cleanup)
 function viewOf(dueCents: number): PortalApplicationView {
   return {
     applicationId: 'app-1',
-    state: 'under_review',
+    stage: { category: 'open', draft: false, entered: null },
     record: { mayEnd: true, withdrawable: true, rowVersion: 3 },
     fees: { lines: [], dueCents, pendingAttempts: 0, unknownAttempts: 0 },
   } as unknown as PortalApplicationView

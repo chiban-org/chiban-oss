@@ -20,8 +20,16 @@ export interface StageRow {
 
 const DISTINGUISHING_PURPOSES: readonly MovePurpose[] = ['suspend', 'expire', 'withdraw']
 
+const UNPINNED_ENTERING: ReadonlyMap<string, MovePurpose> = new Map([
+  ['suspended', 'suspend'],
+  ['expired', 'expire'],
+  ['withdrawn', 'withdraw'],
+])
+
 function enteringPurpose(row: StageRow): MovePurpose | null {
-  if (row.lifecycleKey === null || row.lifecycleVersion === null) return null
+  if (row.lifecycleKey === null || row.lifecycleVersion === null) {
+    return UNPINNED_ENTERING.get(row.state) ?? null
+  }
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
   const entering = new Set(
     lifecycle.transitions.flatMap((t) =>

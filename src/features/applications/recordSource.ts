@@ -7,10 +7,10 @@ import {
 } from '@/features/applications/applicationTypeSchema'
 import { applicationChipStatus } from '@/features/applications/chipStatus'
 import { expiryDates } from '@/features/applications/expiryDates'
-import { stateLabel } from '@/features/applications/stateLabel'
-import { type CoreState, coreEquivalentOf } from '@/features/applications/states'
+import { coreEquivalentOf } from '@/features/applications/states'
 import { getVersion } from '@/features/config/store'
 import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { type LatestDecision, latestDecisions } from '@/features/parcels/boardOutcomes'
 import {
   APPROVING_OUTCOMES,
@@ -26,64 +26,51 @@ import { hasFullRecordAccess } from '@/features/projects/access'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
 
-type Chip = ParcelRecordSummary['status']['chip']
-
-const CHIPS: Record<CoreState, Chip> = {
-  draft: 'neutral',
-  submitted: 'neutral',
-  under_review: 'neutral',
-  decided: 'neutral',
-  issued: 'passed',
-  closed: 'neutral',
-  denied: 'failed',
-  withdrawn: 'neutral',
-  expired: 'failed',
-  suspended: 'overdue',
-}
-
 export const NOT_ACCEPTED_REASON = 'not_accepted_incomplete'
 const NOT_ACCEPTED_LABEL = 'Not accepted as complete'
 
-function statusLabel(
-  state: CoreState,
-  certificateIssuedOn: string | undefined,
-  closureReason: string | null,
-): string {
-  if (state === 'denied' && closureReason === NOT_ACCEPTED_REASON) return NOT_ACCEPTED_LABEL
-  return state === 'closed' && certificateIssuedOn !== undefined
-    ? `Certificate of occupancy issued ${formatCivilDate(certificateIssuedOn)}`
-    : stateLabel(state)
-}
-
-const LEGISLATIVE_OUTCOME_STATES: readonly CoreState[] = ['decided', 'denied', 'closed']
+const LEGISLATIVE_OUTCOME_CATEGORIES: readonly StateCategory[] = [
+  'decided',
+  'closed_denied',
+  'closed_approved',
+]
 
 const NOTICE_NOT_FILED: ParcelRecordSummary['status'] = {
   label: 'Decided, notice not yet filed',
   chip: 'neutral',
 }
 
+function certificateLabel(
+  row: { pinned: boolean; status: ApplicationStatus },
+  certificateIssuedOn: string | undefined,
+): string {
+  return !row.pinned &&
+    row.status.category === 'closed_approved' &&
+    certificateIssuedOn !== undefined
+    ? `Certificate of occupancy issued ${formatCivilDate(certificateIssuedOn)}`
+    : row.status.label
+}
+
 function statusOf(
-  row: { state: CoreState; status: ApplicationStatus; closureReason: string | null },
+  row: { pinned: boolean; status: ApplicationStatus; closureReason: string | null },
   certificateIssuedOn: string | undefined,
   decision: { latest: LatestDecision | undefined; publicView: boolean },
 ): ParcelRecordSummary['status'] {
   const { latest, publicView } = decision
-  if (latest?.label !== undefined && LEGISLATIVE_OUTCOME_STATES.includes(row.state)) {
+  const { category } = row.status
+  if (latest?.label !== undefined && LEGISLATIVE_OUTCOME_CATEGORIES.includes(category)) {
     return { label: latest.label, chip: latest.outcome === 'denied' ? 'failed' : 'passed' }
   }
-  if (row.state === 'decided' && latest !== undefined) {
+  if (category === 'decided' && latest !== undefined) {
     if (publicView && latest.filedOn === null) return NOTICE_NOT_FILED
     return decisionOutcome(latest.outcome, latest.boardKind)
   }
-  if (row.status.core === null) {
-    if (row.status.category === 'closed_denied' && row.closureReason === NOT_ACCEPTED_REASON) {
-      return { label: NOT_ACCEPTED_LABEL, chip: 'failed' }
-    }
-    return { label: row.status.label, chip: applicationChipStatus(row.status) }
+  if (category === 'closed_denied' && row.closureReason === NOT_ACCEPTED_REASON) {
+    return { label: NOT_ACCEPTED_LABEL, chip: 'failed' }
   }
   return {
-    label: statusLabel(row.state, certificateIssuedOn, row.closureReason),
-    chip: CHIPS[row.state],
+    label: certificateLabel(row, certificateIssuedOn),
+    chip: applicationChipStatus(row.status),
   }
 }
 
@@ -138,7 +125,7 @@ export async function summarizeApplications(
       type: { key: row.applicationTypeKey, label: title },
       number: row.number,
       status: statusOf(
-        { state, status, closureReason: row.closureReason },
+        { pinned: row.lifecycleKey !== null, status, closureReason: row.closureReason },
         certificates.find((c) => c.applicationId === row.id)?.issuedOn,
         { latest: decision, publicView: viewer.kind === 'public' },
       ),

@@ -22,7 +22,7 @@ export async function seesInspectorView(
   const facts = {
     managesWorkflow: view.permissions.canManageWorkflow,
     issuesPermits: view.permissions.canIssue,
-    state: view.state,
+    stage: view.stage,
     inspectionCount: inspections.history.length,
   }
   if (recordViewFor({ ...facts, recordsInspections: true }) === 'office') return false
