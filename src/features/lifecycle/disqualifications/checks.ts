@@ -12,6 +12,15 @@ export async function isDisqualifiedOn(
   return (await disqualifiedOn(db, ref, on)).some((d) => d.userId === userId)
 }
 
+export async function disqualificationGround(
+  db: DbOrTx,
+  ref: CaseRef,
+  userId: string,
+  on: CivilDate,
+): Promise<string | null> {
+  return (await disqualifiedOn(db, ref, on)).find((d) => d.userId === userId)?.ground ?? null
+}
+
 export async function disqualifiedCountOn(
   db: DbOrTx,
   ref: CaseRef,

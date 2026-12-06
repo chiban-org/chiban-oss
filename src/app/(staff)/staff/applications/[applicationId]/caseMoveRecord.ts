@@ -1,9 +1,11 @@
+import { loadApplicationContext } from '@/features/applications/context'
 import { blockedMoves } from '@/features/lifecycle/blockedMoves'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { AcceptanceError } from '@/features/lifecycle/kinds/acceptance'
 import { acceptApplication } from '@/features/lifecycle/kinds/acceptance'
 import { moveProblemCopy } from '@/features/lifecycle/moveProblemCopy'
 import { deciderFor } from '@/features/lifecycle/panel/moveDecider'
+import { decidersFor } from '@/features/lifecycle/panel/moveDeciders'
 import { payloadOf } from '@/features/lifecycle/panel/movePayload'
 import { moveRefusal } from '@/features/lifecycle/panel/moveRefusals'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
@@ -14,6 +16,7 @@ import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack } from '@/features/packs/loadPack'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { civilDateSchema } from '@/features/packs/schema/rules'
+import { townToday } from '@/features/town/today'
 import { type ActionContext, type ActionResult, errorCopy } from '@/server/actionRunner'
 import { refuseField } from '@/server/formInput'
 import type { CivilDate } from '@/types/civilDate'
@@ -24,6 +27,7 @@ export interface PanelMoveInput {
   transitionKey: string
   expectedRowVersion: number
   values: Record<string, unknown>
+  decidedBy: string | null
 }
 
 const NOT_WAITING = 'The application is not waiting for this step.'
@@ -75,6 +79,8 @@ export async function recordPanelMove(
       : acceptanceFailure(accepted.error, def.dateKey)
   }
   const payload = payloadOf(def.fields(action), input.values)
+  const chosen = await chosenDecider(ctx, ref.id, transition, input.decidedBy, now)
+  if (chosen === false) return refuseField('decidedBy', 'Choose someone who can decide this step.')
   const moved = await db.transaction(
     async (tx) =>
       await runMove(
@@ -85,7 +91,7 @@ export async function recordPanelMove(
           expectedRowVersion: input.expectedRowVersion,
           payload,
           effectiveOn,
-          decidedBy: await deciderFor(tx, actor, transition, payload),
+          decidedBy: await deciderFor(tx, actor, transition, payload, chosen ?? undefined),
           recordedBy: actor,
         },
         signal,
@@ -102,6 +108,21 @@ export async function recordPanelMove(
   const blocked = await blockedMoves(db, ref, actor, signal, now)
   const reasons = blocked.find((b) => b.transitionKey === transition.key)?.reasons ?? []
   return { ok: false, error: moveRefusal(moved.error, reasons) }
+}
+
+async function chosenDecider(
+  ctx: ActionContext,
+  applicationId: string,
+  transition: LifecycleTransition,
+  decidedBy: string | null,
+  now: Date,
+): Promise<string | false | null> {
+  if (decidedBy === null) return null
+  const app = await loadApplicationContext(ctx.db, applicationId, ctx.signal)
+  if (app === null) return false
+  const today = await townToday(ctx.db, now, ctx.signal)
+  const deciders = await decidersFor(ctx.db, app, transition, today, ctx.signal)
+  return deciders.some((d) => d.userId === decidedBy) ? decidedBy : false
 }
 
 interface Attempt {

@@ -5,6 +5,7 @@ import { loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { feeBalance } from '@/features/ledger/feeBalance'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { disqualificationGround } from '@/features/lifecycle/disqualifications/checks'
 import { listOf, withoutDeadlines } from '@/features/lifecycle/facts/deadlineConditions'
 import { describeUnmet } from '@/features/lifecycle/facts/describeUnmet'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
@@ -17,6 +18,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { townToday } from '@/features/town/today'
+import type { CivilDate } from '@/types/civilDate'
 
 export interface BlockedMove {
   transitionKey: string
@@ -103,6 +105,20 @@ async function guardReasons(
   return [...reasons, ...fees]
 }
 
+async function disqualifiedReason(
+  db: DbOrTx,
+  ref: CaseRef,
+  viewer: Actor,
+  t: LifecycleTransition,
+  today: CivilDate,
+): Promise<string[]> {
+  if (viewer.kind !== 'staff' || (t.actors[0] ?? 'official') !== 'official') return []
+  const ground = await disqualificationGround(db, ref, viewer.userId, today)
+  return ground === null
+    ? []
+    : [`You are disqualified on this case: ${ground}. Another official decides it.`]
+}
+
 export async function blockedMoves(
   db: DbOrTx,
   ref: CaseRef,
@@ -129,6 +145,7 @@ export async function blockedMoves(
         : await gateReasonsFor(db, app, t, lifecycle, row.stateCategory, today, signal)
     const reasons = [
       ...new Set([
+        ...(await disqualifiedReason(db, ref, viewer, t, today)),
         ...unmet.map((c) => describeUnmet(c, facts)),
         ...(await guardReasons(db, ref, t, { from: row.stateCategory, to: target }, signal)),
         ...gates,

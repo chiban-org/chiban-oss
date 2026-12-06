@@ -18,18 +18,19 @@ export async function deciderFor(
   viewer: Actor,
   transition: LifecycleTransition,
   payload: Record<string, unknown> = {},
+  chosen?: string,
 ): Promise<DeciderRef> {
-  const person: DeciderRef = { kind: 'person', userId: viewer.userId }
+  const person: DeciderRef = { kind: 'person', userId: chosen ?? viewer.userId }
   const requester = transition.action.type === 'review_request' ? payload.requested_by : undefined
-  const chosen =
+  const requesterActor =
     typeof requester === 'string' && transition.actors.includes(requester) ? requester : null
-  const first = chosen ?? transition.actors[0] ?? 'official'
+  const first = requesterActor ?? transition.actors[0] ?? 'official'
   if (first === 'official') return person
   if (isReserved(first)) {
     return { kind: 'reserved', actor: first }
   }
   const roles = (loadPack().lifecycleRoles ?? []).map((r) => r.key)
-  if (chosen !== null && roles.includes(chosen)) return person
+  if (requesterActor !== null && roles.includes(requesterActor)) return person
   const board = transition.actors.find((a) => !roles.includes(a))
   if (board === undefined) return person
   return { kind: 'body', boardId: await boardIdOf(db, board) }

@@ -1,6 +1,7 @@
 import type { DecisionCondition } from '@/db/schema'
 import { parseConditions } from '@/features/decisions/formParsing'
 import type { OnlyWhen } from '@/features/packs/schema/factConditions'
+import { bodyVoteDenominator } from './bodyVoteDenominator'
 import type { StepAction } from './params'
 
 export interface PriorVote {
@@ -112,10 +113,37 @@ function thresholdFor(
   )
 }
 
-function thresholdProblem(threshold: Threshold, payload: Record<string, unknown>): string | null {
+function denominatorOf(
+  params: StepAction,
+  payload: Record<string, unknown>,
+  disqualified: number,
+): number {
+  const count = (key: string) => Number(payload[key] ?? 0)
+  const mode = params.denominator
+  return bodyVoteDenominator(
+    {
+      ...(mode === 'seats' || mode === 'present' || mode === 'eligible'
+        ? { denominator: mode }
+        : {}),
+      ...(typeof params.floor === 'number' ? { floor: params.floor } : {}),
+    },
+    {
+      seats: Number(payload.body_size),
+      present: count('votes_for') + count('votes_against') + count('votes_abstain'),
+      disqualified,
+      recusedInVote: count('votes_recused'),
+    },
+  )
+}
+
+function thresholdProblem(
+  threshold: Threshold,
+  payload: Record<string, unknown>,
+  size: () => number,
+): string | null {
   if (threshold.votes === 'majority_of_entire_body') {
-    const size = Number(payload.body_size)
-    if (Number(payload.votes_for) < Math.floor(size / 2) + 1) {
+    const body = size()
+    if (Number(payload.votes_for) < Math.floor(body / 2) + 1) {
       return 'majority_of_entire_body_required'
     }
   }
@@ -143,6 +171,7 @@ export function votingProblem(
   payload: Record<string, unknown>,
   kind: VoteKind,
   factsHold: (when: OnlyWhen) => boolean,
+  disqualified = 0,
 ): string | null {
   const shape = shapeProblem(params, payload)
   if (shape !== null) return shape
@@ -150,7 +179,9 @@ export function votingProblem(
   if (motion !== null) return motion
   const threshold = thresholdFor(params, payload, kind, factsHold)
   if (threshold !== null) {
-    const failed = thresholdProblem(threshold, payload)
+    const failed = thresholdProblem(threshold, payload, () =>
+      denominatorOf(params, payload, disqualified),
+    )
     if (failed !== null) return failed
   }
   return requiredFieldProblem(params, payload)

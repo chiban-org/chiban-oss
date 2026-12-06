@@ -3,6 +3,7 @@ import type { Tx } from '@/db/client'
 import { boards } from '@/db/schema'
 import { isProjectParty } from '@/features/access/queries'
 import { hasCapability } from '@/features/authz/capabilities'
+import { isDisqualifiedOn } from '@/features/lifecycle/disqualifications/checks'
 import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
 import { linkKindOf, openLinkBetween } from '@/features/lifecycle/links/caseLinks'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
@@ -53,7 +54,9 @@ async function staffMayRecord(
   const boardKind =
     input.decidedBy.kind === 'body' ? await activeBoardKind(tx, input.decidedBy.boardId) : null
   const roles = (loadPack().lifecycleRoles ?? []).map((r) => r.key)
-  return deciderFits(t, input.decidedBy, boardKind, roles)
+  if (!deciderFits(t, input.decidedBy, boardKind, roles)) return false
+  if (input.decidedBy.kind !== 'person') return true
+  return !(await isDisqualifiedOn(tx, input.case, input.decidedBy.userId, input.effectiveOn))
 }
 
 export async function recorderAdmitted(

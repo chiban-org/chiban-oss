@@ -36,6 +36,7 @@ const RECOMMEND: PanelMove = {
   earliestOn: '2027-01-14' as CivilDate,
   latestOn: TODAY,
   hints: [],
+  deciders: [],
 }
 
 const LATE: PanelMove = {
@@ -43,6 +44,7 @@ const LATE: PanelMove = {
   transitionKey: 'final_action_late',
   label: 'Legislative body final action',
   hints: ['This replaces the outcome that became final by operation of law on June 8, 2027.'],
+  deciders: [],
 }
 
 const PANEL: CasePanelView = {

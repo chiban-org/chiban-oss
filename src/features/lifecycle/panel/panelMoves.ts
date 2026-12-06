@@ -15,6 +15,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
+import { decidersFor, type PanelDecider } from './moveDeciders'
 import { loadPanelChoices, type PanelChoice, type PanelChoices } from './panelChoices'
 
 export type PanelValue = string | number | boolean
@@ -29,6 +30,7 @@ export interface PanelMove {
   earliestOn: CivilDate | null
   latestOn: CivilDate
   hints: string[]
+  deciders: PanelDecider[]
 }
 
 export interface PanelMoveWorld {
@@ -161,6 +163,8 @@ export async function loadPanelMoves(
       defaults: await defaultsOf(db, ref, move, t, world, choices),
       earliestOn: move.earliestOn,
       latestOn: move.latestOn,
+      deciders:
+        viewer.kind === 'staff' ? await decidersFor(db, world.app, t, world.today, signal) : [],
       hints: [
         ...(blocked.get(t.key)?.reasons ?? []),
         ...(needsHearing ? [NO_HEARING_HINT] : []),

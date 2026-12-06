@@ -44,6 +44,7 @@ export async function submitPanelForm(
   transitionKey: string,
   entries: Record<string, string>,
   now: Date,
+  options: { decidedBy?: string } = {},
 ): Promise<ActionResult> {
   const { recordMoveAction } = await import(
     '@/app/(staff)/staff/applications/[applicationId]/caseMoveActions'
@@ -70,6 +71,7 @@ export async function submitPanelForm(
   data.set('transitionKey', transitionKey)
   data.set('expectedRowVersion', String(panel.rowVersion))
   data.set('values', JSON.stringify(values))
+  if (options.decidedBy !== undefined) data.set('decidedBy', options.decidedBy)
   state.db = db
   state.actor = actor
   vi.useFakeTimers({ toFake: ['Date'] })

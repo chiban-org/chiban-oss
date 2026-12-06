@@ -1,6 +1,7 @@
 'use server'
 
 import { z } from 'zod'
+import { trimmed } from '@/features/input/field'
 import { inputField, wholeNumber } from '@/features/input/schemas'
 import type { ActionResult } from '@/server/actionRunner'
 import { runStaffForm } from '@/server/formInput'
@@ -14,6 +15,11 @@ const MOVE_FORM = z.object({
   transitionKey: inputField((raw) =>
     typeof raw === 'string' && raw !== '' ? ok(raw) : err('Choose a step.'),
   ),
+  decidedBy: inputField((raw) => {
+    const value = trimmed(raw)
+    if (value === '') return ok(null)
+    return z.uuid().safeParse(value).success ? ok(value) : err('Choose who decides.')
+  }),
   values: inputField((raw) => {
     try {
       const parsed: unknown = JSON.parse(typeof raw === 'string' ? raw : '')

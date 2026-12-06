@@ -38,6 +38,7 @@ export const XX_DQ_PROCESS: Lifecycle = {
       to: { approve: 'approved', refuse: 'refused' },
       action: { type: 'staff_action', outcomes: ['approve', 'refuse'] },
       actors: ['official'],
+      purpose: 'decide',
       citation: XX_DQ_CITATION,
     },
     {
@@ -48,6 +49,7 @@ export const XX_DQ_PROCESS: Lifecycle = {
       action: {
         type: 'body_vote',
         outcomes: ['approve', 'refuse'],
+        bodySize: true,
         denominator: 'eligible',
         thresholds: [{ votes: 'majority_of_entire_body' }],
       },
@@ -85,7 +87,7 @@ export const XX_DQ_TYPE: ApplicationTypeBody = {
   payTiming: 'at_intake',
   attestationText: 'I attest the information is true.',
   bindings: [],
-  workflow: { allowsDirectIssue: false, substeps: [], closesOn: 'final_action' },
+  workflow: { allowsDirectIssue: false, substeps: [], closesOn: 'staff_closes' },
 }
 
 const MANIFEST = {
