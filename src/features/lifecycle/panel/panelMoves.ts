@@ -185,8 +185,7 @@ export async function loadPanelMoves(
       defaults: await defaultsOf(db, ref, move, t, world, choices),
       earliestOn: move.earliestOn,
       latestOn: move.latestOn,
-      deciders:
-        viewer.kind === 'staff' ? await decidersFor(db, world.app, t, world.today, signal) : [],
+      deciders: viewer.kind === 'staff' ? await decidersFor(db, world.app, t, null, signal) : [],
       hints: [
         ...(blocked.get(t.key)?.reasons ?? []),
         ...(needsHearing ? [NO_HEARING_HINT] : []),

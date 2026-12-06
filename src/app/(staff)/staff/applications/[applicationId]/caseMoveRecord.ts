@@ -16,7 +16,6 @@ import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack } from '@/features/packs/loadPack'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { civilDateSchema } from '@/features/packs/schema/rules'
-import { townToday } from '@/features/town/today'
 import { type ActionContext, type ActionResult, errorCopy } from '@/server/actionRunner'
 import { refuseField } from '@/server/formInput'
 import type { CivilDate } from '@/types/civilDate'
@@ -79,7 +78,7 @@ export async function recordPanelMove(
       : acceptanceFailure(accepted.error, def.dateKey)
   }
   const payload = payloadOf(def.fields(action), input.values)
-  const chosen = await chosenDecider(ctx, ref.id, transition, input.decidedBy, now)
+  const chosen = await chosenDecider(ctx, ref.id, transition, input.decidedBy, effectiveOn)
   if (chosen === false) return refuseField('decidedBy', 'Choose someone who can decide this step.')
   const moved = await db.transaction(
     async (tx) =>
@@ -115,13 +114,12 @@ async function chosenDecider(
   applicationId: string,
   transition: LifecycleTransition,
   decidedBy: string | null,
-  now: Date,
+  decidedOn: CivilDate,
 ): Promise<string | false | null> {
   if (decidedBy === null) return null
   const app = await loadApplicationContext(ctx.db, applicationId, ctx.signal)
   if (app === null) return false
-  const today = await townToday(ctx.db, now, ctx.signal)
-  const deciders = await decidersFor(ctx.db, app, transition, today, ctx.signal)
+  const deciders = await decidersFor(ctx.db, app, transition, decidedOn, ctx.signal)
   return deciders.some((d) => d.userId === decidedBy) ? decidedBy : false
 }
 
