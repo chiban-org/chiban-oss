@@ -12,7 +12,7 @@ import { blockedOrSettled, holdOpen } from '@/test/lockWait'
 import { staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
 import { err } from '@/types/result'
-import { disqualifiedCountOn } from './checks'
+import { disqualifiedSeatedCountOn } from './seatedCount'
 import { disqualifiedOn, recordDisqualification, withdrawDisqualification } from './store'
 
 const signal = new AbortController().signal
@@ -87,7 +87,7 @@ describe('case disqualifications', () => {
     expect(await record(official, 'Related to the applicant', '2027-04-05')).toEqual(
       err('already_disqualified'),
     )
-    expect(await disqualifiedCountOn(handle.db, ref, d('2027-04-15'))).toBe(1)
+    expect(await disqualifiedSeatedCountOn(handle.db, ref, null, d('2027-04-15'))).toBe(1)
   })
 
   it('records a disqualification that starts once an earlier one is withdrawn', async () => {
@@ -111,7 +111,7 @@ describe('case disqualifications', () => {
     await handle.db
       .insert(caseDisqualifications)
       .values([values('2027-04-01'), values('2027-04-03')])
-    expect(await disqualifiedCountOn(handle.db, ref, d('2027-04-05'))).toBe(1)
+    expect(await disqualifiedSeatedCountOn(handle.db, ref, null, d('2027-04-05'))).toBe(1)
   })
 
   it('refuses a user without application.manage', async () =>

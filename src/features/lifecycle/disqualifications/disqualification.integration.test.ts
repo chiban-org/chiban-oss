@@ -1,6 +1,7 @@
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import { users } from '@/db/schema'
+import { boardMemberships, users } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { blockedMoves } from '@/features/lifecycle/blockedMoves'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
@@ -52,9 +53,30 @@ async function disqualify(userId: string, on: string, ground = GROUND): Promise<
   return made.value.id
 }
 
+async function lastUsers(count: number): Promise<string[]> {
+  return (await handle.db.select({ id: users.id }).from(users)).slice(-count).map((u) => u.id)
+}
+
+async function seatOnLandBoard(userIds: string[]): Promise<void> {
+  for (const userId of userIds) {
+    await handle.db.insert(boardMemberships).values({
+      userId,
+      boardId: world.landBoardId,
+      title: 'member',
+      termStart: '2026-01-01',
+      createdBy: world.admin.userId,
+    })
+  }
+}
+
+async function disqualifyAll(userIds: string[], on: string): Promise<void> {
+  for (const id of userIds) await disqualify(id, on, 'Related to the applicant')
+}
+
 async function disqualifyMembers(count: number, on: string): Promise<void> {
-  const people = (await handle.db.select({ id: users.id }).from(users)).slice(-count)
-  for (const person of people) await disqualify(person.id, on, 'Related to the applicant')
+  const people = await lastUsers(count)
+  await seatOnLandBoard(people)
+  await disqualifyAll(people, on)
 }
 
 const decideAs = (actor: Actor, on: string) =>
@@ -159,6 +181,18 @@ describe('disqualified deciders', () => {
 
   it('passes a 3 to 1 vote on a seven-seat board with three disqualified members', async () => {
     await disqualifyMembers(3, '2027-04-01')
+    expect((await boardVote({ votesFor: 3, votesAgainst: 1 }, '2027-04-10')).ok).toBe(true)
+  })
+
+  it('keeps the count when the disqualified people hold no seat on the board', async () => {
+    await disqualifyAll(await lastUsers(3), '2027-04-01')
+    const refused = await boardVote({ votesFor: 3, votesAgainst: 1 }, '2027-04-10')
+    expect(refused.ok ? null : refused.error).toBe('payload_invalid')
+  })
+
+  it('subtracts every disqualified person when the board keeps no roster', async () => {
+    await handle.db.delete(boardMemberships).where(eq(boardMemberships.boardId, world.landBoardId))
+    await disqualifyAll(await lastUsers(3), '2027-04-01')
     expect((await boardVote({ votesFor: 3, votesAgainst: 1 }, '2027-04-10')).ok).toBe(true)
   })
 
