@@ -1,7 +1,6 @@
 import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { retentionAssignments } from '@/db/schema'
-import { transitionApplication } from '@/features/applications/transition'
 import { createUploadIntent } from '@/features/documents/uploads'
 import { createProject } from '@/features/projects/projects'
 import { recordBuildingRemoved } from '@/features/records/assignments'
@@ -11,6 +10,7 @@ import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { pdfBytes, uploadAs } from '@/test/documentFixtures'
+import { moveByTarget } from '@/test/moveByTarget'
 import { makeTestStore } from '@/test/objectStore'
 import { staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
@@ -67,7 +67,7 @@ describe('record series', () => {
       pdfBytes('lapse me'),
     )
     const moved = await handle.db.transaction((tx) =>
-      transitionApplication(
+      moveByTarget(
         tx,
         { kind: 'system', job: 'clocks.daily' },
         {
@@ -144,7 +144,7 @@ describe('legal holds', () => {
       pdfBytes(`held ${app.applicationId}`),
     )
     await handle.db.transaction((tx) =>
-      transitionApplication(
+      moveByTarget(
         tx,
         world.applicant,
         {

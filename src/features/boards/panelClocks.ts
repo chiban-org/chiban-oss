@@ -18,6 +18,7 @@ export async function boardPanelClocks(db: Db, applicationId: string): Promise<B
   const [application] = await db
     .select({
       state: applications.state,
+      stateCategory: applications.stateCategory,
       lifecycleKey: applications.lifecycleKey,
       lifecycleVersion: applications.lifecycleVersion,
     })
@@ -50,7 +51,7 @@ export async function boardPanelClocks(db: Db, applicationId: string): Promise<B
           application.state,
           open.map((c) => c.ruleKey),
         )
-      : application?.state === 'under_review' && open.some(clockOffersRequest)
+      : application?.stateCategory === 'open' && open.some(clockOffersRequest)
   return {
     decisionOpen,
     exerciseDue: exercise?.currentDue ?? null,

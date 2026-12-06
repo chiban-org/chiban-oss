@@ -34,6 +34,7 @@ import {
   XX_RECEIPT_MAIL_KEY,
   XX_RECEIPT_NOTICES,
 } from '@/test/packs/xx/variants'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -316,7 +317,7 @@ describe('hearing notices beside a receipt set', () => {
     await prepared(id)
     await handle.db
       .update(applications)
-      .set({ state: 'under_review' })
+      .set({ state: 'under_review', stateCategory: categoryOfStateKey('under_review') })
       .where(eq(applications.id, id))
     return id
   }

@@ -41,7 +41,7 @@ export async function publishCommencementType(db: Db, w: InspectionWorld): Promi
     prefix: 'BC',
     classification: 'xx.building_permit',
     bindings: ['xx.bp.decision', XX_COMMENCEMENT_KEY],
-    workflow: { ...body.workflow, allowsDirectIssue: false },
+    workflow: { ...body.workflow, switches: {}, allowsDirectIssue: false },
   })
 }
 

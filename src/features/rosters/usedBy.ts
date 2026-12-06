@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { uuidArray } from '@/db/uuidList'
 import { flagIssuedListStale } from '@/features/abutters/staleList'
-import { TERMINAL_STATES } from '@/features/applications/states'
+import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
 
 export interface ListUse {
@@ -71,8 +71,8 @@ export async function hearingStillAhead(
 ): Promise<boolean> {
   const rows = await db.execute<{ ahead: boolean }>(sql`
     select not (
-      a.state in (${sql.join(
-        TERMINAL_STATES.map((state) => sql`${state}`),
+      a.state_category in (${sql.join(
+        TERMINAL_CATEGORIES.map((category) => sql`${category}`),
         sql`, `,
       )})
       or exists (

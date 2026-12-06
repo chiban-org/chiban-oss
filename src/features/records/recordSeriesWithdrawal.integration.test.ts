@@ -1,13 +1,13 @@
 import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { retentionAssignments } from '@/db/schema'
-import { transitionApplication } from '@/features/applications/transition'
 import { retentionFor } from '@/features/records/disposition'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { pdfBytes, uploadAs } from '@/test/documentFixtures'
 import { insertInspection } from '@/test/inspectionFixtures'
+import { moveByTarget } from '@/test/moveByTarget'
 import { makeTestStore } from '@/test/objectStore'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -51,7 +51,7 @@ describe('record series on withdrawal', () => {
       pdfBytes('withdraw me'),
     )
     const moved = await handle.db.transaction((tx) =>
-      transitionApplication(
+      moveByTarget(
         tx,
         world.applicant,
         {
@@ -87,7 +87,7 @@ describe('record series on withdrawal', () => {
     )
     expect((await currentSeries(up.documentId)).current?.seriesKey).toBe('nh.rs.building_permits')
     const moved = await handle.db.transaction((tx) =>
-      transitionApplication(
+      moveByTarget(
         tx,
         world.applicant,
         {

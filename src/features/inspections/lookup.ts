@@ -2,11 +2,13 @@ import { and, desc, eq, ne } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, inspections } from '@/db/schema'
 import { applicationVisibleTo } from '@/features/access/predicates'
-import { isSuspended } from '@/features/appeals/suspension'
 import type { Actor } from '@/features/auth/actor'
 import { inspectableTypes } from '@/features/inspections/eligibility'
 import { INSPECTION_ERROR_COPY } from '@/features/inspections/errorCopy'
+import { permitIsSuspended } from '@/features/inspections/permitSuspension'
 import { inspectionVisibleTo } from '@/features/inspections/visibility'
+import { isIssuedApplication } from '@/features/lifecycle/applicationStanding'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { isUuid } from '@/utils/uuid'
 
 export async function findIssuedApplicationByNumber(
@@ -14,10 +16,14 @@ export async function findIssuedApplicationByNumber(
   actor: Actor,
   number: string,
   signal: AbortSignal,
-): Promise<{ id: string; number: string; state: string } | null> {
+): Promise<{ id: string; number: string; stateCategory: StateCategory } | null> {
   signal.throwIfAborted()
   const [row] = await db
-    .select({ id: applications.id, number: applications.number, state: applications.state })
+    .select({
+      id: applications.id,
+      number: applications.number,
+      stateCategory: applications.stateCategory,
+    })
     .from(applications)
     .where(and(eq(applications.number, number.trim()), applicationVisibleTo(actor)))
   return row ?? null
@@ -25,13 +31,13 @@ export async function findIssuedApplicationByNumber(
 
 export async function describeIntakeBlock(
   db: DbOrTx,
-  target: { id: string; number: string; state: string },
+  target: { id: string; number: string; stateCategory: StateCategory },
   signal: AbortSignal,
 ): Promise<string | null> {
-  if (target.state === 'suspended' || (await isSuspended(db, target.id, signal))) {
+  if (await permitIsSuspended(db, target.id, target.stateCategory, signal)) {
     return INSPECTION_ERROR_COPY.permit_suspended ?? null
   }
-  if (target.state !== 'issued') {
+  if (!(await isIssuedApplication(db, target.id, target.stateCategory))) {
     return `${target.number} is not issued, so it cannot be inspected yet.`
   }
   return null

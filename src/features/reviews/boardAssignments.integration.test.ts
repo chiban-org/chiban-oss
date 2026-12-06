@@ -33,6 +33,7 @@ import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { addBoard, seatMember } from '@/test/boardReviewFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { blockedOrSettled, holdOpen } from '@/test/lockWait'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 import type { CivilDate } from '@/types/civilDate'
 import { err } from '@/types/result'
 
@@ -220,7 +221,10 @@ describe('a finished application', () => {
     ).applicationId
     const sent = await send(world.staff, { applicationId: app, boardId: conservation })
     if (!sent.ok) throw new Error(sent.error)
-    await handle.db.update(applications).set({ state: 'withdrawn' }).where(eq(applications.id, app))
+    await handle.db
+      .update(applications)
+      .set({ state: 'withdrawn', stateCategory: categoryOfStateKey('withdrawn') })
+      .where(eq(applications.id, app))
     expect(
       await withdrawBoardAssignment(
         handle.db,
@@ -237,7 +241,10 @@ describe('a finished application', () => {
     ).applicationId
     const closing = await holdOpen(handle.db, async (tx) => {
       await tx.select().from(applications).where(eq(applications.id, app)).for('update')
-      await tx.update(applications).set({ state: 'withdrawn' }).where(eq(applications.id, app))
+      await tx
+        .update(applications)
+        .set({ state: 'withdrawn', stateCategory: categoryOfStateKey('withdrawn') })
+        .where(eq(applications.id, app))
     })
     const sending = send(world.staff, { applicationId: app, boardId: conservation })
     expect(await blockedOrSettled(handle.db, sending)).toBe('blocked')

@@ -16,6 +16,7 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import { FIXTURE_VOTES, heldZbaHearing } from '@/test/hearingFixtures'
 import { issueListWithRecipients, proveEverything, recipient } from '@/test/noticeFixtures'
 import { XX_HEARING_CLOCKS } from '@/test/packs/xx/variants'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -52,7 +53,10 @@ async function acceptedApplication(): Promise<string> {
   )
   await handle.db
     .update(applications)
-    .set({ state: 'under_review', stateCategory: 'open' })
+    .set({
+      state: 'under_review',
+      stateCategory: 'open',
+    })
     .where(eq(applications.id, applicationId))
   await handle.db.transaction((tx) =>
     startClocksFor(tx, applicationId, 'application_accepted', d('2027-03-02'), signal),

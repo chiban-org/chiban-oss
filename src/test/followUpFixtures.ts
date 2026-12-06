@@ -2,7 +2,6 @@ import { asc, eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
-import type { CoreState } from '@/features/applications/states'
 import type { TransitionInput } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import { followUpRuleKeys } from '@/features/clocks/followUpKeys'
@@ -78,7 +77,7 @@ export async function finalAction(
 
 async function appIn(
   typeKey: string,
-  state: CoreState,
+  state: string,
   outcome: DecisionOutcome,
   finalOn: CivilDate,
 ): Promise<string> {
@@ -138,7 +137,7 @@ export async function moveApplication(db: Db, actor: Actor, input: MoveInput): P
 
 export async function moveTo(
   applicationId: string,
-  to: CoreState,
+  to: Parameters<typeof requireTargetMove>[0],
   extra: Partial<MoveInput> = {},
 ): Promise<void> {
   const { db, world } = followUpContext()

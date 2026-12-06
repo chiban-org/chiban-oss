@@ -1,8 +1,8 @@
 import { and, desc, eq, inArray } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
-import { lockApplication } from '@/features/applications/lockApplication'
 import { isRecurring, type RecurringClockRule } from '@/features/clocks/recurrence'
+import { isIssuedApplication, lockApplicationState } from '@/features/lifecycle/applicationStanding'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import { townToday } from '@/features/town/today'
@@ -53,9 +53,11 @@ export async function lockedReviewPeriod(
   now: Date,
 ): Promise<Result<OpenReviewPeriod, ReviewError>> {
   await lockClosuresShared(tx)
-  const state = await lockApplication(tx, input.applicationId)
-  if (state === null) return err('not_found')
-  if (state !== 'issued') return err('not_issued')
+  const locked = await lockApplicationState(tx, input.applicationId)
+  if (locked === null) return err('not_found')
+  if (!(await isIssuedApplication(tx, input.applicationId, locked.stateCategory))) {
+    return err('not_issued')
+  }
   const period = await openReviewPeriod(tx, input.applicationId)
   if (period === null) return err('no_open_review')
   if (period.clock.id !== input.expectedClockId) return err('period_changed')

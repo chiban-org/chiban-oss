@@ -54,7 +54,7 @@ describe('workflow validation on publish', () => {
     const result = await publishType('VAR', 'nh.zba_variance', {
       substeps: [FILED, { state: 'under_review', key: 'deliberation', label: 'Deliberation' }],
     })
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       ok: false,
       error: {
         workflowIssues: [

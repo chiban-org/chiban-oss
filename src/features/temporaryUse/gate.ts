@@ -6,7 +6,7 @@ import { type CivilDate, parseCivilDate } from '@/types/civilDate'
 
 export const TEMPORARY_USE_GATE_KEY = 'temporary_use.limits'
 export const TEMPORARY_USE_TYPE_KEY = 'TUP'
-const COUNTED_STATES = ['submitted', 'under_review', 'decided', 'issued', 'suspended', 'closed']
+const COUNTED_CATEGORIES = ['intake', 'open', 'decided', 'active', 'closed_approved'] as const
 
 function civil(value: unknown): CivilDate | null {
   if (typeof value !== 'string') return null
@@ -44,7 +44,8 @@ registerGate({
           eq(projects.parcelId, project.parcelId),
           eq(applications.applicationTypeKey, TEMPORARY_USE_TYPE_KEY),
           ne(applications.id, app.id),
-          inArray(applications.state, COUNTED_STATES),
+          ne(applications.state, 'draft'),
+          inArray(applications.stateCategory, COUNTED_CATEGORIES),
         ),
       )
     const others = rows.flatMap((r) => {

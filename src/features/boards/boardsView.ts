@@ -10,7 +10,6 @@ import {
 } from '@/db/schema'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { stateLabel } from '@/features/applications/stateLabel'
-import type { CoreState } from '@/features/applications/states'
 import { applicationStatusText } from '@/features/applications/statusText'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -46,7 +45,7 @@ export interface BoardApplicationLine {
   meetingText: string | null
   deadlineText: string | null
   typeKey: string
-  state: CoreState
+  state: string
   status: ApplicationStatus
   filedOn: string | null
   meetingOn: string | null
@@ -144,7 +143,7 @@ async function applicationLines(
     const deadlineOverdue = deadline !== null && deadline.on < today
     lines.push({
       typeKey: row.applicationTypeKey,
-      state: app.state,
+      state: app.stateKey,
       status,
       filedOn: row.receivedDate,
       meetingOn,

@@ -127,6 +127,7 @@ export default async function TakeApplicationPage({ params, searchParams }: Prop
       : await loadApplicationPayments(ctx.db, ctx.actor, applicationId, ctx.signal)
   const step = currentTakeStep({
     state: view.state,
+    stateCategory: view.stateCategory,
     payTiming: view.payTiming,
     dueCents: payments?.balance.dueCents ?? 0,
     requested,

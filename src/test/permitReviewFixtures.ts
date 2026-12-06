@@ -3,14 +3,15 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { applications, clocks, documents, permitReviews } from '@/db/schema'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
-import type { CoreState } from '@/features/applications/states'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import type { StatePack } from '@/features/packs/schema'
 import { loadPermitData } from '@/features/permits/permitData'
 import { makeApplication } from '@/test/applicationFixtures'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import type { TestDb } from '@/test/db'
+import { suspendByMove } from '@/test/moveByTarget'
 import { XX_PERMIT_REVIEW, XX_REVIEW_KEY } from '@/test/packs/xx/permitReview'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 import type { CivilDate } from '@/types/civilDate'
 
 export { NO_FACTS, REVIEW_RULE } from '@/test/packs/xx/permitReview'
@@ -145,7 +146,14 @@ export async function staffClocks(applicationId: string) {
   return (view?.clocks ?? []).filter((c) => c.ruleKey === XX_REVIEW_KEY)
 }
 
-export async function moveTo(applicationId: string, state: CoreState): Promise<void> {
+export async function moveTo(applicationId: string, state: string): Promise<void> {
   const { db } = context()
-  await db.update(applications).set({ state }).where(eq(applications.id, applicationId))
+  if (state === 'suspended') {
+    await suspendByMove(db, applicationId)
+    return
+  }
+  await db
+    .update(applications)
+    .set({ state, stateCategory: categoryOfStateKey(state) })
+    .where(eq(applications.id, applicationId))
 }

@@ -4,7 +4,6 @@ import { applications, clocks } from '@/db/schema'
 import { issueList } from '@/features/abutters/issue'
 import { generateList } from '@/features/abutters/lists'
 import { currentIssuedList } from '@/features/abutters/queries'
-import { transitionApplication } from '@/features/applications/transition'
 import { recordCompletenessVote, setAcceptanceMeeting } from '@/features/boards/acceptance'
 import { linkReliance, recordFinalApproval } from '@/features/boards/exercise'
 import { recordBoardRegionalImpact } from '@/features/boards/regionalImpact'
@@ -22,6 +21,8 @@ import {
 } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { issueFixtureList, LIST_NOW, prepareListWorld } from '@/test/listFixtures'
+import { moveByTarget } from '@/test/moveByTarget'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -55,7 +56,7 @@ describe('review: reliance pending blocks the lapse', () => {
     const variance = await submitBoardApplication(handle.db, world, world.zbaTypeKey, '2027-03-02')
     await handle.db
       .update(applications)
-      .set({ state: 'decided' })
+      .set({ state: 'decided', stateCategory: categoryOfStateKey('decided') })
       .where(eq(applications.id, variance))
     await handle.db.transaction((tx) =>
       recordFinalApproval(
@@ -84,14 +85,14 @@ describe('review: the acceptance workflow cannot be bypassed', () => {
     const id = await filedWithList()
     const [row] = await handle.db.select().from(applications).where(eq(applications.id, id))
     const moved = await handle.db.transaction((tx) =>
-      transitionApplication(
+      moveByTarget(
         tx,
         world.staff,
         { applicationId: id, to: 'under_review', expectedRowVersion: row?.rowVersion ?? 0 },
         signal,
       ),
     )
-    expect(moved).toEqual({ ok: false, error: 'invalid_transition' })
+    expect(moved).toEqual({ ok: false, error: 'no_transition' })
   })
 
   it('a vote at a meeting that was never set for the application is meeting_not_set', async () => {

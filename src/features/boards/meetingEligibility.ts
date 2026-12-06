@@ -2,8 +2,8 @@ import { and, eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { hearings } from '@/db/schema'
 import type { ApplicationContext } from '@/features/applications/context'
-import { isTerminalState } from '@/features/applications/states'
 import { filedInTime, filingLeadFor } from '@/features/boards/filingLead'
+import { isTerminalCategory } from '@/features/lifecycle/runner/categories'
 import { earliestNoticeDue } from '@/features/notices/noticeDue'
 import { type NoticeStatus, noticeStatus } from '@/features/notices/noticeStatus'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
@@ -49,9 +49,9 @@ export async function meetingEligibility(
   today: CivilDate,
   signal: AbortSignal,
 ): Promise<(meeting: { id: string; meetingDate: string }) => MeetingEligibility> {
-  if (isTerminalState(app.state)) return () => ANY_MEETING
+  if (isTerminalCategory(app.stateCategory)) return () => ANY_MEETING
   const [lead, noticeDue, noticed] = await Promise.all([
-    app.state === 'submitted' ? filingLeadFor(db, app, boardId, signal) : null,
+    app.stateCategory === 'intake' ? filingLeadFor(db, app, boardId, signal) : null,
     earliestNoticeDue(db, app, signal),
     noticedMeetings(db, app.id, today, signal),
   ])

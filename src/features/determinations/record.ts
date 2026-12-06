@@ -2,8 +2,6 @@ import type { Db, Tx } from '@/db/client'
 import { transactionResult } from '@/db/transactionResult'
 import { flagIssuedListStale } from '@/features/abutters/staleList'
 import { loadApplicationContext } from '@/features/applications/context'
-import { lockApplication } from '@/features/applications/lockApplication'
-import { TERMINAL_STATES } from '@/features/applications/states'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { type ProximitySuggestion, suggestProximity } from '@/features/boards/proximitySuggestion'
@@ -16,6 +14,7 @@ import {
   proximityDetermination,
   regionalImpactDetermination,
 } from '@/features/determinations/declared'
+import { lockApplicationState } from '@/features/lifecycle/applicationStanding'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import type { Determination } from '@/features/packs/schema'
 import { mayManageAbutters } from '@/features/rosters/manage'
@@ -99,9 +98,9 @@ export async function recordDetermination(
   const isProximity = proximityDetermination()?.determination.key === determination.key
   return await transactionResult<void, DeterminationError>(db, async (tx) => {
     await lockClosuresShared(tx)
-    const state = await lockApplication(tx, input.applicationId)
-    if (state === null) return err('not_found')
-    if (TERMINAL_STATES.includes(state)) return err('application_closed')
+    const locked = await lockApplicationState(tx, input.applicationId)
+    if (locked === null) return err('not_found')
+    if (locked.terminal) return err('application_closed')
     if (!(await usedByApplication(tx, input.applicationId, determination.key, signal))) {
       return err('not_applicable_to_application')
     }

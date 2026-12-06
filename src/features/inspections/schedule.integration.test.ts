@@ -8,11 +8,11 @@ import {
   projectParties,
 } from '@/db/schema'
 import { recordAppeal } from '@/features/appeals/appeals'
-import { transitionApplication } from '@/features/applications/transition'
 import { overrideAdministrativeGate } from '@/features/gates/overrides'
 import { availability } from '@/features/inspections/availability'
 import { requestInspection } from '@/features/inspections/requestInspection'
 import { cancelInspection, scheduleInspection } from '@/features/inspections/schedule'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
 import { sendQueuedNotifications } from '@/features/notifications/send'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -363,19 +363,21 @@ describe('permit state effects', () => {
     const id = await requested(permit.applicationId)
     await book(id)
     const result = await handle.db.transaction((tx) =>
-      transitionApplication(
+      moveApplication(
         tx,
         { kind: 'system', job: 'clocks.daily' },
         {
           applicationId: permit.applicationId,
-          to: 'expired',
+          purpose: 'expire',
+          coreTarget: 'expired',
           expectedRowVersion: 1,
-          onDate: civil('2027-07-03'),
+          effectiveOn: civil('2027-07-03'),
         },
         signal,
+        new Date('2027-07-03T15:00:00Z'),
       ),
     )
-    expect(result.ok).toBe(true)
+    expect(result).toMatchObject({ ok: true })
     expect(await row(id)).toMatchObject({ status: 'cancelled', cancelReason: 'permit_expired' })
   })
 
@@ -393,19 +395,21 @@ describe('permit state effects', () => {
       signal,
     )
     const result = await handle.db.transaction((tx) =>
-      transitionApplication(
+      moveApplication(
         tx,
         w.world.staff,
         {
           applicationId: permit.applicationId,
-          to: 'closed',
+          purpose: 'close',
+          coreTarget: 'closed',
           expectedRowVersion: 1,
-          onDate: civil('2027-07-03'),
+          effectiveOn: civil('2027-07-03'),
         },
         signal,
+        new Date('2027-07-03T15:00:00Z'),
       ),
     )
-    expect(result.ok).toBe(true)
+    expect(result).toMatchObject({ ok: true })
     expect(await row(id)).toMatchObject({ status: 'cancelled', cancelReason: 'permit_closed' })
   })
 })

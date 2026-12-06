@@ -61,8 +61,9 @@ describe('the selectmen certification step under the Maine pack', () => {
       world.staff,
       { applicationId: id, requestedOn: '2027-06-01' as CivilDate, outcome: 'pending' },
       signal,
+      new Date('2027-06-02T15:00:00Z'),
     )
-    expect(requested).toEqual({ ok: false, error: 'not_under_review' })
+    expect(requested).toEqual({ ok: false, error: 'clock_not_overdue' })
   })
 })
 

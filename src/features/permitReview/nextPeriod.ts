@@ -1,8 +1,8 @@
 import { desc, eq } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { clocks, permitReviewHearings, permitReviews } from '@/db/schema'
-import { lockApplication } from '@/features/applications/lockApplication'
 import { isRecurring, startNextPeriod } from '@/features/clocks/recurrence'
+import { isIssuedApplication, lockApplicationState } from '@/features/lifecycle/applicationStanding'
 import { loadPack } from '@/features/packs/loadPack'
 import { openReviewPeriod } from '@/features/permitReview/openPeriod'
 import type { CivilDate } from '@/types/civilDate'
@@ -34,7 +34,9 @@ export async function restartAfterReview(
   review: typeof permitReviews.$inferSelect,
   signal: AbortSignal,
 ): Promise<CivilDate | null> {
-  if ((await lockApplication(tx, review.applicationId)) !== 'issued') return null
+  const locked = await lockApplicationState(tx, review.applicationId)
+  if (locked === null) return null
+  if (!(await isIssuedApplication(tx, review.applicationId, locked.stateCategory))) return null
   return await startPeriodAfter(tx, review, signal)
 }
 

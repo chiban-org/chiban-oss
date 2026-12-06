@@ -2,11 +2,11 @@ import { sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications } from '@/db/schema'
 import { acceptWithoutDocument } from '@/features/applications/documentItems'
-import { transitionApplication } from '@/features/applications/transition'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { blockedKeys, ITEMS, moveTo, submitAs } from '@/test/documentItemFixtures'
+import { moveByTarget } from '@/test/moveByTarget'
 
 const signal = new AbortController().signal
 let handle: TestDb
@@ -38,7 +38,7 @@ async function close(
     .from(applications)
     .where(sql`${applications.id} = ${applicationId}`)
   return await handle.db.transaction((tx) =>
-    transitionApplication(
+    moveByTarget(
       tx,
       world.staff,
       { applicationId, to: 'closed', closureReason, expectedRowVersion: row?.rowVersion ?? 0 },

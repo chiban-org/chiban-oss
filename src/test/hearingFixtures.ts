@@ -75,7 +75,13 @@ async function schedule(
   kind: 'submission_and_hearing' | 'public_hearing',
 ) {
   const meetingId = await meetingOn(db, date, board)
-  const made = await scheduleHearing(db, world.staff, { applicationId, meetingId, kind }, signal)
+  const made = await scheduleHearing(
+    db,
+    world.staff,
+    { applicationId, meetingId, kind },
+    signal,
+    new Date(`${date}T12:00:00Z`),
+  )
   if (!made.ok) throw new AppError(ErrorIds.DB_INVARIANT, `schedule: ${JSON.stringify(made.error)}`)
   const [row] = await db.query.hearings.findMany({
     where: (h, { eq }) => eq(h.id, made.value.hearingId),

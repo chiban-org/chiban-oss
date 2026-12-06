@@ -22,6 +22,7 @@ import {
   setupHoldWorld,
 } from '@/test/holdFixtures'
 import { useLateClock } from '@/test/lateClock'
+import { suspendByMove } from '@/test/moveByTarget'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -173,10 +174,7 @@ describe('the permits the case page offers to suspend under the hold', () => {
     const { holdId } = await hold.heldCase()
     expect(await appeal(byAppeal, d('2027-03-14'))).toEqual(DONE)
     expect(await suspend(holdId, byHold, d('2027-03-14'))).toEqual(DONE)
-    await handle.db
-      .update(applications)
-      .set({ state: 'suspended' })
-      .where(eq(applications.id, elsewhere))
+    await suspendByMove(handle.db, elsewhere, d('2027-03-12'))
     const permits = await permitsOnHeldParcel(
       handle.db,
       { holdId, parcelId: world.permit.parcelId },

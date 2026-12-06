@@ -15,6 +15,7 @@ import {
 import { makeTestDb, type TestDb } from '@/test/db'
 import { FIXTURE_VOTES } from '@/test/hearingFixtures'
 import { XX_OPTIONAL_HEARING, XX_PB_SUBDIVISION_KEY } from '@/test/packs/xx/variants'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 import type { CivilDate } from '@/types/civilDate'
 import { err } from '@/types/result'
 
@@ -40,7 +41,7 @@ async function applicationUnderReview(typeKey: string): Promise<string> {
   const applicationId = await submitBoardApplication(handle.db, world, typeKey, '2027-03-02')
   await handle.db
     .update(applications)
-    .set({ state: 'under_review' })
+    .set({ state: 'under_review', stateCategory: categoryOfStateKey('under_review') })
     .where(eq(applications.id, applicationId))
   return applicationId
 }

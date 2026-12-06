@@ -23,6 +23,7 @@ import {
   setupInspectionWorld,
 } from '@/test/inspectionFixtures'
 import { staffActor } from '@/test/parcels'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 import { ok } from '@/types/result'
 
 const signal = new AbortController().signal
@@ -114,7 +115,7 @@ describe('review finding: closed permits take no new bookings', () => {
     const id = await insertInspection(handle.db, permit.applicationId, 'rough')
     await handle.db
       .update(applications)
-      .set({ state: 'closed' })
+      .set({ state: 'closed', stateCategory: categoryOfStateKey('closed') })
       .where(eq(applications.id, permit.applicationId))
     const inspector = await staffActor(handle.db, 'inspector')
     expect(await book(id, inspector.userId, 570)).toEqual({ ok: false, error: 'not_schedulable' })

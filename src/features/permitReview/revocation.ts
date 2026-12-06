@@ -2,11 +2,11 @@ import { eq } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
 import { applications, permitReviewHearings, permitReviews } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
-import { lockApplication } from '@/features/applications/lockApplication'
 import type { TransitionError } from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { isIssuedApplication, lockApplicationState } from '@/features/lifecycle/applicationStanding'
 import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -96,7 +96,13 @@ export async function recordRevocationDecision(
       }
       if (compareCivil(input.actedOn, await townToday(tx, now, signal)) > 0)
         return err('future_date')
-      if ((await lockApplication(tx, review.applicationId)) !== 'issued') return err('not_issued')
+      const locked = await lockApplicationState(tx, review.applicationId)
+      if (
+        locked === null ||
+        !(await isIssuedApplication(tx, review.applicationId, locked.stateCategory))
+      ) {
+        return err('not_issued')
+      }
       let nextDueOn: CivilDate | null = null
       if (input.revoke) {
         const closed = await closeAsRevoked(

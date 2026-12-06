@@ -3,7 +3,6 @@ import type { Tx } from '@/db/client'
 import { cutoverRows, users } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { createApplication } from '@/features/applications/createApplication'
-import { type CoreState, isTransitionAllowed } from '@/features/applications/states'
 import { submitApplication } from '@/features/applications/submitApplication'
 import type { Actor } from '@/features/auth/actor'
 import { markComplete } from '@/features/building/completeness'
@@ -23,7 +22,6 @@ import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
 const NUMERIC_FIELDS = ['integer', 'decimal']
-const STEPS: readonly CoreState[] = ['under_review', 'decided', 'issued']
 
 function coerce(
   form: FormBody | undefined,
@@ -38,13 +36,6 @@ function coerce(
     }
   }
   return out
-}
-
-function dateFor(row: CutoverRow, to: CoreState): CivilDate {
-  if (to === 'under_review') return row.completedDate ?? row.receivedDate
-  if (to === 'decided')
-    return row.decidedOn ?? row.issuedOn ?? row.completedDate ?? row.receivedDate
-  return row.issuedOn ?? row.decidedOn ?? row.receivedDate
 }
 
 async function addParties(
@@ -106,34 +97,6 @@ async function waiveAllLines(
   return true
 }
 
-async function carryState(
-  tx: Tx,
-  actor: Actor,
-  applicationId: string,
-  row: CutoverRow,
-  signal: AbortSignal,
-): Promise<boolean> {
-  const target = STEPS.indexOf(row.state)
-  for (const step of STEPS.slice(0, target + 1)) {
-    const app = await loadApplicationContext(tx, applicationId, signal)
-    if (app === null || !isTransitionAllowed(app.state, step, app.typeBody.workflow)) continue
-    const moved = await moveApplication(
-      tx,
-      actor,
-      {
-        applicationId,
-        ...requireTargetMove(step),
-        expectedRowVersion: app.rowVersion,
-        effectiveOn: dateFor(row, step),
-        cutover: true,
-      },
-      signal,
-    )
-    if (!moved.ok) return false
-  }
-  return true
-}
-
 async function carryRecord(
   tx: Tx,
   actor: Actor,
@@ -143,10 +106,8 @@ async function carryRecord(
   now: Date,
 ): Promise<string[] | null> {
   const app = await loadApplicationContext(tx, applicationId, signal)
-  if (app !== null && app.lifecycleKey !== null) {
-    return await carryLifecycleState(tx, actor, applicationId, row, signal, now)
-  }
-  return (await carryState(tx, actor, applicationId, row, signal)) ? null : ['state_not_carried']
+  if (app === null || app.lifecycleKey === null) return ['state_not_carried']
+  return await carryLifecycleState(tx, actor, applicationId, row, signal, now)
 }
 
 async function createRecord(

@@ -5,6 +5,7 @@ import { applyCondition, setConditionStatus } from '@/features/conditions/applic
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { staffActor } from '@/test/parcels'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 
 const signal = new AbortController().signal
 let handle: TestDb
@@ -56,7 +57,10 @@ describe('who may change conditions', () => {
     const conditionId = await applied(app.applicationId)
     await handle.db
       .update(applications)
-      .set({ state: 'closed', stateCategory: 'closed_approved' })
+      .set({
+        state: 'closed',
+        stateCategory: 'closed_approved',
+      })
       .where(eq(applications.id, app.applicationId))
     expect(
       await applyCondition(

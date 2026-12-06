@@ -5,9 +5,9 @@ import {
   recordIssuedDecisionTx,
   recordStaffDecisionTx,
 } from '@/features/applications/staffDecision'
-import type { CoreState } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { boardOfApplication } from '@/features/boards/boardOf'
+import type { SeedTarget } from '@/features/demo/seedTarget'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -16,7 +16,7 @@ const DEMO_DENIAL_REASON = 'The plans do not meet the side setback in the zoning
 export async function recordSeedDecision(
   tx: Tx,
   actor: Actor,
-  move: { applicationId: string; to: CoreState; on: CivilDate },
+  move: { applicationId: string; to: SeedTarget; on: CivilDate },
   deps: { store: ObjectStore; signal: AbortSignal },
 ): Promise<void> {
   if (move.to === 'issued') {

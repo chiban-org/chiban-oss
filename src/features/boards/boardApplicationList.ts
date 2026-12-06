@@ -1,7 +1,7 @@
-import { CORE_STATES } from '@/features/applications/states'
 import type { BoardFilters, BoardSortKey } from '@/features/boards/boardListParams'
 import type { BoardApplicationLine } from '@/features/boards/boardsView'
 import type { SortState } from '@/features/dataTable/sort'
+import { STATE_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import { DUE_FILTERS, type DueFilter } from '@/features/queue/queueParams'
 import { type SortValue, sortRanked } from '@/lib/sortRanked'
 import { addDays, type CivilDate } from '@/types/civilDate'
@@ -48,7 +48,7 @@ function sortValue(line: BoardApplicationLine, key: BoardSortKey): SortValue {
     case 'application':
       return line.number
     case 'status':
-      return CORE_STATES.indexOf(line.state)
+      return STATE_CATEGORIES.indexOf(line.status.category)
     case 'filed':
       return line.filedOn
     case 'meeting':

@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { arrangeBoardLines, boardFacets } from '@/features/boards/boardApplicationList'
 import type { BoardSortKey } from '@/features/boards/boardListParams'
 import type { BoardApplicationLine } from '@/features/boards/boardsView'
-import { coreStatusOf } from '@/features/lifecycle/caseStatus'
+import type { ApplicationStatus } from '@/features/lifecycle/caseStatus'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
 
 const TODAY = '2027-03-02' as CivilDate
+
+function statusIn(category: StateCategory): ApplicationStatus {
+  return { label: category, portalLabel: category, category, terminal: false, core: null }
+}
 
 function line(id: string, patch: Partial<BoardApplicationLine> = {}): BoardApplicationLine {
   return {
@@ -18,7 +23,7 @@ function line(id: string, patch: Partial<BoardApplicationLine> = {}): BoardAppli
     deadlineText: null,
     typeKey: 'site_plan',
     state: 'submitted',
-    status: coreStatusOf('submitted'),
+    status: statusIn('intake'),
     filedOn: null,
     meetingOn: null,
     deadlineOn: null,
@@ -33,6 +38,7 @@ const lines = [
     meetingOn: '2027-03-20',
     deadlineOn: '2027-03-05',
     state: 'under_review',
+    status: statusIn('open'),
   }),
   line('PB-1', {
     filedOn: '2027-01-05',
@@ -41,7 +47,12 @@ const lines = [
     typeKey: 'subdivision',
     typeLabel: 'Subdivision',
   }),
-  line('PB-2', { filedOn: null, meetingOn: '2027-03-10', state: 'decided' }),
+  line('PB-2', {
+    filedOn: null,
+    meetingOn: '2027-03-10',
+    state: 'decided',
+    status: statusIn('decided'),
+  }),
   line('PB-4', { filedOn: '2027-02-10', deadlineOn: '2027-04-30' }),
 ]
 const ids = (items: BoardApplicationLine[]) => items.map((l) => l.id)

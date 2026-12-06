@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { env } from '@/config/env'
 import { notificationOutbox, projectParties, users } from '@/db/schema'
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
-import { transitionApplication } from '@/features/applications/transition'
 import { createMemoryTransport, type MemoryMailTransport } from '@/features/mail/memoryTransport'
 import type { MailMessage, MailTransport } from '@/features/mail/transport'
 import { queueNotification } from '@/features/notifications/queue'
@@ -15,6 +14,7 @@ import { makeNotificationsSendJob } from '@/jobs/notificationsSend'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { appTypeBody } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { moveByTarget } from '@/test/moveByTarget'
 import { err } from '@/types/result'
 
 const signal = new AbortController().signal
@@ -80,7 +80,7 @@ describe('notification outbox', () => {
   it('denial queues application_denied', async () => {
     const app = await makeApplication(handle.db, world, { state: 'under_review' })
     const moved = await handle.db.transaction((tx) =>
-      transitionApplication(
+      moveByTarget(
         tx,
         world.staff,
         { applicationId: app.applicationId, to: 'denied', expectedRowVersion: 1 },

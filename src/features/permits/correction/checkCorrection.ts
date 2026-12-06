@@ -39,7 +39,7 @@ export async function checkCorrection(
   if (!(await mayCorrectPermits(db, actor, draft.applicationId, signal))) return err('forbidden')
   const app = await loadApplicationContext(db, draft.applicationId, signal)
   if (app === null) return err('not_found')
-  if (!isCorrectablePermit(app)) return err('not_correctable')
+  if (!(await isCorrectablePermit(db, app))) return err('not_correctable')
   const assessed = await assessCorrection(db, app, draft.values, signal)
   const parties = await activeParties(db, app.projectId)
   const plan = planContractor(parties, draft.contractor)

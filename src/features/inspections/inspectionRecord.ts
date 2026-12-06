@@ -140,7 +140,9 @@ export async function loadInspectionRecord(
         : todayInTimeZone(zone, inspection.resultRecordedAt),
     preferredDate: inspection.preferredDate as CivilDate | null,
     permitClosed:
-      inspection.isFinal && inspection.status === 'passed' && view.applicationState === 'closed',
+      inspection.isFinal &&
+      inspection.status === 'passed' &&
+      view.applicationCategory === 'closed_approved',
     mayRecord: view.mayRecord,
     maySchedule,
     suspended: view.suspended,

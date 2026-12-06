@@ -3,10 +3,10 @@ import type { Db } from '@/db/client'
 import { users } from '@/db/schema'
 import type { LicenseResult } from '@/db/schema/licenseChecks'
 import { loadApplicationContext } from '@/features/applications/context'
-import { isTerminalState } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { mayActOnClassification } from '@/features/authz/classificationScope'
 import { defaultLicenseType } from '@/features/licenseChecks/packLicenses'
+import { isTerminalCategory } from '@/features/lifecycle/runner/categories'
 import { hasFullRecordAccess } from '@/features/projects/access'
 import { townTimeZone } from '@/features/town/timeZone'
 import { formatInstant } from '@/lib/formatDate'
@@ -79,6 +79,6 @@ export async function loadLicenseCheckPanel(
     enteredNumber: applicationLicenseNumber(app.values),
     defaultType: defaultLicenseType(app.typeBody.key) ?? '',
     latest,
-    canRecord: issues && !isTerminalState(app.state),
+    canRecord: issues && !isTerminalCategory(app.stateCategory),
   }
 }

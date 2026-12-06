@@ -3,13 +3,13 @@ import type { DbOrTx, Tx } from '@/db/client'
 import { applications, projects, reviewAssignments } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { loadApplicationContext } from '@/features/applications/context'
-import { isTerminalState } from '@/features/applications/states'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { boardMembersOf } from '@/features/boards/packetSend'
 import { activeBoards, type BoardRow, boardForKind } from '@/features/boards/townBoards'
+import { isTerminalCategory } from '@/features/lifecycle/runner/categories'
 import { queueNotification } from '@/features/notifications/queue'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -45,12 +45,12 @@ async function lockOpenApplication(
   applicationId: string,
 ): Promise<Result<void, 'not_found' | 'application_closed'>> {
   const [app] = await tx
-    .select({ state: applications.state })
+    .select({ stateCategory: applications.stateCategory })
     .from(applications)
     .where(eq(applications.id, applicationId))
     .for('update')
   if (app === undefined) return err('not_found')
-  return isTerminalState(app.state) ? err('application_closed') : ok(undefined)
+  return isTerminalCategory(app.stateCategory) ? err('application_closed') : ok(undefined)
 }
 
 async function insertBoardAssignment(
@@ -145,11 +145,11 @@ export async function assignBoardForComment(
   const allowed = await requireCapability(db, actor.userId, 'review.assign', signal)
   if (!allowed.ok) return err('forbidden')
   const [app] = await db
-    .select({ state: applications.state })
+    .select({ stateCategory: applications.stateCategory })
     .from(applications)
     .where(eq(applications.id, input.applicationId))
   if (app === undefined) return err('not_found')
-  if (isTerminalState(app.state)) return err('application_closed')
+  if (isTerminalCategory(app.stateCategory)) return err('application_closed')
   const board = (await assignableBoards(db, input.applicationId, signal)).find(
     (b) => b.id === input.boardId,
   )

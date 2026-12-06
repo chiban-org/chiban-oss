@@ -19,6 +19,7 @@ import {
 import { makeTestDb, type TestDb } from '@/test/db'
 import { publishSubdivisionType, SUBDIVISION_TYPE } from '@/test/maineSubdivisionFixtures'
 import { issueListWithRecipients, recipient } from '@/test/noticeFixtures'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 import { err } from '@/types/result'
 
 const signal = new AbortController().signal
@@ -145,7 +146,7 @@ describe('recordDetermination', () => {
   it('refuses a closed application', async () => {
     await handle.db
       .update(applications)
-      .set({ state: 'withdrawn' })
+      .set({ state: 'withdrawn', stateCategory: categoryOfStateKey('withdrawn') })
       .where(eq(applications.id, appId))
     expect(
       await recordDetermination(handle.db, world.staff, des(appId, 'within_500ft'), signal),

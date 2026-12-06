@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
 import { applications, hearings } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
-import { loadApplicationContext } from '@/features/applications/context'
+import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { setSubstep } from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
@@ -29,6 +29,7 @@ import { holdsHearingAuthority } from '@/features/hearings/hearingAuthority'
 import { heldOnDateError } from '@/features/hearings/heldOnDate'
 import { lockHearingAfterApplication } from '@/features/hearings/lockHearing'
 import { openZbaHearing } from '@/features/hearings/openHearing'
+import { isFiledIntake } from '@/features/lifecycle/applicationStanding'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { deriveNoticeItems } from '@/features/notices/deriveItems'
@@ -69,15 +70,15 @@ async function bringToHearing(
   tx: Tx,
   actor: Actor,
   input: { applicationId: string; meetingId: string; kind: HearingKind; hearingId: string },
-  state: string,
+  app: Pick<ApplicationContext, 'stateKey' | 'stateCategory'>,
   step: BoardAcceptanceStep | null,
   signal: AbortSignal,
   now: Date,
 ): Promise<Result<void, ScheduleError>> {
-  if (state === 'under_review') {
+  if (app.stateCategory === 'open') {
     return input.kind === 'submission_and_hearing' ? err('invalid_state') : ok(undefined)
   }
-  if (state !== 'submitted' || step === 'staff') return err('invalid_state')
+  if (!isFiledIntake(app) || step === 'staff') return err('invalid_state')
   if (step !== 'board_vote') return await openZbaHearing(tx, actor, input, signal, now)
   if (input.kind !== 'submission_and_hearing') return err('invalid_state')
   const set = await setAcceptanceMeetingTx(tx, actor, input, signal)
@@ -135,7 +136,7 @@ export async function scheduleHearing(
       tx,
       actor,
       { ...input, hearingId },
-      app.state,
+      app,
       boardAcceptanceStep(app),
       signal,
       now,
@@ -257,7 +258,7 @@ export async function markHearingHeld(
     if (hearing.kind !== 'rehearing') {
       await markHearingScheduledClocksMet(tx, hearing.applicationId, input.heldOn, signal)
     }
-    if (app?.state === 'under_review') {
+    if (app?.stateCategory === 'open') {
       await startClocksWhenPackUses(tx, hearing.applicationId, 'hearing_held', input.heldOn, signal)
     }
     await writeAudit(

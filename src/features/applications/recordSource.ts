@@ -10,6 +10,7 @@ import { expiryDates } from '@/features/applications/expiryDates'
 import { stateLabel } from '@/features/applications/stateLabel'
 import { type CoreState, coreEquivalentOf } from '@/features/applications/states'
 import { getVersion } from '@/features/config/store'
+import { isSuspendedApplication } from '@/features/lifecycle/applicationStanding'
 import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import { type LatestDecision, latestDecisions } from '@/features/parcels/boardOutcomes'
 import {
@@ -123,7 +124,9 @@ export async function summarizeApplications(
     const title = body?.label ?? row.applicationTypeKey
     const decision = decisions.get(row.id)
     const openAs = applicationOpenGroup({
-      state,
+      state: row.state,
+      stateCategory: row.stateCategory,
+      suspended: await isSuspendedApplication(db, row.id, row.stateCategory),
       board: boardKindOf(body?.classification) !== null || decision !== undefined,
       approved: decision !== undefined && APPROVING_OUTCOMES.includes(decision.outcome),
     })

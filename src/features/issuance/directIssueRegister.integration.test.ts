@@ -157,8 +157,9 @@ describe('a permit approved and then issued', () => {
       },
       store,
       signal,
+      NOW,
     )
-    expect(decided.ok).toBe(true)
+    expect(decided).toMatchObject({ ok: true })
     await issued(applicationId)
     const register = await registerOf(applicationId)
     expect(register.nodes).toEqual([

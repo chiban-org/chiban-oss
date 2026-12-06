@@ -3,13 +3,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, clocks } from '@/db/schema'
 import { recordAppeal, resolveAppeal } from '@/features/appeals/appeals'
 import { isSuspended } from '@/features/appeals/suspension'
-import { transitionApplication } from '@/features/applications/transition'
 import { startClocksFor } from '@/features/clocks/startClocks'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { loadPack } from '@/features/packs/loadPack'
 import { getParcelHistory } from '@/features/parcels/parcelHistory'
 import { clocksDailyJob } from '@/jobs/clocksDaily'
 import { runJob } from '@/jobs/defineJob'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
+import { BOARD_FIXTURE_NOW } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -169,16 +170,18 @@ describe('resolveAppeal', () => {
     await appeal(app.applicationId)
     const row = await appRow(app.applicationId)
     const r = await handle.db.transaction((tx) =>
-      transitionApplication(
+      moveApplication(
         tx,
         world.staff,
         {
           applicationId: app.applicationId,
-          to: 'closed',
+          purpose: 'close',
+          coreTarget: 'closed',
           expectedRowVersion: row?.rowVersion ?? 0,
-          onDate: d('2027-06-01'),
+          effectiveOn: d('2027-06-01'),
         },
         signal,
+        BOARD_FIXTURE_NOW,
       ),
     )
     expect(r).toMatchObject({

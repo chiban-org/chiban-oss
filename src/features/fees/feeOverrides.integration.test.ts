@@ -6,6 +6,7 @@ import { setActivePackForTest } from '@/features/packs/registry'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { XX_FOLLOW_UPS } from '@/test/packs/xx/followUps'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 
 const signal = new AbortController().signal
 let handle: TestDb
@@ -87,7 +88,7 @@ describe('fee overrides', () => {
     await createFeeOverride(handle.db, world.staff, waive(app.applicationId), signal)
     await handle.db
       .update(applications)
-      .set({ state: 'withdrawn' })
+      .set({ state: 'withdrawn', stateCategory: categoryOfStateKey('withdrawn') })
       .where(eq(applications.id, app.applicationId))
     expect((await listFeeOverrides(handle.db, signal)).map((r) => r.status)).toEqual(['expired'])
   })

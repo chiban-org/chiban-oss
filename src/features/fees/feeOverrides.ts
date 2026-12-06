@@ -2,14 +2,15 @@ import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
 import type { Db, DbOrTx } from '@/db/client'
 import { applications, feeOverrides } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
-import { TERMINAL_STATES } from '@/features/applications/states'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { getVersion } from '@/features/config/store'
 import type { FeeScheduleBody } from '@/features/fees/feeSchema'
 import { overCompletionCap } from '@/features/fees/restrictionFeeLines'
+import { isTerminalCategory } from '@/features/lifecycle/runner/categories'
 import { activePack } from '@/features/packs/registry'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { OverrideStatus } from '@/features/parcels/aliasOverrides'
 import { err, ok, type Result } from '@/types/result'
 
@@ -104,11 +105,11 @@ export async function createFeeOverride(
 
 function statusOf(
   row: typeof feeOverrides.$inferSelect,
-  state: string,
+  stateCategory: StateCategory,
   scheduleCodes: ReadonlyMap<string, string>,
 ): OverrideStatus {
   if (row.supersededBy !== null) return 'superseded'
-  if ((TERMINAL_STATES as readonly string[]).includes(state)) return 'expired'
+  if (isTerminalCategory(stateCategory)) return 'expired'
   if (!scheduleCodes.has(row.feeCode)) return 'no_match'
   return 'applied'
 }
@@ -118,7 +119,7 @@ export async function listFeeOverrides(db: DbOrTx, signal: AbortSignal): Promise
   const rows = await db
     .select({
       o: feeOverrides,
-      state: applications.state,
+      stateCategory: applications.stateCategory,
       pins: applications.configPins,
       number: applications.number,
     })
@@ -127,7 +128,7 @@ export async function listFeeOverrides(db: DbOrTx, signal: AbortSignal): Promise
     .orderBy(desc(feeOverrides.createdAt))
   const labelsByVersion = new Map<string, Map<string, string>>()
   const out: FeeOverrideRow[] = []
-  for (const { o, state, pins, number } of rows) {
+  for (const { o, stateCategory, pins, number } of rows) {
     const versionId = (pins as { feeSchedule: string }).feeSchedule
     let labels = labelsByVersion.get(versionId)
     if (labels === undefined) {
@@ -141,7 +142,7 @@ export async function listFeeOverrides(db: DbOrTx, signal: AbortSignal): Promise
       ...o,
       applicationNumber: number,
       feeLabel: labels.get(o.feeCode) ?? o.feeCode,
-      status: statusOf(o, state, labels),
+      status: statusOf(o, stateCategory, labels),
     })
   }
   return out

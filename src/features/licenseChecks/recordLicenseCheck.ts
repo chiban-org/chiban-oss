@@ -4,11 +4,11 @@ import { applicationConditions, applications, licenseChecks } from '@/db/schema'
 import type { LicenseResult } from '@/db/schema/licenseChecks'
 import { transactionResult } from '@/db/transactionResult'
 import { loadApplicationContext } from '@/features/applications/context'
-import { isTerminalState } from '@/features/applications/states'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { mayActOnApplication } from '@/features/authz/classificationScope'
 import { licenseLookupUrl } from '@/features/licenseChecks/packLicenses'
+import { isTerminalCategory } from '@/features/lifecycle/runner/categories'
 import { hasFullRecordAccess } from '@/features/projects/access'
 import { err, ok, type Result } from '@/types/result'
 import {
@@ -93,12 +93,12 @@ export async function recordLicenseCheck(
   }
   return await transactionResult(db, async (tx) => {
     const [locked] = await tx
-      .select({ state: applications.state })
+      .select({ stateCategory: applications.stateCategory })
       .from(applications)
       .where(eq(applications.id, input.applicationId))
       .for('update')
     if (locked === undefined) return err('not_found')
-    if (isTerminalState(locked.state)) return err('application_closed')
+    if (isTerminalCategory(locked.stateCategory)) return err('application_closed')
     const [row] = await tx
       .insert(licenseChecks)
       .values({

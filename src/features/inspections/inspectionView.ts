@@ -20,6 +20,8 @@ import { type ClosingCopy, closingCopy } from '@/features/inspections/closingCop
 import { inspectionName } from '@/features/inspections/inspectorFocus'
 import { inspectionTypeLabel, loadSiteInfo } from '@/features/inspections/siteInfo'
 import { inspectionVisibleTo, recordsInspection } from '@/features/inspections/visibility'
+import { isSuspendedApplication } from '@/features/lifecycle/applicationStanding'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { townToday } from '@/features/town/today'
 import { err, ok, type Result } from '@/types/result'
 
@@ -36,7 +38,7 @@ export interface InspectionView {
   typeLabel: string
   name: string
   inspectorName: string | null
-  applicationState: string
+  applicationCategory: StateCategory
   closing: ClosingCopy | null
   today: string
   applicationNumber: string
@@ -139,13 +141,13 @@ export async function loadInspectionView(
   if (site === null || version === null || app === null) return err('not_found')
   const checklist = version.body as ChecklistBody
   const mayRecord = holdsRecord && recordsInspection(actor, inspection.inspectorUserId)
-  const suspended = app.state === 'suspended' || appealed
+  const suspended = (await isSuspendedApplication(db, app.id, app.stateCategory)) || appealed
   return ok({
     inspection,
     typeLabel: inspectionTypeLabel(inspection.inspectionType),
     name: inspectionName(inspection),
     inspectorName,
-    applicationState: app.state,
+    applicationCategory: app.stateCategory,
     closing: closingCopy(
       inspection.isFinal,
       app.typeBody.workflow.closesOn,

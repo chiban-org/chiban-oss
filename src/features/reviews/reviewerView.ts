@@ -11,10 +11,10 @@ import {
 } from '@/db/schema'
 import { hasFullRecordAccess, isReviewer } from '@/features/access/roles'
 import { loadApplicationContext } from '@/features/applications/context'
-import { isTerminalState } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { listDocuments } from '@/features/documents/listDocuments'
 import type { DocumentListRow } from '@/features/documents/types'
+import { isTerminalCategory } from '@/features/lifecycle/runner/categories'
 import { displayIdsFor } from '@/features/parcels/displayId'
 
 export interface AssignmentView {
@@ -58,7 +58,7 @@ export async function getAssignmentView(
       projectTitle: projects.title,
       parcelId: projects.parcelId,
       commentDue: trcRoutings.commentDue,
-      applicationState: applications.state,
+      applicationCategory: applications.stateCategory,
     })
     .from(reviewAssignments)
     .innerJoin(applications, eq(applications.id, reviewAssignments.applicationId))
@@ -85,10 +85,10 @@ export async function getAssignmentView(
   )
   const context = await loadApplicationContext(db, row.applicationId, signal)
   const display = await displayIdsFor(db, [row.parcelId])
-  const { applicationState, ...fields } = row
+  const { applicationCategory, ...fields } = row
   return {
     ...fields,
-    applicationClosed: isTerminalState(applicationState),
+    applicationClosed: isTerminalCategory(applicationCategory),
     typeLabel: context?.typeBody.label ?? '',
     parcelDisplayId: display.get(row.parcelId) ?? null,
     comments,

@@ -3,7 +3,6 @@ import { ME_CLASSIFICATIONS } from '@packs/me/classifications'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, clocks } from '@/db/schema'
-import { transitionApplication } from '@/features/applications/transition'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { setActivePackForTest } from '@/features/packs/registry'
 import {
@@ -15,6 +14,7 @@ import {
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { moveByTarget } from '@/test/moveByTarget'
 import { signedOffReview } from '@/test/reviewFixtures'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -33,17 +33,16 @@ function maineRule(): ClockRule {
   return rule
 }
 
-function consequenceWith(satisfiedBy: SatisfiedBy): OperationOfLawConsequence {
-  const { consequence } = maineRule()
-  if (consequence.kind !== 'by_operation_of_law') throw new TypeError(KEY)
-  return { ...consequence, satisfiedBy }
+const SATISFYING_EVENTS: Record<SatisfiedBy, string[]> = {
+  decision: ['decided', 'issued'],
+  decision_notice: ['decision_notice_sent'],
 }
 
 function maineWithVersions(...satisfiedBy: SatisfiedBy[]): StatePack {
   const versions: ClockRule[] = satisfiedBy.map((each, i) => ({
     ...maineRule(),
     version: i + 1,
-    consequence: consequenceWith(each),
+    satisfiedBy: SATISFYING_EVENTS[each],
   }))
   const rules = [...ME_PACK.manifest.rules.filter((r) => r.key !== KEY), ...versions]
   return { ...ME_PACK, manifest: PackManifestSchema.parse({ ...ME_PACK.manifest, rules }) }
@@ -96,7 +95,7 @@ async function decide(applicationId: string) {
     .from(applications)
     .where(eq(applications.id, applicationId))
   const moved = await handle.db.transaction((tx) =>
-    transitionApplication(
+    moveByTarget(
       tx,
       world.staff,
       {
@@ -106,10 +105,9 @@ async function decide(applicationId: string) {
         onDate: '2027-03-10' as CivilDate,
       },
       signal,
-      NOW,
     ),
   )
-  expect(moved.ok).toBe(true)
+  expect(moved).toMatchObject({ ok: true })
 }
 
 async function decisionClock(applicationId: string) {

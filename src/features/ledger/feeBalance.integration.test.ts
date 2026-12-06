@@ -1,7 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, feeAssessments } from '@/db/schema'
-import { transitionApplication } from '@/features/applications/transition'
 import type { FeeComputation } from '@/features/fees/computeFees'
 import { overrideAdministrativeGate } from '@/features/gates/overrides'
 import { feeBalance } from '@/features/ledger/feeBalance'
@@ -13,6 +12,7 @@ import {
   submittedTrade,
   type TradeFixture,
 } from '@/test/ledgerFixtures'
+import { moveByTarget } from '@/test/moveByTarget'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -54,7 +54,7 @@ async function issue() {
     .from(applications)
     .where(eq(applications.id, trade.applicationId))
   return await handle.db.transaction((tx) =>
-    transitionApplication(
+    moveByTarget(
       tx,
       trade.world.staff,
       {

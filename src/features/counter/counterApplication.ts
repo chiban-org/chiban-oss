@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, ne } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { applications, licenseChecks, parcels, projects } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
@@ -39,7 +39,8 @@ export async function retryableApplication(
     .where(
       and(
         eq(applications.id, applicationId),
-        eq(applications.state, 'submitted'),
+        eq(applications.stateCategory, 'intake'),
+        ne(applications.state, 'draft'),
         eq(applications.applicationTypeKey, input.applicationTypeKey),
         eq(projects.parcelId, input.parcelId),
       ),

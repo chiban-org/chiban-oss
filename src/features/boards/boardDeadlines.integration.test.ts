@@ -14,6 +14,7 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import { decidedZba } from '@/test/hearingFixtures'
 import { issueListWithRecipients, recipient } from '@/test/noticeFixtures'
 import { makeTestStore } from '@/test/objectStore'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 
 const signal = new AbortController().signal
 let handle: TestDb
@@ -72,7 +73,10 @@ describe('board list deadlines', () => {
     const decided = await decidedZba(handle.db, world, store, { documents: false })
     await handle.db
       .update(applications)
-      .set({ state: 'denied', stateCategory: 'closed_denied' })
+      .set({
+        state: 'denied',
+        stateCategory: 'closed_denied',
+      })
       .where(eq(applications.id, decided.applicationId))
     const now = new Date('2027-04-26T16:00:00Z')
     expect(await boardLine(decided.applicationId, now)).toMatchObject({

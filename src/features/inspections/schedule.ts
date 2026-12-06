@@ -4,12 +4,12 @@ import type { Db, Tx } from '@/db/client'
 import { applications, inspections, users } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { isProjectParty } from '@/features/access/queries'
-import { isSuspended } from '@/features/appeals/suspension'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { mayActOnInspection, userMayActOnInspection } from '@/features/authz/classificationScope'
 import { bookingFor } from '@/features/inspections/booking'
 import { lockInspectionAfterApplication } from '@/features/inspections/lockInspection'
+import { bookingRefusal } from '@/features/inspections/permitSuspension'
 import { announceCancel, queueBookingNotices } from '@/features/inspections/scheduleNotices'
 import {
   bookingConflict,
@@ -49,13 +49,12 @@ async function bookInTransaction(
 ): Promise<Result<{ calendarSequence: number; pushIds: string[] }, ScheduleError>> {
   const found = await lockInspectionAfterApplication(tx, input.inspectionId)
   if (found === null) return err('not_found')
-  const { inspection: locked, appState } = found
+  const { inspection: locked, app } = found
   if (locked.rowVersion !== input.expectedRowVersion) return err('stale_version')
   if (locked.status !== 'requested' && locked.status !== 'scheduled') return err('not_schedulable')
-  if (appState === 'suspended' || (await isSuspended(tx, locked.applicationId, signal))) {
-    return err('permit_suspended')
-  }
-  if (appState !== 'issued') return err('not_schedulable')
+  if (app === null) return err('not_schedulable')
+  const refusal = await bookingRefusal(tx, locked.applicationId, app.stateCategory, signal)
+  if (refusal !== null) return err(refusal)
   await tx
     .select({ id: users.id })
     .from(users)

@@ -131,7 +131,7 @@ async function prepare(
     .for('update')
   const app = await loadApplicationContext(tx, input.applicationId, signal)
   if (app === null) return err('not_found')
-  if (!isCorrectablePermit(app)) return err('not_correctable')
+  if (!(await isCorrectablePermit(tx, app))) return err('not_correctable')
   const assessed = await assessCorrection(tx, app, input.values, signal)
   if (!assessed.ok) return assessed
   if (assessed.value.review.length > 0) return err({ review: assessed.value.review })

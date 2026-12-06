@@ -10,6 +10,7 @@ import type { ClockRule } from '@/features/packs/schema'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -133,7 +134,7 @@ describe('listClockAdjustments', () => {
     const { app } = await adjusted()
     await handle.db
       .update(applications)
-      .set({ state: 'closed' })
+      .set({ state: 'closed', stateCategory: categoryOfStateKey('closed') })
       .where(eq(applications.id, app.applicationId))
     await handle.db.transaction((tx) => stopRunningClocks(tx, app.applicationId, signal))
     expect((await listClockAdjustments(handle.db, signal)).map((r) => r.status)).toEqual([

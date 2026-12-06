@@ -10,6 +10,7 @@ import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
 import { resolveClockLength } from '@/features/clocks/startClocks'
 import { assessFees } from '@/features/fees/assess'
 import { feeBalance } from '@/features/ledger/feeBalance'
+import { isIssuedApplication } from '@/features/lifecycle/applicationStanding'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { addMonthsClamped, type CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -44,7 +45,9 @@ export async function renewPermit(
       .where(eq(applications.id, input.applicationId))
       .for('update')
     const app = await loadApplicationContext(tx, input.applicationId, signal)
-    if (app?.state !== 'issued') return err('not_issued')
+    if (app === null || !(await isIssuedApplication(tx, app.id, app.stateCategory))) {
+      return err('not_issued')
+    }
     const [clock] = await tx
       .select()
       .from(clocks)

@@ -19,6 +19,10 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { applicationParcelIds, holdSuspends } from '@/features/enforcement/holdReads'
+import {
+  isIssuedApplication,
+  isSuspendedApplication,
+} from '@/features/lifecycle/applicationStanding'
 import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -59,11 +63,11 @@ async function suspendedElsewhere(db: DbOrTx, app: ApplicationContext, signal: A
 
 async function suspendableUnderHold(
   db: DbOrTx,
-  row: { id: string; state: string },
+  row: { id: string; suspended: boolean },
   actedHere: boolean,
   signal: AbortSignal,
 ): Promise<boolean> {
-  if (row.state === 'issued') return true
+  if (!row.suspended) return true
   if (actedHere) return false
   const app = await loadApplicationContext(db, row.id, signal)
   return app !== null && (await suspendedElsewhere(db, app, signal))
@@ -80,12 +84,16 @@ export async function permitsOnHeldParcel(
     .from(applicationParcels)
     .where(eq(applicationParcels.parcelId, hold.parcelId))
   const rows = await db
-    .select({ id: applications.id, number: applications.number, state: applications.state })
+    .select({
+      id: applications.id,
+      number: applications.number,
+      stateCategory: applications.stateCategory,
+    })
     .from(applications)
     .innerJoin(projects, eq(projects.id, applications.projectId))
     .where(
       and(
-        inArray(applications.state, ['issued', 'suspended']),
+        eq(applications.stateCategory, 'active'),
         or(eq(projects.parcelId, hold.parcelId), inArray(applications.id, extra)),
       ),
     )
@@ -98,12 +106,13 @@ export async function permitsOnHeldParcel(
   for (const r of rows) {
     const acted = actions.find((a) => a.applicationId === r.id && a.reinstatedOn === null)
     const actedHere = acted?.action === 'suspended'
+    const suspended = await isSuspendedApplication(db, r.id, r.stateCategory)
     permits.push({
       applicationId: r.id,
       number: r.number,
-      state: r.state === 'suspended' ? 'suspended' : 'issued',
+      state: suspended ? 'suspended' : 'issued',
       action: actedHere ? 'suspended' : null,
-      suspendable: await suspendableUnderHold(db, r, actedHere, signal),
+      suspendable: await suspendableUnderHold(db, { id: r.id, suspended }, actedHere, signal),
     })
   }
   return permits
@@ -165,8 +174,10 @@ async function checkPermit(
   if (!(await applicationParcelIds(tx, app.id)).includes(hold.parcelId)) return err('not_on_parcel')
   const returned = await lastReturnToIssued(tx, app)
   if (returned !== null && input.actedOn < returned) return err('before_reinstatement')
-  if (app.state === 'issued') return ok({ rowVersion: app.rowVersion, move: true })
-  if (app.state !== 'suspended') return err('not_issued')
+  if (await isIssuedApplication(tx, app.id, app.stateCategory)) {
+    return ok({ rowVersion: app.rowVersion, move: true })
+  }
+  if (!(await isSuspendedApplication(tx, app.id, app.stateCategory))) return err('not_issued')
   return await suspendedPermitCheck(tx, input, app, revoking, signal)
 }
 
@@ -178,7 +189,9 @@ async function movePermit(
   signal: AbortSignal,
 ): Promise<Result<void, HoldPermitError>> {
   const current = await loadApplicationContext(tx, input.applicationId, signal)
-  const revokePurpose = current?.state === 'suspended' ? 'close' : 'revoke'
+  const suspended =
+    current !== null && (await isSuspendedApplication(tx, current.id, current.stateCategory))
+  const revokePurpose = suspended ? 'close' : 'revoke'
   const moved = await moveApplication(
     tx,
     actor,

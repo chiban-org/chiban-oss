@@ -2,7 +2,6 @@ import { and, desc, eq, inArray } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
 import { applications, certificatesOfOccupancy, inspections, users } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
-import { isSuspended } from '@/features/appeals/suspension'
 import { loadApplicationContext } from '@/features/applications/context'
 import { nextNumber } from '@/features/applications/createApplication'
 import { writeAudit } from '@/features/audit/writeAudit'
@@ -12,6 +11,8 @@ import { buildCertificatePdf } from '@/features/certificates/certificatePdf'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { permitIsSuspended } from '@/features/inspections/permitSuspension'
+import { isIssuedApplication } from '@/features/lifecycle/applicationStanding'
 import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -76,10 +77,10 @@ async function check(
   const app = await loadApplicationContext(tx, input.applicationId, signal)
   if (app === null) return err('not_found')
   if (app.typeBody.workflow.closesOn !== 'certificate_of_occupancy') return err('not_a_co_type')
-  if (app.state === 'suspended' || (await isSuspended(tx, app.id, signal))) {
+  if (await permitIsSuspended(tx, app.id, app.stateCategory, signal)) {
     return err('permit_suspended')
   }
-  if (app.state !== 'issued') return err('not_issued')
+  if (!(await isIssuedApplication(tx, app.id, app.stateCategory))) return err('not_issued')
   if (app.rowVersion !== input.expectedRowVersion) return err('stale_version')
   const final = await latestDecidedFinal(tx, app.id)
   if (final?.status !== 'passed') return err('final_not_passed')

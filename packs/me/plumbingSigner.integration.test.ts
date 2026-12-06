@@ -74,7 +74,7 @@ async function publishType(
     classification,
     bindings: ME_CLASSIFICATIONS.find((c) => c.key === classification)?.mandatoryRuleKeys ?? [],
     templateKeys: templates,
-    workflow: { ...body.workflow, allowsDirectIssue: true },
+    workflow: { ...body.workflow, switches: { 'me.direct_issue': true }, allowsDirectIssue: true },
   })
 }
 

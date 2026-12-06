@@ -20,6 +20,10 @@ import {
 } from '@/features/authz/classificationScope'
 import { effectiveBindings } from '@/features/config/bindings'
 import { holdActedOnOrAfter, holdSuspends, holdsEnabled } from '@/features/enforcement/holdReads'
+import {
+  isIssuedApplication,
+  isSuspendedApplication,
+} from '@/features/lifecycle/applicationStanding'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
@@ -66,12 +70,12 @@ type FilingError = 'not_issued' | 'before_reinstatement' | 'filed_during_hold'
 
 export async function acceptsIssuanceAppeal(
   tx: DbOrTx,
-  app: Pick<ApplicationContext, 'id' | 'state'>,
+  app: Pick<ApplicationContext, 'id' | 'stateCategory'>,
   signal: AbortSignal,
 ): Promise<boolean> {
-  if (app.state === 'issued') return true
+  if (await isIssuedApplication(tx, app.id, app.stateCategory)) return true
   return (
-    app.state === 'suspended' &&
+    (await isSuspendedApplication(tx, app.id, app.stateCategory)) &&
     (await holdSuspends(tx, app.id, signal)) &&
     !(await appealOpen(tx, app.id, signal))
   )
@@ -93,7 +97,7 @@ async function filingTarget(
   const app = await loadApplicationContext(tx, input.applicationId, signal)
   if (app === null) return err('not_issued')
   if (!(await acceptsIssuanceAppeal(tx, app, signal))) return err('not_issued')
-  const held = app.state === 'suspended'
+  const held = await isSuspendedApplication(tx, app.id, app.stateCategory)
   const returned = holds ? await lastReturnToIssued(tx, app) : null
   if (returned !== null && input.filedOn < returned) {
     const during = await pastHoldCovered(tx, app.id, input.filedOn)
@@ -192,8 +196,16 @@ async function moveOnResolution(
   )
 }
 
-function revokesIssuedPin(app: ApplicationContext, outcome: string): boolean {
-  return app.lifecycleKey !== null && app.state === 'issued' && outcome === 'permit_revoked'
+async function revokesIssuedPin(
+  tx: DbOrTx,
+  app: ApplicationContext,
+  outcome: string,
+): Promise<boolean> {
+  return (
+    app.lifecycleKey !== null &&
+    outcome === 'permit_revoked' &&
+    (await isIssuedApplication(tx, app.id, app.stateCategory))
+  )
 }
 
 export async function resolveAppeal(
@@ -228,7 +240,8 @@ export async function resolveAppeal(
       .update(appeals)
       .set({ resolvedOn: input.resolvedOn, outcome: input.outcome, resolvedBy: actor.userId })
       .where(eq(appeals.id, open.id))
-    if (app.state !== 'suspended' && !revokesIssuedPin(app, input.outcome)) return ok(undefined)
+    const suspended = await isSuspendedApplication(tx, app.id, app.stateCategory)
+    if (!suspended && !(await revokesIssuedPin(tx, app, input.outcome))) return ok(undefined)
     const to = input.outcome === 'permit_upheld' ? 'issued' : 'closed'
     const held = to === 'issued' && (await holdSuspends(tx, app.id, signal))
     if (!held) {

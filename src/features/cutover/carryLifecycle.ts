@@ -1,9 +1,11 @@
 import type { Tx } from '@/db/client'
-import type { CoreState } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { lifecyclePath } from '@/features/cutover/lifecyclePath'
 import type { CutoverRow } from '@/features/cutover/parseRows'
-import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
+import {
+  type ApplicationMoveRequest,
+  moveApplication,
+} from '@/features/lifecycle/kinds/applicationMoves'
 import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { caseTypeSettings } from '@/features/lifecycle/runner/caseSwitches'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
@@ -68,7 +70,7 @@ export async function carryLifecycleState(
       {
         applicationId,
         purpose: transition.purpose,
-        coreTarget: target as CoreState,
+        coreTarget: target as ApplicationMoveRequest['coreTarget'],
         expectedRowVersion: current.rowVersion,
         effectiveOn: dateIn(row, lifecycle, target),
         cutover: true,

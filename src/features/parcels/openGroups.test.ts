@@ -11,44 +11,52 @@ import {
 } from '@/features/parcels/openGroups'
 import { XX_PACK } from '@/test/packs/xx'
 
-const permit = { board: false, approved: false }
-const board = { board: true, approved: true }
+const permit = { board: false, approved: false, suspended: false }
+const board = { board: true, approved: true, suspended: false }
+const issued = { state: 'issued', stateCategory: 'active' as const }
+const decided = { state: 'decided', stateCategory: 'decided' as const }
 
 describe('what counts as open on a lot', () => {
   it('counts an issued permit as in force, not closed', () => {
-    expect(applicationOpenGroup({ state: 'issued', ...permit })).toBe('permit_in_force')
+    expect(applicationOpenGroup({ ...issued, ...permit })).toBe('permit_in_force')
     expect(isInForce('permit_in_force')).toBe(true)
   })
 
   it('counts a granted board application as in force once it is decided', () => {
-    expect(applicationOpenGroup({ state: 'decided', ...board })).toBe('board_in_force')
-    expect(applicationOpenGroup({ state: 'issued', ...board })).toBe('board_in_force')
+    expect(applicationOpenGroup({ ...decided, ...board })).toBe('board_in_force')
+    expect(applicationOpenGroup({ ...issued, ...board })).toBe('board_in_force')
   })
 
   it('keeps a decided board application without an approving decision in review', () => {
-    expect(applicationOpenGroup({ state: 'decided', board: true, approved: false })).toBe(
+    expect(
+      applicationOpenGroup({ ...decided, board: true, approved: false, suspended: false }),
+    ).toBe('board_review')
+  })
+
+  it('says a decided permit is approved and waiting to be issued', () => {
+    expect(applicationOpenGroup({ ...decided, ...permit })).toBe('permit_to_issue')
+  })
+
+  it('splits applications in review into permits and board applications', () => {
+    expect(applicationOpenGroup({ state: 'submitted', stateCategory: 'intake', ...permit })).toBe(
+      'permit_review',
+    )
+    expect(applicationOpenGroup({ state: 'under_review', stateCategory: 'open', ...board })).toBe(
       'board_review',
     )
   })
 
-  it('says a decided permit is approved and waiting to be issued', () => {
-    expect(applicationOpenGroup({ state: 'decided', ...permit })).toBe('permit_to_issue')
-  })
-
-  it('splits applications in review into permits and board applications', () => {
-    expect(applicationOpenGroup({ state: 'submitted', ...permit })).toBe('permit_review')
-    expect(applicationOpenGroup({ state: 'under_review', ...board })).toBe('board_review')
-  })
-
   it('keeps suspended permits and drafts open', () => {
-    expect(applicationOpenGroup({ state: 'suspended', ...permit })).toBe('permit_suspended')
-    expect(applicationOpenGroup({ state: 'draft', ...permit })).toBe('draft')
+    expect(applicationOpenGroup({ ...issued, ...permit, suspended: true })).toBe('permit_suspended')
+    expect(applicationOpenGroup({ state: 'draft', stateCategory: 'intake', ...permit })).toBe(
+      'draft',
+    )
     expect(isInForce('permit_suspended')).toBe(false)
   })
 
   it('treats ended applications as closed', () => {
-    for (const state of ['closed', 'denied', 'withdrawn', 'expired'] as const) {
-      expect(applicationOpenGroup({ state, ...permit })).toBeNull()
+    for (const stateCategory of ['closed_approved', 'closed_denied', 'closed_other'] as const) {
+      expect(applicationOpenGroup({ state: 'ended', stateCategory, ...permit })).toBeNull()
     }
   })
 

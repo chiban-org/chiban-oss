@@ -103,6 +103,7 @@ async function maybeSuspendIssuedPermit(
   parent: NodeRow,
   input: AddNodeInput,
   signal: AbortSignal,
+  now: Date,
 ): Promise<Result<void, AppealError>> {
   if (parent.kind !== 'administrative_decision' || input.kind !== 'board_appeal')
     return ok(undefined)
@@ -118,6 +119,8 @@ async function maybeSuspendIssuedPermit(
       appellantName: input.appellantName ?? 'Appellant',
     },
     signal,
+    undefined,
+    now,
   )
 }
 
@@ -179,7 +182,7 @@ export async function addAppealNode(
   return await transactionResult<{ nodeId: string }, AppealError>(db, async (tx) => {
     await lockClosuresShared(tx)
     if (!(await parentStillThere(tx, parent))) return err('not_found')
-    const suspended = await maybeSuspendIssuedPermit(tx, actor, parent, input, signal)
+    const suspended = await maybeSuspendIssuedPermit(tx, actor, parent, input, signal, now)
     if (!suspended.ok) return suspended
     const clockApplicationId = parent.applicationId
     const applicationId = input.applicationId ?? parent.applicationId
