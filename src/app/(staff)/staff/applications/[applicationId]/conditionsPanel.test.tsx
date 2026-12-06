@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CsrfProvider } from '@/components/CsrfProvider'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
+import { stageOfKey } from '@/test/stageOfKey'
 
 vi.mock('./actions', () => ({}))
 vi.mock('./conditionActions', () => ({
@@ -26,6 +27,7 @@ function view(
   return {
     id: 'a1',
     state,
+    stage: stageOfKey(state),
     permissions: { canIssue },
     conditions: [
       {

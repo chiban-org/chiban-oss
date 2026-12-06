@@ -2,13 +2,13 @@ import { ActionForm } from '@/components/ActionForm'
 import { NEW_TAB } from '@/components/newTab'
 import { StatusChip } from '@/components/StatusChip'
 import { AreaField, CheckField, SelectField, TextField } from '@/components/staff/fields'
+import { isFinished, isUnderReview } from '@/features/applications/applicationStage'
 import {
   completenessCopy,
   completenessStepFor,
   offersCompleteness,
 } from '@/features/applications/completenessStep'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
-import { TERMINAL_STATES } from '@/features/applications/states'
 import { MAX_ADJUSTMENT_DAYS } from '@/features/clocks/adjustmentKinds'
 import type { DocumentChoice } from '@/features/clocks/consentDocuments'
 import type { AdjustmentKind } from '@/features/clocks/explainClock'
@@ -20,6 +20,7 @@ import { WaiverConsentPicker, WaiverConsentUpload } from './clockConsentFields'
 import { adjustClockAction } from './clockFeeActions'
 import { applyConditionAction, setConditionStatusAction } from './conditionActions'
 import { sendIncompleteNoticeAction } from './incompleteNoticeActions'
+import { atIntake } from './recordStage'
 
 function accountNote(party: StaffApplicationView['parties'][number]): string {
   if (party.account === null) return party.linked ? '' : ', has not claimed this project yet'
@@ -54,11 +55,7 @@ export function PartiesPanel({ view }: { view: StaffApplicationView }) {
 }
 
 export function completenessApplies(view: StaffApplicationView): boolean {
-  return (
-    offersCompleteness(view) &&
-    view.completedDate === null &&
-    ['submitted', 'under_review'].includes(view.state)
-  )
+  return offersCompleteness(view) && view.completedDate === null && isUnderReview(view.stage)
 }
 
 export function MarkCompleteForm({
@@ -87,7 +84,7 @@ function takesIncompleteNotice(view: StaffApplicationView): boolean {
 }
 
 function incompleteNoticeApplies(view: StaffApplicationView): boolean {
-  return view.state === 'submitted' && view.completedDate === null && takesIncompleteNotice(view)
+  return atIntake(view.stage) && view.completedDate === null && takesIncompleteNotice(view)
 }
 
 function IncompleteNoticeForm({ view }: { view: StaffApplicationView }) {
@@ -235,7 +232,7 @@ function mayWaive(view: StaffApplicationView, condition: AppliedCondition): bool
 }
 
 export function ConditionsPanel({ view }: { view: StaffApplicationView }) {
-  const editable = view.permissions.canIssue && !TERMINAL_STATES.includes(view.state)
+  const editable = view.permissions.canIssue && !isFinished(view.stage)
   const appliedCodes = new Set(view.conditions.map((c) => c.code))
   const available = view.conditionLibrary.filter((c) => !appliedCodes.has(c.code))
   return (

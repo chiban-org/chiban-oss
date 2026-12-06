@@ -6,6 +6,7 @@ import { CsrfProvider } from '@/components/CsrfProvider'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
 import type { GateResult } from '@/features/gates/evaluateGates'
 import { expectRefusalBeside } from '@/test/besideField'
+import { stageOfKey } from '@/test/stageOfKey'
 
 const refusal = vi.hoisted(() => ({ field: '', message: '' }))
 const answer = vi.hoisted(
@@ -52,6 +53,7 @@ function refuseWith(field: string, message: string) {
 const VIEW = {
   id: 'a1',
   state: 'under_review',
+  stage: stageOfKey('under_review'),
   today: '2026-11-06',
   classification: 'nh.building_permit',
   isBuildingPermit: true,
@@ -124,7 +126,9 @@ describe('workflow forms show a refusal beside its field', () => {
 
   it('the completed date', async () => {
     refuseWith('completedDate', 'Enter the completed date as a date.')
-    inProvider(<CompletenessPanel view={{ ...VIEW, state: 'submitted' }} />)
+    inProvider(
+      <CompletenessPanel view={{ ...VIEW, state: 'submitted', stage: stageOfKey('submitted') }} />,
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Mark complete' }))
     await expectRefusalBeside(
       screen.getByLabelText(/Completed on/),

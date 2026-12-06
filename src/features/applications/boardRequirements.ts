@@ -1,5 +1,5 @@
 import type { GateResult } from '@/features/gates/evaluateGates'
-import type { CoreState } from './states'
+import type { GateGroups } from './viewGates'
 import type { NowStep, PlanActionKind, PlanBoard, Requirement } from './workPlanTypes'
 
 type BoardFacts = Omit<PlanBoard, 'boardName' | 'meetings'>
@@ -99,8 +99,6 @@ export function meetingStep(
     warnings: now.warnings,
   }
 }
-
-type GateGroups = readonly { to: CoreState; results: readonly GateResult[] }[]
 
 export function hearingRequirementsUnmet(view: { gates: GateGroups; gatesAhead: GateGroups }) {
   return [...view.gates, ...view.gatesAhead]

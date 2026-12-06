@@ -19,7 +19,7 @@ export function headerStatus(view: StaffApplicationView): Status {
 
 function stageInput(view: StaffApplicationView, board: boolean): StageInput {
   return {
-    state: view.state,
+    stage: view.stage,
     substep: view.substep,
     board,
     allowsDirectIssue: view.allowsDirectIssue,

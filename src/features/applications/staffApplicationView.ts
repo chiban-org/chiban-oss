@@ -12,17 +12,10 @@ import {
   regionalImpactNotices,
 } from '@/db/schema'
 import { acceptsIssuanceAppeal } from '@/features/appeals/appeals'
+import { type ApplicationStage, stageOf } from '@/features/applications/applicationStage'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { resubmissionWarning } from '@/features/applications/resubmissionWarning'
-import {
-  CORE_TRANSITIONS,
-  type CoreState,
-  isTransitionAllowed,
-} from '@/features/applications/states'
-import { actorMayMove, needsBoardVote } from '@/features/applications/transition'
-import { needsStaffAcceptance } from '@/features/applications/transitionActor'
 import type { Actor } from '@/features/auth/actor'
-import { boardOfApplication } from '@/features/boards/boardOf'
 import { describeCodeEdition, type EditionDescription } from '@/features/building/codeEdition'
 import { codeEditionApplies } from '@/features/building/codeEditionApplies'
 import {
@@ -55,21 +48,21 @@ import type { CivilDate } from '@/types/civilDate'
 import { type ClockView, clockExplanations } from './clockExplanations'
 import { type DecisionNoticeView, loadDecisionNotice } from './decisionNoticeView'
 import { type IncompleteNoticeRow, listIncompleteNotices } from './incompleteNotice'
-import { pinnedNextTransitions } from './pinnedNextMoves'
+import { pinnedNextMoves, targetsOfMoves } from './pinnedNextMoves'
 import { permissionsOf, type StaffViewPermissions } from './staffViewPermissions'
 import { evaluateViewGates, type GateGroups } from './viewGates'
 import { loadViewParties, type ViewParty } from './viewParties'
 
-const MANUAL_TARGETS_EXCLUDED: readonly CoreState[] = ['suspended', 'expired', 'submitted']
-const BOARD_DECISION_STATES: readonly CoreState[] = ['decided', 'denied']
+type StateKey = ApplicationContext['state']
 
 export interface StaffApplicationView {
   id: string
   number: string
   typeKey: string
   typeLabel: string
-  state: CoreState
+  state: StateKey
   stateKey: string
+  stage: ApplicationStage
   status: ApplicationStatus
   substep: string | null
   substeps: { key: string; label: string }[]
@@ -85,8 +78,8 @@ export interface StaffApplicationView {
   parties: ViewParty[]
   clocks: ClockView[]
   noticeDeadlines: NoticeDeadline[]
-  nextTransitions: CoreState[]
-  allowedMoves: CoreState[]
+  nextTransitions: StateKey[]
+  allowedMoves: StateKey[]
   heldParcel?: boolean
   gates: GateGroups
   gatesAhead: GateGroups
@@ -122,26 +115,6 @@ export interface StaffApplicationView {
   permissions: StaffViewPermissions
 }
 
-function offersMove(app: ApplicationContext, to: CoreState): boolean {
-  if (MANUAL_TARGETS_EXCLUDED.includes(to)) return false
-  if (app.state === 'suspended' && to === 'issued') return false
-  if (boardOfApplication(app) !== null && BOARD_DECISION_STATES.includes(to)) return false
-  if (needsBoardVote(app, to) || needsStaffAcceptance(app, to)) return false
-  return isTransitionAllowed(app.state, to, app.typeBody.workflow)
-}
-
-async function movesFor(
-  db: Db,
-  actor: Actor,
-  app: ApplicationContext,
-  moves: readonly CoreState[],
-  signal: AbortSignal,
-): Promise<CoreState[]> {
-  const allowed: CoreState[] = []
-  for (const to of moves) if (await actorMayMove(db, actor, app, to, signal)) allowed.push(to)
-  return allowed
-}
-
 export async function getStaffApplicationView(
   db: Db,
   actor: Actor,
@@ -158,13 +131,16 @@ export async function getStaffApplicationView(
   if (project === undefined) return null
   const display = await displayIdsFor(db, [project.parcelId])
   const status = applicationStatusOf({ ...app, state: app.stateKey })
-  const nextTransitions =
-    status.core === null
-      ? await pinnedNextTransitions(db, { applicationId, viewer: actor, signal, now })
-      : CORE_TRANSITIONS[status.core].filter((to) => offersMove(app, to))
+  const pinned = await pinnedNextMoves(db, { app, viewer: actor, signal, now })
+  const moves = pinned?.moves ?? []
+  const nextTransitions = targetsOfMoves(moves) as StateKey[]
   const heldParcel =
-    nextTransitions.includes('issued') && (await holdBlocksApplication(db, app.id, signal))
-  const { gates, gatesAhead } = await evaluateViewGates(db, { app, nextTransitions, today }, signal)
+    moves.some((m) => m.issues) && (await holdBlocksApplication(db, app.id, signal))
+  const { gates, gatesAhead } = await evaluateViewGates(
+    db,
+    { app, pinned, nextTransitions, today },
+    signal,
+  )
   const assessments = await db
     .select()
     .from(feeAssessments)
@@ -194,6 +170,7 @@ export async function getStaffApplicationView(
     typeLabel: app.typeBody.label,
     state: app.state,
     stateKey: app.stateKey,
+    stage: stageOf({ ...app, state: app.stateKey }),
     status,
     substep: app.substep,
     substeps: app.typeBody.workflow.substeps
@@ -212,10 +189,9 @@ export async function getStaffApplicationView(
     clocks: await clockExplanations(db, applicationId, today),
     noticeDeadlines: await loadNoticeDeadlines(db, applicationId, today, signal),
     nextTransitions,
-    allowedMoves: (status.core === null
-      ? nextTransitions
-      : await movesFor(db, actor, app, nextTransitions, signal)
-    ).filter((to) => !heldParcel || to !== 'issued'),
+    allowedMoves: targetsOfMoves(
+      moves.filter((m) => m.offered && !(heldParcel && m.issues)),
+    ) as StateKey[],
     heldParcel,
     gates,
     gatesAhead,

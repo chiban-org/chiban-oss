@@ -4,12 +4,13 @@ import { applications, clocks } from '@/db/schema'
 import { loadGraphNodeRows } from '@/features/appeals/graphNodeRows'
 import { nodeWindow } from '@/features/appeals/nodeWindow'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
-import { transitionApplication } from '@/features/applications/transition'
+import { decideStaffApplication } from '@/features/applications/staffDecision'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { AppealRoute, ClockRule } from '@/features/packs/schema'
 import { getPortalApplicationView } from '@/features/portal/portalView'
 import { makeApplication } from '@/test/applicationFixtures'
+import { makeTestStore } from '@/test/objectStore'
 import {
   appOf,
   clockedApp,
@@ -99,19 +100,19 @@ describe('under the New Hampshire pack', () => {
     expect(await sweep(d('2027-06-01'))).toEqual({ fired: [], noticeOverdue: [] })
     await signedOffReview(handle.db, world, app.applicationId, signal)
     const row = await appOf(app.applicationId)
-    const decided = await handle.db.transaction((tx) =>
-      transitionApplication(
-        tx,
-        world.staff,
-        {
-          applicationId: app.applicationId,
-          to: 'decided',
-          expectedRowVersion: row?.rowVersion ?? 0,
-          onDate: d('2027-03-10'),
-        },
-        signal,
-        NOW,
-      ),
+    const decided = await decideStaffApplication(
+      handle.db,
+      world.staff,
+      {
+        applicationId: app.applicationId,
+        outcome: 'decided',
+        expectedRowVersion: row?.rowVersion ?? 0,
+        reason: null,
+        decidedOn: d('2027-03-10'),
+      },
+      (await makeTestStore()).store,
+      signal,
+      NOW,
     )
     expect(decided.ok).toBe(true)
     const rows = await handle.db

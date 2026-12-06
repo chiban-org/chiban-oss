@@ -1,11 +1,17 @@
-import { type CoreState, isTerminalState } from '@/features/applications/states'
+import {
+  type ApplicationStage,
+  isFinished,
+  isUnderReview,
+} from '@/features/applications/applicationStage'
 
-const REVIEW_STATES: readonly CoreState[] = ['submitted', 'under_review']
-
-export function mayAssignReviewers(state: CoreState): boolean {
-  return REVIEW_STATES.includes(state)
+export function mayAssignReviewers(stage: ApplicationStage): boolean {
+  return isUnderReview(stage)
 }
 
-export function mayAddToRecord(state: CoreState): boolean {
-  return !isTerminalState(state)
+export function mayAddToRecord(stage: ApplicationStage): boolean {
+  return !isFinished(stage)
+}
+
+export function atIntake(stage: ApplicationStage): boolean {
+  return !stage.draft && stage.category === 'intake'
 }

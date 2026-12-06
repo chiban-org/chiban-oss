@@ -160,7 +160,7 @@ describe('the next step follows the gates', () => {
       .where(eq(codeEditionRecords.applicationId, applicationId))
     await handle.db
       .update(applications)
-      .set({ state: 'decided' })
+      .set({ state: 'decided', stateCategory: 'decided' })
       .where(eq(applications.id, applicationId))
     const rail = nextStep(await page('BP-2025-0001'))
     expect(rail).toContain('Code edition recorded')

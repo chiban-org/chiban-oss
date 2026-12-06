@@ -63,7 +63,7 @@ function shape(plan: Awaited<ReturnType<typeof planOf>>) {
   }
 }
 
-describe('the work plan of a pinned application against its core twin', () => {
+describe('the work plan of a pinned application against what the core plan did', () => {
   let world: AppLifecycleWorld
 
   beforeEach(async () => {
@@ -72,46 +72,97 @@ describe('the work plan of a pinned application against its core twin', () => {
     await publishParityType(handle.db, world)
   })
 
-  async function twins(state: string, typeKey: string, patch = {}): Promise<[string, string]> {
+  async function pinnedIn(state: string, typeKey: string, patch = {}): Promise<string> {
     const fields = { state, ...patch }
-    const core = await makeApplication(handle.db, world, fields, at('2027-03-01'), typeKey)
-    await handle.db
-      .update(applications)
-      .set({ lifecycleKey: null, lifecycleVersion: null })
-      .where(eq(applications.id, core.applicationId))
-    const pinned = await makeApplication(handle.db, world, fields, at('2027-03-01'), typeKey)
-    return [core.applicationId, pinned.applicationId]
+    return (await makeApplication(handle.db, world, fields, at('2027-03-01'), typeKey))
+      .applicationId
+  }
+
+  const ISSUE_GATES = [
+    ['Conditions that block issuance met', true],
+    ['Fees paid', true],
+  ]
+  const CLOSE = {
+    task: 'Close the permit',
+    actor: 'town',
+    titles: ['Before it can be closed'],
+    labels: [['Closing requirement met', true]],
   }
 
   it.each([
-    ['submitted', {}],
-    ['under_review', { completedDate: '2027-03-03' }],
-    ['decided', { completedDate: '2027-03-03' }],
-    ['issued', { completedDate: '2027-03-03', issuedOn: '2027-03-12' }],
-    ['suspended', { completedDate: '2027-03-03', issuedOn: '2027-03-12' }],
-  ])('plans a permit in %s the way the core plan does', async (state, patch) => {
-    const [core, pinned] = await twins(state, PARITY_TYPE, patch)
-    expect(shape(await planOf(world, pinned, true))).toEqual(
-      shape(await planOf(world, core, false)),
-    )
+    [
+      'submitted',
+      {},
+      {
+        task: 'Mark the application complete',
+        actor: 'town',
+        titles: ['Before review starts', 'Before it can be issued'],
+        labels: [['Marked complete', false], ...ISSUE_GATES],
+      },
+    ],
+    [
+      'under_review',
+      { completedDate: '2027-03-03' },
+      {
+        task: 'Approve the application',
+        actor: 'town',
+        titles: ['Before the decision', 'Before it can be issued'],
+        labels: [['Reviews signed off', true], ...ISSUE_GATES],
+      },
+    ],
+    [
+      'decided',
+      { completedDate: '2027-03-03' },
+      {
+        task: 'Issue the permit',
+        actor: 'town',
+        titles: ['Before it can be issued'],
+        labels: ISSUE_GATES,
+      },
+    ],
+    ['issued', { completedDate: '2027-03-03', issuedOn: '2027-03-12' }, CLOSE],
+    ['suspended', { completedDate: '2027-03-03', issuedOn: '2027-03-12' }, CLOSE],
+  ])('plans a permit in %s the way the core plan did', async (state, patch, expected) => {
+    const pinned = await pinnedIn(state, PARITY_TYPE, patch)
+    expect(shape(await planOf(world, pinned, true))).toEqual(expected)
   })
 
   it.each([
-    'submitted',
-    'under_review',
-    'decided',
-  ])('plans a board application in %s the way the core plan does', async (state) => {
-    const [core, pinned] = await twins(state, world.zbaTypeKey, { completedDate: '2027-03-03' })
-    expect(shape(await planOf(world, pinned, true))).toEqual(
-      shape(await planOf(world, core, false)),
-    )
+    [
+      'submitted',
+      {
+        task: 'Issue the abutter list',
+        actor: 'town',
+        titles: ['Before the hearing'],
+        labels: [
+          ['Abutter list issued', false],
+          ['Hearing scheduled', false],
+        ],
+      },
+    ],
+    [
+      'under_review',
+      { task: 'Hold the hearing and record the decision', actor: 'board', titles: [], labels: [] },
+    ],
+    [
+      'decided',
+      {
+        task: 'Mark the approval in effect',
+        actor: 'town',
+        titles: ['Before it can be issued'],
+        labels: ISSUE_GATES,
+      },
+    ],
+  ])('plans a board application in %s the way the core plan did', async (state, expected) => {
+    const pinned = await pinnedIn(state, world.zbaTypeKey, { completedDate: '2027-03-03' })
+    expect(shape(await planOf(world, pinned, true))).toEqual(expected)
   })
 
   it.each([
     ['denied', 'This application was denied.'],
     ['closed', 'This permit is closed.'],
   ])('says only the outcome of a case that is %s', async (state, sentence) => {
-    const [, pinned] = await twins(state, PARITY_TYPE)
+    const pinned = await pinnedIn(state, PARITY_TYPE)
     const plan = await planOf(world, pinned, true)
     expect({ sentence: plan.sentence, now: plan.now, groups: plan.groups }).toEqual({
       sentence,
@@ -121,7 +172,7 @@ describe('the work plan of a pinned application against its core twin', () => {
   })
 
   it('offers the decision of a permit under review through the move form', async () => {
-    const [, pinned] = await twins('under_review', PARITY_TYPE, { completedDate: '2027-03-03' })
+    const pinned = await pinnedIn('under_review', PARITY_TYPE, { completedDate: '2027-03-03' })
     const plan = await planOf(world, pinned, true)
     expect(plan.now).toMatchObject({
       task: 'Approve the application',

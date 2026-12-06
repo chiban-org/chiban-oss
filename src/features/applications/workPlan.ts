@@ -3,6 +3,7 @@ import { HELD_ISSUE_COPY } from '@/features/enforcement/holdCopy'
 import { loadPack } from '@/features/packs/loadPack'
 import { boardMeetingRow, boardVoteRow, meetingStep } from './boardRequirements'
 import { meetingConflict, meetingDeadline } from './meetingDeadline'
+import { hasBoardClassification, moveTask } from './moveTasks'
 import { type NextStepPlan, planNextStep } from './nextStep'
 import { pinnedPlan } from './plan/pinnedPlan'
 import type { PlanInput } from './plan/planInput'
@@ -24,6 +25,8 @@ import {
 } from './workPlanTypes'
 
 import { workSentence } from './workSentence'
+
+export { hasBoardClassification, moveTask }
 
 export type PlanView = Pick<
   StaffApplicationView,
@@ -49,32 +52,6 @@ export interface WorkPlanExtras {
   closure?: ClosureFacts
   lateAppeal?: string | null
   pinned?: PlanInput | null
-}
-
-const MOVE_TASKS: ReadonlyMap<CoreState, string> = new Map([
-  ['under_review', 'Start the review'],
-  ['decided', 'Record the decision'],
-  ['issued', 'Issue the permit'],
-  ['closed', 'Close the permit'],
-  ['denied', 'Deny the application'],
-  ['withdrawn', 'Withdraw the application'],
-])
-
-const STAFF_MOVE_TASKS: ReadonlyMap<CoreState, string> = new Map([
-  ['decided', 'Approve the application'],
-])
-
-const BOARD_MOVE_TASKS: ReadonlyMap<CoreState, string> = new Map([
-  ['issued', 'Mark the approval in effect'],
-])
-
-export function moveTask(to: CoreState, board: boolean): string {
-  const own = (board ? BOARD_MOVE_TASKS : STAFF_MOVE_TASKS).get(to)
-  return own ?? MOVE_TASKS.get(to) ?? to
-}
-
-export function hasBoardClassification(classification: string | null | undefined): boolean {
-  return loadPack().classifications.find((c) => c.key === classification)?.boardKind != null
 }
 
 function isBoardPlan(view: PlanView, board: PlanBoard | null): boolean {

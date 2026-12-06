@@ -4,8 +4,8 @@ import { RecordLayout } from '@/components/layout/RecordLayout'
 import { SeePublicLink } from '@/components/SeePublicLink'
 import { StatusChip } from '@/components/StatusChip'
 import { BalanceDueNotice } from '@/components/staff/BalanceDueNotice'
+import { hasBoardClassification } from '@/features/applications/moveTasks'
 import { applicationStatusText } from '@/features/applications/statusText'
-import { hasBoardClassification } from '@/features/applications/workPlan'
 import type { WorkPlan } from '@/features/applications/workPlanTypes'
 import { applicationPublicHref } from '@/features/publicSite/publicHref'
 import { ApplicationFacts, ApplicationRail, StatusStrip } from './applicationRail'
@@ -49,7 +49,7 @@ export function RecordFrame({
   const notice = <BalanceDueNotice notices={balanceNotices} />
   const responsibleData = {
     ...ready.responsible,
-    canManage: ready.responsible.canManage && mayAddToRecord(view.state),
+    canManage: ready.responsible.canManage && mayAddToRecord(view.stage),
   }
   const responsible = <ResponsibleStaff applicationId={view.id} data={responsibleData} />
   return (

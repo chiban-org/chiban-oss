@@ -131,7 +131,7 @@ describeActionCases(h, 'regionalNoticeAction', {
   },
   accepted: (result, { written }) => {
     expect(result).toEqual({ ok: true, message: 'Notice recorded.' })
-    expect(written).toEqual(['audit_log', 'clocks', 'regional_impact_notices'])
+    expect(written).toEqual(['audit_log', 'case_events', 'clocks', 'regional_impact_notices'])
   },
 })
 

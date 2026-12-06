@@ -5,6 +5,7 @@ import { afterEach, describe, it, vi } from 'vitest'
 import { CsrfProvider } from '@/components/CsrfProvider'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
 import { expectRefusalBeside } from '@/test/besideField'
+import { stageOfKey } from '@/test/stageOfKey'
 
 const refusal = vi.hoisted(() => ({ field: '', message: '' }))
 const answer = vi.hoisted(
@@ -55,6 +56,7 @@ function view(overrides: Record<string, unknown>): StaffApplicationView {
   return {
     id: 'a1',
     state: 'under_review',
+    stage: stageOfKey('under_review'),
     today: '2026-11-06',
     substeps: [],
     permissions: { canIssue: true, canRecordAppeal: true, canDetermineRegionalImpact: true },
@@ -92,7 +94,12 @@ describe('record forms show a refusal beside its field', () => {
 
   it('the appellant name', async () => {
     refuseWith('appellantName', 'Enter the appellant name.')
-    inProvider(<AppealsPanel view={view({ state: 'issued', acceptsAppeal: true })} graph={[]} />)
+    inProvider(
+      <AppealsPanel
+        view={view({ state: 'issued', stage: stageOfKey('issued'), acceptsAppeal: true })}
+        graph={[]}
+      />,
+    )
     fireEvent.change(screen.getByLabelText(/Appellant/), { target: { value: ' ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Record appeal' }))
     await expectRefusalBeside(screen.getByLabelText(/Appellant/), 'Enter the appellant name.')
@@ -100,7 +107,9 @@ describe('record forms show a refusal beside its field', () => {
 
   it('the renewal date', async () => {
     refuseWith('renewedOn', 'Enter the renewal date as a date.')
-    inProvider(<MoreActions view={view({ state: 'issued' })} moves={[]} />)
+    inProvider(
+      <MoreActions view={view({ state: 'issued', stage: stageOfKey('issued') })} moves={[]} />,
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Renew permit' }))
     await expectRefusalBeside(
       screen.getByLabelText(/Renewed on/),

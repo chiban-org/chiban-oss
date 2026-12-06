@@ -2,29 +2,36 @@ import { ActionForm } from '@/components/ActionForm'
 import { DeciderSelect } from '@/components/lifecycle/DeciderSelect'
 import { AreaField, SelectField, TextField } from '@/components/staff/fields'
 import type { ConfirmStep } from '@/components/useConfirmStep'
+import { isInForce } from '@/features/applications/applicationStage'
+import { hasBoardClassification, moveTask } from '@/features/applications/moveTasks'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
-import { type CoreState, isTerminalState } from '@/features/applications/states'
-import { hasBoardClassification, moveTask } from '@/features/applications/workPlan'
 import type { PanelDecider } from '@/features/lifecycle/panel/moveDeciders'
 import { setSubstepAction, transitionAction } from './actions'
 import { renewAction } from './buildingActions'
 
-const ENDING_VERBS: ReadonlyMap<CoreState, string> = new Map([
+type MoveTarget = StaffApplicationView['state']
+
+const ENDING_VERBS: ReadonlyMap<string, string> = new Map([
   ['closed', 'Close'],
   ['denied', 'Deny'],
   ['withdrawn', 'Withdraw'],
   ['expired', 'Expire'],
 ])
 
+export function endsApplication(to: string): boolean {
+  return ENDING_VERBS.has(to)
+}
+
 const ENDS = 'This ends the application. It cannot be undone.'
 const ENDS_WITH_LETTER =
   'This ends the application and makes the decision letter for the people on the project. It cannot be undone.'
 
-export function moveConfirm(view: StaffApplicationView, to: CoreState): ConfirmStep | undefined {
+export function moveConfirm(view: StaffApplicationView, to: MoveTarget): ConfirmStep | undefined {
   const board = hasBoardClassification(view.classification)
-  if (isTerminalState(to)) {
+  const ending = ENDING_VERBS.get(to)
+  if (ending !== undefined) {
     return {
-      title: `${ENDING_VERBS.get(to) ?? moveTask(to, board)} ${view.number}?`,
+      title: `${ending} ${view.number}?`,
       body: to === 'denied' && !board ? ENDS_WITH_LETTER : ENDS,
       confirmLabel: moveTask(to, board),
     }
@@ -45,7 +52,7 @@ export function MoveForm({
   deciders = [],
 }: {
   view: StaffApplicationView
-  to: CoreState
+  to: MoveTarget
   label: string
   variant: 'default' | 'outline' | 'destructive'
   deciders?: readonly PanelDecider[]
@@ -77,7 +84,7 @@ export function MoveForm({
 }
 
 function RenewForm({ view }: { view: StaffApplicationView }) {
-  if (view.state !== 'issued' || !view.permissions.canIssue) return null
+  if (!isInForce(view.stage) || !view.permissions.canIssue) return null
   return (
     <details>
       <summary className="text-sm">Renew the permit</summary>
@@ -116,8 +123,8 @@ function SubstepForm({ view }: { view: StaffApplicationView }) {
   )
 }
 
-export function MoreActions({ view, moves }: { view: StaffApplicationView; moves: CoreState[] }) {
-  const renews = view.state === 'issued' && view.permissions.canIssue
+export function MoreActions({ view, moves }: { view: StaffApplicationView; moves: MoveTarget[] }) {
+  const renews = isInForce(view.stage) && view.permissions.canIssue
   if (moves.length === 0 && !renews && !offersSubstep(view)) return null
   return (
     <details className="more-actions">

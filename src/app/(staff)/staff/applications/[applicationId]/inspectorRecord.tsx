@@ -2,6 +2,7 @@ import { DocumentPanel } from '@/components/documents/DocumentPanel'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { RecordLayout } from '@/components/layout/RecordLayout'
 import { StatusChip } from '@/components/StatusChip'
+import { isInForce } from '@/features/applications/applicationStage'
 import { applicationStatusText } from '@/features/applications/statusText'
 import { inspectorSentence } from '@/features/inspections/inspectorFocus'
 import { PANEL_ACTIONS } from '../../records/panelActions'
@@ -29,7 +30,7 @@ function PermitFacts({ input }: { input: InspectorRecordInput }) {
     <details data-permit-facts="" className="record-history">
       <summary>Permit facts</summary>
       <section aria-label="Permit papers" data-plain className="flex flex-col gap-3">
-        {view.state === 'issued' ? <PrintLinks applicationId={view.id} /> : null}
+        {isInForce(view.stage) ? <PrintLinks applicationId={view.id} /> : null}
         <Deadlines view={view} />
       </section>
       <ApplicationFacts

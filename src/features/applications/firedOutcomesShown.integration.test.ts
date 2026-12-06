@@ -1,4 +1,6 @@
+import { inArray } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { applications } from '@/db/schema'
 import { recordFiredOutcome, shownOutcomeOf } from '@/features/applications/firedOutcomes'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
@@ -25,6 +27,10 @@ describe('shownOutcomeOf', () => {
       .applicationId
     const requested = (await makeApplication(handle.db, world, { state: 'decided' })).applicationId
     const unknown = (await makeApplication(handle.db, world, { state: 'denied' })).applicationId
+    await handle.db
+      .update(applications)
+      .set({ lifecycleKey: null, lifecycleVersion: null })
+      .where(inArray(applications.id, [applicationId, requested, unknown]))
     setActivePackForTest(XX_OPERATION_OF_LAW)
     await handle.db.transaction((tx) =>
       recordFiredOutcome(tx, {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
+import { stageOfKey } from '@/test/stageOfKey'
 import type { InspectionsPanelData } from './inspectionsPanel'
 import { applicationPanels, type RecordPanelsInput } from './panelSet'
 
@@ -25,6 +26,7 @@ function input(o: Options = {}): RecordPanelsInput {
   const view = {
     id: 'a1',
     state: o.state ?? 'under_review',
+    stage: stageOfKey(o.state ?? 'under_review'),
     classification: 'nh.other',
     isBuildingPermit: false,
     codeEditionApplies: false,

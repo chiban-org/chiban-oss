@@ -1,3 +1,4 @@
+import type { ApplicationStage } from '@/features/applications/applicationStage'
 import { meetingIsAhead } from '@/features/applications/boardRequirements'
 import type { PlanActionKind } from '@/features/applications/workPlanTypes'
 import type { BoardPanelData } from '@/features/boards/panelData'
@@ -5,7 +6,7 @@ import { codeEditionEditable, regionalImpactEditable } from './buildingForms'
 import type { RecordPanelsInput } from './panelSet'
 import { completenessApplies } from './panels'
 import { mayRecordPayment } from './paymentControls'
-import { mayAssignReviewers } from './recordStage'
+import { atIntake, mayAssignReviewers } from './recordStage'
 import { offeredReviewers } from './reviewersPanel'
 
 export function draftAbutterList(board: BoardPanelData): BoardPanelData['lists'][number] | null {
@@ -13,9 +14,9 @@ export function draftAbutterList(board: BoardPanelData): BoardPanelData['lists']
   return board.lists.find((list) => list.draft) ?? null
 }
 
-function boardAbilities(board: BoardPanelData | null): PlanActionKind[] {
+function boardAbilities(board: BoardPanelData | null, stage: ApplicationStage): PlanActionKind[] {
   if (board === null) return []
-  const filing = board.canRecord && board.state === 'submitted'
+  const filing = board.canRecord && atIntake(stage)
   return [
     ...(filing ? (['set_board_meeting'] as const) : []),
     ...(filing && board.acceptanceMeetingId !== null && !meetingIsAhead(board)
@@ -30,7 +31,7 @@ export function abilitiesOf(input: RecordPanelsInput): Set<PlanActionKind> {
   const { view, records, payments, board } = input
   const assign =
     records.canAssign &&
-    mayAssignReviewers(view.state) &&
+    mayAssignReviewers(view.stage) &&
     offeredReviewers(records.reviewers, records.choices).length > 0
   const granted: [PlanActionKind, boolean][] = [
     ['assign_reviewer', assign],
@@ -45,6 +46,6 @@ export function abilitiesOf(input: RecordPanelsInput): Set<PlanActionKind> {
   ]
   return new Set([
     ...granted.filter(([, allowed]) => allowed).map(([kind]) => kind),
-    ...boardAbilities(board),
+    ...boardAbilities(board, view.stage),
   ])
 }

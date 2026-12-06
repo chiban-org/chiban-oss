@@ -1,11 +1,11 @@
 import type { Stage } from '@/components/layout/StageStrip'
-import { type CoreState, isTerminalState, STATE_LABELS } from './states'
-import { mainPath } from './workPath'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
+import { type ApplicationStage, isFinished, isSuspendedStage } from './applicationStage'
 
 export type { Stage }
 
 export interface StageInput {
-  state: CoreState
+  stage: ApplicationStage
   substep: string | null
   board: boolean
   allowsDirectIssue: boolean
@@ -22,76 +22,92 @@ interface Milestone {
   done: (input: StageInput, rank: number) => boolean
 }
 
-const FULL_PATH = mainPath({ allowsDirectIssue: false })
-const RANKS = new Map<CoreState, number>([
-  ...FULL_PATH.map((state, index): [CoreState, number] => [state, index]),
-  ['suspended', FULL_PATH.indexOf('issued')],
-  ['denied', FULL_PATH.indexOf('decided')],
-])
+const DRAFT_RANK = 0
+const FILED = 1
+const REVIEW = 2
+const DECIDED = 3
+const ISSUED = 4
+const CLOSED = 5
 
-function rankOf(state: CoreState): number {
-  return RANKS.get(state) ?? 0
+const CATEGORY_RANKS: Readonly<Record<StateCategory, number>> = {
+  intake: FILED,
+  open: REVIEW,
+  decided: DECIDED,
+  active: ISSUED,
+  closed_approved: CLOSED,
+  closed_denied: DECIDED,
+  closed_other: DRAFT_RANK,
 }
 
-const reached = (state: CoreState) => (_: StageInput, rank: number) => rank >= rankOf(state)
-const passed = (state: CoreState) => (_: StageInput, rank: number) => rank > rankOf(state)
-const STAGE_NAMES = new Map<string, string>([
-  ...Object.entries(STATE_LABELS),
-  ['under_review', 'Review'],
-])
-
-function stageName(state: CoreState): string {
-  return STAGE_NAMES.get(state) ?? state
+function rankOf(stage: ApplicationStage): number {
+  return stage.draft ? DRAFT_RANK : CATEGORY_RANKS[stage.category]
 }
 
-function permitMilestone(state: CoreState): Milestone {
-  const label = stageName(state)
-  const activity = state === 'under_review'
-  return { key: state, label, done: activity ? passed(state) : reached(state) }
-}
+const reached = (rank: number) => (_: StageInput, at: number) => at >= rank
+const passed = (rank: number) => (_: StageInput, at: number) => at > rank
+
+const PERMIT_STEPS: readonly (Milestone & { category: StateCategory; direct: boolean })[] = [
+  { key: 'intake', label: 'Submitted', category: 'intake', direct: true, done: reached(FILED) },
+  { key: 'open', label: 'Review', category: 'open', direct: false, done: passed(REVIEW) },
+  { key: 'decided', label: 'Decided', category: 'decided', direct: false, done: reached(DECIDED) },
+  { key: 'active', label: 'Issued', category: 'active', direct: true, done: reached(ISSUED) },
+  {
+    key: 'closed_approved',
+    label: 'Closed',
+    category: 'closed_approved',
+    direct: true,
+    done: reached(CLOSED),
+  },
+]
 
 const COMPLETE: Milestone = {
   key: 'complete',
   label: 'Complete',
-  done: (input, rank) => input.completedDate !== null || rank >= rankOf('decided'),
+  done: (input, rank) => input.completedDate !== null || rank >= DECIDED,
 }
-const INSPECTIONS: Milestone = { key: 'inspections', label: 'Inspections', done: passed('issued') }
+const INSPECTIONS: Milestone = { key: 'inspections', label: 'Inspections', done: passed(ISSUED) }
+
+function permitSteps(input: StageInput) {
+  return PERMIT_STEPS.filter((step) => step.direct || !input.allowsDirectIssue)
+}
 
 function permitMilestones(input: StageInput): Milestone[] {
-  const path = mainPath(input).filter((state) => state !== 'draft')
-  return path.flatMap((state) => {
-    const stage = permitMilestone(state)
-    if (state === 'submitted' && input.completeness) return [stage, COMPLETE]
-    if (state === 'issued') return [stage, INSPECTIONS]
-    return [stage]
+  return permitSteps(input).flatMap((step) => {
+    if (step.category === 'intake' && input.completeness) return [step, COMPLETE]
+    if (step.category === 'active') return [step, INSPECTIONS]
+    return [step]
   })
 }
 
 const BOARD_MILESTONES: Milestone[] = [
-  { key: 'filed', label: 'Filed', done: reached('submitted') },
-  { key: 'accepted', label: 'Accepted', done: reached('under_review') },
+  { key: 'filed', label: 'Filed', done: reached(FILED) },
+  { key: 'accepted', label: 'Accepted', done: reached(REVIEW) },
   {
     key: 'hearing',
     label: 'Hearing',
-    done: (input, rank) =>
-      rank >= rankOf('decided') ||
-      (rank === rankOf('under_review') && input.substep === 'deliberation'),
+    done: (input, rank) => rank >= DECIDED || (rank === REVIEW && input.substep === 'deliberation'),
   },
-  { key: 'decision', label: 'Decision', done: reached('decided') },
-  { key: 'appeal', label: 'Appeal period', done: reached('issued') },
+  { key: 'decision', label: 'Decision', done: reached(DECIDED) },
+  { key: 'appeal', label: 'Appeal period', done: reached(ISSUED) },
 ]
 
 function reachedRank(input: StageInput): number {
-  if (input.issuedOn !== null) return rankOf('issued')
-  if (input.completedDate !== null || input.receivedDate !== null) return rankOf('submitted')
-  return rankOf('draft')
+  if (input.issuedOn !== null) return ISSUED
+  if (input.completedDate !== null || input.receivedDate !== null) return FILED
+  return DRAFT_RANK
+}
+
+function outcomeLabel(stage: ApplicationStage): string {
+  if (stage.category === 'closed_denied') return 'Denied'
+  return stage.entered === 'expire' ? 'Expired' : 'Withdrawn'
 }
 
 function outcomeOnly(input: StageInput): boolean {
+  const { category } = input.stage
   return (
-    isTerminalState(input.state) &&
-    input.state !== 'closed' &&
-    !(input.board && input.state === 'denied')
+    isFinished(input.stage) &&
+    category !== 'closed_approved' &&
+    !(input.board && category === 'closed_denied')
   )
 }
 
@@ -110,14 +126,23 @@ function marked(milestones: Milestone[], input: StageInput, rank: number): Stage
   })
 }
 
+function detourOf(input: StageInput): Stage | null {
+  const { stage } = input
+  if (stage.draft) return null
+  if (isSuspendedStage(stage)) {
+    return { key: 'suspended', label: 'Suspended', status: 'current', overdue: input.overdue }
+  }
+  if (input.board || isFinished(stage)) return null
+  if (permitSteps(input).some((step) => step.category === stage.category)) return null
+  const step = PERMIT_STEPS.find((s) => s.category === stage.category)
+  if (step === undefined) return null
+  return { key: step.key, label: step.label, status: 'current', overdue: input.overdue }
+}
+
 function detour(stages: Stage[], input: StageInput): Stage[] {
-  const onPath = stages.some((s) => s.key === input.state)
-  const known =
-    input.state === 'suspended' || (!input.board && !onPath && !isTerminalState(input.state))
-  if (!known || input.state === 'draft') return stages
+  const inserted = detourOf(input)
+  if (inserted === null) return stages
   const at = stages.findIndex((s) => s.status === 'current')
-  const label = stageName(input.state)
-  const inserted: Stage = { key: input.state, label, status: 'current', overdue: input.overdue }
   return [
     ...stages.slice(0, at),
     inserted,
@@ -130,12 +155,12 @@ export function stagesFor(input: StageInput): Stage[] {
   if (outcomeOnly(input)) {
     const done = marked(milestones, input, reachedRank(input)).filter((s) => s.status === 'done')
     const outcome: Stage = {
-      key: input.state,
-      label: stageName(input.state),
+      key: input.stage.category,
+      label: outcomeLabel(input.stage),
       status: 'current',
       overdue: false,
     }
     return [...done, outcome]
   }
-  return detour(marked(milestones, input, rankOf(input.state)), input)
+  return detour(marked(milestones, input, rankOf(input.stage)), input)
 }

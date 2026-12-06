@@ -1,4 +1,5 @@
 import { HELD_ISSUE_COPY } from '@/features/enforcement/holdCopy'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { meetingStep } from '../boardRequirements'
 import { meetingConflict, meetingDeadline } from '../meetingDeadline'
 import type { PlanView, WorkPlanExtras } from '../workPlan'
@@ -53,7 +54,7 @@ export function pinnedPlan(
   input: PlanInput,
 ): WorkPlan {
   const base = { state: view.state }
-  if (input.status.core === 'draft') return { ...base, ...EMPTY, sentence: DRAFT_SENTENCE }
+  if (input.state === PRE_FILING_STATE) return { ...base, ...EMPTY, sentence: DRAFT_SENTENCE }
   if (input.status.terminal) {
     return { ...base, ...EMPTY, sentence: planSentence(input.status, null) }
   }

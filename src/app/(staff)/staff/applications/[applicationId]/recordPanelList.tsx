@@ -16,7 +16,7 @@ import { RecordsPanel } from './recordsPanels'
 import { RequiredDocuments } from './requiredDocuments'
 
 function conditionsEditable(view: StaffApplicationView): boolean {
-  return view.permissions.canIssue && mayAddToRecord(view.state) && view.conditionLibrary.length > 0
+  return view.permissions.canIssue && mayAddToRecord(view.stage) && view.conditionLibrary.length > 0
 }
 
 function conditionsOffered(view: StaffApplicationView): boolean {

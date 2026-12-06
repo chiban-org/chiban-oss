@@ -7,6 +7,7 @@ import type { StaffApplicationView } from '@/features/applications/staffApplicat
 import { describeCodeEdition } from '@/features/building/codeEdition'
 import { humanizeIsoDates } from '@/lib/formatDate'
 import { findIsoDates } from '@/test/leaks'
+import { stageOfKey } from '@/test/stageOfKey'
 import type { CivilDate } from '@/types/civilDate'
 
 vi.mock('./actions', () => ({ recordCodeEditionAction: () => Promise.resolve({ ok: true }) }))
@@ -26,6 +27,7 @@ function view(amendments: unknown[] = []): StaffApplicationView {
   return {
     id: 'app-1',
     state: 'submitted',
+    stage: stageOfKey('submitted'),
     classification: 'nh.building_permit',
     isBuildingPermit: true,
     codeEditionApplies: true,
@@ -99,6 +101,7 @@ function regionalView(state: string): StaffApplicationView {
   return {
     id: 'app-1',
     state,
+    stage: stageOfKey(state),
     today: '2027-05-20',
     permissions: { canDetermineRegionalImpact: true },
     regionalImpact: {

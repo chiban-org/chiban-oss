@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { historyPanels, panelPriority } from './panelPriority'
+import { stageOfKey } from '@/test/stageOfKey'
+import { historyPanels as historyOf, panelPriority as priorityOf } from './panelPriority'
+
+const panelPriority = (key: string, board: boolean, hasNotice?: boolean) =>
+  priorityOf(stageOfKey(key), board, hasNotice)
+const historyPanels = (key: string, board: boolean) => historyOf(stageOfKey(key), board)
 
 describe('the panel priority for each stage', () => {
   it.each([

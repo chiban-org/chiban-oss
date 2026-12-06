@@ -35,11 +35,11 @@ export interface RecordPanelsInput {
 }
 
 export function applicationPanels(input: RecordPanelsInput) {
-  const { state } = input.view
+  const { stage } = input.view
   const board = input.board !== null
   const hasNotice = input.view.decisionNotice != null
   return arrangePanels([...workPanels(input), ...recordPanels(input)], {
-    lead: panelPriority(state, board, hasNotice),
-    history: historyPanels(state, board, hasNotice),
+    lead: panelPriority(stage, board, hasNotice),
+    history: historyPanels(stage, board, hasNotice),
   })
 }

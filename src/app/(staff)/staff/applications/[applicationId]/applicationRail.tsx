@@ -4,6 +4,7 @@ import { type Fact, FactList } from '@/components/layout/PageHeader'
 import { NEW_TAB } from '@/components/newTab'
 import { CorrectPermitDialog } from '@/components/permits/CorrectPermitDialog'
 import type { AmendFormData } from '@/features/applications/amendForm'
+import { isInForce } from '@/features/applications/applicationStage'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
 import type { WorkPlan } from '@/features/applications/workPlanTypes'
 import { dueNext, otherOverdue } from '@/features/clocks/clockSummary'
@@ -124,7 +125,7 @@ function applicationFacts(view: StaffApplicationView, origin: RecordOrigin): Fac
 }
 
 function PublicParcelLine({ view }: { view: StaffApplicationView }) {
-  if (view.state === 'draft') return null
+  if (view.stage.draft) return null
   return (
     <p className="m-0 text-sm text-muted-foreground">
       The public parcel page lists this application with its number, type, status and dates.
@@ -149,7 +150,7 @@ export function ApplicationRail({
     <div className="rail-card empty:hidden">
       {notice}
       <Deadlines view={view} />
-      {view.state === 'issued' ? <PrintLinks applicationId={view.id} /> : null}
+      {isInForce(view.stage) ? <PrintLinks applicationId={view.id} /> : null}
       <CorrectPermit data={correction} />
       <AmendApplication data={amend} />
       <MoreActions view={view} moves={plan.terminal} />
@@ -199,7 +200,7 @@ export function StatusStrip({
         <LateNotice view={view} />
       </div>
       {notice}
-      {view.state === 'issued' ? <PrintLinks applicationId={view.id} /> : null}
+      {isInForce(view.stage) ? <PrintLinks applicationId={view.id} /> : null}
       <details>
         <summary className="text-sm">Facts and more actions</summary>
         <div className="flex flex-col gap-4">

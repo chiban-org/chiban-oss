@@ -69,7 +69,13 @@ describeActionCases(h, 'markCompleteAction', {
   },
   accepted: (result, { written }) => {
     expect(result).toEqual({ ok: true, message: 'Marked complete. The decision clock is running.' })
-    expect(written).toEqual(['applications', 'audit_log', 'clocks'])
+    expect(written).toEqual([
+      'applications',
+      'audit_log',
+      'case_events',
+      'case_transitions',
+      'clocks',
+    ])
   },
 })
 
