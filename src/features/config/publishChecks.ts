@@ -21,6 +21,7 @@ import { type ChecklistBody, isFinalChecklist } from '@/features/inspections/che
 import { lifecycleForClassification } from '@/features/lifecycle/pinnedLifecycle'
 import { localOptionIssues } from '@/features/localOptions/checks'
 import type { LocalOptionsBody } from '@/features/localOptions/schema'
+import { getLocalOptions } from '@/features/localOptions/settings'
 import { loadPack } from '@/features/packs/loadPack'
 import { checkTownValue } from '@/features/packs/overridePolicy'
 import { activePack } from '@/features/packs/registry'
@@ -72,12 +73,18 @@ function checkTownRule(body: TownRuleSettingBody, key: string): PublishError | n
   return { policyViolations: [{ ruleKey: body.ruleKey, error: checked.error }] }
 }
 
-function checkWorkflow(
+async function checkWorkflow(
+  tx: Tx,
   body: ApplicationTypeBody,
   classification: ProceedingClassification,
-): PublishError | null {
+  signal: AbortSignal,
+): Promise<PublishError | null> {
   const pack = loadPack()
-  const lifecycle = lifecycleForClassification(pack, classification.key)
+  const lifecycle = lifecycleForClassification(
+    pack,
+    classification.key,
+    (await getLocalOptions(tx, signal)).facts,
+  )
   const workflowIssues = validateWorkflow(
     body.workflow,
     classification,
@@ -96,7 +103,7 @@ export async function checkApplicationType(
   const pack = loadPack()
   const classification = pack.classifications.find((c) => c.key === body.classification)
   if (classification === undefined) return { missingClassification: true }
-  const workflowRefused = checkWorkflow(body, classification)
+  const workflowRefused = await checkWorkflow(tx, body, classification, signal)
   if (workflowRefused !== null) return workflowRefused
   const known = new Set(pack.rules.map((r) => r.key))
   const unknownBindings = body.bindings.filter((b) => !known.has(b))

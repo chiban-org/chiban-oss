@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EditorContextProvider } from '@/components/config/EditorContextProvider'
 import { LocalOptionsEditor } from '@/components/config/LocalOptionsEditor'
@@ -7,6 +7,7 @@ import type { EditorContext } from '@/features/config/editorContext'
 import { fieldErrorsFor } from '@/features/config/publishErrors'
 import { localOptionEditorModel } from '@/features/localOptions/editorModel'
 import { normaliseLocalOptions } from '@/features/localOptions/evaluate'
+import type { LocalOptionsBody } from '@/features/localOptions/schema'
 import { packById } from '@/features/packs/registry'
 import type { LocalOptionValue } from '@/features/packs/schema'
 import { XX_CODE_OPTION } from '@/test/packs/xx/localOptions'
@@ -19,8 +20,9 @@ const ME = localOptionEditorModel(packById('me').manifest.localOptions)
 function renderEditor(
   model: ReturnType<typeof localOptionEditorModel>,
   values: Record<string, LocalOptionValue>,
-  facts: Record<string, number | null>,
+  facts: Record<string, number | string | null>,
   errors: Record<string, string> = {},
+  onChange: (body: LocalOptionsBody) => void = vi.fn(),
 ) {
   const context: EditorContext = {
     packRules: [],
@@ -35,7 +37,7 @@ function renderEditor(
     <EditorContextProvider value={context}>
       <LocalOptionsEditor
         body={{ key: 'default', values, facts }}
-        onChange={vi.fn()}
+        onChange={onChange}
         errors={errors}
       />
     </EditorContextProvider>,
@@ -135,5 +137,32 @@ describe('LocalOptionsEditor', () => {
       'No Vellmora code',
       'Vellmora Code A',
     ])
+  })
+
+  it('shows a categorical town fact as a choice and writes the chosen key', () => {
+    const model = localOptionEditorModel({
+      options: [],
+      townFacts: [
+        {
+          key: 'xx.procedure',
+          label: 'Procedure',
+          choices: [
+            { key: 'county', label: 'County procedure' },
+            { key: 'city', label: 'City procedure' },
+          ],
+        },
+      ],
+      constraints: [],
+    })
+    const onChange = vi.fn()
+    renderEditor(model, {}, { 'xx.procedure': 'county' }, {}, onChange)
+    const select = screen.getByLabelText('Procedure') as HTMLSelectElement
+    expect(select.value).toBe('county')
+    fireEvent.change(select, { target: { value: 'city' } })
+    expect(onChange).toHaveBeenCalledWith({
+      key: 'default',
+      values: {},
+      facts: { 'xx.procedure': 'city' },
+    })
   })
 })

@@ -10,12 +10,29 @@ function optionIssue(option: LocalOption, value: unknown): string | null {
   return offered ? null : 'not a choice this state allows'
 }
 
+function factIssues(
+  facts: LocalOptionsBody['facts'],
+  decl: LocalOptionsDeclaration,
+): ConfigIssue[] {
+  return decl.townFacts.flatMap((fact): ConfigIssue[] => {
+    const value = facts[fact.key] ?? null
+    if (value === null) return []
+    const path = `facts.${fact.key}`
+    if (fact.choices === undefined) {
+      return typeof value === 'number' ? [] : [{ path, message: 'enter a whole number' }]
+    }
+    return typeof value === 'string' && fact.choices.some((c) => c.key === value)
+      ? []
+      : [{ path, message: 'not a choice this state allows' }]
+  })
+}
+
 export function localOptionIssues(
   body: LocalOptionsBody,
   decl: LocalOptionsDeclaration,
 ): ConfigIssue[] {
   const { values, facts } = normaliseLocalOptions(body, decl)
-  const issues: ConfigIssue[] = []
+  const issues: ConfigIssue[] = factIssues(facts, decl)
   const refused = new Set<string>()
   for (const option of decl.options) {
     const message = optionIssue(option, values[option.key])
@@ -25,7 +42,7 @@ export function localOptionIssues(
   }
   for (const constraint of decl.constraints) {
     const fact = facts[constraint.fact]
-    if (fact === null || fact === undefined || fact <= constraint.above) continue
+    if (typeof fact !== 'number' || fact <= constraint.above) continue
     if (refused.has(constraint.option) || values[constraint.option] === constraint.mustBe) continue
     refused.add(constraint.option)
     issues.push({ path: `values.${constraint.option}`, message: constraint.refusal })

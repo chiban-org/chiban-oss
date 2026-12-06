@@ -53,7 +53,7 @@ export function LocalOptionsEditor({ body, onChange, errors }: Props) {
   const model = useEditorContext().localOptions ?? []
   const setValue = (key: string, value: LocalOptionValue) =>
     onChange({ ...body, values: { ...body.values, [key]: value } })
-  const setFact = (key: string, value: number | null) =>
+  const setFact = (key: string, value: number | string | null) =>
     onChange({ ...body, facts: { ...body.facts, [key]: value } })
   return (
     <div className="space-y-3">
@@ -94,12 +94,23 @@ export function LocalOptionsEditor({ body, onChange, errors }: Props) {
                 <Citation citation={field.citation} />
               </>
             )}
-            {field.kind === 'fact' && (
+            {field.kind === 'fact' && field.choices !== undefined && (
+              <Pick
+                label={field.label}
+                value={typeof body.facts[key] === 'string' ? String(body.facts[key]) : NONE}
+                options={[
+                  [NONE, 'Not set'] as const,
+                  ...field.choices.map((c) => [c.key, c.label] as const),
+                ]}
+                onChange={(e) => setFact(key, e.target.value === NONE ? null : e.target.value)}
+              />
+            )}
+            {field.kind === 'fact' && field.choices === undefined && (
               <Input
                 label={field.label}
                 type="number"
                 min={0}
-                value={body.facts[key] == null ? '' : String(body.facts[key])}
+                value={typeof body.facts[key] === 'number' ? String(body.facts[key]) : ''}
                 onChange={(e) => setFact(key, toCount(e.target.value))}
               />
             )}
