@@ -28,6 +28,7 @@ import { storedSignificance } from '@/features/decisions/significance'
 import type { GateResult } from '@/features/gates/evaluateGates'
 import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
+import type { DeciderRef } from '@/features/lifecycle/runner/types'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import type { DecisionOutcome } from '@/features/packs/schema'
 import { isAfterTownToday } from '@/features/town/today'
@@ -108,6 +109,10 @@ async function startBoardVoteClocks(
   )
 }
 
+function meetingDecider(boardId: string | null): { decidedBy?: DeciderRef } {
+  return boardId === null ? {} : { decidedBy: { kind: 'body', boardId } }
+}
+
 export async function recordDecision(
   db: Db,
   actor: Actor,
@@ -144,6 +149,7 @@ export async function recordDecision(
         coreTarget: DENIAL_OUTCOMES.includes(input.outcome) ? 'denied' : 'decided',
         outcome: input.outcome,
         payload: decisionMovePayload(input, { hearingId, meetingId }),
+        ...meetingDecider(boardId),
         expectedRowVersion: app.rowVersion,
         effectiveOn: input.votedOn,
       },

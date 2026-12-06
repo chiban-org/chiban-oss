@@ -1,7 +1,7 @@
 import type { ProceedingClassification, StatePack } from '@/features/packs/schema'
 import { XX_EVENT_RULES } from './eventRules'
 import { XX_BOARD_HEARING_KEY, XX_BOARD_HEARING_LIFECYCLE } from './hearingLifecycle'
-import { XX_BOARD_KEY } from './permitLifecycle'
+import { XX_LAND_BOARD_KEY, XX_LAND_BOARD_LIFECYCLE } from './twoBoardDecision'
 import { xxPackWith } from './variants'
 
 export const XX_SITE_PLAN_KEY = 'xx.board_site_plan'
@@ -24,7 +24,7 @@ const PLANNING_CLASSIFICATION: ProceedingClassification = {
   label: 'Site plan',
   boardKind: 'land_board',
   hearing: 'optional',
-  lifecycleKey: XX_BOARD_KEY,
+  lifecycleKey: XX_LAND_BOARD_KEY,
 }
 
 const HEARING_CLASSIFICATION: ProceedingClassification = {
@@ -45,7 +45,11 @@ export const XX_INTAKE_LIFECYCLES: StatePack = xxPackWith({
       PLANNING_CLASSIFICATION,
       HEARING_CLASSIFICATION,
     ],
-    lifecycles: [...(XX_EVENT_RULES.manifest.lifecycles ?? []), XX_BOARD_HEARING_LIFECYCLE],
+    lifecycles: [
+      ...(XX_EVENT_RULES.manifest.lifecycles ?? []),
+      XX_BOARD_HEARING_LIFECYCLE,
+      XX_LAND_BOARD_LIFECYCLE,
+    ],
   },
   pack: { ruleAreas: XX_EVENT_RULES.ruleAreas },
 })

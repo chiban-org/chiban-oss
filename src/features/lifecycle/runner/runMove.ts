@@ -101,6 +101,7 @@ async function checkPayload(
     effectiveOn: scope.input.effectiveOn,
     signal: scope.signal,
     now: scope.now,
+    decidedBy: scope.input.decidedBy,
   }
   const problem = await def.problem?.(scope.tx, ctx, checked.payload)
   if (typeof problem === 'string') return err('payload_invalid')

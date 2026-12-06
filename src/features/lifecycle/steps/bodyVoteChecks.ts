@@ -88,6 +88,11 @@ async function heldOwnHearing(tx: Tx, ctx: StepCtx, payload: Record<string, unkn
   )
 }
 
+async function votingBoardId(tx: Tx, ctx: StepCtx): Promise<string | null> {
+  if (ctx.decidedBy?.kind === 'body') return ctx.decidedBy.boardId
+  return await decidingBoardId(tx, ctx.transition, ctx.signal)
+}
+
 export async function bodyVoteProblem(
   tx: Tx,
   ctx: StepCtx,
@@ -105,12 +110,7 @@ export async function bodyVoteProblem(
   }
   const disqualified =
     params.denominator === 'eligible'
-      ? await disqualifiedSeatedCountOn(
-          tx,
-          ctx.case,
-          await decidingBoardId(tx, ctx.transition, ctx.signal),
-          ctx.effectiveOn,
-        )
+      ? await disqualifiedSeatedCountOn(tx, ctx.case, await votingBoardId(tx, ctx), ctx.effectiveOn)
       : 0
   const problem = votingProblem(
     params,

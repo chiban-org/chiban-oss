@@ -3,6 +3,7 @@ import type { Capability } from '@/constants/capabilities'
 import type { Tx } from '@/db/client'
 import type { FormField } from '@/features/forms/formSchema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import type { DeciderRef } from '@/features/lifecycle/runner/types'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import type { CivilDate } from '@/types/civilDate'
 import type { StepAction } from './params'
@@ -35,4 +36,5 @@ export interface StepCtx {
   effectiveOn: CivilDate
   signal: AbortSignal
   now: Date
+  decidedBy?: DeciderRef
 }
