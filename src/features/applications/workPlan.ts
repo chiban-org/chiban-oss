@@ -256,12 +256,7 @@ export function planWork(
       ? null
       : meetingConflict(board, meetingDeadline(view.clocks, board))
   const now = inspectionNow(
-    meetingStep(
-      nowStep(view, board, groups, moves),
-      board,
-      conflict,
-      extras.abilities,
-    ),
+    meetingStep(nowStep(view, board, groups, moves), board, conflict, extras.abilities),
     extras,
   )
   const inCard = now?.action?.kind === 'move' ? now.action.to : null
