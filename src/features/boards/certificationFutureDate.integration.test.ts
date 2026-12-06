@@ -4,7 +4,7 @@ import { applications } from '@/db/schema'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { at } from '@/test/applicationMoveWorld'
-import { type ByLawWorld, certificationCase, setupByLawWorld } from '@/test/byLawWorld'
+import { type ByLawWorld, certificationCase, filedPermit, setupByLawWorld } from '@/test/byLawWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { postAction } from '@/test/panelForm'
 
@@ -41,5 +41,23 @@ describe('a certification with a decision date after today', () => {
     const [row] = await handle.db.select().from(applications).where(eq(applications.id, late.id))
     expect(row).toMatchObject({ state: 'under_review' })
     expect(await caseTransitionsFor(handle.db, late)).toEqual([])
+  })
+})
+
+describe('a certification on a case under review whose lifecycle has no request move', () => {
+  it('is refused as before the deadline, as on core', async () => {
+    const permit = await filedPermit(handle.db, world, '2027-03-02')
+    const { certificationAction } = await import('@/app/(staff)/staff/boards/actions')
+    const sent = await postAction(
+      handle.db,
+      world.staff,
+      certificationAction,
+      { applicationId: permit.id, requestedOn: '2027-03-10', outcome: 'certified' },
+      at('2027-03-10'),
+    )
+    expect(sent).toEqual({
+      ok: false,
+      error: 'The board decision deadline has not passed on that date.',
+    })
   })
 })
