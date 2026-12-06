@@ -7,22 +7,12 @@ import {
   documents,
 } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
-import {
-  gatedStages,
-  gatedStagesForCore,
-  type ItemRecord,
-  itemStatus,
-} from '@/features/applications/documentChecklist'
+import { gatedStages, type ItemRecord, itemStatus } from '@/features/applications/documentChecklist'
 import {
   type DocumentItem,
   type DocumentStage,
   documentItemsOf,
 } from '@/features/applications/documentItemSchema'
-import {
-  CORE_TRANSITIONS,
-  type CoreState,
-  isTransitionAllowed,
-} from '@/features/applications/states'
 import type { ConfigPins } from '@/features/config/bindings'
 import { getVersion } from '@/features/config/store'
 import type { FieldValue } from '@/features/forms/validateSubmission'
@@ -32,16 +22,6 @@ import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { caseSwitches } from '@/features/lifecycle/runner/caseSwitches'
 import { loadPack } from '@/features/packs/loadPack'
 import { targetsOf } from '@/features/packs/schema/lifecycleGraphIssues'
-
-function stagesToCheck(
-  state: CoreState,
-  workflow: ApplicationTypeBody['workflow'],
-): DocumentStage[] {
-  const stages = CORE_TRANSITIONS[state]
-    .filter((to) => isTransitionAllowed(state, to, workflow))
-    .flatMap((to) => gatedStagesForCore(to, workflow.closesOn))
-  return [...new Set(stages)]
-}
 
 async function pinnedStagesToCheck(
   db: DbOrTx,
@@ -90,10 +70,12 @@ async function candidatesOf(
     }
     const body = bodies.get(versionId)
     if (body === null || body === undefined) continue
-    const runner = app.lifecycleKey !== null && app.state !== PRE_FILING_STATE
-    const stages = runner
-      ? await pinnedStagesToCheck(db, app, body.workflow, signal)
-      : stagesToCheck(app.state as CoreState, body.workflow)
+    const stages =
+      app.state === PRE_FILING_STATE
+        ? gatedStages('intake', body.workflow.closesOn)
+        : app.lifecycleKey === null
+          ? []
+          : await pinnedStagesToCheck(db, app, body.workflow, signal)
     const items = documentItemsOf(body).filter((item) => stages.includes(item.stage))
     if (items.length > 0)
       out.push({ applicationId: app.id, values: app.values as Record<string, FieldValue>, items })

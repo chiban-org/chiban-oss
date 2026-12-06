@@ -61,7 +61,6 @@ const PART_1_PENDING = [
   'src/features/applications/staffApplicationView.ts',
   'src/features/applications/stageStrip.ts',
   'src/features/applications/viewGates.ts',
-  'src/features/contractors/dashboardDocuments.ts',
   'src/features/portal/endApplication.ts',
   'src/features/portal/portalStateLabel.ts',
   'src/features/portal/portalView.ts',
