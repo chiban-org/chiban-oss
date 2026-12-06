@@ -4,6 +4,7 @@ import { applications, clocks } from '@/db/schema'
 import { importRow } from '@/features/cutover/importRow'
 import type { CutoverRow } from '@/features/cutover/parseRows'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { caseEventsFor } from '@/features/lifecycle/store/events'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { clocksDailyJob } from '@/jobs/clocksDaily'
@@ -105,6 +106,12 @@ describe('the expiry sweep and the cutover import on pinned cases', () => {
     ])
     const [row] = await handle.db.select().from(applications).where(eq(applications.id, permit.id))
     expect(row).toMatchObject({ state: 'expired', stateCategory: 'closed_other' })
+    const expired = (await caseEventsFor(handle.db, permit)).filter(
+      (e) => e.key === 'permit_expired',
+    )
+    expect(expired).toEqual([
+      expect.objectContaining({ effectiveOn: '2027-09-13', source: 'reserved' }),
+    ])
   })
 
   it('imports a cutover row into issued, dating each move by the state it enters', async () => {
