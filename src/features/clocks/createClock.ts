@@ -96,7 +96,14 @@ export async function createClock(
       onDate,
       pack,
       calendar: input.calendar ?? boardMeetingCalendar(tx),
-      noticeLeadDays: await effectiveNoticeLeadDays(tx, rule, input.facts, pack, signal),
+      noticeLeadDays: await effectiveNoticeLeadDays(
+        tx,
+        rule,
+        input.facts,
+        pack,
+        signal,
+        applicationId,
+      ),
     },
     signal,
   )

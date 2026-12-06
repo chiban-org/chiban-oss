@@ -91,7 +91,7 @@ export async function loadLateAppealWarning(
     form,
     values: app.values,
     receivedDate: app.receivedDate,
-    length: await resolvedLength(db, rule, signal),
+    length: await resolvedLength(db, rule, signal, app.id),
     calendar: await loadTownCalendar(db, signal),
   })
 }

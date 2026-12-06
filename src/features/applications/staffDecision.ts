@@ -70,6 +70,7 @@ export async function recordStaffDecisionTx(
     data.application.typeBody.classification ?? '',
     { kind: 'administrative_decision', outcome, significant: null },
     signal,
+    input.applicationId,
   )
   const values = {
     ...mergeContextOf(data),

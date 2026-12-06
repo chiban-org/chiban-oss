@@ -67,7 +67,14 @@ export async function recomputeMeetingBoundClocks(
         onDate: clock.startDate as CivilDate,
         pack,
         calendar,
-        noticeLeadDays: await effectiveNoticeLeadDays(tx, rule, facts, pack, signal),
+        noticeLeadDays: await effectiveNoticeLeadDays(
+          tx,
+          rule,
+          facts,
+          pack,
+          signal,
+          clockApplicationId(clock),
+        ),
       },
       signal,
     )

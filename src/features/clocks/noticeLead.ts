@@ -11,12 +11,14 @@ export async function effectiveNoticeLeadDays(
   facts: ProjectFacts,
   pack: Pack,
   signal: AbortSignal,
+  applicationId?: string,
 ): Promise<number | undefined> {
   const length = rule.length
   if (!('earlierOfNextRegularMeeting' in length)) return undefined
   const notice = ruleByKey(pack, length.earlierOfNextRegularMeeting.noticeRuleKey)
   if (notice.kind !== 'clock') return undefined
-  if ('fromSetting' in notice.length) return (await resolvedLength(tx, notice, signal)).value
+  if ('fromSetting' in notice.length)
+    return (await resolvedLength(tx, notice, signal, applicationId)).value
   const townValue = await townSettingValue(tx, notice.key, signal)
   return resolveRuleLength(notice, facts, null, townValue).value
 }

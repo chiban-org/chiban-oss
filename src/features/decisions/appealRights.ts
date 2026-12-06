@@ -195,12 +195,13 @@ export async function townAppealRightsFromRoutes(
   db: DbOrTx,
   decision: StatedDecision,
   signal: AbortSignal,
+  applicationId?: string,
 ): Promise<string> {
   const lengths = new Map<string, LengthOf>()
   for (const { route } of statedRoutes(decision)) {
     const rule = clockRule(route.windowRuleKey)
     if (rule !== null && 'fromSetting' in rule.length)
-      lengths.set(rule.key, await resolvedLength(db, rule, signal))
+      lengths.set(rule.key, await resolvedLength(db, rule, signal, applicationId))
   }
   return sentencesFor(decision, lengths)
 }
@@ -210,6 +211,7 @@ export async function appealRightsForDecision(
   classificationKey: string,
   decision: { kind: AppealNodeKind; outcome: DecisionOutcome | null; significant: boolean | null },
   signal: AbortSignal,
+  applicationId?: string,
 ): Promise<string> {
   const stated = appealRightsFor(classificationKey)
   return stated === ''
@@ -217,6 +219,7 @@ export async function appealRightsForDecision(
         db,
         { ...decision, classification: classificationKey },
         signal,
+        applicationId,
       )
     : stated
 }
