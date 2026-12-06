@@ -42,12 +42,24 @@ export async function seedApplicationRows(
   applicationIds: readonly string[],
 ): Promise<void> {
   const projectId = await seedProject(db)
+  const withCategory = await hasStateCategory(db)
   for (const [index, id] of applicationIds.entries()) {
+    const number = `SEED-${index + 1}`
     await db.execute(
-      sql`insert into applications (id, project_id, number, application_type_key, config_pins, created_by)
-        values (${id}, ${projectId}, ${`SEED-${index + 1}`}, 'SEED', '{}'::jsonb, ${SEED_ACTOR})`,
+      withCategory
+        ? sql`insert into applications (id, project_id, number, application_type_key, config_pins, created_by, state_category)
+            values (${id}, ${projectId}, ${number}, 'SEED', '{}'::jsonb, ${SEED_ACTOR}, 'intake')`
+        : sql`insert into applications (id, project_id, number, application_type_key, config_pins, created_by)
+            values (${id}, ${projectId}, ${number}, 'SEED', '{}'::jsonb, ${SEED_ACTOR})`,
     )
   }
+}
+
+async function hasStateCategory(db: Db): Promise<boolean> {
+  const found = await db.execute(
+    sql`select 1 from information_schema.columns where table_name = 'applications' and column_name = 'state_category'`,
+  )
+  return found.rows.length > 0
 }
 
 export async function replayMigration(db: Db, tagSuffix: string): Promise<void> {

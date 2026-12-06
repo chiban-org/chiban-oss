@@ -8,7 +8,7 @@ import {
 } from '@/db/schema'
 import { addApplicantParcel } from '@/features/abutters/applicantParcels'
 import { generateList } from '@/features/abutters/lists'
-import type { CoreState } from '@/features/applications/states'
+import { CORE_STATE_CATEGORY, type CoreState } from '@/features/applications/states'
 import { recordDetermination } from '@/features/determinations/record'
 import { addProfessional } from '@/features/rosters/professionals'
 import { type BoardWorld, publishRegionalContacts, setupBoardWorld } from '@/test/boardFixtures'
@@ -32,7 +32,10 @@ afterEach(async () => {
 })
 
 async function finishAs(state: CoreState) {
-  await handle.db.update(applications).set({ state }).where(eq(applications.id, lw.applicationId))
+  await handle.db
+    .update(applications)
+    .set({ state, stateCategory: CORE_STATE_CATEGORY[state] })
+    .where(eq(applications.id, lw.applicationId))
 }
 
 async function parcelsHeld() {
