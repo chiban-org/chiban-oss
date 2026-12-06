@@ -293,7 +293,7 @@ export async function markHearingHeld(
     if (hearing.kind !== 'rehearing') {
       await markHearingScheduledClocksMet(tx, hearing.applicationId, input.heldOn, signal)
     }
-    if (app?.stateCategory === 'open') {
+    if (app?.state === 'under_review') {
       await startClocksWhenPackUses(tx, hearing.applicationId, 'hearing_held', input.heldOn, signal)
     }
     await writeAudit(
