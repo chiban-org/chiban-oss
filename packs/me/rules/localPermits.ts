@@ -30,7 +30,7 @@ export const LOCAL_PERMIT_RULES: PackRule[] = [
     },
     extension: { allowed: false, note: 'The guideline ordinance provides no extension.' },
     waivable: false,
-    satisfiedByDecision: true,
+    satisfiedBy: ['decided', 'issued'],
     overridePolicy: { policy: 'fixed' },
   },
   {
@@ -56,7 +56,7 @@ export const LOCAL_PERMIT_RULES: PackRule[] = [
     consequence: { kind: 'lapse', text: 'The permit expires unless a substantial start is made.' },
     extension: { allowed: true, by: 'town_renewal' },
     waivable: false,
-    satisfiedByInspection: true,
+    satisfiedBy: ['inspection_recorded'],
     overridePolicy: { policy: 'fixed' },
   },
   {

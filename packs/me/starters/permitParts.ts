@@ -1,4 +1,5 @@
 import { ME_CLASSIFICATIONS } from '@packs/me/classifications'
+import { ME_DIRECT_ISSUE_SWITCH } from '@packs/me/lifecycles/shared'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import type { DocumentItem } from '@/features/applications/documentItemSchema'
 import type { ConditionLibraryBody } from '@/features/conditions/conditionSchema'
@@ -188,6 +189,7 @@ export function permitStarter(input: PermitStarterInput): StarterBundle {
       bindings: bindingsOf(input.classification),
       workflow: {
         allowsDirectIssue: input.allowsDirectIssue,
+        switches: { [ME_DIRECT_ISSUE_SWITCH]: input.allowsDirectIssue },
         reviewRequired: false,
         substeps: input.substeps ?? [],
         closesOn: input.closesOn,

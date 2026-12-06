@@ -125,6 +125,7 @@ async function denialLetterText(typeKey: string): Promise<string> {
     },
     store,
     signal,
+    INSPECTION_NOW,
   )
   if (!decided.ok) throw new Error(JSON.stringify(decided.error))
   const [letter] = await handle.db

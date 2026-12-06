@@ -3,7 +3,6 @@ import { recipientRolesFor } from '@/features/abutters/roles'
 import { incompleteVoteDenies } from '@/features/boards/completenessVote'
 import { clockOffersRequest } from '@/features/clocks/operationOfLawRule'
 import { computeRuleDue, resolveRuleLength } from '@/features/clocks/ruleEngine'
-import { boardDecisionDeadlineKeys } from '@/features/decisions/decisionClocks'
 import { planRequirement } from '@/features/notices/requirementPlan'
 import { requirementsFor } from '@/features/notices/requirementsFor'
 import { packTownCalendar } from '@/features/packs/holidays'
@@ -122,13 +121,13 @@ describe('Planning Board due dates under 30-A MRSA §4403', () => {
     expect(clock('me.pb.decision_no_hearing')).toMatchObject({
       startEvent: 'application_accepted',
       cancelledBy: 'hearing_held',
-      satisfiedByDecision: true,
+      satisfiedBy: ['decided', 'issued'],
       extension: { allowed: true, by: 'applicant_consent' },
       citation: { label: '30-A MRSA §4403(5)', url: SECTION_4403 },
     })
     expect(clock('me.pb.decision_after_hearing')).toMatchObject({
       startEvent: 'hearing_held',
-      satisfiedByDecision: true,
+      satisfiedBy: ['decided', 'issued'],
       extension: { allowed: true, by: 'applicant_consent' },
     })
     expect(clock('me.pb.decision_no_hearing').consequence.text).toContain(
@@ -140,16 +139,9 @@ describe('Planning Board due dates under 30-A MRSA §4403', () => {
     expect(clockDue('town.sp.decision', '2027-03-24')).toBe('2027-05-23')
     expect(clock('town.sp.decision')).toMatchObject({
       startEvent: 'application_accepted',
-      satisfiedByDecision: true,
+      satisfiedBy: ['decided', 'issued'],
       length: { unit: 'days', fromSetting: 'town.sp.decision_days' },
     })
-    expect(withPackForTest(ME_PACK, () => boardDecisionDeadlineKeys())).toEqual(
-      expect.arrayContaining([
-        'me.pb.decision_no_hearing',
-        'me.pb.decision_after_hearing',
-        'town.sp.decision',
-      ]),
-    )
   })
 
   it('starts every town value as a delegated Chiban starting value', () => {

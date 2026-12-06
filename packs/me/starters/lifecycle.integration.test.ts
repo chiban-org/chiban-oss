@@ -4,11 +4,11 @@ import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { applications, inspections } from '@/db/schema'
 import { acceptWithoutDocument } from '@/features/applications/documentItems'
-import { transitionApplication } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import { adoptStarter } from '@/features/config/adoptStarter'
 import { recordInspectionResult } from '@/features/inspections/recordResult'
 import { issueApplication } from '@/features/issuance/issueApplication'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { expireLapsedPermits } from '@/jobs/clocksDaily'
@@ -165,12 +165,13 @@ describe('closing a permit by hand before its final inspection', () => {
           .from(applications)
           .where(eq(applications.id, applicationId))
         return await handle.db.transaction((tx) =>
-          transitionApplication(
+          moveApplication(
             tx,
             by,
             {
               applicationId,
-              to: 'closed',
+              purpose: 'close',
+              coreTarget: 'closed',
               expectedRowVersion: row?.rowVersion ?? 0,
             },
             signal,

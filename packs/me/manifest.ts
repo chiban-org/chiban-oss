@@ -3,6 +3,12 @@ import { ME_BOARD_TYPES } from '@packs/me/boardSchema'
 import { ME_CLASSIFICATIONS } from '@packs/me/classifications'
 import { ME_CODE_EDITIONS } from '@packs/me/codeEditions'
 import { ME_AGENCY_RECIPIENTS, ME_DETERMINATIONS } from '@packs/me/determinations'
+import {
+  ME_BOARD_OF_APPEALS_LIFECYCLE,
+  ME_PLANNING_BOARD_LIFECYCLE,
+} from '@packs/me/lifecycles/boards'
+import { ME_BUILDING_PERMIT_LIFECYCLE } from '@packs/me/lifecycles/buildingPermit'
+import { ME_PERMIT_LIFECYCLE } from '@packs/me/lifecycles/permit'
 import { ME_LOCAL_OPTIONS } from '@packs/me/localOptions'
 import { ME_RECORD_SERIES, ME_RECORD_SERIES_DEFAULTS } from '@packs/me/recordSeries'
 import { ME_ROLES } from '@packs/me/roles'
@@ -14,6 +20,7 @@ import { LOCAL_PERMIT_RULES } from '@packs/me/rules/localPermits'
 import { PLANNING_BOARD_RULES } from '@packs/me/rules/planningBoard'
 import { PLUMBING_RULES } from '@packs/me/rules/plumbing'
 import { FOAA_RULES } from '@packs/me/rules/rightToKnow'
+import { ME_SWITCHES } from '@packs/me/switches'
 import type { PackManifest } from '@/features/packs/schema'
 
 export const ME_PACK_MANIFEST: PackManifest = {
@@ -39,4 +46,11 @@ export const ME_PACK_MANIFEST: PackManifest = {
   determinations: ME_DETERMINATIONS,
   agencyRecipients: ME_AGENCY_RECIPIENTS,
   boardTypes: ME_BOARD_TYPES,
+  lifecycles: [
+    ME_PERMIT_LIFECYCLE,
+    ME_BUILDING_PERMIT_LIFECYCLE,
+    ME_PLANNING_BOARD_LIFECYCLE,
+    ME_BOARD_OF_APPEALS_LIFECYCLE,
+  ],
+  switches: ME_SWITCHES,
 }

@@ -4,11 +4,11 @@ import { applications } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
-import { transitionApplication } from '@/features/applications/transition'
 import { planWork } from '@/features/applications/workPlan'
 import { buildingGateDefinitions } from '@/features/building/gates'
 import { evaluateGates } from '@/features/gates/evaluateGates'
 import { registerGate } from '@/features/gates/registry'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { formatCivilDate } from '@/lib/formatDate'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
@@ -70,10 +70,16 @@ async function issue(applicationId: string) {
     .from(applications)
     .where(eq(applications.id, applicationId))
   return await handle.db.transaction((tx) =>
-    transitionApplication(
+    moveApplication(
       tx,
       world.staff,
-      { applicationId, to: 'issued', expectedRowVersion: row?.rowVersion ?? 0, onDate: TODAY },
+      {
+        applicationId,
+        purpose: 'issue',
+        coreTarget: 'issued',
+        expectedRowVersion: row?.rowVersion ?? 0,
+        effectiveOn: TODAY,
+      },
       signal,
       NOW,
     ),
@@ -95,7 +101,12 @@ beforeAll(async () => {
       prefix: 'MB',
       classification: 'me.building_permit',
       bindings: BUILDING_BINDINGS,
-      workflow: { allowsDirectIssue: true, substeps: [], closesOn: 'certificate_of_occupancy' },
+      workflow: {
+        allowsDirectIssue: true,
+        switches: { 'me.direct_issue': true },
+        substeps: [],
+        closesOn: 'certificate_of_occupancy',
+      },
     }),
   )
 })

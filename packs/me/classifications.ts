@@ -1,3 +1,6 @@
+import { ME_BOARD_OF_APPEALS_KEY, ME_PLANNING_BOARD_KEY } from '@packs/me/lifecycles/boards'
+import { ME_BUILDING_PERMIT_KEY } from '@packs/me/lifecycles/buildingPermit'
+import { ME_PERMIT_KEY } from '@packs/me/lifecycles/permit'
 import { BOA_APPEAL_KEYS, PB_APPEAL_KEYS } from '@packs/me/rules/appeals'
 import {
   BOA_NOTICE_REQUIREMENTS,
@@ -27,6 +30,10 @@ function direct(key: string, label: string, mandatoryRuleKeys: string[]): Procee
     recordingRequired: false,
     appealRights: '',
   }
+}
+
+function permit(key: string, label: string, mandatoryRuleKeys: string[]): ProceedingClassification {
+  return { ...direct(key, label, mandatoryRuleKeys), lifecycleKey: ME_PERMIT_KEY }
 }
 
 type AbuttersSpec = NonNullable<ProceedingClassification['abutters']>
@@ -67,6 +74,7 @@ function planningBoard(
     recordingRequired: false,
     significanceApplies: true,
     appealRights: '',
+    lifecycleKey: ME_PLANNING_BOARD_KEY,
   }
 }
 
@@ -100,6 +108,7 @@ function boardOfAppeals(
     hearing: 'required',
     recordingRequired,
     appealRights: '',
+    lifecycleKey: ME_BOARD_OF_APPEALS_KEY,
   }
 }
 
@@ -138,17 +147,18 @@ export const ME_CLASSIFICATIONS: ProceedingClassification[] = [
     hearing: 'required',
     recordingRequired: false,
     appealRights: '',
+    lifecycleKey: ME_BUILDING_PERMIT_KEY,
   },
-  direct('me.shoreland_permit', 'Shoreland permit', SHORELAND_KEYS),
-  direct('me.land_use_permit', 'Land use permit', LOCAL_PERMIT_KEYS),
-  direct('me.demolition_permit', 'Demolition permit', LOCAL_PERMIT_KEYS),
-  direct('me.sign_permit', 'Sign permit', LOCAL_PERMIT_KEYS),
-  direct('me.internal_plumbing', 'Internal plumbing permit', ['me.plumbing.validity']),
-  direct('me.subsurface_wastewater', 'Subsurface wastewater permit', [
+  permit('me.shoreland_permit', 'Shoreland permit', SHORELAND_KEYS),
+  permit('me.land_use_permit', 'Land use permit', LOCAL_PERMIT_KEYS),
+  permit('me.demolition_permit', 'Demolition permit', LOCAL_PERMIT_KEYS),
+  permit('me.sign_permit', 'Sign permit', LOCAL_PERMIT_KEYS),
+  permit('me.internal_plumbing', 'Internal plumbing permit', ['me.plumbing.validity']),
+  permit('me.subsurface_wastewater', 'Subsurface wastewater permit', [
     'me.plumbing.validity',
     'me.ssw.completeness',
   ]),
-  direct('me.seasonal_conversion', 'Seasonal dwelling conversion permit', ['me.plumbing.validity']),
+  permit('me.seasonal_conversion', 'Seasonal dwelling conversion permit', ['me.plumbing.validity']),
   planningBoard('me.pb_subdivision', 'Subdivision', {
     mandatory: [...SUBDIVISION_RULE_KEYS, ...PB_APPEAL_KEYS],
     notices: SUBDIVISION_NOTICE_REQUIREMENTS,
