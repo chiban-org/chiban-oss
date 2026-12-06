@@ -5,7 +5,6 @@ import { decideStaffApplication } from '@/features/applications/staffDecision'
 import { recordSelectmenCertification } from '@/features/boards/certification'
 import { recordDecision } from '@/features/decisions/recordDecision'
 import { scheduleHearing } from '@/features/hearings/hearings'
-import { recordLegislativeAction } from '@/features/mapAmendments/recordLegislativeAction'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeApplication } from '@/test/applicationFixtures'
@@ -23,6 +22,7 @@ import {
   mandatoryKeysOf,
   setupMapAmendmentWorld,
 } from '@/test/mapAmendmentFixtures'
+import { adopt } from '@/test/mapAmendmentMoves'
 import {
   at,
   clockRows,
@@ -144,24 +144,7 @@ describe('final_action_taken under the map amendment variant', () => {
     const { hearingId } = await heldCommissionHearing(handle.db, world, app)
     await recommend(handle.db, world, app, hearingId)
     await transmit(handle.db, world, app)
-    const acted = await recordLegislativeAction(
-      handle.db,
-      world.staff,
-      {
-        applicationId: app,
-        votedOn: d('2027-05-20'),
-        result: 'adopted',
-        path: 'adopted_recommendation',
-        conditions: [],
-        findings: '',
-        planFinding: 'agrees_with_plan',
-        votesYes: 5,
-        votesNo: 2,
-        bodySize: 7,
-      },
-      signal,
-      at('2027-05-21'),
-    )
+    const acted = await adopt(handle.db, world, app, { votedOn: '2027-05-20' })
     expect(acted.ok).toBe(true)
     expect(await clockRows(handle.db, app, PROBE)).toMatchObject([{ startDate: '2027-05-20' }])
   })

@@ -4,7 +4,7 @@ import {
 } from '@/app/(staff)/staff/boards/hearings/[hearingId]/NoticeSection'
 import { NEW_TAB } from '@/components/newTab'
 import { NoticeChecklist } from '@/components/notices/NoticeChecklist'
-import type { CouncilHearingNotices } from '@/features/mapAmendments/councilNotices'
+import type { CouncilHearingNotices } from '@/features/hearings/legislativeHearingNotices'
 
 export function CouncilNoticeSection({
   notices,

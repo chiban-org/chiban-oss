@@ -3,7 +3,16 @@ import type { DbOrTx } from '@/db/client'
 import { applicationConditions, boardDecisions } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
-import { conditionsInForce } from '@/features/mapAmendments/legislativeOutcomes'
+import { conditionsInForce as runnerConditionsInForce } from '@/features/lifecycle/readers/outcomeMoves'
+import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
+import { conditionsInForce as coreConditionsInForce } from '@/features/mapAmendments/legislativeOutcomes'
+
+async function inForceOf(db: DbOrTx, applicationId: string) {
+  const row = await loadCaseRow(db, { kind: 'application', id: applicationId })
+  return row?.lifecycleKey === null || row === null
+    ? await coreConditionsInForce(db, applicationId)
+    : await runnerConditionsInForce(db, applicationId)
+}
 
 async function boardDecisionConditions(db: DbOrTx, applicationId: string): Promise<string[]> {
   const [latest] = await db
@@ -30,7 +39,7 @@ export async function restrictionConditions(
   signal: AbortSignal,
 ): Promise<string[]> {
   const app = await loadApplicationContext(db, applicationId, signal)
-  const inForce = await conditionsInForce(db, applicationId)
+  const inForce = await inForceOf(db, applicationId)
   if (app !== null && legislativeBoardOf(app) !== null) return inForce.map((c) => c.text)
   if (inForce.length > 0) return inForce.map((c) => c.text)
   const decided = await boardDecisionConditions(db, applicationId)

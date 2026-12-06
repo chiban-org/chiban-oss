@@ -4,6 +4,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import * as t from '@/db/schema'
 import { ENFORCEMENT_SPECS } from '@/features/export/enforcementSpecs'
 import { FOLLOW_UP_SPECS } from '@/features/export/followUpSpecs'
+import { HEARING_SPECS } from '@/features/export/hearingSpecs'
 import { LIFECYCLE_SPECS } from '@/features/export/lifecycleSpecs'
 import { M10_SPECS } from '@/features/export/m10Specs'
 import { MAP_AMENDMENT_SPECS } from '@/features/export/mapAmendmentSpecs'
@@ -50,6 +51,7 @@ const SPECS: Spec[] = [
   { table: t.agendas },
   ...ENFORCEMENT_SPECS,
   ...M10_SPECS,
+  ...HEARING_SPECS,
   ...MAP_AMENDMENT_SPECS,
   ...FOLLOW_UP_SPECS,
   ...LIFECYCLE_SPECS,

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Actor } from '@/features/auth/actor'
-import { scheduleLegislativeHearing } from '@/features/mapAmendments/legislativeHearing'
+import { scheduleLegislativeHearing } from '@/features/hearings/legislativeHearings'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'

@@ -15,13 +15,12 @@ import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
 import { markComplete } from '@/features/building/completeness'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
 import { sweepLifecycleOutcomes } from '@/features/lifecycle/runner/sweep'
-import { recordRecommendation } from '@/features/mapAmendments/recordRecommendation'
-import { recordTransmittal } from '@/features/mapAmendments/transmittal'
 import { recordPropertyLocation } from '@/features/notices/propertyLocation'
 import { markOverdue } from '@/jobs/clocksDaily'
 import { submitBoardApplication } from '@/test/boardFixtures'
 import type { MapAmendmentWorld } from '@/test/mapAmendmentFixtures'
 import { landBoardMeeting, landBoardMeetingOn } from '@/test/mapAmendmentMeetings'
+import { recommendMove, tieVote, transmitOn } from '@/test/mapAmendmentMoves'
 import { issueListWithRecipients, proveEverything, recipient } from '@/test/noticeFixtures'
 import { XX_MA_TYPE_KEY } from '@/test/packs/xx/mapAmendmentRules'
 import type { CivilDate } from '@/types/civilDate'
@@ -157,6 +156,11 @@ export interface RecommendOptions {
   votedOn?: string
 }
 
+function outcomeOf(result: 'approve' | 'approve_with_conditions' | 'disapprove') {
+  if (result === 'approve') return 'approved'
+  return result === 'approve_with_conditions' ? 'approved_with_conditions' : 'denied'
+}
+
 export async function recommend(
   db: Db,
   world: MapAmendmentWorld,
@@ -165,31 +169,23 @@ export async function recommend(
   options: RecommendOptions = {},
 ): Promise<void> {
   const result = options.result ?? 'approve'
-  const votedOn = options.votedOn ?? '2027-03-10'
-  const made = await recordRecommendation(
-    db,
-    world.staff,
-    {
-      applicationId,
-      result,
-      hearingId,
-      ...(options.votedOn === undefined
-        ? {}
-        : { meetingId: await landBoardMeetingOn(db, world, options.votedOn) }),
-      votedOn: d(votedOn),
-      conditions: options.conditions ?? [],
-      findings: 'Findings.',
-      planFinding:
-        result === 'approve' || result === 'approve_with_conditions' ? 'agrees_with_plan' : null,
-      evidenceSummary: 'Evidence.',
-      votes:
-        result === 'tie'
-          ? { for: 3, against: 3, abstain: 0, members: [] }
-          : { for: 4, against: 2, abstain: 0, members: [] },
-    },
-    signal,
-    at(votedOn),
-  )
+  const made =
+    result === 'tie'
+      ? await tieVote(
+          db,
+          world,
+          applicationId,
+          hearingId,
+          options.votedOn ?? '2027-03-10',
+          options.votedOn === undefined
+            ? undefined
+            : await landBoardMeetingOn(db, world, options.votedOn),
+        )
+      : await recommendMove(db, world, applicationId, hearingId, {
+          outcome: outcomeOf(result),
+          conditions: options.conditions ?? [],
+          ...(options.votedOn === undefined ? {} : { votedOn: options.votedOn }),
+        })
   if (!made.ok) throw new AppError(ErrorIds.DB_INVARIANT, `recommend: ${made.error}`)
 }
 
@@ -199,13 +195,7 @@ export async function transmit(
   applicationId: string,
   transmittedOn = '2027-03-20',
 ): Promise<void> {
-  const made = await recordTransmittal(
-    db,
-    world.staff,
-    { applicationId, transmittedOn: d(transmittedOn) },
-    signal,
-    at(transmittedOn),
-  )
+  const made = await transmitOn(db, world, applicationId, transmittedOn)
   if (!made.ok) throw new AppError(ErrorIds.DB_INVARIANT, `transmit: ${made.error}`)
 }
 

@@ -6,7 +6,7 @@ import type {
   ProceedingClassification,
 } from '@/features/packs/schema'
 import { XX_PACK } from './index'
-import { XX_MA_EVENTS, XX_MA_LIFECYCLE_KEY } from './mapAmendmentKeys'
+import { XX_MA_CERTIFICATE, XX_MA_EVENTS, XX_MA_LIFECYCLE_KEY } from './mapAmendmentKeys'
 import { XX_MA_NOTICE_LEADS, XX_MA_NOTICES } from './mapAmendmentNotices'
 
 export const XX_MA_CLASSIFICATION_KEY = 'xx.map_amendment'
@@ -130,6 +130,15 @@ export const XX_MA_CLOCKS: ClockRule[] = [
     ],
   }),
   clock({
+    key: XX_MA_CERTIFICATE,
+    label: 'Restriction certificate',
+    startEvent: 'final_action_taken',
+    days: 30,
+    whose: 'official',
+    consequence: { kind: 'none_stated', text: 'The certificate is overdue.' },
+    onlyWhen: { fact: 'restrictionImposed', is: true },
+  }),
+  clock({
     key: 'xx.appeal.map_court',
     label: 'Court appeal of a map amendment',
     startEvent: 'final_action_taken',
@@ -152,6 +161,7 @@ export const XX_MA_CLASSIFICATION: ProceedingClassification = {
   mandatoryRuleKeys: [...XX_MA_CLOCKS, ...XX_MA_NOTICE_LEADS].map((r) => r.key),
   boardKind: 'land_board',
   legislativeBoardKind: 'council',
+  landUseRestriction: 'on_conditions',
   acceptance: 'staff',
   abutters: BASE_ABUTTERS ?? null,
   noticeRequirementKeys: XX_MA_NOTICES.map((r) => r.key),

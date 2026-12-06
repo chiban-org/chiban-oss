@@ -4,6 +4,11 @@ import { z } from 'zod'
 import { requiredStartTime } from '@/features/boards/meetingTime'
 import { parseConditions } from '@/features/decisions/formParsing'
 import {
+  markLegislativeHearingHeld,
+  moveLegislativeHearing,
+  scheduleLegislativeHearing,
+} from '@/features/hearings/legislativeHearings'
+import {
   choice,
   civilDate,
   optionalText,
@@ -11,11 +16,6 @@ import {
   requiredText,
   wholeNumber,
 } from '@/features/input/schemas'
-import {
-  markLegislativeHearingHeld,
-  moveLegislativeHearing,
-  scheduleLegislativeHearing,
-} from '@/features/mapAmendments/legislativeHearing'
 import {
   LEGISLATIVE_PATHS,
   LEGISLATIVE_RESULTS,

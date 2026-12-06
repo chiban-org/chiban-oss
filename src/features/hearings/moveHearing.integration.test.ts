@@ -2,11 +2,11 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { hearings, legislativeHearings } from '@/db/schema'
 import { continueHearing } from '@/features/hearings/continuations'
-import { moveHearing } from '@/features/hearings/moveHearing'
 import {
   moveLegislativeHearing,
   scheduleLegislativeHearing,
-} from '@/features/mapAmendments/legislativeHearing'
+} from '@/features/hearings/legislativeHearings'
+import { moveHearing } from '@/features/hearings/moveHearing'
 import { type NoticeStatusItem, noticeStatus } from '@/features/notices/noticeStatus'
 import type { ProofMethod } from '@/features/notices/proofMethods'
 import { recordProof } from '@/features/notices/proofs'

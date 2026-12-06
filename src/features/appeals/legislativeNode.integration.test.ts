@@ -3,15 +3,20 @@ import type { appealNodes } from '@/db/schema'
 import { linkedNodeFor } from '@/features/appeals/decisionNodes'
 import { finality } from '@/features/appeals/finality'
 import { loadGraphNodeRows } from '@/features/appeals/graphNodeRows'
-import { addOutcomeNodeTx } from '@/features/applications/outcomeNodes'
-import { startClocksFor } from '@/features/clocks/startClocks'
 import { toGraphNodes } from '@/features/decisions/decisionView'
 import { setActivePackForTest } from '@/features/packs/registry'
-import { makeApplication } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { type MapAmendmentWorld, setupMapAmendmentWorld } from '@/test/mapAmendmentFixtures'
+import { adopt } from '@/test/mapAmendmentMoves'
+import { nodesWithIds } from '@/test/mapAmendmentReads'
+import {
+  clockRows,
+  completedMapAmendment,
+  heldCommissionHearing,
+  recommend,
+  transmit,
+} from '@/test/mapAmendmentSteps'
 import { XX_MAP_AMENDMENT } from '@/test/packs/xx/mapAmendment'
-import { XX_MA_TYPE_KEY } from '@/test/packs/xx/mapAmendmentRules'
 import type { CivilDate } from '@/types/civilDate'
 
 type NodeRow = typeof appealNodes.$inferSelect
@@ -21,32 +26,19 @@ const d = (s: string) => s as CivilDate
 let handle: TestDb
 let world: MapAmendmentWorld
 let applicationId: string
+let moveId: string
 
 beforeEach(async () => {
   setActivePackForTest(XX_MAP_AMENDMENT)
   handle = await makeTestDb()
   world = await setupMapAmendmentWorld(handle.db)
-  const made = await makeApplication(
-    handle.db,
-    world,
-    { state: 'decided', receivedDate: '2027-01-04', decidedOn: '2027-05-20' },
-    new Date('2027-01-04T15:00:00Z'),
-    XX_MA_TYPE_KEY,
-  )
-  applicationId = made.applicationId
-  await handle.db.transaction((tx) =>
-    addOutcomeNodeTx(
-      tx,
-      {
-        kind: 'legislative_decision',
-        applicationId,
-        occurredOn: d('2027-05-20'),
-        outcome: 'approved',
-        createdBy: world.staff.userId,
-      },
-      signal,
-    ),
-  )
+  applicationId = await completedMapAmendment(handle.db, world)
+  const { hearingId } = await heldCommissionHearing(handle.db, world, applicationId)
+  await recommend(handle.db, world, applicationId, hearingId)
+  await transmit(handle.db, world, applicationId)
+  const adopted = await adopt(handle.db, world, applicationId, { votedOn: '2027-05-20' })
+  if (!adopted.ok) throw new Error(`adopt: ${adopted.error}`)
+  moveId = adopted.value.transitionId
 })
 afterEach(async () => {
   setActivePackForTest(null)
@@ -54,13 +46,18 @@ afterEach(async () => {
 })
 
 describe('the legislative decision node', () => {
-  it('opens a court window from a legislative decision node', async () => {
-    const [node] = await toGraphNodes(
+  it('opens a court window from a legislative decision node written by the final action', async () => {
+    const [node] = await nodesWithIds(handle.db, applicationId)
+    expect(node).toMatchObject({ kind: 'legislative_decision', caseTransitionId: moveId })
+    expect(await clockRows(handle.db, applicationId, 'xx.appeal.map_court')).toMatchObject([
+      { startDate: '2027-05-20', currentDue: '2027-06-21' },
+    ])
+    const [shown] = await toGraphNodes(
       handle.db,
       await loadGraphNodeRows(handle.db, applicationId),
       signal,
     )
-    expect(node).toMatchObject({
+    expect(shown).toMatchObject({
       kindLabel: 'Council decision',
       dateText: 'May 20, 2027',
       outcomeText: 'Approved',
@@ -76,9 +73,6 @@ describe('the legislative decision node', () => {
     ).toBeNull())
 
   it('counts an approving legislative decision as final once its window closes', async () => {
-    await handle.db.transaction((tx) =>
-      startClocksFor(tx, applicationId, 'final_action_taken', d('2027-05-20'), signal),
-    )
     expect(await finality(handle.db, applicationId, d('2027-06-21'), signal)).toMatchObject({
       final: false,
       appealPeriodEndsOn: '2027-06-21',

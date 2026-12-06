@@ -3,6 +3,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx, Tx } from '@/db/client'
 import { operationOfLawOutcomes } from '@/db/schema'
 import { operationOfLawEffects } from '@/features/clocks/operationOfLawRule'
+import { shownRunnerOutcome } from '@/features/lifecycle/readers/shownRunnerOutcome'
 import { loadPack } from '@/features/packs/loadPack'
 import type { OperationOfLawResult, OperationOfLawTrigger } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
@@ -61,6 +62,8 @@ export async function shownOutcomeOf(
   db: DbOrTx,
   applicationId: string,
 ): Promise<ShownOutcome | null> {
+  const runner = await shownRunnerOutcome(db, applicationId)
+  if (runner !== undefined) return runner
   const row = await liveFiredOutcome(db, applicationId)
   if (row === null) return null
   const rule = loadPack().rules.find((r) => r.key === row.ruleKey && r.version === row.ruleVersion)
