@@ -11,6 +11,7 @@ import {
   SUPERSEDE_PARENT,
   SUSPEND_PARENT,
 } from './parentEffects'
+import { RESTORE_REVIEW_PERIOD } from './restoreReviewPeriod'
 import { RESUBMISSION_BAR } from './resubmissionBar'
 import { REVERSE_FEES } from './reverseFees'
 import { START_FOLLOW_UP } from './startFollowUp'
@@ -33,4 +34,5 @@ export const EFFECTS: Record<EffectKey, EffectDef> = {
   supersede_parent: SUPERSEDE_PARENT,
   close_related: CLOSE_RELATED,
   resubmission_bar: RESUBMISSION_BAR,
+  restore_review_period: RESTORE_REVIEW_PERIOD,
 }

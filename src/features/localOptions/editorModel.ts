@@ -22,7 +22,7 @@ export type LocalOptionField =
       noneLabel: string | null
       fixed: boolean
     } & OptionGuidance)
-  | { kind: 'fact'; name: string; label: string }
+  | { kind: 'fact'; name: string; label: string; choices?: { key: string; label: string }[] }
 
 function adoptable(option: ChoiceOption): boolean {
   if (option.choices.length > 1) return true
@@ -64,7 +64,14 @@ export function localOptionEditorModel(decl: LocalOptionsDeclaration): LocalOpti
     }
   })
   const facts = decl.townFacts.map(
-    (fact): LocalOptionField => ({ kind: 'fact', name: `facts.${fact.key}`, label: fact.label }),
+    (fact): LocalOptionField => ({
+      kind: 'fact',
+      name: `facts.${fact.key}`,
+      label: fact.label,
+      ...(fact.choices === undefined
+        ? {}
+        : { choices: fact.choices.map((choice) => ({ key: choice.key, label: choice.label })) }),
+    }),
   )
   return [...options, ...facts]
 }

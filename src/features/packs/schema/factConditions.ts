@@ -133,7 +133,11 @@ export const LengthSchema = z.union([
     cases: z.array(z.object({ when: FactConditionSchema, value: z.number().int().positive() })),
     otherwise: z.number().int().positive(),
   }),
-  z.object({ unit: z.enum(['days', 'months']), fromSetting: z.string().min(1) }),
+  z.object({
+    unit: z.enum(['days', 'months']),
+    fromSetting: z.string().min(1),
+    scope: z.literal('application_type').optional(),
+  }),
 ])
 export type ClockLength = z.infer<typeof LengthSchema>
 

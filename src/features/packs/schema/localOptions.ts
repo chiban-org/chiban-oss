@@ -44,6 +44,10 @@ export const TownFactSchema = z.object({
   key: z.string().min(1),
   label: z.string().min(1),
   historyLabel: z.string().min(1).optional(),
+  choices: z
+    .array(z.object({ key: z.string().min(1), label: z.string().min(1) }))
+    .min(1)
+    .optional(),
 })
 export const LocalOptionConstraintSchema = z.object({
   fact: z.string().min(1),

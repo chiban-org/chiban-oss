@@ -17,7 +17,7 @@ describe('me pack', () => {
     expect(parsed.error?.issues ?? []).toEqual([])
     withPackForTest(ME_PACK, () => {
       expect(loadPack().id).toBe('me')
-      expect(loadPack().version).toBe('0.14.0')
+      expect(loadPack().version).toBe('0.15.0')
     })
   })
 

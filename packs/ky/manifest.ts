@@ -25,7 +25,7 @@ import type { PackManifest } from '@/features/packs/schema'
 
 export const KY_PACK_MANIFEST: PackManifest = {
   id: 'ky',
-  version: '0.14.0',
+  version: '0.15.0',
   rules: [
     ...BOARD_OF_ADJUSTMENT_RULES,
     ...KY_BOA_NOTICE_RULES,

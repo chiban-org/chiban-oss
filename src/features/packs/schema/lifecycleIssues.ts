@@ -1,8 +1,10 @@
 import { eventKeyIssues } from './eventKeyIssues'
 import { lifecycleActionIssues } from './lifecycleActionIssues'
 import { lifecycleAdditionIssues } from './lifecycleAdditionIssues'
+import { lifecycleChoiceIssues } from './lifecycleChoiceIssues'
 import { lifecycleGraphIssues } from './lifecycleGraphIssues'
 import { lifecycleParentIssues, reopeningFiredByLinks } from './lifecycleParentIssues'
+import { purposeIssues } from './lifecyclePurposeIssues'
 import { lifecycleReferenceIssues } from './lifecycleReferenceIssues'
 import type { PackManifestData } from './manifest'
 
@@ -14,5 +16,7 @@ export function lifecycleIssues(m: PackManifestData): string[] {
     ...eventKeyIssues(m),
     ...lifecycleAdditionIssues(m),
     ...lifecycleParentIssues(m),
+    ...purposeIssues(m),
+    ...lifecycleChoiceIssues(m),
   ]
 }

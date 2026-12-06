@@ -57,7 +57,7 @@ Parts marked No are not checked by the manifest schema. They have their own test
 ```
 export const NH_PACK_MANIFEST: PackManifest = {
   id: 'nh',
-  version: '0.14.0',
+  version: '0.15.0',
   rules: [...],
   classifications: NH_CLASSIFICATIONS,
   codeEditions: NH_CODE_EDITIONS,

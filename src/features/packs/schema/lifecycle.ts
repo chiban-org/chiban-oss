@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { CaseKindSchema } from '@/features/lifecycle/caseRef'
 import { EFFECT_KEYS } from '@/features/lifecycle/effects/params'
+import { MOVE_PURPOSES } from '@/features/lifecycle/purposes'
 import { STEP_TYPE_KEYS } from '@/features/lifecycle/steps/params'
 import { OnlyWhenSchema } from './factConditions'
 import { EventKeySchema } from './startEvents'
@@ -72,6 +73,7 @@ export const LifecycleTransitionSchema = z.object({
   outcomeEmits: z.record(z.string(), z.array(EventKeySchema)).optional(),
   effects: z.array(z.looseObject({ type: z.enum(EFFECT_KEYS) })).optional(),
   requiresSwitch: z.string().min(1).optional(),
+  purpose: z.enum(MOVE_PURPOSES).optional(),
   reopens: z.literal(true).optional(),
   lateEntry: z.literal(true).optional(),
   outcomeLabels: OutcomeTextSchema.optional(),

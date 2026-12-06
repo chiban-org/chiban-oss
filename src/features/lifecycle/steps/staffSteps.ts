@@ -61,14 +61,20 @@ function allowedStatuses(params: StepAction): [string, ...string[]] {
 export const REVIEW_REQUEST: StepTypeDef = {
   paramsSchema: STEP_PARAMS.review_request,
   payloadSchema: (params) =>
-    z.strictObject({
-      requested_on: civilDateField,
-      requested_by: z.enum(REVIEW_REQUESTERS),
-      requester_name: z.string().trim().min(1),
-      status: z.enum(allowedStatuses(params)),
-      document_id: uuidSchema.optional(),
-      note: noteSchema.optional(),
-    }),
+    z
+      .strictObject({
+        requested_on: civilDateField,
+        requested_by: z.enum(REVIEW_REQUESTERS),
+        requester_name: z.string().trim().min(1),
+        status: z.enum(allowedStatuses(params)),
+        document_id: uuidSchema.optional(),
+        note: noteSchema.optional(),
+        decided_on: civilDateField.optional(),
+      })
+      .refine((payload) => payload.decided_on === undefined || payload.status === 'certified', {
+        path: ['decided_on'],
+        message: 'A decision date goes with a certified request only.',
+      }),
   outcomes: () => null,
   capability: 'board.record',
   unorderedAfter: ['transmittal'],

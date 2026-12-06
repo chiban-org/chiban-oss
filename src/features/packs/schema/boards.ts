@@ -51,6 +51,13 @@ export const ProceedingClassificationSchema = z.object({
     .string()
     .regex(/^[a-z][a-z0-9]*\.[a-z0-9_]+$/)
     .optional(),
+  lifecycleBy: z
+    .object({
+      townFact: z.string().min(1),
+      lifecycles: z.record(z.string().min(1), z.string().min(1)),
+      default: z.string().min(1),
+    })
+    .optional(),
 })
 export type ProceedingClassification = z.infer<typeof ProceedingClassificationSchema>
 

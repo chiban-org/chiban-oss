@@ -68,6 +68,8 @@ export const STEP_PARAMS: { [K in StepTypeKey]: z.ZodType } = {
       )
       .optional(),
     bodySize: z.literal(true).optional(),
+    denominator: z.enum(['seats', 'present', 'eligible']).optional(),
+    floor: z.number().int().min(1).optional(),
     basis: BasisSchema.optional(),
     overrideAgainst: z.array(z.string().min(1)).min(1).optional(),
     thresholds: z.array(ThresholdSchema).optional(),

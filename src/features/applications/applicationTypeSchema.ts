@@ -32,8 +32,11 @@ const ApplicationTypeBodyShape = z.object({
   attestationText: z.string().min(1),
   bindings: z.array(z.string().min(1)),
   workflow: z.object({
-    allowsDirectIssue: z.boolean(),
+    allowsDirectIssue: z.boolean().default(false),
     reviewRequired: z.boolean().optional(),
+    switches: z.record(z.string().min(1), z.boolean()).optional(),
+    optionalStates: z.record(z.string().min(1), z.boolean()).optional(),
+    localNames: z.record(z.string().min(1), z.string().min(1)).optional(),
     substeps: z.array(
       z.object({
         state: z.string().min(1),

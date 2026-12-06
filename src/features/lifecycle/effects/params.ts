@@ -19,6 +19,7 @@ export const EFFECT_KEYS = [
   'supersede_parent',
   'close_related',
   'resubmission_bar',
+  'restore_review_period',
 ] as const
 
 export type EffectKey = (typeof EFFECT_KEYS)[number]
@@ -90,6 +91,7 @@ export const EFFECT_PARAMS: { [K in EffectKey]: z.ZodType } = {
     appliesWhen: OnlyWhenSchema.optional(),
     citation: z.strictObject({ label: z.string().min(1), url: z.string().url() }),
   }),
+  restore_review_period: z.strictObject({ type: z.literal('restore_review_period') }),
   release_hold: z.strictObject({
     type: z.literal('release_hold'),
     holdKind: z.string().min(1),

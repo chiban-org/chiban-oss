@@ -52,6 +52,7 @@ describe('step params', () => {
       'status',
       'document_id',
       'note',
+      'decided_on',
     ])
     expect(STEP_PAYLOAD_KEYS.body_vote).toEqual([
       'outcome',

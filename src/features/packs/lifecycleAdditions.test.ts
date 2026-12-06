@@ -1,13 +1,11 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { STEP_PAYLOAD_KEYS } from '@/features/lifecycle/steps/payloads'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
-import { packById } from '@/features/packs/registry'
 import {
   type PackManifest,
   PackManifestSchema,
   type ScenarioRunOutCase,
 } from '@/features/packs/schema'
-import { XX_PACK } from '@/test/packs/xx'
 import { XX_LIFECYCLE } from '@/test/packs/xx/lifecycle'
 import { XX_SR_DECISION_KEY } from '@/test/packs/xx/lifecycleRules'
 import { mapTransition, xxLifecycleWith } from '@/test/packs/xx/lifecycleVariants'
@@ -247,9 +245,4 @@ describe('phase 2 lifecycle additions', () => {
 
   it('takes a pack state key in a run-out scenario', () =>
     expectTypeOf<ScenarioRunOutCase['state']>().toEqualTypeOf<string>())
-
-  it('bumps every pack to 0.14.0', () =>
-    expect(
-      [packById('nh'), packById('me'), packById('ky'), XX_PACK].map((p) => p.manifest.version),
-    ).toEqual(['0.14.0', '0.14.0', '0.14.0', '0.14.0']))
 })

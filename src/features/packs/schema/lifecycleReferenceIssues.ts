@@ -1,3 +1,4 @@
+import { ENGINE_ONLY_PURPOSES } from '@/features/lifecycle/purposes'
 import { clockRulesOf, conditionIssues, emittedEvents, usedEvents } from './conditionReferences'
 import {
   type Lifecycle,
@@ -36,7 +37,8 @@ function actorIssues(l: Lifecycle, at: string, actors: ReadonlySet<string>): str
         `${at} transition ${t.key} fires by operation of law and its actors must be exactly operation_of_law`,
       ]
     }
-    if (t.operationOfLaw === undefined && t.actors.includes('operation_of_law')) {
+    const engineOnly = t.purpose !== undefined && ENGINE_ONLY_PURPOSES.includes(t.purpose)
+    if (t.operationOfLaw === undefined && !engineOnly && t.actors.includes('operation_of_law')) {
       return [`${at} transition ${t.key} names operation_of_law without operationOfLaw`]
     }
     return []
