@@ -5,7 +5,7 @@ import { meetingConflict, meetingDeadline } from '../meetingDeadline'
 import type { PlanView, WorkPlanExtras } from '../workPlan'
 import { addWarning, type PlanBoard, type Requirement, type WorkPlan } from '../workPlanTypes'
 import { DRAFT_SENTENCE } from '../workSentence'
-import { boardPlanOf, groupsOf, type PlanContext } from './planGroups'
+import { boardPlanOf, followedMoves, groupsOf, type PlanContext } from './planGroups'
 import type { PlanInput } from './planInput'
 import { moveRow, nowStep, type PlanMovesView, planMoves } from './planMoves'
 import { planSentence } from './planSentence'
@@ -25,7 +25,7 @@ function movesOf(c: PlanContext): Requirement[] {
     closesOn: input.closesOn,
   }
   const offered = planMoves(view)
-  return input.next.flatMap((t) => {
+  return followedMoves(c).flatMap((t) => {
     const found = offered.find((r) => r.key === `move:${t.key}`)
     return found === undefined ? [moveRow(t.key, t.label, view, false)] : [found]
   })
