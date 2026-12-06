@@ -4,6 +4,7 @@ import type { Db } from '@/db/client'
 import { clocks, documents } from '@/db/schema'
 import { recordDecisionNotice } from '@/features/applications/decisionNotice'
 import { boardPanelClocks } from '@/features/boards/panelClocks'
+import { markComplete } from '@/features/building/completeness'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { type AppLifecycleWorld, setupAppLifecycleWorld } from '@/test/appLifecycleWorld'
@@ -50,14 +51,15 @@ export async function filedPermit(
 ): Promise<CaseRef> {
   const made = await makeApplication(db, world, {}, at(completedOn), BY_LAW_PERMIT_TYPE)
   await fileApplication(db, world, made.applicationId, completedOn)
-  const moved = await applicationMover(db, world, completedOn).move(
-    made.applicationId,
+  const marked = await markComplete(
+    db,
     world.staff,
-    { purpose: 'complete', coreTarget: 'under_review' },
-    completedOn,
+    { applicationId: made.applicationId, completedDate: completedOn as CivilDate },
+    signal,
+    at(completedOn),
   )
-  if (!moved.ok)
-    throw new AppError(ErrorIds.DB_INVARIANT, `complete refused: ${JSON.stringify(moved.error)}`)
+  if (!marked.ok)
+    throw new AppError(ErrorIds.DB_INVARIANT, `complete refused: ${JSON.stringify(marked.error)}`)
   return { kind: 'application', id: made.applicationId }
 }
 

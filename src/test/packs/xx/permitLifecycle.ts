@@ -143,7 +143,6 @@ export const XX_PERMIT_LIFECYCLE: Lifecycle = {
       action: { type: 'completeness' },
       actors: ['official'],
       purpose: 'complete',
-      emits: ['application_completed'],
     },
     {
       key: 'issue_at_counter',

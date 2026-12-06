@@ -15,7 +15,6 @@ const COMPLETE = {
   action: { type: 'completeness' as const },
   actors: ['official'],
   purpose: 'complete' as const,
-  emits: ['application_completed'],
 }
 
 export const XX_BOARD_CITY_LIFECYCLE: Lifecycle = {
