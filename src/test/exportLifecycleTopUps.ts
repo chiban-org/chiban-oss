@@ -30,4 +30,14 @@ export const LIFECYCLE_TOP_UPS: { table: string; statement: ReturnType<typeof sq
     statement: sql`insert into clock_pauses (clock_id, hold_id, paused_on)
       select c.id, h.id, '2027-01-21' from clocks c cross join case_holds h order by c.id limit 1`,
   },
+  {
+    table: 'case_disqualifications',
+    statement: sql`insert into case_disqualifications (case_kind, case_id, user_id, ground, kind, recorded_by, recorded_on)
+      select 'application', a.id, a.created_by, 'Owns an abutting lot', 'recused', a.created_by, '2027-01-22'
+      from applications a order by a.id limit 1`,
+  },
+  {
+    table: 'lifecycle_transitions_applied',
+    statement: sql`insert into lifecycle_transitions_applied (id, applied_by, affected) values ('L-EXPORT', 'coverage', 1)`,
+  },
 ]

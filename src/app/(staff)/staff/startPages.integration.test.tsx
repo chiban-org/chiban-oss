@@ -5,6 +5,7 @@ import type { Role } from '@/constants/roles'
 import { inspections, users } from '@/db/schema'
 import { loadActor } from '@/features/auth/actor'
 import { seedDemo } from '@/features/demo/seedDemo'
+import { bookingFor } from '@/features/inspections/booking'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
 import { townToday } from '@/features/town/today'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -81,6 +82,7 @@ async function owePastResult(): Promise<void> {
     channel: 'phone',
     contactName: 'Pat Contractor',
     status: 'scheduled',
+    bookingStatus: bookingFor('scheduled'),
     inspectorUserId: inspector.id,
     scheduledDate: addDays(today, -2),
     startMinute: 1,

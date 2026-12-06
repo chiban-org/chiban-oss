@@ -688,6 +688,24 @@ File: `data/calendar_pushes.ndjson`. Ordered by id.
 References:
 - `inspection_id` refers to `inspections`
 
+### case_disqualifications
+
+File: `data/case_disqualifications.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_kind`: text
+- `case_id`: uuid
+- `user_id`: uuid
+- `ground`: text
+- `kind`: text
+- `recorded_by`: uuid
+- `recorded_on`: date
+- `withdrawn_on`: date, nullable
+- `created_at`: timestamp with time zone
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`
+
 ### case_events
 
 File: `data/case_events.ndjson`. Ordered by id.
@@ -1833,6 +1851,7 @@ File: `data/inspections.ndjson`. Ordered by id.
 - `inspection_type`: text
 - `is_final`: boolean
 - `status`: text
+- `booking_status`: text
 - `channel`: text
 - `requested_by_user_id`: uuid, nullable
 - `requested_at`: timestamp with time zone
@@ -1992,6 +2011,15 @@ File: `data/license_checks.ndjson`. Ordered by id.
 
 References:
 - `application_id` refers to `applications`
+
+### lifecycle_transitions_applied
+
+File: `data/lifecycle_transitions_applied.ndjson`. Ordered by id.
+
+- `id`: text
+- `applied_at`: timestamp with time zone
+- `applied_by`: text
+- `affected`: integer
 
 ### meeting_minutes
 

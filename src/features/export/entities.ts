@@ -54,6 +54,10 @@ const SPECS: Spec[] = [
   ...FOLLOW_UP_SPECS,
   ...LIFECYCLE_SPECS,
   { table: t.aliasOverrides },
+  {
+    table: t.caseDisqualifications,
+    poly: [{ kindColumn: 'case_kind', idColumn: 'case_id', map: { application: 'applications' } }],
+  },
   { table: t.applicationNotes },
   { table: t.applicationParcels },
   { table: t.appealNodes },
@@ -220,6 +224,7 @@ const SPECS: Spec[] = [
       },
     ],
   },
+  { table: t.lifecycleTransitionsApplied },
   { table: t.restrictionHoldings },
   { table: t.reviewAssignments },
   { table: t.reviewComments },

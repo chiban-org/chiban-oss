@@ -33,6 +33,7 @@
     "db:migrate": "tsx --env-file .env src/entrypoints/migrate.ts",
     "staff:create": "tsx --env-file .env scripts/createStaffUser.ts",
     "rules:migrate": "tsx --env-file .env src/entrypoints/rulesMigrate.ts",
+    "lifecycles:migrate": "tsx --env-file .env src/features/lifecycle/versions/lifecycleMigrateMain.ts",
     "worker": "tsx --env-file .env src/entrypoints/worker.ts",
     "storage:init": "tsx --env-file .env src/entrypoints/storageInit.ts",
     "db:seed:demo": "tsx --env-file .env scripts/seedDemo.ts",

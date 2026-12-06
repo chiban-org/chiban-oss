@@ -6,6 +6,7 @@ import { applications, inspections, projectParties } from '@/db/schema'
 import { type Actor, loadActor } from '@/features/auth/actor'
 import type { ConfigPins } from '@/features/config/bindings'
 import { getVersion } from '@/features/config/store'
+import { bookingFor } from '@/features/inspections/booking'
 import type { ChecklistBody } from '@/features/inspections/checklistSchema'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeUser } from '@/test/factories'
@@ -92,6 +93,7 @@ export async function insertInspection(
     .values({
       applicationId,
       checklistVersionId,
+      bookingStatus: bookingFor(patch.status ?? 'requested'),
       inspectionType,
       isFinal: inspectionType === 'final',
       channel: 'phone',

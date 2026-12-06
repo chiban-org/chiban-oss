@@ -10,6 +10,7 @@ import { mayActOnInspection } from '@/features/authz/classificationScope'
 import { markInspectionClocksMet } from '@/features/clocks/triggeredClocks'
 import { getVersion } from '@/features/config/store'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { bookingFor } from '@/features/inspections/booking'
 import type { ChecklistBody } from '@/features/inspections/checklistSchema'
 import { applyPassedFinal } from '@/features/inspections/closeOnFinal'
 import { lockInspectionAfterApplication } from '@/features/inspections/lockInspection'
@@ -144,6 +145,7 @@ async function recordInTransaction(
     .update(inspections)
     .set({
       status: input.result,
+      bookingStatus: bookingFor(input.result),
       resultNotes: notes === '' ? null : notes,
       resultRecordedBy: actor.userId,
       resultRecordedAt: new Date(),

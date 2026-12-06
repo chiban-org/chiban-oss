@@ -3,6 +3,7 @@ import type { Tx } from '@/db/client'
 import { type InspectionCancelReason, inspections } from '@/db/schema'
 import { writeAudit } from '@/features/audit/writeAudit'
 import { queueCalendarPush } from '@/features/calendar/queuePush'
+import { bookingFor } from '@/features/inspections/booking'
 import { inspectionTypeLabel } from '@/features/inspections/siteInfo'
 import { INSPECTION_PARTY_ROLES, queueForParties } from '@/features/notifications/queue'
 
@@ -55,6 +56,7 @@ export async function cancelOpenInspections(
       .update(inspections)
       .set({
         status: 'cancelled',
+        bookingStatus: bookingFor('cancelled'),
         cancelReason: reason,
         rowVersion: inspection.rowVersion + 1,
         updatedAt: new Date(),

@@ -8,6 +8,7 @@ import { isSuspended } from '@/features/appeals/suspension'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { mayActOnInspection, userMayActOnInspection } from '@/features/authz/classificationScope'
+import { bookingFor } from '@/features/inspections/booking'
 import { lockInspectionAfterApplication } from '@/features/inspections/lockInspection'
 import { announceCancel, queueBookingNotices } from '@/features/inspections/scheduleNotices'
 import {
@@ -86,6 +87,7 @@ async function bookInTransaction(
       .update(inspections)
       .set({
         status: 'scheduled',
+        bookingStatus: bookingFor('scheduled'),
         inspectorUserId: input.inspectorUserId,
         scheduledDate: input.date,
         startMinute: input.startMinute,
@@ -223,6 +225,7 @@ export async function cancelInspection(
       .update(inspections)
       .set({
         status: 'cancelled',
+        bookingStatus: bookingFor('cancelled'),
         cancelReason: reason,
         rowVersion: locked.rowVersion + 1,
         updatedAt: new Date(),

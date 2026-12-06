@@ -21,6 +21,7 @@ import {
 } from '@/features/demo/seedPermitSupport'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
+import { bookingFor } from '@/features/inspections/booking'
 import { checklistItems } from '@/features/inspections/checklistItems'
 import { getInspectionSettings } from '@/features/inspections/inspectionSettings'
 import { cancelOpenInspections } from '@/features/inspections/permitStateEffect'
@@ -316,6 +317,7 @@ export async function seedInspections(
       contactName: 'Pat Contractor',
       contactPhone: '603-555-0142',
       status: 'scheduled',
+      bookingStatus: bookingFor('scheduled'),
       inspectorUserId: inspector.userId,
       scheduledDate: days.recent,
       startMinute: FIRST_SLOT,
