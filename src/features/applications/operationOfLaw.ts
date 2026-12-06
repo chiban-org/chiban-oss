@@ -208,7 +208,10 @@ export async function fireAutomaticOutcomes(
   const past = await tx
     .select({ clock: clocks, state: applications.state })
     .from(clocks)
-    .innerJoin(applications, eq(applications.id, clocks.applicationId))
+    .innerJoin(
+      applications,
+      and(eq(clocks.caseKind, 'application'), eq(applications.id, clocks.caseId)),
+    )
     .where(
       and(
         inArray(clocks.status, [...OPEN_CLOCK]),

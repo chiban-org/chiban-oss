@@ -3,6 +3,7 @@ import type { Db } from '@/db/client'
 import { boardDecisions, boardMeetings, boards, clocks, hearings, noticeItems } from '@/db/schema'
 import { canViewApplication } from '@/features/access/queries'
 import type { Actor } from '@/features/auth/actor'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { OUTCOME_LABELS } from '@/features/decisions/labels'
 import { formatMinuteOfDay, HEARING_KIND_LABELS } from '@/features/hearings/labels'
 import { HEARING_STATUS_LABELS } from '@/features/hearings/views'
@@ -113,9 +114,7 @@ export async function loadPortalBoardRecord(
   const running = await db
     .select()
     .from(clocks)
-    .where(
-      and(eq(clocks.applicationId, applicationId), inArray(clocks.status, ['running', 'overdue'])),
-    )
+    .where(and(clocksOfApplication(applicationId), inArray(clocks.status, ['running', 'overdue'])))
     .orderBy(asc(clocks.currentDue))
   const pack = loadPack()
   const shown = packRoles().ruleGroups.portalBoardDeadlines

@@ -10,12 +10,14 @@ import {
   receipts,
 } from '@/db/schema'
 import { canViewApplication, isProjectParty } from '@/features/access/queries'
+import { type ApplicationStage, stageOf } from '@/features/applications/applicationStage'
 import { boardKindOf } from '@/features/applications/applicationTypeSchema'
 import { completenessStepFor } from '@/features/applications/completenessStep'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import type { CoreState } from '@/features/applications/states'
 import { attestationHash } from '@/features/applications/submitApplication'
 import type { Actor } from '@/features/auth/actor'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { getVersion } from '@/features/config/store'
 import { decisionDeadlineKeys } from '@/features/decisions/decisionClocks'
 import { listDocuments } from '@/features/documents/listDocuments'
@@ -51,6 +53,7 @@ export interface PortalApplicationView {
   number: string
   typeLabel: string
   state: CoreState
+  stage: ApplicationStage
   status: ApplicationStatus
   stateLabel: string
   parcel: { id: string; displayId: string | null; siteAddress: HonestValue<string> }
@@ -118,7 +121,7 @@ async function decisionDue(db: Db, applicationId: string, state: string, signal:
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         inArray(clocks.ruleKey, decisionDeadlineKeys()),
         inArray(clocks.status, ['running', 'overdue']),
       ),
@@ -248,6 +251,7 @@ export async function getPortalApplicationView(
     number: app.number,
     typeLabel: app.typeBody.label,
     state: app.state,
+    stage: stageOf({ ...app, state: app.stateKey }),
     status: applicationStatusOf({ ...app, state: app.stateKey }),
     stateLabel: await portalStateLabel(db, app),
     parcel: {

@@ -9,6 +9,7 @@ import {
 } from '@/features/appeals/projectFinality'
 import { waitingText } from '@/features/appeals/windowStart'
 import { loadApplicationContext } from '@/features/applications/context'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { factMatches, onlyWhenConditions, rulesForEvent } from '@/features/clocks/ruleEngine'
 import { effectiveBindings } from '@/features/config/bindings'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
@@ -85,7 +86,7 @@ export async function pendingWindowLines(
   const started = await db
     .select({ ruleKey: clocks.ruleKey })
     .from(clocks)
-    .where(and(eq(clocks.applicationId, decision.applicationId), ne(clocks.status, 'superseded')))
+    .where(and(clocksOfApplication(decision.applicationId), ne(clocks.status, 'superseded')))
   const startedKeys = new Set(started.map((c) => c.ruleKey))
   const bound = new Set(effectiveBindings(app.typeBody, loadPack()))
   const facts: ProjectFacts = {

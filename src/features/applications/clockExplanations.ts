@@ -1,6 +1,7 @@
 import { asc, eq } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import { clockAdjustments, clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import {
   consentDocumentChoices,
   type DocumentChoice,
@@ -25,7 +26,7 @@ export async function clockExplanations(
   const rows = await db
     .select()
     .from(clocks)
-    .where(eq(clocks.applicationId, applicationId))
+    .where(clocksOfApplication(applicationId))
     .orderBy(asc(clocks.createdAt))
   const out: ClockView[] = []
   let consent: DocumentChoice[] | null = null
