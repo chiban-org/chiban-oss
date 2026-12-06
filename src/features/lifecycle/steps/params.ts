@@ -53,28 +53,43 @@ export const STEP_PARAMS: { [K in StepTypeKey]: z.ZodType } = {
     outcomes: OutcomeList.optional(),
   }),
   completeness: bare('completeness'),
-  body_vote: z.strictObject({
-    type: z.literal('body_vote'),
-    outcomes: OutcomeList,
-    findings: z.literal(true).optional(),
-    conditions: z.literal(true).optional(),
-    venue: z.literal('held_hearing').optional(),
-    extraFields: z.array(FormFieldSchema).optional(),
-    requiredFields: z
-      .array(
-        z.strictObject({
-          outcomes: z.array(z.string().regex(OUTCOME_KEY)).min(1),
-          fields: z.array(z.string().min(1)).min(1),
-        }),
-      )
-      .optional(),
-    bodySize: z.literal(true).optional(),
-    denominator: z.enum(['seats', 'present', 'eligible']).optional(),
-    floor: z.number().int().min(1).optional(),
-    basis: BasisSchema.optional(),
-    overrideAgainst: z.array(z.string().min(1)).min(1).optional(),
-    thresholds: z.array(ThresholdSchema).optional(),
-  }),
+  body_vote: z
+    .strictObject({
+      type: z.literal('body_vote'),
+      outcomes: OutcomeList,
+      findings: z.literal(true).optional(),
+      conditions: z.literal(true).optional(),
+      venue: z.literal('held_hearing').optional(),
+      extraFields: z.array(FormFieldSchema).optional(),
+      requiredFields: z
+        .array(
+          z.strictObject({
+            outcomes: z.array(z.string().regex(OUTCOME_KEY)).min(1),
+            fields: z.array(z.string().min(1)).min(1),
+          }),
+        )
+        .optional(),
+      bodySize: z.literal(true).optional(),
+      denominator: z.enum(['seats', 'present', 'eligible']).optional(),
+      floor: z.number().int().min(1).optional(),
+      uncounted: z.literal(true).optional(),
+      basis: BasisSchema.optional(),
+      overrideAgainst: z.array(z.string().min(1)).min(1).optional(),
+      thresholds: z.array(ThresholdSchema).optional(),
+    })
+    .refine(
+      (params) =>
+        params.uncounted !== true ||
+        (params.bodySize === undefined &&
+          params.denominator === undefined &&
+          params.floor === undefined &&
+          params.thresholds === undefined &&
+          params.overrideAgainst === undefined),
+      {
+        message:
+          'An uncounted vote takes no body size, denominator, floor, thresholds or override.',
+      },
+    ),
   hearing: bare('hearing'),
   notice: bare('notice'),
   transmittal: bare('transmittal'),

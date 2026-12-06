@@ -3,6 +3,20 @@ import { caseLabel } from '@/features/lifecycle/caseRef'
 import { STEP_PARAMS, STEP_TYPE_KEYS, stepOutcomes } from './params'
 import { STEP_PAYLOAD_KEYS } from './payloads'
 
+describe('an uncounted vote', () => {
+  const uncounted = { type: 'body_vote', outcomes: ['accepted'], uncounted: true }
+
+  it('is accepted alone', () => {
+    expect(STEP_PARAMS.body_vote.safeParse(uncounted).success).toBe(true)
+  })
+
+  it('refuses every param that reads a count', () => {
+    for (const extra of [{ bodySize: true }, { denominator: 'present' }, { floor: 2 }]) {
+      expect(STEP_PARAMS.body_vote.safeParse({ ...uncounted, ...extra }).success).toBe(false)
+    }
+  })
+})
+
 describe('step params', () => {
   it('accepts each step type with its params', () => {
     expect(

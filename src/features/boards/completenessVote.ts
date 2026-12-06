@@ -120,13 +120,7 @@ async function moveOnVote(
           purpose: 'accept',
           coreTarget: 'under_review',
           outcome: 'accepted',
-          payload: {
-            motion: ACCEPTANCE_MOTION,
-            votes_for: 1,
-            votes_against: 0,
-            votes_abstain: 0,
-            votes_recused: 0,
-          },
+          payload: { motion: ACCEPTANCE_MOTION },
           expectedRowVersion: app.rowVersion,
           effectiveOn: vote.votedOn,
         }

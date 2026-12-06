@@ -31,6 +31,28 @@ function longText(key: string, label: string, required: boolean) {
   return { key, label, type: 'textarea' as const, required }
 }
 
+function countShape(params: StepAction) {
+  return params.uncounted === true
+    ? {}
+    : {
+        votes_for: countSchema,
+        votes_against: countSchema,
+        votes_abstain: countSchema,
+        votes_recused: countSchema,
+      }
+}
+
+function countFields(params: StepAction) {
+  return params.uncounted === true
+    ? []
+    : [
+        countField('votes_for', 'Votes for'),
+        countField('votes_against', 'Votes against'),
+        countField('votes_abstain', 'Abstentions'),
+        countField('votes_recused', 'Recusals'),
+      ]
+}
+
 export const BODY_VOTE: StepTypeDef = {
   paramsSchema: STEP_PARAMS.body_vote,
   payloadSchema: (params) =>
@@ -38,10 +60,7 @@ export const BODY_VOTE: StepTypeDef = {
       outcome: outcomeEnum(params),
       voted_on: civilDateField,
       motion: z.string().trim().min(1),
-      votes_for: countSchema,
-      votes_against: countSchema,
-      votes_abstain: countSchema,
-      votes_recused: countSchema,
+      ...countShape(params),
       ...(params.findings === true
         ? {
             findings: params.thresholds === undefined ? noteSchema : z.string().trim().optional(),
@@ -60,10 +79,7 @@ export const BODY_VOTE: StepTypeDef = {
     outcomeField(stepOutcomes(params) ?? []),
     dateField('voted_on', 'Date of vote'),
     textField('motion', 'Motion', true),
-    countField('votes_for', 'Votes for'),
-    countField('votes_against', 'Votes against'),
-    countField('votes_abstain', 'Abstentions'),
-    countField('votes_recused', 'Recusals'),
+    ...countFields(params),
     ...(params.findings === true
       ? [longText('findings', 'Findings', params.thresholds === undefined)]
       : []),

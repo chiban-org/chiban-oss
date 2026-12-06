@@ -175,6 +175,7 @@ export function votingProblem(
 ): string | null {
   const shape = shapeProblem(params, payload)
   if (shape !== null) return shape
+  if (params.uncounted === true) return requiredFieldProblem(params, payload)
   const motion = motionProblem(payload)
   if (motion !== null) return motion
   const threshold = thresholdFor(params, payload, kind, factsHold)

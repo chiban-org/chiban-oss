@@ -46,3 +46,17 @@ describe('the council vote form', () => {
     expect(findings?.required).toBe(false)
   })
 })
+
+describe('an uncounted vote form', () => {
+  const uncounted = { type: 'body_vote', outcomes: ['accepted'], uncounted: true } as StepAction
+  const entries = { outcome: 'accepted', voted_on: '2027-05-20', motion: 'Accept the application.' }
+
+  it('asks for no counts', () => {
+    expect(BODY_VOTE.fields(uncounted).map((f) => f.key)).toEqual(['outcome', 'voted_on', 'motion'])
+  })
+
+  it('passes on the recorded result alone', () => {
+    const parsed = BODY_VOTE.payloadSchema(uncounted).safeParse(entries)
+    expect(parsed.success && parsed.data).toEqual(entries)
+  })
+})

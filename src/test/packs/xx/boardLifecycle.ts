@@ -18,7 +18,7 @@ export const XX_BOARD_LIFECYCLE: Lifecycle = {
       label: 'Accept',
       from: 'submitted',
       to: 'under_review',
-      action: { type: 'body_vote', outcomes: ['accepted'] },
+      action: { type: 'body_vote', outcomes: ['accepted'], uncounted: true },
       actors: [BOARD_KIND],
       purpose: 'accept',
       emits: ['application_accepted'],
