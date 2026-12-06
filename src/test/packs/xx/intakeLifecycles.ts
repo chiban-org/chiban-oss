@@ -1,6 +1,6 @@
 import type { ProceedingClassification, StatePack } from '@/features/packs/schema'
 import { XX_EVENT_RULES } from './eventRules'
-import { XX_BOARD_HEARING_KEY, XX_BOARD_HEARING_LIFECYCLE } from './hearingLifecycle'
+import { XX_BOARD_HEARING_KEY } from './hearingLifecycle'
 import { XX_BOARD_KEY } from './permitLifecycle'
 import { xxPackWith } from './variants'
 
@@ -45,7 +45,7 @@ export const XX_INTAKE_LIFECYCLES: StatePack = xxPackWith({
       PLANNING_CLASSIFICATION,
       HEARING_CLASSIFICATION,
     ],
-    lifecycles: [...(XX_EVENT_RULES.manifest.lifecycles ?? []), XX_BOARD_HEARING_LIFECYCLE],
+    lifecycles: XX_EVENT_RULES.manifest.lifecycles,
   },
   pack: { ruleAreas: XX_EVENT_RULES.ruleAreas },
 })

@@ -148,6 +148,7 @@ export async function recordDecision(
         effectiveOn: input.votedOn,
       },
       signal,
+      now,
     )
     if (!moved.ok) {
       const error = transitionErrorOf(moved.error)

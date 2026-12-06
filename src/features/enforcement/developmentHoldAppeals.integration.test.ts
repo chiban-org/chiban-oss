@@ -30,6 +30,7 @@ import {
   holdHelpers,
   setupHoldWorld,
 } from '@/test/holdFixtures'
+import { useLateClock } from '@/test/lateClock'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -47,6 +48,8 @@ const HOLD_APPEAL_PACK: StatePack = {
     },
   ],
 }
+useLateClock()
+
 let handle: TestDb
 let world: HoldWorld
 let hold: HoldHelpers

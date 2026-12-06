@@ -1,5 +1,5 @@
 import type { OperationOfLawConsequence, StatePack } from '@/features/packs/schema'
-import { XX_PACK } from './index'
+import { XX_CORE_VARIANT } from './coreVariant'
 import { xxPackWith } from './variants'
 
 export const XX_AUTOMATIC_KEY = 'xx.bp.decision'
@@ -26,12 +26,12 @@ export const XX_REQUEST_CONSEQUENCE: OperationOfLawConsequence = {
 export function withOperationOfLaw(
   consequences: Record<string, OperationOfLawConsequence>,
 ): StatePack {
-  const rules = XX_PACK.manifest.rules.map((r) => {
+  const rules = XX_CORE_VARIANT.manifest.rules.map((r) => {
     const consequence = consequences[r.key]
     return r.kind === 'clock' && consequence !== undefined ? { ...r, consequence } : r
   })
   return xxPackWith({
-    manifest: { rules },
+    manifest: { ...XX_CORE_VARIANT.manifest, rules },
     pack: { ruleAreas: [{ title: 'All rules', rules }] },
   })
 }

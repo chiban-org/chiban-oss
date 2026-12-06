@@ -23,6 +23,7 @@ import {
   holdHelpers,
   setupHoldWorld,
 } from '@/test/holdFixtures'
+import { useLateClock } from '@/test/lateClock'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -30,6 +31,8 @@ const d = (s: string) => s as CivilDate
 const ISSUED = d('2027-03-05')
 const FIRST_DUE = '2027-05-04'
 const PLAIN_TYPE = 'BPY'
+useLateClock()
+
 let handle: TestDb
 let world: HoldWorld
 let hold: HoldHelpers

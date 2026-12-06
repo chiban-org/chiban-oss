@@ -82,7 +82,7 @@ const XX_MAP_AMENDMENT_BASE: StatePack = xxPackWith({
     },
     boardTypes: [...XX_PACK.manifest.boardTypes, XX_COUNCIL_TYPE],
     classifications: [...XX_OPTIONAL_HEARING.manifest.classifications, XX_MA_CLASSIFICATION],
-    lifecycles: [XX_MAP_AMENDMENT_LIFECYCLE],
+    lifecycles: [...(XX_PACK.manifest.lifecycles ?? []), XX_MAP_AMENDMENT_LIFECYCLE],
     lifecycleRoles: [{ key: 'aggrieved_person', label: 'Aggrieved person' }],
     events: XX_MA_PACK_EVENTS,
     linkKinds: [

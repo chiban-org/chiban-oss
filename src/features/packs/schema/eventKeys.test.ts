@@ -6,8 +6,8 @@ import {
   isLegacyEngineEvent,
   LEGACY_ENGINE_EVENTS,
 } from '@/features/packs/schema/startEvents'
-import { XX_APP_LIFECYCLES } from '@/test/packs/xx/appLifecycles'
 import { XX_EVENT_RULES } from '@/test/packs/xx/eventRules'
+import { XX_PACK } from '@/test/packs/xx/index'
 import { XX_INSPECTION_RECORDED_RULES } from '@/test/packs/xx/inspectionRecordedRules'
 import { XX_RULES } from '@/test/packs/xx/rules'
 
@@ -56,11 +56,11 @@ describe('event keys', () => {
   })
 
   it('lets a lifecycle transition emit an application event', () => {
-    const emitted = (XX_APP_LIFECYCLES.manifest.lifecycles ?? []).flatMap((l) =>
+    const emitted = (XX_PACK.manifest.lifecycles ?? []).flatMap((l) =>
       l.transitions.flatMap((t) => t.emits ?? []),
     )
     expect(emitted).toContain('incomplete_notice_sent')
-    const parsed = PackManifestSchema.safeParse(XX_APP_LIFECYCLES.manifest)
+    const parsed = PackManifestSchema.safeParse(XX_PACK.manifest)
     expect(parsed.success ? [] : parsed.error.issues.map((i) => i.message)).toEqual([])
   })
 

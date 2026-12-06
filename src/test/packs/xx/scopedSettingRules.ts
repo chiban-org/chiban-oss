@@ -1,5 +1,5 @@
 import type { ClockRule, PackRule, StatePack } from '@/features/packs/schema'
-import { XX_APP_LIFECYCLES } from './appLifecycles'
+import { XX_PACK } from './index'
 import { XX_SR_CITATION } from './lifecycleRules'
 import { xxPackWith } from './variants'
 
@@ -42,7 +42,7 @@ function reviewClock(
 }
 
 const RULES: PackRule[] = [
-  ...XX_APP_LIFECYCLES.manifest.rules,
+  ...XX_PACK.manifest.rules,
   REVIEW_DAYS,
   reviewClock(XX_BP_REVIEW_KEY, 'Review the application', 'application_received'),
   reviewClock(
@@ -53,6 +53,6 @@ const RULES: PackRule[] = [
 ]
 
 export const XX_SCOPED_SETTING_RULES: StatePack = xxPackWith({
-  manifest: { ...XX_APP_LIFECYCLES.manifest, rules: RULES },
+  manifest: { ...XX_PACK.manifest, rules: RULES },
   pack: { ruleAreas: [{ title: 'All rules', rules: RULES }] },
 })

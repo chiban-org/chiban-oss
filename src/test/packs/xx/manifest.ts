@@ -1,8 +1,16 @@
 import type { PackManifest } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
+import { XX_BOARD_LIFECYCLE } from './boardLifecycle'
 import { XX_AGENCY_RECIPIENTS, XX_BOARD_TYPES, XX_DETERMINATIONS } from './determinations'
 import { XX_ENFORCEMENT_RULES } from './enforcementRules'
+import { XX_BOARD_HEARING_KEY, XX_BOARD_HEARING_LIFECYCLE } from './hearingLifecycle'
 import { XX_LOCAL_OPTIONS } from './localOptions'
+import {
+  XX_BOARD_KEY,
+  XX_DIRECT_ISSUE_SWITCH,
+  XX_PERMIT_KEY,
+  XX_PERMIT_LIFECYCLE,
+} from './permitLifecycle'
 import { XX_ROLES } from './roles'
 import { XX_RULES } from './rules'
 
@@ -12,9 +20,13 @@ export const XX_PACK_MANIFEST: PackManifest = {
   id: 'xx',
   version: '0.15.0',
   rules: [...XX_RULES, ...XX_ENFORCEMENT_RULES],
+  lifecycles: [XX_PERMIT_LIFECYCLE, XX_BOARD_LIFECYCLE, XX_BOARD_HEARING_LIFECYCLE],
+  lifecycleRoles: [],
+  switches: [{ key: XX_DIRECT_ISSUE_SWITCH, label: 'Issue at the counter', default: false }],
   classifications: [
     {
       key: 'xx.building_permit',
+      lifecycleKey: XX_PERMIT_KEY,
       label: 'Building permit',
       mandatoryRuleKeys: ['xx.bp.decision'],
       boardKind: null,
@@ -28,6 +40,7 @@ export const XX_PACK_MANIFEST: PackManifest = {
     },
     {
       key: 'xx.trade_permit',
+      lifecycleKey: XX_PERMIT_KEY,
       label: 'Trade permit',
       mandatoryRuleKeys: [],
       boardKind: null,
@@ -41,6 +54,7 @@ export const XX_PACK_MANIFEST: PackManifest = {
     },
     {
       key: 'xx.board_variance',
+      lifecycleKey: XX_BOARD_HEARING_KEY,
       label: 'Variance',
       mandatoryRuleKeys: ['xx.zba.hearing', 'xx.zba.notice_lead'],
       boardKind: 'review_panel',

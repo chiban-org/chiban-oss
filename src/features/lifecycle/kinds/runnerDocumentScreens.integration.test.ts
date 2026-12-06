@@ -15,17 +15,15 @@ import { DECISION_STUDY } from '@/test/documentItemFixtures'
 import { openHookCase, setupHookWorld } from '@/test/hookWorld'
 import type { LifecycleWorld } from '@/test/lifecycleFixtures'
 import { makeTestStore } from '@/test/objectStore'
-import { XX_APP_LIFECYCLES } from '@/test/packs/xx/appLifecycles'
 import { XX_HOOK_PACK, XX_HOOK_TYPE, XX_HOOK_TYPE_KEY } from '@/test/packs/xx/hookLifecycle'
+import { XX_PACK } from '@/test/packs/xx/index'
 import { xxPackWith } from '@/test/packs/xx/variants'
 import { submitPanelForm } from '@/test/panelForm'
 
 const signal = new AbortController().signal
 const NOW = new Date('2027-05-03T16:00:00Z')
 
-const APP_CLASSIFICATIONS = new Map(
-  XX_APP_LIFECYCLES.manifest.classifications.map((c) => [c.key, c]),
-)
+const APP_CLASSIFICATIONS = new Map(XX_PACK.manifest.classifications.map((c) => [c.key, c]))
 
 const PACK = xxPackWith({
   manifest: {
@@ -35,12 +33,9 @@ const PACK = xxPackWith({
     ),
     lifecycles: [
       ...(XX_HOOK_PACK.manifest.lifecycles ?? []),
-      ...(XX_APP_LIFECYCLES.manifest.lifecycles ?? []),
+      ...(XX_PACK.manifest.lifecycles ?? []),
     ],
-    switches: [
-      ...(XX_HOOK_PACK.manifest.switches ?? []),
-      ...(XX_APP_LIFECYCLES.manifest.switches ?? []),
-    ],
+    switches: [...(XX_HOOK_PACK.manifest.switches ?? []), ...(XX_PACK.manifest.switches ?? [])],
   },
 })
 

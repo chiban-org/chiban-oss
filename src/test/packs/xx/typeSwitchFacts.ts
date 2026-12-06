@@ -1,6 +1,6 @@
 import type { PackRule, StatePack } from '@/features/packs/schema'
-import { XX_APP_LIFECYCLES } from './appLifecycles'
 import { XX_BOARD_LIFECYCLE } from './boardLifecycle'
+import { XX_PACK } from './index'
 import { XX_DIRECT_ISSUE_SWITCH, XX_PERMIT_LIFECYCLE } from './permitLifecycle'
 import { xxPackWith } from './variants'
 
@@ -27,11 +27,11 @@ const SWITCHED_RULE: PackRule = {
   overridePolicy: { policy: 'fixed' },
 }
 
-const ALL_RULES = [...XX_APP_LIFECYCLES.manifest.rules, SWITCHED_RULE]
+const ALL_RULES = [...XX_PACK.manifest.rules, SWITCHED_RULE]
 
 export const XX_TYPE_SWITCH_FACTS: StatePack = xxPackWith({
   manifest: {
-    ...XX_APP_LIFECYCLES.manifest,
+    ...XX_PACK.manifest,
     rules: ALL_RULES,
     lifecycles: [
       {

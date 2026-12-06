@@ -177,12 +177,14 @@ async function movePermit(
   rowVersion: number,
   signal: AbortSignal,
 ): Promise<Result<void, HoldPermitError>> {
+  const current = await loadApplicationContext(tx, input.applicationId, signal)
+  const revokePurpose = current?.state === 'suspended' ? 'close' : 'revoke'
   const moved = await moveApplication(
     tx,
     actor,
     {
       applicationId: input.applicationId,
-      purpose: action === 'suspended' ? 'suspend' : 'revoke',
+      purpose: action === 'suspended' ? 'suspend' : revokePurpose,
       coreTarget: action === 'suspended' ? 'suspended' : 'closed',
       expectedRowVersion: rowVersion,
       effectiveOn: input.actedOn,

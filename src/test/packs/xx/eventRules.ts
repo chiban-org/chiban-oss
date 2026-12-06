@@ -1,5 +1,5 @@
 import type { ClockRule, StatePack } from '@/features/packs/schema'
-import { XX_APP_LIFECYCLES } from './appLifecycles'
+import { XX_PACK } from './index'
 import { XX_SR_CITATION } from './lifecycleRules'
 import { XX_HEARING_CLOCK_RULES, xxPackWith } from './variants'
 
@@ -41,14 +41,14 @@ export const XX_BP_COMPLETENESS: ClockRule = {
   satisfiedBy: ['application_completed', 'incomplete_notice_sent'],
 }
 
-const BASE_RULES = XX_APP_LIFECYCLES.manifest.rules
+const BASE_RULES = XX_PACK.manifest.rules
 const RULES = [...BASE_RULES, XX_BP_VALIDITY, XX_BP_COMPLETENESS, ...XX_HEARING_CLOCK_RULES]
 
 export const XX_EVENT_RULES: StatePack = xxPackWith({
   manifest: {
-    ...XX_APP_LIFECYCLES.manifest,
+    ...XX_PACK.manifest,
     rules: RULES,
-    classifications: XX_APP_LIFECYCLES.manifest.classifications.map((c) => {
+    classifications: XX_PACK.manifest.classifications.map((c) => {
       if (c.key === 'xx.building_permit') {
         return {
           ...c,

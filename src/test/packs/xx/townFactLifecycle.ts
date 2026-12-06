@@ -1,6 +1,6 @@
 import type { Lifecycle, StatePack } from '@/features/packs/schema'
-import { XX_APP_LIFECYCLES } from './appLifecycles'
 import { XX_BOARD_LIFECYCLE } from './boardLifecycle'
+import { XX_PACK } from './index'
 import { XX_BOARD_KEY } from './permitLifecycle'
 import { xxPackWith } from './variants'
 
@@ -24,7 +24,7 @@ export const XX_BOARD_CITY_LIFECYCLE: Lifecycle = {
   transitions: XX_BOARD_LIFECYCLE.transitions.map((t) => (t.key === 'accept' ? COMPLETE : t)),
 }
 
-const BASE = XX_APP_LIFECYCLES.manifest
+const BASE = XX_PACK.manifest
 
 export const XX_TOWN_FACT_LIFECYCLES: StatePack = xxPackWith({
   manifest: {
@@ -57,5 +57,5 @@ export const XX_TOWN_FACT_LIFECYCLES: StatePack = xxPackWith({
       ],
     },
   },
-  pack: { ruleAreas: XX_APP_LIFECYCLES.ruleAreas },
+  pack: { ruleAreas: XX_PACK.ruleAreas },
 })

@@ -164,7 +164,7 @@ export const XX_LIFECYCLE: StatePack = xxPackWith({
   manifest: {
     rules: RULES,
     classifications: [...XX_PACK.manifest.classifications, XX_SITE_REVIEW],
-    lifecycles: [XX_REVIEW_PROCESS],
+    lifecycles: [...(XX_PACK.manifest.lifecycles ?? []), XX_REVIEW_PROCESS],
     lifecycleRoles: [],
     linkKinds: [
       { key: 'xx.related', label: 'Related case', from: 'application', to: 'application' },
@@ -174,6 +174,7 @@ export const XX_LIFECYCLE: StatePack = xxPackWith({
       { key: 'xx.granted_by_silence', label: 'Granted by silence' },
     ],
     switches: [
+      ...(XX_PACK.manifest.switches ?? []),
       { key: 'xx.silence_grants', label: 'Grants by silence', default: true },
       { key: 'xx.extensions_allowed', label: 'Board extensions', default: false },
     ],

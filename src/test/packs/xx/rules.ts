@@ -13,6 +13,7 @@ export const XX_RULES: PackRule[] = [
     clockType: 'action_due',
     whose: 'official',
     startEvent: 'application_completed',
+    satisfiedBy: ['decided', 'issued'],
     length: { unit: 'days', value: 21 },
     direction: 'after',
     consequence: { kind: 'none_stated', text: 'The act states no consequence.' },
