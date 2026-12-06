@@ -35,9 +35,7 @@ const PART_1_DELETED_LATER = [
   'src/features/applications/workSentence.ts',
 ].map((file) => inRoot(file))
 
-const PART_1_PENDING = [
-  'src/features/applications/recordSource.ts',
-].map((file) => inRoot(file))
+const PART_1_PENDING = ['src/features/applications/recordSource.ts'].map((file) => inRoot(file))
 
 const READER =
   /CORE_STATES|CORE_TRANSITIONS|STATE_LABELS|TERMINAL_STATES|isTerminalState|isTransitionAllowed|isCoreState|coreEquivalentOf|coreStatusOf|STATUS_TAB_STATES|\bCoreState\b|states'|\.core\b/
