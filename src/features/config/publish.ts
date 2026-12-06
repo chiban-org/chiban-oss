@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
 import { configVersions } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
@@ -44,7 +44,7 @@ async function publishRow(
   }
   await tx
     .update(configVersions)
-    .set({ status: 'published', publishedBy: actor.userId, publishedAt: new Date() })
+    .set({ status: 'published', publishedBy: actor.userId, publishedAt: sql`now()` })
     .where(eq(configVersions.id, row.id))
   await writeAudit(
     tx,
