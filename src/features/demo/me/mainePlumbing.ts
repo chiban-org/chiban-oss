@@ -109,7 +109,6 @@ export async function seedMainePlumbing(ctx: MaineContext): Promise<void> {
     on: day(ctx, -40),
   })
   await markCompleteOn(ctx, wastewater, day(ctx, -38), ctx.plumber)
-  await wastewater.step('under_review', day(ctx, -37))
   await signedOffReview(ctx, wastewater)
   await wastewater.step('decided', day(ctx, -31), ctx.plumber)
   await wastewater.step('issued', day(ctx, -30), ctx.plumber)

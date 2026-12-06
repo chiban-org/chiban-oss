@@ -60,7 +60,7 @@ async function undecidedCopyOf(sourceId: string, receivedOn: string): Promise<st
         `update copied_application set id = gen_random_uuid(),
            project_id = (select id from copied_project),
            seq = nextval(pg_get_serial_sequence('applications', 'seq')),
-           number = number || '-B', state = 'under_review', substep = null,
+           number = number || '-B', state = 'under_review', state_category = 'open', substep = null,
            received_date = $1::date, completed_date = null, decided_on = null`,
         [receivedOn],
       )

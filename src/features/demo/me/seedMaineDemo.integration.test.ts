@@ -1,6 +1,6 @@
 import { ME_PACK } from '@packs/me'
 import { ME_STARTERS } from '@packs/me/starters'
-import { and, eq } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { applyMigrations } from '@/db/migrate'
 import {
@@ -8,6 +8,7 @@ import {
   auditLog,
   boardDecisions,
   boards,
+  caseTransitions,
   clocks,
   cureNotices,
   decisionDeliveries,
@@ -16,7 +17,6 @@ import {
   hearings,
   inspections,
   noticeSets,
-  operationOfLawOutcomes,
   parcelAliases,
   projects,
   rtkRequests,
@@ -150,15 +150,19 @@ describe('the Fernhollow stories', () => {
 
   it('refuses a building permit by operation of law', async () => {
     const app = await story(FERNHOLLOW_STORIES.buildingRefused)
-    expect(app.state).toBe('denied')
+    expect(app.state).toBe('refused_by_law')
     const [refusal] = await handle.db
-      .select()
-      .from(operationOfLawOutcomes)
-      .where(eq(operationOfLawOutcomes.applicationId, app.id))
+      .select({
+        transitionKey: caseTransitions.transitionKey,
+        decidedBy: caseTransitions.decidedBy,
+      })
+      .from(caseTransitions)
+      .where(eq(caseTransitions.caseId, app.id))
+      .orderBy(desc(caseTransitions.seq))
+      .limit(1)
     expect(refusal).toMatchObject({
-      ruleKey: 'me.bp.decision',
-      trigger: 'automatic',
-      result: 'refused',
+      transitionKey: 'refused_by_silence',
+      decidedBy: { kind: 'reserved', actor: 'operation_of_law' },
     })
   })
 
