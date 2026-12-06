@@ -224,6 +224,7 @@ const SPECS: Spec[] = [
       },
     ],
   },
+  { table: t.lifecycleTransitionsApplied },
   { table: t.restrictionHoldings },
   { table: t.reviewAssignments },
   { table: t.reviewComments },

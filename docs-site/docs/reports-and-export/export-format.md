@@ -2011,6 +2011,15 @@ File: `data/license_checks.ndjson`. Ordered by id.
 References:
 - `application_id` refers to `applications`
 
+### lifecycle_transitions_applied
+
+File: `data/lifecycle_transitions_applied.ndjson`. Ordered by id.
+
+- `id`: text
+- `applied_at`: timestamp with time zone
+- `applied_by`: text
+- `affected`: integer
+
 ### meeting_minutes
 
 File: `data/meeting_minutes.ndjson`. Ordered by meeting_id.
