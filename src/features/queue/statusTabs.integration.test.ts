@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clocks } from '@/db/schema'
-import type { CoreState } from '@/features/applications/states'
 import { queueFacets } from '@/features/queue/queueFacets'
-import { type StatusTab, statesForTab } from '@/features/queue/stateScopes'
+import { type QueueStatus, type StatusTab, statesForTab } from '@/features/queue/stateScopes'
 import { listWorkQueue, type WorkQueueFilters } from '@/features/queue/workQueue'
 import { assignReviewer } from '@/features/reviews/assignments'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
@@ -14,7 +13,7 @@ let handle: TestDb
 let world: PermitWorld
 let made: Map<string, string>
 
-async function make(state: CoreState): Promise<string> {
+async function make(state: QueueStatus): Promise<string> {
   return (await makeApplication(handle.db, world, { state })).applicationId
 }
 

@@ -47,7 +47,6 @@ const PART_1_PENDING = [
   'src/components/config/ApplicationTypeParts.tsx',
   'src/components/config/WorkflowEditor.tsx',
   'src/components/config/WorkflowPreview.tsx',
-  'src/components/queue/queueTestKit.tsx',
   'src/features/applications/activityPhrase.ts',
   'src/features/applications/amendForm.ts',
   'src/features/applications/boardRequirements.ts',
@@ -69,13 +68,6 @@ const PART_1_PENDING = [
   'src/features/portal/endApplication.ts',
   'src/features/portal/portalStateLabel.ts',
   'src/features/portal/portalView.ts',
-  'src/features/queue/queueChips.ts',
-  'src/features/queue/queueFacets.ts',
-  'src/features/queue/queueFilterSql.ts',
-  'src/features/queue/queueParams.ts',
-  'src/features/queue/queueRedirect.ts',
-  'src/features/queue/stateScopes.ts',
-  'src/features/queue/workQueue.ts',
 ].map((file) => inRoot(file))
 
 const READER =
