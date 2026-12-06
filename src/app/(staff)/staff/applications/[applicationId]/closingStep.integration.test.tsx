@@ -88,7 +88,7 @@ beforeAll(async () => {
   applicationId = row?.id ?? ''
   await handle.db
     .update(applications)
-    .set({ state: 'issued' })
+    .set({ state: 'issued', stateCategory: 'active' })
     .where(eq(applications.id, applicationId))
 })
 afterAll(async () => {
