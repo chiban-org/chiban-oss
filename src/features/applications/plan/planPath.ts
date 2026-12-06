@@ -1,6 +1,7 @@
 import { unavailableUnderOptionalStates } from '@/features/lifecycle/optionalStates'
 import { ENGINE_ONLY_PURPOSES } from '@/features/lifecycle/purposes'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
+import { switchesRuleOut } from '@/features/workflow/lifecycleSwitches'
 
 export type PlanSwitches = Readonly<Record<string, boolean>>
 
@@ -24,6 +25,7 @@ function onPath(lifecycle: Lifecycle, t: LifecycleTransition, settings: PlanSett
   if (t.operationOfLaw !== undefined || t.reopens === true || t.lateEntry === true) return false
   if (t.purpose !== undefined && ENGINE_ONLY_PURPOSES.includes(t.purpose)) return false
   if (t.purpose !== undefined && OFF_PATH_PURPOSES.includes(t.purpose)) return false
+  if (switchesRuleOut(t.when, switches)) return false
   return t.requiresSwitch === undefined || switches[t.requiresSwitch] === true
 }
 
