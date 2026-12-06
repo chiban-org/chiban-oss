@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { XX_PERMIT_LIFECYCLE } from '@/test/packs/xx/permitLifecycle'
-import { lifecyclePath } from './lifecyclePath'
+import { lifecyclePath, lifecyclePathThrough } from './lifecyclePath'
 
 const keysOf = (target: string, direct: boolean) =>
   lifecyclePath(XX_PERMIT_LIFECYCLE, target, { 'xx.direct_issue': direct })?.map((t) => t.key)
@@ -20,4 +20,18 @@ describe('the cutover path through a lifecycle', () => {
 
   it('reaches the target of an outcome map', () =>
     expect(keysOf('decided', false)).toEqual(['complete', 'decide']))
+
+  it('walks through a decision when one is asked for, though the counter issue is on', () =>
+    expect(
+      lifecyclePathThrough(XX_PERMIT_LIFECYCLE, 'issued', { 'xx.direct_issue': true }, [
+        'decided',
+      ])?.map((t) => t.key),
+    ).toEqual(['complete', 'decide', 'issue']))
+
+  it('finds no path through a state the target cannot follow', () =>
+    expect(
+      lifecyclePathThrough(XX_PERMIT_LIFECYCLE, 'under_review', { 'xx.direct_issue': true }, [
+        'decided',
+      ]),
+    ).toBeNull())
 })
