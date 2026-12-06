@@ -5,6 +5,7 @@ import { hasCapability } from '@/features/authz/capabilities'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
+import { unavailableUnderOptionalStates } from '@/features/lifecycle/optionalStates'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { ENGINE_ONLY_PURPOSES } from '@/features/lifecycle/purposes'
 import type { StepAction } from '@/features/lifecycle/steps/params'
@@ -13,7 +14,7 @@ import { type CaseRow, loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack } from '@/features/packs/loadPack'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { ENDING_ROLES } from '@/features/portal/endApplication'
-import { caseSwitches } from './caseSwitches'
+import { caseTypeSettings } from './caseSwitches'
 import { admissibleRange, type DateRange, rangeScopeOf } from './dateRange'
 import type { AvailableMove } from './types'
 
@@ -93,11 +94,12 @@ export async function availableMoves(
     return range
   }
   const may = await viewerMay(db, viewer, { ref, row }, signal)
-  const switches = await caseSwitches(db, ref, signal)
+  const { switches, optionalStatesOff } = await caseTypeSettings(db, ref, signal)
   const moves: AvailableMove[] = []
   for (const t of lifecycle.transitions) {
     if (!listedFrom(t, row.state) || t.operationOfLaw !== undefined) continue
     if (!switchedOn(t, switches) || !personMayHold(t)) continue
+    if (unavailableUnderOptionalStates(lifecycle, t, optionalStatesOff)) continue
     if (await may(t)) moves.push(toMove(t, await rangeFor(t)))
   }
   return moves

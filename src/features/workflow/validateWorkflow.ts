@@ -1,6 +1,9 @@
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import { CORE_STATES, type CoreState, TERMINAL_STATES } from '@/features/applications/states'
 import type { ProceedingClassification } from '@/features/packs/schema'
+import type { Lifecycle } from '@/features/packs/schema/lifecycle'
+import { effectiveGraphIssues } from '@/features/workflow/effectiveGraph'
+import { switchKeysOf } from '@/features/workflow/lifecycleSwitches'
 
 export interface WorkflowIssue {
   code:
@@ -9,25 +12,62 @@ export interface WorkflowIssue {
     | 'duplicate_substep'
     | 'missing_required_substep'
     | 'direct_issue_not_allowed'
+    | 'unknown_switch'
+    | 'optional_state_without_bypass'
+    | 'state_not_optional'
+    | 'unreachable_state'
+    | 'no_way_out'
+    | 'unknown_local_name'
   state?: string
   key?: string
 }
 
+type Workflow = ApplicationTypeBody['workflow']
+
+function inLifecycle(state: string, lifecycle: Lifecycle | null): boolean {
+  return lifecycle?.states.some((s) => s.key === state) ?? false
+}
+
+function stateKnown(state: string, lifecycle: Lifecycle | null): boolean {
+  return (CORE_STATES as readonly string[]).includes(state) || inLifecycle(state, lifecycle)
+}
+
+function stateFinal(state: string, lifecycle: Lifecycle | null): boolean {
+  if (lifecycle?.states.some((s) => s.key === state && s.terminal === true)) return true
+  return !inLifecycle(state, lifecycle) && TERMINAL_STATES.includes(state as CoreState)
+}
+
+function lifecycleIssues(
+  workflow: Workflow,
+  lifecycle: Lifecycle,
+  switchDefaults: Readonly<Record<string, boolean>>,
+): WorkflowIssue[] {
+  const declared = new Set(switchKeysOf(lifecycle))
+  return [
+    ...Object.keys(workflow.switches ?? {})
+      .filter((key) => !declared.has(key))
+      .map((key): WorkflowIssue => ({ code: 'unknown_switch', key })),
+    ...Object.keys(workflow.localNames ?? {})
+      .filter((state) => !inLifecycle(state, lifecycle))
+      .map((state): WorkflowIssue => ({ code: 'unknown_local_name', state })),
+    ...effectiveGraphIssues(lifecycle, workflow, switchDefaults),
+  ]
+}
+
 export function validateWorkflow(
-  workflow: ApplicationTypeBody['workflow'],
+  workflow: Workflow,
   classification: Pick<ProceedingClassification, 'requiredSubsteps' | 'directIssueAllowed'>,
-  lifecycleStates: readonly string[] = [],
+  lifecycle: Lifecycle | null = null,
+  switchDefaults: Readonly<Record<string, boolean>> = {},
 ): WorkflowIssue[] {
   const issues: WorkflowIssue[] = []
   const seen = new Set<string>()
   for (const { state, key } of workflow.substeps) {
-    const core = (CORE_STATES as readonly string[]).includes(state)
-    if (!core && !lifecycleStates.includes(state)) {
+    if (!stateKnown(state, lifecycle)) {
       issues.push({ code: 'unknown_state', state, key })
       continue
     }
-    if (core && TERMINAL_STATES.includes(state as CoreState))
-      issues.push({ code: 'terminal_state_substep', state, key })
+    if (stateFinal(state, lifecycle)) issues.push({ code: 'terminal_state_substep', state, key })
     const id = `${state}:${key}`
     if (seen.has(id)) issues.push({ code: 'duplicate_substep', state, key })
     seen.add(id)
@@ -38,5 +78,7 @@ export function validateWorkflow(
   if (workflow.allowsDirectIssue && !classification.directIssueAllowed) {
     issues.push({ code: 'direct_issue_not_allowed' })
   }
-  return issues
+  return lifecycle === null
+    ? issues
+    : [...issues, ...lifecycleIssues(workflow, lifecycle, switchDefaults)]
 }

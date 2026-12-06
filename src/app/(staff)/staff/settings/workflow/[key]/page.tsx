@@ -10,6 +10,7 @@ import { ApplicationTypeBodySchema } from '@/features/applications/applicationTy
 import { hasCapability } from '@/features/authz/capabilities'
 import { discardOffer } from '@/features/config/discardOffer'
 import { getEditorState } from '@/features/config/settingsViews'
+import { lifecycleForClassification } from '@/features/lifecycle/pinnedLifecycle'
 import { loadPack } from '@/features/packs/loadPack'
 import { getTownSettings } from '@/features/town/settings'
 import { previewDeterminations } from '@/features/workflow/previewDeterminations'
@@ -58,6 +59,8 @@ export default async function WorkflowPage({ params }: Props) {
         typeKey={key}
         initialBody={parsed.data}
         classification={classification}
+        lifecycle={lifecycleForClassification(loadPack(), classification.key)}
+        packSwitches={loadPack().switches ?? []}
         previewDeterminations={previewDeterminations()}
         saveAction={saveDraftAction}
         publishAction={publishAction}

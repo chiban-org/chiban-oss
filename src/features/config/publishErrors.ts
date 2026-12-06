@@ -128,7 +128,8 @@ function fromObjectError(error: ObjectError): FieldErrors {
     }
   }
   if ('workflowIssues' in error) {
-    return { workflow: error.workflowIssues.map(workflowIssueText).join(' ') }
+    const lifecycle = error.lifecycle ?? null
+    return { workflow: error.workflowIssues.map((i) => workflowIssueText(i, lifecycle)).join(' ') }
   }
   return fromPolicyViolations(error.policyViolations)
 }

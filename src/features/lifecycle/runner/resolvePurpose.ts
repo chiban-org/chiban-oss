@@ -1,3 +1,4 @@
+import { bypassesOnlyStatesThatAreOn } from '@/features/lifecycle/optionalStates'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
 import { stepOutcomes } from '@/features/lifecycle/steps/params'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
@@ -24,7 +25,8 @@ function declaredOutcomes(t: LifecycleTransition): readonly string[] | null {
   return stepOutcomes(t.action)
 }
 
-function offered(t: LifecycleTransition, options: PurposeOptions): boolean {
+function offered(lifecycle: Lifecycle, t: LifecycleTransition, options: PurposeOptions): boolean {
+  if (bypassesOnlyStatesThatAreOn(lifecycle, t, options.optionalStatesOff)) return false
   if (t.requiresSwitch !== undefined && options.switches[t.requiresSwitch] !== true) return false
   const declared = declaredOutcomes(t)
   if (options.outcome !== undefined && declared !== null && !declared.includes(options.outcome)) {
@@ -42,7 +44,8 @@ export function resolvePurpose(
   options: PurposeOptions,
 ): Result<LifecycleTransition, PurposeError> {
   const found = lifecycle.transitions.filter(
-    (t) => t.purpose === purpose && [t.from].flat().includes(state) && offered(t, options),
+    (t) =>
+      t.purpose === purpose && [t.from].flat().includes(state) && offered(lifecycle, t, options),
   )
   if (found.length === 0) return err('no_transition')
   const [only] = found

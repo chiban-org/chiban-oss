@@ -18,16 +18,19 @@ import { townRuleValueIssue } from '@/features/config/townRuleBounds'
 import { exprFieldRefs, type FeeScheduleBody } from '@/features/fees/feeSchema'
 import type { FormBody } from '@/features/forms/formSchema'
 import { type ChecklistBody, isFinalChecklist } from '@/features/inspections/checklistSchema'
-import { lifecycleStateKeys } from '@/features/lifecycle/pinnedLifecycle'
+import { lifecycleForClassification } from '@/features/lifecycle/pinnedLifecycle'
 import { localOptionIssues } from '@/features/localOptions/checks'
 import type { LocalOptionsBody } from '@/features/localOptions/schema'
 import { loadPack } from '@/features/packs/loadPack'
 import { checkTownValue } from '@/features/packs/overridePolicy'
 import { activePack } from '@/features/packs/registry'
+import type { ProceedingClassification } from '@/features/packs/schema'
+import type { Lifecycle } from '@/features/packs/schema/lifecycle'
 import { checkTemplate, unknownTemplateFields } from '@/features/templates/templateChecks'
 import type { TemplateBody } from '@/features/templates/templateSchema'
 import { checkTownProfile } from '@/features/town/profileChecks'
 import type { TownProfileBody } from '@/features/town/profileSchema'
+import { switchDefaultsOf } from '@/features/workflow/lifecycleSwitches'
 import { validateWorkflow, type WorkflowIssue } from '@/features/workflow/validateWorkflow'
 
 export type PublishError =
@@ -46,7 +49,7 @@ export type PublishError =
   | { missingRequired: string[] }
   | { unknownFieldRefs: string[] }
   | { finalChecklistCount: number }
-  | { workflowIssues: WorkflowIssue[] }
+  | { workflowIssues: WorkflowIssue[]; lifecycle?: Lifecycle }
 
 const NUMERIC_TYPES = new Set(['integer', 'decimal', 'money'])
 
@@ -69,6 +72,22 @@ function checkTownRule(body: TownRuleSettingBody, key: string): PublishError | n
   return { policyViolations: [{ ruleKey: body.ruleKey, error: checked.error }] }
 }
 
+function checkWorkflow(
+  body: ApplicationTypeBody,
+  classification: ProceedingClassification,
+): PublishError | null {
+  const pack = loadPack()
+  const lifecycle = lifecycleForClassification(pack, classification.key)
+  const workflowIssues = validateWorkflow(
+    body.workflow,
+    classification,
+    lifecycle,
+    switchDefaultsOf(pack),
+  )
+  if (workflowIssues.length === 0) return null
+  return lifecycle === null ? { workflowIssues } : { workflowIssues, lifecycle }
+}
+
 export async function checkApplicationType(
   tx: Tx,
   body: ApplicationTypeBody,
@@ -77,12 +96,8 @@ export async function checkApplicationType(
   const pack = loadPack()
   const classification = pack.classifications.find((c) => c.key === body.classification)
   if (classification === undefined) return { missingClassification: true }
-  const workflowIssues = validateWorkflow(
-    body.workflow,
-    classification,
-    lifecycleStateKeys(pack, classification.key),
-  )
-  if (workflowIssues.length > 0) return { workflowIssues }
+  const workflowRefused = checkWorkflow(body, classification)
+  if (workflowRefused !== null) return workflowRefused
   const known = new Set(pack.rules.map((r) => r.key))
   const unknownBindings = body.bindings.filter((b) => !known.has(b))
   if (unknownBindings.length > 0) return { unknownBindings }

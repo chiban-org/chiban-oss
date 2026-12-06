@@ -4,7 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CsrfProvider } from '@/components/CsrfProvider'
 import { WorkflowEditor } from '@/components/config/WorkflowEditor'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
+import type { Lifecycle } from '@/features/packs/schema/lifecycle'
 import { boardTypeBody } from '@/test/boardFixtures'
+import { XX_OPTIONAL_LIFECYCLE } from '@/test/packs/xx/optionalStateLifecycle'
 
 afterEach(cleanup)
 
@@ -15,13 +17,24 @@ const BOARD = {
 }
 const PERMIT = { label: 'Building permit', directIssueAllowed: true, requiredSubsteps: [] }
 
-function renderEditor(body: ApplicationTypeBody, classification = BOARD) {
+const PACK_SWITCHES = [
+  { key: 'xx.direct_issue', label: 'Issue at the counter', default: false },
+  { key: 'xx.site_visit_skippable', label: 'Site visit may be skipped', default: false },
+]
+
+function renderEditor(
+  body: ApplicationTypeBody,
+  classification = BOARD,
+  lifecycle: Lifecycle | null = null,
+) {
   render(
     <CsrfProvider token="t1">
       <WorkflowEditor
         typeKey="VAR"
         initialBody={body}
         classification={classification}
+        lifecycle={lifecycle}
+        packSwitches={PACK_SWITCHES}
         previewDeterminations={[{ key: 'nh.regional_impact', label: 'Regional impact' }]}
         saveAction={vi.fn()}
         publishAction={vi.fn()}
@@ -118,5 +131,68 @@ describe('WorkflowEditor', () => {
     expect(screen.getByRole('button', { name: 'Preview' }).getAttribute('data-variant')).toBe(
       'outline',
     )
+  })
+
+  describe('on a pack lifecycle', () => {
+    const OPEN = { label: 'Optional states case', directIssueAllowed: false, requiredSubsteps: [] }
+    const renderLifecycle = () => {
+      const base = boardTypeBody('nh.zba_variance', 'OPT', 'OPT')
+      renderEditor(
+        { ...base, workflow: { ...base.workflow, substeps: [] } },
+        OPEN,
+        XX_OPTIONAL_LIFECYCLE,
+      )
+    }
+
+    it('has a fieldset for each state that is not final, with its label', () => {
+      renderLifecycle()
+      const names = screen
+        .getAllByRole('group')
+        .map((g) => g.querySelector('legend')?.textContent ?? '')
+      expect(names).toEqual(
+        expect.arrayContaining(['Submitted', 'Staff review', 'Site visit', 'Under review']),
+      )
+      expect(names).not.toContain('Decided')
+      expect(names).not.toContain('Withdrawn')
+    })
+
+    it('shows a toggle on an optional state and writes the choice into the body', () => {
+      renderLifecycle()
+      fireEvent.click(screen.getByLabelText('Use the Staff review state'))
+      expect(hiddenBody().workflow.optionalStates).toEqual({ staff_review: false })
+    })
+
+    it('shows no toggle on a state the pack does not make optional', () => {
+      renderLifecycle()
+      expect(screen.queryByLabelText('Use the Under review state')).toBeNull()
+    })
+
+    it('writes the name the town uses for a state into the body', () => {
+      renderLifecycle()
+      fireEvent.change(screen.getByLabelText('Name for Staff review in this town'), {
+        target: { value: 'Desk check' },
+      })
+      expect(hiddenBody().workflow.localNames).toEqual({ staff_review: 'Desk check' })
+    })
+
+    it('shows a switch the lifecycle uses with its pack label', () => {
+      renderLifecycle()
+      fireEvent.click(screen.getByLabelText('Site visit may be skipped'))
+      expect(hiddenBody().workflow.switches).toEqual({ 'xx.site_visit_skippable': true })
+    })
+
+    it('shows no counter issue checkbox when the lifecycle has no direct issue switch', () => {
+      renderLifecycle()
+      expect(screen.queryByLabelText('Issue at the counter')).toBeNull()
+      expect(screen.queryByLabelText('Staff may issue directly at the counter')).toBeNull()
+    })
+
+    it('says why a switched-off state with no way around it cannot be published', () => {
+      renderLifecycle()
+      fireEvent.click(screen.getByLabelText('Use the Site visit state'))
+      expect(screen.getByRole('alert').textContent).toBe(
+        'Site visit cannot be switched off: the state pack declares no way around it.',
+      )
+    })
   })
 })
