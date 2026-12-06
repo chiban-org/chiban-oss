@@ -1,4 +1,4 @@
-import type { CoreState } from './states'
+import { type ApplicationStage, isFinished, isSuspendedStage } from './applicationStage'
 
 export type PanelKey =
   | 'reviewers'
@@ -37,44 +37,52 @@ const ISSUED: readonly PanelKey[] = [
 const SUSPENDED: readonly PanelKey[] = ['appeals', 'inspections', 'conditions', 'fees']
 const BOARD_BEFORE_DECISION: readonly PanelKey[] = ['board', 'hearings', 'clocks']
 
-const PERMIT_PRIORITY: Record<CoreState, readonly PanelKey[]> = {
+type Phase = 'draft' | 'review' | 'decided' | 'issued' | 'suspended' | 'outcome'
+
+const PERMIT_PRIORITY: Record<Phase, readonly PanelKey[]> = {
   draft: ['parties', 'fees', 'documents'],
-  submitted: REVIEW,
-  under_review: REVIEW,
+  review: REVIEW,
   decided: ['decisionNotice', 'conditions', 'fees', 'edition', 'regional'],
   issued: ISSUED,
   suspended: SUSPENDED,
-  closed: OUTCOME,
-  denied: OUTCOME,
-  withdrawn: OUTCOME,
-  expired: OUTCOME,
+  outcome: OUTCOME,
 }
 
 const BOARD_OUTCOME: readonly PanelKey[] = ['documents', 'hearings']
 
-const BOARD_PRIORITY: Record<CoreState, readonly PanelKey[]> = {
+const BOARD_PRIORITY: Record<Phase, readonly PanelKey[]> = {
   ...PERMIT_PRIORITY,
   draft: ['board', 'parties', 'fees'],
-  submitted: BOARD_BEFORE_DECISION,
-  under_review: BOARD_BEFORE_DECISION,
+  review: BOARD_BEFORE_DECISION,
   decided: ['board', 'conditions', 'fees', 'hearings'],
-  closed: BOARD_OUTCOME,
-  denied: BOARD_OUTCOME,
-  withdrawn: BOARD_OUTCOME,
-  expired: BOARD_OUTCOME,
+  outcome: BOARD_OUTCOME,
 }
 
 const HISTORY: readonly PanelKey[] = ['activity', 'records', 'parties']
-const PERMIT_ORDER = new Map(Object.entries(PERMIT_PRIORITY))
-const BOARD_ORDER = new Map(Object.entries(BOARD_PRIORITY))
 
-export function panelPriority(state: CoreState, board: boolean, hasNotice = false): PanelKey[] {
-  return [...((board ? BOARD_ORDER : PERMIT_ORDER).get(state) ?? [])].filter(
+function phaseOf(stage: ApplicationStage): Phase {
+  if (stage.draft) return 'draft'
+  if (isFinished(stage)) return 'outcome'
+  if (stage.category === 'decided') return 'decided'
+  if (stage.category === 'active') return isSuspendedStage(stage) ? 'suspended' : 'issued'
+  return 'review'
+}
+
+export function panelPriority(
+  stage: ApplicationStage,
+  board: boolean,
+  hasNotice = false,
+): PanelKey[] {
+  return [...(board ? BOARD_PRIORITY : PERMIT_PRIORITY)[phaseOf(stage)]].filter(
     (key) => hasNotice || key !== 'decisionNotice',
   )
 }
 
-export function historyPanels(state: CoreState, board: boolean, hasNotice = false): PanelKey[] {
-  const lead = panelPriority(state, board, hasNotice)
+export function historyPanels(
+  stage: ApplicationStage,
+  board: boolean,
+  hasNotice = false,
+): PanelKey[] {
+  const lead = panelPriority(stage, board, hasNotice)
   return HISTORY.filter((key) => !lead.includes(key))
 }

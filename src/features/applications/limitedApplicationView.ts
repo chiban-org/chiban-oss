@@ -7,8 +7,8 @@ import {
   memberCanSeeMeeting,
 } from '@/features/access/predicates'
 import { isReviewer } from '@/features/access/roles'
-import { loadApplicationContext } from '@/features/applications/context'
-import type { CoreState } from '@/features/applications/states'
+import { type ApplicationStage, stageOf } from '@/features/applications/applicationStage'
+import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { getVersion } from '@/features/config/store'
 import { listDocuments } from '@/features/documents/listDocuments'
@@ -25,7 +25,8 @@ export interface LimitedApplicationView {
   id: string
   number: string
   typeLabel: string
-  state: CoreState
+  state: ApplicationContext['state']
+  stage: ApplicationStage
   status: ApplicationStatus
   substep: string | null
   substeps: { key: string; label: string }[]
@@ -141,6 +142,7 @@ export async function getLimitedApplicationView(
     number: app.number,
     typeLabel: app.typeBody.label,
     state: app.state,
+    stage: stageOf({ ...app, state: app.stateKey }),
     status: applicationStatusOf({ ...app, state: app.stateKey }),
     substep: app.substep,
     substeps: app.typeBody.workflow.substeps

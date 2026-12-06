@@ -88,7 +88,7 @@ describeActionCases(h, 'recordAppealAction', {
   accepted: async (result, { input, written }) => {
     expect(result).toEqual({ ok: true, message: 'Appeal recorded. The permit is suspended.' })
     expect(await stateOf(input.applicationId)).toBe('suspended')
-    expect(written).toEqual(['appeals', 'applications', 'audit_log'])
+    expect(written).toEqual(['appeals', 'applications', 'audit_log', 'case_transitions'])
   },
 })
 
@@ -129,7 +129,7 @@ describeActionCases(h, 'resolveAppealAction', {
   accepted: async (result, { input, written }) => {
     expect(result).toEqual({ ok: true, message: 'Appeal resolved.' })
     expect(await stateOf(input.applicationId)).toBe('issued')
-    expect(written).toEqual(['appeals', 'applications', 'audit_log'])
+    expect(written).toEqual(['appeals', 'applications', 'audit_log', 'case_transitions'])
   },
 })
 

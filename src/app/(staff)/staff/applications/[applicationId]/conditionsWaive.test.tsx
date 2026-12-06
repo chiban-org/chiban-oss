@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CsrfProvider } from '@/components/CsrfProvider'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
+import { stageOfKey } from '@/test/stageOfKey'
 
 vi.mock('./actions', () => ({}))
 vi.mock('./conditionActions', () => ({
@@ -28,6 +29,7 @@ function renderPanel(
   const view = {
     id: 'a1',
     state: 'under_review',
+    stage: stageOfKey('under_review'),
     permissions,
     conditions: [
       {

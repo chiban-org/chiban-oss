@@ -1,31 +1,46 @@
 import type { Db } from '@/db/client'
 import { boardOfApplication } from '@/features/boards/boardOf'
-import { entryCategoryOf } from '@/features/gates/categoryEntry'
 import { evaluateGates, type GateResult } from '@/features/gates/evaluateGates'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
 import type { ApplicationContext } from './context'
-import type { CoreState } from './states'
-import { requirementTargets } from './workPath'
+import { type PinnedMoves, targetsAhead } from './pinnedNextMoves'
 
-export type GateGroups = { to: CoreState; results: GateResult[] }[]
+export type GateGroups = { to: ApplicationContext['state']; results: GateResult[] }[]
+
+const GATED_ENTRIES: readonly StateCategory[] = [
+  'intake',
+  'open',
+  'decided',
+  'active',
+  'closed_approved',
+]
 
 export async function evaluateViewGates(
   db: Db,
-  input: { app: ApplicationContext; nextTransitions: readonly CoreState[]; today: CivilDate },
+  input: {
+    app: ApplicationContext
+    pinned: PinnedMoves | null
+    nextTransitions: readonly ApplicationContext['state'][]
+    today: CivilDate
+  },
   signal: AbortSignal,
 ): Promise<{ gates: GateGroups; gatesAhead: GateGroups }> {
-  const { app, nextTransitions, today } = input
+  const { app, pinned, nextTransitions, today } = input
   const board = boardOfApplication(app) !== null
-  const ahead = requirementTargets(app.state, app.typeBody.workflow, board).filter(
+  const ahead = (targetsAhead(pinned, app.stateKey, board) as ApplicationContext['state'][]).filter(
     (to) => !nextTransitions.includes(to),
   )
+  const categoryOf = (to: string) => pinned?.lifecycle.states.find((s) => s.key === to)?.category
   return await db.transaction(async (tx) => {
-    const evaluate = async (targets: readonly CoreState[]) => {
+    const evaluate = async (targets: readonly ApplicationContext['state'][]) => {
       const out: GateGroups = []
       for (const to of targets) {
-        const category = entryCategoryOf(to)
+        const category = categoryOf(to)
         const results =
-          category === null ? [] : await evaluateGates(tx, app, category, today, signal)
+          category === undefined || !GATED_ENTRIES.includes(category)
+            ? []
+            : await evaluateGates(tx, app, category, today, signal)
         out.push({ to, results })
       }
       return out

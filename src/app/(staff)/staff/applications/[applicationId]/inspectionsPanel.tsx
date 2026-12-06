@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ActionForm } from '@/components/ActionForm'
 import { StatusChip } from '@/components/StatusChip'
 import { TextField } from '@/components/staff/fields'
+import { isInForce, stageOf } from '@/features/applications/applicationStage'
 import { loadApplicationContext } from '@/features/applications/context'
 import { hasCapability } from '@/features/authz/capabilities'
 import { mayActOnClassification } from '@/features/authz/classificationScope'
@@ -69,7 +70,8 @@ export async function loadInspectionsPanelData(
     canSchedule,
     certificateReady:
       canIssue &&
-      app?.state === 'issued' &&
+      app !== null &&
+      isInForce(stageOf({ ...app, state: app.stateKey })) &&
       app.typeBody.workflow.closesOn === 'certificate_of_occupancy' &&
       latestFinal?.status === 'passed',
     rowVersion: app?.rowVersion ?? 1,

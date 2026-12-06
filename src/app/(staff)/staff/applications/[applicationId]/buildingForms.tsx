@@ -1,7 +1,7 @@
 import { ActionForm } from '@/components/ActionForm'
 import { SelectField, TextField } from '@/components/staff/fields'
+import { isFinished } from '@/features/applications/applicationStage'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
-import { TERMINAL_STATES } from '@/features/applications/states'
 import { DETERMINATION_OPTIONS } from '@/features/building/labels'
 import { REGIONAL_IMPACT_OPEN_STATES } from '@/features/building/regionalImpactStates'
 import { loadPack } from '@/features/packs/loadPack'
@@ -68,8 +68,8 @@ export function RegionalDeterminationForm({
 export function codeEditionEditable(view: StaffApplicationView): boolean {
   return (
     view.codeEditionApplies &&
-    view.state !== 'draft' &&
-    !TERMINAL_STATES.includes(view.state) &&
+    !view.stage.draft &&
+    !isFinished(view.stage) &&
     view.permissions.canIssue
   )
 }

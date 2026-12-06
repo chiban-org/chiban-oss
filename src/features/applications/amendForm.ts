@@ -1,6 +1,6 @@
 import type { DbOrTx } from '@/db/client'
+import { isUnderReview, stageOf } from '@/features/applications/applicationStage'
 import { loadApplicationContext } from '@/features/applications/context'
-import type { CoreState } from '@/features/applications/states'
 import { amendPermission } from '@/features/applications/submitApplication'
 import type { Actor } from '@/features/auth/actor'
 import { getVersion } from '@/features/config/store'
@@ -15,8 +15,6 @@ export interface AmendFormData {
   values: Record<string, FieldValue>
 }
 
-const STAFF_EDITABLE: readonly string[] = ['submitted', 'under_review']
-
 export async function loadAmendForm(
   db: DbOrTx,
   actor: Actor,
@@ -26,7 +24,7 @@ export async function loadAmendForm(
   signal.throwIfAborted()
   if (!hasFullRecordAccess(actor)) return null
   const app = await loadApplicationContext(db, applicationId, signal)
-  if (app === null || !STAFF_EDITABLE.includes(app.state)) return null
+  if (app === null || !isUnderReview(stageOf({ ...app, state: app.stateKey }))) return null
   if ((await amendPermission(db, actor, app, signal)) !== 'ok') return null
   const form = (await getVersion(db, app.pins.form, signal))?.body as FormBody | undefined
   if (form === undefined) return null

@@ -1,8 +1,7 @@
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { meetingDeadline } from '@/features/applications/meetingDeadline'
-import { isTerminalState } from '@/features/applications/states'
-import { hasBoardClassification, moveTask } from '@/features/applications/workPlan'
+import { hasBoardClassification, moveTask } from '@/features/applications/moveTasks'
 import type { PlanAction } from '@/features/applications/workPlanTypes'
 import type { BoardPanelData } from '@/features/boards/panelData'
 import type { CasePanelView } from '@/features/lifecycle/panel/casePanelView'
@@ -11,7 +10,7 @@ import { CodeEditionForm, RegionalDeterminationForm } from './buildingForms'
 import { IssueCertificateForm } from './inspectionsPanel'
 import { RecordResultLink } from './inspectorSections'
 import { LicenseCheckForm } from './licensePanel'
-import { MoveForm } from './nextStepCard'
+import { endsApplication, MoveForm } from './nextStepCard'
 import type { RecordPanelsInput } from './panelSet'
 import { MarkCompleteForm } from './panels'
 import { PaymentForm } from './paymentControls'
@@ -163,7 +162,7 @@ function MoveAction({
       view={view}
       to={action.to}
       label={moveTask(action.to, hasBoardClassification(view.classification))}
-      variant={isTerminalState(action.to) ? 'destructive' : variant}
+      variant={endsApplication(action.to) ? 'destructive' : variant}
     />
   )
 }

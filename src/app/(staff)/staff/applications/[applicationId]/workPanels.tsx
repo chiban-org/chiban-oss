@@ -47,13 +47,13 @@ export function workPanels(input: RecordPanelsInput): Panel[] {
           reviewers={records.reviewers}
           zone={records.zone}
           choices={records.choices}
-          canAssign={records.canAssign && mayAssignReviewers(view.state)}
+          canAssign={records.canAssign && mayAssignReviewers(view.stage)}
           required={reviewRequired(view)}
           assignElsewhere={hosted.has('assign_reviewer')}
           boards={{
             assignments: records.boardAssignments,
             choices: records.boardChoices,
-            canManage: records.canAssign && mayAddToRecord(view.state),
+            canManage: records.canAssign && mayAddToRecord(view.stage),
             zone: records.zone,
           }}
         />
@@ -148,7 +148,7 @@ export function workPanels(input: RecordPanelsInput): Panel[] {
           key="notes"
           applicationId={view.id}
           notes={notes.notes}
-          canAdd={notes.canAdd && mayAddToRecord(view.state)}
+          canAdd={notes.canAdd && mayAddToRecord(view.stage)}
           zone={records.zone}
         />
       ),

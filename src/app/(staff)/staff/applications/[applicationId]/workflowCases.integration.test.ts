@@ -67,7 +67,7 @@ describeActionCases(h, 'transitionAction', {
   actor: () => h.actorFor('staff'),
   input: async () => ({
     ...stepOf(await applicationIn(h.db, world, 'submitted')),
-    to: 'under_review',
+    to: 'withdrawn',
   }),
   fields: {
     applicationId: uuid({ required: true }),
@@ -89,8 +89,14 @@ describeActionCases(h, 'transitionAction', {
     checkOnly: CHECK_PASSED,
   },
   accepted: (result, { written }) => {
-    expect(result).toEqual({ ok: true, message: 'Moved to under review.' })
-    expect(written).toEqual(['applications', 'audit_log'])
+    expect(result).toEqual({ ok: true, message: 'Moved to withdrawn.' })
+    expect(written).toEqual([
+      'applications',
+      'audit_log',
+      'case_events',
+      'case_transitions',
+      'record_events',
+    ])
   },
 })
 

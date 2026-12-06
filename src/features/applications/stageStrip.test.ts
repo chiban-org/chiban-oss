@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { stageOfKey } from '@/test/stageOfKey'
 import { type StageInput, stagesFor } from './stageStrip'
-import type { CoreState } from './states'
 
-function strip(state: CoreState, o: Partial<StageInput> = {}): string {
+function strip(state: string, o: Partial<StageInput> = {}): string {
   return stagesFor({
-    state,
+    stage: stageOfKey(state),
     substep: null,
     board: false,
     allowsDirectIssue: false,

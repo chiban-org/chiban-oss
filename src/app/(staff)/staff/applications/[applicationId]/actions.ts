@@ -5,15 +5,13 @@ import type { Db } from '@/db/client'
 import { chooseSubstep } from '@/features/applications/chooseSubstep'
 import { loadApplicationContext } from '@/features/applications/context'
 import { decideStaffApplication } from '@/features/applications/staffDecision'
-import { CORE_STATES, type CoreState } from '@/features/applications/states'
-import { transitionApplication } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { recordCodeEdition } from '@/features/building/codeEdition'
 import { markComplete, markedCompleteMessage } from '@/features/building/completeness'
 import { HELD_ISSUE_COPY } from '@/features/enforcement/holdCopy'
-import { choice, civilDate, optionalText, requiredText } from '@/features/input/schemas'
+import { civilDate, inputField, optionalText, requiredText } from '@/features/input/schemas'
 import { issueApplication } from '@/features/issuance/issueApplication'
 import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
 import { moveApplication as moveByPurpose } from '@/features/lifecycle/kinds/applicationMoves'
@@ -25,7 +23,7 @@ import { townToday } from '@/features/town/today'
 import { type ActionResult, errorCopy } from '@/server/actionRunner'
 import { refuseField, runStaffForm } from '@/server/formInput'
 import { runStaffFormToday } from '@/server/formInputToday'
-import { err } from '@/types/result'
+import { err, ok, type Result } from '@/types/result'
 import {
   applicationIdField,
   blockedGateCopy,
@@ -38,9 +36,18 @@ import {
 const BOARD_DECISION_ONLY =
   'Record the board decision from its hearing; that sets the outcome and the state.'
 
+const STEP_KEY = /^[a-z][a-z0-9_]{0,63}$/
+
+function stepField() {
+  return inputField((raw): Result<string, string> => {
+    const value = typeof raw === 'string' ? raw.trim() : ''
+    return STEP_KEY.test(value) ? ok(value) : err('Choose a step.')
+  })
+}
+
 const TRANSITION_FORM = z.object({
   applicationId: applicationIdField(),
-  to: choice('a step', CORE_STATES),
+  to: stepField(),
   expectedRowVersion: rowVersionField(),
   reason: denialReasonField(),
   decidedBy: deciderField(),
@@ -127,16 +134,12 @@ async function moveApplication(db: Db, actor: Actor, input: TransitionForm, sign
     return { result: decided, message: to === 'denied' ? DENIED_MESSAGE : APPROVED_MESSAGE }
   }
   const target = to === 'closed' || to === 'withdrawn' ? targetMove(to) : null
+  if (target === null) {
+    const manages = await hasCapability(db, actor.userId, 'application.manage', signal)
+    return { result: err(manages ? 'invalid_transition' : 'forbidden'), message: '' }
+  }
   const moved = await db.transaction(async (tx) => {
     await lockClosuresShared(tx)
-    if (target === null) {
-      return await transitionApplication(
-        tx,
-        actor,
-        { applicationId, to, expectedRowVersion },
-        signal,
-      )
-    }
     const byPurpose = await moveByPurpose(
       tx,
       actor,

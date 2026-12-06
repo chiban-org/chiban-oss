@@ -18,7 +18,7 @@ const LINK = 'tap-target inline-flex items-center'
 function stagesOf(view: PortalApplicationView) {
   const { record } = view
   return stagesFor({
-    state: view.state,
+    stage: view.stage,
     substep: record.substep,
     board: record.board,
     allowsDirectIssue: record.allowsDirectIssue,

@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { DescriptionList } from '@/components/ui/description-list'
+import { isFinished } from '@/features/applications/applicationStage'
 import type { LimitedApplicationView } from '@/features/applications/limitedApplicationView'
-import { isTerminalState } from '@/features/applications/states'
 import { reviewStatusLabel } from '@/features/reviews/statusLabels'
 import { formatCivilDate } from '@/lib/formatDate'
 
@@ -15,14 +15,14 @@ function dueText(commentDue: string | null): string {
 }
 
 function reviewOpen(view: LimitedApplicationView, a: Assignment): boolean {
-  return a.status !== 'signed_off' && !isTerminalState(view.state)
+  return a.status !== 'signed_off' && !isFinished(view.stage)
 }
 
 export function reviewSentence(view: LimitedApplicationView): string | null {
   if (view.assignments.length === 0) return null
   const open = view.assignments.find((a) => reviewOpen(view, a))
   if (open !== undefined) return `Waiting on: Reviewer (you). ${dueText(open.commentDue)}.`
-  if (isTerminalState(view.state)) return 'This application is finished, so the review is closed.'
+  if (isFinished(view.stage)) return 'This application is finished, so the review is closed.'
   return 'You signed off on this review.'
 }
 
