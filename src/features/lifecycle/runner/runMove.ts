@@ -30,7 +30,7 @@ import {
 } from './moveChecks'
 import { recorderAdmitted } from './moveRecorder'
 import type { CheckedPayload, Scope } from './moveScope'
-import { reservedEventsFor } from './reservedEvents'
+import { reservedEventsFor, withAliases } from './reservedEvents'
 import type { MoveError, MoveInput, MoveRecord } from './types'
 
 async function loadScope(
@@ -148,7 +148,10 @@ async function writeMove(
     tx,
     input.case,
     [
-      ...reserved.map((key) => ({ key, source: 'reserved' as const })),
+      ...withAliases(input.case, lifecycle, reserved).map((key) => ({
+        key,
+        source: 'reserved' as const,
+      })),
       ...outcomeEvents(transition, checked.outcome).map((key) => ({
         key,
         source: 'transition' as const,

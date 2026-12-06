@@ -10,6 +10,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import { runClockStep } from './clockStep'
+import { withAliases } from './reservedEvents'
 
 export type OpenCaseError = 'invalid_transition' | 'stale_version' | 'fees_incomplete'
 
@@ -46,7 +47,12 @@ export async function openCase(
   const emitted = await appendCaseEvents(
     tx,
     input.case,
-    [{ key: 'received', effectiveOn: input.onDate, source: 'reserved', sourceId: null }],
+    withAliases(input.case, lifecycle, ['received']).map((key) => ({
+      key,
+      effectiveOn: input.onDate,
+      source: 'reserved' as const,
+      sourceId: null,
+    })),
     now,
   )
   await runClockStep(

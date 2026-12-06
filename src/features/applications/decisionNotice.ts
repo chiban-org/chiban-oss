@@ -11,6 +11,8 @@ import type { Actor } from '@/features/auth/actor'
 import { mayActOnApplication } from '@/features/authz/classificationScope'
 import { operationOfLawEffects } from '@/features/clocks/operationOfLawRule'
 import { markClockMet } from '@/features/clocks/startClocks'
+import { emitCaseEvent } from '@/features/lifecycle/events/caseEvents'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { isAfterTownToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
@@ -47,8 +49,13 @@ export async function recordDecisionNotice(
   }
   if (await isAfterTownToday(db, input.mailedOn, now, signal)) return err('future_date')
   return await transactionResult<void, DecisionNoticeError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const [app] = await tx
-      .select({ id: applications.id, state: applications.state })
+      .select({
+        id: applications.id,
+        state: applications.state,
+        lifecycleKey: applications.lifecycleKey,
+      })
       .from(applications)
       .where(eq(applications.id, input.applicationId))
       .for('update')
@@ -88,6 +95,16 @@ export async function recordDecisionNotice(
       if (isMetByDecisionNotice(clock.ruleKey, clock.ruleVersion)) {
         await markClockMet(tx, app.id, clock.ruleKey, input.mailedOn, signal)
       }
+    }
+    if (app.lifecycleKey !== null) {
+      await emitCaseEvent(
+        tx,
+        { kind: 'application', id: app.id },
+        'decision_notice_sent',
+        input.mailedOn,
+        signal,
+        { now },
+      )
     }
     await writeAudit(
       tx,

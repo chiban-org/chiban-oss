@@ -1,3 +1,4 @@
+import { APPLICATION_EVENTS } from '@/features/lifecycle/events/applicationEvents'
 import { ENGINE_ONLY_PURPOSES } from '@/features/lifecycle/purposes'
 import { clockRulesOf, conditionIssues, emittedEvents, usedEvents } from './conditionReferences'
 import {
@@ -46,13 +47,15 @@ function actorIssues(l: Lifecycle, at: string, actors: ReadonlySet<string>): str
   return [...authority, ...named, ...byLaw]
 }
 
+const ENGINE_EVENT_KEYS: readonly string[] = [...LEGACY_ENGINE_EVENTS, ...APPLICATION_EVENTS]
+
 function emitIssues(t: LifecycleTransition, at: string, declared: ReadonlySet<string>): string[] {
   const keys = [...(t.emits ?? []), ...Object.values(t.outcomeEmits ?? {}).flat()]
   return keys.flatMap((key) => {
     if ((RESERVED_EVENTS as readonly string[]).includes(key)) {
       return [`${at} transition ${t.key} emits reserved event ${key}`]
     }
-    if (declared.has(key) || (LEGACY_ENGINE_EVENTS as readonly string[]).includes(key)) return []
+    if (declared.has(key) || ENGINE_EVENT_KEYS.includes(key)) return []
     return [`${at} transition ${t.key} emits undeclared event ${key}`]
   })
 }

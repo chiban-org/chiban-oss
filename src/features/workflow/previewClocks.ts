@@ -10,11 +10,17 @@ import {
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { effectiveBindings } from '@/features/config/bindings'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
+import { APPLICATION_EVENTS } from '@/features/lifecycle/events/applicationEvents'
 import { channelsLedBy, noticeLeadInput } from '@/features/notices/requirementPlan'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { type ClockRule, LEGACY_ENGINE_EVENTS } from '@/features/packs/schema'
 import type { PreviewInput, WorkflowPreviewStep } from '@/features/workflow/previewWorkflow'
 import type { CivilDate } from '@/types/civilDate'
+
+const PREVIEW_EVENTS: readonly string[] = [
+  ...LEGACY_ENGINE_EVENTS,
+  ...APPLICATION_EVENTS.filter((e) => !(LEGACY_ENGINE_EVENTS as readonly string[]).includes(e)),
+]
 
 export type Dates = PreviewInput['sampleDates']
 
@@ -104,7 +110,7 @@ export function clocksFor(
   const pack = loadPack()
   const bound = new Set(effectiveBindings(body, pack))
   const byState = new Map<CoreState, WorkflowPreviewStep['clocks']>()
-  for (const event of LEGACY_ENGINE_EVENTS) {
+  for (const event of PREVIEW_EVENTS) {
     const eventFacts: ProjectFacts =
       event === 'board_vote' ? { ...facts, outcome: 'approved' } : facts
     const placed = eventPlacement(event, dates)

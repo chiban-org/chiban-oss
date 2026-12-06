@@ -13,6 +13,13 @@ export async function setupAppLifecycleWorld(
   pack: StatePack = XX_APP_LIFECYCLES,
 ): Promise<AppLifecycleWorld> {
   setActivePackForTest(pack)
-  const world = await setupBoardWorld(db, { pack, classificationKey: 'xx.board_variance' })
+  const bindings =
+    pack.manifest.classifications.find((c) => c.key === 'xx.building_permit')?.mandatoryRuleKeys ??
+    []
+  const world = await setupBoardWorld(db, {
+    pack,
+    classificationKey: 'xx.board_variance',
+    buildingType: { classification: 'xx.building_permit', bindings },
+  })
   return { ...world, reviewPanelId: await boardIdOf(db, 'review_panel') }
 }

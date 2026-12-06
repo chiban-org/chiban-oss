@@ -16,6 +16,7 @@ import {
 } from '@/features/clocks/startClocks'
 import { effectiveBindings } from '@/features/config/bindings'
 import { electedHearing } from '@/features/hearings/electedHearing'
+import { emitCaseEvent } from '@/features/lifecycle/events/caseEvents'
 import { loadPack, type Pack } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -84,5 +85,15 @@ export async function markInspectionClocksMet(
 ): Promise<void> {
   for (const key of keysSatisfiedByInspection(loadPack().rules)) {
     await markClockMet(tx, applicationId, key, recordedOn, signal)
+  }
+  const app = await loadApplicationContext(tx, applicationId, signal)
+  if (app?.lifecycleKey != null) {
+    await emitCaseEvent(
+      tx,
+      { kind: 'application', id: applicationId },
+      'inspection_passed',
+      recordedOn,
+      signal,
+    )
   }
 }

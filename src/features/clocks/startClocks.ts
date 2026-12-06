@@ -1,6 +1,6 @@
 import { and, eq, inArray, ne, notInArray } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
-import { clocks } from '@/db/schema'
+import { applications, clocks } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { boardMeetingCalendar, type MeetingCalendar } from '@/features/boards/calendar'
 import { createClock } from '@/features/clocks/createClock'
@@ -15,6 +15,7 @@ import { type DecisionFacts, startFactsFor } from '@/features/clocks/startFacts'
 import { effectiveBindings } from '@/features/config/bindings'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import { electedHearing } from '@/features/hearings/electedHearing'
+import { emitCaseEvent } from '@/features/lifecycle/events/caseEvents'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, type Pack } from '@/features/packs/loadPack'
 import type { ClockRule, StartEvent } from '@/features/packs/schema'
@@ -60,6 +61,12 @@ export async function startClocksFor(
   signal.throwIfAborted()
   const app = await loadApplicationContext(tx, applicationId, signal)
   if (app === null) return
+  if (app.lifecycleKey !== null) {
+    await emitCaseEvent(tx, { kind: 'application', id: applicationId }, event, onDate, signal, {
+      decisionFacts,
+    })
+    return
+  }
   const facts = await startFactsFor(tx, app, pack, decisionFacts)
   const bound = new Set(effectiveBindings(app.typeBody, pack))
   await cancelClocksFor(tx, applicationId, { event, facts }, pack)
@@ -119,6 +126,14 @@ export async function meetIfHearingHeld(
   }
 }
 
+async function isPinned(tx: Tx, applicationId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ key: applications.lifecycleKey })
+    .from(applications)
+    .where(eq(applications.id, applicationId))
+  return row?.key != null
+}
+
 export async function startClocksWhenPackUses(
   tx: Tx,
   applicationId: string,
@@ -127,7 +142,10 @@ export async function startClocksWhenPackUses(
   signal: AbortSignal,
 ): Promise<void> {
   const pack = loadPack()
-  if (!eventMovesClocks(pack.rules, event)) return
+  const mayPin = (pack.lifecycles ?? []).length > 0
+  if (!eventMovesClocks(pack.rules, event) && !(mayPin && (await isPinned(tx, applicationId)))) {
+    return
+  }
   await startClocksFor(tx, applicationId, event, onDate, signal, pack)
 }
 

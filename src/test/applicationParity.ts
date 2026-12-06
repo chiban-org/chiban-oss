@@ -121,6 +121,29 @@ export async function publishParityType(db: Db, world: AppLifecycleWorld): Promi
   )
 }
 
+export async function fileApplication(
+  db: Db,
+  world: AppLifecycleWorld,
+  id: string,
+  day: string,
+): Promise<void> {
+  const app = await loadApplicationContext(db, id, signal)
+  const filed = await submitApplication(
+    db,
+    world.applicant,
+    {
+      applicationId: id,
+      values: { classification: 'residential' },
+      attestation: { statementSha256: attestationHash(app?.typeBody.attestationText ?? '') },
+    },
+    signal,
+    at(day),
+  )
+  if (!filed.ok) {
+    throw new AppError(ErrorIds.DB_INVARIANT, `filing failed: ${JSON.stringify(filed.error)}`)
+  }
+}
+
 export function parityRunner(db: Db, world: AppLifecycleWorld) {
   const mover = applicationMover(db, world)
   const filingAudit = new Map<string, Set<string>>()
@@ -133,23 +156,6 @@ export function parityRunner(db: Db, world: AppLifecycleWorld) {
     return new Set(rows.map((r) => r.id))
   }
 
-  async function fileCase(id: string, day: string): Promise<void> {
-    const app = await loadApplicationContext(db, id, signal)
-    const filed = await submitApplication(
-      db,
-      world.applicant,
-      {
-        applicationId: id,
-        values: { classification: 'residential' },
-        attestation: { statementSha256: attestationHash(app?.typeBody.attestationText ?? '') },
-      },
-      signal,
-      at(day),
-    )
-    if (!filed.ok)
-      throw new AppError(ErrorIds.DB_INVARIANT, `filing failed: ${JSON.stringify(filed.error)}`)
-  }
-
   async function newCase(core: boolean): Promise<string> {
     const made = await makeApplication(db, world, {}, at('2027-03-01'), PARITY_TYPE)
     if (core) {
@@ -158,7 +164,7 @@ export function parityRunner(db: Db, world: AppLifecycleWorld) {
         .set({ lifecycleKey: null, lifecycleVersion: null })
         .where(eq(applications.id, made.applicationId))
     }
-    await fileCase(made.applicationId, '2027-03-01')
+    await fileApplication(db, world, made.applicationId, '2027-03-01')
     filingAudit.set(made.applicationId, await auditIds(made.applicationId))
     return made.applicationId
   }

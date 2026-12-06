@@ -1,3 +1,4 @@
+import { APPLICATION_EVENTS } from '@/features/lifecycle/events/applicationEvents'
 import { clockFactConditions } from './clockFacts'
 import { type FactCondition, flattenConditions, type OnlyWhen } from './factConditions'
 import { type LifecycleTransition, RESERVED_EVENTS } from './lifecycle'
@@ -21,7 +22,12 @@ export function emittedEvents(m: PackManifestData): ReadonlySet<string> {
 }
 
 export function acceptedEvents(m: PackManifestData): ReadonlySet<string> {
-  return new Set<string>([...RESERVED_EVENTS, ...LEGACY_ENGINE_EVENTS, ...emittedEvents(m)])
+  return new Set<string>([
+    ...RESERVED_EVENTS,
+    ...LEGACY_ENGINE_EVENTS,
+    ...APPLICATION_EVENTS,
+    ...emittedEvents(m),
+  ])
 }
 
 function eventOfFact(c: FactCondition): string[] {

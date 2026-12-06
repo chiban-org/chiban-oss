@@ -1,6 +1,7 @@
 import type { clockAdjustments, clocks } from '@/db/schema'
 import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
 import type { Sourced } from '@/features/fees/sourced'
+import { APPLICATION_EVENT_LABELS } from '@/features/lifecycle/events/applicationEvents'
 import { loadPack } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
 import { rehearingWords } from '@/features/packs/vocabulary'
@@ -136,6 +137,7 @@ export function explainClock(
     packVersion: clock.packVersion,
     startEvent:
       START_EVENT_LABELS[clock.startEvent] ??
+      APPLICATION_EVENT_LABELS[clock.startEvent] ??
       RECORDED_EVENT_LABELS[clock.startEvent] ??
       packEventLabel(clock.startEvent) ??
       clock.startEvent,

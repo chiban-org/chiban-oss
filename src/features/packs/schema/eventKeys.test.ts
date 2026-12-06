@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { ClockRuleSchema } from '@/features/packs/schema'
+import { START_EVENT_LABELS } from '@/features/clocks/explainClock'
+import { ClockRuleSchema, PackManifestSchema } from '@/features/packs/schema'
 import {
   EventKeySchema,
   isLegacyEngineEvent,
   LEGACY_ENGINE_EVENTS,
 } from '@/features/packs/schema/startEvents'
+import { XX_APP_LIFECYCLES } from '@/test/packs/xx/appLifecycles'
+import { XX_EVENT_RULES } from '@/test/packs/xx/eventRules'
 import { XX_RULES } from '@/test/packs/xx/rules'
 
 const XX_BP_DECISION = XX_RULES[0]
@@ -40,4 +43,20 @@ describe('event keys', () => {
     expect(isLegacyEngineEvent('hearing_held')).toBe(true)
     expect(isLegacyEngineEvent('xx.review_opened')).toBe(false)
   })
+
+  it('lets a rule start on, and be met by, an application event', () => {
+    const parsed = PackManifestSchema.safeParse(XX_EVENT_RULES.manifest)
+    expect(parsed.success ? [] : parsed.error.issues.map((i) => i.message)).toEqual([])
+  })
+
+  it('lets a lifecycle transition emit an application event', () => {
+    const emitted = (XX_APP_LIFECYCLES.manifest.lifecycles ?? []).flatMap((l) =>
+      l.transitions.flatMap((t) => t.emits ?? []),
+    )
+    expect(emitted).toContain('incomplete_notice_sent')
+    const parsed = PackManifestSchema.safeParse(XX_APP_LIFECYCLES.manifest)
+    expect(parsed.success ? [] : parsed.error.issues.map((i) => i.message)).toEqual([])
+  })
+
+  it('keeps every legacy label', () => expect(Object.keys(START_EVENT_LABELS)).toHaveLength(27))
 })

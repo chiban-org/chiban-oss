@@ -165,6 +165,15 @@ export const XX_PERMIT_LIFECYCLE: Lifecycle = {
       purpose: 'decide',
       ...cited,
     },
+    {
+      key: 'notify_incomplete',
+      label: 'Notify of an incomplete application',
+      from: 'submitted',
+      action: { type: 'notice' },
+      actors: ['official'],
+      purpose: 'notify_incomplete',
+      emits: ['incomplete_notice_sent'],
+    },
     ...XX_CORE_SHAPED_TAIL,
   ],
 }
