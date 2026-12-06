@@ -72,12 +72,13 @@ async function bringToHearing(
   state: string,
   step: BoardAcceptanceStep | null,
   signal: AbortSignal,
+  now: Date,
 ): Promise<Result<void, ScheduleError>> {
   if (state === 'under_review') {
     return input.kind === 'submission_and_hearing' ? err('invalid_state') : ok(undefined)
   }
   if (state !== 'submitted' || step === 'staff') return err('invalid_state')
-  if (step !== 'board_vote') return await openZbaHearing(tx, actor, input, signal)
+  if (step !== 'board_vote') return await openZbaHearing(tx, actor, input, signal, now)
   if (input.kind !== 'submission_and_hearing') return err('invalid_state')
   const set = await setAcceptanceMeetingTx(tx, actor, input, signal)
   return set.ok ? ok(undefined) : err(acceptanceFailure(set.error))
@@ -88,6 +89,7 @@ export async function scheduleHearing(
   actor: Actor,
   input: { applicationId: string; meetingId: string; kind: HearingKind },
   signal: AbortSignal,
+  now: Date = new Date(),
 ): Promise<Result<{ hearingId: string }, ScheduleError>> {
   signal.throwIfAborted()
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
@@ -136,6 +138,7 @@ export async function scheduleHearing(
       app.state,
       boardAcceptanceStep(app),
       signal,
+      now,
     )
     if (!brought.ok) return brought
     if (input.kind !== 'rehearing') await startHearingScheduledClocks(tx, app.id, signal)
