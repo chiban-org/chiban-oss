@@ -132,6 +132,7 @@ describe('final_action_taken under the map amendment variant', () => {
       },
       store,
       signal,
+      new Date('2027-04-02T16:00:00Z'),
     )
     if (!decided.ok) throw new Error(`staff: ${JSON.stringify(decided.error)}`)
     expect(await clockRows(handle.db, made.applicationId, PROBE)).toMatchObject([

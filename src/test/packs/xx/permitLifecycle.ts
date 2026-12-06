@@ -163,6 +163,7 @@ export const XX_PERMIT_LIFECYCLE: Lifecycle = {
       action: { type: 'staff_action', outcomes: DECISION_OUTCOMES },
       actors: ['official'],
       purpose: 'decide',
+      emits: ['final_action_taken'],
       ...cited,
     },
     {

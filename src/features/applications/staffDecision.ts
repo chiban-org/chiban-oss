@@ -143,6 +143,7 @@ export async function decideStaffApplication(
   input: StaffDecisionInput & { expectedRowVersion: number },
   store: ObjectStore,
   signal: AbortSignal,
+  now: Date = new Date(),
 ): Promise<Result<ApplicationMoveOutcome, TransitionError | StaffDecisionError>> {
   return await transactionResult<ApplicationMoveOutcome, TransitionError | StaffDecisionError>(
     db,
@@ -158,8 +159,10 @@ export async function decideStaffApplication(
           coreTarget: input.outcome,
           outcome: recordedOutcome(input.outcome === 'denied', data?.conditions ?? []),
           expectedRowVersion: input.expectedRowVersion,
+          effectiveOn: input.decidedOn,
         },
         signal,
+        now,
       )
       if (!moved.ok) return err(transitionErrorOf(moved.error))
       const decided = await recordStaffDecisionTx(tx, actor, input, store, signal)

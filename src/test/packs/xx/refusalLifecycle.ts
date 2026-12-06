@@ -28,6 +28,7 @@ export const XX_REFUSAL_LIFECYCLE: Lifecycle = {
       to: { denied: XX_REFUSED_STATE },
       action: { type: 'staff_action', outcomes: ['denied'] },
       actors: ['operation_of_law'],
+      emits: ['final_action_taken'],
       effects: [{ type: 'add_decision_node', kind: 'administrative_decision' }],
       operationOfLaw: {
         clock: XX_AUTOMATIC_KEY,

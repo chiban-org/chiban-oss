@@ -1,5 +1,4 @@
-import type { PackRule, StatePack } from '@/features/packs/schema'
-import { XX_BOARD_LIFECYCLE } from './boardLifecycle'
+import type { Lifecycle, PackRule, StatePack } from '@/features/packs/schema'
 import { XX_PACK } from './index'
 import { XX_DIRECT_ISSUE_SWITCH, XX_PERMIT_LIFECYCLE } from './permitLifecycle'
 import { xxPackWith } from './variants'
@@ -29,27 +28,28 @@ const SWITCHED_RULE: PackRule = {
 
 const ALL_RULES = [...XX_PACK.manifest.rules, SWITCHED_RULE]
 
+const SWITCHED_PERMIT: Lifecycle = {
+  ...XX_PERMIT_LIFECYCLE,
+  transitions: [
+    ...XX_PERMIT_LIFECYCLE.transitions,
+    {
+      key: XX_SWITCHED_MOVE,
+      label: 'Note a counter review',
+      from: 'submitted',
+      action: { type: 'staff_action' },
+      actors: ['official'],
+      when: SWITCH_ON,
+    },
+  ],
+}
+
 export const XX_TYPE_SWITCH_FACTS: StatePack = xxPackWith({
   manifest: {
     ...XX_PACK.manifest,
     rules: ALL_RULES,
-    lifecycles: [
-      {
-        ...XX_PERMIT_LIFECYCLE,
-        transitions: [
-          ...XX_PERMIT_LIFECYCLE.transitions,
-          {
-            key: XX_SWITCHED_MOVE,
-            label: 'Note a counter review',
-            from: 'submitted',
-            action: { type: 'staff_action' },
-            actors: ['official'],
-            when: SWITCH_ON,
-          },
-        ],
-      },
-      XX_BOARD_LIFECYCLE,
-    ],
+    lifecycles: (XX_PACK.manifest.lifecycles ?? []).map((l) =>
+      l.key === XX_PERMIT_LIFECYCLE.key ? SWITCHED_PERMIT : l,
+    ),
   },
   pack: { ruleAreas: [{ title: 'All rules', rules: ALL_RULES }] },
 })

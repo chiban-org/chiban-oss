@@ -10,9 +10,7 @@ import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/appl
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { sectionOf } from '@/test/htmlSections'
-import { XX_PACK } from '@/test/packs/xx'
-import { XX_AUTOMATIC_CONSEQUENCE } from '@/test/packs/xx/operationOfLaw'
-import { xxPackWith } from '@/test/packs/xx/variants'
+import { withOperationOfLaw, XX_AUTOMATIC_CONSEQUENCE } from '@/test/packs/xx/operationOfLaw'
 import type { CivilDate } from '@/types/civilDate'
 
 const state = vi.hoisted((): { db: unknown; actor: unknown } => ({ db: null, actor: null }))
@@ -46,18 +44,7 @@ const RULE = 'xx.bp.decision'
 const STARTED = '2099-03-01' as CivilDate
 const LABEL = 'Written decision notice'
 
-const refusingRules = XX_PACK.manifest.rules.map((r) =>
-  r.key === RULE && r.kind === 'clock'
-    ? {
-        ...r,
-        consequence: XX_AUTOMATIC_CONSEQUENCE,
-      }
-    : r,
-)
-const refusingPack = xxPackWith({
-  manifest: { rules: refusingRules },
-  pack: { ruleAreas: [{ title: 'All rules', rules: refusingRules }] },
-})
+const refusingPack = withOperationOfLaw({ [RULE]: XX_AUTOMATIC_CONSEQUENCE })
 
 let handle: TestDb
 let world: PermitWorld

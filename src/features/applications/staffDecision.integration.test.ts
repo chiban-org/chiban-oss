@@ -91,6 +91,7 @@ async function decide(typeKey: string, to: 'decided' | 'denied', reason: string 
     },
     store,
     signal,
+    new Date(`${DECIDED_ON}T16:00:00Z`),
   )
   return { ...app, result }
 }

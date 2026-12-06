@@ -89,11 +89,11 @@ describe('pinning an application to its lifecycle', () => {
     })
   })
 
-  it('leaves a building permit unpinned', async () => {
+  it('pins a building permit to the permit lifecycle', async () => {
     const { applicationId } = await makeApplication(handle.db, world)
     expect(await loadCaseRow(handle.db, { kind: 'application', id: applicationId })).toMatchObject({
-      lifecycleKey: null,
-      lifecycleVersion: null,
+      lifecycleKey: 'xx.permit',
+      lifecycleVersion: 1,
     })
   })
 

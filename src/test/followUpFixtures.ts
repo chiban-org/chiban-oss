@@ -111,16 +111,19 @@ export async function moveApplication(db: Db, actor: Actor, input: MoveInput): P
   const { applicationId } = input
   await db.transaction(async (tx) => {
     const [row] = await tx
-      .select({ rowVersion: applications.rowVersion })
+      .select({ rowVersion: applications.rowVersion, state: applications.state })
       .from(applications)
       .where(eq(applications.id, applicationId))
     const { to, onDate, cutover, ...rest } = input
+    const resuming = to === 'issued' && row?.state === 'suspended'
     const moved = await moveByPurpose(
       tx,
       actor,
       {
         ...rest,
-        ...requireTargetMove(to, input.closureReason),
+        ...(resuming
+          ? { purpose: 'resume' as const, coreTarget: to }
+          : requireTargetMove(to, input.closureReason)),
         ...(onDate === undefined ? {} : { effectiveOn: onDate }),
         ...(cutover === true ? { cutover } : {}),
         expectedRowVersion: row?.rowVersion ?? 0,
