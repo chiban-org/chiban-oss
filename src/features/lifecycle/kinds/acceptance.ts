@@ -21,6 +21,7 @@ export type AcceptanceError =
   | 'not_found'
   | 'invalid_state'
   | 'future_date'
+  | 'before_receipt'
   | { gateBlocked: GateResult[] }
   | MoveError
 
@@ -46,6 +47,9 @@ export async function acceptApplication(
   if (input.completedOn > (await townToday(tx, now, signal))) return err('future_date')
   const app = await loadApplicationContext(tx, input.applicationId, signal)
   if (app === null) return err('not_found')
+  if (app.receivedDate !== null && input.completedOn < app.receivedDate) {
+    return err('before_receipt')
+  }
   const gates = await evaluateGates(tx, app, 'under_review', input.completedOn, signal)
   const blocked = gates.filter((g) => g.effective === 'blocked')
   if (blocked.length > 0) return err({ gateBlocked: gates })

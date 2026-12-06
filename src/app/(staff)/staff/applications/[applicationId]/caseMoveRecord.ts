@@ -32,6 +32,7 @@ function acceptanceFailure(error: AcceptanceError, dateKey: string): ActionResul
   if (typeof error === 'object') return { ok: false, error: blockedGateCopy(error.gateBlocked) }
   if (error === 'invalid_state') return { ok: false, error: NOT_WAITING }
   if (error === 'future_date') return refuseField(dateKey, FUTURE)
+  if (error === 'before_receipt') return refuseField(dateKey, errorCopy(error))
   return { ok: false, error: errorCopy(error) }
 }
 
