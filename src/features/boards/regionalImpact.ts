@@ -13,6 +13,7 @@ import {
   type Determination,
   recordRegionalImpactDetermination,
 } from '@/features/building/regionalImpact'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { recomputeClockLength } from '@/features/clocks/recomputeForDetermination'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import {
@@ -41,7 +42,7 @@ async function recomputeDecisionClock(tx: Tx, applicationId: string, signal: Abo
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         clockRuleIs(packRoles().rules.planningDecision),
         inArray(clocks.status, ['running', 'overdue']),
       ),

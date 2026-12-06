@@ -116,13 +116,16 @@ async function noticeClocks(tx: Tx, where: SQL | undefined): Promise<NoticeClock
   const rows = await tx
     .select({
       id: clocks.id,
-      applicationId: clocks.applicationId,
+      applicationId: clocks.caseId,
       ruleKey: clocks.ruleKey,
       ruleVersion: clocks.ruleVersion,
       currentDue: clocks.currentDue,
     })
     .from(clocks)
-    .innerJoin(applications, eq(applications.id, clocks.applicationId))
+    .innerJoin(
+      applications,
+      and(eq(clocks.caseKind, 'application'), eq(applications.id, clocks.caseId)),
+    )
     .where(and(where, OPEN_APPLICATION))
   return rows.map((row) => ({ ...row, applicationId: clockApplicationId(row) }))
 }

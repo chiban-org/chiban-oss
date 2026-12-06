@@ -7,6 +7,7 @@ import type { Actor } from '@/features/auth/actor'
 import { mayActOnApplication } from '@/features/authz/classificationScope'
 import { recordAdjustment } from '@/features/clocks/adjustClock'
 import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { resolveClockLength } from '@/features/clocks/startClocks'
 import { assessFees } from '@/features/fees/assess'
 import { feeBalance } from '@/features/ledger/feeBalance'
@@ -53,7 +54,7 @@ export async function renewPermit(
       .from(clocks)
       .where(
         and(
-          eq(clocks.applicationId, input.applicationId),
+          clocksOfApplication(input.applicationId),
           eq(clocks.ruleKey, EXPIRATION_RULE_KEY),
           eq(clocks.status, 'running'),
         ),

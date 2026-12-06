@@ -6,6 +6,7 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { classificationOfApplication } from '@/features/decisions/hearingOptional'
 import { recordingIsRequired, type VarianceValidity } from '@/features/decisions/recordingRequired'
@@ -124,7 +125,7 @@ async function voidClockOf(tx: Tx, applicationId: string, approvedOn: CivilDate)
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         inArray(clocks.ruleKey, keys),
         eq(clocks.startDate, approvedOn),
       ),
@@ -245,7 +246,7 @@ export async function varianceValidity(
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         inArray(clocks.ruleKey, keys),
         eq(clocks.status, 'lapsed'),
       ),

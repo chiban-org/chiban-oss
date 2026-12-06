@@ -1,6 +1,7 @@
 import { and, desc, eq, ne } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { clocks, followUpFilings } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { certificateRuleKey } from '@/features/clocks/followUpKeys'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 
@@ -19,7 +20,7 @@ async function latestAmendmentOn(db: DbOrTx, applicationId: string): Promise<Civ
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         eq(clocks.ruleKey, key),
         eq(clocks.startEvent, RESTRICTION_AMENDED),
         ne(clocks.status, 'superseded'),

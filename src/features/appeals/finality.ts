@@ -1,6 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { appealNodes, clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 
@@ -27,7 +28,7 @@ async function windowClocks(db: DbOrTx, applicationId: string) {
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         inArray(clocks.status, ['running', 'overdue', 'met', 'lapsed']),
       ),
     )

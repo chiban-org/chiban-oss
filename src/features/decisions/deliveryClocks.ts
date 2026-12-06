@@ -2,6 +2,7 @@ import { and, desc, eq, inArray } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
 import { clockStartedOn, createClock } from '@/features/clocks/startClocks'
 import { effectiveBindings } from '@/features/config/bindings'
@@ -21,7 +22,7 @@ export async function markDeliveryClockMetForSource(
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         eq(clocks.ruleKey, dueRuleKey),
         eq(clocks.startDate, sourceDate),
         inArray(clocks.status, ['running', 'overdue']),

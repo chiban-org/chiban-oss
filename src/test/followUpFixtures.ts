@@ -4,6 +4,7 @@ import type { Db } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
 import type { TransitionInput } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { followUpRuleKeys } from '@/features/clocks/followUpKeys'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { recordDecision } from '@/features/decisions/recordDecision'
@@ -150,7 +151,7 @@ export async function followUpClocks(applicationId: string) {
   const rows = await db
     .select()
     .from(clocks)
-    .where(eq(clocks.applicationId, applicationId))
+    .where(clocksOfApplication(applicationId))
     .orderBy(asc(clocks.createdAt))
   return rows.filter((c) => keys.has(c.ruleKey))
 }

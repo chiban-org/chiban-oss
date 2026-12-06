@@ -9,6 +9,7 @@ import {
   permitReviewHearings,
   permitReviews,
 } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import type { StatePack } from '@/features/packs/schema'
 import { recordReviewBoardResult } from '@/features/permitReview/boardResult'
 import { recordReviewHearingNotice, scheduleReviewHearing } from '@/features/permitReview/hearing'
@@ -229,7 +230,7 @@ export async function noticeClocks(reviewId: string) {
   const rows = await db
     .select()
     .from(clocks)
-    .where(eq(clocks.applicationId, applicationId))
+    .where(clocksOfApplication(applicationId))
     .orderBy(asc(clocks.createdAt))
   return rows.filter((c) => c.ruleKey === XX_REVIEW_NOTICE_KEY)
 }

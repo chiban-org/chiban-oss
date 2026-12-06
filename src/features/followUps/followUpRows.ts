@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 import type { DbOrTx, Tx } from '@/db/client'
 import { clocks, type FollowUpKind, followUpFilings, followUpReleases } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { certificateRuleKey, mapUpdateRuleKey } from '@/features/clocks/followUpKeys'
 
 export function ruleKeyOfKind(kind: FollowUpKind): string | null {
@@ -17,7 +18,7 @@ export async function openFollowUpClock(tx: Tx, applicationId: string, ruleKey: 
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         eq(clocks.ruleKey, ruleKey),
         inArray(clocks.status, ['running', 'overdue']),
       ),

@@ -10,6 +10,7 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { recordAdjustment } from '@/features/clocks/adjustClock'
 import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { relianceFloorDue } from '@/features/clocks/relianceFloor'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import { startClocksFor } from '@/features/clocks/startClocks'
@@ -34,7 +35,7 @@ export async function runningExerciseClock(tx: Tx, applicationId: string) {
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         clockRuleIs(packRoles().rules.appealsExercise),
         eq(clocks.status, 'running'),
       ),

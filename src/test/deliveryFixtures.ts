@@ -3,6 +3,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { boardDecisions, clocks, decisionDeliveries, documents, projectParties } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { recordDecisionDelivery } from '@/features/decisions/delivery'
 import { recordDecision } from '@/features/decisions/recordDecision'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
@@ -199,7 +200,7 @@ export async function deliveriesOf(db: Db, applicationId: string) {
 }
 
 export async function dueClockOf(db: Db, applicationId: string) {
-  const rows = await db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  const rows = await db.select().from(clocks).where(clocksOfApplication(applicationId))
   return rows.find((c) => c.ruleKey === DUE_KEY)
 }
 

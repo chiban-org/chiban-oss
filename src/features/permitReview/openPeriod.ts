@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { isRecurring, type RecurringClockRule } from '@/features/clocks/recurrence'
 import { isIssuedApplication, lockApplicationState } from '@/features/lifecycle/applicationStanding'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -34,9 +35,7 @@ export async function openReviewPeriod(
   const open = await tx
     .select()
     .from(clocks)
-    .where(
-      and(eq(clocks.applicationId, applicationId), inArray(clocks.status, ['running', 'overdue'])),
-    )
+    .where(and(clocksOfApplication(applicationId), inArray(clocks.status, ['running', 'overdue'])))
     .orderBy(desc(clocks.createdAt), desc(clocks.id))
     .for('update')
   for (const clock of open) {

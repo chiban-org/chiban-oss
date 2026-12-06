@@ -2,6 +2,7 @@ import { and, desc, eq, ne } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
 import type { ApplicationContext } from '@/features/applications/context'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { rulesForEvent } from '@/features/clocks/ruleEngine'
 import { effectiveBindings } from '@/features/config/bindings'
 import { loadPack } from '@/features/packs/loadPack'
@@ -23,7 +24,7 @@ export async function currentNoticeClock(
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         eq(clocks.ruleKey, ruleKey),
         ne(clocks.status, 'superseded'),
       ),
@@ -44,7 +45,7 @@ export async function supersedeNoticeClocks(
     .set({ status: 'superseded', supersededReason: 'hearing_rescheduled' })
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         eq(clocks.ruleKey, ruleKey),
         ne(clocks.status, 'superseded'),
       ),

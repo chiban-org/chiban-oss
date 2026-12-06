@@ -1,6 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { operationOfLawEffects } from '@/features/clocks/operationOfLawRule'
 import { keysSatisfiedByDecision } from '@/features/clocks/ruleEngine'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
@@ -69,7 +70,7 @@ async function markMetByDeciding(
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, input.applicationId),
+        clocksOfApplication(input.applicationId),
         inArray(clocks.ruleKey, withSatisfiedByDecision(input.roleKeys)),
         inArray(clocks.status, ['running', 'overdue']),
       ),

@@ -5,6 +5,7 @@ import { boardMeetings, clocks, hearings } from '@/db/schema'
 import { RecipientRoleSchema } from '@/features/abutters/roles'
 import { createBoard } from '@/features/boards/boardAdmin'
 import { markComplete } from '@/features/building/completeness'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { recordDetermination } from '@/features/determinations/record'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
 import { recordPropertyLocation } from '@/features/notices/propertyLocation'
@@ -214,7 +215,7 @@ async function commissionDue(db: Db, applicationId: string): Promise<CivilDate> 
   const [clock] = await db
     .select({ due: clocks.currentDue })
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, 'ky.ma.commission')))
+    .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, 'ky.ma.commission')))
   if (clock === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'no commission clock')
   return clock.due as CivilDate
 }

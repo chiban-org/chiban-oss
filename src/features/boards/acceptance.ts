@@ -19,6 +19,7 @@ import {
 } from '@/features/boards/filingLead'
 import { getMeeting } from '@/features/boards/meetings'
 import { boardForKind } from '@/features/boards/townBoards'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
 import { createClock, markClockMet, startClocksFor } from '@/features/clocks/startClocks'
 import type { GateResult } from '@/features/gates/evaluateGates'
@@ -57,7 +58,7 @@ async function replaceFilingClock(
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, input.applicationId),
+        clocksOfApplication(input.applicationId),
         eq(clocks.ruleKey, rule.key),
         inArray(clocks.status, ['running', 'overdue', 'met']),
       ),

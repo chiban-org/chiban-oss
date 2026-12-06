@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, clockAdjustments, clocks } from '@/db/schema'
 import { clockApplicationId } from '@/features/clocks/clockOwner'
@@ -27,13 +27,16 @@ export async function listClockAdjustments(
     .select({
       a: clockAdjustments,
       ruleKey: clocks.ruleKey,
-      applicationId: clocks.applicationId,
+      applicationId: clocks.caseId,
       applicationNumber: applications.number,
       clockStatus: clocks.status,
     })
     .from(clockAdjustments)
     .innerJoin(clocks, eq(clocks.id, clockAdjustments.clockId))
-    .innerJoin(applications, eq(applications.id, clocks.applicationId))
+    .innerJoin(
+      applications,
+      and(eq(clocks.caseKind, 'application'), eq(applications.id, clocks.caseId)),
+    )
     .orderBy(desc(clockAdjustments.createdAt), desc(clockAdjustments.id))
   return rows.map(({ a, ruleKey, applicationId, applicationNumber, clockStatus }) => ({
     ...a,

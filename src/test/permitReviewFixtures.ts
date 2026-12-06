@@ -3,6 +3,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { applications, clocks, documents, permitReviews } from '@/db/schema'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import type { StatePack } from '@/features/packs/schema'
 import { loadPermitData } from '@/features/permits/permitData'
@@ -129,7 +130,7 @@ export async function reviewClocks(applicationId: string) {
   const rows = await db
     .select()
     .from(clocks)
-    .where(eq(clocks.applicationId, applicationId))
+    .where(clocksOfApplication(applicationId))
     .orderBy(asc(clocks.createdAt))
   return rows.filter((c) => c.ruleKey === XX_REVIEW_KEY)
 }

@@ -2,6 +2,7 @@ import { and, eq, inArray, ne } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
 import { CLOSURES_REVOKING_APPROVAL } from '@/features/applications/closureReasons'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { certificateRuleKey } from '@/features/clocks/followUpKeys'
 import { feeBalance } from '@/features/ledger/feeBalance'
 import { operativeDecisionMove } from '@/features/lifecycle/readers/outcomeMoves'
@@ -23,7 +24,7 @@ async function hasOperativeFinalAction(db: DbOrTx, applicationId: string): Promi
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         eq(clocks.startEvent, FINAL_ACTION),
         ne(clocks.status, 'superseded'),
       ),
@@ -49,7 +50,7 @@ async function restrictionHeld(db: DbOrTx, applicationId: string): Promise<boole
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         eq(clocks.ruleKey, key),
         inArray(clocks.status, revoked ? [...HELD, 'stopped'] : [...HELD]),
       ),

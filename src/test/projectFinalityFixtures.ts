@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { appealNodes, applications, clocks } from '@/db/schema'
 import { addAppealNode } from '@/features/appeals/graph'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { type RecordDecisionInput, recordDecision } from '@/features/decisions/recordDecision'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { StatePack } from '@/features/packs/schema'
@@ -125,7 +126,7 @@ export async function clocksOf(applicationId: string, ruleKey: string) {
   return await finalityWorld.handle.db
     .select()
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, ruleKey)))
+    .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, ruleKey)))
 }
 
 export function underPack(pack: StatePack) {

@@ -1,6 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { clockOffersRequest } from '@/features/clocks/operationOfLawRule'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
@@ -27,15 +28,13 @@ export async function boardPanelClocks(db: Db, applicationId: string): Promise<B
   const open = await db
     .select({ ruleKey: clocks.ruleKey, ruleVersion: clocks.ruleVersion })
     .from(clocks)
-    .where(
-      and(eq(clocks.applicationId, applicationId), inArray(clocks.status, ['running', 'overdue'])),
-    )
+    .where(and(clocksOfApplication(applicationId), inArray(clocks.status, ['running', 'overdue'])))
   const [exercise] = await db
     .select({ currentDue: clocks.currentDue })
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         clockRuleIs(rules.appealsExercise),
         eq(clocks.status, 'running'),
       ),

@@ -13,6 +13,7 @@ import {
 } from '@/db/schema'
 import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
 import { markComplete } from '@/features/building/completeness'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
 import { sweepLifecycleOutcomes } from '@/features/lifecycle/runner/sweep'
 import { recordPropertyLocation } from '@/features/notices/propertyLocation'
@@ -107,7 +108,7 @@ export async function clockRows(db: Db, applicationId: string, ruleKey: string) 
   const rows = await db
     .select()
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, ruleKey)))
+    .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, ruleKey)))
     .orderBy(asc(clocks.createdAt))
   return rows.map((c) => ({
     startDate: c.startDate,
@@ -127,7 +128,7 @@ export async function clockIdOf(db: Db, applicationId: string, ruleKey: string):
   const [row] = await db
     .select({ id: clocks.id })
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, ruleKey)))
+    .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, ruleKey)))
   if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, `no clock ${ruleKey}`)
   return row.id
 }

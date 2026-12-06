@@ -66,6 +66,10 @@ async function noticeAndHold(
   }
 }
 
+function earlierOf(a: Date, b: Date): Date {
+  return a < b ? a : b
+}
+
 async function schedule(
   db: Db,
   world: BoardWorld,
@@ -80,7 +84,7 @@ async function schedule(
     world.staff,
     { applicationId, meetingId, kind },
     signal,
-    new Date(`${date}T12:00:00Z`),
+    earlierOf(new Date(), new Date(`${date}T12:00:00Z`)),
   )
   if (!made.ok) throw new AppError(ErrorIds.DB_INVARIANT, `schedule: ${JSON.stringify(made.error)}`)
   const [row] = await db.query.hearings.findMany({

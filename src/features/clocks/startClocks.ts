@@ -3,6 +3,7 @@ import type { Tx } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { boardMeetingCalendar, type MeetingCalendar } from '@/features/boards/calendar'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { createClock } from '@/features/clocks/createClock'
 import { ONCE_PER_CASE_EVENTS } from '@/features/clocks/oncePerCase'
 import {
@@ -37,7 +38,7 @@ export async function clockStartedOn(
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         eq(clocks.ruleKey, ruleKey),
         eq(clocks.startDate, startDate),
         ne(clocks.status, 'superseded'),
@@ -77,7 +78,7 @@ export async function startClocksFor(
   const existing = await tx
     .select({ ruleKey: clocks.ruleKey })
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), started))
+    .where(and(clocksOfApplication(applicationId), started))
   const existingKeys = new Set(existing.map((c) => c.ruleKey))
   const perSource = deliveryDueKeys(pack)
   const townCalendar = await loadTownCalendar(tx, signal)
@@ -161,7 +162,7 @@ async function cancelClocksFor(
     .set({ status: 'superseded', supersededReason: 'cancelled_by_event' })
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         inArray(clocks.status, ['running', 'overdue']),
         inArray(clocks.ruleKey, cancelledKeys),
       ),
@@ -176,7 +177,7 @@ export async function stopRunningClocks(
 ): Promise<void> {
   signal.throwIfAborted()
   const open = and(
-    eq(clocks.applicationId, applicationId),
+    clocksOfApplication(applicationId),
     inArray(clocks.status, ['running', 'overdue']),
   )
   await tx
@@ -199,7 +200,7 @@ export async function markClockMet(
     .set({ status: 'met', metOn: onDate })
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         eq(clocks.ruleKey, ruleKey),
         inArray(clocks.status, ['running', 'overdue']),
       ),

@@ -13,6 +13,7 @@ import { formApplicantName, namedParty } from '@/features/applications/applicant
 import type { ApplicationContext } from '@/features/applications/context'
 import { loadApplicationContext } from '@/features/applications/context'
 import { lapseRuleKeys } from '@/features/applications/expiryDates'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { getVersion } from '@/features/config/store'
 import { feeBalance } from '@/features/ledger/feeBalance'
 import { displayIdsFor } from '@/features/parcels/displayId'
@@ -81,7 +82,7 @@ async function expiresOn(db: DbOrTx, applicationId: string): Promise<string> {
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         inArray(clocks.ruleKey, keys),
         isNull(clocks.supersededBy),
       ),
