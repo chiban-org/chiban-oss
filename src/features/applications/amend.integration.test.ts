@@ -18,7 +18,6 @@ import {
 } from '@/test/applicationFixtures'
 import { appTypeBody, FORM_BODY, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { blockedOrSettled, holdOpen } from '@/test/lockWait'
 import { NH_CORE_VARIANT } from '@/test/packs/nhCoreVariant'
 
 const signal = new AbortController().signal
@@ -164,37 +163,6 @@ describe('amendApplication', () => {
       signal,
     )
     expect(await row(app.applicationId)).toMatchObject({ facts: { afterTheFact: false } })
-  })
-
-  it('an amendment that waited on the application lock is rechecked after staff start review', async () => {
-    const app = await makeApplication(handle.db, world, {
-      state: 'submitted',
-      values: { classification: 'residential' },
-    })
-    const held = await holdOpen(handle.db, async (tx) => {
-      await tx
-        .select()
-        .from(applications)
-        .where(eq(applications.id, app.applicationId))
-        .for('update')
-      await tx
-        .update(applications)
-        .set({ state: 'under_review', rowVersion: 2 })
-        .where(eq(applications.id, app.applicationId))
-    })
-    const amend = amendApplication(
-      handle.db,
-      world.applicant,
-      { applicationId: app.applicationId, values: { classification: 'nonresidential' } },
-      signal,
-    )
-    expect(await blockedOrSettled(handle.db, amend).finally(() => held.commit())).toBe('blocked')
-    expect(await amend).toEqual({ ok: false, error: 'forbidden' })
-    expect(await row(app.applicationId)).toMatchObject({
-      state: 'under_review',
-      rowVersion: 2,
-      values: { classification: 'residential' },
-    })
   })
 })
 

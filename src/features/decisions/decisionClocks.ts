@@ -3,10 +3,11 @@ import type { Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { operationOfLawEffects } from '@/features/clocks/operationOfLawRule'
-import { keysSatisfiedByDecision } from '@/features/clocks/ruleEngine'
+import { keysSatisfiedByDecision, keysSatisfiedByEvent } from '@/features/clocks/ruleEngine'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles, presentKeys } from '@/features/packs/roles'
 import type { PackRule } from '@/features/packs/schema'
+import type { ReservedEvent } from '@/features/packs/schema/lifecycle'
 import type { CivilDate } from '@/types/civilDate'
 
 export function satisfiedByDecisionKeys(): string[] {
@@ -30,12 +31,19 @@ function decisionRoleKeys(): string[] {
   return presentKeys([packRoles().rules.buildingPermitDecision, ...boardDecisionRoleKeys()])
 }
 
+function metByDecidedEventKeys(): string[] {
+  const decided: ReservedEvent = 'decided'
+  return keysSatisfiedByEvent(loadPack().rules, decided)
+}
+
 export function boardDecisionDeadlineKeys(): string[] {
-  return withSatisfiedByDecision(boardDecisionRoleKeys())
+  return [
+    ...new Set([...withSatisfiedByDecision(boardDecisionRoleKeys()), ...metByDecidedEventKeys()]),
+  ]
 }
 
 export function decisionDeadlineKeys(): string[] {
-  return withSatisfiedByDecision(decisionRoleKeys())
+  return [...new Set([...withSatisfiedByDecision(decisionRoleKeys()), ...metByDecidedEventKeys()])]
 }
 
 function ruleAtVersion(key: string, version: number): PackRule {

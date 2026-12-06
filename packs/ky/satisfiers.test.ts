@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { decisionDeadlineKeys } from '@/features/decisions/decisionClocks'
+import { withPackForTest } from '@/features/packs/registry'
 import { KY_PACK } from './index'
 
 const SATISFIER_FLAGS = ['satisfiedByDecision', 'satisfiedByInspection', 'satisfiedByCompletion']
@@ -26,4 +28,9 @@ describe('Kentucky clock satisfiers', () => {
         }),
       ),
     ).toEqual(EXPECTED_SATISFIERS))
+
+  it('reads every clock a decision meets as a decision date', () =>
+    expect(withPackForTest(KY_PACK, () => decisionDeadlineKeys())).toEqual(
+      expect.arrayContaining(Object.keys(EXPECTED_SATISFIERS)),
+    ))
 })

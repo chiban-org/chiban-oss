@@ -6,7 +6,7 @@ import {
   isTransitionAllowed,
 } from './states'
 
-type Workflow = { allowsDirectIssue: boolean }
+type Workflow = { allowsDirectIssue: boolean; closesOn?: string }
 
 const TRANSITIONS = new Map(Object.entries(CORE_TRANSITIONS))
 const DETOURS: readonly CoreState[] = ['suspended']
@@ -39,4 +39,8 @@ export function requirementTargets(state: string, workflow: Workflow, board: boo
   if (board) return BOARD_DECISIONS.includes(next) ? [] : [next]
   const ahead = mainPath(workflow).slice(mainPath(workflow).indexOf(state) + 1)
   return next !== 'issued' && ahead.includes('issued') ? [next, 'issued'] : [next]
+}
+
+export function unpinnedNextStates(state: string, workflow: Workflow): CoreState[] {
+  return (TRANSITIONS.get(state) ?? []).filter((to) => isTransitionAllowed(state, to, workflow))
 }

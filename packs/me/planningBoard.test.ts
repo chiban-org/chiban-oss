@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { recipientRolesFor } from '@/features/abutters/roles'
 import { incompleteVoteDenies } from '@/features/boards/completenessVote'
 import { computeRuleDue, resolveRuleLength } from '@/features/clocks/ruleEngine'
+import { boardDecisionDeadlineKeys } from '@/features/decisions/decisionClocks'
 import { planRequirement } from '@/features/notices/requirementPlan'
 import { requirementsFor } from '@/features/notices/requirementsFor'
 import { packTownCalendar } from '@/features/packs/holidays'
@@ -142,6 +143,13 @@ describe('Planning Board due dates under 30-A MRSA §4403', () => {
       satisfiedBy: ['decided', 'issued'],
       length: { unit: 'days', fromSetting: 'town.sp.decision_days' },
     })
+    expect(withPackForTest(ME_PACK, () => boardDecisionDeadlineKeys())).toEqual(
+      expect.arrayContaining([
+        'me.pb.decision_no_hearing',
+        'me.pb.decision_after_hearing',
+        'town.sp.decision',
+      ]),
+    )
   })
 
   it('starts every town value as a delegated Chiban starting value', () => {

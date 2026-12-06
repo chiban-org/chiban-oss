@@ -6,6 +6,7 @@ import { recordDecision } from '@/features/decisions/recordDecision'
 import { recordDetermination } from '@/features/determinations/record'
 import { scheduleHearing } from '@/features/hearings/hearings'
 import { setActivePackForTest } from '@/features/packs/registry'
+import { getPortalApplicationView } from '@/features/portal/portalView'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { FIXTURE_VOTES } from '@/test/hearingFixtures'
 import { boardMeetingOn, KY_BOA_SUITE } from '@/test/kyBoardOfAdjustmentFixtures'
@@ -148,5 +149,22 @@ describe('Kentucky plat hearing the commission elects to hold', () => {
       signal,
     )
     expect(scheduled).toMatchObject({ ok: true })
+  })
+})
+
+async function portalDecisionDue(applicationId: string, on: CivilDate) {
+  const at = atSuiteTime(on)
+  const view = await getPortalApplicationView(handle.db, world.applicant, applicationId, signal, at)
+  return view.ok ? view.value.decisionDue : view.error
+}
+
+describe('Kentucky plat decision date on the applicant portal', () => {
+  it('shows the decision date while it runs and marks it late once it passes', async () => {
+    const id = await filed('PP')
+    expect(await portalDecisionDue(id, d('2027-05-01'))).toEqual({
+      date: '2027-06-01',
+      late: false,
+    })
+    expect(await portalDecisionDue(id, d('2027-06-02'))).toEqual({ date: '2027-06-01', late: true })
   })
 })

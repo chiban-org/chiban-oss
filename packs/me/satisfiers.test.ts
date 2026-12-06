@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { decisionDeadlineKeys } from '@/features/decisions/decisionClocks'
+import { withPackForTest } from '@/features/packs/registry'
 import type { ClockRule } from '@/features/packs/schema'
 import { ME_PACK } from './index'
 
@@ -36,4 +38,15 @@ describe('the Maine clocks met by events', () => {
       kind: 'lifecycle_outcome',
       text: 'Under 30-A MRSA §4103(3), no written decision to the applicant within 30 days of filing is a refusal of the permit.',
     }))
+
+  it('reads every clock a decision meets as a decision date', () =>
+    expect(withPackForTest(ME_PACK, () => decisionDeadlineKeys())).toEqual(
+      expect.arrayContaining([
+        'town.slz.decision',
+        'me.pb.decision_no_hearing',
+        'me.pb.decision_after_hearing',
+        'town.sp.decision',
+        'me.bp.decision',
+      ]),
+    ))
 })

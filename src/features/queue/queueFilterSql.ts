@@ -1,11 +1,16 @@
 import { inArray, type SQL, type SQLWrapper, sql } from 'drizzle-orm'
 import { applications, projects, reviewAssignments, users } from '@/db/schema'
 import { applicationVisibleTo } from '@/features/access/predicates'
+import { unpinnedStatesEnteredBy } from '@/features/applications/applicationStage'
 import type { Actor } from '@/features/auth/actor'
 import { anyOf, whereAll } from '@/features/dataTable/facets'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { STATE_CATEGORIES, type StateCategory } from '@/features/packs/schema/stateCategories'
-import { statesEnteredBy } from '@/features/queue/purposeStates'
+import {
+  type PinnedState,
+  statesDecidedFrom,
+  statesEnteredBy,
+} from '@/features/queue/purposeStates'
 import type {
   AssignedFilter,
   DueFilter,
@@ -38,9 +43,12 @@ const ACTIVE_ASSIGNMENT = sql`select 1 from review_assignments ra
   where ra.application_id = ${applications.id} and ra.removed_at is null
     and ra.reviewer_user_id is not null`
 
-const REVIEWS_BACK = sql`(${applications.stateCategory} = 'open'
+function reviewsBack(): SQL {
+  const decidable = sql`(${applications.lifecycleKey} is null or ${pinnedIn(statesDecidedFrom())})`
+  return sql`(${applications.stateCategory} = 'open' and ${decidable}
   and exists (${ACTIVE_ASSIGNMENT})
   and not exists (${ACTIVE_ASSIGNMENT} and ra.status = 'pending'))`
+}
 
 export function dueClause(value: DueFilter, today: CivilDate): SQL {
   switch (value) {
@@ -69,15 +77,23 @@ export function flagClause(value: FlagFilter, actor: Actor): SQL {
     case 'preservation':
       return preservationIncompleteFor(actor)
     case 'reviewed':
-      return REVIEWS_BACK
+      return reviewsBack()
   }
 }
 
-function enteredBy(purpose: 'suspend' | 'expire'): SQL {
-  const entered = statesEnteredBy(purpose)
-  if (entered.length === 0) return sql`false`
-  const tuples = entered.map((e) => sql`(${e.lifecycleKey}, ${e.lifecycleVersion}, ${e.state})`)
+function pinnedIn(states: readonly PinnedState[]): SQL {
+  if (states.length === 0) return sql`false`
+  const tuples = states.map((e) => sql`(${e.lifecycleKey}, ${e.lifecycleVersion}, ${e.state})`)
   return sql`((${applications.lifecycleKey}, ${applications.lifecycleVersion}, ${applications.state}) in (${sql.join(tuples, sql`, `)}))`
+}
+
+function enteredBy(purpose: 'suspend' | 'expire'): SQL {
+  const unpinned = unpinnedStatesEnteredBy(purpose)
+  const core =
+    unpinned.length === 0
+      ? sql`false`
+      : sql`(${applications.lifecycleKey} is null and ${inArray(applications.state, unpinned)})`
+  return sql`(${pinnedIn(statesEnteredBy(purpose))} or ${core})`
 }
 
 function statusClause(status: QueueStatus): SQL {
