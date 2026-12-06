@@ -13,12 +13,12 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
 import { startClocksWhenPackUses } from '@/features/clocks/startClocks'
 import type { ConfigPins } from '@/features/config/bindings'
-import { bookingFor } from '@/features/inspections/booking'
 import type { ApplicationMoveRequest } from '@/features/lifecycle/kinds/applicationMoves'
 import type { AppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { makeApplication } from '@/test/applicationFixtures'
 import { applicationMover, at, SYSTEM_ACTOR } from '@/test/applicationMoveWorld'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
+import { bookScheduledSlot } from '@/test/inspectionSlots'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -71,6 +71,18 @@ export const STORIES: Readonly<Record<string, readonly Step[]>> = {
     { move: 'issue', on: ISSUED_ON },
     { move: 'suspend', on: '2027-03-20' },
   ],
+  'closed with an inspection booked': [
+    { move: 'complete', on: COMPLETED_ON },
+    { move: 'decide', on: DECIDED_ON },
+    { move: 'issue', on: ISSUED_ON },
+    { move: 'close', on: '2027-05-03' },
+  ],
+  'revoked with an inspection booked': [
+    { move: 'complete', on: COMPLETED_ON },
+    { move: 'decide', on: DECIDED_ON },
+    { move: 'issue', on: ISSUED_ON },
+    { move: 'revoke', on: '2027-05-03' },
+  ],
   'expired with an inspection booked': [
     { move: 'complete', on: COMPLETED_ON },
     { move: 'decide', on: DECIDED_ON },
@@ -100,6 +112,7 @@ const EXTRA: Partial<Record<MoveName, Partial<ApplicationMoveRequest>>> = {
 
 const BY_SYSTEM: readonly MoveName[] = ['suspend', 'resume', 'expire']
 const BOOKS_INSPECTION = /inspection booked/
+const BOOKING_MOVES: readonly MoveName[] = ['suspend', 'expire', 'close', 'revoke']
 
 export async function publishParityType(db: Db, world: AppLifecycleWorld): Promise<void> {
   await saveAndPublish(
@@ -171,22 +184,13 @@ export function parityRunner(db: Db, world: AppLifecycleWorld) {
   }
 
   async function bookInspection(id: string): Promise<void> {
-    const [row] = await db.select().from(applications).where(eq(applications.id, id))
-    await db.insert(inspections).values({
-      applicationId: id,
-      checklistVersionId: (row?.configPins as ConfigPins).applicationType,
-      inspectionType: 'framing',
-      isFinal: false,
-      channel: 'phone',
-      contactName: 'Pat Contact',
-      bookingStatus: bookingFor('requested'),
-    })
+    await bookScheduledSlot(db, id, world.staff.userId)
   }
 
   async function play(id: string, core: boolean, story: string): Promise<void> {
     for (const step of STORIES[story] ?? []) {
-      if (BOOKS_INSPECTION.test(story) && step.move === 'suspend') await bookInspection(id)
-      if (BOOKS_INSPECTION.test(story) && step.move === 'expire') await bookInspection(id)
+      if (BOOKS_INSPECTION.test(story) && BOOKING_MOVES.includes(step.move))
+        await bookInspection(id)
       const actor = BY_SYSTEM.includes(step.move) ? SYSTEM_ACTOR : world.staff
       const moved = await mover.move(
         id,

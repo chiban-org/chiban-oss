@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { inspections } from '@/db/schema'
+import { recordInspectionResult } from '@/features/inspections/recordResult'
 import { cancelInspection, scheduleInspection } from '@/features/inspections/schedule'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
@@ -10,10 +11,12 @@ import {
   type InspectionWorld,
   insertInspection,
   newIssuedPermit,
+  passingItems,
+  RESULT_NOW,
   scheduledInspection,
   setupInspectionWorld,
 } from '@/test/inspectionFixtures'
-import { bookingFor } from './booking'
+import { slotFreed } from '@/test/inspectionSlots'
 
 const signal = new AbortController().signal
 const DATE = civil('2027-07-07')
@@ -50,11 +53,6 @@ async function violatedConstraint(attempt: Promise<unknown>): Promise<string | n
   } catch (e) {
     return (e as { cause?: { constraint?: string } }).cause?.constraint ?? null
   }
-}
-
-async function bookingMismatches(): Promise<string[]> {
-  const rows = await handle.db.select().from(inspections)
-  return rows.filter((r) => r.bookingStatus !== bookingFor(r.status)).map((r) => r.id)
 }
 
 async function indexPredicates(names: string[]): Promise<string[]> {
@@ -118,8 +116,39 @@ describe('inspection booking column', () => {
     ).toBe('inspections_one_open_reinspection_idx')
   })
 
-  it('keeps the booking column in step with every status', async () =>
-    expect(await bookingMismatches()).toEqual([]))
+  it.each([
+    'passed',
+    'failed',
+  ] as const)('frees the slot once a %s result is recorded', async (result) => {
+    const permit = await newIssuedPermit(handle.db, w, 'EL')
+    const day = civil('2027-07-07')
+    const first = await scheduledInspection(handle.db, w.inspector, permit.applicationId, 'rough', {
+      scheduledDate: day,
+      startMinute: START + 60,
+    })
+    expect((await row(first)).bookingStatus).toBe('held')
+    const passing = await passingItems(handle.db, permit.applicationId, 'rough')
+    const items =
+      result === 'passed'
+        ? passing
+        : passing.map((item, i) => (i === 0 ? { ...item, outcome: 'fail' as const } : item))
+    const recorded = await recordInspectionResult(
+      handle.db,
+      w.inspector,
+      {
+        inspectionId: first,
+        expectedRowVersion: (await row(first)).rowVersion,
+        result,
+        items,
+        notes: result === 'failed' ? 'Footing depth short of the drawings.' : undefined,
+      },
+      signal,
+      { now: RESULT_NOW },
+    )
+    expect(recorded.ok).toBe(true)
+    expect((await row(first)).bookingStatus).toBe('none')
+    expect(await slotFreed(handle.db, first)).toBe(true)
+  })
 
   it('filters both indexes on the booking column only', async () =>
     expect(
