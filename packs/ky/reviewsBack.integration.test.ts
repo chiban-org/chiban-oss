@@ -1,6 +1,7 @@
 import { KY_MAP_AMENDMENT_PLAN } from '@packs/ky/scenarios/mapAmendmentCases'
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { reviewAssignments } from '@/db/schema'
+import { applications, reviewAssignments } from '@/db/schema'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { countWorkQueue, listWorkQueue, type WorkQueueFilters } from '@/features/queue/workQueue'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -24,15 +25,17 @@ useSuiteClock()
 beforeEach(async () => {
   handle = await makeTestDb()
   ;({ world, ma, bp } = await setupRunnerAmongCore(handle.db))
-  for (const applicationId of [ma, bp]) {
-    await handle.db.insert(reviewAssignments).values({
-      applicationId,
-      reviewerUserId: await makeUser(handle.db, { role: 'reviewer' }),
-      assignedBy: world.staff.userId,
-      status: 'signed_off',
-    })
-  }
+  for (const applicationId of [ma, bp]) await reviewedBack(applicationId)
 })
+
+async function reviewedBack(applicationId: string): Promise<void> {
+  await handle.db.insert(reviewAssignments).values({
+    applicationId,
+    reviewerUserId: await makeUser(handle.db, { role: 'reviewer' }),
+    assignedBy: world.staff.userId,
+    status: 'signed_off',
+  })
+}
 afterEach(async () => {
   setActivePackForTest(null)
   await handle.drop()
@@ -59,5 +62,18 @@ describe('reviews back, ready to decide, among Kentucky cases', () => {
   it('counts the map amendment once it is with the legislative body', async () => {
     await transmitted(handle.db, world, KY_MAP_AMENDMENT_PLAN, ma)
     expect(await reviewsBack()).toEqual({ ids: [bp, ma].sort(), count: 2 })
+  })
+
+  it('still counts an unpinned permit under review, as core did', async () => {
+    const [pinned] = await handle.db
+      .select({ lifecycleKey: applications.lifecycleKey })
+      .from(applications)
+      .where(eq(applications.id, bp))
+    expect(pinned?.lifecycleKey).not.toBeNull()
+    await handle.db
+      .update(applications)
+      .set({ lifecycleKey: null, lifecycleVersion: null })
+      .where(eq(applications.id, bp))
+    expect(await reviewsBack()).toEqual({ ids: [bp], count: 1 })
   })
 })
