@@ -18,6 +18,10 @@ const PLANNING_CITATION: LifecycleCitation = {
   label: '30-A MRSA §4403(5)',
   url: ME_URLS.title30Asec4403,
 }
+const APPEALS_DECISION_CITATION: LifecycleCitation = {
+  label: '30-A MRSA §4353(1), (4); §2691(3)(E)',
+  url: ME_URLS.title30Asec4353,
+}
 const APPEALS_CITATION: LifecycleCitation = {
   label: '30-A MRSA §2691(3)(E)',
   url: ME_URLS.title30Asec2691,
@@ -42,6 +46,7 @@ function boardLifecycle(
   kind: string,
   citation: LifecycleCitation,
   intake: LifecycleTransition,
+  decisionCitation: LifecycleCitation = citation,
 ): Lifecycle {
   return {
     key,
@@ -51,7 +56,7 @@ function boardLifecycle(
     states: ME_CORE_STATES.map((s) =>
       s.key === 'submitted' || s.key === 'under_review' ? { ...s, authority: kind } : s,
     ),
-    transitions: [intake, boardDecide(kind, citation), ...meCoreTail(citation, kind)],
+    transitions: [intake, boardDecide(kind, decisionCitation), ...meCoreTail(citation, kind)],
   }
 }
 
@@ -85,4 +90,5 @@ export const ME_BOARD_OF_APPEALS_LIFECYCLE: Lifecycle = boardLifecycle(
     purpose: 'open_hearing',
     emits: ['application_accepted'],
   },
+  APPEALS_DECISION_CITATION,
 )

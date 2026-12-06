@@ -19,6 +19,14 @@ export const RSA_676_4 = {
   label: 'RSA 676:4 I(c)',
   url: 'https://gc.nh.gov/rsa/html/LXIV/676/676-4.htm',
 }
+export const RSA_676_4_II_B = {
+  label: 'RSA 676:4 II(b)',
+  url: 'https://gc.nh.gov/rsa/html/LXIV/676/676-4.htm',
+}
+export const RSA_ZBA_DECISION = {
+  label: 'RSA 674:33 I(a), IV(a), VIII; RSA 677:3 II; RSA 676:3',
+  url: 'https://gc.nh.gov/rsa/html/LXIV/674/674-33.htm',
+}
 export const RSA_676_3 = {
   label: 'RSA 676:3',
   url: 'https://gc.nh.gov/rsa/html/LXIV/676/676-3.htm',
