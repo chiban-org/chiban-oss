@@ -1,4 +1,5 @@
 import type { DbOrTx, Tx } from '@/db/client'
+import { CLOSURES_REVOKING_APPROVAL } from '@/features/applications/closureReasons'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -49,6 +50,9 @@ export async function staffMayRecordPurpose(
   const can = (capability: 'board.record' | 'enforcement.manage' | 'application.manage') =>
     hasCapability(db, actor.userId, capability, signal)
   if (input.cutover === true) return await hasCapability(db, actor.userId, 'cutover.import', signal)
+  if (purpose === 'revoke' && !CLOSURES_REVOKING_APPROVAL.includes(input.closureReason ?? '')) {
+    return false
+  }
   const underHold = input.holdId !== undefined && HOLD_PURPOSES.includes(purpose)
   if (underHold) return await can('enforcement.manage')
   if (BOARD_RECORDED.includes(purpose)) return await can('board.record')

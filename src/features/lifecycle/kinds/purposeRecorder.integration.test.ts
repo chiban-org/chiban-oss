@@ -8,7 +8,7 @@ import { type AppLifecycleWorld, setupAppLifecycleWorld } from '@/test/appLifecy
 import { applicationMover, at } from '@/test/applicationMoveWorld'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { submitPanelForm } from '@/test/panelForm'
+import { postMoveForm, submitPanelForm } from '@/test/panelForm'
 import { staffActor } from '@/test/parcels'
 
 const signal = new AbortController().signal
@@ -45,13 +45,15 @@ afterEach(async () => {
   await handle.drop()
 })
 
-async function stateOf(id: string): Promise<string | undefined> {
+async function rowOf(id: string) {
   const [row] = await handle.db
-    .select({ state: applications.state })
+    .select({ state: applications.state, rowVersion: applications.rowVersion })
     .from(applications)
     .where(eq(applications.id, id))
-  return row?.state
+  return row
 }
+
+const stateOf = async (id: string) => (await rowOf(id))?.state
 
 describe('the recorder rule by purpose in the panel', () => {
   it('lists Close to an inspector and records it through the form', async () => {
@@ -74,5 +76,26 @@ describe('the recorder rule by purpose in the panel', () => {
     )
     expect(done).toMatchObject({ ok: true })
     expect(await stateOf(permit)).toBe('closed')
+  })
+
+  it('refuses a revocation posted without its entry point and offers none in the panel', async () => {
+    const permit = await mover.made('issued', STAFF_CLOSES)
+    const posted = await postMoveForm(handle.db, world.staff, {
+      ref: ref(permit),
+      transitionKey: 'revoke',
+      rowVersion: (await rowOf(permit))?.rowVersion ?? 0,
+      values: { acted_on: '2027-05-04' },
+      now: at('2027-05-04'),
+    })
+    expect(posted).toMatchObject({ ok: false })
+    expect(await stateOf(permit)).toBe('issued')
+    const offered = await availableMoves(
+      handle.db,
+      ref(permit),
+      world.staff,
+      signal,
+      at('2027-05-04'),
+    )
+    expect(offered.map((m) => m.transitionKey)).not.toContain('revoke')
   })
 })
