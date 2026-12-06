@@ -88,52 +88,62 @@ export function describeNoticeCostEnding(id: string, h: ActionHarness, end: EndA
   }, 120_000)
 
   describe(`a ${id} board case under review with notice costs unpaid`, () => {
-    it('ends through the board panel action and offers no refusal on the case panel', async () => {
-      const { applicationId } = await scheduledBoardCase(h.db, world, c.board)
-      const assessed = await h.db.transaction((tx) =>
-        assessFees(tx, applicationId, 'at_notice', world.staff, signal),
-      )
-      expect(assessed.ok).toBe(true)
-      const before = await h.db
-        .select({ state: applications.state })
-        .from(applications)
-        .where(eq(applications.id, applicationId))
-      expect(before).toEqual([{ state: 'under_review' }])
-      expect((await noticeCostSummary(h.db, applicationId, signal)).dueCents).toBeGreaterThan(0)
-      expect(await refusalsOffered(h, world, applicationId)).toEqual([])
-      h.signIn(world.staff)
-      const result = await end(
-        h.form({ applicationId, reason: 'Notice costs were not paid by the deadline.' }),
-      )
-      expect(result).toEqual({
-        ok: true,
-        message: 'The application was ended for unpaid notice costs.',
-      })
-      const [row] = await h.db
-        .select({
-          state: applications.state,
-          stateCategory: applications.stateCategory,
-          closureReason: applications.closureReason,
-          decidedOn: applications.decidedOn,
-        })
-        .from(applications)
-        .where(eq(applications.id, applicationId))
-      expect(row).toEqual({
-        state: 'denied',
-        stateCategory: 'closed_denied',
-        closureReason: 'notice_costs_unpaid',
-        decidedOn: c.board.receivedOn,
-      })
-      const open = await h.db
-        .select({ ruleKey: clocks.ruleKey })
-        .from(clocks)
-        .where(
-          and(
-            eq(clocks.applicationId, applicationId),
-            inArray(clocks.status, ['running', 'overdue']),
-          ),
+    it.each([
+      ['the staff member', () => Promise.resolve(world.staff)],
+      [
+        'an administrator who records for boards but may not issue permits',
+        () => h.actorFor('admin'),
+      ],
+    ] as const)(
+      'ends through the board panel action recorded by %s and offers no refusal on the case panel',
+      async (_who, recorder) => {
+        const { applicationId } = await scheduledBoardCase(h.db, world, c.board)
+        const assessed = await h.db.transaction((tx) =>
+          assessFees(tx, applicationId, 'at_notice', world.staff, signal),
         )
-      expect(open).toEqual([])
-    }, 120_000)
+        expect(assessed.ok).toBe(true)
+        const before = await h.db
+          .select({ state: applications.state })
+          .from(applications)
+          .where(eq(applications.id, applicationId))
+        expect(before).toEqual([{ state: 'under_review' }])
+        expect((await noticeCostSummary(h.db, applicationId, signal)).dueCents).toBeGreaterThan(0)
+        expect(await refusalsOffered(h, world, applicationId)).toEqual([])
+        h.signIn(await recorder())
+        const result = await end(
+          h.form({ applicationId, reason: 'Notice costs were not paid by the deadline.' }),
+        )
+        expect(result).toEqual({
+          ok: true,
+          message: 'The application was ended for unpaid notice costs.',
+        })
+        const [row] = await h.db
+          .select({
+            state: applications.state,
+            stateCategory: applications.stateCategory,
+            closureReason: applications.closureReason,
+            decidedOn: applications.decidedOn,
+          })
+          .from(applications)
+          .where(eq(applications.id, applicationId))
+        expect(row).toEqual({
+          state: 'denied',
+          stateCategory: 'closed_denied',
+          closureReason: 'notice_costs_unpaid',
+          decidedOn: c.board.receivedOn,
+        })
+        const open = await h.db
+          .select({ ruleKey: clocks.ruleKey })
+          .from(clocks)
+          .where(
+            and(
+              eq(clocks.applicationId, applicationId),
+              inArray(clocks.status, ['running', 'overdue']),
+            ),
+          )
+        expect(open).toEqual([])
+      },
+      120_000,
+    )
   })
 }
