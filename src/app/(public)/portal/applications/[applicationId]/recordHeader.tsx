@@ -94,7 +94,7 @@ export function RecordHeader({
       <PageHeader
         kicker={view.typeLabel}
         title={view.record.projectTitle}
-        status={<StatusChip status={applicationChipStatus(view.state)} label={view.stateLabel} />}
+        status={<StatusChip status={applicationChipStatus(view.status)} label={view.stateLabel} />}
         lead={`${address}${view.parcel.displayId === null ? '' : `, parcel ${view.parcel.displayId}`}`}
         summary={
           <div className="flex flex-col gap-3">

@@ -1,5 +1,4 @@
-import { stateLabel } from '@/features/applications/stateLabel'
-import type { CoreState } from '@/features/applications/states'
+import type { ApplicationStatus } from '@/features/lifecycle/caseStatus'
 import { lowerFirst, words } from '@/lib/words'
 
 export const APPROVED = 'Approved'
@@ -9,11 +8,11 @@ export function substepLabel(substep: string, declared: { key: string; label: st
 }
 
 export function applicationStatusText(
-  state: CoreState,
+  status: ApplicationStatus,
   substep: string | null,
   declared: { key: string; label: string }[],
   board = true,
 ): string {
-  const base = !board && state === 'decided' ? APPROVED : stateLabel(state)
+  const base = !board && status.core === 'decided' ? APPROVED : status.label
   return substep === null ? base : `${base}, ${lowerFirst(substepLabel(substep, declared))}`
 }

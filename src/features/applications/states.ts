@@ -17,6 +17,30 @@ export type CoreState = (typeof CORE_STATES)[number]
 
 export const TERMINAL_STATES: readonly CoreState[] = ['closed', 'denied', 'withdrawn', 'expired']
 
+export function isCoreState(state: string): state is CoreState {
+  return CORE_STATES.some((s) => s === state)
+}
+
+const CATEGORY_CORE_EQUIVALENT: Readonly<Record<StateCategory, CoreState>> = {
+  intake: 'submitted',
+  open: 'under_review',
+  decided: 'decided',
+  active: 'issued',
+  closed_approved: 'closed',
+  closed_denied: 'denied',
+  closed_other: 'withdrawn',
+}
+
+export function coreEquivalentOf(
+  state: string,
+  category: StateCategory,
+  pinned: boolean,
+): CoreState {
+  return isCoreState(state) && (!pinned || state === 'draft')
+    ? state
+    : CATEGORY_CORE_EQUIVALENT[category]
+}
+
 export function isTerminalState(state: string): boolean {
   return TERMINAL_STATES.some((terminal) => terminal === state)
 }
@@ -61,11 +85,11 @@ export const CORE_TRANSITIONS: Record<CoreState, readonly CoreState[]> = {
 }
 
 export function isTransitionAllowed(
-  from: CoreState,
+  from: string,
   to: CoreState,
   workflow: { allowsDirectIssue: boolean; closesOn?: string },
 ): boolean {
-  if (!CORE_TRANSITIONS[from].includes(to)) return false
+  if (!isCoreState(from) || !CORE_TRANSITIONS[from].includes(to)) return false
   if (from === 'decided' && to === 'closed') return workflow.closesOn === 'final_action'
   if (from === 'decided' && to === 'issued') return workflow.closesOn !== 'final_action'
   return !(from === 'submitted' && to === 'issued' && !workflow.allowsDirectIssue)

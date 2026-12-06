@@ -2,18 +2,21 @@ import { eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
-import type { CoreState } from '@/features/applications/states'
 import type { ConfigPins } from '@/features/config/bindings'
 import { getVersion } from '@/features/config/store'
 import type { FieldValue, ProjectFacts } from '@/features/forms/validateSubmission'
 import type { LocalOptionValues } from '@/features/packs/schema'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
+import { type CoreState, coreEquivalentOf } from './states'
 
 export interface ApplicationContext {
   id: string
   number: string
   projectId: string
   state: CoreState
+  stateKey: string
+  stateCategory: StateCategory
   substep: string | null
   rowVersion: number
   lifecycleKey: string | null
@@ -47,7 +50,9 @@ export async function loadApplicationContext(
     id: row.id,
     number: row.number,
     projectId: row.projectId,
-    state: row.state as CoreState,
+    state: coreEquivalentOf(row.state, row.stateCategory, row.lifecycleKey !== null),
+    stateKey: row.state,
+    stateCategory: row.stateCategory,
     substep: row.substep,
     rowVersion: row.rowVersion,
     lifecycleKey: row.lifecycleKey,

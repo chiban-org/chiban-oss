@@ -1,7 +1,6 @@
 import type { Db } from '@/db/client'
 import { hasFullRecordAccess } from '@/features/access/roles'
 import { loadApplicationContext } from '@/features/applications/context'
-import { TERMINAL_STATES } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import {
   applicableDeterminationKeys,
@@ -9,6 +8,7 @@ import {
   type DeterminationScope,
 } from '@/features/determinations/applicable'
 import { type DeterminationView, determinationViewsFor } from '@/features/determinations/panelView'
+import { isTerminalCategory } from '@/features/lifecycle/runner/categories'
 import { hasReceiptNotices } from '@/features/notices/requirementsFor'
 import { mayManageAbutters } from '@/features/rosters/manage'
 
@@ -45,7 +45,7 @@ export async function loadStandaloneDeterminations(
   const keys = standaloneDeterminationKeys(scope)
   if (keys.length === 0) return null
   const canDetermine =
-    !TERMINAL_STATES.includes(app.state) && (await mayManageAbutters(db, actor.userId, signal))
+    !isTerminalCategory(app.stateCategory) && (await mayManageAbutters(db, actor.userId, signal))
   return {
     applicationId,
     canDetermine,

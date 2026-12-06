@@ -1,13 +1,15 @@
 import type { Status } from '@/features/design/tokens'
-import type { CoreState } from './states'
+import type { ApplicationStatus } from '@/features/lifecycle/caseStatus'
 
-const CHIP_STATUS: Partial<Record<CoreState, Status>> = {
+const CORE_CHIP: Partial<Record<string, Status>> = {
   issued: 'passed',
   suspended: 'overdue',
   denied: 'failed',
   expired: 'failed',
 }
 
-export function applicationChipStatus(state: CoreState): Status {
-  return CHIP_STATUS[state] ?? 'neutral'
+export function applicationChipStatus(status: ApplicationStatus): Status {
+  if (status.core !== null) return CORE_CHIP[status.core] ?? 'neutral'
+  if (status.category === 'closed_denied') return 'failed'
+  return status.category === 'active' ? 'passed' : 'neutral'
 }

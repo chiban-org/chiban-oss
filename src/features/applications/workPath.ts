@@ -1,4 +1,10 @@
-import { CORE_TRANSITIONS, type CoreState, isTerminalState, isTransitionAllowed } from './states'
+import {
+  CORE_TRANSITIONS,
+  type CoreState,
+  isCoreState,
+  isTerminalState,
+  isTransitionAllowed,
+} from './states'
 
 type Workflow = { allowsDirectIssue: boolean }
 
@@ -25,12 +31,8 @@ export function mainPath(workflow: Workflow): CoreState[] {
   return path
 }
 
-export function requirementTargets(
-  state: CoreState,
-  workflow: Workflow,
-  board: boolean,
-): CoreState[] {
-  if (state === 'draft' || isTerminalState(state)) return []
+export function requirementTargets(state: string, workflow: Workflow, board: boolean): CoreState[] {
+  if (!isCoreState(state) || state === 'draft' || isTerminalState(state)) return []
   if (state === 'suspended') return ['closed']
   const next = nextOnPath(state, workflow)
   if (next === null) return []

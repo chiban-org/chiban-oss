@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { arrangeBoardLines, boardFacets } from '@/features/boards/boardApplicationList'
 import type { BoardSortKey } from '@/features/boards/boardListParams'
 import type { BoardApplicationLine } from '@/features/boards/boardsView'
+import { coreStatusOf } from '@/features/lifecycle/caseStatus'
 import type { CivilDate } from '@/types/civilDate'
 
 const TODAY = '2027-03-02' as CivilDate
@@ -17,6 +18,7 @@ function line(id: string, patch: Partial<BoardApplicationLine> = {}): BoardAppli
     deadlineText: null,
     typeKey: 'site_plan',
     state: 'submitted',
+    status: coreStatusOf('submitted'),
     filedOn: null,
     meetingOn: null,
     deadlineOn: null,

@@ -9,7 +9,6 @@ import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { recordForwardWithoutRecommendation } from '@/features/mapAmendments/recordRecommendation'
 import { setActivePackForTest } from '@/features/packs/registry'
-import { portalStateLabel } from '@/features/portal/portalStateLabel'
 import { makeApplication } from '@/test/applicationFixtures'
 import { BOARD_FEES } from '@/test/boardFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
@@ -28,6 +27,7 @@ import {
 } from '@/test/mapAmendmentSteps'
 import { XX_MAP_AMENDMENT } from '@/test/packs/xx/mapAmendment'
 import { XX_MA_TYPE_KEY } from '@/test/packs/xx/mapAmendmentRules'
+import { portalLabelOf } from '@/test/portalLabelFixtures'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -164,9 +164,7 @@ describe('firing recommendation_final', () => {
   it('labels the portal and the notice panel', async () => {
     const app = await recommended('approve_with_conditions')
     await runDaily(handle.db, '2027-06-09')
-    expect(await portalStateLabel(handle.db, app, 'decided')).toBe(
-      'Became final by operation of law',
-    )
+    expect(await portalLabelOf(handle.db, app)).toBe('Became final by operation of law')
     const context = await loadApplicationContext(handle.db, app, signal)
     if (context === null) throw new Error('no application')
     const notice = await loadDecisionNotice(handle.db, context)

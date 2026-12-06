@@ -86,8 +86,8 @@ export function LimitedRecord({ view }: { view: LimitedApplicationView }) {
         title={view.number}
         status={
           <StatusChip
-            status={applicationChipStatus(view.state)}
-            label={applicationStatusText(view.state, view.substep, view.substeps)}
+            status={applicationChipStatus(view.status)}
+            label={applicationStatusText(view.status, view.substep, view.substeps)}
           />
         }
         lead={view.projectTitle}

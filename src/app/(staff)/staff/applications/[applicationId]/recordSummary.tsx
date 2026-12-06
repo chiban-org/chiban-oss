@@ -13,7 +13,7 @@ function isLate(view: StaffApplicationView): boolean {
 }
 
 export function headerStatus(view: StaffApplicationView): Status {
-  const status = applicationChipStatus(view.state)
+  const status = applicationChipStatus(view.status)
   return isLate(view) && status !== 'failed' ? 'overdue' : status
 }
 

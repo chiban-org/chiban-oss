@@ -15,7 +15,7 @@ export interface AmendFormData {
   values: Record<string, FieldValue>
 }
 
-const STAFF_EDITABLE: readonly CoreState[] = ['submitted', 'under_review']
+const STAFF_EDITABLE: readonly string[] = ['submitted', 'under_review']
 
 export async function loadAmendForm(
   db: DbOrTx,

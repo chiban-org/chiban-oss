@@ -27,6 +27,7 @@ import { getLayerStatus } from '@/features/gis/layerStatus'
 import { type HonestValue, honestFromLayer } from '@/features/honest/honest'
 import { type FeeBalance, feeBalance } from '@/features/ledger/feeBalance'
 import { ledgerEntryVisibleTo } from '@/features/ledger/visibility'
+import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { computeConvenienceFee } from '@/features/payments/convenienceFee'
 import { getPaymentSettings } from '@/features/payments/paymentSettings'
@@ -40,8 +41,8 @@ import { err, ok, type Result } from '@/types/result'
 import { isUuid } from '@/utils/uuid'
 
 const PAYER_ROLES = ['applicant', 'owner', 'agent', 'contractor'] as const
-const WRITABLE_STATES: readonly CoreState[] = ['draft', 'submitted']
-const ESTIMATE_STATES: readonly CoreState[] = ['draft', 'submitted', 'under_review']
+const WRITABLE_STATES: readonly string[] = ['draft', 'submitted']
+const ESTIMATE_STATES: readonly string[] = ['draft', 'submitted', 'under_review']
 const DOCUMENT_LIMIT = 50
 
 export interface PortalApplicationView {
@@ -50,6 +51,7 @@ export interface PortalApplicationView {
   number: string
   typeLabel: string
   state: CoreState
+  status: ApplicationStatus
   stateLabel: string
   parcel: { id: string; displayId: string | null; siteAddress: HonestValue<string> }
   form: FormBody | null
@@ -241,7 +243,8 @@ export async function getPortalApplicationView(
     number: app.number,
     typeLabel: app.typeBody.label,
     state: app.state,
-    stateLabel: await portalStateLabel(db, applicationId, app.state),
+    status: applicationStatusOf({ ...app, state: app.stateKey }),
+    stateLabel: await portalStateLabel(db, app),
     parcel: {
       id: project?.parcelId ?? '',
       displayId: project === undefined ? null : (display.get(project.parcelId) ?? null),

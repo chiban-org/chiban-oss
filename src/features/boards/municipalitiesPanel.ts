@@ -1,13 +1,13 @@
 import type { Db } from '@/db/client'
 import { hasFullRecordAccess } from '@/features/access/roles'
 import { loadApplicationContext } from '@/features/applications/context'
-import { TERMINAL_STATES } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import {
   loadMunicipalityChoices,
   type MunicipalityChoices,
 } from '@/features/boards/municipalityChoices'
 import { applicationScope } from '@/features/determinations/applicable'
+import { isTerminalCategory } from '@/features/lifecycle/runner/categories'
 import { hasReceiptNotices } from '@/features/notices/requirementsFor'
 import type { ProceedingClassification } from '@/features/packs/schema'
 import { mayManageAbutters } from '@/features/rosters/manage'
@@ -41,7 +41,7 @@ export async function loadMunicipalitiesPanel(
   return {
     applicationId,
     canManage:
-      !TERMINAL_STATES.includes(app.state) && (await mayManageAbutters(db, actor.userId, signal)),
+      !isTerminalCategory(app.stateCategory) && (await mayManageAbutters(db, actor.userId, signal)),
     municipalities: await loadMunicipalityChoices(db, applicationId, signal),
   }
 }

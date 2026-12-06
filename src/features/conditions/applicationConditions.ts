@@ -13,6 +13,7 @@ import {
   MIN_WAIVER_REASON_LENGTH,
 } from '@/features/conditions/conditionSchema'
 import { getVersion } from '@/features/config/store'
+import { isTerminalCategory } from '@/features/lifecycle/runner/categories'
 import { hasFullRecordAccess } from '@/features/projects/access'
 import { err, ok, type Result } from '@/types/result'
 
@@ -51,7 +52,7 @@ export async function applyCondition(
   if (!(await mayChangeConditions(db, actor, input.applicationId, signal))) return err('forbidden')
   const app = await loadApplicationContext(db, input.applicationId, signal)
   if (app === null) return err('not_found')
-  if (TERMINAL_STATES.includes(app.state)) return err('application_closed')
+  if (isTerminalCategory(app.stateCategory)) return err('application_closed')
   const library = await getVersion(db, app.pins.conditionLibrary, signal)
   const condition = (library?.body as ConditionLibraryBody | undefined)?.conditions.find(
     (c) => c.code === input.code,

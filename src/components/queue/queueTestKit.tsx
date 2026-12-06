@@ -2,6 +2,7 @@ import { render } from '@testing-library/react'
 import { CsrfProvider } from '@/components/CsrfProvider'
 import { QueueTable } from '@/components/queue/QueueTable'
 import { applicationStatusText } from '@/features/applications/statusText'
+import { coreStatusOf } from '@/features/lifecycle/caseStatus'
 import type { WorkQueueRow } from '@/features/queue/workQueue'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -42,7 +43,7 @@ export function row(overrides: Partial<WorkQueueRow>): WorkQueueRow {
       : [{ key: base.substep, label: base.substepLabel }]
   return {
     ...base,
-    statusText: applicationStatusText(base.state, base.substep, declared),
+    statusText: applicationStatusText(coreStatusOf(base.state), base.substep, declared),
     ...overrides,
   }
 }

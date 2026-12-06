@@ -8,6 +8,7 @@ import type {
   ContractorProjectRow,
 } from '@/features/contractors/dashboard'
 import { honestText } from '@/features/honest/honest'
+import { coreStatusOf } from '@/features/lifecycle/caseStatus'
 import { formatCivilDate } from '@/lib/formatDate'
 import { formatCents } from '@/lib/money'
 
@@ -27,7 +28,10 @@ function ApplicationLine({ app }: { app: ContractorApplicationRow }) {
   return (
     <RecordRowLine>
       <Link href={href} className={LINK}>{`${app.typeLabel} ${app.number}`}</Link>
-      <StatusChip status={applicationChipStatus(app.state)} label={stateLabel(app.state)} />
+      <StatusChip
+        status={applicationChipStatus(coreStatusOf(app.state))}
+        label={stateLabel(app.state)}
+      />
       {app.dueCents > 0 ? (
         <Link href={`${href}#fees-heading`} className={LINK}>
           {`Balance due ${formatCents(app.dueCents)}`}

@@ -57,14 +57,14 @@ export function gatedStages(to: CoreState, closesOn: ClosesOn): DocumentStage[] 
   return []
 }
 
-const OPEN_STATES: ReadonlyMap<DocumentStage, readonly CoreState[]> = new Map([
+const OPEN_STATES: ReadonlyMap<DocumentStage, readonly string[]> = new Map([
   ['to_file', ['draft', 'submitted']],
   ['before_decision', ['draft', 'submitted', 'under_review']],
   ['before_issue', ['draft', 'submitted', 'under_review', 'decided']],
   ['before_co', ['draft', 'submitted', 'under_review', 'decided', 'issued']],
 ])
 
-export function stageOpenFor(stage: DocumentStage, state: CoreState): boolean {
+export function stageOpenFor(stage: DocumentStage, state: string): boolean {
   return OPEN_STATES.get(stage)?.includes(state) ?? false
 }
 

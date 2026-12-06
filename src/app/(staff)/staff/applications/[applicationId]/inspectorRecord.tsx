@@ -67,7 +67,7 @@ export function InspectorRecord({
         status={
           <StatusChip
             status={headerStatus(view)}
-            label={applicationStatusText(view.state, view.substep, view.substeps)}
+            label={applicationStatusText(view.status, view.substep, view.substeps)}
           />
         }
         lead={view.projectTitle}

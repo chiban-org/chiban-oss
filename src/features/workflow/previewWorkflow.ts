@@ -101,6 +101,8 @@ async function sampleContext(
     number: 'PREVIEW',
     projectId: randomUUID(),
     state: 'draft',
+    stateKey: 'draft',
+    stateCategory: 'intake',
     substep: null,
     rowVersion: 1,
     lifecycleKey: null,

@@ -12,7 +12,6 @@ import { listVersions } from '@/features/abutters/queries'
 import { hasOpenRegeneration } from '@/features/abutters/staleList'
 import { hasFullRecordAccess } from '@/features/access/roles'
 import { loadApplicationContext } from '@/features/applications/context'
-import { type CoreState, TERMINAL_STATES } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { type BoardAcceptanceStep, boardAcceptanceStep } from '@/features/boards/acceptanceStep'
@@ -25,10 +24,12 @@ import { loadReceiptPanel, type ReceiptPanel } from '@/features/boards/receiptPa
 import { boardForKind, missingBoardMessage } from '@/features/boards/townBoards'
 import { applicationScope } from '@/features/determinations/applicable'
 import { type DeterminationView, loadDeterminationPanel } from '@/features/determinations/panelView'
+import { isTerminalCategory } from '@/features/lifecycle/runner/categories'
 import { loadPack } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import { packRoles } from '@/features/packs/roles'
 import type { BoardKind } from '@/features/packs/schema'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { mayManageAbutters } from '@/features/rosters/manage'
 import { townToday } from '@/features/town/today'
@@ -94,8 +95,13 @@ const LIST_STATUS = {
   discarded: 'Discarded',
 } as const
 
-async function changePermissions(db: Db, actor: Actor, state: CoreState, signal: AbortSignal) {
-  if (TERMINAL_STATES.includes(state)) {
+async function changePermissions(
+  db: Db,
+  actor: Actor,
+  category: StateCategory,
+  signal: AbortSignal,
+) {
+  if (isTerminalCategory(category)) {
     return { canRecord: false, canManage: false, canDetermine: false }
   }
   const [canRecord, canManage, canDetermine] = await Promise.all([
@@ -154,7 +160,7 @@ export async function loadBoardPanel(
   const parcelIds = await applicantParcelIds(db, applicationId, signal)
   const labels = await displayIdsFor(db, parcelIds)
   const panelClocks = await boardPanelClocks(db, applicationId)
-  const permissions = await changePermissions(db, actor, app.state, signal)
+  const permissions = await changePermissions(db, actor, app.stateCategory, signal)
   const certs = await db
     .select()
     .from(selectmenCertifications)

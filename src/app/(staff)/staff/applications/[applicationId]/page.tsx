@@ -192,7 +192,7 @@ export default async function StaffApplicationPage({ params }: Props) {
     <StatusChip
       status={headerStatus(view)}
       label={applicationStatusText(
-        view.state,
+        view.status,
         view.substep,
         view.substeps,
         hasBoardClassification(view.classification),

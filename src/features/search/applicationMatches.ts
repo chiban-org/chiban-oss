@@ -4,6 +4,7 @@ import { applications, parcels, projects } from '@/db/schema'
 import { applicationChipStatus } from '@/features/applications/chipStatus'
 import type { CoreState } from '@/features/applications/states'
 import { applicationStatusText } from '@/features/applications/statusText'
+import { coreStatusOf } from '@/features/lifecycle/caseStatus'
 import { APPLICATIONS_PATH } from '@/features/queue/queueParams'
 import { STATUS_TAB_PARAM } from '@/features/queue/stateScopes'
 import { typeLabels } from '@/features/queue/workQueue'
@@ -70,8 +71,8 @@ export async function applicationMatches(
         title: r.number,
         detail: joinDetail([type?.label, r.siteAddress]),
         chip: {
-          status: applicationChipStatus(state),
-          label: applicationStatusText(state, r.substep, type?.substeps ?? []),
+          status: applicationChipStatus(coreStatusOf(state)),
+          label: applicationStatusText(coreStatusOf(state), r.substep, type?.substeps ?? []),
         },
         newTab: false,
       }

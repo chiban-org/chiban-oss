@@ -68,7 +68,7 @@ function SectionApplications({
                 {a.typeLabel}
               </td>
               <td>
-                <StatusChip status={applicationChipStatus(a.state)} label={a.stateText} />
+                <StatusChip status={applicationChipStatus(a.status)} label={a.stateText} />
               </td>
               <td>{a.filedText}</td>
               <td>{a.meetingText ?? 'Not set'}</td>

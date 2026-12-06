@@ -8,10 +8,10 @@ import {
 } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { loadApplicationContext } from '@/features/applications/context'
-import { TERMINAL_STATES } from '@/features/applications/states'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { getBoardSettings } from '@/features/boards/boardSettings'
+import { isTerminalCategory } from '@/features/lifecycle/runner/categories'
 import { loadPack } from '@/features/packs/loadPack'
 import { mayManageAbutters } from '@/features/rosters/manage'
 import { townToday } from '@/features/town/today'
@@ -65,7 +65,7 @@ export async function generateList(
       .for('update')
     const app = await loadApplicationContext(tx, input.applicationId, signal)
     if (app === null) return err('not_found')
-    if (TERMINAL_STATES.includes(app.state)) return err('application_closed')
+    if (isTerminalCategory(app.stateCategory)) return err('application_closed')
     const spec = classificationSpec(app.typeBody.classification)
     if (spec === null) return err('not_board')
     const [latest] = await tx

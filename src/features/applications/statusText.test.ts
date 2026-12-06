@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { applicationStatusText } from '@/features/applications/statusText'
+import { applicationStatusText as textOf } from '@/features/applications/statusText'
+import { coreStatusOf } from '@/features/lifecycle/caseStatus'
 import { partyLine, partyRoleLabel } from '@/features/projects/partyRoleLabels'
 import { reviewStatusLabel } from '@/features/reviews/statusLabels'
+
+const applicationStatusText = (
+  state: Parameters<typeof coreStatusOf>[0],
+  substep: string | null,
+  declared: { key: string; label: string }[],
+  board?: boolean,
+) => textOf(coreStatusOf(state), substep, declared, board)
 
 const declared = [{ key: 'co_pending', label: 'Certificate of occupancy pending' }]
 

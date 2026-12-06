@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { coreStatusOf } from '@/features/lifecycle/caseStatus'
 import { activityPhrase } from './activityPhrase'
-import { applicationStatusText } from './statusText'
+import { applicationStatusText as textOf } from './statusText'
 import { moveTask, type PlanView, planWork, type WorkPlanExtras } from './workPlan'
 import type { PlanActionKind, PlanBoard } from './workPlanTypes'
 
@@ -90,6 +91,13 @@ describe('the move labels in the work plan', () => {
     expect(moveTask('denied', false)).toBe('Deny the application')
   })
 })
+
+const applicationStatusText = (
+  state: Parameters<typeof coreStatusOf>[0],
+  substep: string | null,
+  declared: { key: string; label: string }[],
+  board?: boolean,
+) => textOf(coreStatusOf(state), substep, declared, board)
 
 describe('the approval words on the chip and in the history', () => {
   it('a permit with no board reads approved, a board application keeps decided', () => {

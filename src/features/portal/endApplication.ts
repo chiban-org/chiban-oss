@@ -14,7 +14,7 @@ export const ENDING_ROLES = {
   delete_draft: ['applicant', 'owner', 'agent'],
 } as const satisfies Record<Ending, readonly string[]>
 
-export const ENDABLE_FROM: Record<Ending, readonly CoreState[]> = {
+export const ENDABLE_FROM: Record<Ending, readonly string[]> = {
   withdraw: ['submitted', 'under_review'],
   delete_draft: ['draft'],
 }

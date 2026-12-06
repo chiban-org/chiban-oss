@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { applicationChipStatus } from './chipStatus'
+import { coreStatusOf } from '@/features/lifecycle/caseStatus'
+import { applicationChipStatus as chipOf } from './chipStatus'
+
+const applicationChipStatus = (state: Parameters<typeof coreStatusOf>[0]) =>
+  chipOf(coreStatusOf(state))
 
 describe('applicationChipStatus', () => {
   it('maps outcome states to their status colors and everything else to neutral', () => {

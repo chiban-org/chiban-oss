@@ -29,12 +29,6 @@ import {
   amendmentEntries,
   codeEditionPanelRows,
 } from '@/features/building/editionPanelRows'
-import {
-  consentDocumentChoices,
-  type DocumentChoice,
-  waiverNeedsWrittenConsent,
-} from '@/features/clocks/consentDocuments'
-import { type ClockExplanation, explainClock } from '@/features/clocks/explainClock'
 import type { ConditionLibraryBody } from '@/features/conditions/conditionSchema'
 import { effectiveBindings } from '@/features/config/bindings'
 import { getVersion } from '@/features/config/store'
@@ -47,16 +41,17 @@ import { holdBlocksApplication } from '@/features/enforcement/holdReads'
 import type { FeeComputation } from '@/features/fees/computeFees'
 import { previewFees } from '@/features/fees/preview'
 import { loadNoticeDeadlines, type NoticeDeadline } from '@/features/hearings/noticeDeadlines'
+import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import { optionSnapshotOf } from '@/features/localOptions/snapshot'
-import { noRecommendationConsequence } from '@/features/mapAmendments/noRecommendation'
 import { resubmissionWarning } from '@/features/mapAmendments/resubmissionWarning'
-import { loadPack, ruleByKey } from '@/features/packs/loadPack'
+import { loadPack } from '@/features/packs/loadPack'
 import { isBuildingPermit, packRoles } from '@/features/packs/roles'
 import type { ClockRule } from '@/features/packs/schema'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { hasFullRecordAccess } from '@/features/projects/access'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
+import { type ClockView, clockExplanations } from './clockExplanations'
 import { type DecisionNoticeView, loadDecisionNotice } from './decisionNoticeView'
 import { type IncompleteNoticeRow, listIncompleteNotices } from './incompleteNotice'
 import { permissionsOf, type StaffViewPermissions } from './staffViewPermissions'
@@ -72,6 +67,8 @@ export interface StaffApplicationView {
   typeKey: string
   typeLabel: string
   state: CoreState
+  stateKey: string
+  status: ApplicationStatus
   substep: string | null
   substeps: { key: string; label: string }[]
   rowVersion: number
@@ -84,7 +81,7 @@ export interface StaffApplicationView {
   completedDate: CivilDate | null
   issuedOn: CivilDate | null
   parties: ViewParty[]
-  clocks: (ClockExplanation & { clockId: string; consentDocuments: DocumentChoice[] | null })[]
+  clocks: ClockView[]
   noticeDeadlines: NoticeDeadline[]
   nextTransitions: CoreState[]
   allowedMoves: CoreState[]
@@ -143,38 +140,6 @@ async function movesFor(
   return allowed
 }
 
-async function clockExplanations(db: Db, applicationId: string, today: CivilDate) {
-  const pack = loadPack()
-  const rows = await db
-    .select()
-    .from(clocks)
-    .where(eq(clocks.applicationId, applicationId))
-    .orderBy(asc(clocks.createdAt))
-  const out: StaffApplicationView['clocks'] = []
-  let consent: DocumentChoice[] | null = null
-  for (const clock of rows) {
-    const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
-    if (rule.kind !== 'clock') continue
-    const adjustments = await db
-      .select()
-      .from(clockAdjustments)
-      .where(eq(clockAdjustments.clockId, clock.id))
-      .orderBy(asc(clockAdjustments.createdAt))
-    if (waiverNeedsWrittenConsent(rule)) {
-      consent ??= await consentDocumentChoices(db, applicationId)
-    }
-    const explained = explainClock(clock, adjustments, rule, today)
-    const noRecommendation = await noRecommendationConsequence(db, { ...clock, applicationId })
-    out.push({
-      ...explained,
-      consequence: noRecommendation ?? explained.consequence,
-      clockId: clock.id,
-      consentDocuments: waiverNeedsWrittenConsent(rule) ? consent : null,
-    })
-  }
-  return out
-}
-
 export async function getStaffApplicationView(
   db: Db,
   actor: Actor,
@@ -190,7 +155,9 @@ export async function getStaffApplicationView(
   const [project] = await db.select().from(projects).where(eq(projects.id, app.projectId))
   if (project === undefined) return null
   const display = await displayIdsFor(db, [project.parcelId])
-  const nextTransitions = CORE_TRANSITIONS[app.state].filter((to) => offersMove(app, to))
+  const status = applicationStatusOf({ ...app, state: app.stateKey })
+  const nextTransitions =
+    status.core === null ? [] : CORE_TRANSITIONS[status.core].filter((to) => offersMove(app, to))
   const heldParcel =
     nextTransitions.includes('issued') && (await holdBlocksApplication(db, app.id, signal))
   const { gates, gatesAhead } = await evaluateViewGates(db, { app, nextTransitions, today }, signal)
@@ -222,9 +189,11 @@ export async function getStaffApplicationView(
     typeKey: app.typeBody.key,
     typeLabel: app.typeBody.label,
     state: app.state,
+    stateKey: app.stateKey,
+    status,
     substep: app.substep,
     substeps: app.typeBody.workflow.substeps
-      .filter((s) => s.state === app.state)
+      .filter((s) => s.state === app.stateKey)
       .map((s) => ({ key: s.key, label: s.label })),
     rowVersion: app.rowVersion,
     projectId: project.id,

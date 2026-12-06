@@ -13,7 +13,6 @@ import { loadMapAmendmentPanel } from '@/features/mapAmendments/panelView'
 import { recordLegislativeAction } from '@/features/mapAmendments/recordLegislativeAction'
 import { recordTransmittal } from '@/features/mapAmendments/transmittal'
 import { setActivePackForTest } from '@/features/packs/registry'
-import { portalStateLabel } from '@/features/portal/portalStateLabel'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { type MapAmendmentWorld, setupMapAmendmentWorld } from '@/test/mapAmendmentFixtures'
 import {
@@ -28,6 +27,7 @@ import {
   runDaily,
 } from '@/test/mapAmendmentSteps'
 import { XX_MAP_AMENDMENT } from '@/test/packs/xx/mapAmendment'
+import { portalLabelOf } from '@/test/portalLabelFixtures'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -116,7 +116,7 @@ describe('a council vote entered after the outcome fired', () => {
       status: 'met',
       metOn: '2027-05-29',
     })
-    expect(await portalStateLabel(handle.db, app, 'denied')).toBe('Denied')
+    expect(await portalLabelOf(handle.db, app)).toBe('Denied')
     expect(await auditActions()).toContain('application.outcome_superseded')
   })
 

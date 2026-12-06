@@ -4,7 +4,6 @@ import type { Db } from '@/db/client'
 import { boardDecisions, boardMeetings, hearings } from '@/db/schema'
 import { packWaitsForFinalApproval } from '@/features/appeals/projectFinality'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import { TERMINAL_STATES } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardAcceptanceStep } from '@/features/boards/acceptanceStep'
@@ -26,6 +25,7 @@ import {
 } from '@/features/decisions/significance'
 import { HEARING_KIND_LABELS } from '@/features/hearings/labels'
 import { hearingText, loadApplicationAppealNodes } from '@/features/hearings/views'
+import { isTerminalCategory } from '@/features/lifecycle/runner/categories'
 import { type TrcDepartmentSummary, trcSummary } from '@/features/reviews/trcSummary'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -99,7 +99,7 @@ export async function loadApplicationHearingsPanel(
   const boardRow = await boardForKind(db, boardKind, signal)
   const canRecord = await hasCapability(db, actor.userId, 'board.record', signal)
   if (!canRecord) return null
-  const finished = TERMINAL_STATES.includes(app.state)
+  const finished = isTerminalCategory(app.stateCategory)
   const canRoute = !finished && (await hasCapability(db, actor.userId, 'review.assign', signal))
   const today = await townToday(db, new Date(), signal)
   const meetings =

@@ -17,6 +17,7 @@ import { displayFieldValue } from '@/features/forms/displayValue'
 import type { FormBody } from '@/features/forms/formSchema'
 import type { FieldValue } from '@/features/forms/validateSubmission'
 import { hearingText } from '@/features/hearings/views'
+import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { COMMENT_DUE } from '@/features/reviews/reviewList'
 
@@ -25,6 +26,7 @@ export interface LimitedApplicationView {
   number: string
   typeLabel: string
   state: CoreState
+  status: ApplicationStatus
   substep: string | null
   substeps: { key: string; label: string }[]
   projectTitle: string
@@ -139,9 +141,10 @@ export async function getLimitedApplicationView(
     number: app.number,
     typeLabel: app.typeBody.label,
     state: app.state,
+    status: applicationStatusOf({ ...app, state: app.stateKey }),
     substep: app.substep,
     substeps: app.typeBody.workflow.substeps
-      .filter((s) => s.state === app.state)
+      .filter((s) => s.state === app.stateKey)
       .map((s) => ({ key: s.key, label: s.label })),
     projectTitle: project.title,
     parcelId: project.parcelId,

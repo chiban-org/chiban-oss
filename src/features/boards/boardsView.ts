@@ -17,6 +17,7 @@ import { boardBehaviour, functionKeepsMeetings } from '@/features/boards/boardFu
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import { activeBoards, boardLabel } from '@/features/boards/townBoards'
+import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import type { BoardKind } from '@/features/packs/schema'
 import { headlineDeadline } from '@/features/queue/headlineDeadline'
 import { DEADLINE_OPEN, NEXT_DUE, NEXT_DUE_RULE_KEY, NOTICE_DUE } from '@/features/queue/queueSql'
@@ -44,6 +45,7 @@ export interface BoardApplicationLine {
   deadlineText: string | null
   typeKey: string
   state: CoreState
+  status: ApplicationStatus
   filedOn: string | null
   meetingOn: string | null
   deadlineOn: string | null
@@ -134,12 +136,14 @@ async function applicationLines(
   for (const { row, clockDue, clockRuleKey, noticeDue } of rows) {
     const app = await loadApplicationContext(db, row.id, signal)
     if (app === null || !onBoardList(app, boardKind)) continue
+    const status = applicationStatusOf({ ...app, state: app.stateKey })
     const meetingOn = await meetingDateOf(db, row.id)
     const deadline = headlineDeadline(clockDue, clockRuleKey, noticeDue)
     const deadlineOverdue = deadline !== null && deadline.on < today
     lines.push({
       typeKey: row.applicationTypeKey,
       state: app.state,
+      status,
       filedOn: row.receivedDate,
       meetingOn,
       deadlineOn: deadline?.on ?? null,
@@ -147,7 +151,7 @@ async function applicationLines(
       id: row.id,
       number: row.number,
       typeLabel: app.typeBody.label,
-      stateText: stateLabel(app.state),
+      stateText: status.label,
       filedText: row.receivedDate === null ? 'Not yet filed' : formatCivilDate(row.receivedDate),
       meetingText: meetingOn === null ? null : formatCivilDate(meetingOn),
       deadlineText:

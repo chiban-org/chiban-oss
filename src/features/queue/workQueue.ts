@@ -8,6 +8,7 @@ import type { Actor } from '@/features/auth/actor'
 import { getVersion } from '@/features/config/store'
 import { defaultSort, type SortState } from '@/features/dataTable/sort'
 import { orderBySql } from '@/features/dataTable/sortSql'
+import { coreStatusOf } from '@/features/lifecycle/caseStatus'
 import { ruleLabel } from '@/features/packs/ruleLabel'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { headlineDeadline } from '@/features/queue/headlineDeadline'
@@ -244,7 +245,11 @@ export async function listWorkQueue(
         state: r.state as CoreState,
         substep: r.substep,
         substepLabel: r.substep === null ? null : substepLabel(r.substep, type?.substeps ?? []),
-        statusText: applicationStatusText(r.state as CoreState, r.substep, type?.substeps ?? []),
+        statusText: applicationStatusText(
+          coreStatusOf(r.state as CoreState),
+          r.substep,
+          type?.substeps ?? [],
+        ),
         parcelId: r.parcelId,
         parcelDisplayId: display.get(r.parcelId) ?? null,
         nextDue,

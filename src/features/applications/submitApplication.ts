@@ -206,8 +206,8 @@ export async function submitApplication(
   })
 }
 
-const OPEN_FOR_APPLICANT: readonly CoreState[] = ['draft', 'submitted']
-const OPEN_AFTER_REVIEW: readonly CoreState[] = ['under_review', 'decided', 'issued', 'suspended']
+const OPEN_FOR_APPLICANT: readonly string[] = ['draft', 'submitted']
+const OPEN_AFTER_REVIEW: readonly string[] = ['under_review', 'decided', 'issued', 'suspended']
 
 type AmendError = 'forbidden' | 'not_found' | 'not_amendable' | { fieldErrors: FieldError[] }
 
