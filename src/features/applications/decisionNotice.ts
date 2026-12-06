@@ -14,12 +14,13 @@ import { markClockMet } from '@/features/clocks/startClocks'
 import { emitCaseEvent } from '@/features/lifecycle/events/caseEvents'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { isAfterTownToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
 const OPEN_CLOCK = ['running', 'overdue'] as const
-const REFUSABLE = ['submitted', 'under_review']
+const UNDECIDED: readonly StateCategory[] = ['intake', 'open']
 
 export type DecisionNoticeError =
   | 'forbidden'
@@ -53,14 +54,14 @@ export async function recordDecisionNotice(
     const [app] = await tx
       .select({
         id: applications.id,
-        state: applications.state,
+        stateCategory: applications.stateCategory,
         lifecycleKey: applications.lifecycleKey,
       })
       .from(applications)
       .where(eq(applications.id, input.applicationId))
       .for('update')
     if (app === undefined) return err('not_found')
-    if (REFUSABLE.includes(app.state)) return err('no_decision')
+    if (UNDECIDED.includes(app.stateCategory)) return err('no_decision')
     const [doc] = await tx
       .select({ id: documents.id, docKind: documents.docKind })
       .from(documents)

@@ -110,6 +110,22 @@ describe('applying a lifecycle version mapping', () => {
     })
   })
 
+  it('keeps an unfiled draft in its draft state and moves its pin', async () => {
+    await pinCase(spare, 'draft', 'intake')
+    expect(unwrap(await applyLifecycleTransition(handle.db, admin, T1, signal))).toEqual({
+      affected: 3,
+    })
+    expect(await pinAndState(spare)).toEqual({
+      lifecycleVersion: 2,
+      state: 'draft',
+      stateCategory: 'intake',
+    })
+    expect(await pinAndState(inReview)).toMatchObject({
+      lifecycleVersion: 2,
+      state: 'staff_review',
+    })
+  })
+
   it('writes an audit row per case', async () => {
     await applyLifecycleTransition(handle.db, admin, T1, signal)
     const rows = await handle.db

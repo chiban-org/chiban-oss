@@ -8,7 +8,8 @@ import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { conditionsOf } from '@/features/lifecycle/steps/bodyVoteRules'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { type CaseTransitionRow, caseTransitionsFor } from '@/features/lifecycle/store/transitions'
-import { loadPack } from '@/features/packs/loadPack'
+import { enteredStateIn, recordedTransition } from '@/features/lifecycle/versions/recordedMoves'
+import { loadPack, type Pack } from '@/features/packs/loadPack'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema'
 import { DECISION_OUTCOMES } from '@/features/packs/schema/factConditions'
 import type { LatestDecision } from '@/features/parcels/boardOutcomes'
@@ -32,6 +33,7 @@ function laterThan(a: CaseTransitionRow, b: CaseTransitionRow): boolean {
 }
 
 export interface LiveMoves {
+  pack: Pack
   lifecycle: Lifecycle
   state: string
   rows: CaseTransitionRow[]
@@ -40,15 +42,24 @@ export interface LiveMoves {
 export async function liveMovesOf(db: DbOrTx, ref: CaseRef): Promise<LiveMoves | null> {
   const row = await loadCaseRow(db, ref)
   if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) return null
+  const pack = loadPack()
   return {
-    lifecycle: pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion),
+    pack,
+    lifecycle: pinnedLifecycle(pack, row.lifecycleKey, row.lifecycleVersion),
     state: row.state,
     rows: (await caseTransitionsFor(db, ref)).filter(isLive),
   }
 }
 
-export function transitionOf(lifecycle: Lifecycle, key: string): LifecycleTransition | undefined {
-  return lifecycle.transitions.find((t) => t.key === key)
+export function transitionOf(
+  live: LiveMoves,
+  row: CaseTransitionRow,
+): LifecycleTransition | undefined {
+  return recordedTransition(live.pack, row)
+}
+
+function enteredStateOf(live: LiveMoves, row: CaseTransitionRow): string | null {
+  return enteredStateIn(live.pack, row, live.lifecycle.version)
 }
 
 export async function firedMoveOf(db: DbOrTx, ref: CaseRef): Promise<FiredMove | null> {
@@ -57,8 +68,8 @@ export async function firedMoveOf(db: DbOrTx, ref: CaseRef): Promise<FiredMove |
   const entered = pinned.rows
     .filter(
       (r) =>
-        r.toState === pinned.state &&
-        transitionOf(pinned.lifecycle, r.transitionKey)?.operationOfLaw !== undefined,
+        enteredStateOf(pinned, r) === pinned.state &&
+        transitionOf(pinned, r)?.operationOfLaw !== undefined,
     )
     .at(-1)
   if (entered === undefined) return null
@@ -85,15 +96,13 @@ export async function operativeDecisionOf(
   const live = await liveMovesOf(db, ref)
   if (live === null) return null
   const deciding = live.rows.filter((r) =>
-    (transitionOf(live.lifecycle, r.transitionKey)?.effects ?? []).some(
-      (e) => e.type === 'add_decision_node',
-    ),
+    (transitionOf(live, r)?.effects ?? []).some((e) => e.type === 'add_decision_node'),
   )
   const move = deciding.reduce<CaseTransitionRow | null>(
     (best, r) => (best === null || laterThan(r, best) ? r : best),
     null,
   )
-  const transition = move === null ? undefined : transitionOf(live.lifecycle, move.transitionKey)
+  const transition = move === null ? undefined : transitionOf(live, move)
   return move === null || transition === undefined ? null : { move, transition, live }
 }
 
@@ -135,7 +144,7 @@ function conditionsOfRecorded(found: OperativeDecision): DecisionCondition[] {
   const wanted = selectedEvents(transition, move.outcome)
   const source = live.rows
     .filter((r) => {
-      const t = transitionOf(live.lifecycle, r.transitionKey)
+      const t = transitionOf(live, r)
       return t !== undefined && emittedBy(t, r.outcome).some((e) => wanted.includes(e))
     })
     .at(-1)
@@ -158,7 +167,7 @@ function decisionNodeKind(transition: LifecycleTransition): string | null {
 function bodyLabel(found: OperativeDecision, outcome: string): string {
   const { move, transition, live } = found
   const base = outcomeText(transition.outcomeLabels, outcome) ?? words(outcome)
-  const entered = live.lifecycle.states.find((st) => st.key === move.toState)
+  const entered = live.lifecycle.states.find((st) => st.key === enteredStateOf(live, move))
   return entered?.portalLabel === undefined ? base : `${entered.portalLabel}: ${lowerFirst(base)}`
 }
 

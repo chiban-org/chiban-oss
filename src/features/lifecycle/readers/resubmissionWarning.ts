@@ -4,8 +4,8 @@ import { applications, projects } from '@/db/schema'
 import type { ApplicationContext } from '@/features/applications/context'
 import { resubmissionWarningText } from '@/features/applications/resubmissionWarning'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
-import { pinnedLifecycle, transitionOf } from '@/features/lifecycle/pinnedLifecycle'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
+import { recordedTransition } from '@/features/lifecycle/versions/recordedMoves'
 import { loadPack } from '@/features/packs/loadPack'
 import type { OnlyWhen } from '@/features/packs/schema/factConditions'
 import { addMonthsClamped, type CivilDate, compareCivil } from '@/types/civilDate'
@@ -28,12 +28,12 @@ async function operativeDenial(
   db: DbOrTx,
   other: { id: string; lifecycleKey: string; lifecycleVersion: number },
 ): Promise<{ effectiveOn: CivilDate; bar: BarSpec; outcome: string | null } | null> {
-  const lifecycle = pinnedLifecycle(loadPack(), other.lifecycleKey, other.lifecycleVersion)
+  const pack = loadPack()
   const rows = await caseTransitionsFor(db, { kind: 'application', id: other.id })
   const barred = rows
     .filter((t) => t.supersededBy === null && t.supersededAt === null)
     .flatMap((t) => {
-      const bar = barOf(transitionOf(lifecycle, t.transitionKey)?.effects)
+      const bar = barOf(recordedTransition(pack, t)?.effects)
       return bar === null ? [] : [{ row: t, bar }]
     })
   const latest = barred.reduce<(typeof barred)[number] | null>((best, c) => {

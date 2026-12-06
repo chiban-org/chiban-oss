@@ -8,7 +8,9 @@ import {
   transitionOf,
 } from '@/features/lifecycle/readers/outcomeMoves'
 import { fillMoveText, outcomeText } from '@/features/lifecycle/readers/publicText'
+import type { CaseTransitionRow } from '@/features/lifecycle/store/transitions'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
+import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import type { ClockRule } from '@/features/packs/schema/rules'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
@@ -44,12 +46,12 @@ async function letterClocks(db: DbOrTx, applicationId: string): Promise<LetterCl
 
 function moveLines(
   live: LiveMoves,
-  matches: (key: string) => boolean,
+  matches: (row: CaseTransitionRow, transition: LifecycleTransition) => boolean,
 ): { text: string; on: CivilDate }[] {
   return live.rows.flatMap((row) => {
-    const transition = transitionOf(live.lifecycle, row.transitionKey)
+    const transition = transitionOf(live, row)
     const text = outcomeText(transition?.letterText, row.outcome)
-    if (transition === undefined || text === null || !matches(row.transitionKey)) return []
+    if (transition === undefined || text === null || !matches(row, transition)) return []
     return [
       {
         text: fillMoveText(text, transition, row.effectiveOn as CivilDate),
@@ -59,26 +61,28 @@ function moveLines(
   })
 }
 
-function emittedKeys(live: LiveMoves, transitionKey: string, outcome: string | null): string[] {
-  const transition = transitionOf(live.lifecycle, transitionKey)
-  const byOutcome = new Map(Object.entries(transition?.outcomeEmits ?? {}))
+function emittedKeys(transition: LifecycleTransition, outcome: string | null): string[] {
+  const byOutcome = new Map(Object.entries(transition.outcomeEmits ?? {}))
   const chosen = outcome === null ? [] : (byOutcome.get(outcome) ?? [])
-  return [...(transition?.emits ?? []), ...chosen]
+  return [...(transition.emits ?? []), ...chosen]
 }
 
 function recommendationLineOf(live: LiveMoves, startEvents: ReadonlySet<string>): string {
-  const emitting = live.rows.filter((row) =>
-    emittedKeys(live, row.transitionKey, row.outcome).some((e) => startEvents.has(e)),
-  )
+  const emitting = live.rows.filter((row) => {
+    const transition = transitionOf(live, row)
+    return (
+      transition !== undefined &&
+      emittedKeys(transition, row.outcome).some((e) => startEvents.has(e))
+    )
+  })
   const keys = new Set(emitting.map((r) => r.transitionKey))
-  return moveLines(live, (key) => keys.has(key)).at(-1)?.text ?? ''
+  return moveLines(live, (row) => keys.has(row.transitionKey)).at(-1)?.text ?? ''
 }
 
 function requestLineOf(live: LiveMoves): string | null {
-  const requests = new Set(
-    live.lifecycle.transitions.filter((t) => t.action.type === 'review_request').map((t) => t.key),
-  )
-  return moveLines(live, (key) => requests.has(key)).at(-1)?.text ?? null
+  const isRequest = (_row: CaseTransitionRow, transition: LifecycleTransition) =>
+    transition.action.type === 'review_request'
+  return moveLines(live, isRequest).at(-1)?.text ?? null
 }
 
 function clockLine(clock: LetterClock): string | null {

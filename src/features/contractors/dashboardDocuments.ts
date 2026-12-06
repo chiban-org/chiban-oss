@@ -27,8 +27,11 @@ import type { ConfigPins } from '@/features/config/bindings'
 import { getVersion } from '@/features/config/store'
 import type { FieldValue } from '@/features/forms/validateSubmission'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
+import { transitionSkipsGates } from '@/features/lifecycle/kinds/applicationChecks'
 import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
+import { caseSwitches } from '@/features/lifecycle/runner/caseSwitches'
 import { loadPack } from '@/features/packs/loadPack'
+import { targetsOf } from '@/features/packs/schema/lifecycleGraphIssues'
 
 function stagesToCheck(
   state: CoreState,
@@ -40,23 +43,28 @@ function stagesToCheck(
   return [...new Set(stages)]
 }
 
-function pinnedStagesToCheck(
+async function pinnedStagesToCheck(
+  db: DbOrTx,
   app: ApplicationRow,
   workflow: ApplicationTypeBody['workflow'],
-): DocumentStage[] {
+  signal: AbortSignal,
+): Promise<DocumentStage[]> {
   const lifecycle = pinnedLifecycle(loadPack(), app.lifecycleKey ?? '', app.lifecycleVersion ?? 0)
-  const targets = lifecycle.transitions
-    .filter((t) => [t.from].flat().includes(app.state))
-    .flatMap((t) =>
-      t.to === undefined ? [] : typeof t.to === 'string' ? [t.to] : Object.values(t.to),
-    )
-  return [
-    ...new Set(
-      targets.flatMap((state) =>
-        gatedStages(stateOf(lifecycle, state).category, workflow.closesOn),
-      ),
-    ),
-  ]
+  const from = stateOf(lifecycle, app.state).category
+  const switches = new Map(
+    Object.entries(await caseSwitches(db, { kind: 'application', id: app.id }, signal)),
+  )
+  const takeable = lifecycle.transitions.filter(
+    (t) =>
+      [t.from].flat().includes(app.state) &&
+      (t.requiresSwitch === undefined || switches.get(t.requiresSwitch) === true) &&
+      !transitionSkipsGates(t),
+  )
+  const categories = takeable
+    .flatMap((t) => targetsOf(t))
+    .map((state) => stateOf(lifecycle, state).category)
+    .filter((category) => category !== from)
+  return [...new Set(categories.flatMap((category) => gatedStages(category, workflow.closesOn)))]
 }
 
 type ApplicationRow = typeof applications.$inferSelect
@@ -84,7 +92,7 @@ async function candidatesOf(
     if (body === null || body === undefined) continue
     const runner = app.lifecycleKey !== null && app.state !== PRE_FILING_STATE
     const stages = runner
-      ? pinnedStagesToCheck(app, body.workflow)
+      ? await pinnedStagesToCheck(db, app, body.workflow, signal)
       : stagesToCheck(app.state as CoreState, body.workflow)
     const items = documentItemsOf(body).filter((item) => stages.includes(item.stage))
     if (items.length > 0)

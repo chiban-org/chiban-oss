@@ -120,7 +120,7 @@ async function sweepOne(
   if (transition === undefined || spec === undefined) return
   const requestedOn =
     spec.trigger === 'on_request_after_elapse'
-      ? certifiedRequest(await caseTransitionsFor(tx, candidate.ref), lifecycle, clock)
+      ? certifiedRequest(await caseTransitionsFor(tx, candidate.ref), loadPack(), clock)
       : null
   if (spec.trigger === 'on_request_after_elapse' && requestedOn === null) return
   const chosen = await chooseOutcome(tx, { ref: candidate.ref, transition, ...run }, run.signal)

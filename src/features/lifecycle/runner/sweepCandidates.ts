@@ -5,8 +5,8 @@ import type { ClockRow } from '@/features/clocks/adjustClock'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import type { CaseTransitionRow } from '@/features/lifecycle/store/transitions'
+import { recordedTransition } from '@/features/lifecycle/versions/recordedMoves'
 import { loadPack, type Pack } from '@/features/packs/loadPack'
-import type { Lifecycle } from '@/features/packs/schema/lifecycle'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 
 export function packFiresLifecycleOutcomes(pack: Pack): boolean {
@@ -56,19 +56,18 @@ function requestedOnOf(row: CaseTransitionRow): CivilDate | null {
 
 export function certifiedRequest(
   rows: readonly CaseTransitionRow[],
-  lifecycle: Lifecycle,
+  pack: Pick<Pack, 'lifecycles'>,
   clock: ClockRow,
 ): CivilDate | null {
-  const requestKeys = new Set(
-    lifecycle.transitions
-      .filter((t) => t.action.type === 'review_request' && t.action.clock === clock.ruleKey)
-      .map((t) => t.key),
-  )
+  const isRequest = (row: CaseTransitionRow) => {
+    const t = recordedTransition(pack, row)
+    return t?.action.type === 'review_request' && t.action.clock === clock.ruleKey
+  }
   const eligible = rows.filter((row) => {
     const on = requestedOnOf(row)
     return (
       row.supersededBy === null &&
-      requestKeys.has(row.transitionKey) &&
+      isRequest(row) &&
       on !== null &&
       compareCivil(on, clock.currentDue as CivilDate) === 1
     )

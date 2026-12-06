@@ -5,10 +5,12 @@ import { transactionResult } from '@/db/transactionResult'
 import { type AnyActor, actorLabel, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import { hasCapability } from '@/features/authz/capabilities'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, type Pack } from '@/features/packs/loadPack'
 import type { Lifecycle } from '@/features/packs/schema/lifecycle'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { err, ok, type Result } from '@/types/result'
 
 export interface LifecycleVersionTransition {
@@ -25,7 +27,11 @@ function stateMap(target: Lifecycle, fromVersion: number): Record<string, string
 }
 
 function mappedState(map: Record<string, string>, state: string): string {
-  return map[state] ?? state
+  return state === PRE_FILING_STATE ? state : (map[state] ?? state)
+}
+
+function categoryIn(target: Lifecycle, state: string): StateCategory {
+  return state === PRE_FILING_STATE ? 'intake' : stateOf(target, state).category
 }
 
 export async function applyLifecycleTransition(
@@ -41,7 +47,7 @@ export async function applyLifecycleTransition(
   }
   const target = pinnedLifecycle(pack, t.lifecycleKey, t.toVersion)
   const map = stateMap(target, t.fromVersion)
-  const declared = new Set(target.states.map((s) => s.key))
+  const declared = new Set([PRE_FILING_STATE, ...target.states.map((s) => s.key)])
   return await transactionResult<{ affected: number }, ApplyLifecycleError>(db, async (tx) => {
     await lockClosuresShared(tx)
     const claimed = await tx
@@ -75,7 +81,7 @@ export async function applyLifecycleTransition(
         .update(applications)
         .set({
           state: next,
-          stateCategory: stateOf(target, next).category,
+          stateCategory: categoryIn(target, next),
           lifecycleVersion: t.toVersion,
           rowVersion: row.rowVersion + 1,
           updatedAt: new Date(),

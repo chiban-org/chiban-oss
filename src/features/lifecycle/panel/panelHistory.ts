@@ -1,9 +1,9 @@
 import type { DbOrTx } from '@/db/client'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
-import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { outcomeLabel } from '@/features/lifecycle/steps/fields'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
+import { recordedTransition } from '@/features/lifecycle/versions/recordedMoves'
 import { loadPack } from '@/features/packs/loadPack'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
@@ -18,10 +18,10 @@ export interface PanelHistoryLine {
 export async function loadPanelHistory(db: DbOrTx, ref: CaseRef): Promise<PanelHistoryLine[]> {
   const row = await loadCaseRow(db, ref)
   if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) return []
-  const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
+  const pack = loadPack()
   const rows = await caseTransitionsFor(db, ref)
   return rows.map((r) => {
-    const transition = lifecycle.transitions.find((t) => t.key === r.transitionKey)
+    const transition = recordedTransition(pack, r)
     const label = transition?.label ?? r.transitionKey
     const on = formatCivilDate(r.effectiveOn)
     const named =

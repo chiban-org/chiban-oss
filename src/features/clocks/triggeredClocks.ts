@@ -81,11 +81,13 @@ export async function markInspectionClocksMet(
   tx: Tx,
   applicationId: string,
   recordedOn: CivilDate,
+  result: 'passed' | 'failed',
   signal: AbortSignal,
 ): Promise<void> {
   for (const key of keysSatisfiedByInspection(loadPack().rules)) {
     await markClockMet(tx, applicationId, key, recordedOn, signal)
   }
+  if (result !== 'passed') return
   const app = await loadApplicationContext(tx, applicationId, signal)
   if (app?.lifecycleKey != null) {
     await emitCaseEvent(

@@ -30,6 +30,17 @@ export function declaredLifecycleTransitions(
   )
 }
 
+function inDependencyOrder(
+  transitions: readonly LifecycleVersionTransition[],
+): LifecycleVersionTransition[] {
+  return [...transitions].sort(
+    (a, b) =>
+      a.lifecycleKey.localeCompare(b.lifecycleKey) ||
+      a.fromVersion - b.fromVersion ||
+      a.toVersion - b.toVersion,
+  )
+}
+
 export async function runLifecycleMigrate(
   db: Db,
   transitions: readonly LifecycleVersionTransition[],
@@ -40,17 +51,22 @@ export async function runLifecycleMigrate(
     print('No lifecycle version transitions are declared.')
     return 0
   }
-  let failed = 0
-  for (const t of transitions) {
+  const refused = new Map<string, string>()
+  for (const t of inDependencyOrder(transitions)) {
+    const blocker = refused.get(t.lifecycleKey)
+    if (blocker !== undefined) {
+      print(`${t.id}: skipped, waits for ${blocker}`)
+      continue
+    }
     const result = await applyLifecycleTransition(db, SYSTEM_ACTOR, t, signal)
     if (result.ok) print(`${t.id}: applied, ${result.value.affected} affected`)
     else if (result.error === 'already_applied') print(`${t.id}: already applied`)
     else {
-      failed += 1
+      refused.set(t.lifecycleKey, t.id)
       print(`${t.id}: refused, ${JSON.stringify(result.error)}`)
     }
   }
-  return failed === 0 ? 0 : 1
+  return refused.size === 0 ? 0 : 1
 }
 
 export async function lifecycleMigrateMain(db: Db, args: string[]): Promise<number> {
