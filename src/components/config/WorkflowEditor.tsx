@@ -26,7 +26,7 @@ type Substep = Workflow['substeps'][number]
 export interface WorkflowClassification {
   label: string
   directIssueAllowed: boolean
-  requiredSubsteps: { state: CoreState; key: string }[]
+  requiredSubsteps: { state: string; key: string }[]
 }
 
 const EDITABLE: CoreState[] = ['draft', 'submitted', 'under_review', 'decided', 'issued']

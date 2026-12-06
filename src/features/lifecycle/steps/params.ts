@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { FormFieldSchema } from '@/features/forms/formSchema'
+import { OnlyWhenSchema } from '@/features/packs/schema/factConditions'
 
 export const STEP_TYPE_KEYS = [
   'staff_action',
@@ -12,6 +14,7 @@ export const STEP_TYPE_KEYS = [
   'court_ruling',
   'review_request',
   'inspection_result',
+  'record_lapse',
 ] as const
 
 export type StepTypeKey = (typeof STEP_TYPE_KEYS)[number]
@@ -22,6 +25,24 @@ const OutcomeList = z
   .array(z.string().regex(OUTCOME_KEY))
   .min(1)
   .refine((list) => new Set(list).size === list.length, { message: 'outcomes must be unique' })
+
+const VotesRuleSchema = z.enum(['majority_of_those_voting', 'majority_of_entire_body'])
+
+const ThresholdSchema = z.strictObject({
+  when: OnlyWhenSchema.optional(),
+  override: z.boolean().optional(),
+  basis: z.array(z.string().min(1)).min(1).optional(),
+  outcomes: z.array(z.string().regex(OUTCOME_KEY)).min(1).optional(),
+  votes: VotesRuleSchema,
+  requires: z.array(z.string().min(1)).optional(),
+  forbidsBasis: z.array(z.string().min(1)).optional(),
+})
+
+const BasisSchema = z.strictObject({
+  choices: z.array(z.strictObject({ value: z.string().min(1), label: z.string().min(1) })).min(1),
+  heldHearingChoice: z.string().min(1).optional(),
+  recommendationChoice: z.string().min(1).optional(),
+})
 
 const bare = <K extends StepTypeKey>(type: K) => z.strictObject({ type: z.literal(type) })
 
@@ -36,6 +57,20 @@ export const STEP_PARAMS: { [K in StepTypeKey]: z.ZodType } = {
     outcomes: OutcomeList,
     findings: z.literal(true).optional(),
     conditions: z.literal(true).optional(),
+    venue: z.literal('held_hearing').optional(),
+    extraFields: z.array(FormFieldSchema).optional(),
+    requiredFields: z
+      .array(
+        z.strictObject({
+          outcomes: z.array(z.string().regex(OUTCOME_KEY)).min(1),
+          fields: z.array(z.string().min(1)).min(1),
+        }),
+      )
+      .optional(),
+    bodySize: z.literal(true).optional(),
+    basis: BasisSchema.optional(),
+    overrideAgainst: z.array(z.string().min(1)).min(1).optional(),
+    thresholds: z.array(ThresholdSchema).optional(),
   }),
   hearing: bare('hearing'),
   notice: bare('notice'),
@@ -53,6 +88,10 @@ export const STEP_PARAMS: { [K in StepTypeKey]: z.ZodType } = {
   inspection_result: z.strictObject({
     type: z.literal('inspection_result'),
     outcomes: OutcomeList,
+  }),
+  record_lapse: z.strictObject({
+    type: z.literal('record_lapse'),
+    clocks: z.array(z.string().min(1)).min(1),
   }),
 }
 

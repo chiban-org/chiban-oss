@@ -1,11 +1,23 @@
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import type { FactCondition, OnlyWhen } from '@/features/packs/schema/factConditions'
 import { addDays, compareCivil } from '@/types/civilDate'
+import { clockDeadlineHolds, clocksOpenHolds } from './clockFacts'
+import { holdHolds } from './holdFact'
 import { legacyFactMatches } from './legacyFacts'
+import { linkedHolds } from './linkedFact'
 import type { FactClock, FactContext } from './types'
 
 export function factContextOf(facts: ProjectFacts): FactContext {
-  return { facts, events: [], clocks: [], switches: {}, today: null, moveOn: null }
+  return {
+    facts,
+    events: [],
+    clocks: [],
+    switches: {},
+    today: null,
+    moveOn: null,
+    links: [],
+    holds: [],
+  }
 }
 
 function clockHolds(clock: FactClock, status: 'running' | 'met' | 'elapsed', ctx: FactContext) {
@@ -46,6 +58,10 @@ function conditionHolds(ctx: FactContext, when: FactCondition): boolean {
   if (when.fact === 'atLeast') {
     return when.of.filter((c) => conditionHolds(ctx, c)).length >= when.n
   }
+  if (when.fact === 'linked') return linkedHolds(ctx, when)
+  if (when.fact === 'hold') return holdHolds(ctx, when)
+  if (when.fact === 'clockDeadline') return clockDeadlineHolds(ctx, when)
+  if (when.fact === 'clocksOpen') return clocksOpenHolds(ctx, when)
   return legacyFactMatches(when, ctx.facts)
 }
 

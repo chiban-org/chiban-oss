@@ -28,7 +28,7 @@ export const XX_SR_RULES: ClockRule[] = [
     startEvent: 'xx.review_opened',
     length: { unit: 'days', value: 30 },
     consequence: {
-      kind: 'none_stated',
+      kind: 'lifecycle_outcome',
       text: 'If the land board does not decide in time and the town has not turned off grants by silence, the site plan is granted by operation of law.',
     },
     extension: { allowed: true, by: 'board_good_cause' },

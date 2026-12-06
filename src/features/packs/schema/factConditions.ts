@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { BoardKindSchema } from './boards'
+import { STATE_CATEGORIES } from './stateCategories'
 
 export const DECISION_OUTCOMES = [
   'approved',
@@ -36,7 +37,26 @@ const LegacyFactConditionSchema = z.union([
 ])
 export type LegacyFactCondition = z.infer<typeof LegacyFactConditionSchema>
 
-export const RUNNER_FACTS = ['event', 'clock', 'eventDate', 'switch'] as const
+export const RUNNER_FACTS = [
+  'event',
+  'clock',
+  'eventDate',
+  'switch',
+  'linked',
+  'hold',
+  'clockDeadline',
+  'clocksOpen',
+] as const
+
+export const LinkedMatchSchema = z.object({
+  direction: z.enum(['incoming', 'outgoing']).optional(),
+  open: z.boolean().optional(),
+  targetsTransition: z.array(z.string().min(1)).min(1).optional(),
+  inCategory: z.array(z.enum(STATE_CATEGORIES)).min(1).optional(),
+  inState: z.array(z.string().min(1)).min(1).optional(),
+  event: z.string().min(1).optional(),
+})
+export type LinkedMatch = z.infer<typeof LinkedMatchSchema>
 
 export type FactCondition =
   | LegacyFactCondition
@@ -45,6 +65,16 @@ export type FactCondition =
   | { fact: 'eventDate'; event: string; onOrBefore: { daysBeforeTransition: number } }
   | { fact: 'switch'; key: string; is: boolean }
   | { fact: 'atLeast'; n: number; of: FactCondition[] }
+  | {
+      fact: 'linked'
+      link: string
+      quantifier: 'any' | 'all' | 'none' | 'count'
+      match: LinkedMatch
+      count?: { gte?: number; lte?: number }
+    }
+  | { fact: 'hold'; kind: string; active: boolean }
+  | { fact: 'clockDeadline'; clock: string; passed: boolean }
+  | { fact: 'clocksOpen'; is: boolean }
 
 export const FactConditionSchema: z.ZodType<FactCondition> = z.union([
   LegacyFactConditionSchema,
@@ -60,6 +90,18 @@ export const FactConditionSchema: z.ZodType<FactCondition> = z.union([
     onOrBefore: z.object({ daysBeforeTransition: z.number().int().min(0) }),
   }),
   z.object({ fact: z.literal('switch'), key: z.string().min(1), is: z.boolean() }),
+  z.object({
+    fact: z.literal('linked'),
+    link: z.string().min(1),
+    quantifier: z.enum(['any', 'all', 'none', 'count']),
+    match: LinkedMatchSchema,
+    count: z
+      .object({ gte: z.number().int().min(0).optional(), lte: z.number().int().min(0).optional() })
+      .optional(),
+  }),
+  z.object({ fact: z.literal('hold'), kind: z.string().min(1), active: z.boolean() }),
+  z.object({ fact: z.literal('clockDeadline'), clock: z.string().min(1), passed: z.boolean() }),
+  z.object({ fact: z.literal('clocksOpen'), is: z.boolean() }),
   z
     .object({
       fact: z.literal('atLeast'),

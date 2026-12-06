@@ -1,5 +1,6 @@
 import { BODY_VOTE, COURT_RULING, INSPECTION_RESULT } from './decisionSteps'
 import type { StepTypeKey } from './params'
+import { RECORD_LAPSE } from './recordLapse'
 import { HEARING, NOTICE, PAYMENT, SERVICE, TRANSMITTAL } from './recordSteps'
 import { COMPLETENESS, REVIEW_REQUEST, STAFF_ACTION } from './staffSteps'
 import type { StepTypeDef } from './types'
@@ -16,4 +17,5 @@ export const STEP_TYPES: Record<StepTypeKey, StepTypeDef> = {
   court_ruling: COURT_RULING,
   review_request: REVIEW_REQUEST,
   inspection_result: INSPECTION_RESULT,
+  record_lapse: RECORD_LAPSE,
 }

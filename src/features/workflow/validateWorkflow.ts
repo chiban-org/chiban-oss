@@ -9,22 +9,25 @@ export interface WorkflowIssue {
     | 'duplicate_substep'
     | 'missing_required_substep'
     | 'direct_issue_not_allowed'
-  state?: CoreState
+  state?: string
   key?: string
 }
 
 export function validateWorkflow(
   workflow: ApplicationTypeBody['workflow'],
   classification: Pick<ProceedingClassification, 'requiredSubsteps' | 'directIssueAllowed'>,
+  lifecycleStates: readonly string[] = [],
 ): WorkflowIssue[] {
   const issues: WorkflowIssue[] = []
   const seen = new Set<string>()
   for (const { state, key } of workflow.substeps) {
-    if (!(CORE_STATES as readonly string[]).includes(state)) {
+    const core = (CORE_STATES as readonly string[]).includes(state)
+    if (!core && !lifecycleStates.includes(state)) {
       issues.push({ code: 'unknown_state', state, key })
       continue
     }
-    if (TERMINAL_STATES.includes(state)) issues.push({ code: 'terminal_state_substep', state, key })
+    if (core && TERMINAL_STATES.includes(state as CoreState))
+      issues.push({ code: 'terminal_state_substep', state, key })
     const id = `${state}:${key}`
     if (seen.has(id)) issues.push({ code: 'duplicate_substep', state, key })
     seen.add(id)

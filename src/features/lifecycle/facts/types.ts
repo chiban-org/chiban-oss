@@ -1,4 +1,5 @@
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
 
 export const FACT_CLOCK_STATUSES = [
@@ -23,6 +24,20 @@ export interface FactClock {
   currentDue: CivilDate
 }
 
+export interface FactLink {
+  kind: string
+  direction: 'incoming' | 'outgoing'
+  endedOn: CivilDate | null
+  targetTransition: string | null
+  otherState: string | null
+  otherCategory: StateCategory | null
+  otherEvents: readonly string[]
+}
+
+export interface FactHold {
+  kind: string
+}
+
 export interface FactContext {
   facts: ProjectFacts
   events: readonly FactEvent[]
@@ -30,4 +45,6 @@ export interface FactContext {
   switches: Readonly<Record<string, boolean>>
   today: CivilDate | null
   moveOn: CivilDate | null
+  links: readonly FactLink[]
+  holds: readonly FactHold[]
 }

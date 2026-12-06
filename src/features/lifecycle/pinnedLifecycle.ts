@@ -21,6 +21,10 @@ export function lifecycleForClassification(
   )
 }
 
+export function lifecycleStateKeys(pack: LifecyclePack, classificationKey: string): string[] {
+  return (lifecycleForClassification(pack, classificationKey)?.states ?? []).map((s) => s.key)
+}
+
 export function pinnedLifecycle(
   pack: Pick<PackManifestData, 'lifecycles'>,
   key: string,

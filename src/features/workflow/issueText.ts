@@ -3,7 +3,9 @@ import type { WorkflowIssue } from '@/features/workflow/validateWorkflow'
 import { words } from '@/lib/words'
 
 function stateName(issue: WorkflowIssue): string {
-  return issue.state === undefined ? 'That state' : STATE_LABELS[issue.state]
+  return issue.state === undefined
+    ? 'That state'
+    : ((STATE_LABELS as Record<string, string>)[issue.state] ?? words(issue.state))
 }
 
 function stepName(issue: WorkflowIssue): string {

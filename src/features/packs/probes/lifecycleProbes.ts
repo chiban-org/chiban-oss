@@ -1,9 +1,11 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
+import { anchoredStartDate, clockLetterLine } from '@/features/lifecycle/clockAnchor'
 import { lifecycleForClassification } from '@/features/lifecycle/pinnedLifecycle'
 import { satisfiedOn } from '@/features/lifecycle/runner/satisfiers'
 import type { ClockRule, ProceedingClassification } from '@/features/packs/schema'
 import { XX_LIFECYCLE, XX_SITE_REVIEW } from '@/test/packs/xx/lifecycle'
 import { XX_SR_RULES } from '@/test/packs/xx/lifecycleRules'
+import type { CivilDate } from '@/types/civilDate'
 import { PROBE_CONTEXT } from './factProbes'
 import { type FieldProbe, probe } from './probe'
 
@@ -22,6 +24,14 @@ function satisfierProbe(base: ClockRule['satisfiedBy'], changed: ClockRule['sati
   })
 }
 
+function letterProbe(which: 'open' | 'lapsed') {
+  return probe<ClockRule>({
+    base: () => ({ ...decisionClock(), letterText: { [which]: 'Due {due}.' } }),
+    mutate: (r) => ({ ...r, letterText: { [which]: 'Due on {due}.' } }),
+    observe: (r) => clockLetterLine(r, which, '2027-03-16'),
+  })
+}
+
 export function lifecycleProbes(): Record<string, FieldProbe> {
   return {
     'clock.satisfiedBy': satisfierProbe(['decided'], ['issued']),
@@ -29,6 +39,13 @@ export function lifecycleProbes(): Record<string, FieldProbe> {
       { allOf: ['decided', 'xx.review_opened'] },
       { allOf: ['decided', 'issued'] },
     ),
+    'clock.anchorEvent': probe<ClockRule>({
+      base: () => ({ ...decisionClock(), anchorEvent: 'xx.review_opened' }),
+      mutate: (r) => ({ ...r, anchorEvent: 'decided' }),
+      observe: (r) => anchoredStartDate(r, PROBE_CONTEXT.events, '2027-01-01' as CivilDate),
+    }),
+    'clock.letterText.open': letterProbe('open'),
+    'clock.letterText.lapsed': letterProbe('lapsed'),
     'classification.lifecycleKey': probe<ProceedingClassification>({
       base: () => XX_SITE_REVIEW,
       mutate: ({ lifecycleKey: _removed, ...rest }) => rest,

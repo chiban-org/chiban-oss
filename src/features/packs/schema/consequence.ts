@@ -28,6 +28,7 @@ const text = z.string().min(1)
 
 export const ConsequenceSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.enum(STATED_CONSEQUENCE_KINDS), text }),
+  z.object({ kind: z.literal('lifecycle_outcome'), text }),
   z.object({
     kind: z.literal('by_operation_of_law'),
     text,

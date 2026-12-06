@@ -36,9 +36,10 @@ const ApplicationTypeBodyShape = z.object({
     reviewRequired: z.boolean().optional(),
     substeps: z.array(
       z.object({
-        state: z.enum(CORE_STATES),
+        state: z.string().min(1),
         key: z.string().min(1, STEP_NAME_REQUIRED),
         label: z.string().min(1, STEP_NAME_REQUIRED),
+        onEntry: z.literal(true).optional(),
       }),
     ),
     closesOn: z.enum([

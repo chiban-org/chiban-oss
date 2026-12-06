@@ -96,7 +96,7 @@ export function WorkflowSummary({
         <ul className="m-0 grid gap-1 pl-5 text-sm">
           {states.map((state) => (
             <li key={state}>
-              {`${STATE_LABELS[state]}: ${substeps
+              {`${(STATE_LABELS as Record<string, string>)[state] ?? state}: ${substeps
                 .filter((s) => s.state === state)
                 .map((s) => s.label)
                 .join(', ')}`}

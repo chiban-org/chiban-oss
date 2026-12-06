@@ -47,11 +47,13 @@ describe('record and staff step types', () => {
     expect(REVIEW_REQUEST.refs(request)).toEqual({
       documentIds: [DOC_ID],
       hearingIds: [],
+      legislativeHearingIds: [],
       noticeSetIds: [],
     })
     expect(HEARING.refs({ hearing_id: HEARING_ID, held_on: '2027-02-01' })).toEqual({
       documentIds: [],
       hearingIds: [HEARING_ID],
+      legislativeHearingIds: [],
       noticeSetIds: [],
     })
     const transmittal = TRANSMITTAL.payloadSchema({ type: 'transmittal' })

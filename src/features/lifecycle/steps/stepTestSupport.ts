@@ -5,7 +5,19 @@ import type { StepTypeDef } from './types'
 export const FULL_PARAMS: Record<StepTypeKey, StepAction> = {
   staff_action: { type: 'staff_action', outcomes: ['grant'] },
   completeness: { type: 'completeness' },
-  body_vote: { type: 'body_vote', outcomes: ['grant', 'deny'], findings: true, conditions: true },
+  body_vote: {
+    type: 'body_vote',
+    outcomes: ['grant', 'deny'],
+    findings: true,
+    conditions: true,
+    venue: 'held_hearing',
+    bodySize: true,
+    basis: {
+      choices: [{ value: 'own_hearing', label: 'Own hearing' }],
+      heldHearingChoice: 'own_hearing',
+    },
+    overrideAgainst: ['recommend'],
+  },
   hearing: { type: 'hearing' },
   notice: { type: 'notice' },
   transmittal: { type: 'transmittal' },
@@ -14,6 +26,7 @@ export const FULL_PARAMS: Record<StepTypeKey, StepAction> = {
   court_ruling: { type: 'court_ruling', outcomes: ['upheld', 'reversed'] },
   review_request: { type: 'review_request' },
   inspection_result: { type: 'inspection_result', outcomes: ['passed', 'failed'] },
+  record_lapse: { type: 'record_lapse', clocks: ['xx.clock'] },
 }
 
 export function payloadKeysOf(def: StepTypeDef, params: StepAction): string[] {

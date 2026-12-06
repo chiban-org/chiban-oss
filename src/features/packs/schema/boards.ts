@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { RecipientRoleSchema } from '@/features/abutters/roles'
-import { CORE_STATES } from '@/features/applications/states'
 import { LAND_USE_RESTRICTIONS } from './followUps'
 import { LocalOptionConditionSchema } from './localOptions'
 
@@ -30,7 +29,7 @@ export const ProceedingClassificationSchema = z.object({
   counterHonoursLicenseExemption: z.boolean().optional(),
   abutters: AbuttersSpecSchema.nullable(),
   noticeRequirementKeys: z.array(z.string().min(1)),
-  requiredSubsteps: z.array(z.object({ state: z.enum(CORE_STATES), key: z.string().min(1) })),
+  requiredSubsteps: z.array(z.object({ state: z.string().min(1), key: z.string().min(1) })),
   directIssueAllowed: z.boolean(),
   hearing: z.enum(['required', 'optional']).default('required'),
   recordingRequired: z.boolean().default(false),

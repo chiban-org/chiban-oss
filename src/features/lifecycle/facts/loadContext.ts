@@ -41,5 +41,7 @@ export async function loadFactContext(
     switches: switchDefaults(pack.switches),
     today: await townToday(tx, now, signal),
     moveOn: null,
+    links: [],
+    holds: [],
   }
 }

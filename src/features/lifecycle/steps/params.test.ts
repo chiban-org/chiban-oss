@@ -63,6 +63,14 @@ describe('step params', () => {
       'votes_recused',
       'findings',
       'conditions',
+      'hearing_id',
+      'meeting_id',
+      'body_size',
+      'basis',
+      'legislative_hearing_id',
+      'vote_override',
+      'vote_tie_adoption',
+      'vote_late',
     ])
     expect(STEP_PARAMS.completeness.safeParse({ type: 'completeness' }).success).toBe(true)
   })

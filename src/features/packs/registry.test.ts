@@ -57,7 +57,7 @@ describe('pack registry', () => {
       expect(activePack()).toBe(XX_PACK)
       expect(loadPack().id).toBe('xx')
       expect(loadPack().rules.map((r) => r.key)).toContain('xx.bp.decision')
-      expect(packInfo()).toMatchObject({ id: 'xx', version: '0.13.0' })
+      expect(packInfo()).toMatchObject({ id: 'xx', version: '0.14.0' })
       expect(activePack().counting.dayCounting.citation).toBe('Vellmora Calendar Act 2')
       expect(packHolidayCalendar().holidayName('2027-03-03' as CivilDate)).toBe('Founding Day')
     })

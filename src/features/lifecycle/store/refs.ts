@@ -1,6 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
-import { documents, hearings, noticeSets } from '@/db/schema'
+import { documents, hearings, legislativeHearings, noticeSets } from '@/db/schema'
 import { evidenceOf } from '@/features/documents/evidence'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { StepRefs } from '@/features/lifecycle/steps/types'
@@ -10,7 +10,12 @@ async function countOf(rows: Promise<{ id: string }[]>): Promise<number> {
 }
 
 export async function refsBelongTo(db: DbOrTx, ref: CaseRef, refs: StepRefs): Promise<boolean> {
-  if (refs.documentIds.length + refs.hearingIds.length + refs.noticeSetIds.length === 0) {
+  const total =
+    refs.documentIds.length +
+    refs.hearingIds.length +
+    refs.noticeSetIds.length +
+    refs.legislativeHearingIds.length
+  if (total === 0) {
     return true
   }
   if (ref.kind !== 'application') return false
@@ -18,6 +23,7 @@ export async function refsBelongTo(db: DbOrTx, ref: CaseRef, refs: StepRefs): Pr
   const documentIds = unique(refs.documentIds)
   const hearingIds = unique(refs.hearingIds)
   const noticeSetIds = unique(refs.noticeSetIds)
+  const legislativeIds = unique(refs.legislativeHearingIds)
   const found = {
     documents:
       documentIds.length === 0
@@ -37,6 +43,20 @@ export async function refsBelongTo(db: DbOrTx, ref: CaseRef, refs: StepRefs): Pr
               .from(hearings)
               .where(and(inArray(hearings.id, hearingIds), eq(hearings.applicationId, ref.id))),
           ),
+    legislative:
+      legislativeIds.length === 0
+        ? 0
+        : await countOf(
+            db
+              .select({ id: legislativeHearings.id })
+              .from(legislativeHearings)
+              .where(
+                and(
+                  inArray(legislativeHearings.id, legislativeIds),
+                  eq(legislativeHearings.applicationId, ref.id),
+                ),
+              ),
+          ),
     noticeSets:
       noticeSetIds.length === 0
         ? 0
@@ -52,6 +72,7 @@ export async function refsBelongTo(db: DbOrTx, ref: CaseRef, refs: StepRefs): Pr
   return (
     found.documents === documentIds.length &&
     found.hearings === hearingIds.length &&
-    found.noticeSets === noticeSetIds.length
+    found.noticeSets === noticeSetIds.length &&
+    found.legislative === legislativeIds.length
   )
 }

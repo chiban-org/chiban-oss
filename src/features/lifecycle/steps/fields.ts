@@ -8,7 +8,12 @@ export const civilDateField = civilDateSchema
 export const countSchema = z.number().int().min(0)
 export const noteSchema = z.string().trim().min(1)
 
-export const NO_REFS: StepRefs = { documentIds: [], hearingIds: [], noticeSetIds: [] }
+export const NO_REFS: StepRefs = {
+  documentIds: [],
+  hearingIds: [],
+  noticeSetIds: [],
+  legislativeHearingIds: [],
+}
 
 export function outcomeLabel(key: string): string {
   const spaced = key.replaceAll('_', ' ')

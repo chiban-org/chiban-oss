@@ -9,6 +9,7 @@ import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { getVersion } from '@/features/config/store'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import { evaluateGates } from '@/features/gates/evaluateGates'
+import { lifecycleStateKeys } from '@/features/lifecycle/pinnedLifecycle'
 import { optionSnapshotOf } from '@/features/localOptions/snapshot'
 import { NOTICE_CHANNEL_LABELS } from '@/features/notices/channels'
 import { planRequirement } from '@/features/notices/requirementPlan'
@@ -176,7 +177,14 @@ async function buildPreview(
   const classification = loadPack().classifications.find((c) => c.key === body.classification)
   return {
     steps,
-    issues: classification === undefined ? [] : validateWorkflow(body.workflow, classification),
+    issues:
+      classification === undefined
+        ? []
+        : validateWorkflow(
+            body.workflow,
+            classification,
+            lifecycleStateKeys(loadPack(), classification.key),
+          ),
   }
 }
 

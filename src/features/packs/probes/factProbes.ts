@@ -8,17 +8,33 @@ import { type FieldProbe, probe } from './probe'
 
 const d = (s: string) => s as CivilDate
 
+const RELATED = 'xx.related'
+const REVIEW_OPENED = 'xx.review_opened'
+
 export const PROBE_CONTEXT: FactContext = {
   ...factContextOf({ classification: 'residential', dwellingUnits: 3, afterTheFact: false }),
   events: [
-    { key: 'xx.review_opened', seq: 4, effectiveOn: d('2027-01-10') },
+    { key: REVIEW_OPENED, seq: 4, effectiveOn: d('2027-01-10') },
     { key: 'decided', seq: 7, effectiveOn: d('2027-02-10') },
   ],
   clocks: [
     { ruleKey: 'xx.sr.decision', status: 'met', currentDue: d('2027-02-15') },
     { ruleKey: 'xx.sr.decision', status: 'running', currentDue: d('2027-03-31') },
     { ruleKey: 'xx.sr.court_window', status: 'running', currentDue: d('2027-03-16') },
+    { ruleKey: 'xx.sr.record_grant', status: 'lapsed', currentDue: d('2027-01-05') },
   ],
+  links: [
+    {
+      kind: RELATED,
+      direction: 'incoming',
+      endedOn: null,
+      targetTransition: 'decide',
+      otherState: 'filed',
+      otherCategory: 'open',
+      otherEvents: [REVIEW_OPENED],
+    },
+  ],
+  holds: [{ kind: 'xx.stay' }],
   switches: { 'xx.silence_grants': true },
   today: d('2027-03-20'),
   moveOn: d('2027-01-15'),
@@ -87,12 +103,12 @@ interface FactProbeCase {
   change(fact: FactCondition): FactCondition
 }
 
-const OPENED: FactCondition = { fact: 'event', event: 'xx.review_opened', occurred: true }
+const OPENED: FactCondition = { fact: 'event', event: REVIEW_OPENED, occurred: true }
 const NEVER: FactCondition = { fact: 'event', event: 'xx.never', occurred: true }
 const RUNNING: FactCondition = { fact: 'clock', clock: 'xx.sr.decision', status: 'running' }
 const TIMING: FactCondition = {
   fact: 'eventDate',
-  event: 'xx.review_opened',
+  event: REVIEW_OPENED,
   onOrBefore: { daysBeforeTransition: 5 },
 }
 const AT_LEAST: FactCondition = { fact: 'atLeast', n: 1, of: [OPENED, NEVER] }
@@ -104,7 +120,67 @@ function mapped<K extends FactCondition['fact']>(
   return (fact) => (fact.fact === kind ? change(fact as Extract<FactCondition, { fact: K }>) : fact)
 }
 
+type Linked = Extract<FactCondition, { fact: 'linked' }>
+
+const LINKED: Linked = {
+  fact: 'linked',
+  link: RELATED,
+  quantifier: 'any',
+  match: {
+    direction: 'incoming',
+    open: true,
+    targetsTransition: ['decide'],
+    inCategory: ['open'],
+    inState: ['filed'],
+    event: REVIEW_OPENED,
+  },
+}
+const COUNTED: Linked = { ...LINKED, quantifier: 'count', count: { gte: 1, lte: 1 } }
+const HELD: FactCondition = { fact: 'hold', kind: 'xx.stay', active: true }
+const PASSED: FactCondition = { fact: 'clockDeadline', clock: 'xx.sr.record_grant', passed: true }
+
+function linked(change: (f: Linked) => Linked): (fact: FactCondition) => FactCondition {
+  return mapped('linked', change)
+}
+
+function linkedCase(path: string, base: Linked, change: (f: Linked) => Linked): FactProbeCase {
+  return { path, base, change: linked(change) }
+}
+
+const RUNNER_CASES: FactProbeCase[] = [
+  linkedCase('link', LINKED, (f) => ({ ...f, link: 'xx.other' })),
+  linkedCase('quantifier', LINKED, (f) => ({ ...f, quantifier: 'none' })),
+  linkedCase('match.direction', LINKED, (f) => ({
+    ...f,
+    match: { ...f.match, direction: 'outgoing' },
+  })),
+  linkedCase('match.open', LINKED, (f) => ({ ...f, match: { ...f.match, open: false } })),
+  linkedCase('match.targetsTransition', LINKED, (f) => ({
+    ...f,
+    match: { ...f.match, targetsTransition: ['xx.nowhere'] },
+  })),
+  linkedCase('match.inCategory', LINKED, (f) => ({
+    ...f,
+    match: { ...f.match, inCategory: ['closed_other'] },
+  })),
+  linkedCase('match.inState', LINKED, (f) => ({
+    ...f,
+    match: { ...f.match, inState: ['nowhere'] },
+  })),
+  linkedCase('match.event', LINKED, (f) => ({ ...f, match: { ...f.match, event: 'xx.never' } })),
+  linkedCase('count.gte', COUNTED, (f) => ({ ...f, count: { gte: 2, lte: 1 } })),
+  linkedCase('count.lte', COUNTED, (f) => ({ ...f, count: { gte: 1, lte: 0 } })),
+  { path: 'kind', base: HELD, change: mapped('hold', (f) => ({ ...f, kind: 'xx.never' })) },
+  { path: 'active', base: HELD, change: mapped('hold', (f) => ({ ...f, active: false })) },
+  {
+    path: 'passed',
+    base: PASSED,
+    change: mapped('clockDeadline', (f) => ({ ...f, passed: false })),
+  },
+]
+
 const CASES: FactProbeCase[] = [
+  ...RUNNER_CASES,
   { path: 'event', base: OPENED, change: mapped('event', (f) => ({ ...f, event: 'xx.never' })) },
   {
     path: 'occurred',

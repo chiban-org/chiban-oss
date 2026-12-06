@@ -4,19 +4,9 @@ import { EFFECT_KEYS } from '@/features/lifecycle/effects/params'
 import { STEP_TYPE_KEYS } from '@/features/lifecycle/steps/params'
 import { OnlyWhenSchema } from './factConditions'
 import { EventKeySchema } from './startEvents'
+import { STATE_CATEGORIES } from './stateCategories'
 
-export const STATE_CATEGORIES = [
-  'intake',
-  'open',
-  'decided',
-  'active',
-  'closed_approved',
-  'closed_denied',
-  'closed_other',
-] as const
-export type StateCategory = (typeof STATE_CATEGORIES)[number]
-
-export const TERMINAL_CATEGORIES = ['closed_approved', 'closed_denied', 'closed_other'] as const
+export { STATE_CATEGORIES, type StateCategory, TERMINAL_CATEGORIES } from './stateCategories'
 
 export const RESERVED_ACTORS = [
   'operation_of_law',
@@ -46,6 +36,7 @@ export const LifecycleStateSchema = z.object({
   terminal: z.literal(true).optional(),
   optional: z.object({ bypass: z.string().min(1) }).optional(),
   authority: z.string().min(1).optional(),
+  portalLabel: z.string().min(1).optional(),
 })
 export type LifecycleState = z.infer<typeof LifecycleStateSchema>
 
@@ -53,13 +44,21 @@ export const OperationOfLawSpecSchema = z.object({
   clock: z.string().min(1),
   trigger: z.enum(['on_elapse', 'on_request_after_elapse', 'on_finality']),
   select: z
-    .array(z.object({ when: OnlyWhenSchema, outcome: z.string().min(1).nullable() }))
+    .array(
+      z.object({
+        when: OnlyWhenSchema,
+        outcome: z.string().min(1).nullable(),
+        text: z.string().min(1).optional(),
+      }),
+    )
     .min(1)
     .optional(),
   effectiveOn: z.enum(['original_due', 'adjusted_due', 'fired_on', 'request_on', 'clock_start']),
   precondition: OnlyWhenSchema.optional(),
 })
 export type OperationOfLawSpec = z.infer<typeof OperationOfLawSpecSchema>
+
+const OutcomeTextSchema = z.record(z.string(), z.string().min(1))
 
 export const LifecycleTransitionSchema = z.object({
   key: z.string().regex(LOCAL_KEY),
@@ -74,6 +73,10 @@ export const LifecycleTransitionSchema = z.object({
   effects: z.array(z.looseObject({ type: z.enum(EFFECT_KEYS) })).optional(),
   requiresSwitch: z.string().min(1).optional(),
   reopens: z.literal(true).optional(),
+  lateEntry: z.literal(true).optional(),
+  outcomeLabels: OutcomeTextSchema.optional(),
+  letterText: OutcomeTextSchema.optional(),
+  publicText: OutcomeTextSchema.optional(),
   operationOfLaw: OperationOfLawSpecSchema.optional(),
   citation: CitationShape.optional(),
 })
@@ -112,3 +115,21 @@ export const PackSwitchSchema = z.object({
   default: z.boolean(),
 })
 export type PackSwitch = z.infer<typeof PackSwitchSchema>
+
+export const HoldKindSchema = z.object({
+  key: z.string().min(1),
+  label: z.string().min(1),
+  pausesClocks: z.array(z.string().min(1)).optional(),
+  blocksMoves: z.array(z.string().min(1)).optional(),
+})
+export type HoldKind = z.infer<typeof HoldKindSchema>
+
+export const LinkKindSchema = z.object({
+  key: z.string().min(1),
+  label: z.string().min(1),
+  from: z.string().min(1),
+  to: z.string().min(1),
+  targetsMove: z.literal(true).optional(),
+  mayReopen: z.literal(true).optional(),
+})
+export type LinkKind = z.infer<typeof LinkKindSchema>

@@ -23,10 +23,14 @@ import {
 } from './enforcement'
 import { followUpIssues } from './followUpIssues'
 import {
+  type HoldKind,
+  HoldKindSchema,
   type Lifecycle,
   type LifecycleRole,
   LifecycleRoleSchema,
   LifecycleSchema,
+  type LinkKind,
+  LinkKindSchema,
   type PackEvent,
   PackEventSchema,
   type PackSwitch,
@@ -210,6 +214,8 @@ export const PackManifestSchema = z
     lifecycleRoles: z.array(LifecycleRoleSchema).optional(),
     events: z.array(PackEventSchema).optional(),
     switches: z.array(PackSwitchSchema).optional(),
+    holdKinds: z.array(HoldKindSchema).optional(),
+    linkKinds: z.array(LinkKindSchema).optional(),
   })
   .superRefine((m, ctx) => {
     const keys = new Set(m.rules.map((r) => r.key))
@@ -274,4 +280,6 @@ export interface PackManifest {
   lifecycleRoles?: LifecycleRole[]
   events?: PackEvent[]
   switches?: PackSwitch[]
+  holdKinds?: HoldKind[]
+  linkKinds?: LinkKind[]
 }

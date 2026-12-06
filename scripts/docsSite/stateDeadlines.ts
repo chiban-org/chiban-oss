@@ -95,6 +95,17 @@ function localOptionText(fact: Extract<FactCondition, { fact: 'localOption' }>):
   return `the town's choice of ${option.label.toLowerCase()} is ${listInWords(labels, 'or')}`
 }
 
+function runnerFactText(
+  fact: Extract<FactCondition, { fact: 'linked' | 'hold' | 'clockDeadline' | 'clocksOpen' }>,
+): string {
+  if (fact.fact === 'linked') return `${fact.quantifier} linked ${fact.link} cases match`
+  if (fact.fact === 'hold') return `a ${fact.kind} hold is ${fact.active ? '' : 'not '}active`
+  if (fact.fact === 'clockDeadline') {
+    return `the ${fact.clock} deadline has ${fact.passed ? '' : 'not '}passed`
+  }
+  return fact.is ? 'a deadline is open' : 'no deadline is open'
+}
+
 function factText(fact: FactCondition): string {
   switch (fact.fact) {
     case 'classification':
@@ -129,6 +140,11 @@ function factText(fact: FactCondition): string {
       return `the town has turned ${fact.is ? 'on' : 'off'} ${fact.key}`
     case 'atLeast':
       return `at least ${fact.n} of these hold: ${listInWords(fact.of.map(factText), 'and')}`
+    case 'linked':
+    case 'hold':
+    case 'clockDeadline':
+    case 'clocksOpen':
+      return runnerFactText(fact)
   }
 }
 

@@ -87,6 +87,10 @@ export const ClockRuleSchema = z
     clockType: z.enum(['action_due', 'filing_window', 'notice_lead', 'exercise_by']),
     whose: z.enum(['official', 'board', 'applicant', 'third_party']),
     startEvent: StartEventSchema,
+    anchorEvent: EventKeySchema.optional(),
+    letterText: z
+      .object({ open: z.string().min(1).optional(), lapsed: z.string().min(1).optional() })
+      .optional(),
     length: LengthSchema,
     direction: z.enum(['after', 'before']),
     consequence: ConsequenceSchema,

@@ -1,5 +1,4 @@
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
-import type { CoreState } from '@/features/applications/states'
 import type { CivilDate } from '@/types/civilDate'
 import type { CitableProvisionKind } from './enforcement'
 import type { LocalOptionValues } from './localOptions'
@@ -57,7 +56,7 @@ export interface ScenarioDecisionFacts {
 export interface ScenarioRunOutCase {
   readonly label: string
   readonly typeKey: string
-  readonly state: CoreState
+  readonly state: string
   readonly event: StartEvent
   readonly startOn: CivilDate
   readonly determinations: readonly ScenarioDetermination[]

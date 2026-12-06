@@ -13,6 +13,14 @@ import {
 } from './fields'
 import { STEP_PARAMS, type StepAction, stepOutcomes } from './params'
 import type { StepTypeDef } from './types'
+import {
+  basisShape,
+  bodySizeShape,
+  derivedShape,
+  extraShape,
+  venueShape,
+  voteExtraFields,
+} from './voteShapes'
 
 function outcomeEnum(params: StepAction) {
   return z.enum((stepOutcomes(params) ?? []) as [string, ...string[]])
@@ -35,6 +43,11 @@ export const BODY_VOTE: StepTypeDef = {
       votes_recused: countSchema,
       ...(params.findings === true ? { findings: noteSchema } : {}),
       ...(params.conditions === true ? { conditions: noteSchema.optional() } : {}),
+      ...venueShape(params),
+      ...bodySizeShape(params),
+      ...basisShape(params),
+      ...derivedShape(params),
+      ...extraShape(params),
     }),
   outcomes: stepOutcomes,
   capability: 'board.record',
@@ -48,9 +61,15 @@ export const BODY_VOTE: StepTypeDef = {
     countField('votes_recused', 'Recusals'),
     ...(params.findings === true ? [longText('findings', 'Findings', true)] : []),
     ...(params.conditions === true ? [longText('conditions', 'Conditions', false)] : []),
+    ...voteExtraFields(params),
   ],
   dateKey: 'voted_on',
-  refs: () => NO_REFS,
+  refs: (payload) => ({
+    ...NO_REFS,
+    hearingIds: typeof payload.hearing_id === 'string' ? [payload.hearing_id] : [],
+    legislativeHearingIds:
+      typeof payload.legislative_hearing_id === 'string' ? [payload.legislative_hearing_id] : [],
+  }),
 }
 
 export const COURT_RULING: StepTypeDef = {
