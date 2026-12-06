@@ -26,10 +26,10 @@ afterEach(async () => {
 })
 
 describe('a runner case on the readers the suite drivers call', () => {
-  it('renders the staff view without core moves', async () => {
+  it('renders the staff view with the core-keyed targets of its available moves', async () => {
     const view = await getStaffApplicationView(handle.db, world.staff, ref.id, NOW, signal)
     expect(view).toMatchObject({
-      nextTransitions: [],
+      nextTransitions: ['withdrawn'],
       stateKey: 'open',
       status: { label: 'Open', category: 'open' },
     })

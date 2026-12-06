@@ -16,6 +16,7 @@ const MOVES = [
   ['suspend', 'issued', 'suspended'],
   ['resume', 'suspended', 'issued'],
   ['expire', 'granted', 'expired'],
+  ['close', 'issued', 'closed'],
 ] as const
 
 const CORE_KEYED_PACK = xxPackWith({
