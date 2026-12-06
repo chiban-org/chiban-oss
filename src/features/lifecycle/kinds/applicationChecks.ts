@@ -24,7 +24,7 @@ const BOARD_RECORDED: readonly MovePurpose[] = [
 ]
 const MANAGED: readonly MovePurpose[] = ['withdraw', 'notify_incomplete']
 const GATE_SKIPPING: readonly MovePurpose[] = ['resume', 'suspend']
-const HOLD_PURPOSES: readonly MovePurpose[] = ['suspend', 'close', 'revoke']
+const HOLD_PURPOSES: readonly MovePurpose[] = ['suspend', 'resume', 'close', 'revoke']
 
 type Recorder = Actor
 
@@ -45,7 +45,7 @@ async function staffMay(
     hasCapability(tx, actor.userId, capability, signal)
   if (input.cutover === true) return await hasCapability(tx, actor.userId, 'cutover.import', signal)
   const underHold = input.holdId !== undefined && HOLD_PURPOSES.includes(purpose)
-  if (underHold && (await can('enforcement.manage'))) return true
+  if (underHold) return await can('enforcement.manage')
   if (BOARD_RECORDED.includes(purpose)) return await can('board.record')
   if (MANAGED.includes(purpose)) return await can('application.manage')
   switch (purpose) {
