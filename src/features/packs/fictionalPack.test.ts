@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { isApplicationClassification } from '@/features/applications/applicationTypeSchema'
-import { gateAnchor } from '@/features/applications/nextStep'
+import { gateAnchor } from '@/features/applications/gateAnchor'
 import { stateLabel } from '@/features/applications/stateLabel'
 import { regionalGateDefinitions } from '@/features/boards/regionalGate'
 import { codeEditionApplies } from '@/features/building/codeEditionApplies'

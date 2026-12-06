@@ -1,5 +1,5 @@
 import { RequirementItem, RequirementsPanel } from '@/components/layout/WorkPlan'
-import type { Requirement, WorkPlan } from '@/features/applications/workPlanTypes'
+import type { Requirement, WorkPlan } from '@/features/applications/plan/planTypes'
 import { GateControls } from './gateControls'
 import { actionSummary, PlanActionForm, type PlanFormInput } from './planActionForm'
 
@@ -55,7 +55,7 @@ function PlanRequirement({
 
 export function RequirementsList({ plan, input }: { plan: WorkPlan; input: PlanFormInput }) {
   const groups = plan.groups.map((group) => ({
-    key: group.transitionKey ?? group.to ?? group.title,
+    key: group.transitionKey ?? group.title,
     title: group.title,
     items: group.rows.map((row) => (
       <PlanRequirement

@@ -3,10 +3,15 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { boardMeetingRow, boardVoteRow } from '../boardRequirements'
 import { gateRow, type RowFacts } from '../requirementRows'
-import type { PlanView, WorkPlanExtras } from '../workPlan'
-import type { PlanBoard, Requirement, RequirementGroup } from '../workPlanTypes'
 import { completes } from './moveWords'
 import type { PlanInput } from './planInput'
+import type {
+  PlanBoard,
+  PlanView,
+  Requirement,
+  RequirementGroup,
+  WorkPlanExtras,
+} from './planTypes'
 
 export type PlanContext = {
   view: PlanView

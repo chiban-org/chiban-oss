@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CsrfProvider } from '@/components/CsrfProvider'
-import type { PlanActionKind } from '@/features/applications/workPlanTypes'
+import type { PlanActionKind } from '@/features/applications/plan/planTypes'
 import type { BoardPanelData } from '@/features/boards/panelData'
 import { stageOfKey } from '@/test/stageOfKey'
 

@@ -1,7 +1,7 @@
 import { arrangePanels } from '@/components/layout/splitPanels'
 import { historyPanels, panelPriority } from '@/features/applications/panelPriority'
+import type { PlanActionKind } from '@/features/applications/plan/planTypes'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
-import type { PlanActionKind } from '@/features/applications/workPlanTypes'
 import type { BoardPanelData } from '@/features/boards/panelData'
 import type { StandaloneDeterminations } from '@/features/determinations/standaloneForms'
 import type { FollowUpsPanelData } from '@/features/followUps/panelData'

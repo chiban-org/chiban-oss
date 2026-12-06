@@ -1,6 +1,7 @@
 import type { BoardPanelData } from '@/features/boards/panelData'
 import type { GateResult } from '@/features/gates/evaluateGates'
-import type { CoreState } from './states'
+import type { ClosureFacts } from '../requirementRows'
+import type { StaffApplicationView } from '../staffApplicationView'
 
 export type PlanBoard = Pick<
   BoardPanelData,
@@ -31,8 +32,7 @@ export type PlanAction =
   | { kind: 'take_inspection_request'; reinspect?: string }
   | { kind: 'issue_certificate' }
   | { kind: 'record_license_check' }
-  | { kind: 'move'; to: CoreState; transitionKey?: never }
-  | { kind: 'move'; transitionKey: string; to?: never; ends?: boolean }
+  | { kind: 'move'; transitionKey: string; ends?: boolean }
 
 export type ClosureStage = 'none' | 'open' | 'failed' | 'passed'
 
@@ -51,7 +51,6 @@ export interface Requirement {
 }
 
 export interface RequirementGroup {
-  to: CoreState | null
   transitionKey?: string
   title: string
   rows: Requirement[]
@@ -84,11 +83,10 @@ export interface PlanEnding {
 }
 
 export interface WorkPlan {
-  state: CoreState
+  state: string
   sentence: string
   now: NowStep | null
   groups: RequirementGroup[]
-  terminal: CoreState[]
   endings?: PlanEnding[]
 }
 
@@ -106,7 +104,7 @@ export function hostedActions(plan: WorkPlan): Set<PlanActionKind> {
 export type MoveHost = 'do-this-now' | 'requirements' | 'more-actions'
 
 function moveKeyOf(action: PlanAction | null): string | null {
-  return action?.kind === 'move' && action.transitionKey !== undefined ? action.transitionKey : null
+  return action?.kind === 'move' ? action.transitionKey : null
 }
 
 export function hostedMoves(plan: WorkPlan): Map<string, MoveHost> {
@@ -122,4 +120,29 @@ export function hostedMoves(plan: WorkPlan): Map<string, MoveHost> {
     if (key !== null) hosts.set(key, 'do-this-now')
   }
   return hosts
+}
+
+export type PlanView = Pick<
+  StaffApplicationView,
+  | 'state'
+  | 'isBuildingPermit'
+  | 'classification'
+  | 'completedDate'
+  | 'nextTransitions'
+  | 'allowedMoves'
+  | 'gates'
+  | 'gatesAhead'
+  | 'allowsDirectIssue'
+  | 'clocks'
+  | 'regionalImpact'
+  | 'heldParcel'
+>
+
+export interface WorkPlanExtras {
+  reviewers: number
+  abilities: ReadonlySet<PlanActionKind>
+  responsible: string | null
+  inspection?: InspectionStep | null
+  closure?: ClosureFacts
+  lateAppeal?: string | null
 }

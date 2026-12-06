@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addWarning, hostedActions, type Requirement, type WorkPlan } from './workPlanTypes'
+import { addWarning, hostedActions, type Requirement, type WorkPlan } from './planTypes'
 
 const ROW: Requirement = {
   key: 'abutters.list_issued',
@@ -22,15 +22,14 @@ const PLAN: WorkPlan = {
     actor: 'town',
     note: null,
     action: { kind: 'set_board_meeting' },
-    secondary: [{ kind: 'move', to: 'issued' }],
+    secondary: [{ kind: 'move', transitionKey: 'issue' }],
     warnings: [],
   },
-  groups: [{ to: 'under_review', title: 'Before the hearing', rows: [] }],
-  terminal: ['withdrawn'],
+  groups: [{ title: 'Before the hearing', rows: [] }],
 }
 
 function withRow(row: Requirement): WorkPlan {
-  return { ...PLAN, groups: [{ to: 'under_review', title: 'Before the hearing', rows: [row] }] }
+  return { ...PLAN, groups: [{ title: 'Before the hearing', rows: [row] }] }
 }
 
 describe('extending a work plan', () => {

@@ -2,7 +2,6 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, hearings } from '@/db/schema'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
-import { planWork } from '@/features/applications/workPlan'
 import { boardErrorCopy } from '@/features/boards/errorCopy'
 import { loadBoardPanel } from '@/features/boards/panelData'
 import { loadApplicationHearingsPanel } from '@/features/hearings/applicationPanel'
@@ -20,6 +19,7 @@ import {
 } from '@/test/maineBoardOfAppealsFixtures'
 import { itemsOf } from '@/test/maineSubdivisionFixtures'
 import { issueListWithRecipients } from '@/test/noticeFixtures'
+import { planOfApplication } from '@/test/planFixtures'
 import { ME_PACK } from './index'
 
 const signal = new AbortController().signal
@@ -61,10 +61,14 @@ describe('a filed Board of Appeals application', () => {
     )
     const board = await loadBoardPanel(handle.db, world.staff, applicationId, signal)
     if (view === null) throw new Error('no view')
-    const plan = planWork(view, board, {
-      reviewers: 0,
-      abilities: new Set(['set_board_meeting', 'record_board_vote']),
-      responsible: null,
+    const plan = await planOfApplication(handle.db, world.staff, {
+      view,
+      board: board,
+      extras: {
+        reviewers: 0,
+        abilities: new Set(['set_board_meeting', 'record_board_vote']),
+        responsible: null,
+      },
     })
     const boardRows = plan.groups.flatMap((g) => g.rows).filter((r) => r.key.startsWith('board.'))
     expect(boardRows).toMatchObject([

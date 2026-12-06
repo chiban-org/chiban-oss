@@ -1,4 +1,4 @@
-import type { InspectionStep } from '@/features/applications/workPlanTypes'
+import type { InspectionStep } from '@/features/applications/plan/planTypes'
 import type { InspectionHistoryRow } from '@/features/inspections/history'
 import { type InspectionView, loadInspectionView } from '@/features/inspections/inspectionView'
 import {

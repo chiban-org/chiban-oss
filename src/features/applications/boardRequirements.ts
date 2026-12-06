@@ -1,6 +1,6 @@
 import type { GateResult } from '@/features/gates/evaluateGates'
+import type { NowStep, PlanActionKind, PlanBoard, Requirement } from './plan/planTypes'
 import type { GateGroups } from './viewGates'
-import type { NowStep, PlanActionKind, PlanBoard, Requirement } from './workPlanTypes'
 
 type BoardFacts = Omit<PlanBoard, 'boardName' | 'meetings'>
 

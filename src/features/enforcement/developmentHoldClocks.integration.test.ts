@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clocks } from '@/db/schema'
 import { recordAppeal, resolveAppeal } from '@/features/appeals/appeals'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
-import { planWork } from '@/features/applications/workPlan'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import {
   releaseDevelopmentHold,
@@ -27,6 +26,7 @@ import {
   setupHoldWorld,
 } from '@/test/holdFixtures'
 import { useLateClock } from '@/test/lateClock'
+import { planOfApplication } from '@/test/planFixtures'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -189,10 +189,14 @@ describe('the staff application page on a held parcel', () => {
     )
     if (view === null) throw new Error('view')
     expect(view.allowedMoves).not.toContain('issued')
-    const plan = planWork(view, null, {
-      reviewers: 0,
-      abilities: new Set(),
-      responsible: null,
+    const plan = await planOfApplication(handle.db, world.permit.staff, {
+      view,
+      board: null,
+      extras: {
+        reviewers: 0,
+        abilities: new Set(),
+        responsible: null,
+      },
     })
     expect(plan.now?.warnings.map((w) => w.text)).toContain(HELD_ISSUE_COPY)
     expect(plan.now?.action).toBeNull()

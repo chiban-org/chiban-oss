@@ -1,7 +1,6 @@
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import type { DocumentItem, DocumentStage } from '@/features/applications/documentItemSchema'
 import { type ConditionValues, evaluateCondition } from '@/features/forms/condition'
-import { CORE_TO_CATEGORY_ENTRY } from '@/features/gates/categoryEntry'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
 export type ItemStatus =
@@ -56,15 +55,6 @@ export function gatedStages(to: StateCategory, closesOn: ClosesOn): DocumentStag
   if (to === 'active') return ['before_decision', 'before_issue']
   if (to === 'closed_approved' && closesOn === 'certificate_of_occupancy') return ['before_co']
   return []
-}
-
-const ENTRY_CATEGORIES: ReadonlyMap<string, StateCategory> = new Map(
-  Object.entries(CORE_TO_CATEGORY_ENTRY),
-)
-
-export function gatedStagesForCore(to: string, closesOn: ClosesOn): DocumentStage[] {
-  const category = ENTRY_CATEGORIES.get(to)
-  return category === undefined ? [] : gatedStages(category, closesOn)
 }
 
 const OPEN_CATEGORIES: ReadonlyMap<DocumentStage, readonly StateCategory[]> = new Map([

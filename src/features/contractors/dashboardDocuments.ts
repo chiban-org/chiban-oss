@@ -7,18 +7,12 @@ import {
   documents,
 } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
-import {
-  gatedStages,
-  gatedStagesForCore,
-  type ItemRecord,
-  itemStatus,
-} from '@/features/applications/documentChecklist'
+import { gatedStages, type ItemRecord, itemStatus } from '@/features/applications/documentChecklist'
 import {
   type DocumentItem,
   type DocumentStage,
   documentItemsOf,
 } from '@/features/applications/documentItemSchema'
-import { unpinnedNextStates } from '@/features/applications/workPath'
 import type { ConfigPins } from '@/features/config/bindings'
 import { getVersion } from '@/features/config/store'
 import type { FieldValue } from '@/features/forms/validateSubmission'
@@ -55,16 +49,6 @@ async function pinnedStagesToCheck(
 
 type ApplicationRow = typeof applications.$inferSelect
 
-function unpinnedStagesToCheck(
-  state: string,
-  workflow: ApplicationTypeBody['workflow'],
-): DocumentStage[] {
-  const stages = unpinnedNextStates(state, workflow).flatMap((to) =>
-    gatedStagesForCore(to, workflow.closesOn),
-  )
-  return [...new Set(stages)]
-}
-
 interface Candidate {
   applicationId: string
   values: Record<string, FieldValue>
@@ -89,9 +73,7 @@ async function candidatesOf(
     const stages =
       app.state === PRE_FILING_STATE
         ? gatedStages('intake', body.workflow.closesOn)
-        : app.lifecycleKey === null
-          ? unpinnedStagesToCheck(app.state, body.workflow)
-          : await pinnedStagesToCheck(db, app, body.workflow, signal)
+        : await pinnedStagesToCheck(db, app, body.workflow, signal)
     const items = documentItemsOf(body).filter((item) => stages.includes(item.stage))
     if (items.length > 0)
       out.push({ applicationId: app.id, values: app.values as Record<string, FieldValue>, items })

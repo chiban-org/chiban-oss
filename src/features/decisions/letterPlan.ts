@@ -1,4 +1,4 @@
-import { addWarning, type WorkPlan } from '@/features/applications/workPlanTypes'
+import { addWarning, type WorkPlan } from '@/features/applications/plan/planTypes'
 import type { LetterToMail } from '@/features/decisions/letterDelivery'
 
 export function withLettersToMail(plan: WorkPlan, letters: readonly LetterToMail[]): WorkPlan {

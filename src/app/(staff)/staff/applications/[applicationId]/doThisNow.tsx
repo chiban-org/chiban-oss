@@ -1,5 +1,5 @@
 import { DoThisNowCard } from '@/components/layout/WorkPlan'
-import type { WorkPlan } from '@/features/applications/workPlanTypes'
+import type { WorkPlan } from '@/features/applications/plan/planTypes'
 import { PlanActionForm, type PlanFormInput } from './planActionForm'
 
 export function DoThisNow({ plan, input }: { plan: WorkPlan; input: PlanFormInput }) {
@@ -12,7 +12,7 @@ export function DoThisNow({ plan, input }: { plan: WorkPlan; input: PlanFormInpu
       )}
       {now.secondary.map((action) => (
         <PlanActionForm
-          key={action.kind === 'move' ? (action.to ?? action.transitionKey) : action.kind}
+          key={action.kind === 'move' ? action.transitionKey : action.kind}
           action={action}
           input={input}
           primary={false}

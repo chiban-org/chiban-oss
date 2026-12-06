@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import type { PlanActionKind } from './plan/planTypes'
 import { gateRow, type RowFacts } from './requirementRows'
-import type { PlanActionKind } from './workPlanTypes'
 
 function closing(reason: string | null): GateResult {
   return {

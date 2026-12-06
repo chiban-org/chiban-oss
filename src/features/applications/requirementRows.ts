@@ -2,14 +2,14 @@ import type { GateResult } from '@/features/gates/evaluateGates'
 import { gateDetail } from '@/features/gates/gateDetail'
 import { LICENSE_GATE_KEY } from '@/features/licenseChecks/licenseRules'
 import { keyedByRole, packRoles } from '@/features/packs/roles'
-import { gateAnchor } from './nextStep'
+import { gateAnchor } from './gateAnchor'
 import type {
   ClosureStage,
   PlanAction,
   PlanActionKind,
   PlanActor,
   Requirement,
-} from './workPlanTypes'
+} from './plan/planTypes'
 
 interface GateCopy {
   label: string

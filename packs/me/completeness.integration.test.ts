@@ -4,7 +4,6 @@ import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { applications } from '@/db/schema'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
-import { planWork } from '@/features/applications/workPlan'
 import type { Actor } from '@/features/auth/actor'
 import { markComplete, markedCompleteMessage } from '@/features/building/completeness'
 import { startClocksFor } from '@/features/clocks/startClocks'
@@ -14,6 +13,7 @@ import { type MoveTarget, requireTargetMove } from '@/features/lifecycle/kinds/t
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { planOfApplication } from '@/test/planFixtures'
 import { signedOffReview } from '@/test/reviewFixtures'
 import { staffWith } from '@/test/staffUsers'
 import { clockRows } from '@/test/triggerClockFixtures'
@@ -50,11 +50,20 @@ async function receivedWastewater(): Promise<string> {
 async function completenessTask(applicationId: string, actor: Actor = world.staff) {
   const view = await getStaffApplicationView(handle.db, actor, applicationId, NOW, signal)
   if (view === null) throw new Error('missing view')
-  const plan = planWork(view, null, {
-    reviewers: 0,
-    abilities: new Set(['mark_complete']),
-    responsible: null,
-  })
+  const plan = await planOfApplication(
+    handle.db,
+    actor,
+    {
+      view,
+      board: null,
+      extras: {
+        reviewers: 0,
+        abilities: new Set(['mark_complete']),
+        responsible: null,
+      },
+    },
+    NOW,
+  )
   return plan.groups.flatMap((g) => g.rows).find((r) => r.key === 'completeness')
 }
 

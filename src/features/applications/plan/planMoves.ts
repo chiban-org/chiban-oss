@@ -6,6 +6,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { RESERVED_ACTORS } from '@/features/packs/schema/lifecycle'
 import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
+import { actorOfMove, completes, taskOfMove } from './moveWords'
 import type {
   NowStep,
   PlanAction,
@@ -13,8 +14,7 @@ import type {
   PlanActor,
   Requirement,
   RequirementGroup,
-} from '../workPlanTypes'
-import { actorOfMove, completes, taskOfMove } from './moveWords'
+} from './planTypes'
 
 export interface PlanMovesView {
   available: AvailableMove[]

@@ -5,11 +5,10 @@ import type { ApplicationStatus } from '@/features/lifecycle/caseStatus'
 import type { AvailableMove } from '@/features/lifecycle/runner/types'
 import { XX_DIRECT_ISSUE_SWITCH, XX_PERMIT_LIFECYCLE } from '@/test/packs/xx/permitLifecycle'
 import type { CivilDate } from '@/types/civilDate'
-import type { NowStep } from '../workPlanTypes'
-import { workSentence } from '../workSentence'
 import { planMoves } from './planMoves'
 import { planPath } from './planPath'
 import { planSentence } from './planSentence'
+import type { NowStep } from './planTypes'
 
 const DECIDE: AvailableMove = {
   transitionKey: 'decide',
@@ -51,10 +50,7 @@ const NOW: NowStep = {
   warnings: [],
 }
 
-const WORK_SENTENCE_UNDER_REVIEW = workSentence({ state: 'under_review', clocks: [] }, NOW, {
-  board: null,
-  responsible: null,
-})
+const WORK_SENTENCE_UNDER_REVIEW = 'Waiting on: Town. Record the decision.'
 
 describe('the path of a permit lifecycle', () => {
   it('walks a permit from review to closing', () =>

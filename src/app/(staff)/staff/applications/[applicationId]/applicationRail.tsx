@@ -5,8 +5,8 @@ import { NEW_TAB } from '@/components/newTab'
 import { CorrectPermitDialog } from '@/components/permits/CorrectPermitDialog'
 import type { AmendFormData } from '@/features/applications/amendForm'
 import { isInForce } from '@/features/applications/applicationStage'
+import type { WorkPlan } from '@/features/applications/plan/planTypes'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
-import type { WorkPlan } from '@/features/applications/workPlanTypes'
 import { dueNext, otherOverdue } from '@/features/clocks/clockSummary'
 import { NOTICE_DEADLINE_LABEL } from '@/features/hearings/labels'
 import { lateNotice } from '@/features/hearings/noticeDeadlines'
@@ -155,7 +155,7 @@ export function ApplicationRail({
       {isInForce(view.stage) ? <PrintLinks applicationId={view.id} /> : null}
       <CorrectPermit data={correction} />
       <AmendApplication data={amend} />
-      <MoreActions view={view} moves={plan.terminal} endings={endings} />
+      <MoreActions view={view} endings={endings} />
     </div>
   )
 }
@@ -211,7 +211,7 @@ export function StatusStrip({
           {responsible}
           <FactList facts={applicationFacts(view, origin)} stacked />
           <PublicParcelLine view={view} />
-          <MoreActions view={view} moves={plan.terminal} endings={endings} />
+          <MoreActions view={view} endings={endings} />
           <CorrectPermit data={correction} />
           <AmendApplication data={amend} />
         </div>

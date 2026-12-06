@@ -7,7 +7,7 @@ import { isInForce } from '@/features/applications/applicationStage'
 import { hasBoardClassification, moveTask } from '@/features/applications/moveTasks'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
 import type { PanelDecider } from '@/features/lifecycle/panel/moveDeciders'
-import { setSubstepAction, transitionAction } from './actions'
+import { setSubstepAction } from './actions'
 import { renewAction } from './buildingActions'
 
 type MoveTarget = StaffApplicationView['state']
@@ -43,45 +43,6 @@ export function moveConfirm(view: StaffApplicationView, to: MoveTarget): Confirm
     body: "This records the town's approval and makes the decision letter.",
     confirmLabel: moveTask(to, board),
   }
-}
-
-export function MoveForm({
-  view,
-  to,
-  label,
-  variant,
-  deciders = [],
-}: {
-  view: StaffApplicationView
-  to: MoveTarget
-  label: string
-  variant: 'default' | 'outline' | 'destructive'
-  deciders?: readonly PanelDecider[]
-}) {
-  return (
-    <ActionForm
-      action={transitionAction}
-      submitLabel={label}
-      variant={variant}
-      compact
-      confirm={moveConfirm(view, to)}
-    >
-      <input type="hidden" name="applicationId" value={view.id} />
-      <input type="hidden" name="to" value={to} />
-      <input type="hidden" name="expectedRowVersion" value={view.rowVersion} />
-      <DeciderSelect deciders={deciders} />
-      {to === 'denied' ? (
-        <AreaField
-          label="Reason for the denial"
-          name="reason"
-          hint="At least 10 characters. It is printed on the decision letter."
-          minLength={10}
-          maxLength={2000}
-          required
-        />
-      ) : null}
-    </ActionForm>
-  )
 }
 
 function RenewForm({ view }: { view: StaffApplicationView }) {
@@ -126,29 +87,18 @@ function SubstepForm({ view }: { view: StaffApplicationView }) {
 
 export function MoreActions({
   view,
-  moves,
   endings = null,
 }: {
   view: StaffApplicationView
-  moves: MoveTarget[]
   endings?: ReactNode
 }) {
   const renews = isInForce(view.stage) && view.permissions.canIssue
-  if (moves.length === 0 && endings === null && !renews && !offersSubstep(view)) return null
+  if (endings === null && !renews && !offersSubstep(view)) return null
   return (
     <details className="more-actions">
       <summary className="text-sm">More actions</summary>
       <div className="flex flex-col gap-3">
         <RenewForm view={view} />
-        {moves.map((to) => (
-          <MoveForm
-            key={to}
-            view={view}
-            to={to}
-            label={moveTask(to, hasBoardClassification(view.classification))}
-            variant="destructive"
-          />
-        ))}
         {endings}
         <SubstepForm view={view} />
       </div>

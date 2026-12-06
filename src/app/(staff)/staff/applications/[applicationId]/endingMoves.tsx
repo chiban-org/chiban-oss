@@ -1,7 +1,7 @@
 import { MoveForm } from '@/components/lifecycle/MoveForm'
 import type { ConfirmStep } from '@/components/useConfirmStep'
+import type { PlanEnding } from '@/features/applications/plan/planTypes'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
-import type { PlanEnding } from '@/features/applications/workPlanTypes'
 import type { CasePanelView } from '@/features/lifecycle/panel/casePanelView'
 import { recordMoveAction } from './caseMoveActions'
 

@@ -1,4 +1,4 @@
-import type { ClosureStage } from './workPlanTypes'
+import type { ClosureStage } from './plan/planTypes'
 
 export interface FinalRow {
   id: string

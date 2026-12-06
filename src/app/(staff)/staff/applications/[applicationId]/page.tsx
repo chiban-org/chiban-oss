@@ -5,7 +5,6 @@ import { hasFullRecordAccess } from '@/features/access/roles'
 import { getLimitedApplicationView } from '@/features/applications/limitedApplicationView'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
 import { requireStaffContext, type StaffContext } from '@/server/requireStaff'
-import { CorePage } from './corePage'
 import { loadInspectorWork, seesInspectorView } from './inspectorData'
 import { InspectorRecord } from './inspectorRecord'
 import { LimitedRecord } from './limitedRecord'
@@ -46,7 +45,5 @@ export default async function StaffApplicationPage({ params }: Props) {
     const work = await loadInspectorWork(ctx, loaded.inspections)
     return <InspectorRecord input={loaded} work={work} viewerId={ctx.actor.userId} />
   }
-  return loaded.caseSections === null
-    ? await CorePage({ ctx, loaded })
-    : await PinnedPage({ ctx, loaded })
+  return await PinnedPage({ ctx, loaded })
 }
