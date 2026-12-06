@@ -9,6 +9,7 @@ import { decidersFor } from '@/features/lifecycle/panel/moveDeciders'
 import { type OwnedMove, ownedMoveOf } from '@/features/lifecycle/panel/moveOwners'
 import { payloadOf } from '@/features/lifecycle/panel/movePayload'
 import { moveRefusal } from '@/features/lifecycle/panel/moveRefusals'
+import { routedElsewhere } from '@/features/lifecycle/panel/moveRoutes'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { runMove } from '@/features/lifecycle/runner/runMove'
 import type { StepAction } from '@/features/lifecycle/steps/params'
@@ -56,28 +57,15 @@ export async function recordPanelMove(
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
   const transition = lifecycle.transitions.find((t) => t.key === input.transitionKey)
   if (transition === undefined) return { ok: false, error: errorCopy('invalid_transition') }
+  const routed = await routeOf(ctx, input.applicationId, transition)
+  if (routed !== null) return { ok: false, error: routed }
   const def = STEP_TYPES[transition.action.type]
   const action = transition.action as StepAction
   const date = civilDateSchema.safeParse(input.values[def.dateKey])
   if (!date.success) return refuseField(def.dateKey, 'Enter a valid date.')
   const effectiveOn = date.data
   if (transition.action.type === 'completeness') {
-    const accepted = await db.transaction((tx) =>
-      acceptApplication(
-        tx,
-        actor,
-        {
-          applicationId: input.applicationId,
-          completedOn: effectiveOn,
-          expectedRowVersion: input.expectedRowVersion,
-        },
-        signal,
-        now,
-      ),
-    )
-    return accepted.ok
-      ? { ok: true, message: `${transition.label} recorded.` }
-      : acceptanceFailure(accepted.error, def.dateKey)
+    return await recordAcceptance(ctx, input, { transition, completedOn: effectiveOn, now })
   }
   const payload = payloadOf(def.fields(action), input.values)
   const chosen = await chosenDecider(ctx, ref.id, transition, input.decidedBy, effectiveOn)
@@ -128,6 +116,41 @@ export async function recordPanelMove(
   const blocked = await blockedMoves(db, ref, actor, signal, now)
   const reasons = blocked.find((b) => b.transitionKey === transition.key)?.reasons ?? []
   return { ok: false, error: moveRefusal(moved.error, reasons) }
+}
+
+async function recordAcceptance(
+  ctx: ActionContext,
+  input: PanelMoveInput,
+  accepting: { transition: LifecycleTransition; completedOn: CivilDate; now: Date },
+): Promise<ActionResult> {
+  const { transition, completedOn, now } = accepting
+  const { db, actor, signal } = ctx
+  const accepted = await db.transaction((tx) =>
+    acceptApplication(
+      tx,
+      actor,
+      {
+        applicationId: input.applicationId,
+        completedOn,
+        expectedRowVersion: input.expectedRowVersion,
+      },
+      signal,
+      now,
+    ),
+  )
+  const dateKey = STEP_TYPES[transition.action.type].dateKey
+  return accepted.ok
+    ? { ok: true, message: `${transition.label} recorded.` }
+    : acceptanceFailure(accepted.error, dateKey)
+}
+
+async function routeOf(
+  ctx: ActionContext,
+  applicationId: string,
+  transition: LifecycleTransition,
+): Promise<string | null> {
+  const app = await loadApplicationContext(ctx.db, applicationId, ctx.signal)
+  return app === null ? null : routedElsewhere(transition, app)
 }
 
 async function ownerOf(
