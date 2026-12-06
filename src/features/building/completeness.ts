@@ -17,6 +17,7 @@ import { declaresSubstep } from '@/features/boards/boardOf'
 import { keysSatisfiedByCompletion } from '@/features/clocks/ruleEngine'
 import { markClockMet, startClocksFor } from '@/features/clocks/startClocks'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { type AcceptanceError, acceptApplication } from '@/features/lifecycle/kinds/acceptance'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import { isBuildingPermit } from '@/features/packs/roles'
@@ -92,6 +93,33 @@ async function acceptOnCompleteness(
   return stepped.ok ? ok(undefined) : err('invalid_state')
 }
 
+function refusalOf(error: AcceptanceError): AcceptanceRefusal | 'not_found' | 'future_date' {
+  if (typeof error === 'object') return error
+  if (error === 'forbidden' || error === 'not_found' || error === 'future_date') return error
+  return 'invalid_state'
+}
+
+async function auditMarkedComplete(
+  tx: Tx,
+  actor: Actor,
+  before: CivilDate | null,
+  input: { applicationId: string; completedDate: CivilDate },
+  signal: AbortSignal,
+): Promise<void> {
+  await writeAudit(
+    tx,
+    {
+      actor: { kind: 'user', userId: actor.userId },
+      action: 'building.mark_complete',
+      entityType: 'application',
+      entityId: input.applicationId,
+      before: { completedDate: before },
+      after: { completedDate: input.completedDate },
+    },
+    signal,
+  )
+}
+
 export async function markComplete(
   db: DbOrTx,
   actor: Actor,
@@ -115,6 +143,18 @@ export async function markComplete(
     if (input.completedDate < app.receivedDate) return err('before_receipt')
     const today = await townToday(tx, now, signal)
     if (input.completedDate > today) return err('future_date')
+    if (app.lifecycleKey !== null) {
+      const accepted = await acceptApplication(
+        tx,
+        actor,
+        { applicationId: input.applicationId, completedOn: input.completedDate },
+        signal,
+        now,
+      )
+      if (!accepted.ok) return err(refusalOf(accepted.error))
+      await auditMarkedComplete(tx, actor, app.completedDate, input, signal)
+      return ok(undefined)
+    }
     await tx
       .update(applications)
       .set({ completedDate: input.completedDate, updatedAt: new Date() })
@@ -131,18 +171,7 @@ export async function markComplete(
     for (const key of keysSatisfiedByCompletion(loadPack().rules)) {
       await markClockMet(tx, input.applicationId, key, input.completedDate, signal)
     }
-    await writeAudit(
-      tx,
-      {
-        actor: { kind: 'user', userId: actor.userId },
-        action: 'building.mark_complete',
-        entityType: 'application',
-        entityId: input.applicationId,
-        before: { completedDate: app.completedDate },
-        after: { completedDate: input.completedDate },
-      },
-      signal,
-    )
+    await auditMarkedComplete(tx, actor, app.completedDate, input, signal)
     return ok(undefined)
   })
 }

@@ -28,7 +28,7 @@ beforeAll(async () => {
   const made = await makeApplication(
     handle.db,
     world,
-    { state: 'under_review', receivedDate: '2027-01-04', completedDate: '2027-01-14' },
+    { state: 'commission_review', receivedDate: '2027-01-04', completedDate: '2027-01-14' },
     new Date('2027-01-04T15:00:00Z'),
     XX_MA_TYPE_KEY,
   )
@@ -57,7 +57,7 @@ describe('a commission decision on a map amendment', () => {
       new Date('2027-03-11T15:00:00Z'),
     )
     expect(r).toEqual(err('legislative_body_decides'))
-    expect(await stateOf(handle.db, applicationId)).toMatchObject({ state: 'under_review' })
+    expect(await stateOf(handle.db, applicationId)).toMatchObject({ state: 'commission_review' })
     const rows = await handle.db
       .select()
       .from(boardDecisions)

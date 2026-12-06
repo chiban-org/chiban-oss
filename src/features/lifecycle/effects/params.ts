@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { OnlyWhenSchema } from '@/features/packs/schema/factConditions'
 import { EventKeySchema } from '@/features/packs/schema/startEvents'
 import { STATE_CATEGORIES } from '@/features/packs/schema/stateCategories'
 
@@ -17,6 +18,7 @@ export const EFFECT_KEYS = [
   'remand_parent',
   'supersede_parent',
   'close_related',
+  'resubmission_bar',
 ] as const
 
 export type EffectKey = (typeof EFFECT_KEYS)[number]
@@ -80,6 +82,13 @@ export const EFFECT_PARAMS: { [K in EffectKey]: z.ZodType } = {
     link: z.string().min(1),
     transition: z.string().min(1),
     direction: z.enum(['incoming', 'outgoing']),
+  }),
+  resubmission_bar: z.strictObject({
+    type: z.literal('resubmission_bar'),
+    outcomes: z.array(z.string().min(1)).min(1),
+    months: z.number().int().min(1),
+    appliesWhen: OnlyWhenSchema.optional(),
+    citation: z.strictObject({ label: z.string().min(1), url: z.string().url() }),
   }),
   release_hold: z.strictObject({
     type: z.literal('release_hold'),

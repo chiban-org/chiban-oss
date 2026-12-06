@@ -8,9 +8,9 @@ import {
 import { loadPack } from '@/features/packs/loadPack'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { XX_PACK } from '@/test/packs/xx'
-import { XX_MAP_AMENDMENT } from '@/test/packs/xx/mapAmendment'
-import { XX_MA_CLASSIFICATION_KEY } from '@/test/packs/xx/mapAmendmentRules'
+import { XX_MA_CLASSIFICATION, XX_MA_CLASSIFICATION_KEY } from '@/test/packs/xx/mapAmendmentRules'
 import { XX_NO_BUILDING_DECISION } from '@/test/packs/xx/noBuildingDecision'
+import { xxPackWith } from '@/test/packs/xx/variants'
 
 afterEach(() => setActivePackForTest(null))
 
@@ -121,15 +121,22 @@ describe('the building permit completeness copy', () => {
 
 describe('a classification staff accept as complete', () => {
   function staffAcceptedWithoutClocks(acceptance: 'staff' | 'board_vote') {
-    return {
-      ...XX_MAP_AMENDMENT,
+    return xxPackWith({
       manifest: {
-        ...XX_MAP_AMENDMENT.manifest,
-        classifications: XX_MAP_AMENDMENT.manifest.classifications.map((c) =>
-          c.key === XX_MA_CLASSIFICATION_KEY ? { ...c, acceptance, mandatoryRuleKeys: [] } : c,
-        ),
+        classifications: [
+          ...XX_PACK.manifest.classifications,
+          {
+            ...XX_MA_CLASSIFICATION,
+            acceptance,
+            mandatoryRuleKeys: [],
+            noticeRequirementKeys: [],
+            legislativeBoardKind: undefined,
+            resubmissionBar: undefined,
+            lifecycleKey: undefined,
+          },
+        ],
       },
-    }
+    })
   }
 
   it('offers mark complete although no clock starts at completion', () => {

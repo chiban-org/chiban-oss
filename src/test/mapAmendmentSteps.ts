@@ -14,12 +14,14 @@ import {
 import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
 import { markComplete } from '@/features/building/completeness'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
+import { sweepLifecycleOutcomes } from '@/features/lifecycle/runner/sweep'
 import { recordRecommendation } from '@/features/mapAmendments/recordRecommendation'
 import { recordTransmittal } from '@/features/mapAmendments/transmittal'
 import { recordPropertyLocation } from '@/features/notices/propertyLocation'
 import { markOverdue } from '@/jobs/clocksDaily'
-import { scheduleMeetings, submitBoardApplication } from '@/test/boardFixtures'
+import { submitBoardApplication } from '@/test/boardFixtures'
 import type { MapAmendmentWorld } from '@/test/mapAmendmentFixtures'
+import { landBoardMeeting, landBoardMeetingOn } from '@/test/mapAmendmentMeetings'
 import { issueListWithRecipients, proveEverything, recipient } from '@/test/noticeFixtures'
 import { XX_MA_TYPE_KEY } from '@/test/packs/xx/mapAmendmentRules'
 import type { CivilDate } from '@/types/civilDate'
@@ -29,30 +31,7 @@ const d = (s: string) => s as CivilDate
 
 export const at = (date: string) => new Date(`${date}T16:00:00Z`)
 
-export async function landBoardMeeting(db: Db, date: string): Promise<string> {
-  const [row] = await db
-    .select({ id: boardMeetings.id })
-    .from(boardMeetings)
-    .innerJoin(boards, eq(boards.id, boardMeetings.boardId))
-    .where(and(eq(boards.kind, 'land_board'), eq(boardMeetings.meetingDate, date)))
-  if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, `no land board meeting ${date}`)
-  return row.id
-}
-
-export async function landBoardMeetingOn(
-  db: Db,
-  world: MapAmendmentWorld,
-  date: string,
-): Promise<string> {
-  const [row] = await db
-    .select({ id: boardMeetings.id })
-    .from(boardMeetings)
-    .innerJoin(boards, eq(boards.id, boardMeetings.boardId))
-    .where(and(eq(boards.kind, 'land_board'), eq(boardMeetings.meetingDate, date)))
-  if (row !== undefined) return row.id
-  await scheduleMeetings(db, world.staff, 'planning', [date])
-  return await landBoardMeeting(db, date)
-}
+export { landBoardMeeting, landBoardMeetingOn }
 
 export async function completedMapAmendment(
   db: Db,
@@ -248,6 +227,7 @@ export async function nodesOf(db: Db, applicationId: string) {
 export async function runDaily(db: Db, today: string) {
   return await db.transaction(async (tx) => {
     await markOverdue(tx, d(today))
-    return await fireAutomaticOutcomes(tx, d(today), signal)
+    await fireAutomaticOutcomes(tx, d(today), signal)
+    return await sweepLifecycleOutcomes(tx, d(today), signal, at(today))
   })
 }

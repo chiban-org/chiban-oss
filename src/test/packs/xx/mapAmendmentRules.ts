@@ -6,6 +6,7 @@ import type {
   ProceedingClassification,
 } from '@/features/packs/schema'
 import { XX_PACK } from './index'
+import { XX_MA_EVENTS, XX_MA_LIFECYCLE_KEY } from './mapAmendmentKeys'
 import { XX_MA_NOTICE_LEADS, XX_MA_NOTICES } from './mapAmendmentNotices'
 
 export const XX_MA_CLASSIFICATION_KEY = 'xx.map_amendment'
@@ -58,6 +59,7 @@ export const XX_MA_CLOCKS: ClockRule[] = [
     key: 'xx.ma.commission',
     label: 'Commission recommendation deadline',
     startEvent: 'application_completed',
+    satisfiedBy: [XX_MA_EVENTS.recommendationVoted, XX_MA_EVENTS.tieVote],
     days: 60,
     consequence: {
       kind: 'none_stated',
@@ -65,28 +67,32 @@ export const XX_MA_CLOCKS: ClockRule[] = [
     },
     waivable: true,
     waiverConsent: 'applicant_written',
-    satisfiedByRecommendation: true,
     onlyWhen: REGIME_211,
   }),
   clock({
     key: 'xx.ma.tie',
     label: 'Commission tie deadline',
-    startEvent: 'commission_tie_vote',
+    startEvent: XX_MA_EVENTS.tieVote,
+    satisfiedBy: [XX_MA_EVENTS.recommendationVoted],
     days: 30,
     consequence: {
       kind: 'none_stated',
       text: 'If the commission does not break the tie in time, the case goes forward without a recommendation.',
     },
     allowedAdjustments: [],
-    satisfiedByRecommendation: true,
     onlyWhen: REGIME_211,
   }),
   clock({
     key: 'xx.ma.legislative',
     label: 'Council action deadline',
-    startEvent: 'recommendation_made',
+    startEvent: XX_MA_EVENTS.recommendationMade,
+    satisfiedBy: ['final_action_taken'],
     days: 90,
-    consequence: XX_MA_LEGISLATIVE_CONSEQUENCE,
+    consequence: {
+      kind: 'lifecycle_outcome',
+      text: XX_MA_LEGISLATIVE_CONSEQUENCE.text,
+    },
+    letterText: { open: 'The legislative body must take final action by {due}.' },
     extension: { allowed: false, note: 'The act allows no extension of the council deadline.' },
     allowedAdjustments: [],
     onlyWhen: REGIME_211,
@@ -94,9 +100,15 @@ export const XX_MA_CLOCKS: ClockRule[] = [
   clock({
     key: 'xx.ma.review_window',
     label: 'Time to ask the council to review',
-    startEvent: 'recommendation_made',
+    startEvent: XX_MA_EVENTS.recommendationMade,
+    satisfiedBy: [XX_MA_EVENTS.reviewRequested],
     days: 21,
-    consequence: { ...XX_MA_LEGISLATIVE_CONSEQUENCE, satisfiedBy: 'legislative_review_request' },
+    consequence: { kind: 'lifecycle_outcome', text: XX_MA_LEGISLATIVE_CONSEQUENCE.text },
+    letterText: {
+      open: 'The recommendation becomes final unless review by the legislative body is asked for by {due}.',
+      lapsed:
+        'The recommendation became final because review by the legislative body was not asked for by {due}.',
+    },
     whose: 'third_party',
     allowedAdjustments: [],
     onlyWhen: REGIME_2111,
@@ -104,13 +116,14 @@ export const XX_MA_CLOCKS: ClockRule[] = [
   clock({
     key: 'xx.ma.post_request_deadline',
     label: 'Council deadline after a review request',
-    startEvent: 'legislative_review_requested',
+    startEvent: XX_MA_EVENTS.reviewRequested,
+    anchorEvent: XX_MA_EVENTS.recommendationMade,
+    satisfiedBy: ['final_action_taken'],
     days: 90,
     consequence: {
       kind: 'none_stated',
       text: "The statute sets no deadline; the town's ordinance does.",
     },
-    satisfiedByDecision: true,
     onlyWhen: [
       REGIME_2111,
       { fact: 'localOption', option: 'map_amendment_post_request_deadline', is: true },
@@ -152,6 +165,7 @@ export const XX_MA_CLASSIFICATION: ProceedingClassification = {
     citation: { label: 'Vellmora Code 9', url: 'https://laws.example/vellmora/code' },
   },
   appealRights: 'A map amendment may be appealed to the Vellmora court under Permit Act 40.',
+  lifecycleKey: XX_MA_LIFECYCLE_KEY,
 }
 
 export const XX_MA_TYPE: ApplicationTypeBody = {
@@ -170,11 +184,21 @@ export const XX_MA_TYPE: ApplicationTypeBody = {
   workflow: {
     allowsDirectIssue: false,
     substeps: [
-      { state: 'under_review', key: 'hearing', label: 'Hearing' },
-      { state: 'under_review', key: 'tie', label: 'Tie vote' },
-      { state: 'under_review', key: 'recommended', label: 'Recommended' },
-      { state: 'under_review', key: 'with_legislative_body', label: 'With the legislative body' },
-      { state: 'decided', key: 'adopted', label: 'Adopted' },
+      { state: 'commission_review', key: 'hearing', label: 'Hearing', onEntry: true },
+      { state: 'tied', key: 'tie', label: 'Tie vote', onEntry: true },
+      {
+        state: 'awaiting_legislative_body',
+        key: 'recommended',
+        label: 'Recommended',
+        onEntry: true,
+      },
+      {
+        state: 'with_legislative_body',
+        key: 'with_legislative_body',
+        label: 'With the legislative body',
+        onEntry: true,
+      },
+      { state: 'adopted', key: 'adopted', label: 'Adopted', onEntry: true },
     ],
     closesOn: 'final_action',
   },

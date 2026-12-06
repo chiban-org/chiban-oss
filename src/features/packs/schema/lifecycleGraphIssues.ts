@@ -124,6 +124,7 @@ function reopenIssues(l: Lifecycle, at: string, firedByLink: ReadonlySet<string>
         : []
     }
     if (t.reopens !== true) {
+      if (t.to === undefined) return []
       return leaving.map(
         (s) => `${at} transition ${t.key} leaves terminal state ${s} without reopens`,
       )

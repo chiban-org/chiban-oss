@@ -25,12 +25,15 @@ import {
 } from '@/features/clocks/triggeredClocks'
 import { classificationOfApplication } from '@/features/decisions/hearingOptional'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { holdsHearingAuthority } from '@/features/hearings/hearingAuthority'
 import { heldOnDateError } from '@/features/hearings/heldOnDate'
 import { lockHearingAfterApplication } from '@/features/hearings/lockHearing'
+import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { deriveNoticeItems } from '@/features/notices/deriveItems'
 import { type NoticeStatusItem, noticeStatus } from '@/features/notices/noticeStatus'
 import { rolesMissingFromNotices } from '@/features/notices/requiredRecipients'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
+import { loadPack } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
 import type { BoardKind } from '@/features/packs/schema'
 import { isAfterTownToday, townToday } from '@/features/town/today'
@@ -156,6 +159,7 @@ export async function scheduleHearing(
       signal,
     )
     if (!derived.ok) return err(derived.error)
+    if (!holdsHearingAuthority(app, boardKind)) return err('invalid_state')
     const brought = await bringToHearing(
       tx,
       actor,
@@ -289,7 +293,7 @@ export async function markHearingHeld(
     if (hearing.kind !== 'rehearing') {
       await markHearingScheduledClocksMet(tx, hearing.applicationId, input.heldOn, signal)
     }
-    if (app?.state === 'under_review') {
+    if (app?.stateCategory === 'open') {
       await startClocksWhenPackUses(tx, hearing.applicationId, 'hearing_held', input.heldOn, signal)
     }
     await writeAudit(

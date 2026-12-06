@@ -5,6 +5,7 @@ import type { ClockRow } from '@/features/clocks/adjustClock'
 import { createClock } from '@/features/clocks/createClock'
 import type { DecisionFacts } from '@/features/clocks/startFacts'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { anchoredStartDate } from '@/features/lifecycle/clockAnchor'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import type { FactContext } from '@/features/lifecycle/facts/types'
 import { heldClockRules, pauseStartedClock } from '@/features/lifecycle/holds/caseHolds'
@@ -122,7 +123,7 @@ async function startClocks(
           rule,
           facts: ctx.facts,
           event: event.key,
-          onDate: event.effectiveOn,
+          onDate: anchoredStartDate(rule, ctx.events, event.effectiveOn),
           pack,
           startedByEventSeq: event.seq,
           factContext: onEvent,

@@ -1,0 +1,72 @@
+import { eq } from 'drizzle-orm'
+import type { Tx } from '@/db/client'
+import { applications } from '@/db/schema'
+import { loadApplicationContext } from '@/features/applications/context'
+import type { Actor } from '@/features/auth/actor'
+import { hasCapability } from '@/features/authz/capabilities'
+import type { GateResult } from '@/features/gates/evaluateGates'
+import { evaluateGates } from '@/features/gates/evaluateGates'
+import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
+import { runMove } from '@/features/lifecycle/runner/runMove'
+import type { MoveError } from '@/features/lifecycle/runner/types'
+import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
+import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
+import { loadPack } from '@/features/packs/loadPack'
+import { townToday } from '@/features/town/today'
+import type { CivilDate } from '@/types/civilDate'
+import { err, ok, type Result } from '@/types/result'
+
+export type AcceptanceError =
+  | 'forbidden'
+  | 'not_found'
+  | 'invalid_state'
+  | 'future_date'
+  | { gateBlocked: GateResult[] }
+  | MoveError
+
+export async function acceptApplication(
+  tx: Tx,
+  actor: Actor,
+  input: { applicationId: string; completedOn: CivilDate },
+  signal: AbortSignal,
+  now: Date,
+): Promise<Result<void, AcceptanceError>> {
+  const ref = { kind: 'application', id: input.applicationId } as const
+  const row = await lockCaseRow(tx, ref)
+  if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) {
+    return err('not_found')
+  }
+  const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
+  const transition = lifecycle.transitions.find(
+    (t) => t.action.type === 'completeness' && [t.from].flat().includes(row.state),
+  )
+  if (transition === undefined) return err('invalid_state')
+  const capability = STEP_TYPES.completeness.capability
+  if (!(await hasCapability(tx, actor.userId, capability, signal))) return err('forbidden')
+  if (input.completedOn > (await townToday(tx, now, signal))) return err('future_date')
+  const app = await loadApplicationContext(tx, input.applicationId, signal)
+  if (app === null) return err('not_found')
+  const gates = await evaluateGates(tx, app, 'under_review', input.completedOn, signal)
+  const blocked = gates.filter((g) => g.effective === 'blocked')
+  if (blocked.length > 0) return err({ gateBlocked: gates })
+  const moved = await runMove(
+    tx,
+    {
+      case: ref,
+      transitionKey: transition.key,
+      expectedRowVersion: row.rowVersion,
+      payload: { completed_on: input.completedOn },
+      effectiveOn: input.completedOn,
+      decidedBy: { kind: 'person', userId: actor.userId },
+      recordedBy: actor,
+    },
+    signal,
+    now,
+  )
+  if (!moved.ok) return err(moved.error)
+  await tx
+    .update(applications)
+    .set({ completedDate: input.completedOn, updatedAt: new Date() })
+    .where(eq(applications.id, input.applicationId))
+  return ok(undefined)
+}

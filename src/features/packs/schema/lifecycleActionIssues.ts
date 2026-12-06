@@ -83,7 +83,7 @@ function selectIssues(s: Scope, outcomes: readonly string[] | null): string[] {
 function selectorIssues(s: Scope): string[] {
   const spec = s.t.operationOfLaw
   if (spec === undefined || typeof s.t.to !== 'object') return []
-  const names = spec.select?.every((entry) => entry.outcome !== null) ?? false
+  const names = spec.select?.some((entry) => entry.outcome !== null) ?? false
   return names ? [] : [`${s.where} maps outcomes and needs a select that names an outcome`]
 }
 
@@ -138,6 +138,7 @@ const NO_CLOCK_EFFECTS: readonly string[] = [
   'remand_parent',
   'supersede_parent',
   'close_related',
+  'resubmission_bar',
 ]
 
 function effectIssues(s: Scope): string[] {

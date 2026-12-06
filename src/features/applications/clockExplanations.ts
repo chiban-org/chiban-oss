@@ -7,6 +7,7 @@ import {
   waiverNeedsWrittenConsent,
 } from '@/features/clocks/consentDocuments'
 import { type ClockExplanation, explainClock } from '@/features/clocks/explainClock'
+import { consequenceText } from '@/features/lifecycle/readers/consequenceText'
 import { noRecommendationConsequence } from '@/features/mapAmendments/noRecommendation'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
@@ -41,10 +42,18 @@ export async function clockExplanations(
       consent ??= await consentDocumentChoices(db, applicationId)
     }
     const explained = explainClock(clock, adjustments, rule, today)
+    const declared =
+      rule.consequence.kind === 'lifecycle_outcome'
+        ? await consequenceText(db, {
+            caseKind: 'application',
+            caseId: applicationId,
+            ruleKey: clock.ruleKey,
+          })
+        : null
     const noRecommendation = await noRecommendationConsequence(db, { ...clock, applicationId })
     out.push({
       ...explained,
-      consequence: noRecommendation ?? explained.consequence,
+      consequence: declared ?? noRecommendation ?? explained.consequence,
       clockId: clock.id,
       consentDocuments: waiverNeedsWrittenConsent(rule) ? consent : null,
     })
