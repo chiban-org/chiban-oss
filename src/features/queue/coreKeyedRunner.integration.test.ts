@@ -1,5 +1,8 @@
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { applications } from '@/db/schema'
 import { setActivePackForTest } from '@/features/packs/registry'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { listWorkQueue, type WorkQueueFilters } from '@/features/queue/workQueue'
 import { makeApplication } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -72,10 +75,23 @@ let suspendedCase: string
 let expiredCase: string
 let onHoldCase: string
 let lapsedCase: string
+let unpinnedIssued: string
+let unpinnedSuspended: string
+let unpinnedExpired: string
+let unpinnedWithdrawn: string
 
 async function caseIn(state: string): Promise<string> {
   const made = await makeApplication(handle.db, world, { state }, NOW, XX_HOOK_TYPE_KEY)
   return made.applicationId
+}
+
+async function unpinnedIn(state: string, stateCategory: StateCategory): Promise<string> {
+  const id = await caseIn('issued')
+  await handle.db
+    .update(applications)
+    .set({ state, stateCategory, lifecycleKey: null, lifecycleVersion: null })
+    .where(eq(applications.id, id))
+  return id
 }
 
 beforeEach(async () => {
@@ -111,5 +127,28 @@ describe('a runner case on a state named for what entered it', () => {
       [expiredCase, lapsedCase].sort(),
     )
     expect(await listQueue({ states: ['withdrawn'] })).toEqual([])
+  })
+})
+
+describe('an unpinned case among runner cases', () => {
+  beforeEach(async () => {
+    unpinnedIssued = await unpinnedIn('issued', 'active')
+    unpinnedSuspended = await unpinnedIn('suspended', 'active')
+    unpinnedExpired = await unpinnedIn('expired', 'closed_other')
+    unpinnedWithdrawn = await unpinnedIn('withdrawn', 'closed_other')
+  })
+
+  it('lists a suspended core permit under suspended and an issued one under issued', async () => {
+    expect(await listQueue({ states: ['suspended'] })).toEqual(
+      [suspendedCase, onHoldCase, unpinnedSuspended].sort(),
+    )
+    expect(await listQueue({ states: ['issued'] })).toEqual([issuedCase, unpinnedIssued].sort())
+  })
+
+  it('lists an expired core permit under expired and a withdrawn one under withdrawn', async () => {
+    expect(await listQueue({ states: ['expired'] })).toEqual(
+      [expiredCase, lapsedCase, unpinnedExpired].sort(),
+    )
+    expect(await listQueue({ states: ['withdrawn'] })).toEqual([unpinnedWithdrawn])
   })
 })

@@ -1,6 +1,7 @@
 import { inArray, type SQL, type SQLWrapper, sql } from 'drizzle-orm'
 import { applications, projects, reviewAssignments, users } from '@/db/schema'
 import { applicationVisibleTo } from '@/features/access/predicates'
+import { unpinnedStatesEnteredBy } from '@/features/applications/applicationStage'
 import type { Actor } from '@/features/auth/actor'
 import { anyOf, whereAll } from '@/features/dataTable/facets'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
@@ -87,7 +88,12 @@ function pinnedIn(states: readonly PinnedState[]): SQL {
 }
 
 function enteredBy(purpose: 'suspend' | 'expire'): SQL {
-  return pinnedIn(statesEnteredBy(purpose))
+  const unpinned = unpinnedStatesEnteredBy(purpose)
+  const core =
+    unpinned.length === 0
+      ? sql`false`
+      : sql`(${applications.lifecycleKey} is null and ${inArray(applications.state, unpinned)})`
+  return sql`(${pinnedIn(statesEnteredBy(purpose))} or ${core})`
 }
 
 function statusClause(status: QueueStatus): SQL {

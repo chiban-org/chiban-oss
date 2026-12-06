@@ -26,6 +26,10 @@ const UNPINNED_ENTERING: ReadonlyMap<string, MovePurpose> = new Map([
   ['withdrawn', 'withdraw'],
 ])
 
+export function unpinnedStatesEnteredBy(purpose: MovePurpose): string[] {
+  return [...UNPINNED_ENTERING].filter(([, entered]) => entered === purpose).map(([state]) => state)
+}
+
 function enteringPurpose(row: StageRow): MovePurpose | null {
   if (row.lifecycleKey === null || row.lifecycleVersion === null) {
     return UNPINNED_ENTERING.get(row.state) ?? null
