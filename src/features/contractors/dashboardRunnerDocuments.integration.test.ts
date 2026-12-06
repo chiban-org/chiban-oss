@@ -35,7 +35,7 @@ async function publishType(key: string, directIssue: boolean): Promise<void> {
     appTypeBody({
       key,
       prefix: key,
-      classification: 'xx.building_permit',
+      classification: 'xx.trade_permit',
       bindings: ['xx.bp.decision'],
       documents: [SEPTIC],
       workflow: {

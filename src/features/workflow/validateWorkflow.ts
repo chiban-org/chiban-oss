@@ -3,7 +3,7 @@ import { CORE_STATES, type CoreState, TERMINAL_STATES } from '@/features/applica
 import type { ProceedingClassification } from '@/features/packs/schema'
 import type { Lifecycle } from '@/features/packs/schema/lifecycle'
 import { effectiveGraphIssues } from '@/features/workflow/effectiveGraph'
-import { switchKeysOf } from '@/features/workflow/lifecycleSwitches'
+import { directIssueSwitchOf, switchKeysOf } from '@/features/workflow/lifecycleSwitches'
 
 export interface WorkflowIssue {
   code:
@@ -35,6 +35,16 @@ function stateKnown(state: string, lifecycle: Lifecycle | null): boolean {
 function stateFinal(state: string, lifecycle: Lifecycle | null): boolean {
   if (lifecycle?.states.some((s) => s.key === state && s.terminal === true)) return true
   return !inLifecycle(state, lifecycle) && TERMINAL_STATES.includes(state as CoreState)
+}
+
+function issuesDirectly(
+  workflow: Workflow,
+  lifecycle: Lifecycle | null,
+  switchDefaults: Readonly<Record<string, boolean>>,
+): boolean {
+  if (workflow.allowsDirectIssue) return true
+  const key = lifecycle === null ? null : directIssueSwitchOf(lifecycle)
+  return key !== null && (workflow.switches?.[key] ?? switchDefaults[key]) === true
 }
 
 function lifecycleIssues(
@@ -75,7 +85,7 @@ export function validateWorkflow(
   for (const { state, key } of classification.requiredSubsteps) {
     if (!seen.has(`${state}:${key}`)) issues.push({ code: 'missing_required_substep', state, key })
   }
-  if (workflow.allowsDirectIssue && !classification.directIssueAllowed) {
+  if (issuesDirectly(workflow, lifecycle, switchDefaults) && !classification.directIssueAllowed) {
     issues.push({ code: 'direct_issue_not_allowed' })
   }
   return lifecycle === null

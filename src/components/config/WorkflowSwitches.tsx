@@ -29,7 +29,7 @@ export function WorkflowSwitches({
   return (
     <>
       {packSwitches
-        .filter((s) => used.includes(s.key))
+        .filter((s) => used.includes(s.key) && (directIssueAllowed || s.key !== directIssue))
         .map((s) => (
           <Check
             key={s.key}
@@ -39,9 +39,7 @@ export function WorkflowSwitches({
               onChange({
                 ...workflow,
                 switches: { ...workflow.switches, [s.key]: checked },
-                ...(s.key === directIssue
-                  ? { allowsDirectIssue: checked && directIssueAllowed }
-                  : {}),
+                ...(s.key === directIssue ? { allowsDirectIssue: checked } : {}),
               })
             }
           />

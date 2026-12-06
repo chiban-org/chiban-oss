@@ -42,7 +42,7 @@ beforeEach(async () => {
     appTypeBody({
       key: COUNTER_TYPE,
       prefix: COUNTER_TYPE,
-      classification: 'xx.building_permit',
+      classification: 'xx.trade_permit',
       bindings: ['xx.bp.decision', 'xx.bp.validity', 'xx.bp.completeness'],
       workflow: {
         allowsDirectIssue: false,
