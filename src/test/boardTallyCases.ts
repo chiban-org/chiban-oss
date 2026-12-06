@@ -47,7 +47,12 @@ function deniedCaseOf(suite: SuitePack): ScenarioDecisionCase {
   return found
 }
 
-export function describeBoardDenials(id: string, h: ActionHarness, record: RecordAction): void {
+export function describeBoardDenials(
+  id: string,
+  h: ActionHarness,
+  record: RecordAction,
+  extraDenials: readonly string[] = [],
+): void {
   const suite = suiteOf(id)
   const c = deniedCaseOf(suite)
   let world: SuiteWorld
@@ -56,7 +61,7 @@ export function describeBoardDenials(id: string, h: ActionHarness, record: Recor
     world = await suiteWorld(h.db, suite)
   }, 120_000)
 
-  async function deny(tally: BoardTally) {
+  async function deny(tally: BoardTally, outcome = 'denied') {
     const held = await heldBoardCase(h.db, world, c)
     atSuiteTime(held.heldOn)
     h.signIn(world.staff)
@@ -65,7 +70,7 @@ export function describeBoardDenials(id: string, h: ActionHarness, record: Recor
         applicationId: held.applicationId,
         hearingId: held.hearingId,
         votedOn: held.heldOn,
-        outcome: 'denied',
+        outcome,
         motion: tally.motion,
         votes: tally.ballots.join('\n'),
         findings: 'The hardship criterion is not met.',
@@ -106,6 +111,14 @@ export function describeBoardDenials(id: string, h: ActionHarness, record: Recor
         result: { ok: true },
         state: 'denied',
         decisions: ['denied'],
+      })
+    }, 120_000)
+
+    it.each(extraDenials)('records %s when the motion to grant is defeated', async (outcome) => {
+      expect(await deny(DEFEATED_MOTION_TO_APPROVE, outcome)).toMatchObject({
+        result: { ok: true },
+        state: 'denied',
+        decisions: [outcome],
       })
     }, 120_000)
   })

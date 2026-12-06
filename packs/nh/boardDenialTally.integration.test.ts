@@ -14,4 +14,4 @@ const { recordDecisionAction } = await import('@/app/(staff)/staff/boards/hearin
 
 const h = actionHarness()
 useSuiteClock()
-describeBoardDenials('nh', h, recordDecisionAction)
+describeBoardDenials('nh', h, recordDecisionAction, ['rehearing_denied'])
