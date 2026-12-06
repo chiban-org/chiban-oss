@@ -1,6 +1,7 @@
 import { asc, eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { clockLetterLine } from '@/features/lifecycle/clockAnchor'
 import {
   type LiveMoves,
@@ -31,7 +32,7 @@ async function letterClocks(db: DbOrTx, applicationId: string): Promise<LetterCl
   const rows = await db
     .select()
     .from(clocks)
-    .where(eq(clocks.applicationId, applicationId))
+    .where(clocksOfApplication(applicationId))
     .orderBy(asc(clocks.createdAt))
   const order = pack.rules.map((r) => r.key)
   return rows

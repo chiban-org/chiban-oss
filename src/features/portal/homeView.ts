@@ -1,12 +1,12 @@
 import { inArray } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, configVersions, parcels } from '@/db/schema'
+import { type ApplicationStage, isInForce, stageOf } from '@/features/applications/applicationStage'
 import {
   type ApplicationTypeBody,
   boardKindOf,
 } from '@/features/applications/applicationTypeSchema'
 import { listApplicationsForViewer } from '@/features/applications/listForViewer'
-import { type CoreState, coreEquivalentOf } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import type { ConfigPins } from '@/features/config/bindings'
 import { reinspectableFailureIds } from '@/features/inspections/lookup'
@@ -30,9 +30,14 @@ export interface HomeRow {
   nextStep: string
 }
 
-async function moneyAndInspections(db: DbOrTx, id: string, state: CoreState, signal: AbortSignal) {
-  const dueCents = state === 'draft' ? 0 : (await feeBalance(db, id, signal)).dueCents
-  const failedInspection = state === 'issued' && (await reinspectableFailureIds(db, id)).size > 0
+async function moneyAndInspections(
+  db: DbOrTx,
+  id: string,
+  stage: ApplicationStage,
+  signal: AbortSignal,
+) {
+  const dueCents = stage.draft ? 0 : (await feeBalance(db, id, signal)).dueCents
+  const failedInspection = isInForce(stage) && (await reinspectableFailureIds(db, id)).size > 0
   return { dueCents, failedInspection }
 }
 
@@ -91,10 +96,10 @@ export async function loadPortalHome(
   ])
   return await Promise.all(
     rows.map(async (row) => {
-      const state = coreEquivalentOf(row.state, row.stateCategory, row.lifecycleKey !== null)
+      const stage = stageOf(row)
       const facts = {
-        state,
-        ...(await moneyAndInspections(db, row.id, state, signal)),
+        stage,
+        ...(await moneyAndInspections(db, row.id, stage, signal)),
         missingDocuments: missing.get(row.id) ?? [],
         board: board.has(row.id),
         payAtOffice,

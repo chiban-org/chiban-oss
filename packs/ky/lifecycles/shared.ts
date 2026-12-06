@@ -51,7 +51,7 @@ export function kyDecision(
   }
 }
 
-export function kyCoreTail(citation: Citation): LifecycleTransition[] {
+export function kyCoreTail(citation: Citation, board?: string): LifecycleTransition[] {
   return [
     {
       key: 'refuse_at_intake',
@@ -59,7 +59,7 @@ export function kyCoreTail(citation: Citation): LifecycleTransition[] {
       from: 'submitted',
       to: 'denied',
       action: STAFF,
-      actors: ['official'],
+      actors: board === undefined ? ['official'] : ['official', board],
       purpose: 'refuse',
       citation,
     },

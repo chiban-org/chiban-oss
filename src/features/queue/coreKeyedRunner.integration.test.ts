@@ -12,11 +12,14 @@ const signal = new AbortController().signal
 const NOW = new Date('2027-03-02T17:00:00Z')
 
 const MOVES = [
-  ['issue', 'granted', 'issued'],
-  ['suspend', 'issued', 'suspended'],
-  ['resume', 'suspended', 'issued'],
-  ['expire', 'granted', 'expired'],
-  ['close', 'issued', 'closed'],
+  ['issue', 'granted', 'issued', undefined],
+  ['suspend', 'issued', 'suspended', 'suspend'],
+  ['pause', 'suspended', 'on_hold', 'suspend'],
+  ['resume', 'suspended', 'issued', 'resume'],
+  ['recover', 'on_hold', 'issued', 'resume'],
+  ['expire', 'granted', 'expired', 'expire'],
+  ['lapse', 'issued', 'lapsed', 'expire'],
+  ['close', 'issued', 'closed', undefined],
 ] as const
 
 const CORE_KEYED_PACK = xxPackWith({
@@ -30,6 +33,13 @@ const CORE_KEYED_PACK = xxPackWith({
               ...lifecycle.states,
               { key: 'issued', label: 'Issued', category: 'active' as const },
               { key: 'suspended', label: 'Suspended', category: 'active' as const },
+              { key: 'on_hold', label: 'On hold', category: 'active' as const },
+              {
+                key: 'lapsed',
+                label: 'Lapsed',
+                category: 'closed_other' as const,
+                terminal: true as const,
+              },
               {
                 key: 'expired',
                 label: 'Expired',
@@ -39,11 +49,12 @@ const CORE_KEYED_PACK = xxPackWith({
             ],
             transitions: [
               ...lifecycle.transitions,
-              ...MOVES.map(([key, from, to]) => ({
+              ...MOVES.map(([key, from, to, purpose]) => ({
                 key: `${key}_permit`,
                 label: key,
                 from,
                 to,
+                ...(purpose === undefined ? {} : { purpose }),
                 action: { type: 'staff_action' as const },
                 actors: ['official'],
               })),
@@ -59,6 +70,8 @@ let world: LifecycleWorld
 let issuedCase: string
 let suspendedCase: string
 let expiredCase: string
+let onHoldCase: string
+let lapsedCase: string
 
 async function caseIn(state: string): Promise<string> {
   const made = await makeApplication(handle.db, world, { state }, NOW, XX_HOOK_TYPE_KEY)
@@ -71,6 +84,8 @@ beforeEach(async () => {
   issuedCase = await caseIn('issued')
   suspendedCase = await caseIn('suspended')
   expiredCase = await caseIn('expired')
+  onHoldCase = await caseIn('on_hold')
+  lapsedCase = await caseIn('lapsed')
 })
 
 afterEach(async () => {
@@ -83,14 +98,18 @@ async function listQueue(filters: WorkQueueFilters): Promise<string[]> {
   return page.rows.map((r) => r.applicationId).sort()
 }
 
-describe('a runner case on a core-named state', () => {
-  it('lists a pinned suspended case under suspended and not under issued', async () => {
-    expect(await listQueue({ states: ['suspended'] })).toEqual([suspendedCase])
+describe('a runner case on a state named for what entered it', () => {
+  it('lists a case under suspended when a suspend move enters its state, whatever the key', async () => {
+    expect((await listQueue({ states: ['suspended'] })).sort()).toEqual(
+      [suspendedCase, onHoldCase].sort(),
+    )
     expect(await listQueue({ states: ['issued'] })).toEqual([issuedCase])
   })
 
-  it('lists a pinned expired case under expired and not under withdrawn', async () => {
-    expect(await listQueue({ states: ['expired'] })).toEqual([expiredCase])
+  it('lists a case under expired when an expire move enters its state, whatever the key', async () => {
+    expect((await listQueue({ states: ['expired'] })).sort()).toEqual(
+      [expiredCase, lapsedCase].sort(),
+    )
     expect(await listQueue({ states: ['withdrawn'] })).toEqual([])
   })
 })

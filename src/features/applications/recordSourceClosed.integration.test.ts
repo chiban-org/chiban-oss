@@ -1,6 +1,4 @@
-import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { applications } from '@/db/schema'
 import { summarizeApplications } from '@/features/applications/recordSource'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -18,8 +16,7 @@ afterAll(async () => {
 })
 
 async function closedFlagFor(state: string): Promise<boolean | undefined> {
-  const app = await makeApplication(handle.db, world)
-  await handle.db.update(applications).set({ state }).where(eq(applications.id, app.applicationId))
+  const app = await makeApplication(handle.db, world, { state })
   const [summary] = await summarizeApplications(
     handle.db,
     [app.applicationId],

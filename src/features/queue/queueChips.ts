@@ -13,9 +13,9 @@ import type { QueueFacets } from '@/features/queue/queueFacets'
 import {
   APPLICATIONS_PATH,
   ASSIGNED_LABELS,
-  CORE_STATE_LABELS,
   DUE_LABELS,
   FLAG_LABELS,
+  QUEUE_STATUS_LABELS,
 } from '@/features/queue/queueParams'
 import {
   DEFAULT_STATUS_TAB,
@@ -35,7 +35,7 @@ export function statusTabs(params: TableParams, facets: QueueFacets): ChipView[]
 
 function stateOptions(params: TableParams, facets: QueueFacets): FilterOption[] {
   const chosen = paramValues(params, 'state')
-  return labeledOptions(CORE_STATE_LABELS, facets.states).filter(
+  return labeledOptions(QUEUE_STATUS_LABELS, facets.states).filter(
     (option) => (option.count ?? 0) > 0 || chosen.includes(option.value),
   )
 }

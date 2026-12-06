@@ -1,3 +1,4 @@
+import { NH_DIRECT_ISSUE_SWITCH } from '@packs/nh/lifecycles/shared'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { projectParties } from '@/db/schema'
 import { type Actor, loadActor } from '@/features/auth/actor'
@@ -25,7 +26,12 @@ beforeAll(async () => {
   const world = await setupPermitWorld(handle.db, {
     buildingType: {
       documents: [BEFORE_ISSUE],
-      workflow: { allowsDirectIssue: true, substeps: [], closesOn: 'certificate_of_occupancy' },
+      workflow: {
+        allowsDirectIssue: true,
+        substeps: [],
+        closesOn: 'certificate_of_occupancy',
+        switches: { [NH_DIRECT_ISSUE_SWITCH]: true },
+      },
     },
   })
   direct = (await makeApplication(handle.db, world, { state: 'submitted' }, NOW, 'BP'))

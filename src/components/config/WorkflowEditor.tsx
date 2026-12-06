@@ -4,6 +4,7 @@ import { useActionState, useState } from 'react'
 import { CsrfField } from '@/components/CsrfField'
 import { type DiscardOffer, PublishBar } from '@/components/config/PublishBar'
 import { Check, FieldError, Input, Pick } from '@/components/config/primitives'
+import { EDITABLE_STAGE_KEYS, stateWord } from '@/components/config/stateWords'
 import { WorkflowPreview } from '@/components/config/WorkflowPreview'
 import { type StateRow, StateSteps } from '@/components/config/WorkflowStates'
 import { type PackSwitch, WorkflowSwitches } from '@/components/config/WorkflowSwitches'
@@ -12,7 +13,6 @@ import { Legend } from '@/components/ui/legend'
 import { RequiredNote } from '@/components/ui/required-mark'
 import { useHydrated } from '@/components/useHydrated'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
-import { type CoreState, STATE_LABELS } from '@/features/applications/states'
 import type { Lifecycle } from '@/features/packs/schema/lifecycle'
 import { workflowIssueText } from '@/features/workflow/issueText'
 import type { WorkflowPreview as Preview } from '@/features/workflow/previewWorkflow'
@@ -31,15 +31,14 @@ export interface WorkflowClassification {
   requiredSubsteps: { state: string; key: string }[]
 }
 
-const EDITABLE: CoreState[] = ['draft', 'submitted', 'under_review', 'decided', 'issued']
-const CORE_ROWS: StateRow[] = EDITABLE.map((key) => ({
+const STAGE_ROWS: StateRow[] = EDITABLE_STAGE_KEYS.map((key) => ({
   key,
-  label: STATE_LABELS[key],
+  label: stateWord(key),
   optional: false,
 }))
 
 function rowsOf(lifecycle: Lifecycle | null): StateRow[] {
-  if (lifecycle === null) return CORE_ROWS
+  if (lifecycle === null) return STAGE_ROWS
   return lifecycle.states
     .filter((s) => s.terminal !== true)
     .map((s) => ({ key: s.key, label: s.label, optional: s.optional !== undefined }))

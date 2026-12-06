@@ -1,8 +1,44 @@
-import { CORE_STATES, type CoreState, coreEquivalentOf } from '@/features/applications/states'
 import { firstParam, type TableParams } from '@/features/dataTable/params'
 import { STATE_CATEGORIES, type StateCategory } from '@/features/packs/schema/stateCategories'
 
-export const NEEDS_ACTION_STATES: readonly CoreState[] = ['submitted', 'under_review']
+export const QUEUE_STATUSES = [
+  'draft',
+  'submitted',
+  'under_review',
+  'decided',
+  'issued',
+  'closed',
+  'denied',
+  'withdrawn',
+  'expired',
+  'suspended',
+] as const
+export type QueueStatus = (typeof QUEUE_STATUSES)[number]
+
+export function isQueueStatus(value: string | undefined): value is QueueStatus {
+  return QUEUE_STATUSES.some((status) => status === value)
+}
+
+const STATUS_CATEGORY: ReadonlyMap<QueueStatus, StateCategory> = new Map<
+  QueueStatus,
+  StateCategory
+>([
+  ['draft', 'intake'],
+  ['submitted', 'intake'],
+  ['under_review', 'open'],
+  ['decided', 'decided'],
+  ['issued', 'active'],
+  ['suspended', 'active'],
+  ['closed', 'closed_approved'],
+  ['denied', 'closed_denied'],
+  ['withdrawn', 'closed_other'],
+  ['expired', 'closed_other'],
+])
+
+export const categoryOfStatus = (status: QueueStatus): StateCategory =>
+  STATUS_CATEGORY.get(status) ?? 'intake'
+
+export const NEEDS_ACTION_STATES: readonly QueueStatus[] = ['submitted', 'under_review']
 
 export const NEEDS_ACTION_CATEGORIES: readonly StateCategory[] = ['intake', 'open']
 
@@ -21,25 +57,24 @@ export const STATUS_TAB_LABELS: ReadonlyMap<StatusTab, string> = new Map([
   ['all', 'All'],
 ])
 
-export const STATUS_TAB_STATES: ReadonlyMap<StatusTab, readonly CoreState[]> = new Map<
+export const STATUS_TAB_GROUPS: ReadonlyMap<StatusTab, readonly QueueStatus[]> = new Map<
   StatusTab,
-  readonly CoreState[]
+  readonly QueueStatus[]
 >([
   ['open', ['draft', 'submitted', 'under_review', 'decided']],
   ['issued', ['issued', 'suspended']],
   ['finished', ['closed', 'denied', 'withdrawn', 'expired']],
-  ['all', CORE_STATES],
+  ['all', QUEUE_STATUSES],
 ])
 
-export function statesForTab(tab: StatusTab): CoreState[] | undefined {
-  const states = STATUS_TAB_STATES.get(tab)
+export function statesForTab(tab: StatusTab): QueueStatus[] | undefined {
+  const states = STATUS_TAB_GROUPS.get(tab)
   return states === undefined ? undefined : [...states]
 }
 
-export function categoriesMatching(states: readonly CoreState[]): StateCategory[] {
-  return STATE_CATEGORIES.filter((category) =>
-    states.includes(coreEquivalentOf('', category, true)),
-  )
+export function categoriesMatching(states: readonly QueueStatus[]): StateCategory[] {
+  const wanted = new Set(states.map(categoryOfStatus))
+  return STATE_CATEGORIES.filter((category) => wanted.has(category))
 }
 
 function asTab(value: string | undefined): StatusTab | undefined {
@@ -52,7 +87,7 @@ export function readStatusTab(params: TableParams): StatusTab {
 
 export function tabForState(state: string | undefined): StatusTab {
   if (state === 'all') return 'all'
-  const holder = [...STATUS_TAB_STATES].find(
+  const holder = [...STATUS_TAB_GROUPS].find(
     ([tab, states]) => tab !== 'all' && states.some((s) => s === state),
   )
   return holder?.[0] ?? DEFAULT_STATUS_TAB

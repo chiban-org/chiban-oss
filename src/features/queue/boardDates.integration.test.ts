@@ -97,7 +97,7 @@ describe('board dates on the work queue', () => {
     const decided = await decidedZba(handle.db, world, store, { documents: false })
     await handle.db
       .update(applications)
-      .set({ state: 'denied' })
+      .set({ state: 'denied', stateCategory: 'closed_denied' })
       .where(eq(applications.id, decided.applicationId))
     expect(await rowFor(decided.applicationId)).toMatchObject({
       state: 'denied',

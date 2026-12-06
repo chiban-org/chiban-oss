@@ -2,7 +2,9 @@ import { render } from '@testing-library/react'
 import { CsrfProvider } from '@/components/CsrfProvider'
 import { QueueTable } from '@/components/queue/QueueTable'
 import { applicationStatusText } from '@/features/applications/statusText'
-import { coreStatusOf } from '@/features/lifecycle/caseStatus'
+import type { ApplicationStatus } from '@/features/lifecycle/caseStatus'
+import { QUEUE_STATUS_LABELS } from '@/features/queue/queueParams'
+import { categoryOfStatus, QUEUE_STATUSES } from '@/features/queue/stateScopes'
 import type { WorkQueueRow } from '@/features/queue/workQueue'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -41,7 +43,16 @@ export function row(overrides: Partial<WorkQueueRow>): WorkQueueRow {
     base.substep === null || base.substepLabel === null
       ? []
       : [{ key: base.substep, label: base.substepLabel }]
-  const status = coreStatusOf(base.state)
+  const queueStatus = QUEUE_STATUSES.find((s) => s === base.state) ?? 'submitted'
+  const label = QUEUE_STATUS_LABELS.get(queueStatus) ?? base.state
+  const category = categoryOfStatus(queueStatus)
+  const status: ApplicationStatus = {
+    label,
+    portalLabel: label,
+    category,
+    terminal: category.startsWith('closed'),
+    core: null,
+  }
   return {
     ...base,
     status,

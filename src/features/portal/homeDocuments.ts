@@ -7,6 +7,7 @@ import {
   configVersions,
   documents,
 } from '@/db/schema'
+import { stageOf } from '@/features/applications/applicationStage'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import {
   type ItemRecord,
@@ -14,7 +15,6 @@ import {
   stageOpenFor,
 } from '@/features/applications/documentChecklist'
 import { documentItemsOf } from '@/features/applications/documentItemSchema'
-import { coreEquivalentOf } from '@/features/applications/states'
 import type { ConfigPins } from '@/features/config/bindings'
 import { isSuspensionState } from '@/features/lifecycle/pinnedLifecycle'
 import { loadPack } from '@/features/packs/loadPack'
@@ -91,8 +91,7 @@ export async function missingDocumentsByApplication(
   const bodyOf = new Map(types.map((t) => [t.id, t.body as ApplicationTypeBody]))
   return new Map(
     apps.map((app) => {
-      const pinned = app.lifecycleKey !== null
-      const state = coreEquivalentOf(app.state, app.stateCategory, pinned)
+      const stage = stageOf(app)
       const values = app.values as Record<string, unknown>
       const body = bodyOf.get((app.pins as ConfigPins).applicationType)
       const rows = documentItemsOf(body ?? {}).map((item) => ({
@@ -104,7 +103,7 @@ export async function missingDocumentsByApplication(
           suspended: isSuspensionState(loadPack(), app),
         }),
       }))
-      return [app.id, missingNow(rows, state)]
+      return [app.id, missingNow(rows, stage)]
     }),
   )
 }

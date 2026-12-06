@@ -13,6 +13,6 @@ export function applicationStatusText(
   declared: { key: string; label: string }[],
   board = true,
 ): string {
-  const base = !board && status.core === 'decided' ? APPROVED : status.label
+  const base = !board && status.category === 'decided' ? APPROVED : status.label
   return substep === null ? base : `${base}, ${lowerFirst(substepLabel(substep, declared))}`
 }

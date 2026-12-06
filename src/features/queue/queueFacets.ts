@@ -1,7 +1,6 @@
 import { and, sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications } from '@/db/schema'
-import { CORE_STATES } from '@/features/applications/states'
 import { typeFacetOptions } from '@/features/applications/typeFacets'
 import type { Actor } from '@/features/auth/actor'
 import { countFacets, facet } from '@/features/dataTable/facets'
@@ -10,16 +9,16 @@ import { STATE_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import {
   assignedClause,
   categoryClause,
-  coreStatesClause,
   dueClause,
   flagClause,
   type QueueGroup,
   queueWhere,
   scopeClauses,
+  statusesClause,
   tabClause,
 } from '@/features/queue/queueFilterSql'
 import { ASSIGNED_FILTERS, DUE_FILTERS, FLAG_FILTERS } from '@/features/queue/queueParams'
-import { STATUS_TABS } from '@/features/queue/stateScopes'
+import { QUEUE_STATUSES, STATUS_TABS } from '@/features/queue/stateScopes'
 import type { WorkQueueFilters } from '@/features/queue/workQueue'
 import { townToday } from '@/features/town/today'
 
@@ -52,7 +51,7 @@ export async function queueFacets(
     others,
     facets: [
       facet('stage', STATUS_TABS, tabClause),
-      facet('state', CORE_STATES, (v) => coreStatesClause([v])),
+      facet('state', QUEUE_STATUSES, (v) => statusesClause([v])),
       facet('category', STATE_CATEGORIES, categoryClause),
       facet('due', DUE_FILTERS, (v) => dueClause(v, today)),
       facet('assigned', ASSIGNED_FILTERS, (v) => assignedClause(v, actor)),

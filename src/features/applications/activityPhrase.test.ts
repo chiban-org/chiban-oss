@@ -14,6 +14,18 @@ describe('activity phrases', () => {
     )
   })
 
+  it('reads Approved for a decided state of a lifecycle when there is no board', () => {
+    const declared = new Map([
+      ['granted_by_staff', { label: 'Granted', category: 'decided' as const }],
+    ])
+    expect(
+      activityPhrase('application.transition', { state: 'granted_by_staff' }, false, declared),
+    ).toBe('Moved the application to Approved')
+    expect(
+      activityPhrase('application.transition', { state: 'granted_by_staff' }, true, declared),
+    ).toBe('Moved the application to Granted')
+  })
+
   it('names an incomplete application notice', () => {
     expect(activityPhrase('application.incomplete_notice', null)).toBe(
       'Sent an incomplete application notice',

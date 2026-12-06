@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { DescriptionList } from '@/components/ui/description-list'
 import { db } from '@/db/client'
+import { isInForce } from '@/features/applications/applicationStage'
 import type { DocumentChecklistView } from '@/features/applications/documentChecklistView'
 import { loadDocumentChecklist } from '@/features/applications/documentChecklistView'
 import { isSettledStatus } from '@/features/applications/liveChecklist'
@@ -120,14 +121,14 @@ export default async function PortalApplicationPage({ params }: Props) {
   const zone = town.ok ? town.value.timeZone : DEFAULT_ZONE
   const officeName = officeNameOf(profile)
   const status = applicantStatus({
-    state: view.state,
+    stage: view.stage,
     board: view.record.board,
     dueCents: view.canPay || view.payAtOffice ? view.fees.dueCents : 0,
     payAtOffice: view.payAtOffice ? officeName : null,
-    missingDocuments: missingNow(checklist?.stages.flatMap((s) => s.rows) ?? [], view.state),
+    missingDocuments: missingNow(checklist?.stages.flatMap((s) => s.rows) ?? [], view.stage),
     decisionDue: view.decisionDue?.date ?? null,
     decisionLate: view.decisionDue?.late ?? false,
-    canRequestInspection: view.isParty && view.state === 'issued' && view.record.hasInspections,
+    canRequestInspection: view.isParty && isInForce(view.stage) && view.record.hasInspections,
   })
   const editing = view.canEdit && view.form !== null
   const documents = <DocumentsSection view={view} checklist={checklist} zone={zone} />
@@ -167,7 +168,7 @@ export default async function PortalApplicationPage({ params }: Props) {
 
       {editing ? null : documents}
 
-      {view.state === 'issued' || view.state === 'suspended' || view.state === 'closed' ? (
+      {view.stage.category === 'active' || view.stage.category === 'closed_approved' ? (
         <section aria-labelledby="inspections-heading">
           <h2 id="inspections-heading">Inspections</h2>
           <Link

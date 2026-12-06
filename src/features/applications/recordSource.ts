@@ -42,13 +42,14 @@ const CHIPS: Record<CoreState, Chip> = {
 }
 
 export const NOT_ACCEPTED_REASON = 'not_accepted_incomplete'
+const NOT_ACCEPTED_LABEL = 'Not accepted as complete'
 
 function statusLabel(
   state: CoreState,
   certificateIssuedOn: string | undefined,
   closureReason: string | null,
 ): string {
-  if (state === 'denied' && closureReason === NOT_ACCEPTED_REASON) return 'Not accepted as complete'
+  if (state === 'denied' && closureReason === NOT_ACCEPTED_REASON) return NOT_ACCEPTED_LABEL
   return state === 'closed' && certificateIssuedOn !== undefined
     ? `Certificate of occupancy issued ${formatCivilDate(certificateIssuedOn)}`
     : stateLabel(state)
@@ -75,6 +76,9 @@ function statusOf(
     return decisionOutcome(latest.outcome, latest.boardKind)
   }
   if (row.status.core === null) {
+    if (row.status.category === 'closed_denied' && row.closureReason === NOT_ACCEPTED_REASON) {
+      return { label: NOT_ACCEPTED_LABEL, chip: 'failed' }
+    }
     return { label: row.status.label, chip: applicationChipStatus(row.status) }
   }
   return {

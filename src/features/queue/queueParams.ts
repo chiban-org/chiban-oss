@@ -1,4 +1,3 @@
-import { CORE_STATES, type CoreState, STATE_LABELS } from '@/features/applications/states'
 import { isValidConfigKey } from '@/features/config/kinds'
 import {
   firstParam,
@@ -16,7 +15,13 @@ import {
   type SortConfig,
   type SortState,
 } from '@/features/dataTable/sort'
-import { readStatusTab, STATUS_TAB_PARAM, statesForTab } from '@/features/queue/stateScopes'
+import {
+  QUEUE_STATUSES,
+  type QueueStatus,
+  readStatusTab,
+  STATUS_TAB_PARAM,
+  statesForTab,
+} from '@/features/queue/stateScopes'
 import type { WorkQueueFilters } from '@/features/queue/workQueue'
 
 export const APPLICATIONS_PATH = '/staff/applications'
@@ -74,9 +79,18 @@ export const FLAG_LABELS: ReadonlyMap<FlagFilter, string> = new Map([
   ['reviewed', 'Reviews back'],
 ])
 
-export const CORE_STATE_LABELS: ReadonlyMap<CoreState, string> = new Map(
-  CORE_STATES.map((state) => [state, STATE_LABELS[state]]),
-)
+export const QUEUE_STATUS_LABELS: ReadonlyMap<QueueStatus, string> = new Map([
+  ['draft', 'Draft'],
+  ['submitted', 'Submitted'],
+  ['under_review', 'Under review'],
+  ['decided', 'Decided'],
+  ['issued', 'Issued'],
+  ['closed', 'Closed'],
+  ['denied', 'Denied'],
+  ['withdrawn', 'Withdrawn'],
+  ['expired', 'Expired'],
+  ['suspended', 'Suspended'],
+])
 
 export const QUEUE_FILTER_PARAMS = ['q', 'state', 'due', 'assigned', 'type', 'flag'] as const
 
@@ -92,7 +106,7 @@ export function queueFilters(params: TableParams): WorkQueueFilters {
   return {
     ...(states === undefined ? {} : { states }),
     ...(q === undefined ? {} : { numberContains: q }),
-    ...whenAny('stateKeys', filterValues(params, 'state', CORE_STATES)),
+    ...whenAny('stateKeys', filterValues(params, 'state', QUEUE_STATUSES)),
     ...whenAny('typeKeys', filterValues(params, 'type', isValidConfigKey)),
     ...whenAny('due', singleValue(params, 'due', DUE_FILTERS)),
     ...whenAny('assigned', singleValue(params, 'assigned', ASSIGNED_FILTERS)),
@@ -120,7 +134,7 @@ export function activeFilterLabels(
   const q = firstParam(params, 'q')
   return [
     ...(q === undefined ? [] : [`Number contains ${q}`]),
-    ...labelsOf(filters.stateKeys, CORE_STATE_LABELS),
+    ...labelsOf(filters.stateKeys, QUEUE_STATUS_LABELS),
     ...labelsOf(filters.due, DUE_LABELS),
     ...labelsOf(filters.assigned, ASSIGNED_LABELS),
     ...labelsOf(filters.typeKeys, typeLabels),

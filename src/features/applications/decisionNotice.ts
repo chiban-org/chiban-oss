@@ -9,6 +9,7 @@ import {
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { mayActOnApplication } from '@/features/authz/classificationScope'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { operationOfLawEffects } from '@/features/clocks/operationOfLawRule'
 import { markClockMet } from '@/features/clocks/startClocks'
 import { emitCaseEvent } from '@/features/lifecycle/events/caseEvents'
@@ -91,7 +92,7 @@ export async function recordDecisionNotice(
     const open = await tx
       .select({ ruleKey: clocks.ruleKey, ruleVersion: clocks.ruleVersion })
       .from(clocks)
-      .where(and(eq(clocks.applicationId, app.id), inArray(clocks.status, [...OPEN_CLOCK])))
+      .where(and(clocksOfApplication(app.id), inArray(clocks.status, [...OPEN_CLOCK])))
     for (const clock of open) {
       if (isMetByDecisionNotice(clock.ruleKey, clock.ruleVersion)) {
         await markClockMet(tx, app.id, clock.ruleKey, input.mailedOn, signal)

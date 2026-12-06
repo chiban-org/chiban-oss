@@ -51,7 +51,7 @@ function boardLifecycle(
     states: ME_CORE_STATES.map((s) =>
       s.key === 'submitted' || s.key === 'under_review' ? { ...s, authority: kind } : s,
     ),
-    transitions: [intake, boardDecide(kind, citation), ...meCoreTail(citation)],
+    transitions: [intake, boardDecide(kind, citation), ...meCoreTail(citation, kind)],
   }
 }
 

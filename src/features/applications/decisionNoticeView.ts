@@ -3,6 +3,7 @@ import type { Db } from '@/db/client'
 import { clocks, decisionNotices } from '@/db/schema'
 import type { ApplicationContext } from '@/features/applications/context'
 import { type ShownOutcome, shownOutcomeOf } from '@/features/applications/firedOutcomes'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { operationOfLawEffects } from '@/features/clocks/operationOfLawRule'
 import { effectiveBindings } from '@/features/config/bindings'
 import { noticeClockKeys } from '@/features/lifecycle/readers/byLawClocks'
@@ -62,7 +63,7 @@ export async function loadDecisionNotice(
   const [clock] = await db
     .select({ currentDue: clocks.currentDue })
     .from(clocks)
-    .where(and(eq(clocks.applicationId, app.id), eq(clocks.ruleKey, rule.key)))
+    .where(and(clocksOfApplication(app.id), eq(clocks.ruleKey, rule.key)))
     .orderBy(desc(clocks.createdAt))
     .limit(1)
   return {

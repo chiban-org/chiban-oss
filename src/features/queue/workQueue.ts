@@ -2,7 +2,6 @@ import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, projects, reviewAssignments, users } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
-import { type CoreState, coreEquivalentOf } from '@/features/applications/states'
 import { applicationStatusText, substepLabel } from '@/features/applications/statusText'
 import type { Actor } from '@/features/auth/actor'
 import { getVersion } from '@/features/config/store'
@@ -36,6 +35,7 @@ import {
   preservationIncompleteFor,
   UNKNOWN_PAYMENT,
 } from '@/features/queue/queueSql'
+import type { QueueStatus } from '@/features/queue/stateScopes'
 import { townToday } from '@/features/town/today'
 import { addDays, type CivilDate, daysBetween } from '@/types/civilDate'
 
@@ -47,9 +47,9 @@ const DESCRIPTION_SQL = sql<string>`coalesce(
   '')`
 
 export interface WorkQueueFilters {
-  states?: CoreState[]
+  states?: QueueStatus[]
   categories?: StateCategory[]
-  stateKeys?: CoreState[]
+  stateKeys?: QueueStatus[]
   typeKeys?: string[]
   due?: DueFilter[]
   assigned?: AssignedFilter[]
@@ -66,7 +66,7 @@ export interface WorkQueueRow {
   description?: string
   receivedDate: CivilDate | null
   typeLabel: string
-  state: CoreState
+  state: string
   status: ApplicationStatus
   substep: string | null
   substepLabel: string | null
@@ -168,14 +168,6 @@ export interface WorkQueuePage {
   total: number
 }
 
-function coreStateOf(r: {
-  state: string
-  stateCategory: StateCategory
-  lifecycleKey: string | null
-}): CoreState {
-  return coreEquivalentOf(r.state, r.stateCategory, r.lifecycleKey !== null)
-}
-
 function isPast(date: CivilDate | null, today: CivilDate): boolean {
   return date !== null && date < today
 }
@@ -257,7 +249,7 @@ export async function listWorkQueue(
         description: r.description,
         receivedDate: r.receivedDate as CivilDate | null,
         typeLabel: type?.label ?? '',
-        state: coreStateOf(r),
+        state: r.state,
         status,
         substep: r.substep,
         substepLabel: r.substep === null ? null : substepLabel(r.substep, type?.substeps ?? []),

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { CORE_STATES } from '@/features/applications/states'
 import { readTableParams } from '@/features/dataTable/params'
 import {
   categoriesMatching,
   NEEDS_ACTION_STATES,
+  QUEUE_STATUSES,
   readStatusTab,
-  STATUS_TAB_STATES,
+  STATUS_TAB_GROUPS,
   STATUS_TABS,
   statesForTab,
 } from '@/features/queue/stateScopes'
@@ -23,15 +23,15 @@ describe('application status tabs', () => {
     expect(statesForTab('open')).toEqual(['draft', 'submitted', 'under_review', 'decided'])
     expect(statesForTab('issued')).toEqual(['issued', 'suspended'])
     expect(statesForTab('finished')).toEqual(['closed', 'denied', 'withdrawn', 'expired'])
-    expect(statesForTab('all')).toEqual([...CORE_STATES])
+    expect(statesForTab('all')).toEqual([...QUEUE_STATUSES])
     expect(statesForTab('action')).toBeUndefined()
   })
 
   it('puts every core state in exactly one of the three state groups', () => {
     const grouped = (['open', 'issued', 'finished'] as const).flatMap(
-      (tab) => STATUS_TAB_STATES.get(tab) ?? [],
+      (tab) => STATUS_TAB_GROUPS.get(tab) ?? [],
     )
-    expect([...grouped].sort()).toEqual([...CORE_STATES].sort())
+    expect([...grouped].sort()).toEqual([...QUEUE_STATUSES].sort())
   })
 
   it('reads the tab from the stage param and falls back to needs action', () => {

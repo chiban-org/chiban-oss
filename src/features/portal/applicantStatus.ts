@@ -1,6 +1,10 @@
+import {
+  type ApplicationStage,
+  isInForce,
+  isSuspendedStage,
+} from '@/features/applications/applicationStage'
 import type { ItemStatus } from '@/features/applications/documentChecklist'
 import type { DocumentStage } from '@/features/applications/documentItemSchema'
-import type { CoreState } from '@/features/applications/states'
 import { formatCivilDate } from '@/lib/formatDate'
 import { formatCents } from '@/lib/money'
 import type { CivilDate } from '@/types/civilDate'
@@ -19,7 +23,7 @@ export interface ApplicantStatus {
 }
 
 export interface ApplicantStatusInput {
-  state: CoreState
+  stage: ApplicationStage
   board: boolean
   dueCents: number
   missingDocuments: readonly string[]
@@ -32,17 +36,26 @@ export interface ApplicantStatusInput {
 export const DECISION_LATE_TEXT =
   'That date has passed. Call the land use office to ask when to expect the decision.'
 
-const OUTCOMES: Partial<Record<CoreState, string>> = {
-  denied: 'Denied.',
-  withdrawn: 'Withdrawn.',
-  expired: 'Expired.',
-  closed: 'Closed. The permit is complete.',
-  suspended: 'Suspended while an appeal is decided.',
+function outcomeOf(stage: ApplicationStage): string | undefined {
+  if (isSuspendedStage(stage)) return 'Suspended while an appeal is decided.'
+  switch (stage.category) {
+    case 'closed_denied':
+      return 'Denied.'
+    case 'closed_other':
+      return stage.entered === 'expire' ? 'Expired.' : 'Withdrawn.'
+    case 'closed_approved':
+      return 'Closed. The permit is complete.'
+    case 'intake':
+    case 'open':
+    case 'decided':
+    case 'active':
+      return undefined
+  }
 }
 
 function waitingSentence(input: ApplicantStatusInput): string {
   if (input.board) {
-    return input.state === 'submitted'
+    return input.stage.category === 'intake'
       ? 'Filed. Waiting on the town to accept it for the board.'
       : 'Waiting on the board. Hearing and decision dates appear below once they are set.'
   }
@@ -58,27 +71,28 @@ function withDecisionDate(sentence: string, input: ApplicantStatusInput): string
 function paySentence(input: ApplicantStatusInput, amount: string): string {
   const office = input.payAtOffice ?? null
   const where = office === null ? '' : ` Pay it at the ${office}.`
-  const outcome = OUTCOMES[input.state]
+  const outcome = outcomeOf(input.stage)
   if (outcome !== undefined) {
     return `${outcome} ${amount} in fees charged before the decision is still owed.${where}`
   }
-  if (input.state === 'decided' && !input.board) {
+  if (input.stage.category === 'decided' && !input.board) {
     const at = office === null ? '' : ` at the ${office}`
     return `Approved. Pay ${amount}${at} to have the permit issued.`
   }
-  if (input.state === 'decided') return `Approved by the board. A fee of ${amount} is due.${where}`
-  if (input.state === 'issued') return `Issued. A balance of ${amount} is still due.${where}`
+  if (input.stage.category === 'decided')
+    return `Approved by the board. A fee of ${amount} is due.${where}`
+  if (isInForce(input.stage)) return `Issued. A balance of ${amount} is still due.${where}`
   return withDecisionDate(`Submitted. A fee of ${amount} is due.${where}`, input)
 }
 
 function plainSentence(input: ApplicantStatusInput): string {
-  const outcome = OUTCOMES[input.state]
+  const outcome = outcomeOf(input.stage)
   if (outcome !== undefined) return outcome
-  if (input.state === 'draft') return 'Not sent to the town yet.'
-  if (input.state === 'decided') {
+  if (input.stage.draft) return 'Not sent to the town yet.'
+  if (input.stage.category === 'decided') {
     return input.board ? 'Approved by the board.' : 'Approved. The town will issue the permit.'
   }
-  if (input.state === 'issued') {
+  if (isInForce(input.stage)) {
     if (input.canRequestInspection) {
       return 'Issued. Request an inspection when the work is ready for one.'
     }
@@ -90,7 +104,7 @@ function plainSentence(input: ApplicantStatusInput): string {
 function documentsStep(input: ApplicantStatusInput): ApplicantNow | null {
   if (input.missingDocuments.length === 0) return null
   const list = input.missingDocuments.join(', ')
-  const lead = input.state === 'draft' ? 'Still needed before you submit' : 'Still needed'
+  const lead = input.stage.draft ? 'Still needed before you submit' : 'Still needed'
   return { task: 'Add the missing documents', note: `${lead}: ${list}.`, action: 'documents' }
 }
 
@@ -100,10 +114,10 @@ function nowStep(input: ApplicantStatusInput): ApplicantNow | null {
   }
   const documents = documentsStep(input)
   if (documents !== null) return documents
-  if (input.state === 'draft') {
+  if (input.stage.draft) {
     return { task: 'Check your answers and submit', note: null, action: 'submit' }
   }
-  if (input.state === 'issued' && input.canRequestInspection) {
+  if (isInForce(input.stage) && input.canRequestInspection) {
     return { task: 'Request an inspection', note: null, action: 'inspect' }
   }
   return null
@@ -115,19 +129,19 @@ export function applicantStatus(input: ApplicantStatusInput): ApplicantStatus {
   return { sentence, now: nowStep(input) }
 }
 
-const ASKED_STAGES: Partial<Record<CoreState, readonly DocumentStage[]>> = {
-  draft: ['to_file'],
-  submitted: ['to_file', 'before_decision'],
-  under_review: ['to_file', 'before_decision'],
-  decided: ['before_issue'],
-  issued: ['before_co'],
+function askedStages(stage: ApplicationStage): readonly DocumentStage[] {
+  if (stage.draft) return ['to_file']
+  if (stage.category === 'intake' || stage.category === 'open')
+    return ['to_file', 'before_decision']
+  if (stage.category === 'decided') return ['before_issue']
+  return isInForce(stage) ? ['before_co'] : []
 }
 
 export function missingNow(
   rows: readonly { label: string; stage: DocumentStage; status: ItemStatus; open: boolean }[],
-  state: CoreState,
+  stage: ApplicationStage,
 ): string[] {
-  const asked = ASKED_STAGES[state] ?? []
+  const asked = askedStages(stage)
   return rows
     .filter((r) => r.open && r.status === 'missing' && asked.includes(r.stage))
     .map((r) => r.label)

@@ -1,10 +1,11 @@
-import { inArray, notInArray, type SQL, type SQLWrapper, sql } from 'drizzle-orm'
+import { inArray, type SQL, type SQLWrapper, sql } from 'drizzle-orm'
 import { applications, projects, reviewAssignments, users } from '@/db/schema'
 import { applicationVisibleTo } from '@/features/access/predicates'
-import { CORE_STATES, type CoreState } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { anyOf, whereAll } from '@/features/dataTable/facets'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { STATE_CATEGORIES, type StateCategory } from '@/features/packs/schema/stateCategories'
+import { statesEnteredBy } from '@/features/queue/purposeStates'
 import type {
   AssignedFilter,
   DueFilter,
@@ -19,8 +20,9 @@ import {
   UNKNOWN_PAYMENT,
 } from '@/features/queue/queueSql'
 import {
-  categoriesMatching,
   NEEDS_ACTION_CATEGORIES,
+  QUEUE_STATUSES,
+  type QueueStatus,
   type StatusTab,
   statesForTab,
 } from '@/features/queue/stateScopes'
@@ -36,7 +38,7 @@ const ACTIVE_ASSIGNMENT = sql`select 1 from review_assignments ra
   where ra.application_id = ${applications.id} and ra.removed_at is null
     and ra.reviewer_user_id is not null`
 
-const REVIEWS_BACK = sql`(${applications.state} = 'under_review'
+const REVIEWS_BACK = sql`(${applications.stateCategory} = 'open'
   and exists (${ACTIVE_ASSIGNMENT})
   and not exists (${ACTIVE_ASSIGNMENT} and ra.status = 'pending'))`
 
@@ -71,19 +73,46 @@ export function flagClause(value: FlagFilter, actor: Actor): SQL {
   }
 }
 
-export function coreStatesClause(states: readonly CoreState[]): SQL {
-  if (states.length === 0) return sql`false`
-  const categories = categoriesMatching(states)
-  const pinnedCategory =
-    categories.length === 0
-      ? sql`false`
-      : sql`(${notInArray(applications.state, [...CORE_STATES])} and ${inArray(applications.stateCategory, categories)})`
-  return sql`((${applications.lifecycleKey} is null and ${inArray(applications.state, [...states])})
-    or (${applications.lifecycleKey} is not null and (${inArray(applications.state, [...states])} or ${pinnedCategory})))`
+function enteredBy(purpose: 'suspend' | 'expire'): SQL {
+  const entered = statesEnteredBy(purpose)
+  if (entered.length === 0) return sql`false`
+  const tuples = entered.map((e) => sql`(${e.lifecycleKey}, ${e.lifecycleVersion}, ${e.state})`)
+  return sql`((${applications.lifecycleKey}, ${applications.lifecycleVersion}, ${applications.state}) in (${sql.join(tuples, sql`, `)}))`
 }
 
-function statesClause(states: readonly CoreState[] | undefined): SQL {
-  return states === undefined ? NEEDS_ACTION : coreStatesClause(states)
+function statusClause(status: QueueStatus): SQL {
+  switch (status) {
+    case 'draft':
+      return sql`${applications.state} = ${PRE_FILING_STATE}`
+    case 'submitted':
+      return sql`(${categoryClause('intake')} and ${applications.state} <> ${PRE_FILING_STATE})`
+    case 'under_review':
+      return categoryClause('open')
+    case 'decided':
+      return categoryClause('decided')
+    case 'issued':
+      return sql`(${categoryClause('active')} and not ${enteredBy('suspend')})`
+    case 'suspended':
+      return sql`(${categoryClause('active')} and ${enteredBy('suspend')})`
+    case 'closed':
+      return categoryClause('closed_approved')
+    case 'denied':
+      return categoryClause('closed_denied')
+    case 'withdrawn':
+      return sql`(${categoryClause('closed_other')} and not ${enteredBy('expire')})`
+    case 'expired':
+      return sql`(${categoryClause('closed_other')} and ${enteredBy('expire')})`
+  }
+}
+
+export function statusesClause(states: readonly QueueStatus[]): SQL {
+  if (states.length === 0) return sql`false`
+  if (QUEUE_STATUSES.every((status) => states.includes(status))) return sql`true`
+  return sql`(${sql.join(states.map(statusClause), sql` or `)})`
+}
+
+function statesClause(states: readonly QueueStatus[] | undefined): SQL {
+  return states === undefined ? NEEDS_ACTION : statusesClause(states)
 }
 
 export function categoryClause(category: StateCategory): SQL {
@@ -118,7 +147,7 @@ export function groupClauses(
   const categories = filters.categories ?? []
   return new Map<QueueGroup, SQL | undefined>([
     ['stage', statesClause(filters.states)],
-    ['state', stateKeys.length === 0 ? undefined : coreStatesClause(stateKeys)],
+    ['state', stateKeys.length === 0 ? undefined : statusesClause(stateKeys)],
     [
       'category',
       categories.length === 0 ? undefined : inArray(applications.stateCategory, categories),
@@ -144,12 +173,12 @@ const CATEGORY_RANK = sql`array_position(array[${sql.join(
   sql`, `,
 )}]::text[], ${applications.stateCategory})`
 
-const CORE_STATE_RANK = sql`coalesce(array_position(array[${sql.join(
-  CORE_STATES.map((state) => sql`${state}`),
+const STATUS_KEY_RANK = sql`coalesce(array_position(array[${sql.join(
+  QUEUE_STATUSES.map((state) => sql`${state}`),
   sql`, `,
 )}]::text[], ${applications.state}), 0)`
 
-export const STATUS_ORDER = sql`(${CATEGORY_RANK} * 100 + ${CORE_STATE_RANK})`
+export const STATUS_ORDER = sql`(${CATEGORY_RANK} * 100 + ${STATUS_KEY_RANK})`
 
 const FIRST_REVIEWER = sql`(select min(${users.displayName}) from ${reviewAssignments}
   join ${users} on ${users.id} = ${reviewAssignments.reviewerUserId}
