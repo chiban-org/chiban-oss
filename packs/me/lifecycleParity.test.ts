@@ -12,11 +12,13 @@ import { CORE_WORKFLOW_OF } from './lifecycleParity.fixtures'
 
 const EXPECTED_BY_LAW_EDGES: Record<string, [string, string][]> = {
   'me.permit': [],
+  'me.plumbing_permit': [],
   'me.building_permit': [
     ['submitted', 'refused_by_law'],
     ['under_review', 'refused_by_law'],
   ],
   'me.planning_board': [],
+  'me.subdivision': [],
   'me.board_of_appeals': [],
 }
 

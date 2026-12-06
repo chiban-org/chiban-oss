@@ -1,4 +1,4 @@
-import { ME_URLS } from '@packs/me/rules/urls'
+import { ME_URLS, TOWN_RULE } from '@packs/me/rules/urls'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema'
 import {
   DECISION_OUTCOMES,
@@ -9,12 +9,13 @@ import {
 } from './shared'
 
 export const ME_PLANNING_BOARD_KEY = 'me.planning_board'
+export const ME_SUBDIVISION_KEY = 'me.subdivision'
 export const ME_BOARD_OF_APPEALS_KEY = 'me.board_of_appeals'
 
 const PLANNING_KIND = 'planning_board'
 const APPEALS_KIND = 'zba'
 
-const PLANNING_CITATION: LifecycleCitation = {
+const SUBDIVISION_CITATION: LifecycleCitation = {
   label: '30-A MRSA §4403(5)',
   url: ME_URLS.title30Asec4403,
 }
@@ -60,20 +61,30 @@ function boardLifecycle(
   }
 }
 
+const PLANNING_ACCEPT: LifecycleTransition = {
+  key: 'accept',
+  label: 'Accept',
+  from: 'submitted',
+  to: 'under_review',
+  action: { type: 'body_vote', outcomes: ['accepted'], uncounted: true },
+  actors: [PLANNING_KIND],
+  purpose: 'accept',
+  emits: ['application_accepted'],
+}
+
 export const ME_PLANNING_BOARD_LIFECYCLE: Lifecycle = boardLifecycle(
   ME_PLANNING_BOARD_KEY,
   PLANNING_KIND,
-  PLANNING_CITATION,
-  {
-    key: 'accept',
-    label: 'Accept',
-    from: 'submitted',
-    to: 'under_review',
-    action: { type: 'body_vote', outcomes: ['accepted'], uncounted: true },
-    actors: [PLANNING_KIND],
-    purpose: 'accept',
-    emits: ['application_accepted'],
-  },
+  TOWN_RULE,
+  PLANNING_ACCEPT,
+)
+
+export const ME_SUBDIVISION_LIFECYCLE: Lifecycle = boardLifecycle(
+  ME_SUBDIVISION_KEY,
+  PLANNING_KIND,
+  TOWN_RULE,
+  PLANNING_ACCEPT,
+  SUBDIVISION_CITATION,
 )
 
 export const ME_BOARD_OF_APPEALS_LIFECYCLE: Lifecycle = boardLifecycle(

@@ -1,6 +1,10 @@
-import { ME_BOARD_OF_APPEALS_KEY, ME_PLANNING_BOARD_KEY } from '@packs/me/lifecycles/boards'
+import {
+  ME_BOARD_OF_APPEALS_KEY,
+  ME_PLANNING_BOARD_KEY,
+  ME_SUBDIVISION_KEY,
+} from '@packs/me/lifecycles/boards'
 import { ME_BUILDING_PERMIT_KEY } from '@packs/me/lifecycles/buildingPermit'
-import { ME_PERMIT_KEY } from '@packs/me/lifecycles/permit'
+import { ME_PERMIT_KEY, ME_PLUMBING_PERMIT_KEY } from '@packs/me/lifecycles/permit'
 import { BOA_APPEAL_KEYS, PB_APPEAL_KEYS } from '@packs/me/rules/appeals'
 import {
   BOA_NOTICE_REQUIREMENTS,
@@ -32,8 +36,13 @@ function direct(key: string, label: string, mandatoryRuleKeys: string[]): Procee
   }
 }
 
-function permit(key: string, label: string, mandatoryRuleKeys: string[]): ProceedingClassification {
-  return { ...direct(key, label, mandatoryRuleKeys), lifecycleKey: ME_PERMIT_KEY }
+function permit(
+  key: string,
+  label: string,
+  mandatoryRuleKeys: string[],
+  lifecycleKey: string = ME_PERMIT_KEY,
+): ProceedingClassification {
+  return { ...direct(key, label, mandatoryRuleKeys), lifecycleKey }
 }
 
 type AbuttersSpec = NonNullable<ProceedingClassification['abutters']>
@@ -55,6 +64,7 @@ function planningBoard(
     mandatory: string[]
     notices: string[]
     recipients: Pick<AbuttersSpec, 'roles' | 'conditionalRoles'>
+    lifecycleKey: string
   },
 ): ProceedingClassification {
   return {
@@ -74,7 +84,7 @@ function planningBoard(
     recordingRequired: false,
     significanceApplies: true,
     appealRights: '',
-    lifecycleKey: ME_PLANNING_BOARD_KEY,
+    lifecycleKey: rules.lifecycleKey,
   }
 }
 
@@ -153,21 +163,35 @@ export const ME_CLASSIFICATIONS: ProceedingClassification[] = [
   permit('me.land_use_permit', 'Land use permit', LOCAL_PERMIT_KEYS),
   permit('me.demolition_permit', 'Demolition permit', LOCAL_PERMIT_KEYS),
   permit('me.sign_permit', 'Sign permit', LOCAL_PERMIT_KEYS),
-  permit('me.internal_plumbing', 'Internal plumbing permit', ['me.plumbing.validity']),
-  permit('me.subsurface_wastewater', 'Subsurface wastewater permit', [
-    'me.plumbing.validity',
-    'me.ssw.completeness',
-  ]),
-  permit('me.seasonal_conversion', 'Seasonal dwelling conversion permit', ['me.plumbing.validity']),
+  permit(
+    'me.internal_plumbing',
+    'Internal plumbing permit',
+    ['me.plumbing.validity'],
+    ME_PLUMBING_PERMIT_KEY,
+  ),
+  permit(
+    'me.subsurface_wastewater',
+    'Subsurface wastewater permit',
+    ['me.plumbing.validity', 'me.ssw.completeness'],
+    ME_PLUMBING_PERMIT_KEY,
+  ),
+  permit(
+    'me.seasonal_conversion',
+    'Seasonal dwelling conversion permit',
+    ['me.plumbing.validity'],
+    ME_PLUMBING_PERMIT_KEY,
+  ),
   planningBoard('me.pb_subdivision', 'Subdivision', {
     mandatory: [...SUBDIVISION_RULE_KEYS, ...PB_APPEAL_KEYS],
     notices: SUBDIVISION_NOTICE_REQUIREMENTS,
     recipients: SUBDIVISION_RECIPIENTS,
+    lifecycleKey: ME_SUBDIVISION_KEY,
   }),
   planningBoard('me.pb_site_plan', 'Site plan review', {
     mandatory: [...SITE_PLAN_RULE_KEYS, ...PB_APPEAL_KEYS],
     notices: SITE_PLAN_NOTICE_REQUIREMENTS,
     recipients: SITE_PLAN_RECIPIENTS,
+    lifecycleKey: ME_PLANNING_BOARD_KEY,
   }),
   boardOfAppeals('me.boa_variance', 'Variance', true),
   boardOfAppeals('me.boa_admin_appeal', 'Administrative appeal', false),

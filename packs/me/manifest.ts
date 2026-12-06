@@ -6,9 +6,10 @@ import { ME_AGENCY_RECIPIENTS, ME_DETERMINATIONS } from '@packs/me/determination
 import {
   ME_BOARD_OF_APPEALS_LIFECYCLE,
   ME_PLANNING_BOARD_LIFECYCLE,
+  ME_SUBDIVISION_LIFECYCLE,
 } from '@packs/me/lifecycles/boards'
 import { ME_BUILDING_PERMIT_LIFECYCLE } from '@packs/me/lifecycles/buildingPermit'
-import { ME_PERMIT_LIFECYCLE } from '@packs/me/lifecycles/permit'
+import { ME_PERMIT_LIFECYCLE, ME_PLUMBING_PERMIT_LIFECYCLE } from '@packs/me/lifecycles/permit'
 import { ME_LOCAL_OPTIONS } from '@packs/me/localOptions'
 import { ME_RECORD_SERIES, ME_RECORD_SERIES_DEFAULTS } from '@packs/me/recordSeries'
 import { ME_ROLES } from '@packs/me/roles'
@@ -48,8 +49,10 @@ export const ME_PACK_MANIFEST: PackManifest = {
   boardTypes: ME_BOARD_TYPES,
   lifecycles: [
     ME_PERMIT_LIFECYCLE,
+    ME_PLUMBING_PERMIT_LIFECYCLE,
     ME_BUILDING_PERMIT_LIFECYCLE,
     ME_PLANNING_BOARD_LIFECYCLE,
+    ME_SUBDIVISION_LIFECYCLE,
     ME_BOARD_OF_APPEALS_LIFECYCLE,
   ],
   switches: ME_SWITCHES,
