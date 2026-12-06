@@ -1851,6 +1851,7 @@ File: `data/inspections.ndjson`. Ordered by id.
 - `inspection_type`: text
 - `is_final`: boolean
 - `status`: text
+- `booking_status`: text
 - `channel`: text
 - `requested_by_user_id`: uuid, nullable
 - `requested_at`: timestamp with time zone

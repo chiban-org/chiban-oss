@@ -11,6 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { INSPECTION_BOOKINGS } from '@/features/inspections/booking'
 import { configVersions } from './config'
 import { applications } from './projects'
 
@@ -48,6 +49,7 @@ export const inspections = pgTable(
     inspectionType: text('inspection_type').notNull(),
     isFinal: boolean('is_final').notNull().default(false),
     status: text('status', { enum: INSPECTION_STATUSES }).notNull().default('requested'),
+    bookingStatus: text('booking_status', { enum: INSPECTION_BOOKINGS }).notNull(),
     channel: text('channel', { enum: INSPECTION_CHANNELS }).notNull(),
     requestedByUserId: uuid('requested_by_user_id'),
     requestedAt: timestamp('requested_at', { withTimezone: true }).notNull().defaultNow(),
@@ -75,10 +77,10 @@ export const inspections = pgTable(
     index('inspections_day_idx').on(t.inspectorUserId, t.scheduledDate),
     uniqueIndex('inspections_slot_idx')
       .on(t.inspectorUserId, t.scheduledDate, t.startMinute)
-      .where(sql`${t.status} = 'scheduled'`),
+      .where(sql`${t.bookingStatus} = 'held'`),
     uniqueIndex('inspections_one_open_reinspection_idx')
       .on(t.reinspectionOf)
-      .where(sql`${t.status} in ('requested', 'scheduled')`),
+      .where(sql`${t.bookingStatus} in ('pending', 'held')`),
   ],
 )
 

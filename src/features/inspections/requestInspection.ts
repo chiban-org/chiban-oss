@@ -8,6 +8,7 @@ import { isSuspended } from '@/features/appeals/suspension'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { mayActOnApplication } from '@/features/authz/classificationScope'
+import { bookingFor } from '@/features/inspections/booking'
 import { inspectableTypes, typeTaken } from '@/features/inspections/eligibility'
 import { getInspectionSettings } from '@/features/inspections/inspectionSettings'
 import { reinspectableFailureIds } from '@/features/inspections/lookup'
@@ -114,6 +115,7 @@ export async function requestInspection(
         .insert(inspections)
         .values({
           applicationId: app.id,
+          bookingStatus: bookingFor('requested'),
           checklistVersionId: type.checklistVersionId,
           inspectionType: type.inspectionType,
           isFinal: type.final,

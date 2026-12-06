@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { applications, inspections } from '@/db/schema'
 import { loadActor } from '@/features/auth/actor'
 import { seedDemo } from '@/features/demo/seedDemo'
+import { bookingFor } from '@/features/inspections/booking'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { demoSeedDeps, useDemoStoryClock } from '@/test/demoSeedDeps'
 import { sectionOf } from '@/test/htmlSections'
@@ -59,6 +60,7 @@ async function addFinal(status: 'requested' | 'passed' | 'failed'): Promise<stri
       inspectionType: 'final',
       isFinal: true,
       status,
+      bookingStatus: bookingFor(status),
       reinspectionOf: null,
       inspectorUserId: null,
       scheduledDate: null,
@@ -127,7 +129,11 @@ describe('the same permit after the final inspection passes', () => {
   it('puts the certificate form in Do this now and not again in the Inspections panel', async () => {
     await handle.db
       .update(inspections)
-      .set({ status: 'passed', resultRecordedAt: new Date() })
+      .set({
+        status: 'passed',
+        bookingStatus: bookingFor('passed'),
+        resultRecordedAt: new Date(),
+      })
       .where(eq(inspections.applicationId, applicationId))
     const html = await render()
     const card = sectionOf(html, 'Do this now') ?? ''
