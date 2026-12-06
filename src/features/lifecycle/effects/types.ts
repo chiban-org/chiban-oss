@@ -32,6 +32,7 @@ export interface EffectContext {
   effectiveOn: CivilDate
   recordedBy: AnyActor
   parent: CaseRef | null
+  viaLinkId?: string
   signal: AbortSignal
   lastEventSeq: number
   openClock(ruleKey: string): Promise<ClockRow | null>

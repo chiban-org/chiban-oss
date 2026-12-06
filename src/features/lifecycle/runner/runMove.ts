@@ -185,6 +185,7 @@ async function applyEffects(
       lifecycle,
       recordedAt: now,
       decisionFacts: decisionFactsFor(checked.outcome),
+      viaLinkId: input.via?.linkId,
     },
     signal,
   )

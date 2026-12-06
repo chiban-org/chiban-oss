@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, ne } from 'drizzle-orm'
 import { appealNodes, caseLinks, caseTransitions, recordEvents } from '@/db/schema'
 import { toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
@@ -28,7 +28,13 @@ export const SUPERSEDE: EffectDef = {
     const [open] = await tx
       .select({ id: caseLinks.id })
       .from(caseLinks)
-      .where(and(eq(caseLinks.targetTransitionId, target.id), isNull(caseLinks.endedOn)))
+      .where(
+        and(
+          eq(caseLinks.targetTransitionId, target.id),
+          isNull(caseLinks.endedOn),
+          ctx.viaLinkId === undefined ? undefined : ne(caseLinks.id, ctx.viaLinkId),
+        ),
+      )
       .limit(1)
     if (open !== undefined) return err('open_challenge')
     await tx
