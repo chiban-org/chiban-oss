@@ -2,11 +2,11 @@ import { and, desc, eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { auditLog, users } from '@/db/schema'
 import { hasFullRecordAccess } from '@/features/access/roles'
-import { activityPhrase } from '@/features/applications/activityPhrase'
+import { activityPhrase, type DeclaredState } from '@/features/applications/activityPhrase'
 import { loadApplicationContext } from '@/features/applications/context'
 import { hasBoardClassification } from '@/features/applications/workPlan'
 import type { Actor } from '@/features/auth/actor'
-import { lifecycleStateLabels } from '@/features/lifecycle/pinnedLifecycle'
+import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { loadPack } from '@/features/packs/loadPack'
 
 export const ACTIVITY_LIMIT = 10
@@ -49,8 +49,13 @@ export async function recentApplicationActivity(
   const app = await loadApplicationContext(db, applicationId, signal)
   const declared =
     app?.lifecycleKey == null || app.lifecycleVersion == null
-      ? new Map<string, string>()
-      : lifecycleStateLabels(loadPack(), app.lifecycleKey, app.lifecycleVersion)
+      ? new Map<string, DeclaredState>()
+      : new Map(
+          pinnedLifecycle(loadPack(), app.lifecycleKey, app.lifecycleVersion).states.map((s) => [
+            s.key,
+            { label: s.label, category: s.category },
+          ]),
+        )
   const board = app === null || hasBoardClassification(app.typeBody.classification)
   return rows.map((r) => ({
     id: r.id,

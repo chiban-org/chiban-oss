@@ -1,6 +1,5 @@
 import { proximityAgency } from '@/features/abutters/agencies'
 import { amendPhrase } from '@/features/applications/amendChanges'
-import { STATE_LABELS } from '@/features/applications/states'
 import { APPROVED } from '@/features/applications/statusText'
 import {
   type CertificationOutcome,
@@ -9,6 +8,7 @@ import {
 import { packDeterminations } from '@/features/determinations/declared'
 import { gateByKey } from '@/features/gates/registry'
 import { NEUTRAL_AGENCY_LABEL } from '@/features/packs/neutralPackText'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
 export const ACTIVITY_PHRASES: ReadonlyMap<string, string> = new Map(
   Object.entries({
@@ -94,7 +94,23 @@ const CERTIFICATION_ACTIONS: ReadonlyMap<string, CertificationOutcome> = new Map
 
 const UNKNOWN_PHRASE = 'Changed the record'
 
-const STATE_PHRASES: ReadonlyMap<string, string> = new Map(Object.entries(STATE_LABELS))
+export interface DeclaredState {
+  label: string
+  category: StateCategory
+}
+
+const STATE_PHRASES: ReadonlyMap<string, string> = new Map([
+  ['draft', 'Draft'],
+  ['submitted', 'Submitted'],
+  ['under_review', 'Under review'],
+  ['decided', 'Decided'],
+  ['issued', 'Issued'],
+  ['closed', 'Closed'],
+  ['denied', 'Denied'],
+  ['withdrawn', 'Withdrawn'],
+  ['expired', 'Expired'],
+  ['suspended', 'Suspended'],
+])
 
 function field(after: unknown, key: string): unknown {
   return typeof after === 'object' && after !== null
@@ -105,11 +121,11 @@ function field(after: unknown, key: string): unknown {
 function stateWord(
   state: unknown,
   board: boolean,
-  declared: ReadonlyMap<string, string> | undefined,
+  declared: ReadonlyMap<string, DeclaredState> | undefined,
 ): string | undefined {
   if (typeof state !== 'string') return undefined
-  const lifecycleLabel = declared?.get(state)
-  if (lifecycleLabel !== undefined) return lifecycleLabel
+  const found = declared?.get(state)
+  if (found !== undefined) return !board && found.category === 'decided' ? APPROVED : found.label
   return !board && state === 'decided' ? APPROVED : STATE_PHRASES.get(state)
 }
 
@@ -133,7 +149,7 @@ export function activityPhrase(
   action: string,
   after: unknown,
   board = true,
-  declaredStates?: ReadonlyMap<string, string>,
+  declaredStates?: ReadonlyMap<string, DeclaredState>,
 ): string {
   if (action === 'gate.override') return overridePhrase(after)
   if (action === 'application.transition') {
