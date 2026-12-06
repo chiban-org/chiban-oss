@@ -214,7 +214,7 @@ export async function proveNoticeSet(
 export async function scheduleBoardHearing(
   ctx: LarkhavenContext,
   applicationId: string,
-  input: { board: LarkhavenBoard; on: CivilDate },
+  input: { board: LarkhavenBoard; on: CivilDate; now?: Date },
 ): Promise<{ hearingId: string; setId: string }> {
   const made = must(
     await scheduleHearing(
@@ -226,6 +226,7 @@ export async function scheduleBoardHearing(
         kind: 'public_hearing',
       },
       ctx.signal,
+      input.now,
     ),
     `hearing ${input.on}`,
   )

@@ -22,7 +22,7 @@ function platClock(key: string, label: string): ClockRule {
     },
     extension: { allowed: false, note: 'KRS 100.281(1) provides no extension.' },
     waivable: false,
-    satisfiedByDecision: true,
+    satisfiedBy: ['decided', 'issued'],
     overridePolicy: { policy: 'fixed' },
   }
 }

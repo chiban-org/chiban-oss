@@ -54,7 +54,7 @@ describe('Kentucky Board of Adjustment clocks', () => {
     const rule = clockOf('ky.aa.decision')
     expect(rule.clockType).toBe('action_due')
     expect(rule.whose).toBe('board')
-    expect(rule.satisfiedByDecision).toBe(true)
+    expect(rule.satisfiedBy).toEqual(['decided', 'issued'])
     expect(rule.consequence.kind).toBe('none_stated')
   })
 

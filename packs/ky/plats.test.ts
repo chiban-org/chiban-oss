@@ -29,7 +29,7 @@ describe('Kentucky plats', () => {
     expect(rule.startEvent).toBe('application_received')
     expect(rule.clockType).toBe('action_due')
     expect(rule.whose).toBe('board')
-    expect(rule.satisfiedByDecision).toBe(true)
+    expect(rule.satisfiedBy).toEqual(['decided', 'issued'])
     expect(rule.citation).toEqual({
       label: 'KRS 100.281(1)',
       url: 'https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26759',

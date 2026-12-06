@@ -229,6 +229,7 @@ export const KY_MA_MOVES: LifecycleTransition[] = [
     to: 'withdrawn',
     action: { type: 'staff_action' },
     actors: ['official'],
+    purpose: 'withdraw',
     citation: CITE_CLOSE,
   },
   {
@@ -238,6 +239,7 @@ export const KY_MA_MOVES: LifecycleTransition[] = [
     to: 'withdrawn',
     action: { type: 'staff_action' },
     actors: ['applicant'],
+    purpose: 'withdraw',
     citation: CITE_CLOSE,
   },
 ]

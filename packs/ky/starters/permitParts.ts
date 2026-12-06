@@ -7,6 +7,7 @@ import type { StarterBundle } from '@/features/packs/schema'
 import { ATTESTATION_TEXT } from '@/features/packs/schema'
 import { KY_WORKERS_COMP_AFFIDAVIT } from '../building'
 import { KY_CLASSIFICATIONS } from '../classifications'
+import { KY_DIRECT_ISSUE_SWITCH } from '../switches'
 
 export const YES_NO = [
   { value: 'yes', label: 'Yes' },
@@ -85,6 +86,7 @@ export function permitStarter(input: PermitStarterInput): StarterBundle {
       bindings: bindingsOf(input.classification),
       workflow: {
         allowsDirectIssue: input.allowsDirectIssue,
+        switches: { [KY_DIRECT_ISSUE_SWITCH]: input.allowsDirectIssue },
         reviewRequired: false,
         substeps: input.substeps,
         closesOn: input.closesOn,
