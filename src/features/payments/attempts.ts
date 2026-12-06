@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
+import { asc, inArray } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
-import { paymentAttempts } from '@/db/schema'
+import { applications, paymentAttempts } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { feeBalance } from '@/features/ledger/feeBalance'
 import type { AllocationInput } from '@/features/ledger/types'
@@ -17,6 +18,16 @@ export interface CreateAttemptInput {
   payerUserId?: string
 }
 
+async function lockApplications(tx: Tx, applicationIds: readonly string[]): Promise<void> {
+  if (applicationIds.length === 0) return
+  await tx
+    .select({ id: applications.id })
+    .from(applications)
+    .where(inArray(applications.id, [...new Set(applicationIds)]))
+    .orderBy(asc(applications.id))
+    .for('update')
+}
+
 export async function createAttempt(
   tx: Tx,
   actor: Actor | null,
@@ -26,6 +37,7 @@ export async function createAttempt(
   signal.throwIfAborted()
   const processor = await getActiveProcessor(tx, signal)
   if (processor.state !== 'known') return err('not_configured')
+  await lockApplications(tx, input.applicationIds)
   const planned: AllocationInput[] = []
   for (const applicationId of input.applicationIds) {
     const balance = await feeBalance(tx, applicationId, signal)
