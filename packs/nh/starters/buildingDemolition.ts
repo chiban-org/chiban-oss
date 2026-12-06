@@ -1,4 +1,5 @@
 import { NH_CLASSIFICATIONS } from '@packs/nh/classifications'
+import { NH_DIRECT_ISSUE_SWITCH } from '@packs/nh/lifecycles/shared'
 import {
   BUILDING_DOCUMENT_QUESTIONS,
   BUILDING_DOCUMENTS,
@@ -179,6 +180,7 @@ export const BUILDING_DEMOLITION_STARTER: StarterBundle = {
     bindings: [...BUILDING_BINDINGS],
     workflow: {
       allowsDirectIssue: false,
+      switches: { [NH_DIRECT_ISSUE_SWITCH]: false },
       substeps: [
         { state: 'under_review', key: 'plan_review', label: 'Plan review' },
         { state: 'under_review', key: 'zoning_review', label: 'Zoning review' },

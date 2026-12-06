@@ -1,4 +1,5 @@
 import { NH_CLASSIFICATIONS } from '@packs/nh/classifications'
+import { NH_DIRECT_ISSUE_SWITCH } from '@packs/nh/lifecycles/shared'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import type { DocumentItem } from '@/features/applications/documentItemSchema'
 import type { FormField } from '@/features/forms/formSchema'
@@ -103,6 +104,7 @@ export function localPermitStarter(input: LocalPermitInput): StarterBundle {
       bindings: [...new Set([...mandatory, ...(input.extraBindings ?? [])])],
       workflow: {
         allowsDirectIssue: input.allowsDirectIssue,
+        switches: { [NH_DIRECT_ISSUE_SWITCH]: input.allowsDirectIssue },
         substeps: [],
         closesOn: input.closesOn,
       },

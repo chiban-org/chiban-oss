@@ -58,6 +58,7 @@ export const ZBA_RULES: PackRule[] = [
       kind: 'none_stated',
       text: 'RSA 674:33 VIII states no consequence for a late decision. The application shows as overdue.',
     },
+    satisfiedBy: ['decided', 'issued'],
     extension: { allowed: true, by: 'applicant_consent' },
     waivable: true,
     overridePolicy: { policy: 'fixed' },
