@@ -31,7 +31,8 @@ export type PlanAction =
   | { kind: 'take_inspection_request'; reinspect?: string }
   | { kind: 'issue_certificate' }
   | { kind: 'record_license_check' }
-  | { kind: 'move'; to: CoreState }
+  | { kind: 'move'; to: CoreState; transitionKey?: never }
+  | { kind: 'move'; transitionKey: string; to?: never }
 
 export type ClosureStage = 'none' | 'open' | 'failed' | 'passed'
 
@@ -50,7 +51,8 @@ export interface Requirement {
 }
 
 export interface RequirementGroup {
-  to: CoreState
+  to: CoreState | null
+  transitionKey?: string
   title: string
   rows: Requirement[]
 }

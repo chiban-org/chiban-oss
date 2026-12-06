@@ -10,7 +10,7 @@ export function DoThisNow({ plan, input }: { plan: WorkPlan; input: PlanFormInpu
       {now.action === null ? null : <PlanActionForm action={now.action} input={input} primary />}
       {now.secondary.map((action) => (
         <PlanActionForm
-          key={action.kind === 'move' ? action.to : action.kind}
+          key={action.kind === 'move' ? (action.to ?? action.transitionKey) : action.kind}
           action={action}
           input={input}
           primary={false}
