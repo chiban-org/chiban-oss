@@ -16,11 +16,12 @@ export async function openZbaHearing(
   actor: Actor,
   opened: { applicationId: string; hearingId: string },
   signal: AbortSignal,
+  now: Date = new Date(),
 ): Promise<Result<void, ScheduleError>> {
   const { applicationId, hearingId } = opened
   const app = await loadApplicationContext(tx, applicationId, signal)
   if (app === null) return err('not_found')
-  const today = await townToday(tx, new Date(), signal)
+  const today = await townToday(tx, now, signal)
   const moved = await moveApplication(
     tx,
     actor,
@@ -33,6 +34,7 @@ export async function openZbaHearing(
       effectiveOn: today,
     },
     signal,
+    now,
   )
   if (!moved.ok) {
     return err(typeof moved.error === 'string' ? 'invalid_state' : moved.error)
