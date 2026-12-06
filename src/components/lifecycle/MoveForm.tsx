@@ -11,10 +11,12 @@ type Send = (formData: FormData) => Promise<ActionResult>
 
 export function MoveForm({
   applicationId,
+  rowVersion,
   move,
   action,
 }: {
   applicationId: string
+  rowVersion: number
   move: PanelMove
   action: Send
 }) {
@@ -28,6 +30,7 @@ export function MoveForm({
   return (
     <ActionForm action={send} submitLabel={`Record: ${move.label}`} className="max-w-xl">
       <input type="hidden" name="applicationId" value={applicationId} />
+      <input type="hidden" name="expectedRowVersion" value={rowVersion} />
       <input type="hidden" name="transitionKey" value={move.transitionKey} />
       <input type="hidden" name="values" value={JSON.stringify(values)} />
       <FormRenderer

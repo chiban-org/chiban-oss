@@ -47,6 +47,7 @@ const LATE: PanelMove = {
 
 const PANEL: CasePanelView = {
   ref: { kind: 'application', id: 'a1' },
+  rowVersion: 7,
   state: {
     key: 'commission_review',
     label: 'Commission review',
@@ -83,6 +84,16 @@ describe('the case panel', () => {
     expect(screen.getByRole('button', { name: 'Record: Commission recommendation' })).toBeTruthy()
     expect(screen.getByRole('combobox', { name: /Outcome/ })).toBeTruthy()
     expect(screen.getByText('Application complete, January 14, 2027.')).toBeTruthy()
+  })
+
+  it('carries the row version it rendered in each form', () => {
+    const { container } = render(
+      <CsrfProvider token="t">
+        <CasePanel panel={PANEL} action={vi.fn()} />
+      </CsrfProvider>,
+    )
+    const sent = container.querySelector<HTMLInputElement>('input[name="expectedRowVersion"]')
+    expect(sent?.value).toBe('7')
   })
 
   it('limits the date of the move to its range', () => {

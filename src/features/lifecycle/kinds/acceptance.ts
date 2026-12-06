@@ -29,7 +29,7 @@ export type AcceptanceError =
 export async function acceptApplication(
   tx: Tx,
   actor: Actor,
-  input: { applicationId: string; completedOn: CivilDate },
+  input: { applicationId: string; completedOn: CivilDate; expectedRowVersion?: number },
   signal: AbortSignal,
   now: Date,
 ): Promise<Result<void, AcceptanceError>> {
@@ -38,6 +38,9 @@ export async function acceptApplication(
   const row = await lockCaseRow(tx, ref)
   if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) {
     return err('not_found')
+  }
+  if (input.expectedRowVersion !== undefined && input.expectedRowVersion !== row.rowVersion) {
+    return err('stale_version')
   }
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
   const transition = lifecycle.transitions.find(

@@ -22,6 +22,7 @@ import { blockedGateCopy } from './actionInput'
 export interface PanelMoveInput {
   applicationId: string
   transitionKey: string
+  expectedRowVersion: number
   values: Record<string, unknown>
 }
 
@@ -60,7 +61,11 @@ export async function recordPanelMove(
       acceptApplication(
         tx,
         actor,
-        { applicationId: input.applicationId, completedOn: effectiveOn },
+        {
+          applicationId: input.applicationId,
+          completedOn: effectiveOn,
+          expectedRowVersion: input.expectedRowVersion,
+        },
         signal,
         now,
       ),
@@ -77,7 +82,7 @@ export async function recordPanelMove(
         {
           case: ref,
           transitionKey: transition.key,
-          expectedRowVersion: row.rowVersion,
+          expectedRowVersion: input.expectedRowVersion,
           payload,
           effectiveOn,
           decidedBy: await deciderFor(tx, actor, transition),

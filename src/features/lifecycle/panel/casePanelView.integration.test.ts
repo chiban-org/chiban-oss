@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applications, clocks } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
+import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { setActivePackForTest } from '@/features/packs/registry'
 import {
   filedWithoutList,
@@ -81,13 +82,22 @@ async function submitMove(
   values: Record<string, unknown>,
   now: Date,
   actor: Actor = world.staff,
+  rowVersion?: number,
 ) {
   state.actor = actor
+  const rendered =
+    rowVersion ??
+    (await loadCaseRow(handle.db, { kind: 'application', id: applicationId }))?.rowVersion
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(now)
   try {
     return await recordMoveAction(
-      form({ applicationId, transitionKey, values: JSON.stringify(values) }),
+      form({
+        applicationId,
+        transitionKey,
+        expectedRowVersion: String(rendered),
+        values: JSON.stringify(values),
+      }),
     )
   } finally {
     vi.useRealTimers()
@@ -169,6 +179,28 @@ describe('the case panel on a map amendment', () => {
       state: 'with_legislative_body',
       substep: 'with_legislative_body',
     })
+  })
+
+  it('refuses a form rendered before another clerk moved the case', async () => {
+    const app = await recommendedCase(handle.db, world)
+    const rendered = (await loadCaseRow(handle.db, { kind: 'application', id: app }))?.rowVersion
+    const sent = await submitMove(
+      app,
+      'transmit',
+      { sent_on: '2027-03-12', recipient: 'Vellmora Council' },
+      at('2027-03-12'),
+    )
+    expect(sent).toMatchObject({ ok: true })
+    const stale = await submitMove(
+      app,
+      'withdraw',
+      { acted_on: '2027-03-12' },
+      at('2027-03-12'),
+      world.staff,
+      rendered,
+    )
+    expect(stale).toMatchObject({ ok: false })
+    expect(await stateOf(handle.db, app)).toMatchObject({ state: 'with_legislative_body' })
   })
 
   it('shows the history with the recommendation', async () => {
