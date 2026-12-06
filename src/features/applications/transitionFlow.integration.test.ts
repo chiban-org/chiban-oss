@@ -8,6 +8,7 @@ import { recordCodeEdition } from '@/features/building/codeEdition'
 import { recordRegionalImpactDetermination } from '@/features/building/regionalImpact'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { applyCondition } from '@/features/conditions/applicationConditions'
+import { setActivePackForTest } from '@/features/packs/registry'
 import { assignReviewer, signOffReview } from '@/features/reviews/assignments'
 import {
   type ApplicationPatch,
@@ -17,6 +18,7 @@ import {
 } from '@/test/applicationFixtures'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { NH_CORE_VARIANT } from '@/test/packs/nhCoreVariant'
 import { signedOffReview } from '@/test/reviewFixtures'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -26,10 +28,12 @@ let handle: TestDb
 let world: PermitWorld
 
 beforeEach(async () => {
+  setActivePackForTest(NH_CORE_VARIANT)
   handle = await makeTestDb()
   world = await setupPermitWorld(handle.db, { starters: ['nh.starter.electrical'] })
 })
 afterEach(async () => {
+  setActivePackForTest(null)
   await handle.drop()
 })
 

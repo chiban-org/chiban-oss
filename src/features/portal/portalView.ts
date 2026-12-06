@@ -10,11 +10,14 @@ import {
   receipts,
 } from '@/db/schema'
 import { canViewApplication, isProjectParty } from '@/features/access/queries'
-import { type ApplicationStage, stageOf } from '@/features/applications/applicationStage'
+import {
+  type ApplicationStage,
+  isUnderReview,
+  stageOf,
+} from '@/features/applications/applicationStage'
 import { boardKindOf } from '@/features/applications/applicationTypeSchema'
 import { completenessStepFor } from '@/features/applications/completenessStep'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import type { CoreState } from '@/features/applications/states'
 import { attestationHash } from '@/features/applications/submitApplication'
 import type { Actor } from '@/features/auth/actor'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
@@ -43,8 +46,6 @@ import { err, ok, type Result } from '@/types/result'
 import { isUuid } from '@/utils/uuid'
 
 const PAYER_ROLES = ['applicant', 'owner', 'agent', 'contractor'] as const
-const WRITABLE_STATES: readonly string[] = ['draft', 'submitted']
-const ESTIMATE_STATES: readonly string[] = ['draft', 'submitted', 'under_review']
 const DOCUMENT_LIMIT = 50
 
 export interface PortalApplicationView {
@@ -52,7 +53,7 @@ export interface PortalApplicationView {
   projectId: string
   number: string
   typeLabel: string
-  state: CoreState
+  state: ApplicationContext['state']
   stage: ApplicationStage
   status: ApplicationStatus
   stateLabel: string
@@ -112,10 +113,13 @@ function recordFacts(
   }
 }
 
-const DECISION_PENDING_STATES = ['submitted', 'under_review']
-
-async function decisionDue(db: Db, applicationId: string, state: string, signal: AbortSignal) {
-  if (!DECISION_PENDING_STATES.includes(state)) return null
+async function decisionDue(
+  db: Db,
+  applicationId: string,
+  stage: ApplicationStage,
+  signal: AbortSignal,
+) {
+  if (!isUnderReview(stage)) return null
   const [clock] = await db
     .select()
     .from(clocks)
@@ -181,9 +185,10 @@ async function historyFor(
 async function feeEstimate(
   db: Db,
   app: ApplicationContext,
+  stage: ApplicationStage,
   signal: AbortSignal,
 ): Promise<PortalApplicationView['feeEstimate']> {
-  if (!ESTIMATE_STATES.includes(app.state)) return null
+  if (!stage.draft && !isUnderReview(stage)) return null
   const preview = await previewFees(db, app, signal)
   if (preview?.complete !== true || preview.totalCents === null || preview.totalCents <= 0) {
     return null
@@ -219,6 +224,7 @@ export async function getPortalApplicationView(
   const staffKeys = new Set(
     (fullForm?.fields ?? []).filter((f) => f.staffOnly === true).map((f) => f.key),
   )
+  const stage = stageOf({ ...app, state: app.stateKey })
   const fees = await feeBalance(db, applicationId, signal)
   const isParty = hasFullRecordAccess(actor)
     ? false
@@ -228,7 +234,7 @@ export async function getPortalApplicationView(
     db,
     actor,
     app.projectId,
-    [...ENDING_ROLES[app.state === 'draft' ? 'delete_draft' : 'withdraw']],
+    [...ENDING_ROLES[stage.draft ? 'delete_draft' : 'withdraw']],
     signal,
   )
   const settings = await getPaymentSettings(db, signal)
@@ -239,7 +245,7 @@ export async function getPortalApplicationView(
     settings.convenienceFee,
     'card_online',
   )
-  const writable = WRITABLE_STATES.includes(app.state)
+  const writable = stage.category === 'intake'
   const conditions = await db
     .select()
     .from(applicationConditions)
@@ -251,7 +257,7 @@ export async function getPortalApplicationView(
     number: app.number,
     typeLabel: app.typeBody.label,
     state: app.state,
-    stage: stageOf({ ...app, state: app.stateKey }),
+    stage,
     status: applicationStatusOf({ ...app, state: app.stateKey }),
     stateLabel: await portalStateLabel(db, app),
     parcel: {
@@ -263,7 +269,7 @@ export async function getPortalApplicationView(
     values: Object.fromEntries(Object.entries(app.values).filter(([k]) => !staffKeys.has(k))),
     attestationText: app.typeBody.attestationText,
     attestationSha256: attestationHash(app.typeBody.attestationText),
-    decisionDue: await decisionDue(db, applicationId, app.state, signal),
+    decisionDue: await decisionDue(db, applicationId, stage, signal),
     record: recordFacts(app, project?.title ?? app.number, {
       mayEnd,
       withdrawable: await applicantMayWithdraw(db, app, signal),
@@ -278,13 +284,13 @@ export async function getPortalApplicationView(
       )
     ).rows,
     fees,
-    feeEstimate: await feeEstimate(db, app, signal),
+    feeEstimate: await feeEstimate(db, app, stage, signal),
     onlineTotalCents: fees.dueCents + convenienceCents,
     convenienceCents,
     canPay: payable && online,
     payAtOffice: payable && !online,
     history: await historyFor(db, actor, applicationId),
-    canEdit: app.state === 'draft' && isParty,
+    canEdit: stage.draft && isParty,
     canUpload: writable && isParty,
     isParty,
   })

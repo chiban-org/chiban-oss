@@ -1,5 +1,5 @@
 import { ActionForm } from '@/components/ActionForm'
-import { ENDABLE_FROM, type Ending } from '@/features/portal/endApplication'
+import { type Ending, mayEndFrom } from '@/features/portal/endApplication'
 import type { PortalApplicationView } from '@/features/portal/portalView'
 import { formatCents } from '@/lib/money'
 import type { ActionResult } from '@/server/actionRunner'
@@ -42,7 +42,7 @@ const COPY: Record<Ending, EndingCopy> = {
 
 function endingFor(view: PortalApplicationView): Ending | null {
   if (!view.record.mayEnd) return null
-  if (ENDABLE_FROM.delete_draft.includes(view.state)) return 'delete_draft'
+  if (mayEndFrom('delete_draft', view.stage)) return 'delete_draft'
   return view.record.withdrawable ? 'withdraw' : null
 }
 

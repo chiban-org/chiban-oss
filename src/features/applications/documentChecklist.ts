@@ -1,8 +1,7 @@
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import type { DocumentItem, DocumentStage } from '@/features/applications/documentItemSchema'
-import type { CoreState } from '@/features/applications/states'
 import { type ConditionValues, evaluateCondition } from '@/features/forms/condition'
-import { entryCategoryOf } from '@/features/gates/categoryEntry'
+import { CORE_TO_CATEGORY_ENTRY } from '@/features/gates/categoryEntry'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
 export type ItemStatus =
@@ -59,9 +58,13 @@ export function gatedStages(to: StateCategory, closesOn: ClosesOn): DocumentStag
   return []
 }
 
-export function gatedStagesForCore(to: CoreState, closesOn: ClosesOn): DocumentStage[] {
-  const category = entryCategoryOf(to)
-  return category === null ? [] : gatedStages(category, closesOn)
+const ENTRY_CATEGORIES: ReadonlyMap<string, StateCategory> = new Map(
+  Object.entries(CORE_TO_CATEGORY_ENTRY),
+)
+
+export function gatedStagesForCore(to: string, closesOn: ClosesOn): DocumentStage[] {
+  const category = ENTRY_CATEGORIES.get(to)
+  return category === undefined ? [] : gatedStages(category, closesOn)
 }
 
 const OPEN_CATEGORIES: ReadonlyMap<DocumentStage, readonly StateCategory[]> = new Map([

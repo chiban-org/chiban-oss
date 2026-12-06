@@ -36,13 +36,7 @@ const PART_1_DELETED_LATER = [
 ].map((file) => inRoot(file))
 
 const PART_1_PENDING = [
-  'src/features/applications/documentChecklist.ts',
-  'src/features/applications/documentItemAccess.ts',
   'src/features/applications/recordSource.ts',
-  'src/features/applications/recordView.ts',
-  'src/features/portal/endApplication.ts',
-  'src/features/portal/portalStateLabel.ts',
-  'src/features/portal/portalView.ts',
 ].map((file) => inRoot(file))
 
 const READER =

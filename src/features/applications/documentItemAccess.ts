@@ -6,12 +6,12 @@ import { type ApplicationContext, loadApplicationContext } from '@/features/appl
 import { stageOpenFor } from '@/features/applications/documentChecklist'
 import { type DocumentItem, documentItemsOf } from '@/features/applications/documentItemSchema'
 import { mayActAsPlumbingOwner } from '@/features/applications/plumbingOwner'
-import { isTerminalState } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { documentVisibleTo } from '@/features/documents/visibility'
 import { isSuspensionState } from '@/features/lifecycle/pinnedLifecycle'
 import { loadPack } from '@/features/packs/loadPack'
+import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import { isActiveParty } from '@/features/projects/access'
 import { err, ok, type Result } from '@/types/result'
 
@@ -65,7 +65,7 @@ export async function itemTarget(
   if (app === null) return err('not_found')
   const item = documentItemsOf(app.typeBody).find((i) => i.key === input.itemKey)
   if (item === undefined) return err('unknown_item')
-  if (isTerminalState(app.state)) return err('stage_closed')
+  if (TERMINAL_CATEGORIES.some((c) => c === app.stateCategory)) return err('stage_closed')
   const refused = await roleAllowed(db, actor, { app, item, role: input.role }, signal)
   return refused === null ? ok({ app, item }) : err(refused)
 }

@@ -64,6 +64,7 @@ export interface StaffApplicationView {
   stateKey: string
   stage: ApplicationStage
   status: ApplicationStatus
+  stage: ApplicationStage
   substep: string | null
   substeps: { key: string; label: string }[]
   rowVersion: number
@@ -172,6 +173,7 @@ export async function getStaffApplicationView(
     stateKey: app.stateKey,
     stage: stageOf({ ...app, state: app.stateKey }),
     status,
+    stage: stageOf({ ...app, state: app.stateKey }),
     substep: app.substep,
     substeps: app.typeBody.workflow.substeps
       .filter((s) => s.state === app.stateKey)

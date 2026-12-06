@@ -9,6 +9,7 @@ import {
   submitApplication,
 } from '@/features/applications/submitApplication'
 import { adoptStarter } from '@/features/config/adoptStarter'
+import { setActivePackForTest } from '@/features/packs/registry'
 import {
   type ApplicationPatch,
   makeApplication,
@@ -18,6 +19,7 @@ import {
 import { appTypeBody, FORM_BODY, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { blockedOrSettled, holdOpen } from '@/test/lockWait'
+import { NH_CORE_VARIANT } from '@/test/packs/nhCoreVariant'
 
 const signal = new AbortController().signal
 const ATTESTATION = appTypeBody().attestationText
@@ -26,10 +28,12 @@ let handle: TestDb
 let world: PermitWorld
 
 beforeEach(async () => {
+  setActivePackForTest(NH_CORE_VARIANT)
   handle = await makeTestDb()
   world = await setupPermitWorld(handle.db)
 })
 afterEach(async () => {
+  setActivePackForTest(null)
   await handle.drop()
 })
 
