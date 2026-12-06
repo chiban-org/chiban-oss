@@ -91,6 +91,22 @@ async function surfacesFor(id: string) {
   }
 }
 
+const RAW_KEY = /[a-z]+_[a-z]+/
+
+function shownText(surfaces: Awaited<ReturnType<typeof surfacesFor>>): string[] {
+  const { queue: row, search, view, activity } = surfaces
+  return [
+    row?.statusText,
+    row?.status.label,
+    row?.substepLabel,
+    row?.nextDueLabel,
+    ...search.flatMap((r) => [r.title, r.detail, r.chip?.label]),
+    view?.status.label,
+    view?.status.portalLabel,
+    ...activity.map((a) => a.what),
+  ].filter((text): text is string => typeof text === 'string')
+}
+
 function undefinedPaths(value: unknown, path = 'surface'): string[] {
   if (value === undefined) return [path]
   if (value === null || typeof value !== 'object') return []
@@ -134,8 +150,9 @@ describe('a map amendment on the runner among core cases, in the queue, search a
 
   it('shows no raw key on any of these surfaces', async () => {
     const surfaces = await surfacesFor(ma)
-    const text = JSON.stringify(surfaces)
-    expect(text).not.toContain('awaiting_legislative_body')
+    const shown = shownText(surfaces)
+    expect(shown).toContain('Awaiting transmittal, recommended')
+    expect(shown.filter((text) => RAW_KEY.test(text))).toEqual([])
     expect(undefinedPaths(surfaces)).toEqual([])
   })
 
