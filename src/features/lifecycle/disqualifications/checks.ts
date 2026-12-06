@@ -20,11 +20,3 @@ export async function disqualificationGround(
 ): Promise<string | null> {
   return (await disqualifiedOn(db, ref, on)).find((d) => d.userId === userId)?.ground ?? null
 }
-
-export async function disqualifiedCountOn(
-  db: DbOrTx,
-  ref: CaseRef,
-  on: CivilDate,
-): Promise<number> {
-  return new Set((await disqualifiedOn(db, ref, on)).map((d) => d.userId)).size
-}

@@ -2,7 +2,10 @@ import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { caseTransitions, legislativeHearings } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
-import { disqualifiedCountOn } from '@/features/lifecycle/disqualifications/checks'
+import {
+  decidingBoardId,
+  disqualifiedSeatedCountOn,
+} from '@/features/lifecycle/disqualifications/seatedCount'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
 import {
@@ -101,7 +104,14 @@ export async function bodyVoteProblem(
     moveOn: ctx.effectiveOn,
   }
   const disqualified =
-    params.denominator === 'eligible' ? await disqualifiedCountOn(tx, ctx.case, ctx.effectiveOn) : 0
+    params.denominator === 'eligible'
+      ? await disqualifiedSeatedCountOn(
+          tx,
+          ctx.case,
+          await decidingBoardId(tx, ctx.transition, ctx.signal),
+          ctx.effectiveOn,
+        )
+      : 0
   const problem = votingProblem(
     params,
     payload,

@@ -4,6 +4,7 @@ import { applications, clocks } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { boardMeetingCalendar, type MeetingCalendar } from '@/features/boards/calendar'
 import { createClock } from '@/features/clocks/createClock'
+import { ONCE_PER_CASE_EVENTS } from '@/features/clocks/oncePerCase'
 import {
   eventMovesClocks,
   hearingDependentRulesForEvent,
@@ -20,8 +21,6 @@ import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, type Pack } from '@/features/packs/loadPack'
 import type { ClockRule, StartEvent } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
-
-const ONCE_PER_APPLICATION: readonly StartEvent[] = ['project_final_approval']
 
 function deliveryDueKeys(pack: Pack): ReadonlySet<string> {
   return new Set(pack.rules.flatMap((r) => (r.kind === 'decision_delivery' ? [r.dueRuleKey] : [])))
@@ -72,7 +71,7 @@ export async function startClocksFor(
   await cancelClocksFor(tx, applicationId, { event, facts }, pack)
   const hearing = await hearingDependentStart(tx, applicationId, { pack, event, bound, facts })
   const rules = [...rulesForEvent(pack.rules, event, bound, facts), ...hearing.rules]
-  const started = ONCE_PER_APPLICATION.includes(event)
+  const started = ONCE_PER_CASE_EVENTS.includes(event)
     ? ne(clocks.status, 'superseded')
     : eq(clocks.status, 'running')
   const existing = await tx
