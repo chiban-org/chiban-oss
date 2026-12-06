@@ -130,8 +130,7 @@ export async function loadLotConditions(
     loaded.map((a) => a.id),
   )
   const apps = loaded.filter(
-    (a) =>
-      a.stateCategory !== 'closed_approved' || decisions.get(a.id)?.legislativeBasis !== undefined,
+    (a) => a.stateCategory !== 'closed_approved' || decisions.get(a.id)?.label !== undefined,
   )
   const ids = apps.map((a) => a.id)
   if (ids.length === 0) return []

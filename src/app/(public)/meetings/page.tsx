@@ -9,7 +9,7 @@ import {
 } from '@/features/hearings/publicMeetings'
 import { loadPublicHearingNotices } from '@/features/hearings/publicNotices'
 import { loadPublicDecisions } from '@/features/hearings/publicRecords'
-import { loadPublicLegislativeOutcomes } from '@/features/mapAmendments/legislativeOutcomes'
+import { loadPublicBodyOutcomes } from '@/features/lifecycle/readers/publicOutcomes'
 import { AmendmentSection } from './amendmentSection'
 import { HearingNoticeRow } from './noticeSections'
 import { DecisionRow, PastRow, UpcomingRow } from './sections'
@@ -55,7 +55,7 @@ export default async function PublicMeetingsPage({ searchParams }: Props) {
     loadPublicHearingNotices(db, today, signal),
     loadPastMeetings(db, { today, page: pages.past, nowMinute: minute }, signal),
     loadPublicDecisions(db, { page: pages.decisions }, signal),
-    hasAmendments ? loadPublicLegislativeOutcomes(db, { page: pages.amendments }, signal) : null,
+    hasAmendments ? loadPublicBodyOutcomes(db, { page: pages.amendments }, signal) : null,
   ])
   return (
     <main>

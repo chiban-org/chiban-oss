@@ -120,7 +120,10 @@ async function firedDecision(db: DbOrTx, applicationId: string): Promise<LatestD
     votedOn: (fired.legalEffectiveOn ?? fired.firedOn) as CivilDate,
     filedOn: null,
     conditions: recommendation.conditions,
-    legislativeBasis: 'operation_of_law',
+    label: legislativeOutcomeLabel(
+      'operation_of_law',
+      nodeOutcomeOfRecommendation(recommendation.result),
+    ).label,
   }
 }
 
@@ -137,7 +140,8 @@ async function actionDecision(db: DbOrTx, applicationId: string): Promise<Latest
     votedOn: action.votedOn as CivilDate,
     filedOn: null,
     conditions: action.conditions,
-    legislativeBasis: 'legislative_action',
+    label: legislativeOutcomeLabel('legislative_action', nodeOutcomeOfLegislative(action.result))
+      .label,
   }
 }
 
@@ -215,10 +219,7 @@ export async function loadPublicLegislativeOutcomes(
         applicationId: row.id,
         applicationNumber: row.number,
         outcome: decision.outcome,
-        result: legislativeOutcomeLabel(
-          decision.legislativeBasis ?? 'legislative_action',
-          decision.outcome,
-        ).label,
+        result: decision.label ?? 'Decided',
         text: lines[0] ?? '',
         decidedOn: decision.votedOn,
         parcel: { id: row.parcelId, address: row.address },

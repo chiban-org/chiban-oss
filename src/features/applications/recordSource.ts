@@ -11,7 +11,6 @@ import { stateLabel } from '@/features/applications/stateLabel'
 import { type CoreState, coreEquivalentOf } from '@/features/applications/states'
 import { getVersion } from '@/features/config/store'
 import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
-import { legislativeOutcomeLabel } from '@/features/mapAmendments/outcomeLabel'
 import { type LatestDecision, latestDecisions } from '@/features/parcels/boardOutcomes'
 import {
   APPROVING_OUTCOMES,
@@ -68,8 +67,8 @@ function statusOf(
   decision: { latest: LatestDecision | undefined; publicView: boolean },
 ): ParcelRecordSummary['status'] {
   const { latest, publicView } = decision
-  if (latest?.legislativeBasis !== undefined && LEGISLATIVE_OUTCOME_STATES.includes(row.state)) {
-    return legislativeOutcomeLabel(latest.legislativeBasis, latest.outcome)
+  if (latest?.label !== undefined && LEGISLATIVE_OUTCOME_STATES.includes(row.state)) {
+    return { label: latest.label, chip: latest.outcome === 'denied' ? 'failed' : 'passed' }
   }
   if (row.state === 'decided' && latest !== undefined) {
     if (publicView && latest.filedOn === null) return NOTICE_NOT_FILED

@@ -6,7 +6,7 @@ import type { Actor } from '@/features/auth/actor'
 import { OUTCOME_LABELS } from '@/features/decisions/labels'
 import { formatMinuteOfDay, HEARING_KIND_LABELS } from '@/features/hearings/labels'
 import { HEARING_STATUS_LABELS } from '@/features/hearings/views'
-import { legislativeLines, recommendationLines } from '@/features/mapAmendments/legislativeOutcomes'
+import { publicLines } from '@/features/lifecycle/readers/publicLines'
 import { type NoticeStatusItem, noticeStatus } from '@/features/notices/noticeStatus'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
@@ -136,8 +136,7 @@ export async function loadPortalBoardRecord(
         (d) =>
           `${OUTCOME_LABELS[d.outcome]}, voted ${formatCivilDate(d.votedOn)}.${d.filedOn === null ? '' : ` Filed ${formatCivilDate(d.filedOn)}.`}`,
       ),
-      ...(await recommendationLines(db, applicationId)),
-      ...(await legislativeLines(db, applicationId)),
+      ...(await publicLines(db, applicationId)),
     ],
     deadlines: [...deadlines, ...pending],
     notice: await latestNotice(db, held, signal),
