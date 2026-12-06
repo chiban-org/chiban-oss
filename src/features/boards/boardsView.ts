@@ -11,6 +11,7 @@ import {
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { stateLabel } from '@/features/applications/stateLabel'
 import type { CoreState } from '@/features/applications/states'
+import { applicationStatusText } from '@/features/applications/statusText'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardBehaviour, functionKeepsMeetings } from '@/features/boards/boardFunctions'
@@ -152,7 +153,7 @@ async function applicationLines(
       id: row.id,
       number: row.number,
       typeLabel: app.typeBody.label,
-      stateText: status.label,
+      stateText: applicationStatusText(status, app.substep, app.typeBody.workflow.substeps),
       filedText: row.receivedDate === null ? 'Not yet filed' : formatCivilDate(row.receivedDate),
       meetingText: meetingOn === null ? null : formatCivilDate(meetingOn),
       deadlineText:

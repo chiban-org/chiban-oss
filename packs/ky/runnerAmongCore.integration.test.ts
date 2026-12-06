@@ -164,7 +164,7 @@ describe('the same map amendment in the portal, boards, parcel history and repor
   it('lists it on the boards view and in parcel history', async () => {
     const view = await loadBoardsView(handle.db, world.staff, signal, atSuiteTime(d('2027-03-16')))
     const lines = (view?.sections ?? []).flatMap((s) => s.applications)
-    expect(lines.find((l) => l.id === ma)?.stateText).toBe('Awaiting transmittal')
+    expect(lines.find((l) => l.id === ma)?.stateText).toBe('Awaiting transmittal, recommended')
     const history = await getParcelHistory(
       handle.db,
       world.parcelId,
