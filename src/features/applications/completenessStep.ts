@@ -17,7 +17,6 @@ function classificationClocks(classification: string | undefined, pack: Pack): C
 }
 
 function meetsOnCompletion(rule: ClockRule): boolean {
-  if (rule.satisfiedByCompletion === true) return true
   return Array.isArray(rule.satisfiedBy) && rule.satisfiedBy.includes('application_completed')
 }
 

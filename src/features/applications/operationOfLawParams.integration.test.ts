@@ -41,9 +41,10 @@ describe('operation-of-law parameters', () => {
 
   it('with satisfiedBy decision, issuing meets the clock and nothing fires or is owed', async () => {
     setActivePackForTest(
-      withOperationOfLaw({
-        'xx.bp.decision': { ...XX_AUTOMATIC_CONSEQUENCE, satisfiedBy: 'decision' },
-      }),
+      withOperationOfLaw(
+        { 'xx.bp.decision': XX_AUTOMATIC_CONSEQUENCE },
+        { 'xx.bp.decision': ['decided', 'issued'] },
+      ),
     )
     const { applicationId } = await clockedApp('under_review')
     await issue(applicationId)
@@ -53,9 +54,10 @@ describe('operation-of-law parameters', () => {
 
   it('with satisfiedBy decision, an open clock on a decided application is never owed a notice', async () => {
     setActivePackForTest(
-      withOperationOfLaw({
-        'xx.bp.decision': { ...XX_AUTOMATIC_CONSEQUENCE, satisfiedBy: 'decision' },
-      }),
+      withOperationOfLaw(
+        { 'xx.bp.decision': XX_AUTOMATIC_CONSEQUENCE },
+        { 'xx.bp.decision': ['decided', 'issued'] },
+      ),
     )
     const { applicationId } = await clockedApp('decided')
     expect(await sweep(DAY_AFTER)).toEqual({ fired: [], noticeOverdue: [] })

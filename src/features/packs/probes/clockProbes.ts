@@ -8,9 +8,6 @@ import {
   computeRuleDue,
   keysCancelledBy,
   keysOnlyIfHearingScheduled,
-  keysSatisfiedByCompletion,
-  keysSatisfiedByDecision,
-  keysSatisfiedByInspection,
   resolveRuleLength,
   rulesForEvent,
 } from '@/features/clocks/ruleEngine'
@@ -33,7 +30,6 @@ const MAINE_SHAPE = {
   kind: 'by_operation_of_law',
   trigger: 'automatic',
   result: 'refused',
-  satisfiedBy: 'decision_notice',
   showsOutcomeAndAppeal: true,
 } as const
 
@@ -106,9 +102,6 @@ function observeClock(rule: ClockRule, original: ClockRule): unknown {
     ),
     relianceFloors: ['2028-01-10', '2029-02-01'].map((on) => relianceFloorDue(rule, d(on))),
     cancelled: EVENTS.map((e) => keysCancelledBy([rule], e).length),
-    satisfiedByDecision: keysSatisfiedByDecision([rule]).length,
-    satisfiedByInspection: keysSatisfiedByInspection([rule]).length,
-    satisfiedByCompletion: keysSatisfiedByCompletion([rule]).length,
     hearingScheduled: keysOnlyIfHearingScheduled([rule]).length,
     meetingBound: attempt(() => meetingBoundSpec(rule, loadPack())),
     started: EVENTS.map((e) => rulesForEvent([rule], e, new Set([original.key])).length),
@@ -238,13 +231,11 @@ export function clockProbes(): Record<string, FieldProbe> {
         text: r.consequence.text,
         trigger: 'automatic',
         result: 'refused',
-        satisfiedBy: 'decision_notice',
         showsOutcomeAndAppeal: true,
       },
     })),
     'clock.consequence.trigger': operationOfLawProbe({ trigger: 'on_request' }),
     'clock.consequence.result': operationOfLawProbe({ result: 'approved' }),
-    'clock.consequence.satisfiedBy': operationOfLawProbe({ satisfiedBy: 'decision' }),
     'clock.consequence.showsOutcomeAndAppeal': operationOfLawProbe({
       showsOutcomeAndAppeal: false,
     }),
@@ -268,18 +259,6 @@ export function clockProbes(): Record<string, FieldProbe> {
       relianceFloorMonths: 3,
     })),
     'clock.cancelledBy': clockProbe(DECISION, (r) => ({ ...r, cancelledBy: 'hearing_held' })),
-    'clock.satisfiedByDecision': clockProbe(DECISION, (r) => ({
-      ...r,
-      satisfiedByDecision: true,
-    })),
-    'clock.satisfiedByInspection': clockProbe('town.bp.expiration', (r) => ({
-      ...r,
-      satisfiedByInspection: true,
-    })),
-    'clock.satisfiedByCompletion': clockProbe(DECISION, (r) => ({
-      ...r,
-      satisfiedByCompletion: true,
-    })),
     'clock.onlyIfHearingScheduled': clockProbe(DECISION, (r) => ({
       ...r,
       onlyIfHearingScheduled: true,

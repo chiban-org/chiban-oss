@@ -1,6 +1,7 @@
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import type { CoreState } from '@/features/applications/states'
 import { computeDue } from '@/features/clocks/computeDue'
+import { START_EVENT_LABELS } from '@/features/clocks/explainClock'
 import { computeMeetingBoundDue, meetingBoundSpec } from '@/features/clocks/meetingBound'
 import {
   hearingDependentRulesForEvent,
@@ -13,13 +14,15 @@ import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import { APPLICATION_EVENTS } from '@/features/lifecycle/events/applicationEvents'
 import { channelsLedBy, noticeLeadInput } from '@/features/notices/requirementPlan'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
-import { type ClockRule, LEGACY_ENGINE_EVENTS } from '@/features/packs/schema'
+import type { ClockRule } from '@/features/packs/schema'
 import type { PreviewInput, WorkflowPreviewStep } from '@/features/workflow/previewWorkflow'
 import type { CivilDate } from '@/types/civilDate'
 
+const START_EVENTS: readonly string[] = Object.keys(START_EVENT_LABELS)
+
 const PREVIEW_EVENTS: readonly string[] = [
-  ...LEGACY_ENGINE_EVENTS,
-  ...APPLICATION_EVENTS.filter((e) => !(LEGACY_ENGINE_EVENTS as readonly string[]).includes(e)),
+  ...START_EVENTS,
+  ...APPLICATION_EVENTS.filter((e) => !START_EVENTS.includes(e)),
 ]
 
 export type Dates = PreviewInput['sampleDates']

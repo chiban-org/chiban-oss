@@ -186,26 +186,10 @@ export function keysCancelledBy(
     .map((r) => r.key)
 }
 
-export function keysSatisfiedByDecision(rules: readonly PackRule[]): string[] {
-  return rules.filter((r) => r.kind === 'clock' && r.satisfiedByDecision === true).map((r) => r.key)
-}
-
 export function keysSatisfiedByEvent(rules: readonly PackRule[], event: string): string[] {
   return rules
     .filter((r): r is ClockRule => r.kind === 'clock' && r.satisfiedBy !== undefined)
     .filter(({ satisfiedBy: by }) => (Array.isArray(by) ? by : (by?.allOf ?? [])).includes(event))
-    .map((r) => r.key)
-}
-
-export function keysSatisfiedByInspection(rules: readonly PackRule[]): string[] {
-  return rules
-    .filter((r) => r.kind === 'clock' && r.satisfiedByInspection === true)
-    .map((r) => r.key)
-}
-
-export function keysSatisfiedByCompletion(rules: readonly PackRule[]): string[] {
-  return rules
-    .filter((r) => r.kind === 'clock' && r.satisfiedByCompletion === true)
     .map((r) => r.key)
 }
 

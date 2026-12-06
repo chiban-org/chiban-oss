@@ -18,9 +18,9 @@ describe('the pack manifest and clocks met or started by other events', () => {
     expect(PackManifestSchema.safeParse(XX_TRIGGER_CLOCKS.manifest).success).toBe(true)
   })
 
-  it('refuses an inspection-met clock that does not start at permit_issued', () => {
+  it('refuses an inspection-met clock that does not start at issuance', () => {
     expect(messages(withRule({ ...commencement, startEvent: 'board_vote' }))).toContain(
-      'clock xx.bp.commencement is satisfiedByInspection and must start at permit_issued',
+      'clock xx.bp.commencement is met by inspection_recorded and must start at permit_issued or issued',
     )
   })
 

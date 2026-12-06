@@ -9,7 +9,6 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { declaresSubstep } from '@/features/boards/boardOf'
 import { acceptsOnStaffCompleteness, mayMarkComplete } from '@/features/building/markCompleteAccess'
-import { keysSatisfiedByCompletion } from '@/features/clocks/ruleEngine'
 import { markClockMet, startClocksFor } from '@/features/clocks/startClocks'
 import type { GateResult } from '@/features/gates/evaluateGates'
 import { isFiledIntake } from '@/features/lifecycle/applicationStanding'
@@ -145,9 +144,6 @@ export async function markComplete(
       input.completedDate,
       signal,
     )
-    for (const key of keysSatisfiedByCompletion(loadPack().rules)) {
-      await markClockMet(tx, input.applicationId, key, input.completedDate, signal)
-    }
     await auditMarkedComplete(tx, actor, app.completedDate, input, signal)
     return ok(undefined)
   })

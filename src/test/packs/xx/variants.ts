@@ -90,7 +90,7 @@ export const XX_HEARING_CLOCK_RULES: PackRule[] = [
     extension: { allowed: false, note: 'The act provides no extension.' },
     waivable: false,
     cancelledBy: 'hearing_held',
-    satisfiedByDecision: true,
+    satisfiedBy: ['decided', 'issued'],
     overridePolicy: { policy: 'fixed' },
   },
   {
@@ -107,7 +107,7 @@ export const XX_HEARING_CLOCK_RULES: PackRule[] = [
     consequence: { kind: 'none_stated', text: 'The act states no consequence.' },
     extension: { allowed: false, note: 'The act provides no extension.' },
     waivable: false,
-    satisfiedByDecision: true,
+    satisfiedBy: ['decided', 'issued'],
     overridePolicy: { policy: 'fixed' },
   },
 ]

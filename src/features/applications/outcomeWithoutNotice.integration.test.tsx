@@ -24,9 +24,10 @@ setupRefusalWorld()
 
 beforeEach(() => {
   setActivePackForTest(
-    withOperationOfLaw({
-      [XX_AUTOMATIC_KEY]: { ...XX_AUTOMATIC_CONSEQUENCE, satisfiedBy: 'decision' },
-    }),
+    withOperationOfLaw(
+      { [XX_AUTOMATIC_KEY]: XX_AUTOMATIC_CONSEQUENCE },
+      { [XX_AUTOMATIC_KEY]: ['decided', 'issued'] },
+    ),
   )
 })
 

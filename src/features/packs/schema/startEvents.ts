@@ -1,12 +1,8 @@
 import { z } from 'zod'
 
 export const LEGACY_ENGINE_EVENTS = [
-  'application_received',
-  'application_completed',
-  'permit_issued',
   'regional_impact_notice_mailed',
   'acceptance_meeting_set',
-  'application_accepted',
   'hearing_held',
   'final_approval',
   'final_written_approval',

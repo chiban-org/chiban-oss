@@ -7,7 +7,6 @@ import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
 import {
   hearingDependentRulesForEvent,
   keysOnlyIfHearingScheduled,
-  keysSatisfiedByInspection,
 } from '@/features/clocks/ruleEngine'
 import {
   clockStartedOn,
@@ -85,9 +84,6 @@ export async function markInspectionClocksMet(
   result: 'passed' | 'failed',
   signal: AbortSignal,
 ): Promise<void> {
-  for (const key of keysSatisfiedByInspection(loadPack().rules)) {
-    await markClockMet(tx, applicationId, key, recordedOn, signal)
-  }
   const app = await loadApplicationContext(tx, applicationId, signal)
   if (app?.lifecycleKey == null) return
   const events =

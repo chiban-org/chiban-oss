@@ -20,9 +20,10 @@ const MAINE = {
   text: 'Silence is a refusal.',
   trigger: 'automatic',
   result: 'refused',
-  satisfiedBy: 'decision_notice',
   showsOutcomeAndAppeal: true,
 } as const
+
+const MET_BY_DECISION: Partial<ClockRule> = { satisfiedBy: ['decided', 'issued'] }
 
 function xxWith(consequence: unknown, overrides: Partial<ClockRule> = {}): unknown {
   const rules = XX_PACK_MANIFEST.rules.map((r) =>
@@ -47,21 +48,18 @@ describe('by_operation_of_law consequence', () => {
   })
 
   it('accepts an automatic refusal met by a decision with no outcome shown', () => {
-    expect(
-      issuesOf(xxWith({ ...MAINE, satisfiedBy: 'decision', showsOutcomeAndAppeal: false })),
-    ).toEqual([])
+    expect(issuesOf(xxWith({ ...MAINE, showsOutcomeAndAppeal: false }, MET_BY_DECISION))).toEqual(
+      [],
+    )
   })
 
   it('accepts an on-request approval met by a decision', () => {
     expect(
       issuesOf(
-        xxWith({
-          ...MAINE,
-          trigger: 'on_request',
-          result: 'approved',
-          satisfiedBy: 'decision',
-          showsOutcomeAndAppeal: false,
-        }),
+        xxWith(
+          { ...MAINE, trigger: 'on_request', result: 'approved', showsOutcomeAndAppeal: false },
+          MET_BY_DECISION,
+        ),
       ),
     ).toEqual([])
   })
@@ -80,7 +78,6 @@ describe('by_operation_of_law consequence', () => {
       ...MAINE,
       trigger,
       result: 'recommendation_final',
-      satisfiedBy: 'decision',
     }
     expect(ConsequenceSchema.safeParse(consequence).success).toBe(false)
     expect(issuesOf(xxWith(consequence))).not.toEqual([])
@@ -89,12 +86,7 @@ describe('by_operation_of_law consequence', () => {
   it('refuses an on-request refusal as not supported yet', () => {
     expect(
       issuesOf(
-        xxWith({
-          ...MAINE,
-          trigger: 'on_request',
-          satisfiedBy: 'decision',
-          showsOutcomeAndAppeal: false,
-        }),
+        xxWith({ ...MAINE, trigger: 'on_request', showsOutcomeAndAppeal: false }, MET_BY_DECISION),
       ),
     ).toContain(
       'clock xx.bp.decision: by_operation_of_law with trigger on_request and result refused is not supported yet',
@@ -104,16 +96,19 @@ describe('by_operation_of_law consequence', () => {
   it('refuses an on-request outcome that shows itself or waits on a notice as not supported yet', () => {
     const request = { ...MAINE, trigger: 'on_request', result: 'approved' } as const
     expect(
-      issuesOf(xxWith({ ...request, satisfiedBy: 'decision', showsOutcomeAndAppeal: true })),
+      issuesOf(xxWith({ ...request, showsOutcomeAndAppeal: true }, MET_BY_DECISION)),
     ).toContain(
       'clock xx.bp.decision: by_operation_of_law with trigger on_request and showsOutcomeAndAppeal is not supported yet',
     )
     expect(
       issuesOf(
-        xxWith({ ...request, satisfiedBy: 'decision_notice', showsOutcomeAndAppeal: false }),
+        xxWith(
+          { ...request, showsOutcomeAndAppeal: false },
+          { satisfiedBy: ['decision_notice_sent'] },
+        ),
       ),
     ).toContain(
-      'clock xx.bp.decision: by_operation_of_law with trigger on_request and satisfiedBy decision_notice is not supported yet',
+      'clock xx.bp.decision: by_operation_of_law with trigger on_request and satisfiedBy decision_notice_sent is not supported yet',
     )
   })
 

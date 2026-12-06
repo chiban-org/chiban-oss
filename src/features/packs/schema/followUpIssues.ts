@@ -1,7 +1,9 @@
+import type { ReservedEvent } from './lifecycle'
 import type { PackManifestData, PackRule } from './manifest'
-import type { ClockRule } from './rules'
+import { type ClockRule, satisfierEvents } from './rules'
 
 const FINAL_ACTION = 'final_action_taken'
+const DECIDED: ReservedEvent = 'decided'
 const FOLLOW_UP_ROLES = ['restrictionCertificate', 'officialMapUpdate'] as const
 
 const REVIEW_EVENT = 'review_hearing_scheduled'
@@ -70,7 +72,9 @@ function followUpRuleProblems(rule: PackRule): string[] {
       ? []
       : [`must be cancelled by ${FINAL_ACTION} so a later final action restarts it`]),
     ...(rule.consequence.kind === 'none_stated' ? [] : ['must state no consequence (none_stated)']),
-    ...(rule.satisfiedByDecision === true ? ['must not be met by a decision'] : []),
+    ...(satisfierEvents(rule.satisfiedBy).includes(DECIDED)
+      ? [`must not be met by ${DECIDED}`]
+      : []),
   ]
 }
 

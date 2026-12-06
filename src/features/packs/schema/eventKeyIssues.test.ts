@@ -33,7 +33,7 @@ const UNDECLARED_LINK =
   'clock xx.sr.decision condition names link kind xx.unrelated, which the pack does not declare'
 
 const ENGINE_ONLY_FACT =
-  'clock xx.sr.decision uses an event, clock, eventDate or switch fact and starts on application_completed, which only engine code emits'
+  'clock xx.sr.decision uses an event, clock, eventDate or switch fact and starts on hearing_held, which only engine code emits'
 
 describe('event key checks on clocks', () => {
   it('accepts the xx lifecycle', () => expect(issuesOf(XX_LIFECYCLE.manifest)).toEqual([]))
@@ -59,10 +59,6 @@ describe('event key checks on clocks', () => {
       'clock xx.sr.decision is satisfied by event xx.nope, which nothing emits',
     ],
     [
-      { satisfiedByDecision: true },
-      'clock xx.sr.decision uses satisfiedBy and satisfiedByDecision; use one form',
-    ],
-    [
       { onlyWhen: { fact: 'switch', key: 'xx.nope', is: true } },
       'clock xx.sr.decision condition names undeclared switch xx.nope',
     ],
@@ -73,7 +69,7 @@ describe('event key checks on clocks', () => {
     expect(
       issuesOf(
         withClock({
-          startEvent: 'application_completed',
+          startEvent: 'hearing_held',
           onlyWhen: { fact: 'event', event: 'xx.review_opened', occurred: true },
         }).manifest,
       ),
@@ -83,7 +79,7 @@ describe('event key checks on clocks', () => {
     expect(
       issuesOf(
         withClock({
-          startEvent: 'application_completed',
+          startEvent: 'hearing_held',
           onlyWhen: {
             fact: 'atLeast',
             n: 1,

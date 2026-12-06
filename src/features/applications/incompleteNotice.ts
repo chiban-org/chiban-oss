@@ -7,7 +7,6 @@ import { type ApplicationContext, loadApplicationContext } from '@/features/appl
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { mayMarkComplete } from '@/features/building/completeness'
-import { keysSatisfiedByCompletion } from '@/features/clocks/ruleEngine'
 import { markClockMet } from '@/features/clocks/startClocks'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
@@ -167,9 +166,6 @@ export async function sendIncompleteNotice(
         now,
       )
       if (!moved.ok) return err(moved.error === 'forbidden' ? 'forbidden' : 'not_applicable')
-    }
-    for (const key of keysSatisfiedByCompletion(loadPack().rules)) {
-      await markClockMet(tx, app.id, key, sentOn, signal)
     }
     await writeAudit(
       tx,

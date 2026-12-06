@@ -1,5 +1,6 @@
 import type { Lifecycle } from './lifecycle'
 import type { PackRule } from './manifest'
+import { satisfierEvents } from './rules'
 
 function namedByLifecycles(lifecycles: readonly Lifecycle[]): Set<string> {
   return new Set(
@@ -24,7 +25,7 @@ export function operationOfLawIssues(
     if (named.has(r.key)) {
       return [`clock ${r.key}: by_operation_of_law is refused on a clock a lifecycle names`]
     }
-    const { trigger, result, satisfiedBy, showsOutcomeAndAppeal } = r.consequence
+    const { trigger, result, showsOutcomeAndAppeal } = r.consequence
     const prefix = `clock ${r.key}: by_operation_of_law with trigger ${trigger}`
     const issues: string[] = []
     if (r.clockType !== 'action_due') {
@@ -37,8 +38,11 @@ export function operationOfLawIssues(
     if (trigger === 'on_request' && showsOutcomeAndAppeal) {
       issues.push(`${prefix} and showsOutcomeAndAppeal is not supported yet`)
     }
-    if (trigger === 'on_request' && satisfiedBy === 'decision_notice') {
-      issues.push(`${prefix} and satisfiedBy decision_notice is not supported yet`)
+    if (
+      trigger === 'on_request' &&
+      satisfierEvents(r.satisfiedBy).includes('decision_notice_sent')
+    ) {
+      issues.push(`${prefix} and satisfiedBy decision_notice_sent is not supported yet`)
     }
     return issues
   })

@@ -6,8 +6,6 @@ import { packAgencies } from '@/features/abutters/agencies'
 import { recipientRoleLabel } from '@/features/abutters/recipientRoleLabels'
 import { ENGINE_RECIPIENT_ROLES } from '@/features/abutters/roles'
 import * as appealWords from '@/features/appeals/appealWords'
-import { stateLabel } from '@/features/applications/stateLabel'
-import { CORE_STATES } from '@/features/applications/states'
 import { packBoardTypes } from '@/features/boards/boardFunctions'
 import * as certificationWords from '@/features/boards/certificationWords'
 import { START_EVENT_LABELS } from '@/features/clocks/explainClock'
@@ -54,6 +52,30 @@ const ONE_REQUEST: PortalRecordsRequest = {
 }
 
 const CERTIFICATION_OUTCOMES = ['pending', 'certified', 'refused'] as const
+
+export const LABEL_PIN_STATE_KEYS = [
+  'draft',
+  'submitted',
+  'under_review',
+  'decided',
+  'issued',
+  'closed',
+  'denied',
+  'withdrawn',
+  'expired',
+  'suspended',
+] as const
+
+const DRAFT_LABEL = 'Draft'
+
+function stateRowLabel(pack: StatePack, key: string): string {
+  if (key === 'draft') return DRAFT_LABEL
+  const declared = (pack.manifest.lifecycles ?? [])
+    .filter((l) => l.caseKind === 'application')
+    .flatMap((l) => l.states)
+    .find((s) => s.key === key)
+  return declared?.label ?? key
+}
 
 function appealWordTexts(): string[] {
   return Object.values(appealWords)
@@ -115,9 +137,9 @@ function recordsCopy(): string[][] {
   ]
 }
 
-function engineLabels(): string[][] {
+function engineLabels(pack: StatePack): string[][] {
   return [
-    ...CORE_STATES.map((state) => ['state', stateLabel(state)]),
+    ...LABEL_PIN_STATE_KEYS.map((key) => ['state', stateRowLabel(pack, key)]),
     ...Object.values(START_EVENT_LABELS).map((label) => ['start event', label]),
     ...Object.values(OUTCOME_LABELS).map((label) => ['outcome', label]),
     ...[...ENGINE_RECIPIENT_ROLES, ...packAgencies().map((a) => a.key)].map((role) => [
@@ -146,7 +168,7 @@ export function labelPin(pack: StatePack): string {
     renderPin([
       { title: 'Pack words', rows: packWords() },
       { title: 'Records request copy', rows: recordsCopy() },
-      { title: 'Engine labels', rows: engineLabels() },
+      { title: 'Engine labels', rows: engineLabels(pack) },
       { title: 'Exemptions', rows: exemptions() },
     ]),
   )

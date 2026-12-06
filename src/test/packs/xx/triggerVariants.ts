@@ -22,7 +22,7 @@ export const XX_TRIGGER_RULES: PackRule[] = [
     consequence: { kind: 'lapse', text: 'The permit lapses unless work commences.' },
     extension: { allowed: false, note: 'The act provides no extension.' },
     waivable: false,
-    satisfiedByInspection: true,
+    satisfiedBy: ['inspection_recorded'],
     overridePolicy: { policy: 'fixed' },
   },
   {

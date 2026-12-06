@@ -15,8 +15,8 @@ const XX_BP_DECISION = XX_RULES[0]
 
 describe('event keys', () => {
   it('keeps the legacy engine events in their old order', () => {
-    expect(LEGACY_ENGINE_EVENTS).toHaveLength(27)
-    expect(LEGACY_ENGINE_EVENTS[0]).toBe('application_received')
+    expect(LEGACY_ENGINE_EVENTS).toHaveLength(23)
+    expect(LEGACY_ENGINE_EVENTS[0]).toBe('regional_impact_notice_mailed')
     expect(LEGACY_ENGINE_EVENTS.at(-1)).toBe('review_hearing_scheduled')
   })
 
@@ -42,6 +42,7 @@ describe('event keys', () => {
 
   it('tells legacy events apart', () => {
     expect(isLegacyEngineEvent('hearing_held')).toBe(true)
+    expect(isLegacyEngineEvent('application_received')).toBe(false)
     expect(isLegacyEngineEvent('xx.review_opened')).toBe(false)
   })
 

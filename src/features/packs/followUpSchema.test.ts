@@ -57,8 +57,8 @@ describe('follow-up roles in the manifest', () => {
   })
 
   it('refuses a follow-up role met by deciding', () => {
-    expect(issuesOf(withCertificate({ satisfiedByDecision: true }))).toContain(
-      'role rules.restrictionCertificate names xx.follow.certificate, which must not be met by a decision',
+    expect(issuesOf(withCertificate({ satisfiedBy: ['decided'] }))).toContain(
+      'role rules.restrictionCertificate names xx.follow.certificate, which must not be met by decided',
     )
   })
 })

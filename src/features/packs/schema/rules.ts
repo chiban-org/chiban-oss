@@ -78,6 +78,11 @@ export const SatisfiedBySchema = z.union([
 ])
 export type SatisfiedBy = z.infer<typeof SatisfiedBySchema>
 
+export function satisfierEvents(by: SatisfiedBy | undefined): readonly string[] {
+  if (by === undefined) return []
+  return Array.isArray(by) ? by : by.allOf
+}
+
 export const ClockRuleSchema = z
   .object({
     ...base,
@@ -108,9 +113,6 @@ export const ClockRuleSchema = z
       .union([StartEventSchema, z.object({ event: StartEventSchema, onlyWhen: OnlyWhenSchema })])
       .optional(),
     satisfiedBy: SatisfiedBySchema.optional(),
-    satisfiedByDecision: z.boolean().optional(),
-    satisfiedByInspection: z.literal(true).optional(),
-    satisfiedByCompletion: z.literal(true).optional(),
     onlyIfHearingScheduled: z.literal(true).optional(),
     continuous: z.literal(true).optional(),
     closureRelief: z.literal(false).optional(),

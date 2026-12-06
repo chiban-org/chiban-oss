@@ -11,7 +11,6 @@ function clockOf(key: string): ClockRule | undefined {
 
 function metByCompletion(rule: ClockRule | undefined): boolean {
   if (rule === undefined) return false
-  if (rule.satisfiedByCompletion === true) return true
   const satisfiers = rule.satisfiedBy
   const keys = satisfiers === undefined || Array.isArray(satisfiers) ? satisfiers : satisfiers.allOf
   return keys?.includes(COMPLETION_EVENT) ?? false
@@ -34,13 +33,9 @@ describe('clocks met when staff mark the application complete', () => {
     expect(clockOf(KEY)?.startEvent).toBe('application_received')
   })
 
-  it('refuses a completion flag on one that does not start at application_received', () => {
-    expect(
-      withCompletenessRule({
-        startEvent: 'permit_issued',
-        satisfiedByCompletion: true,
-        satisfiedBy: undefined,
-      }),
-    ).toContain(`clock ${KEY} is satisfiedByCompletion and must start at application_received`)
+  it('refuses one met on completion that does not start at receipt', () => {
+    expect(withCompletenessRule({ startEvent: 'permit_issued' })).toContain(
+      `clock ${KEY} is met by ${COMPLETION_EVENT} and must start at application_received or received`,
+    )
   })
 })

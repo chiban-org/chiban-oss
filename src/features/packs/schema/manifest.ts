@@ -60,6 +60,7 @@ import {
   RecordRuleSchema,
   TownSettingRuleSchema,
 } from './rules'
+import { triggeredClockIssues } from './triggeredClockIssues'
 
 export const PackRuleSchema = z
   .union([
@@ -173,23 +174,6 @@ function settingClockIssues(rules: PackRule[]): string[] {
     }
   }
   return issues
-}
-
-function triggeredClockIssues(rules: PackRule[]): string[] {
-  return rules.flatMap((r) => {
-    if (r.kind !== 'clock') return []
-    const issues: string[] = []
-    if (r.satisfiedByInspection === true && r.startEvent !== 'permit_issued') {
-      issues.push(`clock ${r.key} is satisfiedByInspection and must start at permit_issued`)
-    }
-    if (r.satisfiedByCompletion === true && r.startEvent !== 'application_received') {
-      issues.push(`clock ${r.key} is satisfiedByCompletion and must start at application_received`)
-    }
-    if (r.onlyIfHearingScheduled === true && r.startEvent !== 'application_accepted') {
-      issues.push(`clock ${r.key} is onlyIfHearingScheduled and must start at application_accepted`)
-    }
-    return issues
-  })
 }
 
 export const PackManifestSchema = z

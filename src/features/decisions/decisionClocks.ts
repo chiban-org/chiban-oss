@@ -3,7 +3,7 @@ import type { Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { operationOfLawEffects } from '@/features/clocks/operationOfLawRule'
-import { keysSatisfiedByDecision, keysSatisfiedByEvent } from '@/features/clocks/ruleEngine'
+import { keysSatisfiedByEvent } from '@/features/clocks/ruleEngine'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles, presentKeys } from '@/features/packs/roles'
 import type { PackRule } from '@/features/packs/schema'
@@ -15,7 +15,7 @@ export function satisfiedByDecisionKeys(): string[] {
   const operationOfLawKeys = rules
     .filter((rule) => operationOfLawEffects(rule)?.metByDecision === true)
     .map((rule) => rule.key)
-  return [...new Set([...keysSatisfiedByDecision(rules), ...operationOfLawKeys])]
+  return [...new Set(operationOfLawKeys)]
 }
 
 function withSatisfiedByDecision(keys: string[]): string[] {
@@ -56,8 +56,7 @@ function metByDeciding(roleKeys: ReadonlySet<string>, clock: OpenClock): boolean
   const rule = ruleAtVersion(clock.ruleKey, clock.ruleVersion)
   const effects = operationOfLawEffects(rule)
   if (effects !== null && !effects.metByDecision) return false
-  if (roleKeys.has(clock.ruleKey) || effects?.metByDecision === true) return true
-  return rule.kind === 'clock' && rule.satisfiedByDecision === true
+  return roleKeys.has(clock.ruleKey) || effects?.metByDecision === true
 }
 
 interface OpenClock {

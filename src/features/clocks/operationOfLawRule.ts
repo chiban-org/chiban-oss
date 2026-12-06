@@ -1,6 +1,11 @@
 import type { CoreState } from '@/features/applications/states'
 import { loadPack } from '@/features/packs/loadPack'
-import type { OperationOfLawResult, OperationOfLawTrigger, PackRule } from '@/features/packs/schema'
+import {
+  type OperationOfLawResult,
+  type OperationOfLawTrigger,
+  type PackRule,
+  satisfierEvents,
+} from '@/features/packs/schema'
 
 export interface OperationOfLawEffects {
   trigger: OperationOfLawTrigger
@@ -24,15 +29,16 @@ export function resultStateOf(result: OperationOfLawResult): CoreState | null {
 
 export function operationOfLawEffects(rule: PackRule | undefined): OperationOfLawEffects | null {
   if (rule?.kind !== 'clock' || rule.consequence.kind !== 'by_operation_of_law') return null
-  const { trigger, result, satisfiedBy, showsOutcomeAndAppeal } = rule.consequence
+  const { trigger, result, showsOutcomeAndAppeal } = rule.consequence
+  const satisfiedBy = satisfierEvents(rule.satisfiedBy)
   return {
     trigger,
     result,
     firesAutomatically: trigger === 'automatic',
     offersRequest: trigger === 'on_request',
     resultState: resultStateOf(result),
-    metByDecisionNotice: satisfiedBy === 'decision_notice',
-    metByDecision: satisfiedBy === 'decision',
+    metByDecisionNotice: satisfiedBy.includes('decision_notice_sent'),
+    metByDecision: satisfiedBy.includes('decided'),
     showsOutcomeAndAppeal,
   }
 }
