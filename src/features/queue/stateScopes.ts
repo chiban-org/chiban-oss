@@ -1,7 +1,10 @@
-import { CORE_STATES, type CoreState } from '@/features/applications/states'
+import { CORE_STATES, type CoreState, coreEquivalentOf } from '@/features/applications/states'
 import { firstParam, type TableParams } from '@/features/dataTable/params'
+import { STATE_CATEGORIES, type StateCategory } from '@/features/packs/schema/stateCategories'
 
 export const NEEDS_ACTION_STATES: readonly CoreState[] = ['submitted', 'under_review']
+
+export const NEEDS_ACTION_CATEGORIES: readonly StateCategory[] = ['intake', 'open']
 
 export const STATUS_TAB_PARAM = 'stage'
 
@@ -31,6 +34,12 @@ export const STATUS_TAB_STATES: ReadonlyMap<StatusTab, readonly CoreState[]> = n
 export function statesForTab(tab: StatusTab): CoreState[] | undefined {
   const states = STATUS_TAB_STATES.get(tab)
   return states === undefined ? undefined : [...states]
+}
+
+export function categoriesMatching(states: readonly CoreState[]): StateCategory[] {
+  return STATE_CATEGORIES.filter((category) =>
+    states.includes(coreEquivalentOf('', category, true)),
+  )
 }
 
 function asTab(value: string | undefined): StatusTab | undefined {

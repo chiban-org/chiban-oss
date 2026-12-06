@@ -9,7 +9,7 @@ import type { CivilDate } from '@/types/civilDate'
 export const d = (value: string) => value as CivilDate
 
 export function row(overrides: Partial<WorkQueueRow>): WorkQueueRow {
-  const base: Omit<WorkQueueRow, 'statusText'> = {
+  const base: Omit<WorkQueueRow, 'statusText' | 'status'> = {
     applicationId: crypto.randomUUID(),
     number: 'BP-2027-0001',
     projectTitle: 'Garage addition',
@@ -41,9 +41,11 @@ export function row(overrides: Partial<WorkQueueRow>): WorkQueueRow {
     base.substep === null || base.substepLabel === null
       ? []
       : [{ key: base.substep, label: base.substepLabel }]
+  const status = coreStatusOf(base.state)
   return {
     ...base,
-    statusText: applicationStatusText(coreStatusOf(base.state), base.substep, declared),
+    status,
+    statusText: applicationStatusText(status, base.substep, declared),
     ...overrides,
   }
 }

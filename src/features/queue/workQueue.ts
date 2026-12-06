@@ -2,14 +2,15 @@ import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, projects, reviewAssignments, users } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
-import type { CoreState } from '@/features/applications/states'
+import { type CoreState, coreEquivalentOf } from '@/features/applications/states'
 import { applicationStatusText, substepLabel } from '@/features/applications/statusText'
 import type { Actor } from '@/features/auth/actor'
 import { getVersion } from '@/features/config/store'
 import { defaultSort, type SortState } from '@/features/dataTable/sort'
 import { orderBySql } from '@/features/dataTable/sortSql'
-import { coreStatusOf } from '@/features/lifecycle/caseStatus'
+import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import { ruleLabel } from '@/features/packs/ruleLabel'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { headlineDeadline } from '@/features/queue/headlineDeadline'
 import {
@@ -47,6 +48,7 @@ const DESCRIPTION_SQL = sql<string>`coalesce(
 
 export interface WorkQueueFilters {
   states?: CoreState[]
+  categories?: StateCategory[]
   stateKeys?: CoreState[]
   typeKeys?: string[]
   due?: DueFilter[]
@@ -65,6 +67,7 @@ export interface WorkQueueRow {
   receivedDate: CivilDate | null
   typeLabel: string
   state: CoreState
+  status: ApplicationStatus
   substep: string | null
   substepLabel: string | null
   statusText: string
@@ -165,6 +168,14 @@ export interface WorkQueuePage {
   total: number
 }
 
+function coreStateOf(r: {
+  state: string
+  stateCategory: StateCategory
+  lifecycleKey: string | null
+}): CoreState {
+  return coreEquivalentOf(r.state, r.stateCategory, r.lifecycleKey !== null)
+}
+
 function isPast(date: CivilDate | null, today: CivilDate): boolean {
   return date !== null && date < today
 }
@@ -198,6 +209,9 @@ export async function listWorkQueue(
       description: DESCRIPTION_SQL,
       receivedDate: applications.receivedDate,
       state: applications.state,
+      stateCategory: applications.stateCategory,
+      lifecycleKey: applications.lifecycleKey,
+      lifecycleVersion: applications.lifecycleVersion,
       substep: applications.substep,
       configPins: applications.configPins,
       parcelId: projects.parcelId,
@@ -235,6 +249,7 @@ export async function listWorkQueue(
       const headline = headlineDeadline(r.nextDue, r.nextDueRuleKey, r.noticeDue)
       const nextDue = headline?.on ?? null
       const type = labels.get((r.configPins as { applicationType: string }).applicationType)
+      const status = applicationStatusOf(r)
       return {
         applicationId: r.id,
         number: r.number,
@@ -242,14 +257,11 @@ export async function listWorkQueue(
         description: r.description,
         receivedDate: r.receivedDate as CivilDate | null,
         typeLabel: type?.label ?? '',
-        state: r.state as CoreState,
+        state: coreStateOf(r),
+        status,
         substep: r.substep,
         substepLabel: r.substep === null ? null : substepLabel(r.substep, type?.substeps ?? []),
-        statusText: applicationStatusText(
-          coreStatusOf(r.state as CoreState),
-          r.substep,
-          type?.substeps ?? [],
-        ),
+        statusText: applicationStatusText(status, r.substep, type?.substeps ?? []),
         parcelId: r.parcelId,
         parcelDisplayId: display.get(r.parcelId) ?? null,
         nextDue,

@@ -37,6 +37,14 @@ export function pinnedLifecycle(
   return found
 }
 
+export function lifecycleStateLabels(
+  pack: Pick<PackManifestData, 'lifecycles'>,
+  key: string,
+  version: number,
+): Map<string, string> {
+  return new Map(pinnedLifecycle(pack, key, version).states.map((s) => [s.key, s.label]))
+}
+
 export function stateOf(lifecycle: Lifecycle, key: string): LifecycleState {
   const found = lifecycle.states.find((s) => s.key === key)
   if (found === undefined) {

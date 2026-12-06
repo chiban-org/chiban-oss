@@ -10,6 +10,7 @@ const facets: QueueFacets = {
     ['under_review', 1],
     ['issued', 0],
   ]),
+  categories: new Map(),
   due: new Map(),
   assigned: new Map(),
   flags: new Map(),

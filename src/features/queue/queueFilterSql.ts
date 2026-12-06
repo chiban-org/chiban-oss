@@ -1,9 +1,10 @@
 import { inArray, type SQL, type SQLWrapper, sql } from 'drizzle-orm'
 import { applications, projects, reviewAssignments, users } from '@/db/schema'
 import { applicationVisibleTo } from '@/features/access/predicates'
-import { CORE_STATES } from '@/features/applications/states'
+import { CORE_STATES, type CoreState } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { anyOf, whereAll } from '@/features/dataTable/facets'
+import { STATE_CATEGORIES, type StateCategory } from '@/features/packs/schema/stateCategories'
 import type {
   AssignedFilter,
   DueFilter,
@@ -17,13 +18,18 @@ import {
   preservationIncompleteFor,
   UNKNOWN_PAYMENT,
 } from '@/features/queue/queueSql'
-import { NEEDS_ACTION_STATES, type StatusTab, statesForTab } from '@/features/queue/stateScopes'
+import {
+  categoriesMatching,
+  NEEDS_ACTION_CATEGORIES,
+  type StatusTab,
+  statesForTab,
+} from '@/features/queue/stateScopes'
 import type { WorkQueueFilters } from '@/features/queue/workQueue'
 import { addDays, type CivilDate } from '@/types/civilDate'
 
 export const DUE_WEEK_DAYS = 7
 
-const NEEDS_ACTION = sql`(${inArray(applications.state, [...NEEDS_ACTION_STATES])}
+const NEEDS_ACTION = sql`((${inArray(applications.stateCategory, [...NEEDS_ACTION_CATEGORIES])} and ${applications.state} <> 'draft')
   or (${applications.state} <> 'draft' and ${DEADLINE_OPEN}))`
 
 const ACTIVE_ASSIGNMENT = sql`select 1 from review_assignments ra
@@ -65,8 +71,24 @@ export function flagClause(value: FlagFilter, actor: Actor): SQL {
   }
 }
 
-function statesClause(states: readonly string[] | undefined): SQL {
-  return states === undefined ? NEEDS_ACTION : inArray(applications.state, [...states])
+export function coreStatesClause(states: readonly CoreState[]): SQL {
+  if (states.length === 0) return sql`false`
+  const categories = categoriesMatching(states)
+  const pinnedCategory =
+    categories.length === 0
+      ? sql`false`
+      : sql`(${applications.state} <> 'draft' and ${inArray(applications.stateCategory, categories)})`
+  const pinnedDraft = states.includes('draft') ? sql`${applications.state} = 'draft'` : sql`false`
+  return sql`((${applications.lifecycleKey} is null and ${inArray(applications.state, [...states])})
+    or (${applications.lifecycleKey} is not null and (${pinnedDraft} or ${pinnedCategory})))`
+}
+
+function statesClause(states: readonly CoreState[] | undefined): SQL {
+  return states === undefined ? NEEDS_ACTION : coreStatesClause(states)
+}
+
+export function categoryClause(category: StateCategory): SQL {
+  return sql`${applications.stateCategory} = ${category}`
 }
 
 export function tabClause(tab: StatusTab): SQL {
@@ -85,7 +107,7 @@ export function scopeClauses(actor: Actor, filters: WorkQueueFilters): (SQL | un
   ]
 }
 
-export type QueueGroup = 'stage' | 'state' | 'due' | 'assigned' | 'types' | 'flags'
+export type QueueGroup = 'stage' | 'state' | 'category' | 'due' | 'assigned' | 'types' | 'flags'
 
 export function groupClauses(
   actor: Actor,
@@ -94,9 +116,14 @@ export function groupClauses(
 ): ReadonlyMap<QueueGroup, SQL | undefined> {
   const types = filters.typeKeys ?? []
   const stateKeys = filters.stateKeys ?? []
+  const categories = filters.categories ?? []
   return new Map<QueueGroup, SQL | undefined>([
     ['stage', statesClause(filters.states)],
-    ['state', stateKeys.length === 0 ? undefined : inArray(applications.state, stateKeys)],
+    ['state', stateKeys.length === 0 ? undefined : coreStatesClause(stateKeys)],
+    [
+      'category',
+      categories.length === 0 ? undefined : inArray(applications.stateCategory, categories),
+    ],
     ['due', anyOf((filters.due ?? []).map((v) => dueClause(v, today)))],
     ['assigned', anyOf((filters.assigned ?? []).map((v) => assignedClause(v, actor)))],
     ['types', types.length === 0 ? undefined : inArray(applications.applicationTypeKey, types)],
@@ -113,10 +140,17 @@ export function queueWhere(
   return whereAll(scopeClauses(actor, filters), groupClauses(actor, filters, today), except)
 }
 
-export const STATUS_ORDER = sql`array_position(array[${sql.join(
+const CATEGORY_RANK = sql`array_position(array[${sql.join(
+  STATE_CATEGORIES.map((category) => sql`${category}`),
+  sql`, `,
+)}]::text[], ${applications.stateCategory})`
+
+const CORE_STATE_RANK = sql`coalesce(array_position(array[${sql.join(
   CORE_STATES.map((state) => sql`${state}`),
   sql`, `,
-)}]::text[], ${applications.state})`
+)}]::text[], ${applications.state}), 0)`
+
+export const STATUS_ORDER = sql`(${CATEGORY_RANK} * 100 + ${CORE_STATE_RANK})`
 
 const FIRST_REVIEWER = sql`(select min(${users.displayName}) from ${reviewAssignments}
   join ${users} on ${users.id} = ${reviewAssignments.reviewerUserId}

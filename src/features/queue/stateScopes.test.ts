@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CORE_STATES } from '@/features/applications/states'
 import { readTableParams } from '@/features/dataTable/params'
 import {
+  categoriesMatching,
   NEEDS_ACTION_STATES,
   readStatusTab,
   STATUS_TAB_STATES,
@@ -37,5 +38,15 @@ describe('application status tabs', () => {
     expect(readStatusTab(readTableParams({}))).toBe('action')
     expect(readStatusTab(readTableParams({ stage: 'issued' }))).toBe('issued')
     expect(readStatusTab(readTableParams({ stage: 'bogus' }))).toBe('action')
+  })
+
+  it('maps each tab to the categories a runner case holds', () => {
+    expect(categoriesMatching(statesForTab('open') ?? [])).toEqual(['intake', 'open', 'decided'])
+    expect(categoriesMatching(statesForTab('issued') ?? [])).toEqual(['active'])
+    expect(categoriesMatching(statesForTab('finished') ?? [])).toEqual([
+      'closed_approved',
+      'closed_denied',
+      'closed_other',
+    ])
   })
 })
