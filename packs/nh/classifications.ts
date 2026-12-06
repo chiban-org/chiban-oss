@@ -1,3 +1,9 @@
+import {
+  NH_DESIGN_REVIEW_KEY,
+  NH_PLANNING_BOARD_KEY,
+  NH_ZBA_KEY,
+} from '@packs/nh/lifecycles/boards'
+import { NH_PERMIT_KEY } from '@packs/nh/lifecycles/permit'
 import type { RecipientRole } from '@/features/abutters/roles'
 import type { ProceedingClassification } from '@/features/packs/schema'
 
@@ -91,8 +97,14 @@ const ZBA_BASE_KEYS = [
   ...ZBA_DECISION_KEYS,
 ]
 
-function planning(key: ProceedingClassification['key'], label: string, keys: string[]) {
+function planning(
+  key: ProceedingClassification['key'],
+  label: string,
+  keys: string[],
+  lifecycleKey: string = NH_PLANNING_BOARD_KEY,
+) {
   return {
+    lifecycleKey,
     key,
     label,
     mandatoryRuleKeys: keys,
@@ -112,6 +124,7 @@ function planning(key: ProceedingClassification['key'], label: string, keys: str
 
 function zba(key: ProceedingClassification['key'], label: string, keys: string[]) {
   return {
+    lifecycleKey: NH_ZBA_KEY,
     key,
     label,
     mandatoryRuleKeys: keys,
@@ -129,6 +142,7 @@ function zba(key: ProceedingClassification['key'], label: string, keys: string[]
 export const NH_CLASSIFICATIONS: ProceedingClassification[] = [
   {
     key: 'nh.building_permit',
+    lifecycleKey: NH_PERMIT_KEY,
     label: 'Building permit',
     mandatoryRuleKeys: [
       'nh.bp.decision',
@@ -151,6 +165,7 @@ export const NH_CLASSIFICATIONS: ProceedingClassification[] = [
   },
   {
     key: 'nh.trade_permit',
+    lifecycleKey: NH_PERMIT_KEY,
     label: 'Trade permit',
     mandatoryRuleKeys: ['nh.appeal.suspension'],
     boardKind: null,
@@ -165,7 +180,7 @@ export const NH_CLASSIFICATIONS: ProceedingClassification[] = [
   planning('nh.pb_site_plan', 'Site plan review', PB_PLAN_KEYS),
   planning('nh.pb_subdivision', 'Subdivision or lot line adjustment', PB_PLAN_KEYS),
   planning('nh.pb_conditional_use', 'Conditional use permit', PB_PLAN_KEYS),
-  planning('nh.pb_design_review', 'Design review', PB_NOTICE_KEYS),
+  planning('nh.pb_design_review', 'Design review', PB_NOTICE_KEYS, NH_DESIGN_REVIEW_KEY),
   zba('nh.zba_variance', 'Variance', [...ZBA_BASE_KEYS, 'nh.zba.exercise']),
   zba('nh.zba_special_exception', 'Special exception', [...ZBA_BASE_KEYS, 'nh.zba.exercise']),
   zba('nh.zba_administrative_appeal', 'Appeal of administrative decision', ZBA_BASE_KEYS),
@@ -176,6 +191,7 @@ export const NH_CLASSIFICATIONS: ProceedingClassification[] = [
   ),
   {
     key: 'nh.zba_rehearing_motion',
+    lifecycleKey: NH_ZBA_KEY,
     label: 'Motion for rehearing',
     mandatoryRuleKeys: [...DECISION_KEYS, 'nh.appeal.zba_court'],
     boardKind: 'zba',
@@ -189,6 +205,7 @@ export const NH_CLASSIFICATIONS: ProceedingClassification[] = [
   },
   {
     key: 'nh.local_zoning_permit',
+    lifecycleKey: NH_PERMIT_KEY,
     label: 'Local zoning permit',
     mandatoryRuleKeys: [],
     boardKind: null,
@@ -202,6 +219,7 @@ export const NH_CLASSIFICATIONS: ProceedingClassification[] = [
   },
   {
     key: 'nh.local_permit_other',
+    lifecycleKey: NH_PERMIT_KEY,
     label: 'Local permit or registration',
     mandatoryRuleKeys: [],
     boardKind: null,

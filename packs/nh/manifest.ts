@@ -3,6 +3,12 @@ import { NH_BOARD_TYPES } from '@packs/nh/boardSchema'
 import { NH_CLASSIFICATIONS } from '@packs/nh/classifications'
 import { NH_CODE_EDITIONS } from '@packs/nh/codeEditions'
 import { NH_AGENCY_RECIPIENTS, NH_DETERMINATIONS } from '@packs/nh/determinations'
+import {
+  NH_DESIGN_REVIEW_LIFECYCLE,
+  NH_PLANNING_BOARD_LIFECYCLE,
+  NH_ZBA_LIFECYCLE,
+} from '@packs/nh/lifecycles/boards'
+import { NH_PERMIT_LIFECYCLE } from '@packs/nh/lifecycles/permit'
 import { NH_LOCAL_OPTIONS } from '@packs/nh/localOptions'
 import { NH_RECORD_SERIES, RECORD_SERIES_DEFAULTS } from '@packs/nh/recordSeries'
 import { NH_ROLES } from '@packs/nh/roles'
@@ -17,6 +23,7 @@ import { PLANNING_BOARD_RULES } from '@packs/nh/rules/planningBoard'
 import { REGIONAL_IMPACT_BOARD_RULES } from '@packs/nh/rules/regionalImpact'
 import { RTK_RULES } from '@packs/nh/rules/rightToKnow'
 import { ZBA_RULES } from '@packs/nh/rules/zba'
+import { NH_SWITCHES } from '@packs/nh/switches'
 import type { PackManifest } from '@/features/packs/schema'
 
 export const NH_PACK_MANIFEST: PackManifest = {
@@ -45,4 +52,11 @@ export const NH_PACK_MANIFEST: PackManifest = {
   determinations: NH_DETERMINATIONS,
   agencyRecipients: NH_AGENCY_RECIPIENTS,
   boardTypes: NH_BOARD_TYPES,
+  lifecycles: [
+    NH_PERMIT_LIFECYCLE,
+    NH_PLANNING_BOARD_LIFECYCLE,
+    NH_DESIGN_REVIEW_LIFECYCLE,
+    NH_ZBA_LIFECYCLE,
+  ],
+  switches: NH_SWITCHES,
 }

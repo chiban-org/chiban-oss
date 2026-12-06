@@ -1,8 +1,9 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   appealNodes,
   applications,
+  caseTransitions,
   clocks,
   operationOfLawOutcomes,
   selectmenCertifications,
@@ -105,6 +106,7 @@ describe('selectmen certification', () => {
         decidedOn: d('2027-06-20'),
       },
       signal,
+      BOARD_FIXTURE_NOW,
     )
     expect(result).toEqual({ ok: false, error: 'clock_not_overdue' })
   })
@@ -121,6 +123,7 @@ describe('selectmen certification', () => {
         decidedOn: d('2027-06-25'),
       },
       signal,
+      BOARD_FIXTURE_NOW,
     )
     expect(result.ok).toBe(true)
     const [app] = await handle.db.select().from(applications).where(eq(applications.id, id))
@@ -138,6 +141,7 @@ describe('selectmen certification', () => {
       world.staff,
       { applicationId: id, requestedOn: d('2027-06-19'), outcome: 'refused' },
       signal,
+      BOARD_FIXTURE_NOW,
     )
     expect(result.ok).toBe(true)
     const [app] = await handle.db.select().from(applications).where(eq(applications.id, id))
@@ -151,6 +155,7 @@ describe('selectmen certification', () => {
       world.reviewer,
       { applicationId: id, requestedOn: d('2027-06-19'), outcome: 'refused' },
       signal,
+      BOARD_FIXTURE_NOW,
     )
     expect(result).toEqual({ ok: false, error: 'forbidden' })
   })
@@ -167,18 +172,16 @@ describe('selectmen certification', () => {
         decidedOn: d('2027-06-25'),
       },
       signal,
+      BOARD_FIXTURE_NOW,
     )
-    expect(await handle.db.select().from(operationOfLawOutcomes)).toEqual([
-      expect.objectContaining({
-        applicationId: id,
-        ruleKey: 'nh.pb.decision',
-        ruleVersion: 1,
-        trigger: 'on_request',
-        result: 'approved',
-        dueOn: '2027-06-18',
-        firedOn: '2027-06-25',
-      }),
-    ])
+    expect(
+      await handle.db
+        .select({ key: caseTransitions.transitionKey, on: caseTransitions.effectiveOn })
+        .from(caseTransitions)
+        .where(
+          and(eq(caseTransitions.caseId, id), eq(caseTransitions.transitionKey, 'deemed_approval')),
+        ),
+    ).toEqual([{ key: 'deemed_approval', on: '2027-06-25' }])
     expect(
       await handle.db.select().from(appealNodes).where(eq(appealNodes.applicationId, id)),
     ).toEqual([])
@@ -192,6 +195,7 @@ describe('selectmen certification', () => {
       world.staff,
       { applicationId: id, requestedOn: d('2027-06-19'), outcome: 'refused' },
       signal,
+      BOARD_FIXTURE_NOW,
     )
     expect((await handle.db.select().from(selectmenCertifications)).map((r) => r.outcome)).toEqual([
       'refused',
@@ -206,6 +210,7 @@ describe('selectmen certification', () => {
       world.staff,
       { applicationId: id, requestedOn: d('2027-06-19'), outcome: 'pending' },
       signal,
+      BOARD_FIXTURE_NOW,
     )
     expect((await handle.db.select().from(selectmenCertifications)).map((r) => r.outcome)).toEqual([
       'pending',

@@ -28,6 +28,7 @@ export const BUILDING_RULES: PackRule[] = [
       kind: 'none_stated',
       text: 'RSA 155-A:4 IX states no consequence for a missed deadline. The application shows as overdue.',
     },
+    satisfiedBy: ['decided', 'issued'],
     extension: { allowed: false, note: 'RSA 155-A:4 IX provides no extension.' },
     waivable: false,
     overridePolicy: { policy: 'fixed' },

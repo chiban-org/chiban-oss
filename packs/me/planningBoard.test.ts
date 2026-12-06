@@ -1,7 +1,7 @@
+import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import { recipientRolesFor } from '@/features/abutters/roles'
 import { incompleteVoteDenies } from '@/features/boards/completenessVote'
-import { clockOffersRequest } from '@/features/clocks/operationOfLawRule'
 import { computeRuleDue, resolveRuleLength } from '@/features/clocks/ruleEngine'
 import { planRequirement } from '@/features/notices/requirementPlan'
 import { requirementsFor } from '@/features/notices/requirementsFor'
@@ -257,13 +257,15 @@ describe('the Planning Board classifications', () => {
 })
 
 describe('board follow-up that only the NH pack models', () => {
-  it('offers selectmen certification only for an NH decision clock', () => {
-    expect(clockOffersRequest({ ruleKey: 'nh.pb.decision', ruleVersion: 1 })).toBe(true)
-    expect(
-      withPackForTest(ME_PACK, () =>
-        clockOffersRequest({ ruleKey: 'me.pb.decision_no_hearing', ruleVersion: 1 }),
-      ),
-    ).toBe(false)
+  it('declares selectmen certification only for an NH decision clock', () => {
+    const requestClocks = (pack: typeof ME_PACK) =>
+      (pack.manifest.lifecycles ?? []).flatMap((l) =>
+        l.transitions
+          .filter((t) => t.operationOfLaw?.trigger === 'on_request_after_elapse')
+          .map((t) => t.operationOfLaw?.clock),
+      )
+    expect(requestClocks(NH_PACK)).toEqual(['nh.pb.decision'])
+    expect(requestClocks(ME_PACK)).toEqual([])
   })
 
   it('closes an incomplete application at the vote only under the NH pack', () => {

@@ -1,0 +1,73 @@
+import { NH_PACK } from '@packs/nh'
+import { describe, expect, it } from 'vitest'
+import { PackManifestSchema } from '@/features/packs/schema'
+import { validateWorkflow } from '@/features/workflow/validateWorkflow'
+import { coreNamedMismatches, lifecycleOfType } from '@/test/lifecycleParity'
+
+const ENFORCEMENT = new Set(NH_PACK.manifest.roles.classifications.enforcement)
+const APPLICATIONS = NH_PACK.manifest.classifications.filter((c) => !ENFORCEMENT.has(c.key))
+
+function classificationOf(key: string | undefined) {
+  const found = NH_PACK.manifest.classifications.find((c) => c.key === key)
+  if (found === undefined) throw new Error(`no classification ${key}`)
+  return found
+}
+
+describe('nh lifecycles', () => {
+  it('validates', () => {
+    const parsed = PackManifestSchema.safeParse(NH_PACK.manifest)
+    expect(parsed.success ? [] : parsed.error.issues.map((i) => i.message)).toEqual([])
+  })
+
+  it('names a lifecycle for every application classification', () =>
+    expect(
+      APPLICATIONS.filter((c) => c.lifecycleKey === undefined && c.lifecycleBy === undefined).map(
+        (c) => c.key,
+      ),
+    ).toEqual([]))
+
+  it('keeps the state labels the pins show', () =>
+    expect(
+      (NH_PACK.manifest.lifecycles ?? []).flatMap((l) => l.states.map((s) => s.label)),
+    ).toEqual(
+      expect.arrayContaining([
+        'Submitted',
+        'Under review',
+        'Decided',
+        'Issued',
+        'Suspended by appeal (RSA 676:6)',
+        'Closed',
+        'Denied',
+        'Withdrawn',
+        'Expired',
+      ]),
+    ))
+
+  it('labels a suspended permit as the appeal suspension rule does', () => {
+    const rule = NH_PACK.manifest.rules.find((r) => r.key === 'nh.appeal.suspension')
+    const labels = (NH_PACK.manifest.lifecycles ?? []).flatMap((l) =>
+      l.states.filter((s) => s.key === 'suspended').map((s) => s.label),
+    )
+    expect(new Set(labels)).toEqual(new Set([rule?.label]))
+  })
+
+  it('gives every core-named state its core category', () =>
+    expect(coreNamedMismatches(NH_PACK)).toEqual([]))
+
+  it('keeps every starter publishable against its lifecycle', () =>
+    expect(
+      NH_PACK.starters.flatMap((s) =>
+        validateWorkflow(
+          s.applicationType.workflow,
+          classificationOf(s.applicationType.classification),
+          lifecycleOfType(NH_PACK, classificationOf(s.applicationType.classification)) ?? null,
+          { 'nh.direct_issue': false },
+        ),
+      ),
+    ).toEqual([]))
+
+  it('declares the direct issue switch off by default', () =>
+    expect(NH_PACK.manifest.switches).toEqual([
+      { key: 'nh.direct_issue', label: 'Issue at the counter without review', default: false },
+    ]))
+})

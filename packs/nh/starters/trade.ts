@@ -1,4 +1,5 @@
 import { NH_CLASSIFICATIONS } from '@packs/nh/classifications'
+import { NH_DIRECT_ISSUE_SWITCH } from '@packs/nh/lifecycles/shared'
 import { doc } from '@packs/nh/starters/documentQuestions'
 import type { FormField } from '@/features/forms/formSchema'
 import type { StarterBundle } from '@/features/packs/schema'
@@ -118,7 +119,12 @@ export function tradeStarter(input: TradeInput): StarterBundle {
       payTiming: 'at_intake',
       attestationText: ATTESTATION_TEXT,
       bindings: [...TRADE_BINDINGS],
-      workflow: { allowsDirectIssue: true, substeps: [], closesOn: 'final_inspection_passed' },
+      workflow: {
+        allowsDirectIssue: true,
+        switches: { [NH_DIRECT_ISSUE_SWITCH]: true },
+        substeps: [],
+        closesOn: 'final_inspection_passed',
+      },
       documents: [
         doc('homeowner_affidavit', input.affidavit.label, {
           help: input.affidavit.help,

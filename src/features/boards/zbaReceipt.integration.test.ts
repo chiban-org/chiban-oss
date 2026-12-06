@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clocks } from '@/db/schema'
 import { recordCompletenessVote, setAcceptanceMeeting } from '@/features/boards/acceptance'
+import { scheduleHearing } from '@/features/hearings/hearings'
 import {
   BOARD_FIXTURE_NOW,
   type BoardWorld,
@@ -45,7 +46,7 @@ describe('zba submission', () => {
 })
 
 describe('zba acceptance', () => {
-  it('accepting the application at its acceptance meeting marks the hearing deadline met', async () => {
+  it('opening the hearing leaves the hearing deadline running until the hearing is held', async () => {
     const id = await submitBoardApplication(handle.db, world, world.zbaTypeKey, '2027-03-02')
     await recordNoRegionalImpact(handle.db, world, id)
     await issueFixtureList(handle.db, world, id, '2027-03-02')
@@ -53,20 +54,16 @@ describe('zba acceptance', () => {
     const zbaId = await boardIdOf(handle.db, 'zba')
     const meetings = await handle.db.query.boardMeetings.findMany()
     const meetingId = meetings.find((m) => m.boardId === zbaId)?.id ?? ''
-    await setAcceptanceMeeting(handle.db, world.staff, { applicationId: id, meetingId }, signal)
-    const vote = await recordCompletenessVote(
+    const vote = await scheduleHearing(
       handle.db,
       world.staff,
-      { applicationId: id, meetingId, votedOn: '2027-04-07' as CivilDate, outcome: 'accepted' },
+      { applicationId: id, meetingId, kind: 'public_hearing' },
       signal,
-      BOARD_FIXTURE_NOW,
+      new Date('2027-04-07T16:00:00Z'),
     )
     expect(vote.ok).toBe(true)
     const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, id))
-    expect(rows.find((c) => c.ruleKey === 'nh.zba.hearing')).toMatchObject({
-      status: 'met',
-      metOn: '2027-04-07',
-    })
+    expect(rows.find((c) => c.ruleKey === 'nh.zba.hearing')?.status).toBe('running')
     expect(rows.find((c) => c.ruleKey === 'nh.zba.decision')?.status).toBe('running')
   })
 })
