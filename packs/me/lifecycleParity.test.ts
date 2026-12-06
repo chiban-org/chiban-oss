@@ -1,14 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { switchDefaultsOf } from '@/features/workflow/lifecycleSwitches'
-import {
-  byLawEdges,
-  coreEdges,
-  lifecycleEdges,
-  lifecycleOfType,
-  sortEdges,
-} from '@/test/lifecycleParity'
+import { byLawEdges, lifecycleEdges, lifecycleOfType, sortEdges } from '@/test/lifecycleParity'
 import { ME_PACK } from './index'
-import { CORE_WORKFLOW_OF } from './lifecycleParity.fixtures'
+import { RECORDED_EDGES_OF } from './lifecycleParity.fixtures'
 
 const EXPECTED_BY_LAW_EDGES: Record<string, [string, string][]> = {
   'me.permit': [],
@@ -38,7 +32,7 @@ describe('the Maine lifecycles against the core graph', () => {
       ...starter.applicationType.workflow.switches,
     }
     expect(sortEdges(lifecycleEdges(lifecycle, switches))).toEqual(
-      sortEdges(coreEdges(CORE_WORKFLOW_OF[starter.id] ?? { allowsDirectIssue: false })),
+      sortEdges(RECORDED_EDGES_OF[starter.id] ?? []),
     )
   })
 

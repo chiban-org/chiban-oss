@@ -1,13 +1,7 @@
 import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
-import {
-  byLawEdges,
-  coreEdges,
-  lifecycleEdges,
-  lifecycleOfType,
-  sortEdges,
-} from '@/test/lifecycleParity'
-import { CORE_WORKFLOW_OF } from './lifecycleParity.fixtures'
+import { byLawEdges, lifecycleEdges, lifecycleOfType, sortEdges } from '@/test/lifecycleParity'
+import { RECORDED_EDGES_OF } from './lifecycleParity.fixtures'
 
 const EXPECTED_BY_LAW_EDGES: Record<string, [string, string][]> = {
   'nh.building_permit': [],
@@ -34,9 +28,7 @@ describe('nh lifecycles against the core graph', () => {
     expect(lifecycle).toBeDefined()
     const switches = starter.applicationType.workflow.switches ?? {}
     expect(sortEdges(lifecycleEdges(lifecycle as NonNullable<typeof lifecycle>, switches))).toEqual(
-      sortEdges(
-        coreEdges(CORE_WORKFLOW_OF[starter.id] as NonNullable<(typeof CORE_WORKFLOW_OF)[string]>),
-      ),
+      sortEdges(RECORDED_EDGES_OF[starter.id] ?? []),
     )
   })
 

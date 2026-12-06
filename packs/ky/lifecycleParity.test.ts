@@ -1,17 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import {
-  byLawEdges,
-  coreEdges,
-  lifecycleEdges,
-  lifecycleOfType,
-  sortEdges,
-} from '@/test/lifecycleParity'
+import { byLawEdges, lifecycleEdges, lifecycleOfType, sortEdges } from '@/test/lifecycleParity'
 import { KY_PACK } from './index'
-import { CORE_WORKFLOW_OF } from './lifecycleParity.fixtures'
+import { RECORDED_EDGES_OF } from './lifecycleParity.fixtures'
 
 const DIRECT_ISSUE = 'ky.direct_issue'
 
-const STARTERS = KY_PACK.starters.filter((s) => s.id in CORE_WORKFLOW_OF)
+const STARTERS = KY_PACK.starters.filter((s) => s.id in RECORDED_EDGES_OF)
 
 const EXPECTED_BY_LAW_EDGES: Record<string, [string, string][]> = {
   'ky.permit': [],
@@ -28,7 +22,7 @@ const EXPECTED_BY_LAW_EDGES: Record<string, [string, string][]> = {
 
 describe('Kentucky lifecycles against the core graph', () => {
   it('covers every starter but the map amendment', () =>
-    expect(KY_PACK.starters.filter((s) => !(s.id in CORE_WORKFLOW_OF)).map((s) => s.id)).toEqual([
+    expect(KY_PACK.starters.filter((s) => !(s.id in RECORDED_EDGES_OF)).map((s) => s.id)).toEqual([
       'ky.starter.map_amendment',
     ]))
 
@@ -44,7 +38,7 @@ describe('Kentucky lifecycles against the core graph', () => {
     if (lifecycle === undefined) return
     const direct = starter.applicationType.workflow.switches?.[DIRECT_ISSUE] ?? false
     expect(sortEdges(lifecycleEdges(lifecycle, { [DIRECT_ISSUE]: direct }))).toEqual(
-      sortEdges(coreEdges(CORE_WORKFLOW_OF[id] ?? { allowsDirectIssue: false })),
+      sortEdges(RECORDED_EDGES_OF[id] ?? []),
     )
   })
 

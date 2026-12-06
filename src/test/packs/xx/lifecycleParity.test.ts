@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { PackManifestSchema } from '@/features/packs/schema'
 import {
   byLawEdges,
-  coreEdges,
   coreNamedMismatches,
   lifecycleEdges,
   lifecycleOfType,
   sortEdges,
 } from '@/test/lifecycleParity'
+import { XX_RECORDED_EDGES_OF } from './coreEdges'
 import { XX_PACK } from './index'
 import { XX_DIRECT_ISSUE_SWITCH } from './permitLifecycle'
 import { XX_REFUSAL_LIFECYCLE } from './refusalLifecycle'
@@ -17,17 +17,19 @@ const TYPES = XX_PACK.manifest.classifications.filter((c) => c.lifecycleKey !== 
 describe('the xx application lifecycles against the core graph', () => {
   it.each(
     TYPES.map((c) => [c.key, c] as const),
-  )('gives type %s the same moves as the core graph', (_key, type) => {
+  )('gives type %s the same moves as the core graph', (key, type) => {
     const lifecycle = lifecycleOfType(XX_PACK, type)
-    const shape = { allowsDirectIssue: type.directIssueAllowed, closesOn: 'staff_closes' }
+    const recorded = XX_RECORDED_EDGES_OF[key] ?? []
     expect(lifecycle).toBeDefined()
     expect(
       sortEdges(
         lifecycleEdges(lifecycle ?? XX_REFUSAL_LIFECYCLE, {
-          [XX_DIRECT_ISSUE_SWITCH]: type.directIssueAllowed,
+          [XX_DIRECT_ISSUE_SWITCH]: recorded.some(
+            ([from, to]) => from === 'submitted' && to === 'issued',
+          ),
         }),
       ),
-    ).toEqual(sortEdges(coreEdges(shape)))
+    ).toEqual(sortEdges(recorded))
   })
 
   it('adds only the declared by-law edges', () =>
