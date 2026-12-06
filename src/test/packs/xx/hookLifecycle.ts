@@ -13,7 +13,7 @@ import {
   XX_CHALLENGE_LINK_KIND,
 } from './childLifecycle'
 import { XX_HOLD_KINDS, XX_STAY_KIND } from './holdKinds'
-import { XX_HOOK_COURT_RULED } from './hookCourtRuling'
+import { XX_HOOK_ANSWER, XX_HOOK_CERTIFICATE, XX_HOOK_WINDOW } from './hookClocks'
 import {
   XX_CHALLENGE_LINK,
   XX_HOOK_ANSWER_KEY,
@@ -24,67 +24,12 @@ import {
   XX_HOOK_TYPE_KEY,
   XX_HOOK_WINDOW_KEY,
 } from './hookKeys'
+import { XX_HOOK_LATE_TRANSITIONS } from './hookLateMoves'
 import { XX_LIFECYCLE, XX_SR_TYPE } from './lifecycle'
 import { XX_SR_CITATION } from './lifecycleRules'
 import { xxPackWith } from './variants'
 
 const cited = { citation: XX_SR_CITATION }
-
-const SHARED = {
-  kind: 'clock',
-  version: 1,
-  citation: XX_SR_CITATION,
-  direction: 'after',
-  overridePolicy: { policy: 'fixed' },
-} as const
-
-export const XX_HOOK_ANSWER: ClockRule = {
-  ...SHARED,
-  key: XX_HOOK_ANSWER_KEY,
-  label: 'Answer deadline',
-  clockType: 'action_due',
-  whose: 'official',
-  startEvent: XX_HOOK_OPENED,
-  length: { unit: 'days', value: 30 },
-  consequence: { kind: 'lifecycle_outcome', text: 'The application is granted if nobody answers.' },
-  extension: { allowed: false, note: 'The act provides no extension.' },
-  waivable: true,
-  allowedAdjustments: ['waiver', 'tolling'],
-  satisfiedBy: ['final_action_taken'],
-}
-
-export const XX_HOOK_WINDOW: ClockRule = {
-  ...SHARED,
-  key: XX_HOOK_WINDOW_KEY,
-  label: 'Challenge window',
-  clockType: 'filing_window',
-  whose: 'third_party',
-  startEvent: 'final_action_taken',
-  length: { unit: 'days', value: 30 },
-  consequence: { kind: 'none_stated', text: 'A challenge filed after this date is late.' },
-  extension: { allowed: false, note: 'The act provides no extension.' },
-  waivable: false,
-}
-
-export const XX_HOOK_CERTIFICATE: ClockRule = {
-  ...SHARED,
-  key: XX_HOOK_CERTIFICATE_KEY,
-  label: 'Restriction certificate',
-  clockType: 'action_due',
-  whose: 'official',
-  startEvent: 'final_action_taken',
-  length: { unit: 'days', value: 30 },
-  consequence: { kind: 'none_stated', text: 'The certificate is overdue.' },
-  extension: { allowed: false, note: 'The act provides no extension.' },
-  waivable: false,
-  onlyWhen: { fact: 'restrictionImposed', is: true },
-}
-
-const LATE_EFFECTS: LifecycleTransition['effects'] = [
-  { type: 'reverse_fees', stage: 'at_approval', leaving: ['decided'] },
-  { type: 'supersede', transitions: ['by_law_grant'] },
-  { type: 'add_decision_node', kind: 'planning_decision' },
-]
 
 export const XX_HOOK_TRANSITIONS: LifecycleTransition[] = [
   {
@@ -181,59 +126,7 @@ export const XX_HOOK_TRANSITIONS: LifecycleTransition[] = [
     actors: ['official'],
     effects: [{ type: 'release_hold', holdKind: XX_STAY_KIND, target: 'self' }],
   },
-  {
-    key: 'vote_late_refuse',
-    label: 'Refuse by a late vote',
-    from: 'granted_by_law',
-    to: 'refused',
-    action: { type: 'staff_action', outcomes: ['denied'] },
-    actors: ['official'],
-    lateEntry: true,
-    emits: ['final_action_taken'],
-    effects: LATE_EFFECTS,
-    ...cited,
-  },
-  {
-    key: 'vote_late_grant',
-    label: 'Grant by a late vote',
-    from: 'granted_by_law',
-    to: 'granted',
-    action: { type: 'staff_action', outcomes: ['approved'] },
-    actors: ['official'],
-    lateEntry: true,
-    emits: ['final_action_taken'],
-    effects: LATE_EFFECTS,
-    ...cited,
-  },
-  {
-    key: 'note_late',
-    label: 'Note a late step',
-    from: 'granted_by_law',
-    action: { type: 'staff_action' },
-    actors: ['official'],
-    lateEntry: true,
-  },
-  {
-    key: 'court_reverse',
-    label: 'Reverse by court order',
-    from: 'granted',
-    to: 'refused',
-    action: { type: 'staff_action' },
-    actors: ['court'],
-    effects: [{ type: 'supersede', transitions: ['grant'] }],
-    ...cited,
-  },
-  XX_HOOK_COURT_RULED,
-  {
-    key: 'court_remand',
-    label: 'Remand by court order',
-    from: ['refused', 'granted'],
-    to: 'open',
-    action: { type: 'staff_action' },
-    actors: ['court'],
-    reopens: true,
-    ...cited,
-  },
+  ...XX_HOOK_LATE_TRANSITIONS,
   {
     key: 'withdraw_all',
     label: 'Withdraw every challenge',
