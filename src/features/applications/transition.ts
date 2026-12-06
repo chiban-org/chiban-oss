@@ -269,7 +269,7 @@ export async function setSubstep(
   if (app === null) return err('not_found')
   if (app.rowVersion !== input.expectedRowVersion) return err('stale_version')
   const declared = app.typeBody.workflow.substeps.some(
-    (s) => s.state === app.state && s.key === input.substep,
+    (s) => s.state === app.stateKey && s.key === input.substep,
   )
   if (!declared) return err('invalid_substep')
   const rowVersion = app.rowVersion + 1
