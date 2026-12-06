@@ -8,7 +8,6 @@ import { type ClosureFacts, gateRow, type RowFacts } from './requirementRows'
 import type { StaffApplicationView } from './staffApplicationView'
 import { type CoreState, isTerminalState } from './states'
 import { requirementTargets } from './workPath'
-import { type LegislativeWait, legislativeStep } from './workPlanLegislative'
 import {
   addWarning,
   type InspectionStep,
@@ -47,7 +46,6 @@ export interface WorkPlanExtras {
   inspection?: InspectionStep | null
   closure?: ClosureFacts
   lateAppeal?: string | null
-  legislative?: LegislativeWait | null
 }
 
 const MOVE_TASKS: ReadonlyMap<CoreState, string> = new Map([
@@ -198,7 +196,6 @@ function nowStep(
   board: PlanBoard | null,
   groups: RequirementGroup[],
   moves: NextStepPlan,
-  legislative: LegislativeWait | null,
 ): NowStep | null {
   if (view.state === 'draft' || isTerminalState(view.state)) return null
   const secondary = moves.secondary.map((to): PlanAction => ({ kind: 'move', to }))
@@ -206,7 +203,6 @@ function nowStep(
   const first = groups.find((g) => g.to === leadTo)?.rows.find((r) => !r.done)
   if (first !== undefined) return stepFrom(first, secondary)
   if (board !== null && view.state === 'under_review') {
-    if (legislative != null) return legislativeStep(legislative, secondary)
     return {
       key: 'board.hearing',
       task: 'Hold the hearing and record the decision',
@@ -261,7 +257,7 @@ export function planWork(
       : meetingConflict(board, meetingDeadline(view.clocks, board))
   const now = inspectionNow(
     meetingStep(
-      nowStep(view, board, groups, moves, extras.legislative ?? null),
+      nowStep(view, board, groups, moves),
       board,
       conflict,
       extras.abilities,
@@ -275,10 +271,7 @@ export function planWork(
       now?.key === 'inspection.result' && extras.inspection != null
         ? extras.inspection.sentence
         : workSentence(view, now, {
-            board:
-              now?.key === 'legislative.action'
-                ? (extras.legislative?.boardName ?? null)
-                : (board?.boardName ?? null),
+            board: board?.boardName ?? null,
             responsible: extras.responsible,
           }),
     now,

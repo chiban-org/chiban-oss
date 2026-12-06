@@ -1,0 +1,134 @@
+import { blockedMoves } from '@/features/lifecycle/blockedMoves'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
+import type { AcceptanceError } from '@/features/lifecycle/kinds/acceptance'
+import { acceptApplication } from '@/features/lifecycle/kinds/acceptance'
+import { moveProblemCopy } from '@/features/lifecycle/moveProblemCopy'
+import { deciderFor } from '@/features/lifecycle/panel/moveDecider'
+import { payloadOf } from '@/features/lifecycle/panel/movePayload'
+import { moveRefusal } from '@/features/lifecycle/panel/moveRefusals'
+import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
+import { runMove } from '@/features/lifecycle/runner/runMove'
+import type { StepAction } from '@/features/lifecycle/steps/params'
+import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
+import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
+import { loadPack } from '@/features/packs/loadPack'
+import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
+import { civilDateSchema } from '@/features/packs/schema/rules'
+import { type ActionContext, type ActionResult, errorCopy } from '@/server/actionRunner'
+import { refuseField } from '@/server/formInput'
+import type { CivilDate } from '@/types/civilDate'
+import { blockedGateCopy } from './actionInput'
+
+export interface PanelMoveInput {
+  applicationId: string
+  transitionKey: string
+  values: Record<string, unknown>
+}
+
+const NOT_WAITING = 'The application is not waiting for this step.'
+const FUTURE = 'Enter a date that is today or earlier.'
+
+function acceptanceFailure(error: AcceptanceError, dateKey: string): ActionResult {
+  if (typeof error === 'object') return { ok: false, error: blockedGateCopy(error.gateBlocked) }
+  if (error === 'invalid_state') return { ok: false, error: NOT_WAITING }
+  if (error === 'future_date') return refuseField(dateKey, FUTURE)
+  return { ok: false, error: errorCopy(error) }
+}
+
+export async function recordPanelMove(
+  ctx: ActionContext,
+  input: PanelMoveInput,
+  now: Date,
+): Promise<ActionResult> {
+  const { db, actor, signal } = ctx
+  const ref = { kind: 'application', id: input.applicationId } as const
+  const row = await loadCaseRow(db, ref)
+  if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) {
+    return { ok: false, error: errorCopy('not_found') }
+  }
+  const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
+  const transition = lifecycle.transitions.find((t) => t.key === input.transitionKey)
+  if (transition === undefined) return { ok: false, error: errorCopy('invalid_transition') }
+  const def = STEP_TYPES[transition.action.type]
+  const action = transition.action as StepAction
+  const date = civilDateSchema.safeParse(input.values[def.dateKey])
+  if (!date.success) return refuseField(def.dateKey, 'Enter a valid date.')
+  const effectiveOn = date.data
+  if (transition.action.type === 'completeness') {
+    const accepted = await db.transaction((tx) =>
+      acceptApplication(
+        tx,
+        actor,
+        { applicationId: input.applicationId, completedOn: effectiveOn },
+        signal,
+        now,
+      ),
+    )
+    return accepted.ok
+      ? { ok: true, message: `${transition.label} recorded.` }
+      : acceptanceFailure(accepted.error, def.dateKey)
+  }
+  const payload = payloadOf(def.fields(action), input.values)
+  const moved = await db.transaction(
+    async (tx) =>
+      await runMove(
+        tx,
+        {
+          case: ref,
+          transitionKey: transition.key,
+          expectedRowVersion: row.rowVersion,
+          payload,
+          effectiveOn,
+          decidedBy: await deciderFor(tx, actor, transition),
+          recordedBy: actor,
+        },
+        signal,
+        now,
+      ),
+  )
+  if (moved.ok) return { ok: true, message: `${transition.label} recorded.` }
+  if (moved.error === 'date_out_of_range') {
+    return refuseField(def.dateKey, 'Enter a date within the range shown for this step.')
+  }
+  if (moved.error === 'payload_invalid') {
+    return await payloadFailure(ctx, { ref, transition, payload, effectiveOn }, now)
+  }
+  const blocked = await blockedMoves(db, ref, actor, signal, now)
+  const reasons = blocked.find((b) => b.transitionKey === transition.key)?.reasons ?? []
+  return { ok: false, error: moveRefusal(moved.error, reasons) }
+}
+
+interface Attempt {
+  ref: CaseRef
+  transition: LifecycleTransition
+  payload: Record<string, unknown>
+  effectiveOn: CivilDate
+}
+
+const CHECK_FORM = 'Check the form fields and try again.'
+
+async function payloadFailure(
+  ctx: ActionContext,
+  attempt: Attempt,
+  now: Date,
+): Promise<ActionResult> {
+  const { ref, transition, payload, effectiveOn } = attempt
+  const def = STEP_TYPES[transition.action.type]
+  const action = transition.action as StepAction
+  const parsed = def.payloadSchema(action).safeParse(payload)
+  if (!parsed.success) {
+    const key = parsed.error.issues[0]?.path[0]
+    if (typeof key !== 'string') return { ok: false, error: CHECK_FORM }
+    const label = def.fields(action).find((f) => f.key === key)?.label ?? key.replaceAll('_', ' ')
+    return refuseField(key, `Enter ${label.toLowerCase()}.`)
+  }
+  const problem = await ctx.db.transaction(
+    async (tx) =>
+      await def.problem?.(
+        tx,
+        { case: ref, transition, effectiveOn, signal: ctx.signal, now },
+        parsed.data as Record<string, unknown>,
+      ),
+  )
+  return { ok: false, error: typeof problem === 'string' ? moveProblemCopy(problem) : CHECK_FORM }
+}

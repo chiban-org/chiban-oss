@@ -1,0 +1,31 @@
+import type { DbOrTx } from '@/db/client'
+import type { Actor } from '@/features/auth/actor'
+import { boardIdOf } from '@/features/boards/townBoards'
+import type { DeciderRef } from '@/features/lifecycle/runner/types'
+import { loadPack } from '@/features/packs/loadPack'
+import {
+  type LifecycleTransition,
+  RESERVED_ACTORS,
+  type ReservedActor,
+} from '@/features/packs/schema/lifecycle'
+
+function isReserved(actor: string): actor is ReservedActor {
+  return (RESERVED_ACTORS as readonly string[]).includes(actor)
+}
+
+export async function deciderFor(
+  db: DbOrTx,
+  viewer: Actor,
+  transition: LifecycleTransition,
+): Promise<DeciderRef> {
+  const person: DeciderRef = { kind: 'person', userId: viewer.userId }
+  const first = transition.actors[0] ?? 'official'
+  if (first === 'official') return person
+  if (isReserved(first)) {
+    return { kind: 'reserved', actor: first }
+  }
+  const roles = (loadPack().lifecycleRoles ?? []).map((r) => r.key)
+  const board = transition.actors.find((a) => !roles.includes(a))
+  if (board === undefined) return person
+  return { kind: 'body', boardId: await boardIdOf(db, board) }
+}

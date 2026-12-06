@@ -20,6 +20,7 @@ export interface BlockedMove {
   transitionKey: string
   label: string
   reasons: string[]
+  settingOff: boolean
 }
 
 export const APPROVAL_FEES_HINT =
@@ -125,7 +126,8 @@ export async function blockedMoves(
         ...(await guardReasons(db, ref, t, { from: row.stateCategory, to: target }, signal)),
       ]),
     ]
-    if (reasons.length > 0) out.push({ transitionKey: t.key, label: t.label, reasons })
+    const settingOff = unmet.some((c) => c.fact === 'localOption')
+    if (reasons.length > 0) out.push({ transitionKey: t.key, label: t.label, reasons, settingOff })
   }
   return out
 }

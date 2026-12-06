@@ -1,0 +1,172 @@
+import type { DbOrTx } from '@/db/client'
+import type { ApplicationContext } from '@/features/applications/context'
+import type { Actor } from '@/features/auth/actor'
+import type { FormField } from '@/features/forms/formSchema'
+import { type BlockedMove, blockedMoves } from '@/features/lifecycle/blockedMoves'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
+import { firedMoveOf } from '@/features/lifecycle/readers/outcomeMoves'
+import { availableMoves } from '@/features/lifecycle/runner/availableMoves'
+import type { AvailableMove } from '@/features/lifecycle/runner/types'
+import { outcomeLabel } from '@/features/lifecycle/steps/fields'
+import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
+import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
+import { loadPack } from '@/features/packs/loadPack'
+import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
+import { formatCivilDate } from '@/lib/formatDate'
+import type { CivilDate } from '@/types/civilDate'
+import { loadPanelChoices, type PanelChoice, type PanelChoices } from './panelChoices'
+
+export type PanelValue = string | number | boolean
+
+export interface PanelMove {
+  transitionKey: string
+  label: string
+  dateKey: string
+  outcomes: { key: string; label: string }[]
+  fields: FormField[]
+  defaults: Record<string, PanelValue>
+  earliestOn: CivilDate | null
+  latestOn: CivilDate
+  hints: string[]
+}
+
+export interface PanelMoveWorld {
+  app: ApplicationContext
+  today: CivilDate
+  legislativeBoardName: string | null
+  boardKind: string | null
+}
+
+const NO_HEARING_HINT = 'Record the hearing as held before recording this vote.'
+
+function selectOf(field: FormField, choices: readonly PanelChoice[], required: boolean): FormField {
+  return { ...field, type: 'select', required, options: [...choices] }
+}
+
+function fieldsOf(move: AvailableMove, t: LifecycleTransition, choices: PanelChoices): FormField[] {
+  const shaped = move.fields.map((f) => {
+    if (f.key === 'outcome' && f.options !== undefined) {
+      return {
+        ...f,
+        options: f.options.map((o) => ({
+          value: o.value,
+          label: t.outcomeLabels?.[o.value] ?? o.label,
+        })),
+      }
+    }
+    if (f.key === 'hearing_id') return selectOf(f, choices.heldHearings, true)
+    if (f.key === 'legislative_hearing_id') {
+      return selectOf(f, choices.heldLegislativeHearings, false)
+    }
+    return f
+  })
+  const hasHearing = shaped.some((f) => f.key === 'hearing_id')
+  const meeting: FormField[] = hasHearing
+    ? [
+        {
+          key: 'meeting_id',
+          label: 'Meeting of the vote',
+          type: 'select',
+          required: false,
+          options: choices.meetings,
+        },
+      ]
+    : []
+  return [...shaped, ...meeting]
+}
+
+async function lapsedDue(db: DbOrTx, ref: CaseRef, t: LifecycleTransition, today: CivilDate) {
+  const named = (t.action.clocks as string[] | undefined) ?? []
+  const due = (await clocksForCase(db, ref))
+    .filter((c) => named.includes(c.ruleKey) && (c.status === 'running' || c.status === 'overdue'))
+    .map((c) => c.currentDue as CivilDate)
+    .filter((d) => d < today)
+    .sort()
+  return due[0] ?? null
+}
+
+async function defaultsOf(
+  db: DbOrTx,
+  ref: CaseRef,
+  move: AvailableMove,
+  t: LifecycleTransition,
+  world: PanelMoveWorld,
+  choices: PanelChoices,
+): Promise<Record<string, PanelValue>> {
+  const defaults: Record<string, PanelValue> = { [move.dateKey]: move.latestOn }
+  if (move.stepType === 'record_lapse') {
+    const due = await lapsedDue(db, ref, t, world.today)
+    if (due !== null) defaults.lapsed_on = due
+  }
+  if (move.stepType === 'transmittal' && world.legislativeBoardName !== null) {
+    defaults.recipient = world.legislativeBoardName
+  }
+  if (move.stepType === 'review_request') defaults.status = 'certified'
+  const hearing = choices.heldHearings.at(-1)
+  if (hearing !== undefined && move.fields.some((f) => f.key === 'hearing_id')) {
+    defaults.hearing_id = hearing.value
+  }
+  return defaults
+}
+
+async function lateHint(db: DbOrTx, ref: CaseRef, t: LifecycleTransition): Promise<string[]> {
+  if (t.lateEntry !== true) return []
+  const replaced = t.effects?.find((e) => e.type === 'supersede')?.transitions as
+    | string[]
+    | undefined
+  const fired = await firedMoveOf(db, ref)
+  if (fired === null || !(replaced ?? []).includes(fired.transitionKey)) return []
+  return [
+    `This replaces the outcome that became final by operation of law on ${formatCivilDate(fired.effectiveOn)}.`,
+  ]
+}
+
+function staffRecords(t: LifecycleTransition): boolean {
+  return t.actors.some((a) => a !== 'applicant')
+}
+
+export async function loadPanelMoves(
+  db: DbOrTx,
+  ref: CaseRef,
+  viewer: Actor,
+  signal: AbortSignal,
+  now: Date,
+  world: PanelMoveWorld,
+): Promise<PanelMove[]> {
+  const row = await loadCaseRow(db, ref)
+  if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) return []
+  const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
+  const blocked = new Map<string, BlockedMove>(
+    (await blockedMoves(db, ref, viewer, signal, now)).map((b) => [b.transitionKey, b]),
+  )
+  const choices = await loadPanelChoices(db, ref.id, world.boardKind)
+  const out: PanelMove[] = []
+  for (const move of await availableMoves(db, ref, viewer, signal, now)) {
+    const t = lifecycle.transitions.find((x) => x.key === move.transitionKey)
+    if (t === undefined || (viewer.kind === 'staff' && !staffRecords(t))) continue
+    if (blocked.get(t.key)?.settingOff === true) continue
+    const fields = fieldsOf(move, t, choices)
+    const needsHearing =
+      fields.some((f) => f.key === 'hearing_id') && choices.heldHearings.length === 0
+    out.push({
+      transitionKey: t.key,
+      label: t.label,
+      dateKey: move.dateKey,
+      outcomes: (move.outcomes ?? []).map((key) => ({
+        key,
+        label: t.outcomeLabels?.[key] ?? outcomeLabel(key),
+      })),
+      fields,
+      defaults: await defaultsOf(db, ref, move, t, world, choices),
+      earliestOn: move.earliestOn,
+      latestOn: move.latestOn,
+      hints: [
+        ...(blocked.get(t.key)?.reasons ?? []),
+        ...(needsHearing ? [NO_HEARING_HINT] : []),
+        ...(await lateHint(db, ref, t)),
+      ],
+    })
+  }
+  return out
+}

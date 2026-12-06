@@ -30,12 +30,13 @@ import { loadApplicationHearingsPanel } from '@/features/hearings/applicationPan
 import { inspectableTypes } from '@/features/inspections/eligibility'
 import { returnedCheckNotices } from '@/features/ledger/balanceNotice'
 import { loadLicenseCheckPanel } from '@/features/licenseChecks/licenseCheckPanel'
-import { loadMapAmendmentPanel } from '@/features/mapAmendments/panelView'
 import { loadApplicationPayments } from '@/features/payments/applicationPayments'
 import { loadCorrectionForm } from '@/features/permits/correction/correctionForm'
 import { applicationPublicHref } from '@/features/publicSite/publicHref'
 import { requireStaffContext, type StaffContext } from '@/server/requireStaff'
 import { ApplicationFacts, ApplicationRail, StatusStrip } from './applicationRail'
+import { loadCaseSections } from './caseSections'
+import { CaseSectionsView } from './caseSectionsView'
 import { DoThisNow } from './doThisNow'
 import { loadDueInspection } from './dueInspection'
 import { loadFollowUpsData } from './followUpsData'
@@ -45,7 +46,6 @@ import { InspectorRecord } from './inspectorRecord'
 import { loadLettersData } from './lettersData'
 import { LettersToMail } from './lettersToMail'
 import { LimitedRecord } from './limitedRecord'
-import { MapAmendmentPanel } from './mapAmendmentPanel'
 import { MunicipalitiesPanel } from './municipalitiesPanel'
 import { loadNotesData } from './notesData'
 import { applicationPanels } from './panelSet'
@@ -90,7 +90,7 @@ async function loadAll(ctx: StaffContext, applicationId: string) {
     lateAppeal,
     checklists,
     determinations,
-    mapAmendment,
+    caseSections,
     municipalities,
     followUpPanels,
   ] = await Promise.all([
@@ -117,7 +117,7 @@ async function loadAll(ctx: StaffContext, applicationId: string) {
     ),
     inspectableTypes(ctx.db, applicationId, ctx.signal),
     loadStandaloneDeterminations(ctx.db, ctx.actor, applicationId, ctx.signal),
-    loadMapAmendmentPanel(ctx.db, ctx.actor, applicationId, ctx.signal),
+    loadCaseSections(ctx, applicationId),
     loadMunicipalitiesPanel(ctx.db, ctx.actor, applicationId, ctx.signal),
     loadFollowUpsData(ctx, applicationId),
   ])
@@ -141,7 +141,7 @@ async function loadAll(ctx: StaffContext, applicationId: string) {
     lateAppeal,
     finalLabel: finalChecklistLabel(checklists),
     determinations,
-    mapAmendment,
+    caseSections,
     municipalities,
     ...followUpPanels,
   }
@@ -184,7 +184,6 @@ export default async function StaffApplicationPage({ params }: Props) {
       finalLabel: ready.finalLabel,
     },
     lateAppeal: ready.lateAppeal,
-    legislative: ready.mapAmendment?.legislativeWait ?? null,
   })
   const plan = withLettersToMail(planned, ready.letters.letters)
   const parts = applicationPanels({ ...ready, hosted: hostedActions(plan) })
@@ -244,7 +243,7 @@ export default async function StaffApplicationPage({ params }: Props) {
         <DoThisNow plan={plan} input={ready} />
         <RequirementsList plan={plan} input={ready} />
         <LettersToMail data={ready.letters} />
-        <MapAmendmentPanel data={ready.mapAmendment} />
+        <CaseSectionsView sections={ready.caseSections} />
         <MunicipalitiesPanel data={ready.municipalities} />
         {parts.filled}
       </RecordLayout>

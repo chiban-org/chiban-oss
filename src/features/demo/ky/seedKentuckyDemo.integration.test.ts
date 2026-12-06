@@ -18,14 +18,12 @@ import {
   rtkRequests,
   townSettings,
 } from '@/db/schema'
-import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
-import { planWork } from '@/features/applications/workPlan'
 import { getPublished } from '@/features/config/store'
 import { LARKHAVEN_STORIES } from '@/features/demo/ky/larkhavenStories'
 import { LARKHAVEN } from '@/features/demo/ky/larkhavenTown'
 import { seedDemo } from '@/features/demo/seedDemo'
 import { actorFor, TITLE_PREFIX } from '@/features/demo/seedPermitSupport'
-import { loadMapAmendmentPanel } from '@/features/mapAmendments/panelView'
+import { loadCasePanel } from '@/features/lifecycle/panel/casePanelView'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { syncPackParcelIdFormats } from '@/features/parcels/syncPackFormats'
 import { buildPermitPdf } from '@/features/permits/permitDocuments'
@@ -164,36 +162,14 @@ describe('the Larkhaven stories', () => {
   it('waits on the city council, not the commission, once the recommendation is recorded', async () => {
     const app = await story(LARKHAVEN_STORIES.rezoningBeforeCouncil)
     const staff = await actorFor(handle.db, 'staff', signal)
-    const panel = await loadMapAmendmentPanel(handle.db, staff, app.id, signal)
-    expect(panel?.legislativeWait).toEqual({
-      boardName: 'Larkhaven City Council',
-      transmitted: true,
-    })
-    const view = await getStaffApplicationView(handle.db, staff, app.id, new Date(), signal)
-    if (view === null) throw new Error('missing view')
-    const plan = planWork(
-      view,
-      {
-        boardKind: 'planning_commission',
-        acceptance: 'staff',
-        boardName: 'Larkhaven Planning Commission',
-        missingBoard: null,
-        acceptanceMeetingId: null,
-        acceptanceDate: null,
-        acceptanceText: null,
-        meetings: [],
-        today: SEED_TODAY,
-      },
-      {
-        reviewers: 0,
-        abilities: new Set(),
-        responsible: null,
-        legislative: panel?.legislativeWait ?? null,
-      },
-    )
-    expect(plan.now?.key).toBe('legislative.action')
-    expect(plan.sentence).toContain('Waiting on: Larkhaven City Council.')
-    expect(plan.sentence).not.toContain('Planning Commission')
+    const panel = await loadCasePanel(handle.db, { kind: 'application', id: app.id }, staff, signal)
+    expect(panel?.state).toMatchObject({ key: 'with_legislative_body', category: 'open' })
+    expect(panel?.moves.map((m) => m.transitionKey)).toContain('final_action')
+    expect(panel?.history.map((h) => h.text)).toEqual([
+      expect.stringMatching(/^Application complete, /),
+      expect.stringMatching(/^Commission recommendation: Approval, /),
+      expect.stringMatching(/^Sent to the legislative body, /),
+    ])
   })
 
   it('has a rezoning that became final by operation of law', async () => {

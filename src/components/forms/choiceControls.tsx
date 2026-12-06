@@ -16,6 +16,11 @@ export type FormValue = string | number | boolean | string[]
 
 export const TARGET = 'min-h-11'
 
+export interface DateLimits {
+  min?: string | undefined
+  max?: string | undefined
+}
+
 export interface ControlProps {
   field: FormField
   id: string
@@ -23,6 +28,7 @@ export interface ControlProps {
   invalid: boolean
   describedBy: string | undefined
   required: boolean
+  limits?: DateLimits | undefined
   onChange: (key: string, value: FormValue) => void
 }
 

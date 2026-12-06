@@ -5,6 +5,7 @@ import { AddressQuestion } from '@/components/forms/AddressQuestion'
 import {
   asText,
   type ControlProps,
+  type DateLimits,
   type FormValue,
   MultiSelect,
   SingleSelect,
@@ -29,6 +30,7 @@ export interface FormRendererProps {
   onChange: (key: string, value: FormValue) => void
   addressChecks?: boolean
   includeStaffOnly?: boolean
+  dateLimits?: Record<string, DateLimits>
 }
 
 const INPUT_TYPES: Partial<Record<FormField['type'], string>> = {
@@ -65,7 +67,7 @@ function Confirm({ field, id, value, invalid, describedBy, onChange }: ControlPr
 }
 
 function Control(props: ControlProps) {
-  const { field, id, value, invalid, describedBy, required, onChange } = props
+  const { field, id, value, invalid, describedBy, required, limits, onChange } = props
   if (field.type === 'select') return <SingleSelect {...props} />
   if (field.type === 'multiselect') return <MultiSelect {...props} />
   if (field.type === 'checkbox') return required ? <Confirm {...props} /> : <YesNo {...props} />
@@ -87,6 +89,8 @@ function Control(props: ControlProps) {
       id={id}
       type={INPUT_TYPES[field.type] ?? 'text'}
       inputMode={INPUT_MODES[field.type]}
+      min={field.type === 'date' ? limits?.min : undefined}
+      max={field.type === 'date' ? limits?.max : undefined}
       value={asText(value)}
       required={required}
       aria-invalid={invalid}
@@ -103,6 +107,7 @@ interface EntryProps {
   error: string | undefined
   onChange: FormRendererProps['onChange']
   addressChecks?: boolean | undefined
+  limits?: DateLimits | undefined
 }
 
 function FieldControl({
@@ -120,7 +125,7 @@ function FieldControl({
   )
 }
 
-function FieldRow({ field, values, error, onChange, addressChecks }: EntryProps) {
+function FieldRow({ field, values, error, onChange, addressChecks, limits }: EntryProps) {
   const id = `field-${field.key}`
   const errorId = `${id}-error`
   const helpId = `${id}-help`
@@ -137,6 +142,7 @@ function FieldRow({ field, values, error, onChange, addressChecks }: EntryProps)
       invalid={error !== undefined}
       describedBy={describedBy}
       required={required}
+      limits={limits}
       onChange={onChange}
     />
   )
@@ -206,6 +212,7 @@ export function FormRenderer({
   onChange,
   addressChecks,
   includeStaffOnly = false,
+  dateLimits,
 }: FormRendererProps) {
   return (
     <div className="flex flex-col gap-5">
@@ -220,6 +227,7 @@ export function FormRenderer({
             error={errors[field.key]}
             onChange={onChange}
             addressChecks={addressChecks}
+            limits={dateLimits?.[field.key]}
           />
         ))}
     </div>
