@@ -3,6 +3,7 @@ import type { Db } from '@/db/client'
 import { clocks, type FollowUpKind, followUpFilings, followUpReleases } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { consentDocumentChoices, type DocumentChoice } from '@/features/clocks/consentDocuments'
 import { followUpRuleKeys } from '@/features/clocks/followUpKeys'
 import { restrictionConditions } from '@/features/followUps/conditions'
@@ -72,7 +73,7 @@ async function followUpItems(db: Db, applicationId: string, keys: string[]) {
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         inArray(clocks.ruleKey, keys),
         ne(clocks.status, 'superseded'),
       ),

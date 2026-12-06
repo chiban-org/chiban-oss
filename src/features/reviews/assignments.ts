@@ -5,10 +5,10 @@ import { transactionResult } from '@/db/transactionResult'
 import { activeMembershipOn, isBoardMember } from '@/features/access/predicates'
 import { isReviewer } from '@/features/access/roles'
 import { mayActAsPlumbingOwnerOf } from '@/features/applications/plumbingOwner'
-import { isTerminalState } from '@/features/applications/states'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import { isTerminalCategory } from '@/features/lifecycle/runner/categories'
 import { queueNotification } from '@/features/notifications/queue'
 import { err, ok, type Result } from '@/types/result'
 
@@ -200,7 +200,7 @@ async function lockOpenAssignment(
     .where(ownActive(actor, assignmentId))
   if (owned === undefined) return err('forbidden')
   const [app] = await tx
-    .select({ state: applications.state })
+    .select({ stateCategory: applications.stateCategory })
     .from(applications)
     .where(eq(applications.id, owned.applicationId))
     .for('update')
@@ -210,7 +210,7 @@ async function lockOpenAssignment(
     .where(ownActive(actor, assignmentId))
     .for('update')
   if (app === undefined || row === undefined) return err('forbidden')
-  if (isTerminalState(app.state)) return err('application_closed')
+  if (isTerminalCategory(app.stateCategory)) return err('application_closed')
   if (row.status === 'signed_off') return err('already_signed_off')
   return ok({ id: assignmentId, applicationId: owned.applicationId, boardId: owned.boardId })
 }

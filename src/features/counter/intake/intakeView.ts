@@ -3,16 +3,17 @@ import type { Db } from '@/db/client'
 import { counterIntakes, parcels, projectParties, projects, users } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import { loadApplicationContext } from '@/features/applications/context'
-import type { CoreState } from '@/features/applications/states'
 import { getVersion } from '@/features/config/store'
 import { previewFees } from '@/features/fees/preview'
 import type { FormBody } from '@/features/forms/formSchema'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { displayIdsFor } from '@/features/parcels/displayId'
 
 export interface CounterIntakeView {
   applicationId: string
   number: string
-  state: CoreState
+  state: string
+  stateCategory: StateCategory
   typeLabel: string
   payTiming: ApplicationTypeBody['payTiming']
   form: FormBody
@@ -72,7 +73,8 @@ export async function loadCounterIntake(
   return {
     applicationId,
     number: app.number,
-    state: app.state,
+    state: app.stateKey,
+    stateCategory: app.stateCategory,
     typeLabel: app.typeBody.label,
     payTiming: app.typeBody.payTiming,
     form: form.body as FormBody,

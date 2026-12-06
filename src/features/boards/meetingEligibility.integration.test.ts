@@ -23,6 +23,7 @@ import {
   recipient,
   recordDesProximity,
 } from '@/test/noticeFixtures'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 import { addDays, type CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -125,7 +126,7 @@ describe('meetings too soon for every notice the application needs, assuming the
     )
     await handle.db
       .update(applications)
-      .set({ state: 'under_review' })
+      .set({ state: 'under_review', stateCategory: categoryOfStateKey('under_review') })
       .where(eq(applications.id, id))
     const hearings = await loadApplicationHearingsPanel(handle.db, world.staff, id, signal)
     const byDate = new Map(hearings?.scheduleMeetings.map((m) => [m.date, m.noticeable]))

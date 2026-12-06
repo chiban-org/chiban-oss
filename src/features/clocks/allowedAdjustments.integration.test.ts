@@ -14,6 +14,7 @@ import { type BoardWorld, setupBoardWorld, submitBoardApplication } from '@/test
 import { makeTestDb, type TestDb } from '@/test/db'
 import { XX_FIXED_CLOCK, XX_FIXED_CLOCK_KEY, XX_FIXED_CLOCK_RULE } from '@/test/packs/xx/fixedClock'
 import { xxPackWith } from '@/test/packs/xx/variants'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -44,7 +45,11 @@ async function decidedVariance(): Promise<string> {
   const id = await submitBoardApplication(handle.db, world, world.zbaTypeKey, '2027-03-02')
   await handle.db
     .update(applications)
-    .set({ state: 'decided', stateCategory: 'decided', decidedOn: '2027-05-12' })
+    .set({
+      state: 'decided',
+      stateCategory: 'decided',
+      decidedOn: '2027-05-12',
+    })
     .where(eq(applications.id, id))
   return id
 }

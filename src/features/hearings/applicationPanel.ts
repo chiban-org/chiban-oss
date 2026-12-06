@@ -25,6 +25,7 @@ import {
 } from '@/features/decisions/significance'
 import { HEARING_KIND_LABELS } from '@/features/hearings/labels'
 import { hearingText, loadApplicationAppealNodes } from '@/features/hearings/views'
+import { isFiledIntake } from '@/features/lifecycle/applicationStanding'
 import { isTerminalCategory } from '@/features/lifecycle/runner/categories'
 import { type TrcDepartmentSummary, trcSummary } from '@/features/reviews/trcSummary'
 import { townToday } from '@/features/town/today'
@@ -65,7 +66,7 @@ async function noHearingForm(
     signal: AbortSignal
   },
 ): Promise<NoHearingDecisionForm | null> {
-  if (!hearingIsOptional(classificationOfApplication(app)) || app.state !== 'under_review')
+  if (!hearingIsOptional(classificationOfApplication(app)) || app.stateCategory !== 'open')
     return null
   if (ctx.boardId === null) return null
   if (ctx.decisions.some((d) => d.outcome !== 'rehearing_granted')) return null
@@ -124,9 +125,10 @@ export async function loadApplicationHearingsPanel(
   const summary = await trcSummary(db, actor, applicationId, signal)
   const eligible = await meetingEligibility(db, app, boardRow?.id ?? '', today, signal)
   const step = boardAcceptanceStep(app)
-  const awaitsStaffAcceptance = app.state === 'submitted' && step === 'staff'
+  const filedIntake = isFiledIntake(app)
+  const awaitsStaffAcceptance = filedIntake && step === 'staff'
   const kinds: [string, string][] =
-    app.state === 'submitted' && step === 'board_vote'
+    filedIntake && step === 'board_vote'
       ? [['submission_and_hearing', HEARING_KIND_LABELS.submission_and_hearing]]
       : [
           ['public_hearing', HEARING_KIND_LABELS.public_hearing],

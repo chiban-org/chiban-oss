@@ -3,7 +3,6 @@ import type { Db } from '@/db/client'
 import { applicationConditions, applications } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { loadApplicationContext } from '@/features/applications/context'
-import { type CoreState, TERMINAL_STATES } from '@/features/applications/states'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -31,13 +30,10 @@ async function mayChangeConditions(
 
 async function isClosedApplication(db: Db, applicationId: string): Promise<boolean> {
   const [row] = await db
-    .select({ state: applications.state, stateCategory: applications.stateCategory })
+    .select({ stateCategory: applications.stateCategory })
     .from(applications)
     .where(eq(applications.id, applicationId))
-  return (
-    row !== undefined &&
-    (TERMINAL_STATES.includes(row.state as CoreState) || isTerminalCategory(row.stateCategory))
-  )
+  return row !== undefined && isTerminalCategory(row.stateCategory)
 }
 
 export async function applyCondition(

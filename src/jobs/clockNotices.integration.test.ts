@@ -8,6 +8,7 @@ import { clocksDailyJob } from '@/jobs/clocksDaily'
 import { runJob } from '@/jobs/defineJob'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -117,7 +118,10 @@ describe('clock deadline notices', () => {
     const denied = await reviewedApp(world.staff.userId)
     await handle.db
       .update(applications)
-      .set({ state: 'denied', stateCategory: 'closed_denied' })
+      .set({
+        state: 'denied',
+        stateCategory: 'closed_denied',
+      })
       .where(eq(applications.id, denied.applicationId))
     await run('2027-03-26')
     expect(await notices('clock_due_soon')).toHaveLength(1)
@@ -148,7 +152,10 @@ describe('clock deadline notices', () => {
       .where(eq(clocks.applicationId, met.applicationId))
     await handle.db
       .update(applications)
-      .set({ state: 'withdrawn', stateCategory: 'closed_other' })
+      .set({
+        state: 'withdrawn',
+        stateCategory: 'closed_other',
+      })
       .where(eq(applications.id, withdrawn.applicationId))
     await run('2027-03-26')
     await run('2027-04-01')

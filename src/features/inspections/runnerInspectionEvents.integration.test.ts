@@ -45,7 +45,7 @@ beforeAll(async () => {
       XX_BP_COMPLETENESS_KEY,
       XX_BP_COMMENCEMENT_KEY,
     ],
-    workflow: { ...body.workflow, allowsDirectIssue: false },
+    workflow: { ...body.workflow, switches: {}, allowsDirectIssue: false },
   })
 })
 afterAll(async () => {

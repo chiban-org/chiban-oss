@@ -1,15 +1,17 @@
-import { asc, eq } from 'drizzle-orm'
+import { and, asc, eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
-import { applications, clocks } from '@/db/schema'
-import type { CoreState } from '@/features/applications/states'
+import { applications, clocks, hearings } from '@/db/schema'
 import type { TransitionInput } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { followUpRuleKeys } from '@/features/clocks/followUpKeys'
 import { startClocksFor } from '@/features/clocks/startClocks'
+import { parseConditions } from '@/features/decisions/formParsing'
 import { recordDecision } from '@/features/decisions/recordDecision'
 import { moveApplication as moveByPurpose } from '@/features/lifecycle/kinds/applicationMoves'
 import { requireTargetMove } from '@/features/lifecycle/kinds/targetPurpose'
+import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { DecisionOutcome, StatePack } from '@/features/packs/schema'
 import { makeApplication } from '@/test/applicationFixtures'
@@ -26,6 +28,8 @@ import { XX_FOLLOW_UPS, XX_REZONING_KEY } from '@/test/packs/xx/followUps'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
+
+const LATER_THAN_EVERY_FIXTURE_DECISION = '2027-09-01' as CivilDate
 
 export const FOLLOW_UP_NOW = new Date('2027-03-02T15:00:00Z')
 
@@ -63,12 +67,52 @@ export async function setupFollowUpWorld(
   return { handle, world }
 }
 
+async function recordHeldDecision(
+  applicationId: string,
+  outcome: DecisionOutcome,
+  on: CivilDate,
+): Promise<boolean> {
+  const { db, world } = followUpContext()
+  const ref = { kind: 'application', id: applicationId } as const
+  const [hearing] = await db
+    .select({ id: hearings.id })
+    .from(hearings)
+    .where(and(eq(hearings.applicationId, applicationId), eq(hearings.status, 'held')))
+  const row = await loadCaseRow(db, ref)
+  if (hearing === undefined || row === null || !['intake', 'open'].includes(row.stateCategory)) {
+    return false
+  }
+  const denied = outcome === 'denied'
+  const decided = await recordDecision(
+    db,
+    world.staff,
+    {
+      applicationId,
+      hearingId: hearing.id,
+      votedOn: on,
+      outcome,
+      motion: 'Move the decision.',
+      votes: VOTES,
+      findings: 'Findings of fact.',
+      ...(denied ? { reasonsForDisapproval: 'The criteria are not met.' } : {}),
+      ...(outcome === 'approved_with_conditions'
+        ? { conditions: parseConditions('Plant a buffer along the east line.') }
+        : {}),
+    },
+    signal,
+    new Date(`${on}T16:00:00Z`),
+  )
+  if (!decided.ok) throw new AppError(ErrorIds.DB_INVARIANT, `decision: ${JSON.stringify(decided)}`)
+  return true
+}
+
 export async function finalAction(
   applicationId: string,
   outcome: DecisionOutcome,
   on: CivilDate,
 ): Promise<void> {
   const { db } = followUpContext()
+  if (await recordHeldDecision(applicationId, outcome, on)) return
   await db.transaction((tx) =>
     startClocksFor(tx, applicationId, 'final_action_taken', on, signal, undefined, undefined, {
       outcome,
@@ -78,7 +122,7 @@ export async function finalAction(
 
 async function appIn(
   typeKey: string,
-  state: CoreState,
+  state: string,
   outcome: DecisionOutcome,
   finalOn: CivilDate,
 ): Promise<string> {
@@ -124,11 +168,12 @@ export async function moveApplication(db: Db, actor: Actor, input: MoveInput): P
         ...(resuming
           ? { purpose: 'resume' as const, coreTarget: to }
           : requireTargetMove(to, input.closureReason)),
-        ...(onDate === undefined ? {} : { effectiveOn: onDate }),
+        effectiveOn: onDate ?? LATER_THAN_EVERY_FIXTURE_DECISION,
         ...(cutover === true ? { cutover } : {}),
         expectedRowVersion: row?.rowVersion ?? 0,
       },
       signal,
+      new Date(`${onDate ?? LATER_THAN_EVERY_FIXTURE_DECISION}T15:00:00Z`),
     )
     if (!moved.ok) {
       throw new AppError(ErrorIds.DB_INVARIANT, `move failed: ${JSON.stringify(moved.error)}`)
@@ -138,7 +183,7 @@ export async function moveApplication(db: Db, actor: Actor, input: MoveInput): P
 
 export async function moveTo(
   applicationId: string,
-  to: CoreState,
+  to: Parameters<typeof requireTargetMove>[0],
   extra: Partial<MoveInput> = {},
 ): Promise<void> {
   const { db, world } = followUpContext()
@@ -151,7 +196,7 @@ export async function followUpClocks(applicationId: string) {
   const rows = await db
     .select()
     .from(clocks)
-    .where(eq(clocks.applicationId, applicationId))
+    .where(clocksOfApplication(applicationId))
     .orderBy(asc(clocks.createdAt))
   return rows.filter((c) => keys.has(c.ruleKey))
 }

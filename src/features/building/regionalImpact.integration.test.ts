@@ -10,6 +10,7 @@ import { evaluateGates } from '@/features/gates/evaluateGates'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { staffActor } from '@/test/parcels'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -143,7 +144,7 @@ describe('regional impact determination', () => {
     await determine(app.applicationId, 'yes')
     await handle.db
       .update(applications)
-      .set({ state: 'issued' })
+      .set({ state: 'issued', stateCategory: categoryOfStateKey('issued') })
       .where(eq(applications.id, app.applicationId))
     expect(await notify(app.applicationId, '2027-06-02')).toEqual({
       ok: false,

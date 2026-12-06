@@ -2,7 +2,6 @@ import { eq } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import { applications } from '@/db/schema'
 import type { DocumentItem } from '@/features/applications/documentItemSchema'
-import type { CoreState } from '@/features/applications/states'
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
 import type { Actor } from '@/features/auth/actor'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
@@ -82,7 +81,12 @@ export async function submitAs(
   )
 }
 
-export async function moveTo(db: Db, actor: Actor, applicationId: string, to: CoreState) {
+export async function moveTo(
+  db: Db,
+  actor: Actor,
+  applicationId: string,
+  to: Parameters<typeof requireTargetMove>[0],
+) {
   const [row] = await db.select().from(applications).where(eq(applications.id, applicationId))
   return await db.transaction((tx) =>
     moveApplication(

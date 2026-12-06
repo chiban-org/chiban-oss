@@ -3,6 +3,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { applications, clocks, inspections } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { getPublished } from '@/features/config/store'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
@@ -28,7 +29,7 @@ export const COMMENCEMENT_TYPE = 'BPC'
 export const TRIGGER_MEETING = '2027-04-15'
 
 export async function clockRows(db: Db, applicationId: string) {
-  return await db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  return await db.select().from(clocks).where(clocksOfApplication(applicationId))
 }
 
 export async function publishCommencementType(db: Db, w: InspectionWorld): Promise<void> {
@@ -41,7 +42,7 @@ export async function publishCommencementType(db: Db, w: InspectionWorld): Promi
     prefix: 'BC',
     classification: 'xx.building_permit',
     bindings: ['xx.bp.decision', XX_COMMENCEMENT_KEY],
-    workflow: { ...body.workflow, allowsDirectIssue: false },
+    workflow: { ...body.workflow, switches: {}, allowsDirectIssue: false },
   })
 }
 

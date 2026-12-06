@@ -16,7 +16,6 @@ import {
   projectParties,
   roleCapabilities,
 } from '@/db/schema'
-import { transitionApplication } from '@/features/applications/transition'
 import { attachCutoverFolder } from '@/features/cutover/attachFolder'
 import { CUTOVER_REQUIRED_COLUMNS } from '@/features/cutover/columns'
 import { cutoverErrorSentence } from '@/features/cutover/errorSentences'
@@ -30,6 +29,7 @@ import {
 import { getObjectStore } from '@/features/storage/objectStore'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { moveByTarget } from '@/test/moveByTarget'
 
 const signal = new AbortController().signal
 const encoder = new TextEncoder()
@@ -298,7 +298,7 @@ describe('cutover import', () => {
     const made = await makeApplication(
       handle.db,
       world,
-      { receivedDate: '2027-04-01' },
+      { state: 'submitted', receivedDate: '2027-04-01' },
       new Date(),
       'EL',
     )
@@ -307,12 +307,12 @@ describe('cutover import', () => {
       .from(applications)
       .where(eq(applications.id, made.applicationId))
     const moved = await handle.db.transaction((tx) =>
-      transitionApplication(
+      moveByTarget(
         tx,
         reviewer,
         {
           applicationId: made.applicationId,
-          to: 'issued',
+          to: 'under_review',
           expectedRowVersion: row?.rowVersion ?? 1,
           cutover: true,
         },

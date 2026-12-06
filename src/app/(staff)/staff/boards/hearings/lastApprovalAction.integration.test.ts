@@ -16,6 +16,7 @@ import { saveAndPublish } from '@/test/configFixtures'
 import { FIXTURE_VOTES } from '@/test/hearingFixtures'
 import { XX_PROJECT_FINALITY } from '@/test/packs/xx/projectFinality'
 import { XX_PB_SUBDIVISION_KEY } from '@/test/packs/xx/variants'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 import { actionHarness } from '@/test/testHarness/actions'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -44,7 +45,7 @@ async function underReview(typeKey: string): Promise<string> {
   const applicationId = await submitBoardApplication(h.db, world, typeKey, '2027-03-02')
   await h.db
     .update(applications)
-    .set({ state: 'under_review' })
+    .set({ state: 'under_review', stateCategory: categoryOfStateKey('under_review') })
     .where(eq(applications.id, applicationId))
   return applicationId
 }

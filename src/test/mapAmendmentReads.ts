@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, isNull, ne } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import { appealNodes, auditLog, caseTransitions, clocks, feeAssessments } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 
 export async function storedVote(
   db: Db,
@@ -78,7 +79,7 @@ export async function liveClockRows(db: Db, applicationId: string, ruleKey: stri
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         eq(clocks.ruleKey, ruleKey),
         ne(clocks.status, 'superseded'),
       ),

@@ -58,3 +58,26 @@ export async function issuedPlumbingPermit(db: Db, w: InspectionWorld): Promise<
     PLUMBING_TYPE,
   )
 }
+
+export const BUILDING_TYPE = 'XB'
+
+export async function issuedBuildingPermit(db: Db, w: InspectionWorld): Promise<MadeApplication> {
+  const electrical = await getPublished(db, 'application_type', 'EL', signal)
+  const body = electrical?.body as ApplicationTypeBody
+  await saveAndPublish(db, w.world.admin, 'application_type', BUILDING_TYPE, {
+    ...body,
+    key: BUILDING_TYPE,
+    label: 'Building permit',
+    prefix: 'XB',
+    classification: 'xx.building_permit',
+    bindings: ['xx.bp.decision'],
+    workflow: { ...body.workflow, switches: {}, allowsDirectIssue: false },
+  })
+  return await makeApplication(
+    db,
+    w.world,
+    { state: 'issued', issuedOn: '2027-06-20' },
+    INSPECTION_NOW,
+    BUILDING_TYPE,
+  )
+}

@@ -7,6 +7,7 @@ import { stateLabel } from '@/features/applications/stateLabel'
 import type { Actor } from '@/features/auth/actor'
 import { recordAdjustment } from '@/features/clocks/adjustClock'
 import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { effectiveBindings } from '@/features/config/bindings'
 import { holdsEnabled } from '@/features/enforcement/holdReads'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
@@ -20,7 +21,7 @@ export async function exerciseByClocks(
   const rows = await tx
     .select()
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.status, status)))
+    .where(and(clocksOfApplication(applicationId), eq(clocks.status, status)))
     .orderBy(desc(clocks.createdAt))
   const pack = loadPack()
   return rows.filter((c) => {

@@ -18,7 +18,12 @@ import {
   type InspectionWorld,
   setupInspectionWorld,
 } from '@/test/inspectionFixtures'
-import { issuedPlumbingPermit, PLUMBING_PACK, publishPlumbingType } from '@/test/plumbingFixtures'
+import {
+  issuedBuildingPermit,
+  issuedPlumbingPermit,
+  PLUMBING_PACK,
+  publishPlumbingType,
+} from '@/test/plumbingFixtures'
 import { staffWith } from '@/test/staffUsers'
 
 const signal = new AbortController().signal
@@ -39,7 +44,7 @@ beforeAll(async () => {
   plumber = await staffWith(handle.db, ['plumbing_inspector'])
   staff = w.world.staff
   permitId = (await issuedPlumbingPermit(handle.db, w)).applicationId
-  buildingId = w.building.applicationId
+  buildingId = (await issuedBuildingPermit(handle.db, w)).applicationId
 })
 afterAll(async () => {
   setActivePackForTest(null)

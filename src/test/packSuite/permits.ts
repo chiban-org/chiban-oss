@@ -9,6 +9,7 @@ import { documentItemsOf } from '@/features/applications/documentItemSchema'
 import { acceptWithoutDocument } from '@/features/applications/documentItems'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
 import { decideStaffApplication } from '@/features/applications/staffDecision'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
 import { toGraphNodes } from '@/features/decisions/decisionView'
 import { issueApplication } from '@/features/issuance/issueApplication'
@@ -123,7 +124,7 @@ async function payFeesDue(db: Db, world: SuiteWorld, applicationId: string, on: 
 
 async function latestExerciseByDue(db: Db, applicationId: string): Promise<CivilDate | null> {
   const pack = loadPack()
-  const rows = await db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  const rows = await db.select().from(clocks).where(clocksOfApplication(applicationId))
   const dues = rows
     .filter((clock) => clock.status === 'running')
     .filter((clock) => {

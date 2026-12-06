@@ -5,9 +5,9 @@ import { gatedStagesForCore, unmetItems } from '@/features/applications/document
 import { documentItemsOf } from '@/features/applications/documentItemSchema'
 import { insertItemLink } from '@/features/applications/documentItems'
 import { loadItemRecords } from '@/features/applications/documentRecords'
-import type { CoreState } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { boardOfApplication } from '@/features/boards/boardOf'
+import type { SeedTarget } from '@/features/demo/seedTarget'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
 import { getObjectStore } from '@/features/storage/objectStore'
@@ -31,7 +31,7 @@ function sheetBytes(): Promise<Uint8Array> {
 
 export interface DemoFiling {
   applicationId: string
-  to: CoreState
+  to: SeedTarget
   values?: Record<string, unknown>
 }
 

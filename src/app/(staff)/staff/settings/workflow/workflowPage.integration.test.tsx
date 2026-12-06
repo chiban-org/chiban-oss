@@ -86,7 +86,7 @@ describe('workflow page', () => {
     expect(html).toContain('Workflow for SPR')
     expect(html).toContain('Add a step')
     expect(html).toContain('Version history')
-    expect(html).toContain('This kind of proceeding always goes through the board.')
+    expect(html).toContain('Kind of proceeding:')
   })
 
   it('shows the permission page to staff without config.edit', async () => {

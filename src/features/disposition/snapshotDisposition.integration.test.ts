@@ -2,7 +2,6 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applicationSnapshots, dispositionTombstones } from '@/db/schema'
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
-import { transitionApplication } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import { approveDisposition } from '@/features/disposition/approve'
 import { executeDisposition } from '@/features/disposition/execute'
@@ -12,6 +11,7 @@ import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/appl
 import { appTypeBody, FORM_BODY, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { expectDbError } from '@/test/dbErrors'
+import { moveByTarget } from '@/test/moveByTarget'
 import { makeTestStore } from '@/test/objectStore'
 import { staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
@@ -47,7 +47,7 @@ beforeEach(async () => {
   )
   if (!submitted.ok) throw new Error('submit')
   const moved = await handle.db.transaction((tx) =>
-    transitionApplication(
+    moveByTarget(
       tx,
       world.applicant,
       {

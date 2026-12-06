@@ -1,6 +1,6 @@
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
-import type { CoreState } from '@/features/applications/states'
 import type { IntakeStep } from '@/features/counter/intake/intakeHref'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
 export type TakeStep = IntakeStep | 'fee' | 'withdrawn'
 
@@ -15,14 +15,15 @@ export function isDraftStep(step: string | undefined): step is DraftStep {
 type PayTiming = ApplicationTypeBody['payTiming']
 
 export interface StepInput {
-  state: CoreState
+  state: string
+  stateCategory: StateCategory
   payTiming: PayTiming
   dueCents: number
   requested: string | undefined
 }
 
 export function currentTakeStep(input: StepInput): TakeStep {
-  if (input.state === 'withdrawn') return 'withdrawn'
+  if (input.stateCategory === 'closed_other') return 'withdrawn'
   if (input.state === 'draft') {
     return isDraftStep(input.requested) ? input.requested : 'form'
   }

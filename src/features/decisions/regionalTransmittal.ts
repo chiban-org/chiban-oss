@@ -5,6 +5,7 @@ import { transactionResult } from '@/db/transactionResult'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { getRegionalContacts } from '@/features/boards/regionalContacts'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import { markClockMet } from '@/features/clocks/startClocks'
 import { satisfactionOf } from '@/features/determinations/answers'
@@ -32,7 +33,7 @@ export async function syncTransmittalClock(tx: Tx, setId: string, signal: AbortS
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, set.applicationId),
+        clocksOfApplication(set.applicationId),
         clockRuleIs(packRoles().rules.regionalImpactTransmittal),
       ),
     )
@@ -87,7 +88,7 @@ export async function recordRegionalTransmittal(
         .from(clocks)
         .where(
           and(
-            eq(clocks.applicationId, decision.applicationId),
+            clocksOfApplication(decision.applicationId),
             clockRuleIs(packRoles().rules.regionalImpactTransmittal),
           ),
         )

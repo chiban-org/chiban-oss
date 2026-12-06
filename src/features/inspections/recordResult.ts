@@ -2,8 +2,6 @@ import { eq } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
 import { inspectionItemResults, inspections } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
-import { isSuspended } from '@/features/appeals/suspension'
-import type { CoreState } from '@/features/applications/states'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { mayActOnInspection } from '@/features/authz/classificationScope'
@@ -14,6 +12,7 @@ import { bookingFor } from '@/features/inspections/booking'
 import type { ChecklistBody } from '@/features/inspections/checklistSchema'
 import { applyPassedFinal } from '@/features/inspections/closeOnFinal'
 import { lockInspectionAfterApplication } from '@/features/inspections/lockInspection'
+import { permitIsSuspended } from '@/features/inspections/permitSuspension'
 import { inspectionTypeLabel } from '@/features/inspections/siteInfo'
 import { recordsInspection } from '@/features/inspections/visibility'
 import { INSPECTION_PARTY_ROLES, queueForParties } from '@/features/notifications/queue'
@@ -52,7 +51,7 @@ export type RecordResultError =
   | { gateBlocked: GateResult[] }
 
 export interface RecordResultOutcome {
-  applicationState: CoreState
+  applicationState: string
   closed: boolean
 }
 
@@ -99,7 +98,7 @@ async function storeItems(
 interface Prepared {
   locked: typeof inspections.$inferSelect
   checklist: ChecklistBody
-  appState: CoreState
+  appState: string
 }
 
 async function prepare(
@@ -111,11 +110,12 @@ async function prepare(
 ): Promise<Result<Prepared, RecordResultError>> {
   const found = await lockInspectionAfterApplication(tx, input.inspectionId)
   if (found === null) return err('not_found')
-  const { inspection: locked, appState } = found
+  const { inspection: locked, app } = found
+  if (app === null) return err('not_found')
   if (locked.rowVersion !== input.expectedRowVersion) return err('stale_version')
   if (locked.status !== 'scheduled') return err('not_scheduled')
   if (!recordsInspection(actor, locked.inspectorUserId)) return err('not_assigned')
-  if (appState === 'suspended' || (await isSuspended(tx, locked.applicationId, signal))) {
+  if (await permitIsSuspended(tx, locked.applicationId, app.stateCategory, signal)) {
     return err('permit_suspended')
   }
   if (locked.scheduledDate === null || today < locked.scheduledDate) return err('not_scheduled')
@@ -126,7 +126,7 @@ async function prepare(
   if (itemsConflict(input, checklist)) return err('result_conflicts_items')
   const notes = input.notes?.trim() ?? ''
   if (input.result === 'failed' && notes.length < MIN_FAIL_NOTES) return err('notes_required')
-  return ok({ locked, checklist, appState: appState ?? 'issued' })
+  return ok({ locked, checklist, appState: app.state })
 }
 
 async function recordInTransaction(

@@ -1,4 +1,3 @@
-import type { CoreState } from '@/features/applications/states'
 import type { ScenarioRunOutCase } from '@/features/packs/schema'
 import { NOT_APPLICABLE, perPack } from '@/test/packSuite/perPack'
 import type { CivilDate } from '@/types/civilDate'
@@ -7,7 +6,7 @@ const date = (iso: string): CivilDate => iso as CivilDate
 
 export interface OperationOfLawCase {
   readonly label: string
-  readonly state: CoreState
+  readonly state: string
   readonly noticeMailedOn: CivilDate | null
 }
 

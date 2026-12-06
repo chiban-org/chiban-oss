@@ -55,7 +55,7 @@ export async function certificationPins(
     const started = await startCase(db, world, base)
     let last = base.startOn
     for (const request of each.requests) {
-      atSuiteTime(request.requestedOn)
+      atSuiteTime(request.decidedOn ?? request.requestedOn)
       const recorded = await recordSelectmenCertification(
         db,
         world.staff,

@@ -6,6 +6,7 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
 import { computeRuleDue } from '@/features/clocks/ruleEngine'
 import { markClockMet, resolveClockLength, startClocksFor } from '@/features/clocks/startClocks'
@@ -46,7 +47,7 @@ async function filingDue(
   const [clock] = await tx
     .select({ currentDue: clocks.currentDue })
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, filingKey)))
+    .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, filingKey)))
     .orderBy(desc(clocks.createdAt))
     .limit(1)
   if (clock !== undefined) return clock.currentDue as CivilDate

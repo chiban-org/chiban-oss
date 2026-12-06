@@ -5,7 +5,6 @@ import { appealNodes, appeals, applications, clocks, holdPermitActions } from '@
 import { recordAppeal, resolveAppeal } from '@/features/appeals/appeals'
 import { addAppealNode } from '@/features/appeals/graph'
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
-import { transitionApplication } from '@/features/applications/transition'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import {
   releaseDevelopmentHold,
@@ -31,6 +30,7 @@ import {
   setupHoldWorld,
 } from '@/test/holdFixtures'
 import { useLateClock } from '@/test/lateClock'
+import { moveByTarget } from '@/test/moveByTarget'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -219,7 +219,7 @@ describe('closing a permit suspended by a hold', () => {
       .from(applications)
       .where(eq(applications.id, permitId))
     const closed = await handle.db.transaction((tx) =>
-      transitionApplication(
+      moveByTarget(
         tx,
         world.permit.staff,
         { applicationId: permitId, to: 'closed', expectedRowVersion: row?.rowVersion ?? 0 },

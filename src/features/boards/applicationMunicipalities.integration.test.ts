@@ -9,6 +9,7 @@ import {
   submitBoardApplication,
 } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 
 const signal = new AbortController().signal
 let handle: TestDb
@@ -87,7 +88,7 @@ describe('setApplicationMunicipalities', () => {
     ).toEqual({ ok: false, error: 'forbidden' })
     await handle.db
       .update(applications)
-      .set({ state: 'closed' })
+      .set({ state: 'closed', stateCategory: categoryOfStateKey('closed') })
       .where(eq(applications.id, applicationId))
     expect(
       await setApplicationMunicipalities(

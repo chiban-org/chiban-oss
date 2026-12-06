@@ -6,6 +6,7 @@ import { loadGraphNodeRows } from '@/features/appeals/graphNodeRows'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
 import { boardMeetingCalendar } from '@/features/boards/calendar'
 import { loadBoardPanel } from '@/features/boards/panelData'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { toGraphNodes } from '@/features/decisions/decisionView'
 import { loadPack } from '@/features/packs/loadPack'
@@ -46,7 +47,7 @@ export interface StartedCase {
 }
 
 async function ruleKeysOf(db: Db, applicationId: string): Promise<string[]> {
-  const rows = await db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  const rows = await db.select().from(clocks).where(clocksOfApplication(applicationId))
   return rows.map((clock) => clock.ruleKey)
 }
 

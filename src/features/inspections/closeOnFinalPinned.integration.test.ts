@@ -42,7 +42,12 @@ beforeAll(async () => {
     prefix: 'FC',
     classification: 'xx.building_permit',
     bindings: ['xx.bp.decision', XX_BP_VALIDITY_KEY, XX_BP_COMPLETENESS_KEY],
-    workflow: { ...body.workflow, allowsDirectIssue: false, closesOn: 'final_inspection_passed' },
+    workflow: {
+      ...body.workflow,
+      switches: {},
+      allowsDirectIssue: false,
+      closesOn: 'final_inspection_passed',
+    },
   })
 })
 

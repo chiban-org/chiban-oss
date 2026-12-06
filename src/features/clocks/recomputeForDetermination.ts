@@ -3,7 +3,7 @@ import type { Tx } from '@/db/client'
 import { clockAdjustments, clocks } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import type { AnyActor } from '@/features/audit/actorRef'
-import { clockApplicationId } from '@/features/clocks/clockOwner'
+import { clockApplicationId, clocksOfApplication } from '@/features/clocks/clockOwner'
 import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
 import { replacementStart } from '@/features/clocks/replacementStart'
 import { createClock } from '@/features/clocks/startClocks'
@@ -81,9 +81,7 @@ export async function recomputeDeterminationClocks(
   const open = await tx
     .select()
     .from(clocks)
-    .where(
-      and(eq(clocks.applicationId, applicationId), inArray(clocks.status, ['running', 'overdue'])),
-    )
+    .where(and(clocksOfApplication(applicationId), inArray(clocks.status, ['running', 'overdue'])))
     .for('update')
   for (const clock of open.filter((c) => namesDetermination(c, recorded.determinationKey))) {
     const moved = await recomputeClockLength(tx, clock, DETERMINATION_RECORDED, signal)

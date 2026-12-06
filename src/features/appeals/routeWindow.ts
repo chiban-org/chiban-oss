@@ -11,6 +11,7 @@ import { classificationForRoutes, routesServing } from '@/features/appeals/route
 import { significanceForRoutes } from '@/features/appeals/routeSignificance'
 import { originalDecision, windowAnchor } from '@/features/appeals/windowAnchor'
 import { WAITING_START_EVENTS } from '@/features/appeals/windowStart'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { hasWindowLength, resolvedLength } from '@/features/clocks/resolvedLength'
 import { computeRuleDue } from '@/features/clocks/ruleEngine'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
@@ -233,7 +234,7 @@ async function startedClockDue(
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         eq(clocks.ruleKey, ruleKey),
         started,
         ne(clocks.status, 'superseded'),

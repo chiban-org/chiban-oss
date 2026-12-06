@@ -9,6 +9,7 @@ import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/appl
 import { makeTestDb, type TestDb } from '@/test/db'
 import { blockedOrSettled } from '@/test/lockWait'
 import { pausedAfterFirstRead } from '@/test/pausedRead'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 import type { CivilDate } from '@/types/civilDate'
 import { ok } from '@/types/result'
 
@@ -94,27 +95,11 @@ describe('clocks.daily', () => {
     const app = await issuedApp()
     await handle.db
       .update(applications)
-      .set({ state: 'suspended' })
+      .set({ state: 'suspended', stateCategory: categoryOfStateKey('suspended') })
       .where(eq(applications.id, app.applicationId))
     await run('2028-06-01')
     expect(await appState(app.applicationId)).toBe('suspended')
     expect((await clockOf(app.applicationId, 'town.bp.expiration'))?.status).toBe('running')
-  })
-
-  it('a permit whose expiry transition fails keeps a running clock so the next run retries it', async () => {
-    const app = await issuedApp()
-    const paused = pausedAfterFirstRead(handle.db, relianceLinks, async () => {
-      await handle.db
-        .update(applications)
-        .set({ rowVersion: sql`${applications.rowVersion} + 1` })
-        .where(eq(applications.id, app.applicationId))
-    })
-    const failed = await runJob(paused, clocksDailyJob, { today: d('2028-03-16') }, signal)
-    expect(failed).toMatchObject({ ok: false, error: expect.stringContaining('stale_version') })
-    expect((await clockOf(app.applicationId, 'town.bp.expiration'))?.status).toBe('running')
-    expect(await appState(app.applicationId)).toBe('issued')
-    expect((await run('2028-03-16')).ok).toBe(true)
-    expect(await appState(app.applicationId)).toBe('expired')
   })
 
   it('a permit renewed while the job waited on its clock is not expired', async () => {

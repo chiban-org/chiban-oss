@@ -1,10 +1,10 @@
 import type { Role } from '@/constants/roles'
 import type { EnforcementStatus, InspectionStatus } from '@/db/schema'
-import type { CoreState } from '@/features/applications/states'
 import { boardBehaviour, isPackBoardKind } from '@/features/boards/boardFunctions'
 import { VALIDITY_LABELS, type VarianceValidity } from '@/features/decisions/recordingRequired'
 import type { Status } from '@/features/design/tokens'
 import type { DecisionOutcome } from '@/features/packs/schema'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { rehearingWords } from '@/features/packs/vocabulary'
 
 export const OPEN_GROUPS = [
@@ -29,12 +29,14 @@ export function isInForce(group: OpenGroup): boolean {
 }
 
 export interface ApplicationStanding {
-  state: CoreState
+  state: string
+  stateCategory: StateCategory
+  suspended: boolean
   board: boolean
   approved: boolean
 }
 
-const IN_REVIEW: readonly CoreState[] = ['submitted', 'under_review']
+const IN_REVIEW: readonly StateCategory[] = ['intake', 'open']
 
 function decidedGroup(board: boolean, approved: boolean): OpenGroup {
   if (!board) return 'permit_to_issue'
@@ -43,14 +45,18 @@ function decidedGroup(board: boolean, approved: boolean): OpenGroup {
 
 export function applicationOpenGroup({
   state,
+  stateCategory,
+  suspended,
   board,
   approved,
 }: ApplicationStanding): OpenGroup | null {
   if (state === 'draft') return 'draft'
-  if (IN_REVIEW.includes(state)) return board ? 'board_review' : 'permit_review'
-  if (state === 'decided') return decidedGroup(board, approved)
-  if (state === 'issued') return board ? 'board_in_force' : 'permit_in_force'
-  if (state === 'suspended') return 'permit_suspended'
+  if (IN_REVIEW.includes(stateCategory)) return board ? 'board_review' : 'permit_review'
+  if (stateCategory === 'decided') return decidedGroup(board, approved)
+  if (stateCategory === 'active') {
+    if (suspended) return 'permit_suspended'
+    return board ? 'board_in_force' : 'permit_in_force'
+  }
   return null
 }
 

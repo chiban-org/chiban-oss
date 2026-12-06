@@ -107,7 +107,10 @@ export async function expireLapsedPermits(
       pinned: applications.lifecycleKey,
     })
     .from(clocks)
-    .innerJoin(applications, eq(applications.id, clocks.applicationId))
+    .innerJoin(
+      applications,
+      and(eq(clocks.caseKind, 'application'), eq(applications.id, clocks.caseId)),
+    )
     .where(and(eq(clocks.status, 'running'), lt(clocks.currentDue, today)))
   const failures: string[] = []
   for (const { clock, state, rowVersion, pinned } of past) {

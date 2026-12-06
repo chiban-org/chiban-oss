@@ -50,7 +50,7 @@ export const RECORD_FILTER_PARAMS = ['kind', 'state'] as const
 
 const STATES = ['open', 'closed'] as const
 type RecordState = (typeof STATES)[number]
-const STATE_LABELS = new Map<RecordState, string>([
+const RECORD_STATE_LABELS = new Map<RecordState, string>([
   ['open', 'Open'],
   ['closed', 'Closed'],
 ])
@@ -139,7 +139,7 @@ export function arrangeRecordTable(
       param: 'state',
       label: 'Open or closed',
       single: true,
-      options: labeledOptions(STATE_LABELS, counts.get('state')),
+      options: labeledOptions(RECORD_STATE_LABELS, counts.get('state')),
     },
   ]).map((group) => ({
     ...group,

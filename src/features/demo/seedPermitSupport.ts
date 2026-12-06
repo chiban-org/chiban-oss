@@ -7,7 +7,6 @@ import {
   recordIssuedDecisionTx,
   recordStaffDecisionTx,
 } from '@/features/applications/staffDecision'
-import type { CoreState } from '@/features/applications/states'
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
 import { type Actor, loadActor } from '@/features/auth/actor'
 import { recordCodeEdition } from '@/features/building/codeEdition'
@@ -18,6 +17,7 @@ import { DEMO_DOMAIN } from '@/features/demo/domain'
 import { recordSeedDecision } from '@/features/demo/seedDecision'
 import { fileDemoDocuments } from '@/features/demo/seedDocuments'
 import { checkDemoLicense } from '@/features/demo/seedLicense'
+import type { SeedTarget } from '@/features/demo/seedTarget'
 import { feeBalance } from '@/features/ledger/feeBalance'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { requireTargetMove } from '@/features/lifecycle/kinds/targetPurpose'
@@ -85,7 +85,7 @@ export class Scenario {
     readonly store: ObjectStore = getObjectStore(),
   ) {}
 
-  async step(to: CoreState, on: string, actor: Actor = this.cast.staff): Promise<void> {
+  async step(to: SeedTarget, on: string, actor: Actor = this.cast.staff): Promise<void> {
     if (to === 'issued') {
       await this.payFeesInCash(on)
       await checkDemoLicense(

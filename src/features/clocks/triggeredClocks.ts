@@ -2,6 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
 import {
   hearingDependentRulesForEvent,
@@ -59,7 +60,7 @@ export async function supersedeHearingDependentClocks(
     .set({ status: 'superseded', supersededReason: 'decided_without_hearing' })
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         inArray(clocks.status, ['running', 'overdue']),
         inArray(clocks.ruleKey, keys),
       ),

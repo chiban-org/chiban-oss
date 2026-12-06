@@ -1,4 +1,3 @@
-import type { CoreState } from '@/features/applications/states'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
 export const CORE_TO_CATEGORY_ENTRY: Readonly<
@@ -11,7 +10,7 @@ export const CORE_TO_CATEGORY_ENTRY: Readonly<
   closed: 'closed_approved',
 }
 
-export function entryCategoryOf(to: CoreState): StateCategory | null {
+export function entryCategoryOf(to: string): StateCategory | null {
   return Object.hasOwn(CORE_TO_CATEGORY_ENTRY, to)
     ? CORE_TO_CATEGORY_ENTRY[to as keyof typeof CORE_TO_CATEGORY_ENTRY]
     : null

@@ -1,4 +1,5 @@
 import type { DbOrTx } from '@/db/client'
+import { isIssuedApplication } from '@/features/lifecycle/applicationStanding'
 import { isBuildingPermit } from '@/features/packs/roles'
 import { documentFrame } from '@/features/pdf/documentFrame'
 import { loadPermitData, mergeContextOf, type PermitData } from '@/features/permits/permitData'
@@ -52,13 +53,17 @@ export async function permitDocumentInput(
   }
 }
 
+async function isIssuedPermit(db: DbOrTx, data: PermitData): Promise<boolean> {
+  return await isIssuedApplication(db, data.application.id, data.application.stateCategory)
+}
+
 export async function buildPermitPdf(
   db: DbOrTx,
   applicationId: string,
   signal: AbortSignal,
 ): Promise<Result<Uint8Array, 'not_issued'>> {
   const data = await loadPermitData(db, applicationId, signal)
-  if (data?.application.state !== 'issued') return err('not_issued')
+  if (data === null || !(await isIssuedPermit(db, data))) return err('not_issued')
   return ok(await renderPermit(db, data, signal))
 }
 
@@ -77,7 +82,7 @@ export async function buildPlacardPdf(
   signal: AbortSignal,
 ): Promise<Result<Uint8Array, 'not_issued'>> {
   const data = await loadPermitData(db, applicationId, signal)
-  if (data?.application.state !== 'issued') return err('not_issued')
+  if (data === null || !(await isIssuedPermit(db, data))) return err('not_issued')
   const input = await permitDocumentInput(db, data, signal)
   const template = await townTemplate(db, 'placard', data.application.pins.templates, signal)
   return ok(

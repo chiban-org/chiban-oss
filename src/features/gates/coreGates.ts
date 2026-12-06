@@ -9,6 +9,7 @@ import {
   reviewAssignments,
 } from '@/db/schema'
 import { boardOfApplication } from '@/features/boards/boardOf'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { type GateOutcome, registerGate } from '@/features/gates/registry'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 
@@ -83,9 +84,7 @@ async function openDeadlineOutcome(tx: Tx, applicationId: string): Promise<GateO
   const open = await tx
     .select({ ruleKey: clocks.ruleKey, ruleVersion: clocks.ruleVersion })
     .from(clocks)
-    .where(
-      and(eq(clocks.applicationId, applicationId), inArray(clocks.status, ['running', 'overdue'])),
-    )
+    .where(and(clocksOfApplication(applicationId), inArray(clocks.status, ['running', 'overdue'])))
   const pack = loadPack()
   const labels = open.flatMap((c) => {
     const rule = ruleByKey(pack, c.ruleKey, c.ruleVersion)

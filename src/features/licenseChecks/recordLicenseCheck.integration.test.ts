@@ -6,6 +6,7 @@ import { applyCondition } from '@/features/conditions/applicationConditions'
 import { evaluateGates } from '@/features/gates/evaluateGates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { setupTradeWorld, submittedTrade, type TradeFixture } from '@/test/ledgerFixtures'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 import type { CivilDate } from '@/types/civilDate'
 import { LICENSE_GATE_KEY } from './licenseRules'
 import { type RecordLicenseCheckInput, recordLicenseCheck } from './recordLicenseCheck'
@@ -165,7 +166,7 @@ describe('who may record a license check', () => {
   it('refuses a closed application', async () => {
     await handle.db
       .update(applications)
-      .set({ state: 'withdrawn' })
+      .set({ state: 'withdrawn', stateCategory: categoryOfStateKey('withdrawn') })
       .where(eq(applications.id, trade.applicationId))
     const recorded = await recordLicenseCheck(handle.db, trade.world.staff, input(), signal)
     expect(recorded).toEqual({ ok: false, error: 'application_closed' })

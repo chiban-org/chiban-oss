@@ -7,9 +7,11 @@ import type { Actor } from '@/features/auth/actor'
 import { mayActOnApplication } from '@/features/authz/classificationScope'
 import { recordAdjustment } from '@/features/clocks/adjustClock'
 import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { resolveClockLength } from '@/features/clocks/startClocks'
 import { assessFees } from '@/features/fees/assess'
 import { feeBalance } from '@/features/ledger/feeBalance'
+import { isIssuedApplication } from '@/features/lifecycle/applicationStanding'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { addMonthsClamped, type CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -44,13 +46,15 @@ export async function renewPermit(
       .where(eq(applications.id, input.applicationId))
       .for('update')
     const app = await loadApplicationContext(tx, input.applicationId, signal)
-    if (app?.state !== 'issued') return err('not_issued')
+    if (app === null || !(await isIssuedApplication(tx, app.id, app.stateCategory))) {
+      return err('not_issued')
+    }
     const [clock] = await tx
       .select()
       .from(clocks)
       .where(
         and(
-          eq(clocks.applicationId, input.applicationId),
+          clocksOfApplication(input.applicationId),
           eq(clocks.ruleKey, EXPIRATION_RULE_KEY),
           eq(clocks.status, 'running'),
         ),

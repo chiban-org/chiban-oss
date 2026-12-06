@@ -1,6 +1,5 @@
 import type { Tx } from '@/db/client'
 import { loadApplicationContext } from '@/features/applications/context'
-import type { CoreState } from '@/features/applications/states'
 import { setSubstep } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import type { GateResult } from '@/features/gates/evaluateGates'
@@ -20,7 +19,7 @@ export async function applyPassedFinal(
   today: CivilDate,
   signal: AbortSignal,
   now: Date = new Date(),
-): Promise<Result<{ applicationState: CoreState; closed: boolean }, CloseOnFinalError>> {
+): Promise<Result<{ applicationState: string; closed: boolean }, CloseOnFinalError>> {
   const app = await loadApplicationContext(tx, applicationId, signal)
   if (app === null) return err('forbidden')
   if (app.typeBody.workflow.closesOn === 'certificate_of_occupancy') {

@@ -21,7 +21,12 @@ const directBody = appTypeBody({
   key: 'BD',
   label: 'Building permit at the counter',
   prefix: 'BD',
-  workflow: { allowsDirectIssue: true, substeps: [], closesOn: 'certificate_of_occupancy' },
+  workflow: {
+    allowsDirectIssue: true,
+    switches: { 'nh.direct_issue': true },
+    substeps: [],
+    closesOn: 'certificate_of_occupancy',
+  },
 })
 
 function quickInput(): QuickIssueInput {

@@ -4,6 +4,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import { applications, clocks, documents } from '@/db/schema'
 import { recordDecisionNotice } from '@/features/applications/decisionNotice'
 import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { requireTargetMove } from '@/features/lifecycle/kinds/targetPurpose'
@@ -74,7 +75,7 @@ export async function clockedApp(
 }
 
 export async function clockOf(applicationId: string) {
-  const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  const rows = await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
   return rows.find((c) => c.ruleKey === RULE)
 }
 

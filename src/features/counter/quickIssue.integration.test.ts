@@ -21,6 +21,7 @@ import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { setupTradeWorld } from '@/test/ledgerFixtures'
 import { setupPayments } from '@/test/paymentFixtures'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 
 const signal = new AbortController().signal
 const NOW = new Date('2027-03-02T17:00:00Z')
@@ -422,7 +423,9 @@ describe('quickIssue card', () => {
   it('a retry for an application that is not a submitted one on that parcel is refused', async () => {
     const started = await startCard()
     await decline(started)
-    await handle.db.update(applications).set({ state: 'withdrawn' })
+    await handle.db
+      .update(applications)
+      .set({ state: 'withdrawn', stateCategory: categoryOfStateKey('withdrawn') })
     const retry = await quickIssue(
       handle.db,
       world.staff,

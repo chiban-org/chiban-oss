@@ -5,12 +5,16 @@ import { transactionResult } from '@/db/transactionResult'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { emitFinalActionTaken } from '@/features/applications/finalAction'
 import { recordFiredOutcome } from '@/features/applications/firedOutcomes'
-import type { CoreState } from '@/features/applications/states'
-import { setSubstep, transitionApplication } from '@/features/applications/transition'
+import {
+  setSubstep,
+  type TransitionInput,
+  transitionApplication,
+} from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { recordPinnedCertification } from '@/features/boards/pinnedCertification'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { clockOperationOfLawEffects } from '@/features/clocks/operationOfLawRule'
 import type { GateResult } from '@/features/gates/evaluateGates'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -32,7 +36,7 @@ async function certify(
   actor: Actor,
   app: ApplicationContext,
   decidedOn: CivilDate,
-  resultState: CoreState,
+  resultState: TransitionInput['to'],
   signal: AbortSignal,
 ): Promise<Result<void, CertificationError>> {
   const moved = await transitionApplication(
@@ -136,7 +140,7 @@ export async function recordSelectmenCertification(
       await recordCertificationRow(tx, actor, input, decidedOn, signal)
       return ok(undefined)
     }
-    if (app.state !== 'under_review') return err('not_under_review')
+    if (app.stateCategory !== 'open') return err('not_under_review')
     const overdueClocks = await tx
       .select({
         ruleKey: clocks.ruleKey,
@@ -146,7 +150,7 @@ export async function recordSelectmenCertification(
       .from(clocks)
       .where(
         and(
-          eq(clocks.applicationId, app.id),
+          clocksOfApplication(app.id),
           inArray(clocks.status, ['running', 'overdue']),
           lt(clocks.currentDue, input.requestedOn),
         ),

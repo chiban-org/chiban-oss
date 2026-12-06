@@ -98,6 +98,7 @@ export async function tryIssue(db: Db, trade: TradeFixture) {
         effectiveOn: '2027-03-10' as CivilDate,
       },
       signal,
+      new Date('2027-03-10T15:00:00Z'),
     ),
   )
 }

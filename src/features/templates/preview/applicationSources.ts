@@ -17,7 +17,7 @@ async function applicationSamples({ db, signal }: PreviewScope, issuedOnly: bool
   const rows = await db
     .select({ id: applications.id, number: applications.number, state: applications.state })
     .from(applications)
-    .where(issuedOnly ? eq(applications.state, 'issued') : isNotNull(applications.number))
+    .where(issuedOnly ? eq(applications.stateCategory, 'active') : isNotNull(applications.number))
     .orderBy(desc(applications.seq))
     .limit(SAMPLE_LIMIT)
   return rows.map((r) => ({ id: r.id, label: `${r.number} (${r.state.replaceAll('_', ' ')})` }))

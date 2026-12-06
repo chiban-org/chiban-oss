@@ -4,6 +4,7 @@ import { asc, eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { clocks, type DecisionCondition, feeAssessments } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { followUpRuleKeys } from '@/features/clocks/followUpKeys'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
@@ -224,7 +225,7 @@ export async function followUpClocks(applicationId: string) {
   const rows = await db
     .select()
     .from(clocks)
-    .where(eq(clocks.applicationId, applicationId))
+    .where(clocksOfApplication(applicationId))
     .orderBy(asc(clocks.createdAt), asc(clocks.ruleKey))
   return rows.filter((c) => keys.has(c.ruleKey))
 }

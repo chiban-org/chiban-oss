@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { applications, clocks, configVersions } from '@/db/schema'
 import { noticeCostSummary } from '@/features/abutters/noticeCosts'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { assessFees } from '@/features/fees/assess'
 import type { FeeScheduleBody } from '@/features/fees/feeSchema'
 import { loadCasePanel } from '@/features/lifecycle/panel/casePanelView'
@@ -136,10 +137,7 @@ export function describeNoticeCostEnding(id: string, h: ActionHarness, end: EndA
           .select({ ruleKey: clocks.ruleKey })
           .from(clocks)
           .where(
-            and(
-              eq(clocks.applicationId, applicationId),
-              inArray(clocks.status, ['running', 'overdue']),
-            ),
+            and(clocksOfApplication(applicationId), inArray(clocks.status, ['running', 'overdue'])),
           )
         expect(open).toEqual([])
       },

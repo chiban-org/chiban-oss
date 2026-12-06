@@ -12,6 +12,7 @@ import {
   setupFollowUpWorld,
 } from '@/test/followUpFixtures'
 import { paidRezoning, publishClerkFees } from '@/test/followUpRefundFixtures'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -52,7 +53,7 @@ describe('follow-ups when an approval closes', () => {
     await finalAction(id, 'approved_with_conditions', d('2027-05-03'))
     await handle.db
       .update(applications)
-      .set({ state: 'issued', issuedOn: '2027-05-04' })
+      .set({ state: 'issued', stateCategory: categoryOfStateKey('issued'), issuedOn: '2027-05-04' })
       .where(eq(applications.id, id))
     await moveTo(id, 'closed', { closureReason: 'revoked_on_appeal' })
     expect(await restrictionFeeRefundDue(handle.db, id, signal)).toBeNull()

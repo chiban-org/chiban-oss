@@ -9,13 +9,14 @@ import {
   findReinspectionTarget,
 } from '@/features/inspections/lookup'
 import { describePhoneHours } from '@/features/inspections/phoneHours'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { StaffContext } from '@/server/requireStaff'
 import { requestInspectionAction } from './actions'
 
 const NOTHING_TO_REQUEST =
   'Every inspection on this permit is already requested, scheduled, or passed.'
 
-type Target = { id: string; number: string; state: string }
+type Target = { id: string; number: string; stateCategory: StateCategory }
 type Offered = { checklistVersionId: string; label: string }
 
 export interface TakeRequestData {

@@ -9,6 +9,7 @@ import { lockApplication } from '@/features/applications/lockApplication'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { markClockMet } from '@/features/clocks/startClocks'
 import { type DeriveError, deriveNoticeItems } from '@/features/notices/deriveItems'
 import { type NoticeStatus, noticeStatus } from '@/features/notices/noticeStatus'
@@ -145,7 +146,7 @@ export async function syncReceiptClocks(tx: Tx, setId: string, signal: AbortSign
       .from(clocks)
       .where(
         and(
-          eq(clocks.applicationId, set.applicationId),
+          clocksOfApplication(set.applicationId),
           eq(clocks.ruleKey, leadKey),
           ne(clocks.status, 'superseded'),
         ),

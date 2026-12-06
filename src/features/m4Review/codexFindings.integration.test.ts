@@ -10,7 +10,6 @@ import {
   userRoles,
 } from '@/db/schema'
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
-import { transitionApplication } from '@/features/applications/transition'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
 import { defaultSort } from '@/features/dataTable/sort'
 import { setAudiences } from '@/features/documents/publish'
@@ -35,6 +34,7 @@ import { appTypeBody, FORM_BODY, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { pdfBytes, uploadAs } from '@/test/documentFixtures'
 import { lineAllocation, setupTradeWorld, submittedTrade } from '@/test/ledgerFixtures'
+import { moveByTarget } from '@/test/moveByTarget'
 import { makeTestStore } from '@/test/objectStore'
 import { staffActor } from '@/test/parcels'
 import { pdfPages } from '@/test/pdfText'
@@ -224,7 +224,7 @@ describe('findings 3 to 8', () => {
       pdfBytes('second app'),
     )
     await handle.db.transaction((tx) =>
-      transitionApplication(
+      moveByTarget(
         tx,
         world.applicant,
         {
@@ -239,7 +239,7 @@ describe('findings 3 to 8', () => {
     const [event] = await handle.db.select().from(recordEvents)
     expect(event?.applicationId).toBe(withdrawn.applicationId)
     await handle.db.transaction((tx) =>
-      transitionApplication(
+      moveByTarget(
         tx,
         world.applicant,
         {

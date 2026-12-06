@@ -24,6 +24,7 @@ import {
 } from '@/features/clocks/startClocks'
 import { effectiveBindings } from '@/features/config/bindings'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { isFiledIntake } from '@/features/lifecycle/applicationStanding'
 import {
   type ApplicationMoveError,
   moveApplication,
@@ -183,7 +184,7 @@ export async function recordCompletenessVote(
     if (!seated.ok) return seated
     if (boardAcceptanceStep(app) === 'staff') return err('acceptance_by_staff')
     const boardKind = seated.value
-    if (app.state !== 'submitted') return err('not_submitted')
+    if (!isFiledIntake(app)) return err('not_submitted')
     const checked = await checkVoteMeeting(
       tx,
       app.id,

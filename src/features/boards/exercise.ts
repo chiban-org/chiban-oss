@@ -10,10 +10,12 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { recordAdjustment } from '@/features/clocks/adjustClock'
 import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { relianceFloorDue } from '@/features/clocks/relianceFloor'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { effectiveBindings } from '@/features/config/bindings'
+import { isIssuedApplication } from '@/features/lifecycle/applicationStanding'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
@@ -33,7 +35,7 @@ export async function runningExerciseClock(tx: Tx, applicationId: string) {
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         clockRuleIs(packRoles().rules.appealsExercise),
         eq(clocks.status, 'running'),
       ),
@@ -61,7 +63,10 @@ export async function recordFinalApproval(
   if (compareCivil(input.finalOn, asOf) > 0) return err('future_date')
   await lockApplication(tx, input.applicationId)
   const app = await loadApplicationContext(tx, input.applicationId, signal)
-  if (app === null || (app.state !== 'decided' && app.state !== 'issued')) return err('not_decided')
+  if (app === null) return err('not_decided')
+  const decided =
+    app.stateCategory === 'decided' || (await isIssuedApplication(tx, app.id, app.stateCategory))
+  if (!decided) return err('not_decided')
   const exerciseKey = packRoles().rules.appealsExercise
   if (exerciseKey === null || !effectiveBindings(app.typeBody, loadPack()).includes(exerciseKey)) {
     return err('not_bound')

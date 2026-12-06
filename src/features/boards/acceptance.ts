@@ -19,9 +19,11 @@ import {
 } from '@/features/boards/filingLead'
 import { getMeeting } from '@/features/boards/meetings'
 import { boardForKind } from '@/features/boards/townBoards'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
 import { createClock, markClockMet, startClocksFor } from '@/features/clocks/startClocks'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { isFiledIntake } from '@/features/lifecycle/applicationStanding'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import type { BoardKind } from '@/features/packs/schema'
@@ -56,7 +58,7 @@ async function replaceFilingClock(
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, input.applicationId),
+        clocksOfApplication(input.applicationId),
         eq(clocks.ruleKey, rule.key),
         inArray(clocks.status, ['running', 'overdue', 'met']),
       ),
@@ -100,7 +102,7 @@ export async function setAcceptanceMeetingTx(
   const boardKind = boardOfApplication(app)
   if (boardKind === null) return err('wrong_board')
   if ((await boardForKind(tx, boardKind, signal)) === null) return err({ noBoard: boardKind })
-  if (app.state !== 'submitted' || app.receivedDate === null) return err('not_submitted')
+  if (!isFiledIntake(app) || app.receivedDate === null) return err('not_submitted')
   const meeting = await getMeeting(tx, input.meetingId, signal)
   if (meeting === null) return err('not_found')
   if (meeting.boardKind !== boardKind) return err('wrong_board')

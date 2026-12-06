@@ -2,6 +2,7 @@ import { and, desc, eq, inArray } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import { type boardDecisions, clocks, decisionRecordings } from '@/db/schema'
 import type { ApplicationContext } from '@/features/applications/context'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { classificationOfApplication } from '@/features/decisions/hearingOptional'
 import { voidRuleKeys } from '@/features/decisions/recording'
 import { recordingIsRequired } from '@/features/decisions/recordingRequired'
@@ -27,7 +28,7 @@ async function voidClock(db: Db, applicationId: string, approvedOn: string | nul
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         inArray(clocks.ruleKey, keys),
         eq(clocks.startDate, approvedOn),
       ),

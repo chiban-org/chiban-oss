@@ -1,6 +1,7 @@
 import { and, desc, eq, ne } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { clocks, codeEditionRecords, regionalImpactNotices } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import { satisfactionOf } from '@/features/determinations/answers'
 import { regionalImpactDetermination } from '@/features/determinations/declared'
@@ -75,7 +76,7 @@ const regionalImpactCleared: GateEvaluator = async (tx, app, today) => {
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, app.id),
+        clocksOfApplication(app.id),
         clockRuleIs(packRoles().rules.regionalImpactComment),
         ne(clocks.status, 'superseded'),
       ),

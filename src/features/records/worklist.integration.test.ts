@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { recordEvents } from '@/db/schema'
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
-import { transitionApplication } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import { openCase } from '@/features/enforcement/cases'
 import { setDocumentSeries } from '@/features/records/assignments'
@@ -14,6 +13,7 @@ import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/appl
 import { appTypeBody, FORM_BODY, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { pdfBytes, uploadAs } from '@/test/documentFixtures'
+import { moveByTarget } from '@/test/moveByTarget'
 import { makeTestStore } from '@/test/objectStore'
 import { staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
@@ -62,7 +62,7 @@ async function withdrawnSnapshot(onDate: string): Promise<string> {
   )
   if (!submitted.ok) throw new Error(`submit ${JSON.stringify(submitted.error)}`)
   const moved = await handle.db.transaction((tx) =>
-    transitionApplication(
+    moveByTarget(
       tx,
       world.applicant,
       {

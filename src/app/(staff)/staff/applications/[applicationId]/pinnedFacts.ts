@@ -41,6 +41,7 @@ export async function loadPinnedFacts(
   return {
     category: plan.status.category,
     stepTypes: new Set([
+      ...plan.lifecycle.transitions.map((t) => t.action.type),
       ...plan.next.map((t) => t.action.type),
       ...recorded.map((r) => r.stepType),
     ]),

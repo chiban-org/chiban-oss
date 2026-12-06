@@ -4,7 +4,6 @@ import type { Db } from '@/db/client'
 import { applications } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import { createApplication } from '@/features/applications/createApplication'
-import { CORE_STATE_CATEGORY, CORE_STATES } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { adoptStarter } from '@/features/config/adoptStarter'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
@@ -14,6 +13,7 @@ import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { createProject } from '@/features/projects/projects'
 import { appTypeBody, publishBuildingSupport, saveAndPublish } from '@/test/configFixtures'
 import { makeParcel, seedParcelWorld, staffActor } from '@/test/parcels'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 
 const signal = new AbortController().signal
 
@@ -78,9 +78,7 @@ async function categoryOf(
       ? null
       : pinnedLifecycle(loadPack(), row.key, row.version)
   if (pinned !== null) return { stateCategory: stateOf(pinned, state).category }
-  const core = CORE_STATES.find((s) => s === state)
-  if (core === undefined) throw new AppError(ErrorIds.DB_INVARIANT, `unknown state ${state}`)
-  return { stateCategory: CORE_STATE_CATEGORY[core] }
+  return { stateCategory: categoryOfStateKey(state) }
 }
 
 export async function makeApplication(

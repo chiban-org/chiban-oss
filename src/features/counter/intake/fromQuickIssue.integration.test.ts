@@ -2,7 +2,6 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications } from '@/db/schema'
 import { acceptWithoutDocument } from '@/features/applications/documentItems'
-import { transitionApplication } from '@/features/applications/transition'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
 import {
   blockedOnFilingDocuments,
@@ -13,6 +12,7 @@ import { type QuickIssueInput, quickIssue } from '@/features/counter/quickIssue'
 import { feeBalance } from '@/features/ledger/feeBalance'
 import { type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { moveByTarget } from '@/test/moveByTarget'
 
 const signal = new AbortController().signal
 const NOW = new Date('2027-03-02T17:00:00Z')
@@ -103,7 +103,7 @@ describe('a direct-issue rental whose septic approval is a filing item', () => {
     await payAll(applicationId)
     const before = await stateOf(applicationId)
     const issued = await handle.db.transaction((tx) =>
-      transitionApplication(
+      moveByTarget(
         tx,
         world.staff,
         { applicationId, to: 'issued', expectedRowVersion: before?.rowVersion ?? 0 },

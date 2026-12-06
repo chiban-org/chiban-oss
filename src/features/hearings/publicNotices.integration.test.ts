@@ -98,6 +98,7 @@ describe('public hearing notice listing', () => {
         applicationId: hearing.applicationId,
         expectedRowVersion: app?.rowVersion ?? 0,
         ending: 'withdraw',
+        now: new Date('2027-04-15T15:00:00Z'),
       },
       signal,
     )

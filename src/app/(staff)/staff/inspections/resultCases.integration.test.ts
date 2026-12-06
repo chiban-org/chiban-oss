@@ -91,6 +91,7 @@ describeActionCases(h, 'recordResultAction', {
     expect(result).toEqual({ ok: true, message: 'Result recorded.' })
     expect(written).toEqual([
       'audit_log',
+      'case_events',
       'inspection_item_results',
       'inspections',
       'notification_outbox',
@@ -163,6 +164,8 @@ describeActionCases(h, 'issueCertificateAction', {
       'application_number_counters',
       'applications',
       'audit_log',
+      'case_events',
+      'case_transitions',
       'certificates_of_occupancy',
       'document_versions',
       'documents',

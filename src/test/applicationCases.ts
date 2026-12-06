@@ -1,7 +1,6 @@
 import { eq } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import { applications } from '@/db/schema'
-import type { CoreState } from '@/features/applications/states'
 import {
   type ApplicationPatch,
   makeApplication,
@@ -18,7 +17,7 @@ export interface CaseApplication {
 export async function applicationIn(
   db: Db,
   world: PermitWorld,
-  state: CoreState,
+  state: string,
   patch: ApplicationPatch = {},
   typeKey = 'BP',
 ): Promise<CaseApplication> {

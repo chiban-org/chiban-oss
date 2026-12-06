@@ -2,10 +2,15 @@ import type { DbOrTx } from '@/db/client'
 import type { ApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { mayActOnApplication } from '@/features/authz/classificationScope'
+import { isIssuedApplication } from '@/features/lifecycle/applicationStanding'
 import { hasFullRecordAccess } from '@/features/projects/access'
 
-export function isCorrectablePermit(app: Pick<ApplicationContext, 'state' | 'closureReason'>) {
-  return app.state === 'issued' || (app.state === 'closed' && app.closureReason === 'issuance')
+export async function isCorrectablePermit(
+  db: DbOrTx,
+  app: Pick<ApplicationContext, 'id' | 'stateCategory' | 'closureReason'>,
+): Promise<boolean> {
+  if (app.stateCategory === 'closed_approved') return app.closureReason === 'issuance'
+  return await isIssuedApplication(db, app.id, app.stateCategory)
 }
 
 export async function mayCorrectPermits(

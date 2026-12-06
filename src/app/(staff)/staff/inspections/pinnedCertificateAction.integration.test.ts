@@ -53,7 +53,12 @@ beforeAll(async () => {
     prefix: 'CP',
     classification: 'xx.building_permit',
     bindings: ['xx.bp.decision', XX_BP_VALIDITY_KEY, XX_BP_COMPLETENESS_KEY],
-    workflow: { ...body.workflow, allowsDirectIssue: false, closesOn: 'certificate_of_occupancy' },
+    workflow: {
+      ...body.workflow,
+      switches: {},
+      allowsDirectIssue: false,
+      closesOn: 'certificate_of_occupancy',
+    },
   })
 })
 

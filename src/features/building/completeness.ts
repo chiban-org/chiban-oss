@@ -12,6 +12,7 @@ import { acceptsOnStaffCompleteness, mayMarkComplete } from '@/features/building
 import { keysSatisfiedByCompletion } from '@/features/clocks/ruleEngine'
 import { markClockMet, startClocksFor } from '@/features/clocks/startClocks'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { isFiledIntake } from '@/features/lifecycle/applicationStanding'
 import { type AcceptanceError, acceptApplication } from '@/features/lifecycle/kinds/acceptance'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
@@ -39,7 +40,7 @@ async function acceptOnCompleteness(
   completedDate: CivilDate,
   signal: AbortSignal,
 ): Promise<Result<void, AcceptanceRefusal>> {
-  if (app.state !== 'submitted' || !acceptsOnStaffCompleteness(app.typeBody.classification)) {
+  if (!isFiledIntake(app) || !acceptsOnStaffCompleteness(app.typeBody.classification)) {
     return ok(undefined)
   }
   const moved = await transitionApplication(

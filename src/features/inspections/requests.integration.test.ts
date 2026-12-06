@@ -312,13 +312,13 @@ describe('inspection requests', () => {
     )
     const copy = await describeIntakeBlock(
       handle.db,
-      { id: permit.applicationId, number: 'BP-1', state: 'issued' },
+      { id: permit.applicationId, number: 'BP-1', stateCategory: 'active' },
       signal,
     )
     expect(copy).toBe('Inspections are paused while this permit is under appeal.')
     const other = await describeIntakeBlock(
       handle.db,
-      { id: w.trade.applicationId, number: 'BP-2', state: 'submitted' },
+      { id: w.trade.applicationId, number: 'BP-2', stateCategory: 'intake' },
       signal,
     )
     expect(other).toBe('BP-2 is not issued, so it cannot be inspected yet.')

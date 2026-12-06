@@ -6,6 +6,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { REGIONAL_IMPACT_OPEN_STATES } from '@/features/building/regionalImpactStates'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { answerFor, saveAnswer } from '@/features/determinations/answers'
@@ -100,7 +101,7 @@ async function restartCommentClock(
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         clockRuleIs(packRoles().rules.regionalImpactComment),
         ne(clocks.status, 'superseded'),
       ),
@@ -124,7 +125,7 @@ async function restartCommentClock(
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         clockRuleIs(packRoles().rules.regionalImpactComment),
         eq(clocks.status, 'running'),
       ),

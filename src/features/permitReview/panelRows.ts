@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, ne } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import { boardMeetings, boards, clocks, permitReviewHearings, permitReviews } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { isRecurring } from '@/features/clocks/recurrenceRule'
 import { loadPack } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
@@ -20,7 +21,7 @@ export async function latestPeriod(db: Db, applicationId: string, keys: string[]
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         inArray(clocks.ruleKey, keys),
         ne(clocks.status, 'superseded'),
       ),

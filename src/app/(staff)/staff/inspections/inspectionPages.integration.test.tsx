@@ -11,6 +11,7 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import { useDemoStoryClock } from '@/test/demoSeedDeps'
 import { makeUser } from '@/test/factories'
 import { filledButtons, filledLinks, railOf, sectionOf } from '@/test/htmlSections'
+import { suspendByMove } from '@/test/moveByTarget'
 import { addDays, type CivilDate, daysBetween } from '@/types/civilDate'
 
 const state = vi.hoisted((): { db: unknown; actor: unknown } => ({ db: null, actor: null }))
@@ -424,20 +425,14 @@ describe('the inspection record page', () => {
   it('hides the checklist with the reason while the permit is suspended', async () => {
     await actAs('inspector')
     const final = await seeded('final', 'scheduled')
+    await suspendByMove(handle.db, final.applicationId)
     await handle.db
-      .update(applications)
-      .set({ state: 'suspended' })
-      .where(eq(applications.id, final.applicationId))
-    try {
-      const body = await page(final.id)
-      expect(sentence(body)).toBe('Inspections are paused while this permit is under appeal.')
-      expect(sectionOf(body, 'Do this now') ?? '').toContain('Wait for the appeal to be decided')
-      expect(body).not.toContain('role="radiogroup"')
-    } finally {
-      await handle.db
-        .update(applications)
-        .set({ state: 'issued' })
-        .where(eq(applications.id, final.applicationId))
-    }
+      .update(inspections)
+      .set({ status: 'scheduled', bookingStatus: 'held', cancelReason: null })
+      .where(eq(inspections.id, final.id))
+    const body = await page(final.id)
+    expect(sentence(body)).toBe('Inspections are paused while this permit is under appeal.')
+    expect(sectionOf(body, 'Do this now') ?? '').toContain('Wait for the appeal to be decided')
+    expect(body).not.toContain('role="radiogroup"')
   })
 })

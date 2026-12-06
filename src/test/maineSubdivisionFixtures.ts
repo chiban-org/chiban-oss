@@ -4,6 +4,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { clocks, noticeItems } from '@/db/schema'
 import { recordCompletenessVote, setAcceptanceMeeting } from '@/features/boards/acceptance'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { recordDecision } from '@/features/decisions/recordDecision'
 import { recordDetermination } from '@/features/determinations/record'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
@@ -67,7 +68,7 @@ export async function clocksOf(db: Db, applicationId: string, ruleKey: string) {
   return await db
     .select()
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, ruleKey)))
+    .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, ruleKey)))
 }
 
 export async function itemsOf(db: Db, setId: string) {

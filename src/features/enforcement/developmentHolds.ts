@@ -20,6 +20,7 @@ import { lockCase } from '@/features/enforcement/cases'
 import { lockedRemedyOpen, type RemedyError } from '@/features/enforcement/civilActions'
 import { holdSuspends } from '@/features/enforcement/holdReads'
 import { fineDueCents } from '@/features/ledger/fineDue'
+import { isSuspendedApplication } from '@/features/lifecycle/applicationStanding'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import type { CivilDate } from '@/types/civilDate'
@@ -166,7 +167,7 @@ async function reinstatePermits(
   for (const { applicationId, actedOn } of suspended) {
     await lockApplication(tx, applicationId)
     const app = await loadApplicationContext(tx, applicationId, signal)
-    if (app?.state !== 'suspended') continue
+    if (app === null || !(await isSuspendedApplication(tx, app.id, app.stateCategory))) continue
     await tx
       .update(holdPermitActions)
       .set({ reinstatedOn: releasedOn })

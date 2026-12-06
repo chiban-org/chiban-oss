@@ -19,6 +19,7 @@ import {
 import { loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { OUTCOME_LABELS } from '@/features/decisions/labels'
@@ -103,9 +104,7 @@ async function filingDue(db: Db, applicationId: string, today: string): Promise<
   const [clock] = await db
     .select({ currentDue: clocks.currentDue, status: clocks.status })
     .from(clocks)
-    .where(
-      and(eq(clocks.applicationId, applicationId), clockRuleIs(packRoles().rules.decisionFiling)),
-    )
+    .where(and(clocksOfApplication(applicationId), clockRuleIs(packRoles().rules.decisionFiling)))
     .orderBy(desc(clocks.createdAt))
     .limit(1)
   if (clock === undefined) return null

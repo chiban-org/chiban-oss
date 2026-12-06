@@ -261,7 +261,7 @@ export async function completeQuickIssue(
   return ok({
     applicationId: input.applicationId,
     number: row?.number ?? '',
-    state: row?.state === 'issued' ? 'issued' : 'submitted',
+    state: row?.stateCategory === 'active' ? 'issued' : 'submitted',
     attemptId: null,
     receiptNumber: await receiptNumberFor(db, input.applicationId),
   })

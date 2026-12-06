@@ -7,6 +7,8 @@ import { onDeclaredBoard } from '@/features/boards/townBoards'
 import { HEARING_KIND_LABELS } from '@/features/hearings/labels'
 import { hearingNoticeInput, recipientInput } from '@/features/hearings/noticeLetters'
 import { UPCOMING_LIMIT } from '@/features/hearings/publicMeetings'
+import { isWithdrawnApplication } from '@/features/lifecycle/applicationStanding'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { PdfBlock } from '@/features/pdf/pdfSpec'
 import { renderPdf } from '@/features/pdf/renderPdf'
 import { townTemplate } from '@/features/templates/findTemplate'
@@ -36,12 +38,17 @@ interface NoticeRow {
   noticeSetId: string
   kind: keyof typeof HEARING_KIND_LABELS
   applicationNumber: string
-  applicationState: string
+  applicationId: string
+  applicationCategory: StateCategory
   boardShortName: string
   meetingDate: string
   startsAtMinute: number
   location: string
   continuedFromDate: string | null
+}
+
+async function isWithdrawn(db: DbOrTx, row: NoticeRow): Promise<boolean> {
+  return await isWithdrawnApplication(db, row.applicationId, row.applicationCategory)
 }
 
 function blockText(block: PdfBlock): string {
@@ -65,7 +72,8 @@ async function loadRows(
       noticeSetId: hearings.noticeSetId,
       kind: hearings.kind,
       applicationNumber: applications.number,
-      applicationState: applications.state,
+      applicationId: applications.id,
+      applicationCategory: applications.stateCategory,
       boardShortName: boards.shortName,
       meetingDate: boardMeetings.meetingDate,
       startsAtMinute: boardMeetings.startsAtMinute,
@@ -131,7 +139,7 @@ async function toNotice(
     applicationNumber: row.applicationNumber,
     continuedFromDate: row.continuedFromDate as CivilDate | null,
   }
-  if (row.applicationState === 'withdrawn') {
+  if (await isWithdrawn(db, row)) {
     return { ...base, applicantName: '', parcelAddress: '', withdrawn: true, paragraphs: [] }
   }
   const body = await noticeBody(db, row, signal)
@@ -167,7 +175,7 @@ export async function renderPublicNoticePdf(
 ): Promise<Uint8Array | null> {
   signal.throwIfAborted()
   const [row] = await loadRows(db, and(onTheBoard(today), eq(hearings.id, hearingId)), 1)
-  if (row === undefined || row.applicationState === 'withdrawn') return null
+  if (row === undefined || (await isWithdrawn(db, row))) return null
   const body = await noticeBody(db, row, signal)
   if (body === null) return null
   const spec = {

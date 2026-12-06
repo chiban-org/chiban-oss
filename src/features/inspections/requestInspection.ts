@@ -4,7 +4,6 @@ import { applications, inspections, projects } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { applicationVisibleTo } from '@/features/access/predicates'
 import { isProjectParty } from '@/features/access/queries'
-import { isSuspended } from '@/features/appeals/suspension'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { mayActOnApplication } from '@/features/authz/classificationScope'
@@ -12,12 +11,14 @@ import { bookingFor } from '@/features/inspections/booking'
 import { inspectableTypes, typeTaken } from '@/features/inspections/eligibility'
 import { getInspectionSettings } from '@/features/inspections/inspectionSettings'
 import { reinspectableFailureIds } from '@/features/inspections/lookup'
+import { permitIsSuspended } from '@/features/inspections/permitSuspension'
 import { schedulingDates } from '@/features/inspections/slots'
 import {
   PORTAL_PARTY_ROLES,
   type RequestInspectionError,
   type RequestInspectionInput,
 } from '@/features/inspections/types'
+import { isIssuedApplication } from '@/features/lifecycle/applicationStanding'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { linkRecordToParcel } from '@/features/parcels/recordLinks'
 import { townToday } from '@/features/town/today'
@@ -74,7 +75,11 @@ export async function requestInspection(
     if (!allowed) return err('forbidden')
   }
   const [app] = await db
-    .select({ id: applications.id, projectId: applications.projectId, state: applications.state })
+    .select({
+      id: applications.id,
+      projectId: applications.projectId,
+      stateCategory: applications.stateCategory,
+    })
     .from(applications)
     .where(and(eq(applications.id, input.applicationId), applicationVisibleTo(actor)))
   if (app === undefined) return err('not_found')
@@ -86,10 +91,10 @@ export async function requestInspection(
   if (input.channel === 'portal' && !settings.portalRequestsEnabled) {
     return err('portal_requests_disabled')
   }
-  if (app.state === 'suspended' || (await isSuspended(db, app.id, signal))) {
+  if (await permitIsSuspended(db, app.id, app.stateCategory, signal)) {
     return err('permit_suspended')
   }
-  if (app.state !== 'issued') return err('not_issued')
+  if (!(await isIssuedApplication(db, app.id, app.stateCategory))) return err('not_issued')
   const types = await inspectableTypes(db, app.id, signal)
   const type = types.find((t) => t.checklistVersionId === input.checklistVersionId)
   if (type === undefined) return err('not_a_pinned_checklist')
@@ -103,12 +108,15 @@ export async function requestInspection(
     db,
     async (tx) => {
       const [live] = await tx
-        .select({ state: applications.state })
+        .select({ stateCategory: applications.stateCategory })
         .from(applications)
         .where(eq(applications.id, app.id))
         .for('update')
-      if (live?.state === 'suspended') return err('permit_suspended')
-      if (live?.state !== 'issued') return err('not_issued')
+      if (live === undefined) return err('not_issued')
+      if (await permitIsSuspended(tx, app.id, live.stateCategory, signal)) {
+        return err('permit_suspended')
+      }
+      if (!(await isIssuedApplication(tx, app.id, live.stateCategory))) return err('not_issued')
       const blocked = await checkReinspection(tx, input, type.inspectionType)
       if (blocked !== null) return err(blocked)
       const [row] = await tx

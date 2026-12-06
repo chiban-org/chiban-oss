@@ -1,6 +1,7 @@
 import { and, asc, desc, eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { clocks, decisionDeliveries } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import {
   DELIVERY_ROLE_LABELS,
   type DeliverySource,
@@ -44,7 +45,7 @@ async function dueTextFor(
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         eq(clocks.ruleKey, ruleKey),
         eq(clocks.startDate, startDate),
       ),
