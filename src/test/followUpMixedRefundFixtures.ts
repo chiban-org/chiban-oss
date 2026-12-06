@@ -4,8 +4,9 @@ import { feeAssessments } from '@/db/schema'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
 import { postEntry } from '@/features/ledger/postEntry'
 import { activePack } from '@/features/packs/registry'
-import { boardTypeBody, submitBoardApplication } from '@/test/boardFixtures'
+import { boardTypeBody } from '@/test/boardFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
+import { heldXxHearing } from '@/test/deliveryFixtures'
 import { FOLLOW_UP_NOW, followUpContext } from '@/test/followUpFixtures'
 import { XX_REZONING_KEY } from '@/test/packs/xx/followUps'
 
@@ -61,7 +62,7 @@ async function mixedRezoningLines(applicationId: string) {
 
 export async function paidMixedRezoning(): Promise<string> {
   const { db, world } = followUpContext()
-  const applicationId = await submitBoardApplication(db, world, MIXED_TYPE, '2027-03-02')
+  const { applicationId } = await heldXxHearing(db, world, MIXED_TYPE)
   const paid = await recordCounterPayment(
     db,
     world.staff,
@@ -80,7 +81,7 @@ export async function paidMixedRezoning(): Promise<string> {
 
 export async function cardPaidMixedRezoning(processorAccountId: string): Promise<string> {
   const { db, world } = followUpContext()
-  const applicationId = await submitBoardApplication(db, world, MIXED_TYPE, '2027-03-02')
+  const { applicationId } = await heldXxHearing(db, world, MIXED_TYPE)
   const allocations = await mixedRezoningLines(applicationId)
   const posted = await db.transaction((tx) =>
     postEntry(

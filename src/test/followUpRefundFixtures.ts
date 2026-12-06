@@ -4,8 +4,9 @@ import { applications, feeAssessments, ledgerAllocations, ledgerEntries } from '
 import { recordCounterPayment } from '@/features/counter/counterPayment'
 import { refundEntry } from '@/features/ledger/reversals'
 import { activePack } from '@/features/packs/registry'
-import { boardTypeBody, submitBoardApplication } from '@/test/boardFixtures'
+import { boardTypeBody } from '@/test/boardFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
+import { heldXxHearing } from '@/test/deliveryFixtures'
 import { FOLLOW_UP_NOW, finalAction, followUpContext, moveTo } from '@/test/followUpFixtures'
 import { XX_REZONING_KEY } from '@/test/packs/xx/followUps'
 import { staffActor } from '@/test/parcels'
@@ -54,7 +55,7 @@ export async function publishClerkFees(): Promise<void> {
 
 export async function paidRezoning(): Promise<string> {
   const { db, world } = followUpContext()
-  const applicationId = await submitBoardApplication(db, world, PAID_REZONING_TYPE, '2027-03-02')
+  const { applicationId } = await heldXxHearing(db, world, PAID_REZONING_TYPE)
   const [assessment] = await db
     .select({ id: feeAssessments.id })
     .from(feeAssessments)
@@ -84,13 +85,8 @@ export async function paidRezoning(): Promise<string> {
 }
 
 export async function deniedPaidRezoning(): Promise<string> {
-  const { db } = followUpContext()
   const id = await paidRezoning()
   await finalAction(id, 'denied', '2027-05-03' as CivilDate)
-  await db
-    .update(applications)
-    .set({ state: 'denied', stateCategory: 'closed_denied' })
-    .where(eq(applications.id, id))
   return id
 }
 
