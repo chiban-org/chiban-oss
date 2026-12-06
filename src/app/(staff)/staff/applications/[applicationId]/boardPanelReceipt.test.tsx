@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CsrfProvider } from '@/components/CsrfProvider'
 import type { BoardPanelData } from '@/features/boards/panelData'
 import type { ReceiptPanel } from '@/features/boards/receiptPanel'
+import { stageOfKey } from '@/test/stageOfKey'
 
 vi.mock('../../boards/actions', () => ({}))
 vi.mock('./boardPanelSections', () => ({
@@ -27,6 +28,7 @@ function data(receipt: ReceiptPanel | null): BoardPanelData {
     boardName: 'Planning Board',
     missingBoard: null,
     state: 'under_review',
+    stage: stageOfKey('under_review'),
     canRecord: false,
     acceptanceText: null,
     acceptanceMeetingId: null,

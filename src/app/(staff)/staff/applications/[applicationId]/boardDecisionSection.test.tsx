@@ -4,6 +4,7 @@ import { afterEach, describe, it, vi } from 'vitest'
 import { CsrfProvider } from '@/components/CsrfProvider'
 import type { BoardPanelData } from '@/features/boards/panelData'
 import { expectRefusalAfterSubmit, refusal } from '@/test/besideField'
+import { stageOfKey } from '@/test/stageOfKey'
 
 vi.mock('../../boards/actions', () => ({
   certificationAction: vi.fn(),
@@ -20,6 +21,7 @@ const base = {
   canRecord: true,
   today: '2026-11-02',
   state: 'decided',
+  stage: stageOfKey('decided'),
   hasExercise: false,
   exerciseText: null,
   certification: { offered: false, history: [] },

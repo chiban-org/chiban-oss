@@ -9,6 +9,7 @@ import { determinationByKey } from '@/features/determinations/declared'
 import { viewOf } from '@/features/determinations/panelView'
 import { withPackForTest } from '@/features/packs/registry'
 import { expectRefusalAfterSubmit, refusal } from '@/test/besideField'
+import { stageOfKey } from '@/test/stageOfKey'
 
 vi.mock('../../abutters/actions', () => ({
   generateListAction: vi.fn(),
@@ -228,6 +229,7 @@ describe('refusals beside their fields on the board panel', () => {
       applicationId: 'a1',
       canRecord: true,
       state: 'submitted',
+      stage: stageOfKey('submitted'),
       notice: { mailings: 3, dueCents: 9000 },
     } as unknown as BoardPanelData
     render(

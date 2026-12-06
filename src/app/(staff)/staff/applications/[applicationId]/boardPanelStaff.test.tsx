@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CsrfProvider } from '@/components/CsrfProvider'
 import type { BoardPanelData } from '@/features/boards/panelData'
+import { stageOfKey } from '@/test/stageOfKey'
 
 vi.mock('../../boards/actions', () => ({}))
 vi.mock('./boardPanelSections', () => ({
@@ -30,6 +31,7 @@ function staffAccepted(state: string): BoardPanelData {
     boardName: 'Land Board',
     missingBoard: null,
     state,
+    stage: stageOfKey(state),
     canRecord: true,
     acceptanceText: null,
     acceptanceMeetingId: null,

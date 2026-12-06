@@ -11,6 +11,7 @@ import { type NoticeCostSummary, noticeCostSummary } from '@/features/abutters/n
 import { listVersions } from '@/features/abutters/queries'
 import { hasOpenRegeneration } from '@/features/abutters/staleList'
 import { hasFullRecordAccess } from '@/features/access/roles'
+import { type ApplicationStage, stageOf } from '@/features/applications/applicationStage'
 import { loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -43,6 +44,7 @@ export interface BoardPanelData {
   acceptance: BoardAcceptanceStep
   missingBoard: string | null
   state: string
+  stage: ApplicationStage
   canRecord: boolean
   canManage: boolean
   canOpenLists: boolean
@@ -173,6 +175,7 @@ export async function loadBoardPanel(
     acceptance: boardAcceptanceStep(app) ?? 'hearing_opens',
     missingBoard: boardRow === null ? missingBoardMessage(boardKind) : null,
     state: app.state,
+    stage: stageOf({ ...app, state: app.stateKey }),
     ...permissions,
     canOpenLists: await mayManageAbutters(db, actor.userId, signal),
     hasFilingLead: boundByClassification(classification?.mandatoryRuleKeys, rules.filingLead),

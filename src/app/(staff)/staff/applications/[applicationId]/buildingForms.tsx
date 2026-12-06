@@ -3,7 +3,7 @@ import { SelectField, TextField } from '@/components/staff/fields'
 import { isFinished } from '@/features/applications/applicationStage'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
 import { DETERMINATION_OPTIONS } from '@/features/building/labels'
-import { REGIONAL_IMPACT_OPEN_STATES } from '@/features/building/regionalImpactStates'
+import { REGIONAL_IMPACT_OPEN_CATEGORIES } from '@/features/building/regionalImpactStates'
 import { loadPack } from '@/features/packs/loadPack'
 import { humanizeIsoDates } from '@/lib/formatDate'
 import { recordCodeEditionAction } from './actions'
@@ -78,6 +78,6 @@ export function regionalImpactEditable(view: StaffApplicationView): boolean {
   return (
     view.regionalImpact.applies &&
     view.permissions.canDetermineRegionalImpact &&
-    REGIONAL_IMPACT_OPEN_STATES.includes(view.state)
+    REGIONAL_IMPACT_OPEN_CATEGORIES.includes(view.stage.category)
   )
 }

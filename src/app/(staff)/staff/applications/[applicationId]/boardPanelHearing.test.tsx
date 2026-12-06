@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CsrfProvider } from '@/components/CsrfProvider'
 import type { PlanActionKind } from '@/features/applications/workPlanTypes'
 import type { BoardPanelData } from '@/features/boards/panelData'
+import { stageOfKey } from '@/test/stageOfKey'
 
 vi.mock('../../boards/actions', () => ({}))
 vi.mock('./boardPanelSections', () => ({
@@ -32,6 +33,7 @@ function legacyAppeal(boardKind: string): BoardPanelData {
     boardName: 'Fernhollow Board of Appeals',
     missingBoard: null,
     state: 'submitted',
+    stage: stageOfKey('submitted'),
     canRecord: true,
     acceptanceText: 'November 17, 2026',
     acceptanceMeetingId: 'm1',

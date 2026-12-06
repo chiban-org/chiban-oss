@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ActionForm } from '@/components/ActionForm'
 import { SelectField, TextField } from '@/components/staff/fields'
+import { type ApplicationStage, isInForce } from '@/features/applications/applicationStage'
 import { certificationOptions, requestToGoverningBody } from '@/features/boards/certificationWords'
 import type { BoardPanelData } from '@/features/boards/panelData'
 import type { ApplicationHearingsPanel } from '@/features/hearings/applicationPanel'
@@ -8,14 +9,23 @@ import type { PanelMove } from '@/features/lifecycle/panel/panelMoves'
 import { certificationAction, finalApprovalAction } from '../../boards/actions'
 import { NoHearingDecision } from './noHearingDecision'
 
-const APPROVED_STATES: readonly string[] = ['decided', 'issued', 'suspended', 'closed', 'expired']
+function approved(stage: ApplicationStage): boolean {
+  const { category, entered } = stage
+  return (
+    category === 'decided' ||
+    category === 'active' ||
+    category === 'closed_approved' ||
+    (category === 'closed_other' && entered === 'expire')
+  )
+}
 
-const AWAITING_FINAL_APPROVAL: readonly string[] = ['decided', 'issued']
+function awaitingFinalApproval(stage: ApplicationStage): boolean {
+  return stage.category === 'decided' || isInForce(stage)
+}
 
 export function showsExercise(data: BoardPanelData): boolean {
   if (!data.hasExercise) return false
-  const states = data.exerciseText === null ? AWAITING_FINAL_APPROVAL : APPROVED_STATES
-  return states.includes(data.state)
+  return data.exerciseText === null ? awaitingFinalApproval(data.stage) : approved(data.stage)
 }
 
 export function DecisionSection({ data }: { data: BoardPanelData }) {
@@ -52,9 +62,7 @@ export function DecisionSection({ data }: { data: BoardPanelData }) {
               ? 'The deadline to exercise the approval starts when final approval is recorded.'
               : `The approval must be exercised by ${data.exerciseText}.`}
           </p>
-          {data.canRecord &&
-          data.exerciseText === null &&
-          AWAITING_FINAL_APPROVAL.includes(data.state) ? (
+          {data.canRecord && data.exerciseText === null && awaitingFinalApproval(data.stage) ? (
             <ActionForm
               action={finalApprovalAction}
               submitLabel="Record final approval"

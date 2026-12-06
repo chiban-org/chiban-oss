@@ -27,7 +27,7 @@ export function VoteForm({
   )
 }
 
-const FILING_STATES: readonly string[] = ['draft', 'submitted']
+const filed = (data: BoardPanelData) => data.stage.category === 'intake' && !data.stage.draft
 
 function acceptanceSummary(data: BoardPanelData, hearings: readonly string[]): string {
   const planning = data.acceptance === 'board_vote'
@@ -50,7 +50,7 @@ interface Reconciled {
 }
 
 function staffAcceptanceSummary(data: BoardPanelData, hearings: readonly string[]): string {
-  if (data.state === 'submitted') {
+  if (filed(data)) {
     return 'Staff accept this application by marking it complete. The hearing is scheduled after that.'
   }
   return hearings.length > 0
@@ -77,7 +77,7 @@ function AcceptanceSection({
   if (data.acceptance === 'staff') return <StaffAcceptanceSection data={data} hearings={hearings} />
   const planning = data.acceptance === 'board_vote'
   const oneStep = !planning
-  const open = data.canRecord && data.state === 'submitted'
+  const open = data.canRecord && filed(data)
   const voteReady = !oneStep && data.acceptanceMeetingId !== null && !meetingIsAhead(data)
   const MeetingPick = oneStep ? ScheduleHearingForm : MeetingForm
   return (
@@ -85,7 +85,7 @@ function AcceptanceSection({
       <h3>{planning ? 'Filing and acceptance' : 'Hearing'}</h3>
       <p>
         {acceptanceSummary(data, hearings)}
-        {data.hasFilingLead && FILING_STATES.includes(data.state)
+        {data.hasFilingLead && data.stage.category === 'intake'
           ? ' The application must be filed before the deadline shown on the clocks.'
           : ''}
       </p>
