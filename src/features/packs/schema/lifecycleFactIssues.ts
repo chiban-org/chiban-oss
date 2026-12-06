@@ -13,6 +13,17 @@ function guardReferenceIssue(c: FactCondition, m: PackManifestData): string | nu
   return null
 }
 
+export function guardIssues(
+  where: string,
+  onlyWhen: OnlyWhen | undefined,
+  m: PackManifestData,
+): string[] {
+  return flattenConditions(onlyWhen).flatMap((c) => {
+    const guard = guardReferenceIssue(c, m)
+    return guard === null ? [] : [`${where} condition ${guard}`]
+  })
+}
+
 export function declaredFactIssues(
   where: string,
   onlyWhen: OnlyWhen | undefined,

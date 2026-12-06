@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { packById } from '@/features/packs/registry'
-import { type ClockRule, PackManifestSchema } from '@/features/packs/schema'
+import {
+  type ClockRule,
+  type FactCondition,
+  type OnlyWhen,
+  PackManifestSchema,
+} from '@/features/packs/schema'
 import { XX_LIFECYCLE } from '@/test/packs/xx/lifecycle'
 import { xxLifecycleWith } from '@/test/packs/xx/lifecycleVariants'
 
@@ -16,6 +21,16 @@ const withRule = (key: string, patch: Partial<ClockRule>) =>
     ),
   })
 const withClock = (patch: Partial<ClockRule>) => withRule('xx.sr.decision', patch)
+
+const withClockOnlyWhen = (key: string, onlyWhen: OnlyWhen) => withRule(key, { onlyWhen }).manifest
+
+const withLengthCase = (key: string, when: FactCondition) =>
+  withRule(key, { length: { unit: 'days', cases: [{ when, value: 30 }], otherwise: 30 } }).manifest
+
+const UNDECLARED_CLOCK =
+  'clock xx.sr.decision condition names clock xx.no_such_clock, which is not a clock rule'
+const UNDECLARED_LINK =
+  'clock xx.sr.decision condition names link kind xx.unrelated, which the pack does not declare'
 
 const ENGINE_ONLY_FACT =
   'clock xx.sr.decision uses an event, clock, eventDate or switch fact and starts on application_completed, which only engine code emits'
@@ -86,4 +101,64 @@ describe('event key checks on clocks', () => {
       issuesOf(withRule('xx.sr.record_grant', { startEvent: 'application_completed' }).manifest),
     ).toEqual([])
   })
+})
+
+describe('guards in clock rule conditions', () => {
+  it('refuses an undeclared deadline clock in a clock rule condition', () =>
+    expect(
+      issuesOf(
+        withClockOnlyWhen('xx.sr.decision', {
+          fact: 'clockDeadline',
+          clock: 'xx.no_such_clock',
+          passed: false,
+        }),
+      ),
+    ).toContain(UNDECLARED_CLOCK))
+
+  it('refuses an undeclared link kind in a length case', () =>
+    expect(
+      issuesOf(
+        withLengthCase('xx.sr.decision', {
+          fact: 'linked',
+          link: 'xx.unrelated',
+          quantifier: 'none',
+          match: {},
+        }),
+      ),
+    ).toContain(UNDECLARED_LINK))
+
+  it('refuses an undeclared deadline clock in a cancelling condition', () =>
+    expect(
+      issuesOf(
+        withRule('xx.sr.decision', {
+          cancelledBy: {
+            event: 'xx.granted_by_silence',
+            onlyWhen: { fact: 'clockDeadline', clock: 'xx.no_such_clock', passed: true },
+          },
+        }).manifest,
+      ),
+    ).toContain(UNDECLARED_CLOCK))
+
+  it('finds a guard nested in atLeast', () =>
+    expect(
+      issuesOf(
+        withClockOnlyWhen('xx.sr.decision', {
+          fact: 'atLeast',
+          n: 1,
+          of: [{ fact: 'linked', link: 'xx.unrelated', quantifier: 'any', match: {} }],
+        }),
+      ),
+    ).toContain(UNDECLARED_LINK))
+
+  it('accepts a declared link kind', () =>
+    expect(
+      issuesOf(
+        withClockOnlyWhen('xx.sr.decision', {
+          fact: 'linked',
+          link: 'xx.related',
+          quantifier: 'none',
+          match: {},
+        }),
+      ),
+    ).toEqual([]))
 })

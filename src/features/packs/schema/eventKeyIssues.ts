@@ -1,6 +1,7 @@
 import { clockFactConditions } from './clockFacts'
 import { acceptedEvents, clockRulesOf, conditionIssues } from './conditionReferences'
 import { RUNNER_FACTS } from './factConditions'
+import { guardIssues } from './lifecycleFactIssues'
 import type { PackManifestData } from './manifest'
 import type { ClockRule } from './rules'
 import { isLegacyEngineEvent } from './startEvents'
@@ -57,13 +58,15 @@ function formIssues(rule: ClockRule): string[] {
 
 function conditionReferenceIssues(rule: ClockRule, m: PackManifestData): string[] {
   const where = `clock ${rule.key}`
-  const cancelledWhen =
-    typeof rule.cancelledBy === 'object' ? conditionIssues(where, rule.cancelledBy.onlyWhen, m) : []
-  const cases =
-    'cases' in rule.length
-      ? rule.length.cases.flatMap((c) => conditionIssues(where, c.when, m))
-      : []
-  return [...conditionIssues(where, rule.onlyWhen, m), ...cancelledWhen, ...cases]
+  const conditions = [
+    rule.onlyWhen,
+    ...(typeof rule.cancelledBy === 'object' ? [rule.cancelledBy.onlyWhen] : []),
+    ...('cases' in rule.length ? rule.length.cases.map((c) => c.when) : []),
+  ]
+  return conditions.flatMap((when) => [
+    ...conditionIssues(where, when, m),
+    ...guardIssues(where, when, m),
+  ])
 }
 
 export function eventKeyIssues(m: PackManifestData): string[] {
