@@ -29,6 +29,7 @@ export {
 export const TownRuleSettingBodySchema = z.object({
   ruleKey: z.string().min(1),
   value: z.number(),
+  byApplicationType: z.record(z.string().min(1), z.number()).optional(),
   adoptingAuthority: z.string().optional(),
   adoptedOn: civilDateSchema.optional(),
 })

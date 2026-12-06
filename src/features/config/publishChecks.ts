@@ -3,6 +3,7 @@ import type { ApplicationTypeBody } from '@/features/applications/applicationTyp
 import type { BoardSettingsBody } from '@/features/boards/boardSettings'
 import { checkBoardSettings } from '@/features/boards/boardSettingsChecks'
 import { activeBoards } from '@/features/boards/townBoards'
+import { scopedSettingKeys } from '@/features/clocks/scopedKeys'
 import type {
   ConfigIssue,
   ConfigKind,
@@ -24,6 +25,7 @@ import type { LocalOptionsBody } from '@/features/localOptions/schema'
 import { loadPack } from '@/features/packs/loadPack'
 import { checkTownValue } from '@/features/packs/overridePolicy'
 import { activePack } from '@/features/packs/registry'
+import type { PackRule } from '@/features/packs/schema'
 import { checkTemplate, unknownTemplateFields } from '@/features/templates/templateChecks'
 import type { TemplateBody } from '@/features/templates/templateSchema'
 import { checkTownProfile } from '@/features/town/profileChecks'
@@ -60,13 +62,47 @@ function checkTownRule(body: TownRuleSettingBody, key: string): PublishError | n
   }
   const valueIssue = townRuleValueIssue(rule, body.value)
   if (valueIssue !== null) return { invalid: [{ path: 'value', message: valueIssue }] }
+  const typeIssue = typeValueIssue(rule, body)
+  if (typeIssue !== null) return { invalid: [typeIssue] }
   const checked = checkTownValue(rule, {
     value: body.value,
     adoptingAuthority: body.adoptingAuthority,
     adoptedOn: body.adoptedOn,
   })
-  if (checked.ok) return null
-  return { policyViolations: [{ ruleKey: body.ruleKey, error: checked.error }] }
+  if (!checked.ok) return { policyViolations: [{ ruleKey: body.ruleKey, error: checked.error }] }
+  for (const value of Object.values(body.byApplicationType ?? {})) {
+    const typeChecked = checkTownValue(rule, {
+      value,
+      adoptingAuthority: body.adoptingAuthority,
+      adoptedOn: body.adoptedOn,
+    })
+    if (!typeChecked.ok) {
+      return { policyViolations: [{ ruleKey: body.ruleKey, error: typeChecked.error }] }
+    }
+  }
+  return null
+}
+
+function typeValueIssue(rule: PackRule, body: TownRuleSettingBody): ConfigIssue | null {
+  const byType = Object.entries(body.byApplicationType ?? {})
+  if (byType.length === 0) return null
+  const pack = loadPack()
+  if (
+    !scopedSettingKeys(
+      pack,
+      pack.rules.map((r) => r.key),
+    ).includes(rule.key)
+  ) {
+    return {
+      path: 'byApplicationType',
+      message: 'No rule uses a different value for each application type.',
+    }
+  }
+  for (const [, value] of byType) {
+    const issue = townRuleValueIssue(rule, value)
+    if (issue !== null) return { path: 'byApplicationType', message: issue }
+  }
+  return null
 }
 
 export async function checkApplicationType(

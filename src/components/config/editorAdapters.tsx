@@ -150,13 +150,21 @@ export function AmendmentAdapter({ body, onChange, issues }: EditorProps) {
 }
 
 export function TownRuleAdapter({ body, onChange, issues }: EditorProps) {
-  const { townRules } = useEditorContext()
+  const { townRules, references } = useEditorContext()
   const typed = body as TownRuleSettingBody
   const rule = townRules[typed.ruleKey]
   if (rule === undefined) {
     return <p role="alert">This rule is not a town setting in the jurisdiction pack.</p>
   }
-  return <TownRuleEditor body={typed} onChange={onChange} errors={errorsOf(issues)} rule={rule} />
+  return (
+    <TownRuleEditor
+      body={typed}
+      onChange={onChange}
+      errors={errorsOf(issues)}
+      rule={rule}
+      applicationTypes={references?.application_type ?? []}
+    />
+  )
 }
 
 export function ApplicationTypeAdapter({ body, onChange, issues }: EditorProps) {

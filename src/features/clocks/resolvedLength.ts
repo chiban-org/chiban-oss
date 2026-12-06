@@ -1,6 +1,6 @@
 import type { DbOrTx } from '@/db/client'
 import { resolveRuleLength } from '@/features/clocks/ruleEngine'
-import { getPublished } from '@/features/config/store'
+import { publishedSettingValue, settingValueForCase } from '@/features/clocks/typeScopedSetting'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
@@ -15,8 +15,7 @@ export async function townSettingValue(
   settingKey: string,
   signal: AbortSignal,
 ): Promise<number | undefined> {
-  const published = await getPublished(tx, 'town_rule_setting', settingKey, signal)
-  return (published?.body as { value: number } | undefined)?.value
+  return await publishedSettingValue(tx, settingKey, signal)
 }
 
 const NO_FACTS: ProjectFacts = { classification: null, dwellingUnits: null, afterTheFact: false }
@@ -25,11 +24,19 @@ export async function resolvedLength(
   tx: DbOrTx,
   rule: ClockRule,
   signal: AbortSignal,
+  applicationId?: string,
 ): Promise<LengthOf> {
   const length = rule.length
   const settingKey = 'fromSetting' in length ? length.fromSetting : null
   const setting = settingKey === null ? null : ruleByKey(loadPack(), settingKey)
-  const town = settingKey === null ? undefined : await townSettingValue(tx, settingKey, signal)
+  const town =
+    settingKey === null
+      ? undefined
+      : await settingValueForCase(
+          tx,
+          { settingKey, scoped: 'scope' in length && length.scope !== undefined, applicationId },
+          signal,
+        )
   const { unit, value } = resolveRuleLength(rule, NO_FACTS, setting, town)
   return { unit, value }
 }
