@@ -69,7 +69,29 @@ function present(payload: Record<string, unknown>, key: string): boolean {
   return text(payload, key) !== ''
 }
 
-function shapeProblem(params: StepAction, payload: Record<string, unknown>): string | null {
+function ballots(payload: Record<string, unknown>): number {
+  return (
+    Number(payload.votes_for ?? 0) +
+    Number(payload.votes_against ?? 0) +
+    Number(payload.votes_abstain ?? 0)
+  )
+}
+
+function moreBallotsThanEligible(
+  params: StepAction,
+  payload: Record<string, unknown>,
+  disqualified: number,
+): boolean {
+  if (params.denominator !== 'eligible') return false
+  const eligible = Number(payload.body_size) - disqualified - Number(payload.votes_recused ?? 0)
+  return ballots(payload) > eligible
+}
+
+function shapeProblem(
+  params: StepAction,
+  payload: Record<string, unknown>,
+  disqualified: number,
+): string | null {
   const bodySize = payload.body_size
   const forCount = Number(payload.votes_for)
   const against = Number(payload.votes_against)
@@ -79,6 +101,7 @@ function shapeProblem(params: StepAction, payload: Record<string, unknown>): str
   ) {
     return 'votes_inconsistent'
   }
+  if (moreBallotsThanEligible(params, payload, disqualified)) return 'votes_inconsistent'
   if (params.conditions === true) {
     const conditioned = payload.outcome === 'approved_with_conditions'
     if (conditioned !== present(payload, 'conditions')) return 'conditions_mismatch'
@@ -173,7 +196,7 @@ export function votingProblem(
   factsHold: (when: OnlyWhen) => boolean,
   disqualified = 0,
 ): string | null {
-  const shape = shapeProblem(params, payload)
+  const shape = shapeProblem(params, payload, disqualified)
   if (shape !== null) return shape
   if (params.uncounted === true) return requiredFieldProblem(params, payload)
   const motion = motionProblem(payload)
