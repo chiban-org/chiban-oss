@@ -30,7 +30,7 @@ function boardDecide(kind: string, citation: LifecycleCitation): LifecycleTransi
     label: 'Decide',
     from: 'under_review',
     to: DECISION_TARGETS,
-    action: { type: 'body_vote', outcomes: DECISION_OUTCOMES },
+    action: { type: 'body_vote', outcomes: DECISION_OUTCOMES, defeatedMotionOutcomes: ['denied'] },
     actors: [kind],
     purpose: 'decide',
     emits: ['board_vote', 'final_action_taken'],

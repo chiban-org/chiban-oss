@@ -29,7 +29,7 @@ export const KY_BOARD_OF_ADJUSTMENT_LIFECYCLE: Lifecycle = {
       emits: ['application_accepted'],
     },
     kyDecision(
-      { type: 'body_vote', outcomes: KY_DECISION_OUTCOMES },
+      { type: 'body_vote', outcomes: KY_DECISION_OUTCOMES, defeatedMotionOutcomes: ['denied'] },
       BOARD_KIND,
       ['board_vote', 'final_action_taken'],
       DECISION_CITATION,

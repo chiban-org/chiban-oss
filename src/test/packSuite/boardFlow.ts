@@ -153,11 +153,16 @@ export interface DecidedBoardCase extends ScheduledBoardCase {
 
 const NOTICE_PROOF_EFFECTIVE_ON = '2027-03-30' as CivilDate
 
-export async function decidedBoardCase(
+export interface HeldBoardCase extends ScheduledBoardCase {
+  readonly heldOn: CivilDate
+  readonly now: Date
+}
+
+export async function heldBoardCase(
   db: Db,
   world: SuiteWorld,
   c: ScenarioDecisionCase,
-): Promise<DecidedBoardCase> {
+): Promise<HeldBoardCase> {
   const scheduled = await scheduledBoardCase(db, world, c.board)
   const heldOn = c.board.hearing.meetingOn
   const now = atSuiteTime(heldOn)
@@ -179,6 +184,15 @@ export async function decidedBoardCase(
     now,
   )
   if (!held.ok) throw new AppError(ErrorIds.DB_INVARIANT, `held: ${JSON.stringify(held)}`)
+  return { ...scheduled, heldOn, now }
+}
+
+export async function decidedBoardCase(
+  db: Db,
+  world: SuiteWorld,
+  c: ScenarioDecisionCase,
+): Promise<DecidedBoardCase> {
+  const { heldOn, now, ...scheduled } = await heldBoardCase(db, world, c)
   const decided = await recordDecision(
     db,
     world.staff,

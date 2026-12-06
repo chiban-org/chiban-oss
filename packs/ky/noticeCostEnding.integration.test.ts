@@ -1,0 +1,17 @@
+import { vi } from 'vitest'
+import { describeNoticeCostEnding } from '@/test/noticeCostEndingCases'
+import { useSuiteClock } from '@/test/packSuite/clock'
+import { actionHarness } from '@/test/testHarness/actions'
+
+vi.mock('@/db/client', () => import('@/test/testHarness/actions/mocks/dbClient'))
+vi.mock('next/cache', () => import('@/test/testHarness/actions/mocks/nextCache'))
+vi.mock('next/headers', () => import('@/test/testHarness/actions/mocks/nextHeaders'))
+vi.mock('next/navigation', () => import('@/test/testHarness/actions/mocks/nextNavigation'))
+vi.mock('@/server/getActor', () => import('@/test/testHarness/actions/mocks/getActor'))
+vi.mock('@/features/mail/transport', () => import('@/test/testHarness/actions/mocks/mailTransport'))
+
+const { terminateUnpaidAction } = await import('@/app/(staff)/staff/boards/actions')
+
+const h = actionHarness()
+useSuiteClock()
+describeNoticeCostEnding('ky', h, terminateUnpaidAction)

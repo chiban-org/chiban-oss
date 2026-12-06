@@ -15,6 +15,7 @@ const STARTERS = KY_PACK.starters.filter((s) => s.id in CORE_WORKFLOW_OF)
 
 const EXPECTED_BY_LAW_EDGES: Record<string, [string, string][]> = {
   'ky.permit': [],
+  'ky.electrical_permit': [],
   'ky.board_of_adjustment': [],
   'ky.plat': [],
   'ky.map_amendment': [

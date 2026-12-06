@@ -73,6 +73,7 @@ export const STEP_PARAMS: { [K in StepTypeKey]: z.ZodType } = {
       denominator: z.enum(['seats', 'present', 'eligible']).optional(),
       floor: z.number().int().min(1).optional(),
       uncounted: z.literal(true).optional(),
+      defeatedMotionOutcomes: z.array(z.string().regex(OUTCOME_KEY)).min(1).optional(),
       basis: BasisSchema.optional(),
       overrideAgainst: z.array(z.string().min(1)).min(1).optional(),
       thresholds: z.array(ThresholdSchema).optional(),
@@ -88,6 +89,16 @@ export const STEP_PARAMS: { [K in StepTypeKey]: z.ZodType } = {
       {
         message:
           'An uncounted vote takes no body size, denominator, floor, thresholds or override.',
+      },
+    )
+    .refine(
+      (params) =>
+        params.defeatedMotionOutcomes === undefined ||
+        (params.uncounted !== true &&
+          params.defeatedMotionOutcomes.every((o) => params.outcomes.includes(o))),
+      {
+        message: 'A defeated motion records one of the vote outcomes, and only on a counted vote.',
+        path: ['defeatedMotionOutcomes'],
       },
     )
     .refine((params) => params.denominator !== 'eligible' || params.bodySize === true, {

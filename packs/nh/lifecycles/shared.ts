@@ -76,6 +76,20 @@ export function nhTail(citation: Citation, board?: string): LifecycleTransition[
       purpose: 'refuse',
       citation,
     },
+    ...(board === undefined
+      ? []
+      : [
+          {
+            key: 'refuse_under_review',
+            label: 'Refuse under review',
+            from: 'under_review',
+            to: 'denied',
+            action: STAFF,
+            actors: ['official'],
+            purpose: 'refuse' as const,
+            citation,
+          },
+        ]),
     {
       key: 'issue',
       label: 'Issue',
@@ -197,6 +211,7 @@ export function boardDecision(options: BoardDecisionOptions): LifecycleTransitio
     action: {
       type: 'body_vote',
       outcomes: [...DECISION_OUTCOMES, ...(rehearing ? Object.keys(rehearingTargets) : [])],
+      defeatedMotionOutcomes: ['denied', ...(rehearing ? ['rehearing_denied'] : [])],
     },
     actors: [board],
     purpose: 'decide',

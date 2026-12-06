@@ -118,6 +118,14 @@ function motionProblem(payload: Record<string, unknown>): string | null {
   return forCount === against ? 'votes_tied' : 'motion_failed'
 }
 
+function defeatedMotionRecords(params: StepAction, payload: Record<string, unknown>): boolean {
+  const outcomes = (params.defeatedMotionOutcomes as string[] | undefined) ?? []
+  return (
+    outcomes.includes(String(payload.outcome)) &&
+    Number(payload.votes_for) <= Number(payload.votes_against)
+  )
+}
+
 function thresholdFor(
   params: StepAction,
   payload: Record<string, unknown>,
@@ -199,7 +207,9 @@ export function votingProblem(
 ): string | null {
   const shape = shapeProblem(params, payload, disqualified)
   if (shape !== null) return shape
-  if (params.uncounted === true) return requiredFieldProblem(params, payload)
+  if (params.uncounted === true || defeatedMotionRecords(params, payload)) {
+    return requiredFieldProblem(params, payload)
+  }
   const motion = motionProblem(payload)
   if (motion !== null) return motion
   const threshold = thresholdFor(params, payload, kind, factsHold)

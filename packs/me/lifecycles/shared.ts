@@ -70,6 +70,20 @@ export function meCoreTail(citation: LifecycleCitation, board?: string): Lifecyc
       purpose: 'refuse',
       citation,
     },
+    ...(board === undefined
+      ? []
+      : [
+          {
+            key: 'refuse_under_review',
+            label: 'Refuse under review',
+            from: 'under_review',
+            to: 'denied',
+            action: STAFF,
+            actors: ['official'],
+            purpose: 'refuse' as const,
+            citation,
+          },
+        ]),
     {
       key: 'issue',
       label: 'Issue',
