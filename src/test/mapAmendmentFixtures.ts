@@ -57,13 +57,31 @@ export async function setupMapAmendmentWorld(db: Db): Promise<MapAmendmentWorld>
 export async function stateOf(
   db: Db,
   applicationId: string,
-): Promise<{ state: string; substep: string | null; completedDate: string | null }> {
+): Promise<{
+  state: string
+  stateCategory: string
+  substep: string | null
+  completedDate: string | null
+}> {
   const [row] = await db
     .select({
       state: applications.state,
+      stateCategory: applications.stateCategory,
       substep: applications.substep,
       completedDate: applications.completedDate,
     })
+    .from(applications)
+    .where(eq(applications.id, applicationId))
+  if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'no application')
+  return row
+}
+
+export async function decisionRowOf(
+  db: Db,
+  applicationId: string,
+): Promise<{ decidedOn: string | null; closureReason: string | null }> {
+  const [row] = await db
+    .select({ decidedOn: applications.decidedOn, closureReason: applications.closureReason })
     .from(applications)
     .where(eq(applications.id, applicationId))
   if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'no application')
