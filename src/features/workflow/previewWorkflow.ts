@@ -10,13 +10,14 @@ import { getVersion } from '@/features/config/store'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import { entryCategoryOf } from '@/features/gates/categoryEntry'
 import { evaluateGates } from '@/features/gates/evaluateGates'
-import { lifecycleStateKeys } from '@/features/lifecycle/pinnedLifecycle'
+import { lifecycleForClassification } from '@/features/lifecycle/pinnedLifecycle'
 import { optionSnapshotOf } from '@/features/localOptions/snapshot'
 import { NOTICE_CHANNEL_LABELS } from '@/features/notices/channels'
 import { planRequirement } from '@/features/notices/requirementPlan'
 import { requirementsFor } from '@/features/notices/requirementsFor'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
+import { switchDefaultsOf } from '@/features/workflow/lifecycleSwitches'
 import { clocksFor, type Dates } from '@/features/workflow/previewClocks'
 import { validateWorkflow, type WorkflowIssue } from '@/features/workflow/validateWorkflow'
 import type { CivilDate } from '@/types/civilDate'
@@ -188,7 +189,8 @@ async function buildPreview(
         : validateWorkflow(
             body.workflow,
             classification,
-            lifecycleStateKeys(loadPack(), classification.key),
+            lifecycleForClassification(loadPack(), classification.key),
+            switchDefaultsOf(loadPack()),
           ),
   }
 }

@@ -1,16 +1,20 @@
 'use client'
 
 import { type FieldErrors, FieldGroup, Input } from '@/components/config/primitives'
+import { TownRuleTypeValues } from '@/components/config/TownRuleTypeValues'
 import type { TownRuleSettingBody } from '@/features/config/kinds'
+import type { NamedChoice } from '@/features/config/referenceChoices'
 
 interface Props {
   body: TownRuleSettingBody
   onChange: (next: TownRuleSettingBody) => void
   errors: FieldErrors
+  applicationTypes?: NamedChoice[]
   rule: {
     label: string
     policy: string
     settable?: boolean
+    scopedByType?: boolean
     unit: string | null
     min?: number
     max?: number
@@ -18,7 +22,7 @@ interface Props {
   }
 }
 
-export function TownRuleEditor({ body, onChange, errors, rule }: Props) {
+export function TownRuleEditor({ body, onChange, errors, rule, applicationTypes = [] }: Props) {
   const settable = rule.settable !== false
   const range =
     rule.min === undefined || rule.max === undefined
@@ -52,6 +56,16 @@ export function TownRuleEditor({ body, onChange, errors, rule }: Props) {
           onChange={(e) => onChange({ ...body, value: Number(e.target.value) })}
         />
       </FieldGroup>
+      {rule.scopedByType === true && applicationTypes.length > 0 ? (
+        <TownRuleTypeValues
+          body={body}
+          onChange={onChange}
+          errors={errors}
+          applicationTypes={applicationTypes}
+          unit={rule.unit}
+          disabled={!settable}
+        />
+      ) : null}
       <FieldGroup name="adoption" label="Adoption record" errors={errors}>
         <div className="grid gap-3 sm:grid-cols-2">
           <Input

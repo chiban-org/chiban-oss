@@ -55,7 +55,7 @@ function PlanRequirement({
 
 export function RequirementsList({ plan, input }: { plan: WorkPlan; input: PlanFormInput }) {
   const groups = plan.groups.map((group) => ({
-    key: group.to,
+    key: group.transitionKey ?? group.to ?? group.title,
     title: group.title,
     items: group.rows.map((row) => (
       <PlanRequirement

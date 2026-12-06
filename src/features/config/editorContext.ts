@@ -5,6 +5,7 @@ import { boardBehaviour } from '@/features/boards/boardFunctions'
 import { filingLeadRule } from '@/features/boards/filingLead'
 import type { BoardRow } from '@/features/boards/townBoards'
 import { hasLocalBound } from '@/features/clocks/ruleEngine'
+import { scopedSettingKeys } from '@/features/clocks/scopedKeys'
 import type {
   NamedChoice,
   ReferenceChoices,
@@ -76,6 +77,7 @@ export interface EditorContext {
       label: string
       policy: string
       settable?: boolean
+      scopedByType?: boolean
       unit: string | null
       min?: number
       max?: number
@@ -181,6 +183,12 @@ export function editorContext(
   const pack = loadPack()
   const townBuffer = primaryAbutterParams().townBuffer
   const townRules: EditorContext['townRules'] = {}
+  const scopedKeys = new Set(
+    scopedSettingKeys(
+      pack,
+      pack.rules.map((r) => r.key),
+    ),
+  )
   for (const rule of pack.rules) {
     if (!isListedTownRule(rule)) continue
     const summary = ruleSummary(rule)
@@ -191,6 +199,7 @@ export function editorContext(
       settable:
         rule.overridePolicy.policy !== 'fixed' &&
         rule.overridePolicy.policy !== 'locally_prohibited',
+      ...(scopedKeys.has(rule.key) ? { scopedByType: true } : {}),
       unit,
       ...townRuleRange(rule, unit),
       citation: summary.citation,

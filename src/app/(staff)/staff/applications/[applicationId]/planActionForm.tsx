@@ -1,12 +1,15 @@
 import Link from 'next/link'
+import { MoveForm as LifecycleMoveForm } from '@/components/lifecycle/MoveForm'
 import { Button } from '@/components/ui/button'
 import { meetingDeadline } from '@/features/applications/meetingDeadline'
 import { isTerminalState } from '@/features/applications/states'
 import { hasBoardClassification, moveTask } from '@/features/applications/workPlan'
 import type { PlanAction } from '@/features/applications/workPlanTypes'
 import type { BoardPanelData } from '@/features/boards/panelData'
+import type { CasePanelView } from '@/features/lifecycle/panel/casePanelView'
 import { BoardRegionalForm, MeetingForm, ScheduleHearingForm, VoteFormBody } from './boardForms'
 import { CodeEditionForm, RegionalDeterminationForm } from './buildingForms'
+import { recordMoveAction } from './caseMoveActions'
 import { IssueCertificateForm } from './inspectionsPanel'
 import { RecordResultLink } from './inspectorSections'
 import { LicenseCheckForm } from './licensePanel'
@@ -20,7 +23,11 @@ import { AssignReviewerForm, offeredReviewers } from './reviewersPanel'
 export type PlanFormInput = Pick<
   RecordPanelsInput,
   'view' | 'records' | 'payments' | 'board' | 'due' | 'inspections' | 'license'
->
+> & { caseSections?: { panel: CasePanelView } | null }
+
+function panelMove(input: PlanFormInput, transitionKey: string) {
+  return input.caseSections?.panel.moves.find((m) => m.transitionKey === transitionKey) ?? null
+}
 
 function boardSummary(kind: 'set_board_meeting' | 'record_board_vote', zoning: boolean): string {
   if (kind === 'set_board_meeting') return zoning ? 'Schedule the hearing' : 'Set the meeting'
@@ -58,8 +65,24 @@ export function actionSummary(action: PlanAction, input: PlanFormInput): string 
     case 'record_license_check':
       return 'Record the license check'
     case 'move':
-      return moveTask(action.to, hasBoardClassification(input.view.classification))
+      return action.transitionKey === undefined
+        ? moveTask(action.to, hasBoardClassification(input.view.classification))
+        : (panelMove(input, action.transitionKey)?.label ?? action.transitionKey)
   }
+}
+
+function PanelMoveForm({ input, transitionKey }: { input: PlanFormInput; transitionKey: string }) {
+  const panel = input.caseSections?.panel
+  const move = panelMove(input, transitionKey)
+  if (panel === undefined || move === null) return null
+  return (
+    <LifecycleMoveForm
+      applicationId={panel.ref.id}
+      rowVersion={panel.rowVersion}
+      move={move}
+      action={recordMoveAction}
+    />
+  )
 }
 
 function requestLabel(action: Extract<PlanAction, { kind: 'take_inspection_request' }>): string {
@@ -130,6 +153,29 @@ function OpenDraftList({ board, variant }: { board: BoardPanelData; variant: Var
   )
 }
 
+function MoveAction({
+  action,
+  input,
+  variant,
+}: {
+  action: Extract<PlanAction, { kind: 'move' }>
+  input: PlanFormInput
+  variant: Variant
+}) {
+  if (action.transitionKey !== undefined) {
+    return <PanelMoveForm input={input} transitionKey={action.transitionKey} />
+  }
+  const { view } = input
+  return (
+    <MoveForm
+      view={view}
+      to={action.to}
+      label={moveTask(action.to, hasBoardClassification(view.classification))}
+      variant={isTerminalState(action.to) ? 'destructive' : variant}
+    />
+  )
+}
+
 export function PlanActionForm({
   action,
   input,
@@ -184,13 +230,6 @@ export function PlanActionForm({
         <LicenseCheckForm data={input.license} variant={variant} />
       )
     case 'move':
-      return (
-        <MoveForm
-          view={view}
-          to={action.to}
-          label={moveTask(action.to, hasBoardClassification(view.classification))}
-          variant={isTerminalState(action.to) ? 'destructive' : variant}
-        />
-      )
+      return <MoveAction action={action} input={input} variant={variant} />
   }
 }

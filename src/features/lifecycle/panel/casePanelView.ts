@@ -58,7 +58,12 @@ export async function loadCasePanel(
   return {
     ref,
     rowVersion: row.rowVersion,
-    state: { key: row.state, label: status.label, localName: null, category: row.stateCategory },
+    state: {
+      key: row.state,
+      label: status.label,
+      localName: app.typeBody.workflow.localNames?.[row.state] ?? null,
+      category: row.stateCategory,
+    },
     substep:
       app.substep === null
         ? null

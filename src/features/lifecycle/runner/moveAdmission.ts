@@ -2,9 +2,10 @@ import type { Tx } from '@/db/client'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
+import { unavailableUnderOptionalStates } from '@/features/lifecycle/optionalStates'
 import { loadPack } from '@/features/packs/loadPack'
 import { err, ok, type Result } from '@/types/result'
-import { caseSwitches } from './caseSwitches'
+import { caseTypeSettings } from './caseSwitches'
 import { admissibleRange, rangeScopeOf, withinRange } from './dateRange'
 import { type RecorderPath, recorderMayRecord } from './moveChecks'
 import { recorderAdmitted } from './moveRecorder'
@@ -26,15 +27,21 @@ async function dateAdmitted(scope: Scope, engine: boolean): Promise<boolean> {
 }
 
 export async function checkAdmission(scope: Scope): Promise<Result<RecorderPath, MoveError>> {
-  const { tx, input, transition, row, signal, now } = scope
+  const { tx, input, transition, row, signal, now, lifecycle } = scope
   const path = recorderMayRecord(input, transition)
   if (!(await recorderAdmitted(tx, path, { input, transition, row }, signal))) {
     return err('forbidden')
   }
+  const settings = await caseTypeSettings(tx, input.case, signal)
   const switchOff =
-    transition.requiresSwitch !== undefined &&
-    (await caseSwitches(tx, input.case, signal))[transition.requiresSwitch] !== true
+    transition.requiresSwitch !== undefined && settings.switches[transition.requiresSwitch] !== true
   if (switchOff) return err('switch_off')
+  if (
+    path !== 'system_by_law' &&
+    unavailableUnderOptionalStates(lifecycle, transition, settings.optionalStatesOff)
+  ) {
+    return err('switch_off')
+  }
   if (await blockedByHold(tx, input.case, transition.key)) return err('blocked_by_hold')
   if (path !== 'system_by_law' && !(await dateAdmitted(scope, path === 'system_engine'))) {
     return err('date_out_of_range')

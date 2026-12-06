@@ -10,7 +10,7 @@ import { checkApplicationType } from '@/features/config/publishChecks'
 import { getVersion } from '@/features/config/store'
 import { activeHoldFor } from '@/features/enforcement/holdReads'
 import { lifecycleForClassification } from '@/features/lifecycle/pinnedLifecycle'
-import { intakeOpenNow } from '@/features/localOptions/settings'
+import { getLocalOptions, intakeOpenNow } from '@/features/localOptions/settings'
 import { loadPack } from '@/features/packs/loadPack'
 import { linkRecordToParcel } from '@/features/parcels/recordLinks'
 import { hasFullRecordAccess, isActiveParty } from '@/features/projects/access'
@@ -75,7 +75,11 @@ export async function createApplication(
     const lifecycle =
       typeBody.classification === undefined
         ? null
-        : lifecycleForClassification(loadPack(), typeBody.classification)
+        : lifecycleForClassification(
+            loadPack(),
+            typeBody.classification,
+            (await getLocalOptions(tx, signal)).facts,
+          )
     const prefix = typeBody.prefix
     const number = await nextNumber(tx, prefix, year)
     const [created] = await tx

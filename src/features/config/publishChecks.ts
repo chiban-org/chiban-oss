@@ -3,6 +3,7 @@ import type { ApplicationTypeBody } from '@/features/applications/applicationTyp
 import type { BoardSettingsBody } from '@/features/boards/boardSettings'
 import { checkBoardSettings } from '@/features/boards/boardSettingsChecks'
 import { activeBoards } from '@/features/boards/townBoards'
+import { scopedSettingKeys } from '@/features/clocks/scopedKeys'
 import type {
   ConfigIssue,
   ConfigKind,
@@ -18,16 +19,20 @@ import { townRuleValueIssue } from '@/features/config/townRuleBounds'
 import { exprFieldRefs, type FeeScheduleBody } from '@/features/fees/feeSchema'
 import type { FormBody } from '@/features/forms/formSchema'
 import { type ChecklistBody, isFinalChecklist } from '@/features/inspections/checklistSchema'
-import { lifecycleStateKeys } from '@/features/lifecycle/pinnedLifecycle'
+import { lifecycleForClassification } from '@/features/lifecycle/pinnedLifecycle'
 import { localOptionIssues } from '@/features/localOptions/checks'
 import type { LocalOptionsBody } from '@/features/localOptions/schema'
+import { getLocalOptions } from '@/features/localOptions/settings'
 import { loadPack } from '@/features/packs/loadPack'
 import { checkTownValue } from '@/features/packs/overridePolicy'
 import { activePack } from '@/features/packs/registry'
+import type { PackRule, ProceedingClassification } from '@/features/packs/schema'
+import type { Lifecycle } from '@/features/packs/schema/lifecycle'
 import { checkTemplate, unknownTemplateFields } from '@/features/templates/templateChecks'
 import type { TemplateBody } from '@/features/templates/templateSchema'
 import { checkTownProfile } from '@/features/town/profileChecks'
 import type { TownProfileBody } from '@/features/town/profileSchema'
+import { switchDefaultsOf } from '@/features/workflow/lifecycleSwitches'
 import { validateWorkflow, type WorkflowIssue } from '@/features/workflow/validateWorkflow'
 
 export type PublishError =
@@ -46,7 +51,7 @@ export type PublishError =
   | { missingRequired: string[] }
   | { unknownFieldRefs: string[] }
   | { finalChecklistCount: number }
-  | { workflowIssues: WorkflowIssue[] }
+  | { workflowIssues: WorkflowIssue[]; lifecycle?: Lifecycle }
 
 const NUMERIC_TYPES = new Set(['integer', 'decimal', 'money'])
 
@@ -60,13 +65,69 @@ function checkTownRule(body: TownRuleSettingBody, key: string): PublishError | n
   }
   const valueIssue = townRuleValueIssue(rule, body.value)
   if (valueIssue !== null) return { invalid: [{ path: 'value', message: valueIssue }] }
+  const typeIssue = typeValueIssue(rule, body)
+  if (typeIssue !== null) return { invalid: [typeIssue] }
   const checked = checkTownValue(rule, {
     value: body.value,
     adoptingAuthority: body.adoptingAuthority,
     adoptedOn: body.adoptedOn,
   })
-  if (checked.ok) return null
-  return { policyViolations: [{ ruleKey: body.ruleKey, error: checked.error }] }
+  if (!checked.ok) return { policyViolations: [{ ruleKey: body.ruleKey, error: checked.error }] }
+  for (const value of Object.values(body.byApplicationType ?? {})) {
+    const typeChecked = checkTownValue(rule, {
+      value,
+      adoptingAuthority: body.adoptingAuthority,
+      adoptedOn: body.adoptedOn,
+    })
+    if (!typeChecked.ok) {
+      return { policyViolations: [{ ruleKey: body.ruleKey, error: typeChecked.error }] }
+    }
+  }
+  return null
+}
+
+function typeValueIssue(rule: PackRule, body: TownRuleSettingBody): ConfigIssue | null {
+  const byType = Object.entries(body.byApplicationType ?? {})
+  if (byType.length === 0) return null
+  const pack = loadPack()
+  if (
+    !scopedSettingKeys(
+      pack,
+      pack.rules.map((r) => r.key),
+    ).includes(rule.key)
+  ) {
+    return {
+      path: 'byApplicationType',
+      message: 'No rule uses a different value for each application type.',
+    }
+  }
+  for (const [, value] of byType) {
+    const issue = townRuleValueIssue(rule, value)
+    if (issue !== null) return { path: 'byApplicationType', message: issue }
+  }
+  return null
+}
+
+async function checkWorkflow(
+  tx: Tx,
+  body: ApplicationTypeBody,
+  classification: ProceedingClassification,
+  signal: AbortSignal,
+): Promise<PublishError | null> {
+  const pack = loadPack()
+  const lifecycle = lifecycleForClassification(
+    pack,
+    classification.key,
+    (await getLocalOptions(tx, signal)).facts,
+  )
+  const workflowIssues = validateWorkflow(
+    body.workflow,
+    classification,
+    lifecycle,
+    switchDefaultsOf(pack),
+  )
+  if (workflowIssues.length === 0) return null
+  return lifecycle === null ? { workflowIssues } : { workflowIssues, lifecycle }
 }
 
 export async function checkApplicationType(
@@ -77,12 +138,8 @@ export async function checkApplicationType(
   const pack = loadPack()
   const classification = pack.classifications.find((c) => c.key === body.classification)
   if (classification === undefined) return { missingClassification: true }
-  const workflowIssues = validateWorkflow(
-    body.workflow,
-    classification,
-    lifecycleStateKeys(pack, classification.key),
-  )
-  if (workflowIssues.length > 0) return { workflowIssues }
+  const workflowRefused = await checkWorkflow(tx, body, classification, signal)
+  if (workflowRefused !== null) return workflowRefused
   const known = new Set(pack.rules.map((r) => r.key))
   const unknownBindings = body.bindings.filter((b) => !known.has(b))
   if (unknownBindings.length > 0) return { unknownBindings }

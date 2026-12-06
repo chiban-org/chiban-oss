@@ -1,4 +1,5 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
+import { townValueFromBody } from '@/features/clocks/scopedKeys'
 import { anchoredStartDate, clockLetterLine } from '@/features/lifecycle/clockAnchor'
 import { lifecycleForClassification } from '@/features/lifecycle/pinnedLifecycle'
 import { satisfiedOn } from '@/features/lifecycle/runner/satisfiers'
@@ -111,7 +112,14 @@ export function lifecycleProbes(): Record<string, FieldProbe> {
         ...r,
         length: { unit: 'days', fromSetting: 'xx.sr.days', scope: 'application_type' },
       }),
-      observe: (r) => ClockRuleSchema.parse(r).length,
+      observe: (r) => {
+        const length = ClockRuleSchema.parse(r).length
+        return townValueFromBody(
+          { ruleKey: 'xx.sr.days', value: 30, byApplicationType: { XT: 45 } },
+          'fromSetting' in length ? length.scope : undefined,
+          'XT',
+        )
+      },
     }),
     'classification.lifecycleBy.townFact': choiceClassificationProbe((by) => ({
       ...by,

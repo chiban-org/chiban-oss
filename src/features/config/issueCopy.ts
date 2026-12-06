@@ -85,7 +85,11 @@ const NOUNS: Table = {
     adoptingAuthority: 'who adopted it',
     adoptedOn: 'the date it was adopted',
   },
-  town_rule_setting: { value: "the town's value" },
+  town_rule_setting: {
+    value: "the town's value",
+    byApplicationType: 'the value for an application type',
+    'byApplicationType.*': 'the value for an application type',
+  },
   town_profile: {
     officeName: 'the office name',
     addressLines: 'an address line',

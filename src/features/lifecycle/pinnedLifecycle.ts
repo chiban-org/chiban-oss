@@ -1,4 +1,5 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
+import { lifecycleFor, type TownFactValues } from '@/features/lifecycle/choose/lifecycleFor'
 import type {
   Lifecycle,
   LifecycleState,
@@ -11,14 +12,12 @@ type LifecyclePack = Pick<PackManifestData, 'classifications' | 'lifecycles'>
 export function lifecycleForClassification(
   pack: LifecyclePack,
   classificationKey: string,
+  facts: TownFactValues = {},
 ): Lifecycle | null {
-  const key = pack.classifications.find((c) => c.key === classificationKey)?.lifecycleKey
-  if (key === undefined) return null
-  const versions = (pack.lifecycles ?? []).filter((l) => l.key === key)
-  return versions.reduce<Lifecycle | null>(
-    (best, l) => (best === null || l.version > best.version ? l : best),
-    null,
-  )
+  const classification = pack.classifications.find((c) => c.key === classificationKey)
+  if (classification === undefined) return null
+  const chosen = lifecycleFor(classification, facts, pack)
+  return chosen === null ? null : pinnedLifecycle(pack, chosen.key, chosen.version)
 }
 
 export function lifecycleStateKeys(pack: LifecyclePack, classificationKey: string): string[] {

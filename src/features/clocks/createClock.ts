@@ -15,6 +15,7 @@ import {
   resolveRuleLengthIn,
 } from '@/features/clocks/ruleEngine'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
+import { settingValueForCase } from '@/features/clocks/typeScopedSetting'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import { factContextOf } from '@/features/lifecycle/facts/evaluate'
 import type { FactContext } from '@/features/lifecycle/facts/types'
@@ -30,6 +31,7 @@ export async function resolveClockLength(
   pack: Pack,
   signal: AbortSignal,
   factContext?: FactContext,
+  applicationId?: string,
 ): Promise<ResolvedLength> {
   const ctx = factContext ?? factContextOf(facts)
   if (!('fromSetting' in rule.length)) {
@@ -37,7 +39,15 @@ export async function resolveClockLength(
     return resolveRuleLengthIn(rule, ctx, null, await townSettingValue(tx, rule.key, signal))
   }
   const setting = ruleByKey(pack, rule.length.fromSetting)
-  const townValue = await townSettingValue(tx, rule.length.fromSetting, signal)
+  const townValue = await settingValueForCase(
+    tx,
+    {
+      settingKey: rule.length.fromSetting,
+      scoped: rule.length.scope !== undefined,
+      applicationId,
+    },
+    signal,
+  )
   return resolveRuleLengthIn(rule, ctx, setting, townValue)
 }
 
@@ -65,7 +75,15 @@ export async function createClock(
 ): Promise<string> {
   const { applicationId, event, onDate, pack } = input
   const rule = timedRule(input.rule, input.recordedEvent ?? event)
-  const resolved = await resolveClockLength(tx, rule, input.facts, pack, signal, input.factContext)
+  const resolved = await resolveClockLength(
+    tx,
+    rule,
+    input.facts,
+    pack,
+    signal,
+    input.factContext,
+    applicationId,
+  )
   const length: ResolvedLength =
     input.lengthOverrideDays === undefined
       ? resolved

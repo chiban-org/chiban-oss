@@ -1,6 +1,7 @@
 import type { Tx } from '@/db/client'
 import { loadApplicationContext } from '@/features/applications/context'
 import type { AnyActor } from '@/features/audit/actorRef'
+import { pinScopedSettings } from '@/features/clocks/typeScopedSetting'
 import { assessFees } from '@/features/fees/assess'
 import { type CaseRef, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
@@ -37,6 +38,7 @@ export async function openCase(
     const assessed = await assessFees(tx, app.id, 'at_intake', actor, signal)
     if (!assessed.ok) return err('fees_incomplete')
   }
+  await pinScopedSettings(tx, app, loadPack(), signal)
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
   const rowVersion = row.rowVersion + 1
   await writeCaseState(tx, input.case, {

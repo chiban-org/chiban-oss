@@ -1,4 +1,5 @@
 import { STATE_LABELS } from '@/features/applications/states'
+import type { Lifecycle } from '@/features/packs/schema/lifecycle'
 import { workflowIssueText } from '@/features/workflow/issueText'
 import type { WorkflowPreview as Preview } from '@/features/workflow/previewWorkflow'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -9,14 +10,20 @@ const GATE_OUTCOME: Record<string, string> = {
   unknown: 'Cannot be told until a real record exists',
 }
 
-export function WorkflowPreview({ preview }: { preview: Preview }) {
+export function WorkflowPreview({
+  preview,
+  lifecycle = null,
+}: {
+  preview: Preview
+  lifecycle?: Lifecycle | null
+}) {
   return (
     <section aria-label="Preview">
       {preview.issues.length === 0 ? null : (
         <ul role="alert" className="list-none space-y-1 p-0 text-status-failed-fg">
           {preview.issues.map((issue) => (
             <li key={`${issue.code}:${issue.state ?? ''}:${issue.key ?? ''}`}>
-              {workflowIssueText(issue)}
+              {workflowIssueText(issue, lifecycle)}
             </li>
           ))}
         </ul>
