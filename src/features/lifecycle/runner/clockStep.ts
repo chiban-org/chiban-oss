@@ -18,6 +18,7 @@ import type { Lifecycle, StateCategory } from '@/features/packs/schema/lifecycle
 import type { CivilDate } from '@/types/civilDate'
 import { boundClockRules } from './boundRules'
 import { isTerminalCategory } from './categories'
+import { alreadyStarted, type HearingState, hearingStateOf, meetIfHeld } from './clockStartGuards'
 import { satisfiedOn } from './satisfiers'
 
 export interface ClockStepInput {
@@ -103,9 +104,50 @@ async function stopClocks(tx: Tx, input: ClockStepInput): Promise<void> {
     .where(and(inArray(clocks.id, ids), inArray(clocks.status, [...OPEN])))
 }
 
-function startsOn(rule: ClockRule, eventKey: string, ctx: FactContext): boolean {
-  if (rule.startEvent !== eventKey || rule.onlyIfHearingScheduled === true) return false
+function startsOn(
+  rule: ClockRule,
+  eventKey: string,
+  ctx: FactContext,
+  hearing: HearingState,
+): boolean {
+  if (rule.startEvent !== eventKey) return false
+  if (rule.onlyIfHearingScheduled === true && !hearing.scheduled) return false
   return rule.onlyWhen === undefined || evaluateCondition(ctx, rule.onlyWhen)
+}
+
+interface StartOne {
+  input: ClockStepInput
+  pack: Pack
+  ctx: FactContext
+  rule: ClockRule
+  event: CaseEventRow
+  startDate: CivilDate
+}
+
+async function startOne(tx: Tx, start: StartOne, signal: AbortSignal): Promise<string> {
+  const { input, pack, ctx, rule, event, startDate } = start
+  const id = await createClock(
+    tx,
+    {
+      applicationId: input.ref.id,
+      rule,
+      facts: ctx.facts,
+      event: event.key,
+      onDate: startDate,
+      pack,
+      startedByEventSeq: event.seq,
+      factContext: { ...ctx, moveOn: event.effectiveOn },
+    },
+    signal,
+  )
+  const created = (await clocksForCase(tx, input.ref)).find((c) => c.id === id)
+  if (
+    created !== undefined &&
+    !(await pauseStartedClock(tx, input.ref, { id, ruleKey: rule.key, startDate }))
+  ) {
+    await satisfyClock(tx, pack, created, ctx)
+  }
+  return id
 }
 
 async function startClocks(
@@ -117,39 +159,17 @@ async function startClocks(
 ): Promise<void> {
   const rules = await boundClockRules(tx, input.ref.id, pack, signal)
   const held = await heldClockRules(tx, input.ref)
+  const hearing = await hearingStateOf(tx, input.ref, rules)
   const events = [...input.emitted].sort((a, b) => a.seq - b.seq)
   for (const event of events) {
     const onEvent = { ...ctx, moveOn: event.effectiveOn }
     for (const rule of rules) {
-      if (!startsOn(rule, event.key, onEvent)) continue
-      const open = await openClocks(tx, input.ref)
-      if (open.some((c) => c.ruleKey === rule.key) || held.has(rule.key)) continue
+      if (!startsOn(rule, event.key, onEvent, hearing) || held.has(rule.key)) continue
       const startDate = anchoredStartDate(rule, ctx.events, event.effectiveOn)
-      const id = await createClock(
-        tx,
-        {
-          applicationId: input.ref.id,
-          rule,
-          facts: ctx.facts,
-          event: event.key,
-          onDate: startDate,
-          pack,
-          startedByEventSeq: event.seq,
-          factContext: onEvent,
-        },
-        signal,
-      )
-      const created = (await clocksForCase(tx, input.ref)).find((c) => c.id === id)
-      if (
-        created !== undefined &&
-        !(await pauseStartedClock(tx, input.ref, {
-          id,
-          ruleKey: rule.key,
-          startDate,
-        }))
-      ) {
-        await satisfyClock(tx, pack, created, ctx)
-      }
+      const open = await openClocks(tx, input.ref)
+      if (await alreadyStarted(tx, { ref: input.ref, pack, open }, rule, startDate)) continue
+      const id = await startOne(tx, { input, pack, ctx, rule, event, startDate }, signal)
+      if (rule.onlyIfHearingScheduled === true) await meetIfHeld(tx, id, hearing)
     }
   }
 }
