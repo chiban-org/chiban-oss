@@ -13,6 +13,7 @@ import {
   XX_CHALLENGE_LINK_KIND,
 } from './childLifecycle'
 import { XX_HOLD_KINDS, XX_STAY_KIND } from './holdKinds'
+import { XX_HOOK_COURT_RULED } from './hookCourtRuling'
 import {
   XX_CHALLENGE_LINK,
   XX_HOOK_ANSWER_KEY,
@@ -222,6 +223,7 @@ export const XX_HOOK_TRANSITIONS: LifecycleTransition[] = [
     effects: [{ type: 'supersede', transitions: ['grant'] }],
     ...cited,
   },
+  XX_HOOK_COURT_RULED,
   {
     key: 'court_remand',
     label: 'Remand by court order',

@@ -1,5 +1,6 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
+import { paymentAttempts } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { createAttempt } from '@/features/payments/attempts'
 import { saveProcessorAccount } from '@/features/payments/processorAccounts'
@@ -73,4 +74,27 @@ export function processorState(
     disputes: [],
     ...partial,
   }
+}
+
+export async function insertOpenAttempt(
+  db: Db,
+  input: { accountId: string; applicationId: string; outcomeUnknown: boolean },
+): Promise<string> {
+  const [row] = await db
+    .insert(paymentAttempts)
+    .values({
+      processorAccountId: input.accountId,
+      channel: 'card_online',
+      state: 'pending',
+      outcomeUnknown: input.outcomeUnknown,
+      baseCents: 5000,
+      convenienceFeeCents: 150,
+      amountCents: 5150,
+      plannedAllocations: [{ applicationId: input.applicationId }],
+      payerName: 'Rowan Hale',
+      idempotencyKey: `open-${input.applicationId}-${input.outcomeUnknown}`,
+    })
+    .returning({ id: paymentAttempts.id })
+  if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'attempt fixture failed')
+  return row.id
 }

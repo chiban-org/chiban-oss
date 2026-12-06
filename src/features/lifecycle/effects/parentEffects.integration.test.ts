@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
 import { linkCases } from '@/features/lifecycle/links/caseLinks'
+import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { hookSteps } from '@/test/hookCaseSteps'
@@ -73,6 +74,27 @@ describe('parent and sibling effects', () => {
         recordedBy: null,
       }),
     )
+  })
+
+  it('copies the court ruling to a parent move that records a ruling', async () => {
+    const ruling = {
+      outcome: 'reversed',
+      ruled_on: '2027-05-21',
+      court: 'Vellmora Court',
+      docket: 'D-14',
+    }
+    await childMove(challengeA, 'file', '2027-05-01')
+    await steps().moveOn(challengeA, 'rule_sustain', '2027-05-21', {
+      decidedBy: COURT,
+      payload: ruling,
+    })
+    expect(await steps().rowOf(parent)).toMatchObject({ state: 'refused' })
+    const moves = await caseTransitionsFor(handle.db, parent)
+    expect(moves.find((m) => m.transitionKey === 'court_ruled')).toMatchObject({
+      payload: ruling,
+      outcome: 'reversed',
+      effectiveOn: '2027-05-21',
+    })
   })
 
   it('remands the parent to review', async () => {

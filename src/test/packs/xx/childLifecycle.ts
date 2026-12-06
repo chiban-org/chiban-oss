@@ -61,6 +61,24 @@ const TRANSITIONS: LifecycleTransition[] = [
     ...cited,
   },
   {
+    key: 'rule_sustain',
+    label: 'Sustain the challenge by ruling',
+    from: 'filed',
+    to: 'sustained',
+    action: { type: 'court_ruling', outcomes: ['reversed'] },
+    actors: ['court'],
+    effects: [
+      resume,
+      {
+        type: 'reverse_parent',
+        link: XX_CHALLENGE_LINK,
+        transitions: ['grant'],
+        transition: 'court_ruled',
+      },
+    ],
+    ...cited,
+  },
+  {
     key: 'remand',
     label: 'Remand the decision',
     from: 'filed',

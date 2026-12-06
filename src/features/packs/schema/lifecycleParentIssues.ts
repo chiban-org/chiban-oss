@@ -13,6 +13,8 @@ interface Targeted {
   kind: string | null
 }
 
+const PARENT_STEP_TYPES: readonly string[] = ['staff_action', 'court_ruling']
+
 function targetedMoves(m: PackManifestData): Targeted[] {
   const kinds = new Map((m.linkKinds ?? []).map((k) => [k.key, k]))
   return (m.lifecycles ?? []).flatMap((l) =>
@@ -107,7 +109,7 @@ export function lifecycleParentIssues(m: PackManifestData): string[] {
       .filter(
         ([, target]) =>
           (PARENT_MOVES as readonly string[]).includes(t.effect) &&
-          target.action.type !== 'staff_action',
+          !PARENT_STEP_TYPES.includes(target.action.type),
       )
       .map(
         ([life, target]) =>

@@ -66,6 +66,30 @@ describe('parent effect checks', () => {
       `${CHALLENGE} remand effect suspend_parent names holdKind xx.nowhere, which the pack does not declare`,
     ))
 
+  it('refuses a parent move whose step type no child effect can fill', () =>
+    expect(
+      issuesOf(
+        withChallengeEffect({
+          type: 'remand_parent',
+          link: 'xx.challenge_of',
+          transition: 'grant_with_conditions',
+        }),
+      ),
+    ).toContain(
+      'lifecycle xx.hook@1: transition grant_with_conditions is fired by a child effect but its step type is body_vote',
+    ))
+
+  it('accepts a parent move that records a court ruling', () =>
+    expect(
+      issuesOf(
+        withChallengeEffect({
+          type: 'remand_parent',
+          link: 'xx.challenge_of',
+          transition: 'court_ruled',
+        }),
+      ),
+    ).toEqual([]))
+
   it('keeps the base xx pack free of parent effects', () =>
     expect(issuesOf(xxLifecycleWith((l) => l).manifest)).toEqual([]))
 })

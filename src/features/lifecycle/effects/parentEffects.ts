@@ -1,6 +1,9 @@
+import { eq } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
+import { caseTransitions } from '@/db/schema'
 import { parentLinkOf } from '@/features/lifecycle/links/caseLinks'
 import { invokeLinked } from '@/features/lifecycle/links/childMoves'
+import { STEP_PAYLOAD_KEYS } from '@/features/lifecycle/steps/payloads'
 import { err, ok, type Result } from '@/types/result'
 import { findActiveHold, placeHold, releaseHold } from '../holds/caseHolds'
 import { EFFECT_PARAMS, type EffectSpec } from './params'
@@ -53,6 +56,16 @@ export const RESUME_PARENT: EffectDef = {
   },
 }
 
+async function rulingCopiedFrom(tx: Tx, transitionId: string): Promise<Record<string, unknown>> {
+  const [row] = await tx
+    .select({ payload: caseTransitions.payload })
+    .from(caseTransitions)
+    .where(eq(caseTransitions.id, transitionId))
+  const payload = (row?.payload ?? {}) as Record<string, unknown>
+  const keys: readonly string[] = STEP_PAYLOAD_KEYS.court_ruling
+  return Object.fromEntries(Object.entries(payload).filter(([k]) => keys.includes(k)))
+}
+
 async function recordOnParent(
   tx: Tx,
   ctx: EffectContext,
@@ -70,7 +83,7 @@ async function recordOnParent(
       transitionKey: params.transition as string,
       decidedBy: null,
       effectiveOn: ctx.effectiveOn,
-      payload: {},
+      payload: await rulingCopiedFrom(tx, ctx.transitionId),
     },
     ctx.signal,
     ctx.recordedAt,

@@ -14,6 +14,7 @@ import { hookSteps } from '@/test/hookCaseSteps'
 import { setupHookWorld } from '@/test/hookWorld'
 import type { LifecycleWorld } from '@/test/lifecycleFixtures'
 import { XX_HOOK_WINDOW_KEY } from '@/test/packs/xx/hookLifecycle'
+import { insertOpenAttempt, setupPayments } from '@/test/paymentFixtures'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -184,6 +185,21 @@ describe('supersede', () => {
     })
     expect(done.ok).toBe(true)
     expect(await totals(fired.ref)).toEqual([5000, 0])
+  })
+
+  it.each([
+    ['pending', false],
+    ['unknown', true],
+  ])('refuses on a %s payment attempt and reverses nothing', async (_name, outcomeUnknown) => {
+    const fired = await steps().firedGrant('2027-06-08', { withApprovalFee: true })
+    const { accountId } = await setupPayments(handle.db, world.admin)
+    await insertOpenAttempt(handle.db, { accountId, applicationId: fired.ref.id, outcomeUnknown })
+    const refused = await steps().tryMove(fired.ref, 'vote_late_refuse', '2027-05-29', {
+      now: at('2027-06-13'),
+    })
+    expect(refused.ok ? null : refused.error).toBe('effect_failed')
+    expect(await totals(fired.ref)).toEqual([5000])
+    expect(await steps().rowOf(fired.ref)).toMatchObject({ state: 'granted_by_law' })
   })
 
   it('dates a late vote before the by-law move but not before the latest staff move', async () => {
