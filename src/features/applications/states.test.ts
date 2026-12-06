@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   CORE_STATES,
   CORE_TRANSITIONS,
+  coreEquivalentOf,
   isTransitionAllowed,
   STATE_LABELS,
   TERMINAL_STATES,
@@ -41,4 +42,17 @@ describe('core states', () => {
     expect(CORE_TRANSITIONS.issued).toEqual(['closed', 'expired', 'suspended'])
     expect(CORE_TRANSITIONS.suspended).toEqual(['issued', 'closed'])
   })
+})
+
+describe('coreEquivalentOf for a pinned case', () => {
+  it('keeps a pinned core-named state as itself', () => {
+    expect(coreEquivalentOf('suspended', 'active', true)).toBe('suspended')
+    expect(coreEquivalentOf('expired', 'closed_other', true)).toBe('expired')
+  })
+
+  it('maps a pinned pack-named state by its category', () =>
+    expect(coreEquivalentOf('open', 'open', true)).toBe('under_review'))
+
+  it('does not trust a core name carrying another category', () =>
+    expect(coreEquivalentOf('closed', 'closed_other', true)).toBe('withdrawn'))
 })

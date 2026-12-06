@@ -1,4 +1,4 @@
-import { inArray, type SQL, type SQLWrapper, sql } from 'drizzle-orm'
+import { inArray, notInArray, type SQL, type SQLWrapper, sql } from 'drizzle-orm'
 import { applications, projects, reviewAssignments, users } from '@/db/schema'
 import { applicationVisibleTo } from '@/features/access/predicates'
 import { CORE_STATES, type CoreState } from '@/features/applications/states'
@@ -77,10 +77,9 @@ export function coreStatesClause(states: readonly CoreState[]): SQL {
   const pinnedCategory =
     categories.length === 0
       ? sql`false`
-      : sql`(${applications.state} <> 'draft' and ${inArray(applications.stateCategory, categories)})`
-  const pinnedDraft = states.includes('draft') ? sql`${applications.state} = 'draft'` : sql`false`
+      : sql`(${notInArray(applications.state, [...CORE_STATES])} and ${inArray(applications.stateCategory, categories)})`
   return sql`((${applications.lifecycleKey} is null and ${inArray(applications.state, [...states])})
-    or (${applications.lifecycleKey} is not null and (${pinnedDraft} or ${pinnedCategory})))`
+    or (${applications.lifecycleKey} is not null and (${inArray(applications.state, [...states])} or ${pinnedCategory})))`
 }
 
 function statesClause(states: readonly CoreState[] | undefined): SQL {

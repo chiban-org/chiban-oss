@@ -21,6 +21,19 @@ export function isCoreState(state: string): state is CoreState {
   return CORE_STATES.some((s) => s === state)
 }
 
+export const CORE_STATE_CATEGORY: Readonly<Record<CoreState, StateCategory>> = {
+  draft: 'intake',
+  submitted: 'intake',
+  under_review: 'open',
+  decided: 'decided',
+  issued: 'active',
+  suspended: 'active',
+  closed: 'closed_approved',
+  denied: 'closed_denied',
+  withdrawn: 'closed_other',
+  expired: 'closed_other',
+}
+
 const CATEGORY_CORE_EQUIVALENT: Readonly<Record<StateCategory, CoreState>> = {
   intake: 'submitted',
   open: 'under_review',
@@ -36,26 +49,13 @@ export function coreEquivalentOf(
   category: StateCategory,
   pinned: boolean,
 ): CoreState {
-  return isCoreState(state) && (!pinned || state === 'draft')
-    ? state
-    : CATEGORY_CORE_EQUIVALENT[category]
+  if (!isCoreState(state)) return CATEGORY_CORE_EQUIVALENT[category]
+  if (!pinned || CORE_STATE_CATEGORY[state] === category) return state
+  return CATEGORY_CORE_EQUIVALENT[category]
 }
 
 export function isTerminalState(state: string): boolean {
   return TERMINAL_STATES.some((terminal) => terminal === state)
-}
-
-export const CORE_STATE_CATEGORY: Readonly<Record<CoreState, StateCategory>> = {
-  draft: 'intake',
-  submitted: 'intake',
-  under_review: 'open',
-  decided: 'decided',
-  issued: 'active',
-  suspended: 'active',
-  closed: 'closed_approved',
-  denied: 'closed_denied',
-  withdrawn: 'closed_other',
-  expired: 'closed_other',
 }
 
 export const STATE_LABELS: Record<CoreState, string> = {
