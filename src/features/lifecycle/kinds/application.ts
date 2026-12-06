@@ -11,6 +11,7 @@ import type { CivilDate } from '@/types/civilDate'
 import { err, ok } from '@/types/result'
 import { applicationBeforeMove, staffMayList } from './applicationChecks'
 import {
+  assessDirectIssue,
   assessForTransition,
   closureReasonFor,
   issuedOnFor,
@@ -65,6 +66,22 @@ async function deferFees(tx: Tx, move: RecordedMove, app: ApplicationContext, si
   return ok(undefined)
 }
 
+async function assessOnEntry(
+  tx: Tx,
+  move: RecordedMove,
+  app: ApplicationContext,
+  signal: AbortSignal,
+) {
+  if (move.toState === null) return ok(undefined)
+  if (move.toCategory === 'decided' && move.fromCategory !== 'decided') {
+    return await deferFees(tx, move, app, signal)
+  }
+  if (move.toCategory === 'active' && move.fromCategory === 'intake') {
+    return await assessDirectIssue(tx, move, app, signal)
+  }
+  return ok(undefined)
+}
+
 function rowPatch(move: RecordedMove, app: ApplicationContext) {
   const patch: Partial<typeof applications.$inferInsert> = {}
   if (move.toState === null) return patch
@@ -90,10 +107,8 @@ export const APPLICATION_HOOK: CaseKindHook = {
     if (app === null) return ok(undefined)
     const changed = move.toState !== null
     const category = move.toCategory
-    if (changed && category === 'decided' && move.fromCategory !== 'decided') {
-      const fees = await deferFees(tx, move, app, signal)
-      if (!fees.ok) return fees
-    }
+    const fees = await assessOnEntry(tx, move, app, signal)
+    if (!fees.ok) return fees
     if (changed && (category === 'decided' || category === 'closed_denied')) {
       await supersedeHearingDependentClocks(tx, move.case.id, signal)
     }

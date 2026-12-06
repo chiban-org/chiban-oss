@@ -41,6 +41,19 @@ export async function assessForTransition(
   return ok(undefined)
 }
 
+export async function assessDirectIssue(
+  tx: Tx,
+  move: RecordedMove,
+  app: ApplicationContext,
+  signal: AbortSignal,
+): Promise<Result<void, 'fees_incomplete'>> {
+  if (app.typeBody.payTiming === 'at_intake') return ok(undefined)
+  const assessed = await assessFees(tx, app.id, 'at_approval', move.recordedBy, signal)
+  if (!assessed.ok) return err('fees_incomplete')
+  await notifyFeesDue(tx, app.id, signal)
+  return ok(undefined)
+}
+
 async function notifyFeesDue(tx: Tx, applicationId: string, signal: AbortSignal): Promise<void> {
   const balance = await feeBalance(tx, applicationId, signal)
   if (balance.dueCents <= 0) return
