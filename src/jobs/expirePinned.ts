@@ -14,6 +14,7 @@ import { recordSystemEvent } from '@/features/records/recordEvents'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
+import { hasUnresolvedReliance } from './unresolvedReliance'
 
 const SYSTEM_ACTOR = { kind: 'system', job: JOB_NAMES.CLOCKS_DAILY } as const
 const EXPIRABLE_CATEGORIES: readonly string[] = ['decided', 'active']
@@ -45,6 +46,7 @@ export async function expirePinnedPermit(
     }
     if (live?.status !== 'running' || live.currentDue >= today) return ok(false)
     if (!EXPIRABLE_CATEGORIES.includes(row.stateCategory)) return ok(false)
+    if (await hasUnresolvedReliance(tx, lapsed.applicationId)) return ok(false)
     const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
     const settings = await caseTypeSettings(tx, ref, signal)
     if (!resolvePurpose(lifecycle, row.state, 'expire', settings).ok) return ok(false)

@@ -1,7 +1,7 @@
-import { and, eq, inArray, isNull, lt } from 'drizzle-orm'
+import { and, eq, inArray, lt } from 'drizzle-orm'
 import { JOB_NAMES } from '@/constants/jobNames'
 import type { Tx } from '@/db/client'
-import { applications, clocks, relianceLinks } from '@/db/schema'
+import { applications, clocks } from '@/db/schema'
 import { lockApplication } from '@/features/applications/lockApplication'
 import {
   fireAutomaticOutcomes,
@@ -26,6 +26,7 @@ import { type CivilDate, todayInTimeZone } from '@/types/civilDate'
 import { ok } from '@/types/result'
 import { defineJob, failKeepingWrites } from './defineJob'
 import { expirePinnedPermit } from './expirePinned'
+import { hasUnresolvedReliance } from './unresolvedReliance'
 
 const SECONDS_PER_DAY = 86_400
 const EXPIRABLE = ['issued', 'decided']
@@ -74,17 +75,6 @@ async function stillLapsed(
 
 function expiresPermit(rule: ClockRule): boolean {
   return rule.consequence.kind === 'lapse' && rule.startEvent === 'permit_issued'
-}
-
-async function hasUnresolvedReliance(tx: Tx, applicationId: string): Promise<boolean> {
-  const [open] = await tx
-    .select({ id: relianceLinks.planningApplicationId })
-    .from(relianceLinks)
-    .where(
-      and(eq(relianceLinks.varianceApplicationId, applicationId), isNull(relianceLinks.resolvedOn)),
-    )
-    .limit(1)
-  return open !== undefined
 }
 
 async function expireOnePinned(
