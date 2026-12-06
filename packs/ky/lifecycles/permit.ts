@@ -5,7 +5,7 @@ import { KY_DECISION_OUTCOMES, kyCoreStates, kyCoreTail, kyDecision } from './sh
 
 export const KY_PERMIT_KEY = 'ky.permit'
 
-const CITATION = { label: 'KRS 198B.060', url: krs(KY_STATUTE_IDS.krs198B060) }
+const CITATION = { label: 'KRS 198B.060(9)', url: krs(KY_STATUTE_IDS.krs198B060) }
 
 export const KY_PERMIT_LIFECYCLE: Lifecycle = {
   key: KY_PERMIT_KEY,
