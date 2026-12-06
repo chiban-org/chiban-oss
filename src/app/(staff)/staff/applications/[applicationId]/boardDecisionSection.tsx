@@ -76,6 +76,14 @@ export function DecisionSection({ data }: { data: BoardPanelData }) {
   )
 }
 
+function heldHearingsOf(
+  hearings: ApplicationHearingsPanel | null,
+  move: PanelMove,
+): { value: string; label: string }[] {
+  if (hearings === null) return move.fields.find((f) => f.key === 'hearing_id')?.options ?? []
+  return hearings.hearings.filter((h) => h.held).map((h) => ({ value: h.id, label: h.text }))
+}
+
 export function BoardDecisionForm({
   hearings,
   move,
@@ -86,7 +94,7 @@ export function BoardDecisionForm({
   if (hearings?.noHearing) {
     return <NoHearingDecision applicationId={hearings.applicationId} form={hearings.noHearing} />
   }
-  const held = move.fields.find((f) => f.key === 'hearing_id')?.options ?? []
+  const held = heldHearingsOf(hearings, move)
   if (held.length === 0) return <p>Hold the hearing before recording the decision.</p>
   return (
     <ul className="list-none p-0">

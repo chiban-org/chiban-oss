@@ -11,6 +11,7 @@ export const PANEL_FORMS = [
   'staff_decision',
   'certificate',
   'certification',
+  'hearing',
 ] as const
 
 export type PanelForm = (typeof PANEL_FORMS)[number]
@@ -56,6 +57,7 @@ export function panelFormOf(t: LifecycleTransition, app: CaseOf): PanelForm {
   if (t.action.type === 'completeness') return 'acceptance'
   if (boardIntakeVote(t, app)) return 'board_acceptance'
   if (t.purpose === 'request_certification') return 'certification'
+  if (t.purpose === 'open_hearing' || t.action.type === 'hearing') return 'hearing'
   if (t.purpose === 'decide') {
     if (t.action.type === 'body_vote') return 'board_decision'
     return t.action.type === 'staff_action' ? 'staff_decision' : 'generic'
