@@ -106,8 +106,9 @@ async function moveOnVote(
     app: NonNullable<Awaited<ReturnType<typeof loadApplicationContext>>>
     outcome: 'accepted' | 'not_accepted'
     votedOn: CivilDate
+    boardId: string
   },
-  signal: AbortSignal,
+  run: { signal: AbortSignal; now: Date },
 ): Promise<Result<number, VoteError>> {
   const { app } = vote
   if (vote.outcome === 'not_accepted' && !incompleteVoteDenies()) return ok(app.rowVersion)
@@ -121,6 +122,7 @@ async function moveOnVote(
           coreTarget: 'under_review',
           outcome: 'accepted',
           payload: { motion: ACCEPTANCE_MOTION },
+          decidedBy: { kind: 'body', boardId: vote.boardId },
           expectedRowVersion: app.rowVersion,
           effectiveOn: vote.votedOn,
         }
@@ -132,7 +134,8 @@ async function moveOnVote(
           effectiveOn: vote.votedOn,
           closureReason: 'not_accepted_incomplete',
         },
-    signal,
+    run.signal,
+    run.now,
   )
   return moved.ok ? ok(moved.value.rowVersion) : err(voteErrorFrom(moved.error))
 }
@@ -197,8 +200,8 @@ export async function recordCompletenessVote(
     const moved = await moveOnVote(
       tx,
       actor,
-      { app, outcome: input.outcome, votedOn: input.votedOn },
-      signal,
+      { app, outcome: input.outcome, votedOn: input.votedOn, boardId: meeting.boardId },
+      { signal, now },
     )
     if (!moved.ok) return moved
     await tx.insert(completenessVotes).values({

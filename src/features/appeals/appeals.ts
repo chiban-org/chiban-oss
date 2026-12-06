@@ -192,6 +192,10 @@ async function moveOnResolution(
   )
 }
 
+function revokesIssuedPin(app: ApplicationContext, outcome: string): boolean {
+  return app.lifecycleKey !== null && app.state === 'issued' && outcome === 'permit_revoked'
+}
+
 export async function resolveAppeal(
   db: Db,
   actor: Actor,
@@ -224,7 +228,7 @@ export async function resolveAppeal(
       .update(appeals)
       .set({ resolvedOn: input.resolvedOn, outcome: input.outcome, resolvedBy: actor.userId })
       .where(eq(appeals.id, open.id))
-    if (app.state !== 'suspended') return ok(undefined)
+    if (app.state !== 'suspended' && !revokesIssuedPin(app, input.outcome)) return ok(undefined)
     const to = input.outcome === 'permit_upheld' ? 'issued' : 'closed'
     const held = to === 'issued' && (await holdSuspends(tx, app.id, signal))
     if (!held) {

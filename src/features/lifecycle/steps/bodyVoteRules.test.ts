@@ -252,3 +252,22 @@ describe('votingProblem', () => {
       'conditions_mismatch',
     ))
 })
+
+describe('an eligible-voter count without a body size', () => {
+  const ELIGIBLE: StepAction = {
+    type: 'body_vote',
+    outcomes: ['approved', 'denied'],
+    denominator: 'eligible',
+    thresholds: [{ votes: 'majority_of_entire_body' }],
+  }
+
+  it('refuses the ballots it cannot count against the body', () =>
+    expect(
+      votingProblem(
+        ELIGIBLE,
+        vote({ votes_for: 40, votes_against: 1, body_size: undefined }),
+        NONE,
+        never,
+      ),
+    ).toBe('votes_inconsistent'))
+})

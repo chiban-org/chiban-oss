@@ -16,6 +16,11 @@ function classificationClocks(classification: string | undefined, pack: Pack): C
   return pack.rules.filter((r): r is ClockRule => r.kind === 'clock' && keys.has(r.key))
 }
 
+function meetsOnCompletion(rule: ClockRule): boolean {
+  if (rule.satisfiedByCompletion === true) return true
+  return Array.isArray(rule.satisfiedBy) && rule.satisfiedBy.includes('application_completed')
+}
+
 function buildingPermitDecisionRunsFromReceipt(pack: Pack): boolean {
   const key = pack.roles.rules.buildingPermitDecision
   const rule = pack.rules.find((r): r is ClockRule => r.kind === 'clock' && r.key === key)
@@ -35,7 +40,7 @@ export function completenessStepFor(
   }
   const clocks = classificationClocks(key, pack)
   if (clocks.some((r) => r.startEvent === 'application_completed')) return 'starts_decision_clock'
-  if (clocks.some((r) => r.satisfiedByCompletion === true)) return 'meets_completeness_clock'
+  if (clocks.some(meetsOnCompletion)) return 'meets_completeness_clock'
   return null
 }
 
@@ -82,9 +87,7 @@ const RECORDS_COMPLETION_COPY: CompletenessCopy = {
 }
 
 function declaresCompletenessDate(classification: string | null | undefined, pack: Pack): boolean {
-  return classificationClocks(classification ?? undefined, pack).some(
-    (r) => r.satisfiedByCompletion === true,
-  )
+  return classificationClocks(classification ?? undefined, pack).some(meetsOnCompletion)
 }
 
 function runningDecisionCopy(due: string | null): CompletenessCopy {

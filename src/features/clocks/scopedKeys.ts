@@ -1,8 +1,17 @@
 import { TownRuleSettingBodySchema } from '@/features/config/kinds'
 import type { Pack } from '@/features/packs/loadPack'
 
-export function scopedSettingKeys(pack: Pack, ruleKeys: readonly string[]): string[] {
+function noticeRulesOf(pack: Pack, ruleKeys: readonly string[]): string[] {
   const bound = new Set(ruleKeys)
+  return pack.rules.flatMap((rule) =>
+    rule.kind === 'clock' && bound.has(rule.key) && 'earlierOfNextRegularMeeting' in rule.length
+      ? [rule.length.earlierOfNextRegularMeeting.noticeRuleKey]
+      : [],
+  )
+}
+
+export function scopedSettingKeys(pack: Pack, ruleKeys: readonly string[]): string[] {
+  const bound = new Set([...ruleKeys, ...noticeRulesOf(pack, ruleKeys)])
   const keys = pack.rules.flatMap((rule) =>
     rule.kind === 'clock' &&
     bound.has(rule.key) &&

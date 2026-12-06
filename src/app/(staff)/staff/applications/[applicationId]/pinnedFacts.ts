@@ -3,6 +3,7 @@ import type { PlanInput } from '@/features/applications/plan/planInput'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { isSuspendedCase } from '@/features/lifecycle/entered'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
+import { refusesByElapse } from '@/features/lifecycle/readers/shownRunnerOutcome'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { loadPack } from '@/features/packs/loadPack'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
@@ -11,6 +12,7 @@ export interface PinnedFacts {
   category: StateCategory
   stepTypes: ReadonlySet<string>
   recordedPurposes: ReadonlySet<string>
+  refusedByLaw: boolean
   closeFollows: boolean
   suspended: boolean
 }
@@ -26,10 +28,14 @@ export async function loadPinnedFacts(
   if (plan === null) return null
   const recorded = await caseTransitionsFor(db, ref)
   const recordedPurposes = new Set<string>()
+  let refusedByLaw = false
   for (const row of recorded) {
     const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
-    const purpose = lifecycle.transitions.find((t) => t.key === row.transitionKey)?.purpose
-    if (purpose !== undefined) recordedPurposes.add(purpose)
+    const transition = lifecycle.transitions.find((t) => t.key === row.transitionKey)
+    if (transition?.purpose !== undefined) recordedPurposes.add(transition.purpose)
+    if (transition !== undefined && refusesByElapse(transition, lifecycle, row.toState)) {
+      refusedByLaw = true
+    }
   }
   const ahead = [...plan.next, ...plan.ahead]
   return {
@@ -39,6 +45,7 @@ export async function loadPinnedFacts(
       ...recorded.map((r) => r.stepType),
     ]),
     recordedPurposes,
+    refusedByLaw,
     closeFollows: ahead.some((t) => t.purpose === 'close'),
     suspended: await isSuspendedCase(db, ref),
   }
@@ -60,7 +67,7 @@ export function noticePhase(
   facts: PinnedFacts | null | undefined,
 ): { open: boolean; owed: boolean } | null {
   if (facts == null) return null
-  const decided = facts.recordedPurposes.has('decide') && !facts.suspended
+  const decided = (facts.recordedPurposes.has('decide') || facts.refusedByLaw) && !facts.suspended
   return {
     open: decided && DECISION_FOLLOWS.includes(facts.category),
     owed: decided && DECISION_OWED.includes(facts.category),

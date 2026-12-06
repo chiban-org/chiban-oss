@@ -218,7 +218,8 @@ export async function ruleWindowDue(
       ? finality.finalOn
       : (anchor.occurredOn as CivilDate)
   if (rule.kind !== 'clock' || !hasWindowLength(rule)) return anchor.occurredOn as CivilDate
-  return computeRuleDue(rule, await resolvedLength(db, rule, signal), startOn, calendar).due
+  const length = await resolvedLength(db, rule, signal, anchor.applicationId ?? undefined)
+  return computeRuleDue(rule, length, startOn, calendar).due
 }
 
 async function startedClockDue(

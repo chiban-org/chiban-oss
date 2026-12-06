@@ -6,7 +6,8 @@ import type { Lifecycle } from '@/features/packs/schema/lifecycle'
 
 function opensHearingFrom(lifecycle: Lifecycle, state: string): boolean {
   return lifecycle.transitions.some(
-    (t) => t.purpose === 'open_hearing' && [t.from].flat().includes(state),
+    (t) =>
+      (t.purpose === 'open_hearing' || t.purpose === 'accept') && [t.from].flat().includes(state),
   )
 }
 

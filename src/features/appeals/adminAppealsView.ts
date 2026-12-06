@@ -42,7 +42,10 @@ export interface ApplicationAppeals {
   boardAppealOffered: boolean
 }
 
-type WindowEnds = (decision: NodeRow, classification: string | null | undefined) => CivilDate | null
+type WindowEnds = (
+  decision: NodeRow,
+  classification: string | null | undefined,
+) => Promise<CivilDate | null>
 
 function applicableWindowKey(
   decision: NodeRow,
@@ -61,28 +64,23 @@ function applicableWindowKey(
 async function appealWindowEnds(db: Db, signal: AbortSignal): Promise<WindowEnds> {
   const calendar = await loadTownCalendar(db, signal)
   const lengths = new Map<string, Awaited<ReturnType<typeof resolvedLength>>>()
-  const lengthOf = async (rule: ClockRule) => {
-    const known = lengths.get(rule.key)
+  const lengthOf = async (rule: ClockRule, applicationId: string | null) => {
+    const cacheKey = `${rule.key}:${applicationId ?? ''}`
+    const known = lengths.get(cacheKey)
     if (known !== undefined) return known
-    const resolved = await resolvedLength(db, rule, signal)
-    lengths.set(rule.key, resolved)
+    const resolved = await resolvedLength(db, rule, signal, applicationId ?? undefined)
+    lengths.set(cacheKey, resolved)
     return resolved
   }
-  const windows = new Map<string, (decidedOn: CivilDate) => CivilDate>()
-  for (const route of activePack().appealRoutes) {
-    if (route.windowRuleKey === null || windows.has(route.windowRuleKey)) continue
-    const rule = ruleByKey(loadPack(), route.windowRuleKey)
-    if (rule.kind !== 'clock') continue
-    if (!hasWindowLength(rule)) {
-      windows.set(rule.key, (decidedOn) => decidedOn)
-      continue
-    }
-    const length = await lengthOf(rule)
-    windows.set(rule.key, (decidedOn) => computeRuleDue(rule, length, decidedOn, calendar).due)
-  }
-  return (decision, classification) => {
+  return async (decision, classification) => {
     const key = applicableWindowKey(decision, classification)
-    return key === null ? null : (windows.get(key)?.(decision.occurredOn as CivilDate) ?? null)
+    if (key === null) return null
+    const rule = ruleByKey(loadPack(), key)
+    if (rule.kind !== 'clock') return null
+    const decidedOn = decision.occurredOn as CivilDate
+    if (!hasWindowLength(rule)) return decidedOn
+    const length = await lengthOf(rule, decision.applicationId)
+    return computeRuleDue(rule, length, decidedOn, calendar).due
   }
 }
 
@@ -137,7 +135,7 @@ export async function loadAdministrativeAppeals(
         node,
         appeal,
         today,
-        appeal === undefined ? endsFor(node, app?.typeBody.classification) : null,
+        appeal === undefined ? await endsFor(node, app?.typeBody.classification) : null,
       ),
     })
   }

@@ -82,7 +82,7 @@ export async function issueInTransaction(
     },
     signal,
   )
-  const closed = await closeIfIssuanceCloses(tx, actor, input.applicationId, signal, deps.now)
+  const closed = await closeIfIssuanceCloses(tx, actor, input, signal, deps.now)
   if (!closed.ok) {
     throw new AppError(ErrorIds.DB_INVARIANT, 'An issued permit could not be closed', {
       applicationId: input.applicationId,
@@ -94,7 +94,7 @@ export async function issueInTransaction(
 async function closeIfIssuanceCloses(
   tx: Tx,
   actor: Actor,
-  applicationId: string,
+  { applicationId, effectiveOn }: IssueInput,
   signal: AbortSignal,
   now: Date | undefined,
 ): Promise<Result<void, TransitionError>> {
@@ -109,6 +109,7 @@ async function closeIfIssuanceCloses(
       coreTarget: 'closed',
       closureReason: 'issuance',
       expectedRowVersion: app.rowVersion,
+      ...(effectiveOn === undefined ? {} : { effectiveOn }),
     },
     signal,
     now,

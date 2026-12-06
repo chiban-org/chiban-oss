@@ -51,7 +51,9 @@ export async function recordPinnedCertification(
   const lifecycle = pinnedLifecycle(loadPack(), app.lifecycleKey, app.lifecycleVersion)
   const request = requestMoveFrom(lifecycle, app.stateKey)
   const clockKey = request?.action.clock
-  if (request === undefined || typeof clockKey !== 'string') return err('not_under_review')
+  if (request === undefined || typeof clockKey !== 'string') {
+    return err(app.stateCategory === 'open' ? 'clock_not_overdue' : 'not_under_review')
+  }
   if (!(await requestClockIsOverdue(tx, app, clockKey, input.requestedOn))) {
     return err('clock_not_overdue')
   }

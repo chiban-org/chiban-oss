@@ -49,6 +49,12 @@ describe('lifecycle action checks', () => {
       `${L} transition decide action body_vote params are invalid at outcomes`,
     ],
     [
+      mapTransition('decide', {
+        action: { type: 'body_vote', outcomes: ['grant', 'deny'], denominator: 'eligible' },
+      }),
+      `${L} transition decide action body_vote params are invalid at denominator`,
+    ],
+    [
       mapTransition('decide', { to: { grant: 'land_board_granted', approve: 'turned_down' } }),
       `${L} transition decide maps outcome approve, which body_vote does not return`,
     ],
