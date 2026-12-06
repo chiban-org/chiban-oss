@@ -2,7 +2,6 @@ import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import type { Tx } from '@/db/client'
 import { emitFinalActionTaken } from '@/features/applications/finalAction'
-import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
 import { redateOpenCitationResponses } from '@/features/citations/closureRedate'
 import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
 import { startClocksWhenPackUses } from '@/features/clocks/startClocks'
@@ -43,16 +42,6 @@ const unqueryable = new Proxy(
 describe('legal features under the New Hampshire pack', () => {
   it('runs on the New Hampshire pack', () => {
     expect(activePack().manifest.id).toBe('nh')
-  })
-
-  it('fires nothing by operation of law without a query', async () => {
-    expect(await fireAutomaticOutcomes(unqueryable, today, signal)).toEqual({
-      fired: [],
-      noticeOverdue: [],
-      failures: [],
-      noOutcome: [],
-      feesDeferred: [],
-    })
   })
 
   it('voids no unrecorded variance without a query', async () => {

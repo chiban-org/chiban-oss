@@ -11,7 +11,6 @@ import {
   documents,
   hearings,
 } from '@/db/schema'
-import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
 import { markComplete } from '@/features/building/completeness'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
@@ -218,7 +217,6 @@ export async function nodesOf(db: Db, applicationId: string) {
 export async function runDaily(db: Db, today: string) {
   return await db.transaction(async (tx) => {
     await markOverdue(tx, d(today))
-    await fireAutomaticOutcomes(tx, d(today), signal)
     return await sweepLifecycleOutcomes(tx, d(today), signal, at(today))
   })
 }

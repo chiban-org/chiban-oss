@@ -3,16 +3,18 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applications, clocks, documents } from '@/db/schema'
 import { recordDecisionNotice } from '@/features/applications/decisionNotice'
-import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
 import { STAFF_DECISION_LETTER_TITLE } from '@/features/applications/staffDecision'
 import { startClocksFor } from '@/features/clocks/startClocks'
+import { sweepLifecycleOutcomes } from '@/features/lifecycle/runner/sweep'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { sectionOf } from '@/test/htmlSections'
+import { moveByTarget } from '@/test/moveByTarget'
 import { XX_PACK } from '@/test/packs/xx'
-import { withOperationOfLaw, XX_AUTOMATIC_CONSEQUENCE } from '@/test/packs/xx/operationOfLaw'
+import { XX_OPERATION_OF_LAW_LIFECYCLES } from '@/test/packs/xx/operationOfLawLifecycles'
+import { signedOffReview } from '@/test/reviewFixtures'
 import { addDays, type CivilDate } from '@/types/civilDate'
 
 const state = vi.hoisted((): { db: unknown; actor: unknown } => ({ db: null, actor: null }))
@@ -47,7 +49,7 @@ const STARTED = '2099-03-01' as CivilDate
 const ROLLED_DUE = addDays(STARTED, 22)
 const LABEL = 'Written decision notice'
 
-const refusingPack = withOperationOfLaw({ [RULE]: XX_AUTOMATIC_CONSEQUENCE })
+const refusingPack = XX_OPERATION_OF_LAW_LIFECYCLES
 
 let handle: TestDb
 let world: PermitWorld
@@ -106,10 +108,20 @@ async function addDocument(
 }
 
 async function decide(): Promise<void> {
-  await handle.db
-    .update(applications)
-    .set({ state: 'decided', stateCategory: 'decided' })
+  await signedOffReview(handle.db, world, applicationId, signal)
+  const [row] = await handle.db
+    .select()
+    .from(applications)
     .where(eq(applications.id, applicationId))
+  const moved = await handle.db.transaction((tx) =>
+    moveByTarget(
+      tx,
+      world.staff,
+      { applicationId, to: 'decided', expectedRowVersion: row?.rowVersion ?? 0 },
+      signal,
+    ),
+  )
+  expect(moved.ok).toBe(true)
 }
 
 describe('the written decision notice section', () => {
@@ -170,7 +182,7 @@ describe('the written decision notice section', () => {
   })
 
   it('shows the refusal by operation of law after the sweep', async () => {
-    await handle.db.transaction((tx) => fireAutomaticOutcomes(tx, addDays(ROLLED_DUE, 1), signal))
+    await handle.db.transaction((tx) => sweepLifecycleOutcomes(tx, addDays(ROLLED_DUE, 1), signal))
     const section = sectionOf(await page(), LABEL)
     expect(section).toContain(
       'Refused by operation of law on March 24, 2099 (Vellmora Permit Act 4).',
@@ -179,7 +191,7 @@ describe('the written decision notice section', () => {
   })
 
   it('keeps the form open after a refusal and shows a notice mailed afterwards', async () => {
-    await handle.db.transaction((tx) => fireAutomaticOutcomes(tx, addDays(ROLLED_DUE, 1), signal))
+    await handle.db.transaction((tx) => sweepLifecycleOutcomes(tx, addDays(ROLLED_DUE, 1), signal))
     const documentId = await addDocument('Notice of decision letter')
     const open = sectionOf(await page(), LABEL)
     expect(open).toContain('name="documentId"')
@@ -199,6 +211,17 @@ describe('the written decision notice section', () => {
 
   it('does not appear under a pack with no refusal consequence', async () => {
     setActivePackForTest(XX_PACK)
+    const plain = await makeApplication(
+      handle.db,
+      world,
+      { state: 'under_review' },
+      new Date(),
+      'BPX',
+    )
+    applicationId = plain.applicationId
+    await handle.db.transaction((tx) =>
+      startClocksFor(tx, applicationId, 'application_completed', STARTED, signal),
+    )
     expect(sectionOf(await page(), LABEL)).toBeNull()
   })
 })
