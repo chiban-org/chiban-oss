@@ -71,11 +71,13 @@ const OPEN_CATEGORIES: ReadonlyMap<DocumentStage, readonly StateCategory[]> = ne
   ['before_co', ['intake', 'open', 'decided', 'active']],
 ])
 
-export function stageOpenFor(
-  stage: DocumentStage,
-  at: { state: string; category: StateCategory },
-): boolean {
-  return OPEN_CATEGORIES.get(stage)?.includes(at.category) ?? false
+export interface StageAt {
+  category: StateCategory
+  suspended: boolean
+}
+
+export function stageOpenFor(stage: DocumentStage, at: StageAt): boolean {
+  return !at.suspended && (OPEN_CATEGORIES.get(stage)?.includes(at.category) ?? false)
 }
 
 export function missingNames(items: readonly DocumentItem[]): string {

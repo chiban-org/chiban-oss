@@ -10,6 +10,8 @@ import { isTerminalState } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { documentVisibleTo } from '@/features/documents/visibility'
+import { isSuspensionState } from '@/features/lifecycle/pinnedLifecycle'
+import { loadPack } from '@/features/packs/loadPack'
 import { isActiveParty } from '@/features/projects/access'
 import { err, ok, type Result } from '@/types/result'
 
@@ -44,9 +46,10 @@ async function roleAllowed(
   }
   if (hasFullRecordAccess(actor) || !(await isActiveParty(db, actor.userId, target.app.projectId)))
     return 'forbidden'
+  const { app } = target
   return stageOpenFor(target.item.stage, {
-    state: target.app.stateKey,
-    category: target.app.stateCategory,
+    category: app.stateCategory,
+    suspended: isSuspensionState(loadPack(), { ...app, state: app.stateKey }),
   })
     ? null
     : 'stage_closed'
