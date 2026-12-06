@@ -2,7 +2,10 @@ import type { RecipientRole } from '@/features/abutters/roles'
 import type { ProceedingClassification } from '@/features/packs/schema'
 import { KY_APPEAL_RIGHTS } from './appealRights'
 import { KY_ADJOINS_OTHER_JURISDICTION, KY_STATE_PLAN_REVIEW } from './determinations'
+import { KY_BOARD_OF_ADJUSTMENT_KEY } from './lifecycles/boards'
 import { KY_MA_LIFECYCLE_KEY } from './lifecycles/mapAmendment'
+import { KY_PERMIT_KEY } from './lifecycles/permit'
+import { KY_PLAT_KEY } from './lifecycles/plat'
 import {
   KY_PERMIT_REVIEW_KEYS,
   KY_RESTRICTION_CLASSIFICATIONS,
@@ -79,6 +82,7 @@ function boardOfAdjustment(
     hearingHeldOnNoticedDate: true,
     ...(shape.certifyConditionalRecipients === true ? { certifyConditionalRecipients: true } : {}),
     appealRights: KY_APPEAL_RIGHTS.board,
+    lifecycleKey: KY_BOARD_OF_ADJUSTMENT_KEY,
   }
 }
 
@@ -107,6 +111,7 @@ function plat(
     recordingRequired: false,
     hearingHeldOnNoticedDate: true,
     appealRights: KY_APPEAL_RIGHTS.commission,
+    lifecycleKey: KY_PLAT_KEY,
   }
 }
 
@@ -124,6 +129,7 @@ export const KY_CLASSIFICATIONS: ProceedingClassification[] = [
     hearing: 'required',
     recordingRequired: false,
     appealRights: BUILDING_OFFICIAL_APPEAL,
+    lifecycleKey: KY_PERMIT_KEY,
   },
   {
     key: 'ky.electrical',
@@ -138,6 +144,7 @@ export const KY_CLASSIFICATIONS: ProceedingClassification[] = [
     hearing: 'required',
     recordingRequired: false,
     appealRights: ELECTRICAL_APPEAL,
+    lifecycleKey: KY_PERMIT_KEY,
   },
   {
     key: 'ky.bp_single_family',
@@ -151,6 +158,7 @@ export const KY_CLASSIFICATIONS: ProceedingClassification[] = [
     hearing: 'required',
     recordingRequired: false,
     appealRights: BUILDING_OFFICIAL_APPEAL,
+    lifecycleKey: KY_PERMIT_KEY,
   },
   boardOfAdjustment('ky.boa_variance', 'Variance', {
     publication: KY_BOA_HEARING_PUBLICATION_KEY,

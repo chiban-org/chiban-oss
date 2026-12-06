@@ -6,7 +6,10 @@ import { KY_CODE_EDITIONS } from '@packs/ky/codeEditions'
 import { KY_DETERMINATIONS } from '@packs/ky/determinations'
 import { KY_PACK_EVENTS } from '@packs/ky/events'
 import { KY_LIFECYCLE_ROLES, KY_LINK_KINDS } from '@packs/ky/lifecycleRoles'
+import { KY_BOARD_OF_ADJUSTMENT_LIFECYCLE } from '@packs/ky/lifecycles/boards'
 import { KY_MAP_AMENDMENT_LIFECYCLE } from '@packs/ky/lifecycles/mapAmendment'
+import { KY_PERMIT_LIFECYCLE } from '@packs/ky/lifecycles/permit'
+import { KY_PLAT_LIFECYCLE } from '@packs/ky/lifecycles/plat'
 import { KY_LOCAL_OPTIONS } from '@packs/ky/localOptions'
 import { KY_RECORD_SERIES, KY_RECORD_SERIES_DEFAULTS } from '@packs/ky/recordSeries'
 import { KY_ROLES } from '@packs/ky/roles'
@@ -21,6 +24,7 @@ import { KY_MA_NOTICE_LEADS, KY_MA_NOTICES } from '@packs/ky/rules/mapAmendmentN
 import { KY_PERMIT_REVIEW_RULES } from '@packs/ky/rules/permitReview'
 import { KY_PLAT_RULES } from '@packs/ky/rules/plats'
 import { RECORDS_RULES } from '@packs/ky/rules/records'
+import { KY_SWITCHES } from '@packs/ky/switches'
 import type { PackManifest } from '@/features/packs/schema'
 
 export const KY_PACK_MANIFEST: PackManifest = {
@@ -50,7 +54,13 @@ export const KY_PACK_MANIFEST: PackManifest = {
   determinations: KY_DETERMINATIONS,
   agencyRecipients: KY_AGENCY_RECIPIENTS,
   boardTypes: KY_BOARD_TYPES,
-  lifecycles: [KY_MAP_AMENDMENT_LIFECYCLE],
+  lifecycles: [
+    KY_PERMIT_LIFECYCLE,
+    KY_BOARD_OF_ADJUSTMENT_LIFECYCLE,
+    KY_PLAT_LIFECYCLE,
+    KY_MAP_AMENDMENT_LIFECYCLE,
+  ],
+  switches: KY_SWITCHES,
   lifecycleRoles: KY_LIFECYCLE_ROLES,
   events: KY_PACK_EVENTS,
   linkKinds: KY_LINK_KINDS,

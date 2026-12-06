@@ -23,7 +23,7 @@ export const KY_BOA_APPEAL_RULES: PackRule[] = [
     },
     extension: { allowed: false, note: 'KRS 100.263 provides no extension.' },
     waivable: false,
-    satisfiedByDecision: true,
+    satisfiedBy: ['decided', 'issued'],
     overridePolicy: { policy: 'fixed' },
   },
   {
