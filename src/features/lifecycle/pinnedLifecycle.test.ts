@@ -13,7 +13,9 @@ describe('pinned lifecycle', () => {
     expect(lifecycleForClassification(XX_LIFECYCLE.manifest, 'xx.site_review')?.key).toBe(
       'xx.review_process',
     )
-    expect(lifecycleForClassification(XX_LIFECYCLE.manifest, 'xx.building_permit')).toBeNull()
+    expect(lifecycleForClassification(XX_LIFECYCLE.manifest, 'xx.building_permit')?.key).toBe(
+      'xx.permit',
+    )
     expect(() => pinnedLifecycle(XX_LIFECYCLE.manifest, 'xx.review_process', 2)).toThrow(
       'No such lifecycle version',
     )
