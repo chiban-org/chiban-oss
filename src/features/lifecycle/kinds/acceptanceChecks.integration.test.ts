@@ -1,8 +1,11 @@
+import { sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { recordPropertyLocation } from '@/features/notices/propertyLocation'
+import { lockClosuresExclusive } from '@/features/officeClosures/closureLock'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { submitBoardApplication } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { blockedOrSettled, holdOpen } from '@/test/lockWait'
 import { type MapAmendmentWorld, setupMapAmendmentWorld } from '@/test/mapAmendmentFixtures'
 import { issueListWithRecipients, recipient } from '@/test/noticeFixtures'
 import { XX_MAP_AMENDMENT } from '@/test/packs/xx/mapAmendment'
@@ -26,6 +29,17 @@ const accept = (completedOn: string) =>
       NOW,
     ),
   )
+
+async function caseRowIsFree(): Promise<boolean> {
+  try {
+    await handle.db.transaction((tx) =>
+      tx.execute(sql`select id from applications where id = ${applicationId} for update nowait`),
+    )
+    return true
+  } catch {
+    return false
+  }
+}
 
 beforeEach(async () => {
   setActivePackForTest(XX_MAP_AMENDMENT)
@@ -54,5 +68,15 @@ describe('accepting an application as complete on the runner', () => {
   it('refuses a date before the application was received', async () => {
     const refused = await accept('2027-01-03')
     expect(refused.ok ? null : refused.error).toBe('before_receipt')
+  })
+
+  it('waits for an office closure edit before it locks the case', async () => {
+    const closure = await holdOpen(handle.db, (tx) => lockClosuresExclusive(tx))
+    const running = accept('2027-01-14')
+    const waited = await blockedOrSettled(handle.db, running)
+    const free = await caseRowIsFree()
+    await closure.commit()
+    expect(await running).toMatchObject({ ok: true })
+    expect({ waited, free }).toEqual({ waited: 'blocked', free: true })
   })
 })

@@ -11,6 +11,7 @@ import { runMove } from '@/features/lifecycle/runner/runMove'
 import type { MoveError } from '@/features/lifecycle/runner/types'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
@@ -33,6 +34,7 @@ export async function acceptApplication(
   now: Date,
 ): Promise<Result<void, AcceptanceError>> {
   const ref = { kind: 'application', id: input.applicationId } as const
+  await lockClosuresShared(tx)
   const row = await lockCaseRow(tx, ref)
   if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) {
     return err('not_found')
