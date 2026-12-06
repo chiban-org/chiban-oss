@@ -156,8 +156,10 @@ export async function moveBy(
   if (row === null || transition === undefined) {
     throw new AppError(ErrorIds.DB_INVARIANT, `no transition ${step.transitionKey}`)
   }
-  const dateKey = STEP_TYPES[transition.action.type].dateKey
-  const payload = { [dateKey]: step.effectiveOn, ...step.payload }
+  const def = STEP_TYPES[transition.action.type]
+  const only = def.outcomes(transition.action)
+  const outcome = only !== null && only.length === 1 ? { outcome: only[0] } : {}
+  const payload = { [def.dateKey]: step.effectiveOn, ...outcome, ...step.payload }
   return await db.transaction((tx) =>
     runMove(
       tx,

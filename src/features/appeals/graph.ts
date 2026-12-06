@@ -162,7 +162,7 @@ export async function addAppealNode(
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
   if (await isAfterTownToday(db, input.occurredOn, now, signal)) return err('future_date')
   const [parent] = await db.select().from(appealNodes).where(eq(appealNodes.id, input.parentId))
-  if (parent === undefined) return err('not_found')
+  if (parent === undefined || parent.supersededAt !== null) return err('not_found')
   const finality = await finalityForRoute(db, parent, input.kind, signal)
   const route = await chooseRoute(db, parent, { ...input, finality }, signal)
   if (!route.ok) return route

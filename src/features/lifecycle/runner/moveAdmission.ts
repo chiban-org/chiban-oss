@@ -33,7 +33,10 @@ export async function checkAdmission(scope: Scope): Promise<Result<RecorderPath,
   const byLaw = path === 'system_by_law'
   if (
     !byLaw &&
-    !withinRange(await admissibleRange(tx, input.case, now, signal), input.effectiveOn)
+    !withinRange(
+      await admissibleRange(tx, input.case, now, signal, transition.lateEntry === true),
+      input.effectiveOn,
+    )
   ) {
     return err('date_out_of_range')
   }

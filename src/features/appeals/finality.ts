@@ -64,7 +64,7 @@ export async function finality(
     .at(-1)
   const final = pending.length === 0 && running.length === 0
   const latest = nodes
-    .filter((n) => FINAL_DECISION_KINDS.includes(n.kind))
+    .filter((n) => FINAL_DECISION_KINDS.includes(n.kind) && n.supersededAt === null)
     .sort((a, b) => compareCivil(a.occurredOn as CivilDate, b.occurredOn as CivilDate))
     .at(-1)
   const approving =

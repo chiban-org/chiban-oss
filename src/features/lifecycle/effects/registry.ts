@@ -3,7 +3,9 @@ import { ADD_DECISION_NODE } from './decisionNode'
 import { EMIT_ON_PARENT } from './emitOnParent'
 import { PLACE_HOLD, RELEASE_HOLD } from './holdEffects'
 import type { EffectKey } from './params'
+import { REVERSE_FEES } from './reverseFees'
 import { START_FOLLOW_UP } from './startFollowUp'
+import { SUPERSEDE } from './supersede'
 import type { EffectDef } from './types'
 
 export const EFFECTS: Record<EffectKey, EffectDef> = {
@@ -13,4 +15,6 @@ export const EFFECTS: Record<EffectKey, EffectDef> = {
   place_hold: PLACE_HOLD,
   release_hold: RELEASE_HOLD,
   add_decision_node: ADD_DECISION_NODE,
+  reverse_fees: REVERSE_FEES,
+  supersede: SUPERSEDE,
 }

@@ -139,7 +139,13 @@ function effectIssues(s: Scope): string[] {
       const event = String(effect.event)
       return declaredEvents.has(event) ? [] : [`${at} emits undeclared event ${event}`]
     }
-    if (effect.type === 'add_decision_node') return []
+    if (effect.type === 'add_decision_node' || effect.type === 'reverse_fees') return []
+    if (effect.type === 'supersede') {
+      const known = new Set(s.l.transitions.map((x) => x.key))
+      return (effect.transitions as string[])
+        .filter((k) => !known.has(k))
+        .map((k) => `${at} names transition ${k}, which the lifecycle does not declare`)
+    }
     if (effect.type === 'place_hold' || effect.type === 'release_hold') {
       const kind = String(effect.holdKind)
       return (s.m.holdKinds ?? []).some((k) => k.key === kind)

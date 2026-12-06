@@ -3,6 +3,7 @@ import type { Tx } from '@/db/client'
 import type { clocks } from '@/db/schema/clocks'
 import type { AnyActor } from '@/features/audit/actorRef'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
 import type { Result } from '@/types/result'
 import type { EffectSpec } from './params'
@@ -16,11 +17,17 @@ export type EffectError =
   | 'adjustment_refused'
   | 'hold_exists'
   | 'hold_not_active'
+  | 'approval_fees_paid'
+  | 'no_target'
+  | 'open_challenge'
 
 export interface EffectContext {
   case: CaseRef
   transitionId: string
   outcome: string | null
+  recordedAt: Date
+  fromCategory: StateCategory
+  toCategory: StateCategory
   effectiveOn: CivilDate
   recordedBy: AnyActor
   parent: CaseRef | null

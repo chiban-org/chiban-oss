@@ -178,6 +178,8 @@ async function applyEffects(
       ref: input.case,
       transitionId: record.transitionId,
       outcome: checked.outcome,
+      fromCategory: stateOf(lifecycle, scope.row.state).category,
+      toCategory: stateOf(lifecycle, checked.target ?? scope.row.state).category,
       effectiveOn: input.effectiveOn,
       recordedBy: input.recordedBy,
       lifecycle,

@@ -30,6 +30,7 @@ export interface StepOptions {
 export interface FireOptions {
   runOn?: string
   withUnpricedApprovalFee?: boolean
+  withApprovalFee?: boolean
 }
 
 const APPROVAL_NEEDS_LIST = {
@@ -47,6 +48,23 @@ const APPROVAL_NEEDS_LIST = {
       },
     },
   ],
+}
+
+const APPROVAL_FLAT = {
+  ...BOARD_FEES,
+  lines: [
+    ...BOARD_FEES.lines,
+    {
+      code: 'approval',
+      label: 'Approval fee',
+      due: 'at_approval',
+      expr: { op: 'flat', cents: 5000 },
+    },
+  ],
+}
+
+export async function publishApprovalFee(db: Db, world: LifecycleWorld): Promise<void> {
+  await saveAndPublish(db, world.admin, 'fee_schedule', 'board-fees', APPROVAL_FLAT)
 }
 
 export async function publishUnpricedApprovalFee(db: Db, world: LifecycleWorld): Promise<void> {
@@ -86,6 +104,7 @@ export function hookSteps(db: Db, world: LifecycleWorld) {
 
   async function fireByLaw(key: string, dueOn: string, options: FireOptions = {}) {
     if (options.withUnpricedApprovalFee === true) await publishUnpricedApprovalFee(db, world)
+    if (options.withApprovalFee === true) await publishApprovalFee(db, world)
     const ref = await openHookCase(db, world, dayBefore(dueOn, 30))
     await moveOn(ref, 'open_case', dayBefore(dueOn, 30))
     await sweep(db, options.runOn ?? dayAfter(dueOn))

@@ -13,6 +13,7 @@ import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { appendCaseEvents, maxEventSeq } from '@/features/lifecycle/store/events'
 import { loadPack } from '@/features/packs/loadPack'
 import type { Lifecycle } from '@/features/packs/schema/lifecycle'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
 import { runClockStep, startRuleClock } from './clockStep'
 
@@ -20,6 +21,8 @@ export interface EffectMove {
   ref: CaseRef
   transitionId: string
   outcome: string | null
+  fromCategory: StateCategory
+  toCategory: StateCategory
   effectiveOn: CivilDate
   recordedBy: AnyActor
   lifecycle: Lifecycle
@@ -92,6 +95,9 @@ export async function effectContextFor(
     case: move.ref,
     transitionId: move.transitionId,
     outcome: move.outcome,
+    recordedAt: move.recordedAt,
+    fromCategory: move.fromCategory,
+    toCategory: move.toCategory,
     effectiveOn: move.effectiveOn,
     recordedBy: move.recordedBy,
     parent: await parentOf(tx, move.ref),

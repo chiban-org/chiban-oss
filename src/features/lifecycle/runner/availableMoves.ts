@@ -73,11 +73,12 @@ export async function availableMoves(
   }
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
   const range = await admissibleRange(db, ref, now, signal)
+  const lateRange = await admissibleRange(db, ref, now, signal, true)
   const may = await viewerMay(db, viewer, row, signal)
   const moves: AvailableMove[] = []
   for (const t of lifecycle.transitions) {
     if (!listedFrom(t, row.state) || t.operationOfLaw !== undefined || !switchedOn(t)) continue
-    if (await may(t)) moves.push(toMove(t, range))
+    if (await may(t)) moves.push(toMove(t, t.lateEntry === true ? lateRange : range))
   }
   return moves
 }

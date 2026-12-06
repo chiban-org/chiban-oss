@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { EventKeySchema } from '@/features/packs/schema/startEvents'
+import { STATE_CATEGORIES } from '@/features/packs/schema/stateCategories'
 
 export const EFFECT_KEYS = [
   'start_follow_up',
@@ -8,6 +9,8 @@ export const EFFECT_KEYS = [
   'place_hold',
   'release_hold',
   'add_decision_node',
+  'reverse_fees',
+  'supersede',
 ] as const
 
 export type EffectKey = (typeof EFFECT_KEYS)[number]
@@ -30,6 +33,15 @@ export const EFFECT_PARAMS: { [K in EffectKey]: z.ZodType } = {
   add_decision_node: z.strictObject({
     type: z.literal('add_decision_node'),
     kind: z.enum(['legislative_decision', 'planning_decision', 'administrative_decision']),
+  }),
+  reverse_fees: z.strictObject({
+    type: z.literal('reverse_fees'),
+    stage: z.literal('at_approval'),
+    leaving: z.array(z.enum(STATE_CATEGORIES)).min(1),
+  }),
+  supersede: z.strictObject({
+    type: z.literal('supersede'),
+    transitions: z.array(z.string().min(1)).min(1),
   }),
   release_hold: z.strictObject({
     type: z.literal('release_hold'),

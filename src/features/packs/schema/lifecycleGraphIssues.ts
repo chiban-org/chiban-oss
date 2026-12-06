@@ -104,6 +104,7 @@ function enteringActors(l: Lifecycle, state: string): string[][] {
 
 function reopenActorsAllowed(l: Lifecycle, t: LifecycleTransition, state: string): boolean {
   if (t.actors.length === 1 && t.actors[0] === 'operation_of_law') return true
+  if ((t.effects ?? []).some((e) => e.type === 'supersede')) return true
   return enteringActors(l, state).some((actors) => t.actors.every((a) => actors.includes(a)))
 }
 
