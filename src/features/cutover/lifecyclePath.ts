@@ -41,3 +41,21 @@ export function lifecyclePath(
   }
   return null
 }
+
+export function lifecyclePathThrough(
+  lifecycle: Lifecycle,
+  target: string,
+  switches: Readonly<Record<string, boolean>>,
+  waypoints: readonly string[],
+): LifecycleTransition[] | null {
+  for (const waypoint of waypoints) {
+    const head = lifecyclePath(lifecycle, waypoint, switches)
+    const tail = lifecyclePath({ ...lifecycle, initial: waypoint }, target, switches)
+    if (head !== null && tail !== null) return [...head, ...tail]
+  }
+  return null
+}
+
+export function pathEnters(path: readonly LifecycleTransition[], states: readonly string[]) {
+  return path.some((t) => targetsOf(t).some((state) => states.includes(state)))
+}

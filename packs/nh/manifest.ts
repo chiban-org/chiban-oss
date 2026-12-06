@@ -8,7 +8,7 @@ import {
   NH_PLANNING_BOARD_LIFECYCLE,
   NH_ZBA_LIFECYCLE,
 } from '@packs/nh/lifecycles/boards'
-import { NH_PERMIT_LIFECYCLE } from '@packs/nh/lifecycles/permit'
+import { NH_BUILDING_PERMIT_LIFECYCLE, NH_PERMIT_LIFECYCLE } from '@packs/nh/lifecycles/permit'
 import { NH_LOCAL_OPTIONS } from '@packs/nh/localOptions'
 import { NH_RECORD_SERIES, RECORD_SERIES_DEFAULTS } from '@packs/nh/recordSeries'
 import { NH_ROLES } from '@packs/nh/roles'
@@ -53,6 +53,7 @@ export const NH_PACK_MANIFEST: PackManifest = {
   agencyRecipients: NH_AGENCY_RECIPIENTS,
   boardTypes: NH_BOARD_TYPES,
   lifecycles: [
+    NH_BUILDING_PERMIT_LIFECYCLE,
     NH_PERMIT_LIFECYCLE,
     NH_PLANNING_BOARD_LIFECYCLE,
     NH_DESIGN_REVIEW_LIFECYCLE,

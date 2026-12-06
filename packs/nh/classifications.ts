@@ -3,7 +3,7 @@ import {
   NH_PLANNING_BOARD_KEY,
   NH_ZBA_KEY,
 } from '@packs/nh/lifecycles/boards'
-import { NH_PERMIT_KEY } from '@packs/nh/lifecycles/permit'
+import { NH_BUILDING_PERMIT_KEY, NH_PERMIT_KEY } from '@packs/nh/lifecycles/permit'
 import type { RecipientRole } from '@/features/abutters/roles'
 import type { ProceedingClassification } from '@/features/packs/schema'
 
@@ -142,7 +142,7 @@ function zba(key: ProceedingClassification['key'], label: string, keys: string[]
 export const NH_CLASSIFICATIONS: ProceedingClassification[] = [
   {
     key: 'nh.building_permit',
-    lifecycleKey: NH_PERMIT_KEY,
+    lifecycleKey: NH_BUILDING_PERMIT_KEY,
     label: 'Building permit',
     mandatoryRuleKeys: [
       'nh.bp.decision',

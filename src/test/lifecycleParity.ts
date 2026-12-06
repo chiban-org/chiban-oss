@@ -53,11 +53,7 @@ export function byLawEdges(lifecycle: Lifecycle): Edge[] {
     lifecycle.transitions
       .filter((t) => t.operationOfLaw !== undefined)
       .flatMap((t) =>
-        fromsOf(t.from).flatMap((from) =>
-          targetsOf(t.to)
-            .filter((to) => !isCoreState(from) || !isCoreState(to))
-            .map((to): Edge => [from, to]),
-        ),
+        fromsOf(t.from).flatMap((from) => targetsOf(t.to).map((to): Edge => [from, to])),
       ),
   )
 }

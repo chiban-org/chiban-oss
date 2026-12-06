@@ -8,7 +8,7 @@ const DECISION_OUTCOMES = ['approved', 'approved_with_conditions', 'denied']
 
 export interface Citation {
   label: string
-  url: string
+  url: string | null
 }
 
 export const RSA_155A_4 = {
