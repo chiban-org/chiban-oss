@@ -1,6 +1,6 @@
 import { and, desc, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { feeAssessments } from '@/db/schema'
+import { feeAssessments, ledgerAllocations } from '@/db/schema'
 import { postEntry } from '@/features/ledger/postEntry'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { BOARD_FEES } from '@/test/boardFixtures'
@@ -110,6 +110,13 @@ describe('fees on an approval that a council vote supersedes', () => {
     })
     expect(errorOf(adopted)).toBeNull()
     expect(await stateOf(handle.db, app)).toMatchObject({ state: 'adopted' })
+    expect(await approvalAssessmentTotals(handle.db, app)).toEqual([25000])
+    expect(await auditActions(handle.db, app)).not.toContain('fees.assessment_reversed')
+    const allocations = await handle.db
+      .select({ amountCents: ledgerAllocations.amountCents })
+      .from(ledgerAllocations)
+      .where(eq(ledgerAllocations.applicationId, app))
+    expect(allocations).toEqual([{ amountCents: 25000 }])
   })
 
   it.each([

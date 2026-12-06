@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications } from '@/db/schema'
 import { recentApplicationActivity } from '@/features/applications/activity'
@@ -91,6 +91,12 @@ async function surfacesFor(id: string) {
   }
 }
 
+function undefinedPaths(value: unknown, path = 'surface'): string[] {
+  if (value === undefined) return [path]
+  if (value === null || typeof value !== 'object') return []
+  return Object.entries(value).flatMap(([key, inner]) => undefinedPaths(inner, `${path}.${key}`))
+}
+
 describe('a map amendment on the runner among core cases, in the queue, search and activity', () => {
   it('lists the map amendment in the queue with its lifecycle label', async () => {
     const rows = await queue()
@@ -127,9 +133,10 @@ describe('a map amendment on the runner among core cases, in the queue, search a
   })
 
   it('shows no raw key on any of these surfaces', async () => {
-    const text = JSON.stringify(await surfacesFor(ma))
+    const surfaces = await surfacesFor(ma)
+    const text = JSON.stringify(surfaces)
     expect(text).not.toContain('awaiting_legislative_body')
-    expect(text).not.toContain('undefined')
+    expect(undefinedPaths(surfaces)).toEqual([])
   })
 
   it('words a runner move in the activity feed with the lifecycle state label', async () => {
@@ -164,7 +171,7 @@ describe('the same map amendment in the portal, boards, parcel history and repor
   it('lists it on the boards view and in parcel history', async () => {
     const view = await loadBoardsView(handle.db, world.staff, signal, atSuiteTime(d('2027-03-16')))
     const lines = (view?.sections ?? []).flatMap((s) => s.applications)
-    expect(lines.find((l) => l.id === ma)?.stateText).toBe('Awaiting transmittal')
+    expect(lines.find((l) => l.id === ma)?.stateText).toBe('Awaiting transmittal, recommended')
     const history = await getParcelHistory(
       handle.db,
       world.parcelId,
@@ -188,6 +195,30 @@ describe('the same map amendment in the portal, boards, parcel history and repor
     const report = await permitVolumeReport(handle.db, world.admin, march, signal)
     expect(report.ok ? report.value.find((r) => r.type === 'MA') : null).toMatchObject({
       withdrawn: 1,
+    })
+  })
+
+  it('adds a runner withdrawal to a core one of the same type and month', async () => {
+    atSuiteTime(d('2027-03-20'))
+    await endApplication(
+      handle.db,
+      world.applicant,
+      { applicationId: ma, expectedRowVersion: await rowVersionOf(ma), ending: 'withdraw' },
+      signal,
+    )
+    await endApplication(
+      handle.db,
+      world.applicant,
+      { applicationId: pinnedDraft, expectedRowVersion: 1, ending: 'delete_draft' },
+      signal,
+    )
+    await handle.db.execute(
+      sql`update audit_log set at = '2027-03-20T15:00:00Z' where entity_id = ${pinnedDraft}`,
+    )
+    const march = { from: d('2027-03-01'), to: d('2027-03-31') }
+    const report = await permitVolumeReport(handle.db, world.admin, march, signal)
+    expect(report.ok ? report.value.find((r) => r.type === 'MA') : null).toMatchObject({
+      withdrawn: 2,
     })
   })
 

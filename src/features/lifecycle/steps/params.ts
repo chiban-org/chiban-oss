@@ -84,6 +84,10 @@ export const STEP_PARAMS: { [K in StepTypeKey]: z.ZodType } = {
   review_request: z.strictObject({
     type: z.literal('review_request'),
     clock: z.string().min(1).optional(),
+    statuses: z
+      .array(z.enum(['pending', 'certified', 'refused']))
+      .min(1)
+      .optional(),
   }),
   inspection_result: z.strictObject({
     type: z.literal('inspection_result'),

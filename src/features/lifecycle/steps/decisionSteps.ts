@@ -43,7 +43,9 @@ export const BODY_VOTE: StepTypeDef = {
       votes_abstain: countSchema,
       votes_recused: countSchema,
       ...(params.findings === true
-        ? { findings: params.thresholds === undefined ? noteSchema : z.string().trim() }
+        ? {
+            findings: params.thresholds === undefined ? noteSchema : z.string().trim().optional(),
+          }
         : {}),
       ...(params.conditions === true ? { conditions: noteSchema.optional() } : {}),
       ...venueShape(params),
@@ -62,7 +64,9 @@ export const BODY_VOTE: StepTypeDef = {
     countField('votes_against', 'Votes against'),
     countField('votes_abstain', 'Abstentions'),
     countField('votes_recused', 'Recusals'),
-    ...(params.findings === true ? [longText('findings', 'Findings', true)] : []),
+    ...(params.findings === true
+      ? [longText('findings', 'Findings', params.thresholds === undefined)]
+      : []),
     ...(params.conditions === true ? [longText('conditions', 'Conditions', false)] : []),
     ...voteExtraFields(params),
   ],

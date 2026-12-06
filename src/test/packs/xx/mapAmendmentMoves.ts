@@ -65,7 +65,10 @@ export const REQUESTABLE: FactCondition[] = [
   happened(XX_MA_EVENTS.reviewRequested, false),
 ]
 
-export const XX_MA_REVIEW_ACTION = { type: 'review_request' } as const
+export const XX_MA_REVIEW_ACTION = {
+  type: 'review_request',
+  statuses: ['pending', 'certified'],
+} as const
 export const XX_MA_FINAL_TO = {
   approved: 'adopted',
   approved_with_conditions: 'adopted',

@@ -11,6 +11,7 @@ import { runMove } from '@/features/lifecycle/runner/runMove'
 import type { MoveError } from '@/features/lifecycle/runner/types'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
@@ -21,20 +22,25 @@ export type AcceptanceError =
   | 'not_found'
   | 'invalid_state'
   | 'future_date'
+  | 'before_receipt'
   | { gateBlocked: GateResult[] }
   | MoveError
 
 export async function acceptApplication(
   tx: Tx,
   actor: Actor,
-  input: { applicationId: string; completedOn: CivilDate },
+  input: { applicationId: string; completedOn: CivilDate; expectedRowVersion?: number },
   signal: AbortSignal,
   now: Date,
 ): Promise<Result<void, AcceptanceError>> {
   const ref = { kind: 'application', id: input.applicationId } as const
+  await lockClosuresShared(tx)
   const row = await lockCaseRow(tx, ref)
   if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) {
     return err('not_found')
+  }
+  if (input.expectedRowVersion !== undefined && input.expectedRowVersion !== row.rowVersion) {
+    return err('stale_version')
   }
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
   const transition = lifecycle.transitions.find(
@@ -46,6 +52,9 @@ export async function acceptApplication(
   if (input.completedOn > (await townToday(tx, now, signal))) return err('future_date')
   const app = await loadApplicationContext(tx, input.applicationId, signal)
   if (app === null) return err('not_found')
+  if (app.receivedDate !== null && input.completedOn < app.receivedDate) {
+    return err('before_receipt')
+  }
   const gates = await evaluateGates(tx, app, 'under_review', input.completedOn, signal)
   const blocked = gates.filter((g) => g.effective === 'blocked')
   if (blocked.length > 0) return err({ gateBlocked: gates })

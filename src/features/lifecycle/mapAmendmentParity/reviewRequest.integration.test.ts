@@ -48,7 +48,8 @@ const request = (
   now = at(on),
   key: 'request_review' | 'request_review_late' = 'request_review',
   id = app,
-) => requestReview(handle.db, world, id, on, now, key)
+  extra: Record<string, unknown> = {},
+) => requestReview(handle.db, world, id, on, now, key, extra)
 const dates = async (id: string, ruleKey: string) =>
   (await clockRows(handle.db, id, ruleKey)).map((c) => ({
     startDate: c.startDate,
@@ -110,6 +111,29 @@ describe('the KRS 100.2111 regime on the runner', () => {
     await runDaily(handle.db, '2027-05-26')
     expect(await firedMoveOf(handle.db, ref())).toBeNull()
     expect(await clockRows(handle.db, app, 'xx.ma.post_request_deadline')).toEqual([])
+  })
+
+  it('records no review request from a refused one on an open case', async () => {
+    expect(
+      errorOf(
+        await request('2027-05-20', at('2027-05-20'), 'request_review', app, { status: 'refused' }),
+      ),
+    ).toBe('payload_invalid')
+    expect(await stateOf(handle.db, app)).toMatchObject({ state: 'awaiting_legislative_body' })
+    expect((await request('2027-05-21')).ok).toBe(true)
+  })
+
+  it('keeps a final decision when a refused late request is entered', async () => {
+    await runDaily(handle.db, '2027-05-26')
+    expect(
+      errorOf(
+        await request('2027-05-24', at('2027-06-03'), 'request_review_late', app, {
+          status: 'refused',
+        }),
+      ),
+    ).toBe('payload_invalid')
+    expect(await stateOf(handle.db, app)).toMatchObject({ state: 'final_by_law' })
+    expect(await operativeNodes(handle.db, app)).toHaveLength(1)
   })
 
   it('refuses a request filed on day 22', async () =>

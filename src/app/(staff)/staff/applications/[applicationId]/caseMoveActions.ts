@@ -1,7 +1,7 @@
 'use server'
 
 import { z } from 'zod'
-import { inputField } from '@/features/input/schemas'
+import { inputField, wholeNumber } from '@/features/input/schemas'
 import type { ActionResult } from '@/server/actionRunner'
 import { runStaffForm } from '@/server/formInput'
 import { err, ok } from '@/types/result'
@@ -10,6 +10,7 @@ import { recordPanelMove } from './caseMoveRecord'
 
 const MOVE_FORM = z.object({
   applicationId: applicationIdField(),
+  expectedRowVersion: wholeNumber('the version of the case', { min: 1, max: 2_147_483_647 }),
   transitionKey: inputField((raw) =>
     typeof raw === 'string' && raw !== '' ? ok(raw) : err('Choose a step.'),
   ),

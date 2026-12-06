@@ -56,7 +56,7 @@ describe('who may change conditions', () => {
     const conditionId = await applied(app.applicationId)
     await handle.db
       .update(applications)
-      .set({ state: 'closed' })
+      .set({ state: 'closed', stateCategory: 'closed_approved' })
       .where(eq(applications.id, app.applicationId))
     expect(
       await applyCondition(
@@ -66,6 +66,18 @@ describe('who may change conditions', () => {
         signal,
       ),
     ).toEqual({ ok: false, error: 'application_closed' })
+    expect(
+      await setConditionStatus(handle.db, world.staff, { conditionId, status: 'met' }, signal),
+    ).toEqual({ ok: false, error: 'application_closed' })
+  })
+
+  it('takes no status change on a case closed by a lifecycle state of its own', async () => {
+    const app = await makeApplication(handle.db, world, { state: 'issued' })
+    const conditionId = await applied(app.applicationId)
+    await handle.db
+      .update(applications)
+      .set({ state: 'denied_by_law', stateCategory: 'closed_denied' })
+      .where(eq(applications.id, app.applicationId))
     expect(
       await setConditionStatus(handle.db, world.staff, { conditionId, status: 'met' }, signal),
     ).toEqual({ ok: false, error: 'application_closed' })

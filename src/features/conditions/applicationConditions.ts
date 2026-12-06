@@ -31,10 +31,13 @@ async function mayChangeConditions(
 
 async function isClosedApplication(db: Db, applicationId: string): Promise<boolean> {
   const [row] = await db
-    .select({ state: applications.state })
+    .select({ state: applications.state, stateCategory: applications.stateCategory })
     .from(applications)
     .where(eq(applications.id, applicationId))
-  return row !== undefined && TERMINAL_STATES.includes(row.state as CoreState)
+  return (
+    row !== undefined &&
+    (TERMINAL_STATES.includes(row.state as CoreState) || isTerminalCategory(row.stateCategory))
+  )
 }
 
 export async function applyCondition(

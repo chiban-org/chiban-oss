@@ -51,24 +51,31 @@ export const COMPLETENESS: StepTypeDef = {
   refs: () => NO_REFS,
 }
 
+function allowedStatuses(params: StepAction): [string, ...string[]] {
+  const listed = params.statuses
+  return Array.isArray(listed) && listed.length > 0
+    ? (listed as [string, ...string[]])
+    : [...REVIEW_REQUEST_STATUSES]
+}
+
 export const REVIEW_REQUEST: StepTypeDef = {
   paramsSchema: STEP_PARAMS.review_request,
-  payloadSchema: () =>
+  payloadSchema: (params) =>
     z.strictObject({
       requested_on: civilDateField,
       requested_by: z.enum(REVIEW_REQUESTERS),
       requester_name: z.string().trim().min(1),
-      status: z.enum(REVIEW_REQUEST_STATUSES),
+      status: z.enum(allowedStatuses(params)),
       document_id: uuidSchema.optional(),
       note: noteSchema.optional(),
     }),
   outcomes: () => null,
   capability: 'board.record',
-  fields: () => [
+  fields: (params) => [
     dateField('requested_on', 'Date requested'),
     choiceField('requested_by', 'Requested by', REVIEW_REQUESTERS),
     textField('requester_name', 'Name of requester', true),
-    choiceField('status', 'Status', REVIEW_REQUEST_STATUSES),
+    choiceField('status', 'Status', allowedStatuses(params)),
     noteField(),
   ],
   dateKey: 'requested_on',

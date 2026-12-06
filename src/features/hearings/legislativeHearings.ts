@@ -51,7 +51,7 @@ async function lockApplication(tx: Tx, applicationId: string): Promise<void> {
     .for('update')
 }
 
-async function gateFor(
+export async function hearingGateOf(
   tx: Tx,
   applicationId: string,
   signal: AbortSignal,
@@ -141,7 +141,7 @@ export async function scheduleLegislativeHearing(
     DeriveError | 'not_transmitted' | 'no_request' | 'already_acted'
   >(db, async (tx) => {
     await lockApplication(tx, input.applicationId)
-    const gate = await gateFor(tx, input.applicationId, signal)
+    const gate = await hearingGateOf(tx, input.applicationId, signal)
     if (!gate.ok) return gate
     return await insertCouncilHearing(tx, actor, input, signal)
   })

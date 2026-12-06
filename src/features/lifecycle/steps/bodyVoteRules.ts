@@ -1,4 +1,5 @@
 import type { DecisionCondition } from '@/db/schema'
+import { parseConditions } from '@/features/decisions/formParsing'
 import type { OnlyWhen } from '@/features/packs/schema/factConditions'
 import type { StepAction } from './params'
 
@@ -19,12 +20,7 @@ const TIE = 'tie'
 const DENIED = 'denied'
 
 export function conditionsOf(text: unknown): DecisionCondition[] {
-  if (typeof text !== 'string') return []
-  return text
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line !== '')
-    .map((line) => ({ code: '', text: line, precedent: false }))
+  return typeof text === 'string' ? parseConditions(text) : []
 }
 
 function conditionKeys(conditions: readonly DecisionCondition[]): string[] {

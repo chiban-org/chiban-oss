@@ -21,6 +21,7 @@ import { loadPanelMoves, type PanelMove } from './panelMoves'
 
 export interface CasePanelView {
   ref: CaseRef
+  rowVersion: number
   state: { key: string; label: string; localName: string | null; category: StateCategory }
   substep: { key: string; label: string } | null
   holds: { kind: string; label: string; placedOn: CivilDate }[]
@@ -56,6 +57,7 @@ export async function loadCasePanel(
   const declared = app.typeBody.workflow.substeps
   return {
     ref,
+    rowVersion: row.rowVersion,
     state: { key: row.state, label: status.label, localName: null, category: row.stateCategory },
     substep:
       app.substep === null

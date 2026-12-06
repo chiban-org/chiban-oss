@@ -43,7 +43,12 @@ export function CasePanel({
           {move.hints.map((hint) => (
             <p key={hint}>{hint}</p>
           ))}
-          <MoveForm applicationId={panel.ref.id} move={move} action={action} />
+          <MoveForm
+            applicationId={panel.ref.id}
+            rowVersion={panel.rowVersion}
+            move={move}
+            action={action}
+          />
         </section>
       ))}
     </section>

@@ -22,6 +22,7 @@ import { blockedGateCopy } from './actionInput'
 export interface PanelMoveInput {
   applicationId: string
   transitionKey: string
+  expectedRowVersion: number
   values: Record<string, unknown>
 }
 
@@ -32,6 +33,7 @@ function acceptanceFailure(error: AcceptanceError, dateKey: string): ActionResul
   if (typeof error === 'object') return { ok: false, error: blockedGateCopy(error.gateBlocked) }
   if (error === 'invalid_state') return { ok: false, error: NOT_WAITING }
   if (error === 'future_date') return refuseField(dateKey, FUTURE)
+  if (error === 'before_receipt') return refuseField(dateKey, errorCopy(error))
   return { ok: false, error: errorCopy(error) }
 }
 
@@ -59,7 +61,11 @@ export async function recordPanelMove(
       acceptApplication(
         tx,
         actor,
-        { applicationId: input.applicationId, completedOn: effectiveOn },
+        {
+          applicationId: input.applicationId,
+          completedOn: effectiveOn,
+          expectedRowVersion: input.expectedRowVersion,
+        },
         signal,
         now,
       ),
@@ -76,10 +82,10 @@ export async function recordPanelMove(
         {
           case: ref,
           transitionKey: transition.key,
-          expectedRowVersion: row.rowVersion,
+          expectedRowVersion: input.expectedRowVersion,
           payload,
           effectiveOn,
-          decidedBy: await deciderFor(tx, actor, transition),
+          decidedBy: await deciderFor(tx, actor, transition, payload),
           recordedBy: actor,
         },
         signal,

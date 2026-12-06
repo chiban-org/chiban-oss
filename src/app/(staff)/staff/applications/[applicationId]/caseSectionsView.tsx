@@ -30,7 +30,7 @@ export function CaseSectionsView({ sections }: { sections: CaseSections | null }
           hearings={sections.legislative.hearings}
           notices={sections.legislative.notices}
           canRecord={canRecord}
-          offersHearing={panel.state.category === 'open'}
+          offersHearing={sections.legislative.offersHearing}
           today={today}
         />
       )}

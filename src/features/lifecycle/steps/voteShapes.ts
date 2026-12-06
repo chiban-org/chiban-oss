@@ -92,6 +92,9 @@ export function voteExtraFields(params: StepAction): FormField[] {
             required: true,
             options: basis.choices,
           },
+          ...(basis.heldHearingChoice === undefined
+            ? []
+            : [textField('legislative_hearing_id', 'Council hearing', false)]),
         ]),
     ...extraFieldsOf(params),
   ]
