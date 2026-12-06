@@ -91,8 +91,10 @@ const RESTRICTED_VARIANCE: ProceedingClassification = {
   mandatoryRuleKeys: [...variance().mandatoryRuleKeys, XX_DECISION_WINDOW.key, XX_CERTIFICATE_KEY],
 }
 
+const { lifecycleKey: _rezoningOnCoreStates, ...CORE_VARIANCE } = variance()
+
 const REZONING: ProceedingClassification = {
-  ...variance(),
+  ...CORE_VARIANCE,
   key: XX_REZONING_KEY,
   label: 'Rezoning',
   landUseRestriction: 'on_conditions',

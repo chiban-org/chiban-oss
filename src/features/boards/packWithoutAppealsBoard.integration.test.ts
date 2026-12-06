@@ -5,24 +5,11 @@ import { auditLog, boardMeetings, boardMemberships, boards } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { loadBoardsAdminView } from '@/features/boards/boardsAdminView'
 import { setActivePackForTest } from '@/features/packs/registry'
-import { PackManifestSchema, type StatePack } from '@/features/packs/schema'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { XX_PACK } from '@/test/packs/xx'
+import { xxWithoutAppealsBoard } from '@/test/packs/xx/withoutAppealsBoard'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
 
 const signal = new AbortController().signal
-
-function xxWithoutAppealsBoard(): StatePack {
-  const base = XX_PACK.manifest
-  const manifest = PackManifestSchema.parse({
-    ...base,
-    boardTypes: base.boardTypes.filter((t) => t.function !== 'appeals'),
-    classifications: base.classifications.map((c) =>
-      c.boardKind === 'review_panel' ? { ...c, boardKind: 'land_board' } : c,
-    ),
-  })
-  return { ...XX_PACK, manifest }
-}
 
 let handle: TestDb
 let admin: Actor

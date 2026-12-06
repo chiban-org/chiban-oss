@@ -108,7 +108,9 @@ describe('phase 2 lifecycle additions', () => {
   })
 
   it('refuses select text on an entry that names an outcome', () => {
-    const t = BASE.lifecycles?.[0]?.transitions.find((x) => x.key === 'grant_by_silence')
+    const t = BASE.lifecycles
+      ?.find((l) => l.key === 'xx.review_process')
+      ?.transitions.find((x) => x.key === 'grant_by_silence')
     const spec = {
       ...t?.operationOfLaw,
       select: [

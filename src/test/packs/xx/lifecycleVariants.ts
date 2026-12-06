@@ -5,14 +5,20 @@ import type {
   PackManifest,
   StatePack,
 } from '@/features/packs/schema'
+import { XX_BOARD_HEARING_KEY } from './hearingLifecycle'
 import { XX_LIFECYCLE } from './lifecycle'
+import { XX_BOARD_KEY, XX_PERMIT_KEY } from './permitLifecycle'
+
+const XX_BASE_LIFECYCLE_KEYS = [XX_PERMIT_KEY, XX_BOARD_KEY, XX_BOARD_HEARING_KEY]
 
 export function xxLifecycleWith(
   change: (lifecycle: Lifecycle) => Lifecycle,
   manifest?: Partial<PackManifest>,
 ): StatePack {
   const merged = { ...XX_LIFECYCLE.manifest, ...manifest }
-  const lifecycles = (merged.lifecycles ?? []).map(change)
+  const lifecycles = (merged.lifecycles ?? []).map((l) =>
+    XX_BASE_LIFECYCLE_KEYS.includes(l.key) ? l : change(l),
+  )
   const next = { ...merged, lifecycles }
   return {
     ...XX_LIFECYCLE,

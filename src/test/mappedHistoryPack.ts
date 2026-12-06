@@ -1,5 +1,5 @@
 import type { Lifecycle, LifecycleTransition, StatePack } from '@/features/packs/schema'
-import { XX_APP_LIFECYCLES } from '@/test/packs/xx/appLifecycles'
+import { XX_PACK } from '@/test/packs/xx/index'
 import { XX_PERMIT_KEY, XX_PERMIT_LIFECYCLE } from '@/test/packs/xx/permitLifecycle'
 
 export const RENAMED_SUSPENDED = 'on_hold'
@@ -43,11 +43,11 @@ const V2: Lifecycle = {
 
 function packWith(lifecycles: Lifecycle[]): StatePack {
   return {
-    ...XX_APP_LIFECYCLES,
+    ...XX_PACK,
     manifest: {
-      ...XX_APP_LIFECYCLES.manifest,
+      ...XX_PACK.manifest,
       lifecycles: [
-        ...(XX_APP_LIFECYCLES.manifest.lifecycles ?? []).filter((l) => l.key !== XX_PERMIT_KEY),
+        ...(XX_PACK.manifest.lifecycles ?? []).filter((l) => l.key !== XX_PERMIT_KEY),
         ...lifecycles,
       ],
     },

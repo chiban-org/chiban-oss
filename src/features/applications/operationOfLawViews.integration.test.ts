@@ -73,7 +73,7 @@ describe('the decision notice on the staff view and the portal', () => {
     const { applicationId } = await clockedApp()
     await handle.db
       .update(applications)
-      .set({ state: 'denied' })
+      .set({ state: 'denied', stateCategory: 'closed_denied' })
       .where(eq(applications.id, applicationId))
     const portal = await getPortalApplicationView(handle.db, world.applicant, applicationId, signal)
     expect(portal.ok && portal.value.stateLabel).toBe('Denied')
@@ -180,7 +180,7 @@ describe('the appeal route after a refusal by silence', () => {
     const rules = [...XX_OPERATION_OF_LAW.manifest.rules, general, refused]
     setActivePackForTest(
       xxPackWith({
-        manifest: { rules },
+        manifest: { ...XX_OPERATION_OF_LAW.manifest, rules },
         pack: { ruleAreas: [{ title: 'All rules', rules }], appealRoutes: routes },
       }),
     )

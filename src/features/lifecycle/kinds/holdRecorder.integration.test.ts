@@ -7,13 +7,13 @@ import { type AppLifecycleWorld, setupAppLifecycleWorld } from '@/test/appLifecy
 import { applicationMover } from '@/test/applicationMoveWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { type HoldHelpers, holdHelpers, setupHoldWorld } from '@/test/holdFixtures'
-import { XX_APP_LIFECYCLES } from '@/test/packs/xx/appLifecycles'
 import { XX_CURE } from '@/test/packs/xx/cure'
+import { XX_PACK } from '@/test/packs/xx/index'
 import { xxPackWith } from '@/test/packs/xx/variants'
 import { staffActor } from '@/test/parcels'
 
 const CURE_LIFECYCLES = xxPackWith({
-  manifest: { ...XX_APP_LIFECYCLES.manifest, rules: XX_CURE.manifest.rules },
+  manifest: { ...XX_PACK.manifest, rules: XX_CURE.manifest.rules },
   pack: { ruleAreas: [{ title: 'All rules', rules: XX_CURE.manifest.rules }] },
 })
 

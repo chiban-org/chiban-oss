@@ -27,6 +27,7 @@ import {
   holdHelpers,
   setupHoldWorld,
 } from '@/test/holdFixtures'
+import { useLateClock } from '@/test/lateClock'
 import { xxPackWith } from '@/test/packs/xx/variants'
 import { makeParcel } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
@@ -35,6 +36,8 @@ const signal = new AbortController().signal
 const d = (s: string) => s as CivilDate
 const ISSUED = d('2027-03-05')
 const DONE = { ok: true, value: undefined }
+useLateClock()
+
 let handle: TestDb
 let world: HoldWorld
 let hold: HoldHelpers

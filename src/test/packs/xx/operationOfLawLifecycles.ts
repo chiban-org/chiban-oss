@@ -1,6 +1,6 @@
 import type { PackRule, StatePack } from '@/features/packs/schema'
-import { XX_APP_LIFECYCLES } from './appLifecycles'
 import { XX_CERTIFICATION_KEY, XX_CERTIFICATION_LIFECYCLE } from './certificationLifecycle'
+import { XX_PACK } from './index'
 import {
   XX_AUTOMATIC_CONSEQUENCE,
   XX_AUTOMATIC_KEY,
@@ -26,7 +26,7 @@ const RULE_PATCH: Readonly<Record<string, Partial<PackRule>>> = {
   },
 }
 
-const base = XX_APP_LIFECYCLES.manifest
+const base = XX_PACK.manifest
 const rules = base.rules.map((r) =>
   r.kind === 'clock' && Object.hasOwn(RULE_PATCH, r.key) ? { ...r, ...RULE_PATCH[r.key] } : r,
 ) as PackRule[]

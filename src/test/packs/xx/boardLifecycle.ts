@@ -31,7 +31,7 @@ export const XX_BOARD_LIFECYCLE: Lifecycle = {
       action: { type: 'body_vote', outcomes: ['approved', 'approved_with_conditions', 'denied'] },
       actors: [BOARD_KIND],
       purpose: 'decide',
-      emits: ['board_vote'],
+      emits: ['board_vote', 'final_action_taken'],
       citation: XX_SR_CITATION,
     },
     ...XX_CORE_SHAPED_TAIL,

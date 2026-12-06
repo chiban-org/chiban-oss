@@ -87,7 +87,10 @@ export async function deniedPaidRezoning(): Promise<string> {
   const { db } = followUpContext()
   const id = await paidRezoning()
   await finalAction(id, 'denied', '2027-05-03' as CivilDate)
-  await db.update(applications).set({ state: 'denied' }).where(eq(applications.id, id))
+  await db
+    .update(applications)
+    .set({ state: 'denied', stateCategory: 'closed_denied' })
+    .where(eq(applications.id, id))
   return id
 }
 

@@ -2,7 +2,7 @@ import type { Db } from '@/db/client'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { StatePack } from '@/features/packs/schema'
 import { type BoardWorld, boardIdOf, setupBoardWorld } from '@/test/boardFixtures'
-import { XX_APP_LIFECYCLES } from '@/test/packs/xx/appLifecycles'
+import { XX_PACK } from '@/test/packs/xx/index'
 
 export interface AppLifecycleWorld extends BoardWorld {
   reviewPanelId: string
@@ -10,7 +10,7 @@ export interface AppLifecycleWorld extends BoardWorld {
 
 export async function setupAppLifecycleWorld(
   db: Db,
-  pack: StatePack = XX_APP_LIFECYCLES,
+  pack: StatePack = XX_PACK,
 ): Promise<AppLifecycleWorld> {
   setActivePackForTest(pack)
   const bindings =

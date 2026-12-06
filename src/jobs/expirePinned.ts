@@ -3,6 +3,7 @@ import { JOB_NAMES } from '@/constants/jobNames'
 import type { Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
+import { emitCaseEvent } from '@/features/lifecycle/events/caseEvents'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { caseTypeSettings } from '@/features/lifecycle/runner/caseSwitches'
@@ -17,6 +18,7 @@ import { err, ok, type Result } from '@/types/result'
 import { hasUnresolvedReliance } from './unresolvedReliance'
 
 const SYSTEM_ACTOR = { kind: 'system', job: JOB_NAMES.CLOCKS_DAILY } as const
+const PERMIT_EXPIRED = 'permit_expired'
 const EXPIRABLE_CATEGORIES: readonly string[] = ['decided', 'active']
 
 async function moveTime(tx: Tx, today: CivilDate, signal: AbortSignal): Promise<Date> {
@@ -50,6 +52,7 @@ export async function expirePinnedPermit(
     const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
     const settings = await caseTypeSettings(tx, ref, signal)
     if (!resolvePurpose(lifecycle, row.state, 'expire', settings).ok) return ok(false)
+    const now = await moveTime(tx, today, signal)
     const moved = await moveApplication(
       tx,
       SYSTEM_ACTOR,
@@ -61,14 +64,15 @@ export async function expirePinnedPermit(
         effectiveOn: today,
       },
       signal,
-      await moveTime(tx, today, signal),
+      now,
     )
     if (!moved.ok) return err(`${lapsed.applicationId}: ${JSON.stringify(moved.error)}`)
     await tx.update(clocks).set({ status: 'lapsed' }).where(eq(clocks.id, lapsed.clockId))
     if (lapsed.recordsExpiry) {
+      await emitCaseEvent(tx, ref, PERMIT_EXPIRED, today, signal, { now })
       await recordSystemEvent(
         tx,
-        { kind: 'permit_expired', applicationId: lapsed.applicationId },
+        { kind: PERMIT_EXPIRED, applicationId: lapsed.applicationId },
         today,
       )
     }

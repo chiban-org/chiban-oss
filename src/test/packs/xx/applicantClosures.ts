@@ -1,5 +1,5 @@
 import type { LifecycleTransition, StatePack } from '@/features/packs/schema'
-import { XX_APP_LIFECYCLES } from './appLifecycles'
+import { XX_PACK } from './index'
 import { XX_PERMIT_KEY } from './permitLifecycle'
 import { xxPackWith } from './variants'
 
@@ -35,7 +35,7 @@ function permitWithApplicantMovesFirst(
   first: LifecycleTransition[],
   withdrawals: 'declared' | 'undeclared',
 ): StatePack {
-  const manifest = XX_APP_LIFECYCLES.manifest
+  const manifest = XX_PACK.manifest
   return xxPackWith({
     manifest: {
       ...manifest,

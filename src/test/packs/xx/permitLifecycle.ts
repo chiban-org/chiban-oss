@@ -65,10 +65,10 @@ export const XX_CORE_SHAPED_TAIL: LifecycleTransition[] = [
   {
     key: 'revoke',
     label: 'Revoke',
-    from: 'issued',
+    from: ['issued', 'suspended'],
     to: 'closed',
     action: STAFF,
-    actors: ['official'],
+    actors: ['official', 'operation_of_law'],
     purpose: 'revoke',
   },
   {
@@ -143,7 +143,6 @@ export const XX_PERMIT_LIFECYCLE: Lifecycle = {
       action: { type: 'completeness' },
       actors: ['official'],
       purpose: 'complete',
-      emits: ['application_completed'],
     },
     {
       key: 'issue_at_counter',
@@ -163,6 +162,7 @@ export const XX_PERMIT_LIFECYCLE: Lifecycle = {
       action: { type: 'staff_action', outcomes: DECISION_OUTCOMES },
       actors: ['official'],
       purpose: 'decide',
+      emits: ['final_action_taken'],
       ...cited,
     },
     {

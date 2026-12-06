@@ -15,34 +15,11 @@ import { DECISION_STUDY } from '@/test/documentItemFixtures'
 import { openHookCase, setupHookWorld } from '@/test/hookWorld'
 import type { LifecycleWorld } from '@/test/lifecycleFixtures'
 import { makeTestStore } from '@/test/objectStore'
-import { XX_APP_LIFECYCLES } from '@/test/packs/xx/appLifecycles'
 import { XX_HOOK_PACK, XX_HOOK_TYPE, XX_HOOK_TYPE_KEY } from '@/test/packs/xx/hookLifecycle'
-import { xxPackWith } from '@/test/packs/xx/variants'
 import { submitPanelForm } from '@/test/panelForm'
 
 const signal = new AbortController().signal
 const NOW = new Date('2027-05-03T16:00:00Z')
-
-const APP_CLASSIFICATIONS = new Map(
-  XX_APP_LIFECYCLES.manifest.classifications.map((c) => [c.key, c]),
-)
-
-const PACK = xxPackWith({
-  manifest: {
-    ...XX_HOOK_PACK.manifest,
-    classifications: XX_HOOK_PACK.manifest.classifications.map(
-      (c) => APP_CLASSIFICATIONS.get(c.key) ?? c,
-    ),
-    lifecycles: [
-      ...(XX_HOOK_PACK.manifest.lifecycles ?? []),
-      ...(XX_APP_LIFECYCLES.manifest.lifecycles ?? []),
-    ],
-    switches: [
-      ...(XX_HOOK_PACK.manifest.switches ?? []),
-      ...(XX_APP_LIFECYCLES.manifest.switches ?? []),
-    ],
-  },
-})
 
 let handle: TestDb
 let world: LifecycleWorld
@@ -52,7 +29,7 @@ let caseRef: CaseRef
 beforeEach(async () => {
   handle = await makeTestDb()
   store = (await makeTestStore()).store
-  world = await setupHookWorld(handle.db, PACK)
+  world = await setupHookWorld(handle.db, XX_HOOK_PACK)
   await saveAndPublish(handle.db, world.admin, 'application_type', XX_HOOK_TYPE_KEY, {
     ...XX_HOOK_TYPE,
     documents: [DECISION_STUDY],

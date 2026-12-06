@@ -150,13 +150,14 @@ async function moveForDecision(
   actor: Actor,
   input: StaffDecisionInput & StaffDecisionMove,
   signal: AbortSignal,
+  now: Date,
 ) {
   const data = await loadPermitData(tx, input.applicationId, signal)
   const request = {
     applicationId: input.applicationId,
     coreTarget: input.outcome,
     expectedRowVersion: input.expectedRowVersion,
-    ...(input.effectiveOn === undefined ? {} : { effectiveOn: input.effectiveOn }),
+    effectiveOn: input.effectiveOn ?? input.decidedOn,
     ...(input.decidedBy === undefined ? {} : { decidedBy: input.decidedBy }),
   }
   const decided = await moveApplication(
@@ -168,9 +169,10 @@ async function moveForDecision(
       outcome: recordedOutcome(input.outcome === 'denied', data?.conditions ?? []),
     },
     signal,
+    now,
   )
   if (decided.ok || input.outcome !== 'denied' || decided.error !== 'no_transition') return decided
-  return await moveApplication(tx, actor, { ...request, purpose: 'refuse' }, signal)
+  return await moveApplication(tx, actor, { ...request, purpose: 'refuse' }, signal, now)
 }
 
 export async function decideStaffApplication(
@@ -179,12 +181,13 @@ export async function decideStaffApplication(
   input: StaffDecisionInput & StaffDecisionMove,
   store: ObjectStore,
   signal: AbortSignal,
+  now: Date = new Date(),
 ): Promise<Result<ApplicationMoveOutcome, TransitionError | StaffDecisionError>> {
   return await transactionResult<ApplicationMoveOutcome, TransitionError | StaffDecisionError>(
     db,
     async (tx) => {
       await lockClosuresShared(tx)
-      const moved = await moveForDecision(tx, actor, input, signal)
+      const moved = await moveForDecision(tx, actor, input, signal, now)
       if (!moved.ok) return err(transitionErrorOf(moved.error))
       const decided = await recordStaffDecisionTx(tx, actor, input, store, signal)
       return decided.ok ? moved : decided

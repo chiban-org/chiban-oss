@@ -152,7 +152,7 @@ describe('later callers on a pinned case', () => {
     expect(await rowOf(permit)).toMatchObject({ state: 'issued' })
   })
 
-  it('closes a suspended permit when the appeal revokes it', async () => {
+  it('revokes a suspended permit on the appellate decision, recorded by the engine', async () => {
     const permit = await issuedPermit(handle.db, world, APPEAL_TYPE)
     expect(await appealAction(permit, '2027-04-01')).toMatchObject({ ok: true })
     expect(await resolveAction(permit, '2027-05-01', 'permit_revoked')).toMatchObject({ ok: true })
@@ -160,7 +160,12 @@ describe('later callers on a pinned case', () => {
       state: 'closed',
       closureReason: 'revoked_on_appeal',
     })
-    expect(await lastMove(permit)).toMatchObject({ transitionKey: 'close_suspended' })
+    expect(await lastMove(permit)).toMatchObject({
+      transitionKey: 'revoke',
+      effectiveOn: '2027-05-01',
+      decidedBy: { kind: 'reserved', actor: 'operation_of_law' },
+      recordedBy: null,
+    })
   })
 
   it('discards an unfinished counter application', async () => {

@@ -1,5 +1,5 @@
 import type { PackRule, StatePack } from '@/features/packs/schema'
-import { XX_APP_LIFECYCLES } from './appLifecycles'
+import { XX_PACK } from './index'
 import { xxPackWith } from './variants'
 
 export const XX_CS_HEARING_KEY = 'xx.cs.hearing_window'
@@ -55,9 +55,9 @@ const RULES: PackRule[] = [
   },
 ]
 
-const ALL_RULES = [...XX_APP_LIFECYCLES.manifest.rules, ...RULES]
+const ALL_RULES = [...XX_PACK.manifest.rules, ...RULES]
 
 export const XX_CLOCK_STEP_RULES: StatePack = xxPackWith({
-  manifest: { ...XX_APP_LIFECYCLES.manifest, rules: ALL_RULES },
+  manifest: { ...XX_PACK.manifest, rules: ALL_RULES },
   pack: { ruleAreas: [{ title: 'All rules', rules: ALL_RULES }] },
 })

@@ -1,5 +1,5 @@
 import type { Lifecycle, StatePack } from '@/features/packs/schema'
-import { XX_APP_LIFECYCLES } from './appLifecycles'
+import { XX_PACK } from './index'
 import {
   XX_BOARD_CITY_KEY,
   XX_BOARD_CITY_LIFECYCLE,
@@ -38,5 +38,5 @@ export const XX_FACT_CHOICE_FIT: StatePack = xxPackWith({
       { key: XX_CITY_FAST_TRACK_SWITCH, label: 'Fast track in the city', default: false },
     ],
   },
-  pack: { ruleAreas: XX_APP_LIFECYCLES.ruleAreas },
+  pack: { ruleAreas: XX_PACK.ruleAreas },
 })

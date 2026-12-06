@@ -52,7 +52,7 @@ async function acceptedApplication(): Promise<string> {
   )
   await handle.db
     .update(applications)
-    .set({ state: 'under_review' })
+    .set({ state: 'under_review', stateCategory: 'open' })
     .where(eq(applications.id, applicationId))
   await handle.db.transaction((tx) =>
     startClocksFor(tx, applicationId, 'application_accepted', d('2027-03-02'), signal),

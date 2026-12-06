@@ -6,6 +6,7 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import type { GateResult } from '@/features/gates/evaluateGates'
 import { evaluateGates } from '@/features/gates/evaluateGates'
+import { emitCaseEvent } from '@/features/lifecycle/events/caseEvents'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { runMove } from '@/features/lifecycle/runner/runMove'
 import type { MoveError } from '@/features/lifecycle/runner/types'
@@ -16,6 +17,8 @@ import { loadPack } from '@/features/packs/loadPack'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
+
+const COMPLETENESS_EVENT = 'application_completed'
 
 export type AcceptanceError =
   | 'forbidden'
@@ -77,5 +80,8 @@ export async function acceptApplication(
     .update(applications)
     .set({ completedDate: input.completedOn, updatedAt: new Date() })
     .where(eq(applications.id, input.applicationId))
+  if (!(transition.emits ?? []).includes(COMPLETENESS_EVENT)) {
+    await emitCaseEvent(tx, ref, COMPLETENESS_EVENT, input.completedOn, signal, { now })
+  }
   return ok(undefined)
 }

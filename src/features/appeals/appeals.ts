@@ -177,10 +177,10 @@ async function moveOnResolution(
   const resuming = to === 'issued'
   return await moveApplication(
     tx,
-    resuming ? appealsActor(actor, app) : actor,
+    appealsActor(actor, app),
     {
       applicationId: input.applicationId,
-      purpose: resuming ? 'resume' : 'close',
+      purpose: resuming ? 'resume' : 'revoke',
       coreTarget: to,
       engine: true,
       expectedRowVersion: app.rowVersion,

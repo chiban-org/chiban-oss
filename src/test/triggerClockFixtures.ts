@@ -110,7 +110,7 @@ export async function acceptedBoardApplication(
   const applicationId = await submitBoardApplication(db, world, world.zbaTypeKey, '2027-03-02')
   await db
     .update(applications)
-    .set({ state: 'under_review', completedDate: acceptedOn })
+    .set({ state: 'under_review', stateCategory: 'open', completedDate: acceptedOn })
     .where(eq(applications.id, applicationId))
   if (acceptedOn !== null) {
     await db.transaction((tx) =>

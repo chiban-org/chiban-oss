@@ -11,7 +11,6 @@ import {
 } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
-import { startClocksWhenPackUses } from '@/features/clocks/startClocks'
 import type { ConfigPins } from '@/features/config/bindings'
 import type { ApplicationMoveRequest } from '@/features/lifecycle/kinds/applicationMoves'
 import type { AppLifecycleWorld } from '@/test/appLifecycleWorld'
@@ -203,11 +202,6 @@ export function parityRunner(db: Db, world: AppLifecycleWorld) {
           ErrorIds.DB_INVARIANT,
           `${step.move} refused: ${JSON.stringify(moved.error)}`,
         )
-      if (core && step.move === 'complete') {
-        await db.transaction((tx) =>
-          startClocksWhenPackUses(tx, id, 'application_completed', step.on as CivilDate, signal),
-        )
-      }
     }
   }
 

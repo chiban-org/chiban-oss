@@ -1,15 +1,15 @@
 import type { Lifecycle } from '@/features/packs/schema'
-import { XX_BOARD_LIFECYCLE } from './boardLifecycle'
+import { XX_BOARD_HEARING_LIFECYCLE } from './hearingLifecycle'
 import { XX_SR_CITATION } from './lifecycleRules'
 import { XX_REQUEST_KEY } from './operationOfLaw'
 
 export const XX_CERTIFICATION_KEY = 'xx.certification'
 
 export const XX_CERTIFICATION_LIFECYCLE: Lifecycle = {
-  ...XX_BOARD_LIFECYCLE,
+  ...XX_BOARD_HEARING_LIFECYCLE,
   key: XX_CERTIFICATION_KEY,
   transitions: [
-    ...XX_BOARD_LIFECYCLE.transitions,
+    ...XX_BOARD_HEARING_LIFECYCLE.transitions,
     {
       key: 'request_certification',
       label: 'Request certification',

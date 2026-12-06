@@ -84,11 +84,12 @@ describe('opening a case', () => {
     expect(await caseEventsFor(handle.db, ref)).toEqual([])
   })
 
-  it('leaves a building permit on the core states', async () => {
+  it('opens a building permit on the permit lifecycle', async () => {
     const { applicationId } = await makeApplication(handle.db, world)
     await submitAsApplicant(handle.db, world, applicationId)
     expect(await stateOf(applicationId)).toMatchObject({ state: 'submitted' })
-    expect(await caseEventsFor(handle.db, { kind: 'application', id: applicationId })).toEqual([])
+    const events = await caseEventsFor(handle.db, { kind: 'application', id: applicationId })
+    expect(events.map((e) => e.key)).toEqual(['received', 'application_received'])
   })
 
   it('refuses to open twice', async () => {

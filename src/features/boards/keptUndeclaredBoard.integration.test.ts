@@ -16,26 +16,13 @@ import { activeBoards, allBoards, type BoardRow } from '@/features/boards/townBo
 import { editorBoards } from '@/features/config/editorContext'
 import { loadUpcomingMeetings } from '@/features/hearings/publicMeetings'
 import { setActivePackForTest } from '@/features/packs/registry'
-import { PackManifestSchema, type StatePack } from '@/features/packs/schema'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { XX_PACK } from '@/test/packs/xx'
+import { xxWithoutAppealsBoard } from '@/test/packs/xx/withoutAppealsBoard'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
 const NOW = new Date('2027-03-01T15:00:00Z')
-
-function xxWithoutAppealsBoard(): StatePack {
-  const base = XX_PACK.manifest
-  const manifest = PackManifestSchema.parse({
-    ...base,
-    boardTypes: base.boardTypes.filter((t) => t.function !== 'appeals'),
-    classifications: base.classifications.map((c) =>
-      c.boardKind === 'review_panel' ? { ...c, boardKind: 'land_board' } : c,
-    ),
-  })
-  return { ...XX_PACK, manifest }
-}
 
 let handle: TestDb
 let admin: Actor

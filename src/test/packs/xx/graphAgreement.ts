@@ -1,5 +1,5 @@
 import type { Lifecycle, StatePack } from '@/features/packs/schema'
-import { XX_APP_LIFECYCLES } from './appLifecycles'
+import { XX_PACK } from './index'
 import { XX_OPTIONAL_LIFECYCLE, XX_OPTIONAL_STATES } from './optionalStateLifecycle'
 import { xxPackWith } from './variants'
 
@@ -52,5 +52,5 @@ export const XX_GRAPH_AGREEMENT: StatePack = xxPackWith({
       },
     ],
   },
-  pack: { ruleAreas: XX_APP_LIFECYCLES.ruleAreas },
+  pack: { ruleAreas: XX_PACK.ruleAreas },
 })

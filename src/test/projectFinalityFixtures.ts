@@ -41,7 +41,7 @@ export async function underReview(typeKey: string): Promise<string> {
   const applicationId = await submitBoardApplication(handle.db, world, typeKey, '2027-03-02')
   await handle.db
     .update(applications)
-    .set({ state: 'under_review' })
+    .set({ state: 'under_review', stateCategory: 'open' })
     .where(eq(applications.id, applicationId))
   return applicationId
 }

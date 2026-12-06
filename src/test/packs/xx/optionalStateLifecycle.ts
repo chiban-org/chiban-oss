@@ -4,7 +4,7 @@ import type {
   ProceedingClassification,
   StatePack,
 } from '@/features/packs/schema'
-import { XX_APP_LIFECYCLES } from './appLifecycles'
+import { XX_PACK } from './index'
 import { XX_SR_CITATION } from './lifecycleRules'
 import { xxPackWith } from './variants'
 
@@ -87,7 +87,7 @@ export const XX_OPTIONAL_CLASSIFICATION: ProceedingClassification = {
   lifecycleKey: XX_OPTIONAL_KEY,
 }
 
-const BASE = XX_APP_LIFECYCLES.manifest
+const BASE = XX_PACK.manifest
 
 export const XX_OPTIONAL_STATES: StatePack = xxPackWith({
   manifest: {
@@ -99,5 +99,5 @@ export const XX_OPTIONAL_STATES: StatePack = xxPackWith({
       { key: XX_SITE_VISIT_SKIPPABLE_SWITCH, label: 'Site visit may be skipped', default: false },
     ],
   },
-  pack: { ruleAreas: XX_APP_LIFECYCLES.ruleAreas },
+  pack: { ruleAreas: XX_PACK.ruleAreas },
 })
