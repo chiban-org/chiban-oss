@@ -4,9 +4,13 @@ import type { Db } from '@/db/client'
 import { applications } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import { createApplication } from '@/features/applications/createApplication'
-import type { CoreState } from '@/features/applications/states'
+import { CORE_STATE_CATEGORY, CORE_STATES } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { adoptStarter } from '@/features/config/adoptStarter'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
+import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
+import { loadPack } from '@/features/packs/loadPack'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { createProject } from '@/features/projects/projects'
 import { appTypeBody, publishBuildingSupport, saveAndPublish } from '@/test/configFixtures'
 import { makeParcel, seedParcelWorld, staffActor } from '@/test/parcels'
@@ -49,13 +53,34 @@ export async function setupPermitWorld(db: Db, options: WorldOptions = {}): Prom
   return { admin, staff, reviewer, applicant, parcelId, projectId: project.value.projectId }
 }
 
-export type ApplicationPatch = Partial<Omit<typeof applications.$inferInsert, 'state'>> & {
-  state?: CoreState
+export type ApplicationPatch = Partial<
+  Omit<typeof applications.$inferInsert, 'state' | 'stateCategory'>
+> & {
+  state?: string
 }
 
 export interface MadeApplication {
   applicationId: string
   number: string
+}
+
+async function categoryOf(
+  db: Db,
+  applicationId: string,
+  state: string,
+): Promise<{ stateCategory: StateCategory }> {
+  const [row] = await db
+    .select({ key: applications.lifecycleKey, version: applications.lifecycleVersion })
+    .from(applications)
+    .where(eq(applications.id, applicationId))
+  const pinned =
+    row?.key == null || row.version == null || state === PRE_FILING_STATE
+      ? null
+      : pinnedLifecycle(loadPack(), row.key, row.version)
+  if (pinned !== null) return { stateCategory: stateOf(pinned, state).category }
+  const core = CORE_STATES.find((s) => s === state)
+  if (core === undefined) throw new AppError(ErrorIds.DB_INVARIANT, `unknown state ${state}`)
+  return { stateCategory: CORE_STATE_CATEGORY[core] }
 }
 
 export async function makeApplication(
@@ -74,7 +99,13 @@ export async function makeApplication(
   )
   if (!made.ok) throw new AppError(ErrorIds.DB_INVARIANT, `application failed: ${made.error}`)
   if (Object.keys(patch).length > 0) {
-    await db.update(applications).set(patch).where(eq(applications.id, made.value.applicationId))
+    const { state, ...rest } = patch
+    const stateCategory =
+      state === undefined ? {} : await categoryOf(db, made.value.applicationId, state)
+    await db
+      .update(applications)
+      .set({ ...rest, ...(state === undefined ? {} : { state }), ...stateCategory })
+      .where(eq(applications.id, made.value.applicationId))
   }
   return made.value
 }

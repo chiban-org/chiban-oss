@@ -13,6 +13,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { STATE_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import { citext } from './identity'
 import { parcels } from './parcels'
 
@@ -70,6 +71,7 @@ export const applications = pgTable(
     rowVersion: integer('row_version').notNull().default(1),
     lifecycleKey: text('lifecycle_key'),
     lifecycleVersion: integer('lifecycle_version'),
+    stateCategory: text('state_category', { enum: STATE_CATEGORIES }).notNull(),
     values: jsonb('values').notNull().default({}),
     facts: jsonb('facts').notNull().default({}),
     receivedDate: date('received_date', { mode: 'string' }),

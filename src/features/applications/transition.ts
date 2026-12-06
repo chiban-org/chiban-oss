@@ -2,7 +2,11 @@ import { eq } from 'drizzle-orm'
 import type { DbOrTx, Tx } from '@/db/client'
 import { applications } from '@/db/schema'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import { type CoreState, isTransitionAllowed } from '@/features/applications/states'
+import {
+  CORE_STATE_CATEGORY,
+  type CoreState,
+  isTransitionAllowed,
+} from '@/features/applications/states'
 import {
   actorMayMove,
   isAllowedActor,
@@ -169,6 +173,7 @@ export async function applyTransition(
     .update(applications)
     .set({
       state: input.to,
+      stateCategory: CORE_STATE_CATEGORY[input.to],
       substep: null,
       rowVersion,
       updatedAt: new Date(),

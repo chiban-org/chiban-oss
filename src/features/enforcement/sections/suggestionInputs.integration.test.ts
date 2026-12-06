@@ -85,6 +85,7 @@ async function issuedPermit(
       applicationTypeKey: 'BP',
       configPins: {},
       state: 'issued',
+      stateCategory: 'active',
       issuedOn,
       createdBy: staff.userId,
     })

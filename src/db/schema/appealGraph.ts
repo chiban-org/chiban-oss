@@ -10,6 +10,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import { boardDecisions } from './decisions'
 import { documents } from './documents'
+import { caseTransitions } from './lifecycle'
 import { applications } from './projects'
 
 export const appealNodes = pgTable(
@@ -40,6 +41,8 @@ export const appealNodes = pgTable(
     untimely: boolean('untimely').notNull().default(false),
     ruledOn: date('ruled_on', { mode: 'string' }),
     rulingDocumentId: uuid('ruling_document_id').references(() => documents.id),
+    caseTransitionId: uuid('case_transition_id').references(() => caseTransitions.id),
+    supersededAt: timestamp('superseded_at', { withTimezone: true }),
     createdBy: uuid('created_by'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

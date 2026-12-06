@@ -13,6 +13,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import { CASE_KINDS } from '@/features/lifecycle/caseRef'
+import { caseHolds } from './caseHolds'
 import { documents } from './documents'
 import { applications } from './projects'
 
@@ -56,6 +57,22 @@ export const clocks = pgTable(
       sql`${t.caseKind} <> 'application' or (${t.applicationId} is not null and ${t.applicationId} = ${t.caseId})`,
     ),
   ],
+)
+
+export const clockPauses = pgTable(
+  'clock_pauses',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    clockId: uuid('clock_id')
+      .notNull()
+      .references(() => clocks.id),
+    holdId: uuid('hold_id')
+      .notNull()
+      .references(() => caseHolds.id),
+    pausedOn: date('paused_on', { mode: 'string' }).notNull(),
+    resumedOn: date('resumed_on', { mode: 'string' }),
+  },
+  (t) => [index('clock_pauses_clock_idx').on(t.clockId)],
 )
 
 export const clockAdjustments = pgTable(

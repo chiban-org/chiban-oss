@@ -3,6 +3,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx, Tx } from '@/db/client'
 import { applications } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
 export interface CaseRow {
   ref: CaseRef
@@ -53,11 +54,16 @@ export async function loadCaseRow(db: DbOrTx, ref: CaseRef): Promise<CaseRow | n
 export async function writeCaseState(
   tx: Tx,
   ref: CaseRef,
-  next: { state: string; rowVersion: number },
+  next: { state: string; stateCategory: StateCategory; rowVersion: number },
 ): Promise<void> {
   requireApplication(ref)
   await tx
     .update(applications)
-    .set({ state: next.state, rowVersion: next.rowVersion, updatedAt: new Date() })
+    .set({
+      state: next.state,
+      stateCategory: next.stateCategory,
+      rowVersion: next.rowVersion,
+      updatedAt: new Date(),
+    })
     .where(eq(applications.id, ref.id))
 }

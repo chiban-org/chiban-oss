@@ -87,6 +87,7 @@ export async function createApplication(
         configPins: pins.value,
         lifecycleKey: lifecycle?.key ?? null,
         lifecycleVersion: lifecycle?.version ?? null,
+        stateCategory: 'intake',
         createdBy: actor.userId,
       })
       .returning({ id: applications.id })

@@ -162,7 +162,11 @@ async function writeMove(
     firedOn: checked.firedOn,
   })
   const rowVersion = row.rowVersion + 1
-  await writeCaseState(tx, input.case, { state: checked.target ?? row.state, rowVersion })
+  await writeCaseState(tx, input.case, {
+    state: checked.target ?? row.state,
+    stateCategory: stateOf(lifecycle, checked.target ?? row.state).category,
+    rowVersion,
+  })
   const reserved =
     checked.target === null
       ? []

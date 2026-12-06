@@ -38,7 +38,11 @@ export async function openCase(
   }
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
   const rowVersion = row.rowVersion + 1
-  await writeCaseState(tx, input.case, { state: lifecycle.initial, rowVersion })
+  await writeCaseState(tx, input.case, {
+    state: lifecycle.initial,
+    stateCategory: stateOf(lifecycle, lifecycle.initial).category,
+    rowVersion,
+  })
   const emitted = await appendCaseEvents(
     tx,
     input.case,

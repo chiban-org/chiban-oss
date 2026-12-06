@@ -30,7 +30,7 @@ describe('work queue substep label', () => {
     const app = await makeApplication(handle.db, world, {
       state: 'issued',
       substep: 'co_pending',
-    } as never)
+    })
     const page = await listWorkQueue(
       handle.db,
       world.staff,

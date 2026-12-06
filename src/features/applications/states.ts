@@ -1,3 +1,5 @@
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
+
 export const CORE_STATES = [
   'draft',
   'submitted',
@@ -17,6 +19,19 @@ export const TERMINAL_STATES: readonly CoreState[] = ['closed', 'denied', 'withd
 
 export function isTerminalState(state: string): boolean {
   return TERMINAL_STATES.some((terminal) => terminal === state)
+}
+
+export const CORE_STATE_CATEGORY: Readonly<Record<CoreState, StateCategory>> = {
+  draft: 'intake',
+  submitted: 'intake',
+  under_review: 'open',
+  decided: 'decided',
+  issued: 'active',
+  suspended: 'active',
+  closed: 'closed_approved',
+  denied: 'closed_denied',
+  withdrawn: 'closed_other',
+  expired: 'closed_other',
 }
 
 export const STATE_LABELS: Record<CoreState, string> = {

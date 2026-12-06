@@ -10,6 +10,7 @@ import {
 } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { liveFiredOutcome } from '@/features/applications/firedOutcomes'
+import { CORE_STATE_CATEGORY } from '@/features/applications/states'
 import { assessForTransition } from '@/features/applications/transitionEffects'
 import { writeAudit, writeAuditEntry } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
@@ -207,7 +208,14 @@ export async function supersedeFiredOutcome(
   const rowVersion = app.rowVersion + 1
   await tx
     .update(applications)
-    .set({ state: input.to, decidedOn: input.on, substep: null, rowVersion, updatedAt: new Date() })
+    .set({
+      state: input.to,
+      stateCategory: CORE_STATE_CATEGORY[input.to],
+      decidedOn: input.on,
+      substep: null,
+      rowVersion,
+      updatedAt: new Date(),
+    })
     .where(eq(applications.id, input.applicationId))
   const feesDeferred = await enterOutcome(tx, actor, input, signal)
   return ok({ feesDeferred, rowVersion })

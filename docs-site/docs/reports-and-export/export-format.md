@@ -249,6 +249,8 @@ File: `data/appeal_nodes.ndjson`. Ordered by id.
 - `untimely`: boolean
 - `ruled_on`: date, nullable
 - `ruling_document_id`: uuid, nullable
+- `case_transition_id`: uuid, nullable
+- `superseded_at`: timestamp with time zone, nullable
 - `created_by`: uuid, nullable
 - `created_at`: timestamp with time zone
 
@@ -257,6 +259,7 @@ References:
 - `decision_id` refers to `board_decisions`
 - `parent_id` refers to `appeal_nodes`
 - `ruling_document_id` refers to `documents`
+- `case_transition_id` refers to `case_transitions`
 
 ### appeals
 
@@ -416,6 +419,7 @@ File: `data/applications.ndjson`. Ordered by id.
 - `row_version`: integer
 - `lifecycle_key`: text, nullable
 - `lifecycle_version`: integer, nullable
+- `state_category`: text
 - `values`: jsonb
 - `facts`: jsonb
 - `received_date`: date, nullable
@@ -702,6 +706,51 @@ File: `data/case_events.ndjson`. Ordered by id.
 Typed references:
 - `case_id` by `case_kind`: application to `applications`
 
+### case_holds
+
+File: `data/case_holds.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_kind`: text
+- `case_id`: uuid
+- `hold_kind`: text
+- `source_kind`: text
+- `source_id`: uuid
+- `placed_on`: date
+- `released_on`: date, nullable
+- `placed_by_transition_id`: uuid, nullable
+- `released_by_transition_id`: uuid, nullable
+- `created_at`: timestamp with time zone
+
+References:
+- `placed_by_transition_id` refers to `case_transitions`
+- `released_by_transition_id` refers to `case_transitions`
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`
+
+### case_links
+
+File: `data/case_links.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `link_kind`: text
+- `from_kind`: text
+- `from_id`: uuid
+- `to_kind`: text
+- `to_id`: uuid
+- `target_transition_id`: uuid, nullable
+- `created_on`: date
+- `ended_on`: date, nullable
+- `created_at`: timestamp with time zone
+
+References:
+- `target_transition_id` refers to `case_transitions`
+
+Typed references:
+- `from_id` by `from_kind`: application to `applications`
+- `to_id` by `to_kind`: application to `applications`
+
 ### case_transitions
 
 File: `data/case_transitions.ndjson`. Ordered by id.
@@ -901,6 +950,20 @@ File: `data/clock_adjustments.ndjson`. Ordered by id.
 References:
 - `clock_id` refers to `clocks`
 - `evidence_document_id` refers to `documents`
+
+### clock_pauses
+
+File: `data/clock_pauses.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `clock_id`: uuid
+- `hold_id`: uuid
+- `paused_on`: date
+- `resumed_on`: date, nullable
+
+References:
+- `clock_id` refers to `clocks`
+- `hold_id` refers to `case_holds`
 
 ### clocks
 

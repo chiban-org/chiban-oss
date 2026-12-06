@@ -13,4 +13,21 @@ export const LIFECYCLE_TOP_UPS: { table: string; statement: ReturnType<typeof sq
       select 'application', a.id, 'received', '2027-01-15', 'reserved', '2027-01-15T16:00:00Z'
       from applications a order by a.id limit 1`,
   },
+  {
+    table: 'case_links',
+    statement: sql`insert into case_links (link_kind, from_kind, from_id, to_kind, to_id, target_transition_id, created_on)
+      select 'xx.court_petition', 'application', a.id, 'application', a.id, (select id from case_transitions order by seq limit 1), '2027-01-20'
+      from applications a order by a.id limit 1`,
+  },
+  {
+    table: 'case_holds',
+    statement: sql`insert into case_holds (case_kind, case_id, hold_kind, source_kind, source_id, placed_on, placed_by_transition_id)
+      select 'application', a.id, 'xx.stay', 'application', a.id, '2027-01-21', (select id from case_transitions order by seq limit 1)
+      from applications a order by a.id limit 1`,
+  },
+  {
+    table: 'clock_pauses',
+    statement: sql`insert into clock_pauses (clock_id, hold_id, paused_on)
+      select c.id, h.id, '2027-01-21' from clocks c cross join case_holds h order by c.id limit 1`,
+  },
 ]
