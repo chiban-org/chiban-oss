@@ -26,6 +26,8 @@ export interface PlanInput {
   ahead: LifecycleTransition[]
   available: AvailableMove[]
   blocked: BlockedMove[]
+  offeredMoves: AvailableMove[]
+  blockedKeys: string[]
   gates: Map<string, GateResult[]>
   status: ApplicationStatus
   substep: string | null
@@ -76,12 +78,12 @@ export async function loadPlanInput(db: DbOrTx, query: PlanInputQuery): Promise<
     }
     gates.set(t.key, found)
   }
-  const available = (await availableMoves(db, ref, viewer, signal, now)).filter(
-    (m) => keys.has(m.transitionKey) && (offered === null || offered.has(m.transitionKey)),
+  const offeredMoves = (await availableMoves(db, ref, viewer, signal, now)).filter(
+    (m) => offered === null || offered.has(m.transitionKey),
   )
-  const blocked = (await blockedMoves(db, ref, viewer, signal, now)).filter((b) =>
-    keys.has(b.transitionKey),
-  )
+  const available = offeredMoves.filter((m) => keys.has(m.transitionKey))
+  const allBlocked = await blockedMoves(db, ref, viewer, signal, now)
+  const blocked = allBlocked.filter((b) => keys.has(b.transitionKey))
   return {
     lifecycle,
     state: row.state,
@@ -91,6 +93,8 @@ export async function loadPlanInput(db: DbOrTx, query: PlanInputQuery): Promise<
     ahead,
     available,
     blocked,
+    offeredMoves,
+    blockedKeys: allBlocked.map((b) => b.transitionKey),
     gates,
     status: applicationStatusOf({ ...row, state: row.state }),
     substep: app.substep,

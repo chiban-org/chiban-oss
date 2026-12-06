@@ -17,13 +17,34 @@ export interface RoutedFormInput {
   panel: { ref: CaseRef; rowVersion: number; today: CivilDate }
 }
 
-function FormOf({ input, move }: { input: RoutedFormInput; move: PanelMove }) {
+export interface RoutedLook {
+  primary: boolean
+  task?: string
+}
+
+function FormOf({
+  input,
+  move,
+  look,
+}: {
+  input: RoutedFormInput
+  move: PanelMove
+  look: RoutedLook
+}) {
   const { view, panel } = input
+  const variant = look.primary ? 'default' : 'outline'
   switch (move.form) {
     case 'acceptance':
-      return <MarkCompleteForm view={view} variant="default" />
+      return <MarkCompleteForm view={view} variant={variant} />
     case 'staff_decision':
-      return <StaffDecisionForms view={view} move={move} rowVersion={panel.rowVersion} />
+      return (
+        <StaffDecisionForms
+          view={view}
+          move={move}
+          rowVersion={panel.rowVersion}
+          primary={look.primary}
+        />
+      )
     case 'board_acceptance':
       return (
         <p>
@@ -50,6 +71,7 @@ function FormOf({ input, move }: { input: RoutedFormInput; move: PanelMove }) {
           applicationId={panel.ref.id}
           rowVersion={input.inspections.rowVersion}
           today={input.inspections.today}
+          variant={variant}
         />
       )
     case 'generic':
@@ -59,15 +81,25 @@ function FormOf({ input, move }: { input: RoutedFormInput; move: PanelMove }) {
           rowVersion={panel.rowVersion}
           move={move}
           action={recordMoveAction}
+          variant={variant}
+          {...(look.task === undefined ? {} : { submitLabel: look.task })}
         />
       )
   }
 }
 
-export function RoutedMoveForm({ input, move }: { input: RoutedFormInput; move: PanelMove }) {
+export function RoutedMoveForm({
+  input,
+  move,
+  look = { primary: false },
+}: {
+  input: RoutedFormInput
+  move: PanelMove
+  look?: RoutedLook
+}) {
   return (
     <div data-form={move.form}>
-      <FormOf input={input} move={move} />
+      <FormOf input={input} move={move} look={look} />
     </div>
   )
 }

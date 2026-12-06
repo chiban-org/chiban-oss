@@ -83,6 +83,6 @@ describe('the work plan of a case type that keeps an optional state', () => {
     )
     const section = await doThisNow(made.applicationId)
     expect(section).not.toContain('Skip staff review')
-    expect(section).toMatch(/<button[^>]*>Record: [^<]+<\/button>/)
+    expect(section).toMatch(/<button[^>]*data-variant="default"[^>]*>[^<]+<\/button>/)
   })
 })

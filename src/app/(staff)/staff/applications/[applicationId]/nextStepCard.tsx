@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ActionForm } from '@/components/ActionForm'
 import { DeciderSelect } from '@/components/lifecycle/DeciderSelect'
 import { AreaField, SelectField, TextField } from '@/components/staff/fields'
@@ -123,9 +124,17 @@ function SubstepForm({ view }: { view: StaffApplicationView }) {
   )
 }
 
-export function MoreActions({ view, moves }: { view: StaffApplicationView; moves: MoveTarget[] }) {
+export function MoreActions({
+  view,
+  moves,
+  endings = null,
+}: {
+  view: StaffApplicationView
+  moves: MoveTarget[]
+  endings?: ReactNode
+}) {
   const renews = isInForce(view.stage) && view.permissions.canIssue
-  if (moves.length === 0 && !renews && !offersSubstep(view)) return null
+  if (moves.length === 0 && endings === null && !renews && !offersSubstep(view)) return null
   return (
     <details className="more-actions">
       <summary className="text-sm">More actions</summary>
@@ -140,6 +149,7 @@ export function MoreActions({ view, moves }: { view: StaffApplicationView; moves
             variant="destructive"
           />
         ))}
+        {endings}
         <SubstepForm view={view} />
       </div>
     </details>

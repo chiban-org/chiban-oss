@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ActionForm } from '@/components/ActionForm'
 import { FormRenderer, type FormValue } from '@/components/forms/FormRenderer'
+import type { ConfirmStep } from '@/components/useConfirmStep'
 import type { PanelMove } from '@/features/lifecycle/panel/panelMoves'
 import type { ActionResult } from '@/server/actionRunner'
 import { DeciderSelect } from './DeciderSelect'
@@ -15,11 +16,17 @@ export function MoveForm({
   rowVersion,
   move,
   action,
+  submitLabel = `Record: ${move.label}`,
+  variant = 'outline',
+  confirm,
 }: {
   applicationId: string
   rowVersion: number
   move: PanelMove
   action: Send
+  submitLabel?: string
+  variant?: 'default' | 'outline' | 'destructive'
+  confirm?: ConfirmStep
 }) {
   const [values, setValues] = useState<Record<string, FormValue>>(() => initialMoveValues(move))
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -29,7 +36,13 @@ export function MoveForm({
     return reply
   }
   return (
-    <ActionForm action={send} submitLabel={`Record: ${move.label}`} className="max-w-xl">
+    <ActionForm
+      action={send}
+      submitLabel={submitLabel}
+      variant={variant}
+      className="max-w-xl"
+      {...(confirm === undefined ? {} : { confirm })}
+    >
       <input type="hidden" name="applicationId" value={applicationId} />
       <input type="hidden" name="expectedRowVersion" value={rowVersion} />
       <input type="hidden" name="transitionKey" value={move.transitionKey} />

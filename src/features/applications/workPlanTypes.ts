@@ -32,7 +32,7 @@ export type PlanAction =
   | { kind: 'issue_certificate' }
   | { kind: 'record_license_check' }
   | { kind: 'move'; to: CoreState; transitionKey?: never }
-  | { kind: 'move'; transitionKey: string; to?: never }
+  | { kind: 'move'; transitionKey: string; to?: never; ends?: boolean }
 
 export type ClosureStage = 'none' | 'open' | 'failed' | 'passed'
 
@@ -78,12 +78,18 @@ export interface NowStep {
   warnings: PlanWarning[]
 }
 
+export interface PlanEnding {
+  transitionKey: string
+  task: string
+}
+
 export interface WorkPlan {
   state: CoreState
   sentence: string
   now: NowStep | null
   groups: RequirementGroup[]
   terminal: CoreState[]
+  endings?: PlanEnding[]
 }
 
 export function addWarning(plan: WorkPlan, warning: PlanWarning): WorkPlan {
@@ -95,4 +101,25 @@ export function hostedActions(plan: WorkPlan): Set<PlanActionKind> {
   const rows = plan.groups.flatMap((g) => g.rows).filter((r) => !r.done)
   const actions = [plan.now?.action ?? null, ...rows.map((r) => r.action)]
   return new Set(actions.filter((a) => a !== null && a.kind !== 'move').map((a) => a.kind))
+}
+
+export type MoveHost = 'do-this-now' | 'requirements' | 'more-actions'
+
+function moveKeyOf(action: PlanAction | null): string | null {
+  return action?.kind === 'move' && action.transitionKey !== undefined ? action.transitionKey : null
+}
+
+export function hostedMoves(plan: WorkPlan): Map<string, MoveHost> {
+  const hosts = new Map<string, MoveHost>()
+  for (const e of plan.endings ?? []) hosts.set(e.transitionKey, 'more-actions')
+  for (const row of plan.groups.flatMap((g) => g.rows).filter((r) => !r.done)) {
+    const key = moveKeyOf(row.action)
+    if (key !== null) hosts.set(key, 'requirements')
+  }
+  const now = plan.now === null ? [] : [plan.now.action, ...plan.now.secondary]
+  for (const action of now) {
+    const key = moveKeyOf(action)
+    if (key !== null) hosts.set(key, 'do-this-now')
+  }
+  return hosts
 }

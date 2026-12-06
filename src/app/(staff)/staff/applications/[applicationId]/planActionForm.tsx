@@ -69,11 +69,26 @@ export function actionSummary(action: PlanAction, input: PlanFormInput): string 
   }
 }
 
-function PanelMoveForm({ input, transitionKey }: { input: PlanFormInput; transitionKey: string }) {
+function PanelMoveForm({
+  input,
+  transitionKey,
+  task,
+}: {
+  input: PlanFormInput
+  transitionKey: string
+  task: string | undefined
+}) {
   const panel = input.caseSections?.panel
   const move = panelMove(input, transitionKey)
   if (panel === undefined || move === null) return null
-  return <RoutedMoveForm input={{ ...input, panel }} move={move} />
+  const primary = task !== undefined && move.hints.length === 0
+  return (
+    <RoutedMoveForm
+      input={{ ...input, panel }}
+      move={move}
+      look={primary ? { primary, task } : { primary }}
+    />
+  )
 }
 
 function requestLabel(action: Extract<PlanAction, { kind: 'take_inspection_request' }>): string {
@@ -148,13 +163,21 @@ function MoveAction({
   action,
   input,
   variant,
+  task,
 }: {
   action: Extract<PlanAction, { kind: 'move' }>
   input: PlanFormInput
   variant: Variant
+  task: string | undefined
 }) {
   if (action.transitionKey !== undefined) {
-    return <PanelMoveForm input={input} transitionKey={action.transitionKey} />
+    return (
+      <PanelMoveForm
+        input={input}
+        transitionKey={action.transitionKey}
+        task={action.ends === true ? undefined : task}
+      />
+    )
   }
   const { view } = input
   return (
@@ -171,10 +194,12 @@ export function PlanActionForm({
   action,
   input,
   primary,
+  task,
 }: {
   action: PlanAction
   input: PlanFormInput
   primary: boolean
+  task?: string
 }) {
   const variant: Variant = primary ? 'default' : 'outline'
   const { view, records, payments, board, due } = input
@@ -221,6 +246,13 @@ export function PlanActionForm({
         <LicenseCheckForm data={input.license} variant={variant} />
       )
     case 'move':
-      return <MoveAction action={action} input={input} variant={variant} />
+      return (
+        <MoveAction
+          action={action}
+          input={input}
+          variant={variant}
+          task={primary ? task : undefined}
+        />
+      )
   }
 }

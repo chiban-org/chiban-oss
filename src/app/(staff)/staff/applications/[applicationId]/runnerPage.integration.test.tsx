@@ -14,6 +14,7 @@ import { at } from '@/test/applicationMoveWorld'
 import { boardIdOf, boardTypeBody, scheduleMeetings } from '@/test/boardFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { sectionOf } from '@/test/htmlSections'
 import { makeTestStore } from '@/test/objectStore'
 import { XX_INTAKE_LIFECYCLES, XX_SITE_PLAN_KEY } from '@/test/packs/xx/intakeLifecycles'
 import { postAction, submitPanelForm } from '@/test/panelForm'
@@ -167,8 +168,15 @@ describe('the staff page of a pinned permit', () => {
     const html = await renderPage(await freshUnderReviewPermit())
     expect(html).toContain('Under review')
     expect(buttonsOf(html)).toEqual(
-      expect.arrayContaining(['Approve the application', 'Record: Withdraw']),
+      expect.arrayContaining(['Approve the application', 'Withdraw the application']),
     )
+  })
+
+  it('keeps the withdrawal under More actions and points the panel there', async () => {
+    const html = await renderPage(await freshUnderReviewPermit())
+    expect(sectionOf(html, 'Withdraw')).toContain('Record this under More actions.')
+    expect(html.match(/name="transitionKey" value="withdraw"/g)).toHaveLength(2)
+    expect(html).toMatch(/data-variant="destructive"[^>]*>Withdraw the application</)
   })
 
   it('routes a board decision to the board decision form', async () => {
@@ -206,7 +214,10 @@ describe('the staff page of a pinned permit', () => {
 
   it('records the acceptance through its form', async () => {
     const id = await freshCase('BP', 'submitted', { completedDate: null })
-    expect(await renderPage(id)).toContain('data-form="acceptance"')
+    const html = await renderPage(id)
+    expect(sectionOf(html, 'Do this now')).toContain('name="completedDate"')
+    expect(html.match(/name="completedDate"/g)).toHaveLength(1)
+    expect(sectionOf(html, 'Find complete')).toContain('Record this from Do this now.')
     const result = await postAction(
       handle.db,
       world.staff,

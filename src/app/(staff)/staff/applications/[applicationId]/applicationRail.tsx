@@ -139,12 +139,14 @@ export function ApplicationRail({
   notice,
   correction,
   amend,
+  endings = null,
 }: {
   view: StaffApplicationView
   plan: WorkPlan
   notice: ReactNode
   correction: CorrectionFormData | null
   amend: AmendFormData | null
+  endings?: ReactNode
 }) {
   return (
     <div className="rail-card empty:hidden">
@@ -153,7 +155,7 @@ export function ApplicationRail({
       {isInForce(view.stage) ? <PrintLinks applicationId={view.id} /> : null}
       <CorrectPermit data={correction} />
       <AmendApplication data={amend} />
-      <MoreActions view={view} moves={plan.terminal} />
+      <MoreActions view={view} moves={plan.terminal} endings={endings} />
     </div>
   )
 }
@@ -184,6 +186,7 @@ export function StatusStrip({
   correction,
   amend,
   responsible,
+  endings = null,
 }: {
   view: StaffApplicationView
   plan: WorkPlan
@@ -192,6 +195,7 @@ export function StatusStrip({
   correction: CorrectionFormData | null
   amend: AmendFormData | null
   responsible: ReactNode
+  endings?: ReactNode
 }) {
   return (
     <section aria-label="Status" data-plain className="rail-card flex flex-col gap-3 [&>*]:m-0">
@@ -207,7 +211,7 @@ export function StatusStrip({
           {responsible}
           <FactList facts={applicationFacts(view, origin)} stacked />
           <PublicParcelLine view={view} />
-          <MoreActions view={view} moves={plan.terminal} />
+          <MoreActions view={view} moves={plan.terminal} endings={endings} />
           <CorrectPermit data={correction} />
           <AmendApplication data={amend} />
         </div>
