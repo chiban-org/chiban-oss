@@ -4,7 +4,7 @@ import { KY_APPEAL_RIGHTS } from './appealRights'
 import { KY_ADJOINS_OTHER_JURISDICTION, KY_STATE_PLAN_REVIEW } from './determinations'
 import { KY_BOARD_OF_ADJUSTMENT_KEY } from './lifecycles/boards'
 import { KY_MA_LIFECYCLE_KEY } from './lifecycles/mapAmendment'
-import { KY_PERMIT_KEY } from './lifecycles/permit'
+import { KY_ELECTRICAL_PERMIT_KEY, KY_PERMIT_KEY } from './lifecycles/permit'
 import { KY_PLAT_KEY } from './lifecycles/plat'
 import {
   KY_PERMIT_REVIEW_KEYS,
@@ -144,7 +144,7 @@ export const KY_CLASSIFICATIONS: ProceedingClassification[] = [
     hearing: 'required',
     recordingRequired: false,
     appealRights: ELECTRICAL_APPEAL,
-    lifecycleKey: KY_PERMIT_KEY,
+    lifecycleKey: KY_ELECTRICAL_PERMIT_KEY,
   },
   {
     key: 'ky.bp_single_family',
