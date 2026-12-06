@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Actor } from '@/features/auth/actor'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { loadCasePanel } from '@/features/lifecycle/panel/casePanelView'
@@ -7,6 +9,7 @@ import { setActivePackForTest } from '@/features/packs/registry'
 import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { openHookCase } from '@/test/hookWorld'
+import { formsIn, routedSection } from '@/test/htmlForms'
 import { at16, type LifecycleWorld, move, setupLifecycleWorld } from '@/test/lifecycleFixtures'
 import {
   XX_DISQUALIFICATION,
@@ -14,12 +17,27 @@ import {
   XX_DQ_TYPE,
   XX_DQ_TYPE_KEY,
 } from '@/test/packs/xx/disqualification'
-import { submitPanelForm } from '@/test/panelForm'
+import { postAction } from '@/test/panelForm'
 import { staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
 import { recordDisqualification } from './store'
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+  notFound: () => {
+    throw new AppError(ErrorIds.DB_INVARIANT, 'NOT_FOUND')
+  },
+  redirect: (url: string) => {
+    throw new AppError(ErrorIds.DB_INVARIANT, `NEXT_REDIRECT:${url}`)
+  },
+}))
+
+const { default: ApplicationPage } = await import(
+  '@/app/(staff)/staff/applications/[applicationId]/page'
+)
+
 const signal = new AbortController().signal
+const NOW = at16('2027-04-14')
 let handle: TestDb
 let world: LifecycleWorld
 let ref: CaseRef
@@ -63,17 +81,35 @@ describe('a decision made before its official was disqualified', () => {
   })
 
   it('records it through the form with that official as the decider', async () => {
-    const sent = await submitPanelForm(
+    let html = ''
+    await postAction(
       handle.db,
       clerk,
-      ref,
-      XX_DQ_STAFF_DECIDE,
-      { acted_on: '2027-04-10', outcome: 'approve' },
-      at16('2027-04-14'),
-      { decidedBy: official.userId },
+      async () => {
+        const page = await ApplicationPage({ params: Promise.resolve({ applicationId: ref.id }) })
+        html = renderToStaticMarkup(page as never)
+        return { ok: true, message: '' }
+      },
+      {},
+      NOW,
+    )
+    const forms = formsIn(routedSection(html, 'staff_decision'))
+    expect(forms.map((f) => f.outcome)).toEqual(['approve', 'refuse'])
+    const { csrf_token: _, ...refuse } = forms.find((f) => f.outcome === 'refuse') ?? {}
+    expect(refuse).toMatchObject({ transitionKey: XX_DQ_STAFF_DECIDE, acted_on: '2027-04-14' })
+    const { staffDecisionAction } = await import(
+      '@/app/(staff)/staff/applications/[applicationId]/caseMoveActions'
+    )
+    const sent = await postAction(
+      handle.db,
+      clerk,
+      staffDecisionAction,
+      { ...refuse, acted_on: '2027-04-10', decidedBy: official.userId },
+      NOW,
     )
     expect(sent).toMatchObject({ ok: true })
     expect((await caseTransitionsFor(handle.db, ref)).at(-1)).toMatchObject({
+      outcome: 'refuse',
       decidedBy: { kind: 'person', userId: official.userId },
       effectiveOn: '2027-04-10',
     })
