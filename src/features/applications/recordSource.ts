@@ -5,10 +5,12 @@ import {
   type ApplicationTypeBody,
   boardKindOf,
 } from '@/features/applications/applicationTypeSchema'
+import { applicationChipStatus } from '@/features/applications/chipStatus'
 import { expiryDates } from '@/features/applications/expiryDates'
 import { stateLabel } from '@/features/applications/stateLabel'
-import type { CoreState } from '@/features/applications/states'
+import { type CoreState, coreEquivalentOf } from '@/features/applications/states'
 import { getVersion } from '@/features/config/store'
+import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import { legislativeOutcomeLabel } from '@/features/mapAmendments/outcomeLabel'
 import { type LatestDecision, latestDecisions } from '@/features/parcels/boardOutcomes'
 import {
@@ -61,7 +63,7 @@ const NOTICE_NOT_FILED: ParcelRecordSummary['status'] = {
 }
 
 function statusOf(
-  row: { state: CoreState; closureReason: string | null },
+  row: { state: CoreState; status: ApplicationStatus; closureReason: string | null },
   certificateIssuedOn: string | undefined,
   decision: { latest: LatestDecision | undefined; publicView: boolean },
 ): ParcelRecordSummary['status'] {
@@ -72,6 +74,9 @@ function statusOf(
   if (row.state === 'decided' && latest !== undefined) {
     if (publicView && latest.filedOn === null) return NOTICE_NOT_FILED
     return decisionOutcome(latest.outcome, latest.boardKind)
+  }
+  if (row.status.core === null) {
+    return { label: row.status.label, chip: applicationChipStatus(row.status) }
   }
   return {
     label: statusLabel(row.state, certificateIssuedOn, row.closureReason),
@@ -113,7 +118,8 @@ export async function summarizeApplications(
   for (const row of rows) {
     const pins = row.configPins as { applicationType: string }
     const type = await getVersion(db, pins.applicationType, signal)
-    const state = row.state as CoreState
+    const state = coreEquivalentOf(row.state, row.stateCategory, row.lifecycleKey !== null)
+    const status = applicationStatusOf(row)
     const body = type?.body as ApplicationTypeBody | undefined
     const title = body?.label ?? row.applicationTypeKey
     const decision = decisions.get(row.id)
@@ -129,7 +135,7 @@ export async function summarizeApplications(
       type: { key: row.applicationTypeKey, label: title },
       number: row.number,
       status: statusOf(
-        { state, closureReason: row.closureReason },
+        { state, status, closureReason: row.closureReason },
         certificates.find((c) => c.applicationId === row.id)?.issuedOn,
         { latest: decision, publicView: viewer.kind === 'public' },
       ),

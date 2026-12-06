@@ -3,7 +3,6 @@ import type { Db, DbOrTx, Tx } from '@/db/client'
 import { applications, boardMeetings, boardPacketLinks, boardPackets, boards } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { loadApplicationContext } from '@/features/applications/context'
-import { TERMINAL_STATES } from '@/features/applications/states'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
@@ -21,6 +20,7 @@ import {
 } from '@/features/boards/townBoards'
 import { activePack } from '@/features/packs/registry'
 import type { BoardKind } from '@/features/packs/schema'
+import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import { townToday } from '@/features/town/today'
 import { err, ok, type Result } from '@/types/result'
 
@@ -194,7 +194,7 @@ async function applicationBlocker(
   const rows = await db
     .select({ id: applications.id })
     .from(applications)
-    .where(notInArray(applications.state, [...TERMINAL_STATES]))
+    .where(notInArray(applications.stateCategory, [...TERMINAL_CATEGORIES]))
   let open = 0
   for (const { id } of rows) {
     const app = await loadApplicationContext(db, id, signal)

@@ -125,6 +125,19 @@ export async function adopted(input: { votedOn: CivilDate }): Promise<string> {
   return id
 }
 
+export async function adoptRecommendedCase(
+  applicationId: string,
+  input: { votedOn: CivilDate },
+): Promise<void> {
+  const { db, world } = context()
+  await transmitted(db, world, PLAN, applicationId)
+  await councilActs(applicationId, {
+    votedOn: input.votedOn,
+    result: 'adopted_with_conditions',
+    conditions: [PLAN.condition.text],
+  })
+}
+
 async function setClerkFees(): Promise<void> {
   const { db, world } = context()
   const schedule = KY_MAP_AMENDMENT_STARTER.feeSchedule

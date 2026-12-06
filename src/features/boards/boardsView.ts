@@ -10,7 +10,7 @@ import {
 } from '@/db/schema'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { stateLabel } from '@/features/applications/stateLabel'
-import { type CoreState, TERMINAL_STATES } from '@/features/applications/states'
+import type { CoreState } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardBehaviour, functionKeepsMeetings } from '@/features/boards/boardFunctions'
@@ -19,6 +19,7 @@ import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import { activeBoards, boardLabel } from '@/features/boards/townBoards'
 import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import type { BoardKind } from '@/features/packs/schema'
+import { type StateCategory, TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import { headlineDeadline } from '@/features/queue/headlineDeadline'
 import { DEADLINE_OPEN, NEXT_DUE, NEXT_DUE_RULE_KEY, NOTICE_DUE } from '@/features/queue/queueSql'
 import { boardReviewStatusLabel } from '@/features/reviews/statusLabels'
@@ -75,7 +76,7 @@ export interface BoardsView {
   sections: BoardSection[]
 }
 
-const OPEN_STATES: CoreState[] = ['submitted', 'under_review', 'decided']
+const OPEN_CATEGORIES: StateCategory[] = ['intake', 'open', 'decided']
 
 function onBoardList(app: ApplicationContext, boardKind: BoardKind): boolean {
   return boardOfApplication(app) === boardKind || legislativeBoardOf(app) === boardKind
@@ -127,7 +128,7 @@ async function applicationLines(
     .innerJoin(projects, eq(projects.id, applications.projectId))
     .where(
       or(
-        inArray(applications.state, OPEN_STATES),
+        and(ne(applications.state, 'draft'), inArray(applications.stateCategory, OPEN_CATEGORIES)),
         and(ne(applications.state, 'draft'), DEADLINE_OPEN),
       ),
     )
@@ -179,7 +180,7 @@ async function commentRequestLines(db: Db, boardId: string): Promise<CommentRequ
       and(
         eq(reviewAssignments.boardId, boardId),
         isNull(reviewAssignments.removedAt),
-        notInArray(applications.state, [...TERMINAL_STATES]),
+        notInArray(applications.stateCategory, [...TERMINAL_CATEGORIES]),
       ),
     )
     .orderBy(

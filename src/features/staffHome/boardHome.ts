@@ -1,8 +1,8 @@
 import { and, count, eq, isNull, notInArray } from 'drizzle-orm'
 import { applications, reviewAssignments } from '@/db/schema'
-import { TERMINAL_STATES } from '@/features/applications/states'
 import { markerText, meetingTitle, splitMemberMeetings } from '@/features/boards/memberMeetingSplit'
 import { listMemberMeetings } from '@/features/boards/memberPackets'
+import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import { REVIEWS_PATH } from '@/features/reviews/reviewList'
 import type { HomeContext, HomeSection } from '@/features/staffHome/homeTypes'
 
@@ -47,7 +47,7 @@ export async function loadReviewerSection(ctx: HomeContext): Promise<HomeSection
         eq(reviewAssignments.reviewerUserId, ctx.actor.userId),
         isNull(reviewAssignments.removedAt),
         eq(reviewAssignments.status, 'pending'),
-        notInArray(applications.state, [...TERMINAL_STATES]),
+        notInArray(applications.stateCategory, [...TERMINAL_CATEGORIES]),
       ),
     )
   return {

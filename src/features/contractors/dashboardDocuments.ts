@@ -21,6 +21,7 @@ import {
 import type { ConfigPins } from '@/features/config/bindings'
 import { getVersion } from '@/features/config/store'
 import type { FieldValue } from '@/features/forms/validateSubmission'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 
 function stagesToCheck(
   state: CoreState,
@@ -55,6 +56,7 @@ async function candidatesOf(
     }
     const body = bodies.get(versionId)
     if (body === null || body === undefined) continue
+    if (app.lifecycleKey !== null && app.state !== PRE_FILING_STATE) continue
     const stages = stagesToCheck(app.state as CoreState, body.workflow)
     const items = documentItemsOf(body).filter((item) => stages.includes(item.stage))
     if (items.length > 0)

@@ -6,11 +6,12 @@ import {
   boardKindOf,
 } from '@/features/applications/applicationTypeSchema'
 import { listApplicationsForViewer } from '@/features/applications/listForViewer'
-import { CORE_STATES, type CoreState } from '@/features/applications/states'
+import { type CoreState, coreEquivalentOf } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import type { ConfigPins } from '@/features/config/bindings'
 import { reinspectableFailureIds } from '@/features/inspections/lookup'
 import { feeBalance } from '@/features/ledger/feeBalance'
+import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import { getActiveProcessor } from '@/features/payments/processorAccounts'
 import { loadOfficeName } from '@/features/pdf/officeName'
 import { missingDocumentsByApplication } from '@/features/portal/homeDocuments'
@@ -23,13 +24,10 @@ export interface HomeRow {
   number: string
   projectTitle: string
   address: string | null
-  state: CoreState
+  state: string
+  status: ApplicationStatus
   group: HomeGroup
   nextStep: string
-}
-
-function isCoreState(state: string): state is CoreState {
-  return (CORE_STATES as readonly string[]).includes(state)
 }
 
 async function moneyAndInspections(db: DbOrTx, id: string, state: CoreState, signal: AbortSignal) {
@@ -83,7 +81,7 @@ export async function loadPortalHome(
     { limit: options.limit ?? PAGE_SIZE, scope: 'party', withoutDeletedDrafts: true },
     signal,
   )
-  const rows = page.rows.filter((r) => isCoreState(r.state))
+  const rows = page.rows
   const ids = rows.map((r) => r.id)
   const [addressOf, missing, board, payAtOffice] = await Promise.all([
     addressesOf(db, [...new Set(rows.map((r) => r.parcelId))]),
@@ -93,7 +91,7 @@ export async function loadPortalHome(
   ])
   return await Promise.all(
     rows.map(async (row) => {
-      const state = row.state as CoreState
+      const state = coreEquivalentOf(row.state, row.stateCategory, row.lifecycleKey !== null)
       const facts = {
         state,
         ...(await moneyAndInspections(db, row.id, state, signal)),
@@ -106,7 +104,8 @@ export async function loadPortalHome(
         number: row.number,
         projectTitle: row.projectTitle,
         address: addressOf.get(row.parcelId) ?? null,
-        state,
+        state: row.state,
+        status: applicationStatusOf(row),
         group: homeGroup(facts),
         nextStep: homeNextStep(facts),
       }

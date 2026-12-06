@@ -1,30 +1,32 @@
-import { KY_MAP_AMENDMENT_PLAN } from '@packs/ky/scenarios/mapAmendmentCases'
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { applications } from '@/db/schema'
 import { recentApplicationActivity } from '@/features/applications/activity'
 import { applicationChipStatus } from '@/features/applications/chipStatus'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
+import type { Actor } from '@/features/auth/actor'
+import { loadBoardsView } from '@/features/boards/boardsView'
 import { applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import { setActivePackForTest } from '@/features/packs/registry'
+import { getParcelHistory } from '@/features/parcels/parcelHistory'
+import { endApplication } from '@/features/portal/endApplication'
+import { loadPortalHome } from '@/features/portal/homeView'
 import { queueFacets } from '@/features/queue/queueFacets'
 import { statesForTab } from '@/features/queue/stateScopes'
 import { countWorkQueue, listWorkQueue, type WorkQueueFilters } from '@/features/queue/workQueue'
+import { permitVolumeReport } from '@/features/reports/permitVolume'
 import { applicationMatches } from '@/features/search/applicationMatches'
 import { loadSearchScope } from '@/features/search/searchScope'
-import { makeApplication } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { adoptRecommendedCase } from '@/test/kyFollowUpFixtures'
 import { atSuiteTime, useSuiteClock } from '@/test/packSuite/clock'
-import {
-  commissionMeeting,
-  createLegislativeBody,
-  recommendedCase,
-} from '@/test/packSuite/mapAmendments'
-import { SUITE_PACKS } from '@/test/packSuite/suitePacks'
-import { type SuiteWorld, suiteWorld } from '@/test/packSuite/world'
+import type { SuiteWorld } from '@/test/packSuite/world'
+import { staffActor } from '@/test/parcels'
+import { setupRunnerAmongCore } from '@/test/runnerAmongCoreWorld'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
 const d = (s: string) => s as CivilDate
-const PLAN = KY_MAP_AMENDMENT_PLAN
 const NEEDS_ACTION_FILTER: WorkQueueFilters = {}
 const OPEN_CHIP = applicationChipStatus(
   applicationStatusOf({
@@ -46,18 +48,7 @@ let pinnedDraft: string
 useSuiteClock()
 beforeEach(async () => {
   handle = await makeTestDb()
-  const suite = SUITE_PACKS.find((s) => s.id === 'ky')
-  if (suite === undefined) throw new Error('no ky suite')
-  world = await suiteWorld(handle.db, suite)
-  await createLegislativeBody(handle.db, world, PLAN)
-  const now = atSuiteTime(d('2027-03-02'))
-  pinnedDraft = (await makeApplication(handle.db, world, {}, now, 'MA')).applicationId
-  coreDraft = (await makeApplication(handle.db, world, {}, now, 'BP')).applicationId
-  bp = (await makeApplication(handle.db, world, { state: 'under_review' }, now, 'BP')).applicationId
-  variance = (await makeApplication(handle.db, world, { state: 'decided' }, now, 'VAR'))
-    .applicationId
-  const meetingId = await commissionMeeting(handle.db, world, PLAN.hearingOn)
-  ma = await recommendedCase(handle.db, world, PLAN, meetingId)
+  ;({ world, ma, bp, variance, coreDraft, pinnedDraft } = await setupRunnerAmongCore(handle.db))
 })
 afterEach(async () => {
   setActivePackForTest(null)
@@ -150,5 +141,84 @@ describe('a map amendment on the runner among core cases, in the queue, search a
     const row = (await queue()).find((r) => r.applicationId === pinnedDraft)
     expect(row).toMatchObject({ state: 'draft', statusText: 'Draft' })
     expect(coreDraft).not.toBe(pinnedDraft)
+  })
+})
+
+const rowOf = async (id: string) => {
+  const [row] = await handle.db.select().from(applications).where(eq(applications.id, id))
+  return row
+}
+const rowVersionOf = async (id: string) => (await rowOf(id))?.rowVersion ?? 0
+
+describe('the same map amendment in the portal, boards, parcel history and reports', () => {
+  it('shows the portal status', async () =>
+    expect(
+      (await loadPortalHome(handle.db, world.applicant, signal)).find((r) => r.id === ma),
+    ).toMatchObject({ status: { portalLabel: 'Under review', category: 'open' } }))
+
+  it('keeps a pinned draft in the portal as a draft', async () =>
+    expect(
+      (await loadPortalHome(handle.db, world.applicant, signal)).find((r) => r.id === pinnedDraft),
+    ).toMatchObject({ state: 'draft', group: 'needs_you' }))
+
+  it('lists it on the boards view and in parcel history', async () => {
+    const view = await loadBoardsView(handle.db, world.staff, signal, atSuiteTime(d('2027-03-16')))
+    const lines = (view?.sections ?? []).flatMap((s) => s.applications)
+    expect(lines.find((l) => l.id === ma)?.stateText).toBe('Awaiting transmittal')
+    const history = await getParcelHistory(
+      handle.db,
+      world.parcelId,
+      { kind: 'actor', actor: world.staff },
+      signal,
+    )
+    expect(JSON.stringify(history.own)).toContain('Awaiting transmittal')
+  })
+
+  it('lets the applicant withdraw it and counts the withdrawal', async () => {
+    atSuiteTime(d('2027-03-20'))
+    const ended = await endApplication(
+      handle.db,
+      world.applicant,
+      { applicationId: ma, expectedRowVersion: await rowVersionOf(ma), ending: 'withdraw' },
+      signal,
+    )
+    expect(ended.ok).toBe(true)
+    expect(await rowOf(ma)).toMatchObject({ state: 'withdrawn', stateCategory: 'closed_other' })
+    const march = { from: d('2027-03-01'), to: d('2027-03-31') }
+    const report = await permitVolumeReport(handle.db, world.admin, march, signal)
+    expect(report.ok ? report.value.find((r) => r.type === 'MA') : null).toMatchObject({
+      withdrawn: 1,
+    })
+  })
+
+  it('refuses an applicant withdrawal after adoption and from a non-party', async () => {
+    await adoptRecommendedCase(ma, { votedOn: d('2027-05-03') })
+    const stranger = await staffActor(handle.db, 'applicant')
+    const withdraw = (actor: Actor, id: string) =>
+      endApplication(
+        handle.db,
+        actor,
+        { applicationId: id, expectedRowVersion: 1, ending: 'withdraw' },
+        signal,
+      )
+    expect(await withdraw(world.applicant, ma)).toMatchObject({
+      ok: false,
+      error: 'invalid_transition',
+    })
+    expect(await withdraw(stranger, ma)).toMatchObject({ ok: false, error: 'forbidden' })
+  })
+
+  it('deletes a pinned draft through the core path', async () => {
+    const ended = await endApplication(
+      handle.db,
+      world.applicant,
+      { applicationId: pinnedDraft, expectedRowVersion: 1, ending: 'delete_draft' },
+      signal,
+    )
+    expect(ended.ok).toBe(true)
+    expect(await rowOf(pinnedDraft)).toMatchObject({
+      state: 'withdrawn',
+      stateCategory: 'closed_other',
+    })
   })
 })

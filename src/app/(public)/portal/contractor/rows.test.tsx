@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { ContractorProjectRow } from '@/features/contractors/dashboard'
 import type { NeedItem } from '@/features/contractors/dashboardNeeds'
+import { coreStatusOf } from '@/features/lifecycle/caseStatus'
 import type { CivilDate } from '@/types/civilDate'
 import { NeedsYou } from './NeedsYou'
 import { ProjectRow } from './ProjectRow'
@@ -25,6 +26,7 @@ const row: ContractorProjectRow = {
       number: 'EL-1',
       typeLabel: 'Electrical permit',
       state: 'issued',
+      status: coreStatusOf('issued'),
       issuedOn: null,
       dueCents: 0,
       missingDocuments: [],

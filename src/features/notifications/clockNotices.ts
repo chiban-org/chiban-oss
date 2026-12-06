@@ -9,10 +9,10 @@ import {
   users,
 } from '@/db/schema'
 import { FULL_RECORD_ROLES } from '@/features/access/roles'
-import type { CoreState } from '@/features/applications/states'
 import { clockApplicationId } from '@/features/clocks/clockOwner'
 import { queueNotification } from '@/features/notifications/queue'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { WARNING_DAYS } from '@/features/queue/workQueue'
 import { addDays, type CivilDate } from '@/types/civilDate'
 
@@ -108,9 +108,9 @@ async function queueClockNotices(
   }
 }
 
-const FINISHED_STATES: readonly CoreState[] = ['closed', 'withdrawn', 'expired']
+const FINISHED_CATEGORIES: readonly StateCategory[] = ['closed_approved', 'closed_other']
 
-const OPEN_APPLICATION = notInArray(applications.state, [...FINISHED_STATES])
+const OPEN_APPLICATION = notInArray(applications.stateCategory, [...FINISHED_CATEGORIES])
 
 async function noticeClocks(tx: Tx, where: SQL | undefined): Promise<NoticeClock[]> {
   const rows = await tx
