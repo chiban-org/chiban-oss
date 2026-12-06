@@ -197,6 +197,7 @@ export function boardDecision(options: BoardDecisionOptions): LifecycleTransitio
     action: {
       type: 'body_vote',
       outcomes: [...DECISION_OUTCOMES, ...(rehearing ? Object.keys(rehearingTargets) : [])],
+      defeatedMotionOutcomes: ['denied', ...(rehearing ? ['rehearing_denied'] : [])],
     },
     actors: [board],
     purpose: 'decide',

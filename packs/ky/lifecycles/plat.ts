@@ -24,7 +24,7 @@ export const KY_PLAT_LIFECYCLE: Lifecycle = {
       purpose: 'complete',
     },
     kyDecision(
-      { type: 'body_vote', outcomes: KY_DECISION_OUTCOMES },
+      { type: 'body_vote', outcomes: KY_DECISION_OUTCOMES, defeatedMotionOutcomes: ['denied'] },
       BOARD_KIND,
       ['board_vote', 'final_action_taken'],
       CITATION,
