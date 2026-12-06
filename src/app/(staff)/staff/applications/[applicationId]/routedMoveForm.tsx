@@ -59,6 +59,12 @@ function FormOf({ input, move }: { input: RoutedFormInput; move: PanelMove }) {
           <a href="#board">Record the completeness vote from the board panel.</a>
         </p>
       )
+    case 'certification':
+      return (
+        <p>
+          <a href="#board">Record the certification request from the board panel.</a>
+        </p>
+      )
     case 'board_decision':
       return <BoardDecisionForm hearings={input.hearings ?? null} move={move} />
     case 'certificate':
