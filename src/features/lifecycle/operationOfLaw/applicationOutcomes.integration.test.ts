@@ -146,7 +146,10 @@ describe('deemed approval on request', () => {
 
   it('writes no transition audit for the record-only request', async () => {
     const late = await certificationCase(handle.db, world, '2027-05-19')
-    await certify(late, { requestedOn: '2027-05-20', outcome: 'refused' })
+    expect(await certify(late, { requestedOn: '2027-05-20', outcome: 'refused' })).toMatchObject({
+      ok: true,
+    })
+    expect((await movesOf(late)).map((m) => m.transitionKey)).toEqual(['request_certification'])
     expect(await auditActions(late)).not.toContain('application.transition')
   })
 

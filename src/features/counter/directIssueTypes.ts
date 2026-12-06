@@ -4,7 +4,9 @@ import { configVersions } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import type { Actor } from '@/features/auth/actor'
 import { mayUseCounterFor } from '@/features/counter/counterAccess'
+import { issuesAtCounter } from '@/features/counter/counterIssue'
 import { licenseCheckApplies } from '@/features/licenseChecks/licenseRules'
+import type { TownFactValues } from '@/features/lifecycle/choose/lifecycleFor'
 import { classificationOpen } from '@/features/localOptions/evaluate'
 import { getLocalOptions } from '@/features/localOptions/settings'
 import { loadPack } from '@/features/packs/loadPack'
@@ -70,9 +72,10 @@ async function issuesToday(
   db: DbOrTx,
   actor: Actor | undefined,
   body: ApplicationTypeBody,
+  facts: TownFactValues,
   signal: AbortSignal,
 ): Promise<boolean> {
-  if (!body.workflow.allowsDirectIssue) return false
+  if (!issuesAtCounter(body, facts)) return false
   return actor === undefined || (await mayUseCounterFor(db, actor, body.classification, signal))
 }
 
@@ -87,7 +90,8 @@ export async function listCounterTypes(
     classificationOpen(r.body.classification, options.values, decl),
   )
   const today = new Set<string>()
-  for (const r of types) if (await issuesToday(db, actor, r.body, signal)) today.add(r.key)
+  for (const r of types)
+    if (await issuesToday(db, actor, r.body, options.facts, signal)) today.add(r.key)
   return {
     issueToday: types.filter((r) => today.has(r.key)).map(directIssueType),
     takeForReview: types

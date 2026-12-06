@@ -7,7 +7,12 @@ import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { CONFIG_KEY_ISSUE, type ConfigKind, isValidConfigKey } from '@/features/config/kinds'
 import { type PublishError, runPublishChecks } from '@/features/config/publishChecks'
-import { lockConfigKey, nextVersionNumber, validateBody } from '@/features/config/store'
+import {
+  lockConfigKey,
+  lockFactFit,
+  nextVersionNumber,
+  validateBody,
+} from '@/features/config/store'
 import { err, ok, type Result } from '@/types/result'
 
 export type { PublishError } from '@/features/config/publishChecks'
@@ -24,6 +29,7 @@ async function publishRow(
   const kind = row.kind as ConfigKind
   const checked = validateBody(kind, row.body)
   if (!checked.ok) return err({ invalid: checked.issues })
+  await lockFactFit(tx, kind)
   const failure = await runPublishChecks(tx, kind, row.key, checked.body, signal)
   if (failure !== null) return err(failure)
   const [previous] = await tx

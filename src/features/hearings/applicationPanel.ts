@@ -47,7 +47,7 @@ export interface ApplicationHearingsPanel {
   canSchedule: boolean
   scheduleMeetings: ({ id: string; date: string; text: string } & MeetingEligibility)[]
   scheduleKinds: [string, string][]
-  hearings: { id: string; text: string }[]
+  hearings: { id: string; text: string; held: boolean }[]
   decisions: { id: string; text: string }[]
   noHearing: NoHearingDecisionForm | null
   graph: GraphNode[]
@@ -157,6 +157,7 @@ export async function loadApplicationHearingsPanel(
     hearings: held.map(({ hearing, meeting }) => ({
       id: hearing.id,
       text: hearingText(hearing.kind, meeting.meetingDate, hearing.status),
+      held: hearing.status === 'held',
     })),
     decisions: decisions.map((d) => ({
       id: d.id,

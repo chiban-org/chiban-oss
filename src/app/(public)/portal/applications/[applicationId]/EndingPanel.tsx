@@ -43,7 +43,7 @@ const COPY: Record<Ending, EndingCopy> = {
 function endingFor(view: PortalApplicationView): Ending | null {
   if (!view.record.mayEnd) return null
   if (ENDABLE_FROM.delete_draft.includes(view.state)) return 'delete_draft'
-  return ENDABLE_FROM.withdraw.includes(view.state) ? 'withdraw' : null
+  return view.record.withdrawable ? 'withdraw' : null
 }
 
 function confirmFor(ending: Ending, view: PortalApplicationView): EndingCopy['confirm'] {

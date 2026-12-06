@@ -13,6 +13,7 @@ import { makeApplication } from '@/test/applicationFixtures'
 import { at } from '@/test/applicationMoveWorld'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { formsIn, routedSection } from '@/test/htmlForms'
 import { makeTestStore } from '@/test/objectStore'
 import { XX_INTAKE_LIFECYCLES } from '@/test/packs/xx/intakeLifecycles'
 import { postAction } from '@/test/panelForm'
@@ -36,6 +37,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 const { transitionAction } = await import('./actions')
+const { staffDecisionAction } = await import('./caseMoveActions')
 const { default: ApplicationPage } = await import('./page')
 
 const signal = new AbortController().signal
@@ -155,5 +157,23 @@ describe('the staff decision on the application page', () => {
     })
     const [row] = await handle.db.select().from(applications).where(eq(applications.id, target.id))
     expect(row?.state).toBe('under_review')
+  })
+
+  it('records the approval on the decision date entered in the form', async () => {
+    const target = await underReview()
+    const forms = formsIn(routedSection(await pageOf(target), 'staff_decision'))
+    expect(forms.map((f) => f.outcome)).toEqual(['approved', 'denied'])
+    const { csrf_token: _, ...approval } = forms[0] ?? {}
+    expect(approval).toMatchObject({ transitionKey: 'decide', acted_on: '2027-04-14' })
+    const sent = await postAction(
+      handle.db,
+      world.staff,
+      staffDecisionAction,
+      { ...approval, acted_on: '2027-04-10' },
+      NOW,
+    )
+    expect(sent).toMatchObject({ ok: true })
+    const [row] = await handle.db.select().from(applications).where(eq(applications.id, target.id))
+    expect(row).toMatchObject({ state: 'decided', decidedOn: '2027-04-10' })
   })
 })

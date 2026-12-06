@@ -39,3 +39,20 @@ export async function recordMoveAction(formData: FormData): Promise<ActionResult
     async (ctx, input) => await recordPanelMove(ctx, input, new Date()),
   )
 }
+
+const STAFF_DECISION_VALUES = ['acted_on', 'outcome', 'note']
+
+export async function staffDecisionAction(formData: FormData): Promise<ActionResult> {
+  const entries = [...formData.entries()]
+  const forwarded = new FormData()
+  for (const [key, value] of entries) {
+    if (!STAFF_DECISION_VALUES.includes(key)) forwarded.append(key, value)
+  }
+  const values = Object.fromEntries(
+    entries.filter(
+      ([key, value]) => STAFF_DECISION_VALUES.includes(key) && typeof value === 'string',
+    ),
+  )
+  forwarded.set('values', JSON.stringify(values))
+  return await recordMoveAction(forwarded)
+}

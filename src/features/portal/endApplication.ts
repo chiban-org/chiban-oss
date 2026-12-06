@@ -1,11 +1,16 @@
 import type { Db } from '@/db/client'
 import { isProjectParty } from '@/features/access/queries'
-import { loadApplicationContext } from '@/features/applications/context'
+import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import type { CoreState } from '@/features/applications/states'
 import { type TransitionError, transitionApplication } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
+import { caseTypeSettings } from '@/features/lifecycle/runner/caseSwitches'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
-import { isRunnerCase, withdrawRunnerCase } from '@/features/portal/endRunnerCase'
+import {
+  applicantWithdrawal,
+  isRunnerCase,
+  withdrawRunnerCase,
+} from '@/features/portal/endRunnerCase'
 import { err, ok, type Result } from '@/types/result'
 
 export type Ending = 'withdraw' | 'delete_draft'
@@ -18,6 +23,16 @@ export const ENDING_ROLES = {
 export const ENDABLE_FROM: Record<Ending, readonly string[]> = {
   withdraw: ['submitted', 'under_review'],
   delete_draft: ['draft'],
+}
+
+export async function applicantMayWithdraw(
+  db: Db,
+  app: ApplicationContext,
+  signal: AbortSignal,
+): Promise<boolean> {
+  if (!isRunnerCase(app)) return ENDABLE_FROM.withdraw.includes(app.state)
+  const settings = await caseTypeSettings(db, { kind: 'application', id: app.id }, signal)
+  return applicantWithdrawal(app, settings) !== null
 }
 
 export type EndError = 'not_found' | 'forbidden' | 'invalid_transition' | TransitionError

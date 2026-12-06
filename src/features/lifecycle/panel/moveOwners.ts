@@ -1,4 +1,5 @@
 import type { ApplicationContext } from '@/features/applications/context'
+import { boardAcceptanceStep } from '@/features/boards/acceptanceStep'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 
@@ -9,6 +10,8 @@ export const PANEL_FORMS = [
   'board_decision',
   'staff_decision',
   'certificate',
+  'certification',
+  'hearing',
 ] as const
 
 export type PanelForm = (typeof PANEL_FORMS)[number]
@@ -19,6 +22,11 @@ type CaseOf = ApplicationContext
 
 function boardless(app: CaseOf): boolean {
   return boardOfApplication(app) === null
+}
+
+function boardIntakeVote(t: LifecycleTransition, app: CaseOf): boolean {
+  if (t.purpose === 'accept') return t.action.type === 'body_vote'
+  return t.purpose === 'refuse' && boardAcceptanceStep(app) === 'board_vote'
 }
 
 const APPROVALS: readonly (string | null)[] = ['approved', 'approved_with_conditions']
@@ -40,14 +48,16 @@ export function ownedMoveOf(
   app: CaseOf,
   outcome: string | null,
 ): OwnedMove | null {
-  if (t.purpose === 'accept' && t.action.type === 'body_vote') return 'board_acceptance'
+  if (boardIntakeVote(t, app)) return 'board_acceptance'
   if (t.purpose === 'issue') return 'issue'
   return staffDecision(t, app, outcome)
 }
 
 export function panelFormOf(t: LifecycleTransition, app: CaseOf): PanelForm {
   if (t.action.type === 'completeness') return 'acceptance'
-  if (t.purpose === 'accept' && t.action.type === 'body_vote') return 'board_acceptance'
+  if (boardIntakeVote(t, app)) return 'board_acceptance'
+  if (t.purpose === 'request_certification') return 'certification'
+  if (t.purpose === 'open_hearing' || t.action.type === 'hearing') return 'hearing'
   if (t.purpose === 'decide') {
     if (t.action.type === 'body_vote') return 'board_decision'
     return t.action.type === 'staff_action' ? 'staff_decision' : 'generic'

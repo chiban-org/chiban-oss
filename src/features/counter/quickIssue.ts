@@ -23,6 +23,7 @@ import {
   createCounterApplication,
   retryableApplication,
 } from '@/features/counter/counterApplication'
+import { issuesAtCounter } from '@/features/counter/counterIssue'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
 import { counterNeedsLicense } from '@/features/counter/directIssueTypes'
 import { assessFees } from '@/features/fees/assess'
@@ -31,6 +32,7 @@ import type { GateResult } from '@/features/gates/evaluateGates'
 import { issueInTransaction } from '@/features/issuance/issueApplication'
 import { feeBalance } from '@/features/ledger/feeBalance'
 import type { AllocationInput } from '@/features/ledger/types'
+import { getLocalOptions } from '@/features/localOptions/settings'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import { displayIdsFor } from '@/features/parcels/displayId'
@@ -183,7 +185,9 @@ export async function quickIssue(
   if (input.license !== undefined && input.license.result !== 'active') {
     return err('license_not_active')
   }
-  if (!typeBody.workflow.allowsDirectIssue) return err('not_direct_issue_type')
+  if (!issuesAtCounter(typeBody, (await getLocalOptions(db, signal)).facts)) {
+    return err('not_direct_issue_type')
+  }
   if (input.payment.method === 'card' && (await getActiveProcessor(db, signal)).state !== 'known') {
     return err('not_configured')
   }
