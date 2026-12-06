@@ -44,12 +44,14 @@ export async function settingValueForCase(
   }
   const app = await loadApplicationContext(db, input.applicationId, signal)
   if (app === null) return await publishedSettingValue(db, input.settingKey, signal)
+  const pinned = app.pins.settings?.[input.settingKey]
+  if (pinned === null) return undefined
   return await scopedSettingValue(
     db,
     {
       settingKey: input.settingKey,
       applicationTypeKey: app.typeBody.key,
-      pinnedVersionId: app.pins.settings?.[input.settingKey] ?? null,
+      pinnedVersionId: pinned ?? null,
     },
     signal,
   )
@@ -61,10 +63,10 @@ export async function pinScopedSettings(
   pack: Pack,
   signal: AbortSignal,
 ): Promise<void> {
-  const settings: Record<string, string> = {}
+  const settings: Record<string, string | null> = {}
   for (const key of scopedSettingKeys(pack, effectiveBindings(app.typeBody, pack))) {
     const published = await getPublished(tx, 'town_rule_setting', key, signal)
-    if (published !== null) settings[key] = published.id
+    settings[key] = published?.id ?? null
   }
   if (Object.keys(settings).length === 0) return
   const pins: ConfigPins = { ...app.pins, settings }

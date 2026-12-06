@@ -15,7 +15,7 @@ export interface ConfigPins {
   conditionLibrary: string
   checklists: string[]
   templates: string[]
-  settings?: Record<string, string>
+  settings?: Record<string, string | null>
 }
 
 export function effectiveBindings(appType: ApplicationTypeBody, pack: Pack): string[] {
