@@ -1,5 +1,8 @@
 import type { DbOrTx, Tx } from '@/db/client'
-import { CLOSURES_REVOKING_APPROVAL } from '@/features/applications/closureReasons'
+import {
+  CLOSURES_ENDING_REVIEW,
+  CLOSURES_REVOKING_APPROVAL,
+} from '@/features/applications/closureReasons'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -30,6 +33,20 @@ export interface PurposeRecording {
   app: ApplicationContext
 }
 
+function closureReasonMissing(
+  purpose: MovePurpose,
+  app: ApplicationContext,
+  input: ApplicationMoveInput,
+): boolean {
+  const reason = input.closureReason ?? ''
+  if (purpose === 'revoke') return !CLOSURES_REVOKING_APPROVAL.includes(reason)
+  return (
+    purpose === 'refuse' &&
+    app.stateCategory !== 'intake' &&
+    !CLOSURES_ENDING_REVIEW.includes(reason)
+  )
+}
+
 export async function staffMayRecordPurpose(
   db: DbOrTx,
   actor: Actor,
@@ -46,9 +63,7 @@ export async function staffMayRecordPurpose(
   const can = (capability: 'board.record' | 'enforcement.manage' | 'application.manage') =>
     hasCapability(db, actor.userId, capability, signal)
   if (input.cutover === true) return await hasCapability(db, actor.userId, 'cutover.import', signal)
-  if (purpose === 'revoke' && !CLOSURES_REVOKING_APPROVAL.includes(input.closureReason ?? '')) {
-    return false
-  }
+  if (closureReasonMissing(purpose, app, input)) return false
   const underHold = input.holdId !== undefined && HOLD_PURPOSES.includes(purpose)
   if (underHold) return await can('enforcement.manage')
   if (BOARD_RECORDED.includes(purpose)) return await can('board.record')
