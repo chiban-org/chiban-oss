@@ -207,8 +207,10 @@ export async function startRuleClock(
   )
   if (rule === undefined) return 'not_bound'
   const open = await openClocks(tx, input.ref)
-  const held = await heldClockRules(tx, input.ref)
-  if (open.some((c) => c.ruleKey === rule.key) || held.has(rule.key)) return 'already_running'
+  if ((await heldClockRules(tx, input.ref)).has(rule.key)) return 'already_running'
+  if (await alreadyStarted(tx, { ref: input.ref, pack, open }, rule, input.onDate)) {
+    return 'already_running'
+  }
   const ctx = await loadFactContext(tx, input.ref, signal, input.decisionFacts, input.now)
   const id = await createClock(
     tx,

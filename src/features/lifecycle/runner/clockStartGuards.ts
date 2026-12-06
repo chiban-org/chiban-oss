@@ -2,6 +2,7 @@ import { and, eq, inArray, ne } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
 import type { ClockRow } from '@/features/clocks/adjustClock'
+import { ONCE_PER_CASE_EVENTS } from '@/features/clocks/oncePerCase'
 import { electedHearing } from '@/features/hearings/electedHearing'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { Pack } from '@/features/packs/loadPack'
@@ -28,7 +29,12 @@ function perSourceKeys(pack: Pack): ReadonlySet<string> {
   return new Set(pack.rules.flatMap((r) => (r.kind === 'decision_delivery' ? [r.dueRuleKey] : [])))
 }
 
-async function startedOn(tx: Tx, ref: CaseRef, ruleKey: string, startDate: CivilDate) {
+async function startedBefore(
+  tx: Tx,
+  ref: CaseRef,
+  ruleKey: string,
+  startDate: CivilDate | null,
+): Promise<boolean> {
   const [found] = await tx
     .select({ id: clocks.id })
     .from(clocks)
@@ -37,7 +43,7 @@ async function startedOn(tx: Tx, ref: CaseRef, ruleKey: string, startDate: Civil
         eq(clocks.caseKind, ref.kind),
         eq(clocks.caseId, ref.id),
         eq(clocks.ruleKey, ruleKey),
-        eq(clocks.startDate, startDate),
+        ...(startDate === null ? [] : [eq(clocks.startDate, startDate)]),
         ne(clocks.status, 'superseded'),
       ),
     )
@@ -52,7 +58,10 @@ export async function alreadyStarted(
   startDate: CivilDate,
 ): Promise<boolean> {
   if (perSourceKeys(scope.pack).has(rule.key)) {
-    return await startedOn(tx, scope.ref, rule.key, startDate)
+    return await startedBefore(tx, scope.ref, rule.key, startDate)
+  }
+  if (ONCE_PER_CASE_EVENTS.includes(rule.startEvent)) {
+    return await startedBefore(tx, scope.ref, rule.key, null)
   }
   return scope.open.some((c) => c.ruleKey === rule.key)
 }
