@@ -5,6 +5,7 @@ import { applications, attestations } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { answerChanges } from '@/features/applications/amendChanges'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
+import { fileRunnerCase } from '@/features/applications/fileRunnerCase'
 import type { CoreState } from '@/features/applications/states'
 import { applyTransition } from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
@@ -20,7 +21,6 @@ import {
   validateSubmission,
 } from '@/features/forms/validateSubmission'
 import type { GateResult } from '@/features/gates/evaluateGates'
-import { openCase } from '@/features/lifecycle/runner/openCase'
 import { captureLocalOptions } from '@/features/localOptions/snapshot'
 import { queueForParties } from '@/features/notifications/queue'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -101,18 +101,12 @@ async function fileApplication(
   now: Date,
 ): Promise<Result<{ state: string }, SubmitError>> {
   if (app.lifecycleKey !== null) {
-    const opened = await openCase(
+    return await fileRunnerCase(
       tx,
       actor,
-      {
-        case: { kind: 'application', id: app.id },
-        onDate: filing.today,
-        expectedRowVersion: app.rowVersion,
-      },
-      signal,
-      now,
+      { applicationId: app.id, ...filing, expectedRowVersion: app.rowVersion },
+      { signal, now },
     )
-    return opened.ok ? ok({ state: opened.value.state }) : err('invalid_transition')
   }
   const moved = await applyTransition(
     tx,

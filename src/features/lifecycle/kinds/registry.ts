@@ -24,7 +24,16 @@ export interface RecordedMove {
   recordedAt: Date
 }
 
+export interface PlannedMove {
+  case: CaseRef
+  fromCategory: StateCategory
+  toCategory: StateCategory
+  byLaw: boolean
+  effectiveOn: CivilDate
+}
+
 export interface CaseKindHook {
+  admits?: (tx: Tx, move: PlannedMove, signal: AbortSignal) => Promise<boolean>
   afterMove(
     tx: Tx,
     move: RecordedMove,
