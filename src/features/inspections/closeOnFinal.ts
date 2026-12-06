@@ -1,9 +1,11 @@
 import type { Tx } from '@/db/client'
 import { loadApplicationContext } from '@/features/applications/context'
 import type { CoreState } from '@/features/applications/states'
-import { setSubstep, transitionApplication } from '@/features/applications/transition'
+import { setSubstep } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -17,6 +19,7 @@ export async function applyPassedFinal(
   applicationId: string,
   today: CivilDate,
   signal: AbortSignal,
+  now: Date = new Date(),
 ): Promise<Result<{ applicationState: CoreState; closed: boolean }, CloseOnFinalError>> {
   const app = await loadApplicationContext(tx, applicationId, signal)
   if (app === null) return err('forbidden')
@@ -34,19 +37,22 @@ export async function applyPassedFinal(
     if (!moved.ok && moved.error === 'forbidden') return err('forbidden')
     return ok({ applicationState: app.state, closed: false })
   }
-  const closed = await transitionApplication(
+  const closed = await moveApplication(
     tx,
     actor,
     {
       applicationId,
-      to: 'closed',
+      purpose: 'close',
+      coreTarget: 'closed',
       closureReason: 'final_inspection_passed',
       expectedRowVersion: app.rowVersion,
-      onDate: today,
+      effectiveOn: today,
     },
     signal,
+    now,
   )
   if (closed.ok) return ok({ applicationState: 'closed', closed: true })
-  if (typeof closed.error === 'object') return err(closed.error)
+  const error = transitionErrorOf(closed.error)
+  if (typeof error === 'object') return err(error)
   return err('forbidden')
 }

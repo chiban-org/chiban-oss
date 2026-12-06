@@ -3,10 +3,12 @@ import type { Db, Tx } from '@/db/client'
 import { applications, permitReviewHearings, permitReviews } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { lockApplication } from '@/features/applications/lockApplication'
-import { type TransitionError, transitionApplication } from '@/features/applications/transition'
+import type { TransitionError } from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { restartAfterReview } from '@/features/permitReview/nextPeriod'
 import { townToday } from '@/features/town/today'
@@ -40,21 +42,23 @@ async function closeAsRevoked(
     .select({ rowVersion: applications.rowVersion })
     .from(applications)
     .where(eq(applications.id, review.applicationId))
-  const moved = await transitionApplication(
+  const moved = await moveApplication(
     tx,
     actor,
     {
       applicationId: review.applicationId,
-      to: 'closed',
+      purpose: 'revoke',
+      coreTarget: 'closed',
       expectedRowVersion: app?.rowVersion ?? 0,
-      onDate: actedOn,
+      effectiveOn: actedOn,
       closureReason: 'revoked_on_review',
     },
     signal,
     now,
   )
   if (moved.ok) return null
-  return moved.error === 'forbidden' ? 'transition_forbidden' : moved.error
+  const error = transitionErrorOf(moved.error)
+  return error === 'forbidden' ? 'transition_forbidden' : error
 }
 
 export async function recordRevocationDecision(

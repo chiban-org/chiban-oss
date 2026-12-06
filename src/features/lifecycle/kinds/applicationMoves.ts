@@ -8,7 +8,7 @@ import {
   transitionApplication,
 } from '@/features/applications/transition'
 import type { AnyActor } from '@/features/audit/actorRef'
-import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { type CaseRef, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { deciderFor } from '@/features/lifecycle/panel/moveDecider'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { type MovePurpose, PERSONLESS_PURPOSES } from '@/features/lifecycle/purposes'
@@ -36,6 +36,7 @@ export interface ApplicationMoveRequest {
   decidedBy?: DeciderRef
   holdId?: string
   cutover?: true
+  engine?: true
   closureReason?: TransitionInput['closureReason']
   coreTarget: CoreState
 }
@@ -85,7 +86,9 @@ async function moveCore(
   signal: AbortSignal,
   now: Date,
 ): Promise<Result<ApplicationMoveOutcome, ApplicationMoveError>> {
-  const engineOwned = actor.kind === 'system' && ENGINE_CORE_PURPOSES.includes(request.purpose)
+  const engineOwned =
+    request.engine === true ||
+    (actor.kind === 'system' && ENGINE_CORE_PURPOSES.includes(request.purpose))
   const run = engineOwned ? applyTransition : transitionApplication
   const moved = await run(
     tx,
@@ -210,7 +213,8 @@ export async function moveApplication(
   }
   const row = await loadCaseRow(tx, { kind: 'application', id: request.applicationId })
   if (row === null) return err('not_found')
-  if (row.lifecycleKey === null || row.lifecycleVersion === null) {
+  const draftDiscarded = row.state === PRE_FILING_STATE && request.purpose === 'withdraw'
+  if (row.lifecycleKey === null || row.lifecycleVersion === null || draftDiscarded) {
     return await moveCore(tx, actor, request, signal, now)
   }
   if (row.rowVersion !== request.expectedRowVersion) return err('stale_version')

@@ -5,7 +5,6 @@ import { transactionResult } from '@/db/transactionResult'
 import { isSuspended } from '@/features/appeals/suspension'
 import { loadApplicationContext } from '@/features/applications/context'
 import { nextNumber } from '@/features/applications/createApplication'
-import { transitionApplication } from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { mayActOnApplication } from '@/features/authz/classificationScope'
@@ -13,6 +12,8 @@ import { buildCertificatePdf } from '@/features/certificates/certificatePdf'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { recordSystemEvent } from '@/features/records/recordEvents'
 import type { ObjectStore } from '@/features/storage/objectStore'
@@ -94,26 +95,30 @@ async function issueInTransaction(
   input: IssueCertificateInput,
   today: CivilDate,
   signal: AbortSignal,
+  now: Date,
 ): Promise<
   Result<{ certificateId: string; number: string; documentId: string }, IssueCertificateError>
 > {
   const checked = await check(tx, input, today, signal)
   if (!checked.ok) return checked
-  const closed = await transitionApplication(
+  const closed = await moveApplication(
     tx,
     actor,
     {
       applicationId: input.applicationId,
-      to: 'closed',
+      purpose: 'close',
+      coreTarget: 'closed',
       closureReason: 'certificate_of_occupancy',
       expectedRowVersion: input.expectedRowVersion,
-      onDate: input.issuedOn,
+      effectiveOn: input.issuedOn,
     },
     signal,
+    now,
   )
   if (!closed.ok) {
-    if (typeof closed.error === 'object') return err(closed.error)
-    return err(closed.error === 'stale_version' ? 'stale_version' : 'forbidden')
+    const error = transitionErrorOf(closed.error)
+    if (typeof error === 'object') return err(error)
+    return err(error === 'stale_version' ? 'stale_version' : 'forbidden')
   }
   await recordSystemEvent(
     tx,
@@ -194,6 +199,6 @@ export async function issueCertificateOfOccupancy(
   const today = await townToday(db, deps.now ?? new Date(), signal)
   return await transactionResult(db, async (tx) => {
     await lockClosuresShared(tx)
-    return await issueInTransaction(tx, store, actor, input, today, signal)
+    return await issueInTransaction(tx, store, actor, input, today, signal, deps.now ?? new Date())
   })
 }

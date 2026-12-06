@@ -13,7 +13,6 @@ import { appealOpen } from '@/features/appeals/suspension'
 import { appealStops, stoppedSince, tollStoppedClocks } from '@/features/appeals/suspensionClocks'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { lockApplication } from '@/features/applications/lockApplication'
-import { applyTransition } from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
@@ -21,6 +20,7 @@ import { lockCase } from '@/features/enforcement/cases'
 import { lockedRemedyOpen, type RemedyError } from '@/features/enforcement/civilActions'
 import { holdSuspends } from '@/features/enforcement/holdReads'
 import { fineDueCents } from '@/features/ledger/fineDue'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -177,15 +177,17 @@ async function reinstatePermits(
         ),
       )
     if (await stillSuspended(tx, app, signal)) continue
-    const moved = await applyTransition(
+    const moved = await moveApplication(
       tx,
       actor,
       {
         applicationId,
-        to: 'issued',
+        purpose: 'resume',
+        coreTarget: 'issued',
         expectedRowVersion: app.rowVersion,
-        onDate: releasedOn,
+        effectiveOn: releasedOn,
         holdId,
+        engine: true,
       },
       signal,
     )

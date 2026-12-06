@@ -15,11 +15,12 @@ import {
   stopExerciseClocks,
 } from '@/features/appeals/suspensionClocks'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import { transitionApplication } from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { applicationParcelIds, holdSuspends } from '@/features/enforcement/holdReads'
+import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -176,20 +177,23 @@ async function movePermit(
   rowVersion: number,
   signal: AbortSignal,
 ): Promise<Result<void, HoldPermitError>> {
-  const moved = await transitionApplication(
+  const moved = await moveApplication(
     tx,
     actor,
     {
       applicationId: input.applicationId,
-      to: action === 'suspended' ? 'suspended' : 'closed',
+      purpose: action === 'suspended' ? 'suspend' : 'revoke',
+      coreTarget: action === 'suspended' ? 'suspended' : 'closed',
       expectedRowVersion: rowVersion,
-      onDate: input.actedOn,
+      effectiveOn: input.actedOn,
       holdId: input.holdId,
       ...(action === 'revoked' ? { closureReason: 'revoked_under_hold' as const } : {}),
     },
     signal,
   )
-  if (!moved.ok) return err(moved.error === 'forbidden' ? 'forbidden' : 'not_issued')
+  if (!moved.ok) {
+    return err(transitionErrorOf(moved.error) === 'forbidden' ? 'forbidden' : 'not_issued')
+  }
   if (action === 'suspended') await stopExerciseClocks(tx, input.applicationId)
   return ok(undefined)
 }

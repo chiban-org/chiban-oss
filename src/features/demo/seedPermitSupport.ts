@@ -9,7 +9,6 @@ import {
 } from '@/features/applications/staffDecision'
 import type { CoreState } from '@/features/applications/states'
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
-import { transitionApplication } from '@/features/applications/transition'
 import { type Actor, loadActor } from '@/features/auth/actor'
 import { recordCodeEdition } from '@/features/building/codeEdition'
 import { markComplete } from '@/features/building/completeness'
@@ -20,6 +19,8 @@ import { recordSeedDecision } from '@/features/demo/seedDecision'
 import { fileDemoDocuments } from '@/features/demo/seedDocuments'
 import { checkDemoLicense } from '@/features/demo/seedLicense'
 import { feeBalance } from '@/features/ledger/feeBalance'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
+import { requireTargetMove } from '@/features/lifecycle/kinds/targetPurpose'
 import { activePack } from '@/features/packs/registry'
 import { resolveParcelId } from '@/features/parcels/resolveParcelId'
 import { createProject } from '@/features/projects/projects'
@@ -105,14 +106,14 @@ export class Scenario {
       .from(applications)
       .where(eq(applications.id, this.applicationId))
     const moved = await this.db.transaction(async (tx) => {
-      const result = await transitionApplication(
+      const result = await moveApplication(
         tx,
         actor,
         {
           applicationId: this.applicationId,
-          to,
+          ...requireTargetMove(to),
           expectedRowVersion: row?.rowVersion ?? 0,
-          onDate: d(on),
+          effectiveOn: d(on),
         },
         this.signal,
         noon(on),

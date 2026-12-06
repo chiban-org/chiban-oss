@@ -25,6 +25,7 @@ import { log } from '@/server/log'
 import { type CivilDate, todayInTimeZone } from '@/types/civilDate'
 import { ok } from '@/types/result'
 import { defineJob, failKeepingWrites } from './defineJob'
+import { expirePinnedPermit } from './expirePinned'
 
 const SECONDS_PER_DAY = 86_400
 const EXPIRABLE = ['issued', 'decided']
@@ -86,6 +87,22 @@ async function hasUnresolvedReliance(tx: Tx, applicationId: string): Promise<boo
   return open !== undefined
 }
 
+async function expireOnePinned(
+  tx: Tx,
+  clock: typeof clocks.$inferSelect,
+  rule: ClockRule,
+  today: CivilDate,
+  signal: AbortSignal,
+): Promise<string[]> {
+  const lapsed = {
+    clockId: clock.id,
+    applicationId: clockApplicationId(clock),
+    recordsExpiry: expiresPermit(rule),
+  }
+  const expired = await expirePinnedPermit(tx, lapsed, today, signal)
+  return expired.ok ? [] : [expired.error]
+}
+
 export async function expireLapsedPermits(
   tx: Tx,
   today: CivilDate,
@@ -93,22 +110,25 @@ export async function expireLapsedPermits(
 ): Promise<string[]> {
   const pack = loadPack()
   const past = await tx
-    .select({ clock: clocks, state: applications.state, rowVersion: applications.rowVersion })
+    .select({
+      clock: clocks,
+      state: applications.state,
+      rowVersion: applications.rowVersion,
+      pinned: applications.lifecycleKey,
+    })
     .from(clocks)
     .innerJoin(applications, eq(applications.id, clocks.applicationId))
-    .where(
-      and(
-        eq(clocks.status, 'running'),
-        lt(clocks.currentDue, today),
-        isNull(applications.lifecycleKey),
-      ),
-    )
+    .where(and(eq(clocks.status, 'running'), lt(clocks.currentDue, today)))
   const failures: string[] = []
-  for (const { clock, state, rowVersion } of past) {
+  for (const { clock, state, rowVersion, pinned } of past) {
     const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
-    if (rule.kind !== 'clock' || rule.clockType !== 'exercise_by' || !EXPIRABLE.includes(state))
-      continue
+    if (rule.kind !== 'clock' || rule.clockType !== 'exercise_by') continue
     if (await hasUnresolvedReliance(tx, clockApplicationId(clock))) continue
+    if (pinned !== null) {
+      failures.push(...(await expireOnePinned(tx, clock, rule, today, signal)))
+      continue
+    }
+    if (!EXPIRABLE.includes(state)) continue
     if (!(await stillLapsed(tx, clock.id, clockApplicationId(clock), today))) continue
     await tx.update(clocks).set({ status: 'lapsed' }).where(eq(clocks.id, clock.id))
     const moved = await transitionApplication(

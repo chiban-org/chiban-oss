@@ -3,11 +3,13 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
 import type { CoreState } from '@/features/applications/states'
-import { type TransitionInput, transitionApplication } from '@/features/applications/transition'
+import type { TransitionInput } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import { followUpRuleKeys } from '@/features/clocks/followUpKeys'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { recordDecision } from '@/features/decisions/recordDecision'
+import { moveApplication as moveByPurpose } from '@/features/lifecycle/kinds/applicationMoves'
+import { requireTargetMove } from '@/features/lifecycle/kinds/targetPurpose'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { DecisionOutcome, StatePack } from '@/features/packs/schema'
 import { makeApplication } from '@/test/applicationFixtures'
@@ -112,10 +114,17 @@ export async function moveApplication(db: Db, actor: Actor, input: MoveInput): P
       .select({ rowVersion: applications.rowVersion })
       .from(applications)
       .where(eq(applications.id, applicationId))
-    const moved = await transitionApplication(
+    const { to, onDate, cutover, ...rest } = input
+    const moved = await moveByPurpose(
       tx,
       actor,
-      { ...input, expectedRowVersion: row?.rowVersion ?? 0 },
+      {
+        ...rest,
+        ...requireTargetMove(to, input.closureReason),
+        ...(onDate === undefined ? {} : { effectiveOn: onDate }),
+        ...(cutover === true ? { cutover } : {}),
+        expectedRowVersion: row?.rowVersion ?? 0,
+      },
       signal,
     )
     if (!moved.ok) {

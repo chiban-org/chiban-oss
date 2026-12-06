@@ -9,11 +9,11 @@ import { documentItemsOf } from '@/features/applications/documentItemSchema'
 import { acceptWithoutDocument } from '@/features/applications/documentItems'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
 import { decideStaffApplication } from '@/features/applications/staffDecision'
-import { transitionApplication } from '@/features/applications/transition'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
 import { toGraphNodes } from '@/features/decisions/decisionView'
 import { issueApplication } from '@/features/issuance/issueApplication'
 import { feeBalance } from '@/features/ledger/feeBalance'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { buildPermitPdf } from '@/features/permits/permitDocuments'
 import { getPortalApplicationView } from '@/features/portal/portalView'
@@ -153,12 +153,13 @@ export async function permitPin(db: Db, world: SuiteWorld): Promise<string> {
   const applicationId = await submitScenario(db, world, { typeKey, receivedOn, values })
   const reviewVersion = await rowVersionOf(db, applicationId)
   const reviewed = await db.transaction((tx) =>
-    transitionApplication(
+    moveApplication(
       tx,
       world.staff,
       {
         applicationId,
-        to: 'under_review',
+        purpose: 'complete',
+        coreTarget: 'under_review',
         expectedRowVersion: reviewVersion,
       },
       signal,

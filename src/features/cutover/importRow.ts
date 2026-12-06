@@ -5,14 +5,16 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { createApplication } from '@/features/applications/createApplication'
 import { type CoreState, isTransitionAllowed } from '@/features/applications/states'
 import { submitApplication } from '@/features/applications/submitApplication'
-import { transitionApplication } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import { markComplete } from '@/features/building/completeness'
 import { getVersion } from '@/features/config/store'
+import { carryLifecycleState } from '@/features/cutover/carryLifecycle'
 import type { CutoverRow } from '@/features/cutover/parseRows'
 import { createFeeOverride } from '@/features/fees/feeOverrides'
 import type { FeeScheduleBody } from '@/features/fees/feeSchema'
 import type { FormBody } from '@/features/forms/formSchema'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
+import { requireTargetMove } from '@/features/lifecycle/kinds/targetPurpose'
 import { resolveParcelId } from '@/features/parcels/resolveParcelId'
 import { addParty } from '@/features/projects/parties'
 import { createProject } from '@/features/projects/projects'
@@ -115,14 +117,14 @@ async function carryState(
   for (const step of STEPS.slice(0, target + 1)) {
     const app = await loadApplicationContext(tx, applicationId, signal)
     if (app === null || !isTransitionAllowed(app.state, step, app.typeBody.workflow)) continue
-    const moved = await transitionApplication(
+    const moved = await moveApplication(
       tx,
       actor,
       {
         applicationId,
-        to: step,
+        ...requireTargetMove(step),
         expectedRowVersion: app.rowVersion,
-        onDate: dateFor(row, step),
+        effectiveOn: dateFor(row, step),
         cutover: true,
       },
       signal,
@@ -130,6 +132,21 @@ async function carryState(
     if (!moved.ok) return false
   }
   return true
+}
+
+async function carryRecord(
+  tx: Tx,
+  actor: Actor,
+  applicationId: string,
+  row: CutoverRow,
+  signal: AbortSignal,
+  now: Date,
+): Promise<string[] | null> {
+  const app = await loadApplicationContext(tx, applicationId, signal)
+  if (app !== null && app.lifecycleKey !== null) {
+    return await carryLifecycleState(tx, actor, applicationId, row, signal, now)
+  }
+  return (await carryState(tx, actor, applicationId, row, signal)) ? null : ['state_not_carried']
 }
 
 async function createRecord(
@@ -240,6 +257,7 @@ export async function importRow(
       return err([`complete_${typeof refused === 'string' ? refused : 'gate_blocked'}`])
     }
   }
-  if (!(await carryState(tx, actor, applicationId, row, signal))) return err(['state_not_carried'])
+  const carried = await carryRecord(tx, actor, applicationId, row, signal, now)
+  if (carried !== null) return err(carried)
   return ok(created.value)
 }

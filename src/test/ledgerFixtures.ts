@@ -3,8 +3,8 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { applications, feeAssessments } from '@/db/schema'
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
-import { transitionApplication } from '@/features/applications/transition'
 import type { AllocationInput } from '@/features/ledger/types'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { ATTESTATION_TEXT } from '@/features/packs/schema'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { recordActiveLicense } from '@/test/licenseFixtures'
@@ -87,14 +87,15 @@ export function lineAllocation(trade: TradeFixture, amountCents: number): Alloca
 export async function tryIssue(db: Db, trade: TradeFixture) {
   const [row] = await db.select().from(applications).where(eq(applications.id, trade.applicationId))
   return await db.transaction((tx) =>
-    transitionApplication(
+    moveApplication(
       tx,
       trade.world.staff,
       {
         applicationId: trade.applicationId,
-        to: 'issued',
+        purpose: 'issue',
+        coreTarget: 'issued',
         expectedRowVersion: row?.rowVersion ?? 0,
-        onDate: '2027-03-10' as CivilDate,
+        effectiveOn: '2027-03-10' as CivilDate,
       },
       signal,
     ),

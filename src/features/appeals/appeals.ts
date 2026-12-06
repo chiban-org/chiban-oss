@@ -12,7 +12,6 @@ import {
 } from '@/features/appeals/suspensionClocks'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { lockApplication } from '@/features/applications/lockApplication'
-import { applyTransition } from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import {
@@ -21,11 +20,18 @@ import {
 } from '@/features/authz/classificationScope'
 import { effectiveBindings } from '@/features/config/bindings'
 import { holdActedOnOrAfter, holdSuspends, holdsEnabled } from '@/features/enforcement/holdReads'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
 import { isAfterTownToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
+
+const APPEALS_ACTOR = { kind: 'system', job: 'appeals' } as const
+
+function appealsActor(actor: Actor, app: Pick<ApplicationContext, 'lifecycleKey'>) {
+  return app.lifecycleKey === null ? actor : APPEALS_ACTOR
+}
 
 type AppealInput = { applicationId: string; filedOn: CivilDate; appellantName: string }
 
@@ -52,7 +58,7 @@ export async function recordAppeal(
   if (await isAfterTownToday(db, input.filedOn, now, signal)) return err('future_date')
   return await transactionResult(db, async (tx) => {
     await lockClosuresShared(tx)
-    return await recordAppealAuthorizedByCaller(tx, actor, input, signal, pack)
+    return await recordAppealAuthorizedByCaller(tx, actor, input, signal, pack, now)
   })
 }
 
@@ -102,6 +108,7 @@ export async function recordAppealAuthorizedByCaller(
   input: AppealInput,
   signal: AbortSignal,
   pack: Pack = loadPack(),
+  now: Date = new Date(),
 ): Promise<Result<void, FilingError>> {
   signal.throwIfAborted()
   const target = await filingTarget(tx, input, signal)
@@ -109,16 +116,19 @@ export async function recordAppealAuthorizedByCaller(
   const { app, held } = target.value
   const suspends = appealSuspends(pack, new Set(effectiveBindings(app.typeBody, pack)))
   if (suspends && !held) {
-    const moved = await applyTransition(
+    const moved = await moveApplication(
       tx,
-      actor,
+      appealsActor(actor, app),
       {
         applicationId: input.applicationId,
-        to: 'suspended',
+        purpose: 'suspend',
+        coreTarget: 'suspended',
+        engine: true,
         expectedRowVersion: app.rowVersion,
-        onDate: input.filedOn,
+        effectiveOn: input.filedOn,
       },
       signal,
+      now,
     )
     if (!moved.ok) return err('not_issued')
   }
@@ -151,6 +161,36 @@ type ResolveError =
   | 'not_suspended'
   | 'future_date'
   | 'before_hold'
+
+async function moveOnResolution(
+  tx: Tx,
+  move: {
+    actor: Actor
+    app: ApplicationContext
+    input: { applicationId: string; resolvedOn: CivilDate }
+    to: 'issued' | 'closed'
+  },
+  signal: AbortSignal,
+  now: Date,
+) {
+  const { actor, app, input, to } = move
+  const resuming = to === 'issued'
+  return await moveApplication(
+    tx,
+    resuming ? appealsActor(actor, app) : actor,
+    {
+      applicationId: input.applicationId,
+      purpose: resuming ? 'resume' : 'close',
+      coreTarget: to,
+      engine: true,
+      expectedRowVersion: app.rowVersion,
+      effectiveOn: input.resolvedOn,
+      ...(resuming ? {} : { closureReason: 'revoked_on_appeal' as const }),
+    },
+    signal,
+    now,
+  )
+}
 
 export async function resolveAppeal(
   db: Db,
@@ -188,18 +228,7 @@ export async function resolveAppeal(
     const to = input.outcome === 'permit_upheld' ? 'issued' : 'closed'
     const held = to === 'issued' && (await holdSuspends(tx, app.id, signal))
     if (!held) {
-      const moved = await applyTransition(
-        tx,
-        actor,
-        {
-          applicationId: input.applicationId,
-          to,
-          expectedRowVersion: app.rowVersion,
-          onDate: input.resolvedOn,
-          ...(to === 'closed' ? { closureReason: 'revoked_on_appeal' as const } : {}),
-        },
-        signal,
-      )
+      const moved = await moveOnResolution(tx, { actor, app, input, to }, signal, now)
       if (!moved.ok) return err('not_suspended')
     }
     if (input.outcome !== 'permit_revoked' && !held) {

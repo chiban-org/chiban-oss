@@ -135,6 +135,7 @@ async function recordInTransaction(
   input: RecordResultInput,
   today: CivilDate,
   signal: AbortSignal,
+  now: Date,
 ): Promise<Result<RecordResultOutcome, RecordResultError>> {
   const prepared = await prepare(tx, actor, input, today, signal)
   if (!prepared.ok) return prepared
@@ -156,7 +157,7 @@ async function recordInTransaction(
   await markInspectionClocksMet(tx, locked.applicationId, today, input.result, signal)
   const passedFinal = input.result === 'passed' && locked.isFinal
   const outcome = passedFinal
-    ? await applyPassedFinal(tx, actor, locked.applicationId, today, signal)
+    ? await applyPassedFinal(tx, actor, locked.applicationId, today, signal, now)
     : ok({ applicationState: appState, closed: false })
   if (!outcome.ok) return err(outcome.error === 'forbidden' ? 'forbidden' : outcome.error)
   if (passedFinal) {
@@ -208,6 +209,6 @@ export async function recordInspectionResult(
   const today = await townToday(db, deps.now ?? new Date(), signal)
   return await transactionResult(db, async (tx) => {
     await lockClosuresShared(tx)
-    return await recordInTransaction(tx, actor, input, today, signal)
+    return await recordInTransaction(tx, actor, input, today, signal, deps.now ?? new Date())
   })
 }

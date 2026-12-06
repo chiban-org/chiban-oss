@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
+import { JOB_NAMES } from '@/constants/jobNames'
 import { applications } from '@/db/schema'
-import { transitionApplication } from '@/features/applications/transition'
 import type { EnforcementSeedContext } from '@/features/demo/seedEnforcementSupport'
 import {
   actorFor,
@@ -11,6 +11,7 @@ import {
   open,
   readyToIssue,
 } from '@/features/demo/seedPermitSupport'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { expireLapsedPermits } from '@/jobs/clocksDaily'
 
 const ALARM_VALUES = {
@@ -60,14 +61,15 @@ export async function seedRegistrations(ctx: EnforcementSeedContext): Promise<vo
   if (row?.state === 'issued') {
     must(
       await db.transaction((tx) =>
-        transitionApplication(
+        moveApplication(
           tx,
-          ctx.staff,
+          { kind: 'system', job: JOB_NAMES.CLOCKS_DAILY },
           {
             applicationId: tent.applicationId,
-            to: 'expired',
+            purpose: 'expire',
+            coreTarget: 'expired',
             expectedRowVersion: row.rowVersion,
-            onDate: ctx.today,
+            effectiveOn: ctx.today,
           },
           signal,
           noon(ctx.today),

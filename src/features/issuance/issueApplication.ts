@@ -5,10 +5,12 @@ import { applications } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { loadApplicationContext } from '@/features/applications/context'
 import { recordIssuedDecisionTx } from '@/features/applications/staffDecision'
-import { type TransitionError, transitionApplication } from '@/features/applications/transition'
+import type { TransitionError } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
+import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { buildPermitPdf } from '@/features/permits/permitDocuments'
 import { getObjectStore, type ObjectStore } from '@/features/storage/objectStore'
@@ -30,18 +32,19 @@ export async function issueInTransaction(
     .select({ rowVersion: applications.rowVersion, number: applications.number })
     .from(applications)
     .where(eq(applications.id, input.applicationId))
-  const moved = await transitionApplication(
+  const moved = await moveApplication(
     tx,
     actor,
     {
       applicationId: input.applicationId,
-      to: 'issued',
+      purpose: 'issue',
+      coreTarget: 'issued',
       expectedRowVersion: input.expectedRowVersion ?? row?.rowVersion ?? 0,
     },
     signal,
     deps.now,
   )
-  if (!moved.ok) return err(moved.error)
+  if (!moved.ok) return err(transitionErrorOf(moved.error))
   await recordIssuedDecisionTx(tx, actor, input.applicationId, signal)
   const pdf = await buildPermitPdf(tx, input.applicationId, signal)
   if (!pdf.ok) {
@@ -86,19 +89,20 @@ async function closeIfIssuanceCloses(
 ): Promise<Result<void, TransitionError>> {
   const app = await loadApplicationContext(tx, applicationId, signal)
   if (app === null || app.typeBody.workflow.closesOn !== 'issuance') return ok(undefined)
-  const closed = await transitionApplication(
+  const closed = await moveApplication(
     tx,
     actor,
     {
       applicationId,
-      to: 'closed',
+      purpose: 'close',
+      coreTarget: 'closed',
       closureReason: 'issuance',
       expectedRowVersion: app.rowVersion,
     },
     signal,
     now,
   )
-  return closed.ok ? ok(undefined) : err(closed.error)
+  return closed.ok ? ok(undefined) : err(transitionErrorOf(closed.error))
 }
 
 export async function issueApplication(

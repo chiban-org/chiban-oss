@@ -15,12 +15,16 @@ import { markComplete, markedCompleteMessage } from '@/features/building/complet
 import { HELD_ISSUE_COPY } from '@/features/enforcement/holdCopy'
 import { choice, civilDate, optionalText, requiredText } from '@/features/input/schemas'
 import { issueApplication } from '@/features/issuance/issueApplication'
+import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
+import { moveApplication as moveByPurpose } from '@/features/lifecycle/kinds/applicationMoves'
+import { targetMove } from '@/features/lifecycle/kinds/targetPurpose'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { getObjectStore } from '@/features/storage/objectStore'
 import { townToday } from '@/features/town/today'
 import { type ActionResult, errorCopy } from '@/server/actionRunner'
 import { refuseField, runStaffForm } from '@/server/formInput'
 import { runStaffFormToday } from '@/server/formInputToday'
+import { err } from '@/types/result'
 import {
   applicationIdField,
   blockedGateCopy,
@@ -96,9 +100,24 @@ async function moveApplication(db: Db, actor: Actor, input: TransitionForm, sign
     )
     return { result: decided, message: to === 'denied' ? DENIED_MESSAGE : APPROVED_MESSAGE }
   }
+  const target = to === 'closed' || to === 'withdrawn' ? targetMove(to) : null
   const moved = await db.transaction(async (tx) => {
     await lockClosuresShared(tx)
-    return await transitionApplication(tx, actor, { applicationId, to, expectedRowVersion }, signal)
+    if (target === null) {
+      return await transitionApplication(
+        tx,
+        actor,
+        { applicationId, to, expectedRowVersion },
+        signal,
+      )
+    }
+    const byPurpose = await moveByPurpose(
+      tx,
+      actor,
+      { applicationId, ...target, expectedRowVersion },
+      signal,
+    )
+    return byPurpose.ok ? byPurpose : err(transitionErrorOf(byPurpose.error))
   })
   return { result: moved, message: movedMessage(to) }
 }

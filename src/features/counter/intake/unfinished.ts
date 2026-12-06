@@ -10,9 +10,10 @@ import {
   users,
 } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
-import { transitionApplication } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import { mayUseCounter } from '@/features/counter/counterAccess'
+import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { err, ok, type Result } from '@/types/result'
@@ -93,13 +94,18 @@ export async function discardCounterIntake(
   if (row === undefined) return err('not_unfinished')
   return await transactionResult<void, DiscardError>(db, async (tx) => {
     await lockClosuresShared(tx)
-    const moved = await transitionApplication(
+    const moved = await moveApplication(
       tx,
       actor,
-      { applicationId: input.applicationId, to: 'withdrawn', expectedRowVersion: row.rowVersion },
+      {
+        applicationId: input.applicationId,
+        purpose: 'withdraw',
+        coreTarget: 'withdrawn',
+        expectedRowVersion: row.rowVersion,
+      },
       signal,
     )
     if (moved.ok) return ok(undefined)
-    return err(moved.error === 'forbidden' ? 'forbidden' : 'not_unfinished')
+    return err(transitionErrorOf(moved.error) === 'forbidden' ? 'forbidden' : 'not_unfinished')
   })
 }

@@ -4,8 +4,9 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import { applications, clocks, documents } from '@/db/schema'
 import { recordDecisionNotice } from '@/features/applications/decisionNotice'
 import { fireAutomaticOutcomes } from '@/features/applications/operationOfLaw'
-import { transitionApplication } from '@/features/applications/transition'
 import { startClocksFor } from '@/features/clocks/startClocks'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
+import { requireTargetMove } from '@/features/lifecycle/kinds/targetPurpose'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
@@ -129,10 +130,15 @@ export async function issue(applicationId: string) {
   for (const to of ['decided', 'issued'] as const) {
     const row = await appOf(applicationId)
     const moved = await handle.db.transaction((tx) =>
-      transitionApplication(
+      moveApplication(
         tx,
         world.staff,
-        { applicationId, to, expectedRowVersion: row?.rowVersion ?? 0, onDate: d('2027-03-10') },
+        {
+          applicationId,
+          ...requireTargetMove(to),
+          expectedRowVersion: row?.rowVersion ?? 0,
+          effectiveOn: d('2027-03-10'),
+        },
         signal,
         NOW,
       ),
