@@ -3,6 +3,7 @@ import type { Db } from '@/db/client'
 import { clocks, permitReviewHearings, permitReviews } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { loadApplicationContext } from '@/features/applications/context'
+import { lockApplication } from '@/features/applications/lockApplication'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -57,6 +58,7 @@ export async function scheduleReviewHearing(
       if (review.result !== 'not_compliant' || review.reportedOn === null) {
         return err('not_non_compliant')
       }
+      await lockApplication(tx, review.applicationId)
       const app = await loadApplicationContext(tx, review.applicationId, signal)
       if (app === null) return err('not_found')
       const meeting = await getMeeting(tx, input.meetingId, signal)
