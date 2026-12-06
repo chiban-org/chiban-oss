@@ -1,4 +1,4 @@
-import { STATE_LABELS } from '@/features/applications/states'
+import { stateWord } from '@/components/config/stateWords'
 import type { Lifecycle } from '@/features/packs/schema/lifecycle'
 import { workflowIssueText } from '@/features/workflow/issueText'
 import type { WorkflowPreview as Preview } from '@/features/workflow/previewWorkflow'
@@ -31,10 +31,10 @@ export function WorkflowPreview({
       {preview.steps.map((step) => (
         <article
           key={step.state}
-          aria-label={STATE_LABELS[step.state]}
+          aria-label={stateWord(step.state, lifecycle)}
           className="rounded-md border p-3"
         >
-          <h3 className="text-base font-semibold">{STATE_LABELS[step.state]}</h3>
+          <h3 className="text-base font-semibold">{stateWord(step.state, lifecycle)}</h3>
           {step.substeps.length === 0 ? null : (
             <p className="text-sm">{`Steps: ${step.substeps.map((s) => s.label).join(', ')}`}</p>
           )}

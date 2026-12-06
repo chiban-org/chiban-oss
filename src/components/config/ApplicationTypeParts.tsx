@@ -4,8 +4,8 @@ import Link from 'next/link'
 import { useEditorContext } from '@/components/config/EditorContextProvider'
 import { CheckedNames, NamePicker } from '@/components/config/plainFields'
 import { Check, type FieldErrors, FieldGroup } from '@/components/config/primitives'
+import { stateWord } from '@/components/config/stateWords'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
-import { STATE_LABELS } from '@/features/applications/states'
 import { NO_REFERENCE_CHOICES } from '@/features/config/referenceChoices'
 
 type SetPatch = (patch: Partial<ApplicationTypeBody>) => void
@@ -96,7 +96,7 @@ export function WorkflowSummary({
         <ul className="m-0 grid gap-1 pl-5 text-sm">
           {states.map((state) => (
             <li key={state}>
-              {`${(STATE_LABELS as Record<string, string>)[state] ?? state}: ${substeps
+              {`${stateWord(state)}: ${substeps
                 .filter((s) => s.state === state)
                 .map((s) => s.label)
                 .join(', ')}`}
