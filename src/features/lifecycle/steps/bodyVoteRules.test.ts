@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DecisionCondition } from '@/db/schema'
+import { parseConditions } from '@/features/decisions/formParsing'
 import type { OnlyWhen } from '@/features/packs/schema/factConditions'
 import { classifyAgainst, conditionsOf, votingProblem } from './bodyVoteRules'
 import type { StepAction } from './params'
@@ -137,9 +138,18 @@ describe('classifyAgainst', () => {
 
   it('reads conditions as one per line', () =>
     expect(conditionsOf('A.\n\n B.')).toEqual([
-      { code: '', text: 'A.', precedent: false },
-      { code: '', text: 'B.', precedent: false },
+      { code: 'C1', text: 'A.', precedent: false },
+      { code: 'C2', text: 'B.', precedent: false },
     ]))
+
+  it('keeps the before-issuance flag the form parser sets', () => {
+    const raw = 'Before issuance: Survey filed.\nBuffer planted.'
+    expect(conditionsOf(raw)).toEqual(parseConditions(raw))
+    expect(conditionsOf(raw)).toEqual([
+      { code: 'C1', text: 'Survey filed.', precedent: true },
+      { code: 'C2', text: 'Buffer planted.', precedent: false },
+    ])
+  })
 })
 
 describe('votingProblem', () => {
