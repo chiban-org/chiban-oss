@@ -140,6 +140,23 @@ export async function recordDecision(
     const seatingBoardId = boardOfApplication(app) === null ? null : boardId
     const problem = await inputProblem(tx, seatingBoardId, input, classification)
     if (problem !== null) return err(problem)
+    const [row] = await tx
+      .insert(boardDecisions)
+      .values({
+        applicationId: app.id,
+        hearingId,
+        meetingId,
+        votedOn: input.votedOn,
+        outcome: input.outcome,
+        motion: input.motion,
+        votes: input.votes,
+        findings: input.findings.trim(),
+        conditions: input.conditions ?? [],
+        reasonsForDisapproval: input.reasonsForDisapproval?.trim() ?? null,
+        significant: storedSignificance(classification, input.outcome, input.significant),
+        recordedBy: actor.userId,
+      })
+      .returning({ id: boardDecisions.id })
     const moved = await moveApplication(
       tx,
       actor,
@@ -162,23 +179,6 @@ export async function recordDecision(
       return err(error === 'forbidden' || error === 'not_found' ? error : 'invalid_state')
     }
     await markBoardDecisionClocksMet(tx, app.id, input.votedOn, signal)
-    const [row] = await tx
-      .insert(boardDecisions)
-      .values({
-        applicationId: app.id,
-        hearingId,
-        meetingId,
-        votedOn: input.votedOn,
-        outcome: input.outcome,
-        motion: input.motion,
-        votes: input.votes,
-        findings: input.findings.trim(),
-        conditions: input.conditions ?? [],
-        reasonsForDisapproval: input.reasonsForDisapproval?.trim() ?? null,
-        significant: storedSignificance(classification, input.outcome, input.significant),
-        recordedBy: actor.userId,
-      })
-      .returning({ id: boardDecisions.id })
     await applyConditions(tx, actor, app.id, input.conditions ?? [])
     const cancelled = await cancelUnheldHearings(tx, { hearingId }, app.id)
     const boardKind = boardOfApplication(app)
