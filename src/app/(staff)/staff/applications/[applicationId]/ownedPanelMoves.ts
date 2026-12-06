@@ -36,16 +36,17 @@ async function failure(error: OwnedError, attempt: OwnedAttempt): Promise<Action
   }
 }
 
-async function denyByStaff(ctx: ActionContext, attempt: OwnedAttempt): Promise<ActionResult> {
+async function decideByStaff(ctx: ActionContext, attempt: OwnedAttempt): Promise<ActionResult> {
+  const denied = attempt.owner === 'staff_denial'
   const reason = attempt.note.trim()
-  if (reason.length < MIN_DENIAL_REASON) return refuseField('note', REASON_REQUIRED)
+  if (denied && reason.length < MIN_DENIAL_REASON) return refuseField('note', REASON_REQUIRED)
   const decided = await decideStaffApplication(
     ctx.db,
     ctx.actor,
     {
       applicationId: attempt.applicationId,
-      outcome: 'denied',
-      reason,
+      outcome: denied ? 'denied' : 'decided',
+      reason: denied ? reason : null,
       decidedOn: attempt.effectiveOn,
       effectiveOn: attempt.effectiveOn,
       expectedRowVersion: attempt.expectedRowVersion,
@@ -54,9 +55,13 @@ async function denyByStaff(ctx: ActionContext, attempt: OwnedAttempt): Promise<A
     getObjectStore(),
     ctx.signal,
   )
-  return decided.ok
-    ? { ok: true, message: 'Denied. The decision letter is attached.' }
-    : await failure(decided.error, attempt)
+  if (!decided.ok) return await failure(decided.error, attempt)
+  return {
+    ok: true,
+    message: denied
+      ? 'Denied. The decision letter is attached.'
+      : 'Approved. The decision letter is attached.',
+  }
 }
 
 export async function recordOwnedMove(
@@ -65,7 +70,9 @@ export async function recordOwnedMove(
   now: Date,
 ): Promise<ActionResult> {
   if (attempt.owner === 'board_acceptance') return { ok: false, error: BOARD_VOTE_ONLY }
-  if (attempt.owner === 'staff_denial') return await denyByStaff(ctx, attempt)
+  if (attempt.owner === 'staff_denial' || attempt.owner === 'staff_approval') {
+    return await decideByStaff(ctx, attempt)
+  }
   const issued = await issueApplication(
     ctx.db,
     ctx.actor,

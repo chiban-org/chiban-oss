@@ -1,5 +1,7 @@
 import { and, eq } from 'drizzle-orm'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import { applications, documents } from '@/db/schema'
 import { STAFF_DECISION_LETTER_TITLE } from '@/features/applications/staffDecision'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
@@ -13,6 +15,7 @@ import { at } from '@/test/applicationMoveWorld'
 import { boardTypeBody } from '@/test/boardFixtures'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { sectionOf } from '@/test/htmlSections'
 import { makeTestStore } from '@/test/objectStore'
 import { XX_INTAKE_LIFECYCLES, XX_SITE_PLAN_KEY } from '@/test/packs/xx/intakeLifecycles'
 import { postAction, submitPanelForm } from '@/test/panelForm'
@@ -24,7 +27,18 @@ vi.mock('@/features/storage/objectStore', async (importOriginal) => ({
   getObjectStore: () => stores.current,
 }))
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+  notFound: () => {
+    throw new AppError(ErrorIds.DB_INVARIANT, 'NOT_FOUND')
+  },
+  redirect: (url: string) => {
+    throw new AppError(ErrorIds.DB_INVARIANT, `NEXT_REDIRECT:${url}`)
+  },
+}))
+
 const { transitionAction } = await import('./actions')
+const { default: ApplicationPage } = await import('./page')
 
 const signal = new AbortController().signal
 const NOW = at('2027-04-14')
@@ -99,6 +113,22 @@ async function titlesOf(target: CaseRef): Promise<string[]> {
   return rows.map((r) => `${r.kind}:${r.title}`)
 }
 
+async function pageOf(target: CaseRef): Promise<string> {
+  let html = ''
+  await postAction(
+    handle.db,
+    world.staff,
+    async () => {
+      const page = await ApplicationPage({ params: Promise.resolve({ applicationId: target.id }) })
+      html = renderToStaticMarkup(page as never)
+      return { ok: true, message: '' }
+    },
+    {},
+    NOW,
+  )
+  return html
+}
+
 async function formOf(target: CaseRef, transitionKey: string) {
   const panel = await loadCasePanel(handle.db, target, world.staff, signal, NOW)
   return panel?.moves.find((m) => m.transitionKey === transitionKey)?.form
@@ -153,9 +183,8 @@ describe('a move with an official action of its own', () => {
     })
   })
 
-  it('denies a permit at intake through the staff decision form', async () => {
+  it('denies a permit at intake through the staff deny button', async () => {
     const target = await freshCase('BP', 'submitted')
-    expect(await formOf(target, 'refuse_at_intake')).toBe('staff_decision')
     const row = await rowOf(target)
     const sent = await postAction(
       handle.db,
@@ -176,7 +205,7 @@ describe('a move with an official action of its own', () => {
 
   it('issues from the panel form with the permit document and closes on issuance', async () => {
     const target = await freshCase(ISSUING_TYPE, 'decided')
-    expect(await formOf(target, 'issue')).toBe('issue')
+    expect(await formOf(target, 'issue')).toBe('generic')
     const sent = await submitPanelForm(
       handle.db,
       world.staff,
@@ -188,5 +217,41 @@ describe('a move with an official action of its own', () => {
     expect(sent).toMatchObject({ ok: true })
     expect(await rowOf(target)).toMatchObject({ state: 'closed', closureReason: 'issuance' })
     expect((await titlesOf(target)).some((t) => t.startsWith('issued_permit:'))).toBe(true)
+  })
+
+  it('points the board acceptance on the page at the board panel that holds its form', async () => {
+    const html = await pageOf(await freshCase(SITE_TYPE, 'submitted'))
+    expect(html).toContain('data-form="board_acceptance"')
+    expect(sectionOf(html, 'Board')).toContain('<form')
+  })
+
+  it('denies a permit at intake from the panel form with its reason and letter', async () => {
+    const target = await freshCase('BP', 'submitted')
+    const sent = await submitPanelForm(
+      handle.db,
+      world.staff,
+      target,
+      'refuse_at_intake',
+      { acted_on: '2027-04-14', note: REASON },
+      NOW,
+    )
+    expect(sent).toMatchObject({ ok: true })
+    expect(await rowOf(target)).toMatchObject({ state: 'denied', decisionReason: REASON })
+    expect(await titlesOf(target)).toContain(`attachment:${STAFF_DECISION_LETTER_TITLE}`)
+  })
+
+  it('records a staff approval from the panel form with its decision letter', async () => {
+    const target = await freshCase(ISSUING_TYPE, 'under_review')
+    const sent = await submitPanelForm(
+      handle.db,
+      world.staff,
+      target,
+      'decide',
+      { acted_on: '2027-04-14', outcome: 'approved' },
+      NOW,
+    )
+    expect(sent).toMatchObject({ ok: true })
+    expect(await rowOf(target)).toMatchObject({ state: 'decided' })
+    expect(await titlesOf(target)).toContain(`attachment:${STAFF_DECISION_LETTER_TITLE}`)
   })
 })
