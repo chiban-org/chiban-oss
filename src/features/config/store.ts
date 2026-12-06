@@ -33,6 +33,13 @@ export async function lockConfigKey(tx: Tx, kind: ConfigKind, key: string): Prom
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`config:${kind}:${key}`}))`)
 }
 
+const FACT_FIT_KINDS: readonly ConfigKind[] = ['local_options', 'application_type']
+
+export async function lockFactFit(tx: Tx, kind: ConfigKind): Promise<void> {
+  if (!FACT_FIT_KINDS.includes(kind)) return
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('config:town_facts_and_types'))`)
+}
+
 export async function nextVersionNumber(tx: Tx, kind: ConfigKind, key: string): Promise<number> {
   const [row] = await tx
     .select({ max: sql<number>`coalesce(max(${configVersions.version}), 0)` })
