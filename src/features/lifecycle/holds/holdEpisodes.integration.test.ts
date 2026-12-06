@@ -105,4 +105,19 @@ describe('an anchored clock started under a hold that covers its anchor', () => 
       { kind: 'tolling', days: 18 },
     ])
   })
+
+  it('keeps two holds active at the start in one episode when one is released first', async () => {
+    await setup(ANSWER_ANCHORED_ON_RECEIPT)
+    const fresh = await openHookCase(handle.db, world, '2027-04-01')
+    const childA = await openHookCase(handle.db, world, '2027-04-01')
+    const childB = await openHookCase(handle.db, world, '2027-04-01')
+    const a = await holdId(fresh, childA, '2027-04-03')
+    const b = await holdId(fresh, childB, '2027-04-08')
+    await steps().moveOn(fresh, 'open_case', '2027-04-11')
+    await release(a, '2027-04-08')
+    await release(b, '2027-04-21')
+    expect(await steps().adjustmentsOf(fresh, XX_HOOK_ANSWER_KEY)).toEqual([
+      { kind: 'tolling', days: 18 },
+    ])
+  })
 })

@@ -129,9 +129,11 @@ export async function pauseStartedClock(
   )
   if (holds.length === 0) return false
   await tx.update(clocks).set({ status: 'stopped' }).where(eq(clocks.id, clock.id))
+  const pausedOn = holds
+    .map((h) => h.placedOn as CivilDate)
+    .map((placed) => (compareCivil(placed, clock.startDate) === 1 ? placed : clock.startDate))
+    .reduce((earliest, d) => (compareCivil(d, earliest) === -1 ? d : earliest))
   for (const hold of holds) {
-    const placed = hold.placedOn as CivilDate
-    const pausedOn = compareCivil(placed, clock.startDate) === 1 ? placed : clock.startDate
     await tx.insert(clockPauses).values({ clockId: clock.id, holdId: hold.id, pausedOn })
   }
   return true
