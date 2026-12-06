@@ -10,6 +10,7 @@ import type {
   LocalCodeAmendmentBody,
   TownRuleSettingBody,
 } from '@/features/config/kinds'
+import { typesUnfitForFacts } from '@/features/config/localOptionsFit'
 import {
   checkAmendmentPlaceholders,
   checkFormPlaceholders,
@@ -205,8 +206,10 @@ export async function runPublishChecks(
   if (kind === 'board_settings')
     return checkBoardSettings(body as BoardSettingsBody, await activeBoards(tx))
   if (kind === 'local_options') {
+    const options = body as LocalOptionsBody
+    const issues = localOptionIssues(options, activePack().manifest.localOptions)
     return placeholderError(
-      localOptionIssues(body as LocalOptionsBody, activePack().manifest.localOptions),
+      issues.length > 0 ? issues : await typesUnfitForFacts(tx, options.facts, signal),
     )
   }
   if (kind === 'town_profile') return checkTownProfile(body as TownProfileBody)

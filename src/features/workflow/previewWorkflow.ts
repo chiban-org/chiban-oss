@@ -11,6 +11,7 @@ import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import { entryCategoryOf } from '@/features/gates/categoryEntry'
 import { evaluateGates } from '@/features/gates/evaluateGates'
 import { lifecycleForClassification } from '@/features/lifecycle/pinnedLifecycle'
+import { getLocalOptions } from '@/features/localOptions/settings'
 import { optionSnapshotOf } from '@/features/localOptions/snapshot'
 import { NOTICE_CHANNEL_LABELS } from '@/features/notices/channels'
 import { planRequirement } from '@/features/notices/requirementPlan'
@@ -181,6 +182,7 @@ async function buildPreview(
     })
   }
   const classification = loadPack().classifications.find((c) => c.key === body.classification)
+  const townFacts = (await getLocalOptions(tx, signal)).facts
   return {
     steps,
     issues:
@@ -189,7 +191,7 @@ async function buildPreview(
         : validateWorkflow(
             body.workflow,
             classification,
-            lifecycleForClassification(loadPack(), classification.key),
+            lifecycleForClassification(loadPack(), classification.key, townFacts),
             switchDefaultsOf(loadPack()),
           ),
   }
