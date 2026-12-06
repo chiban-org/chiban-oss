@@ -20,7 +20,7 @@ import type { PendingMove } from './registry'
 export type PreflightError = 'forbidden' | 'blocked_by_hold' | { gateBlocked: GateResult[] }
 
 const BOARD_RECORDED: readonly MovePurpose[] = ['accept', 'open_hearing', 'request_certification']
-const MANAGED: readonly MovePurpose[] = ['withdraw', 'notify_incomplete']
+const MANAGED: readonly MovePurpose[] = ['withdraw']
 const GATE_SKIPPING: readonly MovePurpose[] = ['resume', 'suspend']
 const HOLD_PURPOSES: readonly MovePurpose[] = ['suspend', 'resume', 'close', 'revoke']
 
@@ -66,9 +66,12 @@ export async function staffMayRecordPurpose(
       return (await may('permit.issue')) || (await may('inspection.record'))
     case 'complete':
       return (await can('board.record')) || (await mayCompleteApplication(db, actor, app, signal))
+    case 'notify_incomplete':
+      return (
+        (await can('application.manage')) || (await mayCompleteApplication(db, actor, app, signal))
+      )
     case 'accept':
     case 'expire':
-    case 'notify_incomplete':
     case 'open_hearing':
     case 'request_certification':
     case 'resume':

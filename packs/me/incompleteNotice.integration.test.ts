@@ -3,6 +3,7 @@ import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { applications, documents, incompleteNotices } from '@/db/schema'
 import { sendIncompleteNotice } from '@/features/applications/incompleteNotice'
+import type { Actor } from '@/features/auth/actor'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { adoptStarter } from '@/features/config/adoptStarter'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -13,6 +14,7 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import { downloadObject } from '@/test/objectBytes'
 import { makeTestStore } from '@/test/objectStore'
 import { pdfWording } from '@/test/pdfWording'
+import { staffWith } from '@/test/staffUsers'
 import { clockRows } from '@/test/triggerClockFixtures'
 import type { CivilDate } from '@/types/civilDate'
 import { ME_PACK } from './index'
@@ -24,6 +26,7 @@ const REASON = 'The HHE-200 site evaluation form is not signed by the site evalu
 let handle: TestDb
 let world: PermitWorld
 let store: ObjectStore
+let plumber: Actor
 
 async function submitted(typeKey: string): Promise<string> {
   const made = await makeApplication(
@@ -39,10 +42,10 @@ async function submitted(typeKey: string): Promise<string> {
   return made.applicationId
 }
 
-function send(applicationId: string) {
+function send(applicationId: string, actor: Actor = plumber) {
   return sendIncompleteNotice(
     handle.db,
-    world.staff,
+    actor,
     { applicationId, reason: REASON },
     { store, signal, now: NOW },
   )
@@ -57,6 +60,7 @@ beforeAll(async () => {
     expect(adopted.ok ? 'ok' : adopted.error, starter.id).toBe('ok')
   }
   store = (await makeTestStore()).store
+  plumber = await staffWith(handle.db, ['plumbing_inspector'])
 })
 beforeEach(() => {
   setActivePackForTest(ME_PACK)
@@ -103,7 +107,10 @@ describe('an incomplete notice on a subsurface wastewater application', () => {
   })
 
   it('is not offered on a building permit', async () => {
-    expect(await send(await submitted('BP'))).toEqual({ ok: false, error: 'not_applicable' })
+    expect(await send(await submitted('BP'), world.staff)).toEqual({
+      ok: false,
+      error: 'not_applicable',
+    })
   })
 
   it('is signed by the plumbing inspector', async () => {
