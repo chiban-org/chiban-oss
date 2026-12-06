@@ -99,7 +99,7 @@ describe('lifecycle reference checks', () => {
     [
       mapTransition('decide', { citation: undefined }),
       {},
-      `${L} transition decide has legal effect and needs a citation with a url`,
+      `${L} transition decide has legal effect and needs a citation`,
     ],
     [
       KEEP,
@@ -140,9 +140,28 @@ describe('lifecycle reference checks', () => {
       }),
     )
     expect(issuesOf(pack.manifest)).toContain(
-      `${L} transition abandon has legal effect and needs a citation with a url`,
+      `${L} transition abandon has legal effect and needs a citation`,
     )
   })
+
+  it('lets a decision cite the town rule', () =>
+    expect(
+      issuesOf(
+        xxLifecycleWith(mapTransition('decide', { citation: { label: 'Town rule', url: null } }))
+          .manifest,
+      ),
+    ).toEqual([]))
+
+  it('asks a url of a move that fires by operation of law', () =>
+    expect(
+      issuesOf(
+        xxLifecycleWith(
+          mapTransition('grant_by_silence', { citation: { label: 'Town rule', url: null } }),
+        ).manifest,
+      ),
+    ).toContain(
+      `${L} transition grant_by_silence fires by law or reopens and needs a citation with a url`,
+    ))
 
   it('lets a transition emit a legacy engine event', () =>
     expect(

@@ -75,6 +75,15 @@ function hasLegalEffect(l: Lifecycle, t: LifecycleTransition): boolean {
   )
 }
 
+function citationIssues(where: string, l: Lifecycle, t: LifecycleTransition): string[] {
+  if (!hasLegalEffect(l, t)) return []
+  if (t.citation === undefined) return [`${where} has legal effect and needs a citation`]
+  const needsUrl = t.reopens === true || t.operationOfLaw !== undefined
+  return needsUrl && t.citation.url === null
+    ? [`${where} fires by law or reopens and needs a citation with a url`]
+    : []
+}
+
 function transitionIssues(l: Lifecycle, at: string, m: PackManifestData): string[] {
   const switches = new Set((m.switches ?? []).map((s) => s.key))
   const declaredEvents = new Set((m.events ?? []).map((e) => e.key))
@@ -94,9 +103,7 @@ function transitionIssues(l: Lifecycle, at: string, m: PackManifestData): string
         ...conditionIssues(where, c, m),
         ...declaredFactIssues(where, c, m),
       ]),
-      ...(hasLegalEffect(l, t) && (t.citation?.url ?? null) === null
-        ? [`${where} has legal effect and needs a citation with a url`]
-        : []),
+      ...citationIssues(where, l, t),
     ]
   })
 }
