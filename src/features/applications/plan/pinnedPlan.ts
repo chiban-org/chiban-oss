@@ -41,11 +41,10 @@ function movesOf(c: PlanContext): Requirement[] {
 function endingsOf(input: PlanInput, now: WorkPlan['now']): PlanEnding[] {
   const inCard = now?.action?.kind === 'move' ? now.action.transitionKey : undefined
   const blocked = new Set(input.blockedKeys)
-  const certifies = input.closesOn === 'certificate_of_occupancy'
   return input.offeredMoves.flatMap((m) => {
     const t = input.lifecycle.transitions.find((x) => x.key === m.transitionKey)
-    const ends = t?.purpose === 'withdraw' || (t?.purpose === 'close' && !certifies)
-    if (!ends || blocked.has(m.transitionKey) || m.transitionKey === inCard) return []
+    if (t?.purpose !== 'withdraw' || blocked.has(m.transitionKey) || m.transitionKey === inCard)
+      return []
     return [{ transitionKey: m.transitionKey, task: taskOfMove(t, m.label, {}) }]
   })
 }
