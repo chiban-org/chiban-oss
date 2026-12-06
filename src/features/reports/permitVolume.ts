@@ -90,11 +90,11 @@ export async function permitVolumeReport(
       withdrawn: 0,
       fields: sums.get(key) ?? {},
     }
-    if (c.measure === 'received') row.received = c.n
-    else if (c.measure === 'issued') row.issued = c.n
-    else if (c.measure === 'closed') row.closed = c.n
-    else if (c.measure === 'denied') row.denied = c.n
-    else if (c.measure === 'withdrawn') row.withdrawn = c.n
+    if (c.measure === 'received') row.received += c.n
+    else if (c.measure === 'issued') row.issued += c.n
+    else if (c.measure === 'closed') row.closed += c.n
+    else if (c.measure === 'denied') row.denied += c.n
+    else if (c.measure === 'withdrawn') row.withdrawn += c.n
     rows.set(key, row)
   }
   return ok(

@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications } from '@/db/schema'
 import { recentApplicationActivity } from '@/features/applications/activity'
@@ -188,6 +188,30 @@ describe('the same map amendment in the portal, boards, parcel history and repor
     const report = await permitVolumeReport(handle.db, world.admin, march, signal)
     expect(report.ok ? report.value.find((r) => r.type === 'MA') : null).toMatchObject({
       withdrawn: 1,
+    })
+  })
+
+  it('adds a runner withdrawal to a core one of the same type and month', async () => {
+    atSuiteTime(d('2027-03-20'))
+    await endApplication(
+      handle.db,
+      world.applicant,
+      { applicationId: ma, expectedRowVersion: await rowVersionOf(ma), ending: 'withdraw' },
+      signal,
+    )
+    await endApplication(
+      handle.db,
+      world.applicant,
+      { applicationId: pinnedDraft, expectedRowVersion: 1, ending: 'delete_draft' },
+      signal,
+    )
+    await handle.db.execute(
+      sql`update audit_log set at = '2027-03-20T15:00:00Z' where entity_id = ${pinnedDraft}`,
+    )
+    const march = { from: d('2027-03-01'), to: d('2027-03-31') }
+    const report = await permitVolumeReport(handle.db, world.admin, march, signal)
+    expect(report.ok ? report.value.find((r) => r.type === 'MA') : null).toMatchObject({
+      withdrawn: 2,
     })
   })
 
