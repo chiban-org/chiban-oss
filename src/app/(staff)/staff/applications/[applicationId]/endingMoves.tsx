@@ -1,10 +1,15 @@
 import { MoveForm } from '@/components/lifecycle/MoveForm'
+import type { ConfirmStep } from '@/components/useConfirmStep'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
 import type { PlanEnding } from '@/features/applications/workPlanTypes'
 import type { CasePanelView } from '@/features/lifecycle/panel/casePanelView'
 import { recordMoveAction } from './caseMoveActions'
 
 const ENDS = 'This ends the application. It cannot be undone.'
+
+export function endingConfirm(label: string, number: string, task: string): ConfirmStep {
+  return { title: `${label} ${number}?`, body: ENDS, confirmLabel: task }
+}
 
 export function EndingMoves({
   view,
@@ -28,11 +33,7 @@ export function EndingMoves({
         action={recordMoveAction}
         submitLabel={ending.task}
         variant="destructive"
-        confirm={{
-          title: `${move.label} ${view.number}?`,
-          body: ENDS,
-          confirmLabel: ending.task,
-        }}
+        confirm={endingConfirm(move.label, view.number, ending.task)}
       />
     )
   })

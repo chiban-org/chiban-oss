@@ -1,4 +1,5 @@
 import { MoveForm as LifecycleMoveForm } from '@/components/lifecycle/MoveForm'
+import type { ConfirmStep } from '@/components/useConfirmStep'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
 import type { ApplicationHearingsPanel } from '@/features/hearings/applicationPanel'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
@@ -20,6 +21,7 @@ export interface RoutedFormInput {
 export interface RoutedLook {
   primary: boolean
   task?: string
+  ending?: ConfirmStep
 }
 
 function FormOf({
@@ -81,8 +83,9 @@ function FormOf({
           rowVersion={panel.rowVersion}
           move={move}
           action={recordMoveAction}
-          variant={variant}
+          variant={look.ending === undefined ? variant : 'destructive'}
           {...(look.task === undefined ? {} : { submitLabel: look.task })}
+          {...(look.ending === undefined ? {} : { confirm: look.ending })}
         />
       )
   }

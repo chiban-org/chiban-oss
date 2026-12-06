@@ -5,8 +5,10 @@ import { hasBoardClassification, moveTask } from '@/features/applications/moveTa
 import type { PlanAction } from '@/features/applications/workPlanTypes'
 import type { BoardPanelData } from '@/features/boards/panelData'
 import type { CasePanelView } from '@/features/lifecycle/panel/casePanelView'
+import type { PanelMove } from '@/features/lifecycle/panel/panelMoves'
 import { BoardRegionalForm, MeetingForm, ScheduleHearingForm, VoteFormBody } from './boardForms'
 import { CodeEditionForm, RegionalDeterminationForm } from './buildingForms'
+import { endingConfirm } from './endingMoves'
 import { IssueCertificateForm } from './inspectionsPanel'
 import { RecordResultLink } from './inspectorSections'
 import { LicenseCheckForm } from './licensePanel'
@@ -69,24 +71,33 @@ export function actionSummary(action: PlanAction, input: PlanFormInput): string 
   }
 }
 
+function lookOf(input: PlanFormInput, move: PanelMove, task: string | undefined, ends: boolean) {
+  if (task === undefined) return { primary: false }
+  if (ends) {
+    return { primary: false, task, ending: endingConfirm(move.label, input.view.number, task) }
+  }
+  return move.hints.length === 0 ? { primary: true, task } : { primary: false }
+}
+
 function PanelMoveForm({
   input,
   transitionKey,
   task,
+  ends,
 }: {
   input: PlanFormInput
   transitionKey: string
   task: string | undefined
+  ends: boolean
 }) {
   const panel = input.caseSections?.panel
   const move = panelMove(input, transitionKey)
   if (panel === undefined || move === null) return null
-  const primary = task !== undefined && move.hints.length === 0
   return (
     <RoutedMoveForm
       input={{ ...input, panel }}
       move={move}
-      look={primary ? { primary, task } : { primary }}
+      look={lookOf(input, move, task, ends)}
     />
   )
 }
@@ -175,7 +186,8 @@ function MoveAction({
       <PanelMoveForm
         input={input}
         transitionKey={action.transitionKey}
-        task={action.ends === true ? undefined : task}
+        task={task}
+        ends={action.ends === true}
       />
     )
   }
