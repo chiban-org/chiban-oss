@@ -7,6 +7,7 @@ import type { Actor } from '@/features/auth/actor'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { applyCondition } from '@/features/conditions/applicationConditions'
 import { overrideAdministrativeGate } from '@/features/gates/overrides'
+import { setActivePackForTest } from '@/features/packs/registry'
 import {
   type ApplicationPatch,
   makeApplication,
@@ -17,6 +18,7 @@ import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { insertInspection } from '@/test/inspectionFixtures'
 import { recordActiveLicense } from '@/test/licenseFixtures'
+import { NH_CORE_VARIANT } from '@/test/packs/nhCoreVariant'
 import { staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -26,10 +28,12 @@ let handle: TestDb
 let world: PermitWorld
 
 beforeEach(async () => {
+  setActivePackForTest(NH_CORE_VARIANT)
   handle = await makeTestDb()
   world = await setupPermitWorld(handle.db, { starters: ['nh.starter.electrical'] })
 })
 afterEach(async () => {
+  setActivePackForTest(null)
   await handle.drop()
 })
 

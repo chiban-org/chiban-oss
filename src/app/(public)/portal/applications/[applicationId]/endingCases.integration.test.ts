@@ -79,7 +79,11 @@ describe('withdrawApplicationAction', () => {
           eq(auditLog.action, 'application.transition'),
         ),
       )
-    expect(audits.map((a) => a.after)).toContainEqual({ state: 'withdrawn' })
+    expect(audits.map((a) => a.after)).toContainEqual({
+      state: 'withdrawn',
+      stateCategory: 'closed_other',
+      transitionKey: 'withdraw_by_applicant',
+    })
   })
 
   it('lets a contractor on the project withdraw, and refuses a stranger', async () => {

@@ -4,8 +4,10 @@ import { applications } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { actorMayMove, transitionApplication } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
+import { setActivePackForTest } from '@/features/packs/registry'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { NH_CORE_VARIANT } from '@/test/packs/nhCoreVariant'
 import { staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -15,10 +17,12 @@ let handle: TestDb
 let world: PermitWorld
 
 beforeAll(async () => {
+  setActivePackForTest(NH_CORE_VARIANT)
   handle = await makeTestDb()
   world = await setupPermitWorld(handle.db)
 })
 afterAll(async () => {
+  setActivePackForTest(null)
   await handle.drop()
 })
 

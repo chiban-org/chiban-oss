@@ -8,6 +8,7 @@ import { setActivePackForTest } from '@/features/packs/registry'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { makeSiteReview, move, openSiteReview, setupLifecycleWorld } from '@/test/lifecycleFixtures'
+import { NH_CORE_VARIANT } from '@/test/packs/nhCoreVariant'
 import { CORE_STATE_CATEGORY, CORE_STATES, type CoreState } from './states'
 
 const signal = new AbortController().signal
@@ -44,6 +45,7 @@ describe('state_category', () => {
     let world: PermitWorld
 
     beforeEach(async () => {
+      setActivePackForTest(NH_CORE_VARIANT)
       handle = await makeTestDb()
       world = await setupPermitWorld(handle.db)
     })
