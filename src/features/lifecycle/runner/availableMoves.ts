@@ -5,14 +5,17 @@ import { hasCapability } from '@/features/authz/capabilities'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
-import { unavailableUnderOptionalStates } from '@/features/lifecycle/optionalStates'
+import {
+  outcomesStillOn,
+  unavailableUnderOptionalStates,
+} from '@/features/lifecycle/optionalStates'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { ENGINE_ONLY_PURPOSES } from '@/features/lifecycle/purposes'
 import type { StepAction } from '@/features/lifecycle/steps/params'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
 import { type CaseRow, loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack } from '@/features/packs/loadPack'
-import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
+import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { ENDING_ROLES } from '@/features/portal/endApplication'
 import { caseTypeSettings } from './caseSwitches'
 import { admissibleRange, type DateRange, rangeScopeOf } from './dateRange'
@@ -30,15 +33,26 @@ function personMayHold(t: LifecycleTransition): boolean {
   return t.purpose === undefined || !ENGINE_ONLY_PURPOSES.includes(t.purpose)
 }
 
-function toMove(t: LifecycleTransition, range: DateRange): AvailableMove {
+function toMove(
+  t: LifecycleTransition,
+  range: DateRange,
+  graph: { lifecycle: Lifecycle; off: readonly string[] },
+): AvailableMove {
   const def = STEP_TYPES[t.action.type]
   const action = t.action as StepAction
+  const outcomes = outcomesStillOn(graph.lifecycle, t, def.outcomes(action), graph.off)
   return {
     transitionKey: t.key,
     label: t.label,
     stepType: t.action.type,
-    outcomes: def.outcomes(action),
-    fields: def.fields(action),
+    outcomes,
+    fields: def
+      .fields(action)
+      .map((f) =>
+        f.key === 'outcome' && f.options !== undefined && outcomes !== null
+          ? { ...f, options: f.options.filter((o) => outcomes.includes(o.value)) }
+          : f,
+      ),
     dateKey: def.dateKey,
     earliestOn: range.earliestOn,
     latestOn: range.latestOn,
@@ -100,7 +114,9 @@ export async function availableMoves(
     if (!listedFrom(t, row.state) || t.operationOfLaw !== undefined) continue
     if (!switchedOn(t, switches) || !personMayHold(t)) continue
     if (unavailableUnderOptionalStates(lifecycle, t, optionalStatesOff)) continue
-    if (await may(t)) moves.push(toMove(t, await rangeFor(t)))
+    if (await may(t)) {
+      moves.push(toMove(t, await rangeFor(t), { lifecycle, off: optionalStatesOff }))
+    }
   }
   return moves
 }

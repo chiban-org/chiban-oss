@@ -1,6 +1,7 @@
 import type { DbOrTx } from '@/db/client'
 import type { PlanInput } from '@/features/applications/plan/planInput'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { isSuspendedCase } from '@/features/lifecycle/entered'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { loadPack } from '@/features/packs/loadPack'
@@ -11,6 +12,7 @@ export interface PinnedFacts {
   stepTypes: ReadonlySet<string>
   recordedPurposes: ReadonlySet<string>
   closeFollows: boolean
+  suspended: boolean
 }
 
 const DECISION_FOLLOWS: readonly StateCategory[] = ['decided', 'active', 'closed_denied']
@@ -38,6 +40,7 @@ export async function loadPinnedFacts(
     ]),
     recordedPurposes,
     closeFollows: ahead.some((t) => t.purpose === 'close'),
+    suspended: await isSuspendedCase(db, ref),
   }
 }
 
@@ -57,7 +60,7 @@ export function noticePhase(
   facts: PinnedFacts | null | undefined,
 ): { open: boolean; owed: boolean } | null {
   if (facts == null) return null
-  const decided = facts.recordedPurposes.has('decide')
+  const decided = facts.recordedPurposes.has('decide') && !facts.suspended
   return {
     open: decided && DECISION_FOLLOWS.includes(facts.category),
     owed: decided && DECISION_OWED.includes(facts.category),

@@ -7,6 +7,7 @@ import type { ApplicationTypeBody } from '@/features/applications/applicationTyp
 import type { Lifecycle } from '@/features/packs/schema/lifecycle'
 import { boardTypeBody } from '@/test/boardFixtures'
 import { XX_OPTIONAL_LIFECYCLE } from '@/test/packs/xx/optionalStateLifecycle'
+import { XX_PERMIT_LIFECYCLE } from '@/test/packs/xx/permitLifecycle'
 
 afterEach(cleanup)
 
@@ -185,6 +186,20 @@ describe('WorkflowEditor', () => {
       renderLifecycle()
       expect(screen.queryByLabelText('Issue at the counter')).toBeNull()
       expect(screen.queryByLabelText('Staff may issue directly at the counter')).toBeNull()
+    })
+
+    it('offers the counter issue switch only where the kind of proceeding allows it', () => {
+      const base = boardTypeBody('nh.zba_variance', 'CTR', 'CTR')
+      const body = { ...base, workflow: { ...base.workflow, substeps: [] } }
+      renderEditor(body, { ...PERMIT, directIssueAllowed: false }, XX_PERMIT_LIFECYCLE)
+      expect(screen.queryByLabelText('Issue at the counter')).toBeNull()
+      cleanup()
+      renderEditor(body, PERMIT, XX_PERMIT_LIFECYCLE)
+      fireEvent.click(screen.getByLabelText('Issue at the counter'))
+      expect(hiddenBody().workflow).toMatchObject({
+        allowsDirectIssue: true,
+        switches: { 'xx.direct_issue': true },
+      })
     })
 
     it('says why a switched-off state with no way around it cannot be published', () => {

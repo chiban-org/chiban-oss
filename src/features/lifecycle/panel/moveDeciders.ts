@@ -25,7 +25,7 @@ export async function decidersFor(
   db: DbOrTx,
   app: ApplicationContext,
   transition: LifecycleTransition,
-  today: CivilDate,
+  decidedOn: CivilDate | null,
   signal: AbortSignal,
 ): Promise<PanelDecider[]> {
   if (transition.action.type !== 'staff_action') return []
@@ -51,7 +51,10 @@ export async function decidersFor(
       app.typeBody.classification,
       signal,
     )
-    if (scoped && !(await isDisqualifiedOn(db, ref, holder.userId, today))) out.push(holder)
+    if (!scoped) continue
+    if (decidedOn === null || !(await isDisqualifiedOn(db, ref, holder.userId, decidedOn))) {
+      out.push(holder)
+    }
   }
   return out
 }

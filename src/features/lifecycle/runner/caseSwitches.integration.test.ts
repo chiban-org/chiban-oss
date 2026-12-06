@@ -23,7 +23,7 @@ function typeBody(key: string, switches?: Record<string, boolean>) {
   return appTypeBody({
     key,
     prefix: key,
-    classification: 'xx.building_permit',
+    classification: 'xx.trade_permit',
     bindings: ['xx.bp.decision'],
     workflow: {
       allowsDirectIssue: false,

@@ -20,7 +20,7 @@ import { err, ok, type Result } from '@/types/result'
 import { runClockStep } from './clockStep'
 import { effectContextFor } from './effectPort'
 import { decisionFactsFor, kindBeforeMove, runAfterWrite, runKindHook } from './hookMove'
-import { checkAdmission } from './moveAdmission'
+import { checkAdmission, checkTarget } from './moveAdmission'
 import {
   OperationOfLawPayloadSchema,
   outcomeEvents,
@@ -220,6 +220,8 @@ async function perform(
   if (!admitted.ok) return err(admitted.error)
   const checked = await checkPayload(scope, admitted.value)
   if (!checked.ok) return err(checked.error)
+  const into = await checkTarget(scope, admitted.value, checked.value.target)
+  if (!into.ok) return err(into.error)
   const before = await kindBeforeMove(scope, checked.value)
   if (!before.ok) return err(before.error)
   await run.beforeWrite?.(tx)

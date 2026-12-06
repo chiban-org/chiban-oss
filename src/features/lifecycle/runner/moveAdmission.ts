@@ -2,7 +2,10 @@ import type { Tx } from '@/db/client'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
-import { unavailableUnderOptionalStates } from '@/features/lifecycle/optionalStates'
+import {
+  outcomeLeadsOff,
+  unavailableUnderOptionalStates,
+} from '@/features/lifecycle/optionalStates'
 import { loadPack } from '@/features/packs/loadPack'
 import { err, ok, type Result } from '@/types/result'
 import { caseTypeSettings } from './caseSwitches'
@@ -53,4 +56,16 @@ export async function checkAdmission(scope: Scope): Promise<Result<RecorderPath,
     }
   }
   return ok(path)
+}
+
+export async function checkTarget(
+  scope: Scope,
+  path: RecorderPath,
+  target: string | null,
+): Promise<Result<void, MoveError>> {
+  if (path === 'system_by_law') return ok(undefined)
+  const { optionalStatesOff } = await caseTypeSettings(scope.tx, scope.input.case, scope.signal)
+  return outcomeLeadsOff(scope.lifecycle, scope.transition, target, optionalStatesOff)
+    ? err('switch_off')
+    : ok(undefined)
 }

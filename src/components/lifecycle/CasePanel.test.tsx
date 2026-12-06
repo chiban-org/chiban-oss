@@ -113,6 +113,11 @@ describe('the case panel', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
+  it('heads the panel with the name the town gave the state', () => {
+    show({ ...PANEL, state: { ...PANEL.state, localName: 'Planning desk review' } })
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Planning desk review')
+  })
+
   it('lists a late council vote with the hint that it replaces the outcome', () => {
     show({ ...PANEL, moves: [LATE] })
     expect(

@@ -16,6 +16,7 @@ import {
   type ApplicationMoveOutcome,
   moveApplication,
 } from '@/features/lifecycle/kinds/applicationMoves'
+import type { DeciderRef } from '@/features/lifecycle/runner/types'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import type { DecisionOutcome } from '@/features/packs/schema'
 import { documentFrame } from '@/features/pdf/documentFrame'
@@ -38,6 +39,12 @@ export interface StaffDecisionInput {
   outcome: 'decided' | 'denied'
   reason: string | null
   decidedOn: CivilDate
+}
+
+export interface StaffDecisionMove {
+  expectedRowVersion: number
+  effectiveOn?: CivilDate
+  decidedBy?: DeciderRef
 }
 
 export const STAFF_DECISION_LETTER_TITLE = documentKind('permit_decision_letter').title
@@ -138,10 +145,38 @@ export async function recordStaffDecisionTx(
   return ok({ letterId: attached.documentId, nodeId })
 }
 
+async function moveForDecision(
+  tx: Tx,
+  actor: Actor,
+  input: StaffDecisionInput & StaffDecisionMove,
+  signal: AbortSignal,
+) {
+  const data = await loadPermitData(tx, input.applicationId, signal)
+  const request = {
+    applicationId: input.applicationId,
+    coreTarget: input.outcome,
+    expectedRowVersion: input.expectedRowVersion,
+    ...(input.effectiveOn === undefined ? {} : { effectiveOn: input.effectiveOn }),
+    ...(input.decidedBy === undefined ? {} : { decidedBy: input.decidedBy }),
+  }
+  const decided = await moveApplication(
+    tx,
+    actor,
+    {
+      ...request,
+      purpose: 'decide',
+      outcome: recordedOutcome(input.outcome === 'denied', data?.conditions ?? []),
+    },
+    signal,
+  )
+  if (decided.ok || input.outcome !== 'denied' || decided.error !== 'no_transition') return decided
+  return await moveApplication(tx, actor, { ...request, purpose: 'refuse' }, signal)
+}
+
 export async function decideStaffApplication(
   db: Db,
   actor: Actor,
-  input: StaffDecisionInput & { expectedRowVersion: number },
+  input: StaffDecisionInput & StaffDecisionMove,
   store: ObjectStore,
   signal: AbortSignal,
 ): Promise<Result<ApplicationMoveOutcome, TransitionError | StaffDecisionError>> {
@@ -149,19 +184,7 @@ export async function decideStaffApplication(
     db,
     async (tx) => {
       await lockClosuresShared(tx)
-      const data = await loadPermitData(tx, input.applicationId, signal)
-      const moved = await moveApplication(
-        tx,
-        actor,
-        {
-          applicationId: input.applicationId,
-          purpose: 'decide',
-          coreTarget: input.outcome,
-          outcome: recordedOutcome(input.outcome === 'denied', data?.conditions ?? []),
-          expectedRowVersion: input.expectedRowVersion,
-        },
-        signal,
-      )
+      const moved = await moveForDecision(tx, actor, input, signal)
       if (!moved.ok) return err(transitionErrorOf(moved.error))
       const decided = await recordStaffDecisionTx(tx, actor, input, store, signal)
       return decided.ok ? moved : decided

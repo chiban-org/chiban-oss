@@ -162,7 +162,7 @@ describe('a setting scoped to the application type', () => {
   it('refuses a value for a type outside the range the pack allows', async () => {
     const refused = await publishSettingThroughEditor({
       value: 30,
-      byApplicationType: { XT: 400 },
+      byApplicationType: { XT: 91 },
     })
     expect(refused.ok).toBe(false)
   })

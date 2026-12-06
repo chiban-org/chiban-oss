@@ -6,6 +6,7 @@ import { acceptApplication } from '@/features/lifecycle/kinds/acceptance'
 import { moveProblemCopy } from '@/features/lifecycle/moveProblemCopy'
 import { deciderFor } from '@/features/lifecycle/panel/moveDecider'
 import { decidersFor } from '@/features/lifecycle/panel/moveDeciders'
+import { type OwnedMove, ownedMoveOf } from '@/features/lifecycle/panel/moveOwners'
 import { payloadOf } from '@/features/lifecycle/panel/movePayload'
 import { moveRefusal } from '@/features/lifecycle/panel/moveRefusals'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
@@ -16,11 +17,11 @@ import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack } from '@/features/packs/loadPack'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { civilDateSchema } from '@/features/packs/schema/rules'
-import { townToday } from '@/features/town/today'
 import { type ActionContext, type ActionResult, errorCopy } from '@/server/actionRunner'
 import { refuseField } from '@/server/formInput'
 import type { CivilDate } from '@/types/civilDate'
 import { blockedGateCopy } from './actionInput'
+import { recordOwnedMove } from './ownedPanelMoves'
 
 export interface PanelMoveInput {
   applicationId: string
@@ -79,8 +80,27 @@ export async function recordPanelMove(
       : acceptanceFailure(accepted.error, def.dateKey)
   }
   const payload = payloadOf(def.fields(action), input.values)
-  const chosen = await chosenDecider(ctx, ref.id, transition, input.decidedBy, now)
+  const chosen = await chosenDecider(ctx, ref.id, transition, input.decidedBy, effectiveOn)
   if (chosen === false) return refuseField('decidedBy', 'Choose someone who can decide this step.')
+  const owner = await ownerOf(ctx, input, transition)
+  if (owner !== null) {
+    return await recordOwnedMove(
+      ctx,
+      {
+        owner,
+        applicationId: input.applicationId,
+        expectedRowVersion: input.expectedRowVersion,
+        effectiveOn,
+        note: typeof input.values.note === 'string' ? input.values.note : '',
+        decidedBy: chosen === null ? undefined : { kind: 'person', userId: chosen },
+        reasons: async () =>
+          (await blockedMoves(db, ref, actor, signal, now)).find(
+            (b) => b.transitionKey === transition.key,
+          )?.reasons ?? [],
+      },
+      now,
+    )
+  }
   const moved = await db.transaction(
     async (tx) =>
       await runMove(
@@ -110,18 +130,27 @@ export async function recordPanelMove(
   return { ok: false, error: moveRefusal(moved.error, reasons) }
 }
 
+async function ownerOf(
+  ctx: ActionContext,
+  input: PanelMoveInput,
+  transition: LifecycleTransition,
+): Promise<OwnedMove | null> {
+  const app = await loadApplicationContext(ctx.db, input.applicationId, ctx.signal)
+  const outcome = typeof input.values.outcome === 'string' ? input.values.outcome : null
+  return app === null ? null : ownedMoveOf(transition, app, outcome)
+}
+
 async function chosenDecider(
   ctx: ActionContext,
   applicationId: string,
   transition: LifecycleTransition,
   decidedBy: string | null,
-  now: Date,
+  decidedOn: CivilDate,
 ): Promise<string | false | null> {
   if (decidedBy === null) return null
   const app = await loadApplicationContext(ctx.db, applicationId, ctx.signal)
   if (app === null) return false
-  const today = await townToday(ctx.db, now, ctx.signal)
-  const deciders = await decidersFor(ctx.db, app, transition, today, ctx.signal)
+  const deciders = await decidersFor(ctx.db, app, transition, decidedOn, ctx.signal)
   return deciders.some((d) => d.userId === decidedBy) ? decidedBy : false
 }
 

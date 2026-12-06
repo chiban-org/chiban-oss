@@ -1,4 +1,23 @@
+import type { FactCondition, OnlyWhen } from '@/features/packs/schema/factConditions'
 import type { Lifecycle } from '@/features/packs/schema/lifecycle'
+
+type Known = boolean | null
+
+function switchTruth(cond: FactCondition, switches: Readonly<Record<string, boolean>>): Known {
+  if (cond.fact === 'switch') return (switches[cond.key] ?? false) === cond.is
+  if (cond.fact !== 'atLeast') return null
+  const truths = cond.of.map((c) => switchTruth(c, switches))
+  if (truths.filter((t) => t === true).length >= cond.n) return true
+  return truths.filter((t) => t !== false).length < cond.n ? false : null
+}
+
+export function switchesRuleOut(
+  when: OnlyWhen | undefined,
+  switches: Readonly<Record<string, boolean>>,
+): boolean {
+  if (when === undefined) return false
+  return [when].flat().some((c) => switchTruth(c, switches) === false)
+}
 
 function switchFactKeys(node: unknown): string[] {
   if (Array.isArray(node)) return node.flatMap(switchFactKeys)

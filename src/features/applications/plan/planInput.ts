@@ -8,7 +8,7 @@ import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycl
 import { transitionSkipsGates } from '@/features/lifecycle/kinds/applicationChecks'
 import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { availableMoves } from '@/features/lifecycle/runner/availableMoves'
-import { caseSwitches } from '@/features/lifecycle/runner/caseSwitches'
+import { caseTypeSettings } from '@/features/lifecycle/runner/caseSwitches'
 import type { AvailableMove } from '@/features/lifecycle/runner/types'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack } from '@/features/packs/loadPack'
@@ -58,10 +58,11 @@ export async function loadPlanInput(db: DbOrTx, query: PlanInputQuery): Promise<
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
   const app = await loadApplicationContext(db, ref.id, signal)
   if (app === null) return null
-  const switches = await caseSwitches(db, ref, signal)
-  const path = planPath(lifecycle, row.state, switches)
-  const next = nextStepMoves(lifecycle, path, switches)
-  const ahead = aheadMovesOf(lifecycle, path, switches, 'issue').filter(
+  const settings = await caseTypeSettings(db, ref, signal)
+  const { switches } = settings
+  const path = planPath(lifecycle, row.state, settings)
+  const next = nextStepMoves(lifecycle, path, settings)
+  const ahead = aheadMovesOf(lifecycle, path, settings, 'issue').filter(
     (t) => !next.some((n) => n.key === t.key),
   )
   const keys = new Set(next.map((t) => t.key))

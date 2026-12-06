@@ -51,6 +51,12 @@ function FormOf({ input, move }: { input: RoutedFormInput; move: PanelMove }) {
       return <MarkCompleteForm view={view} variant="default" />
     case 'staff_decision':
       return <StaffDecisionForms view={view} move={move} />
+    case 'board_acceptance':
+      return (
+        <p>
+          <a href="#board">Record the completeness vote from the board panel.</a>
+        </p>
+      )
     case 'board_decision':
       return <BoardDecisionForm hearings={input.hearings ?? null} move={move} />
     case 'certificate':

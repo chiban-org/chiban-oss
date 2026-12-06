@@ -34,7 +34,7 @@ beforeEach(async () => {
     appTypeBody({
       key: SWITCHED_ON,
       prefix: SWITCHED_ON,
-      classification: 'xx.building_permit',
+      classification: 'xx.trade_permit',
       bindings: [...mandatory, XX_SWITCHED_CLOCK],
       workflow: {
         allowsDirectIssue: false,
