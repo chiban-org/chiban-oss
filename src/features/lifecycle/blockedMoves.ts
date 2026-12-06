@@ -4,6 +4,7 @@ import { caseLinks, caseTransitions, feeAssessments } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { feeBalance } from '@/features/ledger/feeBalance'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { listOf, withoutDeadlines } from '@/features/lifecycle/facts/deadlineConditions'
 import { describeUnmet } from '@/features/lifecycle/facts/describeUnmet'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { linkKindOf } from '@/features/lifecycle/links/caseLinks'
@@ -115,13 +116,14 @@ export async function blockedMoves(
   for (const move of await availableMoves(db, ref, viewer, signal, now)) {
     const t = lifecycle.transitions.find((x) => x.key === move.transitionKey)
     if (t === undefined) continue
-    const unmet = (Array.isArray(t.when) ? t.when : t.when === undefined ? [] : [t.when]).filter(
-      (c) => !evaluateCondition({ ...facts, moveOn: today }, c),
-    )
+    const judged = t.lateEntry === true ? withoutDeadlines(t.when) : listOf(t.when)
+    const unmet = judged.filter((c) => !evaluateCondition({ ...facts, moveOn: today }, c))
     const target = typeof t.to === 'string' ? stateOf(lifecycle, t.to).category : null
     const reasons = [
-      ...unmet.map((c) => describeUnmet(c, facts)),
-      ...(await guardReasons(db, ref, t, { from: row.stateCategory, to: target }, signal)),
+      ...new Set([
+        ...unmet.map((c) => describeUnmet(c, facts)),
+        ...(await guardReasons(db, ref, t, { from: row.stateCategory, to: target }, signal)),
+      ]),
     ]
     if (reasons.length > 0) out.push({ transitionKey: t.key, label: t.label, reasons })
   }

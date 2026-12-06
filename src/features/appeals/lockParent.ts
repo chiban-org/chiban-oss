@@ -9,9 +9,9 @@ export async function parentStillThere(
 ): Promise<boolean> {
   if (parent.applicationId !== null) await lockApplication(tx, parent.applicationId)
   const [row] = await tx
-    .select({ id: appealNodes.id })
+    .select({ id: appealNodes.id, supersededAt: appealNodes.supersededAt })
     .from(appealNodes)
     .where(eq(appealNodes.id, parent.id))
     .for('key share')
-  return row !== undefined
+  return row !== undefined && row.supersededAt === null
 }

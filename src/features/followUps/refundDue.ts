@@ -4,6 +4,8 @@ import { applications, clocks } from '@/db/schema'
 import { CLOSURES_REVOKING_APPROVAL } from '@/features/applications/closureReasons'
 import { certificateRuleKey } from '@/features/clocks/followUpKeys'
 import { feeBalance } from '@/features/ledger/feeBalance'
+import { operativeDecisionMove } from '@/features/lifecycle/readers/outcomeMoves'
+import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { activePack } from '@/features/packs/registry'
 
 export interface RestrictionRefundDue {
@@ -56,7 +58,22 @@ async function restrictionHeld(db: DbOrTx, applicationId: string): Promise<boole
   return rows.length > 0
 }
 
+const OPEN_CATEGORIES: readonly string[] = ['intake', 'open']
+
+async function undecidedRunnerCase(
+  db: DbOrTx,
+  applicationId: string,
+  category: string,
+): Promise<boolean> {
+  if (!OPEN_CATEGORIES.includes(category)) return false
+  return (await operativeDecisionMove(db, { kind: 'application', id: applicationId })) === null
+}
+
 async function undecided(db: DbOrTx, applicationId: string): Promise<boolean> {
+  const row = await loadCaseRow(db, { kind: 'application', id: applicationId })
+  if (row !== null && row.lifecycleKey !== null) {
+    return await undecidedRunnerCase(db, applicationId, row.stateCategory)
+  }
   const [app] = await db
     .select({ state: applications.state })
     .from(applications)

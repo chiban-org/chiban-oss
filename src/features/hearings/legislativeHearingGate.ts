@@ -1,4 +1,5 @@
 import type { Tx } from '@/db/client'
+import { withoutDeadlines } from '@/features/lifecycle/facts/deadlineConditions'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
@@ -11,11 +12,6 @@ export type GateError = 'not_transmitted' | 'no_request' | 'already_acted'
 
 const NEVER_ABORTED = new AbortController().signal
 
-function mentionsDeadline(cond: FactCondition): boolean {
-  if (cond.fact === 'clockDeadline') return true
-  return cond.fact === 'atLeast' && cond.of.some(mentionsDeadline)
-}
-
 function eventsIn(cond: FactCondition): string[] {
   if (cond.fact === 'event') return [cond.event]
   return cond.fact === 'atLeast' ? cond.of.flatMap(eventsIn) : []
@@ -25,11 +21,6 @@ function emittedByStep(lifecycle: Lifecycle, stepType: string): string[] {
   return lifecycle.transitions
     .filter((t) => t.action.type === stepType)
     .flatMap((t) => t.emits ?? [])
-}
-
-function whenOf(transition: LifecycleTransition): FactCondition[] {
-  if (transition.when === undefined) return []
-  return Array.isArray(transition.when) ? transition.when : [transition.when]
 }
 
 function votesOf(lifecycle: Lifecycle, state: string, board: string): LifecycleTransition[] {
@@ -57,7 +48,7 @@ export async function runnerHearingGate(
   const transmitted = emittedByStep(lifecycle, 'transmittal')
   const requested = emittedByStep(lifecycle, 'review_request')
   for (const vote of votes) {
-    for (const cond of whenOf(vote).filter((c) => !mentionsDeadline(c))) {
+    for (const cond of withoutDeadlines(vote.when)) {
       if (evaluateCondition(facts, cond)) continue
       const events = eventsIn(cond)
       if (events.some((e) => transmitted.includes(e))) return err('not_transmitted')

@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from 'drizzle-orm'
+import { and, desc, eq, isNull, or } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { caseTransitions } from '@/db/schema'
 import { coreEquivalentOf } from '@/features/applications/states'
@@ -46,8 +46,10 @@ export async function enteredOn(tx: Tx, move: RecordedMove): Promise<CivilDate |
         eq(caseTransitions.caseKind, move.case.kind),
         eq(caseTransitions.caseId, move.case.id),
         eq(caseTransitions.toState, move.fromState),
-        isNull(caseTransitions.supersededBy),
-        isNull(caseTransitions.supersededAt),
+        or(
+          and(isNull(caseTransitions.supersededBy), isNull(caseTransitions.supersededAt)),
+          eq(caseTransitions.supersededBy, move.transitionId),
+        ),
       ),
     )
     .orderBy(desc(caseTransitions.seq))

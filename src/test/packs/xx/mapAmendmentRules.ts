@@ -136,6 +136,7 @@ export const XX_MA_CLOCKS: ClockRule[] = [
     days: 30,
     whose: 'official',
     consequence: { kind: 'none_stated', text: 'The certificate is overdue.' },
+    cancelledBy: 'final_action_taken',
     onlyWhen: { fact: 'restrictionImposed', is: true },
   }),
   clock({

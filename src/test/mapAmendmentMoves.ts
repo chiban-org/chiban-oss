@@ -192,13 +192,19 @@ export async function transmitOn(
   applicationId: string,
   sentOn: string,
   key: 'transmit' | 'transmit_late' = 'transmit',
+  now: Date = at(sentOn),
 ): Promise<Result<MoveRecord, MoveError>> {
-  return await moveCase(db, world.staff, {
-    applicationId,
-    transitionKey: key,
-    effectiveOn: sentOn as CivilDate,
-    payload: { recipient: 'Vellmora Council' },
-  })
+  return await moveCase(
+    db,
+    world.staff,
+    {
+      applicationId,
+      transitionKey: key,
+      effectiveOn: sentOn as CivilDate,
+      payload: { recipient: 'Vellmora Council' },
+    },
+    now,
+  )
 }
 
 export async function adopt(
@@ -262,6 +268,7 @@ export async function requestReview(
   requestedOn: string,
   now: Date = at(requestedOn),
   key: 'request_review' | 'request_review_late' = 'request_review',
+  extra: Record<string, unknown> = {},
 ): Promise<Result<MoveRecord, MoveError>> {
   return await moveCase(
     db,
@@ -274,6 +281,7 @@ export async function requestReview(
         requested_by: 'aggrieved_person',
         requester_name: 'Rowan Hale',
         status: 'certified',
+        ...extra,
       },
     },
     now,
