@@ -32,7 +32,7 @@ import { displayIdsFor } from '@/features/parcels/displayId'
 import { computeConvenienceFee } from '@/features/payments/convenienceFee'
 import { getPaymentSettings } from '@/features/payments/paymentSettings'
 import { getActiveProcessor } from '@/features/payments/processorAccounts'
-import { ENDING_ROLES } from '@/features/portal/endApplication'
+import { applicantMayWithdraw, ENDING_ROLES } from '@/features/portal/endApplication'
 import { portalStateLabel } from '@/features/portal/portalStateLabel'
 import { hasFullRecordAccess, isActiveParty } from '@/features/projects/access'
 import { townToday } from '@/features/town/today'
@@ -86,9 +86,14 @@ export interface PortalRecordFacts {
   issuedOn: CivilDate | null
   hasInspections: boolean
   mayEnd: boolean
+  withdrawable: boolean
 }
 
-function recordFacts(app: ApplicationContext, projectTitle: string, mayEnd: boolean) {
+function recordFacts(
+  app: ApplicationContext,
+  projectTitle: string,
+  ending: { mayEnd: boolean; withdrawable: boolean },
+) {
   return {
     projectTitle,
     rowVersion: app.rowVersion,
@@ -100,7 +105,7 @@ function recordFacts(app: ApplicationContext, projectTitle: string, mayEnd: bool
     completedDate: app.completedDate,
     issuedOn: app.issuedOn,
     hasInspections: app.typeBody.checklistKeys.length > 0,
-    mayEnd,
+    ...ending,
   }
 }
 
@@ -255,7 +260,10 @@ export async function getPortalApplicationView(
     attestationText: app.typeBody.attestationText,
     attestationSha256: attestationHash(app.typeBody.attestationText),
     decisionDue: await decisionDue(db, applicationId, app.state, signal),
-    record: recordFacts(app, project?.title ?? app.number, mayEnd),
+    record: recordFacts(app, project?.title ?? app.number, {
+      mayEnd,
+      withdrawable: await applicantMayWithdraw(db, app, signal),
+    }),
     conditions: conditions.map((c) => ({ text: c.textSnapshot, status: c.status })),
     documents: (
       await listDocuments(
