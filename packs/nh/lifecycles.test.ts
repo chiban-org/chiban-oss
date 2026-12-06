@@ -66,6 +66,35 @@ describe('nh lifecycles', () => {
       ),
     ).toEqual([]))
 
+  it('cites RSA 155-A:4 IX for building permits and the town rule for the other permits', () => {
+    const citationsOf = (key: string) => {
+      const lifecycle = lifecycleOfType(NH_PACK, classificationOf(key))
+      return ['decide', 'refuse_at_intake'].map(
+        (move) => lifecycle?.transitions.find((t) => t.key === move)?.citation,
+      )
+    }
+    const statute = {
+      label: 'RSA 155-A:4 IX',
+      url: 'https://gc.nh.gov/rsa/html/XII/155-A/155-A-4.htm',
+    }
+    const town = { label: 'Town rule', url: null }
+    expect(
+      Object.fromEntries(
+        [
+          'nh.building_permit',
+          'nh.trade_permit',
+          'nh.local_zoning_permit',
+          'nh.local_permit_other',
+        ].map((key) => [key, citationsOf(key)]),
+      ),
+    ).toEqual({
+      'nh.building_permit': [statute, statute],
+      'nh.trade_permit': [town, town],
+      'nh.local_zoning_permit': [town, town],
+      'nh.local_permit_other': [town, town],
+    })
+  })
+
   it('declares the direct issue switch off by default', () =>
     expect(NH_PACK.manifest.switches).toEqual([
       { key: 'nh.direct_issue', label: 'Issue at the counter without review', default: false },

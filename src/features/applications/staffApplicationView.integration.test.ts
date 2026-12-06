@@ -69,8 +69,8 @@ describe('getStaffApplicationView', () => {
     expect(view?.number).toBe(app.number)
     expect(view?.clocks).toHaveLength(1)
     expect(view?.clocks[0]?.consequence.length).toBeGreaterThan(0)
-    expect(view?.nextTransitions).toEqual(['decided', 'denied', 'withdrawn'])
-    expect(view?.gates.map((g) => g.to)).toEqual(['decided', 'denied', 'withdrawn'])
+    expect(view?.nextTransitions).toEqual(['under_review', 'denied', 'withdrawn'])
+    expect(view?.gates.map((g) => g.to)).toEqual(['under_review', 'denied', 'withdrawn'])
   })
 
   it('shows the issuance gates once the application is decided', async () => {
