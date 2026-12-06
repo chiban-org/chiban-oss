@@ -54,7 +54,7 @@ async function markup(id: string): Promise<string> {
   const input = { view, caseSections: { panel } } as unknown as PlanFormInput
   return renderToStaticMarkup(
     <CsrfProvider token="t">
-      <PlanActionForm action={{ kind: 'move', transitionKey: 'decide' }} input={input} primary />
+      <PlanActionForm action={{ kind: 'move', transitionKey: 'withdraw' }} input={input} primary />
     </CsrfProvider>,
   )
 }
@@ -62,8 +62,8 @@ async function markup(id: string): Promise<string> {
 describe('the move form the work plan opens for a move of the pinned lifecycle', () => {
   it('is the panel form of that move', async () => {
     const html = await markup(await reviewCase())
-    expect(html).toContain('name="transitionKey" value="decide"')
-    expect(html).toContain('Record: Decide')
+    expect(html).toContain('name="transitionKey" value="withdraw"')
+    expect(html).toContain('Record: Withdraw')
   })
 
   it('records the move when the person submits it', async () => {
@@ -72,14 +72,14 @@ describe('the move form the work plan opens for a move of the pinned lifecycle',
       handle.db,
       world.staff,
       { kind: 'application', id },
-      'decide',
-      { outcome: 'approved' },
+      'withdraw',
+      {},
       NOW,
     )
     const [row] = await handle.db
       .select({ state: applications.state })
       .from(applications)
       .where(eq(applications.id, id))
-    expect({ ok: result.ok, state: row?.state }).toEqual({ ok: true, state: 'decided' })
+    expect({ ok: result.ok, state: row?.state }).toEqual({ ok: true, state: 'withdrawn' })
   })
 })

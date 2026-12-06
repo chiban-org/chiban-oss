@@ -7,9 +7,8 @@ import type { ApplicationHearingsPanel } from '@/features/hearings/applicationPa
 import { reviewChipStatus, reviewStatusLabel } from '@/features/reviews/statusLabels'
 import { formatCivilDate } from '@/lib/formatDate'
 import { routeToTrcAction, scheduleHearingAction } from '../../boards/hearings/actions'
-import { DecisionFields } from '../../boards/hearings/DecisionFields'
-import { recordDecisionWithoutHearingAction } from '../../boards/hearings/decisionActions'
 import { moveHearingAction } from './hearingMoveActions'
+import { NoHearingDecision } from './noHearingDecision'
 
 export function HearingsPanel({
   data,
@@ -76,31 +75,7 @@ export function HearingsPanel({
       {data.noHearing ? (
         <details>
           <summary>Record a decision without a hearing</summary>
-          <ActionForm
-            action={recordDecisionWithoutHearingAction}
-            submitLabel="Record decision"
-            confirm={{
-              title: "Record the board's decision?",
-              body: 'The outcome, votes and findings become the decision of record for this application.',
-              confirmLabel: 'Record decision',
-              tone: 'default',
-            }}
-            variant="default"
-            className="max-w-2xl"
-          >
-            <input type="hidden" name="applicationId" value={data.applicationId} />
-            <SelectField
-              label="Meeting"
-              name="meetingId"
-              options={data.noHearing.meetings.map((m): [string, string] => [m.id, m.text])}
-            />
-            <DecisionFields
-              seated={data.noHearing.seatedMembers}
-              today={data.noHearing.today}
-              offerFinalApproval={data.noHearing.offerFinalApproval}
-              significance={data.noHearing.significanceQuestion ?? null}
-            />
-          </ActionForm>
+          <NoHearingDecision applicationId={data.applicationId} form={data.noHearing} />
         </details>
       ) : null}
       <div className="space-y-2">

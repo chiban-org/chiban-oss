@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { MoveForm as LifecycleMoveForm } from '@/components/lifecycle/MoveForm'
 import { Button } from '@/components/ui/button'
 import { meetingDeadline } from '@/features/applications/meetingDeadline'
 import { isTerminalState } from '@/features/applications/states'
@@ -9,7 +8,6 @@ import type { BoardPanelData } from '@/features/boards/panelData'
 import type { CasePanelView } from '@/features/lifecycle/panel/casePanelView'
 import { BoardRegionalForm, MeetingForm, ScheduleHearingForm, VoteFormBody } from './boardForms'
 import { CodeEditionForm, RegionalDeterminationForm } from './buildingForms'
-import { recordMoveAction } from './caseMoveActions'
 import { IssueCertificateForm } from './inspectionsPanel'
 import { RecordResultLink } from './inspectorSections'
 import { LicenseCheckForm } from './licensePanel'
@@ -19,10 +17,11 @@ import { MarkCompleteForm } from './panels'
 import { PaymentForm } from './paymentControls'
 import { draftAbutterList } from './planAbilities'
 import { AssignReviewerForm, offeredReviewers } from './reviewersPanel'
+import { RoutedMoveForm } from './routedMoveForm'
 
 export type PlanFormInput = Pick<
   RecordPanelsInput,
-  'view' | 'records' | 'payments' | 'board' | 'due' | 'inspections' | 'license'
+  'view' | 'records' | 'payments' | 'board' | 'due' | 'inspections' | 'license' | 'hearings'
 > & { caseSections?: { panel: CasePanelView } | null }
 
 function panelMove(input: PlanFormInput, transitionKey: string) {
@@ -75,14 +74,7 @@ function PanelMoveForm({ input, transitionKey }: { input: PlanFormInput; transit
   const panel = input.caseSections?.panel
   const move = panelMove(input, transitionKey)
   if (panel === undefined || move === null) return null
-  return (
-    <LifecycleMoveForm
-      applicationId={panel.ref.id}
-      rowVersion={panel.rowVersion}
-      move={move}
-      action={recordMoveAction}
-    />
-  )
+  return <RoutedMoveForm input={{ ...input, panel }} move={move} />
 }
 
 function requestLabel(action: Extract<PlanAction, { kind: 'take_inspection_request' }>): string {

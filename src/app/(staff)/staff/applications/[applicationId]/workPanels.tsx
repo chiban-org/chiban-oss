@@ -14,6 +14,7 @@ import { NotesPanel } from './notesPanel'
 import type { RecordPanelsInput } from './panelSet'
 import { CompletenessPanel, completenessApplies } from './panels'
 import { PermitReviewPanel } from './permitReviewPanel'
+import { noticePhase, showsBoardPanel } from './pinnedFacts'
 import { mayAddToRecord, mayAssignReviewers } from './recordStage'
 import { ReliancePanel, reliancePanelApplies } from './reliancePanel'
 import { ReviewersPanel } from './reviewersPanel'
@@ -62,7 +63,7 @@ export function workPanels(input: RecordPanelsInput): Panel[] {
       key: 'board',
       empty: false,
       node:
-        board === null ? null : (
+        board === null || !showsBoardPanel(input.pinned) ? null : (
           <BoardPanel
             key="board"
             data={board}
@@ -108,6 +109,7 @@ export function workPanels(input: RecordPanelsInput): Panel[] {
             key="decisionNotice"
             view={view}
             documents={records.noticeDocuments}
+            phase={noticePhase(input.pinned)}
           />
         ),
     },

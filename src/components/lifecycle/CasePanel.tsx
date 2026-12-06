@@ -1,14 +1,18 @@
+import type { ReactNode } from 'react'
 import { MoveForm } from '@/components/lifecycle/MoveForm'
 import type { CasePanelView } from '@/features/lifecycle/panel/casePanelView'
+import type { PanelMove } from '@/features/lifecycle/panel/panelMoves'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { ActionResult } from '@/server/actionRunner'
 
 export function CasePanel({
   panel,
   action,
+  renderForm,
 }: {
   panel: CasePanelView
   action: (formData: FormData) => Promise<ActionResult>
+  renderForm?: (move: PanelMove) => ReactNode
 }) {
   return (
     <section aria-label="Case moves" id="case-moves">
@@ -43,12 +47,16 @@ export function CasePanel({
           {move.hints.map((hint) => (
             <p key={hint}>{hint}</p>
           ))}
-          <MoveForm
-            applicationId={panel.ref.id}
-            rowVersion={panel.rowVersion}
-            move={move}
-            action={action}
-          />
+          {renderForm === undefined ? (
+            <MoveForm
+              applicationId={panel.ref.id}
+              rowVersion={panel.rowVersion}
+              move={move}
+              action={action}
+            />
+          ) : (
+            renderForm(move)
+          )}
         </section>
       ))}
     </section>

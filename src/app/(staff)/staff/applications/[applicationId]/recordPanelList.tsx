@@ -9,6 +9,7 @@ import { InspectionsPanel } from './inspectionsPanel'
 import { LicenseCheckPanel } from './licensePanel'
 import type { RecordPanelsInput } from './panelSet'
 import { ConditionsPanel, PartiesPanel } from './panels'
+import { showsInspectionsPanel } from './pinnedFacts'
 import { PrintLetterPanel } from './printLetterPanel'
 import { mayAddToRecord } from './recordStage'
 import { RecordsPanel } from './recordsPanels'
@@ -26,9 +27,19 @@ function regionalEmpty(view: StaffApplicationView): boolean {
   return view.regionalImpact.answer === null && view.regionalImpact.notices.length === 0
 }
 
-function moneyPanels({ view, payments, inspections, hosted, license }: RecordPanelsInput): Panel[] {
+function moneyPanels({
+  view,
+  payments,
+  inspections,
+  hosted,
+  license,
+  pinned,
+}: RecordPanelsInput): Panel[] {
   const rows = feeRowsOf(view, payments)
   const money = rows.length > 0 || (payments?.entries.length ?? 0) > 0
+  const hasHistory = inspections.history.length > 0
+  const showsInspections =
+    showsInspectionsPanel(pinned, hasHistory) ?? (hasHistory || inspections.takesRequests)
   return [
     {
       key: 'license',
@@ -63,16 +74,15 @@ function moneyPanels({ view, payments, inspections, hosted, license }: RecordPan
     {
       key: 'inspections',
       empty: inspections.history.length === 0,
-      node:
-        inspections.history.length === 0 && !inspections.takesRequests ? null : (
-          <InspectionsPanel
-            key="inspections"
-            data={inspections}
-            applicationId={view.id}
-            number={view.number}
-            certificateElsewhere={hosted?.has('issue_certificate') === true}
-          />
-        ),
+      node: !showsInspections ? null : (
+        <InspectionsPanel
+          key="inspections"
+          data={inspections}
+          applicationId={view.id}
+          number={view.number}
+          certificateElsewhere={hosted?.has('issue_certificate') === true}
+        />
+      ),
     },
   ]
 }
