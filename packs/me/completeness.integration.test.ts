@@ -5,12 +5,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { applications } from '@/db/schema'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
 import type { CoreState } from '@/features/applications/states'
-import { transitionApplication } from '@/features/applications/transition'
 import { planWork } from '@/features/applications/workPlan'
 import type { Actor } from '@/features/auth/actor'
 import { markComplete, markedCompleteMessage } from '@/features/building/completeness'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { adoptStarter } from '@/features/config/adoptStarter'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
+import { requireTargetMove } from '@/features/lifecycle/kinds/targetPurpose'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -75,10 +76,15 @@ async function move(applicationId: string, to: CoreState) {
     .from(applications)
     .where(eq(applications.id, applicationId))
   const moved = await handle.db.transaction((tx) =>
-    transitionApplication(
+    moveApplication(
       tx,
       world.staff,
-      { applicationId, to, expectedRowVersion: row?.rowVersion ?? 0, onDate: DECIDED },
+      {
+        applicationId,
+        ...requireTargetMove(to),
+        expectedRowVersion: row?.rowVersion ?? 0,
+        effectiveOn: DECIDED,
+      },
       signal,
       NOW,
     ),
@@ -124,7 +130,6 @@ describe('the shoreland decision date', () => {
       status: 'running',
       startDate: COMPLETED,
     })
-    await move(applicationId, 'under_review')
     await signedOffReview(handle.db, world, applicationId, signal)
     await move(applicationId, 'decided')
     expect(await clockOf(applicationId, 'town.slz.decision')).toMatchObject({
@@ -136,7 +141,6 @@ describe('the shoreland decision date', () => {
   it('is met when the permit is denied', async () => {
     const applicationId = await received('SLZ')
     await complete(applicationId)
-    await move(applicationId, 'under_review')
     await move(applicationId, 'denied')
     expect(await clockOf(applicationId, 'town.slz.decision')).toMatchObject({
       status: 'met',

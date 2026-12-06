@@ -125,6 +125,7 @@ export async function scheduleBoardHearing(
         kind: 'public_hearing',
       },
       ctx.signal,
+      noonOf(input.on),
     ),
     `hearing ${input.on}`,
   )

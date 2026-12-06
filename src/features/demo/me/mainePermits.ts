@@ -81,7 +81,7 @@ export async function seedMaineBuildingPermits(ctx: MaineContext): Promise<void>
     },
     on: day(ctx, -10),
   })
-  await inReview.step('under_review', day(ctx, -8))
+  await markCompleteOn(ctx, inReview, day(ctx, -8))
 
   const refused = await openStory(ctx, {
     parcel: 'R07-017',
@@ -95,7 +95,7 @@ export async function seedMaineBuildingPermits(ctx: MaineContext): Promise<void>
     },
     on: day(ctx, -45),
   })
-  await refused.step('under_review', day(ctx, -43))
+  await markCompleteOn(ctx, refused, day(ctx, -43))
 }
 
 export async function seedMaineShoreland(ctx: MaineContext): Promise<void> {
@@ -112,7 +112,6 @@ export async function seedMaineShoreland(ctx: MaineContext): Promise<void> {
     on: day(ctx, -30),
   })
   await markCompleteOn(ctx, s, day(ctx, -28))
-  await s.step('under_review', day(ctx, -27))
   await signedOffReview(ctx, s)
   await s.step('decided', day(ctx, -20))
   await s.step('issued', day(ctx, -18))

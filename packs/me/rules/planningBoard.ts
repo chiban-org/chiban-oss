@@ -27,7 +27,7 @@ function decision(
     },
     extension: { allowed: true, by: 'applicant_consent' },
     waivable: false,
-    satisfiedByDecision: true,
+    satisfiedBy: ['decided', 'issued'],
     overridePolicy: { policy: 'fixed' },
     ...extra,
   }
@@ -117,7 +117,7 @@ const SITE_PLAN_RULES: PackRule[] = [
     },
     extension: { allowed: true, by: 'applicant_consent' },
     waivable: false,
-    satisfiedByDecision: true,
+    satisfiedBy: ['decided', 'issued'],
     overridePolicy: { policy: 'fixed' },
   },
   {

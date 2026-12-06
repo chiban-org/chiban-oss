@@ -29,7 +29,7 @@ export const PLUMBING_RULES: PackRule[] = [
     consequence: { kind: 'lapse', text: 'The permit lapses unless work has commenced.' },
     extension: { allowed: false, note: 'The statute provides no extension.' },
     waivable: false,
-    satisfiedByInspection: true,
+    satisfiedBy: ['inspection_recorded'],
     overridePolicy: { policy: 'fixed' },
   },
   {
@@ -49,7 +49,7 @@ export const PLUMBING_RULES: PackRule[] = [
     },
     extension: { allowed: false, note: 'The rule provides no extension.' },
     waivable: false,
-    satisfiedByCompletion: true,
+    satisfiedBy: ['application_completed', 'incomplete_notice_sent'],
     overridePolicy: { policy: 'fixed' },
   },
 ]
