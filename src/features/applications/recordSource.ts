@@ -40,19 +40,14 @@ const NOTICE_NOT_FILED: ParcelRecordSummary['status'] = {
   chip: 'neutral',
 }
 
-function certificateLabel(
-  row: { pinned: boolean; status: ApplicationStatus },
-  certificateIssuedOn: string | undefined,
-): string {
-  return !row.pinned &&
-    row.status.category === 'closed_approved' &&
-    certificateIssuedOn !== undefined
+function certificateLabel(status: ApplicationStatus, certificateIssuedOn: string | undefined) {
+  return status.category === 'closed_approved' && certificateIssuedOn !== undefined
     ? `Certificate of occupancy issued ${formatCivilDate(certificateIssuedOn)}`
-    : row.status.label
+    : status.label
 }
 
 function statusOf(
-  row: { pinned: boolean; status: ApplicationStatus; closureReason: string | null },
+  row: { status: ApplicationStatus; closureReason: string | null },
   certificateIssuedOn: string | undefined,
   decision: { latest: LatestDecision | undefined; publicView: boolean },
 ): ParcelRecordSummary['status'] {
@@ -69,7 +64,7 @@ function statusOf(
     return { label: NOT_ACCEPTED_LABEL, chip: 'failed' }
   }
   return {
-    label: certificateLabel(row, certificateIssuedOn),
+    label: certificateLabel(row.status, certificateIssuedOn),
     chip: applicationChipStatus(row.status),
   }
 }
@@ -126,7 +121,7 @@ export async function summarizeApplications(
       type: { key: row.applicationTypeKey, label: title },
       number: row.number,
       status: statusOf(
-        { pinned: row.lifecycleKey !== null, status, closureReason: row.closureReason },
+        { status, closureReason: row.closureReason },
         certificates.find((c) => c.applicationId === row.id)?.issuedOn,
         { latest: decision, publicView: viewer.kind === 'public' },
       ),
