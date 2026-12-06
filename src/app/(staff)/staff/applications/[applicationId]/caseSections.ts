@@ -10,6 +10,7 @@ import {
   type CouncilHearingNotices,
   loadCouncilHearingNotices,
 } from '@/features/hearings/legislativeHearingNotices'
+import { hearingGateOf } from '@/features/hearings/legislativeHearings'
 import { type CasePanelView, loadCasePanel } from '@/features/lifecycle/panel/casePanelView'
 import {
   noticePropertyLocation,
@@ -27,7 +28,11 @@ export interface CaseSections {
   today: CivilDate
   location: { text: string | null } | null
   court: PendingPetitions
-  legislative: { hearings: LegislativeHearingLine[]; notices: CouncilHearingNotices[] } | null
+  legislative: {
+    hearings: LegislativeHearingLine[]
+    notices: CouncilHearingNotices[]
+    offersHearing: boolean
+  } | null
 }
 
 export async function loadCaseSections(
@@ -58,6 +63,9 @@ export async function loadCaseSections(
         : {
             hearings: await loadLegislativeHearingLines(db, applicationId),
             notices: await loadCouncilHearingNotices(db, applicationId, today, signal),
+            offersHearing:
+              panel.state.category === 'open' &&
+              (await db.transaction((tx) => hearingGateOf(tx, applicationId, signal))).ok,
           },
   }
 }
