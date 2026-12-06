@@ -1,6 +1,8 @@
 import { loadPendingPetitions, type PendingPetitions } from '@/features/appeals/pendingPetitions'
+import type { ApplicationContext } from '@/features/applications/context'
 import { loadApplicationContext } from '@/features/applications/context'
 import { hasCapability } from '@/features/authz/capabilities'
+import { boardAcceptanceStep } from '@/features/boards/acceptanceStep'
 import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import {
   type LegislativeHearingLine,
@@ -35,14 +37,20 @@ export interface CaseSections {
   } | null
 }
 
+function recordableHere(panel: CasePanelView, app: ApplicationContext): CasePanelView {
+  if (boardAcceptanceStep(app) === 'board_vote') return panel
+  return { ...panel, moves: panel.moves.filter((m) => m.form !== 'board_acceptance') }
+}
+
 export async function loadCaseSections(
   ctx: StaffContext,
   applicationId: string,
 ): Promise<CaseSections | null> {
   const { db, actor, signal } = ctx
-  const panel = await loadCasePanel(db, { kind: 'application', id: applicationId }, actor, signal)
-  const app = panel === null ? null : await loadApplicationContext(db, applicationId, signal)
-  if (panel === null || app === null) return null
+  const loaded = await loadCasePanel(db, { kind: 'application', id: applicationId }, actor, signal)
+  const app = loaded === null ? null : await loadApplicationContext(db, applicationId, signal)
+  if (loaded === null || app === null) return null
+  const panel = recordableHere(loaded, app)
   const classification = loadPack().classifications.find(
     (c) => c.key === app.typeBody.classification,
   )

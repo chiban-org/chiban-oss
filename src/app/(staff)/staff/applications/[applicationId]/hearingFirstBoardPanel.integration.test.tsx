@@ -96,4 +96,11 @@ describe.each([
       'End this application for unpaid notice costs',
     )
   })
+
+  it('offers no acceptance vote the board panel cannot record', async () => {
+    const { world, id } = await filedCase(pack, classificationKey, building)
+    const html = await pageOf(world, id)
+    expect(sectionOf(html, 'Board')).not.toContain('name="outcome"')
+    expect(sectionOf(html, 'Case moves')).not.toContain('Record the completeness vote')
+  })
 })
