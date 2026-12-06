@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { setAcceptanceMeeting } from '@/features/boards/acceptance'
+import { recordCompletenessVote, setAcceptanceMeeting } from '@/features/boards/acceptance'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { type AppLifecycleWorld, setupAppLifecycleWorld } from '@/test/appLifecycleWorld'
@@ -10,6 +10,7 @@ import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { XX_TWO_BOARD_SITE, XX_TWO_BOARD_SITE_KEY } from '@/test/packs/xx/twoBoardDecision'
 import { postAction } from '@/test/panelForm'
+import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
 const TYPE = 'TS'
@@ -67,5 +68,25 @@ describe('a completeness vote at a meeting on a lifecycle naming two boards', ()
       transitionKey: 'accept',
       decidedBy: { kind: 'body', boardId: await boardIdOf(handle.db, 'land_board') },
     })
+  })
+
+  it('records a vote dated on the meeting when given the day it is entered', async () => {
+    const { applicationId } = await makeApplication(
+      handle.db,
+      world,
+      { state: 'submitted', receivedDate: '2027-03-02' },
+      at('2027-03-02'),
+      TYPE,
+    )
+    const meetingId = await landBoardMeeting('2027-03-24')
+    await setAcceptanceMeeting(handle.db, world.staff, { applicationId, meetingId }, signal)
+    const voted = await recordCompletenessVote(
+      handle.db,
+      world.admin,
+      { applicationId, meetingId, votedOn: '2027-03-24' as CivilDate, outcome: 'accepted' },
+      signal,
+      at('2027-03-30'),
+    )
+    expect(voted).toEqual({ ok: true, value: undefined })
   })
 })

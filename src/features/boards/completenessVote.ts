@@ -108,7 +108,7 @@ async function moveOnVote(
     votedOn: CivilDate
     boardId: string
   },
-  signal: AbortSignal,
+  run: { signal: AbortSignal; now: Date },
 ): Promise<Result<number, VoteError>> {
   const { app } = vote
   if (vote.outcome === 'not_accepted' && !incompleteVoteDenies()) return ok(app.rowVersion)
@@ -134,7 +134,8 @@ async function moveOnVote(
           effectiveOn: vote.votedOn,
           closureReason: 'not_accepted_incomplete',
         },
-    signal,
+    run.signal,
+    run.now,
   )
   return moved.ok ? ok(moved.value.rowVersion) : err(voteErrorFrom(moved.error))
 }
@@ -200,7 +201,7 @@ export async function recordCompletenessVote(
       tx,
       actor,
       { app, outcome: input.outcome, votedOn: input.votedOn, boardId: meeting.boardId },
-      signal,
+      { signal, now },
     )
     if (!moved.ok) return moved
     await tx.insert(completenessVotes).values({
