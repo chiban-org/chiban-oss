@@ -6,8 +6,6 @@ import { transactionResult } from '@/db/transactionResult'
 import { answerChanges } from '@/features/applications/amendChanges'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { fileRunnerCase } from '@/features/applications/fileRunnerCase'
-import type { CoreState } from '@/features/applications/states'
-import { applyTransition } from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -100,29 +98,12 @@ async function fileApplication(
   signal: AbortSignal,
   now: Date,
 ): Promise<Result<{ state: string }, SubmitError>> {
-  if (app.lifecycleKey !== null) {
-    return await fileRunnerCase(
-      tx,
-      actor,
-      { applicationId: app.id, ...filing, expectedRowVersion: app.rowVersion },
-      { signal, now },
-    )
-  }
-  const moved = await applyTransition(
+  return await fileRunnerCase(
     tx,
     actor,
-    {
-      applicationId: app.id,
-      to: 'submitted',
-      expectedRowVersion: app.rowVersion,
-      onDate: filing.today,
-      ...(filing.cutover ? { cutover: true } : {}),
-    },
-    signal,
-    now,
+    { applicationId: app.id, ...filing, expectedRowVersion: app.rowVersion },
+    { signal, now },
   )
-  if (!moved.ok) return err(typeof moved.error === 'object' ? moved.error : 'invalid_transition')
-  return ok({ state: moved.value.state })
 }
 
 export async function submitApplication(

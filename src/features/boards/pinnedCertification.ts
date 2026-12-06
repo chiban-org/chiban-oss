@@ -1,6 +1,6 @@
 import type { Tx } from '@/db/client'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import { setSubstep } from '@/features/applications/transition'
+import { setSubstep } from '@/features/applications/substep'
 import type { Actor } from '@/features/auth/actor'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
@@ -64,7 +64,6 @@ export async function recordPinnedCertification(
     {
       applicationId: app.id,
       purpose: 'request_certification',
-      coreTarget: 'under_review',
       expectedRowVersion: app.rowVersion,
       effectiveOn: input.requestedOn,
       payload: {

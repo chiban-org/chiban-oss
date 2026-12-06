@@ -93,7 +93,6 @@ export async function tryIssue(db: Db, trade: TradeFixture) {
       {
         applicationId: trade.applicationId,
         purpose: 'issue',
-        coreTarget: 'issued',
         expectedRowVersion: row?.rowVersion ?? 0,
         effectiveOn: '2027-03-10' as CivilDate,
       },

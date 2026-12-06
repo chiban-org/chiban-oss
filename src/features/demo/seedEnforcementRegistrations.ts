@@ -67,7 +67,6 @@ export async function seedRegistrations(ctx: EnforcementSeedContext): Promise<vo
           {
             applicationId: tent.applicationId,
             purpose: 'expire',
-            coreTarget: 'expired',
             expectedRowVersion: row.rowVersion,
             effectiveOn: ctx.today,
           },

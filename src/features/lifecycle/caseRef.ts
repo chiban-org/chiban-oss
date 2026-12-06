@@ -22,6 +22,8 @@ export interface CaseRef {
 
 export const PRE_FILING_STATE = 'draft'
 
+export const DISCARDED_DRAFT_STATE = 'withdrawn'
+
 export function caseLabel(ref: CaseRef): string {
   return `${ref.kind}:${ref.id}`
 }

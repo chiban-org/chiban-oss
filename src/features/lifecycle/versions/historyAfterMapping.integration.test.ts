@@ -39,28 +39,10 @@ beforeEach(async () => {
   permit = { kind: 'application', id: made.applicationId }
   const mover = applicationMover(handle.db, world)
   const id = made.applicationId
-  await moveOrFail(
-    mover,
-    id,
-    world.staff,
-    { purpose: 'complete', coreTarget: 'under_review' },
-    '2027-03-03',
-  )
-  await moveOrFail(
-    mover,
-    id,
-    world.staff,
-    { purpose: 'decide', coreTarget: 'decided', outcome: 'approved' },
-    '2027-03-10',
-  )
-  await moveOrFail(mover, id, world.staff, { purpose: 'issue', coreTarget: 'issued' }, '2027-03-12')
-  await moveOrFail(
-    mover,
-    id,
-    SYSTEM_ACTOR,
-    { purpose: 'suspend', coreTarget: 'suspended' },
-    '2027-03-20',
-  )
+  await moveOrFail(mover, id, world.staff, { purpose: 'complete' }, '2027-03-03')
+  await moveOrFail(mover, id, world.staff, { purpose: 'decide', outcome: 'approved' }, '2027-03-10')
+  await moveOrFail(mover, id, world.staff, { purpose: 'issue' }, '2027-03-12')
+  await moveOrFail(mover, id, SYSTEM_ACTOR, { purpose: 'suspend' }, '2027-03-20')
   setActivePackForTest(XX_HISTORY_V1_V2)
   const applied = await applyLifecycleTransition(
     handle.db,

@@ -3,11 +3,7 @@ import type { Db, Tx } from '@/db/client'
 import { acceptanceSchedules, applications, clocks, completenessVotes } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { loadApplicationContext } from '@/features/applications/context'
-import {
-  setSubstep,
-  type TransitionError,
-  transitionApplication,
-} from '@/features/applications/transition'
+import { setSubstep } from '@/features/applications/substep'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'

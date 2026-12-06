@@ -1,12 +1,8 @@
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Tx } from '@/db/client'
+import type { ClosureReason } from '@/features/applications/closureReasons'
 import { loadApplicationContext } from '@/features/applications/context'
-import type { CoreState } from '@/features/applications/states'
-import {
-  applyTransition,
-  type TransitionError,
-  type TransitionInput,
-  transitionApplication,
-} from '@/features/applications/transition'
+import { discardDraft } from '@/features/applications/discardDraft'
 import type { AnyActor } from '@/features/audit/actorRef'
 import { type CaseRef, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { deciderFor } from '@/features/lifecycle/panel/moveDecider'
@@ -23,6 +19,7 @@ import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lif
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
+import type { TransitionError } from './applicationErrors'
 import { type ApplicationMoveInput, applicationPayload } from './applicationPayloads'
 import { preflightRefusal } from './applicationPreflight'
 
@@ -36,9 +33,7 @@ export interface ApplicationMoveRequest {
   decidedBy?: DeciderRef
   holdId?: string
   cutover?: true
-  engine?: true
-  closureReason?: TransitionInput['closureReason']
-  coreTarget: CoreState
+  closureReason?: ClosureReason
 }
 
 export interface ApplicationMoveOutcome {
@@ -53,9 +48,6 @@ export type ApplicationMoveError =
   | 'no_transition'
   | 'ambiguous_transition'
   | MoveError
-
-const BOARD_VOTE_PURPOSES: readonly MovePurpose[] = ['accept', 'open_hearing']
-const ENGINE_CORE_PURPOSES: readonly MovePurpose[] = ['suspend', 'resume']
 
 function moveActorOf(actor: AnyActor): string {
   if (actor.kind === 'system') return 'operation_of_law'
@@ -77,42 +69,6 @@ async function decidedByOf(
 function heldOr(error: ApplicationMoveError, purpose: MovePurpose): ApplicationMoveError {
   if (error !== 'blocked_by_hold') return error
   return purpose === 'issue' ? 'parcel_held' : 'held_suspension'
-}
-
-async function moveCore(
-  tx: Tx,
-  actor: AnyActor,
-  request: ApplicationMoveRequest,
-  signal: AbortSignal,
-  now: Date,
-): Promise<Result<ApplicationMoveOutcome, ApplicationMoveError>> {
-  const engineOwned =
-    request.engine === true ||
-    (actor.kind === 'system' && ENGINE_CORE_PURPOSES.includes(request.purpose))
-  const run = engineOwned ? applyTransition : transitionApplication
-  const moved = await run(
-    tx,
-    actor,
-    {
-      applicationId: request.applicationId,
-      to: request.coreTarget,
-      expectedRowVersion: request.expectedRowVersion,
-      ...(request.effectiveOn === undefined ? {} : { onDate: request.effectiveOn }),
-      ...(request.closureReason === undefined ? {} : { closureReason: request.closureReason }),
-      ...(request.cutover === undefined ? {} : { cutover: true }),
-      ...(request.holdId === undefined ? {} : { holdId: request.holdId }),
-      ...(BOARD_VOTE_PURPOSES.includes(request.purpose) ? { boardVote: true } : {}),
-      ...(request.purpose === 'complete' ? { staffAcceptance: true } : {}),
-      ...(actor.kind === 'system' && request.purpose !== 'expire'
-        ? { byOperationOfLaw: true as const }
-        : {}),
-    },
-    signal,
-    now,
-  )
-  if (!moved.ok) return err(moved.error)
-  const { feesDeferred, ...rest } = moved.value
-  return ok({ ...rest, ...(feesDeferred === true ? { feesDeferred } : {}) })
 }
 
 async function resolveMove(
@@ -213,9 +169,14 @@ export async function moveApplication(
   }
   const row = await loadCaseRow(tx, { kind: 'application', id: request.applicationId })
   if (row === null) return err('not_found')
-  const draftDiscarded = row.state === PRE_FILING_STATE && request.purpose === 'withdraw'
-  if (row.lifecycleKey === null || row.lifecycleVersion === null || draftDiscarded) {
-    return await moveCore(tx, actor, request, signal, now)
+  if (row.lifecycleKey === null || row.lifecycleVersion === null) {
+    throw new AppError(
+      ErrorIds.DB_INVARIANT,
+      `Application ${request.applicationId} has no lifecycle`,
+    )
+  }
+  if (row.state === PRE_FILING_STATE && request.purpose === 'withdraw') {
+    return await discardDraft(tx, actor, request, signal, now)
   }
   if (row.rowVersion !== request.expectedRowVersion) return err('stale_version')
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)

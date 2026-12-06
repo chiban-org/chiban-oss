@@ -3,10 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadRecordsData } from '@/app/(staff)/staff/applications/[applicationId]/recordsData'
 import { workPanels } from '@/app/(staff)/staff/applications/[applicationId]/workPanels'
-import { loadApplicationContext } from '@/features/applications/context'
 import { acceptWithoutDocument } from '@/features/applications/documentItems'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
-import { actorMayMove } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import { markComplete } from '@/features/building/completeness'
 import { adoptStarter } from '@/features/config/adoptStarter'
@@ -17,6 +15,7 @@ import { setActivePackForTest } from '@/features/packs/registry'
 import { assignReviewer } from '@/features/reviews/assignments'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { staffMayRecord } from '@/test/purposeAccess'
 import { staffWith } from '@/test/staffUsers'
 import type { CivilDate } from '@/types/civilDate'
 import { ME_PACK } from './index'
@@ -45,9 +44,7 @@ async function submitted(typeKey: string): Promise<string> {
 }
 
 async function mayStartReview(actor: Actor, applicationId: string): Promise<boolean> {
-  const app = await loadApplicationContext(handle.db, applicationId, signal)
-  if (app === null) throw new Error('missing application')
-  return await actorMayMove(handle.db, actor, app, 'under_review', signal)
+  return await staffMayRecord(handle.db, actor, applicationId, 'complete', signal)
 }
 
 function assign(actor: Actor, applicationId: string) {

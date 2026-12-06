@@ -78,9 +78,7 @@ describe('a permit issued at the counter', () => {
   it('assesses the approval fee and sends the fees notice as a core direct issue does', async () => {
     const core = await submitted(true)
     const mover = applicationMover(handle.db, world)
-    expect(
-      await mover.move(core, world.staff, { purpose: 'issue', coreTarget: 'issued' }),
-    ).toMatchObject({
+    expect(await mover.move(core, world.staff, { purpose: 'issue' })).toMatchObject({
       ok: true,
     })
     const pinned = await submitted(false)

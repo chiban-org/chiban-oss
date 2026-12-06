@@ -158,7 +158,6 @@ export async function sendIncompleteNotice(
         {
           applicationId: app.id,
           purpose: 'notify_incomplete',
-          coreTarget: 'submitted',
           expectedRowVersion: current?.rowVersion ?? app.rowVersion,
           effectiveOn: sentOn,
           payload: { document_id: documentId },

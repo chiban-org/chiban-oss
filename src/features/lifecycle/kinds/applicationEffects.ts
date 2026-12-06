@@ -1,6 +1,5 @@
 import type { Tx } from '@/db/client'
 import type { ApplicationContext } from '@/features/applications/context'
-import type { CoreState } from '@/features/applications/states'
 import type { AnyActor } from '@/features/audit/actorRef'
 import { assessFees } from '@/features/fees/assess'
 import type { PermitStateReason } from '@/features/inspections/permitStateEffect'
@@ -11,33 +10,17 @@ import { err, ok, type Result } from '@/types/result'
 import { applicationMoveInput } from './applicationPayloads'
 import type { RecordedMove } from './registry'
 
-export const INSPECTION_CANCEL_REASON: Partial<Record<CoreState, PermitStateReason>> = {
-  suspended: 'permit_suspended',
-  expired: 'permit_expired',
-  closed: 'permit_closed',
-  withdrawn: 'permit_closed',
-}
-
 const TERMINAL: readonly string[] = TERMINAL_CATEGORIES
 
-export async function assessForTransition(
+export async function assessAtDecision(
   tx: Tx,
   actor: AnyActor,
   app: ApplicationContext,
-  to: CoreState,
   signal: AbortSignal,
 ): Promise<Result<void, 'fees_incomplete'>> {
-  const payAtIntake = app.typeBody.payTiming === 'at_intake'
-  const stage =
-    to === 'submitted' && payAtIntake
-      ? 'at_intake'
-      : to === 'decided' || (to === 'issued' && app.state === 'submitted' && !payAtIntake)
-        ? 'at_approval'
-        : null
-  if (stage === null) return ok(undefined)
-  const assessed = await assessFees(tx, app.id, stage, actor, signal)
+  const assessed = await assessFees(tx, app.id, 'at_approval', actor, signal)
   if (!assessed.ok) return err('fees_incomplete')
-  if (stage === 'at_approval') await notifyFeesDue(tx, app.id, signal)
+  await notifyFeesDue(tx, app.id, signal)
   return ok(undefined)
 }
 

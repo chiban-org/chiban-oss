@@ -108,7 +108,6 @@ async function issueInTransaction(
     {
       applicationId: input.applicationId,
       purpose: 'close',
-      coreTarget: 'closed',
       closureReason: 'certificate_of_occupancy',
       expectedRowVersion: input.expectedRowVersion,
       effectiveOn: input.issuedOn,

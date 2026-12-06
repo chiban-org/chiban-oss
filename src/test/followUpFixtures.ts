@@ -2,7 +2,7 @@ import { and, asc, eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { applications, clocks, hearings } from '@/db/schema'
-import type { TransitionInput } from '@/features/applications/transition'
+import type { ClosureReason } from '@/features/applications/closureReasons'
 import type { Actor } from '@/features/auth/actor'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { followUpRuleKeys } from '@/features/clocks/followUpKeys'
@@ -10,7 +10,7 @@ import { startClocksFor } from '@/features/clocks/startClocks'
 import { parseConditions } from '@/features/decisions/formParsing'
 import { recordDecision } from '@/features/decisions/recordDecision'
 import { moveApplication as moveByPurpose } from '@/features/lifecycle/kinds/applicationMoves'
-import { requireTargetMove } from '@/features/lifecycle/kinds/targetPurpose'
+import { type MoveTarget, requireTargetMove } from '@/features/lifecycle/kinds/targetPurpose'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { DecisionOutcome, StatePack } from '@/features/packs/schema'
@@ -114,7 +114,7 @@ export async function finalAction(
   const { db } = followUpContext()
   if (await recordHeldDecision(applicationId, outcome, on)) return
   await db.transaction((tx) =>
-    startClocksFor(tx, applicationId, 'final_action_taken', on, signal, undefined, undefined, {
+    startClocksFor(tx, applicationId, 'final_action_taken', on, signal, {
       outcome,
     }),
   )
@@ -149,7 +149,14 @@ export async function issuedApp(
   return await appIn(typeKey, 'issued', outcome, finalOn)
 }
 
-export type MoveInput = Omit<TransitionInput, 'expectedRowVersion'>
+export interface MoveInput {
+  applicationId: string
+  to: MoveTarget
+  onDate?: CivilDate
+  closureReason?: ClosureReason
+  cutover?: boolean
+  holdId?: string
+}
 
 export async function moveApplication(db: Db, actor: Actor, input: MoveInput): Promise<void> {
   const { applicationId } = input
@@ -165,9 +172,7 @@ export async function moveApplication(db: Db, actor: Actor, input: MoveInput): P
       actor,
       {
         ...rest,
-        ...(resuming
-          ? { purpose: 'resume' as const, coreTarget: to }
-          : requireTargetMove(to, input.closureReason)),
+        ...(resuming ? { purpose: 'resume' as const } : requireTargetMove(to, input.closureReason)),
         effectiveOn: onDate ?? LATER_THAN_EVERY_FIXTURE_DECISION,
         ...(cutover === true ? { cutover } : {}),
         expectedRowVersion: row?.rowVersion ?? 0,
@@ -183,7 +188,7 @@ export async function moveApplication(db: Db, actor: Actor, input: MoveInput): P
 
 export async function moveTo(
   applicationId: string,
-  to: Parameters<typeof requireTargetMove>[0],
+  to: MoveTarget,
   extra: Partial<MoveInput> = {},
 ): Promise<void> {
   const { db, world } = followUpContext()

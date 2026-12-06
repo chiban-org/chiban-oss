@@ -11,8 +11,8 @@ import type { CivilDate } from '@/types/civilDate'
 import { err, ok } from '@/types/result'
 import { applicationBeforeMove, staffMayList } from './applicationChecks'
 import {
+  assessAtDecision,
   assessDirectIssue,
-  assessForTransition,
   closureReasonFor,
   issuedOnFor,
   notifiesIssue,
@@ -49,7 +49,7 @@ function substepOnEntry(
 }
 
 async function deferFees(tx: Tx, move: RecordedMove, app: ApplicationContext, signal: AbortSignal) {
-  const assessed = await assessForTransition(tx, move.recordedBy, app, 'decided', signal)
+  const assessed = await assessAtDecision(tx, move.recordedBy, app, signal)
   if (assessed.ok) return ok(undefined)
   if (!move.byLaw) return err('fees_incomplete' as const)
   await writeAudit(

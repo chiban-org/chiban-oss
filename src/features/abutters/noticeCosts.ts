@@ -86,7 +86,6 @@ export async function terminateForUnpaidNoticeCosts(
       {
         applicationId: input.applicationId,
         purpose: 'refuse',
-        coreTarget: 'denied',
         expectedRowVersion: app.rowVersion,
         closureReason: 'notice_costs_unpaid',
       },

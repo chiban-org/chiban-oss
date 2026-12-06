@@ -160,7 +160,6 @@ export async function permitPin(db: Db, world: SuiteWorld): Promise<string> {
       {
         applicationId,
         purpose: 'complete',
-        coreTarget: 'under_review',
         expectedRowVersion: reviewVersion,
       },
       signal,

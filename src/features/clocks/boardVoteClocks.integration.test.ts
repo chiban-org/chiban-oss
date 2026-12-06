@@ -35,7 +35,7 @@ describe('board vote clocks', () => {
   it('a zba approval voted 2027-04-15 starts filing due 2027-04-22 and rehearing due 2027-05-17', async () => {
     const id = await zbaApplication()
     await handle.db.transaction((tx) =>
-      startClocksFor(tx, id, 'board_vote', d('2027-04-15'), signal, undefined, undefined, {
+      startClocksFor(tx, id, 'board_vote', d('2027-04-15'), signal, {
         outcome: 'approved',
       }),
     )
@@ -51,7 +51,7 @@ describe('board vote clocks', () => {
   it('a zba denial starts the rehearing window and a rehearing outcome does not', async () => {
     const id = await zbaApplication()
     await handle.db.transaction((tx) =>
-      startClocksFor(tx, id, 'board_vote', d('2027-04-15'), signal, undefined, undefined, {
+      startClocksFor(tx, id, 'board_vote', d('2027-04-15'), signal, {
         outcome: 'rehearing_denied',
       }),
     )
@@ -61,13 +61,13 @@ describe('board vote clocks', () => {
   it('an amendment window starts only for a late filing', async () => {
     const id = await zbaApplication()
     await handle.db.transaction((tx) =>
-      startClocksFor(tx, id, 'decision_filed', d('2027-07-12'), signal, undefined, undefined, {
+      startClocksFor(tx, id, 'decision_filed', d('2027-07-12'), signal, {
         decisionFiledLate: false,
       }),
     )
     expect((await dueByRule(id))['nh.appeal.amendment_window']).toBeUndefined()
     await handle.db.transaction((tx) =>
-      startClocksFor(tx, id, 'decision_filed', d('2027-07-12'), signal, undefined, undefined, {
+      startClocksFor(tx, id, 'decision_filed', d('2027-07-12'), signal, {
         decisionFiledLate: true,
       }),
     )

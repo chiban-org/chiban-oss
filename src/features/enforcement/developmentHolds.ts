@@ -184,11 +184,9 @@ async function reinstatePermits(
       {
         applicationId,
         purpose: 'resume',
-        coreTarget: 'issued',
         expectedRowVersion: app.rowVersion,
         effectiveOn: releasedOn,
         holdId,
-        engine: true,
       },
       signal,
     )

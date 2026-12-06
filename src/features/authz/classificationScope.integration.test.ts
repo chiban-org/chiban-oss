@@ -1,8 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { inspections } from '@/db/schema'
-import { loadApplicationContext } from '@/features/applications/context'
-import { actorMayMove } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import { quickIssue } from '@/features/counter/quickIssue'
 import { listInspectors } from '@/features/inspections/availability'
@@ -26,6 +24,7 @@ import {
   PLUMBING_TYPE,
   publishPlumbingType,
 } from '@/test/plumbingFixtures'
+import { staffMayRecord } from '@/test/purposeAccess'
 import { staffWith } from '@/test/staffUsers'
 
 const signal = new AbortController().signal
@@ -52,9 +51,7 @@ afterAll(async () => {
 })
 
 async function mayMove(actor: Actor, applicationId: string) {
-  const app = await loadApplicationContext(handle.db, applicationId, signal)
-  if (app === null) throw new Error('missing application')
-  return await actorMayMove(handle.db, actor, app, 'issued', signal)
+  return await staffMayRecord(handle.db, actor, applicationId, 'issue', signal)
 }
 
 describe('issuing an owned classification', () => {

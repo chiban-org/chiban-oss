@@ -2,11 +2,11 @@ import { eq } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
 import { applications, permitReviewHearings, permitReviews } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
-import type { TransitionError } from '@/features/applications/transition'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { isIssuedApplication, lockApplicationState } from '@/features/lifecycle/applicationStanding'
+import type { TransitionError } from '@/features/lifecycle/kinds/applicationErrors'
 import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -48,7 +48,6 @@ async function closeAsRevoked(
     {
       applicationId: review.applicationId,
       purpose: 'revoke',
-      coreTarget: 'closed',
       expectedRowVersion: app?.rowVersion ?? 0,
       effectiveOn: actedOn,
       closureReason: 'revoked_on_review',

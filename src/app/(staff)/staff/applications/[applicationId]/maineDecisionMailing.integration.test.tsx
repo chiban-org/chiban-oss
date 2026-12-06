@@ -97,7 +97,6 @@ async function move(applicationId: string, purpose: 'refuse' | 'issue'): Promise
       {
         applicationId,
         purpose,
-        coreTarget: purpose === 'refuse' ? 'denied' : 'issued',
         expectedRowVersion: row?.rowVersion ?? 0,
         effectiveOn: ACTED,
       },

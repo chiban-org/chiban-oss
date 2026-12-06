@@ -69,8 +69,6 @@ export type DecisionError =
   | { missingFields: string[] }
   | { gateBlocked: GateResult[] }
 
-const DENIAL_OUTCOMES: DecisionOutcome[] = ['denied', 'rehearing_denied']
-
 async function applyConditions(
   tx: Tx,
   actor: Actor,
@@ -86,27 +84,6 @@ async function applyConditions(
       changedBy: actor.userId,
     })
   }
-}
-
-async function startBoardVoteClocks(
-  tx: Tx,
-  lifecycleKey: string | null,
-  input: RecordDecisionInput,
-  signal: AbortSignal,
-): Promise<void> {
-  if (lifecycleKey !== null) return
-  await startClocksFor(
-    tx,
-    input.applicationId,
-    'board_vote',
-    input.votedOn,
-    signal,
-    undefined,
-    undefined,
-    {
-      outcome: input.outcome,
-    },
-  )
 }
 
 function meetingDecider(boardId: string | null): { decidedBy?: DeciderRef } {
@@ -163,7 +140,6 @@ export async function recordDecision(
       {
         applicationId: app.id,
         purpose: 'decide',
-        coreTarget: DENIAL_OUTCOMES.includes(input.outcome) ? 'denied' : 'decided',
         outcome: input.outcome,
         payload: decisionMovePayload(input, { hearingId, meetingId }),
         ...meetingDecider(boardId),
@@ -192,7 +168,6 @@ export async function recordDecision(
         createdBy: actor.userId,
       })
     }
-    await startBoardVoteClocks(tx, app.lifecycleKey, input, signal)
     if (isFinalOutcome(input.outcome)) {
       await emitFinalActionTaken(
         tx,

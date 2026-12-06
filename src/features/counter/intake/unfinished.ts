@@ -100,7 +100,6 @@ export async function discardCounterIntake(
       {
         applicationId: input.applicationId,
         purpose: 'withdraw',
-        coreTarget: 'withdrawn',
         expectedRowVersion: row.rowVersion,
       },
       signal,

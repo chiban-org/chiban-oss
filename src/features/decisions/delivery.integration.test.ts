@@ -163,7 +163,7 @@ describe('a second board vote during the original delivery period', () => {
     const made = await decideUnderXx(handle.db, world)
     for (const on of ['2027-04-19', '2027-04-19', HEARING_DATE]) {
       await handle.db.transaction((tx) =>
-        startClocksFor(tx, made.applicationId, 'board_vote', d(on), signal, undefined, undefined, {
+        startClocksFor(tx, made.applicationId, 'board_vote', d(on), signal, {
           outcome: 'approved',
         }),
       )

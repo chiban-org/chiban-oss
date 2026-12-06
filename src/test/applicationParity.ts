@@ -90,18 +90,17 @@ export const STORIES: Readonly<Record<string, readonly Step[]>> = {
   ],
 }
 
-const REQUESTS: Readonly<Record<MoveName, Pick<ApplicationMoveRequest, 'purpose' | 'coreTarget'>>> =
-  {
-    complete: { purpose: 'complete', coreTarget: 'under_review' },
-    decide: { purpose: 'decide', coreTarget: 'decided' },
-    issue: { purpose: 'issue', coreTarget: 'issued' },
-    suspend: { purpose: 'suspend', coreTarget: 'suspended' },
-    resume: { purpose: 'resume', coreTarget: 'issued' },
-    close: { purpose: 'close', coreTarget: 'closed' },
-    revoke: { purpose: 'revoke', coreTarget: 'closed' },
-    withdraw: { purpose: 'withdraw', coreTarget: 'withdrawn' },
-    expire: { purpose: 'expire', coreTarget: 'expired' },
-  }
+const REQUESTS: Readonly<Record<MoveName, Pick<ApplicationMoveRequest, 'purpose'>>> = {
+  complete: { purpose: 'complete' },
+  decide: { purpose: 'decide' },
+  issue: { purpose: 'issue' },
+  suspend: { purpose: 'suspend' },
+  resume: { purpose: 'resume' },
+  close: { purpose: 'close' },
+  revoke: { purpose: 'revoke' },
+  withdraw: { purpose: 'withdraw' },
+  expire: { purpose: 'expire' },
+}
 
 const EXTRA: Partial<Record<MoveName, Partial<ApplicationMoveRequest>>> = {
   decide: { outcome: 'approved' },

@@ -1,4 +1,5 @@
 import { eq, sql } from 'drizzle-orm'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx, Tx } from '@/db/client'
 import { applicationNumberCounters, applicationParcels, applications, projects } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
@@ -80,6 +81,12 @@ export async function createApplication(
             typeBody.classification,
             (await getLocalOptions(tx, signal)).facts,
           )
+    if (lifecycle === null) {
+      throw new AppError(
+        ErrorIds.DB_INVARIANT,
+        `Application type ${input.applicationTypeKey} names no lifecycle`,
+      )
+    }
     const prefix = typeBody.prefix
     const number = await nextNumber(tx, prefix, year)
     const [created] = await tx
@@ -89,8 +96,8 @@ export async function createApplication(
         number,
         applicationTypeKey: input.applicationTypeKey,
         configPins: pins.value,
-        lifecycleKey: lifecycle?.key ?? null,
-        lifecycleVersion: lifecycle?.version ?? null,
+        lifecycleKey: lifecycle.key,
+        lifecycleVersion: lifecycle.version,
         stateCategory: 'intake',
         createdBy: actor.userId,
       })

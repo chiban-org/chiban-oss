@@ -2,7 +2,6 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clocks, roleCapabilities } from '@/db/schema'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
-import { transitionApplication } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import { recordCompletenessVote } from '@/features/boards/acceptance'
 import { markComplete } from '@/features/building/completeness'
@@ -167,21 +166,6 @@ describe('staff acceptance of a map amendment on the runner', () => {
   it('lists the lifecycle targets of its moves on the staff page', async () => {
     const view = await getStaffApplicationView(handle.db, staff, applicationId, AFTER, signal)
     expect(view?.nextTransitions).toEqual(['commission_review', 'withdrawn'])
-  })
-
-  it('refuses a plain core move and leaves it filed', async () => {
-    const row = await applicationRow(handle.db, applicationId)
-    const moved = await handle.db.transaction((tx) =>
-      transitionApplication(
-        tx,
-        staff,
-        { applicationId, to: 'under_review', expectedRowVersion: row.rowVersion },
-        signal,
-        AFTER,
-      ),
-    )
-    expect(moved.ok ? null : moved.error).toBe('invalid_transition')
-    expect(await stateOf(handle.db, applicationId)).toMatchObject({ state: 'filed' })
   })
 
   it('offers hearing scheduling only once staff accept it, with the hearing kinds', async () => {

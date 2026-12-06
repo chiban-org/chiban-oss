@@ -198,7 +198,6 @@ async function movePermit(
     {
       applicationId: input.applicationId,
       purpose: action === 'suspended' ? 'suspend' : revokePurpose,
-      coreTarget: action === 'suspended' ? 'suspended' : 'closed',
       expectedRowVersion: rowVersion,
       effectiveOn: input.actedOn,
       holdId: input.holdId,

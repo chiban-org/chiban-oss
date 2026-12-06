@@ -5,12 +5,12 @@ import { transactionResult } from '@/db/transactionResult'
 import { addAdministrativeDecisionTx } from '@/features/appeals/adminAppeals'
 import { loadApplicationContext } from '@/features/applications/context'
 import { emitFinalActionTaken } from '@/features/applications/finalAction'
-import type { TransitionError } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { appealRightsForDecision } from '@/features/decisions/appealRights'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
+import type { TransitionError } from '@/features/lifecycle/kinds/applicationErrors'
 import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
 import {
   type ApplicationMoveOutcome,
@@ -155,7 +155,6 @@ async function moveForDecision(
   const data = await loadPermitData(tx, input.applicationId, signal)
   const request = {
     applicationId: input.applicationId,
-    coreTarget: input.outcome,
     expectedRowVersion: input.expectedRowVersion,
     effectiveOn: input.effectiveOn ?? input.decidedOn,
     ...(input.decidedBy === undefined ? {} : { decidedBy: input.decidedBy }),

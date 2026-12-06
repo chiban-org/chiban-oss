@@ -31,7 +31,7 @@ export function applicationMover(db: Db, world: AppLifecycleWorld, day = '2027-0
   async function move(
     id: string,
     actor: AnyActor,
-    patch: Partial<ApplicationMoveRequest> & Pick<ApplicationMoveRequest, 'purpose' | 'coreTarget'>,
+    patch: Partial<ApplicationMoveRequest> & Pick<ApplicationMoveRequest, 'purpose'>,
     on: string = day,
   ) {
     const [row] = await db
@@ -72,7 +72,7 @@ export function applicationMover(db: Db, world: AppLifecycleWorld, day = '2027-0
       actedOn: day as CivilDate,
       actedBy: actor.userId,
     })
-    return await move(applicationId, actor, { purpose: 'suspend', coreTarget: 'suspended', holdId })
+    return await move(applicationId, actor, { purpose: 'suspend', holdId })
   }
 
   return { made, move, addCondition, suspendUnderHold }

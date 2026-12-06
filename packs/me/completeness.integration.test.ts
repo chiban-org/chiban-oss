@@ -4,14 +4,13 @@ import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { applications } from '@/db/schema'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
-import type { CoreState } from '@/features/applications/states'
 import { planWork } from '@/features/applications/workPlan'
 import type { Actor } from '@/features/auth/actor'
 import { markComplete, markedCompleteMessage } from '@/features/building/completeness'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { adoptStarter } from '@/features/config/adoptStarter'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
-import { requireTargetMove } from '@/features/lifecycle/kinds/targetPurpose'
+import { type MoveTarget, requireTargetMove } from '@/features/lifecycle/kinds/targetPurpose'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -70,7 +69,7 @@ async function complete(applicationId: string, actor: Actor = world.staff) {
   expect(done.ok).toBe(true)
 }
 
-async function move(applicationId: string, to: CoreState) {
+async function move(applicationId: string, to: MoveTarget) {
   const [row] = await handle.db
     .select({ rowVersion: applications.rowVersion })
     .from(applications)

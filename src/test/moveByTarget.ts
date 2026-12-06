@@ -51,8 +51,6 @@ export async function suspendByMove(
       {
         applicationId,
         purpose: 'suspend',
-        coreTarget: 'suspended',
-        engine: true,
         expectedRowVersion: row?.rowVersion ?? 0,
         effectiveOn,
       },

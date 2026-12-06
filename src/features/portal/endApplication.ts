@@ -6,8 +6,9 @@ import {
   stageOf,
 } from '@/features/applications/applicationStage'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import { type TransitionError, transitionApplication } from '@/features/applications/transition'
+import { discardDraft } from '@/features/applications/discardDraft'
 import type { Actor } from '@/features/auth/actor'
+import type { TransitionError } from '@/features/lifecycle/kinds/applicationErrors'
 import { caseTypeSettings } from '@/features/lifecycle/runner/caseSwitches'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import {
@@ -64,15 +65,12 @@ export async function endApplication(
   }
   const moved = await db.transaction(async (tx) => {
     await lockClosuresShared(tx)
-    return await transitionApplication(
+    return await discardDraft(
       tx,
       actor,
-      {
-        applicationId: input.applicationId,
-        to: 'withdrawn',
-        expectedRowVersion: input.expectedRowVersion,
-      },
+      { applicationId: input.applicationId, expectedRowVersion: input.expectedRowVersion },
       signal,
+      input.now,
     )
   })
   return moved.ok ? ok(undefined) : err(moved.error)

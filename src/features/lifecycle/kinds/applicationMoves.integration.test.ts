@@ -44,7 +44,6 @@ function request(id: string, patch: Partial<ApplicationMoveRequest>, rowVersion:
     applicationId: id,
     purpose: 'issue',
     expectedRowVersion: rowVersion,
-    coreTarget: 'issued',
     ...patch,
   } satisfies ApplicationMoveRequest
 }
@@ -109,22 +108,17 @@ describe('moveApplication', () => {
   })
 
   it('refuses an engine-only purpose from a person', async () => {
-    const moved = await moveIn(pinned, world.staff, { purpose: 'expire', coreTarget: 'expired' })
+    const moved = await moveIn(pinned, world.staff, { purpose: 'expire' })
     expect(moved.ok ? null : moved.error).toBe('forbidden')
   })
 
   it('lets the system record an engine-only purpose', async () => {
-    const moved = await moveIn(
-      pinned,
-      SYSTEM_ACTOR,
-      { purpose: 'expire', coreTarget: 'expired' },
-      '2027-09-13',
-    )
+    const moved = await moveIn(pinned, SYSTEM_ACTOR, { purpose: 'expire' }, '2027-09-13')
     expect(stateOf(moved)).toBe('expired')
   })
 
   it('reports a purpose the lifecycle lacks', async () => {
-    const moved = await moveIn(pinned, world.staff, { purpose: 'resume', coreTarget: 'issued' })
+    const moved = await moveIn(pinned, world.staff, { purpose: 'resume' })
     expect(moved.ok ? null : moved.error).toBe('no_transition')
   })
 

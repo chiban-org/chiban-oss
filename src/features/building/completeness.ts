@@ -3,19 +3,14 @@ import type { DbOrTx, Tx } from '@/db/client'
 import { applications } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { completenessCopy } from '@/features/applications/completenessStep'
-import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import { setSubstep, transitionApplication } from '@/features/applications/transition'
+import { loadApplicationContext } from '@/features/applications/context'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
-import { declaresSubstep } from '@/features/boards/boardOf'
-import { acceptsOnStaffCompleteness, mayMarkComplete } from '@/features/building/markCompleteAccess'
-import { keysSatisfiedByCompletion } from '@/features/clocks/ruleEngine'
-import { markClockMet, startClocksFor } from '@/features/clocks/startClocks'
+import { mayMarkComplete } from '@/features/building/markCompleteAccess'
 import type { GateResult } from '@/features/gates/evaluateGates'
-import { isFiledIntake } from '@/features/lifecycle/applicationStanding'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { type AcceptanceError, acceptApplication } from '@/features/lifecycle/kinds/acceptance'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
-import { loadPack } from '@/features/packs/loadPack'
 import { isBuildingPermit } from '@/features/packs/roles'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
@@ -32,43 +27,6 @@ export type MarkCompleteError =
   | 'future_date'
   | 'already_complete'
   | AcceptanceRefusal
-
-async function acceptOnCompleteness(
-  tx: Tx,
-  actor: Actor,
-  app: ApplicationContext,
-  completedDate: CivilDate,
-  signal: AbortSignal,
-): Promise<Result<void, AcceptanceRefusal>> {
-  if (!isFiledIntake(app) || !acceptsOnStaffCompleteness(app.typeBody.classification)) {
-    return ok(undefined)
-  }
-  const moved = await transitionApplication(
-    tx,
-    actor,
-    {
-      applicationId: app.id,
-      to: 'under_review',
-      expectedRowVersion: app.rowVersion,
-      onDate: completedDate,
-      staffAcceptance: true,
-    },
-    signal,
-  )
-  if (!moved.ok) {
-    const error = moved.error
-    if (typeof error !== 'string') return err(error)
-    return err(error === 'forbidden' ? error : 'invalid_state')
-  }
-  if (!declaresSubstep(app, 'under_review', 'hearing')) return ok(undefined)
-  const stepped = await setSubstep(
-    tx,
-    actor,
-    { applicationId: app.id, substep: 'hearing', expectedRowVersion: moved.value.rowVersion },
-    signal,
-  )
-  return stepped.ok ? ok(undefined) : err('invalid_state')
-}
 
 function refusalOf(error: AcceptanceError): AcceptanceRefusal | 'not_found' | 'future_date' {
   if (typeof error === 'object') return error
@@ -115,39 +73,19 @@ export async function markComplete(
       .for('update')
     const app = await loadApplicationContext(tx, input.applicationId, signal)
     if (app === null) return err('not_found')
-    if (app.state === 'draft' || app.receivedDate === null) return err('not_submitted')
+    if (app.stateKey === PRE_FILING_STATE || app.receivedDate === null) return err('not_submitted')
     if (app.completedDate !== null) return err('already_complete')
     if (input.completedDate < app.receivedDate) return err('before_receipt')
     const today = await townToday(tx, now, signal)
     if (input.completedDate > today) return err('future_date')
-    if (app.lifecycleKey !== null) {
-      const accepted = await acceptApplication(
-        tx,
-        actor,
-        { applicationId: input.applicationId, completedOn: input.completedDate },
-        signal,
-        now,
-      )
-      if (!accepted.ok) return err(refusalOf(accepted.error))
-      await auditMarkedComplete(tx, actor, app.completedDate, input, signal)
-      return ok(undefined)
-    }
-    await tx
-      .update(applications)
-      .set({ completedDate: input.completedDate, updatedAt: new Date() })
-      .where(eq(applications.id, input.applicationId))
-    const accepted = await acceptOnCompleteness(tx, actor, app, input.completedDate, signal)
-    if (!accepted.ok) return accepted
-    await startClocksFor(
+    const accepted = await acceptApplication(
       tx,
-      input.applicationId,
-      'application_completed',
-      input.completedDate,
+      actor,
+      { applicationId: input.applicationId, completedOn: input.completedDate },
       signal,
+      now,
     )
-    for (const key of keysSatisfiedByCompletion(loadPack().rules)) {
-      await markClockMet(tx, input.applicationId, key, input.completedDate, signal)
-    }
+    if (!accepted.ok) return err(refusalOf(accepted.error))
     await auditMarkedComplete(tx, actor, app.completedDate, input, signal)
     return ok(undefined)
   })

@@ -47,9 +47,9 @@ export async function filedCase(
 }
 
 const REQUESTS = {
-  complete: { purpose: 'complete', coreTarget: 'under_review' },
-  decide: { purpose: 'decide', coreTarget: 'decided', outcome: 'approved' },
-  issue: { purpose: 'issue', coreTarget: 'issued' },
+  complete: { purpose: 'complete' },
+  decide: { purpose: 'decide', outcome: 'approved' },
+  issue: { purpose: 'issue' },
 } as const
 
 const DAYS = { complete: '2027-03-03', decide: '2027-03-10', issue: '2027-03-12' }

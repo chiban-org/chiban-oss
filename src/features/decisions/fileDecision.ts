@@ -126,16 +126,10 @@ export async function fileDecision(
     const filingKey = packRoles().rules.decisionFiling
     await markClockMet(tx, decision.applicationId, filingKey, input.filedOn, signal)
     await deliverDecisionLetter(tx, { ...decision, filedOn: input.filedOn }, signal)
-    await startClocksFor(
-      tx,
-      decision.applicationId,
-      'decision_filed',
-      input.filedOn,
-      signal,
-      undefined,
-      undefined,
-      { outcome: decision.outcome, decisionFiledLate: late },
-    )
+    await startClocksFor(tx, decision.applicationId, 'decision_filed', input.filedOn, signal, {
+      outcome: decision.outcome,
+      decisionFiledLate: late,
+    })
     await writeAudit(
       tx,
       {

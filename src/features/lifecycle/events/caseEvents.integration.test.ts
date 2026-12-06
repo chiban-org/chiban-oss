@@ -94,7 +94,6 @@ async function issueOn(target: CaseRef, day: string) {
       {
         applicationId: target.id,
         purpose: 'issue',
-        coreTarget: 'issued',
         expectedRowVersion: row?.rowVersion ?? 0,
         effectiveOn: day as CivilDate,
       },

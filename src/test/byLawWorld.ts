@@ -73,7 +73,7 @@ export async function decidedPermit(
   const moved = await applicationMover(db, world, decidedOn).move(
     target.id,
     world.staff,
-    { purpose: 'decide', coreTarget: 'decided', outcome: 'approved' },
+    { purpose: 'decide', outcome: 'approved' },
     decidedOn,
   )
   if (!moved.ok)

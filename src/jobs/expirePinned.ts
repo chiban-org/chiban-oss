@@ -59,7 +59,6 @@ export async function expirePinnedPermit(
       {
         applicationId: lapsed.applicationId,
         purpose: 'expire',
-        coreTarget: 'expired',
         expectedRowVersion: row.rowVersion,
         effectiveOn: today,
       },

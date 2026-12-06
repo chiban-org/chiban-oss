@@ -1,3 +1,3 @@
-import type { requireTargetMove } from '@/features/lifecycle/kinds/targetPurpose'
+import type { MoveTarget } from '@/features/lifecycle/kinds/targetPurpose'
 
-export type SeedTarget = Parameters<typeof requireTargetMove>[0]
+export type SeedTarget = MoveTarget | 'submitted'

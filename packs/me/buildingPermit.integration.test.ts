@@ -76,7 +76,6 @@ async function issue(applicationId: string) {
       {
         applicationId,
         purpose: 'issue',
-        coreTarget: 'issued',
         expectedRowVersion: row?.rowVersion ?? 0,
         effectiveOn: TODAY,
       },

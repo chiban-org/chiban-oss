@@ -43,7 +43,7 @@ async function denialNotices(id: string): Promise<number> {
 }
 
 const refuse = (id: string, patch: { closureReason?: 'notice_costs_unpaid'; cutover?: true }) =>
-  mover.move(id, world.staff, { purpose: 'refuse', coreTarget: 'denied', ...patch })
+  mover.move(id, world.staff, { purpose: 'refuse', ...patch })
 
 describe('a refusal on the runner', () => {
   it('keeps the closure reason it was given, as a core refusal does', async () => {

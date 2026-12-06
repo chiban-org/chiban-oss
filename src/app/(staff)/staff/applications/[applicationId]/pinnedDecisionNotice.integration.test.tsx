@@ -43,9 +43,7 @@ async function step(target: CaseRef, purpose: 'issue' | 'suspend', on: string) {
   const moved = await applicationMover(handle.db, world, on).move(
     target.id,
     purpose === 'issue' ? world.staff : { kind: 'system', job: 'holds' },
-    purpose === 'issue'
-      ? { purpose, coreTarget: 'issued' }
-      : { purpose, coreTarget: 'suspended', engine: true },
+    purpose === 'issue' ? { purpose } : { purpose },
     on,
   )
   if (!moved.ok)
