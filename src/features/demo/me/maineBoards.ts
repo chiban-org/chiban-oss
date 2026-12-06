@@ -247,5 +247,6 @@ export async function seedMaineAdminAppeal(ctx: MaineContext): Promise<void> {
   await scheduleBoardHearing(ctx, s.applicationId, {
     board: 'zba',
     on: meetingDay(ctx, MEETINGS.zba, 2),
+    now: noonOf(day(ctx, -6)),
   })
 }

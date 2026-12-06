@@ -255,6 +255,13 @@ describe('the Fernhollow stories', () => {
       .from(hearings)
       .where(eq(hearings.applicationId, app.id))
     expect(scheduled).toHaveLength(1)
+    const opened = await handle.db
+      .select({ on: caseTransitions.effectiveOn })
+      .from(caseTransitions)
+      .where(
+        and(eq(caseTransitions.caseId, app.id), eq(caseTransitions.transitionKey, 'open_hearing')),
+      )
+    expect([app.completedDate, ...opened.map((m) => m.on)]).toEqual(['2026-10-30', '2026-10-30'])
   })
 
   it('has a shoreland case with a cure notice and one return receipt', async () => {
