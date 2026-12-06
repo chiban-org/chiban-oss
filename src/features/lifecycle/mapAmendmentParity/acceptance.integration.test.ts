@@ -164,9 +164,9 @@ describe('staff acceptance of a map amendment on the runner', () => {
     expect(await stateOf(handle.db, sitePlanId)).toMatchObject({ state: 'submitted' })
   })
 
-  it('offers only the core-keyed targets of its available moves on the staff page', async () => {
+  it('lists the lifecycle targets of its moves on the staff page', async () => {
     const view = await getStaffApplicationView(handle.db, staff, applicationId, AFTER, signal)
-    expect(view?.nextTransitions).toEqual(['withdrawn'])
+    expect(view?.nextTransitions).toEqual(['commission_review', 'withdrawn'])
   })
 
   it('refuses a plain core move and leaves it filed', async () => {
