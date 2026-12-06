@@ -91,6 +91,7 @@ async function fire(
       signal,
       now,
       beforeWrite: async (sp) => {
+        if (scope.transition.operationOfLaw?.trigger === 'on_request_after_elapse') return
         await sp.update(clocks).set({ status: 'lapsed' }).where(eq(clocks.id, scope.clock.id))
       },
     },
