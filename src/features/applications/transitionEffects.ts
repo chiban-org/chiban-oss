@@ -18,7 +18,7 @@ import { restoreReviewPeriodOnReinstatement } from '@/features/permitReview/next
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
-const INSPECTION_CANCEL_REASON: Partial<Record<CoreState, PermitStateReason>> = {
+export const INSPECTION_CANCEL_REASON: Partial<Record<CoreState, PermitStateReason>> = {
   suspended: 'permit_suspended',
   expired: 'permit_expired',
   closed: 'permit_closed',

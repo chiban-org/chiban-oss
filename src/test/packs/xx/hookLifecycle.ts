@@ -9,6 +9,7 @@ import type {
 import { XX_HOLD_KINDS, XX_STAY_KIND } from './holdKinds'
 import {
   XX_HOOK_ANSWER_KEY,
+  XX_HOOK_CERTIFICATE_KEY,
   XX_HOOK_CLASSIFICATION_KEY,
   XX_HOOK_KEY,
   XX_HOOK_OPENED,
@@ -41,6 +42,7 @@ export const XX_HOOK_ANSWER: ClockRule = {
   extension: { allowed: false, note: 'The act provides no extension.' },
   waivable: true,
   allowedAdjustments: ['waiver', 'tolling'],
+  satisfiedBy: ['final_action_taken'],
 }
 
 export const XX_HOOK_WINDOW: ClockRule = {
@@ -54,6 +56,20 @@ export const XX_HOOK_WINDOW: ClockRule = {
   consequence: { kind: 'none_stated', text: 'A challenge filed after this date is late.' },
   extension: { allowed: false, note: 'The act provides no extension.' },
   waivable: false,
+}
+
+export const XX_HOOK_CERTIFICATE: ClockRule = {
+  ...SHARED,
+  key: XX_HOOK_CERTIFICATE_KEY,
+  label: 'Restriction certificate',
+  clockType: 'action_due',
+  whose: 'official',
+  startEvent: 'final_action_taken',
+  length: { unit: 'days', value: 30 },
+  consequence: { kind: 'none_stated', text: 'The certificate is overdue.' },
+  extension: { allowed: false, note: 'The act provides no extension.' },
+  waivable: false,
+  onlyWhen: { fact: 'restrictionImposed', is: true },
 }
 
 export const XX_HOOK_TRANSITIONS: LifecycleTransition[] = [
@@ -93,6 +109,24 @@ export const XX_HOOK_TRANSITIONS: LifecycleTransition[] = [
     actors: ['official'],
     emits: ['final_action_taken'],
     ...cited,
+  },
+  {
+    key: 'grant_with_conditions',
+    label: 'Grant with conditions',
+    from: 'open',
+    to: 'granted',
+    action: { type: 'body_vote', outcomes: ['approved_with_conditions'] },
+    actors: ['official'],
+    emits: ['final_action_taken'],
+    ...cited,
+  },
+  {
+    key: 'withdraw',
+    label: 'Withdraw',
+    from: 'open',
+    to: 'withdrawn',
+    action: { type: 'staff_action' },
+    actors: ['official', 'applicant'],
   },
   {
     key: 'by_law_grant',
@@ -166,6 +200,7 @@ export const XX_HOOK: Lifecycle = {
       terminal: true,
     },
     { key: 'closed', label: 'Closed', category: 'closed_approved', terminal: true },
+    { key: 'withdrawn', label: 'Withdrawn', category: 'closed_other', terminal: true },
   ],
   transitions: XX_HOOK_TRANSITIONS,
 }
@@ -173,7 +208,8 @@ export const XX_HOOK: Lifecycle = {
 export const XX_HOOK_CLASSIFICATION: ProceedingClassification = {
   key: XX_HOOK_CLASSIFICATION_KEY,
   label: 'Hook case',
-  mandatoryRuleKeys: [XX_HOOK_ANSWER_KEY, XX_HOOK_WINDOW_KEY],
+  mandatoryRuleKeys: [XX_HOOK_ANSWER_KEY, XX_HOOK_WINDOW_KEY, XX_HOOK_CERTIFICATE_KEY],
+  landUseRestriction: 'on_conditions',
   boardKind: null,
   abutters: null,
   noticeRequirementKeys: [],
@@ -203,7 +239,7 @@ export const XX_HOOK_TYPE: ApplicationTypeBody = {
   },
 }
 
-const RULES = [...XX_LIFECYCLE.manifest.rules, XX_HOOK_ANSWER, XX_HOOK_WINDOW]
+const RULES = [...XX_LIFECYCLE.manifest.rules, XX_HOOK_ANSWER, XX_HOOK_WINDOW, XX_HOOK_CERTIFICATE]
 
 export const XX_HOOK_PACK: StatePack = xxPackWith({
   manifest: {
@@ -233,6 +269,7 @@ export const XX_HOOK_PACK: StatePack = xxPackWith({
 
 export {
   XX_HOOK_ANSWER_KEY,
+  XX_HOOK_CERTIFICATE_KEY,
   XX_HOOK_CLASSIFICATION_KEY,
   XX_HOOK_KEY,
   XX_HOOK_OPENED,

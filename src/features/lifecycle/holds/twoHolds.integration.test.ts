@@ -127,7 +127,7 @@ describe('holds pausing a clock', () => {
 
   it('blocks a move the hold kind names', async () => {
     await hold(childA, '2027-04-11')
-    const blocked = await steps().tryMove(parent, 'grant', '2027-04-12', at('2027-04-12'))
+    const blocked = await steps().tryMove(parent, 'grant', '2027-04-12', { now: at('2027-04-12') })
     expect(blocked.ok ? null : blocked.error).toBe('blocked_by_hold')
   })
 })

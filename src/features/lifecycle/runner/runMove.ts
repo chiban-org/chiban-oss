@@ -18,6 +18,7 @@ import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import { runClockStep } from './clockStep'
 import { effectContextFor } from './effectPort'
+import { decisionFactsFor, runKindHook } from './hookMove'
 import { checkAdmission } from './moveAdmission'
 import {
   OperationOfLawPayloadSchema,
@@ -27,16 +28,9 @@ import {
   targetFor,
 } from './moveChecks'
 import { recorderAdmitted } from './moveRecorder'
-import type { Scope } from './moveScope'
+import type { CheckedPayload, Scope } from './moveScope'
 import { reservedEventsFor } from './reservedEvents'
 import type { MoveError, MoveInput, MoveRecord } from './types'
-
-interface CheckedPayload {
-  payload: Record<string, unknown>
-  outcome: string | null
-  target: string | null
-  firedOn: CivilDate | null
-}
 
 async function loadScope(
   tx: Tx,
@@ -162,7 +156,11 @@ async function writeMove(
   return { record, emitted: events }
 }
 
-async function applyEffects(scope: Scope, record: MoveRecord): Promise<boolean> {
+async function applyEffects(
+  scope: Scope,
+  record: MoveRecord,
+  checked: CheckedPayload,
+): Promise<boolean> {
   const { tx, input, now, lifecycle, transition, signal } = scope
   const ctx = await effectContextFor(
     tx,
@@ -173,7 +171,7 @@ async function applyEffects(scope: Scope, record: MoveRecord): Promise<boolean> 
       recordedBy: input.recordedBy,
       lifecycle,
       recordedAt: now,
-      decisionFacts: {},
+      decisionFacts: decisionFactsFor(checked.outcome),
     },
     signal,
   )
@@ -205,7 +203,8 @@ async function perform(
   if (!checked.ok) return err(checked.error)
   await run.beforeWrite?.(tx)
   const { record, emitted } = await writeMove(scope, checked.value)
-  if (!(await applyEffects(scope, record))) return err('effect_failed')
+  if (!(await applyEffects(scope, record, checked.value))) return err('effect_failed')
+  if (!(await runKindHook(scope, checked.value, record))) return err('effect_failed')
   await runClockStep(
     tx,
     {
@@ -216,7 +215,7 @@ async function perform(
         checked.value.target === null
           ? null
           : stateOf(scope.lifecycle, checked.value.target).category,
-      decisionFacts: {},
+      decisionFacts: decisionFactsFor(checked.value.outcome),
       now,
     },
     signal,
