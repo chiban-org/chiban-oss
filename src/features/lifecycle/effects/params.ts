@@ -7,6 +7,7 @@ export const EFFECT_KEYS = [
   'emit_on_parent',
   'place_hold',
   'release_hold',
+  'add_decision_node',
 ] as const
 
 export type EffectKey = (typeof EFFECT_KEYS)[number]
@@ -25,6 +26,10 @@ export const EFFECT_PARAMS: { [K in EffectKey]: z.ZodType } = {
     type: z.literal('place_hold'),
     holdKind: z.string().min(1),
     target: z.enum(['self', 'parent']),
+  }),
+  add_decision_node: z.strictObject({
+    type: z.literal('add_decision_node'),
+    kind: z.enum(['legislative_decision', 'planning_decision', 'administrative_decision']),
   }),
   release_hold: z.strictObject({
     type: z.literal('release_hold'),

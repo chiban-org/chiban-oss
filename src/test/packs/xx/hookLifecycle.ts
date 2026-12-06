@@ -136,12 +136,20 @@ export const XX_HOOK_TRANSITIONS: LifecycleTransition[] = [
     action: { type: 'staff_action' },
     actors: ['operation_of_law'],
     emits: ['final_action_taken'],
+    effects: [{ type: 'add_decision_node', kind: 'planning_decision' }],
     operationOfLaw: {
       clock: XX_HOOK_ANSWER_KEY,
       trigger: 'on_elapse',
       effectiveOn: 'original_due',
     },
     ...cited,
+  },
+  {
+    key: 'lapse',
+    label: 'Record the lapse',
+    from: 'open',
+    action: { type: 'record_lapse', clocks: [XX_HOOK_ANSWER_KEY] },
+    actors: ['official'],
   },
   {
     key: 'stay',
@@ -264,7 +272,17 @@ export const XX_HOOK_PACK: StatePack = xxPackWith({
       },
     ],
   },
-  pack: { ruleAreas: [{ title: 'All rules', rules: RULES }] },
+  pack: {
+    ruleAreas: [{ title: 'All rules', rules: RULES }],
+    appealRoutes: [
+      {
+        from: 'planning_decision',
+        to: 'court_petition',
+        windowRuleKey: null,
+        citation: XX_SR_CITATION,
+      },
+    ],
+  },
 })
 
 export {

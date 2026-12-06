@@ -20,6 +20,7 @@ export type EffectError =
 export interface EffectContext {
   case: CaseRef
   transitionId: string
+  outcome: string | null
   effectiveOn: CivilDate
   recordedBy: AnyActor
   parent: CaseRef | null

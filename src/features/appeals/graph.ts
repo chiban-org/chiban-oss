@@ -20,6 +20,7 @@ import type { AppealNodeKind, DecisionOutcome } from '@/features/packs/schema'
 import { isAfterTownToday } from '@/features/town/today'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
+import { linkPetitionToMove } from './petitionLinks'
 
 export type AppealError =
   | 'forbidden'
@@ -245,6 +246,13 @@ export async function addAppealNode(
     ) {
       await tx.update(appealNodes).set({ status: 'resolved' }).where(eq(appealNodes.id, parent.id))
     }
+    await linkPetitionToMove(tx, {
+      id: row?.id ?? '',
+      kind: input.kind,
+      parentId: followedId ?? parent.id,
+      applicationId,
+      occurredOn: input.occurredOn,
+    })
     await startWindowClocks(
       tx,
       parent,

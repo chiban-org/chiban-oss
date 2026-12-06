@@ -18,6 +18,7 @@ export async function addOutcomeNodeTx(
     occurredOn: CivilDate
     outcome?: DecisionOutcome
     createdBy: string | null
+    caseTransitionId?: string
   },
   signal: AbortSignal,
 ): Promise<{ nodeId: string }> {
@@ -29,6 +30,7 @@ export async function addOutcomeNodeTx(
       applicationId: input.applicationId,
       occurredOn: input.occurredOn,
       createdBy: input.createdBy,
+      caseTransitionId: input.caseTransitionId ?? null,
       ...outcome,
     })
     .returning({ id: appealNodes.id })

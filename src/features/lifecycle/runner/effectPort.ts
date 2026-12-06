@@ -19,6 +19,7 @@ import { runClockStep, startRuleClock } from './clockStep'
 export interface EffectMove {
   ref: CaseRef
   transitionId: string
+  outcome: string | null
   effectiveOn: CivilDate
   recordedBy: AnyActor
   lifecycle: Lifecycle
@@ -90,6 +91,7 @@ export async function effectContextFor(
   return {
     case: move.ref,
     transitionId: move.transitionId,
+    outcome: move.outcome,
     effectiveOn: move.effectiveOn,
     recordedBy: move.recordedBy,
     parent: await parentOf(tx, move.ref),

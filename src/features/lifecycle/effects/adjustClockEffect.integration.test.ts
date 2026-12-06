@@ -54,6 +54,7 @@ async function ctxFor(ruleKey: string): Promise<EffectContext> {
   return {
     case: { kind: 'application', id: applicationId },
     transitionId: 't1',
+    outcome: null,
     effectiveOn: d('2027-03-02'),
     recordedBy: { kind: 'system', job: 'test' },
     parent: null,

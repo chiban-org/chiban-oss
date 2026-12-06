@@ -27,6 +27,7 @@ function fakePort(init: PortInit) {
   const ctx: EffectContext = {
     case: { kind: 'application', id: 'c1' },
     transitionId: 't1',
+    outcome: null,
     effectiveOn: '2027-01-15' as CivilDate,
     recordedBy: { kind: 'system', job: 'test' },
     parent: init.parent ?? null,

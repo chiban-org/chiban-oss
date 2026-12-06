@@ -87,6 +87,7 @@ async function startFollowUpAt(day: string) {
       {
         ref,
         transitionId: crypto.randomUUID(),
+        outcome: null,
         effectiveOn: day as CivilDate,
         recordedBy: world.staff,
         lifecycle: XX_REVIEW_PROCESS,

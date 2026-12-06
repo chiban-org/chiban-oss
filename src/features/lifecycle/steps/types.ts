@@ -25,6 +25,7 @@ export interface StepTypeDef {
   publicMayRecord?(payload: Record<string, unknown>): boolean
   derive?(tx: Tx, ctx: StepCtx, payload: Record<string, unknown>): Promise<Record<string, unknown>>
   problem?(tx: Tx, ctx: StepCtx, payload: Record<string, unknown>): Promise<string | null>
+  afterWrite?(tx: Tx, ctx: StepCtx, payload: Record<string, unknown>): Promise<void>
 }
 
 export interface StepCtx {

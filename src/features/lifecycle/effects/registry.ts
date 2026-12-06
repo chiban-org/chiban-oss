@@ -1,4 +1,5 @@
 import { ADJUST_CLOCK } from './adjustClockEffect'
+import { ADD_DECISION_NODE } from './decisionNode'
 import { EMIT_ON_PARENT } from './emitOnParent'
 import { PLACE_HOLD, RELEASE_HOLD } from './holdEffects'
 import type { EffectKey } from './params'
@@ -11,4 +12,5 @@ export const EFFECTS: Record<EffectKey, EffectDef> = {
   emit_on_parent: EMIT_ON_PARENT,
   place_hold: PLACE_HOLD,
   release_hold: RELEASE_HOLD,
+  add_decision_node: ADD_DECISION_NODE,
 }

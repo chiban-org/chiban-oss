@@ -139,6 +139,7 @@ function effectIssues(s: Scope): string[] {
       const event = String(effect.event)
       return declaredEvents.has(event) ? [] : [`${at} emits undeclared event ${event}`]
     }
+    if (effect.type === 'add_decision_node') return []
     if (effect.type === 'place_hold' || effect.type === 'release_hold') {
       const kind = String(effect.holdKind)
       return (s.m.holdKinds ?? []).some((k) => k.key === kind)

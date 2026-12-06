@@ -1,6 +1,7 @@
 import type { DecisionFacts } from '@/features/clocks/startFacts'
 import { CASE_KIND_HOOKS, type RecordedMove } from '@/features/lifecycle/kinds/registry'
 import { stateOf } from '@/features/lifecycle/pinnedLifecycle'
+import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
 import { DECISION_OUTCOMES } from '@/features/packs/schema/factConditions'
 import type { CheckedPayload, Scope } from './moveScope'
 import type { MoveRecord } from './types'
@@ -8,6 +9,16 @@ import type { MoveRecord } from './types'
 export function decisionFactsFor(outcome: string | null): DecisionFacts {
   const found = DECISION_OUTCOMES.find((o) => o === outcome)
   return found === undefined ? {} : { outcome: found }
+}
+
+export async function runAfterWrite(scope: Scope, checked: CheckedPayload): Promise<void> {
+  const { input, transition, tx, signal, now } = scope
+  if (transition.operationOfLaw !== undefined) return
+  await STEP_TYPES[transition.action.type].afterWrite?.(
+    tx,
+    { case: input.case, transition, effectiveOn: input.effectiveOn, signal, now },
+    checked.payload,
+  )
 }
 
 export async function runKindHook(

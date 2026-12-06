@@ -1,7 +1,24 @@
+import { eq } from 'drizzle-orm'
 import { z } from 'zod'
+import type { Tx } from '@/db/client'
+import { clocks } from '@/db/schema'
+import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
+import { townToday } from '@/features/town/today'
 import { civilDateField, dateField, NO_REFS, noteField, noteSchema } from './fields'
-import { STEP_PARAMS } from './params'
-import type { StepTypeDef } from './types'
+import { STEP_PARAMS, type StepAction } from './params'
+import type { StepCtx, StepTypeDef } from './types'
+
+async function namedClocks(tx: Tx, ctx: StepCtx) {
+  const keys = ((ctx.transition.action as StepAction).clocks as string[] | undefined) ?? []
+  const rows = await clocksForCase(tx, ctx.case)
+  return rows.filter((c) => keys.includes(c.ruleKey) && c.status !== 'superseded')
+}
+
+async function lapsingClock(tx: Tx, ctx: StepCtx) {
+  const rows = await namedClocks(tx, ctx)
+  const open = rows.filter((c) => c.status === 'running' || c.status === 'overdue')
+  return { open, waived: rows.some((c) => c.status === 'stopped') }
+}
 
 export const RECORD_LAPSE: StepTypeDef = {
   paramsSchema: STEP_PARAMS.record_lapse,
@@ -11,4 +28,19 @@ export const RECORD_LAPSE: StepTypeDef = {
   fields: () => [dateField('lapsed_on', 'Date the deadline passed'), noteField()],
   dateKey: 'lapsed_on',
   refs: () => NO_REFS,
+  async problem(tx, ctx, payload) {
+    const { open, waived } = await lapsingClock(tx, ctx)
+    const [clock] = open
+    if (open.length !== 1 || clock === undefined)
+      return waived ? 'clock_waived' : 'clock_not_lapsed'
+    const today = await townToday(tx, ctx.now, ctx.signal)
+    if (clock.currentDue >= today) return 'clock_not_lapsed'
+    return payload.lapsed_on === clock.currentDue ? null : 'effective_date_not_due'
+  },
+  async afterWrite(tx, ctx) {
+    const { open } = await lapsingClock(tx, ctx)
+    for (const clock of open) {
+      await tx.update(clocks).set({ status: 'lapsed' }).where(eq(clocks.id, clock.id))
+    }
+  },
 }

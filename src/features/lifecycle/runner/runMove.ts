@@ -18,7 +18,7 @@ import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import { runClockStep } from './clockStep'
 import { effectContextFor } from './effectPort'
-import { decisionFactsFor, runKindHook } from './hookMove'
+import { decisionFactsFor, runAfterWrite, runKindHook } from './hookMove'
 import { checkAdmission } from './moveAdmission'
 import {
   OperationOfLawPayloadSchema,
@@ -177,6 +177,7 @@ async function applyEffects(
     {
       ref: input.case,
       transitionId: record.transitionId,
+      outcome: checked.outcome,
       effectiveOn: input.effectiveOn,
       recordedBy: input.recordedBy,
       lifecycle,
@@ -213,6 +214,7 @@ async function perform(
   if (!checked.ok) return err(checked.error)
   await run.beforeWrite?.(tx)
   const { record, emitted } = await writeMove(scope, checked.value)
+  await runAfterWrite(scope, checked.value)
   if (!(await applyEffects(scope, record, checked.value))) return err('effect_failed')
   if (!(await runKindHook(scope, checked.value, record))) return err('effect_failed')
   await runClockStep(

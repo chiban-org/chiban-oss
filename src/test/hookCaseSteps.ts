@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import {
+  appealNodes,
   applications,
   auditLog,
   clockAdjustments,
@@ -92,10 +93,20 @@ export function hookSteps(db: Db, world: LifecycleWorld) {
     return { ref, key, moveId: moves.find((m) => m.transitionKey === key)?.id ?? '' }
   }
 
+  async function firedGrant(dueOn: string, options: FireOptions = {}) {
+    const fired = await fireByLaw('by_law_grant', dueOn, options)
+    const [node] = await db
+      .select({ id: appealNodes.id })
+      .from(appealNodes)
+      .where(eq(appealNodes.caseTransitionId, fired.moveId))
+    return { ...fired, nodeId: node?.id ?? '' }
+  }
+
   return {
     tryMove,
     moveOn,
     fireByLaw,
+    firedGrant,
     async clockOf(ref: CaseRef, ruleKey: string) {
       const row = (await clocksForCase(db, ref)).filter((c) => c.ruleKey === ruleKey).at(-1)
       return row === undefined ? null : { status: row.status, currentDue: row.currentDue }
