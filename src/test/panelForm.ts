@@ -46,9 +46,6 @@ export async function submitPanelForm(
   now: Date,
   options: { decidedBy?: string } = {},
 ): Promise<ActionResult> {
-  const { recordMoveAction } = await import(
-    '@/app/(staff)/staff/applications/[applicationId]/caseMoveActions'
-  )
   const { initialMoveValues } = await import('@/components/lifecycle/moveFormData')
   const panel = await loadCasePanel(db, ref, actor, signal, now)
   const move = panel?.moves.find((m) => m.transitionKey === transitionKey)
@@ -65,13 +62,39 @@ export async function submitPanelForm(
     ...initialMoveValues(move),
     ...entries,
   }
+  return await postMoveForm(db, actor, {
+    ref,
+    transitionKey,
+    rowVersion: panel.rowVersion,
+    values,
+    now,
+    ...options,
+  })
+}
+
+export async function postMoveForm(
+  db: Db,
+  actor: Actor,
+  form: {
+    ref: CaseRef
+    transitionKey: string
+    rowVersion: number
+    values: Record<string, unknown>
+    now: Date
+    decidedBy?: string
+  },
+): Promise<ActionResult> {
+  const { recordMoveAction } = await import(
+    '@/app/(staff)/staff/applications/[applicationId]/caseMoveActions'
+  )
+  const { ref, transitionKey, values, now } = form
   const data = new FormData()
   data.set('csrf_token', 'tok')
   data.set('applicationId', ref.id)
   data.set('transitionKey', transitionKey)
-  data.set('expectedRowVersion', String(panel.rowVersion))
+  data.set('expectedRowVersion', String(form.rowVersion))
   data.set('values', JSON.stringify(values))
-  if (options.decidedBy !== undefined) data.set('decidedBy', options.decidedBy)
+  if (form.decidedBy !== undefined) data.set('decidedBy', form.decidedBy)
   state.db = db
   state.actor = actor
   vi.useFakeTimers({ toFake: ['Date'] })

@@ -1,4 +1,4 @@
-import type { Tx } from '@/db/client'
+import type { DbOrTx, Tx } from '@/db/client'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -7,6 +7,7 @@ import { boardOfApplication } from '@/features/boards/boardOf'
 import { holdBlocksApplication, holdSuspends } from '@/features/enforcement/holdReads'
 import { gatesForClosureReason } from '@/features/gates/closureFilter'
 import { evaluateGates, type GateResult } from '@/features/gates/evaluateGates'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
 import type { MoveError } from '@/features/lifecycle/runner/types'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
@@ -26,24 +27,28 @@ const MANAGED: readonly MovePurpose[] = ['withdraw', 'notify_incomplete']
 const GATE_SKIPPING: readonly MovePurpose[] = ['resume', 'suspend']
 const HOLD_PURPOSES: readonly MovePurpose[] = ['suspend', 'resume', 'close', 'revoke']
 
-type Recorder = Actor
+export interface PurposeRecording {
+  transition: LifecycleTransition
+  kindInput: unknown
+  app: ApplicationContext
+}
 
-async function staffMay(
-  tx: Tx,
-  actor: Recorder,
-  move: PendingMove,
-  app: ApplicationContext,
+export async function staffMayRecordPurpose(
+  db: DbOrTx,
+  actor: Actor,
+  recording: PurposeRecording,
   signal: AbortSignal,
 ): Promise<boolean> {
-  const input = applicationMoveInput(move.kindInput)
-  const purpose = move.transition.purpose
+  const { app } = recording
+  const input = applicationMoveInput(recording.kindInput)
+  const purpose = recording.transition.purpose
   if (purpose === undefined) return true
   const classification = app.typeBody.classification
   const may = (capability: 'permit.issue' | 'inspection.record') =>
-    mayActOnClassification(tx, actor, capability, classification, signal)
+    mayActOnClassification(db, actor, capability, classification, signal)
   const can = (capability: 'board.record' | 'enforcement.manage' | 'application.manage') =>
-    hasCapability(tx, actor.userId, capability, signal)
-  if (input.cutover === true) return await hasCapability(tx, actor.userId, 'cutover.import', signal)
+    hasCapability(db, actor.userId, capability, signal)
+  if (input.cutover === true) return await hasCapability(db, actor.userId, 'cutover.import', signal)
   const underHold = input.holdId !== undefined && HOLD_PURPOSES.includes(purpose)
   if (underHold) return await can('enforcement.manage')
   if (BOARD_RECORDED.includes(purpose)) return await can('board.record')
@@ -70,6 +75,18 @@ async function staffMay(
     case 'withdraw':
       return false
   }
+}
+
+export async function staffMayList(
+  db: DbOrTx,
+  actor: Actor,
+  listed: { ref: CaseRef; transition: LifecycleTransition },
+  signal: AbortSignal,
+): Promise<boolean> {
+  const { ref, transition } = listed
+  const app = await loadApplicationContext(db, ref.id, signal)
+  if (app === null) return false
+  return await staffMayRecordPurpose(db, actor, { transition, kindInput: null, app }, signal)
 }
 
 function enteredBySuspend(move: PendingMove): boolean {
@@ -126,7 +143,8 @@ export async function applicationPreflight(
   if (app === null) return ok(undefined)
   const input = applicationMoveInput(move.kindInput)
   const actor = move.recordedBy
-  if (actor.kind === 'staff' && !(await staffMay(tx, actor, move, app, signal))) {
+  const recording = { transition: move.transition, kindInput: move.kindInput, app }
+  if (actor.kind === 'staff' && !(await staffMayRecordPurpose(tx, actor, recording, signal))) {
     return err('forbidden')
   }
   if (await holdRefuses(tx, move, input, signal)) return err('blocked_by_hold')

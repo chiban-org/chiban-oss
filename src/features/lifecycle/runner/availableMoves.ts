@@ -4,6 +4,7 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
+import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { ENGINE_ONLY_PURPOSES } from '@/features/lifecycle/purposes'
 import type { StepAction } from '@/features/lifecycle/steps/params'
@@ -47,12 +48,16 @@ function toMove(t: LifecycleTransition, range: DateRange): AvailableMove {
 async function viewerMay(
   db: DbOrTx,
   viewer: Actor,
-  row: CaseRow,
+  scope: { ref: CaseRef; row: CaseRow },
   signal: AbortSignal,
 ): Promise<(t: LifecycleTransition) => Promise<boolean>> {
+  const { ref, row } = scope
   if (viewer.kind === 'staff') {
+    const hook = CASE_KIND_HOOKS[ref.kind]
     return async (t) =>
-      await hasCapability(db, viewer.userId, STEP_TYPES[t.action.type].capability, signal)
+      t.purpose !== undefined && hook?.staffMayList !== undefined
+        ? await hook.staffMayList(db, viewer, { ref, transition: t }, signal)
+        : await hasCapability(db, viewer.userId, STEP_TYPES[t.action.type].capability, signal)
   }
   const party =
     row.projectId !== null &&
@@ -87,7 +92,7 @@ export async function availableMoves(
     ranges.set(key, range)
     return range
   }
-  const may = await viewerMay(db, viewer, row, signal)
+  const may = await viewerMay(db, viewer, { ref, row }, signal)
   const switches = await caseSwitches(db, ref, signal)
   const moves: AvailableMove[] = []
   for (const t of lifecycle.transitions) {

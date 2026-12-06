@@ -1,5 +1,6 @@
-import type { Tx } from '@/db/client'
+import type { DbOrTx, Tx } from '@/db/client'
 import type { AnyActor } from '@/features/audit/actorRef'
+import type { Actor } from '@/features/auth/actor'
 import type { CaseKind, CaseRef } from '@/features/lifecycle/caseRef'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
@@ -42,6 +43,12 @@ export interface PendingMove {
 
 export interface CaseKindHook {
   recordsByPurpose?: true
+  staffMayList?: (
+    db: DbOrTx,
+    actor: Actor,
+    listed: { ref: CaseRef; transition: LifecycleTransition },
+    signal: AbortSignal,
+  ) => Promise<boolean>
   closureKeepsFollowUps?: (kindInput: unknown) => boolean
   beforeMove?: (tx: Tx, move: PendingMove, signal: AbortSignal) => Promise<Result<void, MoveError>>
   afterMove(

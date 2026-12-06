@@ -9,7 +9,7 @@ import { supersedeHearingDependentClocks } from '@/features/clocks/triggeredCloc
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok } from '@/types/result'
-import { applicationBeforeMove } from './applicationChecks'
+import { applicationBeforeMove, staffMayList } from './applicationChecks'
 import {
   assessForTransition,
   closureReasonFor,
@@ -81,6 +81,7 @@ function rowPatch(move: RecordedMove, app: ApplicationContext) {
 
 export const APPLICATION_HOOK: CaseKindHook = {
   recordsByPurpose: true,
+  staffMayList,
   closureKeepsFollowUps: (kindInput) =>
     !CLOSURES_REVOKING_APPROVAL.includes(applicationMoveInput(kindInput).closureReason ?? ''),
   beforeMove: applicationBeforeMove,
