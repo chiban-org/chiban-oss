@@ -5,12 +5,14 @@ import { hasCapability } from '@/features/authz/capabilities'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
+import { ENGINE_ONLY_PURPOSES } from '@/features/lifecycle/purposes'
 import type { StepAction } from '@/features/lifecycle/steps/params'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
 import { type CaseRow, loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack } from '@/features/packs/loadPack'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { ENDING_ROLES } from '@/features/portal/endApplication'
+import { caseSwitches } from './caseSwitches'
 import { admissibleRange, type DateRange, rangeScopeOf } from './dateRange'
 import type { AvailableMove } from './types'
 
@@ -18,9 +20,12 @@ function listedFrom(t: LifecycleTransition, state: string): boolean {
   return [t.from].flat().includes(state)
 }
 
-function switchedOn(t: LifecycleTransition): boolean {
-  if (t.requiresSwitch === undefined) return true
-  return (loadPack().switches ?? []).some((s) => s.key === t.requiresSwitch && s.default)
+function switchedOn(t: LifecycleTransition, switches: Readonly<Record<string, boolean>>): boolean {
+  return t.requiresSwitch === undefined || switches[t.requiresSwitch] === true
+}
+
+function personMayHold(t: LifecycleTransition): boolean {
+  return t.purpose === undefined || !ENGINE_ONLY_PURPOSES.includes(t.purpose)
 }
 
 function toMove(t: LifecycleTransition, range: DateRange): AvailableMove {
@@ -83,9 +88,11 @@ export async function availableMoves(
     return range
   }
   const may = await viewerMay(db, viewer, row, signal)
+  const switches = await caseSwitches(db, ref, signal)
   const moves: AvailableMove[] = []
   for (const t of lifecycle.transitions) {
-    if (!listedFrom(t, row.state) || t.operationOfLaw !== undefined || !switchedOn(t)) continue
+    if (!listedFrom(t, row.state) || t.operationOfLaw !== undefined) continue
+    if (!switchedOn(t, switches) || !personMayHold(t)) continue
     if (await may(t)) moves.push(toMove(t, await rangeFor(t)))
   }
   return moves

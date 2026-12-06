@@ -1,0 +1,82 @@
+import { vi } from 'vitest'
+import { AppError, ErrorIds } from '@/constants/errorIds'
+import type { Db } from '@/db/client'
+import type { Actor } from '@/features/auth/actor'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { loadCasePanel } from '@/features/lifecycle/panel/casePanelView'
+import type { ActionResult } from '@/server/actionRunner'
+
+interface MockState {
+  db: unknown
+  actor: unknown
+}
+
+const state = vi.hoisted((): MockState => ({ db: null, actor: null }))
+
+vi.mock('@/db/client', () => ({
+  get db() {
+    return state.db
+  },
+}))
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
+vi.mock('next/headers', () => ({
+  cookies: () =>
+    Promise.resolve({
+      get: (name: string) => (name === 'chiban_csrf' ? { value: 'tok' } : undefined),
+    }),
+  headers: () =>
+    Promise.resolve(
+      new Headers({
+        origin: 'https://alderpond.example',
+        host: 'alderpond.example',
+        'sec-fetch-site': 'same-origin',
+      }),
+    ),
+}))
+vi.mock('@/server/getActor', () => ({ getActor: () => Promise.resolve(state.actor) }))
+
+const signal = new AbortController().signal
+
+export async function submitPanelForm(
+  db: Db,
+  actor: Actor,
+  ref: CaseRef,
+  transitionKey: string,
+  entries: Record<string, string>,
+  now: Date,
+): Promise<ActionResult> {
+  const { recordMoveAction } = await import(
+    '@/app/(staff)/staff/applications/[applicationId]/caseMoveActions'
+  )
+  const { initialMoveValues } = await import('@/components/lifecycle/moveFormData')
+  const panel = await loadCasePanel(db, ref, actor, signal, now)
+  const move = panel?.moves.find((m) => m.transitionKey === transitionKey)
+  if (panel === null || move === undefined) {
+    throw new AppError(ErrorIds.DB_INVARIANT, `the panel offers no move ${transitionKey}`)
+  }
+  const keys = move.fields.map((f) => f.key)
+  const stray = Object.keys(entries).filter((k) => !keys.includes(k))
+  if (stray.length > 0) {
+    throw new AppError(ErrorIds.DB_INVARIANT, `the form has no field ${stray.join(', ')}`)
+  }
+  const values: Record<string, unknown> = {
+    ...Object.fromEntries(keys.map((k) => [k, ''])),
+    ...initialMoveValues(move),
+    ...entries,
+  }
+  const data = new FormData()
+  data.set('csrf_token', 'tok')
+  data.set('applicationId', ref.id)
+  data.set('transitionKey', transitionKey)
+  data.set('expectedRowVersion', String(panel.rowVersion))
+  data.set('values', JSON.stringify(values))
+  state.db = db
+  state.actor = actor
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(now)
+  try {
+    return await recordMoveAction(data)
+  } finally {
+    vi.useRealTimers()
+  }
+}

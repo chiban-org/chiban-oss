@@ -4,6 +4,7 @@ import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/e
 import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
 import { loadPack } from '@/features/packs/loadPack'
 import { err, ok, type Result } from '@/types/result'
+import { caseSwitches } from './caseSwitches'
 import { admissibleRange, rangeScopeOf, withinRange } from './dateRange'
 import { type RecorderPath, recorderMayRecord } from './moveChecks'
 import { recorderAdmitted } from './moveRecorder'
@@ -18,26 +19,24 @@ export async function blockedByHold(tx: Tx, ref: CaseRef, transitionKey: string)
   return (await activeHolds(tx, ref)).some((h) => blocking.includes(h.holdKind))
 }
 
+async function dateAdmitted(scope: Scope, engine: boolean): Promise<boolean> {
+  const { tx, input, transition, signal, now } = scope
+  const range = await admissibleRange(tx, input.case, { now, signal }, rangeScopeOf(transition))
+  return withinRange(engine ? { ...range, earliestOn: null } : range, input.effectiveOn)
+}
+
 export async function checkAdmission(scope: Scope): Promise<Result<RecorderPath, MoveError>> {
   const { tx, input, transition, row, signal, now } = scope
   const path = recorderMayRecord(input, transition)
   if (!(await recorderAdmitted(tx, path, { input, transition, row }, signal))) {
     return err('forbidden')
   }
-  const loaded = loadPack()
   const switchOff =
     transition.requiresSwitch !== undefined &&
-    !(loaded.switches ?? []).some((s) => s.key === transition.requiresSwitch && s.default)
+    (await caseSwitches(tx, input.case, signal))[transition.requiresSwitch] !== true
   if (switchOff) return err('switch_off')
   if (await blockedByHold(tx, input.case, transition.key)) return err('blocked_by_hold')
-  const byLaw = path === 'system_by_law'
-  if (
-    !byLaw &&
-    !withinRange(
-      await admissibleRange(tx, input.case, { now, signal }, rangeScopeOf(transition)),
-      input.effectiveOn,
-    )
-  ) {
+  if (path !== 'system_by_law' && !(await dateAdmitted(scope, path === 'system_engine'))) {
     return err('date_out_of_range')
   }
   if (transition.when !== undefined) {

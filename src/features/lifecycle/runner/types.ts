@@ -26,6 +26,7 @@ export interface MoveInput {
   decidedBy: DeciderRef
   recordedBy: AnyActor
   via?: MoveVia
+  kindInput?: unknown
 }
 
 export const MOVE_ERRORS = [

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { XX_REVIEW_PROCESS } from '@/test/packs/xx/lifecycle'
+import { XX_PERMIT_LIFECYCLE } from '@/test/packs/xx/permitLifecycle'
+import type { CivilDate } from '@/types/civilDate'
 import { err, ok } from '@/types/result'
-import { deciderFits, outcomeEvents, targetFor } from './moveChecks'
+import { deciderFits, outcomeEvents, recorderMayRecord, targetFor } from './moveChecks'
 
 const get = (key: string): LifecycleTransition =>
   XX_REVIEW_PROCESS.transitions.find((t) => t.key === key)!
@@ -37,5 +39,21 @@ describe('move checks', () => {
     }
     expect(outcomeEvents(t, 'deny')).toEqual(['xx.voted', 'xx.refused'])
     expect(outcomeEvents(t, null)).toEqual(['xx.voted'])
+  })
+
+  it('lets the system record an engine-only purpose as the engine', () => {
+    const find = (key: string) => XX_PERMIT_LIFECYCLE.transitions.find((t) => t.key === key)!
+    const input = (decider: 'operation_of_law' | 'official') => ({
+      case: { kind: 'application' as const, id: 'a1' },
+      transitionKey: 'expire',
+      expectedRowVersion: 1,
+      payload: {},
+      effectiveOn: '2027-09-13' as CivilDate,
+      decidedBy: { kind: 'reserved' as const, actor: decider },
+      recordedBy: { kind: 'system' as const, job: 'clocks.daily' },
+    })
+    expect(recorderMayRecord(input('operation_of_law'), find('expire'))).toBe('system_engine')
+    expect(recorderMayRecord(input('official'), find('expire'))).toBe('forbidden')
+    expect(recorderMayRecord(input('operation_of_law'), find('close'))).toBe('forbidden')
   })
 })

@@ -139,6 +139,7 @@ const NO_CLOCK_EFFECTS: readonly string[] = [
   'supersede_parent',
   'close_related',
   'resubmission_bar',
+  'restore_review_period',
 ]
 
 function effectIssues(s: Scope): string[] {

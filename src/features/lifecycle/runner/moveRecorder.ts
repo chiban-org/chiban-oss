@@ -56,7 +56,7 @@ export async function recorderAdmitted(
   signal: AbortSignal,
 ): Promise<boolean> {
   const { input, transition, row } = scope
-  if (path === 'system_by_law') return true
+  if (path === 'system_by_law' || path === 'system_engine') return true
   if (path === 'system_child') return await childEffectIsReal(tx, input, transition)
   if (path === 'staff') return await staffMayRecord(tx, input, transition, signal)
   if (path === 'applicant' && input.recordedBy.kind === 'public' && row.projectId !== null) {

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ENGINE_ONLY_PURPOSES } from '@/features/lifecycle/purposes'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { civilDateSchema } from '@/features/packs/schema/rules'
 import { err, ok, type Result } from '@/types/result'
@@ -12,7 +13,13 @@ export const OperationOfLawPayloadSchema = z.strictObject({
   fired_on: civilDateSchema,
 })
 
-export type RecorderPath = 'staff' | 'applicant' | 'system_by_law' | 'system_child' | 'forbidden'
+export type RecorderPath =
+  | 'staff'
+  | 'applicant'
+  | 'system_by_law'
+  | 'system_child'
+  | 'system_engine'
+  | 'forbidden'
 
 export function deciderFits(
   t: LifecycleTransition,
@@ -41,6 +48,13 @@ function reservedListed(input: MoveInput, t: LifecycleTransition, actor?: string
   return actor === undefined ? t.actors.includes(decidedBy.actor) : decidedBy.actor === actor
 }
 
+function systemPath(input: MoveInput, t: LifecycleTransition): RecorderPath {
+  if (input.via !== undefined) return reservedListed(input, t) ? 'system_child' : 'forbidden'
+  const engineOnly = t.purpose !== undefined && ENGINE_ONLY_PURPOSES.includes(t.purpose)
+  const lawful = engineOnly && t.actors.includes('operation_of_law')
+  return lawful && reservedListed(input, t, 'operation_of_law') ? 'system_engine' : 'forbidden'
+}
+
 export function recorderMayRecord(input: MoveInput, t: LifecycleTransition): RecorderPath {
   const { recordedBy, via } = input
   if (t.operationOfLaw !== undefined) {
@@ -49,15 +63,14 @@ export function recorderMayRecord(input: MoveInput, t: LifecycleTransition): Rec
       ? 'system_by_law'
       : 'forbidden'
   }
-  if (via !== undefined) {
-    return recordedBy.kind === 'system' && reservedListed(input, t) ? 'system_child' : 'forbidden'
-  }
+  if (recordedBy.kind === 'system') return systemPath(input, t)
+  if (via !== undefined) return 'forbidden'
   if (recordedBy.kind === 'public') {
     return reservedListed(input, t, 'applicant') && t.actors.includes('applicant')
       ? 'applicant'
       : 'forbidden'
   }
-  return recordedBy.kind === 'staff' ? 'staff' : 'forbidden'
+  return 'staff'
 }
 
 export function outcomeEvents(t: LifecycleTransition, outcome: string | null): string[] {
