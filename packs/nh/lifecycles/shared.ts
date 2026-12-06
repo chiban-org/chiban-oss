@@ -56,7 +56,7 @@ export function nhStates(authority?: string): LifecycleState[] {
   ]
 }
 
-export function nhTail(citation: Citation): LifecycleTransition[] {
+export function nhTail(citation: Citation, board?: string): LifecycleTransition[] {
   return [
     {
       key: 'refuse_at_intake',
@@ -64,7 +64,7 @@ export function nhTail(citation: Citation): LifecycleTransition[] {
       from: 'submitted',
       to: 'denied',
       action: STAFF,
-      actors: ['official'],
+      actors: board === undefined ? ['official'] : ['official', board],
       purpose: 'refuse',
       citation,
     },
@@ -237,6 +237,6 @@ export function nhLifecycle(parts: LifecycleParts): Lifecycle {
     caseKind: 'application',
     initial: 'submitted',
     states: nhStates(parts.authority),
-    transitions: [...parts.transitions, ...nhTail(parts.citation)],
+    transitions: [...parts.transitions, ...nhTail(parts.citation, parts.authority)],
   }
 }

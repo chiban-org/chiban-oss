@@ -57,7 +57,7 @@ export const ME_CORE_STATES: LifecycleState[] = [
   },
 ]
 
-export function meCoreTail(citation: LifecycleCitation): LifecycleTransition[] {
+export function meCoreTail(citation: LifecycleCitation, board?: string): LifecycleTransition[] {
   return [
     {
       key: 'refuse_at_intake',
@@ -65,7 +65,7 @@ export function meCoreTail(citation: LifecycleCitation): LifecycleTransition[] {
       from: 'submitted',
       to: 'denied',
       action: STAFF,
-      actors: ['official'],
+      actors: board === undefined ? ['official'] : ['official', board],
       purpose: 'refuse',
       citation,
     },

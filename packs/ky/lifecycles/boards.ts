@@ -30,6 +30,6 @@ export const KY_BOARD_OF_ADJUSTMENT_LIFECYCLE: Lifecycle = {
       ['board_vote', 'final_action_taken'],
       CITATION,
     ),
-    ...kyCoreTail(CITATION),
+    ...kyCoreTail(CITATION, BOARD_KIND),
   ],
 }

@@ -132,6 +132,7 @@ async function moveOnVote(
           coreTarget: 'denied',
           expectedRowVersion: app.rowVersion,
           effectiveOn: vote.votedOn,
+          decidedBy: { kind: 'body', boardId: vote.boardId },
           closureReason: 'not_accepted_incomplete',
         },
     run.signal,

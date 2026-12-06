@@ -34,6 +34,8 @@ export const XX_BOARD_LIFECYCLE: Lifecycle = {
       emits: ['board_vote', 'final_action_taken'],
       citation: XX_SR_CITATION,
     },
-    ...XX_CORE_SHAPED_TAIL,
+    ...XX_CORE_SHAPED_TAIL.map((t) =>
+      t.key === 'refuse_at_intake' ? { ...t, actors: [...t.actors, BOARD_KIND] } : t,
+    ),
   ],
 }
