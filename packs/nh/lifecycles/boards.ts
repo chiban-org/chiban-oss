@@ -71,6 +71,7 @@ export const NH_ZBA_LIFECYCLE: Lifecycle = nhLifecycle({
   citation: RSA_676_3,
   transitions: [
     hearingOpening(ZBA),
+    boardAcceptance(ZBA),
     boardDecision({ board: ZBA, citation: RSA_ZBA_DECISION, rehearing: true }),
   ],
 })
