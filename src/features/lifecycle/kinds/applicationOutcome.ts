@@ -5,7 +5,9 @@ import { toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import { cancelOpenInspections } from '@/features/inspections/permitStateEffect'
 import { reopenOutcomeSeries } from '@/features/lifecycle/kinds/reopenOutcomeSeries'
+import { enteredStateIn } from '@/features/lifecycle/versions/recordedMoves'
 import { queueForParties } from '@/features/notifications/queue'
+import { loadPack } from '@/features/packs/loadPack'
 import { applyOutcomeSeries } from '@/features/records/assignments'
 import type { CivilDate } from '@/types/civilDate'
 import { inspectionCancelReason } from './applicationEffects'
@@ -40,14 +42,14 @@ export async function recordOutcome(
 }
 
 export async function enteredOn(tx: Tx, move: RecordedMove): Promise<CivilDate | null> {
-  const [entered] = await tx
-    .select({ effectiveOn: caseTransitions.effectiveOn, firedOn: caseTransitions.firedOn })
+  const pack = loadPack()
+  const rows = await tx
+    .select()
     .from(caseTransitions)
     .where(
       and(
         eq(caseTransitions.caseKind, move.case.kind),
         eq(caseTransitions.caseId, move.case.id),
-        eq(caseTransitions.toState, move.fromState),
         or(
           and(isNull(caseTransitions.supersededBy), isNull(caseTransitions.supersededAt)),
           eq(caseTransitions.supersededBy, move.transitionId),
@@ -55,7 +57,9 @@ export async function enteredOn(tx: Tx, move: RecordedMove): Promise<CivilDate |
       ),
     )
     .orderBy(desc(caseTransitions.seq))
-    .limit(1)
+  const entered = rows.find(
+    (r) => enteredStateIn(pack, r, move.lifecycle.version) === move.fromState,
+  )
   return (entered?.firedOn ?? entered?.effectiveOn ?? null) as CivilDate | null
 }
 

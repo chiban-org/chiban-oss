@@ -4,6 +4,7 @@ import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/e
 import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
+import { recordedTransition } from '@/features/lifecycle/versions/recordedMoves'
 import { loadPack } from '@/features/packs/loadPack'
 import type { FactCondition, Lifecycle, LifecycleTransition } from '@/features/packs/schema'
 import { err, ok, type Result } from '@/types/result'
@@ -56,13 +57,12 @@ export async function runnerHearingGate(
       return err('not_transmitted')
     }
   }
-  const voteKeys = new Set(
-    lifecycle.transitions
-      .filter((t) => t.action.type === 'body_vote' && t.actors.includes(board))
-      .map((t) => t.key),
-  )
+  const pack = loadPack()
+  const isVote = (t: LifecycleTransition | undefined) =>
+    t?.action.type === 'body_vote' && t.actors.includes(board)
   const acted = (await caseTransitionsFor(tx, ref)).some(
-    (r) => voteKeys.has(r.transitionKey) && r.supersededBy === null && r.supersededAt === null,
+    (r) =>
+      isVote(recordedTransition(pack, r)) && r.supersededBy === null && r.supersededAt === null,
   )
   return acted ? err('already_acted') : ok(null)
 }

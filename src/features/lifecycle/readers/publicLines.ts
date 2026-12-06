@@ -9,7 +9,7 @@ export async function publicLines(db: DbOrTx, applicationId: string): Promise<st
   return [...live.rows]
     .sort((a, b) => a.effectiveOn.localeCompare(b.effectiveOn) || a.seq - b.seq)
     .flatMap((row) => {
-      const transition = transitionOf(live.lifecycle, row.transitionKey)
+      const transition = transitionOf(live, row)
       const text =
         transition === undefined
           ? null
