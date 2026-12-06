@@ -30,6 +30,7 @@ function StaffDecisionForms({ view, move }: { view: StaffApplicationView; move: 
           to="decided"
           label={moveTask('decided', false)}
           variant="default"
+          deciders={move.deciders}
         />
       ) : null}
       {denies ? (
@@ -38,6 +39,7 @@ function StaffDecisionForms({ view, move }: { view: StaffApplicationView; move: 
           to="denied"
           label={moveTask('denied', false)}
           variant="destructive"
+          deciders={move.deciders}
         />
       ) : null}
     </div>

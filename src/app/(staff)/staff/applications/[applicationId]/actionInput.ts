@@ -1,8 +1,10 @@
 import { z } from 'zod'
 import type { GateResult } from '@/features/gates/evaluateGates'
-import { optionalText, recordId, wholeNumber } from '@/features/input/schemas'
+import { trimmed } from '@/features/input/field'
+import { inputField, optionalText, recordId, wholeNumber } from '@/features/input/schemas'
 import { type ActionResult, errorCopy, text } from '@/server/actionRunner'
 import { refuseField } from '@/server/formInput'
+import { err, ok } from '@/types/result'
 
 const MAX_ROW_VERSION = 2_147_483_647
 
@@ -17,6 +19,13 @@ export const DENIAL_REASON_MIN = 10
 
 export const denialReasonField = () =>
   optionalText('a reason for the denial', { min: DENIAL_REASON_MIN, max: 2000 })
+
+export const deciderField = () =>
+  inputField((raw) => {
+    const value = trimmed(raw)
+    if (value === '') return ok(null)
+    return z.uuid().safeParse(value).success ? ok(value) : err('Choose who decides.')
+  })
 
 export type FieldOf = Readonly<Record<string, string>>
 

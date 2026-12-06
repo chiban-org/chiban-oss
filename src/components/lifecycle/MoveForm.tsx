@@ -3,9 +3,9 @@
 import { useState } from 'react'
 import { ActionForm } from '@/components/ActionForm'
 import { FormRenderer, type FormValue } from '@/components/forms/FormRenderer'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import type { PanelMove } from '@/features/lifecycle/panel/panelMoves'
 import type { ActionResult } from '@/server/actionRunner'
+import { DeciderSelect } from './DeciderSelect'
 import { initialMoveValues, moveDateLimits, moveFormBody } from './moveFormData'
 
 type Send = (formData: FormData) => Promise<ActionResult>
@@ -34,19 +34,7 @@ export function MoveForm({
       <input type="hidden" name="expectedRowVersion" value={rowVersion} />
       <input type="hidden" name="transitionKey" value={move.transitionKey} />
       <input type="hidden" name="values" value={JSON.stringify(values)} />
-      {move.deciders.length === 0 ? null : (
-        <label className="mb-4 grid max-w-xl gap-1 text-sm">
-          Decided by
-          <NativeSelect name="decidedBy" defaultValue="">
-            <NativeSelectOption value="">Me</NativeSelectOption>
-            {move.deciders.map((d) => (
-              <NativeSelectOption key={d.userId} value={d.userId}>
-                {d.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </label>
-      )}
+      <DeciderSelect deciders={move.deciders} />
       <FormRenderer
         includeStaffOnly
         form={moveFormBody(move)}

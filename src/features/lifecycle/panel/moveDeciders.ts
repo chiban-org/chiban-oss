@@ -31,6 +31,25 @@ export async function decidersFor(
   if (transition.action.type !== 'staff_action') return []
   const capability = capabilityFor(transition.purpose, boardOfApplication(app) !== null)
   if (capability === null) return []
+  return await holdersOf(db, app, capability, decidedOn, signal)
+}
+
+export async function staffDecidersFor(
+  db: DbOrTx,
+  app: ApplicationContext,
+  decidedOn: CivilDate,
+  signal: AbortSignal,
+): Promise<PanelDecider[]> {
+  return await holdersOf(db, app, 'permit.issue', decidedOn, signal)
+}
+
+async function holdersOf(
+  db: DbOrTx,
+  app: ApplicationContext,
+  capability: Capability,
+  decidedOn: CivilDate | null,
+  signal: AbortSignal,
+): Promise<PanelDecider[]> {
   const holders = await db
     .selectDistinct({ userId: users.id, name: users.displayName })
     .from(users)

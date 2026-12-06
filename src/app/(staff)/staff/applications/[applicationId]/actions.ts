@@ -18,6 +18,7 @@ import { issueApplication } from '@/features/issuance/issueApplication'
 import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
 import { moveApplication as moveByPurpose } from '@/features/lifecycle/kinds/applicationMoves'
 import { targetMove } from '@/features/lifecycle/kinds/targetPurpose'
+import { staffDecidersFor } from '@/features/lifecycle/panel/moveDeciders'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { getObjectStore } from '@/features/storage/objectStore'
 import { townToday } from '@/features/town/today'
@@ -28,6 +29,7 @@ import { err } from '@/types/result'
 import {
   applicationIdField,
   blockedGateCopy,
+  deciderField,
   denialReasonField,
   outcome,
   rowVersionField,
@@ -41,6 +43,7 @@ const TRANSITION_FORM = z.object({
   to: choice('a step', CORE_STATES),
   expectedRowVersion: rowVersionField(),
   reason: denialReasonField(),
+  decidedBy: deciderField(),
 })
 
 const REASON_REQUIRED = 'Enter a reason for the denial of at least 10 characters.'
@@ -76,6 +79,20 @@ async function hasNoBoard(db: Db, applicationId: string, signal: AbortSignal): P
   return app !== null && boardOfApplication(app) === null
 }
 
+async function unfitDecider(
+  db: Db,
+  applicationId: string,
+  chosen: string | null,
+  signal: AbortSignal,
+): Promise<boolean> {
+  if (chosen === null) return false
+  const app = await loadApplicationContext(db, applicationId, signal)
+  if (app === null || boardOfApplication(app) !== null) return false
+  const decidedOn = await townToday(db, new Date(), signal)
+  const deciders = await staffDecidersFor(db, app, decidedOn, signal)
+  return !deciders.some((d) => d.userId === chosen)
+}
+
 const APPROVED_MESSAGE = 'Approved. The decision letter is attached.'
 const DENIED_MESSAGE = 'Denied. The decision letter is attached.'
 
@@ -94,7 +111,16 @@ async function moveApplication(db: Db, actor: Actor, input: TransitionForm, sign
     const decided = await decideStaffApplication(
       db,
       actor,
-      { applicationId, outcome: to, expectedRowVersion, reason: input.reason, decidedOn },
+      {
+        applicationId,
+        outcome: to,
+        expectedRowVersion,
+        reason: input.reason,
+        decidedOn,
+        ...(input.decidedBy === null
+          ? {}
+          : { decidedBy: { kind: 'person', userId: input.decidedBy } as const }),
+      },
       getObjectStore(),
       signal,
     )
@@ -127,6 +153,12 @@ export async function transitionAction(formData: FormData): Promise<ActionResult
     const { applicationId, to } = input
     if (await isBareBoardDecision(db, actor, applicationId, to, signal)) {
       return { ok: false, error: BOARD_DECISION_ONLY }
+    }
+    if (
+      (to === 'decided' || to === 'denied') &&
+      (await unfitDecider(db, applicationId, input.decidedBy, signal))
+    ) {
+      return refuseField('decidedBy', 'Choose someone who can decide this step.')
     }
     const { result, message } = await moveApplication(db, actor, input, signal)
     if (result.ok) return { ok: true, message }

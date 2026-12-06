@@ -1,9 +1,11 @@
 import { ActionForm } from '@/components/ActionForm'
+import { DeciderSelect } from '@/components/lifecycle/DeciderSelect'
 import { AreaField, SelectField, TextField } from '@/components/staff/fields'
 import type { ConfirmStep } from '@/components/useConfirmStep'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
 import { type CoreState, isTerminalState } from '@/features/applications/states'
 import { hasBoardClassification, moveTask } from '@/features/applications/workPlan'
+import type { PanelDecider } from '@/features/lifecycle/panel/moveDeciders'
 import { setSubstepAction, transitionAction } from './actions'
 import { renewAction } from './buildingActions'
 
@@ -40,11 +42,13 @@ export function MoveForm({
   to,
   label,
   variant,
+  deciders = [],
 }: {
   view: StaffApplicationView
   to: CoreState
   label: string
   variant: 'default' | 'outline' | 'destructive'
+  deciders?: readonly PanelDecider[]
 }) {
   return (
     <ActionForm
@@ -57,6 +61,7 @@ export function MoveForm({
       <input type="hidden" name="applicationId" value={view.id} />
       <input type="hidden" name="to" value={to} />
       <input type="hidden" name="expectedRowVersion" value={view.rowVersion} />
+      <DeciderSelect deciders={deciders} />
       {to === 'denied' ? (
         <AreaField
           label="Reason for the denial"
