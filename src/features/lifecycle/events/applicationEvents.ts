@@ -4,6 +4,7 @@ export const APPLICATION_EVENTS = [
   'application_accepted',
   'permit_issued',
   'inspection_passed',
+  'inspection_recorded',
   'decision_notice_sent',
   'incomplete_notice_sent',
 ] as const
@@ -17,6 +18,7 @@ export const APPLICATION_EVENT_ALIASES = {
 
 export const APPLICATION_EVENT_LABELS: Readonly<Record<string, string>> = {
   inspection_passed: 'Inspection passed',
+  inspection_recorded: 'Inspection result recorded',
   decision_notice_sent: 'Decision notice sent',
   incomplete_notice_sent: 'Notice of incompleteness sent',
 }

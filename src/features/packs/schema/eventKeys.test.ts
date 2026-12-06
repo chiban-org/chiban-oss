@@ -8,6 +8,7 @@ import {
 } from '@/features/packs/schema/startEvents'
 import { XX_APP_LIFECYCLES } from '@/test/packs/xx/appLifecycles'
 import { XX_EVENT_RULES } from '@/test/packs/xx/eventRules'
+import { XX_INSPECTION_RECORDED_RULES } from '@/test/packs/xx/inspectionRecordedRules'
 import { XX_RULES } from '@/test/packs/xx/rules'
 
 const XX_BP_DECISION = XX_RULES[0]
@@ -46,6 +47,11 @@ describe('event keys', () => {
 
   it('lets a rule start on, and be met by, an application event', () => {
     const parsed = PackManifestSchema.safeParse(XX_EVENT_RULES.manifest)
+    expect(parsed.success ? [] : parsed.error.issues.map((i) => i.message)).toEqual([])
+  })
+
+  it('lets a rule be met by any recorded inspection result', () => {
+    const parsed = PackManifestSchema.safeParse(XX_INSPECTION_RECORDED_RULES.manifest)
     expect(parsed.success ? [] : parsed.error.issues.map((i) => i.message)).toEqual([])
   })
 

@@ -87,15 +87,11 @@ export async function markInspectionClocksMet(
   for (const key of keysSatisfiedByInspection(loadPack().rules)) {
     await markClockMet(tx, applicationId, key, recordedOn, signal)
   }
-  if (result !== 'passed') return
   const app = await loadApplicationContext(tx, applicationId, signal)
-  if (app?.lifecycleKey != null) {
-    await emitCaseEvent(
-      tx,
-      { kind: 'application', id: applicationId },
-      'inspection_passed',
-      recordedOn,
-      signal,
-    )
+  if (app?.lifecycleKey == null) return
+  const events =
+    result === 'passed' ? ['inspection_recorded', 'inspection_passed'] : ['inspection_recorded']
+  for (const event of events) {
+    await emitCaseEvent(tx, { kind: 'application', id: applicationId }, event, recordedOn, signal)
   }
 }

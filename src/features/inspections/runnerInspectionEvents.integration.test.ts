@@ -12,11 +12,11 @@ import {
   type InspectionWorld,
   setupInspectionWorld,
 } from '@/test/inspectionFixtures'
+import { XX_BP_COMPLETENESS_KEY, XX_BP_VALIDITY_KEY } from '@/test/packs/xx/eventRules'
 import {
-  XX_BP_COMPLETENESS_KEY,
-  XX_BP_VALIDITY_KEY,
-  XX_EVENT_RULES,
-} from '@/test/packs/xx/eventRules'
+  XX_BP_COMMENCEMENT_KEY,
+  XX_INSPECTION_RECORDED_RULES,
+} from '@/test/packs/xx/inspectionRecordedRules'
 import { clockRows, recordRoughInspection } from '@/test/triggerClockFixtures'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -30,7 +30,7 @@ let w: InspectionWorld
 beforeAll(async () => {
   handle = await makeTestDb()
   w = await setupInspectionWorld(handle.db)
-  setActivePackForTest(XX_EVENT_RULES)
+  setActivePackForTest(XX_INSPECTION_RECORDED_RULES)
   const electrical = await getPublished(handle.db, 'application_type', 'EL', signal)
   const body = electrical?.body as ApplicationTypeBody
   await saveAndPublish(handle.db, w.world.admin, 'application_type', RUNNER_TYPE, {
@@ -39,7 +39,12 @@ beforeAll(async () => {
     label: 'Runner building permit',
     prefix: 'RB',
     classification: 'xx.building_permit',
-    bindings: ['xx.bp.decision', XX_BP_VALIDITY_KEY, XX_BP_COMPLETENESS_KEY],
+    bindings: [
+      'xx.bp.decision',
+      XX_BP_VALIDITY_KEY,
+      XX_BP_COMPLETENESS_KEY,
+      XX_BP_COMMENCEMENT_KEY,
+    ],
     workflow: { ...body.workflow, allowsDirectIssue: false },
   })
 })
@@ -62,9 +67,11 @@ async function issuedRunnerPermit(): Promise<string> {
   return made.applicationId
 }
 
-async function validity(applicationId: string) {
-  return (await clockRows(handle.db, applicationId)).find((c) => c.ruleKey === XX_BP_VALIDITY_KEY)
+async function clockOf(applicationId: string, ruleKey: string) {
+  return (await clockRows(handle.db, applicationId)).find((c) => c.ruleKey === ruleKey)
 }
+
+const validity = (applicationId: string) => clockOf(applicationId, XX_BP_VALIDITY_KEY)
 
 async function eventKeys(applicationId: string): Promise<string[]> {
   return (await caseEventsFor(handle.db, { kind: 'application', id: applicationId })).map(
@@ -81,10 +88,22 @@ describe('an inspection result on a runner permit', () => {
     expect((await validity(applicationId))?.status).toBe('running')
   })
 
+  it('writes inspection_recorded on a failure and meets a clock met by any recorded result', async () => {
+    const applicationId = await issuedRunnerPermit()
+    await recordRoughInspection(handle.db, w, applicationId, 'failed')
+    expect(await eventKeys(applicationId)).toContain('inspection_recorded')
+    expect(await clockOf(applicationId, XX_BP_COMMENCEMENT_KEY)).toMatchObject({
+      status: 'met',
+      metOn: '2027-07-07',
+    })
+  })
+
   it('writes inspection_passed and meets the validity clock on a pass', async () => {
     const applicationId = await issuedRunnerPermit()
     await recordRoughInspection(handle.db, w, applicationId, 'passed')
-    expect(await eventKeys(applicationId)).toContain('inspection_passed')
+    expect(await eventKeys(applicationId)).toEqual(
+      expect.arrayContaining(['inspection_passed', 'inspection_recorded']),
+    )
     expect(await validity(applicationId)).toMatchObject({ status: 'met', metOn: '2027-07-07' })
   })
 })
