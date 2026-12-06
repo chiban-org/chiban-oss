@@ -9,16 +9,17 @@ import {
 
 interface StateRow {
   state: string
+  completed_date: string | null
 }
 
 const stateOf = (db: E2eDb, id: string) =>
-  db.one<StateRow>('select state from applications where id = $1', [id])
+  db.one<StateRow>('select state, completed_date from applications where id = $1', [id])
 
 test.describe('moving an application through its workflow', () => {
   test.describe('as the clerk', () => {
     test.use({ role: 'staff' })
 
-    test('records the completeness finding on a submitted electrical permit and stores the new state', async ({
+    test('records the completeness finding on a submitted electrical permit and keeps it submitted', async ({
       page,
       db,
     }) => {
@@ -26,7 +27,10 @@ test.describe('moving an application through its workflow', () => {
       const move = page.getByRole('region', { name: 'Find complete' })
       await move.getByRole('button', { name: 'Mark complete' }).click()
 
-      await expect.poll(async () => (await stateOf(db, id)).state).toBe('under_review')
+      await expectConfirmation(page, 'Marked complete. The decision clock is running.')
+      const row = await stateOf(db, id)
+      expect(row.state).toBe('submitted')
+      expect(row.completed_date).not.toBeNull()
     })
 
     test('withdrawing asks first, keeps the application when declined, and withdraws when confirmed', async ({
