@@ -19,7 +19,7 @@ test('the running rezoning shows the City Council deadline and the recommendatio
 }) => {
   const id = await storyApplicationId(db, BEFORE_COUNCIL)
   const deadline = await db.one<{ due: string; status: string }>(
-    "select current_due::text as due, status from clocks where application_id = $1 and rule_key = 'ky.ma.legislative'",
+    "select current_due::text as due, status from clocks where case_kind = 'application' and case_id = $1 and rule_key = 'ky.ma.legislative'",
     [id],
   )
   expect(deadline.status).toBe('running')
@@ -30,7 +30,7 @@ test('the running rezoning shows the City Council deadline and the recommendatio
       .getByRole('region', { name: 'Deadlines' })
       .getByText(`Legislative body action deadline, ${longDate(deadline.due)}`),
   ).toBeVisible()
-  await expect(page.getByText(/^The commission recommended approval on /)).toBeVisible()
+  await expect(page.getByText(/^Commission recommendation: Approval/)).toBeVisible()
   await expectNoOtherStateTerms(page)
 })
 
@@ -41,11 +41,11 @@ test('the rezoning that became final shows the Circuit Court window from the 90t
 }) => {
   const id = await storyApplicationId(db, FINAL_BY_LAW)
   const outcome = await db.one<{ legal: string }>(
-    'select legal_effective_on::text as legal from operation_of_law_outcomes where application_id = $1',
+    "select effective_on::text as legal from case_transitions where case_kind = 'application' and case_id = $1 and transition_key = 'recommendation_final' and superseded_by is null",
     [id],
   )
   const court = await db.one<{ due: string }>(
-    "select current_due::text as due from clocks where application_id = $1 and rule_key = 'ky.appeal.court'",
+    "select current_due::text as due from clocks where case_kind = 'application' and case_id = $1 and rule_key = 'ky.appeal.court'",
     [id],
   )
   await signInAs(page, 'staff')

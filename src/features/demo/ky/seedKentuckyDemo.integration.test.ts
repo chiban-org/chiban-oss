@@ -1,19 +1,19 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { KY_PACK } from '@packs/ky'
-import { and, eq } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { applyMigrations } from '@/db/migrate'
 import {
   applicationConditions,
   applications,
   boards,
+  caseTransitions,
   citationFinalOrders,
   citations,
   clocks,
   determinationAnswers,
   enforcementCases,
-  operationOfLawOutcomes,
   projects,
   rtkRequests,
   townSettings,
@@ -174,13 +174,20 @@ describe('the Larkhaven stories', () => {
 
   it('has a rezoning that became final by operation of law', async () => {
     const app = await story(LARKHAVEN_STORIES.rezoningFinalByLaw)
-    const outcomes = await handle.db
+    const moves = await handle.db
       .select()
-      .from(operationOfLawOutcomes)
-      .where(eq(operationOfLawOutcomes.applicationId, app.id))
-    expect(outcomes).toHaveLength(1)
-    expect(outcomes[0]).toMatchObject({ result: 'recommendation_final', trigger: 'automatic' })
-    const voted = addDays(outcomes[0]?.legalEffectiveOn as CivilDate, -90)
+      .from(caseTransitions)
+      .where(
+        and(
+          eq(caseTransitions.caseKind, 'application'),
+          eq(caseTransitions.caseId, app.id),
+          eq(caseTransitions.transitionKey, 'recommendation_final'),
+          isNull(caseTransitions.supersededBy),
+        ),
+      )
+    expect(moves).toHaveLength(1)
+    expect(app).toMatchObject({ state: 'final_by_law', stateCategory: 'decided' })
+    const voted = addDays(moves[0]?.effectiveOn as CivilDate, -90)
     expect(daysBetween(voted, SEED_TODAY)).toBeGreaterThanOrEqual(100)
     expect(daysBetween(voted, SEED_TODAY)).toBeLessThanOrEqual(104)
   })

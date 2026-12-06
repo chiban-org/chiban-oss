@@ -12,14 +12,14 @@ import {
   voteDayOnOrBefore,
   weekdayOnOrBefore,
 } from '@/features/demo/ky/larkhavenContext'
+import { runLarkhavenMove } from '@/features/demo/ky/larkhavenMoves'
 import { LARKHAVEN_STORIES } from '@/features/demo/ky/larkhavenStories'
 import { must, open } from '@/features/demo/seedPermitSupport'
 import { recordDetermination } from '@/features/determinations/record'
-import { recordRecommendation } from '@/features/mapAmendments/recordRecommendation'
-import { recordTransmittal } from '@/features/mapAmendments/transmittal'
 import { recordPropertyLocation } from '@/features/notices/propertyLocation'
 import { addDays, type CivilDate } from '@/types/civilDate'
 
+const LARKHAVEN_COUNCIL = 'Larkhaven City Council'
 const DAYS_FROM_FILING_TO_VOTE = 45
 const DAYS_FROM_VOTE_TO_TRANSMITTAL = 5
 
@@ -98,37 +98,23 @@ async function recommendedRezoning(ctx: LarkhavenContext, rezoning: Rezoning): P
     { ...hearing, applicationId },
     { provedOn: addDays(rezoning.votedOn, -20), heldOn: rezoning.votedOn },
   )
-  must(
-    await recordRecommendation(
-      ctx.db,
-      ctx.cast.staff,
-      {
-        applicationId,
-        result: 'approve',
-        hearingId: hearing.hearingId,
-        votedOn: rezoning.votedOn,
-        conditions: [],
-        findings: 'The amendment agrees with the comprehensive plan.',
-        planFinding: 'agrees_with_plan',
-        evidenceSummary: 'Staff report and testimony at the hearing.',
-        votes: boardVotes('planning_commission'),
-      },
-      ctx.signal,
-      noonOf(rezoning.votedOn),
-    ),
-    'recommendation',
-  )
+  const votes = boardVotes('planning_commission')
+  await runLarkhavenMove(ctx, applicationId, 'recommend', rezoning.votedOn, {
+    outcome: 'approved',
+    motion: 'Motion to recommend approval.',
+    votes_for: votes.for,
+    votes_against: votes.against,
+    votes_abstain: votes.abstain,
+    votes_recused: 0,
+    findings: 'The amendment agrees with the comprehensive plan.',
+    plan_finding: 'agrees_with_plan',
+    evidence_summary: 'Staff report and testimony at the hearing.',
+    hearing_id: hearing.hearingId,
+  })
   const transmittedOn = addDays(rezoning.votedOn, DAYS_FROM_VOTE_TO_TRANSMITTAL)
-  must(
-    await recordTransmittal(
-      ctx.db,
-      ctx.cast.staff,
-      { applicationId, transmittedOn },
-      ctx.signal,
-      noonOf(transmittedOn),
-    ),
-    'transmittal',
-  )
+  await runLarkhavenMove(ctx, applicationId, 'transmit', transmittedOn, {
+    recipient: LARKHAVEN_COUNCIL,
+  })
 }
 
 export async function seedLarkhavenRezonings(ctx: LarkhavenContext): Promise<void> {
