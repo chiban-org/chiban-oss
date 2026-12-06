@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { KY_FINAL_ACTION } from '../../../../packs/ky/lifecycles/mapAmendmentVote'
+import { XX_FINAL_ACTION } from '@/test/packs/xx/mapAmendmentVote'
 import { payloadOf } from '../panel/movePayload'
 import { BODY_VOTE } from './decisionSteps'
 import type { StepAction } from './params'
 
-const params = KY_FINAL_ACTION as unknown as StepAction
+const params = XX_FINAL_ACTION as unknown as StepAction
 const hearingId = '7b0f6f4a-3c1e-4d6b-9a52-0d5c1e2f3a44'
 const vote = {
   outcome: 'approved',
