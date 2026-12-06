@@ -5,6 +5,8 @@ import {
   nhLifecycle,
   RSA_676_3,
   RSA_676_4,
+  RSA_676_4_II_B,
+  RSA_ZBA_DECISION,
 } from '@packs/nh/lifecycles/shared'
 import type { Lifecycle } from '@/features/packs/schema'
 
@@ -56,8 +58,11 @@ export const NH_PLANNING_BOARD_LIFECYCLE: Lifecycle = nhLifecycle({
 export const NH_DESIGN_REVIEW_LIFECYCLE: Lifecycle = nhLifecycle({
   key: NH_DESIGN_REVIEW_KEY,
   authority: PLANNING,
-  citation: RSA_676_4,
-  transitions: [boardAcceptance(PLANNING), boardDecision({ board: PLANNING, citation: RSA_676_4 })],
+  citation: RSA_676_4_II_B,
+  transitions: [
+    boardAcceptance(PLANNING),
+    boardDecision({ board: PLANNING, citation: RSA_676_4_II_B }),
+  ],
 })
 
 export const NH_ZBA_LIFECYCLE: Lifecycle = nhLifecycle({
@@ -66,6 +71,6 @@ export const NH_ZBA_LIFECYCLE: Lifecycle = nhLifecycle({
   citation: RSA_676_3,
   transitions: [
     hearingOpening(ZBA),
-    boardDecision({ board: ZBA, citation: RSA_676_3, rehearing: true }),
+    boardDecision({ board: ZBA, citation: RSA_ZBA_DECISION, rehearing: true }),
   ],
 })
