@@ -90,7 +90,7 @@ function rowPatch(move: RecordedMove, app: ApplicationContext) {
   if (category === 'decided' || category === 'closed_denied') {
     patch.decidedOn = move.byLaw ? (move.firedOn ?? move.effectiveOn) : move.effectiveOn
   }
-  if (category === 'closed_approved') patch.closureReason = closureReasonFor(move, app)
+  patch.closureReason = closureReasonFor(move, app)
   if (category === 'active') patch.issuedOn = issuedOnFor(move, app)
   if (move.transition.reopens === true && category === 'open') patch.decidedOn = null
   return patch

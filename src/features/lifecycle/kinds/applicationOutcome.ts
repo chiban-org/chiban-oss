@@ -9,6 +9,7 @@ import { queueForParties } from '@/features/notifications/queue'
 import { applyOutcomeSeries } from '@/features/records/assignments'
 import type { CivilDate } from '@/types/civilDate'
 import { inspectionCancelReason } from './applicationEffects'
+import { applicationMoveInput } from './applicationPayloads'
 import type { RecordedMove } from './registry'
 
 function endsApplication(move: RecordedMove): boolean {
@@ -26,7 +27,8 @@ export async function recordOutcome(
   const on = move.firedOn ?? move.effectiveOn
   if (move.toCategory === 'closed_denied') {
     await applyOutcomeSeries(tx, id, 'denied', on, signal)
-    if (!move.byLaw)
+    const imported = applicationMoveInput(move.kindInput).cutover === true
+    if (!move.byLaw && !imported)
       await queueForParties(tx, { event: 'application_denied', applicationId: id }, signal)
   }
   if (move.toCategory === 'closed_other' && endsApplication(move)) {

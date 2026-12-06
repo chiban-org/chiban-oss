@@ -81,8 +81,10 @@ export function issuedOnFor(move: RecordedMove, app: ApplicationContext) {
 }
 
 export function closureReasonFor(move: RecordedMove, app: ApplicationContext): string | null {
+  const given = applicationMoveInput(move.kindInput).closureReason
+  if (given !== undefined) return given
   if (move.toCategory !== 'closed_approved') return app.closureReason
-  return applicationMoveInput(move.kindInput).closureReason ?? app.typeBody.workflow.closesOn
+  return app.typeBody.workflow.closesOn
 }
 
 export function notifiesIssue(move: RecordedMove): boolean {
