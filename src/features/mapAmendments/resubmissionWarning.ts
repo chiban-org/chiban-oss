@@ -49,8 +49,8 @@ function withArticle(label: string): string {
 }
 
 export function resubmissionWarningText(
-  bar: ResubmissionBar,
-  classification: ProceedingClassification,
+  bar: { months: number; citation: { label: string } },
+  classification: { label: string },
   denial: PriorDenial,
 ): string {
   return `${withArticle(classification.label)} on this parcel was denied on ${formatCivilDate(denial.decidedOn)} (${denial.number}). The town's ordinance may bar an identical amendment for ${periodText(bar.months)} (${bar.citation.label}). Filing is not blocked.`
