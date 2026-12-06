@@ -1,8 +1,16 @@
 import { ADJUST_CLOCK } from './adjustClockEffect'
+import { CLOSE_RELATED } from './closeRelated'
 import { ADD_DECISION_NODE } from './decisionNode'
 import { EMIT_ON_PARENT } from './emitOnParent'
 import { PLACE_HOLD, RELEASE_HOLD } from './holdEffects'
 import type { EffectKey } from './params'
+import {
+  REMAND_PARENT,
+  RESUME_PARENT,
+  REVERSE_PARENT,
+  SUPERSEDE_PARENT,
+  SUSPEND_PARENT,
+} from './parentEffects'
 import { REVERSE_FEES } from './reverseFees'
 import { START_FOLLOW_UP } from './startFollowUp'
 import { SUPERSEDE } from './supersede'
@@ -17,4 +25,10 @@ export const EFFECTS: Record<EffectKey, EffectDef> = {
   add_decision_node: ADD_DECISION_NODE,
   reverse_fees: REVERSE_FEES,
   supersede: SUPERSEDE,
+  suspend_parent: SUSPEND_PARENT,
+  resume_parent: RESUME_PARENT,
+  reverse_parent: REVERSE_PARENT,
+  remand_parent: REMAND_PARENT,
+  supersede_parent: SUPERSEDE_PARENT,
+  close_related: CLOSE_RELATED,
 }

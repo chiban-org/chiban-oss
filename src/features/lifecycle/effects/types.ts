@@ -20,6 +20,7 @@ export type EffectError =
   | 'approval_fees_paid'
   | 'no_target'
   | 'open_challenge'
+  | 'parent_move_failed'
 
 export interface EffectContext {
   case: CaseRef

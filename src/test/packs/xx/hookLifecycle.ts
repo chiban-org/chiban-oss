@@ -6,8 +6,15 @@ import type {
   ProceedingClassification,
   StatePack,
 } from '@/features/packs/schema'
+import {
+  XX_CHALLENGE,
+  XX_CHALLENGE_CLASSIFICATION,
+  XX_CHALLENGE_HOLD_KIND,
+  XX_CHALLENGE_LINK_KIND,
+} from './childLifecycle'
 import { XX_HOLD_KINDS, XX_STAY_KIND } from './holdKinds'
 import {
+  XX_CHALLENGE_LINK,
   XX_HOOK_ANSWER_KEY,
   XX_HOOK_CERTIFICATE_KEY,
   XX_HOOK_CLASSIFICATION_KEY,
@@ -206,6 +213,41 @@ export const XX_HOOK_TRANSITIONS: LifecycleTransition[] = [
     lateEntry: true,
   },
   {
+    key: 'court_reverse',
+    label: 'Reverse by court order',
+    from: 'granted',
+    to: 'refused',
+    action: { type: 'staff_action' },
+    actors: ['court'],
+    effects: [{ type: 'supersede', transitions: ['grant'] }],
+    ...cited,
+  },
+  {
+    key: 'court_remand',
+    label: 'Remand by court order',
+    from: ['refused', 'granted'],
+    to: 'open',
+    action: { type: 'staff_action' },
+    actors: ['court'],
+    reopens: true,
+    ...cited,
+  },
+  {
+    key: 'withdraw_all',
+    label: 'Withdraw every challenge',
+    from: 'granted',
+    action: { type: 'staff_action' },
+    actors: ['official'],
+    effects: [
+      {
+        type: 'close_related',
+        link: XX_CHALLENGE_LINK,
+        transition: 'withdraw',
+        direction: 'incoming',
+      },
+    ],
+  },
+  {
     key: 'close',
     label: 'Close',
     from: ['granted', 'granted_by_law'],
@@ -290,17 +332,22 @@ const RULES = [...XX_LIFECYCLE.manifest.rules, XX_HOOK_ANSWER, XX_HOOK_WINDOW, X
 export const XX_HOOK_PACK: StatePack = xxPackWith({
   manifest: {
     rules: RULES,
-    classifications: [...XX_LIFECYCLE.manifest.classifications, XX_HOOK_CLASSIFICATION],
-    lifecycles: [...(XX_LIFECYCLE.manifest.lifecycles ?? []), XX_HOOK],
+    classifications: [
+      ...XX_LIFECYCLE.manifest.classifications,
+      XX_HOOK_CLASSIFICATION,
+      XX_CHALLENGE_CLASSIFICATION,
+    ],
+    lifecycles: [...(XX_LIFECYCLE.manifest.lifecycles ?? []), XX_HOOK, XX_CHALLENGE],
     lifecycleRoles: [],
     events: [
       ...(XX_LIFECYCLE.manifest.events ?? []),
       { key: XX_HOOK_OPENED, label: 'Hook case opened' },
     ],
     switches: XX_LIFECYCLE.manifest.switches ?? [],
-    holdKinds: XX_HOLD_KINDS,
+    holdKinds: [...XX_HOLD_KINDS, XX_CHALLENGE_HOLD_KIND],
     linkKinds: [
       ...(XX_LIFECYCLE.manifest.linkKinds ?? []),
+      XX_CHALLENGE_LINK_KIND,
       {
         key: 'court_petition',
         label: 'Court petition',

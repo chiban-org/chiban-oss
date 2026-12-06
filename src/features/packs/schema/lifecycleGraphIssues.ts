@@ -102,13 +102,19 @@ function enteringActors(l: Lifecycle, state: string): string[][] {
     .map((t) => t.actors)
 }
 
-function reopenActorsAllowed(l: Lifecycle, t: LifecycleTransition, state: string): boolean {
+function reopenActorsAllowed(
+  l: Lifecycle,
+  t: LifecycleTransition,
+  state: string,
+  firedByLink: ReadonlySet<string>,
+): boolean {
+  if (firedByLink.has(t.key)) return true
   if (t.actors.length === 1 && t.actors[0] === 'operation_of_law') return true
   if ((t.effects ?? []).some((e) => e.type === 'supersede')) return true
   return enteringActors(l, state).some((actors) => t.actors.every((a) => actors.includes(a)))
 }
 
-function reopenIssues(l: Lifecycle, at: string): string[] {
+function reopenIssues(l: Lifecycle, at: string, firedByLink: ReadonlySet<string>): string[] {
   const terminal = new Set(l.states.filter((s) => s.terminal === true).map((s) => s.key))
   return l.transitions.flatMap((t) => {
     const leaving = fromOf(t).filter((state) => terminal.has(state))
@@ -123,7 +129,7 @@ function reopenIssues(l: Lifecycle, at: string): string[] {
       )
     }
     return leaving
-      .filter((s) => !reopenActorsAllowed(l, t, s))
+      .filter((s) => !reopenActorsAllowed(l, t, s, firedByLink))
       .map(
         (s) =>
           `${at} transition ${t.key} reopens ${s} and its actors are neither operation_of_law nor the body that decided it`,
@@ -170,7 +176,10 @@ function versionMapIssues(l: Lifecycle, at: string): string[] {
   ])
 }
 
-export function lifecycleGraphIssues(lifecycles: readonly Lifecycle[]): string[] {
+export function lifecycleGraphIssues(
+  lifecycles: readonly Lifecycle[],
+  firedByLink: ReadonlySet<string> = new Set(),
+): string[] {
   const versions = duplicates(lifecycles.map((l) => `${l.key}@${l.version}`)).map(
     (id) => `duplicate lifecycle ${id}`,
   )
@@ -183,7 +192,7 @@ export function lifecycleGraphIssues(lifecycles: readonly Lifecycle[]): string[]
       ...reachabilityIssues(l, at),
       ...exitIssues(l, at),
       ...terminalIssues(l, at),
-      ...reopenIssues(l, at),
+      ...reopenIssues(l, at, firedByLink),
       ...bypassIssues(l, at),
       ...versionMapIssues(l, at),
     ]

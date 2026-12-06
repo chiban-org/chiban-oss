@@ -129,6 +129,17 @@ function adjustmentRefusal(rule: ClockRule, kind: 'extension' | 'tolling'): stri
   return rule.extension.by === 'applicant_consent' ? 'consent_required' : null
 }
 
+const NO_CLOCK_EFFECTS: readonly string[] = [
+  'add_decision_node',
+  'reverse_fees',
+  'suspend_parent',
+  'resume_parent',
+  'reverse_parent',
+  'remand_parent',
+  'supersede_parent',
+  'close_related',
+]
+
 function effectIssues(s: Scope): string[] {
   const declaredEvents = new Set((s.m.events ?? []).map((e) => e.key))
   return (s.t.effects ?? []).flatMap((effect) => {
@@ -139,7 +150,7 @@ function effectIssues(s: Scope): string[] {
       const event = String(effect.event)
       return declaredEvents.has(event) ? [] : [`${at} emits undeclared event ${event}`]
     }
-    if (effect.type === 'add_decision_node' || effect.type === 'reverse_fees') return []
+    if (NO_CLOCK_EFFECTS.includes(effect.type)) return []
     if (effect.type === 'supersede') {
       const known = new Set(s.l.transitions.map((x) => x.key))
       return (effect.transitions as string[])

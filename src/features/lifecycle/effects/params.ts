@@ -11,6 +11,12 @@ export const EFFECT_KEYS = [
   'add_decision_node',
   'reverse_fees',
   'supersede',
+  'suspend_parent',
+  'resume_parent',
+  'reverse_parent',
+  'remand_parent',
+  'supersede_parent',
+  'close_related',
 ] as const
 
 export type EffectKey = (typeof EFFECT_KEYS)[number]
@@ -42,6 +48,38 @@ export const EFFECT_PARAMS: { [K in EffectKey]: z.ZodType } = {
   supersede: z.strictObject({
     type: z.literal('supersede'),
     transitions: z.array(z.string().min(1)).min(1),
+  }),
+  suspend_parent: z.strictObject({
+    type: z.literal('suspend_parent'),
+    holdKind: z.string().min(1),
+    link: z.string().min(1),
+  }),
+  resume_parent: z.strictObject({
+    type: z.literal('resume_parent'),
+    holdKind: z.string().min(1),
+    link: z.string().min(1),
+  }),
+  reverse_parent: z.strictObject({
+    type: z.literal('reverse_parent'),
+    link: z.string().min(1),
+    transitions: z.array(z.string().min(1)).min(1),
+    transition: z.string().min(1),
+  }),
+  remand_parent: z.strictObject({
+    type: z.literal('remand_parent'),
+    link: z.string().min(1),
+    transition: z.string().min(1),
+  }),
+  supersede_parent: z.strictObject({
+    type: z.literal('supersede_parent'),
+    link: z.string().min(1),
+    transition: z.string().min(1),
+  }),
+  close_related: z.strictObject({
+    type: z.literal('close_related'),
+    link: z.string().min(1),
+    transition: z.string().min(1),
+    direction: z.enum(['incoming', 'outgoing']),
   }),
   release_hold: z.strictObject({
     type: z.literal('release_hold'),

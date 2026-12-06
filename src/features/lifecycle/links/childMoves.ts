@@ -5,6 +5,7 @@ import { runMove } from '@/features/lifecycle/runner/runMove'
 import type { DeciderRef, MoveError, MoveRecord } from '@/features/lifecycle/runner/types'
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack } from '@/features/packs/loadPack'
+import { RESERVED_ACTORS } from '@/features/packs/schema/lifecycle'
 import type { CivilDate } from '@/types/civilDate'
 import { err, type Result } from '@/types/result'
 import { type CaseLinkRow, linkKindOf } from './caseLinks'
@@ -21,7 +22,7 @@ export interface ParentInvocation {
 
 function payloadFor(
   stepType: string,
-  input: ParentInvocation,
+  input: { effectiveOn: CivilDate; payload: Record<string, unknown> },
   note: string,
 ): Record<string, unknown> | null {
   if (stepType === 'staff_action') return { acted_on: input.effectiveOn, note }
@@ -29,14 +30,29 @@ function payloadFor(
   return null
 }
 
-export async function invokeOnParent(
+export interface LinkedInvocation {
+  target: CaseRef
+  child: CaseRef
+  childTransitionId: string
+  link: CaseLinkRow
+  transitionKey: string
+  decidedBy: DeciderRef | null
+  effectiveOn: CivilDate
+  payload: Record<string, unknown>
+}
+
+function reservedDeciderOf(actors: readonly string[]): DeciderRef | null {
+  const found = RESERVED_ACTORS.find((a) => a !== 'operation_of_law' && actors.includes(a))
+  return found === undefined ? null : { kind: 'reserved', actor: found }
+}
+
+export async function invokeLinked(
   tx: Tx,
-  input: ParentInvocation,
+  input: LinkedInvocation,
   signal: AbortSignal,
   now: Date,
 ): Promise<Result<MoveRecord, MoveError>> {
-  const parent: CaseRef = { kind: input.link.toKind, id: input.link.toId }
-  const row = await lockCaseRow(tx, parent)
+  const row = await lockCaseRow(tx, input.target)
   if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) {
     return err('invalid_transition')
   }
@@ -45,16 +61,17 @@ export async function invokeOnParent(
   if (transition === null) return err('invalid_transition')
   const label = linkKindOf(input.link.linkKind)?.label ?? input.link.linkKind
   const payload = payloadFor(transition.action.type, input, `Recorded through ${label}`)
-  if (payload === null) return err('payload_invalid')
+  const decidedBy = input.decidedBy ?? reservedDeciderOf(transition.actors)
+  if (payload === null || decidedBy === null) return err('payload_invalid')
   return await runMove(
     tx,
     {
-      case: parent,
+      case: input.target,
       transitionKey: input.transitionKey,
       expectedRowVersion: row.rowVersion,
       payload,
       effectiveOn: input.effectiveOn,
-      decidedBy: input.decidedBy,
+      decidedBy,
       recordedBy: { kind: 'system', job: 'child-effect' },
       via: {
         kind: 'child_effect',
@@ -63,6 +80,20 @@ export async function invokeOnParent(
         linkId: input.link.id,
       },
     },
+    signal,
+    now,
+  )
+}
+
+export async function invokeOnParent(
+  tx: Tx,
+  input: ParentInvocation,
+  signal: AbortSignal,
+  now: Date,
+): Promise<Result<MoveRecord, MoveError>> {
+  return await invokeLinked(
+    tx,
+    { ...input, target: { kind: input.link.toKind, id: input.link.toId } },
     signal,
     now,
   )

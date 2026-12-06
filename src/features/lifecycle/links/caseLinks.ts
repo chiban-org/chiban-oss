@@ -88,17 +88,21 @@ export async function openLinkBetween(
   child: CaseRef,
   parent: CaseRef,
 ): Promise<CaseLinkRow | null> {
+  const ends = (from: CaseRef, to: CaseRef) =>
+    and(
+      eq(caseLinks.fromKind, from.kind),
+      eq(caseLinks.fromId, from.id),
+      eq(caseLinks.toKind, to.kind),
+      eq(caseLinks.toId, to.id),
+    )
   const [row] = await db
     .select()
     .from(caseLinks)
     .where(
       and(
         eq(caseLinks.id, linkId),
-        eq(caseLinks.fromKind, child.kind),
-        eq(caseLinks.fromId, child.id),
-        eq(caseLinks.toKind, parent.kind),
-        eq(caseLinks.toId, parent.id),
         isNull(caseLinks.endedOn),
+        or(ends(child, parent), ends(parent, child)),
       ),
     )
   return row ?? null
