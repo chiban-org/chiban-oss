@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { caseLinks } from '@/db/schema'
 import { linkReliance, recordRelianceResolution } from '@/features/boards/exercise'
 import { varianceGateDefinitions } from '@/features/decisions/recordingGate'
 import { registerGate } from '@/features/gates/registry'
@@ -86,6 +88,17 @@ describe('variance reliance stored as a prerequisite case link', () => {
     expect(await steps.linksOfKind(variance.applicationId, XX_RELIES_ON_VARIANCE)).toEqual([
       expect.objectContaining({ fromId: planning, endedOn: '2027-06-01' }),
     ])
+  })
+
+  it('refuses a reliance on or from an application that does not exist', async () => {
+    const variance = (await steps.approvedVariance()).applicationId
+    await expect(relyInOwnTransaction(randomUUID(), variance)).rejects.toThrow(
+      'A linked case does not exist',
+    )
+    await expect(relyInOwnTransaction(await planningApp(), randomUUID())).rejects.toThrow(
+      'A linked case does not exist',
+    )
+    expect(await handle.db.select().from(caseLinks)).toEqual([])
   })
 
   it('blocks while a relied variance is approved and unrecorded, naming it', async () => {
