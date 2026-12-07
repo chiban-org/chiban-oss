@@ -71,8 +71,7 @@ export async function resolveClockLength(
 export type RecordedStartEvent = 'review_recorded' | 'restriction_amended'
 
 export interface NewClockInput {
-  applicationId: string
-  owner?: CaseRef
+  owner: CaseRef
   rule: ClockRule
   facts: ProjectFacts
   event: StartEvent
@@ -92,7 +91,7 @@ export async function createClock(
   signal: AbortSignal,
 ): Promise<string> {
   const { event, onDate, pack } = input
-  const owner = input.owner ?? { kind: 'application', id: input.applicationId }
+  const { owner } = input
   const applicationId = owner.kind === 'application' ? owner.id : undefined
   const rule = timedRule(input.rule, input.recordedEvent ?? event)
   const resolved = await resolveClockLength(

@@ -1,9 +1,10 @@
 import { and, eq, inArray, isNotNull, lt } from 'drizzle-orm'
 import type { DbOrTx, Tx } from '@/db/client'
-import { appeals, applications, clocks, projectCases, townCases } from '@/db/schema'
+import { applications, clocks } from '@/db/schema'
 import type { ClockRow } from '@/features/clocks/adjustClock'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
+import { OTHER_CASE_KINDS, pinnedLifecycleOf } from '@/features/lifecycle/store/caseRow'
 import type { CaseTransitionRow } from '@/features/lifecycle/store/transitions'
 import { recordedTransition } from '@/features/lifecycle/versions/recordedMoves'
 import { loadPack, type Pack } from '@/features/packs/loadPack'
@@ -15,35 +16,8 @@ export function packFiresLifecycleOutcomes(pack: Pack): boolean {
   )
 }
 
-type PinnedKey = { key: string; version: number } | null
-
-function pinnedOf(row: { key: string | null; version: number | null } | undefined): PinnedKey {
-  return row === undefined || row.key === null || row.version === null
-    ? null
-    : { key: row.key, version: row.version }
-}
-
-async function pinnedKeyOf(db: DbOrTx, ref: CaseRef): Promise<PinnedKey> {
-  const table =
-    ref.kind === 'application'
-      ? applications
-      : ref.kind === 'appeal'
-        ? appeals
-        : ref.kind === 'project_case'
-          ? projectCases
-          : ref.kind === 'town_case'
-            ? townCases
-            : null
-  if (table === null) return null
-  const [row] = await db
-    .select({ key: table.lifecycleKey, version: table.lifecycleVersion })
-    .from(table)
-    .where(eq(table.id, ref.id))
-  return pinnedOf(row)
-}
-
 export async function firesPinnedLifecycleOutcome(db: DbOrTx, clock: ClockRow): Promise<boolean> {
-  const pinned = await pinnedKeyOf(db, { kind: clock.caseKind, id: clock.caseId })
+  const pinned = await pinnedLifecycleOf(db, { kind: clock.caseKind, id: clock.caseId })
   if (pinned === null) return false
   return pinnedLifecycle(loadPack(), pinned.key, pinned.version).transitions.some(
     (t) => t.operationOfLaw?.clock === clock.ruleKey,
@@ -51,8 +25,6 @@ export async function firesPinnedLifecycleOutcome(db: DbOrTx, clock: ClockRow): 
 }
 
 type Candidate = { clock: ClockRow; ref: CaseRef }
-
-const OTHER_KINDS = ['appeal', 'project_case', 'town_case'] as const
 
 function pastDue(today: CivilDate) {
   return and(inArray(clocks.status, ['running', 'overdue']), lt(clocks.currentDue, today))
@@ -85,7 +57,7 @@ async function otherCandidates(tx: Tx, today: CivilDate, only?: CaseRef) {
     .where(
       and(
         only === undefined
-          ? inArray(clocks.caseKind, [...OTHER_KINDS])
+          ? inArray(clocks.caseKind, [...OTHER_CASE_KINDS])
           : and(eq(clocks.caseKind, only.kind), eq(clocks.caseId, only.id)),
         pastDue(today),
       ),
@@ -93,7 +65,7 @@ async function otherCandidates(tx: Tx, today: CivilDate, only?: CaseRef) {
   const found: Candidate[] = []
   for (const clock of rows) {
     const ref: CaseRef = { kind: clock.caseKind, id: clock.caseId }
-    if ((await pinnedKeyOf(tx, ref)) !== null) found.push({ clock, ref })
+    if ((await pinnedLifecycleOf(tx, ref)) !== null) found.push({ clock, ref })
   }
   return found
 }

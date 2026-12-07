@@ -89,3 +89,10 @@ export function withStatus<K extends TabledLegacyKind, S extends LegacyStatuses[
 ): { status: S; state: S; stateCategory: StateCategory } {
   return { status, state: status, stateCategory: legacyCategoryOf(kind, status) }
 }
+
+export function legacyStatusOf<K extends TabledLegacyKind>(
+  kind: K,
+  state: string,
+): { status?: LegacyStatuses[K] } {
+  return isLegacyStatus(kind, state) ? { status: state } : {}
+}

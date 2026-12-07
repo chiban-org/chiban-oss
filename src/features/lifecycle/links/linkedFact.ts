@@ -1,9 +1,14 @@
 import { eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
-import { applications, caseTransitions, townCases } from '@/db/schema'
+import { caseTransitions } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { CaseFactContext, CaseFactLink } from '@/features/lifecycle/facts/caseFacts'
-import { type CaseRow, hasCaseTable, loadCaseRow } from '@/features/lifecycle/store/caseRow'
+import {
+  type CaseRow,
+  caseNumberOf,
+  hasCaseTable,
+  loadCaseRow,
+} from '@/features/lifecycle/store/caseRow'
 import { caseEventsFor } from '@/features/lifecycle/store/events'
 import { loadPack } from '@/features/packs/loadPack'
 import type { LinkKind } from '@/features/packs/schema'
@@ -29,24 +34,6 @@ async function targetKeyOf(db: DbOrTx, link: CaseLinkRow): Promise<string | null
   return row === undefined || row.supersededBy !== null ? null : row.key
 }
 
-async function numberOf(db: DbOrTx, other: CaseRef): Promise<string | null> {
-  if (other.kind === 'application') {
-    const [row] = await db
-      .select({ number: applications.number })
-      .from(applications)
-      .where(eq(applications.id, other.id))
-    return row?.number ?? null
-  }
-  if (other.kind === 'town_case') {
-    const [row] = await db
-      .select({ number: townCases.number })
-      .from(townCases)
-      .where(eq(townCases.id, other.id))
-    return row?.number ?? null
-  }
-  return null
-}
-
 async function endOf(
   db: DbOrTx,
   other: CaseRef,
@@ -57,7 +44,7 @@ async function endOf(
   return {
     row,
     events: (await caseEventsFor(db, other)).map((e) => e.key),
-    number: await numberOf(db, other),
+    number: await caseNumberOf(db, other),
     facts: linkedFacts === null ? null : await linkedFacts(other),
   }
 }

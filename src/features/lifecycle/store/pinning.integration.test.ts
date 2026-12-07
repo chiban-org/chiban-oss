@@ -2,7 +2,8 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Db } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
-import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
+import { CASE_KINDS } from '@/features/lifecycle/caseRef'
+import { hasCaseTable, loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { endApplication } from '@/features/portal/endApplication'
 import { expireLapsedPermits } from '@/jobs/clocksDaily'
@@ -112,10 +113,9 @@ describe('pinning an application to its lifecycle', () => {
     )
   })
 
-  it('names the missing case table', async () => {
-    await expect(
-      loadCaseRow(handle.db, { kind: 'citation', id: crypto.randomUUID() }),
-    ).rejects.toThrow('This case kind has no case table yet')
+  it('gives every case kind a case table', async () => {
+    expect(CASE_KINDS.filter((kind) => !hasCaseTable(kind))).toEqual([])
+    expect(await loadCaseRow(handle.db, { kind: 'citation', id: crypto.randomUUID() })).toBeNull()
   })
 })
 

@@ -38,7 +38,14 @@ export async function startHearingScheduledClocks(
     if (await clockStartedOn(tx, applicationId, rule.key, acceptedOn)) continue
     await createClock(
       tx,
-      { applicationId, rule, facts, event: rule.startEvent, onDate: acceptedOn, pack },
+      {
+        owner: { kind: 'application', id: applicationId },
+        rule,
+        facts,
+        event: rule.startEvent,
+        onDate: acceptedOn,
+        pack,
+      },
       signal,
     )
   }

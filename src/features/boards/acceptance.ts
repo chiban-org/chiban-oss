@@ -62,7 +62,7 @@ async function replaceFilingClock(
   const freshId = await createClock(
     tx,
     {
-      applicationId: input.applicationId,
+      owner: { kind: 'application', id: input.applicationId },
       rule,
       facts: input.facts,
       event: 'acceptance_meeting_set',

@@ -30,7 +30,7 @@ export async function recomputeClockLength(
   const freshId = await createClock(
     tx,
     {
-      applicationId: clockApplicationId(running),
+      owner: { kind: 'application', id: clockApplicationId(running) },
       rule,
       facts,
       event: running.startEvent,

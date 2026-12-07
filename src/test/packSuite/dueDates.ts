@@ -55,7 +55,7 @@ async function dueDatePinsFor(
         await createClock(
           tx,
           {
-            applicationId: made.applicationId,
+            owner: { kind: 'application', id: made.applicationId },
             rule,
             facts: NO_FACTS,
             event: rule.startEvent,

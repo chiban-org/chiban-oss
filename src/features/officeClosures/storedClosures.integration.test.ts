@@ -31,7 +31,14 @@ async function windowEnds(): Promise<{ clockDue: string; windowDue: string }> {
   await handle.db.transaction((tx) =>
     createClock(
       tx,
-      { applicationId, rule, facts, event: 'board_vote', onDate: d(START), pack: loadPack() },
+      {
+        owner: { kind: 'application', id: applicationId },
+        rule,
+        facts,
+        event: 'board_vote',
+        onDate: d(START),
+        pack: loadPack(),
+      },
       signal,
     ),
   )

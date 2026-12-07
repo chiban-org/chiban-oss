@@ -26,7 +26,7 @@ export async function startNextPeriod(
   return await createClock(
     tx,
     {
-      applicationId: input.applicationId,
+      owner: { kind: 'application', id: input.applicationId },
       rule: input.rule,
       facts: await factsWithDeterminations(tx, input.applicationId, app.facts),
       event: 'permit_issued',

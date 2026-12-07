@@ -33,7 +33,18 @@ beforeEach(async () => {
     const rule = ruleByKey(pack, key)
     if (rule.kind !== 'clock') throw new Error('shape')
     await handle.db.transaction((tx) =>
-      createClock(tx, { applicationId, rule, facts, event, onDate: d(on), pack }, signal),
+      createClock(
+        tx,
+        {
+          owner: { kind: 'application', id: applicationId },
+          rule,
+          facts,
+          event,
+          onDate: d(on),
+          pack,
+        },
+        signal,
+      ),
     )
   }
 })

@@ -58,7 +58,7 @@ export async function startDeliveryClock(
   await createClock(
     tx,
     {
-      applicationId: input.applicationId,
+      owner: { kind: 'application', id: input.applicationId },
       rule,
       facts,
       event: 'board_vote',

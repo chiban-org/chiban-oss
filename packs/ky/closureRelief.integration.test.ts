@@ -37,7 +37,7 @@ async function startCourtWindow(onDate: string): Promise<string> {
     createClock(
       tx,
       {
-        applicationId,
+        owner: { kind: 'application', id: applicationId },
         rule,
         facts: { classification: null, dwellingUnits: null, afterTheFact: false },
         event: rule.startEvent,

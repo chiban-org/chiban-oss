@@ -140,7 +140,6 @@ async function startOne(tx: Tx, start: StartOne, signal: AbortSignal): Promise<s
   const id = await createClock(
     tx,
     {
-      applicationId: input.ref.id,
       owner: input.ref,
       rule,
       facts: ctx.facts,
@@ -227,7 +226,6 @@ export async function startRuleClock(
   const id = await createClock(
     tx,
     {
-      applicationId: input.ref.id,
       owner: input.ref,
       rule,
       facts: ctx.facts,

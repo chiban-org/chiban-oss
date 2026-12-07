@@ -184,7 +184,7 @@ async function switchClock(
   const freshId = await createClock(
     tx,
     {
-      applicationId: clockApplicationId(clock),
+      owner: { kind: 'application', id: clockApplicationId(clock) },
       rule: toRule,
       facts: await factsWithDeterminations(tx, app.id, app.facts),
       event: clock.startEvent,

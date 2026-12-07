@@ -71,7 +71,7 @@ describe('a clock created outside the clock step', () => {
       createClock(
         tx,
         {
-          applicationId,
+          owner: { kind: 'application', id: applicationId },
           rule,
           facts: app.facts,
           event: rule.startEvent,

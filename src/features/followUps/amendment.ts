@@ -59,7 +59,7 @@ async function amendInTransaction(
   const clockId = await createClock(
     tx,
     {
-      applicationId: input.applicationId,
+      owner: { kind: 'application', id: input.applicationId },
       rule,
       facts: app.facts,
       event: 'final_action_taken',

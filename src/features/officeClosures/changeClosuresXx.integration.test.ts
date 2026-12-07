@@ -50,7 +50,7 @@ describe('changing closures in the xx pack', () => {
       createClock(
         tx,
         {
-          applicationId,
+          owner: { kind: 'application', id: applicationId },
           rule,
           facts: { classification: null, dwellingUnits: null, afterTheFact: false },
           event: rule.startEvent,

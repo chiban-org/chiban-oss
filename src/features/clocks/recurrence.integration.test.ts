@@ -66,7 +66,7 @@ describe('the recurring review clock', () => {
       createClock(
         tx,
         {
-          applicationId: id,
+          owner: { kind: 'application', id },
           rule: threeMonthFirst,
           facts: NO_FACTS,
           event: 'review_recorded',

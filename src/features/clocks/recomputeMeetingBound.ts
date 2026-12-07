@@ -83,7 +83,7 @@ export async function recomputeMeetingBoundClocks(
     const freshId = await createClock(
       tx,
       {
-        applicationId: clockApplicationId(clock),
+        owner: { kind: 'application', id: clockApplicationId(clock) },
         rule,
         facts,
         event: clock.startEvent,
