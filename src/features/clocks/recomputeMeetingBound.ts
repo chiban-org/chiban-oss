@@ -74,6 +74,7 @@ export async function recomputeMeetingBoundClocks(
           pack,
           signal,
           clockApplicationId(clock),
+          clock.startDate as CivilDate,
         ),
       },
       signal,

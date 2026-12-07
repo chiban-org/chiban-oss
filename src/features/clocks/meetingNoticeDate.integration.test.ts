@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { recomputeMeetingBoundClocks } from '@/features/clocks/recomputeMeetingBound'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { type AppLifecycleWorld, setupAppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { makeApplication } from '@/test/applicationFixtures'
@@ -60,6 +61,20 @@ describe('the date a meeting-bound clock reads its notice setting on', () => {
     const made = await makeApplication(handle.db, world, {}, at('2027-03-01'), TYPE)
     resolved.length = 0
     await fileApplication(handle.db, world, made.applicationId, '2027-03-01')
+    const noticeReads = resolved.filter(
+      (args) => (args[2] as { key: string }).key === XX_NOTICE_DAYS_KEY,
+    )
+    expect(noticeReads.length).toBeGreaterThan(0)
+    expect(noticeReads.map((args) => args[3])).toEqual(noticeReads.map(() => '2027-03-01'))
+  })
+
+  it('resolves it as of the clock start when a meeting change recomputes the clock', async () => {
+    const made = await makeApplication(handle.db, world, {}, at('2027-03-01'), TYPE)
+    await fileApplication(handle.db, world, made.applicationId, '2027-03-01')
+    resolved.length = 0
+    await handle.db.transaction((tx) =>
+      recomputeMeetingBoundClocks(tx, 'land_board', new AbortController().signal),
+    )
     const noticeReads = resolved.filter(
       (args) => (args[2] as { key: string }).key === XX_NOTICE_DAYS_KEY,
     )
