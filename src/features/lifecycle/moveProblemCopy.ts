@@ -58,6 +58,14 @@ const PROBLEMS: Readonly<Record<string, string>> = {
   document_not_found: 'Choose a document filed on this application.',
   before_petition: 'The ruling cannot be dated before the court petition was filed.',
   already_ruled: "The court's ruling on this petition is already recorded.",
+  election_version_out_of_range:
+    'Choose a version in force between the vesting date and the decision.',
+  election_not_opted_in: 'This vesting right does not allow a later version.',
+  election_not_vested: 'Nothing on this application vests that setting.',
+  election_record_not_active: 'Choose a vesting right that is still in force.',
+  election_choice_invalid: 'Choose one version for each setting.',
+  election_fees_incomplete:
+    'The fee under that version cannot be worked out yet. Issue the abutter list or enter what the fee needs first.',
 }
 
 const FIELD_PREFIX = 'field_required:'

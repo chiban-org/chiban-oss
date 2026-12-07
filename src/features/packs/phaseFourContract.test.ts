@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { MOVE_PURPOSES } from '@/features/lifecycle/purposes'
 import { packById } from '@/features/packs/registry'
-import { PackManifestSchema } from '@/features/packs/schema'
+import { type LifecycleTransition, PackManifestSchema } from '@/features/packs/schema'
 import { AppealRouteSchema, appealRouteIssues } from '@/features/packs/schema/appealRoutes'
 import { XX_PACK } from '@/test/packs/xx'
+import { XX_PERMIT_KEY } from '@/test/packs/xx/permitLifecycle'
 import {
   withClockGroups,
   withHoldKinds,
@@ -25,6 +26,23 @@ function issuesOf(manifest: unknown): string[] {
 
 function routeIssues(routes: unknown[]): string[] {
   return appealRouteIssues(routes, XX_APPEAL_MANIFEST)
+}
+
+function withElection(actors: string[]) {
+  const m = withPhaseFour(XX_PACK).manifest
+  const elect: LifecycleTransition = {
+    key: 'elect',
+    label: 'Record the applicant election of rules',
+    from: ['submitted'],
+    action: { type: 'elect_version', settings: ['fee_schedule'] },
+    actors,
+  }
+  return {
+    ...m,
+    lifecycles: (m.lifecycles ?? []).map((l) =>
+      l.key === XX_PERMIT_KEY ? { ...l, transitions: [...l.transitions, elect] } : l,
+    ),
+  }
 }
 
 const ALL_PACKS = [packById('nh'), packById('me'), packById('ky'), XX_PACK]
@@ -127,6 +145,16 @@ describe('phase 4 contract additions', () => {
       'vestingKind xx.permit_choice: mode for fee_schedule is not one of as_of, window, lower_of, vested_quantity',
     ))
 
+  it('refuses a vesting kind that runs with the land and names no link to pass by', () =>
+    expect(issuesOf(withVestingKinds([{ ...XX_VESTING, runsWithLand: true }]))).toContain(
+      'vestingKind xx.permit_choice: runsWithLand needs passesBy, the vests link a later case on the parcel receives it by',
+    ))
+
+  it('refuses a vesting kind ended by an undeclared event', () =>
+    expect(issuesOf(withVestingKinds([{ ...XX_VESTING, endedBy: ['xx.nope'] }]))).toContain(
+      'vestingKind xx.permit_choice: endedBy event xx.nope is not declared',
+    ))
+
   it('refuses a vesting kind that vests local options', () =>
     expect(
       issuesOf(
@@ -144,6 +172,14 @@ describe('phase 4 contract additions', () => {
         'vestingKind xx.permit_choice: optInLater names local_options, which is captured at submission and cannot vest',
       ]),
     ))
+
+  it('refuses an election move an applicant records with no staff actor beside it', () =>
+    expect(issuesOf(withElection(['applicant']))).toEqual([
+      expect.stringMatching(/transition elect is an election the applicant records/),
+    ]))
+
+  it('accepts an election move listing a staff actor beside the applicant', () =>
+    expect(issuesOf(withElection(['applicant', 'official']))).toEqual([]))
 
   it('accepts an authority slot key as an actor', () =>
     expect(issuesOf(withSlotActor(XX_PACK, 'xx.drb').manifest)).toEqual([]))

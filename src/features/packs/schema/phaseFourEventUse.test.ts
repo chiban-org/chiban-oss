@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { PackManifest, PackRule } from '@/features/packs/schema'
+import type { LifecycleTransition, PackManifest, PackRule } from '@/features/packs/schema'
 import { PackManifestSchema } from '@/features/packs/schema'
 import { XX_PACK } from '@/test/packs/xx'
 import { XX_PERMIT_KEY } from '@/test/packs/xx/permitLifecycle'
@@ -63,6 +63,21 @@ describe('an event whose only consumer is a phase 4 field', () => {
       endedBy: [...(v.endedBy ?? []), PLAN_APPROVED],
     }))
     expect(issuesOf({ ...m, vestingKinds })).not.toContain(UNUSED)
+  })
+
+  it('counts an election move reopened by it', () => {
+    const m = emittingManifest()
+    const elect: LifecycleTransition = {
+      key: 'elect',
+      label: 'Record the applicant election of rules',
+      from: ['submitted'],
+      action: { type: 'elect_version', settings: ['fee_schedule'], reopenedBy: [PLAN_APPROVED] },
+      actors: ['applicant', 'official'],
+    }
+    const lifecycles = (m.lifecycles ?? []).map((l) =>
+      l.key === XX_PERMIT_KEY ? { ...l, transitions: [...l.transitions, elect] } : l,
+    )
+    expect(issuesOf({ ...m, lifecycles })).not.toContain(UNUSED)
   })
 
   it('counts a gate condition naming it', () => {

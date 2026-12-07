@@ -22,9 +22,9 @@ vi.mock('@/features/config/resolveSetting', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/features/config/resolveSetting')>()
   return {
     ...real,
-    resolveSettingVersion: (...args: Parameters<typeof real.resolveSettingVersion>) => {
+    resolveSettingChoice: (...args: Parameters<typeof real.resolveSettingChoice>) => {
       resolved.push(args)
-      return real.resolveSettingVersion(...args)
+      return real.resolveSettingChoice(...args)
     },
   }
 })

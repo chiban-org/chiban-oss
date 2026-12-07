@@ -1,13 +1,13 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Tx } from '@/db/client'
-import { applications, projects, vestingRecords } from '@/db/schema'
+import { applications, caseLinks, projects, vestingRecords } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { linkCases, linkKindOf } from '@/features/lifecycle/links/caseLinks'
 import { lockCasesInIdOrder } from '@/features/lifecycle/links/prerequisite'
 import type { VestingKind } from '@/features/packs/schema/vesting'
 import { addDays, addMonthsClamped, type CivilDate } from '@/types/civilDate'
-import { activeVesting, vestingKindOf, vestingRecordsOf } from './active'
+import { activeVesting, type VestingRecordRow, vestingKindOf, vestingRecordsOf } from './active'
 
 export async function parcelOf(tx: Tx, ref: CaseRef): Promise<string | null> {
   if (ref.kind !== 'application') return null
@@ -48,21 +48,52 @@ export async function fixVesting(
   })
 }
 
+type Ending = { id: string; key: string; effectiveOn: CivilDate }
+
+async function copiesFrom(tx: Tx, ref: CaseRef, kindKey: string): Promise<VestingRecordRow[]> {
+  const passesBy = vestingKindOf(kindKey)?.passesBy
+  if (passesBy === undefined) return []
+  return await tx
+    .select({ record: vestingRecords })
+    .from(vestingRecords)
+    .innerJoin(caseLinks, eq(caseLinks.id, vestingRecords.sourceLinkId))
+    .where(
+      and(
+        eq(caseLinks.linkKind, passesBy),
+        eq(caseLinks.fromKind, ref.kind),
+        eq(caseLinks.fromId, ref.id),
+        eq(vestingRecords.vestingKind, kindKey),
+        isNull(vestingRecords.endedOn),
+      ),
+    )
+    .then((rows) => rows.map((r) => r.record))
+}
+
+async function endOpen(tx: Tx, records: readonly VestingRecordRow[], event: Ending) {
+  for (const record of records) {
+    await tx
+      .update(vestingRecords)
+      .set({ endedOn: event.effectiveOn, endedByEventId: event.id, endedReason: event.key })
+      .where(eq(vestingRecords.id, record.id))
+  }
+}
+
 export async function endVesting(
   tx: Tx,
   ref: CaseRef,
   kindKey: string,
-  event: { id: string; key: string; effectiveOn: CivilDate },
+  event: Ending,
 ): Promise<void> {
-  const open = (await vestingRecordsOf(tx, ref)).filter(
+  const own = (await vestingRecordsOf(tx, ref)).filter(
     (r) => r.vestingKind === kindKey && r.endedOn === null,
   )
-  for (const record of open) {
-    await tx
-      .update(vestingRecords)
-      .set({ endedOn: event.effectiveOn, endedByEventId: event.id, endedReason: event.key })
-      .where(and(eq(vestingRecords.id, record.id), eq(vestingRecords.caseId, ref.id)))
-  }
+  await endOpen(tx, own, event)
+  const copies = await copiesFrom(tx, ref, kindKey)
+  if (copies.length === 0) return
+  const cases = copies.map((c) => ({ kind: c.caseKind, id: c.caseId }))
+  await lockCasesInIdOrder(tx, [ref, ...cases])
+  await endOpen(tx, copies, event)
+  for (const copied of cases) await endVesting(tx, copied, kindKey, event)
 }
 
 export async function linkVesting(

@@ -86,6 +86,13 @@ function phaseFourEventKeys(m: PackManifestData): string[] {
     ]),
     ...(m.holdKinds ?? []).flatMap((k) => k.releaseOn?.events ?? []),
     ...(m.linkKinds ?? []).flatMap((k) => k.delivers?.events ?? []),
+    ...(m.lifecycles ?? []).flatMap((l) =>
+      l.transitions.flatMap((t) =>
+        t.action.type === 'elect_version'
+          ? ((t.action.reopenedBy as string[] | undefined) ?? [])
+          : [],
+      ),
+    ),
   ]
 }
 

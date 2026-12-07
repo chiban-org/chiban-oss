@@ -16,6 +16,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
+import { withElectionOptions } from './electionFields'
 import { decidersFor, type PanelDecider } from './moveDeciders'
 import { type PanelForm, panelFormOf } from './moveOwners'
 import { loadPanelChoices, type PanelChoice, type PanelChoices } from './panelChoices'
@@ -175,7 +176,8 @@ export async function loadPanelMoves(
     const t = lifecycle.transitions.find((x) => x.key === move.transitionKey)
     if (t === undefined || (viewer.kind === 'staff' && !staffRecords(t))) continue
     if (blocked.get(t.key)?.settingOff === true) continue
-    const fields = fieldsOf(move, t, choices)
+    const electing = { db, ref, on: world.today, signal }
+    const fields = await withElectionOptions(electing, move, fieldsOf(move, t, choices))
     const needsHearing =
       fields.some((f) => f.key === 'hearing_id') && choices.heldHearings.length === 0
     out.push({

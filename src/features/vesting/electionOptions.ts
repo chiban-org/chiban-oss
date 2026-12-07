@@ -5,6 +5,7 @@ import type { ConfigVersionRow } from '@/features/config/store'
 import type { SettingKind } from '@/features/packs/schema/vesting'
 import { formatCivilDate } from '@/lib/formatDate'
 import { isActiveOn, vestingKindOf, vestingRecordsOf, vests } from './active'
+import { boundClockSettingKeys } from './boundSettings'
 import { CONFIG_KIND_OF, type Electing, versionProblem } from './electionChoices'
 import { inForceFrom } from './modes'
 
@@ -16,8 +17,11 @@ export interface ElectionOption {
 async function candidateVersions(e: Electing, kind: SettingKind): Promise<ConfigVersionRow[]> {
   const configKind = CONFIG_KIND_OF.get(kind)
   if (configKind === undefined || kind === 'local_options') return []
-  const keys = kind === 'clock_setting' ? null : await pinnedKeysOf(e.db, e.ref, kind, e.signal)
-  if (keys?.length === 0) return []
+  const keys =
+    kind === 'clock_setting'
+      ? await boundClockSettingKeys(e.db, e.ref, e.signal)
+      : await pinnedKeysOf(e.db, e.ref, kind, e.signal)
+  if (keys.length === 0) return []
   return await e.db
     .select()
     .from(configVersions)
@@ -25,7 +29,7 @@ async function candidateVersions(e: Electing, kind: SettingKind): Promise<Config
       and(
         eq(configVersions.kind, configKind),
         inArray(configVersions.status, ['published', 'superseded']),
-        ...(keys === null ? [] : [inArray(configVersions.key, keys)]),
+        inArray(configVersions.key, keys),
       ),
     )
     .orderBy(asc(configVersions.key), asc(configVersions.version))
