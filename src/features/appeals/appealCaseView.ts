@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, isNotNull } from 'drizzle-orm'
 import type { Db, DbOrTx } from '@/db/client'
 import { appeals, applications } from '@/db/schema'
 import { applicationVisibleTo } from '@/features/access/predicates'
@@ -67,7 +67,7 @@ async function ownedHrefsOf(
 }
 
 async function mayWorkWithAppeal(
-  db: Db,
+  db: DbOrTx,
   actor: Actor,
   applicationId: string,
   signal: AbortSignal,
@@ -77,12 +77,12 @@ async function mayWorkWithAppeal(
   return await mayRecordAppealOn(db, actor, classification, signal)
 }
 
-export async function loadAppealCaseView(
-  db: Db,
+export async function appealVisibility(
+  db: DbOrTx,
   actor: Actor,
   appealId: string,
   signal: AbortSignal,
-): Promise<AppealCaseView | 'forbidden' | null> {
+): Promise<'visible' | 'forbidden' | null> {
   signal.throwIfAborted()
   const [found] = await db
     .select({ applicationId: appeals.applicationId })
@@ -90,6 +90,24 @@ export async function loadAppealCaseView(
     .where(eq(appeals.id, appealId))
   if (found === undefined) return null
   if (!(await mayWorkWithAppeal(db, actor, found.applicationId, signal))) return 'forbidden'
+  const [row] = await db
+    .select({ id: appeals.id })
+    .from(appeals)
+    .innerJoin(applications, eq(applications.id, appeals.applicationId))
+    .where(
+      and(eq(appeals.id, appealId), applicationVisibleTo(actor), isNotNull(appeals.lifecycleKey)),
+    )
+  return row === undefined ? null : 'visible'
+}
+
+export async function loadAppealCaseView(
+  db: Db,
+  actor: Actor,
+  appealId: string,
+  signal: AbortSignal,
+): Promise<AppealCaseView | 'forbidden' | null> {
+  const seen = await appealVisibility(db, actor, appealId, signal)
+  if (seen !== 'visible') return seen
   const [row] = await db
     .select({ appeal: appeals, number: applications.number })
     .from(appeals)

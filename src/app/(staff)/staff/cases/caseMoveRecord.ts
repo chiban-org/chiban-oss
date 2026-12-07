@@ -4,14 +4,16 @@ import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
 import { chosenDecider, deciderOfChoice } from '@/features/lifecycle/panel/moveDeciderInput'
 import { payloadOf } from '@/features/lifecycle/panel/movePayload'
 import { moveRefusal } from '@/features/lifecycle/panel/moveRefusals'
-import { viewableCasePanel } from '@/features/lifecycle/panel/viewableCasePanel'
+import { caseVisibility } from '@/features/lifecycle/panel/viewableCasePanel'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { runMove } from '@/features/lifecycle/runner/runMove'
 import type { StepAction } from '@/features/lifecycle/steps/params'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
-import { hasCaseTable, loadCaseRow } from '@/features/lifecycle/store/caseRow'
+import { hasCaseTable, loadCaseRow, lockCaseRow } from '@/features/lifecycle/store/caseRow'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import { civilDateSchema } from '@/features/packs/schema/rules'
+import { lockVestingPartners } from '@/features/vesting/partnerLocks'
 import { type ActionContext, type ActionResult, errorCopy } from '@/server/actionRunner'
 import { refuseField } from '@/server/formInput'
 import { payloadFailure } from '../applications/[applicationId]/caseMoveRecord'
@@ -33,6 +35,10 @@ async function located(ctx: ActionContext, input: CaseMoveInput) {
   return { hook, transition: lifecycle.transitions.find((t) => t.key === input.transitionKey) }
 }
 
+function refusedSight(seen: 'forbidden' | null): ActionResult {
+  return { ok: false, error: errorCopy(seen === 'forbidden' ? 'forbidden' : 'not_found') }
+}
+
 export async function recordCaseMove(
   ctx: ActionContext,
   input: CaseMoveInput,
@@ -40,9 +46,8 @@ export async function recordCaseMove(
 ): Promise<ActionResult> {
   const { db, actor, signal } = ctx
   const { ref } = input
-  const visible = await viewableCasePanel(db, ref, actor, signal)
-  if (visible === 'forbidden') return { ok: false, error: errorCopy('forbidden') }
-  if (visible === null) return { ok: false, error: errorCopy('not_found') }
+  const visible = await caseVisibility(db, ref, actor, signal)
+  if (visible !== 'visible') return refusedSight(visible)
   const found = await located(ctx, input)
   if (found === null) return { ok: false, error: errorCopy('not_found') }
   const { hook, transition } = found
@@ -61,24 +66,29 @@ export async function recordCaseMove(
     signal,
   )
   if (chosen === false) return refuseField('decidedBy', 'Choose someone who can decide this step.')
-  const moved = await db.transaction(
-    async (tx) =>
-      await runMove(
-        tx,
-        {
-          case: ref,
-          transitionKey: transition.key,
-          expectedRowVersion: input.expectedRowVersion,
-          payload,
-          effectiveOn,
-          decidedBy: await deciderOfChoice(tx, actor, { transition, payload }, chosen),
-          recordedBy: actor,
-        },
-        signal,
-        now,
-      ),
-  )
+  const moved = await db.transaction(async (tx) => {
+    await lockClosuresShared(tx)
+    await lockVestingPartners(tx, ref)
+    await lockCaseRow(tx, ref)
+    const stillVisible = await caseVisibility(tx, ref, actor, signal)
+    if (stillVisible !== 'visible') return { ok: false as const, error: stillVisible }
+    return await runMove(
+      tx,
+      {
+        case: ref,
+        transitionKey: transition.key,
+        expectedRowVersion: input.expectedRowVersion,
+        payload,
+        effectiveOn,
+        decidedBy: await deciderOfChoice(tx, actor, { transition, payload }, chosen),
+        recordedBy: actor,
+      },
+      signal,
+      now,
+    )
+  })
   if (moved.ok) return { ok: true, message: `${transition.label} recorded.` }
+  if (moved.error === 'forbidden' || moved.error === null) return refusedSight(moved.error)
   if (moved.error === 'date_out_of_range') {
     return refuseField(def.dateKey, 'Enter a date within the range shown for this step.')
   }
