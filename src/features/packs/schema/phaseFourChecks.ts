@@ -1,8 +1,9 @@
 import { CASE_KINDS } from '@/features/lifecycle/caseRef'
 import { EFFECT_PARAMS, type EffectKey } from '@/features/lifecycle/effects/params'
-import { acceptedEvents, clockRulesOf } from './conditionReferences'
+import { acceptedEvents, clockRulesOf, conditionIssues } from './conditionReferences'
 import { gateConditionIssues } from './gateConditionIssues'
 import { HOLD_EFFECTS } from './holdKindFields'
+import { declaredFactIssues } from './lifecycleFactIssues'
 import { shapeOf } from './linkKindFields'
 import type { PackManifestData } from './manifest'
 import {
@@ -67,6 +68,8 @@ function holdKindIssues(m: Manifest): string[] {
       ...(k.releaseOn?.clockElapses ?? [])
         .filter((c) => !clocks.has(c))
         .map((c) => `${at} releaseOn clock ${c} is not a clock rule`),
+      ...conditionIssues(`${at} requires`, k.requires, m),
+      ...declaredFactIssues(`${at} requires`, k.requires, m),
     ]
   })
 }
