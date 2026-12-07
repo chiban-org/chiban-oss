@@ -5,6 +5,7 @@ import { gateConditionIssues } from './gateConditionIssues'
 import { HOLD_EFFECTS } from './holdKindFields'
 import { shapeOf } from './linkKindFields'
 import type { PackManifestData } from './manifest'
+import { projectCaseIssues } from './projectCaseIssues'
 import {
   MODES_ONLY_FOR,
   SETTING_KINDS,
@@ -220,5 +221,6 @@ export function phaseFourIssues(m: Manifest): string[] {
     ...slotIssues(m),
     ...vestingIssues(m),
     ...gateConditionIssues(m),
+    ...projectCaseIssues(m),
   ]
 }
