@@ -1,8 +1,11 @@
+import { and, eq, inArray, isNull, ne } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
+import { vestingRecords } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { linksOf } from '@/features/lifecycle/links/caseLinks'
 import { lockCasesInIdOrder } from '@/features/lifecycle/links/prerequisite'
 import { declaredVestingKinds } from './active'
+import { parcelOf } from './records'
 
 const keyOf = (ref: CaseRef) => `${ref.kind}:${ref.id}`
 
@@ -58,4 +61,27 @@ async function linkedPartners(tx: Tx, ref: CaseRef): Promise<CaseRef[]> {
 export async function lockVestingPartners(tx: Tx, ref: CaseRef): Promise<void> {
   const partners = await linkedPartners(tx, ref)
   if (partners.length > 0) await lockCasesInIdOrder(tx, [ref, ...partners])
+}
+
+export async function lockLandPartners(tx: Tx, ref: CaseRef): Promise<void> {
+  const landKinds = declaredVestingKinds()
+    .filter((k) => k.runsWithLand === true && k.passesBy !== undefined)
+    .map((k) => k.key)
+  if (landKinds.length === 0) return
+  const parcelId = await parcelOf(tx, ref)
+  if (parcelId === null) return
+  const originals = await tx
+    .selectDistinct({ caseKind: vestingRecords.caseKind, caseId: vestingRecords.caseId })
+    .from(vestingRecords)
+    .where(
+      and(
+        eq(vestingRecords.parcelId, parcelId),
+        inArray(vestingRecords.vestingKind, landKinds),
+        isNull(vestingRecords.sourceLinkId),
+        isNull(vestingRecords.endedOn),
+        ne(vestingRecords.caseId, ref.id),
+      ),
+    )
+  if (originals.length === 0) return
+  await lockCasesInIdOrder(tx, [ref, ...originals.map((r) => ({ kind: r.caseKind, id: r.caseId }))])
 }
