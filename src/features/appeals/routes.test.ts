@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import { selectRoute } from '@/features/appeals/routes'
+import type { appealNodes } from '@/db/schema'
+import { routeFacts, selectRoute } from '@/features/appeals/routes'
 import type { AppealNodeKind } from '@/features/packs/schema'
 import { XX_APPEAL_CASES } from '@/test/packs/xx/appealLifecycles'
 
@@ -56,4 +57,21 @@ describe('choosing an appeal route from pack data', () => {
     expect(pick({ node: 'rehearing_outcome', outcome: 'denied', linkedComponent: true }).key).toBe(
       'xx.pb_court_after_zba',
     ))
+})
+
+type NodeRow = typeof appealNodes.$inferSelect
+
+describe('the linked component fact', () => {
+  it.each([
+    'appeals_decision',
+    'rehearing_outcome',
+  ] as const)('reads the %s node of a linked component as linked, whatever the filer chose', (kind) => {
+    const node = { kind, outcome: 'denied', linkedPlanningNodeId: 'pb-node' } as NodeRow
+    expect(routeFacts(node, false, null, null).linkedComponent).toBe(true)
+  })
+
+  it("takes the filer's choice for a planning decision", () => {
+    const node = { kind: 'planning_decision', outcome: 'approved', linkedPlanningNodeId: null }
+    expect(routeFacts(node as NodeRow, true, null, null).linkedComponent).toBe(true)
+  })
 })

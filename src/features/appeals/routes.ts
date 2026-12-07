@@ -135,12 +135,10 @@ export function routeFacts(
   finality: ProjectFinality | null,
   significant: boolean | null,
 ): RouteFacts {
-  const afterRehearing = parent.kind === 'rehearing_outcome'
+  const linkedByNode = parent.kind === 'rehearing_outcome' || parent.kind === 'appeals_decision'
   return {
     outcome: outcomeFact(parent),
-    linkedComponent: afterRehearing
-      ? parent.linkedPlanningNodeId !== null
-      : linkedComponent === true,
+    linkedComponent: linkedByNode ? parent.linkedPlanningNodeId !== null : linkedComponent === true,
     finalReviewBoard: finality?.finalReviewBoard ?? null,
     significant,
   }
