@@ -6,6 +6,7 @@ import { listApplicationsForViewer } from '@/features/applications/listForViewer
 import { getParcelHistory } from '@/features/parcels/parcelHistory'
 import { addParty } from '@/features/projects/parties'
 import { createProject } from '@/features/projects/projects'
+import { placeHoldOn } from '@/test/appealCaseSteps'
 import { FEE_BODY, publishBuildingType, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { makeParcel, seedParcelWorld, staffActor } from '@/test/parcels'
@@ -255,8 +256,14 @@ describe('application record source', () => {
     const app = await newApplication(applicant, projectId)
     await handle.db
       .update(applications)
-      .set({ state: 'suspended', receivedDate: '2027-03-01', issuedOn: '2027-03-15' })
+      .set({
+        state: 'issued',
+        stateCategory: 'active',
+        receivedDate: '2027-03-01',
+        issuedOn: '2027-03-15',
+      })
       .where(eq(applications.id, app.applicationId))
+    await placeHoldOn(handle.db, app.applicationId, 'nh.appeal_suspension', '2027-04-01')
     const history = await getParcelHistory(handle.db, parcelId, { kind: 'public' }, signal)
     expect(history.own[0]?.status.label).toBe('Suspended by appeal (RSA 676:6)')
     expect(history.own[0]?.date).toBe('2027-03-15')

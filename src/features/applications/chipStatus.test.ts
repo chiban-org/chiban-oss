@@ -36,9 +36,10 @@ describe('applicationChipStatus', () => {
       suspended: false,
     }
     const suspended = applicationStatusOf({
-      state: 'suspended',
+      state: 'issued',
       stateCategory: 'active',
       ...pinned,
+      suspended: true,
     })
     const expired = applicationStatusOf({
       state: 'expired',

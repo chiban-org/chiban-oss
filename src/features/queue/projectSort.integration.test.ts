@@ -5,6 +5,7 @@ import { createProject } from '@/features/projects/projects'
 import type { QueueSortKey } from '@/features/queue/queueParams'
 import { statesForTab } from '@/features/queue/stateScopes'
 import { listWorkQueue } from '@/features/queue/workQueue'
+import { placeHoldOn } from '@/test/appealCaseSteps'
 import { makeApplication, type PermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { setupTradeWorld } from '@/test/ledgerFixtures'
@@ -23,12 +24,20 @@ beforeAll(async () => {
   const barn = await createProject(handle.db, world.applicant, { parcelId, title: 'Barn' }, signal)
   if (!barn.ok) throw new Error('project failed')
   const inBarn = { ...world, projectId: barn.value.projectId }
-  const make = async (name: string, w: PermitWorld, patch: Parameters<typeof makeApplication>[2]) =>
-    names.set((await makeApplication(handle.db, w, patch)).applicationId, name)
+  const make = async (
+    name: string,
+    w: PermitWorld,
+    patch: Parameters<typeof makeApplication>[2],
+  ) => {
+    const { applicationId } = await makeApplication(handle.db, w, patch)
+    names.set(applicationId, name)
+    return applicationId
+  }
   await make('garage', world, { state: 'submitted', receivedDate: '2027-01-10' })
   await make('barnIssued', inBarn, { state: 'issued', receivedDate: '2027-02-10' })
   await make('barnDenied', inBarn, { state: 'denied', receivedDate: '2026-12-01' })
-  await make('barnSuspended', inBarn, { state: 'suspended', receivedDate: '2027-02-11' })
+  const held = await make('barnSuspended', inBarn, { state: 'issued', receivedDate: '2027-02-11' })
+  await placeHoldOn(handle.db, held, 'nh.appeal_suspension', '2027-02-20')
   await make('draft', world, { state: 'draft' })
   const garage = [...names].find(([, name]) => name === 'garage')?.[0] ?? ''
   await handle.db.insert(clocks).values({

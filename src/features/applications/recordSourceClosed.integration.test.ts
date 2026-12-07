@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { summarizeApplications } from '@/features/applications/recordSource'
+import { placeHoldOn } from '@/test/appealCaseSteps'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 
@@ -15,8 +16,9 @@ afterAll(async () => {
   await handle.drop()
 })
 
-async function closedFlagFor(state: string): Promise<boolean | undefined> {
+async function closedFlagFor(state: string, held = false): Promise<boolean | undefined> {
   const app = await makeApplication(handle.db, world, { state })
+  if (held) await placeHoldOn(handle.db, app.applicationId, 'nh.appeal_suspension', '2027-03-05')
   const [summary] = await summarizeApplications(
     handle.db,
     [app.applicationId],
@@ -34,8 +36,9 @@ describe('application parcel record closed flag', () => {
   })
 
   it('is not set for permits in progress or in force', async () => {
-    for (const state of ['submitted', 'under_review', 'decided', 'issued', 'suspended']) {
+    for (const state of ['submitted', 'under_review', 'decided', 'issued']) {
       expect(await closedFlagFor(state)).toBe(false)
     }
+    expect(await closedFlagFor('issued', true)).toBe(false)
   })
 })

@@ -4,6 +4,7 @@ import { queueFacets } from '@/features/queue/queueFacets'
 import { type QueueStatus, type StatusTab, statesForTab } from '@/features/queue/stateScopes'
 import { listWorkQueue, type WorkQueueFilters } from '@/features/queue/workQueue'
 import { assignReviewer } from '@/features/reviews/assignments'
+import { placeHoldOn } from '@/test/appealCaseSteps'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 
@@ -27,12 +28,13 @@ beforeEach(async () => {
     'under_review',
     'decided',
     'issued',
-    'suspended',
     'closed',
     'denied',
   ] as const) {
     made.set(state, await make(state))
   }
+  made.set('suspended', await make('issued'))
+  await placeHoldOn(handle.db, made.get('suspended') ?? '', 'nh.appeal_suspension', '2027-02-25')
   made.set('deniedRunning', await make('denied'))
   made.set('issuedOverdue', await make('issued'))
   await addClock(made.get('deniedRunning') ?? '', '2027-03-10')
