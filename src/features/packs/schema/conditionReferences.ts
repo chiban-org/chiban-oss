@@ -78,7 +78,10 @@ function phaseFourConditions(m: PackManifestData): OnlyWhen[] {
 
 function phaseFourEventKeys(m: PackManifestData): string[] {
   return [
-    ...(m.vestingKinds ?? []).flatMap((v) => v.fixedBy.map((f) => f.event)),
+    ...(m.vestingKinds ?? []).flatMap((v) => [
+      ...v.fixedBy.map((f) => f.event),
+      ...(v.endedBy ?? []),
+    ]),
     ...(m.holdKinds ?? []).flatMap((k) => k.releaseOn?.events ?? []),
     ...(m.linkKinds ?? []).flatMap((k) => k.delivers?.events ?? []),
   ]
