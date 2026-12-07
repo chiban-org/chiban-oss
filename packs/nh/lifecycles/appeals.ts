@@ -7,6 +7,7 @@ export const NH_COMPONENT_APPEAL_KEY = 'nh.component_appeal'
 export const NH_REHEARING_KEY = 'nh.rehearing'
 export const NH_COURT_PETITION_KEY = 'nh.court_petition'
 export const NH_APPEAL_OF = 'nh.appeal_of'
+export const NH_HEARD_AS = 'nh.heard_as'
 export const NH_APPEAL_SUSPENSION = 'nh.appeal_suspension'
 export const NH_APPEAL_SUSPENSION_RULE = 'nh.appeal.suspension'
 export const NH_BOARD_APPEAL_OPEN_STATES = ['lodged', 'filed', 'decided']
@@ -100,17 +101,12 @@ export const NH_BOARD_APPEAL_LIFECYCLE = appealLifecycle(
       label: 'Board decision on the appeal',
       from: 'filed',
       to: 'decided',
-      action: { type: 'body_vote', outcomes: ['granted', 'denied'], uncounted: true },
+      action: { type: 'body_vote', outcomes: ['approved', 'denied'], uncounted: true },
       actors: [ZBA],
       citation: CITE_676_5,
       effects: [
-        {
-          type: 'add_decision_node',
-          kind: 'appeals_decision',
-          parent: 'challenge_node',
-          nodeOutcomes: { granted: 'approved' },
-        },
-        { type: 'emit_on_parent', event: 'board_vote' },
+        { type: 'add_decision_node', kind: 'appeals_decision', parent: 'challenge_node' },
+        { type: 'emit_on_parent', event: 'board_vote', link: NH_HEARD_AS },
       ],
     },
     {
@@ -214,7 +210,7 @@ export const NH_REHEARING_LIFECYCLE = appealLifecycle(
           parent: 'challenge_node',
           nodeOutcomes: { rehearing_granted: 'granted', rehearing_denied: 'denied' },
         },
-        { type: 'emit_on_parent', event: 'rehearing_vote' },
+        { type: 'emit_on_parent', event: 'rehearing_vote', outcomes: ['rehearing_denied'] },
       ],
     },
     {

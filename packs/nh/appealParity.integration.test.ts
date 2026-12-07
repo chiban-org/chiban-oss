@@ -10,6 +10,7 @@ import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { recordDecision } from '@/features/decisions/recordDecision'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { AppLifecycleWorld } from '@/test/appLifecycleWorld'
+import { makeApplication } from '@/test/applicationFixtures'
 import { at } from '@/test/applicationMoveWorld'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -138,8 +139,43 @@ async function planningNode(applicationId: string): Promise<string> {
   return node?.id ?? ''
 }
 
+async function clockStarts(applicationId: string): Promise<string[]> {
+  return (await handle.db.select().from(clocks).where(clocksOfApplication(applicationId)))
+    .map((c) => `${c.ruleKey} ${c.startDate} ${c.status}`)
+    .sort()
+}
+
+describe('the board decision on an administrative appeal heard as a ZBA application', () => {
+  it.each([
+    'approved',
+    'denied',
+  ])('starts the rehearing window and decision filing on the heard-as appeal when the board decides %s', async (outcome) => {
+    const permit = await issuedNhBuildingPermit(handle.db, world)
+    const heardAs = (await makeApplication(handle.db, world, {}, at('2027-04-01'), 'VAR'))
+      .applicationId
+    const appeal = await addAppealNode(
+      handle.db,
+      world.staff,
+      {
+        parentId: await adminDecisionOn(permit),
+        kind: 'board_appeal',
+        occurredOn: '2027-04-05' as CivilDate,
+        applicationId: heardAs,
+      },
+      signal,
+      NOW,
+    )
+    if (!appeal.ok) throw new AppError(ErrorIds.DB_INVARIANT, appeal.error)
+    await addedNode(appeal.value.nodeId, 'appeals_decision', '2027-05-10', { outcome })
+    expect(await clockStarts(heardAs)).toEqual([
+      'nh.appeal.zba_rehearing 2027-05-10 running',
+      'nh.board.decision_filing 2027-05-10 running',
+    ])
+  })
+})
+
 describe('a zoning component appealed from a planning board decision', () => {
-  it('starts no planning board court window on the zoning board decision', async () => {
+  it('starts no planning board court window on the board decision or a granted rehearing', async () => {
     const held = await decidedSitePlan()
     const windows = async () =>
       (await handle.db.select().from(clocks).where(clocksOfApplication(held.applicationId)))
@@ -154,9 +190,12 @@ describe('a zoning component appealed from a planning board decision', () => {
         linkedComponent: true,
       },
     )
-    await addedNode(linked, 'appeals_decision', '2027-07-15', {
+    const decision = await addedNode(linked, 'appeals_decision', '2027-07-15', {
       outcome: 'approved',
     })
+    expect(await windows()).toEqual(before)
+    const motion = await addedNode(decision, 'rehearing_motion', '2027-08-05')
+    await addedNode(motion, 'rehearing_outcome', '2027-08-19', { outcome: 'granted' })
     expect(await windows()).toEqual(before)
   })
 
