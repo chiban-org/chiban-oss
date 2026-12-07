@@ -11,7 +11,7 @@ import {
   setupAppealCaseWorld,
   unwrap,
 } from '@/test/appealCaseSteps'
-import { applicationMover, at } from '@/test/applicationMoveWorld'
+import { applicationMover, at, SYSTEM_ACTOR } from '@/test/applicationMoveWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { XX_APPEAL_CASES } from '@/test/packs/xx/appealLifecycles'
 import { postAction } from '@/test/panelForm'
@@ -84,5 +84,30 @@ describe('a board appeal of an administrative decision made by issuing', () => {
     expect(await linksTo(handle.db, permit)).toEqual([
       expect.objectContaining({ fromId: appeal?.id, targetTransitionId: moveId }),
     ])
+  })
+
+  it.each([
+    ['revoked', { purpose: 'revoke', closureReason: 'revoked_on_review' }],
+    ['expired', { purpose: 'expire' }],
+  ] as const)('refuses a board appeal of the issuing decision once the permit is %s', async (_ended, ending) => {
+    const { permit, nodeId } = await issuedPermit()
+    const mover = applicationMover(handle.db, w.world, '2027-04-15')
+    const actor = ending.purpose === 'expire' ? SYSTEM_ACTOR : w.world.staff
+    unwrap(await mover.move(permit, actor, ending, '2027-04-15'))
+    const posted = await postAction(
+      handle.db,
+      w.world.staff,
+      addAppealNodeAction,
+      {
+        parentId: nodeId,
+        kind: 'board_appeal',
+        outcome: '',
+        occurredOn: '2027-04-20',
+        linked: 'no',
+      },
+      at('2027-04-20'),
+    )
+    expect(posted).toMatchObject({ ok: false, error: 'The permit is not issued.' })
+    expect(await appealsOf(handle.db, permit)).toEqual([])
   })
 })

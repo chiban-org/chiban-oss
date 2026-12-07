@@ -150,4 +150,22 @@ describe('linking two cases so vesting passes', () => {
     await running
     expect({ waited, draftFree }).toEqual({ waited: 'blocked', draftFree: true })
   })
+
+  it('locks a series partner and an earlier agreement case in one id order when a permit is filed', async () => {
+    const one = await v.fileFirstPermit('2027-02-01')
+    const two = await v.fileFirstPermit('2027-02-02')
+    const [partner = '', agreement = ''] = [one, two].sort()
+    await v.moveEmitting(agreement, K.agreementRecorded, '2027-02-03')
+    const draft = await v.draft('2027-05-03')
+    await linkInOwnTransaction(partner, draft)
+    const holder = await holdOpen(handle.db, (tx) =>
+      tx.execute(sql`select id from applications where id = ${partner} for update`),
+    )
+    const running = fileApplication(handle.db, v.world, draft, '2027-05-03')
+    const waited = await blockedOrSettled(handle.db, running)
+    const agreementFree = await rowIsFree(agreement)
+    await holder.commit()
+    await running
+    expect({ waited, agreementFree }).toEqual({ waited: 'blocked', agreementFree: true })
+  })
 })

@@ -1,8 +1,9 @@
-import { inArray } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { clocks } from '@/db/schema'
+import { appeals, applications, caseHolds, clocks } from '@/db/schema'
 import { type Actor, loadActor } from '@/features/auth/actor'
 import { seedDemo } from '@/features/demo/seedDemo'
+import { findApplication } from '@/features/demo/seedPermitSupport'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { listWorkQueue } from '@/features/queue/workQueue'
 import { loadClerkSection } from '@/features/staffHome/clerkHome'
@@ -11,12 +12,14 @@ import { townToday } from '@/features/town/today'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { demoSeedDeps } from '@/test/demoSeedDeps'
 import { homeContextFor } from '@/test/homeFixtures'
-import type { CivilDate } from '@/types/civilDate'
+import { addDays, type CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
 const MOST_DAYS_OVERDUE = 21
 const THIS_WEEK_DAYS = 7
 const QUEUE_LIMIT = 200
+const OPEN_TO_APPEAL = 'Carport issued last month'
+const ISSUED_DAYS_AGO = 30
 
 type Deadlines = Extract<HomeSection['detail'], { kind: 'deadlines' }>['rows']
 
@@ -85,5 +88,28 @@ describe.each([
       .filter((c) => c.currentDue < today)
       .map((c) => `${c.ruleKey} ${c.currentDue}`)
     expect(ended).toEqual([])
+  })
+
+  it('has a building permit issued a month ago that nobody has appealed, its exercise clock running', async () => {
+    const found = await findApplication(handle.db, OPEN_TO_APPEAL)
+    expect(found).not.toBeNull()
+    const id = found ?? ''
+    const [permit] = await handle.db
+      .select({ state: applications.state, issuedOn: applications.issuedOn })
+      .from(applications)
+      .where(eq(applications.id, id))
+    expect(permit).toEqual({ state: 'issued', issuedOn: addDays(today, -ISSUED_DAYS_AGO) })
+    expect(await handle.db.select().from(appeals).where(eq(appeals.applicationId, id))).toEqual([])
+    expect(
+      await handle.db
+        .select()
+        .from(caseHolds)
+        .where(and(eq(caseHolds.caseKind, 'application'), eq(caseHolds.caseId, id))),
+    ).toEqual([])
+    const exercise = await handle.db
+      .select({ status: clocks.status })
+      .from(clocks)
+      .where(and(eq(clocks.applicationId, id), eq(clocks.ruleKey, 'town.bp.expiration')))
+    expect(exercise).toEqual([{ status: 'running' }])
   })
 })

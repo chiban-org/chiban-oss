@@ -2,6 +2,7 @@ import { createApplication } from '@/features/applications/createApplication'
 import { recordBoardRegionalImpact } from '@/features/boards/regionalImpact'
 import { VARIANCE_VALUES } from '@/features/demo/seedBoardApps'
 import { storyDay } from '@/features/demo/seedCalendar'
+import { classifyDemoPermit } from '@/features/demo/seedCensus'
 import type { CoverageContext } from '@/features/demo/seedCoverage'
 import {
   actorFor,
@@ -22,6 +23,8 @@ const BP_DECISION_DAYS = 30
 const ZBA_HEARING_DAYS = 45
 const DAYS_LEFT = 3
 const ISSUED_LEAD_DAYS = 10
+const OPEN_TO_APPEAL_ISSUED_DAYS_AGO = 30
+const OPEN_TO_APPEAL_LEAD_DAYS = 10
 
 type Step = (ctx: CoverageContext, title: string) => Promise<void>
 
@@ -102,6 +105,22 @@ async function issuedAwaitingCensus(ctx: CoverageContext, title: string): Promis
   await s.step('issued', ctx.today)
 }
 
+async function issuedOpenToAppeal(ctx: CoverageContext, title: string): Promise<void> {
+  const issuedOn = addDays(ctx.today, -OPEN_TO_APPEAL_ISSUED_DAYS_AGO)
+  const submittedOn = addDays(issuedOn, -OPEN_TO_APPEAL_LEAD_DAYS)
+  const s = await open(ctx.db, ctx.cast, ctx.signal, {
+    parcel: '007028000000',
+    title,
+    typeKey: 'BP',
+    values: { ...BUILDING_VALUES, description: 'Two-bay carport beside the driveway' },
+    submittedOn,
+  })
+  await completeAndReview(s, addDays(submittedOn, 1), addDays(submittedOn, 2))
+  await readyToIssue(s, addDays(issuedOn, -1))
+  await s.step('issued', issuedOn)
+  await classifyDemoPermit(ctx.db, ctx.cast.staff, s.applicationId, ctx.signal)
+}
+
 async function buildingDueSoon(ctx: CoverageContext, title: string): Promise<void> {
   const completed = addDays(ctx.today, DAYS_LEFT - BP_DECISION_DAYS)
   const s = await open(ctx.db, ctx.cast, ctx.signal, {
@@ -141,6 +160,7 @@ const STATES: readonly [string, Step][] = [
   ['Garage issued, awaiting Census count', issuedAwaitingCensus],
   ['Mudroom addition due this week', buildingDueSoon],
   ['Pintail Way setback variance', varianceDueSoon],
+  ['Carport issued last month', issuedOpenToAppeal],
 ]
 
 export async function seedApplicationStates(ctx: CoverageContext): Promise<boolean> {
