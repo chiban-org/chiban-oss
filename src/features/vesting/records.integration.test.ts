@@ -1,11 +1,17 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { applications } from '@/db/schema'
+import { applications, feeAssessments } from '@/db/schema'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { PackManifestSchema } from '@/features/packs/schema'
+import { makeApplication } from '@/test/applicationFixtures'
+import { at } from '@/test/applicationMoveWorld'
+import { fileApplication } from '@/test/applicationParity'
+import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { XX_VESTING_KEYS as K, XX_VESTING_PACK } from '@/test/packs/xx/vesting'
-import { setupVestingWorld } from '@/test/vestingWorld'
+import { setupVestingWorld, VESTING_FEES } from '@/test/vestingWorld'
+
+const AT_INTAKE = 'XI'
 
 let handle: TestDb
 let v: Awaited<ReturnType<typeof setupVestingWorld>>
@@ -86,6 +92,36 @@ describe('vesting records', () => {
       K.agreement,
       K.series,
     ])
+  })
+
+  it('prices the intake fee of a later permit on the land at the carried agreement', async () => {
+    const classification = XX_VESTING_PACK.manifest.classifications.find(
+      (c) => c.key === 'xx.building_permit',
+    )
+    await saveAndPublish(
+      handle.db,
+      v.world.admin,
+      'application_type',
+      AT_INTAKE,
+      appTypeBody({
+        key: AT_INTAKE,
+        prefix: AT_INTAKE,
+        classification: 'xx.building_permit',
+        feeScheduleKey: VESTING_FEES,
+        payTiming: 'at_intake',
+        bindings: classification?.mandatoryRuleKeys ?? [],
+      }),
+    )
+    const agreement = await v.fileFirstPermit('2027-02-01')
+    await v.moveEmitting(agreement, K.agreementRecorded, '2027-02-01')
+    await v.publishFeeSchedule(9000, '2027-03-20', '2027-04-01')
+    const made = await makeApplication(handle.db, v.world, {}, at('2027-05-03'), AT_INTAKE)
+    await fileApplication(handle.db, v.world, made.applicationId, '2027-05-03')
+    const assessed = await handle.db
+      .select({ totalCents: feeAssessments.totalCents })
+      .from(feeAssessments)
+      .where(eq(feeAssessments.applicationId, made.applicationId))
+    expect(assessed).toEqual([{ totalCents: 5000 }])
   })
 
   it('keeps a building permit from lapsing while the site-specific right stands', async () => {
