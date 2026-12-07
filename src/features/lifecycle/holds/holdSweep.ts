@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, lt } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, isNull, lt } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { caseHolds, clocks } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
@@ -39,10 +39,60 @@ async function heldCases(tx: Tx, byRule: Map<string, Set<string>>, today: CivilD
         inArray(clocks.ruleKey, [...byRule.keys()]),
         inArray(clocks.status, [...OPEN]),
         lt(clocks.currentDue, today),
+        gte(clocks.startDate, caseHolds.placedOn),
       ),
     )
     .orderBy(asc(caseHolds.caseId))
   return rows.map((r): CaseRef => ({ kind: r.kind, id: r.id }))
+}
+
+const later = (a: CivilDate, b: CivilDate) => (compareCivil(a, b) === 1 ? a : b)
+
+async function elapsedClockIds(tx: Tx, ref: CaseRef, rules: readonly string[]) {
+  const rows = await tx
+    .select({ id: clocks.id })
+    .from(clocks)
+    .where(
+      and(
+        eq(clocks.caseKind, ref.kind),
+        eq(clocks.caseId, ref.id),
+        inArray(clocks.ruleKey, [...rules]),
+        inArray(clocks.status, [...OPEN]),
+      ),
+    )
+    .orderBy(asc(clocks.currentDue), asc(clocks.createdAt), asc(clocks.id))
+    .for('update')
+  return rows.map((r) => r.id)
+}
+
+async function releaseByClock(
+  tx: Tx,
+  ref: CaseRef,
+  clock: typeof clocks.$inferSelect,
+  signal: AbortSignal,
+): Promise<Result<void, string>> {
+  const pack = loadPack()
+  const due = clock.currentDue as CivilDate
+  const held = (await activeHolds(tx, ref)).filter(
+    (h) =>
+      holdKindOf(pack, h.holdKind)?.releaseOn?.clockElapses?.includes(clock.ruleKey) === true &&
+      compareCivil(h.placedOn as CivilDate, clock.startDate as CivilDate) !== 1,
+  )
+  for (const hold of held) {
+    const released = await releaseHold(
+      tx,
+      {
+        holdId: hold.id,
+        releasedOn: later(addDays(due, 1), hold.placedOn as CivilDate),
+        byTransitionId: null,
+        source: `clock:${clock.ruleKey}`,
+      },
+      HOLD_SYSTEM_ACTOR,
+      signal,
+    )
+    if (!released.ok) return err(released.error)
+  }
+  return ok(undefined)
 }
 
 async function releaseOnCase(
@@ -53,40 +103,13 @@ async function releaseOnCase(
 ): Promise<Result<void, string>> {
   await lockClosuresShared(tx)
   await lockCaseRow(tx, ref)
-  const elapsed = await tx
-    .select()
-    .from(clocks)
-    .where(
-      and(
-        eq(clocks.caseKind, ref.kind),
-        eq(clocks.caseId, ref.id),
-        inArray(clocks.ruleKey, [...scope.byRule.keys()]),
-        inArray(clocks.status, [...OPEN]),
-      ),
-    )
-    .orderBy(asc(clocks.createdAt), asc(clocks.id))
-    .for('update')
-  const pack = loadPack()
-  for (const clock of elapsed) {
-    const due = clock.currentDue as CivilDate
-    if (compareCivil(due, scope.today) !== -1) continue
-    const held = (await activeHolds(tx, ref)).filter((h) =>
-      holdKindOf(pack, h.holdKind)?.releaseOn?.clockElapses?.includes(clock.ruleKey),
-    )
-    for (const hold of held) {
-      const released = await releaseHold(
-        tx,
-        {
-          holdId: hold.id,
-          releasedOn: addDays(due, 1),
-          byTransitionId: null,
-          source: `clock:${clock.ruleKey}`,
-        },
-        HOLD_SYSTEM_ACTOR,
-        signal,
-      )
-      if (!released.ok) return err(released.error)
-    }
+  for (const id of await elapsedClockIds(tx, ref, [...scope.byRule.keys()])) {
+    const [clock] = await tx.select().from(clocks).where(eq(clocks.id, id))
+    const open = clock?.status === 'running' || clock?.status === 'overdue'
+    if (clock === undefined || !open) continue
+    if (compareCivil(clock.currentDue as CivilDate, scope.today) !== -1) continue
+    const released = await releaseByClock(tx, ref, clock, signal)
+    if (!released.ok) return released
   }
   return ok(undefined)
 }

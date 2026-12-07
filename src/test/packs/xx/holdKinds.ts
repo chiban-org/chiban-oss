@@ -27,6 +27,11 @@ export const XX_HM = {
   perilStay: 'xx.peril_stay',
   incomplete: 'xx.incomplete',
   reviewPause: 'xx.review_pause',
+  firstWait: 'xx.first_wait',
+  secondWait: 'xx.second_wait',
+  firstWaitLimit: 'xx.hm.first_wait_limit',
+  secondWaitLimit: 'xx.hm.second_wait_limit',
+  waitsStarted: 'xx.hm.waits_started',
 } as const
 
 export const XX_FRAMES_GROUP: ClockGroup = {
@@ -62,6 +67,28 @@ export const XX_HOLD_MODEL_KINDS: HoldKind[] = [
     statusLabel: 'Paused for review',
     onPlace: [{ type: 'cancel_open_inspections', reason: 'permit_suspended' }],
     onRelease: [{ type: 'restore_review_period' }],
+  },
+]
+
+export const XX_WAIT_KINDS: HoldKind[] = [
+  {
+    key: XX_HM.firstWait,
+    label: 'First wait',
+    releaseOn: { clockElapses: [XX_HM.firstWaitLimit] },
+    onRelease: [
+      {
+        type: 'adjust_clock',
+        clock: XX_HM.secondWaitLimit,
+        kind: 'tolling',
+        days: 30,
+        reason: 'The first wait ended late.',
+      },
+    ],
+  },
+  {
+    key: XX_HM.secondWait,
+    label: 'Second wait',
+    releaseOn: { clockElapses: [XX_HM.secondWaitLimit] },
   },
 ]
 

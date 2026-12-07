@@ -63,7 +63,7 @@ export async function setupHoldModelWorld(
         })
         .from(caseHolds)
         .where(eq(caseHolds.caseId, app))
-        .orderBy(caseHolds.placedOn)
+        .orderBy(caseHolds.placedOn, caseHolds.holdKind)
     },
     async clockOf(app, ruleKey) {
       const row = (await clocksForCase(db, appRef(app))).filter((c) => c.ruleKey === ruleKey).at(-1)

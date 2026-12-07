@@ -6,7 +6,7 @@ import type {
   ProceedingClassification,
   StatePack,
 } from '@/features/packs/schema'
-import { XX_FRAMES_GROUP, XX_HM, XX_HOLD_MODEL_KINDS } from './holdKinds'
+import { XX_FRAMES_GROUP, XX_HM, XX_HOLD_MODEL_KINDS, XX_WAIT_KINDS } from './holdKinds'
 import { XX_LIFECYCLE, XX_SR_TYPE } from './lifecycle'
 import { XX_SR_CITATION } from './lifecycleRules'
 import { xxPackWith } from './variants'
@@ -36,6 +36,8 @@ function clock(key: string, label: string, startEvent: string, days: number): Cl
 }
 
 const HOLD_MODEL_RULES: ClockRule[] = [
+  clock(XX_HM.firstWaitLimit, 'First wait limit', XX_HM.waitsStarted, 10),
+  clock(XX_HM.secondWaitLimit, 'Second wait limit', XX_HM.waitsStarted, 20),
   {
     ...clock(XX_HM.overall, 'Overall time frame', XX_HM.opened, 120),
     cancelledBy: XX_HM.responseReceived,
@@ -97,6 +99,13 @@ export const XX_HOLD_MODEL: Lifecycle = {
     staffMove('resume_review', 'Resume review', {
       effects: [{ type: 'release_hold', holdKind: XX_HM.reviewPause, target: 'self' }],
     }),
+    staffMove('start_waits', 'Start both waits', {
+      emits: [XX_HM.waitsStarted],
+      effects: [
+        { type: 'place_hold', holdKind: XX_HM.firstWait, target: 'self' },
+        { type: 'place_hold', holdKind: XX_HM.secondWait, target: 'self' },
+      ],
+    }),
     staffMove('withdraw', 'Withdraw', { to: 'withdrawn', purpose: 'withdraw' }),
   ],
 }
@@ -134,6 +143,7 @@ const EVENTS = [
   { key: XX_HM.perilCertified, label: 'Imminent peril certified' },
   { key: XX_HM.markedIncomplete, label: 'Marked incomplete' },
   { key: XX_HM.responseReceived, label: 'Applicant response received' },
+  { key: XX_HM.waitsStarted, label: 'Both waits started' },
 ]
 
 export const XX_HOLD_MODEL_PACK: StatePack = xxPackWith({
@@ -144,7 +154,11 @@ export const XX_HOLD_MODEL_PACK: StatePack = xxPackWith({
     events: [...(XX_LIFECYCLE.manifest.events ?? []), ...EVENTS],
     switches: XX_LIFECYCLE.manifest.switches ?? [],
     clockGroups: [XX_FRAMES_GROUP],
-    holdKinds: [...(XX_LIFECYCLE.manifest.holdKinds ?? []), ...XX_HOLD_MODEL_KINDS],
+    holdKinds: [
+      ...(XX_LIFECYCLE.manifest.holdKinds ?? []),
+      ...XX_HOLD_MODEL_KINDS,
+      ...XX_WAIT_KINDS,
+    ],
   },
   pack: { ruleAreas: [{ title: 'All rules', rules: RULES }] },
 })
