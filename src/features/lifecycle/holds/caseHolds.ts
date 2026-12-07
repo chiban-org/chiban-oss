@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import type { DbOrTx, Tx } from '@/db/client'
 import { caseHolds, clockPauses, clocks } from '@/db/schema'
+import { transactionResult } from '@/db/transactionResult'
 import type { AnyActor } from '@/features/audit/actorRef'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { evaluateCondition } from '@/features/lifecycle/facts/evaluate'
@@ -87,11 +88,21 @@ async function pauseKindClocks(
   }
 }
 
+type PlaceHoldError = 'hold_exists' | 'hold_condition_unmet' | HoldEffectError
+
 export async function placeHold(
   tx: Tx,
   input: PlaceHoldInput,
   signal: AbortSignal,
-): Promise<Result<{ holdId: string }, 'hold_exists' | 'hold_condition_unmet' | HoldEffectError>> {
+): Promise<Result<{ holdId: string }, PlaceHoldError>> {
+  return await transactionResult(tx, (sp) => placeIn(sp, input, signal))
+}
+
+async function placeIn(
+  tx: Tx,
+  input: PlaceHoldInput,
+  signal: AbortSignal,
+): Promise<Result<{ holdId: string }, PlaceHoldError>> {
   signal.throwIfAborted()
   const pack = loadPack()
   const kind = holdKindOf(pack, input.holdKind)
@@ -171,6 +182,15 @@ export async function releaseHold(
   actor: AnyActor,
   signal: AbortSignal,
 ): Promise<Result<void, 'not_active' | HoldEffectError>> {
+  return await transactionResult(tx, (sp) => releaseIn(sp, input, { actor, signal }))
+}
+
+async function releaseIn(
+  tx: Tx,
+  input: ReleaseHoldInput,
+  run: { actor: AnyActor; signal: AbortSignal },
+): Promise<Result<void, 'not_active' | HoldEffectError>> {
+  const { actor, signal } = run
   signal.throwIfAborted()
   const [hold] = await tx
     .select()

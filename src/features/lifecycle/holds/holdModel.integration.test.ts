@@ -1,6 +1,7 @@
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { caseHolds, inspections } from '@/db/schema'
+import type { Tx } from '@/db/client'
+import { caseHolds, clocks, inspections } from '@/db/schema'
 import type { ConfigPins } from '@/features/config/bindings'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { sweepLifecycleOutcomes } from '@/features/lifecycle/runner/sweep'
@@ -12,6 +13,7 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import { hookSteps } from '@/test/hookCaseSteps'
 import { openHookCase } from '@/test/hookWorld'
 import { type LifecycleWorld, setupLifecycleWorld, sweep } from '@/test/lifecycleFixtures'
+import { runWhileApplicationLocked } from '@/test/lockOrder'
 import { blockedOrSettled, holdOpen } from '@/test/lockWait'
 import { XX_HM } from '@/test/packs/xx/holdKinds'
 import {
@@ -210,5 +212,22 @@ describe('the full hold model', () => {
     expect(await holdRows()).toEqual([
       expect.objectContaining({ releaseSource: `clock:${XX_HM.incompleteLimit}` }),
     ])
+  })
+
+  it('locks the held case before the limit clock, and dates the release from the due date', async () => {
+    await moveOn('mark_incomplete', '2027-04-11')
+    const outcome = await runWhileApplicationLocked(
+      handle.db,
+      app,
+      () => sweepInOwnTransaction('2027-10-20'),
+      (tx: Tx) =>
+        tx
+          .select({ id: clocks.id })
+          .from(clocks)
+          .where(and(eq(clocks.caseId, app), eq(clocks.ruleKey, XX_HM.incompleteLimit)))
+          .for('update', { skipLocked: true }),
+    )
+    expect(outcome).toMatchObject({ finishedWhileLocked: false, rowFreeToHolder: true })
+    expect(await holdRows()).toEqual([expect.objectContaining({ releasedOn: '2027-10-09' })])
   })
 })

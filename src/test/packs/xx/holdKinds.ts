@@ -1,5 +1,6 @@
 import type { ClockGroup, HoldKind } from '@/features/packs/schema'
 import { XX_HOOK_ANSWER_KEY } from './hookKeys'
+import { XX_SR_CITATION } from './lifecycleRules'
 
 export const XX_STAY_KIND = 'xx.stay'
 
@@ -39,22 +40,19 @@ export const XX_HOLD_MODEL_KINDS: HoldKind[] = [
     key: XX_HM.deficiency,
     label: 'Deficiency notice',
     pausesClockGroups: [XX_HM.frames],
-    citation: { label: 'A.R.S. 9-835', url: 'https://www.azleg.gov/ars/9/00835.htm' },
+    citation: XX_SR_CITATION,
   },
   {
     key: XX_HM.perilStay,
     label: 'Stay pending appeal',
     requires: { fact: 'event', event: XX_HM.perilCertified, occurred: false },
-    citation: {
-      label: 'RSA 676:6',
-      url: 'https://www.gencourt.state.nh.us/rsa/html/LXIV/676/676-6.htm',
-    },
+    citation: XX_SR_CITATION,
   },
   {
     key: XX_HM.incomplete,
     label: 'Incomplete application',
     releaseOn: { events: [XX_HM.responseReceived], clockElapses: [XX_HM.incompleteLimit] },
-    citation: { label: 'ORS 227.178', url: 'https://oregon.public.law/statutes/ors_227.178' },
+    citation: XX_SR_CITATION,
   },
   {
     key: XX_HM.reviewPause,
