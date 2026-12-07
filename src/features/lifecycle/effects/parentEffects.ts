@@ -19,7 +19,13 @@ async function parentOf(tx: Tx, ctx: EffectContext, linkKind: unknown) {
   return { link, parent: { kind: link.toKind, id: link.toId } }
 }
 
-async function parentAllows(tx: Tx, ctx: EffectContext, parent: CaseRef, params: EffectSpec) {
+async function lockedParentAllows(
+  tx: Tx,
+  ctx: EffectContext,
+  parent: CaseRef,
+  params: EffectSpec,
+) {
+  await lockCaseRow(tx, parent)
   const when = params.parentWhen as OnlyWhen | undefined
   if (when === undefined) return true
   const facts = await loadFactContext(tx, parent, ctx.signal, {}, ctx.recordedAt)
@@ -31,8 +37,7 @@ export const SUSPEND_PARENT: EffectDef = {
   async apply(tx, ctx, params) {
     const found = await parentOf(tx, ctx, params.link)
     if (found === null) return err('no_parent')
-    await lockCaseRow(tx, found.parent)
-    if (!(await parentAllows(tx, ctx, found.parent, params))) return ok(undefined)
+    if (!(await lockedParentAllows(tx, ctx, found.parent, params))) return ok(undefined)
     const placed = await placeHold(
       tx,
       {
@@ -53,7 +58,7 @@ export const RESUME_PARENT: EffectDef = {
   async apply(tx, ctx, params) {
     const found = await parentOf(tx, ctx, params.link)
     if (found === null) return err('no_parent')
-    if (!(await parentAllows(tx, ctx, found.parent, params))) return ok(undefined)
+    if (!(await lockedParentAllows(tx, ctx, found.parent, params))) return ok(undefined)
     const hold = await findActiveHold(tx, {
       case: found.parent,
       holdKind: params.holdKind as string,
@@ -87,7 +92,7 @@ async function recordOnParent(
 ): Promise<Result<void, EffectError>> {
   const found = await parentOf(tx, ctx, params.link)
   if (found === null) return err('no_parent')
-  if (!(await parentAllows(tx, ctx, found.parent, params))) return ok(undefined)
+  if (!(await lockedParentAllows(tx, ctx, found.parent, params))) return ok(undefined)
   const kindInput = params.kindInput as Record<string, string> | undefined
   const moved = await invokeLinked(
     tx,

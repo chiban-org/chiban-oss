@@ -1,6 +1,7 @@
 import type {
   Lifecycle,
   LinkKind,
+  OnlyWhen,
   ProceedingClassification,
   StatePack,
 } from '@/features/packs/schema'
@@ -12,7 +13,7 @@ export const XX_REVOKING_TYPE_KEY = 'RC'
 const LIFECYCLE_KEY = 'xx.revoking_challenge'
 const CLASSIFICATION_KEY = 'xx.revoking_challenge'
 
-function challenge(kindInput: Record<string, string> | null): Lifecycle {
+function challenge(kindInput: Record<string, string> | null, parentWhen?: OnlyWhen): Lifecycle {
   return {
     key: LIFECYCLE_KEY,
     version: 1,
@@ -43,6 +44,7 @@ function challenge(kindInput: Record<string, string> | null): Lifecycle {
             transitions: ['issue'],
             transition: 'revoke',
             ...(kindInput === null ? {} : { kindInput }),
+            ...(parentWhen === undefined ? {} : { parentWhen }),
           },
         ],
       },
@@ -73,14 +75,14 @@ const LINK: LinkKind = {
   targetsMove: true,
 }
 
-function packWith(kindInput: Record<string, string> | null): StatePack {
+function packWith(kindInput: Record<string, string> | null, parentWhen?: OnlyWhen): StatePack {
   const m = XX_PACK.manifest
   return {
     ...XX_PACK,
     manifest: {
       ...m,
       classifications: [...m.classifications, CLASSIFICATION],
-      lifecycles: [...(m.lifecycles ?? []), challenge(kindInput)],
+      lifecycles: [...(m.lifecycles ?? []), challenge(kindInput, parentWhen)],
       linkKinds: [LINK],
     },
     classificationKeys: [...XX_PACK.classificationKeys, CLASSIFICATION_KEY],
@@ -89,4 +91,8 @@ function packWith(kindInput: Record<string, string> | null): StatePack {
 
 export const XX_CHILD_REVOKE = packWith({ closureReason: 'revoked_on_appeal' })
 export const XX_CHILD_REVOKE_WITHOUT_REASON = packWith(null)
+export const XX_CHILD_REVOKE_WHILE_ACTIVE = packWith(
+  { closureReason: 'revoked_on_appeal' },
+  { fact: 'category', in: ['active'] },
+)
 export const XX_REVOKING_CLASSIFICATION_KEY = CLASSIFICATION_KEY
