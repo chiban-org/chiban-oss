@@ -1,10 +1,8 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx, Tx } from '@/db/client'
-import { isPackBoardKind } from '@/features/boards/boardFunctions'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { runMove } from '@/features/lifecycle/runner/runMove'
-import { type StepAction, stepOutcomes } from '@/features/lifecycle/steps/params'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { caseEventsFor } from '@/features/lifecycle/store/events'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
@@ -14,6 +12,7 @@ import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import { emitsFinalApproval, PROJECT_FINAL_APPROVAL } from './finalApprovalEvent'
+import { boardOfPayload, FINAL_REVIEW_BOARD_FIELD, offersBoard } from './finalReviewBoard'
 
 export interface ProjectFinality {
   finalOn: CivilDate
@@ -39,20 +38,19 @@ export async function projectCaseFinality(
   const move = (await caseTransitionsFor(db, project))
     .filter((t) => t.supersededBy === null && sources.has(t.id))
     .at(-1)
-  if (move === undefined || move.outcome === null || !isPackBoardKind(move.outcome)) return null
-  return { finalOn: move.effectiveOn as CivilDate, finalReviewBoard: move.outcome }
+  const board = move === undefined ? null : boardOfPayload(move.payload)
+  if (move === undefined || board === null) return null
+  return { finalOn: move.effectiveOn as CivilDate, finalReviewBoard: board }
 }
 
 function payloadFor(transition: LifecycleTransition, input: FinalApprovalMove) {
-  const outcomes = stepOutcomes(transition.action)
-  if (outcomes === null) return { acted_on: input.on }
-  if (!outcomes.includes(input.board)) {
-    throw new AppError(ErrorIds.PACK_INVALID, 'The final approval move does not list this board', {
+  if (!offersBoard(transition, input.board)) {
+    throw new AppError(ErrorIds.PACK_INVALID, 'The final approval move does not offer this board', {
       transition: transition.key,
       board: input.board,
     })
   }
-  return { acted_on: input.on, outcome: input.board }
+  return { acted_on: input.on, [FINAL_REVIEW_BOARD_FIELD]: input.board }
 }
 
 export async function recordFinalApproval(

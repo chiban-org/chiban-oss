@@ -147,7 +147,21 @@ export const XX_PROJECT_LIFECYCLE: Lifecycle = {
       label: 'Last municipal approval',
       from: 'open',
       to: 'finally_approved',
-      action: { type: 'staff_action', outcomes: ['land_board', 'review_panel'] },
+      action: {
+        type: 'staff_action',
+        extraFields: [
+          {
+            key: 'final_review_board',
+            label: 'Board that gave the final approval',
+            type: 'select',
+            required: true,
+            options: [
+              { value: 'land_board', label: 'Land board' },
+              { value: 'review_panel', label: 'Review panel' },
+            ],
+          },
+        ],
+      },
       actors: ['official'],
       emits: ['project_final_approval'],
     },

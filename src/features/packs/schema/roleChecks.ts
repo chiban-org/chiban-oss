@@ -1,11 +1,19 @@
+import { type LinkShape, shapeOf } from './linkKindFields'
 import type { PackRoles } from './roles'
+
+interface RoleLinkKind {
+  key: string
+  shape?: LinkShape
+  from: string
+  to: string
+}
 
 interface RoleTargets {
   ruleKeys: ReadonlySet<string>
   classificationKeys: ReadonlySet<string>
   seriesKeys: ReadonlySet<string>
   holdKindKeys: ReadonlySet<string>
-  linkKindKeys: ReadonlySet<string>
+  linkKinds: readonly RoleLinkKind[]
 }
 
 function named(value: string | readonly string[] | null): string[] {
@@ -32,15 +40,29 @@ function groupMatches(entry: string, ruleKeys: ReadonlySet<string>): boolean {
     : ruleKeys.has(entry)
 }
 
+function relianceKindIssues(key: string | null, kinds: readonly RoleLinkKind[]): string[] {
+  const kind = kinds.find((k) => k.key === key)
+  if (kind === undefined) return []
+  const writable =
+    shapeOf(kind) === 'prerequisite' && kind.from === 'application' && kind.to === 'application'
+  return writable
+    ? []
+    : [
+        `role links.reliance names link kind ${kind.key}, which is not a prerequisite link from application to application`,
+      ]
+}
+
 function caseRoleIssues(roles: PackRoles, targets: RoleTargets): string[] {
   const holds = {
     appealSuspension: roles.holds.appealSuspension,
     enforcementSuspension: roles.holds.enforcementSuspension,
   }
   const links = { reliance: roles.links.reliance }
+  const linkKindKeys = new Set(targets.linkKinds.map((k) => k.key))
   return [
     ...unknownIn(holds, 'holds', targets.holdKindKeys, 'hold kind'),
-    ...unknownIn(links, 'links', targets.linkKindKeys, 'link kind'),
+    ...unknownIn(links, 'links', linkKindKeys, 'link kind'),
+    ...relianceKindIssues(roles.links.reliance, targets.linkKinds),
   ]
 }
 

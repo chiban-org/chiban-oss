@@ -10,6 +10,10 @@ export const SETTINGS_KEYWORDS: ReadonlyMap<string, string> = new Map([
     'code enforcement board citation fine schedule civil offense ordinance',
   ],
   [
+    '/staff/settings/areas',
+    'jurisdiction area extraterritorial etj city limits parcel boundary release',
+  ],
+  [
     '/staff/settings/parcel-id-formats',
     'parcel id map lot cama gis assessor number digits width import display identifier',
   ],

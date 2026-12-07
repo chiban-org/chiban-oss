@@ -5,6 +5,7 @@ import { gateConditionIssues } from './gateConditionIssues'
 import { HOLD_EFFECTS } from './holdKindFields'
 import { shapeOf } from './linkKindFields'
 import type { PackManifestData } from './manifest'
+import { projectCaseIssues } from './projectCaseIssues'
 import {
   MODES_ONLY_FOR,
   SETTING_KINDS,
@@ -121,7 +122,12 @@ function areaIssues(m: Manifest): string[] {
       .map((k) => `areaKind ${a.key}: caseKinds names ${k}, which is not a case kind`),
   )
   const fallback = m.defaultArea
-  return fallback === undefined || areas.some((a) => a.key === fallback)
+  if (fallback === undefined) {
+    return areas.length === 0
+      ? caseKinds
+      : [...caseKinds, 'areaKinds needs a defaultArea for a parcel no area names']
+  }
+  return areas.some((a) => a.key === fallback)
     ? caseKinds
     : [...caseKinds, `defaultArea ${fallback} is not an area kind`]
 }
@@ -215,5 +221,6 @@ export function phaseFourIssues(m: Manifest): string[] {
     ...slotIssues(m),
     ...vestingIssues(m),
     ...gateConditionIssues(m),
+    ...projectCaseIssues(m),
   ]
 }

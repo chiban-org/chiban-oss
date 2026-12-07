@@ -5,6 +5,7 @@ import { caseEvents, projects } from '@/db/schema'
 import { projectFinality } from '@/features/appeals/projectFinality'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { linksOf } from '@/features/lifecycle/links/caseLinks'
+import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { lockClosuresExclusive } from '@/features/officeClosures/closureLock'
 import { BOARD_FIXTURE_NOW } from '@/test/boardFixtures'
 import type { TestDb } from '@/test/db'
@@ -107,6 +108,11 @@ describe('a project case that runs the last municipal approval', () => {
     expect((await deliveredEvents(siteplan)).map((e) => e.payload)).toEqual([
       { finalReviewBoard: 'land_board' },
     ])
+    const project = await projectCaseRef()
+    const moves = project === null ? [] : await caseTransitionsFor(db(), project)
+    expect(moves.map((m) => [m.outcome, m.payload])).toEqual([
+      [null, { acted_on: FINAL_ON, final_review_board: 'land_board' }],
+    ])
   })
 
   it('skips a member that is not approved', async () => {
@@ -161,7 +167,7 @@ describe('a project case that runs the last municipal approval', () => {
         ref,
         transitionKey: 'final_approval',
         rowVersion: 1,
-        values: { acted_on: FINAL_ON, outcome: 'land_board' },
+        values: { acted_on: FINAL_ON, final_review_board: 'land_board' },
         now: BOARD_FIXTURE_NOW,
       }),
     ).toEqual({ ok: false, error: OWNED_COPY })

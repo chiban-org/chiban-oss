@@ -224,7 +224,7 @@ export const PackManifestSchema = z
       classificationKeys: new Set(m.classifications.map((c) => c.key)),
       seriesKeys: new Set(m.recordSeries.map((r) => r.key)),
       holdKindKeys: new Set((m.holdKinds ?? []).map((k) => k.key)),
-      linkKindKeys: new Set((m.linkKinds ?? []).map((k) => k.key)),
+      linkKinds: m.linkKinds ?? [],
     }
     const issues = [
       ...roleIssues(m.roles, targets),
