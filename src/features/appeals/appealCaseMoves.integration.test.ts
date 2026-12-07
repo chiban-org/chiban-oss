@@ -1,4 +1,6 @@
 import { and, eq } from 'drizzle-orm'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { caseTransitions } from '@/db/schema'
 import { openAppeal } from '@/features/appeals/openAppeal'
@@ -22,6 +24,16 @@ import { postAction, postMoveForm } from '@/test/panelForm'
 import type { CivilDate } from '@/types/civilDate'
 
 const { addAppealNodeAction } = await import('@/app/(staff)/staff/boards/hearings/decisionActions')
+const { AppealSteps } = await import(
+  '@/app/(staff)/staff/boards/appeals/[applicationId]/AppealSteps'
+)
+
+function grantedFormValue(): string {
+  const html = renderToStaticMarkup(
+    createElement(AppealSteps, { nodeChoices: [], today: '2027-05-10' }),
+  )
+  return /<option[^>]*value="([^"]*)"[^>]*>Appeal granted<\/option>/.exec(html)?.[1] ?? ''
+}
 
 const signal = new AbortController().signal
 let handle: TestDb
@@ -77,16 +89,16 @@ function openOnMove(routeKey: string, moveId: string, filedOn: string) {
 describe('board decisions on appeal cases', () => {
   it('records the board decision on a board appeal under its challenge node', async () => {
     const { appealId, nodeId } = unwrap(await steps.open('xx.admin_to_board', '2027-04-20'))
-    expect(await postNode(nodeId ?? '', 'appeals_decision', 'granted', '2027-05-10')).toMatchObject(
-      { ok: true },
-    )
+    expect(
+      await postNode(nodeId ?? '', 'appeals_decision', grantedFormValue(), '2027-05-10'),
+    ).toMatchObject({ ok: true })
     expect(await nodeRow(handle.db, nodeId)).toMatchObject({ status: 'resolved' })
     expect(await childNodes(handle.db, nodeId ?? '')).toEqual([
       expect.objectContaining({
         kind: 'appeals_decision',
         appealId,
         applicationId: await permitOfAdminDecision(),
-        outcome: 'granted',
+        outcome: 'approved',
       }),
     ])
     expect(await appealRow(handle.db, appealId)).toMatchObject({ state: 'decided' })
