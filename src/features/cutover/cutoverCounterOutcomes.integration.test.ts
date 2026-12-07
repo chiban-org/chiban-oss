@@ -40,6 +40,19 @@ const COUNTER_OUTCOMES_PACK: StatePack = {
   },
 }
 
+function counterOnly(lifecycle: Lifecycle): Lifecycle {
+  if (lifecycle.key !== NH_PERMIT_KEY) return lifecycle
+  return { ...lifecycle, transitions: lifecycle.transitions.filter((t) => t.key !== 'issue') }
+}
+
+const COUNTER_ONLY_PACK: StatePack = {
+  ...NH_PACK,
+  manifest: {
+    ...NH_PACK.manifest,
+    lifecycles: (NH_PACK.manifest.lifecycles ?? []).map(counterOnly),
+  },
+}
+
 let handle: TestDb
 let world: PermitWorld
 
@@ -74,8 +87,11 @@ async function imported(row: CutoverTestRow) {
 }
 
 describe('a cutover row on a lifecycle whose counter move either approves or issues', () => {
-  it('declares a lifecycle the pack schema accepts', () => {
-    const parsed = PackManifestSchema.safeParse(COUNTER_OUTCOMES_PACK.manifest)
+  it.each([
+    ['either approves or issues', COUNTER_OUTCOMES_PACK],
+    ['issues only, with no issue after a decision', COUNTER_ONLY_PACK],
+  ])('declares a counter move that %s, which the pack schema accepts', (_story, pack) => {
+    const parsed = PackManifestSchema.safeParse(pack.manifest)
     expect(parsed.success ? [] : parsed.error.issues).toEqual([])
   })
 
@@ -89,5 +105,15 @@ describe('a cutover row on a lifecycle whose counter move either approves or iss
     const { errors, app } = await imported(electricalRow('O-2'))
     expect(errors).toEqual([])
     expect(app).toEqual({ state: 'issued', decidedOn: null, issuedOn: '2027-02-10' })
+  })
+
+  it('refuses an issued row whose decision date no path through a decision can keep', async () => {
+    setActivePackForTest(COUNTER_ONLY_PACK)
+    try {
+      const { errors } = await imported(electricalRow('O-3', { decided_on: '2027-02-08' }))
+      expect(errors).toEqual(['state_not_carried'])
+    } finally {
+      setActivePackForTest(COUNTER_OUTCOMES_PACK)
+    }
   })
 })
