@@ -1,4 +1,6 @@
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { applications } from '@/db/schema'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { PackManifestSchema } from '@/features/packs/schema'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -104,6 +106,13 @@ describe('vesting records', () => {
     const v2 = await v.publishFeeSchedule(9000, '2027-03-20', '2027-04-01')
     const second = await v.fileLaterPermit('2027-05-03', { seriesOf: first })
     const decided = await v.decide(second, '2027-05-20')
-    expect((decided?.settingVersions as { feeSchedule: string }).feeSchedule).not.toBe(v2)
+    const [pinned] = await handle.db
+      .select({ pins: applications.configPins })
+      .from(applications)
+      .where(eq(applications.id, first))
+    const v1 = (pinned?.pins as { feeSchedule: string } | undefined)?.feeSchedule
+    expect(v1).toEqual(expect.any(String))
+    expect(v1).not.toBe(v2)
+    expect(decided?.settingVersions).toMatchObject({ feeSchedule: v1 })
   })
 })
