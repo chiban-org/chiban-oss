@@ -20,6 +20,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { switchDefaultsOf } from '@/features/workflow/lifecycleSwitches'
 import { clocksFor, type Dates } from '@/features/workflow/previewClocks'
+import { previewPath } from '@/features/workflow/previewPath'
 import { validateWorkflow, type WorkflowIssue } from '@/features/workflow/validateWorkflow'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -44,14 +45,6 @@ export interface PreviewInput {
   sampleDates: { received: CivilDate; accepted?: CivilDate; meeting?: CivilDate }
 }
 
-const PATH: readonly { key: string; category: StateCategory | null }[] = [
-  { key: PRE_FILING_STATE, category: null },
-  { key: 'submitted', category: 'intake' },
-  { key: 'under_review', category: 'open' },
-  { key: 'decided', category: 'decided' },
-  { key: 'issued', category: 'active' },
-  { key: 'closed', category: 'closed_approved' },
-]
 const BASE_FACTS: ProjectFacts = { classification: null, dwellingUnits: null, afterTheFact: false }
 
 class Rollback extends Error {
@@ -173,31 +166,35 @@ async function buildPreview(
   const clocks = clocksFor(body, facts, input.sampleDates, calendar)
   const notices = noticesFor(body, facts, input.sampleDates, calendar)
   const today = input.sampleDates.accepted ?? input.sampleDates.received
+  const pack = loadPack()
+  const classification = pack.classifications.find((c) => c.key === body.classification)
+  const townFacts = (await getLocalOptions(tx, signal)).facts
+  const lifecycle =
+    classification === undefined
+      ? null
+      : lifecycleForClassification(pack, classification.key, townFacts)
+  const switchDefaults = switchDefaultsOf(pack)
   const steps: WorkflowPreviewStep[] = []
-  for (const { key, category } of PATH) {
+  const placed = new Set<StateCategory>()
+  for (const { key, category } of previewPath(lifecycle, body.workflow, switchDefaults)) {
+    const first = category !== null && !placed.has(category)
+    if (category !== null) placed.add(category)
     steps.push({
       state: key,
       substeps: body.workflow.substeps
         .filter((s) => s.state === key)
         .map((s) => ({ key: s.key, label: s.label })),
-      gates: category === null ? [] : await gatesFor(tx, app, category, today, signal),
-      clocks: category === null ? [] : (clocks.get(category) ?? []),
-      notices: category === 'open' ? notices : [],
+      gates: first ? await gatesFor(tx, app, category, today, signal) : [],
+      clocks: first ? (clocks.get(category) ?? []) : [],
+      notices: first && category === 'open' ? notices : [],
     })
   }
-  const classification = loadPack().classifications.find((c) => c.key === body.classification)
-  const townFacts = (await getLocalOptions(tx, signal)).facts
   return {
     steps,
     issues:
       classification === undefined
         ? []
-        : validateWorkflow(
-            body.workflow,
-            classification,
-            lifecycleForClassification(loadPack(), classification.key, townFacts),
-            switchDefaultsOf(loadPack()),
-          ),
+        : validateWorkflow(body.workflow, classification, lifecycle, switchDefaults),
   }
 }
 
