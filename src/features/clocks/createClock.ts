@@ -106,6 +106,7 @@ export async function createClock(
         pack,
         signal,
         applicationId,
+        onDate,
       ),
     },
     signal,
