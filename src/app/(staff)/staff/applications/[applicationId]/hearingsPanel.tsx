@@ -44,7 +44,7 @@ function HearingScheduler({
 }
 
 function NoHearingSection({ data }: { data: ApplicationHearingsPanel }) {
-  if (data.noHearing === null) return null
+  if (!data.noHearing) return null
   return (
     <details>
       <summary>Record a decision without a hearing</summary>
