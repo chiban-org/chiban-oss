@@ -69,4 +69,13 @@ describe('an event whose only consumer is a phase 4 field', () => {
     }))
     expect(issuesOf({ ...m, holdKinds })).not.toContain(UNUSED)
   })
+
+  it('counts a hold kind whose placement requires it', () => {
+    const m = emittingManifest()
+    const holdKinds = (m.holdKinds ?? []).map((k) => ({
+      ...k,
+      requires: { fact: 'event' as const, event: PLAN_APPROVED, occurred: true },
+    }))
+    expect(issuesOf({ ...m, holdKinds })).not.toContain(UNUSED)
+  })
 })
