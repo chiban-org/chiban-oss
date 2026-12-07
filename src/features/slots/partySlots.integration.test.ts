@@ -170,8 +170,7 @@ describe('a private provider the owner elects (Fla. Stat. § 553.791)', () => {
       '2027-03-05',
     )
     const refused = await record(official, permit, 'plan_review', REVIEW_ENTRIES, '2027-03-10')
-    expect(refused).toEqual({ ok: false, error: 'You do not have permission to do this.' })
-    expect(await blockedReasons(permit, 'plan_review', official, '2027-03-10')).toEqual([HELD])
+    expect(refused).toEqual({ ok: false, error: HELD })
     const decider = await slotDecider(permit, XX_PRIVATE_REVIEW, '2027-03-10')
     expect(
       await record(clerk, permit, 'plan_review', REVIEW_ENTRIES, '2027-03-10', decider),

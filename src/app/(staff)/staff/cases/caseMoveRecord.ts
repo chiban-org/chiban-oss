@@ -82,6 +82,6 @@ export async function recordCaseMove(
     return await payloadFailure(ctx, { ref, transition, payload, effectiveOn }, now)
   }
   const blocked = await blockedMoves(db, ref, actor, signal, now)
-  const reasons = blocked.find((b) => b.transitionKey === transition.key)?.reasons ?? []
-  return { ok: false, error: moveRefusal(moved.error, reasons) }
+  const hints = blocked.find((b) => b.transitionKey === transition.key)
+  return { ok: false, error: moveRefusal(moved.error, hints) }
 }
