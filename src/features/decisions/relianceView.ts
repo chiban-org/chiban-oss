@@ -1,10 +1,11 @@
 import { eq } from 'drizzle-orm'
 import type { Db } from '@/db/client'
-import { applications, projects, relianceLinks } from '@/db/schema'
+import { applications, projects } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { classificationOfApplication } from '@/features/decisions/hearingOptional'
 import { varianceValidity } from '@/features/decisions/recording'
 import { recordingIsRequired, type VarianceValidity } from '@/features/decisions/recordingRequired'
+import { reliedVariances } from '@/features/lifecycle/links/reliance'
 import { packRoles } from '@/features/packs/roles'
 import { latestDecisions } from '@/features/parcels/boardOutcomes'
 import { APPROVING_OUTCOMES } from '@/features/parcels/openGroups'
@@ -23,12 +24,7 @@ export async function loadRelianceView(
   if (packRoles().gates.varianceRecorded === null) return null
   const app = await loadApplicationContext(db, applicationId, signal)
   if (app === null || recordingIsRequired(classificationOfApplication(app))) return null
-  const links = await db
-    .select({ id: applications.id, number: applications.number })
-    .from(relianceLinks)
-    .innerJoin(applications, eq(applications.id, relianceLinks.varianceApplicationId))
-    .where(eq(relianceLinks.planningApplicationId, applicationId))
-    .orderBy(applications.number)
+  const links = await reliedVariances(db, applicationId)
   const linked: RelianceView['linked'] = []
   for (const link of links) {
     linked.push({ ...link, validity: await varianceValidity(db, link.id, signal) })

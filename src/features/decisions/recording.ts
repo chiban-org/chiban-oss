@@ -9,12 +9,14 @@ import { hasCapability } from '@/features/authz/capabilities'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { classificationOfApplication } from '@/features/decisions/hearingOptional'
+import { RECORDED_AT_REGISTRY } from '@/features/decisions/recordingEvent'
 import { recordingIsRequired, type VarianceValidity } from '@/features/decisions/recordingRequired'
 import {
   lockedDecision,
   meetVoidClock,
   recordingRequiredFor,
 } from '@/features/decisions/recordingSteps'
+import { emitCaseEvent } from '@/features/lifecycle/events/caseEvents'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import { townToday } from '@/features/town/today'
@@ -128,6 +130,7 @@ export async function recordDecisionRecording(
   signal.throwIfAborted()
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
   return await transactionResult<void, DecisionRecordingError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const decision = await lockedDecision(tx, input.decisionId)
     if (decision === null) return err('not_found')
     const [existing] = await tx
@@ -166,6 +169,14 @@ export async function recordDecisionRecording(
       recordedBy: actor.userId,
     })
     if (clock !== null) await meetVoidClock(tx, clock.id, input.recordedOn)
+    await emitCaseEvent(
+      tx,
+      { kind: 'application', id: decision.applicationId },
+      RECORDED_AT_REGISTRY,
+      input.recordedOn,
+      signal,
+      { now },
+    )
     await writeAudit(
       tx,
       {

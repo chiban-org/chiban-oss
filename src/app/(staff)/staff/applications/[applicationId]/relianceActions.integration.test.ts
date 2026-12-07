@@ -1,13 +1,13 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { relianceLinks } from '@/db/schema'
+import { caseLinks } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeApplication } from '@/test/applicationFixtures'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { decideUnderXx, HEARING_DATE } from '@/test/deliveryFixtures'
-import { XX_VARIANCE_GATE } from '@/test/packs/xx/varianceGate'
+import { XX_RELIES_ON_VARIANCE, XX_VARIANCE_GATE } from '@/test/packs/xx/varianceGate'
 
 interface MockState {
   db: unknown
@@ -80,9 +80,14 @@ describe('linkRelianceAction', () => {
     expect(result).toEqual({ ok: true, message: 'Variance linked.' })
     const rows = await handle.db
       .select()
-      .from(relianceLinks)
-      .where(eq(relianceLinks.planningApplicationId, permit.applicationId))
-    expect(rows.map((r) => r.varianceApplicationId)).toEqual([made.applicationId])
+      .from(caseLinks)
+      .where(
+        and(
+          eq(caseLinks.fromId, permit.applicationId),
+          eq(caseLinks.linkKind, XX_RELIES_ON_VARIANCE),
+        ),
+      )
+    expect(rows.map((r) => r.toId)).toEqual([made.applicationId])
   })
 
   it('refuses an application that is not a variance', async () => {
@@ -110,6 +115,6 @@ describe('unlinkRelianceAction', () => {
       ok: true,
       message: 'Variance link removed.',
     })
-    expect(await handle.db.select().from(relianceLinks)).toEqual([])
+    expect(await handle.db.select().from(caseLinks)).toEqual([])
   })
 })

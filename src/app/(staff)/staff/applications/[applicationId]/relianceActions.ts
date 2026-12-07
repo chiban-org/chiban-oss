@@ -1,8 +1,8 @@
 'use server'
 
 import { z } from 'zod'
-import { linkVarianceReliance, unlinkVarianceReliance } from '@/features/decisions/recordingGate'
 import { recordId } from '@/features/input/schemas'
+import { linkVarianceReliance, unlinkVarianceReliance } from '@/features/lifecycle/links/reliance'
 import type { ActionResult } from '@/server/actionRunner'
 import { runStaffForm } from '@/server/formInput'
 import { applicationIdField, outcome } from './actionInput'
