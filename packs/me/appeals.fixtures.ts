@@ -132,11 +132,17 @@ export async function setupMaineAppealWorld(
   return { world, permit: await issuedPermit(db, world) }
 }
 
-export async function boardAppealOfAdministrativeDecisionOn(
+interface BoardAppealOn {
+  permit: string
+  heardAsApplicationId?: string | undefined
+  filedOn?: string
+}
+
+export async function fileBoardAppealOfAdministrativeDecision(
   db: Db,
   world: AppLifecycleWorld,
-  on: { permit: string; heardAsApplicationId?: string | undefined },
-): Promise<{ appealId: string; nodeId: string | null }> {
+  on: BoardAppealOn,
+) {
   const [row] = await db
     .select({ number: applications.number })
     .from(applications)
@@ -148,22 +154,30 @@ export async function boardAppealOfAdministrativeDecisionOn(
     signal,
   )
   const nodeId = must(root, 'administrative decision').nodeId
-  const opened = await db.transaction((tx) =>
+  const filedOn = d(on.filedOn ?? '2027-04-20')
+  return await db.transaction((tx) =>
     openAppeal(
       tx,
       world.staff,
       {
         routeKey: 'me.admin_to_boa',
         parent: { nodeId },
-        filedOn: d('2027-04-20'),
+        filedOn,
         appellantName: 'Abutter',
         ...(on.heardAsApplicationId === undefined
           ? {}
           : { heardAsApplicationId: on.heardAsApplicationId }),
       },
       signal,
-      at('2027-04-20'),
+      at(filedOn),
     ),
   )
-  return must(opened, 'board appeal')
+}
+
+export async function boardAppealOfAdministrativeDecisionOn(
+  db: Db,
+  world: AppLifecycleWorld,
+  on: BoardAppealOn,
+): Promise<{ appealId: string; nodeId: string | null }> {
+  return must(await fileBoardAppealOfAdministrativeDecision(db, world, on), 'board appeal')
 }

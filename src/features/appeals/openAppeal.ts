@@ -24,6 +24,7 @@ import { err, ok, type Result } from '@/types/result'
 import { challengeNodeOf, followedNodeId, hasCourtPetitionOn } from './challengeNodes'
 import { type LockedParent, lockedParent } from './openParent'
 import { startOverdueWindow } from './overdueWindow'
+import { acceptsAppealOnCases } from './permitAcceptance'
 import { routeAdmitsParent } from './routeEligibility'
 
 export type OpenAppealError =
@@ -61,13 +62,29 @@ function openRoute(key: string): AppealRoute | null {
   return activePack().appealRoutes.find((r) => r.key === key) ?? null
 }
 
+async function appealsThePermit(
+  tx: Tx,
+  parent: LockedParent,
+  route: AppealRoute,
+): Promise<boolean> {
+  if ('transitions' in route.from) return true
+  if (route.node !== 'board_appeal' || parent.node?.kind !== 'administrative_decision') return false
+  const row = await loadCaseRow(tx, parent.case)
+  return (
+    row !== null &&
+    (await acceptsAppealOnCases(tx, { id: parent.case.id, stateCategory: row.stateCategory }))
+  )
+}
+
 async function filingDateRefusal(
   tx: Tx,
   parent: LockedParent,
+  route: AppealRoute,
   filedOn: CivilDate,
 ): Promise<OpenAppealError | null> {
   if (packRoles().holds.enforcementSuspension === null) return null
   if (parent.case.kind !== 'application') return null
+  if (!(await appealsThePermit(tx, parent, route))) return null
   const [app] = await tx
     .select({ id: applications.id, issuedOn: applications.issuedOn })
     .from(applications)
@@ -94,7 +111,7 @@ async function refusal(
 ): Promise<OpenAppealError | null> {
   if (compareCivil(filedOn, parent.occurredOn) < 0) return 'before_parent'
   if ('transitions' in route.from && !(await parentActive(tx, parent))) return 'not_issued'
-  const filing = await filingDateRefusal(tx, parent, filedOn)
+  const filing = await filingDateRefusal(tx, parent, route, filedOn)
   if (filing !== null) return filing
   const node = parent.node
   const followed =
