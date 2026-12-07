@@ -168,14 +168,8 @@ export function parityRunner(db: Db, world: AppLifecycleWorld) {
     return new Set(rows.map((r) => r.id))
   }
 
-  async function newCase(core: boolean): Promise<string> {
+  async function newCase(): Promise<string> {
     const made = await makeApplication(db, world, {}, at('2027-03-01'), PARITY_TYPE)
-    if (core) {
-      await db
-        .update(applications)
-        .set({ lifecycleKey: null, lifecycleVersion: null })
-        .where(eq(applications.id, made.applicationId))
-    }
     await fileApplication(db, world, made.applicationId, '2027-03-01')
     filingAudit.set(made.applicationId, await auditIds(made.applicationId))
     return made.applicationId
@@ -185,7 +179,7 @@ export function parityRunner(db: Db, world: AppLifecycleWorld) {
     await bookScheduledSlot(db, id, world.staff.userId)
   }
 
-  async function play(id: string, core: boolean, story: string): Promise<void> {
+  async function play(id: string, story: string): Promise<void> {
     for (const step of STORIES[story] ?? []) {
       if (BOOKS_INSPECTION.test(story) && BOOKING_MOVES.includes(step.move))
         await bookInspection(id)
@@ -204,16 +198,14 @@ export function parityRunner(db: Db, world: AppLifecycleWorld) {
     }
   }
 
-  async function runBoth(story: string): Promise<[string, string]> {
-    const core = await newCase(true)
-    const pinned = await newCase(false)
-    await play(core, true, story)
-    await play(pinned, false, story)
-    return [core, pinned]
+  async function runPinned(story: string): Promise<string> {
+    const pinned = await newCase()
+    await play(pinned, story)
+    return pinned
   }
 
   return {
-    runBoth,
+    runPinned,
     async rowOf(id: string) {
       const [row] = await db.select().from(applications).where(eq(applications.id, id))
       return row

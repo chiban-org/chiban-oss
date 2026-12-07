@@ -1,4 +1,4 @@
-import { NH_CLASSIFICATIONS } from '@packs/nh/classifications'
+import { NH_PACK } from '@packs/nh'
 import { and, eq, sql } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
@@ -11,6 +11,7 @@ import { adoptPackBoardKeys } from '@/features/boards/packBoardKeys'
 import { activeBoards, boardIdOf } from '@/features/boards/townBoards'
 import { recordRegionalImpactDetermination } from '@/features/building/regionalImpact'
 import { demoBoardSettings } from '@/features/demo/demoBoardNotices'
+import { lifecycleForClassification } from '@/features/lifecycle/pinnedLifecycle'
 import type { StatePack } from '@/features/packs/schema'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
@@ -60,6 +61,15 @@ export interface BoardWorld extends PermitWorld {
   zbaTypeKey: string
 }
 
+const BOARD_SUBSTEPS = [
+  { state: 'submitted', key: 'filed', label: 'Filed' },
+  { state: 'submitted', key: 'acceptance_scheduled', label: 'Acceptance meeting set' },
+  { state: 'under_review', key: 'hearing', label: 'Hearing' },
+  { state: 'under_review', key: 'deliberation', label: 'Deliberation' },
+  { state: 'decided', key: 'conditions_precedent', label: 'Conditions precedent' },
+  { state: 'decided', key: 'certified_by_selectmen', label: 'Certified by the selectmen' },
+]
+
 export function boardTypeBody(
   classificationKey: NonNullable<ApplicationTypeBody['classification']>,
   key: string,
@@ -67,11 +77,14 @@ export function boardTypeBody(
   overrides: Partial<ApplicationTypeBody> = {},
   pack?: StatePack,
 ): ApplicationTypeBody {
-  const classifications = pack?.manifest.classifications ?? NH_CLASSIFICATIONS
-  const classification = classifications.find((c) => c.key === classificationKey)
+  const manifest = pack?.manifest ?? NH_PACK.manifest
+  const classification = manifest.classifications.find((c) => c.key === classificationKey)
   if (classification === undefined) {
     throw new AppError(ErrorIds.DB_INVARIANT, `no classification ${classificationKey}`)
   }
+  const declared = new Set(
+    lifecycleForClassification(manifest, classificationKey)?.states.map((s) => s.key) ?? [],
+  )
   return appTypeBody({
     key,
     label: key,
@@ -83,14 +96,7 @@ export function boardTypeBody(
     templateKeys: [],
     workflow: {
       allowsDirectIssue: false,
-      substeps: [
-        { state: 'submitted', key: 'filed', label: 'Filed' },
-        { state: 'submitted', key: 'acceptance_scheduled', label: 'Acceptance meeting set' },
-        { state: 'under_review', key: 'hearing', label: 'Hearing' },
-        { state: 'under_review', key: 'deliberation', label: 'Deliberation' },
-        { state: 'decided', key: 'conditions_precedent', label: 'Conditions precedent' },
-        { state: 'decided', key: 'certified_by_selectmen', label: 'Certified by the selectmen' },
-      ],
+      substeps: BOARD_SUBSTEPS.filter((s) => declared.has(s.state)),
       closesOn: 'staff_closes',
     },
     ...overrides,

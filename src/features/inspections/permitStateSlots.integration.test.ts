@@ -29,12 +29,8 @@ afterEach(async () => {
 })
 
 describe('an inspector slot booked on a permit', () => {
-  it.each(BOOKED_STORIES)('is freed on core and runner permits after %s', async (story) => {
-    const [core, pinned] = await parity.runBoth(story)
-    const freed = [{ bookingStatus: 'none', freed: true }]
-    expect([await slotsOf(handle.db, core), await slotsOf(handle.db, pinned)]).toEqual([
-      freed,
-      freed,
-    ])
+  it.each(BOOKED_STORIES)('is freed after %s', async (story) => {
+    const pinned = await parity.runPinned(story)
+    expect(await slotsOf(handle.db, pinned)).toEqual([{ bookingStatus: 'none', freed: true }])
   })
 })

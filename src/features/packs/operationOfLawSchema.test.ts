@@ -8,7 +8,6 @@ import {
   PackManifestSchema,
 } from '@/features/packs/schema'
 import { XX_PACK_MANIFEST } from '@/test/packs/xx/manifest'
-import { XX_OPERATION_OF_LAW } from '@/test/packs/xx/operationOfLaw'
 
 function issuesOf(manifest: unknown): string[] {
   const parsed = PackManifestSchema.safeParse(manifest)

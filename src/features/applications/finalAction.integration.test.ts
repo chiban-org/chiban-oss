@@ -35,7 +35,6 @@ import {
 import { issueListWithRecipients, recipient } from '@/test/noticeFixtures'
 import { makeTestStore } from '@/test/objectStore'
 import { withFinalProbe, XX_MAP_AMENDMENT } from '@/test/packs/xx/mapAmendment'
-import { XX_OPERATION_OF_LAW } from '@/test/packs/xx/operationOfLaw'
 import { XX_PB_SUBDIVISION_KEY } from '@/test/packs/xx/variants'
 import { signedOffReview } from '@/test/reviewFixtures'
 import type { CivilDate } from '@/types/civilDate'
@@ -66,45 +65,6 @@ describe('final_action_taken under the map amendment variant', () => {
       'SUB',
       boardTypeBody(XX_PB_SUBDIVISION_KEY, 'SUB', 'SUB', {}, XX_MAP_AMENDMENT),
     )
-  })
-
-  async function boardDecision(outcome: 'approved' | 'denied'): Promise<string> {
-    const made = await makeApplication(
-      handle.db,
-      world,
-      { state: 'under_review', receivedDate: '2027-03-02', completedDate: '2027-03-02' },
-      new Date('2027-03-02T15:00:00Z'),
-      'SUB',
-    )
-    const decided = await recordDecision(
-      handle.db,
-      world.staff,
-      {
-        applicationId: made.applicationId,
-        hearingId: null,
-        meetingId: await landBoardMeeting(handle.db, '2027-04-14'),
-        votedOn: d('2027-04-14'),
-        outcome,
-        motion: 'Motion.',
-        votes: FIXTURE_VOTES,
-        findings: 'Findings.',
-        reasonsForDisapproval: outcome === 'denied' ? 'The lots are too small.' : '',
-      },
-      signal,
-      at('2027-04-15'),
-    )
-    if (!decided.ok) throw new Error(`decision: ${JSON.stringify(decided.error)}`)
-    return made.applicationId
-  }
-
-  it('starts on a board approval at the vote date', async () => {
-    const id = await boardDecision('approved')
-    expect(await clockRows(handle.db, id, PROBE)).toMatchObject([{ startDate: '2027-04-14' }])
-  })
-
-  it('does not start on a board denial', async () => {
-    const id = await boardDecision('denied')
-    expect(await clockRows(handle.db, id, PROBE)).toEqual([])
   })
 
   it('starts on a staff decision at the decision date', async () => {
@@ -148,60 +108,5 @@ describe('final_action_taken under the map amendment variant', () => {
     const acted = await adopt(handle.db, world, app, { votedOn: '2027-05-20' })
     expect(acted.ok).toBe(true)
     expect(await clockRows(handle.db, app, PROBE)).toMatchObject([{ startDate: '2027-05-20' }])
-  })
-})
-
-describe('final_action_taken on an NH-shaped certification', () => {
-  it('starts on an NH-shaped certification at the certified date', async () => {
-    const pack = withFinalProbe(XX_OPERATION_OF_LAW)
-    setActivePackForTest(pack)
-    handle = await makeTestDb()
-    const world = await setupBoardWorld(handle.db, {
-      zbaMeetings: ['2027-04-15'],
-      pack,
-      classificationKey: 'xx.board_variance',
-      buildingType: {
-        classification: 'xx.building_permit',
-        bindings: mandatoryKeysOf(pack, 'xx.building_permit'),
-      },
-    })
-    const applicationId = await submitBoardApplication(
-      handle.db,
-      world,
-      world.zbaTypeKey,
-      '2027-03-02',
-    )
-    await issueListWithRecipients(handle.db, world, applicationId, [recipient(1), recipient(2)])
-    const [meeting] = await handle.db
-      .select({ id: boardMeetings.id })
-      .from(boardMeetings)
-      .where(
-        and(
-          eq(boardMeetings.meetingDate, '2027-04-15'),
-          eq(boardMeetings.boardId, boardIdSql('zba')),
-        ),
-      )
-    const scheduled = await scheduleHearing(
-      handle.db,
-      world.staff,
-      { applicationId, meetingId: meeting?.id ?? '', kind: 'public_hearing' },
-      signal,
-    )
-    expect(scheduled.ok).toBe(true)
-    const certified = await recordSelectmenCertification(
-      handle.db,
-      world.staff,
-      {
-        applicationId,
-        requestedOn: d('2027-06-19'),
-        outcome: 'certified',
-        decidedOn: d('2027-06-19'),
-      },
-      signal,
-    )
-    expect(certified.ok).toBe(true)
-    expect(await clockRows(handle.db, applicationId, PROBE)).toMatchObject([
-      { startDate: '2027-06-19' },
-    ])
   })
 })

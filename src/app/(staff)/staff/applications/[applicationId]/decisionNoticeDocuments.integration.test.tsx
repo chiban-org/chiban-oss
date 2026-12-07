@@ -10,7 +10,9 @@ import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/appl
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { sectionOf } from '@/test/htmlSections'
-import { withOperationOfLaw, XX_AUTOMATIC_CONSEQUENCE } from '@/test/packs/xx/operationOfLaw'
+import { moveByTarget } from '@/test/moveByTarget'
+import { XX_OPERATION_OF_LAW_LIFECYCLES } from '@/test/packs/xx/operationOfLawLifecycles'
+import { signedOffReview } from '@/test/reviewFixtures'
 import type { CivilDate } from '@/types/civilDate'
 
 const state = vi.hoisted((): { db: unknown; actor: unknown } => ({ db: null, actor: null }))
@@ -44,7 +46,7 @@ const RULE = 'xx.bp.decision'
 const STARTED = '2099-03-01' as CivilDate
 const LABEL = 'Written decision notice'
 
-const refusingPack = withOperationOfLaw({ [RULE]: XX_AUTOMATIC_CONSEQUENCE })
+const refusingPack = XX_OPERATION_OF_LAW_LIFECYCLES
 
 let handle: TestDb
 let world: PermitWorld
@@ -112,10 +114,20 @@ async function record(documentId: string) {
 }
 
 async function decide(): Promise<void> {
-  await handle.db
-    .update(applications)
-    .set({ state: 'decided', stateCategory: 'decided' })
+  await signedOffReview(handle.db, world, applicationId, signal)
+  const [row] = await handle.db
+    .select()
+    .from(applications)
     .where(eq(applications.id, applicationId))
+  const moved = await handle.db.transaction((tx) =>
+    moveByTarget(
+      tx,
+      world.staff,
+      { applicationId, to: 'decided', expectedRowVersion: row?.rowVersion ?? 0 },
+      signal,
+    ),
+  )
+  expect(moved.ok).toBe(true)
 }
 
 describe('the documents offered as the written decision notice', () => {
