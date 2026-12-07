@@ -4,9 +4,7 @@ import { applications, caseLinks, documents } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { recordRelianceResolution } from '@/features/boards/exercise'
 import { recordDecisionRecording, recordFinalWrittenApproval } from '@/features/decisions/recording'
-import { varianceGateDefinitions } from '@/features/decisions/recordingGate'
 import { evaluateGates } from '@/features/gates/evaluateGates'
-import { registerGate } from '@/features/gates/registry'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeApplication } from '@/test/applicationFixtures'
 import { BOARD_FIXTURE_NOW, type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
@@ -34,7 +32,6 @@ beforeEach(async () => {
   handle = await makeTestDb()
   world = await setupBoardWorld(handle.db, { zbaMeetings: BOA_MEETINGS })
   setActivePackForTest(ME_PACK)
-  for (const gate of varianceGateDefinitions()) registerGate(gate)
   await publishBoardOfAppealsTypes(handle.db, world)
   await addAgentParty(handle.db, world)
 })

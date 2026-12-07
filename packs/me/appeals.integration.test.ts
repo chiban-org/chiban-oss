@@ -17,22 +17,13 @@ import { markFindingCorrected } from '@/features/enforcement/findingChanges'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { errorCopy } from '@/server/actionRunner'
 import type { AppLifecycleWorld } from '@/test/appLifecycleWorld'
-import { makeApplication } from '@/test/applicationFixtures'
-import { applicationMover, at } from '@/test/applicationMoveWorld'
-import { fileApplication } from '@/test/applicationParity'
-import { setupBoardWorld } from '@/test/boardFixtures'
-import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
+import { at } from '@/test/applicationMoveWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { addAgentParty } from '@/test/deliveryFixtures'
 import { activeHoldKinds, clockOf, permitRow } from '@/test/issuanceAppealWorld'
-import {
-  BOA_MEETINGS,
-  decidedBoa,
-  publishBoardOfAppealsTypes,
-} from '@/test/maineBoardOfAppealsFixtures'
+import { decidedBoa } from '@/test/maineBoardOfAppealsFixtures'
 import { postAction } from '@/test/panelForm'
 import { addDays, type CivilDate } from '@/types/civilDate'
-import { heldShorelandCase } from './appeals.fixtures'
+import { heldShorelandCase, setupMaineAppealWorld } from './appeals.fixtures'
 import { ME_PACK } from './index'
 
 const signal = new AbortController().signal
@@ -44,57 +35,12 @@ let held: { holdId: string; findingId: string }
 
 beforeEach(async () => {
   handle = await makeTestDb()
-  world = {
-    ...(await setupBoardWorld(handle.db, { zbaMeetings: BOA_MEETINGS })),
-    reviewPanelId: '',
-  }
-  setActivePackForTest(ME_PACK)
-  await publishBoardOfAppealsTypes(handle.db, world)
-  await addAgentParty(handle.db, world)
-  permit = await issuedPermit()
+  ;({ world, permit } = await setupMaineAppealWorld(handle.db))
 })
 afterEach(async () => {
   setActivePackForTest(null)
   await handle.drop()
 })
-
-const PERMIT_TYPE = 'MBI'
-
-async function publishPermitType() {
-  const classification = ME_PACK.manifest.classifications.find(
-    (c) => c.key === 'me.building_permit',
-  )
-  await saveAndPublish(
-    handle.db,
-    world.admin,
-    'application_type',
-    PERMIT_TYPE,
-    appTypeBody({
-      key: PERMIT_TYPE,
-      prefix: PERMIT_TYPE,
-      classification: 'me.building_permit',
-      bindings: classification?.mandatoryRuleKeys ?? [],
-      workflow: { substeps: [], closesOn: 'staff_closes', reviewRequired: false },
-    }),
-  )
-}
-
-async function issuedPermit(): Promise<string> {
-  await publishPermitType()
-  const made = await makeApplication(handle.db, world, {}, at('2027-02-15'), PERMIT_TYPE)
-  await fileApplication(handle.db, world, made.applicationId, '2027-02-15')
-  const mover = applicationMover(handle.db, world)
-  const steps = [
-    { purpose: 'complete', on: '2027-02-17' },
-    { purpose: 'decide', on: '2027-02-24', outcome: 'approved' },
-    { purpose: 'issue', on: '2027-03-01' },
-  ] as const
-  for (const { on, ...request } of steps) {
-    const moved = await mover.move(made.applicationId, world.staff, request, on)
-    expect(moved, JSON.stringify(moved)).toMatchObject({ ok: true })
-  }
-  return made.applicationId
-}
 
 function suspendUnderHoldForm(applicationId: string, actedOn: string) {
   const entries = { holdId: held.holdId, applicationId, actedOn }

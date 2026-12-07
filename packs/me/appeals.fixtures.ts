@@ -8,9 +8,18 @@ import {
 } from '@/features/enforcement/cureNotices'
 import { placeDevelopmentHold } from '@/features/enforcement/developmentHolds'
 import { recordFinding } from '@/features/enforcement/findings'
-import type { PermitWorld } from '@/test/applicationFixtures'
+import { setActivePackForTest } from '@/features/packs/registry'
+import type { AppLifecycleWorld } from '@/test/appLifecycleWorld'
+import { makeApplication, type PermitWorld } from '@/test/applicationFixtures'
+import { applicationMover, at } from '@/test/applicationMoveWorld'
+import { fileApplication } from '@/test/applicationParity'
+import { setupBoardWorld } from '@/test/boardFixtures'
+import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
+import { addAgentParty } from '@/test/deliveryFixtures'
+import { BOA_MEETINGS, publishBoardOfAppealsTypes } from '@/test/maineBoardOfAppealsFixtures'
 import { makeTestStore } from '@/test/objectStore'
 import type { CivilDate } from '@/types/civilDate'
+import { ME_PACK } from './index'
 
 const signal = new AbortController().signal
 const d = (s: string) => s as CivilDate
@@ -69,4 +78,52 @@ export async function heldShorelandCase(
     'place hold',
   )
   return { holdId: placed.holdId, findingId }
+}
+
+const PERMIT_TYPE = 'MBI'
+
+async function publishPermitType(db: Db, world: PermitWorld) {
+  const classification = ME_PACK.manifest.classifications.find(
+    (c) => c.key === 'me.building_permit',
+  )
+  await saveAndPublish(
+    db,
+    world.admin,
+    'application_type',
+    PERMIT_TYPE,
+    appTypeBody({
+      key: PERMIT_TYPE,
+      prefix: PERMIT_TYPE,
+      classification: 'me.building_permit',
+      bindings: classification?.mandatoryRuleKeys ?? [],
+      workflow: { substeps: [], closesOn: 'staff_closes', reviewRequired: false },
+    }),
+  )
+}
+
+async function issuedPermit(db: Db, world: AppLifecycleWorld): Promise<string> {
+  await publishPermitType(db, world)
+  const made = await makeApplication(db, world, {}, at('2027-02-15'), PERMIT_TYPE)
+  await fileApplication(db, world, made.applicationId, '2027-02-15')
+  const mover = applicationMover(db, world)
+  const steps = [
+    { purpose: 'complete', on: '2027-02-17' },
+    { purpose: 'decide', on: '2027-02-24', outcome: 'approved' },
+    { purpose: 'issue', on: '2027-03-01' },
+  ] as const
+  for (const { on, ...request } of steps) {
+    must(await mover.move(made.applicationId, world.staff, request, on), request.purpose)
+  }
+  return made.applicationId
+}
+
+export async function setupMaineAppealWorld(
+  db: Db,
+): Promise<{ world: AppLifecycleWorld; permit: string }> {
+  const board = await setupBoardWorld(db, { zbaMeetings: BOA_MEETINGS })
+  const world: AppLifecycleWorld = { ...board, reviewPanelId: '' }
+  setActivePackForTest(ME_PACK)
+  await publishBoardOfAppealsTypes(db, world)
+  await addAgentParty(db, world)
+  return { world, permit: await issuedPermit(db, world) }
 }

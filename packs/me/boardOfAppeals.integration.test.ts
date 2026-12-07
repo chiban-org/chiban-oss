@@ -7,12 +7,7 @@ import {
   recordFinalWrittenApproval,
   varianceValidity,
 } from '@/features/decisions/recording'
-import {
-  reliesOnUnrecordedReason,
-  varianceGateDefinitions,
-} from '@/features/decisions/recordingGate'
 import { evaluateGates } from '@/features/gates/evaluateGates'
-import { registerGate } from '@/features/gates/registry'
 import { linkVarianceReliance } from '@/features/lifecycle/links/reliance'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { markUnrecordedVoid } from '@/jobs/clocksDaily'
@@ -41,6 +36,8 @@ import type { CivilDate } from '@/types/civilDate'
 import { ME_PACK } from './index'
 
 const signal = new AbortController().signal
+const reliesOnUnrecordedReason = (number: string) =>
+  `Relies on ${number}, which is not valid until its certificate is recorded.`
 const d = (s: string) => s as CivilDate
 const APPROVED_ON = '2027-04-20'
 const LAST_DAY = '2027-07-19'
@@ -54,7 +51,6 @@ beforeEach(async () => {
   handle = await makeTestDb()
   world = await setupBoardWorld(handle.db, { zbaMeetings: BOA_MEETINGS })
   setActivePackForTest(ME_PACK)
-  for (const gate of varianceGateDefinitions()) registerGate(gate)
   await publishBoardOfAppealsTypes(handle.db, world)
   await addAgentParty(handle.db, world)
 })
