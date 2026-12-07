@@ -32,6 +32,7 @@ import {
   RecordSeriesSchema,
   TownFactSchema,
   TownSettingRuleSchema,
+  VestingKindSchema,
 } from '@/features/packs/schema'
 import { leafPaths } from '@/features/packs/schemaPaths'
 
@@ -63,6 +64,7 @@ const KIND_SCHEMAS = {
   link_kind: LinkKindSchema,
   authority_slot: AuthoritySlotSchema,
   ordering_slot: OrderingSlotSchema,
+  vesting_kind: VestingKindSchema,
 } as const
 
 const DISCRIMINATOR = 'kind'

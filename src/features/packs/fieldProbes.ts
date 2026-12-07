@@ -25,6 +25,7 @@ import type { FieldProbe } from '@/features/packs/probes/probe'
 import { seriesProbes } from '@/features/packs/probes/seriesProbes'
 import { slotFactProbes } from '@/features/packs/probes/slotFactProbes'
 import { slotProbes } from '@/features/packs/probes/slotProbes'
+import { vestingKindProbes } from '@/features/packs/probes/vestingKindProbes'
 
 export type { FieldProbe } from '@/features/packs/probes/probe'
 
@@ -53,6 +54,7 @@ export const FIELD_PROBES: Record<string, FieldProbe> = {
   ...slotFactProbes(),
   ...holdKindProbes(),
   ...slotProbes(),
+  ...vestingKindProbes(),
   ...linkKindProbes(),
   ...linkKindConditionProbes(),
 }

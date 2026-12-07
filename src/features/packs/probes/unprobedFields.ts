@@ -5,6 +5,8 @@ export const FIELDS_WITHOUT_CONSUMER: readonly string[] = [
   'authority_slot.citation.url',
   'ordering_slot.citation.label',
   'ordering_slot.citation.url',
+  'vesting_kind.citation.label',
+  'vesting_kind.citation.url',
 ]
 
 export const FIELDS_WITHOUT_A_SYNCHRONOUS_READER: readonly string[] = [
@@ -18,4 +20,9 @@ export const FIELDS_WITHOUT_A_SYNCHRONOUS_READER: readonly string[] = [
   'authority_slot.citation.label',
   'authority_slot.legalEffects.key',
   'authority_slot.legalEffects.label',
+  'vesting_kind.fixedBy.on',
+  'vesting_kind.fixedBy.on.link',
+  'vesting_kind.label',
+  'vesting_kind.term.unit',
+  'vesting_kind.term.value',
 ]
