@@ -988,6 +988,7 @@ File: `data/clock_pauses.ndjson`. Ordered by id.
 - `hold_id`: uuid
 - `paused_on`: date
 - `resumed_on`: date, nullable
+- `settled`: boolean
 
 References:
 - `clock_id` refers to `clocks`

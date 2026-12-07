@@ -38,14 +38,17 @@ export async function resumeClock(
 ): Promise<void> {
   const { actor, reason } = why
   const [clock] = await tx.select().from(clocks).where(eq(clocks.id, clockId)).for('update')
-  if (clock === undefined || clock.status !== 'stopped') return
+  if (clock === undefined) return
+  const unsettled = and(eq(clockPauses.clockId, clockId), eq(clockPauses.settled, false))
+  const pauses = await tx.select().from(clockPauses).where(unsettled)
+  if (pauses.some((p) => p.resumedOn === null)) return
+  await tx.update(clockPauses).set({ settled: true }).where(unsettled)
+  if (clock.status !== 'stopped') return
   const waivers = await tx
     .select({ id: clockAdjustments.id })
     .from(clockAdjustments)
     .where(and(eq(clockAdjustments.clockId, clockId), eq(clockAdjustments.kind, 'waiver')))
   if (waivers.length > 0) return
-  const pauses = await tx.select().from(clockPauses).where(eq(clockPauses.clockId, clockId))
-  if (pauses.some((p) => p.resumedOn === null)) return
   if (why.ending !== undefined && (await endIfEventsEnd(tx, clock, why.ending, signal))) return
   const rule = ruleByKey(loadPack(), clock.ruleKey, clock.ruleVersion)
   if (rule.kind === 'clock' && !adjustmentAllowed(rule, 'tolling')) {

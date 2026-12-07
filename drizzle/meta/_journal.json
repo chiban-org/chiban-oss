@@ -1247,6 +1247,13 @@
       "when": 1796670009943,
       "tag": "0177_phase_four_removal",
       "breakpoints": true
+    },
+    {
+      "idx": 178,
+      "version": "7",
+      "when": 1796675991876,
+      "tag": "0178_clock_pause_settled",
+      "breakpoints": true
     }
   ]
 }

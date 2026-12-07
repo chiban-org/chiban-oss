@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CivilDate } from '@/types/civilDate'
-import { lastEpisode, resumedDue, unionDays } from './holdPause'
+import { resumedDue, unionDays } from './holdPause'
 
 const d = (s: string) => s as CivilDate
 
@@ -32,30 +32,8 @@ describe('unionDays', () => {
     ).toBe(30))
 })
 
-describe('lastEpisode', () => {
-  it('keeps only the spans that follow the last resume', () =>
-    expect(
-      lastEpisode([
-        { pausedOn: d('2027-04-01'), resumedOn: d('2027-04-05') },
-        { pausedOn: d('2027-04-11'), resumedOn: d('2027-04-21') },
-        { pausedOn: d('2027-04-15'), resumedOn: d('2027-04-30') },
-      ]),
-    ).toEqual([
-      { from: '2027-04-11', to: '2027-04-21' },
-      { from: '2027-04-15', to: '2027-04-30' },
-    ]))
-
-  it('starts a new episode on the day the clock resumed', () =>
-    expect(
-      lastEpisode([
-        { pausedOn: d('2027-04-01'), resumedOn: d('2027-04-05') },
-        { pausedOn: d('2027-04-05'), resumedOn: d('2027-04-08') },
-      ]),
-    ).toEqual([{ from: '2027-04-05', to: '2027-04-08' }]))
-})
-
 describe('resumedDue', () => {
-  it('extends the due date by the union of the last episode', () =>
+  it('extends the due date by the union of the pauses it is given', () =>
     expect(
       resumedDue(d('2027-05-31'), [
         { pausedOn: d('2027-04-11'), resumedOn: d('2027-05-01') },
