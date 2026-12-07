@@ -14,7 +14,7 @@ export function modeOf(kind: VestingKind | null, setting: SettingKind): VestingM
   return new Map(Object.entries(kind?.modes ?? {})).get(setting) ?? AS_OF
 }
 
-function inForceFrom(version: ConfigVersionRow): CivilDate {
+export function inForceFrom(version: ConfigVersionRow): CivilDate {
   const published = version.publishedAt ?? version.createdAt
   return (version.effectiveOn ?? published.toISOString().slice(0, 10)) as CivilDate
 }

@@ -14,6 +14,7 @@ import {
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { SettingKind } from '@/features/packs/schema/vesting'
 import { declaredVestingKinds, vestedRecord, vestingKindOf } from '@/features/vesting/active'
+import { electionInForce } from '@/features/vesting/elections'
 import { lowerSetting, modeOf, type VersionChoice, versionsFor } from '@/features/vesting/modes'
 import { vestedUnitsOf } from '@/features/vesting/vestedQuantity'
 import type { CivilDate } from '@/types/civilDate'
@@ -122,8 +123,14 @@ async function vestedChoice(
   setting: SettingAt,
   signal: AbortSignal,
 ): Promise<Vested> {
-  const record = await vestedRecord(db, ref, setting.kind, setting.at)
-  if (record === null) return { vested: false }
+  const first = await vestedRecord(db, ref, setting.kind, setting.at)
+  if (first === null) return { vested: false }
+  const elected = await electionInForce(db, ref, setting, signal)
+  if (elected?.by === 'version') {
+    const version = elected.version
+    return { vested: true, version, choice: { versions: { use: version }, quantity: null } }
+  }
+  const record = elected?.by === 'record' ? elected.record : first
   const configKind = SETTING_KINDS[setting.kind].configKind
   const version = await getPublishedAsOf(
     db,
@@ -247,4 +254,20 @@ export async function resolveSettingVersion(
 ): Promise<ConfigVersionRow | null> {
   const choice = await resolveSettingChoice(db, ref, kind, key, at, signal)
   return choice === null ? null : oneVersion(choice.versions, kind)
+}
+
+export async function pinnedKeysOf(
+  db: DbOrTx,
+  ref: CaseRef,
+  kind: Exclude<SettingKind, 'local_options' | 'clock_setting'>,
+  signal: AbortSignal,
+): Promise<string[]> {
+  const found = await caseSettingsOf(db, ref, signal)
+  if (found === null) return []
+  const keys: string[] = []
+  for (const id of pinnedIds(found.pins, kind)) {
+    const version = await getVersion(db, id, signal)
+    if (version !== null) keys.push(version.key)
+  }
+  return keys
 }
