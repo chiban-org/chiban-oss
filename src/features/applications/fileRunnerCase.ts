@@ -26,6 +26,7 @@ export async function fileRunnerCase(
       case: { kind: 'application', id: input.applicationId },
       onDate: input.today,
       expectedRowVersion: input.expectedRowVersion,
+      cutover: input.cutover,
     },
     signal,
     now,

@@ -1,10 +1,13 @@
 import type { DbOrTx } from '@/db/client'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
+import { caseEventsFor } from '@/features/lifecycle/store/events'
 import { type CaseTransitionRow, caseTransitionsFor } from '@/features/lifecycle/store/transitions'
-import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
+import type { LifecycleTransition, ReservedEvent } from '@/features/packs/schema/lifecycle'
 import { townToday } from '@/features/town/today'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
+
+const RECEIPT_EVENT: ReservedEvent = 'received'
 
 export interface DateRange {
   earliestOn: CivilDate | null
@@ -45,8 +48,28 @@ export async function admissibleRange(
       (best, t) => (best === null || t.seq > best.seq ? t : best),
       null,
     )
-  const earliestOn = latestMove === null ? null : (latestMove.effectiveOn as CivilDate)
-  return { earliestOn, latestOn: await townToday(db, run.now, run.signal) }
+  const movedOn = latestMove === null ? null : (latestMove.effectiveOn as CivilDate)
+  const latestOn = await townToday(db, run.now, run.signal)
+  const received = await receivedOn(db, ref)
+  const receiptBound = received === null ? null : earlierOf(received, latestOn)
+  return { earliestOn: laterOf(movedOn, receiptBound), latestOn }
+}
+
+function earlierOf(a: CivilDate, b: CivilDate): CivilDate {
+  return compareCivil(a, b) === 1 ? b : a
+}
+
+async function receivedOn(db: DbOrTx, ref: CaseRef): Promise<CivilDate | null> {
+  const receipt = (await caseEventsFor(db, ref)).find(
+    (e) => e.key === RECEIPT_EVENT && e.source === 'reserved',
+  )
+  return receipt?.effectiveOn ?? null
+}
+
+function laterOf(a: CivilDate | null, b: CivilDate | null): CivilDate | null {
+  if (a === null) return b
+  if (b === null) return a
+  return compareCivil(a, b) === -1 ? b : a
 }
 
 export function withinRange(range: DateRange, on: CivilDate): boolean {

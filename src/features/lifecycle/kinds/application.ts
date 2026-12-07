@@ -18,7 +18,7 @@ import {
   notifiesIssue,
   queueIssueNotice,
 } from './applicationEffects'
-import { auditMove, recordOutcome, reopenOutcome } from './applicationOutcome'
+import { auditDeemedRefusal, auditMove, recordOutcome, reopenOutcome } from './applicationOutcome'
 import { applicationMoveInput } from './applicationPayloads'
 import type { CaseKindHook, RecordedMove } from './registry'
 
@@ -100,7 +100,7 @@ function rowPatch(move: RecordedMove, app: ApplicationContext) {
 }
 
 export const APPLICATION_HOOK: CaseKindHook = {
-  recordsByPurpose: true,
+  decidesStaffPermission: (t) => t.purpose !== undefined || t.action.type === 'completeness',
   staffMayList,
   closureKeepsFollowUps: (kindInput) =>
     !CLOSURES_REVOKING_APPROVAL.includes(applicationMoveInput(kindInput).closureReason ?? ''),
@@ -126,7 +126,10 @@ export const APPLICATION_HOOK: CaseKindHook = {
     if (reopened) {
       await restartStoppedClocks(tx, move.case.id, await townToday(tx, move.recordedAt, signal))
     }
-    if (changed) await auditMove(tx, move, category, signal)
+    if (changed) {
+      await auditMove(tx, move, category, signal)
+      await auditDeemedRefusal(tx, move, signal)
+    }
     return ok(undefined)
   },
 }

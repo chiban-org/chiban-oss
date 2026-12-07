@@ -48,6 +48,16 @@ function closureReasonMissing(
   )
 }
 
+async function staffMayRecordUnpurposed(
+  db: DbOrTx,
+  actor: Actor,
+  recording: PurposeRecording,
+  signal: AbortSignal,
+): Promise<boolean> {
+  if (recording.transition.action.type !== 'completeness') return true
+  return await mayCompleteApplication(db, actor, recording.app, signal)
+}
+
 export async function staffMayRecordPurpose(
   db: DbOrTx,
   actor: Actor,
@@ -57,7 +67,7 @@ export async function staffMayRecordPurpose(
   const { app } = recording
   const input = applicationMoveInput(recording.kindInput)
   const purpose = recording.transition.purpose
-  if (purpose === undefined) return true
+  if (purpose === undefined) return await staffMayRecordUnpurposed(db, actor, recording, signal)
   const classification = app.typeBody.classification
   const may = (capability: 'permit.issue' | 'inspection.record') =>
     mayActOnClassification(db, actor, capability, classification, signal)

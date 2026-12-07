@@ -23,6 +23,7 @@ export interface RecordedMove {
   recordedBy: AnyActor
   effectiveOn: CivilDate
   firedOn: CivilDate | null
+  byLawClock: { ruleKey: string; dueOn: CivilDate } | null
   recordedAt: Date
   kindInput: unknown
 }
@@ -42,7 +43,7 @@ export interface PendingMove {
 }
 
 export interface CaseKindHook {
-  recordsByPurpose?: true
+  decidesStaffPermission?: (transition: LifecycleTransition) => boolean
   staffMayList?: (
     db: DbOrTx,
     actor: Actor,

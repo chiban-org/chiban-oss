@@ -70,7 +70,7 @@ async function viewerMay(
   if (viewer.kind === 'staff') {
     const hook = CASE_KIND_HOOKS[ref.kind]
     return async (t) =>
-      t.purpose !== undefined && hook?.staffMayList !== undefined
+      hook?.decidesStaffPermission?.(t) === true && hook.staffMayList !== undefined
         ? await hook.staffMayList(db, viewer, { ref, transition: t }, signal)
         : await hasCapability(db, viewer.userId, STEP_TYPES[t.action.type].capability, signal)
   }

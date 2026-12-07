@@ -1,4 +1,6 @@
+import { eq } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
+import { applications } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import {
   lifecyclePath,
@@ -35,8 +37,6 @@ function outcomeLeadingTo(transition: LifecycleTransition, state: string) {
 
 const NOT_CARRIED = ['state_not_carried']
 
-const BEFORE_DECISION = ['intake', 'open']
-
 function carriedPath(
   lifecycle: Lifecycle,
   row: CutoverRow,
@@ -45,9 +45,16 @@ function carriedPath(
   const direct = lifecyclePath(lifecycle, row.state, switches)
   const decided = lifecycle.states.filter((s) => s.category === 'decided').map((s) => s.key)
   if (row.decidedOn === null || direct === null || pathEnters(direct, decided)) return direct
-  const through = lifecyclePathThrough(lifecycle, row.state, switches, decided)
-  if (through !== null) return through
-  return BEFORE_DECISION.includes(stateOf(lifecycle, row.state).category) ? direct : null
+  return lifecyclePathThrough(lifecycle, row.state, switches, decided)
+}
+
+async function keptDecisionDate(tx: Tx, applicationId: string, row: CutoverRow) {
+  if (row.decidedOn === null) return true
+  const [carried] = await tx
+    .select({ decidedOn: applications.decidedOn })
+    .from(applications)
+    .where(eq(applications.id, applicationId))
+  return carried?.decidedOn === row.decidedOn
 }
 
 export async function carryLifecycleState(
@@ -91,5 +98,6 @@ export async function carryLifecycleState(
     if (!moved.ok) return NOT_CARRIED
   }
   const last = await loadCaseRow(tx, ref)
-  return last?.state === row.state ? null : NOT_CARRIED
+  if (last?.state !== row.state) return NOT_CARRIED
+  return (await keptDecisionDate(tx, applicationId, row)) ? null : NOT_CARRIED
 }

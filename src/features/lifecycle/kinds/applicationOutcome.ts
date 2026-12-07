@@ -1,9 +1,10 @@
 import { and, desc, eq, isNull, or } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { caseTransitions } from '@/db/schema'
-import { toAuditActor } from '@/features/audit/actorRef'
+import { type AnyActor, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import { cancelOpenInspections } from '@/features/inspections/permitStateEffect'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { reopenOutcomeSeries } from '@/features/lifecycle/kinds/reopenOutcomeSeries'
 import { enteredStateIn } from '@/features/lifecycle/versions/recordedMoves'
 import { queueForParties } from '@/features/notifications/queue'
@@ -90,6 +91,58 @@ export async function auditMove(
         state: move.toState ?? move.fromState,
         stateCategory,
         transitionKey: move.transition.key,
+        ...carriedNote(applicationMoveInput(move.kindInput).cutover === true),
+      },
+    },
+    signal,
+  )
+}
+
+export const CUTOVER_GATE_NOTE = 'Status carried from the prior system; gates not evaluated'
+
+function carriedNote(cutover: boolean): { note?: string } {
+  return cutover ? { note: CUTOVER_GATE_NOTE } : {}
+}
+
+export async function auditFiling(
+  tx: Tx,
+  actor: AnyActor,
+  filing: { applicationId: string; substep: string | null; state: string; cutover: boolean },
+  signal: AbortSignal,
+) {
+  await writeAudit(
+    tx,
+    {
+      actor: toAuditActor(actor),
+      action: 'application.transition',
+      entityType: 'application',
+      entityId: filing.applicationId,
+      before: { state: PRE_FILING_STATE, substep: filing.substep },
+      after: { state: filing.state, ...carriedNote(filing.cutover) },
+    },
+    signal,
+  )
+}
+
+function refusedBySilence(move: RecordedMove): boolean {
+  return (
+    move.toCategory === 'closed_denied' && move.transition.operationOfLaw?.trigger === 'on_elapse'
+  )
+}
+
+export async function auditDeemedRefusal(tx: Tx, move: RecordedMove, signal: AbortSignal) {
+  if (!refusedBySilence(move) || move.byLawClock === null) return
+  await writeAudit(
+    tx,
+    {
+      actor: toAuditActor(move.recordedBy),
+      action: 'application.deemed_refusal',
+      entityType: 'application',
+      entityId: move.case.id,
+      after: {
+        ruleKey: move.byLawClock.ruleKey,
+        dueOn: move.byLawClock.dueOn,
+        firedOn: move.firedOn ?? move.effectiveOn,
       },
     },
     signal,
