@@ -9,6 +9,7 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { evidenceOf } from '@/features/documents/evidence'
 import type { MoveError } from '@/features/lifecycle/runner/types'
+import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { isAfterTownToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
@@ -53,6 +54,7 @@ async function lockedPetition(tx: Tx, petitionId: string, signal: AbortSignal) {
   await lockClosuresShared(tx)
   const [listed] = await tx.select().from(appealNodes).where(eq(appealNodes.id, petitionId))
   if (listed?.kind !== 'court_petition' || listed.applicationId === null) return null
+  if (listed.appealId !== null) await lockCaseRow(tx, { kind: 'appeal', id: listed.appealId })
   await lockApplication(tx, listed.applicationId)
   const app = await loadApplicationContext(tx, listed.applicationId, signal)
   const [petition] = await tx
