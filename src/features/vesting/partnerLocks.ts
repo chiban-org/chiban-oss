@@ -1,0 +1,61 @@
+import type { Tx } from '@/db/client'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { linksOf } from '@/features/lifecycle/links/caseLinks'
+import { lockCasesInIdOrder } from '@/features/lifecycle/links/prerequisite'
+import { declaredVestingKinds } from './active'
+
+const keyOf = (ref: CaseRef) => `${ref.kind}:${ref.id}`
+
+function reachingLinkKinds() {
+  const kinds = declaredVestingKinds()
+  return {
+    fixing: new Set(
+      kinds.flatMap((k) => k.fixedBy.flatMap((f) => (f.on === 'case' ? [] : [f.on.link]))),
+    ),
+    copying: new Set(
+      kinds.flatMap((k) =>
+        k.endedBy !== undefined && k.passesBy !== undefined ? [k.passesBy] : [],
+      ),
+    ),
+  }
+}
+
+type LinkRow = Awaited<ReturnType<typeof linksOf>>[number]
+
+interface Reach {
+  other: CaseRef
+  follow: boolean
+}
+
+function reachOf(link: LinkRow, at: CaseRef, isMover: boolean): Reach | null {
+  if (link.endedOn !== null) return null
+  const { fixing, copying } = reachingLinkKinds()
+  const outward = link.fromKind === at.kind && link.fromId === at.id
+  const other = outward
+    ? { kind: link.toKind, id: link.toId }
+    : { kind: link.fromKind, id: link.fromId }
+  const follow = outward && copying.has(link.linkKind)
+  return follow || (isMover && fixing.has(link.linkKind)) ? { other, follow } : null
+}
+
+async function linkedPartners(tx: Tx, ref: CaseRef): Promise<CaseRef[]> {
+  const { fixing, copying } = reachingLinkKinds()
+  if (fixing.size === 0 && copying.size === 0) return []
+  const found = new Map<string, CaseRef>([[keyOf(ref), ref]])
+  const queue: CaseRef[] = [ref]
+  for (let at = queue.shift(); at !== undefined; at = queue.shift()) {
+    const reaches = (await linksOf(tx, at)).map((l) => reachOf(l, at, at === ref))
+    for (const reach of reaches) {
+      if (reach === null || found.has(keyOf(reach.other))) continue
+      found.set(keyOf(reach.other), reach.other)
+      if (reach.follow) queue.push(reach.other)
+    }
+  }
+  found.delete(keyOf(ref))
+  return [...found.values()]
+}
+
+export async function lockVestingPartners(tx: Tx, ref: CaseRef): Promise<void> {
+  const partners = await linkedPartners(tx, ref)
+  if (partners.length > 0) await lockCasesInIdOrder(tx, [ref, ...partners])
+}

@@ -81,4 +81,29 @@ describe('linking two cases so vesting passes', () => {
       { waited: 'blocked', lowerFree: false },
     ])
   })
+
+  it('locks both linked permits in id order before a move fixes vesting through the link', async () => {
+    const first = await v.fileFirstPermit('2027-03-01')
+    const second = await v.fileLaterPermit('2027-05-03', { seriesOf: first })
+    const [lower = '', higher = ''] = [first, second].sort()
+    const seen: { waited: string; moverFree: boolean }[] = []
+    for (const [mover, held] of [
+      [higher, lower],
+      [lower, higher],
+    ] as const) {
+      const holder = await holdOpen(handle.db, (tx) =>
+        tx.execute(sql`select id from applications where id = ${held} for update`),
+      )
+      const running = v.moveEmitting(mover, K.planApproved, '2027-05-10')
+      const waited = await blockedOrSettled(handle.db, running)
+      const moverFree = await rowIsFree(mover)
+      await holder.commit()
+      await running
+      seen.push({ waited, moverFree })
+    }
+    expect(seen).toEqual([
+      { waited: 'blocked', moverFree: true },
+      { waited: 'blocked', moverFree: false },
+    ])
+  })
 })
