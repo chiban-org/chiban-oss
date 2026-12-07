@@ -69,6 +69,7 @@ export async function seedLarkhavenCommercialPermit(ctx: LarkhavenContext): Prom
   })
   const completedOn = weekdayOnOrBefore(addDays(received, 2))
   await complete(ctx, s, completedOn)
+  await s.step('under_review', weekdayOnOrBefore(addDays(received, 3)))
   must(
     await recordDetermination(
       ctx.db,
@@ -103,6 +104,7 @@ export async function seedLarkhavenSingleFamily(ctx: LarkhavenContext): Promise<
     submittedOn: received,
   })
   await complete(ctx, s, weekdayOnOrBefore(addDays(received, 2)))
+  await s.step('under_review', weekdayOnOrBefore(addDays(received, 3)))
 }
 
 export async function seedLarkhavenConditionalUse(ctx: LarkhavenContext): Promise<void> {

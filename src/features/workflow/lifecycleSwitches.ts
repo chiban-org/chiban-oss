@@ -1,5 +1,5 @@
 import type { FactCondition, OnlyWhen } from '@/features/packs/schema/factConditions'
-import type { Lifecycle } from '@/features/packs/schema/lifecycle'
+import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
 
 type Known = boolean | null
 
@@ -47,13 +47,24 @@ export function directIssueSwitchOf(lifecycle: Lifecycle): string | null {
   return found?.requiresSwitch ?? null
 }
 
+function issuesFromIntake(lifecycle: Lifecycle, t: LifecycleTransition): boolean {
+  const intake = lifecycle.states.filter((s) => s.category === 'intake').map((s) => s.key)
+  return t.purpose === 'issue' && [t.from].flat().some((from) => intake.includes(from))
+}
+
 export function issuesDirectlyOn(
   switches: Readonly<Record<string, boolean>> | undefined,
   lifecycle: Lifecycle | null,
   switchDefaults: Readonly<Record<string, boolean>>,
 ): boolean {
-  const key = lifecycle === null ? null : directIssueSwitchOf(lifecycle)
-  return key !== null && (switches?.[key] ?? switchDefaults[key]) === true
+  if (lifecycle === null) return false
+  const merged = { ...switchDefaults, ...switches }
+  return lifecycle.transitions.some(
+    (t) =>
+      issuesFromIntake(lifecycle, t) &&
+      (t.requiresSwitch === undefined || merged[t.requiresSwitch] === true) &&
+      !switchesRuleOut(t.when, merged),
+  )
 }
 
 export function switchDefaultsOf(pack: {

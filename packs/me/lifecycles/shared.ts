@@ -160,7 +160,7 @@ export function meCoreTail(citation: LifecycleCitation, board?: string): Lifecyc
     {
       key: 'withdraw_by_applicant',
       label: 'Withdraw by the applicant',
-      from: ['submitted', 'under_review', 'decided'],
+      from: ['submitted', 'under_review'],
       to: 'withdrawn',
       action: STAFF,
       actors: ['applicant'],
@@ -175,13 +175,21 @@ export function meStaffIntake(
 ): LifecycleTransition[] {
   return [
     {
+      key: 'start_review',
+      label: 'Start review',
+      from: 'submitted',
+      to: 'under_review',
+      action: STAFF,
+      actors: ['official'],
+      purpose: 'complete',
+    },
+    {
       key: 'complete',
       label: 'Find complete',
       from: 'submitted',
-      to: 'under_review',
       action: { type: 'completeness' },
       actors: ['official'],
-      purpose: 'complete',
+      when: { fact: 'event', event: 'application_completed', occurred: false },
     },
     {
       key: 'issue_at_counter',

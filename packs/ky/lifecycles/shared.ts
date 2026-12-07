@@ -153,7 +153,7 @@ export function kyCoreTail(citation: Citation, board?: string): LifecycleTransit
     {
       key: 'withdraw_by_applicant',
       label: 'Withdraw by the applicant',
-      from: ['submitted', 'under_review', 'decided'],
+      from: ['submitted', 'under_review'],
       to: 'withdrawn',
       action: STAFF,
       actors: ['applicant'],

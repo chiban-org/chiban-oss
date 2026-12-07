@@ -27,13 +27,21 @@ function kyPermitLifecycle(key: string, intakeNotices: LifecycleTransition[]): L
     states: kyCoreStates(null),
     transitions: [
       {
+        key: 'start_review',
+        label: 'Start review',
+        from: 'submitted',
+        to: 'under_review',
+        action: { type: 'staff_action' },
+        actors: ['official'],
+        purpose: 'complete',
+      },
+      {
         key: 'complete',
         label: 'Find complete',
         from: 'submitted',
-        to: 'under_review',
         action: { type: 'completeness' },
         actors: ['official'],
-        purpose: 'complete',
+        when: { fact: 'event', event: 'application_completed', occurred: false },
       },
       {
         key: 'issue_at_counter',
