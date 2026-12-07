@@ -296,7 +296,7 @@ describe('intake and decision callers on a pinned case', () => {
     ])
   })
 
-  it('records the notice of incompleteness from the panel form', async () => {
+  it('refuses the notice of incompleteness from the generic panel form, which writes no letter', async () => {
     const permit = await filedPermit()
     const sent = await submitPanelForm(
       handle.db,
@@ -306,9 +306,9 @@ describe('intake and decision callers on a pinned case', () => {
       { sent_on: '2027-03-05' },
       at('2027-03-05'),
     )
-    expect(sent).toMatchObject({ ok: true })
+    expect(sent).toMatchObject({ ok: false, error: expect.stringContaining('Completeness panel') })
     expect(await clockRows(permit, 'xx.bp.completeness')).toEqual([
-      expect.objectContaining({ status: 'met' }),
+      expect.objectContaining({ status: 'running' }),
     ])
   })
 

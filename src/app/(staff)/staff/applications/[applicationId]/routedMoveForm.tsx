@@ -65,6 +65,12 @@ function FormOf({
           <a href="#board">Record the certification request from the board panel.</a>
         </p>
       )
+    case 'incomplete_notice':
+      return (
+        <p>
+          <a href="#completeness">Send the incomplete notice from the Completeness panel.</a>
+        </p>
+      )
     case 'board_decision':
       return <BoardDecisionForm hearings={input.hearings ?? null} move={move} />
     case 'certificate':
