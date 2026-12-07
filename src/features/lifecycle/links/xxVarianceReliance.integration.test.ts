@@ -118,18 +118,28 @@ describe('variance reliance stored as a prerequisite case link', () => {
     expect({ waited, free }).toEqual({ waited: 'blocked', free: true })
   })
 
-  it('locks the two cases in id order', async () => {
-    const variance = await steps.approvedVariance()
-    const planning = await planningApp()
-    const [lower, higher] = [variance.applicationId, planning].sort()
-    const held = await holdOpen(handle.db, (tx) =>
-      tx.execute(sql`select id from applications where id = ${higher} for update`),
-    )
-    const running = relyInOwnTransaction(planning, variance.applicationId)
-    const waited = await blockedOrSettled(handle.db, running)
-    const lowerFree = await rowIsFree(lower ?? '')
-    await held.commit()
-    expect(await running).toMatchObject({ ok: true })
-    expect({ waited, lowerFree }).toEqual({ waited: 'blocked', lowerFree: false })
+  it('locks the two cases in id order, whichever side holds the lower id', async () => {
+    const one = (await steps.approvedVariance()).applicationId
+    const two = await planningApp()
+    const [lower = '', higher = ''] = [one, two].sort()
+    const seen: { waited: string; lowerFree: boolean }[] = []
+    for (const [planning, variance] of [
+      [lower, higher],
+      [higher, lower],
+    ] as const) {
+      const held = await holdOpen(handle.db, (tx) =>
+        tx.execute(sql`select id from applications where id = ${higher} for update`),
+      )
+      const running = relyInOwnTransaction(planning, variance)
+      const waited = await blockedOrSettled(handle.db, running)
+      const lowerFree = await rowIsFree(lower)
+      await held.commit()
+      expect(await running).toMatchObject({ ok: true })
+      seen.push({ waited, lowerFree })
+    }
+    expect(seen).toEqual([
+      { waited: 'blocked', lowerFree: false },
+      { waited: 'blocked', lowerFree: false },
+    ])
   })
 })
