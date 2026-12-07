@@ -2,8 +2,9 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { CasePanel } from '@/components/lifecycle/CasePanel'
+import { NoPermission } from '@/components/staff/NoPermission'
 import { CaseKindSchema, type CaseRef } from '@/features/lifecycle/caseRef'
-import { loadCasePanel } from '@/features/lifecycle/panel/casePanelView'
+import { viewableCasePanel } from '@/features/lifecycle/panel/viewableCasePanel'
 import { hasCaseTable } from '@/features/lifecycle/store/caseRow'
 import { requireStaffContext } from '@/server/requireStaff'
 import { isUuid } from '@/utils/uuid'
@@ -28,7 +29,8 @@ export default async function CasePage({
   const ref = caseRefOf(caseKind, caseId)
   if (ref === null) notFound()
   const { db, actor, signal } = await requireStaffContext()
-  const panel = await loadCasePanel(db, ref, actor, signal)
+  const panel = await viewableCasePanel(db, ref, actor, signal)
+  if (panel === 'forbidden') return <NoPermission title="Case" action="see this case" />
   if (panel === null) notFound()
   return (
     <>
