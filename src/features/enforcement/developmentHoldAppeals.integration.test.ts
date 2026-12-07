@@ -41,8 +41,10 @@ const HOLD_APPEAL_PACK: StatePack = {
   ...HOLD_CLOCK_PACK,
   appealRoutes: [
     {
-      from: 'administrative_decision',
-      to: 'board_appeal',
+      key: 'xx.hold_appeal.1',
+      label: 'Vellmora Permit Act 9',
+      from: { node: 'administrative_decision' },
+      node: 'board_appeal',
       windowRuleKey: null,
       citation: { label: 'Vellmora Permit Act 9', url: 'https://laws.example/vellmora/permit-act' },
     },

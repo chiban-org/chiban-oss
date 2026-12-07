@@ -4,8 +4,6 @@ import type { CaseFactContext } from './caseFacts'
 import { evaluateCondition } from './evaluate'
 import { matchingLinks } from './linkMatch'
 
-const PETITION_LINK = 'court_petition'
-
 function clockLabel(ruleKey: string): string {
   const rule = ruleByKey(loadPack(), ruleKey)
   return rule.label
@@ -48,9 +46,6 @@ function linkedReason(
   const written = sentencesOf(cond, ctx, kind)
   if (written !== null) return written
   const target = cond.match.targetsTransition?.[0]
-  if (cond.link === PETITION_LINK && cond.match.open === true && target === undefined) {
-    return "A court petition is pending. Record the court's ruling first."
-  }
   const name = kind?.label ?? cond.link
   return target === undefined
     ? `${name} is open.`

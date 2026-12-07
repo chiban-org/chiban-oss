@@ -60,14 +60,18 @@ const COURT_CITATION = {
 
 export const XX_MA_ROUTES: AppealRoute[] = [
   {
-    from: 'legislative_decision',
-    to: 'court_petition',
+    key: 'xx.mapAmendment.1',
+    label: COURT_CITATION.label,
+    from: { node: 'legislative_decision' },
+    node: 'court_petition',
     windowRuleKey: 'xx.appeal.map_court',
     citation: COURT_CITATION,
   },
   {
-    from: 'planning_decision',
-    to: 'court_petition',
+    key: 'xx.mapAmendment.2',
+    label: COURT_CITATION.label,
+    from: { node: 'planning_decision' },
+    node: 'court_petition',
     windowRuleKey: 'xx.appeal.map_court',
     citation: COURT_CITATION,
   },

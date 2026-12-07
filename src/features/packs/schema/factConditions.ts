@@ -46,6 +46,12 @@ export const RUNNER_FACTS = [
   'hold',
   'clockDeadline',
   'clocksOpen',
+  'bound',
+  'slot',
+  'parcelArea',
+  'vesting',
+  'ordered',
+  'category',
 ] as const
 
 export const LINK_MATCH_SHAPES = [
@@ -96,6 +102,18 @@ export type FactCondition =
   | { fact: 'hold'; kind: string; active: boolean }
   | { fact: 'clockDeadline'; clock: string; passed: boolean }
   | { fact: 'clocksOpen'; is: boolean }
+  | { fact: 'bound'; rule: string }
+  | {
+      fact: 'slot'
+      slot: string
+      boundBy?: 'town' | 'party_election' | 'agreement'
+      boardType?: string
+      legalEffect?: string
+    }
+  | { fact: 'parcelArea'; in: string[] }
+  | { fact: 'vesting'; kind: string; status: 'holds' | 'ended' | 'none' }
+  | { fact: 'ordered'; slot: string }
+  | { fact: 'category'; in: StateCategory[] }
 
 export const FactConditionSchema: z.ZodType<FactCondition> = z.union([
   LegacyFactConditionSchema,
@@ -123,6 +141,22 @@ export const FactConditionSchema: z.ZodType<FactCondition> = z.union([
   z.object({ fact: z.literal('hold'), kind: z.string().min(1), active: z.boolean() }),
   z.object({ fact: z.literal('clockDeadline'), clock: z.string().min(1), passed: z.boolean() }),
   z.object({ fact: z.literal('clocksOpen'), is: z.boolean() }),
+  z.object({ fact: z.literal('bound'), rule: z.string().min(1) }),
+  z.object({
+    fact: z.literal('slot'),
+    slot: z.string().min(1),
+    boundBy: z.enum(['town', 'party_election', 'agreement']).optional(),
+    boardType: z.string().min(1).optional(),
+    legalEffect: z.string().min(1).optional(),
+  }),
+  z.object({ fact: z.literal('parcelArea'), in: z.array(z.string().min(1)).min(1) }),
+  z.object({
+    fact: z.literal('vesting'),
+    kind: z.string().min(1),
+    status: z.enum(['holds', 'ended', 'none']),
+  }),
+  z.object({ fact: z.literal('ordered'), slot: z.string().min(1) }),
+  z.object({ fact: z.literal('category'), in: z.array(z.enum(STATE_CATEGORIES)).min(1) }),
   z
     .object({
       fact: z.literal('atLeast'),

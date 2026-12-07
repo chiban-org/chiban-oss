@@ -57,8 +57,10 @@ const WINDOW_KEYS = WINDOW_RULES.map((r) => r.key)
 const RULES = [...XX_PACK.manifest.rules, ...WINDOW_RULES]
 
 const APPEAL_TO_BOARD: AppealRoute = {
-  from: 'board_appeal',
-  to: 'appeals_decision',
+  key: 'xx.projectFinality.1',
+  label: CITATION.label,
+  from: { node: 'board_appeal' },
+  node: 'appeals_decision',
   windowRuleKey: null,
   citation: CITATION,
 }
@@ -66,23 +68,29 @@ const APPEAL_TO_BOARD: AppealRoute = {
 const GENERAL_ROUTES: AppealRoute[] = [
   APPEAL_TO_BOARD,
   {
-    from: 'appeals_decision',
-    to: 'court_petition',
+    key: 'xx.projectFinality.2',
+    label: CITATION.label,
+    from: { node: 'appeals_decision' },
+    node: 'court_petition',
     windowRuleKey: XX_FINAL_APPROVAL_WINDOW.key,
     citation: CITATION,
   },
   {
-    from: 'planning_decision',
-    to: 'court_petition',
+    key: 'xx.projectFinality.3',
+    label: CITATION.label,
+    from: { node: 'planning_decision' },
+    node: 'court_petition',
     windowRuleKey: XX_FINAL_APPROVAL_WINDOW.key,
     citation: CITATION,
   },
 ]
 
 const PLANNING_FINAL_ROUTE: AppealRoute = {
-  from: 'appeals_decision',
+  key: 'xx.projectFinality.4',
+  label: CITATION.label,
+  from: { node: 'appeals_decision' },
   when: { finalReviewBoard: 'land_board', label: 'planning body gave the final approval' },
-  to: 'court_petition',
+  node: 'court_petition',
   windowRuleKey: XX_PB_FINAL_WINDOW.key,
   citation: CITATION,
 }
@@ -111,22 +119,28 @@ export const XX_PROJECT_FINALITY_BY_BOARD = finalityPack([...GENERAL_ROUTES, PLA
 const BY_OUTCOME_ROUTES: AppealRoute[] = [
   APPEAL_TO_BOARD,
   {
-    from: 'appeals_decision',
+    key: 'xx.projectFinality.5',
+    label: CITATION.label,
+    from: { node: 'appeals_decision' },
     when: { outcome: 'granted', label: 'approved' },
-    to: 'court_petition',
+    node: 'court_petition',
     windowRuleKey: XX_FINAL_APPROVAL_WINDOW.key,
     citation: CITATION,
   },
   {
-    from: 'appeals_decision',
+    key: 'xx.projectFinality.6',
+    label: CITATION.label,
+    from: { node: 'appeals_decision' },
     when: { outcome: 'denied', label: 'denied' },
-    to: 'court_petition',
+    node: 'court_petition',
     windowRuleKey: XX_DENIAL_WINDOW.key,
     citation: CITATION,
   },
   {
-    from: 'planning_decision',
-    to: 'court_petition',
+    key: 'xx.projectFinality.7',
+    label: CITATION.label,
+    from: { node: 'planning_decision' },
+    node: 'court_petition',
     windowRuleKey: XX_FINAL_APPROVAL_WINDOW.key,
     citation: CITATION,
   },

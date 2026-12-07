@@ -30,7 +30,7 @@ export type EffectKey = (typeof EFFECT_KEYS)[number]
 const parentWhen = OnlyWhenSchema.optional()
 const ifActive = z.literal(true).optional()
 const kindInput = z.record(z.string(), z.string()).optional()
-const holdTarget = z.enum(['self', 'parent'])
+const holdTarget = z.enum(['self', 'parent', 'members'])
 
 export const DECISION_NODE_KINDS = [
   'legislative_decision',

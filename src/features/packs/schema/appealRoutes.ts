@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { APPEAL_NODE_KINDS } from './appeals'
+import { APPEAL_NODE_KINDS, type AppealNodeKind } from './appeals'
 import { BoardKindSchema } from './boards'
 import { clockRulesOf } from './conditionReferences'
 import { shapeOf } from './linkKindFields'
@@ -38,6 +38,10 @@ export const AppealRouteSchema = z.object({
   citation: z.object({ label: z.string().min(1), url: z.string().url() }),
 })
 export type AppealRouteData = z.infer<typeof AppealRouteSchema>
+
+export function routeFromNode(route: AppealRouteData): AppealNodeKind | null {
+  return 'node' in route.from ? route.from.node : null
+}
 
 type Lifecycles = NonNullable<PackManifestData['lifecycles']>
 

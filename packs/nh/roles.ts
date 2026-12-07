@@ -54,4 +54,6 @@ export const NH_ROLES: PackRoles = {
   },
   gates: { abutterListFresh: 'nh.pb.abutter_list_fresh', varianceRecorded: null },
   determinations: { regionalImpact: 'nh.regional_impact' },
+  holds: { appealSuspension: null, enforcementSuspension: null },
+  links: { reliance: null },
 }

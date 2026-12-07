@@ -13,6 +13,8 @@ export const MOVE_PURPOSES = [
   'expire',
   'request_certification',
   'notify_incomplete',
+  'uphold',
+  'overturn',
 ] as const
 
 export type MovePurpose = (typeof MOVE_PURPOSES)[number]

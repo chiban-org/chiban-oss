@@ -69,6 +69,37 @@ export function usedEvents(m: PackManifestData): ReadonlySet<string> {
   return keys
 }
 
+function slotIssue(c: Extract<FactCondition, { fact: 'slot' }>, m: PackManifestData) {
+  const slot = (m.authoritySlots ?? []).find((s) => s.key === c.slot)
+  if (slot === undefined) return `names slot ${c.slot}, which the pack does not declare`
+  if (c.boundBy !== undefined && c.boundBy !== slot.boundBy) {
+    return `names slot ${c.slot} bound by ${c.boundBy}, which the pack binds by ${slot.boundBy}`
+  }
+  if (c.boardType !== undefined && !slot.boardTypes.includes(c.boardType)) {
+    return `names board type ${c.boardType}, which slot ${c.slot} does not allow`
+  }
+  const effects = (slot.legalEffects ?? []).map((e) => e.key)
+  if (c.legalEffect !== undefined && !effects.includes(c.legalEffect)) {
+    return `names legal effect ${c.legalEffect}, which slot ${c.slot} does not declare`
+  }
+  return null
+}
+
+function caseFactIssue(c: FactCondition, m: PackManifestData): string | null {
+  if (c.fact === 'slot') return slotIssue(c, m)
+  if (c.fact === 'ordered' && !(m.orderingSlots ?? []).some((s) => s.key === c.slot)) {
+    return `names ordering slot ${c.slot}, which the pack does not declare`
+  }
+  if (c.fact === 'vesting' && !(m.vestingKinds ?? []).some((v) => v.key === c.kind)) {
+    return `names vesting kind ${c.kind}, which the pack does not declare`
+  }
+  const areas = new Set((m.areaKinds ?? []).map((a) => a.key))
+  const unknownArea = c.fact === 'parcelArea' ? c.in.find((a) => !areas.has(a)) : undefined
+  return unknownArea === undefined
+    ? null
+    : `names area ${unknownArea}, which the pack does not declare`
+}
+
 function referenceIssue(c: FactCondition, m: PackManifestData, accepted: ReadonlySet<string>) {
   if (c.fact === 'switch' && !(m.switches ?? []).some((s) => s.key === c.key)) {
     return `names undeclared switch ${c.key}`
@@ -79,7 +110,7 @@ function referenceIssue(c: FactCondition, m: PackManifestData, accepted: Readonl
   if ((c.fact === 'event' || c.fact === 'eventDate') && !accepted.has(c.event)) {
     return `names event ${c.event}, which nothing emits`
   }
-  return null
+  return caseFactIssue(c, m)
 }
 
 export function conditionIssues(

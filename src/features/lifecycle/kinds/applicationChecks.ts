@@ -104,9 +104,11 @@ export async function staffMayRecordPurpose(
     case 'accept':
     case 'expire':
     case 'open_hearing':
+    case 'overturn':
     case 'request_certification':
     case 'resume':
     case 'suspend':
+    case 'uphold':
     case 'withdraw':
       return false
   }

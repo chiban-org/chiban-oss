@@ -48,8 +48,10 @@ export const XX_TOWN_SET_APPEAL_WINDOW: StatePack = xxPackWith({
     ruleAreas: [{ title: 'All rules', rules: APPEAL_PACK_RULES }],
     appealRoutes: [
       {
-        from: 'administrative_decision',
-        to: 'board_appeal',
+        key: 'xx.settingVariants.1',
+        label: CITATION.label,
+        from: { node: 'administrative_decision' },
+        node: 'board_appeal',
         windowRuleKey: XX_APPEAL_PERIOD_KEY,
         citation: CITATION,
       },

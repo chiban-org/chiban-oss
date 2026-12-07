@@ -1,3 +1,4 @@
+import type { AppealRouteData } from '@/features/packs/schema/appealRoutes'
 import type { BoardKind } from '@/features/packs/schema/boards'
 
 export const APPEAL_NODE_KINDS = [
@@ -21,12 +22,4 @@ export interface AppealRouteWhen {
   label: string
 }
 
-export interface AppealRoute {
-  from: AppealNodeKind
-  when?: AppealRouteWhen
-  excludedClassifications?: readonly string[]
-  to: AppealNodeKind
-  windowRuleKey: string | null
-  windowStartsFrom?: 'appellant_notice_receipt'
-  citation: { label: string; url: string }
-}
+export type AppealRoute = AppealRouteData

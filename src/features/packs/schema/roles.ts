@@ -61,6 +61,15 @@ export const DeterminationRolesSchema = z.object({
   regionalImpact: absentOr,
 })
 
+export const HoldRolesSchema = z.object({
+  appealSuspension: absentOr,
+  enforcementSuspension: absentOr,
+})
+
+export const LinkRolesSchema = z.object({
+  reliance: absentOr,
+})
+
 export const PackRolesSchema = z.object({
   classifications: ClassificationRolesSchema,
   rules: RuleRolesSchema,
@@ -68,6 +77,8 @@ export const PackRolesSchema = z.object({
   ruleGroups: RuleGroupRolesSchema,
   gates: GateRolesSchema,
   determinations: DeterminationRolesSchema,
+  holds: HoldRolesSchema,
+  links: LinkRolesSchema,
 })
 export type PackRoles = z.infer<typeof PackRolesSchema>
 export type RuleRole = keyof PackRoles['rules']

@@ -68,7 +68,7 @@ export async function placeHold(
   input: {
     case: CaseRef
     holdKind: string
-    source: CaseRef
+    source: HoldSource
     placedOn: CivilDate
     byTransitionId: string | null
   },

@@ -1,11 +1,13 @@
 import { CLASSIFICATION_KEYS } from '@packs/nh/boardSchema'
 import { NH_CLASSIFICATIONS } from '@packs/nh/classifications'
 import { NH_CODE_EDITIONS } from '@packs/nh/codeEditions'
+import { NH_PACK } from '@packs/nh/index'
 import { NH_PACK_MANIFEST } from '@packs/nh/manifest'
 import { describe, expect, it } from 'vitest'
 import { resolveCodeEdition } from '@/features/building/codeEdition'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { PackManifestSchema, PackRuleSchema } from '@/features/packs/schema'
+import { appealRouteIssues } from '@/features/packs/schema/appealRoutes'
 import type { CivilDate } from '@/types/civilDate'
 import { todayInTimeZone } from '@/types/civilDate'
 
@@ -159,4 +161,7 @@ describe('nh pack', () => {
       appliesWhen: { option: 'building_code_choice', in: ['state_code'] },
     })
   })
+
+  it('keeps every appeal route valid against the manifest', () =>
+    expect(appealRouteIssues(NH_PACK.appealRoutes, NH_PACK.manifest)).toEqual([]))
 })

@@ -17,6 +17,7 @@ import type {
   ProceedingClassification,
   StartEvent,
 } from '@/features/packs/schema'
+import { routeFromNode } from '@/features/packs/schema/appealRoutes'
 
 export function appealRightsOf(classification: Pick<ProceedingClassification, 'appealRights'>) {
   return classification.appealRights
@@ -94,21 +95,21 @@ function specificity(when: AppealRoute['when']): number {
 
 function routesFrom(kind: AppealNodeKind, facts: KnownFacts): StatedRoute[] {
   const from = routesServing(
-    activePack().appealRoutes.filter((r) => r.from === kind),
+    activePack().appealRoutes.filter((r) => routeFromNode(r) === kind),
     facts.classification,
   )
   const fits = new Map(from.map((r) => [r, fitOf(r.when, facts)]))
-  const best = new Map<AppealNodeKind, AppealRoute>()
+  const best = new Map<AppealNodeKind | null, AppealRoute>()
   for (const route of from) {
     if (fits.get(route) !== 'known') continue
-    const held = best.get(route.to)
+    const held = best.get(route.node)
     if (held === undefined || specificity(route.when) > specificity(held.when))
-      best.set(route.to, route)
+      best.set(route.node, route)
   }
   return from.flatMap((route): StatedRoute[] => {
     const fit = fits.get(route)
     if (fit === 'conditional') return [{ route, conditional: true }]
-    return fit === 'known' && best.get(route.to) === route ? [{ route, conditional: false }] : []
+    return fit === 'known' && best.get(route.node) === route ? [{ route, conditional: false }] : []
   })
 }
 
@@ -163,7 +164,7 @@ function statedRoutes(decision: StatedDecision): StatedRoute[] {
     originalOutcome: null,
     classification,
   })
-  if (!direct.some(({ route }) => route.to === 'rehearing_motion')) return direct
+  if (!direct.some(({ route }) => route.node === 'rehearing_motion')) return direct
   return [
     ...direct,
     ...routesFrom('rehearing_outcome', {

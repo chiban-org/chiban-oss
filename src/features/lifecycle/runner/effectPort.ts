@@ -34,10 +34,10 @@ export interface EffectMove {
 async function emitOn(
   tx: Tx,
   move: EffectMove,
-  target: CaseRef,
-  eventKey: string,
+  event: { target: CaseRef; eventKey: string; decisionFacts: DecisionFacts },
   signal: AbortSignal,
 ): Promise<void> {
+  const { target, eventKey, decisionFacts } = event
   const row = await lockCaseRow(tx, target)
   if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) {
     throw new AppError(ErrorIds.DB_INVARIANT, 'An emitted event needs a pinned case', {
@@ -58,7 +58,7 @@ async function emitOn(
       lifecycle: pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion),
       emitted,
       entered: null,
-      decisionFacts: {},
+      decisionFacts,
       now: move.recordedAt,
     },
     signal,
@@ -122,8 +122,8 @@ export async function effectContextFor(
         signal,
       )
     },
-    async emit(target, eventKey) {
-      await emitOn(tx, move, target, eventKey, signal)
+    async emit(target, eventKey, decisionFacts = {}) {
+      await emitOn(tx, move, { target, eventKey, decisionFacts }, signal)
     },
   }
 }

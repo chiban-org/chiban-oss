@@ -19,6 +19,7 @@ import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import type { AppealNodeKind, AppealRoute, BoardKind } from '@/features/packs/schema'
+import { routeFromNode } from '@/features/packs/schema/appealRoutes'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -54,11 +55,15 @@ function routeApplies(when: NonNullable<AppealRoute['when']>, facts: RouteFacts)
 }
 
 function candidateRoutes(parent: NodeRow, kind: AppealNodeKind): AppealRoute[] {
-  return activePack().appealRoutes.filter((r) => r.from === parent.kind && r.to === kind)
+  return activePack().appealRoutes.filter(
+    (r) => routeFromNode(r) === parent.kind && r.node === kind,
+  )
 }
 
 export function windowRoutesFrom(node: NodeRow): AppealRoute[] {
-  return activePack().appealRoutes.filter((r) => r.from === node.kind && r.windowRuleKey !== null)
+  return activePack().appealRoutes.filter(
+    (r) => routeFromNode(r) === node.kind && r.windowRuleKey !== null,
+  )
 }
 
 function dependsOnFinality(routes: AppealRoute[]): boolean {

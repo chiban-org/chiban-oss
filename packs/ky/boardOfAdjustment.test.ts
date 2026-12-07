@@ -3,6 +3,7 @@ import { recipientRoleLabel } from '@/features/abutters/recipientRoleLabels'
 import { computeRuleDue } from '@/features/clocks/ruleEngine'
 import { buildTownCalendar } from '@/features/clocks/townCalendar'
 import { withPackForTest } from '@/features/packs/registry'
+import { routeFromNode } from '@/features/packs/schema/appealRoutes'
 import type { CivilDate } from '@/types/civilDate'
 import { KY_APPEAL_RIGHTS } from './appealRights'
 import { KY_PACK } from './index'
@@ -173,7 +174,7 @@ describe('Kentucky Board of Adjustment classifications', () => {
   })
 
   it('routes every decision to Circuit Court in 30 days', () => {
-    expect(KY_PACK.appealRoutes.map((r) => [r.from, r.to, r.windowRuleKey])).toEqual([
+    expect(KY_PACK.appealRoutes.map((r) => [routeFromNode(r), r.node, r.windowRuleKey])).toEqual([
       ['administrative_decision', 'board_appeal', 'ky.appeal.admin_to_boa'],
       ['board_appeal', 'appeals_decision', null],
       ['appeals_decision', 'court_petition', 'ky.appeal.boa_court'],

@@ -53,6 +53,8 @@ describe('pack role consumers', () => {
         'ruleGroups',
         'gates',
         'determinations',
+        'holds',
+        'links',
       ]),
     )
   })

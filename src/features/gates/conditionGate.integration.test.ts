@@ -1,4 +1,6 @@
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { applications } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { gateByKey } from '@/features/gates/registry'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
@@ -52,12 +54,29 @@ async function gateResult(ref: CaseRef, key: string) {
   )
 }
 
+async function numberOf(ref: CaseRef): Promise<string> {
+  const [row] = await handle.db
+    .select({ number: applications.number })
+    .from(applications)
+    .where(eq(applications.id, ref.id))
+  return row?.number ?? ''
+}
+
 describe('a pack gate rule with a condition', () => {
   it('passes as not applicable with no link', async () =>
     expect(await gateResult(app, XX_RELIANCE_READY)).toEqual({
       status: 'pass',
       notApplicable: true,
     }))
+
+  it('blocks naming the linked case while it is open', async () => {
+    const openCase = await caseIn('under_review')
+    await link(app, openCase)
+    expect(await gateResult(app, XX_RELIANCE_READY)).toEqual({
+      status: 'blocked',
+      reason: `Relies on ${await numberOf(openCase)}, which is not ready.`,
+    })
+  })
 
   it('passes once the linked case leaves the open category', async () => {
     const decidedCase = await caseIn('decided')

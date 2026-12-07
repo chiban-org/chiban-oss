@@ -17,6 +17,7 @@ import type {
 import { boardLabel, rehearingWords } from '@/features/packs/vocabulary'
 import { formatCivilDateWithWeekday } from '@/lib/formatDate'
 import { generatedFrontMatter } from '@/lib/generatedFrontMatter'
+import { caseFactText } from './caseFactText'
 import { escapeText, joinBlocks, listInWords, table } from './markdown'
 
 export function generatedDir(): string {
@@ -160,6 +161,13 @@ function factText(fact: FactCondition): string {
     case 'clockDeadline':
     case 'clocksOpen':
       return runnerFactText(fact)
+    case 'bound':
+    case 'slot':
+    case 'parcelArea':
+    case 'vesting':
+    case 'ordered':
+    case 'category':
+      return caseFactText(fact)
   }
 }
 

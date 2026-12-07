@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { FormFieldSchema } from '@/features/forms/formSchema'
 import { OnlyWhenSchema } from '@/features/packs/schema/factConditions'
+import { SETTING_KINDS } from '@/features/packs/schema/vesting'
 
 export const STEP_TYPE_KEYS = [
   'staff_action',
@@ -16,6 +17,7 @@ export const STEP_TYPE_KEYS = [
   'review_request',
   'inspection_result',
   'record_lapse',
+  'elect_version',
 ] as const
 
 export type StepTypeKey = (typeof STEP_TYPE_KEYS)[number]
@@ -130,6 +132,12 @@ export const STEP_PARAMS: { [K in StepTypeKey]: z.ZodType } = {
   record_lapse: z.strictObject({
     type: z.literal('record_lapse'),
     clocks: z.array(z.string().min(1)).min(1),
+  }),
+  elect_version: z.strictObject({
+    type: z.literal('elect_version'),
+    settings: z.array(z.enum(SETTING_KINDS)).min(1),
+    reopenedBy: z.array(z.string().min(1)).min(1).optional(),
+    recompute: z.array(z.literal('fee_schedule')).min(1).optional(),
   }),
 }
 

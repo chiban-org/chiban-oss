@@ -57,4 +57,6 @@ export const ME_ROLES: PackRoles = {
   },
   gates: { abutterListFresh: null, varianceRecorded: 'me.boa.variance_recorded' },
   determinations: { regionalImpact: null },
+  holds: { appealSuspension: null, enforcementSuspension: null },
+  links: { reliance: null },
 }

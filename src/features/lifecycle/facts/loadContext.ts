@@ -9,7 +9,8 @@ import { clocksForCase, factClocksOf } from '@/features/lifecycle/store/caseCloc
 import { caseEventsFor } from '@/features/lifecycle/store/events'
 import { loadPack } from '@/features/packs/loadPack'
 import { townToday } from '@/features/town/today'
-import type { FactContext } from './types'
+import type { CaseFactContext } from './caseFacts'
+import { phaseFourFactsOf } from './phaseFourFacts'
 
 export function switchDefaults(
   switches: readonly { key: string; default: boolean }[] | undefined,
@@ -23,7 +24,7 @@ export async function loadFactContext(
   signal: AbortSignal,
   decisionFacts: DecisionFacts = {},
   now: Date = new Date(),
-): Promise<FactContext> {
+): Promise<CaseFactContext> {
   if (ref.kind !== 'application') {
     throw new AppError(ErrorIds.DB_INVARIANT, 'This case kind has no fact context yet', {
       kind: ref.kind,
@@ -45,5 +46,6 @@ export async function loadFactContext(
     moveOn: null,
     links: await linkFactsOf(tx, ref),
     holds: await holdFactsOf(tx, ref),
+    ...(await phaseFourFactsOf(tx, ref, signal)),
   }
 }

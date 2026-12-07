@@ -1,3 +1,4 @@
+import { holdsOnMembers } from '@/features/lifecycle/links/memberHolds'
 import { err, ok } from '@/types/result'
 import { findActiveHold, placeHold, releaseHold } from '../holds/caseHolds'
 import { EFFECT_PARAMS } from './params'
@@ -10,6 +11,14 @@ function targetOf(ctx: EffectContext, target: unknown) {
 export const PLACE_HOLD: EffectDef = {
   paramsSchema: EFFECT_PARAMS.place_hold,
   async apply(tx, ctx, params) {
+    if (params.target === 'members') {
+      return await holdsOnMembers(
+        tx,
+        ctx,
+        { holdKind: params.holdKind as string, place: true },
+        ctx.signal,
+      )
+    }
     const target = targetOf(ctx, params.target)
     if (target === null) return err('no_parent')
     const placed = await placeHold(
@@ -30,6 +39,14 @@ export const PLACE_HOLD: EffectDef = {
 export const RELEASE_HOLD: EffectDef = {
   paramsSchema: EFFECT_PARAMS.release_hold,
   async apply(tx, ctx, params) {
+    if (params.target === 'members') {
+      return await holdsOnMembers(
+        tx,
+        ctx,
+        { holdKind: params.holdKind as string, place: false },
+        ctx.signal,
+      )
+    }
     const target = targetOf(ctx, params.target)
     if (target === null) return err('no_parent')
     const hold = await findActiveHold(tx, {

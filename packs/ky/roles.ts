@@ -55,4 +55,6 @@ export const KY_ROLES: PackRoles = {
   },
   gates: { abutterListFresh: null, varianceRecorded: null },
   determinations: { regionalImpact: null },
+  holds: { appealSuspension: null, enforcementSuspension: null },
+  links: { reliance: null },
 }

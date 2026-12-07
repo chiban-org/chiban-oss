@@ -17,6 +17,7 @@ import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import type { ClockRule } from '@/features/packs/schema'
+import { routeFromNode } from '@/features/packs/schema/appealRoutes'
 import { functionBoardShort } from '@/features/packs/vocabulary'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -52,7 +53,7 @@ function applicableWindowKey(
   classification: string | null | undefined,
 ): string | null {
   const routes = activePack().appealRoutes.filter(
-    (r) => r.from === 'administrative_decision' && r.to === 'board_appeal',
+    (r) => routeFromNode(r) === 'administrative_decision' && r.node === 'board_appeal',
   )
   const route = mostSpecificRoute(
     routesServing(routes, classification),

@@ -2,6 +2,7 @@ import type { DbOrTx } from '@/db/client'
 import { loadApplicationContext } from '@/features/applications/context'
 import { activePack } from '@/features/packs/registry'
 import type { AppealRoute } from '@/features/packs/schema'
+import { routeFromNode } from '@/features/packs/schema/appealRoutes'
 
 export function routeServesClassification(
   route: AppealRoute,
@@ -35,7 +36,7 @@ export async function classificationForRoutes(
 
 export function boardAppealExcludes(classification: string | null | undefined): boolean {
   const routes = activePack().appealRoutes.filter(
-    (r) => r.from === 'administrative_decision' && r.to === 'board_appeal',
+    (r) => routeFromNode(r) === 'administrative_decision' && r.node === 'board_appeal',
   )
   return routes.length > 0 && routesServing(routes, classification).length === 0
 }

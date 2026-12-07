@@ -4,6 +4,8 @@ interface RoleTargets {
   ruleKeys: ReadonlySet<string>
   classificationKeys: ReadonlySet<string>
   seriesKeys: ReadonlySet<string>
+  holdKindKeys: ReadonlySet<string>
+  linkKindKeys: ReadonlySet<string>
 }
 
 function named(value: string | readonly string[] | null): string[] {
@@ -30,6 +32,18 @@ function groupMatches(entry: string, ruleKeys: ReadonlySet<string>): boolean {
     : ruleKeys.has(entry)
 }
 
+function caseRoleIssues(roles: PackRoles, targets: RoleTargets): string[] {
+  const holds = {
+    appealSuspension: roles.holds.appealSuspension,
+    enforcementSuspension: roles.holds.enforcementSuspension,
+  }
+  const links = { reliance: roles.links.reliance }
+  return [
+    ...unknownIn(holds, 'holds', targets.holdKindKeys, 'hold kind'),
+    ...unknownIn(links, 'links', targets.linkKindKeys, 'link kind'),
+  ]
+}
+
 export function roleIssues(roles: PackRoles, targets: RoleTargets): string[] {
   const groups = Object.entries(roles.ruleGroups).flatMap(([group, entries]) =>
     entries
@@ -54,6 +68,7 @@ export function roleIssues(roles: PackRoles, targets: RoleTargets): string[] {
       'classification',
     ),
     ...unknownIn(roles.recordSeries, 'recordSeries', targets.seriesKeys, 'series'),
+    ...caseRoleIssues(roles, targets),
     ...groups,
     ...gates,
     ...varianceGate,

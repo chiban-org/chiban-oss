@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mostSpecificRoute, type RouteFacts } from '@/features/appeals/routeWindow'
 import type { AppealNodeKind } from '@/features/packs/schema'
+import { routeFromNode } from '@/features/packs/schema/appealRoutes'
 import { ME_PACK } from './index'
 
 const NO_FACTS: RouteFacts = {
@@ -12,7 +13,7 @@ const NO_FACTS: RouteFacts = {
 }
 
 function windowFor(from: AppealNodeKind, to: AppealNodeKind, facts: Partial<RouteFacts> = {}) {
-  const routes = ME_PACK.appealRoutes.filter((r) => r.from === from && r.to === to)
+  const routes = ME_PACK.appealRoutes.filter((r) => routeFromNode(r) === from && r.node === to)
   const hit = mostSpecificRoute(routes, { ...NO_FACTS, ...facts })
   if (hit === undefined) throw new Error(`no route ${from} to ${to}`)
   return hit.windowRuleKey
@@ -84,7 +85,7 @@ describe('Maine appeal routes', () => {
   it('never returns a reconsideration to the board decision', () => {
     expect(
       ME_PACK.appealRoutes.filter(
-        (r) => r.from === 'rehearing_outcome' && r.to === 'appeals_decision',
+        (r) => routeFromNode(r) === 'rehearing_outcome' && r.node === 'appeals_decision',
       ),
     ).toEqual([])
   })

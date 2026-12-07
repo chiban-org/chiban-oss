@@ -20,6 +20,8 @@ export function xxPackWith(patch: PackPatch): StatePack {
     ruleGroups: { ...base.roles.ruleGroups, ...patch.roles?.ruleGroups },
     gates: { ...base.roles.gates, ...patch.roles?.gates },
     determinations: { ...base.roles.determinations, ...patch.roles?.determinations },
+    holds: { ...base.roles.holds, ...patch.roles?.holds },
+    links: { ...base.roles.links, ...patch.roles?.links },
   }
   const merged: PackManifest = { ...base, ...patch.manifest, roles }
   const manifest: PackManifest = withLandBoard(merged)

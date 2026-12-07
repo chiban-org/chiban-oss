@@ -14,8 +14,19 @@ import { loadPack } from '@/features/packs/loadPack'
 import { packInfo } from '@/features/packs/packInfo'
 import { setActivePackForTest, withPackForTest } from '@/features/packs/registry'
 import { packRoles } from '@/features/packs/roles'
+import { appealRouteIssues } from '@/features/packs/schema/appealRoutes'
 import { groupPortalTypes } from '@/features/portal/typeGroups'
 import { XX_PACK } from '@/test/packs/xx'
+import { XX_FOLLOW_UPS } from '@/test/packs/xx/followUps'
+import { XX_HOOK_PACK } from '@/test/packs/xx/hookLifecycle'
+import { XX_MAP_AMENDMENT } from '@/test/packs/xx/mapAmendment'
+import {
+  XX_PROJECT_FINALITY_BY_BOARD,
+  XX_PROJECT_FINALITY_BY_OUTCOME,
+} from '@/test/packs/xx/projectFinality'
+import { XX_SCOPED_APPEAL_WINDOW } from '@/test/packs/xx/scopedAppealWindow'
+import { XX_TOWN_SET_APPEAL_WINDOW } from '@/test/packs/xx/settingVariants'
+import { XX_SIGNIFICANT_ROUTES } from '@/test/packs/xx/significance'
 import { XX_VARIANCE_GATE, XX_VARIANCE_GATE_KEY } from '@/test/packs/xx/varianceGate'
 import { XX_NO_BUILDING } from '@/test/packs/xx/variants'
 
@@ -115,5 +126,21 @@ describe('a fictional pack with no building permit', () => {
     withPackForTest(XX_NO_BUILDING, () =>
       expect(codeEditionApplies(undefined, { building_code_choice: 'state_code' })).toBe(false),
     )
+  })
+
+  it('keeps every fictional appeal route valid against its manifest', () => {
+    const packs = [
+      XX_PACK,
+      XX_FOLLOW_UPS,
+      XX_HOOK_PACK,
+      XX_MAP_AMENDMENT,
+      XX_PROJECT_FINALITY_BY_BOARD,
+      XX_PROJECT_FINALITY_BY_OUTCOME,
+      XX_SCOPED_APPEAL_WINDOW,
+      XX_TOWN_SET_APPEAL_WINDOW,
+      XX_SIGNIFICANT_ROUTES,
+    ]
+    for (const pack of packs)
+      expect(appealRouteIssues(pack.appealRoutes, pack.manifest)).toEqual([])
   })
 })

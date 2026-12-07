@@ -66,8 +66,10 @@ export const XX_DECISION_WINDOW = courtWindow(
 )
 
 const DECISION_ROUTE: AppealRoute = {
-  from: 'appeals_decision',
-  to: 'court_petition',
+  key: 'xx.followUps.1',
+  label: 'Vellmora Permit Act 22',
+  from: { node: 'appeals_decision' },
+  node: 'court_petition',
   windowRuleKey: XX_DECISION_WINDOW.key,
   citation: { label: 'Vellmora Permit Act 22', url: 'https://laws.example/vellmora/permit-act' },
 }

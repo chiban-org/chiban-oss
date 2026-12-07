@@ -24,6 +24,33 @@ describe('pack roles', () => {
     expect(issuesOf(broken)).toContain('role rules.appealsExercise names unknown rule xx.zba.nope')
   })
 
+  it('rejects a hold or link role that names no declared kind', () => {
+    const roles = XX_PACK_MANIFEST.roles
+    const broken = {
+      ...XX_PACK_MANIFEST,
+      roles: {
+        ...roles,
+        holds: { appealSuspension: 'xx.nope', enforcementSuspension: null },
+        links: { reliance: 'xx.never' },
+      },
+    }
+    expect(issuesOf(broken)).toEqual(
+      expect.arrayContaining([
+        'role holds.appealSuspension names unknown hold kind xx.nope',
+        'role links.reliance names unknown link kind xx.never',
+      ]),
+    )
+  })
+
+  it('names no hold or link role in any pack yet', () => {
+    for (const roles of [NH_PACK_MANIFEST.roles, XX_PACK_MANIFEST.roles]) {
+      expect([roles.holds, roles.links]).toEqual([
+        { appealSuspension: null, enforcementSuspension: null },
+        { reliance: null },
+      ])
+    }
+  })
+
   it('rejects a classification role that names no classification', () => {
     const roles = XX_PACK_MANIFEST.roles
     const classifications = { ...roles.classifications, enforcement: ['xx.nope'] }

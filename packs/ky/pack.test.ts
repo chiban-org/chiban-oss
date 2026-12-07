@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packById, withPackForTest } from '@/features/packs/registry'
 import { PackManifestSchema } from '@/features/packs/schema'
+import { appealRouteIssues } from '@/features/packs/schema/appealRoutes'
 import { packVocabulary } from '@/features/packs/vocabulary'
 import { mergeFieldLabelsFor } from '@/features/templates/mergeFieldWords'
 import { KY_PACK } from './index'
@@ -172,4 +173,7 @@ describe('ky pack', () => {
       'https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26728',
     )
   })
+
+  it('keeps every appeal route valid against the manifest', () =>
+    expect(appealRouteIssues(KY_PACK.appealRoutes, KY_PACK.manifest)).toEqual([]))
 })

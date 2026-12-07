@@ -76,8 +76,10 @@ export const XX_SCOPED_APPEAL_WINDOW: StatePack = xxPackWith({
     ruleAreas: [{ title: 'All rules', rules: RULES }],
     appealRoutes: [
       {
-        from: 'administrative_decision',
-        to: 'board_appeal',
+        key: 'xx.scopedAppealWindow.1',
+        label: XX_SR_CITATION.label,
+        from: { node: 'administrative_decision' },
+        node: 'board_appeal',
         windowRuleKey: XX_BP_APPEAL_WINDOW_KEY,
         citation: XX_SR_CITATION,
       },

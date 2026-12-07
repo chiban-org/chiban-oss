@@ -1,6 +1,7 @@
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import type { FactCondition, OnlyWhen } from '@/features/packs/schema/factConditions'
 import { addDays, compareCivil } from '@/types/civilDate'
+import { caseFactHolds, isCaseFact } from './caseFactHolds'
 import type { CaseFactContext } from './caseFacts'
 import { clockDeadlineHolds, clocksOpenHolds } from './clockFacts'
 import { holdHolds } from './holdFact'
@@ -63,6 +64,7 @@ function conditionHolds(ctx: CaseFactContext, when: FactCondition): boolean {
   if (when.fact === 'hold') return holdHolds(ctx, when)
   if (when.fact === 'clockDeadline') return clockDeadlineHolds(ctx, when)
   if (when.fact === 'clocksOpen') return clocksOpenHolds(ctx, when)
+  if (isCaseFact(when)) return caseFactHolds(ctx, when)
   return legacyFactMatches(when, ctx.facts)
 }
 

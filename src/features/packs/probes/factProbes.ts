@@ -10,6 +10,7 @@ const d = (s: string) => s as CivilDate
 
 const RELATED = 'xx.related'
 const REVIEW_OPENED = 'xx.review_opened'
+const SR_DECISION = 'xx.sr.decision'
 
 export const PROBE_CONTEXT: CaseFactContext = {
   ...factContextOf({ classification: 'residential', dwellingUnits: 3, afterTheFact: false }),
@@ -40,6 +41,7 @@ export const PROBE_CONTEXT: CaseFactContext = {
     },
   ],
   holds: [{ kind: 'xx.stay' }],
+  bound: [SR_DECISION],
   switches: { 'xx.silence_grants': true },
   today: d('2027-03-20'),
   moveOn: d('2027-01-15'),
@@ -186,6 +188,11 @@ const RUNNER_CASES: FactProbeCase[] = [
   linkedCase('count.gte', COUNTED, (f) => ({ ...f, count: { gte: 2, lte: 1 } })),
   linkedCase('count.lte', COUNTED, (f) => ({ ...f, count: { gte: 1, lte: 0 } })),
   { path: 'kind', base: HELD, change: mapped('hold', (f) => ({ ...f, kind: 'xx.never' })) },
+  {
+    path: 'rule',
+    base: { fact: 'bound', rule: SR_DECISION },
+    change: mapped('bound', (f) => ({ ...f, rule: 'xx.never' })),
+  },
   { path: 'active', base: HELD, change: mapped('hold', (f) => ({ ...f, active: false })) },
   {
     path: 'passed',

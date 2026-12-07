@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { FactCondition } from '@/features/packs/schema/factConditions'
+import { XX_CONDITION_GATE } from '@/test/packs/xx/conditionGate'
 import { XX_LIFECYCLE } from '@/test/packs/xx/lifecycle'
 import type { CivilDate } from '@/types/civilDate'
 import { describeUnmet } from './describeUnmet'
@@ -84,12 +85,21 @@ describe('the clock facts', () => {
     ).toBe('Open deadlines remain: Land board decision deadline.')
   })
 
-  it('describes a pending court petition', () => {
-    setActivePackForTest(XX_LIFECYCLE)
+  it('describes a pending court petition from the link kind text', () => {
+    setActivePackForTest(XX_CONDITION_GATE)
+    const petition = {
+      kind: 'court_petition',
+      direction: 'incoming',
+      endedOn: null,
+      targetTransition: null,
+      otherState: 'filed',
+      otherCategory: 'open',
+      otherEvents: [],
+    } as const
     expect(
       describeUnmet(
         { fact: 'linked', link: 'court_petition', quantifier: 'none', match: { open: true } },
-        ctxAt('2027-06-01', []),
+        { ...ctxAt('2027-06-01', []), links: [petition] },
       ),
     ).toBe("A court petition is pending. Record the court's ruling first.")
   })

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { MOVE_PURPOSES } from '@/features/lifecycle/purposes'
 import { packById } from '@/features/packs/registry'
 import { PackManifestSchema } from '@/features/packs/schema'
-import { appealRouteIssues } from '@/features/packs/schema/appealRoutes'
+import { AppealRouteSchema, appealRouteIssues } from '@/features/packs/schema/appealRoutes'
 import { XX_PACK } from '@/test/packs/xx'
 import {
   withClockGroups,
@@ -111,6 +112,9 @@ describe('phase 4 contract additions', () => {
   it('accepts an authority slot key as an actor', () =>
     expect(issuesOf(withSlotActor(XX_PACK, 'xx.drb').manifest)).toEqual([]))
 
+  it('lists the appeal purposes', () =>
+    expect(MOVE_PURPOSES).toEqual(expect.arrayContaining(['uphold', 'overturn'])))
+
   it('bumps every pack to 0.16.0', () =>
     expect(ALL_PACKS.map((p) => p.manifest.version)).toEqual([
       '0.16.0',
@@ -118,4 +122,12 @@ describe('phase 4 contract additions', () => {
       '0.16.0',
       '0.16.0',
     ]))
+
+  it('parses every pack route with the new schema', () => {
+    for (const pack of ALL_PACKS) {
+      expect(pack.appealRoutes.map((r) => AppealRouteSchema.safeParse(r).success)).not.toContain(
+        false,
+      )
+    }
+  })
 })

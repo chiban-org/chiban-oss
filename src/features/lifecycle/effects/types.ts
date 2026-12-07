@@ -2,6 +2,7 @@ import type { z } from 'zod'
 import type { Tx } from '@/db/client'
 import type { clocks } from '@/db/schema/clocks'
 import type { AnyActor } from '@/features/audit/actorRef'
+import type { DecisionFacts } from '@/features/clocks/startFacts'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
@@ -21,6 +22,7 @@ export type EffectError =
   | 'no_target'
   | 'open_challenge'
   | 'parent_move_failed'
+  | 'no_members'
 
 export interface EffectContext {
   case: CaseRef
@@ -40,7 +42,7 @@ export interface EffectContext {
     ruleKey: string,
     startedByEventSeq: number,
   ): Promise<'started' | 'already_running' | 'not_bound'>
-  emit(target: CaseRef, eventKey: string): Promise<void>
+  emit(target: CaseRef, eventKey: string, decisionFacts?: DecisionFacts): Promise<void>
 }
 
 export interface EffectDef {

@@ -258,8 +258,10 @@ export const XX_HOOK_PACK: StatePack = xxPackWith({
     ruleAreas: [{ title: 'All rules', rules: RULES }],
     appealRoutes: [
       {
-        from: 'planning_decision',
-        to: 'court_petition',
+        key: 'xx.hookLifecycle.1',
+        label: XX_SR_CITATION.label,
+        from: { node: 'planning_decision' },
+        node: 'court_petition',
         windowRuleKey: null,
         citation: XX_SR_CITATION,
       },
