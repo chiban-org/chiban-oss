@@ -15,6 +15,7 @@ import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { SettingKind } from '@/features/packs/schema/vesting'
 import { declaredVestingKinds, vestedRecord, vestingKindOf } from '@/features/vesting/active'
 import { electionInForce } from '@/features/vesting/elections'
+import { type ClockSides, lowerClockVersion } from '@/features/vesting/lowerClock'
 import { lowerSetting, modeOf, type VersionChoice, versionsFor } from '@/features/vesting/modes'
 import { vestedUnitsOf } from '@/features/vesting/vestedQuantity'
 import type { CivilDate } from '@/types/civilDate'
@@ -114,8 +115,8 @@ interface SettingAt {
 
 type Vested =
   | { vested: false }
-  | { vested: true; version: null }
-  | { vested: true; version: ConfigVersionRow; choice: SettingChoice }
+  | { vested: true; version: null; clockSides?: ClockSides }
+  | { vested: true; version: ConfigVersionRow; choice: SettingChoice; clockSides?: ClockSides }
 
 async function vestedChoice(
   db: DbOrTx,
@@ -139,8 +140,17 @@ async function vestedChoice(
     record.fixedOn as CivilDate,
     signal,
   )
-  if (version === null) return { vested: true, version: null }
   const mode = modeOf(vestingKindOf(record.vestingKind), setting.kind)
+  const clockSides =
+    mode.mode === 'lower_of' && setting.kind === 'clock_setting'
+      ? {
+          clockSides: {
+            vested: version,
+            current: await getPublishedAsOf(db, configKind, setting.key, setting.at, signal),
+          },
+        }
+      : {}
+  if (version === null) return { vested: true, version: null, ...clockSides }
   if (mode.mode === 'as_of') {
     return { vested: true, version, choice: { versions: { use: version }, quantity: null } }
   }
@@ -154,7 +164,7 @@ async function vestedChoice(
           vestedUnits: await vestedUnitsOf(db, record, mode.quantityField),
         }
       : null
-  return { vested: true, version, choice: { versions, quantity } }
+  return { vested: true, version, choice: { versions, quantity }, ...clockSides }
 }
 
 function oneVersion(versions: VersionChoice, kind: SettingKind): ConfigVersionRow {
@@ -181,9 +191,11 @@ export async function resolveClockSetting(
   )
   const version = !vested.vested
     ? await clockSettingOf(db, found.pins, setting, signal)
-    : vested.version === null
-      ? null
-      : oneVersion(vested.choice.versions, 'clock_setting')
+    : vested.clockSides !== undefined
+      ? lowerClockVersion(vested.clockSides, setting, found.applicationTypeKey)
+      : vested.version === null
+        ? null
+        : oneVersion(vested.choice.versions, 'clock_setting')
   return { version, applicationTypeKey: found.applicationTypeKey }
 }
 

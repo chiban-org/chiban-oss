@@ -2,7 +2,7 @@ import type { Lifecycle, LifecycleTransition, PackEvent, StatePack } from '@/fea
 import type { VestingKind } from '@/features/packs/schema/vesting'
 import { XX_PERMIT_KEY } from './permitLifecycle'
 import { xxPackWith } from './variants'
-import { XX_VESTING_PACK } from './vesting'
+import { XX_VESTED_REVIEW_RULE, XX_VESTING_PACK } from './vesting'
 
 const ACT = 'https://laws.example/vellmora/permit-act'
 
@@ -145,4 +145,22 @@ export const XX_LOWER_CLOCK_PACK: StatePack = xxPackWith({
     vestingKinds: (base.vestingKinds ?? []).map(withLowerClock),
   },
   pack: { ruleAreas: XX_VESTING_PACK.ruleAreas },
+})
+
+const SCOPED_REVIEW = {
+  ...XX_VESTED_REVIEW_RULE,
+  length: { ...XX_VESTED_REVIEW_RULE.length, scope: 'application_type' as const },
+}
+
+const SCOPED_RULES = base.rules.map((r) => (r.key === SCOPED_REVIEW.key ? SCOPED_REVIEW : r))
+
+export const XX_LOWER_SCOPED_CLOCK_PACK: StatePack = xxPackWith({
+  manifest: {
+    rules: SCOPED_RULES,
+    lifecycles: base.lifecycles,
+    events: base.events,
+    linkKinds: base.linkKinds,
+    vestingKinds: (base.vestingKinds ?? []).map(withLowerClock),
+  },
+  pack: { ruleAreas: [{ title: 'All rules', rules: SCOPED_RULES }] },
 })
