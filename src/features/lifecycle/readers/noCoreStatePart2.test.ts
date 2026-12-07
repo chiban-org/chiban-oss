@@ -48,7 +48,7 @@ const PART_2_FOLDERS = [
 const READER =
   /CORE_STATES|CORE_TRANSITIONS|\bSTATE_LABELS\b|TERMINAL_STATES|isTerminalState|isTransitionAllowed|isCoreState|coreEquivalentOf|coreStatusOf|STATUS_TAB_STATES|\bCoreState\b|states'|\.core\b/
 
-const PART_2_DELETED_LATER = ['src/test/lifecycleParity.ts', 'src/test/packSuite/labelPin.ts']
+const PART_2_DELETED_LATER = ['src/test/lifecycleParity.ts']
 
 it('has no reader of the core state names left in these folders', async () =>
   expect(await filesMatching(PART_2_FOLDERS, READER)).toEqual(PART_2_DELETED_LATER))

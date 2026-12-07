@@ -3,6 +3,7 @@ import {
   type ClockConsequence,
   OPERATION_OF_LAW_RESULTS,
   type PackRule,
+  type SatisfiedBy,
 } from '@/features/packs/schema'
 import { XX_PACK_MANIFEST } from '@/test/packs/xx/manifest'
 import { operationOfLawEffects, resultStateOf } from './operationOfLawRule'
@@ -14,7 +15,6 @@ const MAINE = {
   text: 'Silence is a refusal.',
   trigger: 'automatic',
   result: 'refused',
-  satisfiedBy: 'decision_notice',
   showsOutcomeAndAppeal: true,
 } as const
 
@@ -23,12 +23,11 @@ const NH_SHAPE = {
   text: 'The applicant may ask the selectmen to certify.',
   trigger: 'on_request',
   result: 'approved',
-  satisfiedBy: 'decision',
   showsOutcomeAndAppeal: false,
 } as const
 
-function withConsequence(consequence: ClockConsequence): PackRule {
-  return { ...xxDecision, consequence } as PackRule
+function withConsequence(consequence: ClockConsequence, satisfiedBy?: SatisfiedBy): PackRule {
+  return { ...xxDecision, consequence, satisfiedBy } as PackRule
 }
 
 describe('operationOfLawEffects', () => {
@@ -38,7 +37,7 @@ describe('operationOfLawEffects', () => {
   })
 
   it('reads a Maine-shaped refusal', () => {
-    expect(operationOfLawEffects(withConsequence(MAINE))).toEqual({
+    expect(operationOfLawEffects(withConsequence(MAINE, ['decision_notice_sent']))).toEqual({
       trigger: 'automatic',
       result: 'refused',
       firesAutomatically: true,
@@ -51,7 +50,7 @@ describe('operationOfLawEffects', () => {
   })
 
   it('reads an NH-shaped request', () => {
-    expect(operationOfLawEffects(withConsequence(NH_SHAPE))).toEqual({
+    expect(operationOfLawEffects(withConsequence(NH_SHAPE, ['decided', 'issued']))).toEqual({
       trigger: 'on_request',
       result: 'approved',
       firesAutomatically: false,
