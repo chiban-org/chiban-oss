@@ -10,12 +10,14 @@ import { bookingFor } from '@/features/inspections/booking'
 import type { ChecklistBody } from '@/features/inspections/checklistSchema'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeUser } from '@/test/factories'
+import { issuedByMove } from '@/test/issuedByMove'
 import { staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
 
 export const INSPECTION_NOW = new Date('2027-07-01T14:00:00Z')
+const ISSUED = { issuedOn: '2027-06-20', now: INSPECTION_NOW }
 
 export interface InspectionWorld {
   world: PermitWorld
@@ -32,7 +34,7 @@ export async function setupInspectionWorld(db: Db): Promise<InspectionWorld> {
   const world = await setupPermitWorld(db, {
     starters: ['nh.starter.electrical', 'nh.starter.building'],
   })
-  const patch = { state: 'issued' as const, issuedOn: '2027-06-20' }
+  const patch = { state: 'issued' as const, issuedOn: ISSUED.issuedOn }
   const trade = await makeApplication(db, world, patch, INSPECTION_NOW, 'EL')
   const building = await makeApplication(db, world, patch, INSPECTION_NOW, 'BP')
   return {
@@ -58,13 +60,7 @@ export async function newIssuedPermit(
   w: InspectionWorld,
   typeKey: 'EL' | 'BP',
 ): Promise<{ applicationId: string; number: string }> {
-  return await makeApplication(
-    db,
-    w.world,
-    { state: 'issued', issuedOn: '2027-06-20' },
-    INSPECTION_NOW,
-    typeKey,
-  )
+  return await issuedByMove(db, w.world, { ...ISSUED, typeKey })
 }
 
 export async function checklistIdFor(

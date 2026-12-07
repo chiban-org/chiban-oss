@@ -369,7 +369,7 @@ describe('permit state effects', () => {
         {
           applicationId: permit.applicationId,
           purpose: 'expire',
-          expectedRowVersion: 1,
+          expectedRowVersion: 2,
           effectiveOn: civil('2027-07-03'),
         },
         signal,
@@ -400,7 +400,7 @@ describe('permit state effects', () => {
         {
           applicationId: permit.applicationId,
           purpose: 'close',
-          expectedRowVersion: 1,
+          expectedRowVersion: 2,
           effectiveOn: civil('2027-07-03'),
         },
         signal,

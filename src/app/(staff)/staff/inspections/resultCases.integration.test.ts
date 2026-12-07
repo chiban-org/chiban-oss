@@ -167,6 +167,7 @@ describeActionCases(h, 'issueCertificateAction', {
       'case_events',
       'case_transitions',
       'certificates_of_occupancy',
+      'clocks',
       'document_versions',
       'documents',
       'files',

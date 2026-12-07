@@ -1,17 +1,23 @@
+import { NH_PACK } from '@packs/nh'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, clocks } from '@/db/schema'
 import { recordAppeal, resolveAppeal } from '@/features/appeals/appeals'
 import { isSuspended } from '@/features/appeals/suspension'
-import { startClocksFor } from '@/features/clocks/startClocks'
+import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
+import { getPublished } from '@/features/config/store'
+import { blockedMoves } from '@/features/lifecycle/blockedMoves'
+import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
-import { loadPack } from '@/features/packs/loadPack'
+import { setActivePackForTest } from '@/features/packs/registry'
 import { getParcelHistory } from '@/features/parcels/parcelHistory'
 import { clocksDailyJob } from '@/jobs/clocksDaily'
 import { runJob } from '@/jobs/defineJob'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { BOARD_FIXTURE_NOW } from '@/test/boardFixtures'
+import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { issuedByMove } from '@/test/issuedByMove'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -24,18 +30,23 @@ beforeEach(async () => {
   world = await setupPermitWorld(handle.db)
 })
 afterEach(async () => {
+  setActivePackForTest(null)
   await handle.drop()
 })
 
+const NOW = new Date('2027-12-31T17:00:00Z')
+
 async function issued() {
-  const app = await makeApplication(handle.db, world, { state: 'issued', issuedOn: '2027-03-15' })
-  await handle.db.transaction((tx) =>
-    startClocksFor(tx, app.applicationId, 'permit_issued', d('2027-03-15'), signal),
-  )
-  return app
+  return await issuedByMove(handle.db, world, { issuedOn: '2027-03-15', now: NOW })
 }
 
-const NOW = new Date('2027-12-31T17:00:00Z')
+async function heldBy(applicationId: string): Promise<string[]> {
+  return (await activeHolds(handle.db, { kind: 'application', id: applicationId })).map(
+    (h) => h.holdKind,
+  )
+}
+
+const HELD = ['nh.appeal_suspension']
 
 const appeal = (applicationId: string, filedOn = '2027-05-01', actor = world.staff) =>
   recordAppeal(
@@ -81,10 +92,11 @@ describe('recordAppeal', () => {
     expect((await appRow(app.applicationId))?.state).toBe('issued')
   })
 
-  it('appeal moves issued to suspended and stops the expiration clock', async () => {
+  it('appeal holds the issued permit and stops the expiration clock', async () => {
     const app = await issued()
     expect((await appeal(app.applicationId)).ok).toBe(true)
-    expect((await appRow(app.applicationId))?.state).toBe('suspended')
+    expect((await appRow(app.applicationId))?.state).toBe('issued')
+    expect(await heldBy(app.applicationId)).toEqual(HELD)
     expect((await expirationClock(app.applicationId))?.status).toBe('stopped')
     expect(await isSuspended(handle.db, app.applicationId, signal)).toBe(true)
   })
@@ -120,14 +132,15 @@ describe('recordAppeal', () => {
     expect((await resolve(app.applicationId, 'permit_upheld')).ok).toBe(true)
     expect((await appRow(app.applicationId))?.state).toBe('issued')
     expect(await appeal(app.applicationId, '2027-05-15')).toEqual({ ok: true, value: undefined })
-    expect((await appRow(app.applicationId))?.state).toBe('suspended')
+    expect(await heldBy(app.applicationId)).toEqual(HELD)
   })
 
   it('daily job never expires a suspended permit', async () => {
     const app = await issued()
     await appeal(app.applicationId)
     await runJob(handle.db, clocksDailyJob, { today: d('2029-01-01') }, signal)
-    expect((await appRow(app.applicationId))?.state).toBe('suspended')
+    expect((await appRow(app.applicationId))?.state).toBe('issued')
+    expect(await heldBy(app.applicationId)).toEqual(HELD)
   })
 })
 
@@ -137,7 +150,7 @@ describe('resolveAppeal', () => {
     expect((await appeal(app.applicationId)).ok).toBe(true)
     const result = await resolve(app.applicationId, 'permit_upheld', '2028-01-01')
     expect(result.ok ? null : result.error).toBe('future_date')
-    expect((await appRow(app.applicationId))?.state).toBe('suspended')
+    expect(await heldBy(app.applicationId)).toEqual(HELD)
   })
 
   it('upheld appeal tolls expiration by suspended days', async () => {
@@ -152,6 +165,7 @@ describe('resolveAppeal', () => {
       computedDue: '2028-03-15',
     })
     expect((await appRow(app.applicationId))?.state).toBe('issued')
+    expect(await heldBy(app.applicationId)).toEqual([])
     expect(await isSuspended(handle.db, app.applicationId, signal)).toBe(false)
   })
 
@@ -165,7 +179,7 @@ describe('resolveAppeal', () => {
     })
   })
 
-  it('closing a suspended application with an unresolved appeal is blocked by nh.appeal.suspension', async () => {
+  it('closing a held permit with an unresolved appeal is refused with the RSA 676:6 words', async () => {
     const app = await issued()
     await appeal(app.applicationId)
     const row = await appRow(app.applicationId)
@@ -183,15 +197,18 @@ describe('resolveAppeal', () => {
         BOARD_FIXTURE_NOW,
       ),
     )
-    expect(r).toMatchObject({
-      ok: false,
-      error: {
-        gateBlocked: expect.arrayContaining([
-          expect.objectContaining({ key: 'nh.appeal.suspension', effective: 'blocked' }),
-        ]),
-      },
-    })
-    expect((await appRow(app.applicationId))?.state).toBe('suspended')
+    expect(r.ok).toBe(false)
+    const blocked = await blockedMoves(
+      handle.db,
+      { kind: 'application', id: app.applicationId },
+      world.staff,
+      signal,
+      BOARD_FIXTURE_NOW,
+    )
+    expect(blocked.find((b) => b.transitionKey === 'close')?.reasons).toContain(
+      'Suspended by appeal (RSA 676:6). Resolve the appeal first.',
+    )
+    expect(await heldBy(app.applicationId)).toEqual(HELD)
   })
 
   it('resolving without an open appeal, before filing, or without permit.issue is refused', async () => {
@@ -213,29 +230,34 @@ describe('resolveAppeal', () => {
 
 describe('pack-driven suspension', () => {
   it('an appeal on an application without the suspension binding is recorded but does not suspend', async () => {
-    const pack = loadPack()
-    const noEffect = {
-      ...pack,
-      rules: pack.rules.filter((r) => r.kind !== 'effect'),
-      classifications: pack.classifications.map((c) => ({
-        ...c,
-        mandatoryRuleKeys: c.mandatoryRuleKeys.filter((k) => k !== 'nh.appeal.suspension'),
-      })),
-    }
-    const app = await issued()
-    const r = await recordAppeal(
-      handle.db,
-      world.staff,
-      {
-        applicationId: app.applicationId,
-        filedOn: d('2027-05-01'),
-        appellantName: 'Abutter Smith',
+    const unbound = (keys: string[]) => keys.filter((k) => k !== 'nh.appeal.suspension')
+    setActivePackForTest({
+      ...NH_PACK,
+      manifest: {
+        ...NH_PACK.manifest,
+        classifications: NH_PACK.manifest.classifications.map((c) => ({
+          ...c,
+          mandatoryRuleKeys: unbound(c.mandatoryRuleKeys),
+        })),
       },
-      signal,
-      { pack: noEffect, now: NOW },
-    )
-    expect(r.ok).toBe(true)
+    })
+    const body = (await getPublished(handle.db, 'application_type', 'BP', signal))
+      ?.body as ApplicationTypeBody
+    await saveAndPublish(handle.db, world.admin, 'application_type', 'NSA', {
+      ...body,
+      key: 'NSA',
+      label: 'NSA',
+      prefix: 'NSA',
+      bindings: unbound(body.bindings),
+    })
+    const app = await issuedByMove(handle.db, world, {
+      issuedOn: '2027-03-15',
+      now: NOW,
+      typeKey: 'NSA',
+    })
+    expect((await appeal(app.applicationId)).ok).toBe(true)
     expect((await appRow(app.applicationId))?.state).toBe('issued')
+    expect(await heldBy(app.applicationId)).toEqual([])
     expect((await expirationClock(app.applicationId))?.status).toBe('running')
     expect(await resolve(app.applicationId, 'permit_upheld')).toEqual({
       ok: true,

@@ -3,9 +3,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { applications } from '@/db/schema'
 import { recordAppeal } from '@/features/appeals/appeals'
 import { startClocksFor } from '@/features/clocks/startClocks'
+import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
 import { CHECK_PASSED, refuseField } from '@/server/formInput'
 import { applicationIn } from '@/test/applicationCases'
 import { type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
+import { issuedByMove } from '@/test/issuedByMove'
 import { refusalFor } from '@/test/refusalCopy'
 import {
   actionHarness,
@@ -39,7 +41,15 @@ beforeAll(async () => {
   world = await setupPermitWorld(h.db)
 })
 
-const issued = async () => (await applicationIn(h.db, world, 'issued', ISSUED)).applicationId
+const issued = async () =>
+  (await issuedByMove(h.db, world, { ...ISSUED, now: new Date('2026-03-16T16:00:00Z') }))
+    .applicationId
+
+async function heldBy(applicationId: string): Promise<string[]> {
+  return (await activeHolds(h.db, { kind: 'application', id: applicationId })).map(
+    (hold) => hold.holdKind,
+  )
+}
 
 async function stateOf(applicationId: string): Promise<string | undefined> {
   const [row] = await h.db
@@ -87,8 +97,18 @@ describeActionCases(h, 'recordAppealAction', {
   },
   accepted: async (result, { input, written }) => {
     expect(result).toEqual({ ok: true, message: 'Appeal recorded. The permit is suspended.' })
-    expect(await stateOf(input.applicationId)).toBe('suspended')
-    expect(written).toEqual(['appeals', 'applications', 'audit_log', 'case_transitions'])
+    expect(await stateOf(input.applicationId)).toBe('issued')
+    expect(await heldBy(input.applicationId)).toEqual(['nh.appeal_suspension'])
+    expect(written).toEqual([
+      'appeals',
+      'audit_log',
+      'case_events',
+      'case_holds',
+      'case_links',
+      'case_transitions',
+      'clock_pauses',
+      'clocks',
+    ])
   },
 })
 
@@ -129,7 +149,16 @@ describeActionCases(h, 'resolveAppealAction', {
   accepted: async (result, { input, written }) => {
     expect(result).toEqual({ ok: true, message: 'Appeal resolved.' })
     expect(await stateOf(input.applicationId)).toBe('issued')
-    expect(written).toEqual(['appeals', 'applications', 'audit_log', 'case_transitions'])
+    expect(written).toEqual([
+      'appeals',
+      'audit_log',
+      'case_events',
+      'case_holds',
+      'case_transitions',
+      'clock_adjustments',
+      'clock_pauses',
+      'clocks',
+    ])
   },
 })
 
