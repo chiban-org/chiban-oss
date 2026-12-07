@@ -124,11 +124,16 @@ function hearingFacts(view: HearingView) {
       ),
     },
     {
-      label: 'Application',
+      label: view.members.length === 1 ? 'Application' : 'Applications',
       value: (
-        <Link href={`/staff/applications/${view.applicationId}`}>
-          {`${view.typeLabel} ${view.applicationNumber}`}
-        </Link>
+        <>
+          {view.members.map((m, i) => (
+            <span key={m.applicationId}>
+              {i > 0 ? ', ' : null}
+              <Link href={`/staff/applications/${m.applicationId}`}>{m.label}</Link>
+            </span>
+          ))}
+        </>
       ),
     },
     ...(view.continuedFrom === null

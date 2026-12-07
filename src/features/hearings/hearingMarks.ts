@@ -13,11 +13,11 @@ import { markClockMet, startClocksWhenPackUses } from '@/features/clocks/startCl
 import { markHearingScheduledClocksMet } from '@/features/clocks/triggeredClocks'
 import { classificationOfApplication } from '@/features/decisions/hearingOptional'
 import { rolesMissingForMembers } from '@/features/hearings/caseHearings'
-import { applicationsServedByHearing, hearingOwner } from '@/features/hearings/caseOwner'
+import { applicationsServedByHearing } from '@/features/hearings/caseOwner'
 import { hearingApplicationId } from '@/features/hearings/hearingApplication'
 import { heldOnDateError } from '@/features/hearings/heldOnDate'
 import { lockHearingAfterOwner } from '@/features/hearings/lockHearing'
-import { emitCaseEvent } from '@/features/lifecycle/events/caseEvents'
+import { deliverHearingHeld } from '@/features/hearings/projectHearingHeld'
 import { type NoticeStatusItem, noticeStatus } from '@/features/notices/noticeStatus'
 import { rolesMissingFromNotices } from '@/features/notices/requiredRecipients'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -157,7 +157,7 @@ export async function markHearingHeld(
     if (hearing.caseKind === 'application') {
       await applicationHearingHeld(tx, { hearing, app, heldOn: input.heldOn }, signal)
     } else {
-      await emitCaseEvent(tx, hearingOwner(hearing), 'hearing_held', input.heldOn, signal, { now })
+      await deliverHearingHeld(tx, hearing, { heldOn: input.heldOn, now }, signal)
     }
     await writeAudit(
       tx,

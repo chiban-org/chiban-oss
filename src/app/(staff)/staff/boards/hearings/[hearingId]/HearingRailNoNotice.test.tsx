@@ -33,6 +33,7 @@ function show(properlyNoticed: boolean) {
     meetingText: 'April 15, 2027',
     typeLabel: 'Variance',
     applicationNumber: 'VAR-2027-0001',
+    members: [{ applicationId: 'a1', label: 'Variance VAR-2027-0001' }],
   } as unknown as HearingView
   render(
     <CsrfProvider token="t">

@@ -5,7 +5,7 @@ import { HEARING_KIND_LABELS } from '@/features/hearings/labels'
 
 export async function hearingSubject(
   db: DbOrTx,
-  hearing: Pick<HearingRow, 'caseKind' | 'caseId' | 'kind'>,
+  hearing: Pick<HearingRow, 'id' | 'caseKind' | 'caseId' | 'kind'>,
   signal: AbortSignal,
 ): Promise<string> {
   const served = await applicationsServedByHearing(db, hearing)

@@ -14,6 +14,7 @@ afterEach(cleanup)
 
 const view = {
   applicationId: 'a1',
+  decisionChoices: [{ applicationId: 'a1', label: 'Variance VAR-1' }],
   hearingId: 'h1',
   defaultVotedOn: '2026-10-01',
   seatedMembers: ['Avery Stone', 'Robin Vale'],

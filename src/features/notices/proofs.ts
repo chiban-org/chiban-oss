@@ -2,6 +2,7 @@ import { and, eq, inArray, notInArray, sql } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
 import {
   documents,
+  hearings,
   noticeItems,
   noticeProofSupersessions,
   noticeProofs,
@@ -14,7 +15,7 @@ import { hasCapability } from '@/features/authz/capabilities'
 import { syncTransmittalClock, TRANSMITTAL_SUBJECT } from '@/features/decisions/regionalTransmittal'
 import { isPrintedLetter } from '@/features/documents/evidence'
 import { isEvidenceKind } from '@/features/documents/types'
-import { applicationsServedBy } from '@/features/hearings/caseOwner'
+import { applicationsServedBy, applicationsServedByHearing } from '@/features/hearings/caseOwner'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { channelLabel, type NoticeChannel } from '@/features/notices/channels'
 import { methodAllowed, type ProofMethod, referenceRequired } from '@/features/notices/proofMethods'
@@ -46,6 +47,7 @@ export interface ProofInput {
 }
 
 interface SetOwner {
+  setId: string
   applicationId: string | null
   ownerCaseKind: CaseRef['kind'] | null
   ownerCaseId: string | null
@@ -55,6 +57,11 @@ async function recordsAllowedBy(tx: Tx, owner: SetOwner): Promise<string[] | nul
   if (owner.ownerCaseKind === null || owner.ownerCaseId === null) {
     return owner.applicationId === null ? null : [owner.applicationId]
   }
+  const [hearing] = await tx
+    .select({ id: hearings.id, caseKind: hearings.caseKind, caseId: hearings.caseId })
+    .from(hearings)
+    .where(eq(hearings.noticeSetId, owner.setId))
+  if (hearing !== undefined) return await applicationsServedByHearing(tx, hearing)
   return await applicationsServedBy(tx, { kind: owner.ownerCaseKind, id: owner.ownerCaseId })
 }
 

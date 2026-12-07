@@ -7,6 +7,7 @@ import {
   hearingIsOptional,
 } from '@/features/decisions/hearingOptional'
 import type { DecisionError, RecordDecisionInput } from '@/features/decisions/recordDecision'
+import { servesApplication } from '@/features/hearings/caseOwner'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -32,15 +33,21 @@ async function hearingVenue(
   input: RecordDecisionInput,
   hearingId: string,
 ): Promise<Result<DecisionVenue, DecisionError>> {
-  const [hearing] = await tx.select().from(hearings).where(eq(hearings.id, hearingId))
-  if (hearing === undefined || hearing.applicationId !== input.applicationId)
-    return err('not_found')
+  const [hearing] = await tx
+    .select()
+    .from(hearings)
+    .where(and(eq(hearings.id, hearingId), servesApplication(input.applicationId)))
+  if (hearing === undefined) return err('not_found')
   const timing = voteTiming(hearing, input.votedOn)
   if (timing !== null) return err(timing)
+  const sameCase =
+    hearing.caseKind === 'application'
+      ? undefined
+      : eq(boardDecisions.applicationId, input.applicationId)
   const [already] = await tx
     .select({ id: boardDecisions.id })
     .from(boardDecisions)
-    .where(eq(boardDecisions.hearingId, hearing.id))
+    .where(and(eq(boardDecisions.hearingId, hearing.id), sameCase))
   if (already !== undefined) return err('invalid_state')
   const [meeting] = await tx
     .select({ boardId: boardMeetings.boardId })

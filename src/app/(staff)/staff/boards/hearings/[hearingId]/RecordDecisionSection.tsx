@@ -1,4 +1,5 @@
 import { ActionForm } from '@/components/ActionForm'
+import { SelectField } from '@/components/staff/fields'
 import type { HearingView } from '@/features/hearings/views'
 import { DecisionFields } from '../DecisionFields'
 import { recordDecisionAction } from '../decisionActions'
@@ -19,7 +20,19 @@ export function RecordDecisionSection({ view, today }: { view: HearingView; toda
         variant="default"
         className="max-w-2xl"
       >
-        <input type="hidden" name="applicationId" value={view.applicationId} />
+        {view.decisionChoices.length === 1 ? (
+          <input
+            type="hidden"
+            name="applicationId"
+            value={view.decisionChoices[0]?.applicationId ?? ''}
+          />
+        ) : (
+          <SelectField
+            label="Application"
+            name="applicationId"
+            options={view.decisionChoices.map((c): [string, string] => [c.applicationId, c.label])}
+          />
+        )}
         <input type="hidden" name="hearingId" value={view.hearingId} />
         <DecisionFields
           seated={view.seatedMembers}

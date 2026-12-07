@@ -34,7 +34,7 @@ async function noticedMeetings(
   const rows = await db
     .select({ meetingId: hearings.meetingId, setId: hearings.noticeSetId })
     .from(hearings)
-    .where(and(await servesApplication(db, applicationId), eq(hearings.status, 'scheduled')))
+    .where(and(servesApplication(applicationId), eq(hearings.status, 'scheduled')))
   const usable = await Promise.all(
     rows.map(async (r) =>
       stillSendable(await noticeStatus(db, r.setId, signal), today) ? r.meetingId : null,
