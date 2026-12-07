@@ -69,6 +69,25 @@ describe('phase 4 facts', () => {
     expect(evaluateCondition(recorded, qualifies(false))).toBe(false)
   })
 
+  it('refuses a qualifying or shaped match on a link loaded without those facts', () => {
+    const bare = ctx({ links: [link({})] })
+    expect(() =>
+      evaluateCondition(bare, {
+        ...NOT_READY,
+        match: {
+          direction: 'outgoing',
+          qualifies: { fact: 'event', event: 'xx.recorded', occurred: true },
+        },
+      }),
+    ).toThrow('not loaded: qualifies')
+    expect(() =>
+      evaluateCondition(bare, {
+        ...NOT_READY,
+        match: { direction: 'outgoing', shape: 'prerequisite' },
+      }),
+    ).toThrow('not loaded: shape')
+  })
+
   it('writes one sentence per linked case from the link kind text, ordered by number', () => {
     setActivePackForTest(XX_CONDITION_GATE)
     const two = ctx({

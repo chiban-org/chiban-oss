@@ -1,13 +1,23 @@
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { FactCondition, OnlyWhen } from '@/features/packs/schema/factConditions'
+import type { LinkShape } from '@/features/packs/schema/linkKindFields'
 import type { CaseFactContext, CaseFactLink } from './caseFacts'
 import { linkedHolds } from './linkedFact'
 
 type LinkedCondition = Extract<FactCondition, { fact: 'linked' }>
 type Evaluate = (ctx: CaseFactContext, cond: OnlyWhen) => boolean
 
+function notLoaded(what: string): never {
+  throw new AppError(ErrorIds.DB_INVARIANT, `not loaded: ${what}`)
+}
+
 function qualifiesOn(link: CaseFactLink, qualifies: OnlyWhen | undefined, evaluate: Evaluate) {
   if (qualifies === undefined) return true
-  return link.otherFacts !== undefined && evaluate(link.otherFacts, qualifies)
+  return evaluate(link.otherFacts ?? notLoaded('qualifies'), qualifies)
+}
+
+function shapedAs(link: CaseFactLink, shape: LinkShape | undefined) {
+  return shape === undefined || (link.shape ?? notLoaded('shape')) === shape
 }
 
 export function matchingLinks(
@@ -20,7 +30,7 @@ export function matchingLinks(
   const hit = ofKind.filter(
     (l) =>
       linkedHolds({ ...ctx, links: [l] }, { ...when, quantifier: 'any', match: base }) &&
-      (shape === undefined || (l.shape ?? 'child') === shape) &&
+      shapedAs(l, shape) &&
       qualifiesOn(l, qualifies, evaluate),
   )
   return { ofKind, hit }
