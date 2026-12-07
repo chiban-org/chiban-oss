@@ -55,7 +55,8 @@ async function pauseKindClocks(
   for (const clock of rows) {
     const running = clock.status === 'running' || clock.status === 'overdue'
     const episodeStart = episodeStarts.get(clock.id)
-    if (!running && episodeStart === undefined) continue
+    const paused = clock.status === 'stopped' && episodeStart !== undefined
+    if (!running && !paused) continue
     if (running) await tx.update(clocks).set({ status: 'stopped' }).where(eq(clocks.id, clock.id))
     const pausedOn =
       episodeStart !== undefined && compareCivil(episodeStart, input.placedOn) === -1
