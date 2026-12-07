@@ -5,11 +5,7 @@ import { applications, feeAssessments, feeOverrides } from '@/db/schema'
 import { issuedRecipientCount } from '@/features/abutters/queries'
 import { type AnyActor, actorLabel, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
-import {
-  resolveSettingVersion,
-  resolveVersionPair,
-  type SettingChoice,
-} from '@/features/config/resolveSetting'
+import { resolveSettingChoice, type SettingChoice } from '@/features/config/resolveSetting'
 import { getVersion } from '@/features/config/store'
 import type { FeeStage } from '@/features/fees/feeSchema'
 import { restrictionFeeCaps } from '@/features/fees/restrictionFeeLines'
@@ -30,17 +26,16 @@ async function scheduleVersions(
   const pins = app.configPins as { feeSchedule: string }
   const pinned = await getVersion(tx, pins.feeSchedule, signal)
   const ref = { kind: 'application' as const, id: app.id }
-  const schedule =
+  const choice =
     pinned === null
       ? null
-      : await resolveSettingVersion(tx, ref, 'fee_schedule', pinned.key, on, signal)
-  if (pinned === null || schedule === null) {
+      : await resolveSettingChoice(tx, ref, 'fee_schedule', pinned.key, on, signal)
+  if (choice === null) {
     throw new AppError(ErrorIds.DB_INVARIANT, 'Pinned fee schedule is missing', {
       applicationId: app.id,
     })
   }
-  const pair = await resolveVersionPair(tx, ref, 'fee_schedule', pinned.key, on, signal)
-  return pair ?? { versions: { use: schedule }, quantity: null }
+  return choice
 }
 
 export async function assessFees(

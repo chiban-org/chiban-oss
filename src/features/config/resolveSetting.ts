@@ -208,7 +208,7 @@ async function declaredVersion(
   return await pinnedAtCreation(db, found.pins, kind, key)
 }
 
-async function resolveSettingChoice(
+export async function resolveSettingChoice(
   db: DbOrTx,
   ref: CaseRef,
   kind: SettingKind,
@@ -228,20 +228,6 @@ async function resolveSettingChoice(
   if (vested.vested && kind === 'clock_setting') return null
   const declared = await declaredVersion(db, ref, kind, key, signal)
   return declared === null ? null : { versions: { use: declared }, quantity: null }
-}
-
-export async function resolveVersionPair(
-  db: DbOrTx,
-  ref: CaseRef,
-  kind: Exclude<SettingKind, 'local_options'>,
-  key: string,
-  at: CivilDate,
-  signal: AbortSignal,
-): Promise<SettingChoice | null> {
-  if (declaredVestingKinds().length === 0) return null
-  const vested = await vestedChoice(db, ref, { kind, key, at }, signal)
-  if (!vested.vested || vested.version === null || 'use' in vested.choice.versions) return null
-  return vested.choice
 }
 
 export async function resolveSettingVersion(
