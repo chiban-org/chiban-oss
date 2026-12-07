@@ -94,3 +94,15 @@ function electionPack(recompute: boolean, optIn = true): StatePack {
 export const XX_ELECTION_PACK: StatePack = electionPack(false)
 export const XX_ELECTION_RECOMPUTE_PACK: StatePack = electionPack(true)
 export const XX_ELECTION_NO_OPT_IN_PACK: StatePack = electionPack(false, false)
+
+const LOWER_OF_FEES: VestingKind['modes'] = { fee_schedule: { mode: 'lower_of' } }
+
+export const XX_ELECTION_LOWER_PACK: StatePack = xxPackWith({
+  manifest: {
+    ...XX_ELECTION_PACK.manifest,
+    vestingKinds: (XX_ELECTION_PACK.manifest.vestingKinds ?? []).map((k) =>
+      k.key === XX_VESTING_KEYS.series ? { ...k, modes: LOWER_OF_FEES } : k,
+    ),
+  },
+  pack: { ruleAreas: [{ title: 'All rules', rules: RULES }] },
+})

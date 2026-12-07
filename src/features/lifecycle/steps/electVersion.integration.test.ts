@@ -6,6 +6,7 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import { setupElectionWorld } from '@/test/electionWorld'
 import { makeTestStore } from '@/test/objectStore'
 import {
+  XX_ELECTION_LOWER_PACK,
   XX_ELECTION_NO_OPT_IN_PACK,
   XX_ELECTION_PACK,
   XX_ELECTION_RECOMPUTE_PACK,
@@ -42,6 +43,18 @@ describe('elect_version', () => {
     expect(
       PackManifestSchema.safeParse(XX_ELECTION_NO_OPT_IN_PACK.manifest).error?.issues,
     ).toBeUndefined()
+  })
+
+  it('uses the elected version over the lower-of mode of the vesting record', async () => {
+    const v = await worldWith(XX_ELECTION_LOWER_PACK)
+    expect(PackManifestSchema.safeParse(XX_ELECTION_LOWER_PACK.manifest).success).toBe(true)
+    const app = await v.fileFirstPermit('2027-03-01')
+    const v2 = await v.publishFeeSchedule({ effectiveOn: '2027-04-01', baseCents: 8000 })
+    expect(await v.assess(app, 'at_approval', '2027-04-05')).toBe(5000)
+    expect(await v.elect(app, '2027-04-10', { choice_fee_schedule: v2 })).toMatchObject({
+      ok: true,
+    })
+    expect(await v.assess(app, 'at_approval', '2027-04-20')).toBe(8000)
   })
 
   it('applies an election to assessments made after it and keeps the one before', async () => {
