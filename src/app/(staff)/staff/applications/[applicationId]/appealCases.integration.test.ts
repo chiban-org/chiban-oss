@@ -154,6 +154,7 @@ describeActionCases(h, 'resolveAppealAction', {
       'audit_log',
       'case_events',
       'case_holds',
+      'case_links',
       'case_transitions',
       'clock_adjustments',
       'clock_pauses',
