@@ -1,14 +1,8 @@
-import type {
-  ClockRule,
-  Lifecycle,
-  LifecycleTransition,
-  PackEvent,
-  StatePack,
-} from '@/features/packs/schema'
+import type { Lifecycle, LifecycleTransition, PackEvent, StatePack } from '@/features/packs/schema'
 import type { VestingKind } from '@/features/packs/schema/vesting'
 import { XX_PERMIT_KEY } from './permitLifecycle'
 import { xxPackWith } from './variants'
-import { XX_LAPSE_RULE, XX_VESTING_KEYS, XX_VESTING_PACK } from './vesting'
+import { XX_VESTING_KEYS, XX_VESTING_PACK } from './vesting'
 
 export const XX_ELECTION_KEYS = {
   amended: 'xx.application_amended',
@@ -49,19 +43,6 @@ const EVENTS: PackEvent[] = [{ key: XX_ELECTION_KEYS.amended, label: 'Applicatio
 
 const base = XX_VESTING_PACK.manifest
 
-export const XX_AMENDED_REVIEW_RULE: ClockRule = {
-  ...XX_LAPSE_RULE,
-  key: 'xx.amended.review',
-  label: 'Review an amended application',
-  clockType: 'action_due',
-  whose: 'official',
-  startEvent: XX_ELECTION_KEYS.amended,
-  onlyWhen: undefined,
-  length: { unit: 'days', value: 30 },
-}
-
-const RULES = [...base.rules, XX_AMENDED_REVIEW_RULE]
-
 function choiceKinds(optIn: boolean): VestingKind[] {
   return (base.vestingKinds ?? []).map((k) =>
     k.key === XX_VESTING_KEYS.series && optIn
@@ -81,13 +62,13 @@ function permitWith(recompute: boolean): Lifecycle[] {
 function electionPack(recompute: boolean, optIn = true): StatePack {
   return xxPackWith({
     manifest: {
-      rules: RULES,
+      rules: base.rules,
       lifecycles: permitWith(recompute),
       events: [...(base.events ?? []), ...EVENTS],
       linkKinds: base.linkKinds,
       vestingKinds: choiceKinds(optIn),
     },
-    pack: { ruleAreas: [{ title: 'All rules', rules: RULES }] },
+    pack: { ruleAreas: [{ title: 'All rules', rules: base.rules }] },
   })
 }
 
