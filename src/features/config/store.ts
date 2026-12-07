@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import type { Db, DbOrTx, Tx } from '@/db/client'
 import { configVersions } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
@@ -13,6 +13,7 @@ import {
   type ConfigKind,
   isValidConfigKey,
 } from '@/features/config/kinds'
+import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
 export type ConfigVersionRow = typeof configVersions.$inferSelect
@@ -135,6 +136,31 @@ export async function getPublished(
         eq(configVersions.status, 'published'),
       ),
     )
+  return row ?? null
+}
+
+export async function getPublishedAsOf(
+  db: DbOrTx,
+  kind: string,
+  key: string,
+  asOf: CivilDate,
+  signal: AbortSignal,
+): Promise<ConfigVersionRow | null> {
+  signal.throwIfAborted()
+  const inForceFrom = sql`coalesce(${configVersions.effectiveOn}, (${configVersions.publishedAt})::date)`
+  const [row] = await db
+    .select()
+    .from(configVersions)
+    .where(
+      and(
+        eq(configVersions.kind, kind),
+        eq(configVersions.key, key),
+        inArray(configVersions.status, ['published', 'superseded']),
+        sql`${inForceFrom} <= ${asOf}::date`,
+      ),
+    )
+    .orderBy(desc(inForceFrom), desc(configVersions.version))
+    .limit(1)
   return row ?? null
 }
 

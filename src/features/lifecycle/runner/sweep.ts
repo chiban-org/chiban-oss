@@ -5,6 +5,7 @@ import { clocks } from '@/db/schema'
 import type { ClockRow } from '@/features/clocks/adjustClock'
 import { type CaseRef, caseLabel } from '@/features/lifecycle/caseRef'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
+import { releaseElapsedHolds } from '@/features/lifecycle/holds/holdSweep'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
@@ -161,8 +162,9 @@ export async function sweepLifecycleOutcomes(
   now: Date = new Date(),
 ): Promise<SweepResult> {
   const result: SweepResult = { fired: [], noOutcome: [], feesDeferred: [], failures: [] }
-  if (!packFiresLifecycleOutcomes(loadPack())) return result
   await lockClosuresShared(tx)
+  result.failures.push(...(await releaseElapsedHolds(tx, today, signal)))
+  if (!packFiresLifecycleOutcomes(loadPack())) return result
   for (const candidate of await lifecycleCandidates(tx, today)) {
     signal.throwIfAborted()
     await sweepOne(tx, candidate, { today, signal, now }, result)
