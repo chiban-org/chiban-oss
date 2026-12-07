@@ -38,7 +38,10 @@ const CLASSIFICATIONS = [
   },
 ]
 
-const TYPE = skeletonBody('application_type', 'BP') as ApplicationTypeBody
+const TYPE: ApplicationTypeBody = {
+  ...(skeletonBody('application_type', 'BP') as ApplicationTypeBody),
+  bindings: [],
+}
 const _BUILDING_TYPE: ApplicationTypeBody = { ...TYPE, classification: 'nh.building_permit' }
 
 describe('ApplicationTypeEditor', () => {

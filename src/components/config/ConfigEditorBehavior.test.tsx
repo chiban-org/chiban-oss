@@ -40,7 +40,10 @@ const CLASSIFICATIONS = [
   },
 ]
 
-const TYPE = skeletonBody('application_type', 'BP') as ApplicationTypeBody
+const TYPE: ApplicationTypeBody = {
+  ...(skeletonBody('application_type', 'BP') as ApplicationTypeBody),
+  bindings: [],
+}
 
 function Stateful<T>({
   initial,
