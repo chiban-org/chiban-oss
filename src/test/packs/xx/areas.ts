@@ -57,7 +57,7 @@ const RELEASE_DEADLINE: ClockRule = {
   citation: RELEASE_ACT,
   clockType: 'action_due',
   whose: 'official',
-  startEvent: 'application_received',
+  startEvent: 'received',
   length: { unit: 'days', value: 45 },
   consequence: {
     kind: 'lifecycle_outcome',

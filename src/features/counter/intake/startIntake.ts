@@ -4,6 +4,7 @@ import { counterIntakes, parcels } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import { createApplication } from '@/features/applications/createApplication'
+import { allowedOnParcelToday } from '@/features/areas/intakeArea'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { getPublished } from '@/features/config/store'
@@ -31,6 +32,7 @@ export type StartIntakeError =
   | 'unknown_parcel'
   | 'retired_parcel'
   | 'parcel_held'
+  | 'not_allowed_in_area'
   | 'not_published'
   | 'config_inconsistent'
 
@@ -75,12 +77,15 @@ async function parcelProblem(
 async function createIntake(
   tx: Tx,
   actor: Actor,
-  context: { input: StartIntakeInput; label: string; party: ApplicantParty; now: Date },
+  context: { input: StartIntakeInput; type: ApplicationTypeBody; party: ApplicantParty; now: Date },
   signal: AbortSignal,
 ): Promise<Result<StartedIntake, StartIntakeError>> {
-  const { input, label, party, now } = context
+  const { input, type, party, now } = context
   const problem = await parcelProblem(tx, input.parcelId, signal)
   if (problem !== null) return err(problem)
+  const parcel = { parcelId: input.parcelId, classification: type.classification }
+  if (!(await allowedOnParcelToday(tx, parcel, now, signal))) return err('not_allowed_in_area')
+  const label = type.label
   const title = await counterTitle(tx, label, input.parcelId)
   const project = await createProject(tx, actor, { parcelId: input.parcelId, title }, signal)
   if (!project.ok) return err(project.error)
@@ -130,8 +135,8 @@ export async function startCounterIntake(
   const account = await findApplicantAccount(db, input.applicant.email ?? '', signal)
   const party = applicantParty(input.applicant, account)
   if (party === null) return err('name_required')
-  const label = (type.body as ApplicationTypeBody).label
+  const body = type.body as ApplicationTypeBody
   return await transactionResult<StartedIntake, StartIntakeError>(db, (tx) =>
-    createIntake(tx, actor, { input, label, party, now }, signal),
+    createIntake(tx, actor, { input, type: body, party, now }, signal),
   )
 }
