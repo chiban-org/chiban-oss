@@ -23,6 +23,7 @@ export interface RecordedMove {
   recordedBy: AnyActor
   effectiveOn: CivilDate
   firedOn: CivilDate | null
+  byLawClock: { ruleKey: string; dueOn: CivilDate } | null
   recordedAt: Date
   kindInput: unknown
 }

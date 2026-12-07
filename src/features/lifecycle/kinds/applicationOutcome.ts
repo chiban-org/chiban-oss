@@ -123,3 +123,28 @@ export async function auditFiling(
     signal,
   )
 }
+
+function refusedBySilence(move: RecordedMove): boolean {
+  return (
+    move.toCategory === 'closed_denied' && move.transition.operationOfLaw?.trigger === 'on_elapse'
+  )
+}
+
+export async function auditDeemedRefusal(tx: Tx, move: RecordedMove, signal: AbortSignal) {
+  if (!refusedBySilence(move) || move.byLawClock === null) return
+  await writeAudit(
+    tx,
+    {
+      actor: toAuditActor(move.recordedBy),
+      action: 'application.deemed_refusal',
+      entityType: 'application',
+      entityId: move.case.id,
+      after: {
+        ruleKey: move.byLawClock.ruleKey,
+        dueOn: move.byLawClock.dueOn,
+        firedOn: move.firedOn ?? move.effectiveOn,
+      },
+    },
+    signal,
+  )
+}

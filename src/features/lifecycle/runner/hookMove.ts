@@ -3,13 +3,24 @@ import { CASE_KIND_HOOKS, type RecordedMove } from '@/features/lifecycle/kinds/r
 import { stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
 import { DECISION_OUTCOMES } from '@/features/packs/schema/factConditions'
+import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { ok, type Result } from '@/types/result'
+import { OperationOfLawPayloadSchema } from './moveChecks'
 import type { CheckedPayload, Scope } from './moveScope'
 import type { MoveError, MoveRecord } from './types'
 
 export function decisionFactsFor(outcome: string | null): DecisionFacts {
   const found = DECISION_OUTCOMES.find((o) => o === outcome)
   return found === undefined ? {} : { outcome: found }
+}
+
+function byLawClockOf(
+  transition: LifecycleTransition,
+  payload: Record<string, unknown>,
+): RecordedMove['byLawClock'] {
+  if (transition.operationOfLaw === undefined) return null
+  const parsed = OperationOfLawPayloadSchema.safeParse(payload)
+  return parsed.success ? { ruleKey: parsed.data.clock, dueOn: parsed.data.due_on } : null
 }
 
 export async function runAfterWrite(scope: Scope, checked: CheckedPayload): Promise<void> {
@@ -75,6 +86,7 @@ export async function runKindHook(
     recordedBy: input.recordedBy,
     effectiveOn: input.effectiveOn,
     firedOn: checked.firedOn,
+    byLawClock: byLawClockOf(transition, checked.payload),
     recordedAt: now,
     kindInput: input.kindInput ?? null,
   }
