@@ -18,6 +18,7 @@ export const STEP_TYPE_KEYS = [
   'inspection_result',
   'record_lapse',
   'elect_version',
+  'party_binding',
 ] as const
 
 export type StepTypeKey = (typeof STEP_TYPE_KEYS)[number]
@@ -140,6 +141,7 @@ export const STEP_PARAMS: { [K in StepTypeKey]: z.ZodType } = {
     reopenedBy: z.array(z.string().min(1)).min(1).optional(),
     recompute: z.array(z.literal('fee_schedule')).min(1).optional(),
   }),
+  party_binding: z.strictObject({ type: z.literal('party_binding') }),
 }
 
 export type StepAction = { type: StepTypeKey } & Record<string, unknown>

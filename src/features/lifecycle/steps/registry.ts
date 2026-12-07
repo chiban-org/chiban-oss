@@ -1,3 +1,4 @@
+import { PARTY_BINDING } from '@/features/slots/partyStep'
 import { BODY_VOTE, COURT_RULING, INSPECTION_RESULT } from './decisionSteps'
 import { ELECT_VERSION } from './electVersion'
 import type { StepTypeKey } from './params'
@@ -21,4 +22,5 @@ export const STEP_TYPES: Record<StepTypeKey, StepTypeDef> = {
   inspection_result: INSPECTION_RESULT,
   record_lapse: RECORD_LAPSE,
   elect_version: ELECT_VERSION,
+  party_binding: PARTY_BINDING,
 }

@@ -29,6 +29,7 @@ export const FULL_PARAMS: Record<StepTypeKey, StepAction> = {
   inspection_result: { type: 'inspection_result', outcomes: ['passed', 'failed'] },
   record_lapse: { type: 'record_lapse', clocks: ['xx.clock'] },
   elect_version: { type: 'elect_version', settings: ['fee_schedule'] },
+  party_binding: { type: 'party_binding' },
 }
 
 export function payloadKeysOf(def: StepTypeDef, params: StepAction): string[] {

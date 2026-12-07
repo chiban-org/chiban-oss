@@ -41,4 +41,13 @@ export const STEP_PAYLOAD_KEYS: Record<StepTypeKey, readonly string[]> = {
   inspection_result: ['outcome', 'inspected_on', 'inspection_id', 'note'],
   record_lapse: ['lapsed_on', 'note'],
   elect_version: ['elected_on', 'choices'],
+  party_binding: [
+    'bound_on',
+    'party_name',
+    'party_license',
+    'licensed_through',
+    'party_email',
+    'consents',
+    'note',
+  ],
 }

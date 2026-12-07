@@ -61,3 +61,15 @@ export async function bindingsOfCase(db: DbOrTx, ref: CaseRef): Promise<SlotBind
     .where(and(eq(slotBindings.caseKind, ref.kind), eq(slotBindings.caseId, ref.id)))
     .orderBy(asc(slotBindings.boundOn), asc(slotBindings.createdAt))
 }
+
+export async function bindingHistory(
+  db: DbOrTx,
+  ref: CaseRef,
+  slot: string,
+): Promise<SlotBindingRow[]> {
+  return await db
+    .select()
+    .from(slotBindings)
+    .where(ofCase(ref, slot))
+    .orderBy(asc(slotBindings.boundOn), asc(slotBindings.createdAt))
+}
