@@ -10,6 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { CASE_KINDS } from '@/features/lifecycle/caseRef'
 
 export const noticeSets = pgTable(
   'notice_sets',
@@ -18,6 +19,8 @@ export const noticeSets = pgTable(
     subjectKind: text('subject_kind').notNull(),
     subjectId: uuid('subject_id').notNull(),
     applicationId: uuid('application_id'),
+    ownerCaseKind: text('owner_case_kind', { enum: CASE_KINDS }),
+    ownerCaseId: uuid('owner_case_id'),
     anchorDate: date('anchor_date', { mode: 'string' }).notNull(),
     inheritedFrom: uuid('inherited_from'),
     abutterListId: uuid('abutter_list_id'),

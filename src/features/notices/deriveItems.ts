@@ -247,6 +247,8 @@ export async function deriveNoticeItems(
       subjectKind: input.subjectKind,
       subjectId: input.subjectId,
       applicationId: input.applicationId,
+      ownerCaseKind: 'application',
+      ownerCaseId: input.applicationId,
       anchorDate: input.anchorDate,
       noApplicableRequirements: switchedOffByOptions(ctx, applicable.length, input.stage),
     })

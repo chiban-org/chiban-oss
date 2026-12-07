@@ -91,10 +91,14 @@ async function hearingOn(meetingDate: string, status: 'scheduled' | 'held'): Pro
       subjectKind: 'hearing',
       subjectId: lw.applicationId,
       applicationId: lw.applicationId,
+      ownerCaseKind: 'application',
+      ownerCaseId: lw.applicationId,
       anchorDate: meetingDate,
     })
     .returning({ id: noticeSets.id })
   await handle.db.insert(hearings).values({
+    caseKind: 'application',
+    caseId: lw.applicationId,
     applicationId: lw.applicationId,
     meetingId: meeting?.id ?? '',
     kind: 'public_hearing',

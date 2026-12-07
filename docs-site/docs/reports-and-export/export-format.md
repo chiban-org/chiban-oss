@@ -251,6 +251,7 @@ File: `data/appeal_nodes.ndjson`. Ordered by id.
 - `ruling_document_id`: uuid, nullable
 - `case_transition_id`: uuid, nullable
 - `superseded_at`: timestamp with time zone, nullable
+- `appeal_id`: uuid, nullable
 - `created_by`: uuid, nullable
 - `created_at`: timestamp with time zone
 
@@ -260,6 +261,7 @@ References:
 - `parent_id` refers to `appeal_nodes`
 - `ruling_document_id` refers to `documents`
 - `case_transition_id` refers to `case_transitions`
+- `appeal_id` refers to `appeals`
 
 ### appeals
 
@@ -267,13 +269,19 @@ File: `data/appeals.ndjson`. Ordered by id.
 
 - `id`: uuid
 - `application_id`: uuid
-- `kind`: text
+- `kind`: text, nullable
 - `filed_on`: date
-- `appellant_name`: text
+- `appellant_name`: text, nullable
 - `resolved_on`: date, nullable
 - `outcome`: text, nullable
-- `recorded_by`: uuid
+- `recorded_by`: uuid, nullable
 - `resolved_by`: uuid, nullable
+- `lifecycle_key`: text, nullable
+- `lifecycle_version`: integer, nullable
+- `state`: text, nullable
+- `state_category`: text, nullable
+- `route_key`: text, nullable
+- `row_version`: integer
 
 References:
 - `application_id` refers to `applications`
@@ -431,6 +439,7 @@ File: `data/applications.ndjson`. Ordered by id.
 - `permit_revision`: integer
 - `permit_corrected_on`: date, nullable
 - `applicability`: jsonb, nullable
+- `area_key`: text, nullable
 - `responsible_user_id`: uuid, nullable
 - `created_by`: uuid
 - `created_at`: timestamp with time zone
@@ -719,7 +728,11 @@ File: `data/case_events.ndjson`. Ordered by id.
 - `source`: text
 - `source_id`: uuid, nullable
 - `payload`: jsonb
+- `delivered_from`: uuid, nullable
 - `recorded_at`: timestamp with time zone
+
+References:
+- `delivered_from` refers to `case_events`
 
 Typed references:
 - `case_id` by `case_kind`: application to `applications`
@@ -738,6 +751,7 @@ File: `data/case_holds.ndjson`. Ordered by id.
 - `released_on`: date, nullable
 - `placed_by_transition_id`: uuid, nullable
 - `released_by_transition_id`: uuid, nullable
+- `release_source`: text, nullable
 - `created_at`: timestamp with time zone
 
 References:
@@ -1097,6 +1111,7 @@ File: `data/config_versions.ndjson`. Ordered by id.
 - `created_at`: timestamp with time zone
 - `published_by`: uuid, nullable
 - `published_at`: timestamp with time zone, nullable
+- `effective_on`: date, nullable
 
 ### contractor_claims
 
@@ -1722,6 +1737,8 @@ File: `data/gis_layers.ndjson`. Ordered by key.
 File: `data/hearings.ndjson`. Ordered by id.
 
 - `id`: uuid
+- `case_kind`: text
+- `case_id`: uuid
 - `application_id`: uuid
 - `meeting_id`: uuid
 - `kind`: text
@@ -1740,6 +1757,9 @@ References:
 - `application_id` refers to `applications`
 - `meeting_id` refers to `board_meetings`
 - `notice_set_id` refers to `notice_sets`
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`
 
 ### historical_records
 
@@ -2149,11 +2169,16 @@ File: `data/notice_sets.ndjson`. Ordered by id.
 - `subject_kind`: text
 - `subject_id`: uuid
 - `application_id`: uuid, nullable
+- `owner_case_kind`: text, nullable
+- `owner_case_id`: uuid, nullable
 - `anchor_date`: date
 - `inherited_from`: uuid, nullable
 - `abutter_list_id`: uuid, nullable
 - `no_applicable_requirements`: boolean
 - `created_at`: timestamp with time zone
+
+Typed references:
+- `owner_case_id` by `owner_case_kind`: application to `applications`
 
 ### notification_outbox
 
@@ -2286,6 +2311,22 @@ File: `data/parcel_aliases.ndjson`. Ordered by id.
 References:
 - `parcel_id` refers to `parcels`
 - `format` refers to `parcel_id_formats`
+
+### parcel_areas
+
+File: `data/parcel_areas.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `parcel_id`: uuid
+- `area_kind`: text
+- `valid_from`: date
+- `valid_to`: date, nullable
+- `set_by_transition_id`: uuid, nullable
+- `recorded_by`: uuid, nullable
+- `created_at`: timestamp with time zone
+
+References:
+- `parcel_id` refers to `parcels`
 
 ### parcel_id_formats
 
@@ -2549,6 +2590,23 @@ References:
 - `processor_account_id` refers to `processor_accounts`
 
 Omitted columns: `raw`
+
+### project_cases
+
+File: `data/project_cases.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `project_id`: uuid
+- `lifecycle_key`: text
+- `lifecycle_version`: integer
+- `state`: text
+- `state_category`: text
+- `row_version`: integer
+- `created_on`: date
+- `created_at`: timestamp with time zone
+
+References:
+- `project_id` refers to `projects`
 
 ### project_parties
 
@@ -3065,6 +3123,50 @@ File: `data/selectmen_certifications.ndjson`. Ordered by id.
 References:
 - `application_id` refers to `applications`
 
+### slot_bindings
+
+File: `data/slot_bindings.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `slot_key`: text
+- `area_key`: text, nullable
+- `case_kind`: text, nullable
+- `case_id`: uuid, nullable
+- `source`: text
+- `board_id`: uuid, nullable
+- `party`: jsonb, nullable
+- `legal_effect`: text, nullable
+- `bylaw`: jsonb, nullable
+- `bound_on`: date
+- `ended_on`: date, nullable
+- `bound_by_transition_id`: uuid, nullable
+- `recorded_by`: uuid, nullable
+- `created_at`: timestamp with time zone
+
+References:
+- `board_id` refers to `boards`
+- `bound_by_transition_id` refers to `case_transitions`
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`
+
+### town_cases
+
+File: `data/town_cases.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `number`: text
+- `subject`: text
+- `applicant_name`: text, nullable
+- `filed_on`: date
+- `lifecycle_key`: text
+- `lifecycle_version`: integer
+- `state`: text
+- `state_category`: text
+- `row_version`: integer
+- `created_by`: uuid
+- `created_at`: timestamp with time zone
+
 ### town_sections
 
 File: `data/town_sections.ndjson`. Ordered by id.
@@ -3130,6 +3232,32 @@ File: `data/users.ndjson`. Ordered by id.
 - `created_at`: timestamp with time zone
 
 Omitted columns: `password_hash`, `totp_secret_enc`, `totp_enabled`, `totp_last_counter`
+
+### vesting_records
+
+File: `data/vesting_records.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_kind`: text
+- `case_id`: uuid
+- `vesting_kind`: text
+- `fixed_on`: date
+- `fixed_by_event_id`: uuid, nullable
+- `source_link_id`: uuid, nullable
+- `parcel_id`: uuid, nullable
+- `term_ends_on`: date, nullable
+- `ended_on`: date, nullable
+- `ended_by_event_id`: uuid, nullable
+- `ended_reason`: text, nullable
+- `created_at`: timestamp with time zone
+
+References:
+- `fixed_by_event_id` refers to `case_events`
+- `source_link_id` refers to `case_links`
+- `parcel_id` refers to `parcels`
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`
 
 ### violation_findings
 

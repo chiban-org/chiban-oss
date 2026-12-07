@@ -86,12 +86,16 @@ async function scheduledHearingFor(applicationId: string, meetingId: string): Pr
       subjectKind: 'hearing',
       subjectId: applicationId,
       applicationId,
+      ownerCaseKind: 'application',
+      ownerCaseId: applicationId,
       anchorDate: PB_MEETING_DATE,
     })
     .returning({ id: noticeSets.id })
   const [row] = await handle.db
     .insert(hearings)
     .values({
+      caseKind: 'application',
+      caseId: applicationId,
       applicationId,
       meetingId,
       kind: 'public_hearing',

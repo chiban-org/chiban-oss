@@ -79,6 +79,8 @@ async function scheduleHearing(applicationId: string, heldOn: string | null = nu
     .values({ subjectKind: 'hearing', subjectId: randomUUID(), anchorDate: '2027-05-04' })
     .returning({ id: noticeSets.id })
   await handle.db.insert(hearings).values({
+    caseKind: 'application',
+    caseId: applicationId,
     applicationId,
     meetingId,
     kind: 'public_hearing',

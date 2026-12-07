@@ -31,6 +31,34 @@ export const LIFECYCLE_TOP_UPS: { table: string; statement: ReturnType<typeof sq
       select c.id, h.id, '2027-01-21' from clocks c cross join case_holds h order by c.id limit 1`,
   },
   {
+    table: 'project_cases',
+    statement: sql`insert into project_cases (project_id, lifecycle_key, lifecycle_version, state, state_category, created_on)
+      select p.id, 'xx.project', 1, 'open', 'open', '2027-01-15' from projects p order by p.id limit 1`,
+  },
+  {
+    table: 'town_cases',
+    statement: sql`insert into town_cases (number, subject, filed_on, lifecycle_key, lifecycle_version, state, state_category, created_by)
+      select 'TC-2027-0001', 'Curative amendment petition', '2027-01-16', 'xx.town_smoke', 1, 'opened', 'intake', u.id
+      from users u order by u.email limit 1`,
+  },
+  {
+    table: 'vesting_records',
+    statement: sql`insert into vesting_records (case_kind, case_id, vesting_kind, fixed_on, fixed_by_event_id, source_link_id, parcel_id)
+      select 'application', a.id, 'xx.permit_vesting', '2027-01-15', (select id from case_events order by seq limit 1), (select id from case_links order by id limit 1), p.parcel_id
+      from applications a join projects p on p.id = a.project_id order by a.id limit 1`,
+  },
+  {
+    table: 'slot_bindings',
+    statement: sql`insert into slot_bindings (slot_key, case_kind, case_id, source, board_id, bound_on, bound_by_transition_id, recorded_by)
+      select 'xx.hearing_authority', 'application', a.id, 'town', (select id from boards order by id limit 1), '2027-01-15', (select id from case_transitions order by seq limit 1), a.created_by
+      from applications a order by a.id limit 1`,
+  },
+  {
+    table: 'parcel_areas',
+    statement: sql`insert into parcel_areas (parcel_id, area_kind, valid_from)
+      select id, 'xx.city', '2027-01-01' from parcels order by id limit 1`,
+  },
+  {
     table: 'case_disqualifications',
     statement: sql`insert into case_disqualifications (case_kind, case_id, user_id, ground, kind, recorded_by, recorded_on)
       select 'application', a.id, a.created_by, 'Owns an abutting lot', 'recused', a.created_by, '2027-01-22'

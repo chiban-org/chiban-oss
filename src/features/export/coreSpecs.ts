@@ -104,7 +104,10 @@ export const CORE_SPECS: Spec[] = [
   { table: t.gateOverrides },
   { table: t.gisFeatures },
   { table: t.gisLayers, importMode: 'replace' },
-  { table: t.hearings },
+  {
+    table: t.hearings,
+    poly: [{ kindColumn: 'case_kind', idColumn: 'case_id', map: { application: 'applications' } }],
+  },
   { table: t.historicalRecords },
   { table: t.importExceptions },
   { table: t.importRuns },
@@ -132,7 +135,16 @@ export const CORE_SPECS: Spec[] = [
   { table: t.noticeItems },
   { table: t.noticeProofSupersessions },
   { table: t.noticeProofs },
-  { table: t.noticeSets },
+  {
+    table: t.noticeSets,
+    poly: [
+      {
+        kindColumn: 'owner_case_kind',
+        idColumn: 'owner_case_id',
+        map: { application: 'applications' },
+      },
+    ],
+  },
   { table: t.notificationOutbox },
   { table: t.officeClosures },
   { table: t.parcelAliases },

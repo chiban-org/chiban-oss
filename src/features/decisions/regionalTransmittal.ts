@@ -133,6 +133,8 @@ export async function recordRegionalTransmittal(
             subjectKind: TRANSMITTAL_SUBJECT,
             subjectId: decisionId,
             applicationId: decision.applicationId,
+            ownerCaseKind: 'application',
+            ownerCaseId: decision.applicationId,
             anchorDate: decision.votedOn,
           })
           .returning()

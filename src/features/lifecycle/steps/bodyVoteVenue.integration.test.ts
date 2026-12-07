@@ -36,6 +36,8 @@ async function hearingOn(meetingId: string, status: 'held' | 'scheduled', heldOn
   const [row] = await handle.db
     .insert(hearings)
     .values({
+      caseKind: 'application',
+      caseId: applicationId,
       applicationId,
       meetingId,
       kind: 'public_hearing',

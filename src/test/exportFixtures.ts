@@ -162,8 +162,8 @@ const TOP_UPS: { table: string; statement: ReturnType<typeof sql> }[] = [
   },
   {
     table: 'notice_sets',
-    statement: sql`insert into notice_sets (subject_kind, subject_id, application_id, anchor_date)
-      select 'hearing', gen_random_uuid(), id, '2027-04-14' from applications limit 1`,
+    statement: sql`insert into notice_sets (subject_kind, subject_id, application_id, owner_case_kind, owner_case_id, anchor_date)
+      select 'hearing', gen_random_uuid(), id, 'application', id, '2027-04-14' from applications limit 1`,
   },
   {
     table: 'notice_items',
@@ -183,8 +183,8 @@ const TOP_UPS: { table: string; statement: ReturnType<typeof sql> }[] = [
   },
   {
     table: 'hearings',
-    statement: sql`insert into hearings (application_id, meeting_id, kind, notice_set_id, created_by)
-      select s.application_id, m.id, 'public_hearing', s.id, gen_random_uuid()
+    statement: sql`insert into hearings (case_kind, case_id, application_id, meeting_id, kind, notice_set_id, created_by)
+      select 'application', s.application_id, s.application_id, m.id, 'public_hearing', s.id, gen_random_uuid()
       from notice_sets s, board_meetings m where s.application_id is not null limit 1`,
   },
   {
