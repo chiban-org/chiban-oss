@@ -4,20 +4,39 @@ function isAbort(e: unknown): boolean {
   return e instanceof Error && e.name === 'AbortError'
 }
 
+async function apart(
+  tx: Tx,
+  label: string,
+  work: (sp: Tx) => Promise<void>,
+  failures: string[],
+): Promise<void> {
+  try {
+    await tx.transaction(work)
+  } catch (e) {
+    if (isAbort(e)) throw e
+    failures.push(`${label}: ${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
 export async function eachClockApart<T extends { id: string }>(
   tx: Tx,
   rows: readonly T[],
   work: (sp: Tx, row: T) => Promise<void>,
-  failures: string[],
+  failures: string[] | undefined,
 ): Promise<void> {
   for (const row of rows) {
-    try {
-      await tx.transaction((sp) => work(sp, row))
-    } catch (e) {
-      if (isAbort(e)) throw e
-      failures.push(`clock ${row.id}: ${e instanceof Error ? e.message : String(e)}`)
-    }
+    if (failures === undefined) await work(tx, row)
+    else await apart(tx, `clock ${row.id}`, (sp) => work(sp, row), failures)
   }
+}
+
+export async function stepApart(
+  tx: Tx,
+  label: string,
+  work: (sp: Tx) => Promise<void>,
+  failures: string[],
+): Promise<void> {
+  await apart(tx, label, work, failures)
 }
 
 export function byOwner<T extends { caseKind: string; caseId: string; id: string }>(

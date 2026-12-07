@@ -24,7 +24,7 @@ const signal = new AbortController().signal
 const DUE = '2027-04-01'
 const daily = () => runJob(db(), clocksDailyJob, { today: '2027-05-01' as CivilDate }, signal)
 
-async function pastDueClock(owner: CaseRef, ruleKey: string): Promise<string> {
+async function pastDueClock(owner: CaseRef, ruleKey: string, due = DUE): Promise<string> {
   const [row] = await db()
     .insert(clocks)
     .values({
@@ -39,8 +39,8 @@ async function pastDueClock(owner: CaseRef, ruleKey: string): Promise<string> {
       lengthValue: 31,
       lengthUnit: 'days',
       countingMethod: 'test',
-      computedDue: DUE,
-      currentDue: DUE,
+      computedDue: due,
+      currentDue: due,
       source: 'pack_rule',
     })
     .returning({ id: clocks.id })
@@ -80,5 +80,15 @@ describe('the daily job and clocks owned by cases other than applications', () =
       'overdue',
       'overdue',
     ])
+  })
+
+  it('still marks the other clocks when an unreadable clock falls due soon', async () => {
+    const broken = { kind: 'application' as const, id: await fileVariance('2027-03-01') }
+    const sound = { kind: 'application' as const, id: await fileVariance('2027-03-01') }
+    const soon = await pastDueClock(broken, 'xx.no_such_rule', '2027-05-03')
+    const good = await pastDueClock(sound, XX_CURATIVE_LAPSE)
+    const outcome = await daily()
+    expect(outcome.ok).toBe(false)
+    expect([await statusOf(soon), await statusOf(good)]).toEqual(['running', 'overdue'])
   })
 })

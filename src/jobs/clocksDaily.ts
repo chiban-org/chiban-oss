@@ -21,7 +21,7 @@ import { type CivilDate, todayInTimeZone } from '@/types/civilDate'
 import { ok } from '@/types/result'
 import { defineJob, failKeepingWrites } from './defineJob'
 import { expirePinnedPermit } from './expirePinned'
-import { byOwner, eachClockApart } from './rowsApart'
+import { byOwner, eachClockApart, stepApart } from './rowsApart'
 import { hasUnresolvedReliance } from './unresolvedReliance'
 
 const SECONDS_PER_DAY = 86_400
@@ -37,7 +37,7 @@ interface DailyPayload {
 export async function markOverdue(
   tx: Tx,
   today: CivilDate,
-  failures: string[] = [],
+  failures?: string[],
 ): Promise<string[]> {
   const past = await tx
     .select()
@@ -114,7 +114,7 @@ export async function markUnrecordedVoid(
   tx: Tx,
   today: CivilDate,
   signal: AbortSignal,
-  failures: string[] = [],
+  failures?: string[],
 ): Promise<{ voided: string[] }> {
   signal.throwIfAborted()
   const pack = loadPack()
@@ -163,8 +163,18 @@ export const clocksDailyJob = defineJob<DailyPayload>({
     const overdue = await markOverdue(ctx.db, today, clockFailures)
     const defaults = await enterDefaultFinalOrders(ctx.db, today, ctx.signal)
     await markUnrecordedVoid(ctx.db, today, ctx.signal, clockFailures)
-    await noticeOverdueClocks(ctx.db, overdue, ctx.signal)
-    await warnClocksDueSoon(ctx.db, today, ctx.signal)
+    await stepApart(
+      ctx.db,
+      'overdue notices',
+      (sp) => noticeOverdueClocks(sp, overdue, ctx.signal),
+      clockFailures,
+    )
+    await stepApart(
+      ctx.db,
+      'due soon notices',
+      (sp) => warnClocksDueSoon(sp, today, ctx.signal),
+      clockFailures,
+    )
     const failures = await expireLapsedPermits(ctx.db, today, ctx.signal)
     if (lifecycle.noOutcome.length > 0) {
       log.info(`[clocks.daily] no outcome to fire: ${lifecycle.noOutcome.join(', ')}`)
