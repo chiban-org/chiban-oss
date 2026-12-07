@@ -32,6 +32,8 @@ export const XX_HM = {
   firstWaitLimit: 'xx.hm.first_wait_limit',
   secondWaitLimit: 'xx.hm.second_wait_limit',
   waitsStarted: 'xx.hm.waits_started',
+  answer: 'xx.hm.answer',
+  answerStarted: 'xx.hm.answer_started',
 } as const
 
 export const XX_FRAMES_GROUP: ClockGroup = {

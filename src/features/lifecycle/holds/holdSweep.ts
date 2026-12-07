@@ -114,20 +114,21 @@ async function releaseOnCase(
   return ok(undefined)
 }
 
-export async function releaseElapsedHolds(
+export async function heldCaseRefs(tx: Tx, today: CivilDate): Promise<CaseRef[]> {
+  const byRule = elapsingRules()
+  return byRule.size === 0 ? [] : await heldCases(tx, byRule, today)
+}
+
+export async function releaseElapsedHoldsOf(
   tx: Tx,
+  ref: CaseRef,
   today: CivilDate,
   signal: AbortSignal,
-): Promise<string[]> {
+): Promise<string | null> {
   const byRule = elapsingRules()
-  if (byRule.size === 0) return []
-  const failures: string[] = []
-  for (const ref of await heldCases(tx, byRule, today)) {
-    signal.throwIfAborted()
-    const done = await transactionResult(tx, (sp) =>
-      releaseOnCase(sp, ref, { byRule, today }, signal),
-    )
-    if (!done.ok) failures.push(`${caseLabel(ref)}: ${done.error}`)
-  }
-  return failures
+  if (byRule.size === 0) return null
+  const done = await transactionResult(tx, (sp) =>
+    releaseOnCase(sp, ref, { byRule, today }, signal),
+  )
+  return done.ok ? null : `${caseLabel(ref)}: ${done.error}`
 }

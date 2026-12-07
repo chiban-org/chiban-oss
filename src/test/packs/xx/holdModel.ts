@@ -36,6 +36,10 @@ function clock(key: string, label: string, startEvent: string, days: number): Cl
 }
 
 const HOLD_MODEL_RULES: ClockRule[] = [
+  {
+    ...clock(XX_HM.answer, 'Answer deadline', XX_HM.answerStarted, 30),
+    consequence: { kind: 'lifecycle_outcome', text: 'The lapse is recorded by law.' },
+  },
   clock(XX_HM.firstWaitLimit, 'First wait limit', XX_HM.waitsStarted, 10),
   clock(XX_HM.secondWaitLimit, 'Second wait limit', XX_HM.waitsStarted, 20),
   {
@@ -106,6 +110,16 @@ export const XX_HOLD_MODEL: Lifecycle = {
         { type: 'place_hold', holdKind: XX_HM.secondWait, target: 'self' },
       ],
     }),
+    staffMove('start_answer', 'Ask for an answer', { emits: [XX_HM.answerStarted] }),
+    {
+      key: 'answer_lapses',
+      label: 'The answer lapses',
+      from: 'open',
+      action: { type: 'staff_action' },
+      actors: ['operation_of_law'],
+      operationOfLaw: { clock: XX_HM.answer, trigger: 'on_elapse', effectiveOn: 'original_due' },
+      citation: XX_SR_CITATION,
+    },
     staffMove('withdraw', 'Withdraw', { to: 'withdrawn', purpose: 'withdraw' }),
   ],
 }
@@ -144,6 +158,7 @@ const EVENTS = [
   { key: XX_HM.markedIncomplete, label: 'Marked incomplete' },
   { key: XX_HM.responseReceived, label: 'Applicant response received' },
   { key: XX_HM.waitsStarted, label: 'Both waits started' },
+  { key: XX_HM.answerStarted, label: 'Answer asked for' },
 ]
 
 export const XX_HOLD_MODEL_PACK: StatePack = xxPackWith({
