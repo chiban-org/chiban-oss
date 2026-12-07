@@ -1,10 +1,20 @@
 import { RECORDED_AT_REGISTRY } from '@/features/decisions/recordingEvent'
-import type { LinkKind, OnlyWhen, PackRule, StatePack } from '@/features/packs/schema'
+import type {
+  Lifecycle,
+  LinkKind,
+  OnlyWhen,
+  PackRule,
+  ProceedingClassification,
+  StatePack,
+} from '@/features/packs/schema'
+import { XX_BOARD_HEARING_KEY } from './hearingLifecycle'
+import { XX_PACK } from './index'
 import { XX_RECORDING, XX_VOID_KEY, xxPackWith } from './variants'
 
 export const XX_VARIANCE_GATE_KEY = 'xx.gate.variance_recorded'
 export const XX_RELIES_ON_VARIANCE = 'xx.relies_on_variance'
 export const XX_VARIANCE_APPROVED = 'xx.variance_approved'
+export const XX_UNRECORDED_VARIANCE = 'xx.board_special_exception'
 
 export const XX_VARIANCE_GATE_RULE: PackRule = {
   kind: 'gate',
@@ -40,21 +50,62 @@ export const XX_RELIANCE_LINK: LinkKind = {
   unmetText: 'Relies on {number}, which is not valid until its certificate is recorded.',
 }
 
-export const XX_VARIANCE_BASE = XX_RECORDING.manifest
-const GATE_PACK_RULES = [...XX_VARIANCE_BASE.rules, XX_VARIANCE_GATE_RULE]
-export const XX_VARIANCE_ROLES = {
+const BASE = XX_RECORDING.manifest
+const GATE_PACK_RULES = [...BASE.rules, XX_VARIANCE_GATE_RULE]
+const ROLES = {
   gates: { varianceRecorded: XX_VARIANCE_GATE_KEY },
   links: { reliance: XX_RELIES_ON_VARIANCE },
 }
 
 export const XX_VARIANCE_GATE: StatePack = xxPackWith({
-  roles: XX_VARIANCE_ROLES,
+  roles: ROLES,
   manifest: {
     rules: GATE_PACK_RULES,
-    classifications: XX_VARIANCE_BASE.classifications,
+    classifications: BASE.classifications,
     linkKinds: [XX_RELIANCE_LINK],
   },
   pack: { ruleAreas: [{ title: 'All rules', rules: GATE_PACK_RULES }] },
+})
+
+const APPROVAL_EMITS = {
+  approved: [XX_VARIANCE_APPROVED],
+  approved_with_conditions: [XX_VARIANCE_APPROVED],
+}
+
+function withApprovalEvent(l: Lifecycle): Lifecycle {
+  if (l.key !== XX_BOARD_HEARING_KEY) return l
+  return {
+    ...l,
+    transitions: l.transitions.map((t) =>
+      t.key === 'decide' ? { ...t, outcomeEmits: APPROVAL_EMITS } : t,
+    ),
+  }
+}
+
+function unrecordedVariance(): ProceedingClassification {
+  const found = XX_PACK.manifest.classifications.find((c) => c.key === 'xx.board_variance')
+  if (found === undefined) throw new TypeError('xx.board_variance is missing')
+  return { ...found, key: XX_UNRECORDED_VARIANCE, label: 'Special exception' }
+}
+
+const CONDITION_RULES: PackRule[] = [
+  ...BASE.rules,
+  { ...XX_VARIANCE_GATE_RULE, condition: XX_VARIANCE_CONDITION },
+]
+
+export const XX_VARIANCE_CONDITION_GATE: StatePack = xxPackWith({
+  roles: ROLES,
+  manifest: {
+    rules: CONDITION_RULES,
+    classifications: [...BASE.classifications, unrecordedVariance()].map((c) => ({
+      ...c,
+      mandatoryRuleKeys: [...c.mandatoryRuleKeys, XX_VARIANCE_GATE_KEY],
+    })),
+    lifecycles: (BASE.lifecycles ?? []).map(withApprovalEvent),
+    events: [...(BASE.events ?? []), { key: XX_VARIANCE_APPROVED, label: 'Variance approved' }],
+    linkKinds: [XX_RELIANCE_LINK],
+  },
+  pack: { ruleAreas: [{ title: 'All rules', rules: CONDITION_RULES }] },
 })
 
 export function withVarianceReliance(pack: StatePack): StatePack {

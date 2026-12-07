@@ -3,31 +3,36 @@ import { sql } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { caseLinks } from '@/db/schema'
 import { linkReliance, recordRelianceResolution } from '@/features/boards/exercise'
-import { varianceGateDefinitions } from '@/features/decisions/recordingGate'
-import { registerGate } from '@/features/gates/registry'
+import { caseEventsFor } from '@/features/lifecycle/store/events'
 import { lockClosuresExclusive } from '@/features/officeClosures/closureLock'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeApplication } from '@/test/applicationFixtures'
-import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
+import { type BoardWorld, boardTypeBody, setupBoardWorld } from '@/test/boardFixtures'
+import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { HEARING_DATE } from '@/test/deliveryFixtures'
 import { blockedOrSettled, holdOpen } from '@/test/lockWait'
 import {
   XX_RELIES_ON_VARIANCE,
-  XX_VARIANCE_GATE,
+  XX_UNRECORDED_VARIANCE,
+  XX_VARIANCE_APPROVED,
+  XX_VARIANCE_CONDITION_GATE,
   XX_VARIANCE_GATE_KEY,
 } from '@/test/packs/xx/varianceGate'
 import { varianceSteps } from '@/test/varianceRelianceWorld'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
+const PACK = XX_VARIANCE_CONDITION_GATE
+const UNRECORDED_TYPE = 'SPX'
+const BUILDING_BINDINGS =
+  PACK.manifest.classifications.find((c) => c.key === 'xx.building_permit')?.mandatoryRuleKeys ?? []
 let handle: TestDb
 let world: BoardWorld
 let steps: ReturnType<typeof varianceSteps>
 
 beforeAll(() => {
-  setActivePackForTest(XX_VARIANCE_GATE)
-  for (const gate of varianceGateDefinitions()) registerGate(gate)
+  setActivePackForTest(PACK)
 })
 afterAll(() => {
   setActivePackForTest(null)
@@ -36,9 +41,17 @@ beforeEach(async () => {
   handle = await makeTestDb()
   world = await setupBoardWorld(handle.db, {
     zbaMeetings: [HEARING_DATE],
-    pack: XX_VARIANCE_GATE,
+    pack: PACK,
     classificationKey: 'xx.board_variance',
+    buildingType: { classification: 'xx.building_permit', bindings: BUILDING_BINDINGS },
   })
+  await saveAndPublish(
+    handle.db,
+    world.admin,
+    'application_type',
+    UNRECORDED_TYPE,
+    boardTypeBody(XX_UNRECORDED_VARIANCE, UNRECORDED_TYPE, UNRECORDED_TYPE, {}, PACK),
+  )
   steps = varianceSteps(handle.db, world)
 })
 afterEach(async () => {
@@ -70,6 +83,28 @@ function relyInOwnTransaction(planningId: string, varianceId: string) {
 }
 
 describe('variance reliance stored as a prerequisite case link', () => {
+  it('writes the approval event on the approving vote', async () => {
+    const variance = await steps.approvedVariance()
+    const keys = (
+      await caseEventsFor(handle.db, { kind: 'application', id: variance.applicationId })
+    ).map((e) => e.key)
+    expect(keys).toContain(XX_VARIANCE_APPROVED)
+  })
+
+  it('passes the gate as not applicable with no relied variance', async () => {
+    expect(await steps.gateResult(await planningApp(), XX_VARIANCE_GATE_KEY)).toEqual({
+      status: 'pass',
+      notApplicable: true,
+    })
+  })
+
+  it('passes for a relied variance whose classification needs no recording', async () => {
+    const variance = await steps.approvedOfType(UNRECORDED_TYPE)
+    const planning = await planningApp()
+    await relyInOwnTransaction(planning, variance.applicationId)
+    expect(await steps.gateResult(planning, XX_VARIANCE_GATE_KEY)).toEqual({ status: 'pass' })
+  })
+
   it('stores the reliance as a case link and ends it on resolution', async () => {
     const variance = await steps.approvedVariance()
     const planning = await planningApp()
