@@ -13,17 +13,24 @@ import {
   nextVersionNumber,
   validateBody,
 } from '@/features/config/store'
+import { townToday } from '@/features/town/today'
+import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
 export type { PublishError } from '@/features/config/publishChecks'
 
 type VersionRow = typeof configVersions.$inferSelect
 
+interface PublishedRow {
+  row: VersionRow
+  action: 'config.publish' | 'config.rollback'
+  effectiveOn: CivilDate | undefined
+}
+
 async function publishRow(
   tx: Tx,
   actor: Actor,
-  row: VersionRow,
-  action: 'config.publish' | 'config.rollback',
+  { row, action, effectiveOn }: PublishedRow,
   signal: AbortSignal,
 ): Promise<Result<{ version: number }, PublishError>> {
   const kind = row.kind as ConfigKind
@@ -42,6 +49,7 @@ async function publishRow(
         eq(configVersions.status, 'published'),
       ),
     )
+  const inForceFrom = effectiveOn ?? (await townToday(tx, new Date(), signal))
   if (previous !== undefined) {
     await tx
       .update(configVersions)
@@ -50,7 +58,12 @@ async function publishRow(
   }
   await tx
     .update(configVersions)
-    .set({ status: 'published', publishedBy: actor.userId, publishedAt: sql`now()` })
+    .set({
+      status: 'published',
+      publishedBy: actor.userId,
+      publishedAt: sql`now()`,
+      effectiveOn: inForceFrom,
+    })
     .where(eq(configVersions.id, row.id))
   await writeAudit(
     tx,
@@ -65,6 +78,7 @@ async function publishRow(
         kind: row.kind,
         key: row.key,
         rolledBackFrom: row.rolledBackFrom,
+        effectiveOn: inForceFrom,
       },
     },
     signal,
@@ -77,6 +91,7 @@ export async function publishConfig(
   actor: Actor,
   versionId: string,
   signal: AbortSignal,
+  effectiveOn?: CivilDate,
 ): Promise<Result<{ version: number }, PublishError>> {
   signal.throwIfAborted()
   const allowed = await requireCapability(db, actor.userId, 'config.edit', signal)
@@ -88,7 +103,7 @@ export async function publishConfig(
     const [row] = await tx.select().from(configVersions).where(eq(configVersions.id, versionId))
     if (row?.status !== 'draft') return err('not_draft')
     if (!isValidConfigKey(row.key)) return err({ invalid: [CONFIG_KEY_ISSUE] })
-    return await publishRow(tx, actor, row, 'config.publish', signal)
+    return await publishRow(tx, actor, { row, action: 'config.publish', effectiveOn }, signal)
   })
 }
 
@@ -98,6 +113,7 @@ export interface NewVersionInput {
   body: unknown
   rolledBackFrom?: number
   upstream?: { id: string; version: number }
+  effectiveOn?: CivilDate
 }
 
 export async function publishNewVersion(
@@ -133,7 +149,12 @@ export async function publishNewVersion(
     })
     .returning()
   if (created === undefined) return err({ invalid: [{ path: '', message: 'insert failed' }] })
-  const published = await publishRow(tx, actor, created, action, signal)
+  const published = await publishRow(
+    tx,
+    actor,
+    { row: created, action, effectiveOn: input.effectiveOn },
+    signal,
+  )
   return published.ok ? ok({ version: published.value.version, versionId: created.id }) : published
 }
 

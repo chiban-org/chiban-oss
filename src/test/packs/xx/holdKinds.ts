@@ -1,5 +1,6 @@
-import type { HoldKind } from '@/features/packs/schema'
+import type { ClockGroup, HoldKind } from '@/features/packs/schema'
 import { XX_HOOK_ANSWER_KEY } from './hookKeys'
+import { XX_SR_CITATION } from './lifecycleRules'
 
 export const XX_STAY_KIND = 'xx.stay'
 
@@ -9,5 +10,56 @@ export const XX_HOLD_KINDS: HoldKind[] = [
     label: 'Stay',
     pausesClocks: [XX_HOOK_ANSWER_KEY],
     blocksMoves: ['grant'],
+  },
+]
+
+export const XX_HM = {
+  overall: 'xx.am.overall',
+  completeness: 'xx.am.completeness',
+  meeting: 'xx.am.meeting',
+  incompleteLimit: 'xx.or.incomplete_limit',
+  frames: 'xx.frames',
+  opened: 'xx.hm.opened',
+  perilCertified: 'xx.peril_certified',
+  markedIncomplete: 'xx.marked_incomplete',
+  responseReceived: 'xx.response_received',
+  deficiency: 'xx.deficiency',
+  perilStay: 'xx.peril_stay',
+  incomplete: 'xx.incomplete',
+  reviewPause: 'xx.review_pause',
+} as const
+
+export const XX_FRAMES_GROUP: ClockGroup = {
+  key: XX_HM.frames,
+  label: 'Review time frames',
+  rules: [XX_HM.overall, XX_HM.completeness],
+}
+
+export const XX_HOLD_MODEL_KINDS: HoldKind[] = [
+  {
+    key: XX_HM.deficiency,
+    label: 'Deficiency notice',
+    pausesClockGroups: [XX_HM.frames],
+    citation: XX_SR_CITATION,
+  },
+  {
+    key: XX_HM.perilStay,
+    label: 'Stay pending appeal',
+    requires: { fact: 'event', event: XX_HM.perilCertified, occurred: false },
+    citation: XX_SR_CITATION,
+  },
+  {
+    key: XX_HM.incomplete,
+    label: 'Incomplete application',
+    releaseOn: { events: [XX_HM.responseReceived], clockElapses: [XX_HM.incompleteLimit] },
+    citation: XX_SR_CITATION,
+  },
+  {
+    key: XX_HM.reviewPause,
+    label: 'Review pause',
+    pausesClocks: [XX_HM.overall],
+    statusLabel: 'Paused for review',
+    onPlace: [{ type: 'cancel_open_inspections', reason: 'permit_suspended' }],
+    onRelease: [{ type: 'restore_review_period' }],
   },
 ]

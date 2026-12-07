@@ -33,6 +33,7 @@ export async function resolveClockLength(
   signal: AbortSignal,
   factContext?: FactContext,
   applicationId?: string,
+  on?: CivilDate,
 ): Promise<ResolvedLength> {
   const ctx = factContext ?? factContextOf(facts)
   if (!('fromSetting' in rule.length)) {
@@ -46,6 +47,7 @@ export async function resolveClockLength(
       settingKey: rule.length.fromSetting,
       scoped: rule.length.scope !== undefined,
       applicationId,
+      at: on,
     },
     signal,
   )
@@ -87,6 +89,7 @@ export async function createClock(
     signal,
     input.factContext,
     applicationId,
+    onDate,
   )
   const length: ResolvedLength =
     input.lengthOverrideDays === undefined

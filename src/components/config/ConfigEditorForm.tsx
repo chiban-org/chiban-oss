@@ -5,11 +5,12 @@ import { CsrfField } from '@/components/CsrfField'
 import { EditorContextProvider } from '@/components/config/EditorContextProvider'
 import { CONFIG_EDITORS } from '@/components/config/editorRegistry'
 import { type DiscardOffer, PublishBar } from '@/components/config/PublishBar'
-import { FieldError, type FieldErrors } from '@/components/config/primitives'
+import { FieldError, type FieldErrors, Input } from '@/components/config/primitives'
 import { RequiredNote } from '@/components/ui/required-mark'
 import { useHydrated } from '@/components/useHydrated'
 import type { EditorContext } from '@/features/config/editorContext'
 import { type ConfigKind, isPinnedKind } from '@/features/config/kindNames'
+import { EFFECTIVE_ON_FIELD, takesEffectiveDate } from '@/features/config/settingKinds'
 import type { ActionResult } from '@/server/actionRunner'
 
 interface Props {
@@ -42,10 +43,12 @@ export function ConfigEditorForm({
   discard,
 }: Props) {
   const [body, setBody] = useState<unknown>(initialBody)
+  const [effectiveOn, setEffectiveOn] = useState('')
   const [seenKey, setSeenKey] = useState(resetKey)
   if (seenKey !== resetKey) {
     setSeenKey(resetKey)
     setBody(initialBody)
+    setEffectiveOn('')
   }
   const [result, run, pending] = useActionState(
     async (_previous: ActionResult | null, formData: FormData) => {
@@ -84,6 +87,18 @@ export function ConfigEditorForm({
         />
       </EditorContextProvider>
       <FieldError errors={errors} name="_form" />
+      {takesEffectiveDate(kind) ? (
+        <div className="mt-6 max-w-xs">
+          <Input
+            name={EFFECTIVE_ON_FIELD}
+            type="date"
+            label="Effective date"
+            hint="The date in the ordinance or vote. Leave it blank to use today."
+            value={effectiveOn}
+            onChange={(e) => setEffectiveOn(e.target.value)}
+          />
+        </div>
+      ) : null}
       <PublishBar
         pinned={isPinnedKind(kind)}
         disabled={pending || !hydrated}

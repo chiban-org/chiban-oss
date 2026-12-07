@@ -4,7 +4,13 @@ import { acceptedEvents, clockRulesOf } from './conditionReferences'
 import { HOLD_EFFECTS } from './holdKindFields'
 import { shapeOf } from './linkKindFields'
 import type { PackManifestData } from './manifest'
-import { MODES_ONLY_FOR, SETTING_KINDS, VESTING_MODES, VestingModeSchema } from './vesting'
+import {
+  MODES_ONLY_FOR,
+  SETTING_KINDS,
+  type SettingKind,
+  VESTING_MODES,
+  VestingModeSchema,
+} from './vesting'
 
 type Manifest = PackManifestData
 type LinkKindData = NonNullable<Manifest['linkKinds']>[number]
@@ -17,6 +23,8 @@ function declaredEvents(m: Manifest): ReadonlySet<string> {
 function clockKeys(m: Manifest): ReadonlySet<string> {
   return new Set(clockRulesOf(m).map((r) => r.key))
 }
+
+const CAPTURED_BY_VALUE: SettingKind = 'local_options'
 
 function isSettingKind(key: string): boolean {
   return (SETTING_KINDS as readonly string[]).includes(key)
@@ -166,9 +174,12 @@ function vestingIssues(m: Manifest): string[] {
   const kinds = (m.vestingKinds ?? []).flatMap((v) => {
     const at = `vestingKind ${v.key}:`
     const settings = (list: readonly string[], field: string) =>
-      list
-        .filter((k) => !isSettingKind(k))
-        .map((k) => `${at} ${field} names ${k}, which is not a setting kind`)
+      list.flatMap((k) => {
+        if (!isSettingKind(k)) return [`${at} ${field} names ${k}, which is not a setting kind`]
+        return k === CAPTURED_BY_VALUE
+          ? [`${at} ${field} names ${k}, which is captured at submission and cannot vest`]
+          : []
+      })
     return [
       ...settings(v.settings, 'settings'),
       ...settings(v.optInLater ?? [], 'optInLater'),
