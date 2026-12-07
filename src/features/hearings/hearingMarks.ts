@@ -1,8 +1,8 @@
 import { eq } from 'drizzle-orm'
-import type { Db } from '@/db/client'
+import type { Db, Tx } from '@/db/client'
 import { hearings } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
-import { loadApplicationContext } from '@/features/applications/context'
+import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -12,9 +12,12 @@ import { getMeeting } from '@/features/boards/meetings'
 import { markClockMet, startClocksWhenPackUses } from '@/features/clocks/startClocks'
 import { markHearingScheduledClocksMet } from '@/features/clocks/triggeredClocks'
 import { classificationOfApplication } from '@/features/decisions/hearingOptional'
+import { rolesMissingForMembers } from '@/features/hearings/caseHearings'
+import { applicationsServedByHearing, hearingOwner } from '@/features/hearings/caseOwner'
 import { hearingApplicationId } from '@/features/hearings/hearingApplication'
 import { heldOnDateError } from '@/features/hearings/heldOnDate'
-import { lockHearingAfterApplication } from '@/features/hearings/lockHearing'
+import { lockHearingAfterOwner } from '@/features/hearings/lockHearing'
+import { emitCaseEvent } from '@/features/lifecycle/events/caseEvents'
 import { type NoticeStatusItem, noticeStatus } from '@/features/notices/noticeStatus'
 import { rolesMissingFromNotices } from '@/features/notices/requiredRecipients'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -22,6 +25,42 @@ import { packRoles } from '@/features/packs/roles'
 import { isAfterTownToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
+
+type Hearing = typeof hearings.$inferSelect
+
+async function missingRoles(tx: Tx, hearing: Hearing, signal: AbortSignal): Promise<string[]> {
+  if (hearing.caseKind !== 'application') {
+    const members = await applicationsServedByHearing(tx, hearing)
+    return await rolesMissingForMembers(tx, { members, setId: hearing.noticeSetId }, signal)
+  }
+  return await rolesMissingFromNotices(
+    tx,
+    {
+      applicationId: hearingApplicationId(hearing),
+      setId: hearing.noticeSetId,
+      stage: 'before_hearing',
+    },
+    signal,
+  )
+}
+
+async function applicationHearingHeld(
+  tx: Tx,
+  input: { hearing: Hearing; app: ApplicationContext | null; heldOn: CivilDate },
+  signal: AbortSignal,
+): Promise<void> {
+  const { hearing, app, heldOn } = input
+  const appBoard = app === null ? null : boardOfApplication(app)
+  if (app !== null && appBoard !== null && !boardBehaviour(appBoard).acceptanceBeforeHearing) {
+    await markClockMet(tx, app.id, packRoles().rules.appealsHearing, heldOn, signal)
+  }
+  if (hearing.kind !== 'rehearing') {
+    await markHearingScheduledClocksMet(tx, hearingApplicationId(hearing), heldOn, signal)
+  }
+  if (app?.stateCategory === 'open') {
+    await startClocksWhenPackUses(tx, hearingApplicationId(hearing), 'hearing_held', heldOn, signal)
+  }
+}
 
 export type ProperlyNoticedError =
   | 'forbidden'
@@ -45,15 +84,7 @@ export async function markProperlyNoticed(
       .where(eq(hearings.id, hearingId))
       .for('update')
     if (hearing === undefined) return err('not_found')
-    const missing = await rolesMissingFromNotices(
-      tx,
-      {
-        applicationId: hearingApplicationId(hearing),
-        setId: hearing.noticeSetId,
-        stage: 'before_hearing',
-      },
-      signal,
-    )
+    const missing = await missingRoles(tx, hearing, signal)
     if (missing.length > 0) return err({ missingRequiredRecipients: missing })
     const status = await noticeStatus(tx, hearing.noticeSetId, signal)
     if (!status.properlyNoticed) {
@@ -68,8 +99,8 @@ export async function markProperlyNoticed(
       {
         actor: { kind: 'user', userId: actor.userId },
         action: 'hearing.properly_noticed',
-        entityType: 'application',
-        entityId: hearingApplicationId(hearing),
+        entityType: hearing.caseKind,
+        entityId: hearing.caseId,
         after: { hearingId },
       },
       signal,
@@ -98,7 +129,7 @@ export async function markHearingHeld(
   if (await isAfterTownToday(db, input.heldOn, now, signal)) return err('future_date')
   return await transactionResult<void, HeldError>(db, async (tx) => {
     await lockClosuresShared(tx)
-    const hearing = await lockHearingAfterApplication(tx, input.hearingId)
+    const hearing = await lockHearingAfterOwner(tx, input.hearingId)
     if (hearing === null) return err('not_found')
     if (hearing.status !== 'scheduled' || hearing.properlyNoticedAt === null) {
       return err('not_properly_noticed')
@@ -106,7 +137,10 @@ export async function markHearingHeld(
     const status = await noticeStatus(tx, hearing.noticeSetId, signal)
     if (!status.properlyNoticed) return err('not_properly_noticed')
     const meeting = await getMeeting(tx, hearing.meetingId, signal)
-    const app = await loadApplicationContext(tx, hearingApplicationId(hearing), signal)
+    const app =
+      hearing.caseKind === 'application'
+        ? await loadApplicationContext(tx, hearingApplicationId(hearing), signal)
+        : null
     const dateError =
       meeting === null
         ? null
@@ -120,29 +154,18 @@ export async function markHearingHeld(
       .update(hearings)
       .set({ status: 'held', heldOn: input.heldOn })
       .where(eq(hearings.id, hearing.id))
-    const appBoard = app === null ? null : boardOfApplication(app)
-    if (app !== null && appBoard !== null && !boardBehaviour(appBoard).acceptanceBeforeHearing) {
-      await markClockMet(tx, app.id, packRoles().rules.appealsHearing, input.heldOn, signal)
-    }
-    if (hearing.kind !== 'rehearing') {
-      await markHearingScheduledClocksMet(tx, hearingApplicationId(hearing), input.heldOn, signal)
-    }
-    if (app?.stateCategory === 'open') {
-      await startClocksWhenPackUses(
-        tx,
-        hearingApplicationId(hearing),
-        'hearing_held',
-        input.heldOn,
-        signal,
-      )
+    if (hearing.caseKind === 'application') {
+      await applicationHearingHeld(tx, { hearing, app, heldOn: input.heldOn }, signal)
+    } else {
+      await emitCaseEvent(tx, hearingOwner(hearing), 'hearing_held', input.heldOn, signal, { now })
     }
     await writeAudit(
       tx,
       {
         actor: { kind: 'user', userId: actor.userId },
         action: 'hearing.held',
-        entityType: 'application',
-        entityId: hearingApplicationId(hearing),
+        entityType: hearing.caseKind,
+        entityId: hearing.caseId,
         after: { hearingId: hearing.id, heldOn: input.heldOn },
       },
       signal,

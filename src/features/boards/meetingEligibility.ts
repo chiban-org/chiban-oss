@@ -3,6 +3,7 @@ import type { DbOrTx } from '@/db/client'
 import { hearings } from '@/db/schema'
 import type { ApplicationContext } from '@/features/applications/context'
 import { filedInTime, filingLeadFor } from '@/features/boards/filingLead'
+import { servesApplication } from '@/features/hearings/caseOwner'
 import { isTerminalCategory } from '@/features/lifecycle/runner/categories'
 import { earliestNoticeDue } from '@/features/notices/noticeDue'
 import { type NoticeStatus, noticeStatus } from '@/features/notices/noticeStatus'
@@ -33,7 +34,7 @@ async function noticedMeetings(
   const rows = await db
     .select({ meetingId: hearings.meetingId, setId: hearings.noticeSetId })
     .from(hearings)
-    .where(and(eq(hearings.applicationId, applicationId), eq(hearings.status, 'scheduled')))
+    .where(and(servesApplication(applicationId), eq(hearings.status, 'scheduled')))
   const usable = await Promise.all(
     rows.map(async (r) =>
       stillSendable(await noticeStatus(db, r.setId, signal), today) ? r.meetingId : null,

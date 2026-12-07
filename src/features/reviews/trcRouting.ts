@@ -14,6 +14,7 @@ import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { computeDue } from '@/features/clocks/computeDue'
 import { getPublished } from '@/features/config/store'
+import { servesApplication } from '@/features/hearings/caseOwner'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { assignReviewer } from '@/features/reviews/assignments'
 import type { ReviewRoutesBody } from '@/features/reviews/routesSchema'
@@ -50,7 +51,7 @@ async function meetingDateFor(
     .select({ date: boardMeetings.meetingDate })
     .from(hearings)
     .innerJoin(boardMeetings, eq(boardMeetings.id, hearings.meetingId))
-    .where(eq(hearings.applicationId, applicationId))
+    .where(servesApplication(applicationId))
     .orderBy(asc(boardMeetings.meetingDate))
     .limit(1)
   if (hearing !== undefined) return hearing.date as CivilDate

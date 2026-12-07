@@ -10,7 +10,7 @@ import { boardOfApplication } from '@/features/boards/boardOf'
 import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import { getMeeting } from '@/features/boards/meetings'
 import { hearingApplicationId } from '@/features/hearings/hearingApplication'
-import { lockHearingAfterApplication } from '@/features/hearings/lockHearing'
+import { lockHearingAfterOwner } from '@/features/hearings/lockHearing'
 import { carryProofs } from '@/features/notices/carryProofs'
 import { type DeriveError, deriveNoticeItems } from '@/features/notices/deriveItems'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -37,9 +37,10 @@ export async function moveHearing(
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
   return await transactionResult<{ noticeSetId: string }, MoveHearingError>(db, async (tx) => {
     await lockClosuresShared(tx)
-    const hearing = await lockHearingAfterApplication(tx, input.hearingId)
+    const hearing = await lockHearingAfterOwner(tx, input.hearingId)
     if (hearing === null) return err('not_found')
     if (hearing.status !== 'scheduled') return err('not_scheduled')
+    if (hearing.caseKind !== 'application') return err('not_map_amendment')
     const app = await loadApplicationContext(tx, hearingApplicationId(hearing), signal)
     const from = await getMeeting(tx, hearing.meetingId, signal)
     const to = await getMeeting(tx, input.toMeetingId, signal)

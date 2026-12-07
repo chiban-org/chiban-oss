@@ -23,6 +23,7 @@ import {
   loadSignificanceQuestion,
   type SignificanceQuestion,
 } from '@/features/decisions/significance'
+import { servesApplication } from '@/features/hearings/caseOwner'
 import { HEARING_KIND_LABELS } from '@/features/hearings/labels'
 import { hearingText, loadApplicationAppealNodes } from '@/features/hearings/views'
 import { isFiledIntake } from '@/features/lifecycle/applicationStanding'
@@ -115,7 +116,7 @@ export async function loadApplicationHearingsPanel(
     .select({ hearing: hearings, meeting: boardMeetings })
     .from(hearings)
     .innerJoin(boardMeetings, eq(boardMeetings.id, hearings.meetingId))
-    .where(eq(hearings.applicationId, applicationId))
+    .where(servesApplication(applicationId))
     .orderBy(asc(boardMeetings.meetingDate))
   const decisions = await db
     .select()

@@ -8,19 +8,25 @@ import {
   removeAgendaItem,
   reopenAgenda,
 } from '@/features/agendas/agendas'
+import type { CaseHearingInput } from '@/features/hearings/caseHearings'
 import { continueHearing } from '@/features/hearings/continuations'
-import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
+import {
+  markHearingHeld,
+  markProperlyNoticed,
+  scheduleCaseHearing,
+} from '@/features/hearings/hearings'
 import { postNoticeOnWebsite } from '@/features/hearings/websitePosting'
 import { recordProof } from '@/features/notices/proofs'
 import { attestSignContinuity } from '@/features/notices/signContinuity'
 import { routeToTrc } from '@/features/reviews/trcRouting'
 import { getObjectStore } from '@/features/storage/objectStore'
-import type { ActionResult } from '@/server/actionRunner'
+import type { ActionContext, ActionResult } from '@/server/actionRunner'
 import { runStaffForm } from '@/server/formInput'
 import { errorOrField } from '../formFields'
 import {
   ADD_AGENDA_ITEM_FORM,
   ATTEST_SIGN_FORM,
+  CASE_HEARING_FORM,
   CONTINUE_HEARING_FORM,
   HEARING_ONLY_FORM,
   MARK_HELD_FORM,
@@ -40,21 +46,44 @@ function postedNote(posted: Awaited<ReturnType<typeof postNoticeOnWebsite>>): st
   return posted.ok && posted.value.itemsProved > 0 ? POSTED_NOTE : ''
 }
 
+async function scheduledWithPosting(
+  ctx: ActionContext,
+  input: CaseHearingInput,
+): Promise<ActionResult> {
+  const { db, actor, signal } = ctx
+  const scheduled = await scheduleCaseHearing(db, actor, input, signal)
+  if (!scheduled.ok) return errorOrField(scheduled, '')
+  const posted = await postNoticeOnWebsite(
+    db,
+    actor,
+    { hearingId: scheduled.value.hearingId, store: getObjectStore() },
+    signal,
+  )
+  return errorOrField(scheduled, SCHEDULED_MESSAGE + postedNote(posted))
+}
+
 export async function scheduleHearingAction(formData: FormData): Promise<ActionResult> {
+  if (formData.has('caseKind')) {
+    return await runStaffForm(
+      formData,
+      CASE_HEARING_FORM,
+      async (ctx, input) =>
+        await scheduledWithPosting(ctx, {
+          owner: { kind: input.caseKind, id: input.caseId },
+          meetingId: input.meetingId,
+          kind: input.kind,
+        }),
+    )
+  }
   return await runStaffForm(
     formData,
     SCHEDULE_HEARING_FORM,
-    async ({ db, actor, signal }, input) => {
-      const scheduled = await scheduleHearing(db, actor, input, signal)
-      if (!scheduled.ok) return errorOrField(scheduled, '')
-      const posted = await postNoticeOnWebsite(
-        db,
-        actor,
-        { hearingId: scheduled.value.hearingId, store: getObjectStore() },
-        signal,
-      )
-      return errorOrField(scheduled, SCHEDULED_MESSAGE + postedNote(posted))
-    },
+    async (ctx, input) =>
+      await scheduledWithPosting(ctx, {
+        owner: { kind: 'application', id: input.applicationId },
+        meetingId: input.meetingId,
+        kind: input.kind,
+      }),
   )
 }
 

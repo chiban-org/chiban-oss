@@ -16,6 +16,7 @@ import type { DocumentListRow } from '@/features/documents/types'
 import { displayFieldValue } from '@/features/forms/displayValue'
 import type { FormBody } from '@/features/forms/formSchema'
 import type { FieldValue } from '@/features/forms/validateSubmission'
+import { servesApplication } from '@/features/hearings/caseOwner'
 import { hearingText } from '@/features/hearings/views'
 import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import { displayIdsFor } from '@/features/parcels/displayId'
@@ -79,7 +80,7 @@ async function memberHearings(db: Db, actor: Actor, applicationId: string) {
     .innerJoin(boardMeetings, eq(boardMeetings.id, hearings.meetingId))
     .where(
       and(
-        eq(hearings.applicationId, applicationId),
+        servesApplication(applicationId),
         inArray(hearings.status, ['scheduled', 'held']),
         memberCanSeeMeeting(actor.userId, sql`${boardMeetings.id}`),
       ),

@@ -2,13 +2,11 @@ import { asc, eq } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import { agendaItems, agendas, boardMeetings, hearings } from '@/db/schema'
 import { meetingPacketId } from '@/features/agendas/meetingPacket'
-import { loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardLabel, getBoard } from '@/features/boards/townBoards'
 import { type MeetingCitationHearing, meetingCitationHearings } from '@/features/citations/hearings'
-import { hearingApplicationId } from '@/features/hearings/hearingApplication'
-import { HEARING_KIND_LABELS } from '@/features/hearings/labels'
+import { hearingSubject } from '@/features/hearings/hearingSubject'
 import { HEARING_STATUS_LABELS, timeZoneOf } from '@/features/hearings/views'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -74,10 +72,9 @@ async function hearingLines(
     .orderBy(asc(hearings.createdAt))
   const lines: MeetingView['hearings'] = []
   for (const h of rows) {
-    const app = await loadApplicationContext(db, hearingApplicationId(h), signal)
     lines.push({
       id: h.id,
-      text: `${HEARING_KIND_LABELS[h.kind]}: ${app?.typeBody.label ?? 'Application'} ${app?.number ?? ''}`.trim(),
+      text: await hearingSubject(db, h, signal),
       statusText: HEARING_STATUS_LABELS[h.status],
       status: h.status,
     })

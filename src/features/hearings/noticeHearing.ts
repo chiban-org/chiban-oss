@@ -22,7 +22,7 @@ async function boardHearingOf(db: Db, setId: string): Promise<NoticeHearing | nu
     .from(hearings)
     .innerJoin(boardMeetings, eq(boardMeetings.id, hearings.meetingId))
     .where(eq(hearings.noticeSetId, setId))
-  if (row === undefined) return null
+  if (row === undefined || row.hearing.caseKind !== 'application') return null
   return {
     applicationId: hearingApplicationId(row.hearing),
     boardId: row.meeting.boardId,

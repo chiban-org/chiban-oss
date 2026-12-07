@@ -33,6 +33,7 @@ export async function postNoticeOnWebsite(
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
   const [hearing] = await db.select().from(hearings).where(eq(hearings.id, hearingId))
   if (hearing === undefined) return err('not_found')
+  if (hearing.caseKind !== 'application') return err('not_listed')
   const today = await townToday(db, now, signal)
   const status = await noticeStatus(db, hearing.noticeSetId, signal)
   const waiting = status.items.filter((i) => i.channel === 'website' && i.state === 'missing')

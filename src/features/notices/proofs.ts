@@ -14,6 +14,8 @@ import { hasCapability } from '@/features/authz/capabilities'
 import { syncTransmittalClock, TRANSMITTAL_SUBJECT } from '@/features/decisions/regionalTransmittal'
 import { isPrintedLetter } from '@/features/documents/evidence'
 import { isEvidenceKind } from '@/features/documents/types'
+import { applicationsServedBy } from '@/features/hearings/caseOwner'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { channelLabel, type NoticeChannel } from '@/features/notices/channels'
 import { methodAllowed, type ProofMethod, referenceRequired } from '@/features/notices/proofMethods'
 import { RECEIPT_SUBJECT, syncReceiptClocks } from '@/features/notices/receiptNotices'
@@ -43,10 +45,23 @@ export interface ProofInput {
   additional?: boolean
 }
 
+interface SetOwner {
+  applicationId: string | null
+  ownerCaseKind: CaseRef['kind'] | null
+  ownerCaseId: string | null
+}
+
+async function recordsAllowedBy(tx: Tx, owner: SetOwner): Promise<string[] | null> {
+  if (owner.ownerCaseKind === null || owner.ownerCaseId === null) {
+    return owner.applicationId === null ? null : [owner.applicationId]
+  }
+  return await applicationsServedBy(tx, { kind: owner.ownerCaseKind, id: owner.ownerCaseId })
+}
+
 async function proofDocumentRefusal(
   tx: Tx,
   documentId: string,
-  applicationIds: readonly (string | null)[],
+  owners: readonly SetOwner[],
 ): Promise<'document_not_found' | 'wrong_document' | null> {
   const [doc] = await tx
     .select({
@@ -57,11 +72,15 @@ async function proofDocumentRefusal(
     })
     .from(documents)
     .where(eq(documents.id, documentId))
-  const owners = [...new Set(applicationIds)].filter((a): a is string => a !== null)
+  const allowed: string[][] = []
+  for (const owner of owners) {
+    const records = await recordsAllowedBy(tx, owner)
+    if (records !== null) allowed.push(records)
+  }
   const belongs =
     doc !== undefined &&
     doc.recordKind === 'application' &&
-    (owners.length === 0 || owners.every((a) => a === doc.recordId))
+    allowed.every((records) => records.includes(doc.recordId))
   if (!belongs) return 'document_not_found'
   if (!isEvidenceKind(doc.docKind)) return 'wrong_document'
   return (await isPrintedLetter(tx, doc.id)) ? 'wrong_document' : null
@@ -136,6 +155,8 @@ export async function recordProof(
         earliestOn: noticeItems.earliestOn,
         requirementKey: noticeItems.requirementKey,
         applicationId: noticeSets.applicationId,
+        ownerCaseKind: noticeSets.ownerCaseKind,
+        ownerCaseId: noticeSets.ownerCaseId,
         setId: noticeSets.id,
         subjectKind: noticeSets.subjectKind,
       })
@@ -148,11 +169,7 @@ export async function recordProof(
     if (refused !== null) return err(refused)
     const today = await townToday(tx, now, signal)
     if (compareCivil(input.effectiveOn, today) > 0) return err('future_date')
-    const docRefused = await proofDocumentRefusal(
-      tx,
-      input.documentId,
-      items.map((i) => i.applicationId),
-    )
+    const docRefused = await proofDocumentRefusal(tx, input.documentId, items)
     if (docRefused !== null) return err(docRefused)
     const live = input.additional === true ? [] : await liveProofs(tx, itemIds)
     const proofIds: string[] = []

@@ -10,7 +10,7 @@ import {
 } from '@/db/schema'
 import { documentOwners } from '@/features/boards/documentBoard'
 import { type FrozenVersion, frozenVersion } from '@/features/boards/packets'
-import { hearingApplicationId } from '@/features/hearings/hearingApplication'
+import { applicationsServedByHearing } from '@/features/hearings/caseOwner'
 
 export type Exclusion =
   | { kind: 'not_shared' }
@@ -49,7 +49,7 @@ export function exclusionOf(
 
 async function agendaGroups(db: DbOrTx, meetingId: string): Promise<CandidateGroup[]> {
   const rows = await db
-    .select({ title: agendaItems.title, applicationId: hearings.applicationId })
+    .select({ title: agendaItems.title, caseKind: hearings.caseKind, caseId: hearings.caseId })
     .from(agendaItems)
     .innerJoin(hearings, eq(hearings.id, agendaItems.hearingId))
     .where(eq(agendaItems.meetingId, meetingId))
@@ -57,10 +57,11 @@ async function agendaGroups(db: DbOrTx, meetingId: string): Promise<CandidateGro
   const seen = new Set<string>()
   const groups: CandidateGroup[] = [{ key: MEETING_GROUP, heading: 'Meeting', applicationId: null }]
   for (const row of rows) {
-    const applicationId = hearingApplicationId(row)
-    if (seen.has(applicationId)) continue
-    seen.add(applicationId)
-    groups.push({ key: applicationId, heading: row.title, applicationId })
+    for (const applicationId of await applicationsServedByHearing(db, row)) {
+      if (seen.has(applicationId)) continue
+      seen.add(applicationId)
+      groups.push({ key: applicationId, heading: row.title, applicationId })
+    }
   }
   return groups
 }
