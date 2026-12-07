@@ -52,6 +52,31 @@ describe('vesting records', () => {
     ])
   })
 
+  it('ends the copies the series record made on later permits', async () => {
+    const first = await v.fileFirstPermit('2027-03-01')
+    const second = await v.fileLaterPermit('2027-05-03', { seriesOf: first })
+    await v.moveEmitting(first, K.dormant, '2027-06-01')
+    expect(await v.vestingOf(second)).toEqual([
+      expect.objectContaining({
+        vestingKind: K.series,
+        endedOn: '2027-06-01',
+        endedReason: K.dormant,
+      }),
+    ])
+  })
+
+  it('leaves the first permit vested when a later permit goes dormant', async () => {
+    const first = await v.fileFirstPermit('2027-03-01')
+    const second = await v.fileLaterPermit('2027-05-03', { seriesOf: first })
+    await v.moveEmitting(second, K.dormant, '2027-06-01')
+    expect(await v.vestingOf(first)).toEqual([
+      expect.objectContaining({ vestingKind: K.series, endedOn: null }),
+    ])
+    expect(await v.vestingOf(second)).toEqual([
+      expect.objectContaining({ vestingKind: K.series, endedOn: '2027-06-01' }),
+    ])
+  })
+
   it('holds two kinds at once, each for its own settings', async () => {
     const app = await v.fileFirstPermit('2027-03-01')
     await v.moveEmitting(app, K.planApproved, '2027-03-20')
