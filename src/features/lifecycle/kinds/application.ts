@@ -50,7 +50,7 @@ function substepOnEntry(
 }
 
 async function deferFees(tx: Tx, move: RecordedMove, app: ApplicationContext, signal: AbortSignal) {
-  const assessed = await assessAtDecision(tx, move.recordedBy, app, signal)
+  const assessed = await assessAtDecision(tx, move.recordedBy, app, signal, move.effectiveOn)
   if (assessed.ok) return ok(undefined)
   if (!move.byLaw) return err('fees_incomplete' as const)
   await writeAudit(

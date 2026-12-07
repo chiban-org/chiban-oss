@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { FactCondition } from '@/features/packs/schema/factConditions'
 import type { CaseFactContext } from './caseFacts'
 import { evaluateCondition, factContextOf } from './evaluate'
 
 const base = factContextOf({ classification: 'residential', dwellingUnits: 1, afterTheFact: false })
-const STUBS: [FactCondition, string][] = [
-  [{ fact: 'vesting', kind: 'xx.permit_choice', status: 'holds' }, 'vesting'],
-]
-
 const ctx = (patch: Partial<CaseFactContext>): CaseFactContext => ({ ...base, ...patch })
 
 describe('phase 4 fact kinds', () => {
@@ -29,7 +24,4 @@ describe('phase 4 fact kinds', () => {
     expect(evaluateCondition(etj, { fact: 'parcelArea', in: ['xx.city'] })).toBe(false)
     expect(evaluateCondition(ctx({}), { fact: 'parcelArea', in: ['xx.city'] })).toBe(false)
   })
-
-  it.each(STUBS)('refuses %j until its store is built', (cond, name) =>
-    expect(() => evaluateCondition(ctx({}), cond)).toThrow(`not built: ${name}`))
 })

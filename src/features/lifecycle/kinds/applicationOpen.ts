@@ -23,7 +23,15 @@ export async function openApplication(
   const app = await loadApplicationContext(tx, ref.id, signal)
   if (app === null) return ok(undefined)
   if (app.typeBody.payTiming === 'at_intake') {
-    const assessed = await assessFees(tx, app.id, 'at_intake', input.actor, signal)
+    const assessed = await assessFees(
+      tx,
+      app.id,
+      'at_intake',
+      input.actor,
+      signal,
+      undefined,
+      input.onDate,
+    )
     if (!assessed.ok) return err('fees_incomplete')
   }
   await pinScopedSettings(tx, app, loadPack(), signal)

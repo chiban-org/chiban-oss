@@ -6,7 +6,8 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { isValidConfigKey } from '@/features/config/kinds'
-import { lockConfigKey } from '@/features/config/store'
+import { lockConfigKey, RETIRE_TOWN_RULE_ACTION } from '@/features/config/store'
+import { townToday } from '@/features/town/today'
 import { err, ok, type Result } from '@/types/result'
 
 export async function retireTownRule(
@@ -40,7 +41,7 @@ export async function retireTownRule(
       tx,
       {
         actor: { kind: 'user', userId: actor.userId },
-        action: 'config.retire_town_rule',
+        action: RETIRE_TOWN_RULE_ACTION,
         entityType: 'config_version',
         entityId: published.id,
         before: {
@@ -49,6 +50,7 @@ export async function retireTownRule(
           version: published.version,
           body: published.body,
         },
+        after: { retiredOn: await townToday(tx, new Date(), signal) },
       },
       signal,
     )

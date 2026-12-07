@@ -6,6 +6,7 @@ import type { PermitStateReason } from '@/features/inspections/permitStateEffect
 import { feeBalance } from '@/features/ledger/feeBalance'
 import { queueForParties } from '@/features/notifications/queue'
 import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
+import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import { applicationMoveInput } from './applicationPayloads'
 import type { RecordedMove } from './registry'
@@ -17,8 +18,9 @@ export async function assessAtDecision(
   actor: AnyActor,
   app: ApplicationContext,
   signal: AbortSignal,
+  on?: CivilDate,
 ): Promise<Result<void, 'fees_incomplete'>> {
-  const assessed = await assessFees(tx, app.id, 'at_approval', actor, signal)
+  const assessed = await assessFees(tx, app.id, 'at_approval', actor, signal, undefined, on)
   if (!assessed.ok) return err('fees_incomplete')
   await notifyFeesDue(tx, app.id, signal)
   return ok(undefined)
@@ -31,7 +33,15 @@ export async function assessDirectIssue(
   signal: AbortSignal,
 ): Promise<Result<void, 'fees_incomplete'>> {
   if (app.typeBody.payTiming === 'at_intake') return ok(undefined)
-  const assessed = await assessFees(tx, app.id, 'at_approval', move.recordedBy, signal)
+  const assessed = await assessFees(
+    tx,
+    app.id,
+    'at_approval',
+    move.recordedBy,
+    signal,
+    undefined,
+    move.effectiveOn,
+  )
   if (!assessed.ok) return err('fees_incomplete')
   await notifyFeesDue(tx, app.id, signal)
   return ok(undefined)
