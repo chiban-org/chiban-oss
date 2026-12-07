@@ -65,6 +65,7 @@ test.describe('an inspector on a phone', () => {
     )
     expect(failedItems).toEqual([{ note: 'Blocking missing at the stair opening.' }])
 
+    await page.locator('[data-sonner-toaster]').evaluate((el) => el.remove())
     const photos = page.getByRole('region', { name: 'Photos' })
     await photos.getByText('Add a photo').tap()
     const camera = photos.locator('input[type=file][capture=environment]')
@@ -77,7 +78,6 @@ test.describe('an inspector on a phone', () => {
     await photos.getByLabel('What the photo shows').fill(PHOTO_TITLE)
     await expectPhoneFit(page, 'photo-chosen', workAreas(page, 'Do this now', 'Result', 'Photos'))
     const upload = photos.getByRole('button', { name: 'Upload' })
-    await page.locator('[data-sonner-toaster]').evaluate((el) => el.remove())
     await upload.tap()
 
     await expect(photos.getByRole('link', { name: PHOTO_TITLE })).toBeVisible()
