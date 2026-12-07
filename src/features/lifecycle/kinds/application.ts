@@ -18,6 +18,7 @@ import {
   notifiesIssue,
   queueIssueNotice,
 } from './applicationEffects'
+import { openApplication } from './applicationOpen'
 import { auditDeemedRefusal, auditMove, recordOutcome, reopenOutcome } from './applicationOutcome'
 import { applicationMoveInput } from './applicationPayloads'
 import type { CaseKindHook, RecordedMove } from './registry'
@@ -100,6 +101,7 @@ function rowPatch(move: RecordedMove, app: ApplicationContext) {
 }
 
 export const APPLICATION_HOOK: CaseKindHook = {
+  open: openApplication,
   decidesStaffPermission: (t) => t.purpose !== undefined || t.action.type === 'completeness',
   staffMayList,
   closureKeepsFollowUps: (kindInput) =>

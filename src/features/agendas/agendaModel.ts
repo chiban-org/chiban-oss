@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { type agendaItems, hearings } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
+import { hearingApplicationId } from '@/features/hearings/hearingApplication'
 import { HEARING_KIND_LABELS } from '@/features/hearings/labels'
 import { loadPermitData } from '@/features/permits/permitData'
 import type { AgendaModelItem } from './agendaPdf'
@@ -30,7 +31,7 @@ export async function modelItems(
         ? []
         : await tx.select().from(hearings).where(eq(hearings.id, item.hearingId))
     const data =
-      hearing === undefined ? null : await loadPermitData(tx, hearing.applicationId, signal)
+      hearing === undefined ? null : await loadPermitData(tx, hearingApplicationId(hearing), signal)
     out.push({
       position: item.position,
       kind: item.kind,

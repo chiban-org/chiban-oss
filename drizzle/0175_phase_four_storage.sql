@@ -75,6 +75,7 @@ CREATE TABLE "vesting_records" (
 ALTER TABLE "appeals" ALTER COLUMN "kind" DROP NOT NULL;--> statement-breakpoint
 ALTER TABLE "appeals" ALTER COLUMN "appellant_name" DROP NOT NULL;--> statement-breakpoint
 ALTER TABLE "appeals" ALTER COLUMN "recorded_by" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "hearings" ALTER COLUMN "application_id" DROP NOT NULL;--> statement-breakpoint
 ALTER TABLE "appeal_nodes" ADD COLUMN "appeal_id" uuid;--> statement-breakpoint
 ALTER TABLE "appeals" ADD COLUMN "lifecycle_key" text;--> statement-breakpoint
 ALTER TABLE "appeals" ADD COLUMN "lifecycle_version" integer;--> statement-breakpoint

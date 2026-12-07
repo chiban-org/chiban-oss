@@ -3,7 +3,7 @@ import { ENFORCEMENT_SPECS } from '@/features/export/enforcementSpecs'
 import type { Spec } from '@/features/export/entities'
 import { FOLLOW_UP_SPECS } from '@/features/export/followUpSpecs'
 import { HEARING_SPECS } from '@/features/export/hearingSpecs'
-import { LIFECYCLE_SPECS } from '@/features/export/lifecycleSpecs'
+import { CASE_TABLES, LIFECYCLE_SPECS } from '@/features/export/lifecycleSpecs'
 import { M10_SPECS } from '@/features/export/m10Specs'
 
 const RANDOM_HASH = `encode(gen_random_bytes(32), 'hex')`
@@ -23,7 +23,7 @@ export const CORE_SPECS: Spec[] = [
   { table: t.aliasOverrides },
   {
     table: t.caseDisqualifications,
-    poly: [{ kindColumn: 'case_kind', idColumn: 'case_id', map: { application: 'applications' } }],
+    poly: [{ kindColumn: 'case_kind', idColumn: 'case_id', map: CASE_TABLES }],
   },
   { table: t.applicationNotes },
   { table: t.applicationParcels },
@@ -106,7 +106,7 @@ export const CORE_SPECS: Spec[] = [
   { table: t.gisLayers, importMode: 'replace' },
   {
     table: t.hearings,
-    poly: [{ kindColumn: 'case_kind', idColumn: 'case_id', map: { application: 'applications' } }],
+    poly: [{ kindColumn: 'case_kind', idColumn: 'case_id', map: CASE_TABLES }],
   },
   { table: t.historicalRecords },
   { table: t.importExceptions },
@@ -141,7 +141,7 @@ export const CORE_SPECS: Spec[] = [
       {
         kindColumn: 'owner_case_kind',
         idColumn: 'owner_case_id',
-        map: { application: 'applications' },
+        map: CASE_TABLES,
       },
     ],
   },

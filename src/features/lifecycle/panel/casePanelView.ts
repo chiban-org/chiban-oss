@@ -6,18 +6,18 @@ import { boardOfApplication } from '@/features/boards/boardOf'
 import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import { boardForKind } from '@/features/boards/townBoards'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
-import { applicationStatusOf } from '@/features/lifecycle/caseStatus'
+import { applicationStatusOf, caseStatusOf } from '@/features/lifecycle/caseStatus'
 import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
 import { linkKindOf, linksOf } from '@/features/lifecycle/links/caseLinks'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
-import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
+import { type CaseRow, hasCaseTable, loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
 import { loadPanelHistory, type PanelHistoryLine } from './panelHistory'
-import { loadPanelMoves, type PanelMove } from './panelMoves'
+import { loadPanelMoves, type PanelMove, type PanelMoveWorld } from './panelMoves'
 
 export interface CasePanelView {
   ref: CaseRef
@@ -38,6 +38,43 @@ function holdLabel(kind: string): string {
   return (loadPack().holdKinds ?? []).find((k) => k.key === kind)?.label ?? kind
 }
 
+interface KindView {
+  label: string
+  localName: string | null
+  substep: { key: string; label: string } | null
+  world: Omit<PanelMoveWorld, 'today'>
+}
+
+async function kindViewOf(db: Db, row: CaseRow, signal: AbortSignal): Promise<KindView | null> {
+  if (row.ref.kind !== 'application') {
+    return {
+      label: caseStatusOf(row).label,
+      localName: null,
+      substep: null,
+      world: { app: null, legislativeBoardName: null, boardKind: null },
+    }
+  }
+  const app = await loadApplicationContext(db, row.ref.id, signal)
+  if (app === null) return null
+  const legislativeKind = legislativeBoardOf(app)
+  const legislative =
+    legislativeKind === null ? null : await boardForKind(db, legislativeKind, signal)
+  const declared = app.typeBody.workflow.substeps
+  return {
+    label: applicationStatusOf({ ...row, recordedEntry: app.recordedEntry }).label,
+    localName: app.typeBody.workflow.localNames?.[row.state] ?? null,
+    substep:
+      app.substep === null
+        ? null
+        : { key: app.substep, label: substepLabel(app.substep, declared) },
+    world: {
+      app,
+      legislativeBoardName: legislative?.name ?? null,
+      boardKind: boardOfApplication(app),
+    },
+  }
+}
+
 export async function loadCasePanel(
   db: Db,
   ref: CaseRef,
@@ -45,29 +82,22 @@ export async function loadCasePanel(
   signal: AbortSignal,
   now: Date = new Date(),
 ): Promise<CasePanelView | null> {
+  if (!hasCaseTable(ref.kind)) return null
   const row = await loadCaseRow(db, ref)
   if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) return null
-  const app = await loadApplicationContext(db, ref.id, signal)
-  if (app === null) return null
-  const status = applicationStatusOf({ ...row, recordedEntry: app.recordedEntry })
+  const kind = await kindViewOf(db, row, signal)
+  if (kind === null) return null
   const today = await townToday(db, now, signal)
-  const legislativeKind = legislativeBoardOf(app)
-  const legislative =
-    legislativeKind === null ? null : await boardForKind(db, legislativeKind, signal)
-  const declared = app.typeBody.workflow.substeps
   return {
     ref,
     rowVersion: row.rowVersion,
     state: {
       key: row.state,
-      label: status.label,
-      localName: app.typeBody.workflow.localNames?.[row.state] ?? null,
+      label: kind.label,
+      localName: kind.localName,
       category: row.stateCategory,
     },
-    substep:
-      app.substep === null
-        ? null
-        : { key: app.substep, label: substepLabel(app.substep, declared) },
+    substep: kind.substep,
     holds: (await activeHolds(db, ref)).map((h) => ({
       kind: h.holdKind,
       label: holdLabel(h.holdKind),
@@ -90,12 +120,7 @@ export async function loadCasePanel(
         text: `${label}, ${formatCivilDate(l.createdOn)}${ended}.`,
       }
     }),
-    moves: await loadPanelMoves(db, ref, viewer, signal, now, {
-      app,
-      today,
-      legislativeBoardName: legislative?.name ?? null,
-      boardKind: boardOfApplication(app),
-    }),
+    moves: await loadPanelMoves(db, ref, viewer, signal, now, { ...kind.world, today }),
     history: await loadPanelHistory(db, ref),
     today,
   }

@@ -9,6 +9,7 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { getMeeting } from '@/features/boards/meetings'
+import { hearingApplicationId } from '@/features/hearings/hearingApplication'
 import { lockHearingAfterApplication } from '@/features/hearings/lockHearing'
 import { deriveNoticeItems } from '@/features/notices/deriveItems'
 import type { CivilDate } from '@/types/civilDate'
@@ -46,7 +47,7 @@ export async function continueHearing(
     const prior = await lockHearingAfterApplication(tx, input.hearingId)
     if (prior === null) return err('not_found')
     if (prior.status !== 'scheduled') return err('not_continuable')
-    const app = await loadApplicationContext(tx, prior.applicationId, signal)
+    const app = await loadApplicationContext(tx, hearingApplicationId(prior), signal)
     if (app === null) return err('not_found')
     const meeting = await getMeeting(tx, input.toMeetingId, signal)
     if (meeting === null) return err('not_found')

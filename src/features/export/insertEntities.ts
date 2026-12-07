@@ -25,6 +25,56 @@ async function insertRows(tx: Tx, entity: ExportEntity, lines: string[]): Promis
   await tx.execute(sql`${sql.raw(head)}${`[${lines.join(',')}]`}::jsonb)`)
 }
 
+interface SelfRow {
+  id: unknown
+  line: string
+  refs: unknown[]
+}
+
+function selfRowOf(line: string, selfColumns: readonly string[]): SelfRow {
+  const fields = new Map(Object.entries(JSON.parse(line) as Record<string, unknown>))
+  return { id: fields.get('id'), line, refs: selfColumns.map((c) => fields.get(c)) }
+}
+
+interface Placement {
+  byId: Map<unknown, SelfRow>
+  placed: Set<unknown>
+  out: string[]
+}
+
+function pushReferences(
+  row: SelfRow,
+  into: Placement,
+  stack: { row: SelfRow; expanded: boolean }[],
+) {
+  for (const ref of row.refs) {
+    const target = into.byId.get(ref)
+    if (target !== undefined && !into.placed.has(target.id)) {
+      stack.push({ row: target, expanded: false })
+    }
+  }
+}
+
+function placeFrom(start: SelfRow, into: Placement): void {
+  const stack: { row: SelfRow; expanded: boolean }[] = [{ row: start, expanded: false }]
+  for (let top = stack.pop(); top !== undefined; top = stack.pop()) {
+    if (top.expanded) {
+      into.out.push(top.row.line)
+    } else if (!into.placed.has(top.row.id)) {
+      into.placed.add(top.row.id)
+      stack.push({ row: top.row, expanded: true })
+      pushReferences(top.row, into, stack)
+    }
+  }
+}
+
+function referencedFirst(lines: string[], selfColumns: readonly string[]): string[] {
+  const rows = lines.map((line) => selfRowOf(line, selfColumns))
+  const into: Placement = { byId: new Map(rows.map((r) => [r.id, r])), placed: new Set(), out: [] }
+  for (const row of rows) placeFrom(row, into)
+  return into.out
+}
+
 async function readLines(path: string): Promise<string[]> {
   const out: string[] = []
   const rl = createInterface({ input: createReadStream(path), crlfDelay: Number.POSITIVE_INFINITY })
@@ -36,12 +86,9 @@ async function insertEntity(tx: Tx, entity: ExportEntity, path: string): Promise
   if (entity.importMode === 'replace') {
     await tx.execute(sql.raw(`delete from ${ident(entity.name)}`))
   }
-  const lines = await readLines(path)
-  const selfReferencing = entity.refs.some((r) => r.entity === entity.name)
-  if (selfReferencing) {
-    await insertRows(tx, entity, lines)
-    return
-  }
+  const read = await readLines(path)
+  const selfColumns = entity.refs.filter((r) => r.entity === entity.name).map((r) => r.column)
+  const lines = selfColumns.length === 0 ? read : referencedFirst(read, selfColumns)
   for (let i = 0; i < lines.length; i += BATCH_ROWS) {
     await insertRows(tx, entity, lines.slice(i, i + BATCH_ROWS))
   }

@@ -10,6 +10,7 @@ import {
 } from '@/db/schema'
 import { documentOwners } from '@/features/boards/documentBoard'
 import { type FrozenVersion, frozenVersion } from '@/features/boards/packets'
+import { hearingApplicationId } from '@/features/hearings/hearingApplication'
 
 export type Exclusion =
   | { kind: 'not_shared' }
@@ -56,9 +57,10 @@ async function agendaGroups(db: DbOrTx, meetingId: string): Promise<CandidateGro
   const seen = new Set<string>()
   const groups: CandidateGroup[] = [{ key: MEETING_GROUP, heading: 'Meeting', applicationId: null }]
   for (const row of rows) {
-    if (seen.has(row.applicationId)) continue
-    seen.add(row.applicationId)
-    groups.push({ key: row.applicationId, heading: row.title, applicationId: row.applicationId })
+    const applicationId = hearingApplicationId(row)
+    if (seen.has(applicationId)) continue
+    seen.add(applicationId)
+    groups.push({ key: applicationId, heading: row.title, applicationId })
   }
   return groups
 }

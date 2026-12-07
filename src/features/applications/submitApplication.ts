@@ -73,6 +73,7 @@ export type SubmitError =
   | 'forbidden'
   | 'attestation_mismatch'
   | 'invalid_transition'
+  | 'not_allowed_in_area'
   | 'not_found'
   | 'parcel_held'
   | { fieldErrors: FieldError[] }

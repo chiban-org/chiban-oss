@@ -77,6 +77,7 @@ export type QuickIssueError =
   | 'check_number_required'
   | 'unknown_parcel'
   | 'parcel_held'
+  | 'not_allowed_in_area'
   | 'held_suspension'
   | 'not_published'
   | 'config_inconsistent'
