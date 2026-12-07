@@ -1,5 +1,4 @@
 import type { Role } from '@/constants/roles'
-import type { EnforcementStatus, InspectionStatus } from '@/db/schema'
 import { boardBehaviour, isPackBoardKind } from '@/features/boards/boardFunctions'
 import { VALIDITY_LABELS, type VarianceValidity } from '@/features/decisions/recordingRequired'
 import type { Status } from '@/features/design/tokens'
@@ -21,6 +20,9 @@ export const OPEN_GROUPS = [
 ] as const
 
 export type OpenGroup = (typeof OPEN_GROUPS)[number]
+
+export { caseChip, caseOpenGroup } from './openGroupsEnforcement'
+export { inspectionOpenGroup } from './openGroupsInspections'
 
 const IN_FORCE: readonly OpenGroup[] = ['permit_in_force', 'board_in_force']
 
@@ -58,29 +60,6 @@ export function applicationOpenGroup({
     return board ? 'board_in_force' : 'permit_in_force'
   }
   return null
-}
-
-const OPEN_CASE: readonly EnforcementStatus[] = [
-  'intake',
-  'investigating',
-  'violation_found',
-  'order_issued',
-  'in_court',
-]
-
-export function caseOpenGroup(status: EnforcementStatus): OpenGroup | null {
-  return OPEN_CASE.includes(status) ? 'case' : null
-}
-
-const FAILED_CASE: readonly EnforcementStatus[] = ['violation_found', 'order_issued', 'in_court']
-
-export function caseChip(status: EnforcementStatus): Status {
-  return FAILED_CASE.includes(status) ? 'failed' : 'neutral'
-}
-
-export function inspectionOpenGroup(status: InspectionStatus): OpenGroup | null {
-  if (status === 'requested') return 'inspection_requested'
-  return status === 'scheduled' ? 'inspection_scheduled' : null
 }
 
 export const APPROVING_OUTCOMES: readonly DecisionOutcome[] = [

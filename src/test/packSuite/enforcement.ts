@@ -7,26 +7,20 @@ import { type CaseDetail, loadCaseDetail } from '@/features/enforcement/caseDeta
 import { EVERY_CASE_ABILITY, nextStepText } from '@/features/enforcement/caseNextStep'
 import { listCaseQueue } from '@/features/enforcement/caseQueue'
 import { openCase, setCaseStatus } from '@/features/enforcement/cases'
-import { applyCureProcedure } from '@/features/enforcement/cureNotices'
 import { recordFinding } from '@/features/enforcement/findings'
 import { planCaseWork } from '@/features/enforcement/workPlan'
 import type {
-  OrderProvisionKind,
   ProvisionKindOfCase,
   ScenarioCitationCase,
   ScenarioEnforcementCase,
 } from '@/features/packs/schema'
-import { cureHelpers } from '@/test/cureFixtures'
-import {
-  completeService,
-  type EnforcementWorld,
-  FIXTURE_NOW,
-  issuedOrder,
-  judgmentFor,
-} from '@/test/enforcementFixtures'
+import { type EnforcementWorld, FIXTURE_NOW } from '@/test/enforcementFixtures'
 import { downloadObject } from '@/test/objectBytes'
 import { citationPath } from '@/test/packSuite/citationPath'
 import { atSuiteTime } from '@/test/packSuite/clock'
+import { curePath } from '@/test/packSuite/enforcementCurePath'
+import { must } from '@/test/packSuite/enforcementMust'
+import { orderPath } from '@/test/packSuite/enforcementOrderPath'
 import { type PinSection, renderPin } from '@/test/packSuite/pins'
 import { exposureRows, planRows } from '@/test/packSuite/renderCases'
 import type { SuiteWorld } from '@/test/packSuite/world'
@@ -35,20 +29,11 @@ import { pdfWording } from '@/test/pdfWording'
 import { staffWith } from '@/test/staffUsers'
 import type { CivilDate } from '@/types/civilDate'
 
+export { must } from '@/test/packSuite/enforcementMust'
 export { exposureRows, planRows } from '@/test/packSuite/renderCases'
 
 const OFFICER_NAME = 'Ira Inspector'
 const signal = new AbortController().signal
-
-export function must<T>(
-  result: { ok: true; value: T } | { ok: false; error: unknown },
-  what: string,
-): T {
-  if (!result.ok) {
-    throw new AppError(ErrorIds.DB_INVARIANT, `${what} failed: ${JSON.stringify(result.error)}`)
-  }
-  return result.value
-}
 
 export async function enforcementWorldOf(db: Db, world: SuiteWorld): Promise<EnforcementWorld> {
   await db.update(users).set({ displayName: OFFICER_NAME }).where(eq(users.id, world.staff.userId))
@@ -145,44 +130,6 @@ interface Drive {
   readonly c: ScenarioEnforcementCase
 }
 
-async function orderPath(
-  { db, world, enforcement, c }: Drive,
-  judgment: boolean,
-  provisionKind: OrderProvisionKind,
-): Promise<{ caseId: string; heading: string; documentId: string | null }> {
-  const order = await issuedOrder(db, world.store, enforcement, { provisionKind })
-  if (judgment) await judgmentFor(db, world.store, enforcement, order)
-  else await completeService(db, world.store, enforcement, order, '2027-03-01')
-  return {
-    caseId: order.caseId,
-    heading: 'Order',
-    documentId:
-      (await detailOn(db, world.staff, order.caseId, c.planDates[0] as CivilDate)).orders[0]?.row
-        .documentId ?? null,
-  }
-}
-
-async function curePath({ db, world, enforcement, c }: Drive, ruleKey: string, caseId: string) {
-  const helpers = cureHelpers(db, enforcement, world.store)
-  const applied = await applyCureProcedure(db, world.staff, { caseId, ruleKey }, signal)
-  must(applied, 'cure procedure')
-  const findings = (await detailOn(db, world.staff, caseId, c.planDates[0] as CivilDate)).findings
-  must(
-    await helpers.send(
-      caseId,
-      findings.map((finding) => finding.id),
-    ),
-    'cure notice',
-  )
-  return {
-    caseId,
-    heading: 'Cure notice',
-    documentId:
-      (await detailOn(db, world.staff, caseId, c.planDates[0] as CivilDate)).cure.notices[0]
-        ?.documentId ?? null,
-  }
-}
-
 function isCitationCase(c: ScenarioEnforcementCase): c is ScenarioCitationCase {
   return c.procedure.kind === 'citation'
 }
@@ -216,10 +163,14 @@ async function pathOf(
     )
     return { ...path, steps }
   }
+  const paths = {
+    ...drive,
+    detail: (id: string) => detailOn(drive.db, drive.world.staff, id, c.planDates[0] as CivilDate),
+  }
   const path =
     c.procedure.kind === 'order'
-      ? await orderPath(drive, c.procedure.judgment, c.provisionKind)
-      : await curePath(drive, c.procedure.ruleKey, caseId)
+      ? await orderPath(paths, c.procedure.judgment, c.provisionKind)
+      : await curePath(paths, c.procedure.ruleKey, caseId)
   return { ...path, finalOrderDocumentId: null, steps }
 }
 
