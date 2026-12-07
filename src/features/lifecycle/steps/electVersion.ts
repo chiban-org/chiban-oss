@@ -80,7 +80,7 @@ export const ELECT_VERSION: StepTypeDef = {
     const e = { db: tx, ref: ctx.case, on: ctx.effectiveOn, signal: ctx.signal }
     const problem = await electionProblem(e, { settings, choices })
     if (problem !== null || !recomputesFees(ctx.transition.action)) return problem
-    return await electionFeesProblem(tx, ctx.case, choices, ctx.signal)
+    return await electionFeesProblem(tx, ctx.case, { choices, on: ctx.effectiveOn }, ctx.signal)
   },
   async derive(tx, ctx, payload) {
     return { elected_on: payload.elected_on, choices: await electedChoices(tx, ctx, payload) }
