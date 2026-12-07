@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, isNull, ne, or, type SQL, sql } from 'drizzle-o
 import type { DbOrTx } from '@/db/client'
 import { applications, parcels, projectParties, projects } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
-import { withRecordedEntries } from '@/features/applications/recordedEntry'
+import { withStageFacts } from '@/features/applications/stageFacts'
 import type { Actor } from '@/features/auth/actor'
 import { getVersion } from '@/features/config/store'
 import { type ApplicationExtras, loadExtras } from '@/features/contractors/dashboardExtras'
@@ -226,7 +226,7 @@ export async function listContractorProjects(
             ),
           )
           .orderBy(desc(applications.seq))
-  const readApps = await withRecordedEntries(
+  const readApps = await withStageFacts(
     db,
     apps.map((a) => a.app),
   )
@@ -266,7 +266,7 @@ export async function listContractorProjects(
             labels.get((app.configPins as { applicationType: string }).applicationType) ??
             app.applicationTypeKey,
           state: app.state,
-          status: applicationStatusOf(app),
+          status: applicationStatusOf(app, app.hold),
           issuedOn: app.issuedOn as CivilDate | null,
           ...(extras.get(app.id) ?? empty),
         })),

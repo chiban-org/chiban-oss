@@ -3,6 +3,7 @@ import type { DbOrTx } from '@/db/client'
 import { caseTransitions } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
+import { heldSuspended } from '@/features/lifecycle/holds/holdStatus'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { enteredStateIn, recordedTransition } from '@/features/lifecycle/versions/recordedMoves'
 import { loadPack } from '@/features/packs/loadPack'
@@ -40,5 +41,7 @@ export async function enteredBy(db: DbOrTx, ref: CaseRef): Promise<EnteredBy | n
 }
 
 export async function isSuspendedCase(db: DbOrTx, ref: CaseRef): Promise<boolean> {
+  const row = await loadCaseRow(db, ref)
+  if (row?.stateCategory === 'active' && (await heldSuspended(db, ref))) return true
   return (await enteredBy(db, ref))?.purpose === 'suspend'
 }

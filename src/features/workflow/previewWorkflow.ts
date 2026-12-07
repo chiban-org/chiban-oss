@@ -128,6 +128,9 @@ async function sampleContext(
     closureReason: null,
     permitRevision: 0,
     permitCorrectedOn: null,
+    recordedEntry: null,
+    suspended: false,
+    hold: null,
   }
 }
 

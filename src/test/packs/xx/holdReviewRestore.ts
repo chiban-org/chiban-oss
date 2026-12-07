@@ -9,3 +9,14 @@ export const XX_HOLD_REVIEW_PACK: StatePack = {
     holdKinds: [...(XX_PERMIT_REVIEW.manifest.holdKinds ?? []), XX_REVIEW_RESTORE_KIND],
   },
 }
+
+export const XX_SUSPENDING_REVIEW_PACK: StatePack = {
+  ...XX_HOLD_REVIEW_PACK,
+  manifest: {
+    ...XX_HOLD_REVIEW_PACK.manifest,
+    roles: {
+      ...XX_HOLD_REVIEW_PACK.manifest.roles,
+      holds: { appealSuspension: XX_REVIEW_RESTORE_KIND.key, enforcementSuspension: null },
+    },
+  },
+}

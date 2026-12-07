@@ -1,3 +1,4 @@
+import '@/test/panelForm'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { owesNotice } from '@/app/(staff)/staff/applications/[applicationId]/decisionNoticePanel'
@@ -21,7 +22,7 @@ import {
 
 const signal = new AbortController().signal
 const NOW = at('2027-04-20')
-const BOTH = ['state'] as const
+const BOTH = SUSPENSION_VARIANTS
 
 let handle: TestDb
 let world: AppLifecycleWorld

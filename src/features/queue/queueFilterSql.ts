@@ -4,6 +4,8 @@ import { applicationVisibleTo } from '@/features/access/predicates'
 import type { Actor } from '@/features/auth/actor'
 import { anyOf, whereAll } from '@/features/dataTable/facets'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
+import { suspendedCaseSql } from '@/features/lifecycle/holds/suspendingHolds'
+import { loadPack } from '@/features/packs/loadPack'
 import { STATE_CATEGORIES, type StateCategory } from '@/features/packs/schema/stateCategories'
 import { enteredByClause } from '@/features/queue/enteredBySql'
 import type {
@@ -66,6 +68,10 @@ export function flagClause(value: FlagFilter, actor: Actor, decidableNow: readon
   }
 }
 
+function suspendedClause(): SQL {
+  return sql`(${enteredByClause('suspend')} or ${suspendedCaseSql(loadPack())})`
+}
+
 function statusClause(status: QueueStatus): SQL {
   switch (status) {
     case 'draft':
@@ -77,9 +83,9 @@ function statusClause(status: QueueStatus): SQL {
     case 'decided':
       return categoryClause('decided')
     case 'issued':
-      return sql`(${categoryClause('active')} and not ${enteredByClause('suspend')})`
+      return sql`(${categoryClause('active')} and not ${suspendedClause()})`
     case 'suspended':
-      return sql`(${categoryClause('active')} and ${enteredByClause('suspend')})`
+      return sql`(${categoryClause('active')} and ${suspendedClause()})`
     case 'closed':
       return categoryClause('closed_approved')
     case 'denied':

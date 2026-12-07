@@ -3,8 +3,17 @@ import { setActivePackForTest } from '@/features/packs/registry'
 import { XX_LIFECYCLE } from '@/test/packs/xx/lifecycle'
 import { isFinished, isInForce, isSuspendedStage, isUnderReview, stageOf } from './applicationStage'
 
-const pinned = (state: string, stateCategory: Parameters<typeof stageOf>[0]['stateCategory']) =>
-  stageOf({ state, stateCategory, lifecycleKey: 'xx.permit', lifecycleVersion: 1 })
+type Category = Parameters<typeof stageOf>[0]['stateCategory']
+const UNREAD = { recordedEntry: null, suspended: false }
+const pinned = (state: string, stateCategory: Category, suspended = false) =>
+  stageOf({
+    state,
+    stateCategory,
+    lifecycleKey: 'xx.permit',
+    lifecycleVersion: 1,
+    ...UNREAD,
+    suspended,
+  })
 
 beforeAll(() => setActivePackForTest(XX_LIFECYCLE))
 afterAll(() => setActivePackForTest(null))
@@ -21,6 +30,14 @@ describe('the stage of an application', () => {
     expect(isInForce(pinned('issued', 'active'))).toBe(true)
   })
 
+  it('reads a suspending hold on an active permit as a suspension', () => {
+    expect(pinned('issued', 'active', true).entered).toBe('suspend')
+    expect(isInForce(pinned('issued', 'active', true))).toBe(false)
+  })
+
+  it('keeps the entering move of a held case outside the active category', () =>
+    expect(pinned('expired', 'closed_other', true).entered).toBe('expire'))
+
   it('tells an expiry from a withdrawal inside the closed-other category', () => {
     expect(pinned('expired', 'closed_other').entered).toBe('expire')
     expect(pinned('withdrawn', 'closed_other').entered).toBe('withdraw')
@@ -32,6 +49,7 @@ describe('the stage of an application', () => {
       stateCategory: 'intake',
       lifecycleKey: 'xx.permit',
       lifecycleVersion: 1,
+      ...UNREAD,
     })
     expect(draft).toEqual({ category: 'intake', draft: true, entered: null })
     expect(isUnderReview(draft)).toBe(false)
@@ -47,6 +65,7 @@ describe('the stage of an application', () => {
         stateCategory: 'active',
         lifecycleKey: null,
         lifecycleVersion: null,
+        ...UNREAD,
       }),
     ).toThrow('has no lifecycle'))
 })
