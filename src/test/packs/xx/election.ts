@@ -1,4 +1,10 @@
-import type { Lifecycle, LifecycleTransition, PackEvent, StatePack } from '@/features/packs/schema'
+import type {
+  Lifecycle,
+  LifecycleTransition,
+  PackEvent,
+  PackRule,
+  StatePack,
+} from '@/features/packs/schema'
 import type { VestingKind } from '@/features/packs/schema/vesting'
 import { XX_PERMIT_KEY } from './permitLifecycle'
 import { xxPackWith } from './variants'
@@ -6,6 +12,7 @@ import { XX_VESTING_KEYS, XX_VESTING_PACK } from './vesting'
 
 export const XX_ELECTION_KEYS = {
   amended: 'xx.application_amended',
+  otherDays: 'xx.other_review_days',
 } as const
 
 export const XX_ELECTION_MOVES = {
@@ -59,16 +66,28 @@ function permitWith(recompute: boolean): Lifecycle[] {
   )
 }
 
+const OTHER_DAYS: PackRule = {
+  kind: 'town_setting',
+  key: XX_ELECTION_KEYS.otherDays,
+  version: 1,
+  label: 'Days to review a permit of another type',
+  citation: { label: 'Vellmora Permit Act 45', url: 'https://laws.example/vellmora/permit-act' },
+  unit: 'days',
+  overridePolicy: { policy: 'delegated_choice', range: { min: 5, max: 90 }, default: 30 },
+}
+
+const RULES = [...base.rules, OTHER_DAYS]
+
 function electionPack(recompute: boolean, optIn = true): StatePack {
   return xxPackWith({
     manifest: {
-      rules: base.rules,
+      rules: RULES,
       lifecycles: permitWith(recompute),
       events: [...(base.events ?? []), ...EVENTS],
       linkKinds: base.linkKinds,
       vestingKinds: choiceKinds(optIn),
     },
-    pack: { ruleAreas: [{ title: 'All rules', rules: base.rules }] },
+    pack: { ruleAreas: [{ title: 'All rules', rules: RULES }] },
   })
 }
 

@@ -1,14 +1,22 @@
+import { and, eq } from 'drizzle-orm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { configVersions } from '@/db/schema'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { StatePack } from '@/features/packs/schema'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { classifyChoice, electionProblem } from '@/features/vesting/electionChoices'
 import { electionOptions } from '@/features/vesting/electionOptions'
+import { at } from '@/test/applicationMoveWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { setupElectionWorld } from '@/test/electionWorld'
 import { makeTestStore } from '@/test/objectStore'
-import { XX_ELECTION_PACK, XX_ELECTION_RECOMPUTE_PACK } from '@/test/packs/xx/election'
+import {
+  XX_ELECTION_KEYS,
+  XX_ELECTION_PACK,
+  XX_ELECTION_RECOMPUTE_PACK,
+} from '@/test/packs/xx/election'
 import { XX_VESTING_KEYS } from '@/test/packs/xx/vesting'
+import { postAction } from '@/test/panelForm'
 import type { CivilDate } from '@/types/civilDate'
 
 const stores = vi.hoisted((): { current: ObjectStore | null } => ({ current: null }))
@@ -25,6 +33,29 @@ async function worldWith(pack: StatePack) {
   handle = await makeTestDb()
   stores.current = (await makeTestStore()).store
   return await setupElectionWorld(handle.db, pack)
+}
+
+async function publishOtherDays(v: Awaited<ReturnType<typeof worldWith>>, day: string) {
+  const { publishAction } = await import('@/app/(staff)/staff/settings/actions')
+  const key = XX_ELECTION_KEYS.otherDays
+  const body = { ruleKey: key, adoptingAuthority: 'Select Board', adoptedOn: day, value: 20 }
+  const published = await postAction(
+    handle?.db as TestDb['db'],
+    v.world.admin,
+    publishAction,
+    { kind: 'town_rule_setting', key, body: JSON.stringify(body), effectiveOn: day },
+    at(day),
+  )
+  expect(published).toMatchObject({ ok: true })
+  return await publishedIdOf(key)
+}
+
+async function publishedIdOf(key: string): Promise<string> {
+  const [row] = await (handle?.db as TestDb['db'])
+    .select({ id: configVersions.id })
+    .from(configVersions)
+    .where(and(eq(configVersions.key, key), eq(configVersions.status, 'published')))
+  return row?.id ?? ''
 }
 
 afterEach(async () => {
@@ -56,6 +87,27 @@ describe('election choices', () => {
       const choice = await classifyChoice(e, 'fee_schedule', option.value)
       expect(await electionProblem(e, { settings: ['fee_schedule'], choices: [choice] })).toBeNull()
     }
+  })
+
+  it('offers and accepts only the clock settings the case type binds', async () => {
+    const v = await worldWith(XX_ELECTION_PACK)
+    const app = await v.fileFirstPermit('2027-03-01')
+    const bound = await v.publishClockSetting(60, '2027-04-01')
+    const other = await publishOtherDays(v, '2027-04-01')
+    const db = handle?.db
+    if (db === undefined) return
+    const e = {
+      db,
+      ref: { kind: 'application' as const, id: app },
+      on: '2027-04-10' as CivilDate,
+      signal,
+    }
+    const offered = (await electionOptions(e, 'clock_setting')).map((o) => o.value)
+    expect(offered).toContain(bound)
+    expect(offered).not.toContain(other)
+    expect(await v.elect(app, '2027-04-10', { choice_clock_setting: other })).toMatchObject({
+      ok: false,
+    })
   })
 
   it('resolves through an elected record that is not the earliest', async () => {
