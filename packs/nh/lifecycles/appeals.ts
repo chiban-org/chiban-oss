@@ -206,13 +206,13 @@ const rehearingLifecycle = (key: string, redecisionEffects: Effect[]) =>
         actors: [ZBA],
         citation: CITE_677_2,
         effects: [
+          { type: 'emit_on_parent', event: 'rehearing_vote', outcomes: ['rehearing_denied'] },
           {
             type: 'add_decision_node',
             kind: 'rehearing_outcome',
             parent: 'challenge_node',
             nodeOutcomes: { rehearing_granted: 'granted', rehearing_denied: 'denied' },
           },
-          { type: 'emit_on_parent', event: 'rehearing_vote', outcomes: ['rehearing_denied'] },
         ],
       },
       {

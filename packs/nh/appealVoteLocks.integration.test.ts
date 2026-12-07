@@ -3,15 +3,18 @@ import { issuedNhBuildingPermit } from '@packs/nh/appealWorld.fixtures'
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import { appealNodes } from '@/db/schema'
+import { appealNodes, clocks } from '@/db/schema'
 import { recordAdministrativeDecision } from '@/features/appeals/adminAppeals'
 import { type AddNodeInput, addAppealNode } from '@/features/appeals/graph'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { at } from '@/test/applicationMoveWorld'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { decidedZba } from '@/test/hearingFixtures'
 import { permitRow } from '@/test/issuanceAppealWorld'
 import { voteBesideKeyShare } from '@/test/keyShareRace'
+import { makeTestStore } from '@/test/objectStore'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -78,5 +81,46 @@ describe('NH board votes on an appeal', () => {
         outcome: 'denied',
       }),
     )
+  })
+})
+
+async function windowsOf(applicationId: string): Promise<string[]> {
+  return (await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))).map(
+    (c) => `${c.ruleKey} ${c.startDate} ${c.status}`,
+  )
+}
+
+async function reheardVariance() {
+  const store = (await makeTestStore()).store
+  const variance = await decidedZba(handle.db, world, store, { documents: false })
+  const [decision] = await handle.db
+    .select({ id: appealNodes.id })
+    .from(appealNodes)
+    .where(
+      and(
+        eq(appealNodes.applicationId, variance.applicationId),
+        eq(appealNodes.kind, 'appeals_decision'),
+      ),
+    )
+  const motion = await added({
+    parentId: decision?.id ?? '',
+    kind: 'rehearing_motion',
+    occurredOn: '2027-04-20',
+  })
+  return { applicationId: variance.applicationId, motion }
+}
+
+describe('NH board votes on a motion for rehearing', () => {
+  it('lock the decided application for a denial before writing the outcome node', async () => {
+    const { applicationId, motion } = await reheardVariance()
+    await voteBesideShareOf(applicationId, () =>
+      addNode({
+        parentId: motion,
+        kind: 'rehearing_outcome',
+        occurredOn: '2027-05-05',
+        outcome: 'denied',
+      }),
+    )
+    expect(await windowsOf(applicationId)).toContain('nh.appeal.zba_court 2027-05-05 running')
   })
 })
