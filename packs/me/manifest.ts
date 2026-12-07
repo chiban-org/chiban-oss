@@ -5,6 +5,7 @@ import { ME_CODE_EDITIONS } from '@packs/me/codeEditions'
 import { ME_AGENCY_RECIPIENTS, ME_DETERMINATIONS } from '@packs/me/determinations'
 import { ME_PACK_EVENTS } from '@packs/me/events'
 import { ME_CLOCK_GROUPS, ME_HOLD_KINDS } from '@packs/me/holdKinds'
+import { ME_APPEAL_LIFECYCLES } from '@packs/me/lifecycles/appeals'
 import {
   ME_BOARD_OF_APPEALS_LIFECYCLE,
   ME_PLANNING_BOARD_LIFECYCLE,
@@ -59,6 +60,7 @@ export const ME_PACK_MANIFEST: PackManifest = {
     ME_SUBDIVISION_LIFECYCLE,
     ME_BOARD_OF_APPEALS_LIFECYCLE,
     ME_PROJECT_LIFECYCLE,
+    ...ME_APPEAL_LIFECYCLES,
   ],
   switches: ME_SWITCHES,
   clockGroups: ME_CLOCK_GROUPS,

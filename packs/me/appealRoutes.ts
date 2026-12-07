@@ -1,3 +1,10 @@
+import {
+  ME_APPEAL_OF,
+  ME_BOARD_APPEAL_KEY,
+  ME_COURT_PETITION_KEY,
+  ME_OPEN_APPEAL_WITH,
+  ME_RECONSIDERATION_KEY,
+} from '@packs/me/lifecycles/appeals'
 import { ME_URLS } from '@packs/me/rules/urls'
 import type { AppealRoute } from '@/features/packs/schema'
 
@@ -10,7 +17,19 @@ const OTHER_DECISIONS = { label: '30-A MRSA §4482-A, §4482-B', url: ME_URLS.ti
 const SIGNIFICANT = { label: '30-A MRSA §4482(3)', url: ME_URLS.title30Asec4482 }
 const PLANNING_FINAL = 'the planning board gave the last municipal approval'
 
-export const ME_APPEAL_ROUTES: AppealRoute[] = [
+const LIFECYCLE_OF_NODE = {
+  board_appeal: ME_BOARD_APPEAL_KEY,
+  rehearing_motion: ME_RECONSIDERATION_KEY,
+  court_petition: ME_COURT_PETITION_KEY,
+} as const
+
+function onCase(route: AppealRoute): AppealRoute {
+  const node = route.node ?? 'board_appeal'
+  const lifecycle = LIFECYCLE_OF_NODE[node as keyof typeof LIFECYCLE_OF_NODE]
+  return { ...route, lifecycle, linkKind: ME_APPEAL_OF, openWith: ME_OPEN_APPEAL_WITH }
+}
+
+const ROUTES: AppealRoute[] = [
   {
     key: 'me.admin_to_boa',
     label: SECTION_4353_1.label,
@@ -20,10 +39,10 @@ export const ME_APPEAL_ROUTES: AppealRoute[] = [
     citation: SECTION_4353_1,
   },
   {
-    key: 'me.boa_decision',
+    key: 'me.issuance_appeal',
     label: SECTION_4353_1.label,
-    from: { node: 'board_appeal' },
-    node: 'appeals_decision',
+    from: { transitions: ['issue', 'issue_at_counter'] },
+    node: null,
     windowRuleKey: null,
     citation: SECTION_4353_1,
   },
@@ -50,14 +69,6 @@ export const ME_APPEAL_ROUTES: AppealRoute[] = [
     from: { node: 'appeals_decision' },
     node: 'rehearing_motion',
     windowRuleKey: 'me.appeal.boa_reconsideration',
-    citation: SECTION_2691('(F)'),
-  },
-  {
-    key: 'me.reconsideration_vote',
-    label: SECTION_2691('(F)').label,
-    from: { node: 'rehearing_motion' },
-    node: 'rehearing_outcome',
-    windowRuleKey: null,
     citation: SECTION_2691('(F)'),
   },
   {
@@ -129,3 +140,5 @@ export const ME_APPEAL_ROUTES: AppealRoute[] = [
     citation: SIGNIFICANT,
   },
 ]
+
+export const ME_APPEAL_ROUTES: AppealRoute[] = ROUTES.map(onCase)
