@@ -4,43 +4,23 @@ import type { Db, Tx } from '@/db/client'
 import { applications, hearings } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import { setSubstep } from '@/features/applications/substep'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { type AcceptanceError, setAcceptanceMeetingTx } from '@/features/boards/acceptance'
 import { type BoardAcceptanceStep, boardAcceptanceStep } from '@/features/boards/acceptanceStep'
-import { boardBehaviour } from '@/features/boards/boardFunctions'
-import { boardOfApplication, declaresSubstep } from '@/features/boards/boardOf'
+import { boardOfApplication } from '@/features/boards/boardOf'
 import { getMeeting } from '@/features/boards/meetings'
 import { boardForKind } from '@/features/boards/townBoards'
-import {
-  markClockMet,
-  startClocksFor,
-  startClocksWhenPackUses,
-} from '@/features/clocks/startClocks'
-import {
-  markHearingScheduledClocksMet,
-  startHearingScheduledClocks,
-} from '@/features/clocks/triggeredClocks'
-import { classificationOfApplication } from '@/features/decisions/hearingOptional'
+import { startHearingScheduledClocks } from '@/features/clocks/triggeredClocks'
 import type { GateResult } from '@/features/gates/evaluateGates'
-import { hearingApplicationId } from '@/features/hearings/hearingApplication'
+import { type CaseHearingInput, scheduleCaseHearingTx } from '@/features/hearings/caseHearings'
 import { holdsHearingAuthority } from '@/features/hearings/hearingAuthority'
-import { heldOnDateError } from '@/features/hearings/heldOnDate'
-import { lockHearingAfterApplication } from '@/features/hearings/lockHearing'
 import { openZbaHearing } from '@/features/hearings/openHearing'
 import { isFiledIntake } from '@/features/lifecycle/applicationStanding'
-import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
-import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { deriveNoticeItems } from '@/features/notices/deriveItems'
-import { type NoticeStatusItem, noticeStatus } from '@/features/notices/noticeStatus'
-import { rolesMissingFromNotices } from '@/features/notices/requiredRecipients'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
-import { loadPack } from '@/features/packs/loadPack'
-import { packRoles } from '@/features/packs/roles'
 import type { BoardKind } from '@/features/packs/schema'
-import { isAfterTownToday, townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -86,10 +66,82 @@ async function bringToHearing(
   return set.ok ? ok(undefined) : err(acceptanceFailure(set.error))
 }
 
-export async function scheduleHearing(
+type ApplicationHearingInput = { applicationId: string; meetingId: string; kind: HearingKind }
+
+async function scheduleApplicationHearingTx(
+  tx: Tx,
+  actor: Actor,
+  input: ApplicationHearingInput,
+  signal: AbortSignal,
+  now: Date,
+): Promise<Result<{ hearingId: string }, ScheduleError>> {
+  await tx
+    .select({ id: applications.id })
+    .from(applications)
+    .where(eq(applications.id, input.applicationId))
+    .for('update')
+  const app = await loadApplicationContext(tx, input.applicationId, signal)
+  if (app === null) return err('not_found')
+  const boardKind = boardOfApplication(app)
+  if (boardKind === null) return err('wrong_board')
+  if ((await boardForKind(tx, boardKind, signal)) === null) return err({ noBoard: boardKind })
+  const meeting = await getMeeting(tx, input.meetingId, signal)
+  if (meeting === null) return err('not_found')
+  if (meeting.boardKind !== boardKind) return err('wrong_board')
+  if (meeting.status === 'cancelled') return err('meeting_cancelled')
+  const hearingId = randomUUID()
+  const derived = await deriveNoticeItems(
+    tx,
+    {
+      subjectKind: 'hearing',
+      subjectId: hearingId,
+      applicationId: app.id,
+      anchorDate: meeting.meetingDate as CivilDate,
+      stage: 'before_hearing',
+    },
+    signal,
+  )
+  if (!derived.ok) return err(derived.error)
+  if (!holdsHearingAuthority(app, boardKind)) return err('invalid_state')
+  await tx.insert(hearings).values({
+    id: hearingId,
+    caseKind: 'application',
+    caseId: app.id,
+    applicationId: app.id,
+    meetingId: meeting.id,
+    kind: input.kind,
+    noticeSetId: derived.value.setId,
+    createdBy: actor.userId,
+  })
+  const brought = await bringToHearing(
+    tx,
+    actor,
+    { ...input, hearingId },
+    app,
+    boardAcceptanceStep(app),
+    signal,
+    now,
+  )
+  if (!brought.ok) return brought
+  if (input.kind !== 'rehearing') await startHearingScheduledClocks(tx, app.id, signal)
+  await writeAudit(
+    tx,
+    {
+      actor: { kind: 'user', userId: actor.userId },
+      action: 'hearing.schedule',
+      entityType: 'application',
+      entityId: app.id,
+      after: { hearingId, meetingId: meeting.id, kind: input.kind },
+    },
+    signal,
+  )
+  return ok({ hearingId })
+}
+
+export async function scheduleCaseHearing(
   db: Db,
   actor: Actor,
-  input: { applicationId: string; meetingId: string; kind: HearingKind },
+  input: CaseHearingInput,
   signal: AbortSignal,
   now: Date = new Date(),
 ): Promise<Result<{ hearingId: string }, ScheduleError>> {
@@ -97,194 +149,40 @@ export async function scheduleHearing(
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
   return await transactionResult<{ hearingId: string }, ScheduleError>(db, async (tx) => {
     await lockClosuresShared(tx)
-    await tx
-      .select({ id: applications.id })
-      .from(applications)
-      .where(eq(applications.id, input.applicationId))
-      .for('update')
-    const app = await loadApplicationContext(tx, input.applicationId, signal)
-    if (app === null) return err('not_found')
-    const boardKind = boardOfApplication(app)
-    if (boardKind === null) return err('wrong_board')
-    if ((await boardForKind(tx, boardKind, signal)) === null) return err({ noBoard: boardKind })
-    const meeting = await getMeeting(tx, input.meetingId, signal)
-    if (meeting === null) return err('not_found')
-    if (meeting.boardKind !== boardKind) return err('wrong_board')
-    if (meeting.status === 'cancelled') return err('meeting_cancelled')
-    const hearingId = randomUUID()
-    const derived = await deriveNoticeItems(
-      tx,
-      {
-        subjectKind: 'hearing',
-        subjectId: hearingId,
-        applicationId: app.id,
-        anchorDate: meeting.meetingDate as CivilDate,
-        stage: 'before_hearing',
-      },
-      signal,
-    )
-    if (!derived.ok) return err(derived.error)
-    if (!holdsHearingAuthority(app, boardKind)) return err('invalid_state')
-    await tx.insert(hearings).values({
-      id: hearingId,
-      caseKind: 'application',
-      caseId: app.id,
-      applicationId: app.id,
-      meetingId: meeting.id,
-      kind: input.kind,
-      noticeSetId: derived.value.setId,
-      createdBy: actor.userId,
-    })
-    const brought = await bringToHearing(
+    if (input.owner.kind !== 'application') {
+      return await scheduleCaseHearingTx(tx, actor, input, signal)
+    }
+    const { meetingId, kind } = input
+    return await scheduleApplicationHearingTx(
       tx,
       actor,
-      { ...input, hearingId },
-      app,
-      boardAcceptanceStep(app),
+      { applicationId: input.owner.id, meetingId, kind },
       signal,
       now,
     )
-    if (!brought.ok) return brought
-    if (input.kind !== 'rehearing') await startHearingScheduledClocks(tx, app.id, signal)
-    await writeAudit(
-      tx,
-      {
-        actor: { kind: 'user', userId: actor.userId },
-        action: 'hearing.schedule',
-        entityType: 'application',
-        entityId: app.id,
-        after: { hearingId, meetingId: meeting.id, kind: input.kind },
-      },
-      signal,
-    )
-    return ok({ hearingId })
   })
 }
 
-export type ProperlyNoticedError =
-  | 'forbidden'
-  | 'not_found'
-  | { notProperlyNoticed: NoticeStatusItem[] }
-  | { missingRequiredRecipients: string[] }
-
-export async function markProperlyNoticed(
+export async function scheduleHearing(
   db: Db,
   actor: Actor,
-  hearingId: string,
+  input: ApplicationHearingInput,
   signal: AbortSignal,
   now: Date = new Date(),
-): Promise<Result<void, ProperlyNoticedError>> {
-  signal.throwIfAborted()
-  if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
-  return await transactionResult<void, ProperlyNoticedError>(db, async (tx) => {
-    const [hearing] = await tx
-      .select()
-      .from(hearings)
-      .where(eq(hearings.id, hearingId))
-      .for('update')
-    if (hearing === undefined) return err('not_found')
-    const missing = await rolesMissingFromNotices(
-      tx,
-      {
-        applicationId: hearingApplicationId(hearing),
-        setId: hearing.noticeSetId,
-        stage: 'before_hearing',
-      },
-      signal,
-    )
-    if (missing.length > 0) return err({ missingRequiredRecipients: missing })
-    const status = await noticeStatus(tx, hearing.noticeSetId, signal)
-    if (!status.properlyNoticed) {
-      return err({ notProperlyNoticed: status.items.filter((i) => i.state !== 'proved_on_time') })
-    }
-    await tx
-      .update(hearings)
-      .set({ properlyNoticedAt: now, properlyNoticedBy: actor.userId })
-      .where(eq(hearings.id, hearingId))
-    await writeAudit(
-      tx,
-      {
-        actor: { kind: 'user', userId: actor.userId },
-        action: 'hearing.properly_noticed',
-        entityType: 'application',
-        entityId: hearingApplicationId(hearing),
-        after: { hearingId },
-      },
-      signal,
-    )
-    return ok(undefined)
-  })
+): Promise<Result<{ hearingId: string }, ScheduleError>> {
+  const owner = { kind: 'application' as const, id: input.applicationId }
+  return await scheduleCaseHearing(
+    db,
+    actor,
+    { owner, meetingId: input.meetingId, kind: input.kind },
+    signal,
+    now,
+  )
 }
 
-export type HeldError =
-  | 'forbidden'
-  | 'not_found'
-  | 'not_properly_noticed'
-  | 'before_meeting'
-  | 'after_meeting'
-  | 'future_date'
-
-export async function markHearingHeld(
-  db: Db,
-  actor: Actor,
-  input: { hearingId: string; heldOn: CivilDate },
-  signal: AbortSignal,
-  now: Date = new Date(),
-): Promise<Result<void, HeldError>> {
-  signal.throwIfAborted()
-  if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
-  if (await isAfterTownToday(db, input.heldOn, now, signal)) return err('future_date')
-  return await transactionResult<void, HeldError>(db, async (tx) => {
-    await lockClosuresShared(tx)
-    const hearing = await lockHearingAfterApplication(tx, input.hearingId)
-    if (hearing === null) return err('not_found')
-    if (hearing.status !== 'scheduled' || hearing.properlyNoticedAt === null) {
-      return err('not_properly_noticed')
-    }
-    const status = await noticeStatus(tx, hearing.noticeSetId, signal)
-    if (!status.properlyNoticed) return err('not_properly_noticed')
-    const meeting = await getMeeting(tx, hearing.meetingId, signal)
-    const app = await loadApplicationContext(tx, hearingApplicationId(hearing), signal)
-    const dateError =
-      meeting === null
-        ? null
-        : heldOnDateError(
-            app === null ? undefined : classificationOfApplication(app),
-            input.heldOn,
-            meeting.meetingDate as CivilDate,
-          )
-    if (dateError !== null) return err(dateError)
-    await tx
-      .update(hearings)
-      .set({ status: 'held', heldOn: input.heldOn })
-      .where(eq(hearings.id, hearing.id))
-    const appBoard = app === null ? null : boardOfApplication(app)
-    if (app !== null && appBoard !== null && !boardBehaviour(appBoard).acceptanceBeforeHearing) {
-      await markClockMet(tx, app.id, packRoles().rules.appealsHearing, input.heldOn, signal)
-    }
-    if (hearing.kind !== 'rehearing') {
-      await markHearingScheduledClocksMet(tx, hearingApplicationId(hearing), input.heldOn, signal)
-    }
-    if (app?.stateCategory === 'open') {
-      await startClocksWhenPackUses(
-        tx,
-        hearingApplicationId(hearing),
-        'hearing_held',
-        input.heldOn,
-        signal,
-      )
-    }
-    await writeAudit(
-      tx,
-      {
-        actor: { kind: 'user', userId: actor.userId },
-        action: 'hearing.held',
-        entityType: 'application',
-        entityId: hearingApplicationId(hearing),
-        after: { hearingId: hearing.id, heldOn: input.heldOn },
-      },
-      signal,
-    )
-    return ok(undefined)
-  })
-}
+export {
+  type HeldError,
+  markHearingHeld,
+  markProperlyNoticed,
+  type ProperlyNoticedError,
+} from '@/features/hearings/hearingMarks'

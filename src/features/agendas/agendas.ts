@@ -7,14 +7,13 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
-import { hearingApplicationId } from '@/features/hearings/hearingApplication'
+import { hearingSubject } from '@/features/hearings/hearingSubject'
 import { documentFrame } from '@/features/pdf/documentFrame'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { publishedTemplate } from '@/features/templates/findTemplate'
 import { formatCivilDate } from '@/lib/formatDate'
 import { err, ok, type Result } from '@/types/result'
 import { agendaModelOf } from './agendaMeetingModel'
-import { hearingTitle } from './agendaModel'
 import { renderAgendaPdf } from './agendaPdf'
 
 export type AgendaError =
@@ -114,7 +113,7 @@ export async function buildAgenda(
           position,
           kind: 'hearing',
           hearingId: hearing.id,
-          title: await hearingTitle(tx, hearingApplicationId(hearing), hearing.kind, signal),
+          title: await hearingSubject(tx, hearing, signal),
           description: '',
         })
         position += 1

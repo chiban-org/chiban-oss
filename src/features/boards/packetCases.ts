@@ -11,6 +11,7 @@ import {
 } from '@/db/schema'
 import { formApplicantName, namedParty } from '@/features/applications/applicantName'
 import { agendaDocumentIds } from '@/features/boards/packetCandidates'
+import { applicationsServedByHearing } from '@/features/hearings/caseOwner'
 
 export interface PacketAgendaItem {
   id: string
@@ -46,7 +47,8 @@ async function agendaOf(db: DbOrTx, meetingId: string | null) {
       id: agendaItems.id,
       position: agendaItems.position,
       title: agendaItems.title,
-      applicationId: hearings.applicationId,
+      caseKind: hearings.caseKind,
+      caseId: hearings.caseId,
     })
     .from(agendaItems)
     .leftJoin(hearings, eq(hearings.id, agendaItems.hearingId))
@@ -115,8 +117,13 @@ export async function packetCases(
   const facts = await applicationFacts(db, [...new Set(ownerOf.values())])
   const itemFor = new Map<string, string>()
   for (const row of agendaRows) {
-    if (row.applicationId !== null && !itemFor.has(row.applicationId)) {
-      itemFor.set(row.applicationId, row.id)
+    const { caseKind, caseId } = row
+    const served =
+      caseKind === null || caseId === null
+        ? []
+        : await applicationsServedByHearing(db, { caseKind, caseId })
+    for (const applicationId of served) {
+      if (!itemFor.has(applicationId)) itemFor.set(applicationId, row.id)
     }
   }
   return {

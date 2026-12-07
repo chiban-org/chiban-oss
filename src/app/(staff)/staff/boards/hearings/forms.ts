@@ -24,6 +24,8 @@ const APPEAL_KINDS = [
   'appeals_decision',
 ] as const
 
+const HEARING_OWNER_KINDS = ['application', 'project_case'] as const
+
 const hearingId = () => recordId('a hearing')
 const meetingId = () => recordId('a meeting')
 const decisionId = () => recordId('a decision')
@@ -31,6 +33,17 @@ const itemId = () => recordId('an agenda item')
 
 export const SCHEDULE_HEARING_FORM = z.object({
   applicationId: recordId('an application'),
+  meetingId: meetingId(),
+  kind: choice('a kind of hearing', [
+    'submission_and_hearing',
+    'public_hearing',
+    'rehearing',
+  ] as const),
+})
+
+export const CASE_HEARING_FORM = z.object({
+  caseKind: choice('a kind of case', HEARING_OWNER_KINDS),
+  caseId: recordId('a case'),
   meetingId: meetingId(),
   kind: choice('a kind of hearing', [
     'submission_and_hearing',

@@ -1,6 +1,7 @@
 import { and, asc, eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { boardMeetings, boards, hearings, legislativeHearings } from '@/db/schema'
+import { servesApplication } from '@/features/hearings/caseOwner'
 import { formatCivilDate } from '@/lib/formatDate'
 
 export interface PanelChoice {
@@ -22,7 +23,7 @@ export async function loadPanelChoices(
   const held = await db
     .select()
     .from(hearings)
-    .where(and(eq(hearings.applicationId, applicationId), eq(hearings.status, 'held')))
+    .where(and(await servesApplication(db, applicationId), eq(hearings.status, 'held')))
     .orderBy(asc(hearings.heldOn))
   const legislative = await db
     .select()

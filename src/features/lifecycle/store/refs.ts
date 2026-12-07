@@ -2,6 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { documents, hearings, legislativeHearings, noticeSets } from '@/db/schema'
 import { evidenceOf } from '@/features/documents/evidence'
+import { servesApplication } from '@/features/hearings/caseOwner'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { StepRefs } from '@/features/lifecycle/steps/types'
 
@@ -41,7 +42,7 @@ export async function refsBelongTo(db: DbOrTx, ref: CaseRef, refs: StepRefs): Pr
             db
               .select({ id: hearings.id })
               .from(hearings)
-              .where(and(inArray(hearings.id, hearingIds), eq(hearings.applicationId, ref.id))),
+              .where(and(inArray(hearings.id, hearingIds), await servesApplication(db, ref.id))),
           ),
     legislative:
       legislativeIds.length === 0

@@ -5,6 +5,7 @@ import { canViewApplication } from '@/features/access/queries'
 import type { Actor } from '@/features/auth/actor'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { OUTCOME_LABELS } from '@/features/decisions/labels'
+import { servesApplication } from '@/features/hearings/caseOwner'
 import { formatMinuteOfDay, HEARING_KIND_LABELS } from '@/features/hearings/labels'
 import { HEARING_STATUS_LABELS } from '@/features/hearings/views'
 import { publicLines } from '@/features/lifecycle/readers/publicLines'
@@ -104,7 +105,7 @@ export async function loadPortalBoardRecord(
     .from(hearings)
     .innerJoin(boardMeetings, eq(boardMeetings.id, hearings.meetingId))
     .innerJoin(boards, eq(boards.id, boardMeetings.boardId))
-    .where(eq(hearings.applicationId, applicationId))
+    .where(await servesApplication(db, applicationId))
     .orderBy(asc(boardMeetings.meetingDate))
   const decisions = await db
     .select()

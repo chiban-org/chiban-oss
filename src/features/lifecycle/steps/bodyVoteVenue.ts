@@ -4,6 +4,7 @@ import { hearings } from '@/db/schema'
 import type { ApplicationContext } from '@/features/applications/context'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { getMeeting } from '@/features/boards/meetings'
+import { servesApplication } from '@/features/hearings/caseOwner'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -24,7 +25,7 @@ export async function checkVenue(
   const [hearing] = await tx
     .select()
     .from(hearings)
-    .where(and(eq(hearings.id, payload.hearing_id), eq(hearings.applicationId, app.id)))
+    .where(and(eq(hearings.id, payload.hearing_id), await servesApplication(tx, app.id)))
   if (hearing === undefined || hearing.status !== 'held' || hearing.heldOn === null) {
     return err('hearing_not_held')
   }

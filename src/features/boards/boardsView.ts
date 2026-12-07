@@ -16,6 +16,7 @@ import { boardBehaviour, functionKeepsMeetings } from '@/features/boards/boardFu
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import { activeBoards, boardLabel } from '@/features/boards/townBoards'
+import { servesApplication } from '@/features/hearings/caseOwner'
 import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import type { BoardKind } from '@/features/packs/schema'
 import { type StateCategory, TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
@@ -90,7 +91,7 @@ async function hearingMeetingDate(
     .select({ date: boardMeetings.meetingDate })
     .from(hearings)
     .innerJoin(boardMeetings, eq(boardMeetings.id, hearings.meetingId))
-    .where(and(eq(hearings.applicationId, applicationId), eq(hearings.status, status)))
+    .where(and(await servesApplication(db, applicationId), eq(hearings.status, status)))
     .orderBy(desc(boardMeetings.meetingDate))
     .limit(1)
   return row?.date ?? null
