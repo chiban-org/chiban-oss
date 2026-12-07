@@ -138,6 +138,7 @@ describe('the shoreland decision date', () => {
       status: 'running',
       startDate: COMPLETED,
     })
+    await move(applicationId, 'under_review')
     await signedOffReview(handle.db, world, applicationId, signal)
     await move(applicationId, 'decided')
     expect(await clockOf(applicationId, 'town.slz.decision')).toMatchObject({
@@ -149,6 +150,7 @@ describe('the shoreland decision date', () => {
   it('is met when the permit is denied', async () => {
     const applicationId = await received('SLZ')
     await complete(applicationId)
+    await move(applicationId, 'under_review')
     await move(applicationId, 'denied')
     expect(await clockOf(applicationId, 'town.slz.decision')).toMatchObject({
       status: 'met',
