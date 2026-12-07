@@ -3,6 +3,7 @@ import { ME_BOARD_TYPES } from '@packs/me/boardSchema'
 import { ME_CLASSIFICATIONS } from '@packs/me/classifications'
 import { ME_CODE_EDITIONS } from '@packs/me/codeEditions'
 import { ME_AGENCY_RECIPIENTS, ME_DETERMINATIONS } from '@packs/me/determinations'
+import { ME_PACK_EVENTS } from '@packs/me/events'
 import { ME_CLOCK_GROUPS, ME_HOLD_KINDS } from '@packs/me/holdKinds'
 import {
   ME_BOARD_OF_APPEALS_LIFECYCLE,
@@ -61,4 +62,5 @@ export const ME_PACK_MANIFEST: PackManifest = {
   clockGroups: ME_CLOCK_GROUPS,
   holdKinds: ME_HOLD_KINDS,
   linkKinds: ME_LINK_KINDS,
+  events: ME_PACK_EVENTS,
 }

@@ -8,12 +8,12 @@ import {
   varianceValidity,
 } from '@/features/decisions/recording'
 import {
-  linkVarianceReliance,
   reliesOnUnrecordedReason,
   varianceGateDefinitions,
 } from '@/features/decisions/recordingGate'
 import { evaluateGates } from '@/features/gates/evaluateGates'
 import { registerGate } from '@/features/gates/registry'
+import { linkVarianceReliance } from '@/features/lifecycle/links/reliance'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { markUnrecordedVoid } from '@/jobs/clocksDaily'
 import { makeApplication } from '@/test/applicationFixtures'
