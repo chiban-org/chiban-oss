@@ -1,10 +1,11 @@
 import type { FactCondition, LifecycleTransition } from '@/features/packs/schema'
 import { KY_MA_EVENTS } from '../events'
-import { KY_COURT_PETITION_LINK } from '../lifecycleRoles'
+import { KY_APPEAL_OF } from '../lifecycleRoles'
 import { KY_STATUTE_IDS, krs } from '../urls'
 import {
   CITE_REVIEW,
   KY_ACTED_ON_TIME,
+  KY_APPEAL_PENDING,
   KY_FINAL_LABELS,
   KY_FINAL_PUBLIC_TEXT,
   KY_FINAL_TO,
@@ -43,9 +44,13 @@ const BY_LAW_PUBLIC = { '*': 'The recommendation became final by operation of la
 function noPetitionAgainst(transition: string): FactCondition {
   return {
     fact: 'linked',
-    link: KY_COURT_PETITION_LINK,
+    link: KY_APPEAL_OF,
     quantifier: 'none',
-    match: { direction: 'incoming', open: true, targetsTransition: [transition] },
+    match: {
+      direction: 'incoming',
+      inCategory: KY_APPEAL_PENDING,
+      targetsTransition: [transition],
+    },
   }
 }
 
