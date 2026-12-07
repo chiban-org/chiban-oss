@@ -1,3 +1,4 @@
+import { loadActor } from '@/features/auth/actor'
 import { blockedMoves } from '@/features/lifecycle/blockedMoves'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
@@ -70,7 +71,9 @@ export async function recordCaseMove(
     await lockClosuresShared(tx)
     await lockVestingPartners(tx, ref)
     await lockCaseRow(tx, ref)
-    const stillVisible = await caseVisibility(tx, ref, actor, signal)
+    const current = await loadActor(tx, actor.userId, signal)
+    const stillVisible =
+      current === null ? 'forbidden' : await caseVisibility(tx, ref, current, signal)
     if (stillVisible !== 'visible') return { ok: false as const, error: stillVisible }
     return await runMove(
       tx,

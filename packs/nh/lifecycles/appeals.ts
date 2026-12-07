@@ -106,8 +106,8 @@ export const NH_BOARD_APPEAL_LIFECYCLE = appealLifecycle(
       actors: [ZBA],
       citation: CITE_676_5,
       effects: [
-        { type: 'emit_on_parent', event: 'board_vote', link: NH_HEARD_AS },
         { type: 'add_decision_node', kind: 'appeals_decision', parent: 'challenge_node' },
+        { type: 'emit_on_parent', event: 'board_vote', link: NH_HEARD_AS },
       ],
     },
     {
@@ -206,13 +206,13 @@ const rehearingLifecycle = (key: string, redecisionEffects: Effect[]) =>
         actors: [ZBA],
         citation: CITE_677_2,
         effects: [
-          { type: 'emit_on_parent', event: 'rehearing_vote', outcomes: ['rehearing_denied'] },
           {
             type: 'add_decision_node',
             kind: 'rehearing_outcome',
             parent: 'challenge_node',
             nodeOutcomes: { rehearing_granted: 'granted', rehearing_denied: 'denied' },
           },
+          { type: 'emit_on_parent', event: 'rehearing_vote', outcomes: ['rehearing_denied'] },
         ],
       },
       {
@@ -227,7 +227,7 @@ const rehearingLifecycle = (key: string, redecisionEffects: Effect[]) =>
         },
         actors: [ZBA],
         citation: CITE_677_2,
-        effects: [...redecisionEffects, { type: 'add_decision_node', kind: 'appeals_decision' }],
+        effects: [{ type: 'add_decision_node', kind: 'appeals_decision' }, ...redecisionEffects],
       },
       {
         key: 'close',

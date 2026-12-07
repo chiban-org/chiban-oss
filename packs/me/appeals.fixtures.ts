@@ -105,7 +105,7 @@ async function publishPermitType(db: Db, world: PermitWorld) {
   )
 }
 
-async function issuedPermit(db: Db, world: AppLifecycleWorld): Promise<string> {
+export async function issuedPermit(db: Db, world: AppLifecycleWorld): Promise<string> {
   await publishPermitType(db, world)
   const made = await makeApplication(db, world, {}, at('2027-02-15'), PERMIT_TYPE)
   await fileApplication(db, world, made.applicationId, '2027-02-15')

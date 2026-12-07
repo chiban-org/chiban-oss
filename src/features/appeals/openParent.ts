@@ -2,6 +2,7 @@ import { and, desc, eq, inArray } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { appealNodes, caseTransitions, clocks } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { lockCasesInIdOrder } from '@/features/lifecycle/links/prerequisite'
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import type { AppealRoute } from '@/features/packs/schema'
 import { routeFromNode } from '@/features/packs/schema/appealRoutes'
@@ -94,11 +95,34 @@ async function lockedOverdue(tx: Tx, ref: CaseRef, ruleKey: string, route: Appea
   return parent
 }
 
+async function parentApplicationId(tx: Tx, parent: AppealParent): Promise<string | null> {
+  if ('nodeId' in parent) return (await nodeById(tx, parent.nodeId))?.applicationId ?? null
+  if ('case' in parent) return parent.case.kind === 'application' ? parent.case.id : null
+  const [move] = await tx
+    .select({ caseKind: caseTransitions.caseKind, caseId: caseTransitions.caseId })
+    .from(caseTransitions)
+    .where(eq(caseTransitions.id, parent.moveId))
+  return move?.caseKind === 'application' ? move.caseId : null
+}
+
+async function lockHeardAsWithParent(tx: Tx, parent: AppealParent, heardAs: string) {
+  const parentId = await parentApplicationId(tx, parent)
+  const ids = new Set([heardAs, ...(parentId === null ? [] : [parentId])])
+  await lockCasesInIdOrder(
+    tx,
+    [...ids].map((id) => ({ kind: 'application', id })),
+  )
+}
+
 export async function lockedParent(
   tx: Tx,
   parent: AppealParent,
   route: AppealRoute,
+  heardAsApplicationId?: string,
 ): Promise<LockedParent | null> {
+  if (heardAsApplicationId !== undefined) {
+    await lockHeardAsWithParent(tx, parent, heardAsApplicationId)
+  }
   if ('nodeId' in parent) return await lockedNode(tx, parent.nodeId, route)
   if ('moveId' in parent) return await lockedMove(tx, parent.moveId, route)
   return await lockedOverdue(tx, parent.case, parent.overdueClock, route)

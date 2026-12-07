@@ -81,13 +81,13 @@ export const ME_BOARD_APPEAL_LIFECYCLE = appealLifecycle(
       actors: [BOARD],
       citation: SECTION_4353_1,
       effects: [
-        { type: 'emit_on_parent', event: 'board_vote', link: ME_HEARD_AS },
         {
           type: 'add_decision_node',
           kind: 'appeals_decision',
           parent: 'challenge_node',
           nodeOutcomes: { granted: 'approved' },
         },
+        { type: 'emit_on_parent', event: 'board_vote', link: ME_HEARD_AS },
       ],
     },
     {
@@ -142,13 +142,13 @@ export const ME_RECONSIDERATION_LIFECYCLE = appealLifecycle(
       actors: [BOARD],
       citation: SECTION_2691_F,
       effects: [
-        { type: 'emit_on_parent', event: 'rehearing_vote' },
         {
           type: 'add_decision_node',
           kind: 'rehearing_outcome',
           parent: 'challenge_node',
           nodeOutcomes: { rehearing_granted: 'granted', rehearing_denied: 'denied' },
         },
+        { type: 'emit_on_parent', event: 'rehearing_vote' },
       ],
     },
     {
