@@ -4,7 +4,10 @@ import { evaluateCondition } from '@/features/lifecycle/facts/evaluate'
 import type { Pack } from '@/features/packs/loadPack'
 import type { DisclosureRule } from '@/features/packs/schema/disclosureRules'
 
-export function disclosureRuleOf(pack: Pack, kind: CaseKind): DisclosureRule | null {
+export function disclosureRuleOf(
+  pack: Pick<Pack, 'disclosure'>,
+  kind: CaseKind,
+): DisclosureRule | null {
   return (pack.disclosure ?? []).find((rule) => rule.caseKind === kind) ?? null
 }
 
