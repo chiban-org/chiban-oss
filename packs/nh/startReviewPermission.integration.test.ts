@@ -64,15 +64,17 @@ describe('Start review on a New Hampshire building permit, as on core states', (
       .select({ rowVersion: applications.rowVersion })
       .from(applications)
       .where(eq(applications.id, permit.id))
-    const posted = await postMoveForm(handle.db, boardClerk, {
+    const form = {
       ref: permit,
       transitionKey: 'start_review',
       rowVersion: row?.rowVersion ?? 0,
-      values: {},
+      values: { acted_on: STARTED },
       now: at(STARTED),
-    })
-    expect(posted).toMatchObject({ ok: false })
+    }
+    expect(await postMoveForm(handle.db, boardClerk, form)).toMatchObject({ ok: false })
     expect(await stateOf(permit)).toBe('submitted')
+    expect(await postMoveForm(handle.db, world.admin, form)).toMatchObject({ ok: true })
+    expect(await stateOf(permit)).toBe('under_review')
   })
 
   it('is recorded through the panel by staff who manage applications', async () => {
