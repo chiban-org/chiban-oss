@@ -1,6 +1,7 @@
 import { CASE_KINDS } from '@/features/lifecycle/caseRef'
 import { EFFECT_PARAMS, type EffectKey } from '@/features/lifecycle/effects/params'
 import { acceptedEvents, clockRulesOf } from './conditionReferences'
+import { gateConditionIssues } from './gateConditionIssues'
 import { HOLD_EFFECTS } from './holdKindFields'
 import { shapeOf } from './linkKindFields'
 import type { PackManifestData } from './manifest'
@@ -196,5 +197,6 @@ export function phaseFourIssues(m: Manifest): string[] {
     ...areaIssues(m),
     ...slotIssues(m),
     ...vestingIssues(m),
+    ...gateConditionIssues(m),
   ]
 }

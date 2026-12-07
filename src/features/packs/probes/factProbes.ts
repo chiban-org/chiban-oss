@@ -47,7 +47,7 @@ export const PROBE_CONTEXT: CaseFactContext = {
   moveOn: d('2027-01-15'),
 }
 
-type Site = 'onlyWhen' | 'cancelledBy.onlyWhen' | 'length.cases.when'
+export type Site = 'onlyWhen' | 'cancelledBy.onlyWhen' | 'length.cases.when'
 
 const SITES: Site[] = ['onlyWhen', 'cancelledBy.onlyWhen', 'length.cases.when']
 const CASE_VALUE = 5
@@ -60,7 +60,7 @@ function xxClock(): ClockRule {
   return rule
 }
 
-function put(site: Site, fact: FactCondition): ClockRule {
+export function clockWithFactAt(site: Site, fact: FactCondition): ClockRule {
   const rule = { ...xxClock(), onlyWhen: undefined, cancelledBy: undefined }
   if (site === 'onlyWhen') return { ...rule, onlyWhen: fact }
   if (site === 'cancelledBy.onlyWhen') {
@@ -229,8 +229,8 @@ export function factProbes(): Record<string, FieldProbe> {
   for (const site of SITES) {
     for (const c of FACT_PROBE_CASES) {
       out[`clock.${site}.${c.path}`] = probe<ClockRule>({
-        base: () => put(site, c.base),
-        mutate: (r) => put(site, c.change(factOf(site, r))),
+        base: () => clockWithFactAt(site, c.base),
+        mutate: (r) => clockWithFactAt(site, c.change(factOf(site, r))),
         observe: (r) => read(site, r),
       })
     }
