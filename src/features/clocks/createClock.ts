@@ -18,12 +18,26 @@ import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { settingValueForCase } from '@/features/clocks/typeScopedSetting'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import type { CaseFactContext } from '@/features/lifecycle/facts/caseFacts'
 import { factContextOf } from '@/features/lifecycle/facts/evaluate'
+import { parcelAreaFactsOf } from '@/features/lifecycle/facts/parcelAreaFact'
 import type { FactContext } from '@/features/lifecycle/facts/types'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { type Pack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule, StartEvent } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
+
+async function caseContextOf(
+  tx: DbOrTx,
+  facts: ProjectFacts,
+  applicationId: string | undefined,
+  signal: AbortSignal,
+): Promise<CaseFactContext> {
+  const ctx: CaseFactContext = factContextOf(facts)
+  if (applicationId === undefined) return ctx
+  const area = await parcelAreaFactsOf(tx, { kind: 'application', id: applicationId }, signal)
+  return area === undefined ? ctx : { ...ctx, area }
+}
 
 export async function resolveClockLength(
   tx: DbOrTx,
@@ -35,7 +49,7 @@ export async function resolveClockLength(
   applicationId?: string,
   on?: CivilDate,
 ): Promise<ResolvedLength> {
-  const ctx = factContext ?? factContextOf(facts)
+  const ctx = factContext ?? (await caseContextOf(tx, facts, applicationId, signal))
   if (!('fromSetting' in rule.length)) {
     if (!hasLocalBound(rule)) return resolveRuleLengthIn(rule, ctx, null, undefined)
     return resolveRuleLengthIn(rule, ctx, null, await townSettingValue(tx, rule.key, signal))
