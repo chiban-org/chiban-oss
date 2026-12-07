@@ -60,7 +60,7 @@ export function isSuspensionState(
   app: { state: string; lifecycleKey: string | null; lifecycleVersion: number | null },
 ): boolean {
   if (app.lifecycleKey === null || app.lifecycleVersion === null) {
-    return app.state === 'suspended'
+    throw new AppError(ErrorIds.DB_INVARIANT, `Application in ${app.state} has no lifecycle`)
   }
   return pinnedLifecycle(pack, app.lifecycleKey, app.lifecycleVersion).transitions.some(
     (t) =>

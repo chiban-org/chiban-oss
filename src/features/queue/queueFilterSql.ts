@@ -1,7 +1,6 @@
 import { inArray, type SQL, type SQLWrapper, sql } from 'drizzle-orm'
 import { applications, projects, reviewAssignments, users } from '@/db/schema'
 import { applicationVisibleTo } from '@/features/access/predicates'
-import { unpinnedStatesEnteredBy } from '@/features/applications/applicationStage'
 import type { Actor } from '@/features/auth/actor'
 import { anyOf, whereAll } from '@/features/dataTable/facets'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
@@ -44,8 +43,7 @@ const ACTIVE_ASSIGNMENT = sql`select 1 from review_assignments ra
     and ra.reviewer_user_id is not null`
 
 function reviewsBack(): SQL {
-  const decidable = sql`(${applications.lifecycleKey} is null or ${pinnedIn(statesDecidedFrom())})`
-  return sql`(${applications.stateCategory} = 'open' and ${decidable}
+  return sql`(${applications.stateCategory} = 'open' and ${pinnedIn(statesDecidedFrom())}
   and exists (${ACTIVE_ASSIGNMENT})
   and not exists (${ACTIVE_ASSIGNMENT} and ra.status = 'pending'))`
 }
@@ -88,12 +86,7 @@ function pinnedIn(states: readonly PinnedState[]): SQL {
 }
 
 function enteredBy(purpose: 'suspend' | 'expire'): SQL {
-  const unpinned = unpinnedStatesEnteredBy(purpose)
-  const core =
-    unpinned.length === 0
-      ? sql`false`
-      : sql`(${applications.lifecycleKey} is null and ${inArray(applications.state, unpinned)})`
-  return sql`(${pinnedIn(statesEnteredBy(purpose))} or ${core})`
+  return pinnedIn(statesEnteredBy(purpose))
 }
 
 function statusClause(status: QueueStatus): SQL {

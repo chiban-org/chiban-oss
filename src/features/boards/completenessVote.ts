@@ -140,17 +140,6 @@ async function moveOnVote(
   return moved.ok ? ok(moved.value.rowVersion) : err(voteErrorFrom(moved.error))
 }
 
-async function startAcceptedClocks(
-  tx: Tx,
-  app: { id: string; lifecycleKey: string | null },
-  votedOn: CivilDate,
-  signal: AbortSignal,
-): Promise<void> {
-  if (app.lifecycleKey === null) {
-    await startClocksFor(tx, app.id, 'application_accepted', votedOn, signal)
-  }
-}
-
 export async function recordCompletenessVote(
   db: Db,
   actor: Actor,
@@ -226,7 +215,6 @@ export async function recordCompletenessVote(
         )
         if (!stepped.ok) return err('invalid_state')
       }
-      await startAcceptedClocks(tx, app, input.votedOn, signal)
       await applyHearingHeldBeforeAcceptance(tx, app.id, signal)
     }
     await writeAudit(

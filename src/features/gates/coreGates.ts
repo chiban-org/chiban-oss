@@ -80,45 +80,6 @@ async function hasCertificate(tx: Tx, applicationId: string): Promise<boolean> {
 
 const PASS: GateOutcome = { status: 'pass' }
 
-async function openDeadlineOutcome(tx: Tx, applicationId: string): Promise<GateOutcome> {
-  const open = await tx
-    .select({ ruleKey: clocks.ruleKey, ruleVersion: clocks.ruleVersion })
-    .from(clocks)
-    .where(and(clocksOfApplication(applicationId), inArray(clocks.status, ['running', 'overdue'])))
-  const pack = loadPack()
-  const labels = open.flatMap((c) => {
-    const rule = ruleByKey(pack, c.ruleKey, c.ruleVersion)
-    return rule.kind === 'clock' ? [rule.label] : []
-  })
-  if (labels.length === 0) return PASS
-  return { status: 'blocked', reason: `Open deadlines remain: ${[...new Set(labels)].join(', ')}.` }
-}
-
-async function pendingCourtPetition(tx: Tx, applicationId: string): Promise<boolean> {
-  const rows = await tx
-    .select({ id: appealNodes.id })
-    .from(appealNodes)
-    .where(
-      and(
-        eq(appealNodes.applicationId, applicationId),
-        eq(appealNodes.kind, 'court_petition'),
-        inArray(appealNodes.status, ['open', 'stayed']),
-      ),
-    )
-    .limit(1)
-  return rows.length > 0
-}
-
-async function finalActionOutcome(tx: Tx, applicationId: string): Promise<GateOutcome> {
-  if (await pendingCourtPetition(tx, applicationId)) {
-    return {
-      status: 'blocked',
-      reason: "A court petition is pending. Record the court's ruling first.",
-    }
-  }
-  return await openDeadlineOutcome(tx, applicationId)
-}
-
 registerGate({
   key: CLOSURE_GATE_KEY,
   label: 'Closing requirement met',
@@ -127,7 +88,6 @@ registerGate({
   boundBy: null,
   evaluate: async (tx, app) => {
     const closesOn = app.typeBody.workflow.closesOn
-    if (closesOn === 'final_action') return await finalActionOutcome(tx, app.id)
     if (closesOn === 'final_inspection_passed') {
       return (await hasPassedFinal(tx, app.id))
         ? PASS

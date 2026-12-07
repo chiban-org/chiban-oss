@@ -51,8 +51,5 @@ export async function openZbaHearing(
     )
     if (!stepped.ok) return err('invalid_state')
   }
-  if (app.lifecycleKey === null) {
-    await startClocksFor(tx, applicationId, 'application_accepted', today, signal)
-  }
   return ok(undefined)
 }

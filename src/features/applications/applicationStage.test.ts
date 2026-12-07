@@ -40,14 +40,13 @@ describe('the stage of an application', () => {
     expect(isFinished(pinned('denied', 'closed_denied'))).toBe(true)
   })
 
-  it('reads the stage of an unpinned case from its core state key', () => {
-    const unpinned = (
-      state: string,
-      stateCategory: Parameters<typeof stageOf>[0]['stateCategory'],
-    ) => stageOf({ state, stateCategory, lifecycleKey: null, lifecycleVersion: null })
-    expect(isSuspendedStage(unpinned('suspended', 'active'))).toBe(true)
-    expect(isInForce(unpinned('issued', 'active'))).toBe(true)
-    expect(unpinned('expired', 'closed_other').entered).toBe('expire')
-    expect(unpinned('withdrawn', 'closed_other').entered).toBe('withdraw')
-  })
+  it('refuses an application with no lifecycle', () =>
+    expect(() =>
+      stageOf({
+        state: 'issued',
+        stateCategory: 'active',
+        lifecycleKey: null,
+        lifecycleVersion: null,
+      }),
+    ).toThrow('has no lifecycle'))
 })
