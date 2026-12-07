@@ -63,3 +63,9 @@ export const XX_HOLD_MODEL_KINDS: HoldKind[] = [
     onRelease: [{ type: 'restore_review_period' }],
   },
 ]
+
+export const XX_REVIEW_RESTORE_KIND: HoldKind = {
+  key: 'xx.review_restore',
+  label: 'Review restoration pause',
+  onRelease: [{ type: 'restore_review_period' }],
+}
