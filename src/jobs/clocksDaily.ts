@@ -2,10 +2,11 @@ import { and, eq, inArray, lt } from 'drizzle-orm'
 import { JOB_NAMES } from '@/constants/jobNames'
 import type { Tx } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
-import { lockApplication } from '@/features/applications/lockApplication'
 import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
 import { clockApplicationId } from '@/features/clocks/clockOwner'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { sweepEachCaseOnItsOwn } from '@/features/lifecycle/runner/sweep'
+import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import {
   isActionDue,
   noticeOverdueClocks,
@@ -20,23 +21,33 @@ import { type CivilDate, todayInTimeZone } from '@/types/civilDate'
 import { ok } from '@/types/result'
 import { defineJob, failKeepingWrites } from './defineJob'
 import { expirePinnedPermit } from './expirePinned'
+import { byOwner, eachClockApart } from './rowsApart'
 import { hasUnresolvedReliance } from './unresolvedReliance'
 
 const SECONDS_PER_DAY = 86_400
+
+type ClockRow = typeof clocks.$inferSelect
+
+const ownerOf = (clock: ClockRow): CaseRef => ({ kind: clock.caseKind, id: clock.caseId })
 
 interface DailyPayload {
   today?: CivilDate
 }
 
-export async function markOverdue(tx: Tx, today: CivilDate): Promise<string[]> {
+export async function markOverdue(
+  tx: Tx,
+  today: CivilDate,
+  failures: string[] = [],
+): Promise<string[]> {
   const past = await tx
     .select()
     .from(clocks)
     .where(and(eq(clocks.status, 'running'), lt(clocks.currentDue, today)))
   const flipped: string[] = []
-  for (const clock of past.filter(isActionDue)) {
-    await lockApplication(tx, clockApplicationId(clock))
-    const marked = await tx
+  const mark = async (sp: Tx, clock: ClockRow) => {
+    if (!isActionDue(clock)) return
+    await lockCaseRow(sp, ownerOf(clock))
+    const marked = await sp
       .update(clocks)
       .set({ status: 'overdue' })
       .where(
@@ -45,6 +56,7 @@ export async function markOverdue(tx: Tx, today: CivilDate): Promise<string[]> {
       .returning({ id: clocks.id })
     if (marked.length > 0) flipped.push(clock.id)
   }
+  await eachClockApart(tx, [...past].sort(byOwner), mark, failures)
   return flipped
 }
 
@@ -54,7 +66,7 @@ function expiresPermit(rule: ClockRule): boolean {
 
 async function expireOnePinned(
   tx: Tx,
-  clock: typeof clocks.$inferSelect,
+  clock: ClockRow,
   rule: ClockRule,
   today: CivilDate,
   signal: AbortSignal,
@@ -83,12 +95,18 @@ export async function expireLapsedPermits(
     )
     .where(and(eq(clocks.status, 'running'), lt(clocks.currentDue, today)))
   const failures: string[] = []
-  for (const { clock } of past) {
+  const expire = async (sp: Tx, clock: ClockRow) => {
     const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
-    if (rule.kind !== 'clock' || rule.clockType !== 'exercise_by') continue
-    if (await hasUnresolvedReliance(tx, clockApplicationId(clock))) continue
-    failures.push(...(await expireOnePinned(tx, clock, rule, today, signal)))
+    if (rule.kind !== 'clock' || rule.clockType !== 'exercise_by') return
+    if (await hasUnresolvedReliance(sp, clockApplicationId(clock))) return
+    failures.push(...(await expireOnePinned(sp, clock, rule, today, signal)))
   }
+  await eachClockApart(
+    tx,
+    past.map((r) => r.clock),
+    expire,
+    failures,
+  )
   return failures
 }
 
@@ -96,6 +114,7 @@ export async function markUnrecordedVoid(
   tx: Tx,
   today: CivilDate,
   signal: AbortSignal,
+  failures: string[] = [],
 ): Promise<{ voided: string[] }> {
   signal.throwIfAborted()
   const pack = loadPack()
@@ -108,11 +127,11 @@ export async function markUnrecordedVoid(
     .from(clocks)
     .where(and(inArray(clocks.status, ['running', 'overdue']), lt(clocks.currentDue, today)))
   const voided: string[] = []
-  for (const clock of past) {
+  const lapse = async (sp: Tx, clock: ClockRow) => {
     const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
-    if (rule.kind !== 'clock' || rule.consequence.kind !== 'void_unless_recorded') continue
-    await lockApplication(tx, clockApplicationId(clock))
-    const lapsed = await tx
+    if (rule.kind !== 'clock' || rule.consequence.kind !== 'void_unless_recorded') return
+    await lockCaseRow(sp, ownerOf(clock))
+    const lapsed = await sp
       .update(clocks)
       .set({ status: 'lapsed' })
       .where(
@@ -123,9 +142,9 @@ export async function markUnrecordedVoid(
         ),
       )
       .returning({ id: clocks.id })
-    if (lapsed.length > 0 && !voided.includes(clockApplicationId(clock)))
-      voided.push(clockApplicationId(clock))
+    if (lapsed.length > 0 && !voided.includes(clock.caseId)) voided.push(clock.caseId)
   }
+  await eachClockApart(tx, [...past].sort(byOwner), lapse, failures)
   return { voided }
 }
 
@@ -140,9 +159,10 @@ export const clocksDailyJob = defineJob<DailyPayload>({
     const today = payload.today ?? (await townToday(ctx.db, new Date(), ctx.signal))
     const lifecycle = await sweepEachCaseOnItsOwn(ctx.root, today, ctx.signal)
     await lockClosuresShared(ctx.db)
-    const overdue = await markOverdue(ctx.db, today)
+    const clockFailures: string[] = []
+    const overdue = await markOverdue(ctx.db, today, clockFailures)
     const defaults = await enterDefaultFinalOrders(ctx.db, today, ctx.signal)
-    await markUnrecordedVoid(ctx.db, today, ctx.signal)
+    await markUnrecordedVoid(ctx.db, today, ctx.signal, clockFailures)
     await noticeOverdueClocks(ctx.db, overdue, ctx.signal)
     await warnClocksDueSoon(ctx.db, today, ctx.signal)
     const failures = await expireLapsedPermits(ctx.db, today, ctx.signal)
@@ -159,6 +179,9 @@ export const clocksDailyJob = defineJob<DailyPayload>({
       return failKeepingWrites(`citation default failed: ${defaults.failures.join('; ')}`)
     }
     if (failures.length > 0) return failKeepingWrites(`expiry failed: ${failures.join('; ')}`)
+    if (clockFailures.length > 0) {
+      return failKeepingWrites(`clock failed: ${clockFailures.join('; ')}`)
+    }
     return ok(undefined)
   },
 })
