@@ -7,7 +7,7 @@ import type { Db } from '@/db/client'
 import { getMigrationHead } from '@/db/migrationHead'
 import type { ArchiveEntry } from '@/features/export/archiveTypes'
 import { EXPORT_ENTITIES } from '@/features/export/entities'
-import { DanglingRefs, insertAllEntities } from '@/features/export/insertEntities'
+import { DanglingRefs, DuplicateIds, insertAllEntities } from '@/features/export/insertEntities'
 import { type ExportManifest, manifestSchema } from '@/features/export/manifest'
 import { type ArchiveSource, readAll } from '@/features/export/readArchive'
 import { receive } from '@/features/export/receiveArchive'
@@ -30,6 +30,7 @@ export type ImportArchiveError =
   | { versionMismatch: { archive: string; instance: string } }
   | { hashMismatch: string[] }
   | { danglingRefs: string[] }
+  | { duplicateIds: string[] }
   | { uploadFailed: string }
 
 async function hasExistingRecords(db: Db): Promise<boolean> {
@@ -90,6 +91,7 @@ export async function importArchive(
       })
     } catch (e) {
       if (e instanceof DanglingRefs) return err({ danglingRefs: e.refs })
+      if (e instanceof DuplicateIds) return err({ duplicateIds: e.entities })
       throw e
     }
     return ok({

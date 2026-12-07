@@ -35,13 +35,21 @@ async function lockedNode(tx: Tx, nodeId: string, route: AppealRoute) {
   return parent
 }
 
-async function lockedMove(tx: Tx, moveId: string, route: AppealRoute) {
+async function liveMove(tx: Tx, moveId: string, route: AppealRoute) {
   const [move] = await tx.select().from(caseTransitions).where(eq(caseTransitions.id, moveId))
   const from = route.from
   if (move === undefined || move.supersededAt !== null) return null
   if (!('transitions' in from) || !from.transitions.includes(move.transitionKey)) return null
-  const ref: CaseRef = { kind: move.caseKind, id: move.caseId }
+  return move
+}
+
+async function lockedMove(tx: Tx, moveId: string, route: AppealRoute) {
+  const seen = await liveMove(tx, moveId, route)
+  if (seen === null) return null
+  const ref: CaseRef = { kind: seen.caseKind, id: seen.caseId }
   if ((await lockCaseRow(tx, ref)) === null) return null
+  const move = await liveMove(tx, moveId, route)
+  if (move === null) return null
   const [node] = await tx
     .select()
     .from(appealNodes)

@@ -174,7 +174,7 @@ export interface RouteChoice {
   finality: ProjectFinality | null
 }
 
-async function factsFor(
+export async function factsFor(
   db: DbOrTx,
   routes: AppealRoute[],
   input: RouteChoice,

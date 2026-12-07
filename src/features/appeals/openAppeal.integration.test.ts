@@ -7,6 +7,7 @@ import {
   appealCaseSteps,
   appealRow,
   appealsOf,
+  childNodes,
   clockOf,
   errorOf,
   linksFrom,
@@ -47,6 +48,25 @@ async function caseRowIsFree(applicationId: string): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+async function rehearingOutcome(outcome: 'granted' | 'denied'): Promise<{ nodeId: string }> {
+  const { nodeId } = unwrap(await steps.open('xx.zba_rehearing', '2027-04-20'))
+  await postAction(
+    handle.db,
+    w.world.staff,
+    addAppealNodeAction,
+    {
+      parentId: nodeId ?? '',
+      kind: 'rehearing_outcome',
+      outcome,
+      occurredOn: '2027-05-05',
+      linked: 'no',
+    },
+    at('2027-05-05'),
+  )
+  const [row] = await childNodes(handle.db, nodeId ?? '')
+  return { nodeId: row?.id ?? '' }
 }
 
 describe('opening an appeal case', () => {
@@ -124,6 +144,21 @@ describe('opening an appeal case', () => {
     expect(await appealsOf(handle.db, w.app)).toEqual([
       expect.objectContaining({ routeKey: 'xx.zba_rehearing', state: 'filed' }),
     ])
+  })
+
+  it('refuses a named route whose conditions the parent does not meet', async () => {
+    const outcome = await rehearingOutcome('granted')
+    expect(
+      errorOf(await steps.open('xx.zba_court_after_rehearing', '2027-05-20', { parent: outcome })),
+    ).toBe('route_not_allowed')
+    expect(await appealsOf(handle.db, w.app)).toHaveLength(1)
+  })
+
+  it('opens a named route whose conditions the parent meets', async () => {
+    const outcome = await rehearingOutcome('denied')
+    expect(
+      (await steps.open('xx.zba_court_after_rehearing', '2027-05-20', { parent: outcome })).ok,
+    ).toBe(true)
   })
 
   it('waits for an office closure edit before it locks the challenged case', async () => {
