@@ -11,6 +11,7 @@ import { openCase } from '@/features/lifecycle/runner/openCase'
 import { runMove } from '@/features/lifecycle/runner/runMove'
 import type { DeciderRef, MoveError } from '@/features/lifecycle/runner/types'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
+import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
@@ -27,6 +28,7 @@ import { lastReturnToIssued, pastHoldCovered } from './suspensionClocks'
 
 export type OpenAppealError =
   | 'route_not_allowed'
+  | 'not_issued'
   | 'before_parent'
   | 'duplicate_step'
   | 'hold_refuses_appeal'
@@ -84,6 +86,10 @@ async function filingDateRefusal(
     : 'before_reinstatement'
 }
 
+async function parentActive(tx: Tx, parent: LockedParent): Promise<boolean> {
+  return (await loadCaseRow(tx, parent.case))?.stateCategory === 'active'
+}
+
 async function refusal(
   tx: Tx,
   parent: LockedParent,
@@ -91,6 +97,7 @@ async function refusal(
   filedOn: CivilDate,
 ): Promise<OpenAppealError | null> {
   if (compareCivil(filedOn, parent.occurredOn) < 0) return 'before_parent'
+  if ('transitions' in route.from && !(await parentActive(tx, parent))) return 'not_issued'
   const filing = await filingDateRefusal(tx, parent, filedOn)
   if (filing !== null) return filing
   const node = parent.node
