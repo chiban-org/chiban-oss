@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { FormField } from '@/features/forms/formSchema'
 import {
   choiceField,
   civilDateField,
@@ -12,6 +13,7 @@ import {
 } from './fields'
 import { STEP_PARAMS, type StepAction, stepOutcomes } from './params'
 import type { StepRefs, StepTypeDef } from './types'
+import { extraShape } from './voteShapes'
 
 export const REVIEW_REQUESTERS = ['aggrieved_person', 'legislative_body'] as const
 export const REVIEW_REQUEST_STATUSES = ['pending', 'certified', 'refused'] as const
@@ -24,6 +26,7 @@ export const STAFF_ACTION: StepTypeDef = {
       acted_on: civilDateField,
       ...(outcomes === null ? {} : { outcome: z.enum(outcomes as [string, ...string[]]) }),
       note: noteSchema.optional(),
+      ...extraShape(params),
     })
   },
   outcomes: stepOutcomes,
@@ -34,6 +37,7 @@ export const STAFF_ACTION: StepTypeDef = {
       dateField('acted_on', 'Date of action'),
       ...(outcomes === null ? [] : [outcomeField(outcomes)]),
       noteField(),
+      ...((params.extraFields as FormField[] | undefined) ?? []),
     ]
   },
   dateKey: 'acted_on',

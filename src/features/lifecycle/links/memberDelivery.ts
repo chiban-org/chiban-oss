@@ -1,7 +1,6 @@
 import { and, eq, isNotNull } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { caseEvents } from '@/db/schema'
-import { isPackBoardKind } from '@/features/boards/boardFunctions'
 import type { DecisionFacts } from '@/features/clocks/startFacts'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
@@ -14,6 +13,7 @@ import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import type { LinkKind } from '@/features/packs/schema'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
+import { boardOfPayload } from '@/features/projects/finalReviewBoard'
 import type { CivilDate } from '@/types/civilDate'
 import { type CaseLinkRow, linksOf } from './caseLinks'
 import { matchesFilter } from './memberFilter'
@@ -57,8 +57,8 @@ async function liveSourceEvents(tx: Tx, source: CaseRef): Promise<CaseEventRow[]
 async function deliveredFacts(tx: Tx, d: Delivery): Promise<DecisionFacts> {
   if (d.source.source !== 'transition' || d.source.sourceId === null) return {}
   const move = (await caseTransitionsFor(tx, d.from)).find((t) => t.id === d.source.sourceId)
-  const outcome = move?.outcome ?? null
-  return outcome !== null && isPackBoardKind(outcome) ? { finalReviewBoard: outcome } : {}
+  const board = move === undefined ? null : boardOfPayload(move.payload)
+  return board === null ? {} : { finalReviewBoard: board }
 }
 
 function qualifies(tx: Tx, d: Delivery, run: Run): Promise<boolean> {
