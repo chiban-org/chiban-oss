@@ -10,12 +10,59 @@ import { routeToTrcAction, scheduleHearingAction } from '../../boards/hearings/a
 import { moveHearingAction } from './hearingMoveActions'
 import { NoHearingDecision } from './noHearingDecision'
 
+function HearingScheduler({
+  data,
+  deadline,
+  elsewhere,
+}: {
+  data: ApplicationHearingsPanel
+  deadline: MeetingDeadline | null
+  elsewhere: boolean
+}) {
+  if (!data.canSchedule || elsewhere) return null
+  return (
+    <details>
+      <summary>Schedule a hearing</summary>
+      <ActionForm
+        action={scheduleHearingAction}
+        submitLabel="Schedule hearing"
+        className="max-w-md"
+      >
+        <input type="hidden" name="applicationId" value={data.applicationId} />
+        <SelectField
+          label="Meeting"
+          name="meetingId"
+          options={data.scheduleMeetings.map((m): [string, string] => [
+            m.id,
+            meetingOptionText(m, deadline),
+          ])}
+        />
+        <SelectField label="Kind" name="kind" options={data.scheduleKinds} />
+      </ActionForm>
+    </details>
+  )
+}
+
+function NoHearingSection({ data }: { data: ApplicationHearingsPanel }) {
+  if (data.noHearing === null) return null
+  return (
+    <details>
+      <summary>Record a decision without a hearing</summary>
+      <NoHearingDecision applicationId={data.applicationId} form={data.noHearing} />
+    </details>
+  )
+}
+
 export function HearingsPanel({
   data,
   deadline = null,
+  scheduleElsewhere = false,
+  decisionElsewhere = false,
 }: {
   data: ApplicationHearingsPanel | null
   deadline?: MeetingDeadline | null
+  scheduleElsewhere?: boolean
+  decisionElsewhere?: boolean
 }) {
   if (data === null) return null
   return (
@@ -34,27 +81,7 @@ export function HearingsPanel({
           </li>
         ))}
       </ul>
-      {data.canSchedule ? (
-        <details>
-          <summary>Schedule a hearing</summary>
-          <ActionForm
-            action={scheduleHearingAction}
-            submitLabel="Schedule hearing"
-            className="max-w-md"
-          >
-            <input type="hidden" name="applicationId" value={data.applicationId} />
-            <SelectField
-              label="Meeting"
-              name="meetingId"
-              options={data.scheduleMeetings.map((m): [string, string] => [
-                m.id,
-                meetingOptionText(m, deadline),
-              ])}
-            />
-            <SelectField label="Kind" name="kind" options={data.scheduleKinds} />
-          </ActionForm>
-        </details>
-      ) : null}
+      <HearingScheduler data={data} deadline={deadline} elsewhere={scheduleElsewhere} />
       {data.canMove && data.hearings.length > 0 && data.scheduleMeetings.length > 0 ? (
         <details>
           <summary>Move a hearing to another meeting</summary>
@@ -72,12 +99,7 @@ export function HearingsPanel({
           </ActionForm>
         </details>
       ) : null}
-      {data.noHearing ? (
-        <details>
-          <summary>Record a decision without a hearing</summary>
-          <NoHearingDecision applicationId={data.applicationId} form={data.noHearing} />
-        </details>
-      ) : null}
+      {decisionElsewhere ? null : <NoHearingSection data={data} />}
       <div className="space-y-2">
         <h3>Technical Review Committee</h3>
         {data.trc.length === 0 ? <p>No departments have been asked to review.</p> : null}

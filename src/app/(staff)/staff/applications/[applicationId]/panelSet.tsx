@@ -7,6 +7,7 @@ import type { StandaloneDeterminations } from '@/features/determinations/standal
 import type { FollowUpsPanelData } from '@/features/followUps/panelData'
 import type { ApplicationHearingsPanel } from '@/features/hearings/applicationPanel'
 import type { LicenseCheckPanelData } from '@/features/licenseChecks/licenseCheckPanel'
+import type { CasePanelView } from '@/features/lifecycle/panel/casePanelView'
 import type { ApplicationPayments } from '@/features/payments/applicationPayments'
 import type { PermitReviewPanelData } from '@/features/permitReview/panelData'
 import type { DueInspection } from './dueInspection'
@@ -32,6 +33,7 @@ export interface RecordPanelsInput {
   followUps?: FollowUpsPanelData | null
   permitReview?: PermitReviewPanelData | null
   pinned?: PinnedFacts | null
+  caseSections?: { panel: CasePanelView } | null
 }
 
 export function applicationPanels(input: RecordPanelsInput) {
