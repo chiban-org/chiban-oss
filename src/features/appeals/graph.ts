@@ -118,6 +118,7 @@ async function finishAppealDecision(
     applicationId: string | null
     linked: boolean
     input: AddNodeInput
+    now: Date
   },
   signal: AbortSignal,
 ): Promise<Result<void, AppealError>> {
@@ -135,6 +136,7 @@ async function finishAppealDecision(
       actorUserId: node.actor.userId,
       decisionId: null,
       appealNodeId: node.nodeId,
+      now: node.now,
     },
     signal,
   )
@@ -252,7 +254,7 @@ export async function addAppealNode(
     )
     const finished = await finishAppealDecision(
       tx,
-      { actor, nodeId: row?.id, applicationId, linked: linkedPlanningNodeId !== null, input },
+      { actor, nodeId: row?.id, applicationId, linked: linkedPlanningNodeId !== null, input, now },
       signal,
     )
     if (!finished.ok) return finished
