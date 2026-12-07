@@ -86,7 +86,7 @@ describe('zba acceptance', () => {
     expect(hearing.ok).toBe(true)
   })
 
-  it('records the acceptance vote through the vote form', async () => {
+  it('records the acceptance vote through the vote action, which the page offers no form for', async () => {
     const { id, meetingId } = await zbaWithMeeting()
     await setAcceptanceMeeting(handle.db, world.staff, { applicationId: id, meetingId }, signal)
     const { completenessVoteAction } = await import('@/app/(staff)/staff/boards/actions')
