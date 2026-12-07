@@ -1,0 +1,57 @@
+import { eq } from 'drizzle-orm'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+import { applications } from '@/db/schema'
+import {
+  fileSubdivision,
+  latestTownCase,
+  postOpenTownCase,
+  townCaseWorld,
+  townMoved,
+  tw,
+} from '@/features/townCases/townCaseTestWorld'
+import type { TestDb } from '@/test/db'
+import { XX_CURATIVE_KEY } from '@/test/packs/xx/townCase'
+
+const { openTownCaseAction } = await import('./actions')
+const { default: TownCasesPage } = await import('./page')
+const { default: TownCasePage } = await import('./[townCaseId]/page')
+
+townCaseWorld()
+
+const db = (): TestDb['db'] => tw.handle.db
+
+async function numberOf(applicationId: string): Promise<string> {
+  const [row] = await db()
+    .select({ number: applications.number })
+    .from(applications)
+    .where(eq(applications.id, applicationId))
+  return row?.number ?? ''
+}
+
+describe('the town cases pages', () => {
+  it('lists a town case by number and subject with its state', async () => {
+    expect(await postOpenTownCase(openTownCaseAction, XX_CURATIVE_KEY, '2027-03-25')).toMatchObject(
+      { ok: true },
+    )
+    const town = await latestTownCase()
+    const html = renderToStaticMarkup(await TownCasesPage())
+    expect(html).toContain(`${town.number}: Curative amendment challenge`)
+    expect(html).toContain('Filed. Filed')
+  })
+
+  it('shows the applications a declaration reaches', async () => {
+    const subdivision = await fileSubdivision('2027-03-02')
+    expect(await postOpenTownCase(openTownCaseAction, XX_CURATIVE_KEY, '2027-03-25')).toMatchObject(
+      { ok: true },
+    )
+    const town = await latestTownCase()
+    await townMoved(town, 'declare_invalidity', '2027-04-01')
+    const html = renderToStaticMarkup(
+      await TownCasePage({ params: Promise.resolve({ townCaseId: town.id }) }),
+    )
+    expect(html).toContain('Ordinance declared invalid')
+    expect(html).toContain(await numberOf(subdivision))
+    expect(html).toContain('Held by the curative amendment')
+  })
+})
