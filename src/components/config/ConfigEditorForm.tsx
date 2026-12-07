@@ -43,10 +43,12 @@ export function ConfigEditorForm({
   discard,
 }: Props) {
   const [body, setBody] = useState<unknown>(initialBody)
+  const [effectiveOn, setEffectiveOn] = useState('')
   const [seenKey, setSeenKey] = useState(resetKey)
   if (seenKey !== resetKey) {
     setSeenKey(resetKey)
     setBody(initialBody)
+    setEffectiveOn('')
   }
   const [result, run, pending] = useActionState(
     async (_previous: ActionResult | null, formData: FormData) => {
@@ -92,6 +94,8 @@ export function ConfigEditorForm({
             type="date"
             label="Takes effect on"
             hint="The date in the ordinance or vote. Leave it blank to use today."
+            value={effectiveOn}
+            onChange={(e) => setEffectiveOn(e.target.value)}
           />
         </div>
       ) : null}

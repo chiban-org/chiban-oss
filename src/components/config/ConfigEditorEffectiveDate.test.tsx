@@ -50,6 +50,31 @@ describe('the effective date on the settings publish form', () => {
     expect(posted[0]?.get('effectiveOn')).toBe('2027-05-01')
   })
 
+  it('keeps the effective date after a refused publish', async () => {
+    const posted: FormData[] = []
+    renderEditor('fee_schedule', (formData) => {
+      posted.push(formData)
+      return Promise.resolve(
+        posted.length === 1
+          ? { ok: false, error: 'This version cannot be put into use yet.' }
+          : { ok: true, message: 'Put version 1 into use.' },
+      )
+    })
+    fireEvent.change(screen.getByLabelText('Takes effect on'), {
+      target: { value: '2027-05-01' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Put into use' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Put into use now' }))
+    await waitFor(() => expect(posted).toHaveLength(1))
+    await waitFor(() =>
+      expect(screen.getByText('This version cannot be put into use yet.')).toBeTruthy(),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Put into use' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Put into use now' }))
+    await waitFor(() => expect(posted).toHaveLength(2))
+    expect(posted[1]?.get('effectiveOn')).toBe('2027-05-01')
+  })
+
   it('asks for no effective date on a setting no case resolves', () => {
     renderEditor('payment_settings', () => Promise.resolve({ ok: true, message: 'Done.' }))
     expect(screen.queryByLabelText('Takes effect on')).toBeNull()
