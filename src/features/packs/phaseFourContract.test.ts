@@ -149,10 +149,10 @@ describe('phase 4 contract additions', () => {
     )
   })
 
-  it('parses every pack route with the new schema', () => {
+  it('parses every pack route with the new schema and keeps every field', () => {
     for (const pack of ALL_PACKS) {
-      expect(pack.appealRoutes.map((r) => AppealRouteSchema.safeParse(r).success)).not.toContain(
-        false,
+      expect(pack.appealRoutes.map((r) => AppealRouteSchema.safeParse(r).data)).toEqual(
+        pack.appealRoutes,
       )
     }
   })
