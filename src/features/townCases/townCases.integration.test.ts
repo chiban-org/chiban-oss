@@ -91,6 +91,15 @@ describe('a curative amendment that holds the subdivisions it reaches', () => {
     ])
   })
 
+  it('holds a subdivision recorded later but dated before the declaration from the declaration', async () => {
+    const curative = await opened(XX_CURATIVE_KEY)
+    await townMoved(curative, 'declare_invalidity', '2027-04-01')
+    const backdated = await fileSubdivision('2027-03-28')
+    expect(await holdRows(backdated)).toEqual([
+      expect.objectContaining({ holdKind: XX_CURATIVE_MORATORIUM, placedOn: '2027-04-01' }),
+    ])
+  })
+
   it('holds a later subdivision when the declaration reached no case', async () => {
     const curative = await opened(XX_CURATIVE_KEY)
     await townMoved(curative, 'declare_invalidity', '2027-04-01')

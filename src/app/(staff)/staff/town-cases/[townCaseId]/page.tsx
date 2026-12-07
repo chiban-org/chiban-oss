@@ -51,10 +51,10 @@ export default async function TownCasePage({
     ...(view.applicantName === null ? [] : [{ label: 'Petitioner', value: view.applicantName }]),
   ]
   return (
-    <>
+    <main>
       <PageHeader title={`${view.number}: ${view.subject}`} status={view.status} facts={facts} />
       {panel === null ? null : <CasePanel panel={panel} action={recordCaseMoveAction} />}
       <Reached reaches={view.reaches} />
-    </>
+    </main>
   )
 }

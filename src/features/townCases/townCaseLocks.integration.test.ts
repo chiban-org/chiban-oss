@@ -7,10 +7,13 @@ import { blockedOrSettled, heldBeforeCommit, holdOpen } from '@/test/lockWait'
 import { XX_CURATIVE_KEY, XX_CURATIVE_MORATORIUM } from '@/test/packs/xx/townCase'
 import {
   activeHoldKinds,
+  draftSubdivision,
   fileSubdivision,
+  holdRows,
   latestTownCase,
   postOpenTownCase,
   rowIsFree,
+  submitDraft,
   townCaseWorld,
   townMove,
   tw,
@@ -90,6 +93,25 @@ describe('the declaration that holds the cases a town case reaches', () => {
     expect(await declaring).toMatchObject({ ok: true })
     expect(waited).toBe('blocked')
     expect(await activeHoldKinds(await filing)).toEqual([XX_CURATIVE_MORATORIUM])
+  })
+})
+
+describe('a case filed while a town case moves', () => {
+  it('holds a case whose filing commits first, from the declaration', async () => {
+    const town = await curative()
+    const draft = await draftSubdivision('2027-03-30')
+    const gate = heldBeforeCommit(db())
+    const filing = submitDraft(draft, '2027-03-30', gate.db)
+    await gate.written
+    const declaring = townMove(town, 'declare_invalidity', '2027-04-01')
+    const waited = await blockedOrSettled(db(), declaring)
+    gate.commit()
+    await filing
+    expect(await declaring).toMatchObject({ ok: true })
+    expect(waited).toBe('blocked')
+    expect(await holdRows(draft)).toEqual([
+      expect.objectContaining({ holdKind: XX_CURATIVE_MORATORIUM, placedOn: '2027-04-01' }),
+    ])
   })
 })
 

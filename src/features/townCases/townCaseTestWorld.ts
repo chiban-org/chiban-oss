@@ -3,11 +3,13 @@ import { afterEach, beforeEach, expect } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { caseHolds, clocks, townCases } from '@/db/schema'
+import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { ActionResult } from '@/server/actionRunner'
+import { makeApplication } from '@/test/applicationFixtures'
 import {
   type BoardWorld,
   boardTypeBody,
@@ -90,6 +92,32 @@ export async function townMoved(ref: CaseRef, transitionKey: string, on: string)
 
 export async function fileSubdivision(on: string): Promise<string> {
   return await submitBoardApplication(tw.handle.db, tw.world, SUB_TYPE_KEY, on)
+}
+
+export async function draftSubdivision(on: string): Promise<string> {
+  return (await makeApplication(tw.handle.db, tw.world, {}, at(on), SUB_TYPE_KEY)).applicationId
+}
+
+export async function submitDraft(applicationId: string, on: string, db: Db): Promise<void> {
+  const type = boardTypeBody(
+    XX_PB_SUBDIVISION_KEY,
+    SUB_TYPE_KEY,
+    SUB_TYPE_KEY,
+    {},
+    XX_TOWN_CASE_PACK,
+  )
+  const submitted = await submitApplication(
+    db,
+    tw.world.applicant,
+    {
+      applicationId,
+      values: { classification: 'residential' },
+      attestation: { statementSha256: attestationHash(type.attestationText) },
+    },
+    new AbortController().signal,
+    at(on),
+  )
+  if (!submitted.ok) throw new AppError(ErrorIds.DB_INVARIANT, 'the subdivision was not filed')
 }
 
 export async function fileVariance(on: string): Promise<string> {

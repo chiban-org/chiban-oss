@@ -10,7 +10,7 @@ import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack } from '@/features/packs/loadPack'
 import type { LinkKind } from '@/features/packs/schema'
-import type { CivilDate } from '@/types/civilDate'
+import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { linkOnce } from './reachExisting'
 import { type StandingReach, standingReaches } from './standingReach'
 import { townLinkKinds } from './townReach'
@@ -57,7 +57,7 @@ async function holdFromFiling(
       case: ref,
       holdKind: reach.holdKind,
       source: reach.town,
-      placedOn: run.on,
+      placedOn: compareCivil(reach.sourceOn, run.on) === 1 ? reach.sourceOn : run.on,
       byTransitionId: reach.placedBy,
     },
     run.signal,
