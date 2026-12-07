@@ -49,7 +49,12 @@ export const EFFECT_PARAMS: { [K in EffectKey]: z.ZodType } = {
     days: z.number().int().min(1).max(365),
     reason: z.string().min(1),
   }),
-  emit_on_parent: z.strictObject({ type: z.literal('emit_on_parent'), event: EventKeySchema }),
+  emit_on_parent: z.strictObject({
+    type: z.literal('emit_on_parent'),
+    event: EventKeySchema,
+    outcomes: z.array(z.string().min(1)).min(1).optional(),
+    link: z.string().min(1).optional(),
+  }),
   place_hold: z.strictObject({
     type: z.literal('place_hold'),
     holdKind: z.string().min(1),

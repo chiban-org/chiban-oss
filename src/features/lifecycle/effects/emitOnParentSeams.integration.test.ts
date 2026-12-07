@@ -7,13 +7,10 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import { hookSteps } from '@/test/hookCaseSteps'
 import { openHookCase, setupHookWorld } from '@/test/hookWorld'
 import type { LifecycleWorld } from '@/test/lifecycleFixtures'
+import { XX_EMIT_TARGETS, XX_HEARD_WITH } from '@/test/packs/xx/emitTargets'
 import { XX_CHALLENGE_LINK, XX_CHALLENGE_TYPE_KEY } from '@/test/packs/xx/hookKeys'
 import { XX_HOOK_TYPE, XX_HOOK_TYPE_KEY } from '@/test/packs/xx/hookLifecycle'
-import {
-  XX_AFTER_RULING_KEY,
-  XX_OUTCOME_ON_PARENT,
-  XX_RULED,
-} from '@/test/packs/xx/outcomeOnParent'
+import { XX_AFTER_RULING_KEY, XX_RULED } from '@/test/packs/xx/outcomeOnParent'
 import type { CivilDate } from '@/types/civilDate'
 
 const calls = vi.hoisted((): [string, string, string[], string | null][] => [])
@@ -49,7 +46,7 @@ let child: CaseRef
 
 beforeEach(async () => {
   handle = await makeTestDb()
-  world = await setupHookWorld(handle.db, XX_OUTCOME_ON_PARENT)
+  world = await setupHookWorld(handle.db, XX_EMIT_TARGETS)
   await saveAndPublish(handle.db, world.admin, 'application_type', XX_HOOK_TYPE_KEY, {
     ...XX_HOOK_TYPE,
     bindings: [...XX_HOOK_TYPE.bindings, XX_AFTER_RULING_KEY],
@@ -82,6 +79,29 @@ describe('an event emit_on_parent writes on the parent', () => {
       ['releaseHoldsOnEvents', parent.id, [XX_RULED], null],
       ['deliverAfterEvents', parent.id, [XX_RULED], null],
       ['applyVestingEvents', parent.id, [XX_RULED], null],
+    ])
+  })
+
+  it("reaches the linked case's seams with no entered category, and not the parent's", async () => {
+    const heard = await openHookCase(handle.db, world, '2027-04-01')
+    await handle.db.transaction((tx) =>
+      linkCases(tx, {
+        linkKind: XX_HEARD_WITH,
+        from: child,
+        to: heard,
+        targetTransitionId: null,
+        createdOn: '2027-04-10' as CivilDate,
+      }),
+    )
+    calls.length = 0
+    await hookSteps(handle.db, world).moveOn(child, 'rule_heard_with', '2027-05-05', {
+      decidedBy: COURT,
+      payload: { outcome: 'rehearing_denied' },
+    })
+    expect(calls.filter(([, id]) => id !== child.id)).toEqual([
+      ['releaseHoldsOnEvents', heard.id, [XX_RULED], null],
+      ['deliverAfterEvents', heard.id, [XX_RULED], null],
+      ['applyVestingEvents', heard.id, [XX_RULED], null],
     ])
   })
 })
