@@ -1,9 +1,7 @@
-import { eq } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
-import { appeals, applications } from '@/db/schema'
+import { appeals } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import type { AnyActor } from '@/features/audit/actorRef'
-import { lastReturnToIssued, pastHoldCovered } from '@/features/enforcement/holdSpans'
 import { type CaseRef, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { latestLifecycle } from '@/features/lifecycle/choose/lifecycleFor'
 import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
@@ -16,7 +14,6 @@ import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
-import { packRoles } from '@/features/packs/roles'
 import type { AppealRoute, Lifecycle, LifecycleTransition } from '@/features/packs/schema'
 import { shapeOf } from '@/features/packs/schema/linkKindFields'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
@@ -24,7 +21,7 @@ import { err, ok, type Result } from '@/types/result'
 import { challengeNodeOf, followedNodeId, hasCourtPetitionOn } from './challengeNodes'
 import { type LockedParent, lockedParent } from './openParent'
 import { startOverdueWindow } from './overdueWindow'
-import { acceptsAppealOnCases } from './permitAcceptance'
+import { appealsThePermit, filingDateRefusal } from './permitFiling'
 import { routeAdmitsParent } from './routeEligibility'
 
 export type OpenAppealError =
@@ -62,43 +59,6 @@ function openRoute(key: string): AppealRoute | null {
   return activePack().appealRoutes.find((r) => r.key === key) ?? null
 }
 
-async function appealsThePermit(
-  tx: Tx,
-  parent: LockedParent,
-  route: AppealRoute,
-): Promise<boolean> {
-  if ('transitions' in route.from) return true
-  if (route.node !== 'board_appeal' || parent.node?.kind !== 'administrative_decision') return false
-  const row = await loadCaseRow(tx, parent.case)
-  return (
-    row !== null &&
-    (await acceptsAppealOnCases(tx, { id: parent.case.id, stateCategory: row.stateCategory }))
-  )
-}
-
-async function filingDateRefusal(
-  tx: Tx,
-  parent: LockedParent,
-  route: AppealRoute,
-  filedOn: CivilDate,
-): Promise<OpenAppealError | null> {
-  if (packRoles().holds.enforcementSuspension === null) return null
-  if (parent.case.kind !== 'application') return null
-  if (!(await appealsThePermit(tx, parent, route))) return null
-  const [app] = await tx
-    .select({ id: applications.id, issuedOn: applications.issuedOn })
-    .from(applications)
-    .where(eq(applications.id, parent.case.id))
-  const returned =
-    app === undefined
-      ? null
-      : await lastReturnToIssued(tx, { id: app.id, issuedOn: app.issuedOn as CivilDate | null })
-  if (returned === null || compareCivil(filedOn, returned as CivilDate) >= 0) return null
-  return (await pastHoldCovered(tx, parent.case.id, filedOn))
-    ? 'filed_during_hold'
-    : 'before_reinstatement'
-}
-
 async function parentActive(tx: Tx, parent: LockedParent): Promise<boolean> {
   return (await loadCaseRow(tx, parent.case))?.stateCategory === 'active'
 }
@@ -107,12 +67,13 @@ async function refusal(
   tx: Tx,
   parent: LockedParent,
   route: AppealRoute,
-  filedOn: CivilDate,
+  filing: { filedOn: CivilDate; appealsPermit: boolean },
 ): Promise<OpenAppealError | null> {
+  const { filedOn } = filing
   if (compareCivil(filedOn, parent.occurredOn) < 0) return 'before_parent'
   if ('transitions' in route.from && !(await parentActive(tx, parent))) return 'not_issued'
-  const filing = await filingDateRefusal(tx, parent, route, filedOn)
-  if (filing !== null) return filing
+  const late = filing.appealsPermit ? await filingDateRefusal(tx, parent, filedOn) : null
+  if (late !== null) return late
   const node = parent.node
   const followed =
     route.node === 'court_petition' && node !== null ? followedNodeId(node, 'court_petition') : null
@@ -175,7 +136,14 @@ async function linkHeardAs(tx: Tx, appeal: CaseRef, input: OpenAppealInput): Pro
   })
 }
 
+export interface OpenedAppeal {
+  appealId: string
+  nodeId: string | null
+  appealedPermitId: string | null
+}
+
 interface Prepared {
+  appealsPermit: boolean
   route: AppealRoute
   parent: LockedParent
   lifecycle: Lifecycle
@@ -193,12 +161,14 @@ async function prepared(
   const linkedComponent = input.linkedComponent === true
   if (parent === null || !(await routeAdmitsParent(tx, route, parent, { linkedComponent, signal })))
     return err('route_not_allowed')
-  const refused = await refusal(tx, parent, route, input.filedOn)
+  const appealsPermit =
+    parent.case.kind === 'application' && (await appealsThePermit(tx, parent, route))
+  const refused = await refusal(tx, parent, route, { filedOn: input.filedOn, appealsPermit })
   if (refused !== null) return err(refused)
   const lifecycle = latestLifecycle(loadPack(), route.lifecycle)
   const opening = lifecycle?.transitions.find((t) => t.key === route.openWith)
   if (lifecycle === null || opening === undefined) return err('route_not_allowed')
-  return ok({ route, parent, lifecycle, opening })
+  return ok({ appealsPermit, route, parent, lifecycle, opening })
 }
 
 async function openIn(
@@ -206,11 +176,11 @@ async function openIn(
   actor: AnyActor,
   input: OpenAppealInput,
   run: { signal: AbortSignal; now: Date },
-): Promise<Result<{ appealId: string; nodeId: string | null }, OpenAppealError>> {
+): Promise<Result<OpenedAppeal, OpenAppealError>> {
   const { signal, now } = run
   const ready = await prepared(tx, input, signal)
   if (!ready.ok) return ready
-  const { route, parent, lifecycle, opening } = ready.value
+  const { appealsPermit, route, parent, lifecycle, opening } = ready.value
   const appeal = await insertAppeal(tx, actor, { input, parent, lifecycle })
   const opened = await openCase(
     tx,
@@ -255,7 +225,11 @@ async function openIn(
   )
   if (!moved.ok) return err(moved.error)
   const node = await challengeNodeOf(tx, appeal.id)
-  return ok({ appealId: appeal.id, nodeId: node?.id ?? null })
+  return ok({
+    appealId: appeal.id,
+    nodeId: node?.id ?? null,
+    appealedPermitId: appealsPermit ? parent.case.id : null,
+  })
 }
 
 export async function openAppeal(
@@ -264,7 +238,7 @@ export async function openAppeal(
   input: OpenAppealInput,
   signal: AbortSignal,
   now: Date,
-): Promise<Result<{ appealId: string; nodeId: string | null }, OpenAppealError>> {
+): Promise<Result<OpenedAppeal, OpenAppealError>> {
   signal.throwIfAborted()
   await lockClosuresShared(tx)
   return await transactionResult(tx, (sp) => openIn(sp, actor, input, { signal, now }))
