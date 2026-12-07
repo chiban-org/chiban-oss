@@ -272,4 +272,11 @@ describe('Board of Appeals classifications and roles', () => {
     expect(ME_ROLES.ruleGroups.board).toEqual(['me.pb.', 'me.boa.'])
     expect(ME_ROLES.ruleGroups.portalBoardDeadlines).toEqual(['me.appeal.'])
   })
+
+  it('stores reliance as a prerequisite link and binds its gate on every classification', () => {
+    expect(ME_ROLES.links.reliance).toBe('me.relies_on_variance')
+    for (const c of ME_PACK.manifest.classifications) {
+      expect(c.mandatoryRuleKeys, c.key).toContain('me.boa.variance_recorded')
+    }
+  })
 })
