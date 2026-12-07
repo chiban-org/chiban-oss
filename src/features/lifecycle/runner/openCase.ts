@@ -4,6 +4,7 @@ import type { AnyActor } from '@/features/audit/actorRef'
 import { pinScopedSettings } from '@/features/clocks/typeScopedSetting'
 import { assessFees } from '@/features/fees/assess'
 import { type CaseRef, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
+import { auditFiling } from '@/features/lifecycle/kinds/applicationOutcome'
 import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { lockCaseRow, writeCaseState } from '@/features/lifecycle/store/caseRow'
 import { appendCaseEvents } from '@/features/lifecycle/store/events'
@@ -18,7 +19,7 @@ export type OpenCaseError = 'invalid_transition' | 'stale_version' | 'fees_incom
 export async function openCase(
   tx: Tx,
   actor: AnyActor,
-  input: { case: CaseRef; onDate: CivilDate; expectedRowVersion: number },
+  input: { case: CaseRef; onDate: CivilDate; expectedRowVersion: number; cutover?: boolean },
   signal: AbortSignal,
   now: Date = new Date(),
 ): Promise<Result<{ state: string; rowVersion: number }, OpenCaseError>> {
@@ -46,6 +47,17 @@ export async function openCase(
     stateCategory: stateOf(lifecycle, lifecycle.initial).category,
     rowVersion,
   })
+  await auditFiling(
+    tx,
+    actor,
+    {
+      applicationId: app.id,
+      substep: app.substep,
+      state: lifecycle.initial,
+      cutover: input.cutover === true,
+    },
+    signal,
+  )
   const emitted = await appendCaseEvents(
     tx,
     input.case,

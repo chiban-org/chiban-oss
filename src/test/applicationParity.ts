@@ -157,7 +157,7 @@ export async function fileApplication(
 
 export function parityRunner(db: Db, world: AppLifecycleWorld) {
   const mover = applicationMover(db, world)
-  const filingAudit = new Map<string, Set<string>>()
+  const beforeFiling = new Map<string, Set<string>>()
 
   async function auditIds(id: string): Promise<Set<string>> {
     const rows = await db
@@ -169,8 +169,8 @@ export function parityRunner(db: Db, world: AppLifecycleWorld) {
 
   async function newCase(): Promise<string> {
     const made = await makeApplication(db, world, {}, at('2027-03-01'), PARITY_TYPE)
+    beforeFiling.set(made.applicationId, await auditIds(made.applicationId))
     await fileApplication(db, world, made.applicationId, '2027-03-01')
-    filingAudit.set(made.applicationId, await auditIds(made.applicationId))
     return made.applicationId
   }
 
@@ -248,15 +248,16 @@ export function parityRunner(db: Db, world: AppLifecycleWorld) {
         .sort()
     },
     async auditActions(id: string) {
-      const filed = filingAudit.get(id) ?? new Set<string>()
+      const unfiled = beforeFiling.get(id) ?? new Set<string>()
       return (
         await db
           .select({ id: auditLog.id, action: auditLog.action })
           .from(auditLog)
           .where(eq(auditLog.entityId, id))
       )
-        .filter((a) => a.action === 'application.transition' && !filed.has(a.id))
+        .filter((a) => !unfiled.has(a.id))
         .map((a) => a.action)
+        .sort()
     },
     async inspectionCancelReasons(id: string) {
       return (

@@ -15,6 +15,10 @@ const APPLICATION_TRANSITION = 'application.transition'
 const CLOSED = 'closed'
 const CLOSED_APPROVED = 'closed_approved'
 const INSPECTION_CANCELLED = 'inspection_cancelled'
+const DOCUMENT_ATTACH = 'document.attach'
+const FEES_ASSESS = 'fees.assess'
+
+const transitions = (count: number): string[] => Array<string>(count).fill(APPLICATION_TRANSITION)
 
 export const RECORDED_CORE_OUTCOMES: Readonly<Record<string, RecordedCoreOutcome>> = {
   'a permit issued, suspended, resumed and closed': {
@@ -31,14 +35,7 @@ export const RECORDED_CORE_OUTCOMES: Readonly<Record<string, RecordedCoreOutcome
     queued: [APPLICATION_ISSUED, APPLICATION_SUBMITTED],
     records: [],
     system: [],
-    audit: [
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-    ],
+    audit: [...transitions(7), DOCUMENT_ATTACH, FEES_ASSESS],
   },
   'an application withdrawn': {
     row: {
@@ -54,7 +51,7 @@ export const RECORDED_CORE_OUTCOMES: Readonly<Record<string, RecordedCoreOutcome
     queued: [APPLICATION_SUBMITTED],
     records: ['application_withdrawn'],
     system: ['application_withdrawn'],
-    audit: [APPLICATION_TRANSITION],
+    audit: [...transitions(2), DOCUMENT_ATTACH],
   },
   'a permit expired by the system': {
     row: {
@@ -70,12 +67,7 @@ export const RECORDED_CORE_OUTCOMES: Readonly<Record<string, RecordedCoreOutcome
     queued: [APPLICATION_ISSUED, APPLICATION_SUBMITTED],
     records: [],
     system: [],
-    audit: [
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-    ],
+    audit: [...transitions(5), DOCUMENT_ATTACH, FEES_ASSESS],
   },
   'a permit closed with a revoking reason': {
     row: {
@@ -91,12 +83,7 @@ export const RECORDED_CORE_OUTCOMES: Readonly<Record<string, RecordedCoreOutcome
     queued: [APPLICATION_ISSUED, APPLICATION_SUBMITTED],
     records: [],
     system: [],
-    audit: [
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-    ],
+    audit: [...transitions(5), DOCUMENT_ATTACH, FEES_ASSESS],
   },
   'suspended with an inspection booked': {
     row: {
@@ -112,12 +99,7 @@ export const RECORDED_CORE_OUTCOMES: Readonly<Record<string, RecordedCoreOutcome
     queued: [APPLICATION_ISSUED, APPLICATION_SUBMITTED, INSPECTION_CANCELLED],
     records: [],
     system: [],
-    audit: [
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-    ],
+    audit: [...transitions(5), DOCUMENT_ATTACH, FEES_ASSESS],
   },
   'closed with an inspection booked': {
     row: {
@@ -133,12 +115,7 @@ export const RECORDED_CORE_OUTCOMES: Readonly<Record<string, RecordedCoreOutcome
     queued: [APPLICATION_ISSUED, APPLICATION_SUBMITTED, INSPECTION_CANCELLED],
     records: [],
     system: [],
-    audit: [
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-    ],
+    audit: [...transitions(5), DOCUMENT_ATTACH, FEES_ASSESS],
   },
   'revoked with an inspection booked': {
     row: {
@@ -154,12 +131,7 @@ export const RECORDED_CORE_OUTCOMES: Readonly<Record<string, RecordedCoreOutcome
     queued: [APPLICATION_ISSUED, APPLICATION_SUBMITTED, INSPECTION_CANCELLED],
     records: [],
     system: [],
-    audit: [
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-    ],
+    audit: [...transitions(5), DOCUMENT_ATTACH, FEES_ASSESS],
   },
   'expired with an inspection booked': {
     row: {
@@ -175,11 +147,6 @@ export const RECORDED_CORE_OUTCOMES: Readonly<Record<string, RecordedCoreOutcome
     queued: [APPLICATION_ISSUED, APPLICATION_SUBMITTED, INSPECTION_CANCELLED],
     records: [],
     system: [],
-    audit: [
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-      APPLICATION_TRANSITION,
-    ],
+    audit: [...transitions(5), DOCUMENT_ATTACH, FEES_ASSESS],
   },
 }
