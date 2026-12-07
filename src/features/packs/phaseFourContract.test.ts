@@ -33,6 +33,24 @@ describe('phase 4 contract additions', () => {
   it('accepts the phase 4 fields on the xx base pack', () =>
     expect(issuesOf(withPhaseFour(XX_PACK).manifest)).toEqual([]))
 
+  it('keeps every phase 4 field it parses', () => {
+    const manifest = withPhaseFour(XX_PACK).manifest
+    const parsed = PackManifestSchema.parse(manifest)
+    const parts = (m: typeof manifest) => ({
+      clockGroups: m.clockGroups,
+      holdKinds: m.holdKinds,
+      linkKinds: m.linkKinds,
+      vestingKinds: m.vestingKinds,
+      neverVest: m.neverVest,
+      authoritySlots: m.authoritySlots,
+      orderingSlots: m.orderingSlots,
+      areaKinds: m.areaKinds,
+      defaultArea: m.defaultArea,
+      appealLifecycle: m.lifecycles?.find((l) => l.caseKind === 'appeal'),
+    })
+    expect(parts(parsed)).toEqual(parts(manifest))
+  })
+
   it('refuses a clock group naming a missing rule', () =>
     expect(
       issuesOf(withClockGroups([{ key: 'xx.exercise', label: 'Exercise', rules: ['xx.nope'] }])),
