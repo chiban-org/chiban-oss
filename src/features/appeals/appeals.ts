@@ -2,12 +2,12 @@ import type { Db, DbOrTx, Tx } from '@/db/client'
 import { transactionResult } from '@/db/transactionResult'
 import {
   type AppealInput,
-  acceptsAppealOnCases,
   type FilingError,
   type ResolveError,
   recordOnAppealCase,
   resolveOnAppealCase,
 } from '@/features/appeals/issuanceAppeal'
+import { acceptsAppealOnCases } from '@/features/appeals/permitAcceptance'
 import type { ApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import {

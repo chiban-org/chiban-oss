@@ -7,10 +7,8 @@ import {
 } from '@/app/(staff)/staff/applications/[applicationId]/buildingActions'
 import { addAppealNodeAction } from '@/app/(staff)/staff/boards/hearings/decisionActions'
 import { suspendUnderHoldAction } from '@/app/(staff)/staff/enforcement/holdActions'
-import { appealNodes, appeals, applications, clocks } from '@/db/schema'
-import { recordAdministrativeDecision } from '@/features/appeals/adminAppeals'
+import { appealNodes, appeals, clocks } from '@/db/schema'
 import { recordAppeal, resolveAppeal } from '@/features/appeals/appeals'
-import { openAppeal } from '@/features/appeals/openAppeal'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { suspendPermitUnderHold } from '@/features/enforcement/holdPermits'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -23,7 +21,11 @@ import { blockedOrSettled, heldBeforeCommit } from '@/test/lockWait'
 import { BOA_ADMIN_TYPE } from '@/test/maineBoardOfAppealsFixtures'
 import { postAction } from '@/test/panelForm'
 import type { CivilDate } from '@/types/civilDate'
-import { heldShorelandCase, setupMaineAppealWorld } from './appeals.fixtures'
+import {
+  boardAppealOfAdministrativeDecisionOn,
+  heldShorelandCase,
+  setupMaineAppealWorld,
+} from './appeals.fixtures'
 
 const signal = new AbortController().signal
 let handle: TestDb
@@ -39,44 +41,8 @@ afterEach(async () => {
   await handle.drop()
 })
 
-async function numberOf(applicationId: string): Promise<string> {
-  const [row] = await handle.db
-    .select({ number: applications.number })
-    .from(applications)
-    .where(eq(applications.id, applicationId))
-  return row?.number ?? ''
-}
-
-async function boardAppealOfAdministrativeDecision(heardAsApplicationId?: string) {
-  const root = await recordAdministrativeDecision(
-    handle.db,
-    world.staff,
-    {
-      applicationNumber: await numberOf(permit),
-      occurredOn: '2027-04-15' as CivilDate,
-      now: at('2027-04-15'),
-    },
-    signal,
-  )
-  if (!root.ok) throw new TypeError(root.error)
-  const opened = await handle.db.transaction((tx) =>
-    openAppeal(
-      tx,
-      world.staff,
-      {
-        routeKey: 'me.admin_to_boa',
-        parent: { nodeId: root.value.nodeId },
-        filedOn: '2027-04-20' as CivilDate,
-        appellantName: 'Abutter',
-        ...(heardAsApplicationId === undefined ? {} : { heardAsApplicationId }),
-      },
-      signal,
-      at('2027-04-20'),
-    ),
-  )
-  if (!opened.ok) throw new TypeError(JSON.stringify(opened.error))
-  return opened.value
-}
+const boardAppealOfAdministrativeDecision = (heardAsApplicationId?: string) =>
+  boardAppealOfAdministrativeDecisionOn(handle.db, world, { permit, heardAsApplicationId })
 
 describe('Maine appeal cases', () => {
   it('records the board decision on an appeal from the node form as an approval', async () => {
