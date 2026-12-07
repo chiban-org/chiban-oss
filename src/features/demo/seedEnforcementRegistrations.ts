@@ -58,7 +58,7 @@ export async function seedRegistrations(ctx: EnforcementSeedContext): Promise<vo
   const swept = await db.transaction((tx) => expireLapsedPermits(tx, ctx.today, signal))
   if (swept.length > 0) must({ ok: false as const, error: swept }, 'expire the lapsed tent')
   const [row] = await db.select().from(applications).where(eq(applications.id, tent.applicationId))
-  if (row?.state === 'issued') {
+  if (row?.stateCategory === 'active') {
     must(
       await db.transaction((tx) =>
         moveApplication(

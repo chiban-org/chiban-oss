@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
 import { CLOSURES_REVOKING_APPROVAL } from '@/features/applications/closureReasons'
@@ -13,24 +13,6 @@ export interface RestrictionRefundDue {
   cents: number
   lines: { feeCode: string; label: string; paidCents: number }[]
   citation: { label: string; url: string }
-}
-
-const BEFORE_DECISION: readonly string[] = ['draft', 'submitted', 'under_review']
-const FINAL_ACTION = 'final_action_taken'
-
-async function hasOperativeFinalAction(db: DbOrTx, applicationId: string): Promise<boolean> {
-  const rows = await db
-    .select({ id: clocks.id })
-    .from(clocks)
-    .where(
-      and(
-        clocksOfApplication(applicationId),
-        eq(clocks.startEvent, FINAL_ACTION),
-        ne(clocks.status, 'superseded'),
-      ),
-    )
-    .limit(1)
-  return rows.length > 0
 }
 
 type ClockStatus = (typeof clocks.$inferSelect)['status']
@@ -72,16 +54,8 @@ async function undecidedRunnerCase(
 
 async function undecided(db: DbOrTx, applicationId: string): Promise<boolean> {
   const row = await loadCaseRow(db, { kind: 'application', id: applicationId })
-  if (row !== null && row.lifecycleKey !== null) {
-    return await undecidedRunnerCase(db, applicationId, row.stateCategory)
-  }
-  const [app] = await db
-    .select({ state: applications.state })
-    .from(applications)
-    .where(eq(applications.id, applicationId))
-  if (app === undefined) return true
-  if (!BEFORE_DECISION.includes(app.state)) return false
-  return !(await hasOperativeFinalAction(db, applicationId))
+  if (row === null) return true
+  return await undecidedRunnerCase(db, applicationId, row.stateCategory)
 }
 
 export async function restrictionFeeRefundDue(

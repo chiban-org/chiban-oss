@@ -16,11 +16,3 @@ const STAGE_WORDS: ReadonlyMap<string, string> = new Map([
 export function stateWord(key: string, lifecycle: Lifecycle | null = null): string {
   return lifecycle?.states.find((s) => s.key === key)?.label ?? STAGE_WORDS.get(key) ?? key
 }
-
-export const EDITABLE_STAGE_KEYS: readonly string[] = [
-  'draft',
-  'submitted',
-  'under_review',
-  'decided',
-  'issued',
-]

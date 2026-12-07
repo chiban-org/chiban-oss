@@ -10,7 +10,7 @@ import type { DocKind, RecordRef } from '@/features/documents/types'
 import { recordsInspection } from '@/features/inspections/visibility'
 
 const MINUTE_MS = 60 * 1000
-const WRITABLE_STATES = ['draft', 'submitted']
+const WRITABLE_CATEGORY = 'intake'
 
 async function mayFileItem(
   db: DbOrTx,
@@ -24,7 +24,7 @@ async function mayFileItem(
 
 async function applicationProject(db: DbOrTx, applicationId: string) {
   const [row] = await db
-    .select({ projectId: applications.projectId, state: applications.state })
+    .select({ projectId: applications.projectId, stateCategory: applications.stateCategory })
     .from(applications)
     .where(eq(applications.id, applicationId))
   return row ?? null
@@ -47,10 +47,10 @@ async function isPartyOf(db: DbOrTx, actor: Actor, projectId: string): Promise<b
 
 async function projectHasOpenApplication(db: DbOrTx, projectId: string): Promise<boolean> {
   const rows = await db
-    .select({ state: applications.state })
+    .select({ stateCategory: applications.stateCategory })
     .from(applications)
     .where(eq(applications.projectId, projectId))
-  return rows.some((r) => WRITABLE_STATES.includes(r.state))
+  return rows.some((r) => r.stateCategory === WRITABLE_CATEGORY)
 }
 
 const PHOTO_WINDOW_MS = 7 * 24 * 60 * MINUTE_MS
@@ -133,6 +133,6 @@ export async function mayUploadTo(
     )
   }
   const app = await applicationProject(db, target.id)
-  if (app === null || !WRITABLE_STATES.includes(app.state)) return false
+  if (app === null || app.stateCategory !== WRITABLE_CATEGORY) return false
   return await isPartyOf(db, actor, app.projectId)
 }
