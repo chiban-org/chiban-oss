@@ -1,7 +1,7 @@
-import { asc } from 'drizzle-orm'
+import { asc, eq } from 'drizzle-orm'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { applications, cutoverRows } from '@/db/schema'
+import { applications, caseHolds, cutoverRows } from '@/db/schema'
 import { loadActor } from '@/features/auth/actor'
 import { seedDemo } from '@/features/demo/seedDemo'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
@@ -114,10 +114,12 @@ describe('staff application pages', () => {
   })
 
   it('the suspended permit shows the appeal and the RSA 676:6 label', async () => {
-    const rows = await handle.db.select().from(applications)
-    const suspended = rows.find((r) => r.state === 'suspended')
+    const [held] = await handle.db
+      .select({ caseId: caseHolds.caseId })
+      .from(caseHolds)
+      .where(eq(caseHolds.holdKind, 'nh.appeal_suspension'))
     const page = await html(
-      ApplicationPage({ params: Promise.resolve({ applicationId: suspended?.id ?? '' }) }),
+      ApplicationPage({ params: Promise.resolve({ applicationId: held?.caseId ?? '' }) }),
     )
     expect(page).toContain('Suspended by appeal (RSA 676:6)')
     expect(page).toContain('Abutter at 12 Pond Road')

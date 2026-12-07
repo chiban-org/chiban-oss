@@ -1,8 +1,9 @@
 import type { Db } from '@/db/client'
 import { boardOfApplication } from '@/features/boards/boardOf'
-import { evaluateGates, type GateResult } from '@/features/gates/evaluateGates'
+import type { GateResult } from '@/features/gates/evaluateGates'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
+import { gatesShown } from './appealHoldGate'
 import type { ApplicationContext } from './context'
 import { type PinnedMoves, targetsAhead } from './pinnedNextMoves'
 
@@ -38,7 +39,7 @@ export async function evaluateViewGates(
         const results =
           category === undefined || !GATED_ENTRIES.includes(category)
             ? []
-            : await evaluateGates(tx, app, category, today, signal)
+            : await gatesShown(tx, { app, to: category, today }, signal)
         out.push({ to, results })
       }
       return out

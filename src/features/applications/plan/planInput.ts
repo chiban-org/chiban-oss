@@ -1,7 +1,7 @@
 import type { DbOrTx } from '@/db/client'
 import { loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
-import { evaluateGates, type GateResult } from '@/features/gates/evaluateGates'
+import type { GateResult } from '@/features/gates/evaluateGates'
 import { type BlockedMove, blockedMoves } from '@/features/lifecycle/blockedMoves'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
@@ -15,6 +15,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { townToday } from '@/features/town/today'
+import { gatesShown, withoutShownReasons } from '../appealHoldGate'
 import { aheadMovesOf, nextStepMoves, type PlanSwitches, planPath } from './planPath'
 
 export interface PlanInput {
@@ -74,7 +75,9 @@ export async function loadPlanInput(db: DbOrTx, query: PlanInputQuery): Promise<
     if (transitionSkipsGates(t)) continue
     const found: GateResult[] = []
     for (const category of enteredCategories(t, lifecycle, row.stateCategory)) {
-      found.push(...(await db.transaction((tx) => evaluateGates(tx, app, category, today, signal))))
+      found.push(
+        ...(await db.transaction((tx) => gatesShown(tx, { app, to: category, today }, signal))),
+      )
     }
     gates.set(t.key, found)
   }
@@ -83,7 +86,10 @@ export async function loadPlanInput(db: DbOrTx, query: PlanInputQuery): Promise<
   )
   const available = offeredMoves.filter((m) => keys.has(m.transitionKey))
   const allBlocked = await blockedMoves(db, ref, viewer, signal, now)
-  const blocked = allBlocked.filter((b) => keys.has(b.transitionKey))
+  const blocked = withoutShownReasons(
+    allBlocked.filter((b) => keys.has(b.transitionKey)),
+    gates,
+  )
   return {
     lifecycle,
     state: row.state,
