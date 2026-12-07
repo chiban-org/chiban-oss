@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { applications, auditLog, clocks, jobEffects, jobRuns, relianceLinks } from '@/db/schema'
+import { applications, auditLog, caseLinks, clocks, jobEffects, jobRuns } from '@/db/schema'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { addOneOffClosure } from '@/features/officeClosures/changeClosures'
 import { clocksDailyJob } from '@/jobs/clocksDaily'
@@ -142,7 +142,7 @@ describe('clocks.daily while a closure is being added', () => {
     const permit = await issuedApp()
     const reviewed = await reviewedApp()
     let closure: Promise<unknown> = Promise.resolve()
-    const paused = pausedAfterFirstRead(handle.db, relianceLinks, async () => {
+    const paused = pausedAfterFirstRead(handle.db, caseLinks, async () => {
       closure = addOneOffClosure(
         handle.db,
         world.admin,

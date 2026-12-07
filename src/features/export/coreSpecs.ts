@@ -187,7 +187,6 @@ export const CORE_SPECS: Spec[] = [
   { table: t.refundRequests },
   { table: t.regionalImpactNotices },
   { table: t.regionalImpactParties },
-  { table: t.relianceLinks },
   { table: t.remediationTasks },
   { table: t.reportScheduleDeliveries },
   { table: t.reportScheduleRecipients },

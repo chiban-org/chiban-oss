@@ -3,10 +3,10 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import {
   applications,
   boardDecisions,
+  caseLinks,
   clocks,
   decisionRecordings,
   documents,
-  relianceLinks,
 } from '@/db/schema'
 import {
   recordDecisionRecording,
@@ -20,6 +20,7 @@ import { runJob } from '@/jobs/defineJob'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { decideUnderXx, HEARING_DATE } from '@/test/deliveryFixtures'
+import { XX_RELIES_ON_VARIANCE } from '@/test/packs/xx/varianceGate'
 import { XX_RECORDING, XX_VOID_KEY, xxPackWith } from '@/test/packs/xx/variants'
 import { addDays, type CivilDate } from '@/types/civilDate'
 
@@ -229,9 +230,13 @@ describe('the daily void step', () => {
 
   it('lapses an unrecorded clock the day after, keeps the state and skips an open reliance link', async () => {
     const made = await approved()
-    await handle.db.insert(relianceLinks).values({
-      varianceApplicationId: made.applicationId,
-      planningApplicationId: made.applicationId,
+    await handle.db.insert(caseLinks).values({
+      linkKind: XX_RELIES_ON_VARIANCE,
+      fromKind: 'application',
+      fromId: made.applicationId,
+      toKind: 'application',
+      toId: made.applicationId,
+      createdOn: APPROVED,
     })
     expect((await lapse(addDays(DUE, 1))).voided).toEqual([made.applicationId])
     expect((await voidClock(made.applicationId))?.status).toBe('lapsed')

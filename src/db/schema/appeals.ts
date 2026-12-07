@@ -9,13 +9,9 @@ export const appeals = pgTable(
     applicationId: uuid('application_id')
       .notNull()
       .references(() => applications.id),
-    kind: text('kind', { enum: ['appeal_of_issuance'] }),
     filedOn: date('filed_on', { mode: 'string' }).notNull(),
     appellantName: text('appellant_name'),
-    resolvedOn: date('resolved_on', { mode: 'string' }),
-    outcome: text('outcome', { enum: ['permit_upheld', 'permit_revoked'] }),
     recordedBy: uuid('recorded_by'),
-    resolvedBy: uuid('resolved_by'),
     lifecycleKey: text('lifecycle_key'),
     lifecycleVersion: integer('lifecycle_version'),
     state: text('state'),
