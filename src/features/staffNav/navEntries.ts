@@ -1,4 +1,5 @@
 import type { Capability } from '@/constants/capabilities'
+import { loadPack } from '@/features/packs/loadPack'
 import { recordsLaw } from '@/features/packs/vocabulary'
 import type { NavAccess, NavItem } from '@/features/staffNav/navTypes'
 
@@ -148,6 +149,14 @@ export const STAFF_NAV_ITEMS: readonly NavItem[] = [
     group: 'work',
     icon: 'enforcement',
     access: any('enforcement.manage', 'enforcement.refer_counsel', 'fine.record'),
+  },
+  {
+    href: '/staff/town-cases',
+    label: 'Town cases',
+    group: 'work',
+    icon: 'townCases',
+    access: open,
+    shown: () => (loadPack().lifecycles ?? []).some((l) => l.caseKind === 'town_case'),
   },
   {
     href: '/staff/reports',

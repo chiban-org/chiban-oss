@@ -26,6 +26,7 @@ function inSettingsMenu(href: string, viewer: NavViewer): boolean {
 }
 
 export function mayUse(item: NavItem, viewer: NavViewer): boolean {
+  if (item.shown?.() === false) return false
   if (item.access.kind === 'settings') return settingsMenuFor(viewer).length > 0
   if (item.settingsTwin === true && inSettingsMenu(item.href, viewer)) return false
   return accessAllows(item.access, viewer)

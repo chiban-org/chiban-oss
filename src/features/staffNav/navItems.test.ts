@@ -228,7 +228,8 @@ describe('staff navigation', () => {
     ]
     const official = navItemsFor(viewerOf(['staff', 'inspector'])).map((i) => i.label)
     const seen = new Set([...everyRole.flatMap(labelsFor), ...official])
-    expect(STAFF_NAV_ITEMS.map((i) => i.label).filter((l) => !seen.has(l))).toEqual([])
+    const shown = STAFF_NAV_ITEMS.filter((i) => i.shown?.() !== false)
+    expect(shown.map((i) => i.label).filter((l) => !seen.has(l))).toEqual([])
   })
 
   it('groups the staff nav in a fixed order and drops empty groups', () => {

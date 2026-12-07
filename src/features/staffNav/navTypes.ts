@@ -35,6 +35,7 @@ export const NAV_ICONS = [
   'day',
   'payments',
   'enforcement',
+  'townCases',
   'boards',
   'meetings',
   'appeals',
@@ -73,6 +74,7 @@ export interface NavItem {
   match?: readonly string[]
   access: NavAccess
   settingsTwin?: true
+  shown?: () => boolean
 }
 
 export interface NavSection {
