@@ -1,9 +1,10 @@
-import { and, asc, desc, eq, isNull, or } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, or } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx, Tx } from '@/db/client'
 import { caseLinks } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { loadPack } from '@/features/packs/loadPack'
+import { shapeOf } from '@/features/packs/schema/linkKindFields'
 import type { CivilDate } from '@/types/civilDate'
 
 export type CaseLinkRow = typeof caseLinks.$inferSelect
@@ -67,7 +68,13 @@ export async function linksOf(db: DbOrTx, ref: CaseRef): Promise<CaseLinkRow[]> 
     .orderBy(asc(caseLinks.createdAt), asc(caseLinks.id))
 }
 
+function parentLinkKinds(): string[] {
+  return (loadPack().linkKinds ?? []).filter((k) => shapeOf(k) === 'child').map((k) => k.key)
+}
+
 export async function parentLinkOf(db: DbOrTx, child: CaseRef): Promise<CaseLinkRow | null> {
+  const kinds = parentLinkKinds()
+  if (kinds.length === 0) return null
   const [row] = await db
     .select()
     .from(caseLinks)
@@ -75,6 +82,7 @@ export async function parentLinkOf(db: DbOrTx, child: CaseRef): Promise<CaseLink
       and(
         eq(caseLinks.fromKind, child.kind),
         eq(caseLinks.fromId, child.id),
+        inArray(caseLinks.linkKind, kinds),
         isNull(caseLinks.endedOn),
       ),
     )

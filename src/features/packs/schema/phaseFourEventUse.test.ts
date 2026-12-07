@@ -56,9 +56,32 @@ describe('an event whose only consumer is a phase 4 field', () => {
     expect(issuesOf({ ...m, vestingKinds })).not.toContain(UNUSED)
   })
 
+  it('counts a vesting kind ended by it', () => {
+    const m = emittingManifest()
+    const vestingKinds = (m.vestingKinds ?? []).map((v) => ({
+      ...v,
+      endedBy: [...(v.endedBy ?? []), PLAN_APPROVED],
+    }))
+    expect(issuesOf({ ...m, vestingKinds })).not.toContain(UNUSED)
+  })
+
   it('counts a gate condition naming it', () => {
     const m = emittingManifest()
     expect(issuesOf({ ...m, rules: [...m.rules, GATE] })).not.toContain(UNUSED)
+  })
+
+  it('counts a link match naming it', () => {
+    const m = emittingManifest()
+    const linkedGate: PackRule = {
+      ...GATE,
+      condition: {
+        fact: 'linked',
+        link: 'xx.relies_on',
+        quantifier: 'none',
+        match: { direction: 'outgoing', event: PLAN_APPROVED },
+      },
+    }
+    expect(issuesOf({ ...m, rules: [...m.rules, linkedGate] })).not.toContain(UNUSED)
   })
 
   it('counts a hold kind released by it', () => {
