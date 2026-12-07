@@ -69,6 +69,7 @@ export async function linkOnce(
   kind: LinkKind,
   link: { from: CaseRef; to: CaseRef; on: CivilDate },
 ): Promise<void> {
+  if (link.from.kind === link.to.kind && link.from.id === link.to.id) return
   if (await openLinkExists(tx, kind, link.from, link.to)) return
   await linkCases(tx, {
     linkKind: kind.key,

@@ -68,7 +68,31 @@ function qualifies(tx: Tx, d: Delivery, run: Run): Promise<boolean> {
   })
 }
 
+async function originOf(tx: Tx, source: CaseEventRow): Promise<string> {
+  const [row] = await tx
+    .select({ from: caseEvents.deliveredFrom })
+    .from(caseEvents)
+    .where(eq(caseEvents.id, source.id))
+  return row?.from ?? source.id
+}
+
+async function holdsEvent(tx: Tx, ref: CaseRef, eventId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: caseEvents.id })
+    .from(caseEvents)
+    .where(
+      and(
+        eq(caseEvents.id, eventId),
+        eq(caseEvents.caseKind, ref.kind),
+        eq(caseEvents.caseId, ref.id),
+      ),
+    )
+  return row !== undefined
+}
+
 async function deliverOne(tx: Tx, d: Delivery, run: Run): Promise<void> {
+  const origin = await originOf(tx, d.source)
+  if (await holdsEvent(tx, d.member, origin)) return
   const facts = await deliveredFacts(tx, d)
   const [made] = await tx
     .insert(caseEvents)
@@ -80,7 +104,7 @@ async function deliverOne(tx: Tx, d: Delivery, run: Run): Promise<void> {
       source: 'link',
       sourceId: d.source.sourceId,
       payload: facts,
-      deliveredFrom: d.source.id,
+      deliveredFrom: origin,
       recordedAt: run.now,
     })
     .onConflictDoNothing({
@@ -152,7 +176,8 @@ async function deliverPending(
   for (const { link, kind } of incoming) {
     const from: CaseRef = { kind: link.fromKind, id: link.fromId }
     for (const source of await liveSourceEvents(tx, from)) {
-      if (!kind.delivers.events.includes(source.key) || done.has(source.id)) continue
+      if (!kind.delivers.events.includes(source.key)) continue
+      if (done.has(await originOf(tx, source))) continue
       const d = { member, link, kind, from, source }
       if (await qualifies(tx, d, run)) await deliverOne(tx, d, run)
     }
