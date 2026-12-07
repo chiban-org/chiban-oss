@@ -3,6 +3,7 @@ import { type PgColumn, QueryBuilder } from 'drizzle-orm/pg-core'
 import { applications, projectParties, projects, reviewAssignments } from '@/db/schema'
 import { hasFullRecordAccess, isReviewer } from '@/features/access/roles'
 import type { Actor } from '@/features/auth/actor'
+import { servedMemberSql } from '@/features/hearings/caseOwner'
 
 const sqlBuilder = new QueryBuilder()
 const NOTHING = sql`false`
@@ -40,7 +41,9 @@ export function memberCanSeeApplication(userId: string, applicationIdColumn: SQL
     join board_meetings m on m.id = h.meeting_id and m.status = 'scheduled'
     join agendas a on a.meeting_id = m.id and a.status = 'published'
     join agenda_items ai on ai.meeting_id = m.id and ai.hearing_id = h.id
-    where h.application_id = ${applicationIdColumn}
+    where (h.application_id = ${applicationIdColumn}
+        or (h.case_kind = 'project_case'
+          and ${servedMemberSql(sql`h.case_id`, applicationIdColumn, sql`h.notice_set_id`)}))
       and h.status in ('scheduled', 'held')
       and ${activeMembershipOn(userId, sql`m.board_id`)})`
 }
