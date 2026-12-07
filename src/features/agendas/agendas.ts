@@ -7,6 +7,7 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
+import { hearingApplicationId } from '@/features/hearings/hearingApplication'
 import { documentFrame } from '@/features/pdf/documentFrame'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { publishedTemplate } from '@/features/templates/findTemplate'
@@ -113,7 +114,7 @@ export async function buildAgenda(
           position,
           kind: 'hearing',
           hearingId: hearing.id,
-          title: await hearingTitle(tx, hearing.applicationId, hearing.kind, signal),
+          title: await hearingTitle(tx, hearingApplicationId(hearing), hearing.kind, signal),
           description: '',
         })
         position += 1

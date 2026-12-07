@@ -1739,7 +1739,7 @@ File: `data/hearings.ndjson`. Ordered by id.
 - `id`: uuid
 - `case_kind`: text
 - `case_id`: uuid
-- `application_id`: uuid
+- `application_id`: uuid, nullable
 - `meeting_id`: uuid
 - `kind`: text
 - `status`: text

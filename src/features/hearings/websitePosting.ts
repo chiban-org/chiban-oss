@@ -5,6 +5,7 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
+import { hearingApplicationId } from '@/features/hearings/hearingApplication'
 import { renderPublicNoticePdf } from '@/features/hearings/publicNotices'
 import { noticeStatus } from '@/features/notices/noticeStatus'
 import { recordProof } from '@/features/notices/proofs'
@@ -44,7 +45,7 @@ export async function postNoticeOnWebsite(
       tx,
       actor,
       {
-        target: { kind: 'application', id: hearing.applicationId },
+        target: { kind: 'application', id: hearingApplicationId(hearing) },
         title: `Hearing notice posted on the Town website, ${formatCivilDate(today)}`,
         docKind: 'notice_proof',
         file: {

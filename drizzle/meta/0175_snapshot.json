@@ -10580,7 +10580,7 @@
           "name": "application_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "meeting_id": {
           "name": "meeting_id",

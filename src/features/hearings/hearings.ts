@@ -25,6 +25,7 @@ import {
 } from '@/features/clocks/triggeredClocks'
 import { classificationOfApplication } from '@/features/decisions/hearingOptional'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { hearingApplicationId } from '@/features/hearings/hearingApplication'
 import { holdsHearingAuthority } from '@/features/hearings/hearingAuthority'
 import { heldOnDateError } from '@/features/hearings/heldOnDate'
 import { lockHearingAfterApplication } from '@/features/hearings/lockHearing'
@@ -184,7 +185,11 @@ export async function markProperlyNoticed(
     if (hearing === undefined) return err('not_found')
     const missing = await rolesMissingFromNotices(
       tx,
-      { applicationId: hearing.applicationId, setId: hearing.noticeSetId, stage: 'before_hearing' },
+      {
+        applicationId: hearingApplicationId(hearing),
+        setId: hearing.noticeSetId,
+        stage: 'before_hearing',
+      },
       signal,
     )
     if (missing.length > 0) return err({ missingRequiredRecipients: missing })
@@ -202,7 +207,7 @@ export async function markProperlyNoticed(
         actor: { kind: 'user', userId: actor.userId },
         action: 'hearing.properly_noticed',
         entityType: 'application',
-        entityId: hearing.applicationId,
+        entityId: hearingApplicationId(hearing),
         after: { hearingId },
       },
       signal,
@@ -239,7 +244,7 @@ export async function markHearingHeld(
     const status = await noticeStatus(tx, hearing.noticeSetId, signal)
     if (!status.properlyNoticed) return err('not_properly_noticed')
     const meeting = await getMeeting(tx, hearing.meetingId, signal)
-    const app = await loadApplicationContext(tx, hearing.applicationId, signal)
+    const app = await loadApplicationContext(tx, hearingApplicationId(hearing), signal)
     const dateError =
       meeting === null
         ? null
@@ -258,10 +263,16 @@ export async function markHearingHeld(
       await markClockMet(tx, app.id, packRoles().rules.appealsHearing, input.heldOn, signal)
     }
     if (hearing.kind !== 'rehearing') {
-      await markHearingScheduledClocksMet(tx, hearing.applicationId, input.heldOn, signal)
+      await markHearingScheduledClocksMet(tx, hearingApplicationId(hearing), input.heldOn, signal)
     }
     if (app?.stateCategory === 'open') {
-      await startClocksWhenPackUses(tx, hearing.applicationId, 'hearing_held', input.heldOn, signal)
+      await startClocksWhenPackUses(
+        tx,
+        hearingApplicationId(hearing),
+        'hearing_held',
+        input.heldOn,
+        signal,
+      )
     }
     await writeAudit(
       tx,
@@ -269,7 +280,7 @@ export async function markHearingHeld(
         actor: { kind: 'user', userId: actor.userId },
         action: 'hearing.held',
         entityType: 'application',
-        entityId: hearing.applicationId,
+        entityId: hearingApplicationId(hearing),
         after: { hearingId: hearing.id, heldOn: input.heldOn },
       },
       signal,

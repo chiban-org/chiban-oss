@@ -13,6 +13,7 @@ import {
   loadSignificanceQuestion,
   type SignificanceQuestion,
 } from '@/features/decisions/significance'
+import { hearingApplicationId } from '@/features/hearings/hearingApplication'
 import { HEARING_KIND_LABELS } from '@/features/hearings/labels'
 import { loadNoticeWork, type NoticeWork } from '@/features/notices/noticeWork'
 import { getTownSettings } from '@/features/town/settings'
@@ -104,7 +105,7 @@ export async function loadHearingView(
     .innerJoin(boardMeetings, eq(boardMeetings.id, hearings.meetingId))
     .where(eq(hearings.id, hearingId))
   if (row === undefined) return null
-  const app = await loadApplicationContext(db, row.hearing.applicationId, signal)
+  const app = await loadApplicationContext(db, hearingApplicationId(row.hearing), signal)
   if (app === null) return null
   const today = await townToday(db, new Date(), signal)
   const board = await getBoard(db, row.meeting.boardId)

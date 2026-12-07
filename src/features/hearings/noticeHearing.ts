@@ -4,6 +4,7 @@ import { boardMeetings, hearings, legislativeHearings } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import { boardForKind } from '@/features/boards/townBoards'
+import { hearingApplicationId } from '@/features/hearings/hearingApplication'
 import type { HearingKind } from '@/features/hearings/hearings'
 
 export interface NoticeHearing {
@@ -23,7 +24,7 @@ async function boardHearingOf(db: Db, setId: string): Promise<NoticeHearing | nu
     .where(eq(hearings.noticeSetId, setId))
   if (row === undefined) return null
   return {
-    applicationId: row.hearing.applicationId,
+    applicationId: hearingApplicationId(row.hearing),
     boardId: row.meeting.boardId,
     date: row.meeting.meetingDate,
     startsAtMinute: row.meeting.startsAtMinute,
