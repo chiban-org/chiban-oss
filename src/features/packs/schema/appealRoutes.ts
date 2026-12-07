@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { latestLifecycle } from '@/features/lifecycle/choose/lifecycleFor'
 import { APPEAL_NODE_KINDS, type AppealNodeKind } from './appeals'
 import { BoardKindSchema } from './boards'
 import { clockRulesOf } from './conditionReferences'
@@ -17,9 +18,9 @@ export const AppealRouteWhenSchema = z.object({
 })
 
 export const AppealRouteFromSchema = z.union([
-  z.object({ node: NodeKindSchema }),
-  z.object({ transitions: z.array(z.string().min(1)).min(1) }),
-  z.object({ overdueClock: z.string().min(1) }),
+  z.strictObject({ node: NodeKindSchema }),
+  z.strictObject({ transitions: z.array(z.string().min(1)).min(1) }),
+  z.strictObject({ overdueClock: z.string().min(1) }),
 ])
 
 export const AppealRouteSchema = z.object({
@@ -52,15 +53,14 @@ function lifecycleIssues(r: AppealRouteData, lifecycles: Lifecycles, m: PackMani
     return [`${at} names lifecycle without linkKind and openWith`]
   }
   const issues: string[] = []
-  const appeal = lifecycles.filter((l) => l.key === r.lifecycle && l.caseKind === 'appeal')
-  if (appeal.length === 0) issues.push(`${at} lifecycle ${r.lifecycle} is not an appeal lifecycle`)
-  const opening = appeal.some((l) =>
-    l.transitions.some((t) => {
-      const from = Array.isArray(t.from) ? t.from : [t.from]
-      return t.key === r.openWith && from.includes(l.initial)
-    }),
-  )
-  if (appeal.length > 0 && !opening) {
+  const latest = latestLifecycle({ lifecycles }, r.lifecycle)
+  const appeal = latest?.caseKind === 'appeal' ? latest : null
+  if (appeal === null) issues.push(`${at} lifecycle ${r.lifecycle} is not an appeal lifecycle`)
+  const opening = appeal?.transitions.some((t) => {
+    const from = Array.isArray(t.from) ? t.from : [t.from]
+    return t.key === r.openWith && from.includes(appeal.initial)
+  })
+  if (appeal !== null && opening !== true) {
     issues.push(
       `${at} openWith ${r.openWith} is not a transition from the initial state of ${r.lifecycle}`,
     )
@@ -70,6 +70,18 @@ function lifecycleIssues(r: AppealRouteData, lifecycles: Lifecycles, m: PackMani
     issues.push(`${at} linkKind ${r.linkKind} is not a child link from appeal`)
   }
   return issues
+}
+
+function nodeIssues(r: AppealRouteData): string[] {
+  const at = `appealRoute ${r.key}:`
+  if ('node' in r.from) {
+    return r.node === null ? [`${at} a route from a decision node needs the node it writes`] : []
+  }
+  return r.node === null
+    ? []
+    : [
+        `${at} a route from a move or an overdue clock writes no challenge node, so node must be null`,
+      ]
 }
 
 function fromIssues(r: AppealRouteData, lifecycles: Lifecycles, clocks: ReadonlySet<string>) {
@@ -97,6 +109,11 @@ export function appealRouteIssues(routes: readonly unknown[], m: PackManifestDat
       r.windowRuleKey !== null && !clocks.has(r.windowRuleKey)
         ? [`appealRoute ${r.key}: windowRuleKey ${r.windowRuleKey} is not a clock rule`]
         : []
-    return [...lifecycleIssues(r, lifecycles, m), ...window, ...fromIssues(r, lifecycles, clocks)]
+    return [
+      ...lifecycleIssues(r, lifecycles, m),
+      ...window,
+      ...fromIssues(r, lifecycles, clocks),
+      ...nodeIssues(r),
+    ]
   })
 }
