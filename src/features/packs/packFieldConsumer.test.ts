@@ -35,6 +35,7 @@ import {
   TownSettingRuleSchema,
   VestingKindSchema,
 } from '@/features/packs/schema'
+import { AppealRouteSchema } from '@/features/packs/schema/appealRoutes'
 import { leafPaths } from '@/features/packs/schemaPaths'
 
 const KIND_SCHEMAS = {
@@ -67,6 +68,7 @@ const KIND_SCHEMAS = {
   ordering_slot: OrderingSlotSchema,
   vesting_kind: VestingKindSchema,
   area_kind: AreaKindSchema,
+  appeal_route: AppealRouteSchema,
 } as const
 
 const DISCRIMINATOR = 'kind'

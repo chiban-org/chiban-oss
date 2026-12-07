@@ -8,6 +8,8 @@ export const FIELDS_WITHOUT_CONSUMER: readonly string[] = [
   'vesting_kind.citation.label',
   'vesting_kind.citation.url',
   'area_kind.citation.url',
+  'appeal_route.citation.label',
+  'appeal_route.citation.url',
 ]
 
 export const FIELDS_WITHOUT_A_SYNCHRONOUS_READER: readonly string[] = [
@@ -27,4 +29,8 @@ export const FIELDS_WITHOUT_A_SYNCHRONOUS_READER: readonly string[] = [
   'vesting_kind.term.unit',
   'vesting_kind.term.value',
   'area_kind.citation.label',
+  'appeal_route.admittedWhileHeld',
+  'appeal_route.key',
+  'appeal_route.label',
+  'appeal_route.windowStartsFrom',
 ]
