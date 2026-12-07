@@ -1,5 +1,9 @@
+import { eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
+import { applications } from '@/db/schema'
+import { recordAdministrativeDecision } from '@/features/appeals/adminAppeals'
+import { openAppeal } from '@/features/appeals/openAppeal'
 import { openCase, setCaseStatus } from '@/features/enforcement/cases'
 import {
   applyCureProcedure,
@@ -126,4 +130,40 @@ export async function setupMaineAppealWorld(
   await publishBoardOfAppealsTypes(db, world)
   await addAgentParty(db, world)
   return { world, permit: await issuedPermit(db, world) }
+}
+
+export async function boardAppealOfAdministrativeDecisionOn(
+  db: Db,
+  world: AppLifecycleWorld,
+  on: { permit: string; heardAsApplicationId?: string | undefined },
+): Promise<{ appealId: string; nodeId: string | null }> {
+  const [row] = await db
+    .select({ number: applications.number })
+    .from(applications)
+    .where(eq(applications.id, on.permit))
+  const root = await recordAdministrativeDecision(
+    db,
+    world.staff,
+    { applicationNumber: row?.number ?? '', occurredOn: d('2027-04-15'), now: at('2027-04-15') },
+    signal,
+  )
+  const nodeId = must(root, 'administrative decision').nodeId
+  const opened = await db.transaction((tx) =>
+    openAppeal(
+      tx,
+      world.staff,
+      {
+        routeKey: 'me.admin_to_boa',
+        parent: { nodeId },
+        filedOn: d('2027-04-20'),
+        appellantName: 'Abutter',
+        ...(on.heardAsApplicationId === undefined
+          ? {}
+          : { heardAsApplicationId: on.heardAsApplicationId }),
+      },
+      signal,
+      at('2027-04-20'),
+    ),
+  )
+  return must(opened, 'board appeal')
 }
