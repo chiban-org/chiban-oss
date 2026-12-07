@@ -2,6 +2,7 @@ import { NH_PACK_MANIFEST } from '@packs/nh/manifest'
 import { describe, expect, it } from 'vitest'
 import { PackManifestSchema } from '@/features/packs/schema'
 import { XX_PACK_MANIFEST } from '@/test/packs/xx/manifest'
+import { XX_RELIANCE_LINK, XX_VARIANCE_GATE } from '@/test/packs/xx/varianceGate'
 import { XX_NO_BUILDING } from '@/test/packs/xx/variants'
 
 function issuesOf(manifest: unknown): string[] {
@@ -40,6 +41,18 @@ describe('pack roles', () => {
         'role links.reliance names unknown link kind xx.never',
       ]),
     )
+  })
+
+  it('accepts a reliance role naming a prerequisite link between applications', () =>
+    expect(issuesOf(XX_VARIANCE_GATE.manifest)).toEqual([]))
+
+  it('rejects a reliance role naming a link kind the reliance writer refuses', () => {
+    const m = XX_VARIANCE_GATE.manifest
+    const refused = `role links.reliance names link kind ${XX_RELIANCE_LINK.key}, which is not a prerequisite link from application to application`
+    const child = { ...XX_RELIANCE_LINK, shape: 'child' as const }
+    const fromAppeal = { ...XX_RELIANCE_LINK, from: 'appeal' as const }
+    expect(issuesOf({ ...m, linkKinds: [child] })).toContain(refused)
+    expect(issuesOf({ ...m, linkKinds: [fromAppeal] })).toContain(refused)
   })
 
   it('names no hold or link role in any pack yet', () => {

@@ -53,6 +53,7 @@ export const STEP_PARAMS: { [K in StepTypeKey]: z.ZodType } = {
   staff_action: z.strictObject({
     type: z.literal('staff_action'),
     outcomes: OutcomeList.optional(),
+    extraFields: z.array(FormFieldSchema).optional(),
   }),
   completeness: bare('completeness'),
   body_vote: z

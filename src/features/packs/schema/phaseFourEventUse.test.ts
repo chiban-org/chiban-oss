@@ -70,6 +70,20 @@ describe('an event whose only consumer is a phase 4 field', () => {
     expect(issuesOf({ ...m, rules: [...m.rules, GATE] })).not.toContain(UNUSED)
   })
 
+  it('counts a link match naming it', () => {
+    const m = emittingManifest()
+    const linkedGate: PackRule = {
+      ...GATE,
+      condition: {
+        fact: 'linked',
+        link: 'xx.relies_on',
+        quantifier: 'none',
+        match: { direction: 'outgoing', event: PLAN_APPROVED },
+      },
+    }
+    expect(issuesOf({ ...m, rules: [...m.rules, linkedGate] })).not.toContain(UNUSED)
+  })
+
   it('counts a hold kind released by it', () => {
     const m = emittingManifest()
     const holdKinds = (m.holdKinds ?? []).map((k) => ({

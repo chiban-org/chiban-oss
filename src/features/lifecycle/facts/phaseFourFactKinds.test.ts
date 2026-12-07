@@ -6,7 +6,6 @@ import { evaluateCondition, factContextOf } from './evaluate'
 const base = factContextOf({ classification: 'residential', dwellingUnits: 1, afterTheFact: false })
 const STUBS: [FactCondition, string][] = [
   [{ fact: 'slot', slot: 'xx.drb' }, 'slot'],
-  [{ fact: 'parcelArea', in: ['xx.city'] }, 'parcelArea'],
   [{ fact: 'ordered', slot: 'xx.review_order' }, 'ordered'],
 ]
 
@@ -23,6 +22,13 @@ describe('phase 4 fact kinds', () => {
     const active = ctx({ category: 'active' })
     expect(evaluateCondition(active, { fact: 'category', in: ['active'] })).toBe(true)
     expect(evaluateCondition(active, { fact: 'category', in: ['decided'] })).toBe(false)
+  })
+
+  it('holds a parcel area only when the case is in one of the named areas', () => {
+    const etj = ctx({ area: 'xx.etj' })
+    expect(evaluateCondition(etj, { fact: 'parcelArea', in: ['xx.etj'] })).toBe(true)
+    expect(evaluateCondition(etj, { fact: 'parcelArea', in: ['xx.city'] })).toBe(false)
+    expect(evaluateCondition(ctx({}), { fact: 'parcelArea', in: ['xx.city'] })).toBe(false)
   })
 
   it.each(STUBS)('refuses %j until its store is built', (cond, name) =>

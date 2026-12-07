@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import type { IntakeSaveResult } from '@/components/counter/intake/intakeTypes'
+import { NOT_ALLOWED_IN_AREA_COPY } from '@/features/areas/areaCopy'
 import { sendCounterClaim } from '@/features/contractors/counterClaim'
 import { mayUseCounter } from '@/features/counter/counterAccess'
 import { intakeHref } from '@/features/counter/intake/intakeHref'
@@ -34,6 +35,7 @@ const NAME_REQUIRED = 'Enter the applicant name.'
 const START_COPY: Record<Exclude<StartIntakeError, 'name_required' | 'forbidden'>, string> = {
   retired_parcel: 'That parcel was retired and takes no new applications.',
   parcel_held: HELD_PARCEL_COPY,
+  not_allowed_in_area: NOT_ALLOWED_IN_AREA_COPY,
   unknown_parcel: 'That parcel is not on file.',
   not_published: 'That application type is not in use.',
   config_inconsistent: 'That application type is not set up completely yet.',
@@ -117,6 +119,7 @@ export async function submitIntakeAction(formData: FormData): Promise<ActionResu
         error: `Some answers are missing or not valid: ${fieldList(done.error.fieldErrors)}. Go back to the application form to fix them.`,
       }
     }
+    if (done.error === 'not_allowed_in_area') return { ok: false, error: NOT_ALLOWED_IN_AREA_COPY }
     return { ok: false, error: errorCopy(done.error) }
   })
 }

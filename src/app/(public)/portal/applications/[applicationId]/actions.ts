@@ -4,6 +4,7 @@ import { z } from 'zod'
 import type { Db } from '@/db/client'
 import { loadApplicationContext } from '@/features/applications/context'
 import { submitApplication } from '@/features/applications/submitApplication'
+import { NOT_ALLOWED_IN_AREA_COPY } from '@/features/areas/areaCopy'
 import type { Actor } from '@/features/auth/actor'
 import { getVersion } from '@/features/config/store'
 import type { FormBody } from '@/features/forms/formSchema'
@@ -120,6 +121,7 @@ export async function submitApplicationAction(formData: FormData): Promise<Actio
       signal,
     )
     if (done.ok) return { ok: true, message: 'Application submitted.' }
+    if (done.error === 'not_allowed_in_area') return fail(NOT_ALLOWED_IN_AREA_COPY)
     if (typeof done.error === 'string') return fail(errorCopy(done.error))
     if ('gateBlocked' in done.error) return fail(blockedCopy(done.error.gateBlocked))
     return withFieldErrors(done.error.fieldErrors)

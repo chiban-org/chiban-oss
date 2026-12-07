@@ -2,6 +2,7 @@ import { APPLICATION_EVENTS } from '@/features/lifecycle/events/applicationEvent
 import { clockFactConditions } from './clockFacts'
 import { type FactCondition, flattenConditions, type OnlyWhen } from './factConditions'
 import { type LifecycleTransition, RESERVED_EVENTS } from './lifecycle'
+import { shapeOf } from './linkKindFields'
 import type { PackManifestData } from './manifest'
 import type { ClockRule } from './rules'
 import { LEGACY_ENGINE_EVENTS } from './startEvents'
@@ -40,6 +41,7 @@ export function acceptedEvents(m: PackManifestData): ReadonlySet<string> {
 }
 
 function eventOfFact(c: FactCondition): string[] {
+  if (c.fact === 'linked') return c.match.event === undefined ? [] : [c.match.event]
   return c.fact === 'event' || c.fact === 'eventDate' ? [c.event] : []
 }
 
@@ -114,6 +116,24 @@ function slotIssue(c: Extract<FactCondition, { fact: 'slot' }>, m: PackManifestD
   return null
 }
 
+function linkShapeIssue(c: Extract<FactCondition, { fact: 'linked' }>, m: PackManifestData) {
+  const kind = (m.linkKinds ?? []).find((k) => k.key === c.link)
+  if (kind === undefined || c.match.shape === undefined || c.match.shape === shapeOf(kind)) {
+    return null
+  }
+  return `names shape ${c.match.shape}, which link kind ${c.link} does not have`
+}
+
+function declaredKindIssue(c: FactCondition, m: PackManifestData): string | null {
+  if (c.fact === 'bound' && !m.rules.some((r) => r.key === c.rule)) {
+    return `names rule ${c.rule}, which the pack does not declare`
+  }
+  if (c.fact === 'hold' && !(m.holdKinds ?? []).some((k) => k.key === c.kind)) {
+    return `names hold kind ${c.kind}, which the pack does not declare`
+  }
+  return c.fact === 'linked' ? linkShapeIssue(c, m) : null
+}
+
 function caseFactIssue(c: FactCondition, m: PackManifestData): string | null {
   if (c.fact === 'slot') return slotIssue(c, m)
   if (c.fact === 'ordered' && !(m.orderingSlots ?? []).some((s) => s.key === c.slot)) {
@@ -125,7 +145,7 @@ function caseFactIssue(c: FactCondition, m: PackManifestData): string | null {
   const areas = new Set((m.areaKinds ?? []).map((a) => a.key))
   const unknownArea = c.fact === 'parcelArea' ? c.in.find((a) => !areas.has(a)) : undefined
   return unknownArea === undefined
-    ? null
+    ? declaredKindIssue(c, m)
     : `names area ${unknownArea}, which the pack does not declare`
 }
 
@@ -136,9 +156,8 @@ function referenceIssue(c: FactCondition, m: PackManifestData, accepted: Readonl
   if (c.fact === 'clock' && !clockRulesOf(m).some((r) => r.key === c.clock)) {
     return `names clock ${c.clock}, which is not a clock rule`
   }
-  if ((c.fact === 'event' || c.fact === 'eventDate') && !accepted.has(c.event)) {
-    return `names event ${c.event}, which nothing emits`
-  }
+  const unemitted = eventOfFact(c).find((event) => !accepted.has(event))
+  if (unemitted !== undefined) return `names event ${unemitted}, which nothing emits`
   return caseFactIssue(c, m)
 }
 

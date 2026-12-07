@@ -132,7 +132,7 @@ export async function getPortalApplicationView(
     typeLabel: app.typeBody.label,
     state: app.state,
     stage,
-    status: applicationStatusOf(app),
+    status: applicationStatusOf(app, app.hold),
     stateLabel: portalStateLabel(app),
     parcel: {
       id: project?.parcelId ?? '',

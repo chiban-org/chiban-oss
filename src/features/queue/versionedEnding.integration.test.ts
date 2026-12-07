@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { applications } from '@/db/schema'
-import { withRecordedEntry } from '@/features/applications/recordedEntry'
+import { withStageFact } from '@/features/applications/stageFacts'
 import { applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import { applyLifecycleTransition } from '@/features/lifecycle/versions/applyLifecycleTransition'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -94,7 +94,7 @@ async function enteredOf(applicationId: string) {
   if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'no application')
   return {
     state: row.state,
-    entered: applicationStatusOf(await withRecordedEntry(handle.db, row)).entered,
+    entered: applicationStatusOf(await withStageFact(handle.db, row)).entered,
   }
 }
 

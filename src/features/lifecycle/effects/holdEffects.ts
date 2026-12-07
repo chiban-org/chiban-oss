@@ -1,4 +1,5 @@
 import { holdsOnMembers } from '@/features/lifecycle/links/memberHolds'
+import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { err, ok } from '@/types/result'
 import { findActiveHold, placeHold, releaseHold } from '../holds/caseHolds'
 import { EFFECT_PARAMS } from './params'
@@ -49,6 +50,7 @@ export const RELEASE_HOLD: EffectDef = {
     }
     const target = targetOf(ctx, params.target)
     if (target === null) return err('no_parent')
+    if (params.target === 'parent') await lockCaseRow(tx, target)
     const hold = await findActiveHold(tx, {
       case: target,
       holdKind: params.holdKind as string,
@@ -61,6 +63,9 @@ export const RELEASE_HOLD: EffectDef = {
       ctx.recordedBy,
       ctx.signal,
     )
-    return released.ok ? ok(undefined) : err('hold_not_active')
+    if (released.ok) return ok(undefined)
+    return released.error === 'not_active' && params.ifActive === true
+      ? ok(undefined)
+      : err('hold_not_active')
   },
 }
