@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { openCase as openEnforcementCase } from '@/features/enforcement/cases'
 import type { CaseKind, CaseRef } from '@/features/lifecycle/caseRef'
 import { loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { switchDefaults } from '@/features/lifecycle/facts/loadContext'
@@ -11,12 +12,14 @@ import { caseEventsFor } from '@/features/lifecycle/store/events'
 import { activePack, setActivePackForTest } from '@/features/packs/registry'
 import { closureLockFirst } from '@/test/caseLockRace'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { setupEnforcementWorld } from '@/test/enforcementFixtures'
 import {
   insertFixtureCase,
   type KindFixtureOptions,
   lifecycleKindFixture,
   PROBE_CLOCK,
 } from '@/test/lifecycleKindFixtures'
+import { runWhileCaseLocked, skipLockedRows } from '@/test/lockOrder'
 import { staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -121,6 +124,32 @@ describe('every tabled case kind on the runner', () => {
       events: [expect.objectContaining({ key: 'received' })],
       switches: switchDefaults(activePack().manifest.switches),
     })
+  })
+
+  it('reads a case its kind stream has not pinned yet as no runner row', async () => {
+    const world = await setupEnforcementWorld(handle.db)
+    const opened = await openEnforcementCase(
+      handle.db,
+      world.staff,
+      { locationText: '2 Legacy Rd' },
+      signal,
+    )
+    if (!opened.ok) throw new Error('case not opened')
+    expect(
+      await loadCaseRow(handle.db, { kind: 'enforcement_case', id: opened.value.caseId }),
+    ).toBeNull()
+  })
+
+  it('opens a case only after a transaction holding its row lets go', async () => {
+    const ref = await fixtureCase('records_request')
+    const outcome = await runWhileCaseLocked(
+      handle.db,
+      ref,
+      () => open(ref, '2027-01-05'),
+      (tx) => skipLockedRows(tx, ref),
+    )
+    expect(outcome).toMatchObject({ finishedWhileLocked: false, rowFreeToHolder: true })
+    expect(outcome.result).toMatchObject({ ok: true })
   })
 
   it('reads the project of an inspection through its application', async () => {

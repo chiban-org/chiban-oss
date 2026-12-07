@@ -14,8 +14,24 @@ import {
 } from '@/db/schema'
 import type { RecordRef } from '@/features/documents/types'
 import type { CaseKind, CaseRef } from '@/features/lifecycle/caseRef'
-import { legacyStatusOf } from '@/features/lifecycle/kinds/legacyCategories'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
+import {
+  type CaseTableEntry,
+  caseRecordOf,
+  inspectionProjectId,
+  numberIn,
+  type OtherCaseTable,
+  ownRecord,
+  type StateWrite,
+  writeCitation,
+  writeEnforcementCase,
+  writeEnforcementOrder,
+  writeInspection,
+  writeRecordsRequest,
+  writeTo,
+} from './caseRowWrites'
+
+export type { StateWrite } from './caseRowWrites'
 
 export interface CaseRow {
   ref: CaseRef
@@ -28,70 +44,6 @@ export interface CaseRow {
   projectId: string | null
 }
 
-export interface StateWrite {
-  state: string
-  stateCategory: StateCategory
-  rowVersion: number
-}
-
-type OtherCaseTable =
-  | typeof appeals
-  | typeof projectCases
-  | typeof townCases
-  | typeof enforcementCases
-  | typeof enforcementOrders
-  | typeof citations
-  | typeof inspections
-  | typeof rtkRequests
-
-type NumberedTable =
-  | typeof townCases
-  | typeof enforcementCases
-  | typeof enforcementOrders
-  | typeof citations
-  | typeof rtkRequests
-
-interface CaseTableEntry {
-  table: OtherCaseTable
-  write(tx: Tx, id: string, next: StateWrite): Promise<void>
-  projectIdOf?(db: DbOrTx, id: string): Promise<string | null>
-  numberOf?(db: DbOrTx, id: string): Promise<string | null>
-  documentRecordOf?(db: DbOrTx, id: string): Promise<RecordRef | null>
-}
-
-function writeTo(table: typeof appeals | typeof projectCases | typeof townCases) {
-  return async (tx: Tx, id: string, next: StateWrite) => {
-    await tx.update(table).set(next).where(eq(table.id, id))
-  }
-}
-
-function numberIn(table: NumberedTable) {
-  return async (db: DbOrTx, id: string) => {
-    const [row] = await db.select({ number: table.number }).from(table).where(eq(table.id, id))
-    return row?.number ?? null
-  }
-}
-
-function ownRecord(kind: RecordRef['kind']) {
-  return (_db: DbOrTx, id: string) => Promise.resolve({ kind, id })
-}
-
-function caseRecordOf(table: typeof enforcementOrders | typeof citations) {
-  return async (db: DbOrTx, id: string): Promise<RecordRef | null> => {
-    const [row] = await db.select({ caseId: table.caseId }).from(table).where(eq(table.id, id))
-    return row === undefined ? null : { kind: 'enforcement_case', id: row.caseId }
-  }
-}
-
-async function inspectionProjectId(db: DbOrTx, id: string): Promise<string | null> {
-  const [row] = await db
-    .select({ projectId: applications.projectId })
-    .from(inspections)
-    .innerJoin(applications, eq(applications.id, inspections.applicationId))
-    .where(eq(inspections.id, id))
-  return row?.projectId ?? null
-}
-
 const OTHER_CASE_TABLES = new Map<CaseKind, CaseTableEntry>([
   ['appeal', { table: appeals, write: writeTo(appeals) }],
   ['project_case', { table: projectCases, write: writeTo(projectCases) }],
@@ -100,13 +52,8 @@ const OTHER_CASE_TABLES = new Map<CaseKind, CaseTableEntry>([
     'enforcement_case',
     {
       table: enforcementCases,
-      write: async (tx, id, next) => {
-        const status = legacyStatusOf('enforcement_case', next.state)
-        await tx
-          .update(enforcementCases)
-          .set({ ...next, ...status, updatedAt: new Date() })
-          .where(eq(enforcementCases.id, id))
-      },
+      write: writeEnforcementCase,
+      unpinnedIsAbsent: true,
       numberOf: numberIn(enforcementCases),
       documentRecordOf: ownRecord('enforcement_case'),
     },
@@ -115,13 +62,8 @@ const OTHER_CASE_TABLES = new Map<CaseKind, CaseTableEntry>([
     'enforcement_order',
     {
       table: enforcementOrders,
-      write: async (tx, id, next) => {
-        const status = legacyStatusOf('enforcement_order', next.state)
-        await tx
-          .update(enforcementOrders)
-          .set({ ...next, ...status })
-          .where(eq(enforcementOrders.id, id))
-      },
+      write: writeEnforcementOrder,
+      unpinnedIsAbsent: true,
       numberOf: numberIn(enforcementOrders),
       documentRecordOf: caseRecordOf(enforcementOrders),
     },
@@ -130,13 +72,8 @@ const OTHER_CASE_TABLES = new Map<CaseKind, CaseTableEntry>([
     'citation',
     {
       table: citations,
-      write: async (tx, id, next) => {
-        const status = legacyStatusOf('citation', next.state)
-        await tx
-          .update(citations)
-          .set({ ...next, ...status })
-          .where(eq(citations.id, id))
-      },
+      write: writeCitation,
+      unpinnedIsAbsent: true,
       numberOf: numberIn(citations),
       documentRecordOf: caseRecordOf(citations),
     },
@@ -145,13 +82,8 @@ const OTHER_CASE_TABLES = new Map<CaseKind, CaseTableEntry>([
     'inspection',
     {
       table: inspections,
-      write: async (tx, id, next) => {
-        const status = legacyStatusOf('inspection', next.state)
-        await tx
-          .update(inspections)
-          .set({ ...next, ...status, updatedAt: new Date() })
-          .where(eq(inspections.id, id))
-      },
+      write: writeInspection,
+      unpinnedIsAbsent: true,
       projectIdOf: inspectionProjectId,
       documentRecordOf: ownRecord('inspection'),
     },
@@ -160,13 +92,8 @@ const OTHER_CASE_TABLES = new Map<CaseKind, CaseTableEntry>([
     'records_request',
     {
       table: rtkRequests,
-      write: async (tx, id, next) => {
-        const status = legacyStatusOf('records_request', next.state)
-        await tx
-          .update(rtkRequests)
-          .set({ ...next, ...status })
-          .where(eq(rtkRequests.id, id))
-      },
+      write: writeRecordsRequest,
+      unpinnedIsAbsent: true,
       numberOf: numberIn(rtkRequests),
       documentRecordOf: ownRecord('rtk_request'),
     },
@@ -239,6 +166,7 @@ async function selectRow(db: DbOrTx, ref: CaseRef, lock: boolean): Promise<CaseR
   const query = db.select().from(entry.table).where(eq(entry.table.id, ref.id))
   const [row] = lock ? await query.for('update') : await query
   if (row === undefined) return null
+  if (entry.unpinnedIsAbsent === true && row.lifecycleKey === null) return null
   const found = fromOther(ref, row)
   if (entry.projectIdOf === undefined) return found
   return { ...found, projectId: await entry.projectIdOf(db, ref.id) }
