@@ -3,6 +3,7 @@ import { ME_BOARD_TYPES } from '@packs/me/boardSchema'
 import { ME_CLASSIFICATIONS } from '@packs/me/classifications'
 import { ME_CODE_EDITIONS } from '@packs/me/codeEditions'
 import { ME_AGENCY_RECIPIENTS, ME_DETERMINATIONS } from '@packs/me/determinations'
+import { ME_CLOCK_GROUPS, ME_HOLD_KINDS } from '@packs/me/holdKinds'
 import {
   ME_BOARD_OF_APPEALS_LIFECYCLE,
   ME_PLANNING_BOARD_LIFECYCLE,
@@ -10,6 +11,7 @@ import {
 } from '@packs/me/lifecycles/boards'
 import { ME_BUILDING_PERMIT_LIFECYCLE } from '@packs/me/lifecycles/buildingPermit'
 import { ME_PERMIT_LIFECYCLE, ME_PLUMBING_PERMIT_LIFECYCLE } from '@packs/me/lifecycles/permit'
+import { ME_LINK_KINDS } from '@packs/me/linkKinds'
 import { ME_LOCAL_OPTIONS } from '@packs/me/localOptions'
 import { ME_RECORD_SERIES, ME_RECORD_SERIES_DEFAULTS } from '@packs/me/recordSeries'
 import { ME_ROLES } from '@packs/me/roles'
@@ -26,7 +28,7 @@ import type { PackManifest } from '@/features/packs/schema'
 
 export const ME_PACK_MANIFEST: PackManifest = {
   id: 'me',
-  version: '0.15.0',
+  version: '0.16.0',
   rules: [
     ...BUILDING_RULES,
     ...LOCAL_PERMIT_RULES,
@@ -56,4 +58,7 @@ export const ME_PACK_MANIFEST: PackManifest = {
     ME_BOARD_OF_APPEALS_LIFECYCLE,
   ],
   switches: ME_SWITCHES,
+  clockGroups: ME_CLOCK_GROUPS,
+  holdKinds: ME_HOLD_KINDS,
+  linkKinds: ME_LINK_KINDS,
 }

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { REVIEW_REQUEST, REVIEW_REQUESTERS } from '@/features/lifecycle/steps/staffSteps'
-import { packById } from '@/features/packs/registry'
 import {
   ClockRuleSchema,
   type Lifecycle,
@@ -8,7 +7,6 @@ import {
   type PackManifest,
   PackManifestSchema,
 } from '@/features/packs/schema'
-import { XX_PACK } from '@/test/packs/xx'
 import { XX_LIFECYCLE } from '@/test/packs/xx/lifecycle'
 import { XX_BY_PROCEDURE, xxChoiceManifest } from '@/test/packs/xx/lifecycleChoice'
 import { XX_SR_DECISION_KEY, XX_SR_RULES } from '@/test/packs/xx/lifecycleRules'
@@ -133,11 +131,6 @@ describe('phase 3 pack contract', () => {
     expect(requestPayload({ status: 'certified', decided_on: '2027-07-25' }).success).toBe(true)
     expect(requestPayload({ status: 'pending', decided_on: '2027-07-25' }).success).toBe(false)
   })
-
-  it('bumps every pack to 0.15.0', () =>
-    expect(
-      [packById('nh'), packById('me'), packById('ky'), XX_PACK].map((p) => p.manifest.version),
-    ).toEqual(['0.15.0', '0.15.0', '0.15.0', '0.15.0']))
 
   it('keeps the xx lifecycle fixture valid', () =>
     expect(issuesOf(XX_LIFECYCLE.manifest)).toEqual([]))

@@ -40,6 +40,8 @@ import { lifecycleIssues } from './lifecycleIssues'
 import { type LocalOptionsDeclaration, LocalOptionsDeclarationSchema } from './localOptions'
 import { contractReferenceIssues } from './manifestReferences'
 import { mapAmendmentIssues } from './mapAmendmentIssues'
+import { phaseFourIssues } from './phaseFourChecks'
+import { type PhaseFourManifest, PhaseFourManifestFields } from './phaseFourManifest'
 import {
   type CodeEditionEntry,
   CodeEditionEntrySchema,
@@ -199,6 +201,7 @@ export const PackManifestSchema = z
     switches: z.array(PackSwitchSchema).optional(),
     holdKinds: z.array(HoldKindSchema).optional(),
     linkKinds: z.array(LinkKindSchema).optional(),
+    ...PhaseFourManifestFields,
   })
   .superRefine((m, ctx) => {
     const keys = new Set(m.rules.map((r) => r.key))
@@ -236,12 +239,13 @@ export const PackManifestSchema = z
       ...mapAmendmentIssues(m.rules),
       ...contractReferenceIssues(m),
       ...lifecycleIssues(m),
+      ...phaseFourIssues(m),
     ]
     for (const message of issues) ctx.addIssue({ code: 'custom', message })
   })
 export type PackManifestData = z.infer<typeof PackManifestSchema>
 
-export interface PackManifest {
+export interface PackManifest extends PhaseFourManifest {
   id: string
   version: string
   rules: PackRule[]

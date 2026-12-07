@@ -18,6 +18,7 @@ function declaredActors(m: PackManifestData): ReadonlySet<string> {
     ...RESERVED_ACTORS,
     ...m.boardTypes.map((b) => b.key),
     ...(m.lifecycleRoles ?? []).map((r) => r.key),
+    ...(m.authoritySlots ?? []).map((s) => s.key),
   ])
 }
 

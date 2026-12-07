@@ -4,6 +4,8 @@ import { EFFECT_KEYS } from '@/features/lifecycle/effects/params'
 import { MOVE_PURPOSES } from '@/features/lifecycle/purposes'
 import { STEP_TYPE_KEYS } from '@/features/lifecycle/steps/params'
 import { OnlyWhenSchema } from './factConditions'
+import { HoldKindPhaseFourFields } from './holdKindFields'
+import { LinkKindPhaseFourFields } from './linkKindFields'
 import { EventKeySchema } from './startEvents'
 import { STATE_CATEGORIES } from './stateCategories'
 
@@ -91,6 +93,7 @@ export const LifecycleSchema = z.object({
   initial: z.string().regex(LOCAL_KEY),
   states: z.array(LifecycleStateSchema).min(1),
   transitions: z.array(LifecycleTransitionSchema),
+  clockRules: z.array(z.string().min(1)).min(1).optional(),
   lifecycleTransitions: z
     .array(
       z.object({
@@ -123,6 +126,7 @@ export const HoldKindSchema = z.object({
   label: z.string().min(1),
   pausesClocks: z.array(z.string().min(1)).optional(),
   blocksMoves: z.array(z.string().min(1)).optional(),
+  ...HoldKindPhaseFourFields,
 })
 export type HoldKind = z.infer<typeof HoldKindSchema>
 
@@ -133,5 +137,6 @@ export const LinkKindSchema = z.object({
   to: z.string().min(1),
   targetsMove: z.literal(true).optional(),
   mayReopen: z.literal(true).optional(),
+  ...LinkKindPhaseFourFields,
 })
 export type LinkKind = z.infer<typeof LinkKindSchema>

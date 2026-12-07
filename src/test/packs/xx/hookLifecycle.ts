@@ -250,6 +250,7 @@ export const XX_HOOK_PACK: StatePack = xxPackWith({
         from: 'appeal',
         to: 'application',
         targetsMove: true,
+        unmetText: "A court petition is pending. Record the court's ruling first.",
       },
     ],
   },

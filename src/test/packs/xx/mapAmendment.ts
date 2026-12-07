@@ -92,6 +92,7 @@ const XX_MAP_AMENDMENT_BASE: StatePack = xxPackWith({
         from: 'appeal',
         to: 'application',
         targetsMove: true,
+        unmetText: "A court petition is pending. Record the court's ruling first.",
       },
     ],
   },

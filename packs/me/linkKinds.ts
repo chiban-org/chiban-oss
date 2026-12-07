@@ -1,0 +1,29 @@
+import type { LinkKind } from '@/features/packs/schema'
+
+export const ME_LINK_KINDS: LinkKind[] = [
+  {
+    key: 'me.appeal_of',
+    label: 'Appeal of',
+    shape: 'child',
+    from: 'appeal',
+    to: 'application',
+    targetsMove: true,
+    mayReopen: true,
+  },
+  { key: 'me.heard_as', label: 'Heard as', shape: 'heard_as', from: 'appeal', to: 'application' },
+  {
+    key: 'me.relies_on_variance',
+    label: 'Relies on a variance',
+    shape: 'prerequisite',
+    from: 'application',
+    to: 'application',
+    unmetText: 'Relies on {number}, which is not valid until its certificate is recorded.',
+  },
+  {
+    key: 'me.project_member',
+    label: 'Project member',
+    shape: 'project',
+    from: 'project_case',
+    to: 'application',
+  },
+]

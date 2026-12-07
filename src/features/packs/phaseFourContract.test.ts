@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest'
+import { packById } from '@/features/packs/registry'
+import { PackManifestSchema } from '@/features/packs/schema'
+import { appealRouteIssues } from '@/features/packs/schema/appealRoutes'
+import { XX_PACK } from '@/test/packs/xx'
+import {
+  withClockGroups,
+  withHoldKinds,
+  withLifecycleClockRules,
+  withLinkKinds,
+  withPhaseFour,
+  withSlotActor,
+  withVestingKinds,
+  XX_APPEAL_MANIFEST,
+  XX_CITATION,
+  XX_ROUTE,
+  XX_VESTING,
+} from '@/test/packs/xx/phaseFourFields'
+
+function issuesOf(manifest: unknown): string[] {
+  const parsed = PackManifestSchema.safeParse(manifest)
+  return parsed.success ? [] : parsed.error.issues.map((i) => i.message)
+}
+
+function routeIssues(routes: unknown[]): string[] {
+  return appealRouteIssues(routes, XX_APPEAL_MANIFEST)
+}
+
+const ALL_PACKS = [packById('nh'), packById('me'), packById('ky'), XX_PACK]
+
+describe('phase 4 contract additions', () => {
+  it('accepts the phase 4 fields on the xx base pack', () =>
+    expect(issuesOf(withPhaseFour(XX_PACK).manifest)).toEqual([]))
+
+  it('refuses a clock group naming a missing rule', () =>
+    expect(
+      issuesOf(withClockGroups([{ key: 'xx.exercise', label: 'Exercise', rules: ['xx.nope'] }])),
+    ).toContain('clockGroup xx.exercise: rule xx.nope is not a clock rule'))
+
+  it('refuses a hold kind pausing an undeclared group', () =>
+    expect(
+      issuesOf(withHoldKinds([{ key: 'xx.stay', label: 'Stay', pausesClockGroups: ['xx.none'] }])),
+    ).toContain('holdKind xx.stay: pausesClockGroups names xx.none, which is not declared'))
+
+  it('refuses an effect on placement that is not a hold effect', () =>
+    expect(
+      issuesOf(
+        withHoldKinds([
+          { key: 'xx.stay', label: 'Stay', onPlace: [{ type: 'supersede', transitions: ['x'] }] },
+        ]),
+      ),
+    ).toContain('holdKind xx.stay: onPlace effect supersede is not a hold effect'))
+
+  it('accepts restore_review_period on release', () =>
+    expect(
+      issuesOf(
+        withHoldKinds([
+          { key: 'xx.stay', label: 'Stay', onRelease: [{ type: 'restore_review_period' }] },
+        ]),
+      ),
+    ).toEqual([]))
+
+  it('refuses a project link kind from an application', () =>
+    expect(
+      issuesOf(
+        withLinkKinds([
+          {
+            key: 'xx.member',
+            label: 'Member',
+            shape: 'project',
+            from: 'application',
+            to: 'application',
+          },
+        ]),
+      ),
+    ).toContain('linkKind xx.member: shape project needs from project_case and to any case kind'))
+
+  it('refuses clock rules on an application lifecycle', () =>
+    expect(issuesOf(withLifecycleClockRules('xx.permit', ['xx.bp.decision']))).toContain(
+      'lifecycle xx.permit@1: clockRules is for case kinds other than application',
+    ))
+
+  it('refuses a route whose openWith does not leave the initial state', () =>
+    expect(routeIssues([{ ...XX_ROUTE, openWith: 'decide' }])).toContain(
+      'appealRoute xx.admin_to_board: openWith decide is not a transition from the initial state of xx.board_appeal',
+    ))
+
+  it('accepts a route with no lifecycle while its pack has not moved', () =>
+    expect(
+      routeIssues([
+        {
+          key: 'xx.legacy',
+          label: 'Legacy',
+          from: { node: 'administrative_decision' },
+          node: 'board_appeal',
+          windowRuleKey: null,
+          citation: XX_CITATION,
+        },
+      ]),
+    ).toEqual([]))
+
+  it('refuses a vesting mode outside the list', () =>
+    expect(
+      issuesOf(
+        withVestingKinds([{ ...XX_VESTING, modes: { fee_schedule: { mode: 'cheapest' } } }]),
+      ),
+    ).toContain(
+      'vestingKind xx.permit_choice: mode for fee_schedule is not one of as_of, window, lower_of, vested_quantity',
+    ))
+
+  it('accepts an authority slot key as an actor', () =>
+    expect(issuesOf(withSlotActor(XX_PACK, 'xx.drb').manifest)).toEqual([]))
+
+  it('bumps every pack to 0.16.0', () =>
+    expect(ALL_PACKS.map((p) => p.manifest.version)).toEqual([
+      '0.16.0',
+      '0.16.0',
+      '0.16.0',
+      '0.16.0',
+    ]))
+})

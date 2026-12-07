@@ -3,6 +3,7 @@ import { NH_BOARD_TYPES } from '@packs/nh/boardSchema'
 import { NH_CLASSIFICATIONS } from '@packs/nh/classifications'
 import { NH_CODE_EDITIONS } from '@packs/nh/codeEditions'
 import { NH_AGENCY_RECIPIENTS, NH_DETERMINATIONS } from '@packs/nh/determinations'
+import { NH_CLOCK_GROUPS, NH_HOLD_KINDS, NH_LINK_KINDS } from '@packs/nh/holdKinds'
 import {
   NH_DESIGN_REVIEW_LIFECYCLE,
   NH_PLANNING_BOARD_LIFECYCLE,
@@ -28,7 +29,7 @@ import type { PackManifest } from '@/features/packs/schema'
 
 export const NH_PACK_MANIFEST: PackManifest = {
   id: 'nh',
-  version: '0.15.0',
+  version: '0.16.0',
   rules: [
     ...BUILDING_RULES,
     ...APPEAL_RULES,
@@ -60,4 +61,7 @@ export const NH_PACK_MANIFEST: PackManifest = {
     NH_ZBA_LIFECYCLE,
   ],
   switches: NH_SWITCHES,
+  clockGroups: NH_CLOCK_GROUPS,
+  holdKinds: NH_HOLD_KINDS,
+  linkKinds: NH_LINK_KINDS,
 }

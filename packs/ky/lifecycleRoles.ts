@@ -13,5 +13,7 @@ export const KY_LINK_KINDS: LinkKind[] = [
     from: 'appeal',
     to: 'application',
     targetsMove: true,
+    unmetText: "A court petition is pending. Record the court's ruling first.",
   },
+  { key: 'ky.heard_as', label: 'Heard as', shape: 'heard_as', from: 'appeal', to: 'application' },
 ]
