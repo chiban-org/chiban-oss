@@ -123,6 +123,14 @@ describe('phase 4 contract additions', () => {
       '0.16.0',
     ]))
 
+  it('refuses an ordering slot whose link kind cannot express a prerequisite', () => {
+    const m = withPhaseFour(XX_PACK).manifest
+    const orderingSlots = (m.orderingSlots ?? []).map((s) => ({ ...s, linkKind: 'xx.heard_as' }))
+    expect(issuesOf({ ...m, orderingSlots })).toContain(
+      'orderingSlot xx.review_order: linkKind xx.heard_as is not a prerequisite link kind',
+    )
+  })
+
   it('parses every pack route with the new schema', () => {
     for (const pack of ALL_PACKS) {
       expect(pack.appealRoutes.map((r) => AppealRouteSchema.safeParse(r).success)).not.toContain(
