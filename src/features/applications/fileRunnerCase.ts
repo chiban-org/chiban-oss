@@ -6,12 +6,14 @@ import { openCase } from '@/features/lifecycle/runner/openCase'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
+export type FileError = 'invalid_transition' | 'not_allowed_in_area' | { gateBlocked: GateResult[] }
+
 export async function fileRunnerCase(
   tx: Tx,
   actor: AnyActor,
   input: { applicationId: string; today: CivilDate; cutover: boolean; expectedRowVersion: number },
   run: { signal: AbortSignal; now: Date },
-): Promise<Result<{ state: string }, 'invalid_transition' | { gateBlocked: GateResult[] }>> {
+): Promise<Result<{ state: string }, FileError>> {
   const { signal, now } = run
   if (!input.cutover) {
     const app = await loadApplicationContext(tx, input.applicationId, signal)
@@ -31,5 +33,6 @@ export async function fileRunnerCase(
     signal,
     now,
   )
-  return opened.ok ? ok({ state: opened.value.state }) : err('invalid_transition')
+  if (opened.ok) return ok({ state: opened.value.state })
+  return err(opened.error === 'not_allowed_in_area' ? opened.error : 'invalid_transition')
 }

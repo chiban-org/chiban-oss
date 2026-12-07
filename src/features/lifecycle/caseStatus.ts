@@ -1,8 +1,10 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { stageOf } from '@/features/applications/applicationStage'
 import { DISCARDED_DRAFT_STATE, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
+import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
+import type { CaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack } from '@/features/packs/loadPack'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
@@ -76,4 +78,36 @@ export function applicationStatusOf(app: StatusSource): ApplicationStatus {
     terminal: found.terminal === true || TERMINAL.includes(found.category),
     entered: stageOf(app).entered,
   }
+}
+
+export interface CaseStatus {
+  label: string
+  portalLabel: string
+  category: StateCategory
+  terminal: boolean
+}
+
+export function lifecycleStatusOf(row: CaseRow): CaseStatus {
+  if (row.lifecycleKey === null || row.lifecycleVersion === null) {
+    throw new AppError(ErrorIds.DB_INVARIANT, `Case in ${row.state} has no lifecycle`)
+  }
+  if (row.state === PRE_FILING_STATE) return DRAFT_STATUS
+  const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
+  const found = lifecycle.states.find((s) => s.key === row.state)
+  if (found === undefined) {
+    throw new AppError(
+      ErrorIds.DB_INVARIANT,
+      `Lifecycle ${lifecycle.key} has no state ${row.state}`,
+    )
+  }
+  return {
+    label: found.label,
+    portalLabel: found.portalLabel ?? CATEGORY_PORTAL_LABELS[found.category],
+    category: found.category,
+    terminal: found.terminal === true || TERMINAL.includes(found.category),
+  }
+}
+
+export function caseStatusOf(row: CaseRow): CaseStatus {
+  return CASE_KIND_HOOKS[row.ref.kind]?.status?.(row) ?? lifecycleStatusOf(row)
 }

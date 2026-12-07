@@ -9,6 +9,7 @@ import { hasCapability } from '@/features/authz/capabilities'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import { getMeeting } from '@/features/boards/meetings'
+import { hearingApplicationId } from '@/features/hearings/hearingApplication'
 import { lockHearingAfterApplication } from '@/features/hearings/lockHearing'
 import { carryProofs } from '@/features/notices/carryProofs'
 import { type DeriveError, deriveNoticeItems } from '@/features/notices/deriveItems'
@@ -39,7 +40,7 @@ export async function moveHearing(
     const hearing = await lockHearingAfterApplication(tx, input.hearingId)
     if (hearing === null) return err('not_found')
     if (hearing.status !== 'scheduled') return err('not_scheduled')
-    const app = await loadApplicationContext(tx, hearing.applicationId, signal)
+    const app = await loadApplicationContext(tx, hearingApplicationId(hearing), signal)
     const from = await getMeeting(tx, hearing.meetingId, signal)
     const to = await getMeeting(tx, input.toMeetingId, signal)
     if (app === null || from === null || to === null) return err('not_found')

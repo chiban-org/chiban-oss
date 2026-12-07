@@ -2,10 +2,12 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx } from '@/db/client'
 import { loadApplicationContext } from '@/features/applications/context'
 import { type DecisionFacts, startFactsFor } from '@/features/clocks/startFacts'
+import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { holdFactsOf } from '@/features/lifecycle/holds/caseHolds'
 import { linkFactsOf } from '@/features/lifecycle/links/linkedFact'
 import { clocksForCase, factClocksOf } from '@/features/lifecycle/store/caseClocks'
+import { hasCaseTable, loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { caseEventsFor } from '@/features/lifecycle/store/events'
 import { loadPack } from '@/features/packs/loadPack'
 import { townToday } from '@/features/town/today'
@@ -18,6 +20,69 @@ export function switchDefaults(
   return Object.fromEntries((switches ?? []).map((s) => [s.key, s.default]))
 }
 
+interface KindFacts {
+  facts: ProjectFacts
+  switches: Record<string, boolean>
+}
+
+function noSuchCase(ref: CaseRef): never {
+  throw new AppError(ErrorIds.DB_INVARIANT, 'No such case', { kind: ref.kind, id: ref.id })
+}
+
+async function kindFactsOf(
+  tx: DbOrTx,
+  ref: CaseRef,
+  signal: AbortSignal,
+  decisionFacts: DecisionFacts,
+): Promise<KindFacts> {
+  const pack = loadPack()
+  const defaults = switchDefaults(pack.switches)
+  if (ref.kind === 'application') {
+    const app = await loadApplicationContext(tx, ref.id, signal)
+    if (app === null) return noSuchCase(ref)
+    return {
+      facts: await startFactsFor(tx, app, pack, decisionFacts),
+      switches: { ...defaults, ...app.typeBody.workflow.switches },
+    }
+  }
+  if (!hasCaseTable(ref.kind)) {
+    throw new AppError(ErrorIds.DB_INVARIANT, 'This case kind has no fact context yet', {
+      kind: ref.kind,
+    })
+  }
+  if ((await loadCaseRow(tx, ref)) === null) return noSuchCase(ref)
+  return {
+    facts: { classification: null, dwellingUnits: null, afterTheFact: false, ...decisionFacts },
+    switches: defaults,
+  }
+}
+
+async function contextOf(
+  tx: DbOrTx,
+  ref: CaseRef,
+  signal: AbortSignal,
+  run: { decisionFacts: DecisionFacts; now: Date; withLinkedFacts: boolean },
+): Promise<CaseFactContext> {
+  const kind = await kindFactsOf(tx, ref, signal, run.decisionFacts)
+  const events = await caseEventsFor(tx, ref)
+  const clockRows = (await clocksForCase(tx, ref)).filter((c) => c.status !== 'superseded')
+  const linkedFacts = run.withLinkedFacts
+    ? (other: CaseRef) =>
+        contextOf(tx, other, signal, { decisionFacts: {}, now: run.now, withLinkedFacts: false })
+    : null
+  return {
+    facts: kind.facts,
+    events: events.map((e) => ({ key: e.key, seq: e.seq, effectiveOn: e.effectiveOn })),
+    clocks: factClocksOf(clockRows),
+    switches: kind.switches,
+    today: await townToday(tx, run.now, signal),
+    moveOn: null,
+    links: await linkFactsOf(tx, ref, linkedFacts),
+    holds: await holdFactsOf(tx, ref),
+    ...(await phaseFourFactsOf(tx, ref, signal)),
+  }
+}
+
 export async function loadFactContext(
   tx: DbOrTx,
   ref: CaseRef,
@@ -25,27 +90,5 @@ export async function loadFactContext(
   decisionFacts: DecisionFacts = {},
   now: Date = new Date(),
 ): Promise<CaseFactContext> {
-  if (ref.kind !== 'application') {
-    throw new AppError(ErrorIds.DB_INVARIANT, 'This case kind has no fact context yet', {
-      kind: ref.kind,
-    })
-  }
-  const app = await loadApplicationContext(tx, ref.id, signal)
-  if (app === null) {
-    throw new AppError(ErrorIds.DB_INVARIANT, 'No such case', { kind: ref.kind, id: ref.id })
-  }
-  const pack = loadPack()
-  const events = await caseEventsFor(tx, ref)
-  const clockRows = (await clocksForCase(tx, ref)).filter((c) => c.status !== 'superseded')
-  return {
-    facts: await startFactsFor(tx, app, pack, decisionFacts),
-    events: events.map((e) => ({ key: e.key, seq: e.seq, effectiveOn: e.effectiveOn })),
-    clocks: factClocksOf(clockRows),
-    switches: { ...switchDefaults(pack.switches), ...app.typeBody.workflow.switches },
-    today: await townToday(tx, now, signal),
-    moveOn: null,
-    links: await linkFactsOf(tx, ref),
-    holds: await holdFactsOf(tx, ref),
-    ...(await phaseFourFactsOf(tx, ref, signal)),
-  }
+  return await contextOf(tx, ref, signal, { decisionFacts, now, withLinkedFacts: true })
 }

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ActionForm } from '@/components/ActionForm'
 import { FormRenderer, type FormValue } from '@/components/forms/FormRenderer'
 import type { ConfirmStep } from '@/components/useConfirmStep'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { PanelMove } from '@/features/lifecycle/panel/panelMoves'
 import type { ActionResult } from '@/server/actionRunner'
 import { DeciderSelect } from './DeciderSelect'
@@ -13,6 +14,7 @@ type Send = (formData: FormData) => Promise<ActionResult>
 
 export function MoveForm({
   applicationId,
+  owner,
   rowVersion,
   move,
   action,
@@ -21,6 +23,7 @@ export function MoveForm({
   confirm,
 }: {
   applicationId: string
+  owner?: CaseRef
   rowVersion: number
   move: PanelMove
   action: Send
@@ -43,7 +46,14 @@ export function MoveForm({
       className="max-w-xl"
       {...(confirm === undefined ? {} : { confirm })}
     >
-      <input type="hidden" name="applicationId" value={applicationId} />
+      {owner === undefined || owner.kind === 'application' ? (
+        <input type="hidden" name="applicationId" value={applicationId} />
+      ) : (
+        <>
+          <input type="hidden" name="caseKind" value={owner.kind} />
+          <input type="hidden" name="caseId" value={owner.id} />
+        </>
+      )}
       <input type="hidden" name="expectedRowVersion" value={rowVersion} />
       <input type="hidden" name="transitionKey" value={move.transitionKey} />
       <input type="hidden" name="values" value={JSON.stringify(values)} />

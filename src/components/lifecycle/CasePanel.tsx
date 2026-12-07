@@ -50,6 +50,7 @@ export function CasePanel({
           {renderForm === undefined ? (
             <MoveForm
               applicationId={panel.ref.id}
+              owner={panel.ref}
               rowVersion={panel.rowVersion}
               move={move}
               action={action}
