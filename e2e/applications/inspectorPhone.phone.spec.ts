@@ -104,7 +104,7 @@ test.describe('an inspector on a phone', () => {
     await expectPhoneFit(page, 'still-need-a-result')
     await section
       .getByRole('link', { name: `${owed.applicationNumber}, Framing` })
-      .first()
+      .and(link)
       .tap()
     await expect(page).toHaveURL(new RegExp(`/staff/inspections/${owed.id}$`))
     await expect(page.getByRole('radiogroup').first()).toBeVisible()
