@@ -4,6 +4,7 @@ import {
   CLOSURES_REVOKING_APPROVAL,
 } from '@/features/applications/closureReasons'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
+import { mayManageApplication } from '@/features/applications/plumbingOwner'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { mayActOnClassification } from '@/features/authz/classificationScope'
@@ -80,6 +81,11 @@ export async function staffMayRecordPurpose(
     case 'close':
       return (await may('permit.issue')) || (await may('inspection.record'))
     case 'complete':
+      if (recording.transition.action.type !== 'completeness') {
+        return boardOfApplication(app) === null
+          ? await mayManageApplication(db, actor, classification, signal)
+          : await can('board.record')
+      }
       return (await can('board.record')) || (await mayCompleteApplication(db, actor, app, signal))
     case 'notify_incomplete':
       return (
