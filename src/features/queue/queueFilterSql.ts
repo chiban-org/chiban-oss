@@ -5,7 +5,7 @@ import type { Actor } from '@/features/auth/actor'
 import { anyOf, whereAll } from '@/features/dataTable/facets'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { STATE_CATEGORIES, type StateCategory } from '@/features/packs/schema/stateCategories'
-import { statesEnteredBy } from '@/features/queue/purposeStates'
+import { enteredByClause } from '@/features/queue/enteredBySql'
 import type {
   AssignedFilter,
   DueFilter,
@@ -19,7 +19,7 @@ import {
   preservationIncompleteFor,
   UNKNOWN_PAYMENT,
 } from '@/features/queue/queueSql'
-import { ACTIVE_ASSIGNMENT, pinnedIn, reviewsBackClause } from '@/features/queue/reviewsBack'
+import { ACTIVE_ASSIGNMENT, reviewsBackClause } from '@/features/queue/reviewsBack'
 import {
   NEEDS_ACTION_CATEGORIES,
   QUEUE_STATUSES,
@@ -66,10 +66,6 @@ export function flagClause(value: FlagFilter, actor: Actor, decidableNow: readon
   }
 }
 
-function enteredBy(purpose: 'suspend' | 'expire'): SQL {
-  return pinnedIn(statesEnteredBy(purpose))
-}
-
 function statusClause(status: QueueStatus): SQL {
   switch (status) {
     case 'draft':
@@ -81,17 +77,17 @@ function statusClause(status: QueueStatus): SQL {
     case 'decided':
       return categoryClause('decided')
     case 'issued':
-      return sql`(${categoryClause('active')} and not ${enteredBy('suspend')})`
+      return sql`(${categoryClause('active')} and not ${enteredByClause('suspend')})`
     case 'suspended':
-      return sql`(${categoryClause('active')} and ${enteredBy('suspend')})`
+      return sql`(${categoryClause('active')} and ${enteredByClause('suspend')})`
     case 'closed':
       return categoryClause('closed_approved')
     case 'denied':
       return categoryClause('closed_denied')
     case 'withdrawn':
-      return sql`(${categoryClause('closed_other')} and not ${enteredBy('expire')})`
+      return sql`(${categoryClause('closed_other')} and not ${enteredByClause('expire')})`
     case 'expired':
-      return sql`(${categoryClause('closed_other')} and ${enteredBy('expire')})`
+      return sql`(${categoryClause('closed_other')} and ${enteredByClause('expire')})`
   }
 }
 

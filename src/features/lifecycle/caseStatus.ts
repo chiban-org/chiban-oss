@@ -20,6 +20,7 @@ export interface StatusSource {
   stateCategory: StateCategory
   lifecycleKey: string | null
   lifecycleVersion: number | null
+  recordedEntry?: MovePurpose | null
 }
 
 export const CATEGORY_PORTAL_LABELS: Readonly<Record<StateCategory, string>> = {

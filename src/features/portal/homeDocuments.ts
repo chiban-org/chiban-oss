@@ -15,6 +15,7 @@ import {
   stageOpenFor,
 } from '@/features/applications/documentChecklist'
 import { documentItemsOf } from '@/features/applications/documentItemSchema'
+import { withRecordedEntries } from '@/features/applications/recordedEntry'
 import type { ConfigPins } from '@/features/config/bindings'
 import { isSuspensionState } from '@/features/lifecycle/pinnedLifecycle'
 import { loadPack } from '@/features/packs/loadPack'
@@ -68,18 +69,21 @@ export async function missingDocumentsByApplication(
 ): Promise<Map<string, string[]>> {
   signal.throwIfAborted()
   if (ids.length === 0) return new Map()
-  const apps = await db
-    .select({
-      id: applications.id,
-      state: applications.state,
-      stateCategory: applications.stateCategory,
-      lifecycleKey: applications.lifecycleKey,
-      lifecycleVersion: applications.lifecycleVersion,
-      values: applications.values,
-      pins: applications.configPins,
-    })
-    .from(applications)
-    .where(inArray(applications.id, ids))
+  const apps = await withRecordedEntries(
+    db,
+    await db
+      .select({
+        id: applications.id,
+        state: applications.state,
+        stateCategory: applications.stateCategory,
+        lifecycleKey: applications.lifecycleKey,
+        lifecycleVersion: applications.lifecycleVersion,
+        values: applications.values,
+        pins: applications.configPins,
+      })
+      .from(applications)
+      .where(inArray(applications.id, ids)),
+  )
   const typeIds = [...new Set(apps.map((a) => (a.pins as ConfigPins).applicationType))]
   const [types, records] = await Promise.all([
     db
