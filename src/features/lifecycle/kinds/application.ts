@@ -100,7 +100,7 @@ function rowPatch(move: RecordedMove, app: ApplicationContext) {
 }
 
 export const APPLICATION_HOOK: CaseKindHook = {
-  recordsByPurpose: true,
+  decidesStaffPermission: (t) => t.purpose !== undefined || t.action.type === 'completeness',
   staffMayList,
   closureKeepsFollowUps: (kindInput) =>
     !CLOSURES_REVOKING_APPROVAL.includes(applicationMoveInput(kindInput).closureReason ?? ''),

@@ -44,11 +44,8 @@ async function staffMayRecord(
 ): Promise<boolean> {
   if (input.recordedBy.kind !== 'staff') return false
   const capability = STEP_TYPES[t.action.type].capability
-  const byPurpose = t.purpose !== undefined && CASE_KIND_HOOKS[input.case.kind]?.recordsByPurpose
-  if (
-    byPurpose !== true &&
-    !(await hasCapability(tx, input.recordedBy.userId, capability, signal))
-  ) {
+  const byKind = CASE_KIND_HOOKS[input.case.kind]?.decidesStaffPermission?.(t) === true
+  if (!byKind && !(await hasCapability(tx, input.recordedBy.userId, capability, signal))) {
     return false
   }
   const boardKind =

@@ -43,7 +43,7 @@ export interface PendingMove {
 }
 
 export interface CaseKindHook {
-  recordsByPurpose?: true
+  decidesStaffPermission?: (transition: LifecycleTransition) => boolean
   staffMayList?: (
     db: DbOrTx,
     actor: Actor,
