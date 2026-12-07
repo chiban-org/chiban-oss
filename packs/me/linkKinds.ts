@@ -1,3 +1,4 @@
+import { ME_HEARD_AS } from '@packs/me/lifecycles/appeals'
 import { ME_PROJECT_FINAL_APPROVAL } from '@packs/me/lifecycles/project'
 import { ME_RELIES_ON_VARIANCE } from '@packs/me/rules/boardOfAppeals'
 import type { LinkKind } from '@/features/packs/schema'
@@ -12,7 +13,7 @@ export const ME_LINK_KINDS: LinkKind[] = [
     targetsMove: true,
     mayReopen: true,
   },
-  { key: 'me.heard_as', label: 'Heard as', shape: 'heard_as', from: 'appeal', to: 'application' },
+  { key: ME_HEARD_AS, label: 'Heard as', shape: 'heard_as', from: 'appeal', to: 'application' },
   {
     key: ME_RELIES_ON_VARIANCE,
     label: 'Relies on a variance',

@@ -110,3 +110,13 @@ export async function permitAppealLines(
   }
   return lines
 }
+
+export async function permitResolutionDates(
+  db: DbOrTx,
+  applicationId: string,
+): Promise<CivilDate[]> {
+  const resolutions = new Set(PERMIT_RESOLUTIONS.values())
+  return (await permitAppealLines(db, applicationId)).flatMap((line) =>
+    line.resolvedOn !== null && resolutions.has(line.outcome ?? '') ? [line.resolvedOn] : [],
+  )
+}

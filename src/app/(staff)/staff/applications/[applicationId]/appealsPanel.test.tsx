@@ -50,13 +50,17 @@ describe('the Record an appeal form', () => {
   })
 })
 
-function caseAppeal(state: string, stateCategory: string) {
+function caseAppeal(
+  state: string,
+  stateCategory: string,
+  resolution: { resolvedOn: string; outcome: string } | null = null,
+) {
   return {
     id: 'p1',
     filedOn: '2027-03-01',
     appellantName: 'Abutter',
-    resolvedOn: null,
-    outcome: null,
+    resolvedOn: resolution?.resolvedOn ?? null,
+    outcome: resolution?.outcome ?? null,
     lifecycleKey: 'xx.board_appeal',
     lifecycleVersion: 1,
     state,
@@ -80,5 +84,23 @@ describe('an appeal case on the Appeals panel', () => {
     show(view({ appeals: [caseAppeal('upheld', 'closed_approved')] }))
     expect(screen.getByText('Filed March 1, 2027 by Abutter. Upheld.')).toBeTruthy()
     expect(screen.queryByText('Resolve the appeal')).toBeNull()
+  })
+
+  it.each([
+    ['upheld', 'closed_approved', 'permit_upheld', 'permit upheld'],
+    ['revoked', 'closed_other', 'permit_revoked', 'permit revoked'],
+  ])('shows the resolution date of an appeal case that ended %s', (state, category, outcome, text) => {
+    setActivePackForTest(XX_APPEAL_CASES)
+    show(view({ appeals: [caseAppeal(state, category, { resolvedOn: '2027-04-21', outcome })] }))
+    expect(
+      screen.getByText(`Filed March 1, 2027 by Abutter. Resolved April 21, 2027: ${text}.`),
+    ).toBeTruthy()
+  })
+
+  it('names the state of an appeal case that was withdrawn', () => {
+    setActivePackForTest(XX_APPEAL_CASES)
+    const withdrawn = { resolvedOn: '2027-04-21', outcome: 'withdraw' }
+    show(view({ appeals: [caseAppeal('withdrawn', 'closed_other', withdrawn)] }))
+    expect(screen.getByText('Filed March 1, 2027 by Abutter. Withdrawn.')).toBeTruthy()
   })
 })

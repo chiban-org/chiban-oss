@@ -6,6 +6,7 @@ export const ME_BOARD_APPEAL_KEY = 'me.board_appeal'
 export const ME_RECONSIDERATION_KEY = 'me.reconsideration'
 export const ME_COURT_PETITION_KEY = 'me.court_petition'
 export const ME_APPEAL_OF = 'me.appeal_of'
+export const ME_HEARD_AS = 'me.heard_as'
 export const ME_OPEN_APPEAL_WITH = 'file'
 
 const BOARD = 'zba'
@@ -86,7 +87,7 @@ export const ME_BOARD_APPEAL_LIFECYCLE = appealLifecycle(
           parent: 'challenge_node',
           nodeOutcomes: { granted: 'approved' },
         },
-        { type: 'emit_on_parent', event: 'board_vote' },
+        { type: 'emit_on_parent', event: 'board_vote', link: ME_HEARD_AS },
       ],
     },
     {

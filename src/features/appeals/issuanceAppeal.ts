@@ -68,6 +68,25 @@ function filingErrorOf(error: OpenAppealError): FilingError {
   return error === 'before_parent' ? 'before_reinstatement' : 'not_issued'
 }
 
+export async function writeAppealRecordAudit(
+  tx: Tx,
+  actor: Actor,
+  input: AppealInput,
+  signal: AbortSignal,
+): Promise<void> {
+  await writeAudit(
+    tx,
+    {
+      actor: { kind: 'user', userId: actor.userId },
+      action: 'appeal.record',
+      entityType: 'application',
+      entityId: input.applicationId,
+      after: { filedOn: input.filedOn, appellantName: input.appellantName },
+    },
+    signal,
+  )
+}
+
 export async function recordOnAppealCase(
   tx: Tx,
   actor: Actor,
@@ -96,17 +115,7 @@ export async function recordOnAppealCase(
     run.now,
   )
   if (!opened.ok) return err(filingErrorOf(opened.error))
-  await writeAudit(
-    tx,
-    {
-      actor: { kind: 'user', userId: actor.userId },
-      action: 'appeal.record',
-      entityType: 'application',
-      entityId: input.applicationId,
-      after: { filedOn: input.filedOn, appellantName: input.appellantName },
-    },
-    run.signal,
-  )
+  await writeAppealRecordAudit(tx, actor, input, run.signal)
   return ok(undefined)
 }
 
@@ -127,12 +136,15 @@ export async function resolveOnAppealCase(
   const [open] = await openPermitAppeals(tx, input.applicationId)
   if (open === undefined) return err('no_open_appeal')
   if (compareCivil(input.resolvedOn, open.filedOn as CivilDate) < 0) return err('before_filing')
-  if (await holdActedOnOrAfter(tx, input.applicationId, input.resolvedOn, run.signal)) {
-    return err('before_hold')
-  }
   const ref: CaseRef = { kind: 'appeal', id: open.id }
   const row = await lockCaseRow(tx, ref)
   if (row?.lifecycleKey == null || row.lifecycleVersion === null) return err('no_open_appeal')
+  if ((await lockCaseRow(tx, permitRef(input.applicationId))) === null) {
+    return err('no_open_appeal')
+  }
+  if (await holdActedOnOrAfter(tx, input.applicationId, input.resolvedOn, run.signal)) {
+    return err('before_hold')
+  }
   const purpose = input.outcome === 'permit_upheld' ? 'uphold' : 'overturn'
   const move = permitResolutionsOf(
     pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion),

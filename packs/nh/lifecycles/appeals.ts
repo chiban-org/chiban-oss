@@ -5,6 +5,7 @@ import type { OnlyWhen } from '@/features/packs/schema/factConditions'
 export const NH_BOARD_APPEAL_KEY = 'nh.board_appeal'
 export const NH_COMPONENT_APPEAL_KEY = 'nh.component_appeal'
 export const NH_REHEARING_KEY = 'nh.rehearing'
+export const NH_COMPONENT_REHEARING_KEY = 'nh.component_rehearing'
 export const NH_COURT_PETITION_KEY = 'nh.court_petition'
 export const NH_APPEAL_OF = 'nh.appeal_of'
 export const NH_HEARD_AS = 'nh.heard_as'
@@ -180,67 +181,71 @@ export const NH_COMPONENT_APPEAL_LIFECYCLE = appealLifecycle(
   ],
 )
 
-export const NH_REHEARING_LIFECYCLE = appealLifecycle(
-  NH_REHEARING_KEY,
-  [
-    { key: 'motion_filed', label: 'Filed', category: 'open' },
-    { key: 'granted', label: 'Rehearing granted', category: 'open' },
-    { key: 'rehearing_denied', label: 'Rehearing denied', category: 'decided' },
-    { key: 'redecided', label: 'Decided after rehearing', category: 'decided' },
-    { key: 'motion_closed', label: 'Closed', category: 'closed_other', terminal: true },
-  ],
-  [
-    filing('motion_filed'),
-    {
-      key: 'rule',
-      label: 'Board vote on the motion for rehearing',
-      from: 'motion_filed',
-      to: { rehearing_granted: 'granted', rehearing_denied: 'rehearing_denied' },
-      action: {
-        type: 'body_vote',
-        outcomes: ['rehearing_granted', 'rehearing_denied'],
-        uncounted: true,
-      },
-      actors: [ZBA],
-      citation: CITE_677_2,
-      effects: [
-        {
-          type: 'add_decision_node',
-          kind: 'rehearing_outcome',
-          parent: 'challenge_node',
-          nodeOutcomes: { rehearing_granted: 'granted', rehearing_denied: 'denied' },
+const rehearingLifecycle = (key: string, redecisionEffects: Effect[]) =>
+  appealLifecycle(
+    key,
+    [
+      { key: 'motion_filed', label: 'Filed', category: 'open' },
+      { key: 'granted', label: 'Rehearing granted', category: 'open' },
+      { key: 'rehearing_denied', label: 'Rehearing denied', category: 'decided' },
+      { key: 'redecided', label: 'Decided after rehearing', category: 'decided' },
+      { key: 'motion_closed', label: 'Closed', category: 'closed_other', terminal: true },
+    ],
+    [
+      filing('motion_filed'),
+      {
+        key: 'rule',
+        label: 'Board vote on the motion for rehearing',
+        from: 'motion_filed',
+        to: { rehearing_granted: 'granted', rehearing_denied: 'rehearing_denied' },
+        action: {
+          type: 'body_vote',
+          outcomes: ['rehearing_granted', 'rehearing_denied'],
+          uncounted: true,
         },
-        { type: 'emit_on_parent', event: 'rehearing_vote', outcomes: ['rehearing_denied'] },
-      ],
-    },
-    {
-      key: 'redecide',
-      label: 'Board decision after rehearing',
-      from: 'granted',
-      to: 'redecided',
-      action: {
-        type: 'body_vote',
-        outcomes: ['approved', 'approved_with_conditions', 'denied'],
-        uncounted: true,
+        actors: [ZBA],
+        citation: CITE_677_2,
+        effects: [
+          {
+            type: 'add_decision_node',
+            kind: 'rehearing_outcome',
+            parent: 'challenge_node',
+            nodeOutcomes: { rehearing_granted: 'granted', rehearing_denied: 'denied' },
+          },
+          { type: 'emit_on_parent', event: 'rehearing_vote', outcomes: ['rehearing_denied'] },
+        ],
       },
-      actors: [ZBA],
-      citation: CITE_677_2,
-      effects: [
-        { type: 'add_decision_node', kind: 'appeals_decision' },
-        { type: 'emit_on_parent', event: 'board_vote' },
-      ],
-    },
-    {
-      key: 'close',
-      label: 'Close the motion',
-      from: ['rehearing_denied', 'redecided'],
-      to: 'motion_closed',
-      action: STAFF,
-      actors: OFFICIAL,
-    },
-    withdrawal('motion_filed'),
-  ],
-)
+      {
+        key: 'redecide',
+        label: 'Board decision after rehearing',
+        from: 'granted',
+        to: 'redecided',
+        action: {
+          type: 'body_vote',
+          outcomes: ['approved', 'approved_with_conditions', 'denied'],
+          uncounted: true,
+        },
+        actors: [ZBA],
+        citation: CITE_677_2,
+        effects: [{ type: 'add_decision_node', kind: 'appeals_decision' }, ...redecisionEffects],
+      },
+      {
+        key: 'close',
+        label: 'Close the motion',
+        from: ['rehearing_denied', 'redecided'],
+        to: 'motion_closed',
+        action: STAFF,
+        actors: OFFICIAL,
+      },
+      withdrawal('motion_filed'),
+    ],
+  )
+
+export const NH_REHEARING_LIFECYCLE = rehearingLifecycle(NH_REHEARING_KEY, [
+  { type: 'emit_on_parent', event: 'board_vote' },
+])
+
+export const NH_COMPONENT_REHEARING_LIFECYCLE = rehearingLifecycle(NH_COMPONENT_REHEARING_KEY, [])
 
 export const NH_COURT_PETITION_LIFECYCLE = appealLifecycle(
   NH_COURT_PETITION_KEY,
@@ -266,5 +271,6 @@ export const NH_APPEAL_LIFECYCLES: Lifecycle[] = [
   NH_BOARD_APPEAL_LIFECYCLE,
   NH_COMPONENT_APPEAL_LIFECYCLE,
   NH_REHEARING_LIFECYCLE,
+  NH_COMPONENT_REHEARING_LIFECYCLE,
   NH_COURT_PETITION_LIFECYCLE,
 ]

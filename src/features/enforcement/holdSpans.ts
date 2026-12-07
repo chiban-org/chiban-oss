@@ -1,6 +1,7 @@
 import { and, eq, gt, inArray, lte } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { caseHolds, holdPermitActions } from '@/db/schema'
+import { permitResolutionDates } from '@/features/appeals/permitAppeals'
 import type { ApplicationContext } from '@/features/applications/context'
 import { developmentHoldKind } from '@/features/enforcement/holdReads'
 import { suspendingHoldKinds } from '@/features/lifecycle/holds/suspendingHolds'
@@ -29,7 +30,7 @@ export async function lastReturnToIssued(
   tx: Tx,
   app: Pick<ApplicationContext, 'id' | 'issuedOn'>,
 ): Promise<string | null> {
-  const [holdRows, caseSpans] = await Promise.all([
+  const [holdRows, caseSpans, resolvedOn] = await Promise.all([
     tx
       .select({ start: holdPermitActions.actedOn, end: holdPermitActions.reinstatedOn })
       .from(holdPermitActions)
@@ -37,11 +38,12 @@ export async function lastReturnToIssued(
         and(eq(holdPermitActions.applicationId, app.id), eq(holdPermitActions.action, 'suspended')),
       ),
     caseHoldSpans(tx, app.id, suspendingHoldKinds(loadPack())),
+    permitResolutionDates(tx, app.id),
   ])
   const spans = [...holdRows, ...caseSpans]
   const heldAcross = (on: string) =>
     spans.some((h) => h.start < on && (h.end === null || h.end > on))
-  const dates = [app.issuedOn, ...spans.map((r) => r.end)]
+  const dates = [app.issuedOn, ...resolvedOn, ...spans.map((r) => r.end)]
   return (
     dates
       .filter((x): x is string => x !== null && !heldAcross(x))

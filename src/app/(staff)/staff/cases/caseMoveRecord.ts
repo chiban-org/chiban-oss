@@ -4,6 +4,7 @@ import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
 import { chosenDecider, deciderOfChoice } from '@/features/lifecycle/panel/moveDeciderInput'
 import { payloadOf } from '@/features/lifecycle/panel/movePayload'
 import { moveRefusal } from '@/features/lifecycle/panel/moveRefusals'
+import { viewableCasePanel } from '@/features/lifecycle/panel/viewableCasePanel'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { runMove } from '@/features/lifecycle/runner/runMove'
 import type { StepAction } from '@/features/lifecycle/steps/params'
@@ -39,6 +40,9 @@ export async function recordCaseMove(
 ): Promise<ActionResult> {
   const { db, actor, signal } = ctx
   const { ref } = input
+  const visible = await viewableCasePanel(db, ref, actor, signal)
+  if (visible === 'forbidden') return { ok: false, error: errorCopy('forbidden') }
+  if (visible === null) return { ok: false, error: errorCopy('not_found') }
   const found = await located(ctx, input)
   if (found === null) return { ok: false, error: errorCopy('not_found') }
   const { hook, transition } = found
