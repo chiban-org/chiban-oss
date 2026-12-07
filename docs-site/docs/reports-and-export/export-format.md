@@ -756,6 +756,7 @@ References:
 
 Typed references:
 - `case_id` by `case_kind`: application to `applications`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`
+- `source_id` by `source_kind`: application to `applications`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, development_hold to `development_holds`
 
 ### case_links
 
@@ -988,6 +989,7 @@ File: `data/clock_pauses.ndjson`. Ordered by id.
 - `hold_id`: uuid
 - `paused_on`: date
 - `resumed_on`: date, nullable
+- `settled`: boolean
 
 References:
 - `clock_id` refers to `clocks`
@@ -2156,6 +2158,17 @@ File: `data/notice_proofs.ndjson`. Ordered by id.
 
 References:
 - `item_id` refers to `notice_items`
+
+### notice_set_members
+
+File: `data/notice_set_members.ndjson`. Ordered by notice_set_id, application_id.
+
+- `notice_set_id`: uuid
+- `application_id`: uuid
+
+References:
+- `notice_set_id` refers to `notice_sets`
+- `application_id` refers to `applications`
 
 ### notice_sets
 

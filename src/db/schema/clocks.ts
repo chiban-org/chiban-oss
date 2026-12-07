@@ -71,6 +71,7 @@ export const clockPauses = pgTable(
       .references(() => caseHolds.id),
     pausedOn: date('paused_on', { mode: 'string' }).notNull(),
     resumedOn: date('resumed_on', { mode: 'string' }),
+    settled: boolean('settled').notNull().default(false),
   },
   (t) => [index('clock_pauses_clock_idx').on(t.clockId)],
 )

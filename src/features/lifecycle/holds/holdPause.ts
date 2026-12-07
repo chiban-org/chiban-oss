@@ -23,26 +23,12 @@ export function unionDays(spans: readonly PauseSpan[]): number {
   return total
 }
 
-export function lastEpisode(rows: readonly PauseRow[]): PauseSpan[] {
-  const ordered = [...rows]
-    .filter((r): r is PauseRow & { resumedOn: CivilDate } => r.resumedOn !== null)
-    .sort((a, b) => compareCivil(a.pausedOn, b.pausedOn))
-  let episode: PauseSpan[] = []
-  let reach: CivilDate | null = null
-  for (const row of ordered) {
-    const separate = reach !== null && compareCivil(row.pausedOn, reach) !== -1
-    if (separate) episode = []
-    episode.push({ from: row.pausedOn, to: row.resumedOn })
-    if (reach === null || separate || compareCivil(row.resumedOn, reach) === 1)
-      reach = row.resumedOn
-  }
-  return episode
-}
-
 export function resumedDue(
   currentDue: CivilDate,
   rows: readonly PauseRow[],
 ): { days: number; newDue: CivilDate } {
-  const days = unionDays(lastEpisode(rows))
+  const days = unionDays(
+    rows.flatMap((r) => (r.resumedOn === null ? [] : [{ from: r.pausedOn, to: r.resumedOn }])),
+  )
   return { days, newDue: addDays(currentDue, days) }
 }

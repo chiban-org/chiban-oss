@@ -1,5 +1,5 @@
 import type { Tx } from '@/db/client'
-import { noticeItems, noticeSets } from '@/db/schema'
+import { noticeItems, noticeSetMembers, noticeSets } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { ItemRow } from '@/features/notices/deriveItemRows'
 import { type DeriveError, type DeriveInput, planNoticeRows } from '@/features/notices/noticePlan'
@@ -61,6 +61,11 @@ export async function deriveCaseNoticeItems(
     })
     .returning({ id: noticeSets.id })
   const setId = set?.id ?? ''
+  const members = [...new Set(input.applicationIds)].map((applicationId) => ({
+    noticeSetId: setId,
+    applicationId,
+  }))
+  if (members.length > 0) await tx.insert(noticeSetMembers).values(members)
   const stamped = items.map((r) => ({ ...r, setId }))
   if (stamped.length > 0) await tx.insert(noticeItems).values(stamped)
   return ok({ setId, items: stamped.length })

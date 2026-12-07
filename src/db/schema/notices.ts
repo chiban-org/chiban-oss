@@ -5,12 +5,14 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
 import { CASE_KINDS } from '@/features/lifecycle/caseRef'
+import { applications } from './projects'
 
 export const noticeSets = pgTable(
   'notice_sets',
@@ -28,6 +30,19 @@ export const noticeSets = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('notice_sets_subject_idx').on(t.subjectKind, t.subjectId)],
+)
+
+export const noticeSetMembers = pgTable(
+  'notice_set_members',
+  {
+    noticeSetId: uuid('notice_set_id')
+      .notNull()
+      .references(() => noticeSets.id),
+    applicationId: uuid('application_id')
+      .notNull()
+      .references(() => applications.id),
+  },
+  (t) => [primaryKey({ columns: [t.noticeSetId, t.applicationId] })],
 )
 
 export const noticeItems = pgTable(

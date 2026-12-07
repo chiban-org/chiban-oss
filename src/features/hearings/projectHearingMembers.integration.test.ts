@@ -1,4 +1,6 @@
+import { and, eq, sql } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
+import { caseLinks } from '@/db/schema'
 import { buildAgenda, publishAgenda } from '@/features/agendas/agendas'
 import { listApplicationsForViewer } from '@/features/applications/listForViewer'
 import { loadActor } from '@/features/auth/actor'
@@ -14,6 +16,7 @@ import {
   HEARING_ON,
   markHeld,
   meetingOn,
+  noticeSetOf,
   scheduleProjectHearing,
   underReview,
 } from '@/test/consolidatedHearingFixtures'
@@ -77,6 +80,21 @@ describe('the members a project hearing serves', () => {
     await markHeld(hearing, HEARING_ON)
     expect(await clockOf(late, XX_AFTER_HEARING)).toBeUndefined()
     expect(await clockOf(cw.variance, XX_AFTER_HEARING)).toMatchObject({ startDate: HEARING_ON })
+  })
+
+  it('does not count for a member whose link was stamped before its notice but not yet visible', async () => {
+    const hearing = await scheduleProjectHearing(cw.project, await meetingOn(HEARING_ON))
+    const late = await underReview(cw.world.zbaTypeKey)
+    const { setId } = await noticeSetOf(hearing)
+    await db()
+      .update(caseLinks)
+      .set({
+        createdAt: sql`(select created_at - interval '1 second' from notice_sets where id = ${setId})`,
+      })
+      .where(and(eq(caseLinks.toId, late), eq(caseLinks.fromKind, 'project_case')))
+    expect(await hearingsServing(db(), late)).toEqual([])
+    await markHeld(hearing, HEARING_ON)
+    expect(await clockOf(late, XX_AFTER_HEARING)).toBeUndefined()
   })
 
   it('lets a seated member of the hearing board see every member on a published agenda', async () => {
