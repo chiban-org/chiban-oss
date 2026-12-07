@@ -198,6 +198,7 @@ export const XX_PLAT_SLOTS: StatePack = slotPack(
   decidedBy(XX_PLAT, XX_PLAT_AUTHORITY),
   'Plat',
   {
+    defaultArea: XX_CITY,
     areaKinds: [
       {
         key: XX_CITY,

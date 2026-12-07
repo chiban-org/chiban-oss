@@ -1,6 +1,8 @@
 import { and, desc, eq } from 'drizzle-orm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { applications, boards, caseTransitions } from '@/db/schema'
+import { writeParcelArea } from '@/features/areas/parcelAreas'
+import { parcelOfApplication } from '@/features/areas/pinArea'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { StatePack } from '@/features/packs/schema'
@@ -107,14 +109,25 @@ async function publishSlots(bindings: Bind[], on = '2027-02-01') {
 async function fileCase(on = '2027-03-01', area: string | null = null): Promise<CaseRef> {
   stores.current = (await makeTestStore()).store
   const made = await makeApplication(handle.db, world, {}, at(on), 'SLOT')
-  if (area !== null) {
-    await handle.db
-      .update(applications)
-      .set({ areaKey: area })
-      .where(eq(applications.id, made.applicationId))
-  }
+  if (area !== null) await placeParcel(made.applicationId, area, on)
   await fileApplication(handle.db, world, made.applicationId, on)
   return { kind: 'application', id: made.applicationId }
+}
+
+async function placeParcel(applicationId: string, area: string, on: string): Promise<void> {
+  const parcelId = await parcelOfApplication(handle.db, applicationId)
+  const day = parseCivilDate(on)
+  if (parcelId === null || !day.ok) throw new TypeError('no parcel to place')
+  const written = await handle.db.transaction((tx) =>
+    writeParcelArea(tx, {
+      parcelId,
+      areaKind: area,
+      validFrom: day.value,
+      setByTransitionId: null,
+      recordedBy: null,
+    }),
+  )
+  expect(written).toEqual({ ok: true, value: undefined })
 }
 
 async function underReview(on = '2027-03-01', area: string | null = null): Promise<CaseRef> {
@@ -290,7 +303,7 @@ describe('a plat authority bound per area (Tex. Loc. Gov’t Code § 242.001)', 
       ]),
     ).toMatchObject({ ok: true })
     const inEtj = await fileCase('2027-03-01', XX_ETJ)
-    const inCity = await fileCase('2027-03-01', XX_CITY)
+    const inCity = await fileCase('2027-03-05', XX_CITY)
     expect((await bindingOf(inEtj, XX_PLAT_AUTHORITY)).boardId).toBe(joint)
     expect((await bindingOf(inCity, XX_PLAT_AUTHORITY)).boardId).toBe(planning)
   })
