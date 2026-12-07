@@ -1,3 +1,4 @@
+import { checkbox } from '@/features/input/schemas'
 import { loadPack } from '@/features/packs/loadPack'
 import type { OrderingSlot } from '@/features/packs/schema/slots'
 import type { OrderingConstraint, OrderingSlotsBody } from './slotSettings'
@@ -19,9 +20,11 @@ export function orderingPairs(): OrderingPair[] {
   )
 }
 
+const ticked = checkbox()
+
 export function orderingBodyOf(values: Record<string, unknown>): OrderingSlotsBody {
   const constraints: OrderingConstraint[] = orderingPairs()
-    .filter((p) => values[p.name] === 'on')
+    .filter((p) => ticked.safeParse(values[p.name]).data === true)
     .map((p) => ({ slot: p.slot.key, before: p.before.key, after: p.after.key }))
   return { key: 'default', constraints }
 }
