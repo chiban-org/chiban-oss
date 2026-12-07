@@ -12,6 +12,7 @@ const VERMONT_BYLAW_NOTICE = {
 }
 
 export const XX_CURATIVE_KEY = 'xx.municipal_curative'
+export const XX_CURATIVE_LABEL = 'Curative amendment challenge to an ordinance'
 export const XX_BYLAW_KEY = 'xx.bylaw_notice'
 export const XX_INVALIDITY_DECLARED = 'xx.invalidity_declared'
 export const XX_AMENDMENT_ADOPTED = 'xx.amendment_adopted'
@@ -70,6 +71,7 @@ const releaseMembers = {
 export const XX_CURATIVE: Lifecycle = {
   key: XX_CURATIVE_KEY,
   version: 1,
+  label: XX_CURATIVE_LABEL,
   caseKind: 'town_case',
   initial: 'filed',
   clockRules: [XX_CURATIVE_LAPSE],

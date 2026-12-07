@@ -89,6 +89,7 @@ export type LifecycleTransition = z.infer<typeof LifecycleTransitionSchema>
 export const LifecycleSchema = z.object({
   key: z.string().regex(LIFECYCLE_KEY),
   version: z.number().int().positive(),
+  label: z.string().min(1).optional(),
   caseKind: CaseKindSchema,
   initial: z.string().regex(LOCAL_KEY),
   states: z.array(LifecycleStateSchema).min(1),

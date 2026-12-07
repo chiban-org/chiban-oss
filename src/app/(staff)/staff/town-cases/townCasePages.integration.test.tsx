@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { applications } from '@/db/schema'
 import type { TestDb } from '@/test/db'
-import { XX_CURATIVE_KEY } from '@/test/packs/xx/townCase'
+import { XX_CURATIVE_KEY, XX_CURATIVE_LABEL } from '@/test/packs/xx/townCase'
 import {
   fileSubdivision,
   latestTownCase,
@@ -38,6 +38,7 @@ describe('the town cases pages', () => {
     const html = renderToStaticMarkup(await TownCasesPage())
     expect(html).toContain(`${town.number}: Curative amendment challenge`)
     expect(html).toContain('Filed. Filed')
+    expect(html).toContain(`>${XX_CURATIVE_LABEL}</option>`)
   })
 
   it('shows the applications a declaration reaches', async () => {
@@ -53,5 +54,6 @@ describe('the town cases pages', () => {
     expect(html).toContain('Ordinance declared invalid')
     expect(html).toContain(await numberOf(subdivision))
     expect(html).toContain('Held by the curative amendment')
+    expect(html).toContain(`<dd class="text-ink">${XX_CURATIVE_LABEL}</dd>`)
   })
 })

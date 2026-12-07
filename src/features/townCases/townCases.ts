@@ -34,6 +34,7 @@ export function townLifecycles(pack: Pick<Pack, 'lifecycles'> = loadPack()): Lif
 }
 
 export function townLifecycleLabel(lifecycle: Lifecycle): string {
+  if (lifecycle.label !== undefined) return lifecycle.label
   const first = lifecycle.transitions.find((t) =>
     typeof t.from === 'string' ? t.from === lifecycle.initial : t.from.includes(lifecycle.initial),
   )
