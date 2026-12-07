@@ -10,9 +10,13 @@ export interface ExportEntity {
   importMode: 'insert' | 'replace'
   orderBy: string[]
   refs: { column: string; entity: string }[]
-  polyRefs: { kindColumn: string; idColumn: string; map: Record<string, string> }[]
+  polyRefs: { kindColumn: string; idColumn: string; map: Record<string, string | string[]> }[]
   omitColumns: string[]
   omitFill: Record<string, string>
+}
+
+export function polyTargets(target: string | string[]): string[] {
+  return typeof target === 'string' ? [target] : target
 }
 
 export const SECRET_COLUMN_PATTERN = /(_enc|_hash|secret|token)$/

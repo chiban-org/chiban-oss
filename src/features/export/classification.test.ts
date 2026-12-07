@@ -6,6 +6,7 @@ import {
   EXPORT_ENTITIES,
   exportOrder,
   HASH_COLUMNS_ALLOWED,
+  polyTargets,
   SECRET_COLUMN_PATTERN,
 } from '@/features/export/entities'
 import { EXCLUDED_TABLES } from '@/features/export/excluded'
@@ -74,7 +75,9 @@ describe('export classification', () => {
       for (const poly of entity.polyRefs) {
         expect(columns.has(poly.kindColumn)).toBe(true)
         expect(columns.has(poly.idColumn)).toBe(true)
-        for (const target of Object.values(poly.map)) expect(exportedNames.has(target)).toBe(true)
+        for (const target of Object.values(poly.map).flatMap(polyTargets)) {
+          expect(exportedNames.has(target)).toBe(true)
+        }
       }
     }
   })

@@ -1,5 +1,5 @@
 import { getTableConfig } from 'drizzle-orm/pg-core'
-import type { ExportEntity } from '@/features/export/entities'
+import { type ExportEntity, polyTargets } from '@/features/export/entities'
 import { EXPORT_FORMAT_VERSION } from '@/features/export/manifest'
 
 const INTRO = `# Chiban export format
@@ -105,7 +105,12 @@ function describe(entity: ExportEntity): string {
     lines.push('', 'Typed references:')
     for (const poly of entity.polyRefs) {
       const kinds = Object.entries(poly.map)
-        .map(([kind, target]) => `${kind} to \`${target}\``)
+        .map(
+          ([kind, target]) =>
+            `${kind} to ${polyTargets(target)
+              .map((t) => `\`${t}\``)
+              .join(' or ')}`,
+        )
         .join(', ')
       lines.push(`- \`${poly.idColumn}\` by \`${poly.kindColumn}\`: ${kinds}`)
     }

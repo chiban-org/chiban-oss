@@ -4,7 +4,12 @@ import { createInterface } from 'node:readline'
 import { sql } from 'drizzle-orm'
 import { getTableConfig } from 'drizzle-orm/pg-core'
 import type { Tx } from '@/db/client'
-import { EXPORT_ENTITIES, type ExportEntity, exportOrder } from '@/features/export/entities'
+import {
+  EXPORT_ENTITIES,
+  type ExportEntity,
+  exportOrder,
+  polyTargets,
+} from '@/features/export/entities'
 
 const BATCH_ROWS = 500
 
@@ -114,9 +119,15 @@ async function danglingPolyRefs(tx: Tx): Promise<string[]> {
   for (const entity of EXPORT_ENTITIES) {
     for (const poly of entity.polyRefs) {
       for (const [kind, target] of Object.entries(poly.map)) {
+        const missing = polyTargets(target)
+          .map(
+            (table) =>
+              `not exists (select 1 from ${ident(table)} x where x.id = t.${ident(poly.idColumn)})`,
+          )
+          .join(' and ')
         const found = await tx.execute<{ n: number }>(
           sql.raw(
-            `select count(*)::int as n from ${ident(entity.name)} t where t.${ident(poly.kindColumn)} = '${kind}' and not exists (select 1 from ${ident(target)} x where x.id = t.${ident(poly.idColumn)})`,
+            `select count(*)::int as n from ${ident(entity.name)} t where t.${ident(poly.kindColumn)} = '${kind}' and ${missing}`,
           ),
         )
         if ((found.rows[0]?.n ?? 0) > 0) {
