@@ -109,9 +109,8 @@ test.describe('a Planning Board decision without a hearing', () => {
   test('refuses a vote dated before the application was received', async ({ page, db }) => {
     await signInAs(page, 'admin')
     await page.goto(`/staff/applications/${applicationId}`)
-    const panel = page.getByRole('region', { name: 'Hearings and decisions' })
-    await panel.getByText('Record a decision without a hearing').click()
-    const form = panel.getByRole('group').filter({ hasText: 'Record a decision without a hearing' })
+    const form = page.locator('form').filter({ has: page.getByLabel(/^How each member voted/) })
+    await expect(form).toHaveCount(1)
     const select = form.getByLabel('Meeting')
     await expect(select.locator(`option[value="${meeting.id}"]`)).toHaveCount(0)
 
