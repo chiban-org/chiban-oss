@@ -1,5 +1,5 @@
 import type { Tx } from '@/db/client'
-import { getPublished, getPublishedAsOf } from '@/features/config/store'
+import { getPublished, getPublishedAsOf, lockConfigKey } from '@/features/config/store'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
@@ -19,6 +19,7 @@ export async function pinSlotsAtFiling(
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
   const slots = townSlotsNamedBy(lifecycle)
   if (slots.length === 0) return
+  await lockConfigKey(tx, 'authority_slots', 'default')
   const inForce = await getPublishedAsOf(tx, 'authority_slots', 'default', on, signal)
   const published = inForce ?? (await getPublished(tx, 'authority_slots', 'default', signal))
   if (published === null) return
