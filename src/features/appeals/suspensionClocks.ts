@@ -1,6 +1,6 @@
-import { and, desc, eq, gt, isNotNull, lte } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lte } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
-import { appeals, clocks, holdPermitActions } from '@/db/schema'
+import { appeals, caseHolds, clocks, holdPermitActions } from '@/db/schema'
 import { appealSuspends } from '@/features/appeals/suspension'
 import type { ApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
@@ -8,7 +8,8 @@ import { recordAdjustment } from '@/features/clocks/adjustClock'
 import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { effectiveBindings } from '@/features/config/bindings'
-import { holdsEnabled } from '@/features/enforcement/holdReads'
+import { developmentHoldKind, holdsEnabled } from '@/features/enforcement/holdReads'
+import { suspendingHoldKinds } from '@/features/lifecycle/holds/suspendingHolds'
 import { suspensionLabel } from '@/features/lifecycle/suspensionLabel'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
 import { addDays, type CivilDate, daysBetween } from '@/types/civilDate'
@@ -54,7 +55,13 @@ async function endedSuspensions(tx: Tx, app: ApplicationContext): Promise<Span[]
       ? tx
           .select({ start: appeals.filedOn, end: appeals.resolvedOn })
           .from(appeals)
-          .where(and(eq(appeals.applicationId, app.id), isNotNull(appeals.resolvedOn)))
+          .where(
+            and(
+              eq(appeals.applicationId, app.id),
+              isNull(appeals.lifecycleKey),
+              isNotNull(appeals.resolvedOn),
+            ),
+          )
       : [],
     tx
       .select({ start: holdPermitActions.actedOn, end: holdPermitActions.reinstatedOn })
@@ -70,25 +77,51 @@ async function endedSuspensions(tx: Tx, app: ApplicationContext): Promise<Span[]
   return [...appealRows, ...holdRows].map((r) => ({ start: r.start, end: r.end ?? r.start }))
 }
 
+async function caseHoldSpans(
+  tx: Tx,
+  applicationId: string,
+  kinds: readonly string[],
+): Promise<{ start: string; end: string | null }[]> {
+  if (kinds.length === 0) return []
+  return await tx
+    .select({ start: caseHolds.placedOn, end: caseHolds.releasedOn })
+    .from(caseHolds)
+    .where(
+      and(
+        eq(caseHolds.caseKind, 'application'),
+        eq(caseHolds.caseId, applicationId),
+        inArray(caseHolds.holdKind, [...kinds]),
+      ),
+    )
+}
+
 export async function lastReturnToIssued(
   tx: Tx,
   app: Pick<ApplicationContext, 'id' | 'issuedOn'>,
 ): Promise<string | null> {
-  const [appealRows, holdRows] = await Promise.all([
+  const [appealRows, holdRows, caseSpans] = await Promise.all([
     tx
       .select({ on: appeals.resolvedOn })
       .from(appeals)
-      .where(and(eq(appeals.applicationId, app.id), isNotNull(appeals.resolvedOn))),
+      .where(
+        and(
+          eq(appeals.applicationId, app.id),
+          isNull(appeals.lifecycleKey),
+          isNotNull(appeals.resolvedOn),
+        ),
+      ),
     tx
       .select({ start: holdPermitActions.actedOn, end: holdPermitActions.reinstatedOn })
       .from(holdPermitActions)
       .where(
         and(eq(holdPermitActions.applicationId, app.id), eq(holdPermitActions.action, 'suspended')),
       ),
+    caseHoldSpans(tx, app.id, suspendingHoldKinds(loadPack())),
   ])
+  const spans = [...holdRows, ...caseSpans]
   const heldAcross = (on: string) =>
-    holdRows.some((h) => h.start < on && (h.end === null || h.end > on))
-  const dates = [app.issuedOn, ...appealRows.map((r) => r.on), ...holdRows.map((r) => r.end)]
+    spans.some((h) => h.start < on && (h.end === null || h.end > on))
+  const dates = [app.issuedOn, ...appealRows.map((r) => r.on), ...spans.map((r) => r.end)]
   return (
     dates
       .filter((x): x is string => x !== null && !heldAcross(x))
@@ -102,6 +135,9 @@ export async function pastHoldCovered(
   applicationId: string,
   on: CivilDate,
 ): Promise<boolean> {
+  const kind = developmentHoldKind()
+  const ended = kind === null ? [] : await caseHoldSpans(tx, applicationId, [kind])
+  if (ended.some((h) => h.end !== null && h.start <= on && h.end > on)) return true
   const [row] = await tx
     .select({ actedOn: holdPermitActions.actedOn })
     .from(holdPermitActions)

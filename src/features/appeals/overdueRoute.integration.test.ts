@@ -1,6 +1,9 @@
+import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { caseEvents } from '@/db/schema'
 import { openAppeal } from '@/features/appeals/openAppeal'
 import { setActivePackForTest } from '@/features/packs/registry'
+import { ROUTE_OPENED_EVENT as ROUTE_OPENED } from '@/features/packs/schema/lifecycle'
 import { markOverdue } from '@/jobs/clocksDaily'
 import { clockOf, errorOf, linksTo, unwrap } from '@/test/appealCaseSteps'
 import { type AppLifecycleWorld, setupAppLifecycleWorld } from '@/test/appLifecycleWorld'
@@ -81,6 +84,19 @@ describe('an appeal for failure to act', () => {
     expect(await clockOf(handle.db, app, XX_FAILURE_WINDOW)).toMatchObject({
       startDate: '2027-05-06',
       currentDue: '2027-06-21',
+    })
+  })
+
+  it('starts its window on the route-opened event it writes on the challenged case', async () => {
+    unwrap(await openOverdue('2027-05-12'))
+    const events = await handle.db
+      .select({ seq: caseEvents.seq, effectiveOn: caseEvents.effectiveOn })
+      .from(caseEvents)
+      .where(and(eq(caseEvents.caseId, app), eq(caseEvents.eventKey, ROUTE_OPENED)))
+    expect(events).toEqual([expect.objectContaining({ effectiveOn: '2027-05-06' })])
+    expect(await clockOf(handle.db, app, XX_FAILURE_WINDOW)).toMatchObject({
+      startEvent: ROUTE_OPENED,
+      startedByEventSeq: events[0]?.seq,
     })
   })
 })

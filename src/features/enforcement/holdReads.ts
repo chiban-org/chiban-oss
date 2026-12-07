@@ -3,12 +3,14 @@ import type { DbOrTx } from '@/db/client'
 import {
   applicationParcels,
   applications,
+  caseHolds,
   developmentHolds,
   enforcementCases,
   holdPermitActions,
   projects,
 } from '@/db/schema'
 import { cureRules } from '@/features/enforcement/cureRules'
+import { packRoles } from '@/features/packs/roles'
 
 export { HELD_PARCEL_COPY } from '@/features/enforcement/holdCopy'
 
@@ -92,6 +94,33 @@ export async function holdBlocksApplication(
   return (await activeHoldsOn(db, parcelIds, signal)).length > 0
 }
 
+export function developmentHoldKind(): string | null {
+  return packRoles().holds.enforcementSuspension
+}
+
+async function developmentCaseHeld(
+  db: DbOrTx,
+  hold: { applicationId: string; holdKind: string; placedOnOrAfter?: string },
+): Promise<boolean> {
+  const rows = await db
+    .select({ id: caseHolds.id })
+    .from(caseHolds)
+    .where(
+      and(
+        eq(caseHolds.caseKind, 'application'),
+        eq(caseHolds.caseId, hold.applicationId),
+        eq(caseHolds.holdKind, hold.holdKind),
+        eq(caseHolds.sourceKind, 'development_hold'),
+        isNull(caseHolds.releasedOn),
+        ...(hold.placedOnOrAfter === undefined
+          ? []
+          : [gte(caseHolds.placedOn, hold.placedOnOrAfter)]),
+      ),
+    )
+    .limit(1)
+  return rows.length > 0
+}
+
 export async function holdSuspends(
   db: DbOrTx,
   applicationId: string,
@@ -99,6 +128,8 @@ export async function holdSuspends(
 ): Promise<boolean> {
   signal.throwIfAborted()
   if (!holdsEnabled()) return false
+  const holdKind = developmentHoldKind()
+  if (holdKind !== null) return await developmentCaseHeld(db, { applicationId, holdKind })
   const rows = await db
     .select({ holdId: holdPermitActions.holdId })
     .from(holdPermitActions)
@@ -123,6 +154,10 @@ export async function holdActedOnOrAfter(
 ): Promise<boolean> {
   signal.throwIfAborted()
   if (!holdsEnabled()) return false
+  const holdKind = developmentHoldKind()
+  if (holdKind !== null) {
+    return await developmentCaseHeld(db, { applicationId, holdKind, placedOnOrAfter: on })
+  }
   const rows = await db
     .select({ actedOn: holdPermitActions.actedOn })
     .from(holdPermitActions)

@@ -1,6 +1,5 @@
-import { and, eq, isNull } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
-import { appeals } from '@/db/schema'
+import { permitAppealOpen } from '@/features/appeals/permitAppeals'
 import { holdSuspends } from '@/features/enforcement/holdReads'
 import { type GateDefinition, registerGate } from '@/features/gates/registry'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
@@ -20,12 +19,7 @@ export async function appealOpen(
   signal: AbortSignal,
 ): Promise<boolean> {
   signal.throwIfAborted()
-  const open = await db
-    .select({ id: appeals.id })
-    .from(appeals)
-    .where(and(eq(appeals.applicationId, applicationId), isNull(appeals.resolvedOn)))
-    .limit(1)
-  return open.length > 0
+  return await permitAppealOpen(db, applicationId)
 }
 
 export async function isSuspended(
@@ -39,8 +33,9 @@ export async function isSuspended(
 }
 
 export function suspensionGateDefinitions(): GateDefinition[] {
-  const key = packRoles().rules.appealSuspension
-  if (key === null) return []
+  const roles = packRoles()
+  const key = roles.rules.appealSuspension
+  if (key === null || roles.holds.appealSuspension !== null) return []
   const effect = ruleByKey(loadPack(), key)
   return [
     {

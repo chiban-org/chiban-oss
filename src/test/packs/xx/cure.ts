@@ -1,6 +1,17 @@
-import type { PackRule, StatePack } from '@/features/packs/schema'
+import type { HoldKind, PackRule, StatePack } from '@/features/packs/schema'
+import { XX_BOARD_APPEAL } from './appealCaseLifecycles'
+import { XX_APPEAL_CASES } from './appealLifecycles'
 import { XX_RANGE_PENALTY, XX_RANGE_PENALTY_KEY } from './enforcementRules'
+import { XX_BP_VALIDITY_KEY } from './eventRules'
 import { XX_PACK } from './index'
+import {
+  appealOfWithText,
+  boardAppealHolding,
+  ISSUANCE_RULES,
+  issuanceLifecycles,
+  REFUSING_SUSPENSION,
+} from './issuanceAppealHold'
+import { XX_PERMIT_SUSPENSION } from './suspensionHold'
 import { xxPackWith } from './variants'
 
 export const XX_CURE_CLOCK_KEY = 'xx.enf.cure_period'
@@ -64,4 +75,55 @@ const RANGE_RULES: PackRule[] = [
 export const XX_CURE_RANGE: StatePack = xxPackWith({
   manifest: { rules: RANGE_RULES },
   pack: { ruleAreas: [{ title: 'All rules', rules: RANGE_RULES }] },
+})
+
+export const XX_DEVELOPMENT_HOLD = 'xx.development_hold'
+
+const DEVELOPMENT_HOLD_KIND: HoldKind = {
+  key: XX_DEVELOPMENT_HOLD,
+  label: 'Suspended',
+  statusLabel: 'Suspended',
+  pausesClocks: [XX_BP_VALIDITY_KEY],
+  onPlace: [{ type: 'cancel_open_inspections', reason: 'permit_suspended' }],
+  onRelease: [{ type: 'restore_review_period' }],
+  admitsAppeals: true,
+}
+
+const CASE_HOLD_RULES: PackRule[] = [...ISSUANCE_RULES, XX_CURE_CLOCK, xxCureRule()]
+
+export const XX_CURE_CASE_HOLDS: StatePack = xxPackWith({
+  roles: { holds: { appealSuspension: null, enforcementSuspension: XX_DEVELOPMENT_HOLD } },
+  manifest: {
+    ...XX_APPEAL_CASES.manifest,
+    rules: CASE_HOLD_RULES,
+    lifecycles: issuanceLifecycles(XX_BOARD_APPEAL),
+    holdKinds: [...(XX_APPEAL_CASES.manifest.holdKinds ?? []), DEVELOPMENT_HOLD_KIND],
+  },
+  pack: {
+    ruleAreas: [{ title: 'All rules', rules: CASE_HOLD_RULES }],
+    appealRoutes: XX_APPEAL_CASES.appealRoutes,
+  },
+})
+
+export const XX_CURE_BOTH_HOLDS: StatePack = xxPackWith({
+  roles: {
+    holds: { appealSuspension: XX_PERMIT_SUSPENSION, enforcementSuspension: XX_DEVELOPMENT_HOLD },
+  },
+  manifest: {
+    ...XX_APPEAL_CASES.manifest,
+    rules: CASE_HOLD_RULES,
+    lifecycles: issuanceLifecycles(
+      boardAppealHolding({ holdKind: XX_PERMIT_SUSPENSION, oneHoldAtATime: true }),
+    ),
+    linkKinds: appealOfWithText(),
+    holdKinds: [
+      ...(XX_APPEAL_CASES.manifest.holdKinds ?? []),
+      DEVELOPMENT_HOLD_KIND,
+      REFUSING_SUSPENSION,
+    ],
+  },
+  pack: {
+    ruleAreas: [{ title: 'All rules', rules: CASE_HOLD_RULES }],
+    appealRoutes: XX_APPEAL_CASES.appealRoutes,
+  },
 })
