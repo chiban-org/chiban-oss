@@ -22,7 +22,6 @@ import { attestationHash } from '@/features/applications/submitApplication'
 import type { Actor } from '@/features/auth/actor'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { getVersion } from '@/features/config/store'
-import { decisionDeadlineKeys } from '@/features/decisions/decisionClocks'
 import { listDocuments } from '@/features/documents/listDocuments'
 import type { DocumentListRow } from '@/features/documents/types'
 import { previewFees } from '@/features/fees/preview'
@@ -37,6 +36,7 @@ import { displayIdsFor } from '@/features/parcels/displayId'
 import { computeConvenienceFee } from '@/features/payments/convenienceFee'
 import { getPaymentSettings } from '@/features/payments/paymentSettings'
 import { getActiveProcessor } from '@/features/payments/processorAccounts'
+import { isDecisionDeadline } from '@/features/portal/decisionDeadline'
 import { applicantMayWithdraw, ENDING_ROLES } from '@/features/portal/endApplication'
 import { portalStateLabel } from '@/features/portal/portalStateLabel'
 import { hasFullRecordAccess, isActiveParty } from '@/features/projects/access'
@@ -121,18 +121,12 @@ async function decisionDue(
   signal: AbortSignal,
 ) {
   if (!isUnderReview(stage)) return null
-  const [clock] = await db
+  const open = await db
     .select()
     .from(clocks)
-    .where(
-      and(
-        clocksOfApplication(applicationId),
-        inArray(clocks.ruleKey, decisionDeadlineKeys()),
-        inArray(clocks.status, ['running', 'overdue']),
-      ),
-    )
+    .where(and(clocksOfApplication(applicationId), inArray(clocks.status, ['running', 'overdue'])))
     .orderBy(desc(clocks.createdAt))
-    .limit(1)
+  const clock = open.find(isDecisionDeadline)
   if (clock === undefined) return null
   const date = clock.currentDue as CivilDate
   const today = await townToday(db, new Date(), signal)

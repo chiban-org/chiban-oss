@@ -35,6 +35,7 @@ import {
   preservationIncompleteFor,
   UNKNOWN_PAYMENT,
 } from '@/features/queue/queueSql'
+import { asksReviewsBack, decidableNowIds } from '@/features/queue/reviewsBack'
 import type { QueueStatus } from '@/features/queue/stateScopes'
 import { townToday } from '@/features/town/today'
 import { addDays, type CivilDate, daysBetween } from '@/types/civilDate'
@@ -149,12 +150,15 @@ export async function countWorkQueue(
   signal: AbortSignal,
 ): Promise<number[]> {
   signal.throwIfAborted()
+  const decidableNow = filters.some((f) => asksReviewsBack(f.flags))
+    ? await decidableNowIds(db, today, signal)
+    : []
   return await Promise.all(
     filters.map(async (f) => {
       const [count] = await db
         .select({ n: sql<number>`count(*)::int` })
         .from(applications)
-        .where(queueWhere(actor, f, today))
+        .where(queueWhere(actor, f, { today, decidableNow }))
       return count?.n ?? 0
     }),
   )
@@ -187,7 +191,10 @@ export async function listWorkQueue(
 ): Promise<WorkQueuePage> {
   signal.throwIfAborted()
   const today = await townToday(db, now, signal)
-  const filtered = queueWhere(actor, input.filters, today)
+  const decidableNow = asksReviewsBack(input.filters.flags)
+    ? await decidableNowIds(db, today, signal)
+    : []
+  const filtered = queueWhere(actor, input.filters, { today, decidableNow })
   const where =
     input.upcomingOnly === true ? and(filtered, sql`${EARLIEST_DUE} >= ${today}::date`) : filtered
   const sort = input.sort ?? defaultSort(QUEUE_SORT)

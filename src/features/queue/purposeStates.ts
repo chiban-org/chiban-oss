@@ -2,7 +2,13 @@ import { stageOf } from '@/features/applications/applicationStage'
 import { targetsOf } from '@/features/lifecycle/optionalStates'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
 import { loadPack, type Pack } from '@/features/packs/loadPack'
-import type { Lifecycle, LifecycleState } from '@/features/packs/schema/lifecycle'
+import type { OnlyWhen } from '@/features/packs/schema/factConditions'
+import type {
+  Lifecycle,
+  LifecycleState,
+  LifecycleTransition,
+} from '@/features/packs/schema/lifecycle'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
 export interface PinnedState {
   lifecycleKey: string
@@ -39,33 +45,57 @@ export function statesEnteredBy(purpose: MovePurpose): readonly PinnedState[] {
   return cached.get(purpose) ?? []
 }
 
-const decidableByPack = new WeakMap<Pack, PinnedState[]>()
+export interface DecisionStates {
+  unconditional: readonly PinnedState[]
+  conditional: readonly (PinnedState & { when: readonly OnlyWhen[] })[]
+}
 
-function personDecidesFrom(lifecycle: Lifecycle, state: LifecycleState): boolean {
+const DECISION_CATEGORIES: readonly StateCategory[] = [
+  'decided',
+  'closed_approved',
+  'closed_denied',
+]
+
+const decisionsByPack = new WeakMap<Pack, DecisionStates>()
+
+function isDecisionMove(lifecycle: Lifecycle, t: LifecycleTransition): boolean {
+  if (t.purpose !== undefined && t.purpose !== 'decide') return false
+  if (!t.actors.some((actor) => actor !== 'operation_of_law')) return false
   const category = new Map(lifecycle.states.map((s) => [s.key, s.category]))
-  return lifecycle.transitions.some(
+  return targetsOf(t).some((to) => DECISION_CATEGORIES.some((c) => c === category.get(to)))
+}
+
+function decisionMovesFrom(lifecycle: Lifecycle, state: LifecycleState): LifecycleTransition[] {
+  return lifecycle.transitions.filter(
     (t) =>
       (Array.isArray(t.from) ? t.from : [t.from]).includes(state.key) &&
-      t.actors.some((actor) => actor !== 'operation_of_law') &&
-      targetsOf(t).some((to) => category.get(to) === 'decided'),
+      isDecisionMove(lifecycle, t),
   )
 }
 
-function decidableStates(pack: Pack): PinnedState[] {
-  return (pack.lifecycles ?? []).flatMap((lifecycle) =>
-    lifecycle.states
-      .filter((state) => state.category === 'open' && personDecidesFrom(lifecycle, state))
-      .map((state) => ({
+function decisionStatesOf(pack: Pack): DecisionStates {
+  const unconditional: PinnedState[] = []
+  const conditional: (PinnedState & { when: OnlyWhen[] })[] = []
+  for (const lifecycle of pack.lifecycles ?? []) {
+    for (const state of lifecycle.states.filter((s) => s.category === 'open')) {
+      const moves = decisionMovesFrom(lifecycle, state)
+      if (moves.length === 0) continue
+      const pinned = {
         lifecycleKey: lifecycle.key,
         lifecycleVersion: lifecycle.version,
         state: state.key,
-      })),
-  )
+      }
+      const when = moves.flatMap((t) => (t.when === undefined ? [] : [t.when]))
+      if (when.length < moves.length) unconditional.push(pinned)
+      else conditional.push({ ...pinned, when })
+    }
+  }
+  return { unconditional, conditional }
 }
 
-export function statesDecidedFrom(): readonly PinnedState[] {
+export function statesDecidedFrom(): DecisionStates {
   const pack = loadPack()
-  const cached = decidableByPack.get(pack) ?? decidableStates(pack)
-  decidableByPack.set(pack, cached)
+  const cached = decisionsByPack.get(pack) ?? decisionStatesOf(pack)
+  decisionsByPack.set(pack, cached)
   return cached
 }

@@ -18,6 +18,7 @@ import {
   tabClause,
 } from '@/features/queue/queueFilterSql'
 import { ASSIGNED_FILTERS, DUE_FILTERS, FLAG_FILTERS } from '@/features/queue/queueParams'
+import { decidableNowIds } from '@/features/queue/reviewsBack'
 import { QUEUE_STATUSES, STATUS_TABS } from '@/features/queue/stateScopes'
 import type { WorkQueueFilters } from '@/features/queue/workQueue'
 import { townToday } from '@/features/town/today'
@@ -40,10 +41,12 @@ export async function queueFacets(
 ): Promise<QueueFacets> {
   const { filters } = input
   const today = await townToday(db, input.now ?? new Date(), signal)
+  const decidableNow = await decidableNowIds(db, today, signal)
+  const at = { today, decidableNow }
   const others = (group: QueueGroup) =>
     group === 'stage'
-      ? queueWhere(actor, { ...filters, stateKeys: [] }, today, group)
-      : queueWhere(actor, filters, today, group)
+      ? queueWhere(actor, { ...filters, stateKeys: [] }, at, group)
+      : queueWhere(actor, filters, at, group)
   const scope = and(...scopeClauses(actor, filters)) ?? sql`true`
   const counts = await countFacets(db, {
     table: applications,
@@ -55,7 +58,7 @@ export async function queueFacets(
       facet('category', STATE_CATEGORIES, categoryClause),
       facet('due', DUE_FILTERS, (v) => dueClause(v, today)),
       facet('assigned', ASSIGNED_FILTERS, (v) => assignedClause(v, actor)),
-      facet('flags', FLAG_FILTERS, (v) => flagClause(v, actor)),
+      facet('flags', FLAG_FILTERS, (v) => flagClause(v, actor, decidableNow)),
     ],
   })
   return {

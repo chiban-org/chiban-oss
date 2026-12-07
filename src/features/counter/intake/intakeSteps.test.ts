@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { currentTakeStep, takeStepLinks } from '@/features/counter/intake/intakeSteps'
 
-const base = { payTiming: 'at_intake' as const, dueCents: 0, requested: undefined }
+const base = {
+  payTiming: 'at_intake' as const,
+  dueCents: 0,
+  requested: undefined,
+  enteredBy: null,
+  filed: true,
+}
 
 describe('currentTakeStep', () => {
   it('opens a draft on the form unless another draft step is asked for', () => {
@@ -44,10 +50,32 @@ describe('currentTakeStep', () => {
     ).toBe('done')
   })
 
-  it('says a discarded application was withdrawn', () => {
-    expect(currentTakeStep({ ...base, state: 'withdrawn', stateCategory: 'closed_other' })).toBe(
-      'withdrawn',
-    )
+  it('says a withdrawn application was withdrawn', () => {
+    expect(
+      currentTakeStep({
+        ...base,
+        state: 'withdrawn',
+        stateCategory: 'closed_other',
+        enteredBy: 'withdraw',
+      }),
+    ).toBe('withdrawn')
+  })
+
+  it('says a draft discarded before filing was withdrawn', () => {
+    expect(
+      currentTakeStep({ ...base, state: 'withdrawn', stateCategory: 'closed_other', filed: false }),
+    ).toBe('withdrawn')
+  })
+
+  it('gives an expired permit the record navigation, not the withdrawal screen', () => {
+    expect(
+      currentTakeStep({
+        ...base,
+        state: 'expired',
+        stateCategory: 'closed_other',
+        enteredBy: 'expire',
+      }),
+    ).toBe('done')
   })
 })
 

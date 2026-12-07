@@ -6,11 +6,7 @@ import type { Actor } from '@/features/auth/actor'
 import { anyOf, whereAll } from '@/features/dataTable/facets'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { STATE_CATEGORIES, type StateCategory } from '@/features/packs/schema/stateCategories'
-import {
-  type PinnedState,
-  statesDecidedFrom,
-  statesEnteredBy,
-} from '@/features/queue/purposeStates'
+import { statesEnteredBy } from '@/features/queue/purposeStates'
 import type {
   AssignedFilter,
   DueFilter,
@@ -24,6 +20,7 @@ import {
   preservationIncompleteFor,
   UNKNOWN_PAYMENT,
 } from '@/features/queue/queueSql'
+import { ACTIVE_ASSIGNMENT, pinnedIn, reviewsBackClause } from '@/features/queue/reviewsBack'
 import {
   NEEDS_ACTION_CATEGORIES,
   QUEUE_STATUSES,
@@ -38,17 +35,6 @@ export const DUE_WEEK_DAYS = 7
 
 const NEEDS_ACTION = sql`((${inArray(applications.stateCategory, [...NEEDS_ACTION_CATEGORIES])} and ${applications.state} <> 'draft')
   or (${applications.state} <> 'draft' and ${DEADLINE_OPEN}))`
-
-const ACTIVE_ASSIGNMENT = sql`select 1 from review_assignments ra
-  where ra.application_id = ${applications.id} and ra.removed_at is null
-    and ra.reviewer_user_id is not null`
-
-function reviewsBack(): SQL {
-  const decidable = sql`(${applications.lifecycleKey} is null or ${pinnedIn(statesDecidedFrom())})`
-  return sql`(${applications.stateCategory} = 'open' and ${decidable}
-  and exists (${ACTIVE_ASSIGNMENT})
-  and not exists (${ACTIVE_ASSIGNMENT} and ra.status = 'pending'))`
-}
 
 export function dueClause(value: DueFilter, today: CivilDate): SQL {
   switch (value) {
@@ -68,7 +54,7 @@ export function assignedClause(value: AssignedFilter, actor: Actor): SQL {
     : sql`(${applications.responsibleUserId} is null and not exists (${ACTIVE_ASSIGNMENT}))`
 }
 
-export function flagClause(value: FlagFilter, actor: Actor): SQL {
+export function flagClause(value: FlagFilter, actor: Actor, decidableNow: readonly string[]): SQL {
   switch (value) {
     case 'fees':
       return sql`${FEES_DUE} > 0`
@@ -77,14 +63,8 @@ export function flagClause(value: FlagFilter, actor: Actor): SQL {
     case 'preservation':
       return preservationIncompleteFor(actor)
     case 'reviewed':
-      return reviewsBack()
+      return reviewsBackClause(decidableNow)
   }
-}
-
-function pinnedIn(states: readonly PinnedState[]): SQL {
-  if (states.length === 0) return sql`false`
-  const tuples = states.map((e) => sql`(${e.lifecycleKey}, ${e.lifecycleVersion}, ${e.state})`)
-  return sql`((${applications.lifecycleKey}, ${applications.lifecycleVersion}, ${applications.state}) in (${sql.join(tuples, sql`, `)}))`
 }
 
 function enteredBy(purpose: 'suspend' | 'expire'): SQL {
@@ -157,6 +137,7 @@ export function groupClauses(
   actor: Actor,
   filters: WorkQueueFilters,
   today: CivilDate,
+  decidableNow: readonly string[],
 ): ReadonlyMap<QueueGroup, SQL | undefined> {
   const types = filters.typeKeys ?? []
   const stateKeys = filters.stateKeys ?? []
@@ -171,17 +152,21 @@ export function groupClauses(
     ['due', anyOf((filters.due ?? []).map((v) => dueClause(v, today)))],
     ['assigned', anyOf((filters.assigned ?? []).map((v) => assignedClause(v, actor)))],
     ['types', types.length === 0 ? undefined : inArray(applications.applicationTypeKey, types)],
-    ['flags', anyOf((filters.flags ?? []).map((v) => flagClause(v, actor)))],
+    ['flags', anyOf((filters.flags ?? []).map((v) => flagClause(v, actor, decidableNow)))],
   ])
 }
 
 export function queueWhere(
   actor: Actor,
   filters: WorkQueueFilters,
-  today: CivilDate,
+  at: { today: CivilDate; decidableNow: readonly string[] },
   except?: QueueGroup,
 ): SQL {
-  return whereAll(scopeClauses(actor, filters), groupClauses(actor, filters, today), except)
+  return whereAll(
+    scopeClauses(actor, filters),
+    groupClauses(actor, filters, at.today, at.decidableNow),
+    except,
+  )
 }
 
 const CATEGORY_RANK = sql`array_position(array[${sql.join(
