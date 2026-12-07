@@ -1,25 +1,18 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import type { Db, DbOrTx, Tx } from '@/db/client'
-import { appealNodes, applications, boardDecisions, projects } from '@/db/schema'
+import { applications, boardDecisions, projects } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { loadApplicationContext } from '@/features/applications/context'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
-import { isPackBoardKind } from '@/features/boards/boardFunctions'
 import { boardOfApplication } from '@/features/boards/boardOf'
-import { startClocksFor } from '@/features/clocks/startClocks'
 import { deliverToLateMember } from '@/features/lifecycle/links/memberDelivery'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, type Pack } from '@/features/packs/loadPack'
 import type { BoardKind } from '@/features/packs/schema'
 import { isApprovingOutcome, PROJECT_FINAL_APPROVAL } from '@/features/projects/finalApprovalEvent'
-import { declareOnProject, finalityOf } from '@/features/projects/legacyFinality'
-import {
-  ensureProjectCase,
-  projectCaseOf,
-  projectLifecycleOf,
-} from '@/features/projects/projectCases'
+import { ensureProjectCase, projectCaseOf } from '@/features/projects/projectCases'
 import {
   type ProjectFinality,
   projectCaseFinality,
@@ -48,18 +41,8 @@ export async function projectFinality(
   signal: AbortSignal,
 ): Promise<ProjectFinality | null> {
   signal.throwIfAborted()
-  if (projectLifecycleOf() !== null) {
-    const ref = await projectCaseOf(db, projectId)
-    return ref === null ? null : await projectCaseFinality(db, ref)
-  }
-  const [row] = await db
-    .select({
-      finalApprovalOn: projects.finalApprovalOn,
-      finalReviewBoard: projects.finalReviewBoard,
-    })
-    .from(projects)
-    .where(eq(projects.id, projectId))
-  return row === undefined ? null : finalityOf(row)
+  const ref = await projectCaseOf(db, projectId)
+  return ref === null ? null : await projectCaseFinality(db, ref)
 }
 
 export async function applicationProjectFinality(
@@ -68,22 +51,11 @@ export async function applicationProjectFinality(
   signal: AbortSignal,
 ): Promise<ProjectFinality | null> {
   signal.throwIfAborted()
-  if (projectLifecycleOf() !== null) {
-    const [app] = await db
-      .select({ projectId: applications.projectId })
-      .from(applications)
-      .where(eq(applications.id, applicationId))
-    return app === undefined ? null : await projectFinality(db, app.projectId, signal)
-  }
-  const [row] = await db
-    .select({
-      finalApprovalOn: projects.finalApprovalOn,
-      finalReviewBoard: projects.finalReviewBoard,
-    })
+  const [app] = await db
+    .select({ projectId: applications.projectId })
     .from(applications)
-    .innerJoin(projects, eq(projects.id, applications.projectId))
     .where(eq(applications.id, applicationId))
-  return row === undefined ? null : finalityOf(row)
+  return app === undefined ? null : await projectFinality(db, app.projectId, signal)
 }
 
 export interface FinalApprovalDeclaration {
@@ -120,11 +92,7 @@ async function lockedProjectOf(tx: Tx, applicationId: string) {
     .where(eq(applications.id, applicationId))
   if (member === undefined) return undefined
   const [row] = await tx
-    .select({
-      id: projects.id,
-      finalApprovalOn: projects.finalApprovalOn,
-      finalReviewBoard: projects.finalReviewBoard,
-    })
+    .select({ id: projects.id })
     .from(projects)
     .where(eq(projects.id, member.projectId))
     .for('no key update')
@@ -161,10 +129,7 @@ export async function declareFinalApproval(
   await lockClosuresShared(tx)
   const project = await lockedProjectOf(tx, input.applicationId)
   if (project === undefined) return ok(undefined)
-  const declared =
-    projectLifecycleOf() === null
-      ? await declareOnProject(tx, project, input, signal)
-      : await declareOnProjectCase(tx, project.id, input, signal)
+  const declared = await declareOnProjectCase(tx, project.id, input, signal)
   if (!declared.ok) return err(declared.error)
   if (!declared.value) return ok(undefined)
   await writeAudit(
@@ -175,7 +140,7 @@ export async function declareFinalApproval(
       entityType: 'project',
       entityId: project.id,
       after: {
-        finalApprovalOn: input.votedOn,
+        finalOn: input.votedOn,
         finalReviewBoard: input.boardKind,
         decisionId: input.decisionId,
         ...(input.appealNodeId === undefined ? {} : { appealNodeId: input.appealNodeId }),

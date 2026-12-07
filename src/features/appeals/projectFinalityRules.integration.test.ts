@@ -116,10 +116,7 @@ describe('declaring the last approval', () => {
     const decisionId = await decide(plan, 'planning_board', { finalMunicipalApproval: true })
     const audits = await finalityAudits()
     expect(audits.map((a) => [a.entityId, a.after])).toEqual([
-      [
-        fw.world.projectId,
-        { finalApprovalOn: PB_VOTE, finalReviewBoard: 'land_board', decisionId },
-      ],
+      [fw.world.projectId, { finalOn: PB_VOTE, finalReviewBoard: 'land_board', decisionId }],
     ])
   })
 
@@ -161,7 +158,7 @@ describe('board decisions on an appeal', () => {
     ])
     const audits = await finalityAudits()
     expect(audits[0]?.after).toEqual({
-      finalApprovalOn: '2027-04-20',
+      finalOn: '2027-04-20',
       finalReviewBoard: 'review_panel',
       decisionId: null,
       appealNodeId: added.ok ? added.value.nodeId : '',
