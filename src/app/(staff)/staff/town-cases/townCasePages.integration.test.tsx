@@ -2,6 +2,8 @@ import { eq } from 'drizzle-orm'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { applications } from '@/db/schema'
+import type { TestDb } from '@/test/db'
+import { XX_CURATIVE_KEY } from '@/test/packs/xx/townCase'
 import {
   fileSubdivision,
   latestTownCase,
@@ -9,9 +11,7 @@ import {
   townCaseWorld,
   townMoved,
   tw,
-} from '@/features/townCases/townCaseTestWorld'
-import type { TestDb } from '@/test/db'
-import { XX_CURATIVE_KEY } from '@/test/packs/xx/townCase'
+} from '@/test/townCaseWorld'
 
 const { openTownCaseAction } = await import('./actions')
 const { default: TownCasesPage } = await import('./page')

@@ -23,7 +23,7 @@ import {
   townClocks,
   townMoved,
   tw,
-} from './townCaseTestWorld'
+} from '@/test/townCaseWorld'
 
 const { openTownCaseAction } = await import('@/app/(staff)/staff/town-cases/actions')
 
