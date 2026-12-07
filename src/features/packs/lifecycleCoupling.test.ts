@@ -142,20 +142,19 @@ function sharedKeysOf(file: string, line: string): string[] {
 }
 
 function couplingHits(keys: readonly string[]): string[] {
+  const full = accessOf(keys)
   return scannedLines().flatMap(({ file, at, line }) => {
     const shared = sharedKeysOf(file, line)
-    const pattern = accessOf(keys.filter((key) => !shared.includes(key)))
+    const pattern =
+      shared.length === 0 ? full : accessOf(keys.filter((key) => !shared.includes(key)))
     return pattern.test(line) ? [`${file}:${at}: ${line}`] : []
   })
 }
 
 function sharedLinesFound(): SharedLine[] {
+  const patterns = KEYS_SHARED_WITH_ENGINE_ENUMS.map((key) => ({ key, pattern: accessOf([key]) }))
   return scannedLines().flatMap(({ file, line }) =>
-    KEYS_SHARED_WITH_ENGINE_ENUMS.filter((key) => accessOf([key]).test(line)).map((key) => ({
-      file,
-      key,
-      line,
-    })),
+    patterns.filter(({ pattern }) => pattern.test(line)).map(({ key }) => ({ file, key, line })),
   )
 }
 

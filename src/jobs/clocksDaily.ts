@@ -176,7 +176,12 @@ export const clocksDailyJob = defineJob<DailyPayload>({
     const failures = await expireLapsedPermits(ctx.root, today, ctx.signal)
     await lockClosuresShared(ctx.db)
     const defaults = await enterDefaultFinalOrders(ctx.db, today, ctx.signal)
-    await refreshDisclosuresForDay(ctx.db, today, ctx.signal)
+    await stepApart(
+      ctx.db,
+      'disclosures',
+      (sp) => refreshDisclosuresForDay(sp, today, ctx.signal),
+      clockFailures,
+    )
     await stepApart(
       ctx.db,
       'due soon notices',
