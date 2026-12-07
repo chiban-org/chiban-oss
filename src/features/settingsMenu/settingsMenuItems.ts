@@ -145,6 +145,13 @@ export const SETTINGS_MENU_ITEMS: readonly SettingsMenuItem[] = [
     shown: () => (activePack().manifest.areaKinds ?? []).length > 0,
   },
   {
+    href: '/staff/settings/review-order',
+    label: 'Combined review order',
+    group: 'townRules',
+    access: config,
+    shown: () => (activePack().manifest.orderingSlots ?? []).length > 0,
+  },
+  {
     href: '/staff/settings/sections',
     label: 'Sections for findings',
     group: 'townRules',
@@ -155,6 +162,13 @@ export const SETTINGS_MENU_ITEMS: readonly SettingsMenuItem[] = [
     label: 'Boards',
     group: 'boards',
     access: config,
+  },
+  {
+    href: '/staff/settings/authority',
+    label: 'Deciding authorities',
+    group: 'boards',
+    access: config,
+    shown: () => (activePack().manifest.authoritySlots ?? []).some((s) => s.boundBy === 'town'),
   },
   {
     href: kind('board_settings'),

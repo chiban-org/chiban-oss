@@ -14,6 +14,14 @@ export const SETTINGS_KEYWORDS: ReadonlyMap<string, string> = new Map([
     'jurisdiction area extraterritorial etj city limits parcel boundary release',
   ],
   [
+    '/staff/settings/authority',
+    'deciding authority board bylaw development review board hearing examiner plat slot',
+  ],
+  [
+    '/staff/settings/review-order',
+    'combined review order sequence site plan conditional use before after',
+  ],
+  [
     '/staff/settings/parcel-id-formats',
     'parcel id map lot cama gis assessor number digits width import display identifier',
   ],
