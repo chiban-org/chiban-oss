@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { discardDraft } from '@/features/config/discard'
 import { isSingletonKind } from '@/features/config/kinds'
 import { newItemKey } from '@/features/config/newItemKey'
-import { publishConfig, rollbackConfig } from '@/features/config/publish'
+import { publishSavedDraft, rollbackConfig } from '@/features/config/publish'
 import { fieldErrorsFor } from '@/features/config/publishErrors'
 import { retireTownRule } from '@/features/config/retireTownRule'
 import { EFFECTIVE_ON_FIELD } from '@/features/config/settingKinds'
@@ -17,6 +17,9 @@ import { type ActionResult, DEMO_REFUSED, errorCopy } from '@/server/actionRunne
 import { refuseField, runStaffForm } from '@/server/formInput'
 import { refusedDraft } from './draftRefusal'
 import { DISCARD_FORM, DRAFT_FORM, ROLLBACK_FORM, START_DRAFT_FORM } from './forms'
+
+const DRAFT_CHANGED =
+  'Someone else changed this draft while you were editing it. Reload the page to see their changes, then try again.'
 
 const PUBLISH_FORM = DRAFT_FORM.extend({
   [EFFECTIVE_ON_FIELD]: optionalCivilDate('the date it takes effect'),
@@ -62,15 +65,15 @@ export async function publishAction(formData: FormData): Promise<ActionResult> {
     if (isLockedConfigKind(input.kind)) return DEMO_REFUSED
     const saved = await saveDraft(db, actor, input, signal)
     if (!saved.ok) return refusedDraft(saved.error)
-    const published = await publishConfig(
+    const published = await publishSavedDraft(
       db,
       actor,
-      saved.value.versionId,
+      { ...saved.value, effectiveOn: input.effectiveOn ?? undefined },
       signal,
-      input.effectiveOn ?? undefined,
     )
     if (published.ok)
       return { ok: true, message: `Put version ${published.value.version} into use.` }
+    if (published.error === 'draft_changed') return { ok: false, error: DRAFT_CHANGED }
     return {
       ok: false,
       error: 'This version cannot be put into use yet.',

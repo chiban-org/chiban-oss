@@ -54,7 +54,7 @@ export async function saveDraft(
   actor: Actor,
   input: { kind: ConfigKind; key: string; body: unknown },
   signal: AbortSignal,
-): Promise<Result<{ versionId: string }, 'forbidden' | { invalid: ConfigIssue[] }>> {
+): Promise<Result<{ versionId: string; body: unknown }, 'forbidden' | { invalid: ConfigIssue[] }>> {
   signal.throwIfAborted()
   const allowed = await requireCapability(db, actor.userId, 'config.edit', signal)
   if (!allowed.ok) return err('forbidden')
@@ -105,7 +105,7 @@ export async function saveDraft(
       },
       signal,
     )
-    return ok({ versionId })
+    return ok({ versionId, body: checked.body })
   })
 }
 

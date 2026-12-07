@@ -86,6 +86,29 @@ async function publishRow(
   return ok({ version: row.version })
 }
 
+async function bodyIs(tx: Tx, versionId: string, body: unknown): Promise<boolean> {
+  const [same] = await tx
+    .select({ id: configVersions.id })
+    .from(configVersions)
+    .where(
+      and(
+        eq(configVersions.id, versionId),
+        sql`${configVersions.body} = ${JSON.stringify(body)}::jsonb`,
+      ),
+    )
+  return same !== undefined
+}
+
+async function lockedDraft(tx: Tx, versionId: string): Promise<Result<VersionRow, PublishError>> {
+  const [peek] = await tx.select().from(configVersions).where(eq(configVersions.id, versionId))
+  if (peek === undefined) return err('not_draft')
+  await lockConfigKey(tx, peek.kind as ConfigKind, peek.key)
+  const [row] = await tx.select().from(configVersions).where(eq(configVersions.id, versionId))
+  if (row?.status !== 'draft') return err('not_draft')
+  if (!isValidConfigKey(row.key)) return err({ invalid: [CONFIG_KEY_ISSUE] })
+  return ok(row)
+}
+
 export async function publishConfig(
   db: Db,
   actor: Actor,
@@ -97,14 +120,46 @@ export async function publishConfig(
   const allowed = await requireCapability(db, actor.userId, 'config.edit', signal)
   if (!allowed.ok) return err('forbidden')
   return await transactionResult(db, async (tx) => {
-    const [peek] = await tx.select().from(configVersions).where(eq(configVersions.id, versionId))
-    if (peek === undefined) return err('not_draft')
-    await lockConfigKey(tx, peek.kind as ConfigKind, peek.key)
-    const [row] = await tx.select().from(configVersions).where(eq(configVersions.id, versionId))
-    if (row?.status !== 'draft') return err('not_draft')
-    if (!isValidConfigKey(row.key)) return err({ invalid: [CONFIG_KEY_ISSUE] })
-    return await publishRow(tx, actor, { row, action: 'config.publish', effectiveOn }, signal)
+    const draft = await lockedDraft(tx, versionId)
+    if (!draft.ok) return draft
+    return await publishRow(
+      tx,
+      actor,
+      { row: draft.value, action: 'config.publish', effectiveOn },
+      signal,
+    )
   })
+}
+
+export interface SavedDraft {
+  versionId: string
+  body: unknown
+  effectiveOn?: CivilDate
+}
+
+export async function publishSavedDraft(
+  db: Db,
+  actor: Actor,
+  saved: SavedDraft,
+  signal: AbortSignal,
+): Promise<Result<{ version: number }, PublishError | 'draft_changed'>> {
+  signal.throwIfAborted()
+  const allowed = await requireCapability(db, actor.userId, 'config.edit', signal)
+  if (!allowed.ok) return err('forbidden')
+  return await transactionResult<{ version: number }, PublishError | 'draft_changed'>(
+    db,
+    async (tx) => {
+      const draft = await lockedDraft(tx, saved.versionId)
+      if (!draft.ok) return draft
+      if (!(await bodyIs(tx, draft.value.id, saved.body))) return err('draft_changed')
+      return await publishRow(
+        tx,
+        actor,
+        { row: draft.value, action: 'config.publish', effectiveOn: saved.effectiveOn },
+        signal,
+      )
+    },
+  )
 }
 
 export interface NewVersionInput {
