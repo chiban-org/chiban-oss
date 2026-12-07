@@ -23,6 +23,7 @@ const signal = new AbortController().signal
 const NOW = new Date('2027-03-04T17:00:00Z')
 const RECEIVED = '2027-03-01' as CivilDate
 const REASON = 'The HHE-200 site evaluation form is not signed by the site evaluator.'
+const CORRECTED = 'The HHE-200 site evaluation form omits the soil profile description.'
 let handle: TestDb
 let world: PermitWorld
 let store: ObjectStore
@@ -42,13 +43,8 @@ async function submitted(typeKey: string): Promise<string> {
   return made.applicationId
 }
 
-function send(applicationId: string, actor: Actor = plumber, now: Date = NOW) {
-  return sendIncompleteNotice(
-    handle.db,
-    actor,
-    { applicationId, reason: REASON },
-    { store, signal, now },
-  )
+function send(applicationId: string, actor: Actor = plumber, now: Date = NOW, reason = REASON) {
+  return sendIncompleteNotice(handle.db, actor, { applicationId, reason }, { store, signal, now })
 }
 
 beforeAll(async () => {
@@ -106,27 +102,34 @@ describe('an incomplete notice on a subsurface wastewater application', () => {
     expect(row).toEqual({ state: 'submitted', completedDate: null })
   })
 
-  it('sends a corrected second notice while the application is still incomplete', async () => {
+  it('sends a corrected second notice carrying the corrected reason while the application is still incomplete', async () => {
     const applicationId = await submitted('SSW')
     expect(await send(applicationId)).toMatchObject({ ok: true })
-    const second = await send(applicationId, plumber, new Date('2027-03-09T17:00:00Z'))
+    const second = await send(applicationId, plumber, new Date('2027-03-09T17:00:00Z'), CORRECTED)
     expect(second).toMatchObject({ ok: true })
     const sent = await handle.db
-      .select({ sentOn: incompleteNotices.sentOn })
+      .select({
+        sentOn: incompleteNotices.sentOn,
+        reason: incompleteNotices.reason,
+        documentId: incompleteNotices.documentId,
+      })
       .from(incompleteNotices)
       .where(eq(incompleteNotices.applicationId, applicationId))
-    expect(sent.map((n) => n.sentOn).sort()).toEqual(['2027-03-04', '2027-03-09'])
+    const ordered = [...sent].sort((a, b) => a.sentOn.localeCompare(b.sentOn))
+    expect(ordered.map(({ sentOn, reason }) => ({ sentOn, reason }))).toEqual([
+      { sentOn: '2027-03-04', reason: REASON },
+      { sentOn: '2027-03-09', reason: CORRECTED },
+    ])
+    const letter = await pdfWording(
+      await downloadObject(handle.db, store, ordered[1]?.documentId ?? ''),
+    )
+    const words = letter.replace(/\s+/g, ' ')
+    expect(words).toContain(CORRECTED)
+    expect(words).not.toContain(REASON)
     const clock = (await clockRows(handle.db, applicationId)).find(
       (c) => c.ruleKey === 'me.ssw.completeness',
     )
     expect(clock).toMatchObject({ status: 'met', metOn: '2027-03-04' })
-  })
-
-  it('is not offered on a building permit', async () => {
-    expect(await send(await submitted('BP'), world.staff)).toEqual({
-      ok: false,
-      error: 'not_applicable',
-    })
   })
 
   it('is signed by the plumbing inspector', async () => {

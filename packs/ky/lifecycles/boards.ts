@@ -28,6 +28,16 @@ export const KY_BOARD_OF_ADJUSTMENT_LIFECYCLE: Lifecycle = {
       purpose: 'open_hearing',
       emits: ['application_accepted'],
     },
+    {
+      key: 'accept',
+      label: 'Accept',
+      from: 'submitted',
+      to: 'under_review',
+      action: { type: 'body_vote', outcomes: ['accepted'], uncounted: true },
+      actors: [BOARD_KIND],
+      purpose: 'accept',
+      emits: ['application_accepted'],
+    },
     kyDecision(
       { type: 'body_vote', outcomes: KY_DECISION_OUTCOMES, defeatedMotionOutcomes: ['denied'] },
       BOARD_KIND,

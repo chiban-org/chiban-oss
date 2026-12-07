@@ -1,6 +1,11 @@
 import type { Tx } from '@/db/client'
 import type { Actor } from '@/features/auth/actor'
-import { lifecyclePath, lifecyclePathThrough, pathEnters } from '@/features/cutover/lifecyclePath'
+import {
+  lifecyclePath,
+  lifecyclePathThrough,
+  type PathStep,
+  pathEnters,
+} from '@/features/cutover/lifecyclePath'
 import type { CutoverRow } from '@/features/cutover/parseRows'
 import {
   type ApplicationMoveRequest,
@@ -22,29 +27,27 @@ function dateIn(row: CutoverRow, lifecycle: Lifecycle, stateKey: string): CivilD
   return row.issuedOn ?? row.decidedOn ?? row.receivedDate
 }
 
-function outcomeLeadingTo(transition: LifecycleTransition, wanted: readonly string[]) {
+function outcomeLeadingTo(transition: LifecycleTransition, state: string) {
   if (transition.to === undefined || typeof transition.to === 'string') return undefined
   const outcomes = transition.to
-  return Object.keys(outcomes).find((key) => wanted.includes(outcomes[key] ?? ''))
-}
-
-function targetOf(transition: LifecycleTransition, outcome: string | undefined): string | null {
-  if (typeof transition.to === 'string') return transition.to
-  if (transition.to === undefined || outcome === undefined) return null
-  return transition.to[outcome] ?? null
+  return Object.keys(outcomes).find((key) => outcomes[key] === state)
 }
 
 const NOT_CARRIED = ['state_not_carried']
+
+const BEFORE_DECISION = ['intake', 'open']
 
 function carriedPath(
   lifecycle: Lifecycle,
   row: CutoverRow,
   switches: Readonly<Record<string, boolean>>,
-): LifecycleTransition[] | null {
+): PathStep[] | null {
   const direct = lifecyclePath(lifecycle, row.state, switches)
   const decided = lifecycle.states.filter((s) => s.category === 'decided').map((s) => s.key)
   if (row.decidedOn === null || direct === null || pathEnters(direct, decided)) return direct
-  return lifecyclePathThrough(lifecycle, row.state, switches, decided) ?? direct
+  const through = lifecyclePathThrough(lifecycle, row.state, switches, decided)
+  if (through !== null) return through
+  return BEFORE_DECISION.includes(stateOf(lifecycle, row.state).category) ? direct : null
 }
 
 export async function carryLifecycleState(
@@ -67,14 +70,10 @@ export async function carryLifecycleState(
   const { switches } = await caseTypeSettings(tx, ref, signal)
   const path = carriedPath({ ...lifecycle, initial: first.state }, row, switches)
   if (path === null) return NOT_CARRIED
-  for (const [index, transition] of path.entries()) {
+  for (const { transition, to: target } of path) {
     const current = await loadCaseRow(tx, ref)
     if (current === null || transition.purpose === undefined) return NOT_CARRIED
-    const following = path[index + 1]
-    const wanted = following === undefined ? [row.state] : [following.from].flat()
-    const outcome = outcomeLeadingTo(transition, wanted)
-    const target = targetOf(transition, outcome)
-    if (target === null) return NOT_CARRIED
+    const outcome = outcomeLeadingTo(transition, target)
     const moved = await moveApplication(
       tx,
       actor,

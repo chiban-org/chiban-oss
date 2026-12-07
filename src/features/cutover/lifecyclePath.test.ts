@@ -3,7 +3,9 @@ import { XX_PERMIT_LIFECYCLE } from '@/test/packs/xx/permitLifecycle'
 import { lifecyclePath, lifecyclePathThrough } from './lifecyclePath'
 
 const keysOf = (target: string, direct: boolean) =>
-  lifecyclePath(XX_PERMIT_LIFECYCLE, target, { 'xx.direct_issue': direct })?.map((t) => t.key)
+  lifecyclePath(XX_PERMIT_LIFECYCLE, target, { 'xx.direct_issue': direct })?.map(
+    (s) => s.transition.key,
+  )
 
 describe('the cutover path through a lifecycle', () => {
   it('walks a permit to issued through the decision', () =>
@@ -25,7 +27,7 @@ describe('the cutover path through a lifecycle', () => {
     expect(
       lifecyclePathThrough(XX_PERMIT_LIFECYCLE, 'issued', { 'xx.direct_issue': true }, [
         'decided',
-      ])?.map((t) => t.key),
+      ])?.map((s) => s.transition.key),
     ).toEqual(['complete', 'decide', 'issue']))
 
   it('finds no path through a state the target cannot follow', () =>
