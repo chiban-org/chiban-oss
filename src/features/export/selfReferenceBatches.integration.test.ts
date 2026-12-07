@@ -21,7 +21,7 @@ function eventLine(id: string, deliveredFrom: string | null): string {
   return JSON.stringify({
     id,
     seq: ids.indexOf(id) + 1,
-    case_kind: 'town_case',
+    case_kind: 'records_request',
     case_id: '00000000-0000-4000-8000-000000000010',
     event_key: 'received',
     effective_on: '2027-04-01',

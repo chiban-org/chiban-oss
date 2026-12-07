@@ -713,7 +713,7 @@ File: `data/case_disqualifications.ndjson`. Ordered by id.
 - `created_at`: timestamp with time zone
 
 Typed references:
-- `case_id` by `case_kind`: application to `applications`
+- `case_id` by `case_kind`: application to `applications`, project_case to `project_cases`, town_case to `town_cases`
 
 ### case_events
 
@@ -735,7 +735,7 @@ References:
 - `delivered_from` refers to `case_events`
 
 Typed references:
-- `case_id` by `case_kind`: application to `applications`
+- `case_id` by `case_kind`: application to `applications`, project_case to `project_cases`, town_case to `town_cases`
 
 ### case_holds
 
@@ -759,7 +759,7 @@ References:
 - `released_by_transition_id` refers to `case_transitions`
 
 Typed references:
-- `case_id` by `case_kind`: application to `applications`
+- `case_id` by `case_kind`: application to `applications`, project_case to `project_cases`, town_case to `town_cases`
 
 ### case_links
 
@@ -780,8 +780,8 @@ References:
 - `target_transition_id` refers to `case_transitions`
 
 Typed references:
-- `from_id` by `from_kind`: application to `applications`
-- `to_id` by `to_kind`: application to `applications`
+- `from_id` by `from_kind`: application to `applications`, project_case to `project_cases`, town_case to `town_cases`
+- `to_id` by `to_kind`: application to `applications`, project_case to `project_cases`, town_case to `town_cases`
 
 ### case_transitions
 
@@ -809,7 +809,7 @@ File: `data/case_transitions.ndjson`. Ordered by id.
 - `superseded_at`: timestamp with time zone, nullable
 
 Typed references:
-- `case_id` by `case_kind`: application to `applications`
+- `case_id` by `case_kind`: application to `applications`, project_case to `project_cases`, town_case to `town_cases`
 
 ### census_classifications
 
@@ -1029,7 +1029,7 @@ References:
 - `application_id` refers to `applications`
 
 Typed references:
-- `case_id` by `case_kind`: application to `applications`
+- `case_id` by `case_kind`: application to `applications`, project_case to `project_cases`, town_case to `town_cases`
 
 ### code_edition_records
 
@@ -1759,7 +1759,7 @@ References:
 - `notice_set_id` refers to `notice_sets`
 
 Typed references:
-- `case_id` by `case_kind`: application to `applications`
+- `case_id` by `case_kind`: application to `applications`, project_case to `project_cases`, town_case to `town_cases`
 
 ### historical_records
 
@@ -2178,7 +2178,7 @@ File: `data/notice_sets.ndjson`. Ordered by id.
 - `created_at`: timestamp with time zone
 
 Typed references:
-- `owner_case_id` by `owner_case_kind`: application to `applications`
+- `owner_case_id` by `owner_case_kind`: application to `applications`, project_case to `project_cases`, town_case to `town_cases`
 
 ### notification_outbox
 
@@ -3148,7 +3148,7 @@ References:
 - `bound_by_transition_id` refers to `case_transitions`
 
 Typed references:
-- `case_id` by `case_kind`: application to `applications`
+- `case_id` by `case_kind`: application to `applications`, project_case to `project_cases`, town_case to `town_cases`
 
 ### town_cases
 
@@ -3257,7 +3257,7 @@ References:
 - `parcel_id` refers to `parcels`
 
 Typed references:
-- `case_id` by `case_kind`: application to `applications`
+- `case_id` by `case_kind`: application to `applications`, project_case to `project_cases`, town_case to `town_cases`
 
 ### violation_findings
 
