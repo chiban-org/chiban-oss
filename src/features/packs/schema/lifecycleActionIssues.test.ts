@@ -115,6 +115,17 @@ describe('lifecycle action checks', () => {
   ] as [(l: Lifecycle) => Lifecycle, string][])('refuses %#', (change, message) =>
     expect(issuesOf(xxLifecycleWith(change).manifest)).toContain(message))
 
+  it('lets a child move emit a legacy engine event on its parent', () =>
+    expect(
+      issuesOf(
+        xxLifecycleWith(
+          mapTransition('decide', { effects: [{ type: 'emit_on_parent', event: 'board_vote' }] }),
+        ).manifest,
+      ),
+    ).not.toContain(
+      `${L} transition decide effect emit_on_parent emits undeclared event board_vote`,
+    ))
+
   it('refuses an extension the clock does not allow', () => {
     const rules = withDecisionRule({ allowedAdjustments: ['waiver'] })
     expect(issuesOf(xxLifecycleWith((l) => l, { rules }).manifest)).toContain(

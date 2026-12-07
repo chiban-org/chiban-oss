@@ -6,6 +6,7 @@ import { latestClockRules } from './latestClockRules'
 import type { Lifecycle, LifecycleTransition } from './lifecycle'
 import type { PackManifestData } from './manifest'
 import type { ClockRule } from './rules'
+import { LEGACY_ENGINE_EVENTS } from './startEvents'
 
 interface Scope {
   m: PackManifestData
@@ -145,7 +146,7 @@ function areaEffectIssues(s: Scope, effect: EffectSpec, at: string): string[] {
 }
 
 function effectIssues(s: Scope): string[] {
-  const declaredEvents = new Set((s.m.events ?? []).map((e) => e.key))
+  const declaredEvents = new Set([...(s.m.events ?? []).map((e) => e.key), ...LEGACY_ENGINE_EVENTS])
   return (s.t.effects ?? []).flatMap((effect) => {
     const at = `${s.where} effect ${effect.type}`
     const invalid = paramsIssue(EFFECT_PARAMS[effect.type], effect)
