@@ -41,7 +41,11 @@ function requirePrerequisiteKind(key: string): void {
 export async function lockCasesInIdOrder(tx: Tx, refs: readonly CaseRef[]): Promise<void> {
   await lockClosuresShared(tx)
   const ordered = [...refs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-  for (const ref of ordered) await lockCaseRow(tx, ref)
+  for (const ref of ordered) {
+    if ((await lockCaseRow(tx, ref)) === null) {
+      throw new AppError(ErrorIds.DB_INVARIANT, 'A linked case does not exist', { case: ref })
+    }
+  }
 }
 
 export async function linkPrerequisite(

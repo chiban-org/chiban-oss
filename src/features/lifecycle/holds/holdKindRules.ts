@@ -30,9 +30,10 @@ export function pausedRuleKeys(
 async function releaseOnEvent(
   tx: Tx,
   ref: CaseRef,
-  event: CaseEventRow,
+  move: { event: CaseEventRow; events: readonly CaseEventRow[] },
   signal: AbortSignal,
 ): Promise<void> {
+  const { event } = move
   const pack = loadPack()
   const held = (await activeHolds(tx, ref)).filter((h) =>
     holdKindOf(pack, h.holdKind)?.releaseOn?.events?.includes(event.key),
@@ -45,6 +46,7 @@ async function releaseOnEvent(
         releasedOn: event.effectiveOn,
         byTransitionId: event.source === 'transition' ? event.sourceId : null,
         source: `event:${event.key}`,
+        ending: { case: ref, events: move.events },
       },
       HOLD_SYSTEM_ACTOR,
       signal,
@@ -71,6 +73,6 @@ export async function releaseHoldsOnEvents(
     return
   }
   for (const event of [...events].sort((a, b) => a.seq - b.seq)) {
-    await releaseOnEvent(tx, ref, event, signal)
+    await releaseOnEvent(tx, ref, { event, events }, signal)
   }
 }

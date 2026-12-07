@@ -7,7 +7,7 @@ import {
 } from '@/features/applications/applicationTypeSchema'
 import { applicationChipStatus } from '@/features/applications/chipStatus'
 import { expiryDates } from '@/features/applications/expiryDates'
-import { withRecordedEntries } from '@/features/applications/recordedEntry'
+import { withStageFacts } from '@/features/applications/stageFacts'
 import { getVersion } from '@/features/config/store'
 import { isSuspendedApplication } from '@/features/lifecycle/applicationStanding'
 import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
@@ -81,7 +81,7 @@ export async function summarizeApplications(
   signal: AbortSignal,
 ): Promise<ParcelRecordSummary[]> {
   const full = seesFullRecord(viewer)
-  const rows = await withRecordedEntries(
+  const rows = await withStageFacts(
     db,
     await db
       .select()
@@ -109,7 +109,7 @@ export async function summarizeApplications(
   for (const row of rows) {
     const pins = row.configPins as { applicationType: string }
     const type = await getVersion(db, pins.applicationType, signal)
-    const status = applicationStatusOf(row)
+    const status = applicationStatusOf(row, row.hold)
     const body = type?.body as ApplicationTypeBody | undefined
     const title = body?.label ?? row.applicationTypeKey
     const decision = decisions.get(row.id)

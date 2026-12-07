@@ -1,10 +1,12 @@
 import { CASE_KINDS } from '@/features/lifecycle/caseRef'
 import { EFFECT_PARAMS, type EffectKey } from '@/features/lifecycle/effects/params'
-import { acceptedEvents, clockRulesOf } from './conditionReferences'
+import { acceptedEvents, clockRulesOf, conditionIssues } from './conditionReferences'
 import { gateConditionIssues } from './gateConditionIssues'
 import { HOLD_EFFECTS } from './holdKindFields'
+import { declaredFactIssues } from './lifecycleFactIssues'
 import { shapeOf } from './linkKindFields'
 import type { PackManifestData } from './manifest'
+import { projectCaseIssues } from './projectCaseIssues'
 import {
   MODES_ONLY_FOR,
   SETTING_KINDS,
@@ -67,6 +69,8 @@ function holdKindIssues(m: Manifest): string[] {
       ...(k.releaseOn?.clockElapses ?? [])
         .filter((c) => !clocks.has(c))
         .map((c) => `${at} releaseOn clock ${c} is not a clock rule`),
+      ...conditionIssues(`${at} requires`, k.requires, m),
+      ...declaredFactIssues(`${at} requires`, k.requires, m),
     ]
   })
 }
@@ -121,7 +125,12 @@ function areaIssues(m: Manifest): string[] {
       .map((k) => `areaKind ${a.key}: caseKinds names ${k}, which is not a case kind`),
   )
   const fallback = m.defaultArea
-  return fallback === undefined || areas.some((a) => a.key === fallback)
+  if (fallback === undefined) {
+    return areas.length === 0
+      ? caseKinds
+      : [...caseKinds, 'areaKinds needs a defaultArea for a parcel no area names']
+  }
+  return areas.some((a) => a.key === fallback)
     ? caseKinds
     : [...caseKinds, `defaultArea ${fallback} is not an area kind`]
 }
@@ -215,5 +224,6 @@ export function phaseFourIssues(m: Manifest): string[] {
     ...slotIssues(m),
     ...vestingIssues(m),
     ...gateConditionIssues(m),
+    ...projectCaseIssues(m),
   ]
 }

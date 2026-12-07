@@ -74,7 +74,18 @@ function stateRowLabel(pack: StatePack, key: string): string {
     .filter((l) => l.caseKind === 'application')
     .flatMap((l) => l.states)
     .find((s) => s.key === key)
-  return declared?.label ?? key
+  if (declared !== undefined) return declared.label
+  return key === SUSPENDED_KEY ? suspensionHoldLabel(pack) : key
+}
+
+const SUSPENDED_KEY = 'suspended'
+const SUSPENDED_FALLBACK = 'Suspended'
+
+function suspensionHoldLabel(pack: StatePack): string {
+  const { appealSuspension, enforcementSuspension } = pack.manifest.roles.holds
+  const labelOf = (key: string | null) =>
+    (pack.manifest.holdKinds ?? []).find((k) => k.key === key)?.statusLabel
+  return labelOf(appealSuspension) ?? labelOf(enforcementSuspension) ?? SUSPENDED_FALLBACK
 }
 
 function appealWordTexts(): string[] {
@@ -137,9 +148,13 @@ function recordsCopy(): string[][] {
   ]
 }
 
+export function stateRows(pack: StatePack): string[][] {
+  return LABEL_PIN_STATE_KEYS.map((key) => ['state', stateRowLabel(pack, key)])
+}
+
 function engineLabels(pack: StatePack): string[][] {
   return [
-    ...LABEL_PIN_STATE_KEYS.map((key) => ['state', stateRowLabel(pack, key)]),
+    ...stateRows(pack),
     ...Object.values(START_EVENT_LABELS).map((label) => ['start event', label]),
     ...Object.values(OUTCOME_LABELS).map((label) => ['outcome', label]),
     ...[...ENGINE_RECIPIENT_ROLES, ...packAgencies().map((a) => a.key)].map((role) => [

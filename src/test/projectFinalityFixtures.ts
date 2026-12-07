@@ -1,12 +1,14 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, sql } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { appealNodes, applications, clocks } from '@/db/schema'
 import { addAppealNode } from '@/features/appeals/graph'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { type RecordDecisionInput, recordDecision } from '@/features/decisions/recordDecision'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { StatePack } from '@/features/packs/schema'
+import { projectCaseOf } from '@/features/projects/projectCases'
 import {
   BOARD_FIXTURE_NOW,
   type BoardWorld,
@@ -159,4 +161,19 @@ export function dropAfterEach() {
   afterEach(async () => {
     await finalityWorld.handle.drop()
   })
+}
+
+export async function projectCaseRef(): Promise<CaseRef | null> {
+  return await projectCaseOf(finalityWorld.handle.db, finalityWorld.world.projectId)
+}
+
+export async function rowIsFree(table: 'applications' | 'projects', id: string): Promise<boolean> {
+  try {
+    await finalityWorld.handle.db.transaction((tx) =>
+      tx.execute(sql`select id from ${sql.identifier(table)} where id = ${id} for update nowait`),
+    )
+    return true
+  } catch {
+    return false
+  }
 }

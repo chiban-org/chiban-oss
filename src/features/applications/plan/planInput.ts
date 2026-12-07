@@ -96,7 +96,7 @@ export async function loadPlanInput(db: DbOrTx, query: PlanInputQuery): Promise<
     offeredMoves,
     blockedKeys: allBlocked.map((b) => b.transitionKey),
     gates,
-    status: applicationStatusOf({ ...row, recordedEntry: app.recordedEntry }),
+    status: applicationStatusOf(app, app.hold),
     substep: app.substep,
     substeps: app.typeBody.workflow.substeps
       .filter((s) => s.state === row.state)

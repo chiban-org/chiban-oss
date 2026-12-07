@@ -138,6 +138,13 @@ export const SETTINGS_MENU_ITEMS: readonly SettingsMenuItem[] = [
     shown: () => packCitationRule() !== null,
   },
   {
+    href: '/staff/settings/areas',
+    label: 'Jurisdiction areas',
+    group: 'townRules',
+    access: config,
+    shown: () => (activePack().manifest.areaKinds ?? []).length > 0,
+  },
+  {
     href: '/staff/settings/sections',
     label: 'Sections for findings',
     group: 'townRules',

@@ -1,5 +1,5 @@
 import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
-import { EFFECT_PARAMS } from '@/features/lifecycle/effects/params'
+import { EFFECT_PARAMS, type EffectSpec } from '@/features/lifecycle/effects/params'
 import { STEP_PARAMS, type StepAction, stepOutcomes } from '@/features/lifecycle/steps/params'
 import { clockRulesOf } from './conditionReferences'
 import { latestClockRules } from './latestClockRules'
@@ -137,6 +137,13 @@ const NO_CLOCK_EFFECTS: readonly string[] = [
   'restore_review_period',
 ]
 
+function areaEffectIssues(s: Scope, effect: EffectSpec, at: string): string[] {
+  const area = String(effect.areaKind)
+  return (s.m.areaKinds ?? []).some((a) => a.key === area)
+    ? []
+    : [`${at} names area ${area}, which the pack does not declare`]
+}
+
 function effectIssues(s: Scope): string[] {
   const declaredEvents = new Set((s.m.events ?? []).map((e) => e.key))
   return (s.t.effects ?? []).flatMap((effect) => {
@@ -154,6 +161,7 @@ function effectIssues(s: Scope): string[] {
         .filter((k) => !known.has(k))
         .map((k) => `${at} names transition ${k}, which the lifecycle does not declare`)
     }
+    if (effect.type === 'set_parcel_area') return areaEffectIssues(s, effect, at)
     if (effect.type === 'place_hold' || effect.type === 'release_hold') {
       const kind = String(effect.holdKind)
       return (s.m.holdKinds ?? []).some((k) => k.key === kind)
