@@ -19,12 +19,7 @@ async function parentOf(tx: Tx, ctx: EffectContext, linkKind: unknown) {
   return { link, parent: { kind: link.toKind, id: link.toId } }
 }
 
-async function lockedParentAllows(
-  tx: Tx,
-  ctx: EffectContext,
-  parent: CaseRef,
-  params: EffectSpec,
-) {
+async function lockedParentAllows(tx: Tx, ctx: EffectContext, parent: CaseRef, params: EffectSpec) {
   await lockCaseRow(tx, parent)
   const when = params.parentWhen as OnlyWhen | undefined
   if (when === undefined) return true
