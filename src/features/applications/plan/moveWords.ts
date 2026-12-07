@@ -8,8 +8,12 @@ function isBody(actor: string): boolean {
   return !(RESERVED_ACTORS as readonly string[]).includes(actor) && !roles.includes(actor)
 }
 
+export function findsComplete(t: LifecycleTransition | undefined): boolean {
+  return t?.action.type === 'completeness'
+}
+
 export function completes(t: LifecycleTransition | undefined): boolean {
-  return t?.purpose === 'complete' || t?.action.type === 'completeness'
+  return t?.purpose === 'complete' || findsComplete(t)
 }
 
 export function actorOfMove(t: LifecycleTransition | undefined): PlanActor {
@@ -21,6 +25,7 @@ export function actorOfMove(t: LifecycleTransition | undefined): PlanActor {
 const COMPLETE_TASK = 'Mark the application complete'
 
 const PURPOSE_TASKS: ReadonlyMap<string, string> = new Map([
+  ['complete', 'Start the review'],
   ['accept', 'Start the review'],
   ['open_hearing', 'Start the review'],
   ['refuse', 'Deny the application'],
@@ -33,7 +38,7 @@ export function taskOfMove(
   label: string,
   view: { boardKind?: string | null; boardPlan?: boolean },
 ): string {
-  if (completes(t)) return COMPLETE_TASK
+  if (findsComplete(t)) return COMPLETE_TASK
   const purpose = t?.purpose
   if (purpose === undefined) return label
   const own = t?.actors[0] === view.boardKind && view.boardKind != null
