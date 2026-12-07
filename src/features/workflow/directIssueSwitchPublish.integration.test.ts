@@ -70,7 +70,6 @@ function counterType(classification: string, bindings: string[]) {
     classification,
     bindings,
     workflow: {
-      allowsDirectIssue: false,
       substeps: [],
       closesOn: 'staff_closes',
       switches: { [XX_DIRECT_ISSUE_SWITCH]: true },

@@ -33,7 +33,7 @@ export const BUILDING_STARTER = permitStarter({
   label: 'Building permit',
   classification: 'me.building_permit',
   payTiming: 'at_approval',
-  allowsDirectIssue: false,
+  directIssue: false,
   fields: [
     {
       key: 'classification',

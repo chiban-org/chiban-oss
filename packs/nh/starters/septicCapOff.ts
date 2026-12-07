@@ -8,7 +8,7 @@ export const SEPTIC_CAP_OFF_STARTER = localPermitStarter({
   label: 'Septic or sewer cap-off permit',
   classification: 'nh.trade_permit',
   payTiming: 'at_intake',
-  allowsDirectIssue: true,
+  directIssue: true,
   feeCents: 4500,
   doublesAfterTheFact: true,
   conditionText: 'Licensed plumber of record confirmed',

@@ -49,7 +49,6 @@ export async function publishPlumbingType(db: Db, w: InspectionWorld): Promise<v
     bindings: [],
     workflow: {
       ...body.workflow,
-      allowsDirectIssue: true,
       switches: { [XX_DIRECT_ISSUE_SWITCH]: true },
     },
   })
@@ -77,7 +76,7 @@ export async function issuedBuildingPermit(db: Db, w: InspectionWorld): Promise<
     prefix: 'XB',
     classification: 'xx.building_permit',
     bindings: ['xx.bp.decision'],
-    workflow: { ...body.workflow, switches: {}, allowsDirectIssue: false },
+    workflow: { ...body.workflow, switches: {} },
   })
   return await makeApplication(
     db,

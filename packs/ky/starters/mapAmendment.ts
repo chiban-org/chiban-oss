@@ -10,7 +10,6 @@ export const KY_MA_TYPE_KEY = 'MA'
 const TEMPLATES = KY_MAP_AMENDMENT_TEMPLATES
 
 const WORKFLOW: ApplicationTypeBody['workflow'] = {
-  allowsDirectIssue: false,
   substeps: [
     { state: 'commission_review', key: 'hearing', label: 'Hearing', onEntry: true },
     { state: 'tied', key: 'tie', label: 'Tie vote', onEntry: true },

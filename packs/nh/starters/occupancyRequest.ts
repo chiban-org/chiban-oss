@@ -14,7 +14,7 @@ export const OCCUPANCY_REQUEST_STARTER = localPermitStarter({
   label: 'Certificate of occupancy request',
   classification: 'nh.local_zoning_permit',
   payTiming: 'at_approval',
-  allowsDirectIssue: false,
+  directIssue: false,
   feeCents: 5000,
   conditionText: 'Occupancy walkthrough completed',
   closesOn: 'issuance',

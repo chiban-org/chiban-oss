@@ -1,3 +1,4 @@
+import { NH_DIRECT_ISSUE_SWITCH } from '@packs/nh/lifecycles/shared'
 import { NH_STARTERS } from '@packs/nh/starters'
 import { describe, expect, it } from 'vitest'
 import { ApplicationTypeBodySchema } from '@/features/applications/applicationTypeSchema'
@@ -123,7 +124,7 @@ describe('NH starters', () => {
       prefix: 'BP',
       classification: 'nh.building_permit',
       payTiming: 'at_approval',
-      workflow: { allowsDirectIssue: false, closesOn: 'certificate_of_occupancy' },
+      workflow: { closesOn: 'certificate_of_occupancy' },
     })
     expect(b?.checklists.map((c) => c.inspectionType)).toEqual([
       'footing',
@@ -147,7 +148,10 @@ describe('NH starters', () => {
       expect(s.checklists.map((c) => c.inspectionType)).toContain('final')
       expect(s.applicationType).toMatchObject({
         payTiming: 'at_intake',
-        workflow: { allowsDirectIssue: true, closesOn: 'final_inspection_passed' },
+        workflow: {
+          switches: { [NH_DIRECT_ISSUE_SWITCH]: true },
+          closesOn: 'final_inspection_passed',
+        },
       })
       const license = s.form.fields.find((f) => f.key === 'contractor_license_number')
       const byOwnerAllowed = s.form.fields.some((f) => f.key === 'work_by')
@@ -225,7 +229,7 @@ describe('NH starters', () => {
       const s = NH_STARTERS.find((x) => x.applicationType.prefix === prefix)
       expect(s?.applicationType).toMatchObject({
         classification: 'nh.local_permit_other',
-        workflow: { allowsDirectIssue: false, closesOn: 'staff_closes' },
+        workflow: { closesOn: 'staff_closes' },
       })
       expect(s?.feeSchedule.lines.map((l) => l.code)).toEqual([prefix.toLowerCase()])
     }

@@ -42,7 +42,6 @@ const OWNER_FIELDS: FormField[] = [
 export const KY_BOARD_OF_ADJUSTMENT_WORKFLOW = (
   closesOn: ApplicationTypeBody['workflow']['closesOn'],
 ): ApplicationTypeBody['workflow'] => ({
-  allowsDirectIssue: false,
   substeps: [
     { state: 'submitted', key: 'filed', label: 'Filed' },
     { state: 'submitted', key: 'hearing_scheduled', label: 'Hearing set' },
@@ -53,7 +52,6 @@ export const KY_BOARD_OF_ADJUSTMENT_WORKFLOW = (
 })
 
 export const KY_PLANNING_COMMISSION_WORKFLOW: ApplicationTypeBody['workflow'] = {
-  allowsDirectIssue: false,
   substeps: [
     { state: 'submitted', key: 'filed', label: 'Filed' },
     { state: 'under_review', key: 'commission_review', label: 'Commission review' },

@@ -8,7 +8,7 @@ export const HOME_OCCUPATION_STARTER = localPermitStarter({
   label: 'Home occupation permit',
   classification: 'nh.local_zoning_permit',
   payTiming: 'at_approval',
-  allowsDirectIssue: false,
+  directIssue: false,
   feeCents: 7500,
   conditionText: 'Home occupation conditions of the zoning ordinance accepted',
   closesOn: 'issuance',

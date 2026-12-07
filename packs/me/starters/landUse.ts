@@ -13,7 +13,7 @@ export const LAND_USE_STARTER = permitStarter({
   label: 'Land use permit',
   classification: 'me.land_use_permit',
   payTiming: 'at_approval',
-  allowsDirectIssue: false,
+  directIssue: false,
   fields: [
     {
       key: 'proposed_use',

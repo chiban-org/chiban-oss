@@ -32,7 +32,6 @@ beforeEach(async () => {
       bindings: ['xx.bp.decision'],
       documents: [BLOWER_DOOR],
       workflow: {
-        allowsDirectIssue: false,
         substeps: [],
         closesOn: 'certificate_of_occupancy',
         reviewRequired: false,

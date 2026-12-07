@@ -21,9 +21,7 @@ function classificationIssues(suite: SuitePack): string[] {
   const { scenarios, pack } = suite
   const known = new Set(pack.classificationKeys)
   const bodyClassifications = scenarios.types.flatMap((t) =>
-    'body' in t.source && t.source.body.classification !== undefined
-      ? [[`types ${t.key}`, t.source.body.classification] as const]
-      : [],
+    'body' in t.source ? [[`types ${t.key}`, t.source.body.classification] as const] : [],
   )
   const named: (readonly [string, string])[] = [
     ['world.buildingType', scenarios.world.buildingType.classification],

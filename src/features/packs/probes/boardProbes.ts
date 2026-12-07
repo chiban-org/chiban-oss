@@ -12,7 +12,6 @@ import { mailsToNoOne } from '@/features/notices/deriveItems'
 import { rolesMissingAtCertification } from '@/features/notices/requiredRecipients'
 import { requirementsFor } from '@/features/notices/requirementsFor'
 import { classificationOf, type FieldProbe, packRule, probe } from '@/features/packs/probes/probe'
-import { resubmissionProbes } from '@/features/packs/probes/resubmissionProbes'
 import { observeRule, ruleProbes } from '@/features/packs/probes/ruleProbes'
 import type { ListAgeRule, ProceedingClassification, ProximityRule } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
@@ -81,7 +80,6 @@ function withAbutters(
 
 export function boardProbes(): Record<string, FieldProbe> {
   return {
-    ...resubmissionProbes(),
     ...ruleProbes('list_age', 'nh.pb.abutter_list_age', ['policy']),
     'list_age.maxDaysBeforeFiling': probe<ListAgeRule>({
       base: listAgeRule,

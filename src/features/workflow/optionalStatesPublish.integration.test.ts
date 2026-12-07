@@ -74,7 +74,6 @@ function withWorkflow(workflow: Record<string, unknown>) {
     classification: XX_OPTIONAL_CLASSIFICATION_KEY,
     bindings: [],
     workflow: {
-      allowsDirectIssue: false,
       substeps: [],
       closesOn: 'staff_closes',
       ...workflow,

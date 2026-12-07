@@ -35,7 +35,7 @@ beforeEach(async () => {
       prefix: STAFF_CLOSES,
       classification: 'xx.building_permit',
       bindings: ['xx.bp.decision'],
-      workflow: { allowsDirectIssue: false, substeps: [], closesOn: 'staff_closes' },
+      workflow: { substeps: [], closesOn: 'staff_closes' },
     }),
   )
 })

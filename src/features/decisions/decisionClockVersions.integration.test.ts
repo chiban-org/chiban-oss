@@ -5,12 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, clocks } from '@/db/schema'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { setActivePackForTest } from '@/features/packs/registry'
-import {
-  type ClockRule,
-  type OperationOfLawConsequence,
-  PackManifestSchema,
-  type StatePack,
-} from '@/features/packs/schema'
+import { type ClockRule, PackManifestSchema, type StatePack } from '@/features/packs/schema'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'

@@ -15,7 +15,7 @@ export const SHORELAND_STARTER = permitStarter({
   label: 'Shoreland permit',
   classification: 'me.shoreland_permit',
   payTiming: 'at_approval',
-  allowsDirectIssue: false,
+  directIssue: false,
   fields: [
     {
       key: 'shoreland_district',

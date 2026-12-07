@@ -45,7 +45,6 @@ beforeAll(async () => {
     workflow: {
       ...body.workflow,
       switches: {},
-      allowsDirectIssue: false,
       closesOn: 'final_inspection_passed',
     },
   })

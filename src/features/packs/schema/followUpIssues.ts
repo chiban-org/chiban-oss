@@ -17,14 +17,8 @@ function recurrenceIssues(rules: PackRule[]): string[] {
         `clock ${r.key} has a recurrence and must be an action_due clock started by permit_issued`,
       )
     }
-    if (
-      r.consequence.kind === 'lapse' ||
-      r.consequence.kind === 'void_unless_recorded' ||
-      r.consequence.kind === 'by_operation_of_law'
-    ) {
-      issues.push(
-        `clock ${r.key} has a recurrence and must not lapse, void or decide by operation of law`,
-      )
+    if (r.consequence.kind === 'lapse' || r.consequence.kind === 'void_unless_recorded') {
+      issues.push(`clock ${r.key} has a recurrence and must not lapse or void`)
     }
     return issues
   })

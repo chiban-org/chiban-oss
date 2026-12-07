@@ -20,7 +20,6 @@ afterEach(async () => {
 
 const NO_REVIEW_REQUIRED = {
   workflow: {
-    allowsDirectIssue: false,
     substeps: [],
     closesOn: 'certificate_of_occupancy' as const,
     reviewRequired: false,

@@ -54,7 +54,6 @@ async function publishType(typeKey: string, prefix: string, classification: stri
     workflow: {
       ...body.workflow,
       switches: { [ME_DIRECT_ISSUE_SWITCH]: true },
-      allowsDirectIssue: true,
     },
   })
 }

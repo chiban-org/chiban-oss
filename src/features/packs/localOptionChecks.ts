@@ -140,21 +140,6 @@ function gateIssues(rules: PackRule[], options: Map<string, LocalOption>): strin
   )
 }
 
-function classificationIssues(
-  classifications: PackManifest['classifications'],
-  options: Map<string, LocalOption>,
-): string[] {
-  return classifications.flatMap((c) =>
-    c.resubmissionBar === undefined
-      ? []
-      : conditionIssues(
-          `classification ${c.key} resubmissionBar appliesWhen`,
-          c.resubmissionBar.appliesWhen,
-          options,
-        ),
-  )
-}
-
 export function localOptionManifestIssues(
   m: Pick<PackManifest, 'localOptions' | 'classifications' | 'rules'>,
 ): string[] {
@@ -170,6 +155,5 @@ export function localOptionManifestIssues(
     ...gateIssues(m.rules, byKey),
     ...clockIssues(m.rules, byKey),
     ...noticeIssues(m.rules, byKey),
-    ...classificationIssues(m.classifications, byKey),
   ]
 }

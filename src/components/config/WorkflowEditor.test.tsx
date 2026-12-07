@@ -185,10 +185,8 @@ describe('WorkflowEditor', () => {
       cleanup()
       renderEditor(body, PERMIT, XX_PERMIT_LIFECYCLE)
       fireEvent.click(screen.getByLabelText('Issue at the counter'))
-      expect(hiddenBody().workflow).toMatchObject({
-        allowsDirectIssue: true,
-        switches: { 'xx.direct_issue': true },
-      })
+      expect(hiddenBody().workflow).toMatchObject({ switches: { 'xx.direct_issue': true } })
+      expect(hiddenBody().workflow).not.toHaveProperty('allowsDirectIssue')
     })
 
     it('says why a switched-off state with no way around it cannot be published', () => {

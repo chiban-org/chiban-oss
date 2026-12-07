@@ -10,12 +10,11 @@ import { validateSubmission } from '@/features/forms/validateSubmission'
 import { lifecycleForClassification } from '@/features/lifecycle/pinnedLifecycle'
 import { loadPack } from '@/features/packs/loadPack'
 import { unknownMergeFields } from '@/features/templates/mergeFields'
+import { caseIssuesDirectly } from '@/features/workflow/directIssue'
 import { validateWorkflow } from '@/features/workflow/validateWorkflow'
 
 const BOARD_CLASSIFICATION = /^nh\.(pb|zba)_/
-const BOARD = NH_STARTERS.filter((s) =>
-  BOARD_CLASSIFICATION.test(s.applicationType.classification ?? ''),
-)
+const BOARD = NH_STARTERS.filter((s) => BOARD_CLASSIFICATION.test(s.applicationType.classification))
 const FACTS = { classification: null, dwellingUnits: null, afterTheFact: false }
 
 function shared(values: Record<string, unknown>) {
@@ -77,12 +76,12 @@ describe('board starters, hearing templates', () => {
 
 describe('board starters', () => {
   it('there are nine planning board and five zba starters', () => {
-    expect(
-      BOARD.filter((s) => (s.applicationType.classification ?? '').startsWith('nh.pb')),
-    ).toHaveLength(9)
-    expect(
-      BOARD.filter((s) => (s.applicationType.classification ?? '').startsWith('nh.zba')),
-    ).toHaveLength(5)
+    expect(BOARD.filter((s) => s.applicationType.classification.startsWith('nh.pb'))).toHaveLength(
+      9,
+    )
+    expect(BOARD.filter((s) => s.applicationType.classification.startsWith('nh.zba'))).toHaveLength(
+      5,
+    )
   })
 
   it('every board starter binds its classification', () => {
@@ -96,7 +95,10 @@ describe('board starters', () => {
   })
 
   it('no board starter allows direct issue', () => {
-    for (const s of BOARD) expect(s.applicationType.workflow.allowsDirectIssue).toBe(false)
+    for (const s of BOARD) {
+      const app = { typeBody: s.applicationType, lifecycleKey: null, lifecycleVersion: null }
+      expect(caseIssuesDirectly(app, loadPack()), s.id).toBe(false)
+    }
   })
 
   it('every board starter closes on staff action', () => {

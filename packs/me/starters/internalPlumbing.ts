@@ -27,7 +27,7 @@ export const INTERNAL_PLUMBING_STARTER = permitStarter({
   label: 'Internal plumbing permit',
   classification: 'me.internal_plumbing',
   payTiming: 'at_intake',
-  allowsDirectIssue: true,
+  directIssue: true,
   fields: [
     {
       key: 'contractor_license_number',

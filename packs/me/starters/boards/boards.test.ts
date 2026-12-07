@@ -9,6 +9,7 @@ import { setActivePackForTest } from '@/features/packs/registry'
 import type { StarterBundle } from '@/features/packs/schema'
 import { checkTemplate } from '@/features/templates/templateChecks'
 import { isDocTemplate } from '@/features/templates/templateSchema'
+import { caseIssuesDirectly } from '@/features/workflow/directIssue'
 import { validateWorkflow } from '@/features/workflow/validateWorkflow'
 
 const BOARD_PREFIXES = ['VAR', 'AA', 'SUB', 'SPR']
@@ -100,7 +101,13 @@ describe('Maine board starters', () => {
 
   it('no board starter allows direct issue and every one closes on staff action', () => {
     for (const s of BOARD) {
-      expect(s.applicationType.workflow.allowsDirectIssue, s.id).toBe(false)
+      expect(
+        caseIssuesDirectly(
+          { typeBody: s.applicationType, lifecycleKey: null, lifecycleVersion: null },
+          ME_PACK.manifest,
+        ),
+        s.id,
+      ).toBe(false)
       expect(s.applicationType.workflow.closesOn, s.id).toBe('staff_closes')
     }
   })

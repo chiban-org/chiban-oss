@@ -58,7 +58,7 @@ export async function publishBoardOfAppealsTypes(db: Db, world: BoardWorld): Pro
       prefix: 'MB',
       classification: 'me.building_permit',
       bindings: PERMIT_BINDINGS,
-      workflow: { allowsDirectIssue: true, substeps: [], closesOn: 'certificate_of_occupancy' },
+      workflow: { substeps: [], closesOn: 'certificate_of_occupancy' },
     }),
   )
 }

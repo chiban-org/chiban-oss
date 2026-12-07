@@ -8,7 +8,7 @@ export const DRIVEWAY_STARTER = localPermitStarter({
   label: 'Driveway permit',
   classification: 'nh.local_permit_other',
   payTiming: 'at_approval',
-  allowsDirectIssue: false,
+  directIssue: false,
   feeCents: 5000,
   conditionText: 'Culvert and sight distance reviewed',
   closesOn: 'final_inspection_passed',

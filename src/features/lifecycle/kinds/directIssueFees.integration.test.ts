@@ -30,7 +30,6 @@ beforeEach(async () => {
       classification: 'xx.trade_permit',
       bindings: [],
       workflow: {
-        allowsDirectIssue: true,
         substeps: [],
         closesOn: 'certificate_of_occupancy',
         switches: { 'xx.direct_issue': true },

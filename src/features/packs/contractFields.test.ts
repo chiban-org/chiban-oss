@@ -197,7 +197,7 @@ describe('contract 0.12.0 starter fields', () => {
   it('Maine staff permits skip the review step and board starters keep it', () => {
     const me = packById('me')
     const office = new Set(me.portal.officeClassifications)
-    const staff = me.starters.filter((s) => office.has(s.applicationType.classification ?? ''))
+    const staff = me.starters.filter((s) => office.has(s.applicationType.classification))
     expect(staff).toHaveLength(8)
     for (const s of staff) expect(s.applicationType.workflow.reviewRequired, s.id).toBe(false)
     for (const s of me.starters.filter((x) => !staff.includes(x))) {
@@ -274,7 +274,7 @@ describe('contract 0.12.0 starter fields', () => {
     const me = packById('me')
     for (const s of me.starters) expect(s.version, s.id).toBe(2)
     const nhBoards = packById('nh').starters.filter((s) =>
-      /\.(pb|zba)_/.test(s.applicationType.classification ?? ''),
+      /\.(pb|zba)_/.test(s.applicationType.classification),
     )
     expect(nhBoards.length).toBeGreaterThan(0)
     for (const s of nhBoards) expect(s.version, s.id).toBe(3)

@@ -36,7 +36,6 @@ function issuesDirectly(
   lifecycle: Lifecycle | null,
   switchDefaults: Readonly<Record<string, boolean>>,
 ): boolean {
-  if (workflow.allowsDirectIssue) return true
   const key = lifecycle === null ? null : directIssueSwitchOf(lifecycle)
   return key !== null && (workflow.switches?.[key] ?? switchDefaults[key]) === true
 }

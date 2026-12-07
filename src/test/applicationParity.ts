@@ -124,7 +124,6 @@ export async function publishParityType(db: Db, world: AppLifecycleWorld): Promi
       classification: 'xx.building_permit',
       bindings: ['xx.bp.decision'],
       workflow: {
-        allowsDirectIssue: false,
         substeps: [],
         closesOn: 'issuance',
         reviewRequired: false,

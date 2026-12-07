@@ -26,7 +26,7 @@ vi.mock('@/features/storage/objectStore', async (importOriginal) => ({
 
 const signal = new AbortController().signal
 const SWITCHED_ON = 'SW'
-const FLAG_ONLY = 'FL'
+const SWITCHED_OFF = 'FL'
 
 let handle: TestDb
 let world: AppLifecycleWorld
@@ -41,12 +41,11 @@ beforeAll(async () => {
     bindings: [],
     workflow: { ...REVIEWLESS_WORKFLOW, switches: { [XX_DIRECT_ISSUE_SWITCH]: true } },
   })
-  await publishVariant(handle.db, world, FLAG_ONLY, {
+  await publishVariant(handle.db, world, SWITCHED_OFF, {
     classification: 'xx.trade_permit',
     bindings: [],
     workflow: {
       ...REVIEWLESS_WORKFLOW,
-      allowsDirectIssue: true,
       switches: { [XX_DIRECT_ISSUE_SWITCH]: false },
     },
   })
@@ -79,11 +78,11 @@ describe('the counter reads the published issue switch', () => {
   it('lists a type whose switch is on and one whose switch is off where they belong', async () => {
     const types = await listCounterTypes(handle.db, signal, world.staff)
     expect(types.issueToday.map((t) => t.key)).toContain(SWITCHED_ON)
-    expect(types.issueToday.map((t) => t.key)).not.toContain(FLAG_ONLY)
-    expect(types.takeForReview.map((t) => t.key)).toContain(FLAG_ONLY)
+    expect(types.issueToday.map((t) => t.key)).not.toContain(SWITCHED_OFF)
+    expect(types.takeForReview.map((t) => t.key)).toContain(SWITCHED_OFF)
   })
 
-  it('issues a type whose switch is on although its old flag is off', async () => {
+  it('issues a type whose switch is on', async () => {
     const sent = await quickIssue(SWITCHED_ON)
     expect(sent).toMatchObject({ ok: true })
     const rows = await handle.db
@@ -93,7 +92,7 @@ describe('the counter reads the published issue switch', () => {
     expect(rows.map((r) => r.state)).toContain('issued')
   })
 
-  it('refuses a type whose switch is off although its old flag is on', async () => {
-    expect(await quickIssue(FLAG_ONLY)).toMatchObject({ ok: false })
+  it('refuses a type whose switch is off', async () => {
+    expect(await quickIssue(SWITCHED_OFF)).toMatchObject({ ok: false })
   })
 })

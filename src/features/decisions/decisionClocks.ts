@@ -1,26 +1,12 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, inArray } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
-import { operationOfLawEffects } from '@/features/clocks/operationOfLawRule'
 import { keysSatisfiedByEvent } from '@/features/clocks/ruleEngine'
-import { loadPack, ruleByKey } from '@/features/packs/loadPack'
+import { loadPack } from '@/features/packs/loadPack'
 import { packRoles, presentKeys } from '@/features/packs/roles'
-import type { PackRule } from '@/features/packs/schema'
 import type { ReservedEvent } from '@/features/packs/schema/lifecycle'
 import type { CivilDate } from '@/types/civilDate'
-
-function flaggedDecisionKeys(): string[] {
-  const { rules } = loadPack()
-  const operationOfLawKeys = rules
-    .filter((rule) => operationOfLawEffects(rule)?.metByDecision === true)
-    .map((rule) => rule.key)
-  return [...new Set(operationOfLawKeys)]
-}
-
-function withSatisfiedByDecision(keys: string[]): string[] {
-  return [...new Set([...keys, ...flaggedDecisionKeys()])]
-}
 
 function boardDecisionRoleKeys(): string[] {
   const { rules } = packRoles()
@@ -37,32 +23,11 @@ function metByDecidedEventKeys(): string[] {
 }
 
 export function boardDecisionDeadlineKeys(): string[] {
-  return [
-    ...new Set([...withSatisfiedByDecision(boardDecisionRoleKeys()), ...metByDecidedEventKeys()]),
-  ]
+  return [...new Set([...boardDecisionRoleKeys(), ...metByDecidedEventKeys()])]
 }
 
 export function decisionDeadlineKeys(): string[] {
-  return [...new Set([...withSatisfiedByDecision(decisionRoleKeys()), ...metByDecidedEventKeys()])]
-}
-
-function ruleAtVersion(key: string, version: number): PackRule {
-  const pack = loadPack()
-  const exact = pack.rules.some((r) => r.key === key && r.version === version)
-  return ruleByKey(pack, key, exact ? version : undefined)
-}
-
-function metByDeciding(roleKeys: ReadonlySet<string>, clock: OpenClock): boolean {
-  const rule = ruleAtVersion(clock.ruleKey, clock.ruleVersion)
-  const effects = operationOfLawEffects(rule)
-  if (effects !== null && !effects.metByDecision) return false
-  return roleKeys.has(clock.ruleKey) || effects?.metByDecision === true
-}
-
-interface OpenClock {
-  id: string
-  ruleKey: string
-  ruleVersion: number
+  return [...new Set([...decisionRoleKeys(), ...metByDecidedEventKeys()])]
 }
 
 async function markMetByDeciding(
@@ -71,18 +36,17 @@ async function markMetByDeciding(
   signal: AbortSignal,
 ): Promise<void> {
   signal.throwIfAborted()
-  const roleKeys = new Set(input.roleKeys)
   const open = await tx
-    .select({ id: clocks.id, ruleKey: clocks.ruleKey, ruleVersion: clocks.ruleVersion })
+    .select({ id: clocks.id })
     .from(clocks)
     .where(
       and(
         clocksOfApplication(input.applicationId),
-        inArray(clocks.ruleKey, withSatisfiedByDecision(input.roleKeys)),
+        inArray(clocks.ruleKey, input.roleKeys),
         inArray(clocks.status, ['running', 'overdue']),
       ),
     )
-  const met = open.filter((clock) => metByDeciding(roleKeys, clock)).map((clock) => clock.id)
+  const met = open.map((clock) => clock.id)
   if (met.length === 0) return
   await tx.update(clocks).set({ status: 'met', metOn: input.onDate }).where(inArray(clocks.id, met))
 }

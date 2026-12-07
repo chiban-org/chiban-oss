@@ -80,15 +80,12 @@ export function ApplicationTypeEditor({
         <Pick
           label="Kind of proceeding"
           hint="Sets the state law deadlines, notices and board steps this type follows."
-          value={body.classification ?? ''}
-          options={[
-            ['', 'Choose one'],
-            ...classifications.map((c): [string, string] => [c.key, c.label]),
-          ]}
+          value={body.classification}
+          options={classifications.map((c): [string, string] => [c.key, c.label])}
           onChange={(e) => {
             const chosen = classifications.find((c) => c.key === e.target.value)
             set({
-              classification: e.target.value === '' ? undefined : e.target.value,
+              classification: e.target.value,
               bindings: [...new Set([...body.bindings, ...(chosen?.mandatoryRuleKeys ?? [])])],
             })
           }}

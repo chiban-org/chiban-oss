@@ -207,11 +207,6 @@ export const KY_CLASSIFICATIONS: ProceedingClassification[] = [
     hearing: 'required',
     recordingRequired: false,
     hearingHeldOnNoticedDate: true,
-    resubmissionBar: {
-      appliesWhen: { option: 'map_amendment_resubmission_bar', is: true },
-      months: 24,
-      citation: { label: 'KRS 100.213(2)', url: krs(KY_STATUTE_IDS.krs100213) },
-    },
     appealRights: KY_APPEAL_RIGHTS.legislative,
     lifecycleKey: KY_MA_LIFECYCLE_KEY,
   },

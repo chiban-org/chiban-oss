@@ -52,7 +52,6 @@ const SHARED_FIELDS: FormField[] = [
 ]
 
 const PLANNING_WORKFLOW: ApplicationTypeBody['workflow'] = {
-  allowsDirectIssue: false,
   substeps: [
     { state: 'submitted', key: 'filed', label: 'Filed' },
     { state: 'submitted', key: 'acceptance_scheduled', label: 'Acceptance meeting set' },
@@ -65,7 +64,6 @@ const PLANNING_WORKFLOW: ApplicationTypeBody['workflow'] = {
 }
 
 const ZBA_WORKFLOW: ApplicationTypeBody['workflow'] = {
-  allowsDirectIssue: false,
   substeps: [
     { state: 'submitted', key: 'filed', label: 'Filed' },
     { state: 'submitted', key: 'hearing_scheduled', label: 'Hearing set' },

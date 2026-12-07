@@ -7,7 +7,7 @@ export const STREET_ADDRESS_STARTER = localPermitStarter({
   label: 'Street address assignment',
   classification: 'nh.local_permit_other',
   payTiming: 'at_intake',
-  allowsDirectIssue: true,
+  directIssue: true,
   feeCents: 0,
   conditionText: 'Private road name and access confirmed',
   closesOn: 'issuance',

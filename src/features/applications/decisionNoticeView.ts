@@ -4,7 +4,6 @@ import { clocks, decisionNotices } from '@/db/schema'
 import type { ApplicationContext } from '@/features/applications/context'
 import { type ShownOutcome, shownOutcomeOf } from '@/features/applications/firedOutcomes'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
-import { operationOfLawEffects } from '@/features/clocks/operationOfLawRule'
 import { effectiveBindings } from '@/features/config/bindings'
 import { noticeClockKeys } from '@/features/lifecycle/readers/byLawClocks'
 import { loadPack } from '@/features/packs/loadPack'
@@ -43,11 +42,7 @@ export async function loadDecisionNotice(
   const pack = loadPack()
   const bound = new Set(effectiveBindings(app.typeBody, pack))
   const pinned = app.lifecycleKey !== null ? new Set(noticeClockKeys(pack)) : new Set<string>()
-  const rule = pack.rules.find(
-    (r) =>
-      bound.has(r.key) &&
-      (pinned.has(r.key) || operationOfLawEffects(r)?.metByDecisionNotice === true),
-  )
+  const rule = pack.rules.find((r) => bound.has(r.key) && pinned.has(r.key))
   const shown = await shownOutcomeOf(db, app.id)
   if (rule === undefined) {
     if (shown === null) return null

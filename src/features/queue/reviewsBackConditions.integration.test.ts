@@ -82,7 +82,7 @@ describe('reviews back, ready to decide, by the declared decision move', () => {
         prefix: 'OPT',
         classification: XX_OPTIONAL_CLASSIFICATION_KEY,
         bindings: [],
-        workflow: { allowsDirectIssue: false, substeps: [], closesOn: 'staff_closes' },
+        workflow: { substeps: [], closesOn: 'staff_closes' },
       }),
     )
     const made = async (state: string) =>

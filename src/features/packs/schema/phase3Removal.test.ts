@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest'
+import { ApplicationTypeBodySchema } from '@/features/applications/applicationTypeSchema'
+import { withPackForTest } from '@/features/packs/registry'
 import {
   type ClockRule,
   ClockRuleSchema,
   ConsequenceSchema,
   LEGACY_ENGINE_EVENTS,
   PackManifestSchema,
+  type ProceedingClassification,
+  ProceedingClassificationSchema,
 } from '@/features/packs/schema'
 import { XX_PACK } from '@/test/packs/xx'
 import { XX_CERTIFICATE_KEY, XX_FOLLOW_UPS } from '@/test/packs/xx/followUps'
+import { XX_MAP_AMENDMENT } from '@/test/packs/xx/mapAmendment'
+import { XX_MA_TYPE } from '@/test/packs/xx/mapAmendmentRules'
 
 const EXPECTED_LEGACY_AFTER_PHASE_3 = [
   'acceptance_meeting_set',
@@ -62,7 +68,91 @@ function withClock(key: string, patch: Partial<ClockRule>) {
   }
 }
 
+function withClassification(key: string, patch: Partial<ProceedingClassification>) {
+  const { manifest } = XX_PACK
+  return {
+    ...manifest,
+    classifications: manifest.classifications.map((c) => (c.key === key ? { ...c, ...patch } : c)),
+  }
+}
+
+function withBarOption(option: string) {
+  const { manifest } = XX_MAP_AMENDMENT
+  return {
+    ...manifest,
+    lifecycles: (manifest.lifecycles ?? []).map((l) => ({
+      ...l,
+      transitions: l.transitions.map((t) => ({
+        ...t,
+        effects: t.effects?.map((e) =>
+          e.type === 'resubmission_bar'
+            ? { ...e, appliesWhen: { fact: 'localOption', option, is: true } }
+            : e,
+        ),
+      })),
+    })),
+  }
+}
+
+function parsedType(body: unknown) {
+  return withPackForTest(XX_MAP_AMENDMENT, () => ApplicationTypeBodySchema.safeParse(body))
+}
+
+function typeIssuePaths(body: unknown): string[] {
+  const parsed = parsedType(body)
+  return parsed.success ? [] : parsed.error.issues.map((i) => i.path.join('.'))
+}
+
 describe('phase 3 removals', () => {
+  it('requires a lifecycle on every application classification', () =>
+    expect(
+      issuesOf(withClassification('xx.building_permit', { lifecycleKey: undefined })),
+    ).toContain(
+      'classification xx.building_permit: an application classification must name a lifecycle',
+    ))
+
+  it('no longer offers final_action as a closing rule', () =>
+    expect(
+      typeIssuePaths({
+        ...XX_MA_TYPE,
+        workflow: { ...XX_MA_TYPE.workflow, closesOn: 'final_action' },
+      }),
+    ).toContain('workflow.closesOn'))
+
+  it('requires a classification on every application type', () =>
+    expect(typeIssuePaths({ ...XX_MA_TYPE, classification: undefined })).toContain(
+      'classification',
+    ))
+
+  it('keeps no direct issue flag on a workflow', () => {
+    const parsed = parsedType({
+      ...XX_MA_TYPE,
+      workflow: { ...XX_MA_TYPE.workflow, allowsDirectIssue: true },
+    })
+    expect(parsed.success && Object.keys(parsed.data.workflow)).not.toContain('allowsDirectIssue')
+  })
+
+  it('has no by_operation_of_law consequence', () =>
+    expect(
+      ConsequenceSchema.safeParse({
+        kind: 'by_operation_of_law',
+        text: 'Failure to decide within the period is a refusal.',
+        trigger: 'automatic',
+        result: 'refused',
+        showsOutcomeAndAppeal: true,
+      }).success,
+    ).toBe(false))
+
+  it('has no resubmission bar on a classification', () =>
+    expect(Object.keys(ProceedingClassificationSchema.shape)).not.toContain('resubmissionBar'))
+
+  it('checks the local option a resubmission bar effect names', () => {
+    expect(issuesOf(withBarOption('map_amendment_resubmission_bar'))).toEqual([])
+    expect(issuesOf(withBarOption('no_such_option'))).toContainEqual(
+      expect.stringContaining('localOption names unknown option no_such_option'),
+    )
+  })
+
   it('has no satisfier flags', () =>
     expect(Object.keys(ClockRuleSchema.shape)).not.toEqual(
       expect.arrayContaining([

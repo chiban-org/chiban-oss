@@ -128,7 +128,7 @@ export interface PermitStarterInput {
   label: string
   classification: string
   payTiming: ApplicationTypeBody['payTiming']
-  allowsDirectIssue: boolean
+  directIssue: boolean
   fields: FormField[]
   feeLines: FeeScheduleBody['lines']
   conditions: ConditionLibraryBody['conditions']
@@ -188,8 +188,7 @@ export function permitStarter(input: PermitStarterInput): StarterBundle {
       attestationText: ATTESTATION_TEXT,
       bindings: bindingsOf(input.classification),
       workflow: {
-        allowsDirectIssue: input.allowsDirectIssue,
-        switches: { [ME_DIRECT_ISSUE_SWITCH]: input.allowsDirectIssue },
+        switches: { [ME_DIRECT_ISSUE_SWITCH]: input.directIssue },
         reviewRequired: false,
         substeps: input.substeps ?? [],
         closesOn: input.closesOn,

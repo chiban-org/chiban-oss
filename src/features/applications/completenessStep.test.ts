@@ -8,6 +8,7 @@ import {
 import { loadPack } from '@/features/packs/loadPack'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { XX_PACK } from '@/test/packs/xx'
+import { XX_LAND_BOARD_KEY } from '@/test/packs/xx/landBoardLifecycle'
 import { XX_MA_CLASSIFICATION, XX_MA_CLASSIFICATION_KEY } from '@/test/packs/xx/mapAmendmentRules'
 import { XX_NO_BUILDING_DECISION } from '@/test/packs/xx/noBuildingDecision'
 import { xxPackWith } from '@/test/packs/xx/variants'
@@ -131,8 +132,7 @@ describe('a classification staff accept as complete', () => {
             mandatoryRuleKeys: [],
             noticeRequirementKeys: [],
             legislativeBoardKind: undefined,
-            resubmissionBar: undefined,
-            lifecycleKey: undefined,
+            lifecycleKey: XX_LAND_BOARD_KEY,
           },
         ],
       },

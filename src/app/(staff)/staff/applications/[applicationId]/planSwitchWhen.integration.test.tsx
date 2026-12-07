@@ -44,7 +44,7 @@ beforeAll(async () => {
       prefix: XX_FAST_TRACK_TYPE_KEY,
       classification: XX_FAST_TRACK_KEY,
       bindings: [],
-      workflow: { allowsDirectIssue: false, substeps: [], closesOn: 'staff_closes' },
+      workflow: { substeps: [], closesOn: 'staff_closes' },
     }),
   )
 })

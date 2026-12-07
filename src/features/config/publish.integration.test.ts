@@ -42,12 +42,19 @@ async function publishResult(
 }
 
 describe('publish checks', () => {
-  it('application type without a classification is rejected', async () => {
+  it('application type without a classification is refused as a draft', async () => {
     const admin = await staffActor(handle.db, 'admin')
     await publishBuildingSupport(handle.db, admin)
     const { classification: _omit, ...rest } = appTypeBody()
     const r = await publishResult('application_type', 'BP', rest)
-    expect(r).toEqual({ ok: false, error: { missingClassification: true } })
+    expect(r).toEqual({
+      ok: false,
+      error: {
+        invalid: [
+          { path: 'classification', message: 'Choose a classification the state pack declares.' },
+        ],
+      },
+    })
   })
 
   it('application type missing nh.bp.decision is rejected with missingBindings', async () => {

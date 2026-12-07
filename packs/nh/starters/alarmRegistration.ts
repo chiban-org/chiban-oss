@@ -7,7 +7,7 @@ export const ALARM_REGISTRATION_STARTER = localPermitStarter({
   label: 'Alarm system registration',
   classification: 'nh.local_permit_other',
   payTiming: 'at_intake',
-  allowsDirectIssue: true,
+  directIssue: true,
   feeCents: 1500,
   conditionText: 'Emergency contact on file',
   closesOn: 'expiration',

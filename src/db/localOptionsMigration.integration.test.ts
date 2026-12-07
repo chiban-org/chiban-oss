@@ -53,7 +53,7 @@ const ME_TYPE = appTypeBody({
   prefix: 'MB',
   classification: 'me.building_permit',
   bindings: ME_CLASSIFICATIONS.find((c) => c.key === 'me.building_permit')?.mandatoryRuleKeys ?? [],
-  workflow: { allowsDirectIssue: true, substeps: [], closesOn: 'certificate_of_occupancy' },
+  workflow: { substeps: [], closesOn: 'certificate_of_occupancy' },
 })
 const PROGRAM_V1: ConfigSeed = {
   kind: 'building_program',

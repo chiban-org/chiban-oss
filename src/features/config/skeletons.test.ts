@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CONFIG_KINDS, CONFIG_SCHEMAS } from '@/features/config/kinds'
 import { skeletonBody } from '@/features/config/skeletons'
+import { loadPack } from '@/features/packs/loadPack'
 
 describe('skeletonBody', () => {
   it.each(CONFIG_KINDS)('the new %s skeleton passes its schema', (kind) => {
@@ -21,5 +22,13 @@ describe('skeletonBody', () => {
 
   it('starts a bounded clock at the clock own length', () => {
     expect(skeletonBody('town_rule_setting', 'nh.pb.notice.mail')).toMatchObject({ value: 10 })
+  })
+
+  it('starts a new application type on the building permit with the rules it requires', () => {
+    const permit = loadPack().classifications.find((c) => c.key === 'nh.building_permit')
+    expect(skeletonBody('application_type', 'new-type')).toMatchObject({
+      classification: 'nh.building_permit',
+      bindings: permit?.mandatoryRuleKeys,
+    })
   })
 })

@@ -101,7 +101,6 @@ beforeAll(async () => {
       classification: 'me.building_permit',
       bindings: BUILDING_BINDINGS,
       workflow: {
-        allowsDirectIssue: true,
         switches: { 'me.direct_issue': true },
         substeps: [],
         closesOn: 'certificate_of_occupancy',

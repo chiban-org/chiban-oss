@@ -53,7 +53,7 @@ export async function decisionDocumentInput(
   const conditions = decision.conditions.map((c) => c.text)
   const appealRights = await appealRightsForDecision(
     db,
-    app.typeBody.classification ?? '',
+    app.typeBody.classification,
     {
       kind: decisionNodeKind(boardOfApplication(app)),
       outcome: decision.outcome,

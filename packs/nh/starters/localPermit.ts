@@ -16,7 +16,7 @@ export interface LocalPermitInput {
   label: string
   classification: Classification
   payTiming: 'at_intake' | 'at_approval'
-  allowsDirectIssue: boolean
+  directIssue: boolean
   feeCents: number
   doublesAfterTheFact?: boolean
   fields?: FormField[]
@@ -103,8 +103,7 @@ export function localPermitStarter(input: LocalPermitInput): StarterBundle {
       attestationText: ATTESTATION_TEXT,
       bindings: [...new Set([...mandatory, ...(input.extraBindings ?? [])])],
       workflow: {
-        allowsDirectIssue: input.allowsDirectIssue,
-        switches: { [NH_DIRECT_ISSUE_SWITCH]: input.allowsDirectIssue },
+        switches: { [NH_DIRECT_ISSUE_SWITCH]: input.directIssue },
         substeps: [],
         closesOn: input.closesOn,
       },

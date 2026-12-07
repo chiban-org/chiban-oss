@@ -10,7 +10,7 @@ export const ENERGY_CODE_STARTER = localPermitStarter({
   label: 'Residential energy code certificate',
   classification: 'nh.local_permit_other',
   payTiming: 'at_approval',
-  allowsDirectIssue: false,
+  directIssue: false,
   feeCents: 0,
   conditionText: 'Certificate matches the building permit plans',
   closesOn: 'issuance',

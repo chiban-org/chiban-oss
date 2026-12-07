@@ -39,7 +39,6 @@ export function WorkflowSwitches({
               onChange({
                 ...workflow,
                 switches: { ...workflow.switches, [s.key]: checked },
-                ...(s.key === directIssue ? { allowsDirectIssue: checked } : {}),
               })
             }
           />

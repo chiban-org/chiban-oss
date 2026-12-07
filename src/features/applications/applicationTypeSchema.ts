@@ -6,6 +6,7 @@ import { activePack } from '@/features/packs/registry'
 import { packRoles } from '@/features/packs/roles'
 
 const STEP_NAME_REQUIRED = 'Name every step.'
+const CLASSIFICATION_REQUIRED = 'Choose a classification the state pack declares.'
 
 export function isApplicationClassification(key: string): boolean {
   return (
@@ -19,9 +20,8 @@ const ApplicationTypeBodyShape = z.object({
   label: z.string().min(1),
   prefix: z.string().regex(/^[A-Z]{1,4}$/, 'Use one to four capital letters, such as BP.'),
   classification: z
-    .string()
-    .refine(isApplicationClassification, 'Choose a classification the state pack declares.')
-    .optional(),
+    .string({ error: CLASSIFICATION_REQUIRED })
+    .refine(isApplicationClassification, CLASSIFICATION_REQUIRED),
   formKey: z.string().min(1),
   feeScheduleKey: z.string().min(1),
   conditionLibraryKey: z.string().min(1),
@@ -31,7 +31,6 @@ const ApplicationTypeBodyShape = z.object({
   attestationText: z.string().min(1),
   bindings: z.array(z.string().min(1)),
   workflow: z.object({
-    allowsDirectIssue: z.boolean().default(false),
     reviewRequired: z.boolean().optional(),
     switches: z.record(z.string().min(1), z.boolean()).optional(),
     optionalStates: z.record(z.string().min(1), z.boolean()).optional(),
@@ -50,7 +49,6 @@ const ApplicationTypeBodyShape = z.object({
       'staff_closes',
       'issuance',
       'expiration',
-      'final_action',
     ]),
   }),
   documents: z.array(DocumentItemSchema).optional(),

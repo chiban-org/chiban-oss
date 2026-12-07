@@ -39,7 +39,6 @@ async function publishType(key: string, directIssue: boolean): Promise<void> {
       bindings: ['xx.bp.decision'],
       documents: [SEPTIC],
       workflow: {
-        allowsDirectIssue: false,
         substeps: [],
         closesOn: 'issuance',
         reviewRequired: false,

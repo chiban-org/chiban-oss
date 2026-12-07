@@ -75,7 +75,6 @@ beforeAll(async () => {
       classification: 'xx.building_permit',
       bindings: ['xx.bp.decision', 'xx.bp.validity', 'xx.bp.completeness'],
       workflow: {
-        allowsDirectIssue: false,
         substeps: [],
         closesOn: 'certificate_of_occupancy',
         reviewRequired: false,
@@ -93,7 +92,6 @@ beforeAll(async () => {
       classification: 'xx.building_permit',
       bindings: ['xx.bp.decision', 'xx.bp.validity', 'xx.bp.completeness'],
       workflow: {
-        allowsDirectIssue: false,
         substeps: [],
         closesOn: 'issuance',
         reviewRequired: false,

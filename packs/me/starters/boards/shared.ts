@@ -85,7 +85,6 @@ const SHARED_FIELDS: FormField[] = [
 ]
 
 export const PLANNING_BOARD_WORKFLOW: ApplicationTypeBody['workflow'] = {
-  allowsDirectIssue: false,
   substeps: [
     { state: 'submitted', key: 'filed', label: 'Filed' },
     {
@@ -105,7 +104,6 @@ export const PLANNING_BOARD_WORKFLOW: ApplicationTypeBody['workflow'] = {
 }
 
 export const BOARD_OF_APPEALS_WORKFLOW: ApplicationTypeBody['workflow'] = {
-  allowsDirectIssue: false,
   substeps: [
     { state: 'submitted', key: 'filed', label: 'Filed' },
     { state: 'submitted', key: 'hearing_scheduled', label: 'Hearing set' },
