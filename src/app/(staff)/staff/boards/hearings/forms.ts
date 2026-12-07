@@ -10,6 +10,7 @@ import {
   requiredText,
   wholeNumber,
 } from '@/features/input/schemas'
+import { CASE_KINDS } from '@/features/lifecycle/caseRef'
 import { PROOF_METHODS } from '@/features/notices/proofMethods'
 import { DECISION_OUTCOMES, DELIVERY_METHODS } from '@/features/packs/schema'
 import { err, ok } from '@/types/result'
@@ -30,6 +31,17 @@ const itemId = () => recordId('an agenda item')
 
 export const SCHEDULE_HEARING_FORM = z.object({
   applicationId: recordId('an application'),
+  meetingId: meetingId(),
+  kind: choice('a kind of hearing', [
+    'submission_and_hearing',
+    'public_hearing',
+    'rehearing',
+  ] as const),
+})
+
+export const CASE_HEARING_FORM = z.object({
+  caseKind: choice('a kind of case', CASE_KINDS),
+  caseId: recordId('a case'),
   meetingId: meetingId(),
   kind: choice('a kind of hearing', [
     'submission_and_hearing',
