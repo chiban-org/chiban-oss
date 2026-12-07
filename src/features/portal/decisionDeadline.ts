@@ -21,12 +21,7 @@ function ruleOfClock(clock: VersionedClock): PackRule | undefined {
 }
 
 function metByDecided(rule: PackRule | undefined): boolean {
-  if (rule?.kind !== 'clock') return false
-  const { consequence } = rule
-  if (consequence.kind === 'by_operation_of_law' && consequence.satisfiedBy === 'decision') {
-    return true
-  }
-  if (rule.satisfiedBy === undefined) return false
+  if (rule?.kind !== 'clock' || rule.satisfiedBy === undefined) return false
   const events = Array.isArray(rule.satisfiedBy) ? rule.satisfiedBy : rule.satisfiedBy.allOf
   return events.includes(DECIDED)
 }

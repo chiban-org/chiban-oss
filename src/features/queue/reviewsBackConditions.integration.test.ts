@@ -13,7 +13,7 @@ import { makeUser } from '@/test/factories'
 import { setupKyFollowUps } from '@/test/kyFollowUpFixtures'
 import { publishLocalOptions } from '@/test/localOptionFixtures'
 import { moveCase } from '@/test/mapAmendmentMoves'
-import { atSuiteTime } from '@/test/packSuite/clock'
+import { atSuiteTime, useSuiteClock } from '@/test/packSuite/clock'
 import { commissionMeeting, recommendedCase, transmitted } from '@/test/packSuite/mapAmendments'
 import {
   XX_OPTIONAL_CLASSIFICATION_KEY,
@@ -29,6 +29,7 @@ const TODAY = '2027-04-02' as CivilDate
 
 let handle: TestDb
 
+useSuiteClock()
 beforeEach(async () => {
   handle = await makeTestDb()
 })
