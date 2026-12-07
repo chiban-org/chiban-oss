@@ -26,23 +26,42 @@ async function appealedApplicationOf(tx: Tx, appealId: string): Promise<string |
   return row?.applicationId ?? null
 }
 
+async function nodeParentOf(tx: Tx, appealId: string, params: AppealDecisionNodeParams) {
+  return params.parent === 'challenge_node'
+    ? await challengeNodeOf(tx, appealId)
+    : await latestNodeOf(tx, appealId)
+}
+
+async function nodeApplicationOf(
+  tx: Tx,
+  appealId: string,
+  parent: { applicationId: string | null } | null,
+): Promise<string | null> {
+  return parent?.applicationId ?? (await appealedApplicationOf(tx, appealId))
+}
+
+export async function decisionNodeApplicationOf(
+  tx: Tx,
+  appealId: string,
+  params: AppealDecisionNodeParams,
+): Promise<string | null> {
+  return await nodeApplicationOf(tx, appealId, await nodeParentOf(tx, appealId, params))
+}
+
 export async function writeAppealDecisionNode(
   tx: Tx,
   ctx: EffectContext,
   params: AppealDecisionNodeParams,
 ): Promise<void> {
   const appealId = ctx.case.id
-  const parent =
-    params.parent === 'challenge_node'
-      ? await challengeNodeOf(tx, appealId)
-      : await latestNodeOf(tx, appealId)
+  const parent = await nodeParentOf(tx, appealId, params)
   const outcome = ctx.outcome === null ? null : (params.nodeOutcomes?.[ctx.outcome] ?? ctx.outcome)
   await writeCaseNode(
     tx,
     {
       kind: params.kind,
       appealId,
-      applicationId: parent?.applicationId ?? (await appealedApplicationOf(tx, appealId)),
+      applicationId: await nodeApplicationOf(tx, appealId, parent),
       parentId: parent?.id ?? null,
       linkedPlanningNodeId: parent === null ? null : linkedNodeFor(parent, { kind: params.kind }),
       occurredOn: ctx.effectiveOn,

@@ -6,7 +6,7 @@ import { err, ok } from '@/types/result'
 import { EFFECT_PARAMS, type EffectSpec } from './params'
 import type { EffectContext, EffectDef } from './types'
 
-function emitsOn(ctx: EffectContext, params: EffectSpec): boolean {
+export function emitsOn(ctx: EffectContext, params: EffectSpec): boolean {
   const outcomes = params.outcomes as readonly string[] | undefined
   return outcomes === undefined || (ctx.outcome !== null && outcomes.includes(ctx.outcome))
 }
@@ -20,11 +20,19 @@ async function linkedCase(tx: Tx, ref: CaseRef, linkKind: unknown): Promise<Case
   return outward ? { kind: link.toKind, id: link.toId } : { kind: link.fromKind, id: link.fromId }
 }
 
+export async function emitTargetOf(
+  tx: Tx,
+  ctx: EffectContext,
+  params: EffectSpec,
+): Promise<CaseRef | null> {
+  return (await linkedCase(tx, ctx.case, params.link)) ?? ctx.parent
+}
+
 export const EMIT_ON_PARENT: EffectDef = {
   paramsSchema: EFFECT_PARAMS.emit_on_parent,
   async apply(tx, ctx, params) {
     if (!emitsOn(ctx, params)) return ok(undefined)
-    const target = (await linkedCase(tx, ctx.case, params.link)) ?? ctx.parent
+    const target = await emitTargetOf(tx, ctx, params)
     if (target === null) return err('no_parent')
     const outcome = DECISION_OUTCOMES.find((o) => o === ctx.outcome)
     await ctx.emit(target, params.event as string, outcome === undefined ? {} : { outcome })
