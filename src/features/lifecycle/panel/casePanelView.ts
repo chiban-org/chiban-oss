@@ -8,15 +8,14 @@ import { boardForKind } from '@/features/boards/townBoards'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { applicationStatusOf, caseStatusOf } from '@/features/lifecycle/caseStatus'
 import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
-import { linkKindOf, linksOf } from '@/features/lifecycle/links/caseLinks'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
 import { type CaseRow, hasCaseTable, loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { townToday } from '@/features/town/today'
-import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
 import { loadPanelHistory, type PanelHistoryLine } from './panelHistory'
+import { type PanelLink, panelLinks } from './panelLinks'
 import { loadPanelMoves, type PanelMove, type PanelMoveWorld } from './panelMoves'
 
 export interface CasePanelView {
@@ -26,7 +25,7 @@ export interface CasePanelView {
   substep: { key: string; label: string } | null
   holds: { kind: string; label: string; placedOn: CivilDate }[]
   clocks: { label: string; due: CivilDate; status: string }[]
-  links: { kind: string; label: string; open: boolean; text: string }[]
+  links: PanelLink[]
   moves: PanelMove[]
   history: PanelHistoryLine[]
   today: CivilDate
@@ -110,16 +109,7 @@ export async function loadCasePanel(
         due: c.currentDue as CivilDate,
         status: c.status,
       })),
-    links: (await linksOf(db, ref)).map((l) => {
-      const label = linkKindOf(l.linkKind)?.label ?? l.linkKind
-      const ended = l.endedOn === null ? '' : `, ended ${formatCivilDate(l.endedOn)}`
-      return {
-        kind: l.linkKind,
-        label,
-        open: l.endedOn === null,
-        text: `${label}, ${formatCivilDate(l.createdOn)}${ended}.`,
-      }
-    }),
+    links: await panelLinks(db, ref, viewer),
     moves: await loadPanelMoves(db, ref, viewer, signal, now, { ...kind.world, today }),
     history: await loadPanelHistory(db, ref),
     today,
