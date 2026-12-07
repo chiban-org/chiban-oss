@@ -5,7 +5,7 @@ import type { AcceptanceError } from '@/features/lifecycle/kinds/acceptance'
 import { acceptApplication } from '@/features/lifecycle/kinds/acceptance'
 import { moveProblemCopy } from '@/features/lifecycle/moveProblemCopy'
 import { deciderFor } from '@/features/lifecycle/panel/moveDecider'
-import { decidersFor } from '@/features/lifecycle/panel/moveDeciders'
+import { chosenDecider } from '@/features/lifecycle/panel/moveDeciderInput'
 import { type OwnedMove, ownedMoveOf } from '@/features/lifecycle/panel/moveOwners'
 import { payloadOf } from '@/features/lifecycle/panel/movePayload'
 import { moveRefusal } from '@/features/lifecycle/panel/moveRefusals'
@@ -68,7 +68,12 @@ export async function recordPanelMove(
     return await recordAcceptance(ctx, input, { transition, completedOn: effectiveOn, now })
   }
   const payload = payloadOf(def.fields(action), input.values)
-  const chosen = await chosenDecider(ctx, ref.id, transition, input.decidedBy, effectiveOn)
+  const chosen = await chosenDecider(
+    db,
+    { ref, transition, decidedBy: input.decidedBy },
+    effectiveOn,
+    signal,
+  )
   if (chosen === false) return refuseField('decidedBy', 'Choose someone who can decide this step.')
   const owner = await ownerOf(ctx, input, transition)
   if (owner !== null) {
@@ -163,21 +168,7 @@ async function ownerOf(
   return app === null ? null : ownedMoveOf(transition, app, outcome)
 }
 
-async function chosenDecider(
-  ctx: ActionContext,
-  applicationId: string,
-  transition: LifecycleTransition,
-  decidedBy: string | null,
-  decidedOn: CivilDate,
-): Promise<string | false | null> {
-  if (decidedBy === null) return null
-  const app = await loadApplicationContext(ctx.db, applicationId, ctx.signal)
-  if (app === null) return false
-  const deciders = await decidersFor(ctx.db, app, transition, decidedOn, ctx.signal)
-  return deciders.some((d) => d.userId === decidedBy) ? decidedBy : false
-}
-
-interface Attempt {
+export interface Attempt {
   ref: CaseRef
   transition: LifecycleTransition
   payload: Record<string, unknown>
@@ -186,7 +177,7 @@ interface Attempt {
 
 const CHECK_FORM = 'Check the form fields and try again.'
 
-async function payloadFailure(
+export async function payloadFailure(
   ctx: ActionContext,
   attempt: Attempt,
   now: Date,

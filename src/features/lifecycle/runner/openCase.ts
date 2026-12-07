@@ -1,28 +1,58 @@
 import type { Tx } from '@/db/client'
 import { loadApplicationContext } from '@/features/applications/context'
 import type { AnyActor } from '@/features/audit/actorRef'
-import { pinScopedSettings } from '@/features/clocks/typeScopedSetting'
-import { assessFees } from '@/features/fees/assess'
 import { type CaseRef, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { auditFiling } from '@/features/lifecycle/kinds/applicationOutcome'
+import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
 import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { lockCaseRow, writeCaseState } from '@/features/lifecycle/store/caseRow'
 import { appendCaseEvents } from '@/features/lifecycle/store/events'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
+import { afterCaseEvents } from './afterEvents'
 import { runClockStep } from './clockStep'
 import { withAliases } from './reservedEvents'
 
-export type OpenCaseError = 'invalid_transition' | 'stale_version' | 'fees_incomplete'
+export type OpenCaseError =
+  | 'invalid_transition'
+  | 'stale_version'
+  | 'fees_incomplete'
+  | 'not_allowed_in_area'
+
+interface OpenInput {
+  case: CaseRef
+  onDate: CivilDate
+  expectedRowVersion: number
+  cutover?: boolean
+}
+
+async function auditApplicationFiling(
+  tx: Tx,
+  filing: { actor: AnyActor; input: OpenInput; state: string },
+  signal: AbortSignal,
+): Promise<void> {
+  const { actor, input, state } = filing
+  if (input.case.kind !== 'application') return
+  const app = await loadApplicationContext(tx, input.case.id, signal)
+  if (app === null) return
+  await auditFiling(
+    tx,
+    actor,
+    { applicationId: app.id, substep: app.substep, state, cutover: input.cutover === true },
+    signal,
+  )
+}
 
 export async function openCase(
   tx: Tx,
   actor: AnyActor,
-  input: { case: CaseRef; onDate: CivilDate; expectedRowVersion: number; cutover?: boolean },
+  input: OpenInput,
   signal: AbortSignal,
   now: Date = new Date(),
 ): Promise<Result<{ state: string; rowVersion: number }, OpenCaseError>> {
+  await lockClosuresShared(tx)
   const row = await lockCaseRow(tx, input.case)
   if (
     row === null ||
@@ -33,31 +63,19 @@ export async function openCase(
     return err('invalid_transition')
   }
   if (row.rowVersion !== input.expectedRowVersion) return err('stale_version')
-  const app = await loadApplicationContext(tx, input.case.id, signal)
-  if (app === null) return err('invalid_transition')
-  if (app.typeBody.payTiming === 'at_intake') {
-    const assessed = await assessFees(tx, app.id, 'at_intake', actor, signal)
-    if (!assessed.ok) return err('fees_incomplete')
-  }
-  await pinScopedSettings(tx, app, loadPack(), signal)
+  const hook = CASE_KIND_HOOKS[input.case.kind]
+  if (hook === undefined) return err('invalid_transition')
+  const opened = await hook.open?.(tx, input.case, { onDate: input.onDate, actor }, signal)
+  if (opened !== undefined && !opened.ok) return opened
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
+  const initial = stateOf(lifecycle, lifecycle.initial).category
   const rowVersion = row.rowVersion + 1
   await writeCaseState(tx, input.case, {
     state: lifecycle.initial,
-    stateCategory: stateOf(lifecycle, lifecycle.initial).category,
+    stateCategory: initial,
     rowVersion,
   })
-  await auditFiling(
-    tx,
-    actor,
-    {
-      applicationId: app.id,
-      substep: app.substep,
-      state: lifecycle.initial,
-      cutover: input.cutover === true,
-    },
-    signal,
-  )
+  await auditApplicationFiling(tx, { actor, input, state: lifecycle.initial }, signal)
   const emitted = await appendCaseEvents(
     tx,
     input.case,
@@ -71,15 +89,9 @@ export async function openCase(
   )
   await runClockStep(
     tx,
-    {
-      ref: input.case,
-      lifecycle,
-      emitted,
-      entered: stateOf(lifecycle, lifecycle.initial).category,
-      decisionFacts: {},
-      now,
-    },
+    { ref: input.case, lifecycle, emitted, entered: initial, decisionFacts: {}, now },
     signal,
   )
+  await afterCaseEvents(tx, input.case, emitted, initial, signal, now)
   return ok({ state: lifecycle.initial, rowVersion })
 }

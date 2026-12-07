@@ -38,7 +38,7 @@ export interface PanelMove {
 }
 
 export interface PanelMoveWorld {
-  app: ApplicationContext
+  app: ApplicationContext | null
   today: CivilDate
   legislativeBoardName: string | null
   boardKind: string | null
@@ -128,6 +128,21 @@ async function lateHint(db: DbOrTx, ref: CaseRef, t: LifecycleTransition): Promi
   ]
 }
 
+function panelFormFor(t: LifecycleTransition, world: PanelMoveWorld): PanelForm {
+  return world.app === null ? 'generic' : panelFormOf(t, world.app)
+}
+
+async function panelDeciders(
+  db: DbOrTx,
+  viewer: Actor,
+  world: PanelMoveWorld,
+  t: LifecycleTransition,
+  signal: AbortSignal,
+): Promise<PanelDecider[]> {
+  if (viewer.kind !== 'staff' || world.app === null) return []
+  return await decidersFor(db, world.app, t, null, signal)
+}
+
 function staffRecords(t: LifecycleTransition): boolean {
   return t.actors.some((a) => a !== 'applicant')
 }
@@ -157,7 +172,7 @@ export async function loadPanelMoves(
       fields.some((f) => f.key === 'hearing_id') && choices.heldHearings.length === 0
     out.push({
       transitionKey: t.key,
-      form: panelFormOf(t, world.app),
+      form: panelFormFor(t, world),
       label: t.label,
       dateKey: move.dateKey,
       outcomes: (move.outcomes ?? []).map((key) => ({
@@ -168,7 +183,7 @@ export async function loadPanelMoves(
       defaults: await defaultsOf(db, ref, move, t, world, choices),
       earliestOn: move.earliestOn,
       latestOn: move.latestOn,
-      deciders: viewer.kind === 'staff' ? await decidersFor(db, world.app, t, null, signal) : [],
+      deciders: await panelDeciders(db, viewer, world, t, signal),
       hints: [
         ...(blocked.get(t.key)?.reasons ?? []),
         ...(needsHearing ? [NO_HEARING_HINT] : []),
