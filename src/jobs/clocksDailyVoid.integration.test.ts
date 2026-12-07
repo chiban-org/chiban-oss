@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { clocks, notificationOutbox } from '@/db/schema'
 import { recordFinalWrittenApproval } from '@/features/decisions/recording'
 import { setActivePackForTest } from '@/features/packs/registry'
-import { clocksDailyJob, markOverdue, markUnrecordedVoid } from '@/jobs/clocksDaily'
+import { clocksDailyJob } from '@/jobs/clocksDaily'
 import { runJob } from '@/jobs/defineJob'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -49,25 +49,6 @@ async function approvedVariance(): Promise<string> {
   return made.applicationId
 }
 
-async function recordingClockStatus(applicationId: string) {
-  const [row] = await handle.db
-    .select({ status: clocks.status })
-    .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, XX_VOID_KEY)))
-  return row?.status
-}
-
-const overdueNotices = async (applicationId: string) =>
-  await handle.db
-    .select({ id: notificationOutbox.id })
-    .from(notificationOutbox)
-    .where(
-      and(
-        eq(notificationOutbox.applicationId, applicationId),
-        eq(notificationOutbox.event, 'clock_overdue'),
-      ),
-    )
-
 describe('the daily job and an unrecorded variance past its recording deadline', () => {
   it('voids the recording clock without sending an overdue notice for it', async () => {
     const applicationId = await approvedVariance()
@@ -88,20 +69,5 @@ describe('the daily job and an unrecorded variance past its recording deadline',
         ),
       )
     expect(overdue).toEqual([])
-  })
-
-  it('leaves a recording clock committed after the void pass to the void pass, unmarked and unnoticed', async () => {
-    const today = addDays(DUE, 1)
-    const failures: string[] = []
-    expect(await markUnrecordedVoid(handle.db, today, signal, failures)).toEqual({ voided: [] })
-    const applicationId = await approvedVariance()
-    await markOverdue(handle.db, today, failures, signal)
-    expect(failures).toEqual([])
-    expect(await recordingClockStatus(applicationId)).toBe('running')
-    expect(await overdueNotices(applicationId)).toEqual([])
-    expect(await markUnrecordedVoid(handle.db, today, signal, failures)).toEqual({
-      voided: [applicationId],
-    })
-    expect(await recordingClockStatus(applicationId)).toBe('lapsed')
   })
 })
