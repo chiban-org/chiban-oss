@@ -36,8 +36,14 @@ function clock(key: string, label: string, startEvent: string, days: number): Cl
 }
 
 const HOLD_MODEL_RULES: ClockRule[] = [
-  clock(XX_HM.overall, 'Overall time frame', XX_HM.opened, 120),
-  clock(XX_HM.completeness, 'Completeness time frame', XX_HM.opened, 30),
+  {
+    ...clock(XX_HM.overall, 'Overall time frame', XX_HM.opened, 120),
+    cancelledBy: XX_HM.responseReceived,
+  },
+  {
+    ...clock(XX_HM.completeness, 'Completeness time frame', XX_HM.opened, 30),
+    satisfiedBy: [XX_HM.responseReceived],
+  },
   clock(XX_HM.meeting, 'Meeting deadline', XX_HM.opened, 60),
   clock(XX_HM.incompleteLimit, 'Incomplete application limit', XX_HM.markedIncomplete, 180),
 ]

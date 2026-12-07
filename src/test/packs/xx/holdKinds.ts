@@ -51,6 +51,7 @@ export const XX_HOLD_MODEL_KINDS: HoldKind[] = [
   {
     key: XX_HM.incomplete,
     label: 'Incomplete application',
+    pausesClocks: [XX_HM.overall, XX_HM.completeness],
     releaseOn: { events: [XX_HM.responseReceived], clockElapses: [XX_HM.incompleteLimit] },
     citation: XX_SR_CITATION,
   },

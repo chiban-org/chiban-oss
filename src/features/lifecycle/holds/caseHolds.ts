@@ -12,6 +12,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { HoldKind } from '@/features/packs/schema'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
+import type { EndingEvents } from './clockEnds'
 import { openEpisodeStarts, resumeClock } from './holdClocks'
 import { runHoldEffects } from './holdEffectRun'
 import { HOLD_SYSTEM_ACTOR, holdKindOf, pausedRuleKeys } from './holdKindRules'
@@ -174,6 +175,7 @@ export interface ReleaseHoldInput {
   releasedOn: CivilDate
   byTransitionId: string | null
   source?: string
+  ending?: EndingEvents
 }
 
 export async function releaseHold(
@@ -217,7 +219,7 @@ async function releaseIn(
   const kind = holdKindOf(loadPack(), hold.holdKind)
   const label = kind?.label ?? hold.holdKind
   for (const clockId of new Set(open.map((p) => p.clockId))) {
-    await resumeClock(tx, clockId, { actor, reason: label }, signal)
+    await resumeClock(tx, clockId, { actor, reason: label, ending: input.ending }, signal)
   }
   const released = await runHoldEffects(
     tx,
