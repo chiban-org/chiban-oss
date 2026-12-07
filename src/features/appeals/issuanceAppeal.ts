@@ -133,18 +133,18 @@ export async function resolveOnAppealCase(
   input: ResolveInput,
   run: { signal: AbortSignal; now: Date },
 ): Promise<Result<void, ResolveError>> {
-  if ((await lockCaseRow(tx, permitRef(input.applicationId))) === null) {
-    return err('no_open_appeal')
-  }
   const [open] = await openPermitAppeals(tx, input.applicationId)
   if (open === undefined) return err('no_open_appeal')
   if (compareCivil(input.resolvedOn, open.filedOn as CivilDate) < 0) return err('before_filing')
-  if (await holdActedOnOrAfter(tx, input.applicationId, input.resolvedOn, run.signal)) {
-    return err('before_hold')
-  }
   const ref: CaseRef = { kind: 'appeal', id: open.id }
   const row = await lockCaseRow(tx, ref)
   if (row?.lifecycleKey == null || row.lifecycleVersion === null) return err('no_open_appeal')
+  if ((await lockCaseRow(tx, permitRef(input.applicationId))) === null) {
+    return err('no_open_appeal')
+  }
+  if (await holdActedOnOrAfter(tx, input.applicationId, input.resolvedOn, run.signal)) {
+    return err('before_hold')
+  }
   const purpose = input.outcome === 'permit_upheld' ? 'uphold' : 'overturn'
   const move = permitResolutionsOf(
     pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion),

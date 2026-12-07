@@ -1,6 +1,7 @@
 import '@/test/panelForm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { recordAdministrativeDecision } from '@/features/appeals/adminAppeals'
+import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { lockClosuresExclusive } from '@/features/officeClosures/closureLock'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { errorCopy } from '@/server/actionRunner'
@@ -167,6 +168,20 @@ describe('the entry points take the closure lock before the permit', () => {
       resolve('2027-04-21', 'permit_upheld'),
     )
     expect(result).toMatchObject({ ok: true })
+    expect({ waited, free }).toEqual({ waited: 'blocked', free: true })
+  })
+
+  it('takes the appeal before the permit when the appeal is resolved, as a move on the appeal does', async () => {
+    await record('2027-04-01')
+    const [appeal] = await appealCasesOf(handle.db, permit)
+    const moving = await holdOpen(handle.db, (tx) =>
+      lockCaseRow(tx, { kind: 'appeal', id: appeal?.id ?? '' }),
+    )
+    const result = resolve('2027-04-21', 'permit_upheld')
+    const waited = await blockedOrSettled(handle.db, result)
+    const free = await permitRowIsFree(handle.db, permit)
+    await moving.commit()
+    expect(await result).toMatchObject({ ok: true })
     expect({ waited, free }).toEqual({ waited: 'blocked', free: true })
   })
 })
