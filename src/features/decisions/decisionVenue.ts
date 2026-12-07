@@ -36,7 +36,7 @@ async function hearingVenue(
   const [hearing] = await tx
     .select()
     .from(hearings)
-    .where(and(eq(hearings.id, hearingId), await servesApplication(tx, input.applicationId)))
+    .where(and(eq(hearings.id, hearingId), servesApplication(input.applicationId)))
   if (hearing === undefined) return err('not_found')
   const timing = voteTiming(hearing, input.votedOn)
   if (timing !== null) return err(timing)

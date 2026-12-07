@@ -23,7 +23,7 @@ export async function loadPanelChoices(
   const held = await db
     .select()
     .from(hearings)
-    .where(and(await servesApplication(db, applicationId), eq(hearings.status, 'held')))
+    .where(and(servesApplication(applicationId), eq(hearings.status, 'held')))
     .orderBy(asc(hearings.heldOn))
   const legislative = await db
     .select()

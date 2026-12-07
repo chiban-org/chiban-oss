@@ -42,7 +42,7 @@ export async function refsBelongTo(db: DbOrTx, ref: CaseRef, refs: StepRefs): Pr
             db
               .select({ id: hearings.id })
               .from(hearings)
-              .where(and(inArray(hearings.id, hearingIds), await servesApplication(db, ref.id))),
+              .where(and(inArray(hearings.id, hearingIds), servesApplication(ref.id))),
           ),
     legislative:
       legislativeIds.length === 0
