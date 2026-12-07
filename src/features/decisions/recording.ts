@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray } from 'drizzle-orm'
 import type { Db, DbOrTx, Tx } from '@/db/client'
-import { applications, boardDecisions, clocks, decisionRecordings, documents } from '@/db/schema'
+import { boardDecisions, clocks, decisionRecordings, documents } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { loadApplicationContext } from '@/features/applications/context'
 import { writeAudit } from '@/features/audit/writeAudit'
@@ -10,6 +10,11 @@ import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { classificationOfApplication } from '@/features/decisions/hearingOptional'
 import { recordingIsRequired, type VarianceValidity } from '@/features/decisions/recordingRequired'
+import {
+  lockedDecision,
+  meetVoidClock,
+  recordingRequiredFor,
+} from '@/features/decisions/recordingSteps'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import { townToday } from '@/features/town/today'
@@ -17,7 +22,6 @@ import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
 const APPROVING = ['approved', 'approved_with_conditions']
-const OPEN_OR_LAPSED = ['running', 'overdue', 'lapsed'] as const
 
 export type FinalWrittenApprovalError =
   | 'forbidden'
@@ -41,34 +45,6 @@ export function voidRuleKeys(): string[] {
   return loadPack()
     .rules.filter((r) => r.kind === 'clock' && r.consequence.kind === 'void_unless_recorded')
     .map((r) => r.key)
-}
-
-async function lockedDecision(tx: Tx, decisionId: string) {
-  const [found] = await tx
-    .select({ applicationId: boardDecisions.applicationId })
-    .from(boardDecisions)
-    .where(eq(boardDecisions.id, decisionId))
-  if (found === undefined) return null
-  await tx
-    .select({ id: applications.id })
-    .from(applications)
-    .where(eq(applications.id, found.applicationId))
-    .for('update')
-  const [decision] = await tx
-    .select()
-    .from(boardDecisions)
-    .where(eq(boardDecisions.id, decisionId))
-    .for('update')
-  return decision ?? null
-}
-
-async function recordingRequiredFor(
-  tx: Tx,
-  applicationId: string,
-  signal: AbortSignal,
-): Promise<boolean> {
-  const app = await loadApplicationContext(tx, applicationId, signal)
-  return app !== null && recordingIsRequired(classificationOfApplication(app))
 }
 
 export async function recordFinalWrittenApproval(
@@ -133,13 +109,6 @@ async function voidClockOf(tx: Tx, applicationId: string, approvedOn: CivilDate)
     .orderBy(desc(clocks.createdAt))
     .limit(1)
   return clock ?? null
-}
-
-async function meetVoidClock(tx: Tx, clockId: string, recordedOn: CivilDate): Promise<void> {
-  await tx
-    .update(clocks)
-    .set({ status: 'met', metOn: recordedOn })
-    .where(and(eq(clocks.id, clockId), inArray(clocks.status, [...OPEN_OR_LAPSED])))
 }
 
 export async function recordDecisionRecording(
