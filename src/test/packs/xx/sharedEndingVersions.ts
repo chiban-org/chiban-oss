@@ -2,7 +2,7 @@ import type { Lifecycle, LifecycleTransition, StatePack } from '@/features/packs
 import { XX_PACK } from '@/test/packs/xx/index'
 import { XX_PERMIT_KEY, XX_PERMIT_LIFECYCLE } from '@/test/packs/xx/permitLifecycle'
 
-export const SHARED_ENDING_V1 = 'ended'
+const SHARED_ENDING_V1 = 'ended'
 export const SHARED_ENDING_V2 = 'finished'
 
 const ENDINGS = ['withdrawn', 'expired']

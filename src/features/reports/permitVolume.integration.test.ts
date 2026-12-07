@@ -1,7 +1,7 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import { applications, caseTransitions } from '@/db/schema'
+import { applications, auditLog, caseTransitions } from '@/db/schema'
 import type { AnyActor } from '@/features/audit/actorRef'
 import {
   type ApplicationMoveRequest,
@@ -15,6 +15,7 @@ import { makeApplication, setupPermitWorld } from '@/test/applicationFixtures'
 import { at, SYSTEM_ACTOR } from '@/test/applicationMoveWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { submittedTrade } from '@/test/ledgerFixtures'
+import { postAction } from '@/test/panelForm'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -126,6 +127,35 @@ describe('permit volume endings recorded through the lifecycle', () => {
       .where(eq(applications.id, expired))
     expect(row?.state).toBe('expired')
     expect(await monthOf('2027-08')).toEqual({ denied: 0, withdrawn: 1 })
+  })
+
+  it('counts a discarded draft as withdrawn in the month of its discard in the town time zone', async () => {
+    const { applicationId } = await makeApplication(handle.db, world, {}, at('2027-09-28'), 'EL')
+    const [row] = await handle.db
+      .select({ rowVersion: applications.rowVersion })
+      .from(applications)
+      .where(eq(applications.id, applicationId))
+    const { deleteDraftAction } = await import(
+      '@/app/(public)/portal/applications/[applicationId]/endingActions'
+    )
+    const sent = await postAction(
+      handle.db,
+      world.applicant,
+      deleteDraftAction,
+      { applicationId, expectedRowVersion: String(row?.rowVersion ?? 0) },
+      at('2027-09-30'),
+    )
+    expect(sent).toMatchObject({ ok: true })
+    await handle.db
+      .update(auditLog)
+      .set({ at: new Date('2027-10-01T02:00:00Z') })
+      .where(
+        and(eq(auditLog.entityId, applicationId), eq(auditLog.action, 'application.transition')),
+      )
+    expect({ september: await monthOf('2027-09'), october: await monthOf('2027-10') }).toEqual({
+      september: { denied: 0, withdrawn: 1 },
+      october: { denied: 0, withdrawn: 0 },
+    })
   })
 })
 
