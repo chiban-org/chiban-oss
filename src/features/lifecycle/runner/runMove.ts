@@ -2,7 +2,6 @@ import type { Tx } from '@/db/client'
 import { transactionResult } from '@/db/transactionResult'
 import { settingVersionsFor } from '@/features/config/settingVersions'
 import { type CaseRef, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
-import { lockDecisionNodeTargets } from '@/features/lifecycle/effects/effectTargetLocks'
 import { EFFECTS } from '@/features/lifecycle/effects/registry'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
@@ -36,6 +35,7 @@ import {
 import { recorderAdmitted } from './moveRecorder'
 import type { CheckedPayload, Scope } from './moveScope'
 import { reservedEventsFor, withAliases } from './reservedEvents'
+import { lockTargetSharedWithNode } from './sharedNodeTarget'
 import type { MoveError, MoveInput, MoveRecord } from './types'
 
 async function loadScope(
@@ -199,7 +199,7 @@ async function applyEffects(
     },
     signal,
   )
-  await lockDecisionNodeTargets(tx, ctx, transition.effects ?? [])
+  await lockTargetSharedWithNode(tx, ctx, transition.effects ?? [])
   for (const spec of transition.effects ?? []) {
     const applied = await EFFECTS[spec.type].apply(tx, ctx, spec)
     if (!applied.ok) return false

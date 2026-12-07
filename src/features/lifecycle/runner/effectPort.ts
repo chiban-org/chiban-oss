@@ -9,15 +9,14 @@ import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { EffectContext } from '@/features/lifecycle/effects/types'
 import { parentLinkOf } from '@/features/lifecycle/links/caseLinks'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
-import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { appendCaseEvents, maxEventSeq } from '@/features/lifecycle/store/events'
 import { loadPack } from '@/features/packs/loadPack'
 import type { Lifecycle } from '@/features/packs/schema/lifecycle'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
-import { lockVestingPartners } from '@/features/vesting/partnerLocks'
 import type { CivilDate } from '@/types/civilDate'
 import { afterCaseEvents } from './afterEvents'
 import { runClockStep, startRuleClock } from './clockStep'
+import { lockEmitTarget } from './emitTargetLock'
 
 export interface EffectMove {
   ref: CaseRef
@@ -40,8 +39,7 @@ async function emitOn(
   signal: AbortSignal,
 ): Promise<void> {
   const { target, eventKey, decisionFacts } = event
-  await lockVestingPartners(tx, target)
-  const row = await lockCaseRow(tx, target)
+  const row = await lockEmitTarget(tx, target)
   if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) {
     throw new AppError(ErrorIds.DB_INVARIANT, 'An emitted event needs a pinned case', {
       kind: target.kind,
