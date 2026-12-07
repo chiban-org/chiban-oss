@@ -7,7 +7,11 @@ import { makeApplication } from '@/test/applicationFixtures'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { decideUnderXx, HEARING_DATE } from '@/test/deliveryFixtures'
-import { XX_RELIES_ON_VARIANCE, XX_VARIANCE_GATE } from '@/test/packs/xx/varianceGate'
+import {
+  XX_RELIES_ON_VARIANCE,
+  XX_VARIANCE_BUILDING_TYPE,
+  XX_VARIANCE_GATE,
+} from '@/test/packs/xx/varianceGate'
 
 interface MockState {
   db: unknown
@@ -55,6 +59,7 @@ beforeEach(async () => {
   world = await setupBoardWorld(handle.db, {
     zbaMeetings: [HEARING_DATE],
     pack: XX_VARIANCE_GATE,
+    buildingType: XX_VARIANCE_BUILDING_TYPE,
     classificationKey: 'xx.board_variance',
   })
 })

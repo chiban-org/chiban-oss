@@ -16,14 +16,14 @@ import {
   XX_RELIES_ON_VARIANCE,
   XX_UNRECORDED_VARIANCE,
   XX_VARIANCE_APPROVED,
-  XX_VARIANCE_CONDITION_GATE,
+  XX_VARIANCE_GATE,
   XX_VARIANCE_GATE_KEY,
 } from '@/test/packs/xx/varianceGate'
 import { varianceSteps } from '@/test/varianceRelianceWorld'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
-const PACK = XX_VARIANCE_CONDITION_GATE
+const PACK = XX_VARIANCE_GATE
 const UNRECORDED_TYPE = 'SPX'
 const BUILDING_BINDINGS =
   PACK.manifest.classifications.find((c) => c.key === 'xx.building_permit')?.mandatoryRuleKeys ?? []

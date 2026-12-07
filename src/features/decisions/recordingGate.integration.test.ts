@@ -9,9 +9,7 @@ import {
   recordFinalWrittenApproval,
   varianceValidity,
 } from '@/features/decisions/recording'
-import { varianceGateDefinitions } from '@/features/decisions/recordingGate'
 import { evaluateGates } from '@/features/gates/evaluateGates'
-import { registerGate } from '@/features/gates/registry'
 import { linkVarianceReliance, unlinkVarianceReliance } from '@/features/lifecycle/links/reliance'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { markUnrecordedVoid } from '@/jobs/clocksDaily'
@@ -19,7 +17,11 @@ import { makeApplication } from '@/test/applicationFixtures'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { decideUnderXx, HEARING_DATE } from '@/test/deliveryFixtures'
-import { XX_VARIANCE_GATE, XX_VARIANCE_GATE_KEY } from '@/test/packs/xx/varianceGate'
+import {
+  XX_VARIANCE_BUILDING_TYPE,
+  XX_VARIANCE_GATE,
+  XX_VARIANCE_GATE_KEY,
+} from '@/test/packs/xx/varianceGate'
 import { addDays, type CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -32,7 +34,6 @@ let world: BoardWorld
 
 beforeAll(() => {
   setActivePackForTest(XX_VARIANCE_GATE)
-  for (const gate of varianceGateDefinitions()) registerGate(gate)
 })
 afterAll(() => {
   setActivePackForTest(null)
@@ -42,6 +43,7 @@ beforeEach(async () => {
   world = await setupBoardWorld(handle.db, {
     zbaMeetings: [HEARING_DATE],
     pack: XX_VARIANCE_GATE,
+    buildingType: XX_VARIANCE_BUILDING_TYPE,
     classificationKey: 'xx.board_variance',
   })
 })

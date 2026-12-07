@@ -51,21 +51,10 @@ export const XX_RELIANCE_LINK: LinkKind = {
 }
 
 const BASE = XX_RECORDING.manifest
-const GATE_PACK_RULES = [...BASE.rules, XX_VARIANCE_GATE_RULE]
 const ROLES = {
   gates: { varianceRecorded: XX_VARIANCE_GATE_KEY },
   links: { reliance: XX_RELIES_ON_VARIANCE },
 }
-
-export const XX_VARIANCE_GATE: StatePack = xxPackWith({
-  roles: ROLES,
-  manifest: {
-    rules: GATE_PACK_RULES,
-    classifications: BASE.classifications,
-    linkKinds: [XX_RELIANCE_LINK],
-  },
-  pack: { ruleAreas: [{ title: 'All rules', rules: GATE_PACK_RULES }] },
-})
 
 const APPROVAL_EMITS = {
   approved: [XX_VARIANCE_APPROVED],
@@ -93,7 +82,7 @@ const CONDITION_RULES: PackRule[] = [
   { ...XX_VARIANCE_GATE_RULE, condition: XX_VARIANCE_CONDITION },
 ]
 
-export const XX_VARIANCE_CONDITION_GATE: StatePack = xxPackWith({
+export const XX_VARIANCE_GATE: StatePack = xxPackWith({
   roles: ROLES,
   manifest: {
     rules: CONDITION_RULES,
@@ -121,4 +110,11 @@ export function withVarianceReliance(pack: StatePack): StatePack {
       linkKinds: [...(manifest.linkKinds ?? []), XX_RELIANCE_LINK],
     },
   }
+}
+
+export const XX_VARIANCE_BUILDING_TYPE = {
+  classification: 'xx.building_permit',
+  bindings:
+    XX_VARIANCE_GATE.manifest.classifications.find((c) => c.key === 'xx.building_permit')
+      ?.mandatoryRuleKeys ?? [],
 }

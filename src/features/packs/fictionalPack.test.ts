@@ -7,7 +7,6 @@ import { buildingGateDefinitions } from '@/features/building/gates'
 import { censusBuildingClassifications } from '@/features/census/classify'
 import { ruleChoicesFor } from '@/features/config/ruleChoices'
 import { decisionDeadlineKeys } from '@/features/decisions/decisionClocks'
-import { varianceGateDefinitions } from '@/features/decisions/recordingGate'
 import { defaultParcelFileVisibility } from '@/features/documents/parcelVisibility'
 import { suspensionLabel } from '@/features/lifecycle/suspensionLabel'
 import { loadPack } from '@/features/packs/loadPack'
@@ -27,7 +26,6 @@ import {
 import { XX_SCOPED_APPEAL_WINDOW } from '@/test/packs/xx/scopedAppealWindow'
 import { XX_TOWN_SET_APPEAL_WINDOW } from '@/test/packs/xx/settingVariants'
 import { XX_SIGNIFICANT_ROUTES } from '@/test/packs/xx/significance'
-import { XX_VARIANCE_GATE, XX_VARIANCE_GATE_KEY } from '@/test/packs/xx/varianceGate'
 import { XX_NO_BUILDING } from '@/test/packs/xx/variants'
 
 afterEach(() => setActivePackForTest(null))
@@ -49,16 +47,6 @@ describe('a fictional pack with every optional role absent', () => {
     const nhKeys = buildingGateDefinitions().map((g) => g.key)
     expect(nhKeys).toEqual(['nh.bp.code_edition_recorded', 'nh.bp.regional_impact'])
     expect(regionalGateDefinitions().map((g) => g.key)).toEqual(['nh.ri.determination'])
-  })
-
-  it('registers the variance gate only when a pack names it', () => {
-    expect(varianceGateDefinitions()).toEqual([])
-    withPackForTest(XX_PACK, () => expect(varianceGateDefinitions()).toEqual([]))
-    withPackForTest(XX_VARIANCE_GATE, () =>
-      expect(varianceGateDefinitions().map((g) => [g.key, g.appliesTo, g.boundBy])).toEqual([
-        [XX_VARIANCE_GATE_KEY, ['active', 'decided'], null],
-      ]),
-    )
   })
 
   it('offers no code edition record for its building permits', () => {

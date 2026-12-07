@@ -3,16 +3,18 @@ import { LIST_ISSUED_GATE_KEY } from '@/features/abutters/freshnessGate'
 import { loadApplicationContext } from '@/features/applications/context'
 import { linkReliance } from '@/features/boards/exercise'
 import { recordFinalWrittenApproval } from '@/features/decisions/recording'
-import { varianceGateDefinitions } from '@/features/decisions/recordingGate'
 import { evaluateGates } from '@/features/gates/evaluateGates'
-import { registerGate } from '@/features/gates/registry'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { decideUnderXx, HEARING_DATE } from '@/test/deliveryFixtures'
-import { XX_VARIANCE_GATE, XX_VARIANCE_GATE_KEY } from '@/test/packs/xx/varianceGate'
+import {
+  XX_VARIANCE_BUILDING_TYPE,
+  XX_VARIANCE_GATE,
+  XX_VARIANCE_GATE_KEY,
+} from '@/test/packs/xx/varianceGate'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -47,7 +49,6 @@ describe('the variance recorded gate', () => {
   let world: BoardWorld
   beforeAll(() => {
     setActivePackForTest(XX_VARIANCE_GATE)
-    for (const gate of varianceGateDefinitions()) registerGate(gate)
   })
   afterAll(() => {
     setActivePackForTest(null)
@@ -57,6 +58,7 @@ describe('the variance recorded gate', () => {
     world = await setupBoardWorld(handle.db, {
       zbaMeetings: [HEARING_DATE],
       pack: XX_VARIANCE_GATE,
+      buildingType: XX_VARIANCE_BUILDING_TYPE,
       classificationKey: 'xx.board_variance',
     })
   })

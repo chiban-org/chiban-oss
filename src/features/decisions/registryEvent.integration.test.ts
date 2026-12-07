@@ -8,7 +8,7 @@ import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { HEARING_DATE } from '@/test/deliveryFixtures'
 import { blockedOrSettled, holdOpen } from '@/test/lockWait'
-import { XX_VARIANCE_GATE } from '@/test/packs/xx/varianceGate'
+import { XX_VARIANCE_BUILDING_TYPE, XX_VARIANCE_GATE } from '@/test/packs/xx/varianceGate'
 import { varianceSteps } from '@/test/varianceRelianceWorld'
 
 let handle: TestDb
@@ -26,6 +26,7 @@ beforeEach(async () => {
   world = await setupBoardWorld(handle.db, {
     zbaMeetings: [HEARING_DATE],
     pack: XX_VARIANCE_GATE,
+    buildingType: XX_VARIANCE_BUILDING_TYPE,
     classificationKey: 'xx.board_variance',
   })
   steps = varianceSteps(handle.db, world)
