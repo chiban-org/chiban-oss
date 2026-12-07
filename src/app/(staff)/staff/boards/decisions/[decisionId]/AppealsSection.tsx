@@ -8,6 +8,7 @@ import {
   rehearingGrantedLabel,
 } from '@/features/appeals/appealWords'
 import type { DecisionView } from '@/features/decisions/decisionView'
+import { AppealVoteFields } from '../../appeals/AppealVoteFields'
 import { addAppealNodeAction } from '../../hearings/decisionActions'
 import { LastApprovalCheck } from '../../hearings/LastApprovalCheck'
 
@@ -51,6 +52,7 @@ export function AppealsSection({ view, today }: { view: DecisionView; today: str
               ['approved', 'Approved'],
             ]}
           />
+          <AppealVoteFields />
           <SelectField
             label={linkedPlanningDecisionLabel()}
             name="linked"

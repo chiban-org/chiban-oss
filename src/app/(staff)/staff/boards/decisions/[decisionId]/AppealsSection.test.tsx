@@ -49,4 +49,23 @@ describe('recording an appeal step', () => {
       }),
     ).toBeTruthy()
   })
+
+  it("shows a refused vote count beside the board's Votes for field", async () => {
+    const copy = 'The motion did not carry. Record a vote with more votes for it than against.'
+    vi.mocked(addAppealNodeAction).mockResolvedValue(refusal('votesFor', copy))
+    render(
+      <CsrfProvider token="t">
+        <AppealsSection view={view} today="2026-11-02" />
+      </CsrfProvider>,
+    )
+    fireEvent.click(screen.getByText('Record an appeal step'))
+    for (const label of ['Votes against', 'Abstentions', 'Recusals']) {
+      expect(screen.getByLabelText(label)).toBeTruthy()
+    }
+    await expectRefusalAfterSubmit(
+      screen.getByRole('button', { name: 'Record' }),
+      () => screen.getByLabelText('Votes for'),
+      copy,
+    )
+  })
 })

@@ -86,4 +86,11 @@ describe('recording a step after an administrative decision', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Record the step' }))
     await expectGroupRefusal(screen.getByRole('checkbox', { name: LAST_APPROVAL }), message)
   })
+
+  it("asks for the board's vote counts", () => {
+    renderSteps()
+    for (const label of ['Votes for', 'Votes against', 'Abstentions', 'Recusals']) {
+      expect(screen.getByLabelText(label)).toBeTruthy()
+    }
+  })
 })

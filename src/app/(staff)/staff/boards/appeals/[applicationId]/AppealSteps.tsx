@@ -8,6 +8,7 @@ import {
 } from '@/features/appeals/appealWords'
 import { addAppealNodeAction } from '../../hearings/decisionActions'
 import { LastApprovalCheck } from '../../hearings/LastApprovalCheck'
+import { AppealVoteFields } from '../AppealVoteFields'
 
 const STEP_ORDER = [
   'board_appeal',
@@ -57,6 +58,7 @@ export function AppealSteps({
       />
       <TextField label="Who appealed" name="appellantName" hint={appealStepHint()} />
       <SelectField label={appealResultLabel()} name="outcome" options={results()} />
+      <AppealVoteFields />
       <LastApprovalCheck offered={offerFinalApproval} />
     </ActionForm>
   )
