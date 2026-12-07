@@ -1,6 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BOARD_VOTE_COPY, RESOLUTION_COPY } from '@/features/appeals/appealOwnedMoves'
+import {
+  BOARD_VOTE_COPY,
+  COURT_RULING_COPY,
+  RESOLUTION_COPY,
+} from '@/features/appeals/appealOwnedMoves'
+import { loadPendingPetitions } from '@/features/appeals/pendingPetitions'
 import type { Actor } from '@/features/auth/actor'
 import { setActivePackForTest } from '@/features/packs/registry'
 import {
@@ -12,6 +17,7 @@ import {
 } from '@/test/appealCaseSteps'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { findIsoDates, findUuids } from '@/test/leaks'
+import { staffActor } from '@/test/parcels'
 
 const state = vi.hoisted((): { db: unknown; actor: Actor | null } => ({ db: null, actor: null }))
 
@@ -88,6 +94,22 @@ describe('the appeal case page', () => {
     expect(html).toContain(`href="/staff/applications/${permit}#appeals"`)
     expect(buttonsOf(html)).not.toContain('Record: Uphold the permit')
     expect(buttonsOf(html)).not.toContain('Record: Revoke the permit')
+  })
+
+  it('shows the appeal to someone who records appeals on permits', async () => {
+    const { appealId } = unwrap(await steps.open('xx.admin_to_board', '2027-04-20'))
+    state.actor = await staffActor(handle.db, 'plumbing_inspector')
+    const html = await renderAppealPage(appealId)
+    expect(html).not.toContain('You do not have permission')
+    expect(html).toContain('Filed April 20, 2027 by Abutting owner.')
+  })
+
+  it("points a court ruling to the petition's application", async () => {
+    const { appealId } = unwrap(await steps.open('xx.zba_court', '2027-04-20'))
+    const html = await renderAppealPage(appealId)
+    expect(html).toContain(escaped(COURT_RULING_COPY))
+    expect(html).toContain(`href="/staff/applications/${w.app}#case-moves"`)
+    expect((await loadPendingPetitions(handle.db, w.app)).petitions).toHaveLength(1)
   })
 
   it('refuses someone who cannot record board decisions', async () => {

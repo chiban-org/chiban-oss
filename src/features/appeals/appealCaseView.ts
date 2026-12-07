@@ -4,6 +4,10 @@ import { appeals, applications } from '@/db/schema'
 import { applicationVisibleTo } from '@/features/access/predicates'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import {
+  classificationOfApplication,
+  mayRecordAppealOn,
+} from '@/features/authz/classificationScope'
 import { type CasePanelView, loadCasePanel } from '@/features/lifecycle/panel/casePanelView'
 import { activePack } from '@/features/packs/registry'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -62,6 +66,17 @@ async function ownedHrefsOf(
   return hrefs
 }
 
+async function mayWorkWithAppeal(
+  db: Db,
+  actor: Actor,
+  applicationId: string,
+  signal: AbortSignal,
+): Promise<boolean> {
+  if (await hasCapability(db, actor.userId, 'board.record', signal)) return true
+  const classification = await classificationOfApplication(db, applicationId, signal)
+  return await mayRecordAppealOn(db, actor, classification, signal)
+}
+
 export async function loadAppealCaseView(
   db: Db,
   actor: Actor,
@@ -69,7 +84,12 @@ export async function loadAppealCaseView(
   signal: AbortSignal,
 ): Promise<AppealCaseView | 'forbidden' | null> {
   signal.throwIfAborted()
-  if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return 'forbidden'
+  const [found] = await db
+    .select({ applicationId: appeals.applicationId })
+    .from(appeals)
+    .where(eq(appeals.id, appealId))
+  if (found === undefined) return null
+  if (!(await mayWorkWithAppeal(db, actor, found.applicationId, signal))) return 'forbidden'
   const [row] = await db
     .select({ appeal: appeals, number: applications.number })
     .from(appeals)
