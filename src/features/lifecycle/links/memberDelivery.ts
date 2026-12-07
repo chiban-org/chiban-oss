@@ -14,6 +14,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { LinkKind } from '@/features/packs/schema'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { boardOfPayload } from '@/features/projects/finalReviewBoard'
+import { lockVestingPartners } from '@/features/vesting/partnerLocks'
 import type { CivilDate } from '@/types/civilDate'
 import { type CaseLinkRow, linksOf } from './caseLinks'
 import { matchesFilter } from './memberFilter'
@@ -112,6 +113,7 @@ async function deliverOne(tx: Tx, d: Delivery, run: Run): Promise<void> {
     })
     .returning()
   if (made === undefined) return
+  await lockVestingPartners(tx, d.member)
   const row = await lockCaseRow(tx, d.member)
   if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) return
   const event: CaseEventRow = {
@@ -142,6 +144,7 @@ async function deliverToMembers(tx: Tx, deliveries: Delivery[], run: Run): Promi
   const chosen: Delivery[] = []
   for (const d of deliveries) if (await qualifies(tx, d, run)) chosen.push(d)
   for (const d of chosen.sort(byMemberId)) {
+    await lockVestingPartners(tx, d.member)
     await lockCaseRow(tx, d.member)
     if (await qualifies(tx, d, run)) await deliverOne(tx, d, run)
   }
@@ -242,6 +245,7 @@ export async function deliverToLateMember(
   const kinds = deliveringKinds()
   if (kinds.size === 0) return
   await lockClosuresShared(tx)
+  await lockVestingPartners(tx, member)
   await lockCaseRow(tx, member)
   const incoming = incomingOf(await linksOf(tx, member), member, kinds)
   if (incoming.length > 0) await deliverPending(tx, member, incoming, { signal, now })

@@ -14,6 +14,7 @@ import { appendCaseEvents, maxEventSeq } from '@/features/lifecycle/store/events
 import { loadPack } from '@/features/packs/loadPack'
 import type { Lifecycle } from '@/features/packs/schema/lifecycle'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
+import { lockVestingPartners } from '@/features/vesting/partnerLocks'
 import type { CivilDate } from '@/types/civilDate'
 import { afterCaseEvents } from './afterEvents'
 import { runClockStep, startRuleClock } from './clockStep'
@@ -39,6 +40,7 @@ async function emitOn(
   signal: AbortSignal,
 ): Promise<void> {
   const { target, eventKey, decisionFacts } = event
+  await lockVestingPartners(tx, target)
   const row = await lockCaseRow(tx, target)
   if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) {
     throw new AppError(ErrorIds.DB_INVARIANT, 'An emitted event needs a pinned case', {

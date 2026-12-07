@@ -12,6 +12,7 @@ import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
+import { lockVestingPartners } from '@/features/vesting/partnerLocks'
 import { addDays, type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok } from '@/types/result'
 import { deferredAuditCount } from './deferredFees'
@@ -171,6 +172,7 @@ interface CasePass {
 
 async function sweepCaseIn(tx: Tx, ref: CaseRef, pass: CasePass): Promise<void> {
   const { today, signal, now, result } = pass
+  await lockVestingPartners(tx, ref)
   const failure = await releaseElapsedHoldsOf(tx, ref, today, signal)
   if (failure !== null) result.failures.push(failure)
   if (!packFiresLifecycleOutcomes(loadPack())) return
@@ -237,6 +239,7 @@ export async function sweepCase(
 ): Promise<SweepResult> {
   const result: SweepResult = { fired: [], noOutcome: [], feesDeferred: [], failures: [] }
   await lockClosuresShared(tx)
+  await lockVestingPartners(tx, ref)
   for (const candidate of await lifecycleCandidates(tx, today, ref)) {
     signal.throwIfAborted()
     await sweepOne(tx, candidate, { today, signal, now }, result)

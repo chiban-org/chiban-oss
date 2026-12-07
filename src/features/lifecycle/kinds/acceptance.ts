@@ -18,6 +18,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { townToday } from '@/features/town/today'
+import { lockVestingPartners } from '@/features/vesting/partnerLocks'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -78,6 +79,7 @@ export async function acceptApplication(
 ): Promise<Result<void, AcceptanceError>> {
   const ref = { kind: 'application', id: input.applicationId } as const
   await lockClosuresShared(tx)
+  await lockVestingPartners(tx, ref)
   const row = await lockCaseRow(tx, ref)
   if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) {
     return err('not_found')
