@@ -12,7 +12,6 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import { CASE_KINDS } from '@/features/lifecycle/caseRef'
-import { applications } from './projects'
 
 export const noticeSets = pgTable(
   'notice_sets',
@@ -38,9 +37,7 @@ export const noticeSetMembers = pgTable(
     noticeSetId: uuid('notice_set_id')
       .notNull()
       .references(() => noticeSets.id),
-    applicationId: uuid('application_id')
-      .notNull()
-      .references(() => applications.id),
+    applicationId: uuid('application_id').notNull(),
   },
   (t) => [primaryKey({ columns: [t.noticeSetId, t.applicationId] })],
 )

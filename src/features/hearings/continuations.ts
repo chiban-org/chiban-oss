@@ -12,7 +12,6 @@ import { getMeeting } from '@/features/boards/meetings'
 import { boardsHearing } from '@/features/hearings/caseHearings'
 import { applicationsServedBy, type HearingRow, hearingOwner } from '@/features/hearings/caseOwner'
 import { lockHearingAfterOwner } from '@/features/hearings/lockHearing'
-import { lockOwnerAfterMembers } from '@/features/hearings/memberLocks'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { deriveCaseNoticeItems } from '@/features/notices/caseNotices'
 import { deriveNoticeItems } from '@/features/notices/deriveItems'
@@ -85,14 +84,6 @@ async function derivedSet(
   return await deriveCaseNoticeItems(tx, { ...common, owner, applicationIds: members }, signal)
 }
 
-async function lockMembersOfHearing(tx: Tx, hearingId: string): Promise<void> {
-  const [row] = await tx
-    .select({ caseKind: hearings.caseKind, caseId: hearings.caseId })
-    .from(hearings)
-    .where(eq(hearings.id, hearingId))
-  if (row?.caseKind === 'project_case') await lockOwnerAfterMembers(tx, hearingOwner(row))
-}
-
 export async function continueHearing(
   db: Db,
   actor: Actor,
@@ -110,7 +101,6 @@ export async function continueHearing(
   if (input.announcedAtMeeting && details === '') return err('details_required')
   return await transactionResult<{ hearingId: string }, ContinueError>(db, async (tx) => {
     await lockClosuresShared(tx)
-    await lockMembersOfHearing(tx, input.hearingId)
     const prior = await lockHearingAfterOwner(tx, input.hearingId)
     if (prior === null) return err('not_found')
     if (prior.status !== 'scheduled') return err('not_continuable')

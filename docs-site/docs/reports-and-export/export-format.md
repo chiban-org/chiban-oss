@@ -2168,7 +2168,6 @@ File: `data/notice_set_members.ndjson`. Ordered by notice_set_id, application_id
 
 References:
 - `notice_set_id` refers to `notice_sets`
-- `application_id` refers to `applications`
 
 ### notice_sets
 
