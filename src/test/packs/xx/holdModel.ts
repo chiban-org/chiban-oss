@@ -57,8 +57,6 @@ function staffMove(
   }
 }
 
-const notYet = (event: string) => ({ fact: 'event' as const, event, occurred: false })
-
 const placing = (holdKind: string) => ({
   effects: [{ type: 'place_hold' as const, holdKind, target: 'self' as const }],
 })
@@ -77,7 +75,6 @@ export const XX_HOLD_MODEL: Lifecycle = {
     staffMove('deficiency_notice', 'Send a deficiency notice', placing(XX_HM.deficiency)),
     staffMove('certify_peril', 'Certify imminent peril', {
       emits: [XX_HM.perilCertified],
-      when: notYet(XX_HM.perilCertified),
     }),
     staffMove('stay_pending_appeal', 'Stay pending appeal', placing(XX_HM.perilStay)),
     staffMove('mark_incomplete', 'Mark incomplete', {
@@ -86,7 +83,6 @@ export const XX_HOLD_MODEL: Lifecycle = {
     }),
     staffMove('receive_response', 'Receive the response', {
       emits: [XX_HM.responseReceived],
-      when: notYet(XX_HM.responseReceived),
     }),
     staffMove('pause_for_review', 'Pause for review', placing(XX_HM.reviewPause)),
     staffMove('resume_review', 'Resume review', {

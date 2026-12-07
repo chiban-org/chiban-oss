@@ -4,7 +4,7 @@ import type { CaseFactContext } from '@/features/lifecycle/facts/caseFacts'
 import { describeUnmet } from '@/features/lifecycle/facts/describeUnmet'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { loadPack } from '@/features/packs/loadPack'
-import type { GateRule, OnlyWhen } from '@/features/packs/schema'
+import type { GateRule, OnlyWhen, PackRule } from '@/features/packs/schema'
 import { flattenConditions } from '@/features/packs/schema/factConditions'
 import type { CivilDate } from '@/types/civilDate'
 import { buildGateDefinition, type GateDefinition, type GateOutcome } from './registry'
@@ -36,10 +36,18 @@ function definitionOf(rule: GateRule & { condition: OnlyWhen }): GateDefinition 
   )
 }
 
+function latestGateRules(rules: readonly PackRule[]): GateRule[] {
+  const latest = new Map<string, GateRule>()
+  for (const r of rules) {
+    if (r.kind !== 'gate') continue
+    const held = latest.get(r.key)
+    if (held === undefined || r.version > held.version) latest.set(r.key, r)
+  }
+  return [...latest.values()]
+}
+
 export function conditionGateDefinitions(): GateDefinition[] {
-  return loadPack().rules.flatMap((r) =>
-    r.kind === 'gate' && r.condition !== undefined
-      ? [definitionOf({ ...r, condition: r.condition })]
-      : [],
+  return latestGateRules(loadPack().rules).flatMap((r) =>
+    r.condition === undefined ? [] : [definitionOf({ ...r, condition: r.condition })],
   )
 }
