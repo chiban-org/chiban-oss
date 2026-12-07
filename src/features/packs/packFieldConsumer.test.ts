@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { FIELD_PROBES } from '@/features/packs/fieldProbes'
 import {
+  FIELDS_READ_ONLY_THROUGH_THE_DATABASE,
+  FIELDS_WITHOUT_CONSUMER,
+} from '@/features/packs/probes/unprobedFields'
+import {
   AbutterParamsSchema,
   AgencyRecipientSchema,
   BoardTypeSchema,
@@ -14,6 +18,7 @@ import {
   DeterminationSchema,
   EffectRuleSchema,
   GateRuleSchema,
+  HoldKindSchema,
   ListAgeRuleSchema,
   LocalOptionConstraintSchema,
   LocalOptionSchema,
@@ -51,9 +56,15 @@ const KIND_SCHEMAS = {
   determination: DeterminationSchema,
   agency_recipient: AgencyRecipientSchema,
   board_type: BoardTypeSchema,
+  hold_kind: HoldKindSchema,
 } as const
 
 const DISCRIMINATOR = 'kind'
+
+const UNPROBED: ReadonlySet<string> = new Set([
+  ...FIELDS_WITHOUT_CONSUMER,
+  ...FIELDS_READ_ONLY_THROUGH_THE_DATABASE,
+])
 
 function declaredFields(): string[] {
   return Object.entries(KIND_SCHEMAS).flatMap(([kind, schema]) =>
@@ -93,9 +104,20 @@ describe('pack field consumers', () => {
     )
   })
 
-  it('every declared pack field has a probe', () => {
-    const missing = declaredFields().filter((f) => FIELD_PROBES[f] === undefined)
+  it('every declared pack field has a probe or is named as unprobed', () => {
+    const missing = declaredFields().filter(
+      (f) => FIELD_PROBES[f] === undefined && !UNPROBED.has(f),
+    )
     expect(missing, `fields with no probe: ${missing.join(', ')}`).toEqual([])
+  })
+
+  it('every field named as unprobed is declared and has no probe', () => {
+    const declared = new Set(declaredFields())
+    const stale = [...UNPROBED].filter((f) => !declared.has(f) || FIELD_PROBES[f] !== undefined)
+    expect(
+      stale,
+      `named as unprobed but declared with a probe or not declared: ${stale.join(', ')}`,
+    ).toEqual([])
   })
 
   it('every probe names a declared pack field', () => {
