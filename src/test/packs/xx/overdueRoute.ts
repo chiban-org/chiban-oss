@@ -1,4 +1,5 @@
 import type { AppealRoute, ClockRule, PackRule, StatePack } from '@/features/packs/schema'
+import { ROUTE_OPENED_EVENT } from '@/features/packs/schema/lifecycle'
 import { XX_APPEAL_CASES, XX_APPEAL_OF, XX_APPEAL_ROUTES } from './appealLifecycles'
 import { xxPackWith } from './variants'
 
@@ -38,7 +39,7 @@ const FAILURE_WINDOW: ClockRule = {
   label: 'Appeal for failure to act',
   clockType: 'filing_window',
   whose: 'third_party',
-  startEvent: 'administrative_decision',
+  startEvent: ROUTE_OPENED_EVENT,
   length: { unit: 'days', value: 45 },
   consequence: { kind: 'appeal_untimely', text: 'The appeal is late.' },
 }

@@ -1,8 +1,10 @@
 import type { Tx } from '@/db/client'
 import { markClockMet } from '@/features/clocks/startClocks'
+import { afterCaseEvents } from '@/features/lifecycle/runner/afterEvents'
 import { startRuleClock } from '@/features/lifecycle/runner/clockStep'
-import { maxEventSeq } from '@/features/lifecycle/store/events'
+import { appendCaseEvents } from '@/features/lifecycle/store/events'
 import type { AppealRoute } from '@/features/packs/schema'
+import { ROUTE_OPENED_EVENT } from '@/features/packs/schema/lifecycle'
 import type { CivilDate } from '@/types/civilDate'
 import type { LockedParent } from './openParent'
 
@@ -14,13 +16,27 @@ export async function startOverdueWindow(
   const { parent, route, filedOn } = opening
   const ruleKey = route.windowRuleKey
   if (parent.windowStartsOn === null || ruleKey === null) return
+  const [opened] = await appendCaseEvents(
+    tx,
+    parent.case,
+    [
+      {
+        key: ROUTE_OPENED_EVENT,
+        effectiveOn: parent.windowStartsOn,
+        source: 'reserved',
+        sourceId: null,
+      },
+    ],
+    run.now,
+  )
+  if (opened === undefined) return
   await startRuleClock(
     tx,
     {
       ref: parent.case,
       ruleKey,
       onDate: parent.windowStartsOn,
-      startedByEventSeq: await maxEventSeq(tx, parent.case),
+      startedByEventSeq: opened.seq,
       decisionFacts: {},
       now: run.now,
     },
@@ -29,4 +45,5 @@ export async function startOverdueWindow(
   if (parent.case.kind === 'application') {
     await markClockMet(tx, parent.case.id, ruleKey, filedOn, run.signal)
   }
+  await afterCaseEvents(tx, parent.case, [opened], null, run.signal, run.now)
 }
