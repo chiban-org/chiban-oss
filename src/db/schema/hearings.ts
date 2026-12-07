@@ -11,9 +11,7 @@ export const hearings = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     caseKind: text('case_kind', { enum: CASE_KINDS }).notNull(),
     caseId: uuid('case_id').notNull(),
-    applicationId: uuid('application_id')
-      .notNull()
-      .references(() => applications.id),
+    applicationId: uuid('application_id').references(() => applications.id),
     meetingId: uuid('meeting_id')
       .notNull()
       .references(() => boardMeetings.id),

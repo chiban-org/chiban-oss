@@ -6,8 +6,13 @@ import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lif
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
 import type { Result } from '@/types/result'
+import type { CaseStatus } from '../caseStatus'
 import type { DeciderRef, MoveError } from '../runner/types'
+import type { CaseRow } from '../store/caseRow'
+import { APPEAL_HOOK } from './appeal'
 import { APPLICATION_HOOK } from './application'
+import { PROJECT_CASE_HOOK } from './projectCase'
+import { TOWN_CASE_HOOK } from './townCase'
 
 export interface RecordedMove {
   case: CaseRef
@@ -42,7 +47,17 @@ export interface PendingMove {
   kindInput: unknown
 }
 
+export type OpenError = 'fees_incomplete' | 'not_allowed_in_area'
+
 export interface CaseKindHook {
+  open?: (
+    tx: Tx,
+    ref: CaseRef,
+    input: { onDate: CivilDate; actor: AnyActor },
+    signal: AbortSignal,
+  ) => Promise<Result<void, OpenError>>
+  ownedMoveCopy?: (transition: LifecycleTransition) => string | null
+  status?: (row: CaseRow) => CaseStatus
   decidesStaffPermission?: (transition: LifecycleTransition) => boolean
   staffMayList?: (
     db: DbOrTx,
@@ -61,4 +76,7 @@ export interface CaseKindHook {
 
 export const CASE_KIND_HOOKS: Partial<Record<CaseKind, CaseKindHook>> = {
   application: APPLICATION_HOOK,
+  appeal: APPEAL_HOOK,
+  project_case: PROJECT_CASE_HOOK,
+  town_case: TOWN_CASE_HOOK,
 }

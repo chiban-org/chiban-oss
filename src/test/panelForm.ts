@@ -72,6 +72,17 @@ export async function submitPanelForm(
   })
 }
 
+async function moveActionFor(ref: CaseRef): Promise<(data: FormData) => Promise<ActionResult>> {
+  if (ref.kind === 'application') {
+    const { recordMoveAction } = await import(
+      '@/app/(staff)/staff/applications/[applicationId]/caseMoveActions'
+    )
+    return recordMoveAction
+  }
+  const { recordCaseMoveAction } = await import('@/app/(staff)/staff/cases/caseMoveActions')
+  return recordCaseMoveAction
+}
+
 export async function postMoveForm(
   db: Db,
   actor: Actor,
@@ -84,13 +95,16 @@ export async function postMoveForm(
     decidedBy?: string
   },
 ): Promise<ActionResult> {
-  const { recordMoveAction } = await import(
-    '@/app/(staff)/staff/applications/[applicationId]/caseMoveActions'
-  )
   const { ref, transitionKey, values, now } = form
+  const action = await moveActionFor(ref)
   const data = new FormData()
   data.set('csrf_token', 'tok')
-  data.set('applicationId', ref.id)
+  if (ref.kind === 'application') {
+    data.set('applicationId', ref.id)
+  } else {
+    data.set('caseKind', ref.kind)
+    data.set('caseId', ref.id)
+  }
   data.set('transitionKey', transitionKey)
   data.set('expectedRowVersion', String(form.rowVersion))
   data.set('values', JSON.stringify(values))
@@ -100,7 +114,7 @@ export async function postMoveForm(
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(now)
   try {
-    return await recordMoveAction(data)
+    return await action(data)
   } finally {
     vi.useRealTimers()
   }

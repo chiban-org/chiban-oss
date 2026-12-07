@@ -17,6 +17,7 @@ import {
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { settingValueForCase } from '@/features/clocks/typeScopedSetting'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { factContextOf } from '@/features/lifecycle/facts/evaluate'
 import type { FactContext } from '@/features/lifecycle/facts/types'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
@@ -57,6 +58,7 @@ export type RecordedStartEvent = 'review_recorded' | 'restriction_amended'
 
 export interface NewClockInput {
   applicationId: string
+  owner?: CaseRef
   rule: ClockRule
   facts: ProjectFacts
   event: StartEvent
@@ -75,7 +77,9 @@ export async function createClock(
   input: NewClockInput,
   signal: AbortSignal,
 ): Promise<string> {
-  const { applicationId, event, onDate, pack } = input
+  const { event, onDate, pack } = input
+  const owner = input.owner ?? { kind: 'application', id: input.applicationId }
+  const applicationId = owner.kind === 'application' ? owner.id : undefined
   const rule = timedRule(input.rule, input.recordedEvent ?? event)
   const resolved = await resolveClockLength(
     tx,
@@ -120,9 +124,9 @@ export async function createClock(
   const [row] = await tx
     .insert(clocks)
     .values({
-      applicationId,
-      caseKind: 'application',
-      caseId: applicationId,
+      applicationId: applicationId ?? null,
+      caseKind: owner.kind,
+      caseId: owner.id,
       startedByEventSeq: input.startedByEventSeq ?? null,
       ruleKey: rule.key,
       ruleVersion: rule.version,

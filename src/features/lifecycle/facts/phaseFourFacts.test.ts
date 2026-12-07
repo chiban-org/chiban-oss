@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { factLinkOf } from '@/features/lifecycle/links/linkedFact'
 import { setActivePackForTest } from '@/features/packs/registry'
+import type { LinkKind } from '@/features/packs/schema'
 import type { FactCondition } from '@/features/packs/schema/factConditions'
 import { XX_CONDITION_GATE } from '@/test/packs/xx/conditionGate'
 import type { CaseFactContext, CaseFactLink } from './caseFacts'
@@ -19,6 +21,14 @@ function link(patch: Partial<CaseFactLink>): CaseFactLink {
     otherEvents: [],
     ...patch,
   }
+}
+
+const COURT_PETITION: LinkKind = {
+  key: 'court_petition',
+  label: 'Court petition',
+  from: 'appeal',
+  to: 'application',
+  targetsMove: true,
 }
 
 const ctx = (patch: Partial<CaseFactContext>): CaseFactContext => ({ ...base, ...patch })
@@ -69,22 +79,41 @@ describe('phase 4 facts', () => {
     expect(evaluateCondition(recorded, qualifies(false))).toBe(false)
   })
 
-  it('refuses a qualifying or shaped match on a link loaded without those facts', () => {
-    const bare = ctx({ links: [link({})] })
+  it('refuses a qualifying or shaped match on a link whose other case the loader did not read', () => {
+    const petition = factLinkOf(
+      {
+        id: '00000000-0000-4000-8000-000000000001',
+        linkKind: 'court_petition',
+        fromKind: 'appeal',
+        fromId: '00000000-0000-4000-8000-000000000002',
+        toKind: 'application',
+        toId: '00000000-0000-4000-8000-000000000003',
+        targetTransitionId: null,
+        createdOn: '2027-04-01',
+        endedOn: null,
+        createdAt: new Date('2027-04-01T16:00:00Z'),
+      },
+      { incoming: true, kind: COURT_PETITION, targetTransition: null },
+      { row: null, events: [], number: null, facts: null },
+    )
+    const unread = ctx({ links: [petition] })
+    const pending = (match: Linked['match']): Linked => ({
+      fact: 'linked',
+      link: 'court_petition',
+      quantifier: 'any',
+      match,
+    })
     expect(() =>
-      evaluateCondition(bare, {
-        ...NOT_READY,
-        match: {
-          direction: 'outgoing',
+      evaluateCondition(
+        unread,
+        pending({
+          direction: 'incoming',
           qualifies: { fact: 'event', event: 'xx.recorded', occurred: true },
-        },
-      }),
+        }),
+      ),
     ).toThrow('not loaded: qualifies')
     expect(() =>
-      evaluateCondition(bare, {
-        ...NOT_READY,
-        match: { direction: 'outgoing', shape: 'prerequisite' },
-      }),
+      evaluateCondition(unread, pending({ direction: 'incoming', shape: 'child' })),
     ).toThrow('not loaded: shape')
   })
 

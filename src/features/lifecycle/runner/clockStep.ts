@@ -16,7 +16,7 @@ import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
 import type { Lifecycle, StateCategory } from '@/features/packs/schema/lifecycle'
 import type { CivilDate } from '@/types/civilDate'
-import { boundClockRules } from './boundRules'
+import { caseClockRules } from './caseClockRules'
 import { isTerminalCategory } from './categories'
 import { alreadyStarted, type HearingState, hearingStateOf, meetIfHeld } from './clockStartGuards'
 import { satisfiedOn } from './satisfiers'
@@ -130,6 +130,7 @@ async function startOne(tx: Tx, start: StartOne, signal: AbortSignal): Promise<s
     tx,
     {
       applicationId: input.ref.id,
+      owner: input.ref,
       rule,
       facts: ctx.facts,
       event: event.key,
@@ -157,7 +158,7 @@ async function startClocks(
   ctx: FactContext,
   signal: AbortSignal,
 ): Promise<void> {
-  const rules = await boundClockRules(tx, input.ref.id, pack, signal)
+  const rules = await caseClockRules(tx, input.ref, pack, signal, input.lifecycle)
   const held = await heldClockRules(tx, input.ref)
   const hearing = await hearingStateOf(tx, input.ref, rules)
   const events = [...input.emitted].sort((a, b) => a.seq - b.seq)
@@ -202,7 +203,7 @@ export async function startRuleClock(
   signal: AbortSignal,
 ): Promise<'started' | 'already_running' | 'not_bound'> {
   const pack = loadPack()
-  const rule = (await boundClockRules(tx, input.ref.id, pack, signal)).find(
+  const rule = (await caseClockRules(tx, input.ref, pack, signal)).find(
     (r) => r.key === input.ruleKey,
   )
   if (rule === undefined) return 'not_bound'
@@ -216,6 +217,7 @@ export async function startRuleClock(
     tx,
     {
       applicationId: input.ref.id,
+      owner: input.ref,
       rule,
       facts: ctx.facts,
       event: rule.startEvent,

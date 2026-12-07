@@ -76,7 +76,7 @@ async function deliver(memberId: string, sourceEventId: string) {
 }
 
 describe('phase 4 storage', () => {
-  it('backfills every hearing owner from its application', async () => {
+  it('makes the application the owner of a hearing scheduled for it', async () => {
     expect(await hearingRow(hearing.hearingId)).toMatchObject({
       caseKind: 'application',
       caseId: hearing.applicationId,
@@ -88,6 +88,16 @@ describe('phase 4 storage', () => {
       handle.db
         .update(hearings)
         .set({ caseId: otherAppId })
+        .where(eq(hearings.id, hearing.hearingId)),
+      /hearings_application_owner_ck/,
+    )
+  })
+
+  it('refuses an application hearing with no application id', async () => {
+    await expectDbError(
+      handle.db
+        .update(hearings)
+        .set({ applicationId: null })
         .where(eq(hearings.id, hearing.hearingId)),
       /hearings_application_owner_ck/,
     )
