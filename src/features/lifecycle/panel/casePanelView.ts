@@ -49,7 +49,7 @@ export async function loadCasePanel(
   if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) return null
   const app = await loadApplicationContext(db, ref.id, signal)
   if (app === null) return null
-  const status = applicationStatusOf(row)
+  const status = applicationStatusOf({ ...row, recordedEntry: app.recordedEntry })
   const today = await townToday(db, now, signal)
   const legislativeKind = legislativeBoardOf(app)
   const legislative =

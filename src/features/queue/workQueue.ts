@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, projects, reviewAssignments, users } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
+import { withRecordedEntries } from '@/features/applications/recordedEntry'
 import { applicationStatusText, substepLabel } from '@/features/applications/statusText'
 import type { Actor } from '@/features/auth/actor'
 import { getVersion } from '@/features/config/store'
@@ -229,7 +230,7 @@ export async function listWorkQueue(
     .orderBy(...orderBySql(sort, QUEUE_SORT_COLUMNS, QUEUE_TIEBREAK))
     .limit(input.limit + 1)
     .offset(offset)
-  const page = rows.slice(0, input.limit)
+  const page = await withRecordedEntries(db, rows.slice(0, input.limit))
   const labels = await typeLabels(
     db,
     page.map((r) => (r.configPins as { applicationType: string }).applicationType),

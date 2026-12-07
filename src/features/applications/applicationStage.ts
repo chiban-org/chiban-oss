@@ -3,6 +3,7 @@ import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
 import { loadPack } from '@/features/packs/loadPack'
+import type { Lifecycle } from '@/features/packs/schema/lifecycle'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 
@@ -17,27 +18,50 @@ export interface StageRow {
   stateCategory: StateCategory
   lifecycleKey: string | null
   lifecycleVersion: number | null
+  recordedEntry?: MovePurpose | null
 }
 
 const DISTINGUISHING_PURPOSES: readonly MovePurpose[] = ['suspend', 'expire', 'withdraw']
+
+export const READ_RECORDED_ENTRY = 'recorded'
+
+export function distinguishingPurpose(purpose: MovePurpose | null | undefined): MovePurpose | null {
+  return purpose != null && DISTINGUISHING_PURPOSES.includes(purpose) ? purpose : null
+}
+
+function targets(to: string | Record<string, string>): string[] {
+  return typeof to === 'string' ? [to] : Object.values(to)
+}
+
+export function entryOfState(
+  lifecycle: Lifecycle,
+  state: string,
+): MovePurpose | null | typeof READ_RECORDED_ENTRY {
+  const entering = new Set(
+    lifecycle.transitions.flatMap((t) =>
+      t.to === undefined || !targets(t.to).includes(state)
+        ? []
+        : [distinguishingPurpose(t.purpose)],
+    ),
+  )
+  if (entering.size > 1) return READ_RECORDED_ENTRY
+  return [...entering][0] ?? null
+}
 
 function enteringPurpose(row: StageRow): MovePurpose | null {
   if (row.lifecycleKey === null || row.lifecycleVersion === null) {
     throw new AppError(ErrorIds.DB_INVARIANT, `Application in ${row.state} has no lifecycle`)
   }
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
-  const entering = new Set(
-    lifecycle.transitions.flatMap((t) =>
-      t.purpose === undefined || t.to === undefined || !targets(t.to).includes(row.state)
-        ? []
-        : [t.purpose],
-    ),
-  )
-  return DISTINGUISHING_PURPOSES.find((purpose) => entering.has(purpose)) ?? null
-}
-
-function targets(to: string | Record<string, string>): string[] {
-  return typeof to === 'string' ? [to] : Object.values(to)
+  const entry = entryOfState(lifecycle, row.state)
+  if (entry !== READ_RECORDED_ENTRY) return entry
+  if (row.recordedEntry === undefined) {
+    throw new AppError(
+      ErrorIds.DB_INVARIANT,
+      `Moves of different purposes enter ${row.state} of ${row.lifecycleKey}; read the recorded move first`,
+    )
+  }
+  return distinguishingPurpose(row.recordedEntry)
 }
 
 export function stageOf(row: StageRow): ApplicationStage {

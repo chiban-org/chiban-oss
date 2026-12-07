@@ -1,4 +1,8 @@
-import { stageOf } from '@/features/applications/applicationStage'
+import {
+  distinguishingPurpose,
+  entryOfState,
+  READ_RECORDED_ENTRY,
+} from '@/features/applications/applicationStage'
 import { targetsOf } from '@/features/lifecycle/optionalStates'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
 import { loadPack, type Pack } from '@/features/packs/loadPack'
@@ -16,33 +20,59 @@ export interface PinnedState {
   state: string
 }
 
-const byPack = new WeakMap<Pack, Map<MovePurpose, PinnedState[]>>()
+export interface PinnedMove {
+  lifecycleKey: string
+  lifecycleVersion: number
+  transitionKey: string
+}
 
-function enteredByPurpose(pack: Pack): Map<MovePurpose, PinnedState[]> {
-  const found = new Map<MovePurpose, PinnedState[]>()
+interface PurposeEntries {
+  byPurpose: Map<MovePurpose, PinnedState[]>
+  recorded: PinnedState[]
+  moves: Map<MovePurpose, PinnedMove[]>
+}
+
+const byPack = new WeakMap<Pack, PurposeEntries>()
+
+function pushTo<K, V>(map: Map<K, V[]>, key: K, value: V): void {
+  map.set(key, [...(map.get(key) ?? []), value])
+}
+
+function purposeEntriesOf(pack: Pack): PurposeEntries {
+  const found: PurposeEntries = { byPurpose: new Map(), recorded: [], moves: new Map() }
   for (const lifecycle of pack.lifecycles ?? []) {
+    const at = { lifecycleKey: lifecycle.key, lifecycleVersion: lifecycle.version }
     for (const state of lifecycle.states) {
-      const { entered } = stageOf({
-        state: state.key,
-        stateCategory: state.category,
-        lifecycleKey: lifecycle.key,
-        lifecycleVersion: lifecycle.version,
-      })
-      if (entered === null) continue
-      found.set(entered, [
-        ...(found.get(entered) ?? []),
-        { lifecycleKey: lifecycle.key, lifecycleVersion: lifecycle.version, state: state.key },
-      ])
+      const entry = entryOfState(lifecycle, state.key)
+      const pinned = { ...at, state: state.key }
+      if (entry === READ_RECORDED_ENTRY) found.recorded.push(pinned)
+      else if (entry !== null) pushTo(found.byPurpose, entry, pinned)
+    }
+    for (const t of lifecycle.transitions) {
+      const purpose = distinguishingPurpose(t.purpose)
+      if (purpose !== null) pushTo(found.moves, purpose, { ...at, transitionKey: t.key })
     }
   }
   return found
 }
 
-export function statesEnteredBy(purpose: MovePurpose): readonly PinnedState[] {
+function purposeEntries(): PurposeEntries {
   const pack = loadPack()
-  const cached = byPack.get(pack) ?? enteredByPurpose(pack)
+  const cached = byPack.get(pack) ?? purposeEntriesOf(pack)
   byPack.set(pack, cached)
-  return cached.get(purpose) ?? []
+  return cached
+}
+
+export function statesEnteredBy(purpose: MovePurpose): readonly PinnedState[] {
+  return purposeEntries().byPurpose.get(purpose) ?? []
+}
+
+export function statesEnteredByRecordedMove(): readonly PinnedState[] {
+  return purposeEntries().recorded
+}
+
+export function movesWithPurpose(purpose: MovePurpose): readonly PinnedMove[] {
+  return purposeEntries().moves.get(purpose) ?? []
 }
 
 export interface DecisionStates {

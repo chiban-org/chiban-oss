@@ -25,6 +25,19 @@ function reviewRequired(view: StaffApplicationView): boolean {
   )
 }
 
+function boardSchedulesHearing(input: RecordPanelsInput): boolean {
+  const { board } = input
+  if (board === null || board.acceptance === 'board_vote' || board.acceptance === 'staff') {
+    return false
+  }
+  if (!board.canRecord || board.stage.category !== 'intake' || board.stage.draft) return false
+  return input.hosted?.has('set_board_meeting') === true || showsBoardPanel(input.pinned)
+}
+
+function movesRecordDecision(input: RecordPanelsInput): boolean {
+  return input.caseSections?.panel.moves.some((m) => m.form === 'board_decision') === true
+}
+
 function hearingsEmpty(hearings: RecordPanelsInput['hearings']): boolean {
   if (hearings === null) return true
   return (
@@ -85,7 +98,15 @@ export function workPanels(input: RecordPanelsInput): Panel[] {
     {
       key: 'hearings',
       empty: hearingsEmpty(hearings),
-      node: <HearingsPanel key="hearings" data={hearings} deadline={deadline} />,
+      node: (
+        <HearingsPanel
+          key="hearings"
+          data={hearings}
+          deadline={deadline}
+          scheduleElsewhere={boardSchedulesHearing(input)}
+          decisionElsewhere={movesRecordDecision(input)}
+        />
+      ),
     },
     {
       key: 'completeness',

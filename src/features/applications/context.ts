@@ -5,9 +5,11 @@ import type { ApplicationTypeBody } from '@/features/applications/applicationTyp
 import type { ConfigPins } from '@/features/config/bindings'
 import { getVersion } from '@/features/config/store'
 import type { FieldValue, ProjectFacts } from '@/features/forms/validateSubmission'
+import type { MovePurpose } from '@/features/lifecycle/purposes'
 import type { LocalOptionValues } from '@/features/packs/schema'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
+import { withRecordedEntry } from './recordedEntry'
 
 export interface ApplicationContext {
   id: string
@@ -31,6 +33,7 @@ export interface ApplicationContext {
   permitRevision: number
   permitCorrectedOn: CivilDate | null
   applicability: LocalOptionValues | null
+  recordedEntry?: MovePurpose | null
 }
 
 export async function loadApplicationContext(
@@ -39,8 +42,9 @@ export async function loadApplicationContext(
   signal: AbortSignal,
 ): Promise<ApplicationContext | null> {
   signal.throwIfAborted()
-  const [row] = await db.select().from(applications).where(eq(applications.id, applicationId))
-  if (row === undefined) return null
+  const [found] = await db.select().from(applications).where(eq(applications.id, applicationId))
+  if (found === undefined) return null
+  const row = await withRecordedEntry(db, found)
   const pins = row.configPins as ConfigPins
   const type = await getVersion(db, pins.applicationType, signal)
   if (type === null) return null
@@ -66,5 +70,6 @@ export async function loadApplicationContext(
     permitRevision: row.permitRevision,
     permitCorrectedOn: row.permitCorrectedOn as CivilDate | null,
     applicability: row.applicability as LocalOptionValues | null,
+    ...(row.recordedEntry === undefined ? {} : { recordedEntry: row.recordedEntry }),
   }
 }

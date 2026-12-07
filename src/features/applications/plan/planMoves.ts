@@ -6,7 +6,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { RESERVED_ACTORS } from '@/features/packs/schema/lifecycle'
 import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
-import { actorOfMove, completes, taskOfMove } from './moveWords'
+import { actorOfMove, findsComplete, taskOfMove } from './moveWords'
 import type {
   NowStep,
   PlanAction,
@@ -48,8 +48,7 @@ function actionOf(
     : { kind: 'move', transitionKey: key }
   const abilities = view.abilities
   if (abilities === undefined) return move
-  if (t?.purpose === 'complete')
-    return abilities.has('mark_complete') ? { kind: 'mark_complete' } : null
+  if (findsComplete(t)) return abilities.has('mark_complete') ? { kind: 'mark_complete' } : null
   if (t?.purpose === 'close' && view.closesOn === 'certificate_of_occupancy') {
     return abilities.has('issue_certificate') ? { kind: 'issue_certificate' } : move
   }
@@ -73,10 +72,9 @@ export function moveRow(
   allowed: boolean,
 ): Requirement {
   const t = view.lifecycle?.transitions.find((x) => x.key === key)
-  const complete = completes(t)
   return {
     key: `move:${key}`,
-    label: complete ? 'Marked complete' : label,
+    label: findsComplete(t) ? 'Marked complete' : label,
     done: false,
     detail: allowed ? reasonsOf(key, view) : NOT_YOUR_MOVE,
     task: taskOfMove(t, label, view),

@@ -7,6 +7,7 @@ import {
   boardKindOf,
 } from '@/features/applications/applicationTypeSchema'
 import { listApplicationsForViewer } from '@/features/applications/listForViewer'
+import { withRecordedEntries } from '@/features/applications/recordedEntry'
 import type { Actor } from '@/features/auth/actor'
 import type { ConfigPins } from '@/features/config/bindings'
 import { reinspectableFailureIds } from '@/features/inspections/lookup'
@@ -86,7 +87,7 @@ export async function loadPortalHome(
     { limit: options.limit ?? PAGE_SIZE, scope: 'party', withoutDeletedDrafts: true },
     signal,
   )
-  const rows = page.rows
+  const rows = await withRecordedEntries(db, page.rows)
   const ids = rows.map((r) => r.id)
   const [addressOf, missing, board, payAtOffice] = await Promise.all([
     addressesOf(db, [...new Set(rows.map((r) => r.parcelId))]),

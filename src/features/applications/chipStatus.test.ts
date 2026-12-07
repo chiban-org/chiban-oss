@@ -1,5 +1,6 @@
+import { NH_BUILDING_PERMIT_KEY } from '@packs/nh/lifecycles/permit'
 import { describe, expect, it } from 'vitest'
-import type { ApplicationStatus } from '@/features/lifecycle/caseStatus'
+import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { applicationChipStatus as chipOf } from './chipStatus'
@@ -25,5 +26,29 @@ describe('applicationChipStatus', () => {
     expect(applicationChipStatus('active', 'suspend')).toBe('overdue')
     expect(applicationChipStatus('closed_other', 'expire')).toBe('failed')
     expect(applicationChipStatus('closed_other', 'withdraw')).toBe('neutral')
+  })
+
+  it('reads a pinned suspended permit as overdue and a pinned expired one as failed', () => {
+    const pinned = { lifecycleKey: NH_BUILDING_PERMIT_KEY, lifecycleVersion: 1 }
+    const suspended = applicationStatusOf({
+      state: 'suspended',
+      stateCategory: 'active',
+      ...pinned,
+    })
+    const expired = applicationStatusOf({
+      state: 'expired',
+      stateCategory: 'closed_other',
+      ...pinned,
+    })
+    const withdrawn = applicationStatusOf({
+      state: 'withdrawn',
+      stateCategory: 'closed_other',
+      ...pinned,
+    })
+    expect([chipOf(suspended), chipOf(expired), chipOf(withdrawn)]).toEqual([
+      'overdue',
+      'failed',
+      'neutral',
+    ])
   })
 })

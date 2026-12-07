@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { moneyEntrySentence } from '@/features/portal/moneyHistory'
-import type { PortalMoneyEntry } from '@/features/portal/portalView'
+import type { PortalMoneyEntry } from '@/features/portal/portalMoney'
 
 const base: PortalMoneyEntry = {
   entryId: 'e',

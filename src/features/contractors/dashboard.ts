@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, isNull, ne, or, type SQL, sql } from 'drizzle-o
 import type { DbOrTx } from '@/db/client'
 import { applications, parcels, projectParties, projects } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
+import { withRecordedEntries } from '@/features/applications/recordedEntry'
 import type { Actor } from '@/features/auth/actor'
 import { getVersion } from '@/features/config/store'
 import { type ApplicationExtras, loadExtras } from '@/features/contractors/dashboardExtras'
@@ -225,6 +226,10 @@ export async function listContractorProjects(
             ),
           )
           .orderBy(desc(applications.seq))
+  const readApps = await withRecordedEntries(
+    db,
+    apps.map((a) => a.app),
+  )
   const [labels, display, layer, extras] = await Promise.all([
     typeLabels(
       db,
@@ -252,9 +257,9 @@ export async function listContractorProjects(
       title: r.title,
       parcelDisplayId: display.get(r.parcelId) ?? null,
       siteAddress: honestFromLayer(layer, r.siteAddress),
-      applications: apps
-        .filter((a) => a.app.projectId === r.projectId)
-        .map(({ app }) => ({
+      applications: readApps
+        .filter((app) => app.projectId === r.projectId)
+        .map((app) => ({
           applicationId: app.id,
           number: app.number,
           typeLabel:

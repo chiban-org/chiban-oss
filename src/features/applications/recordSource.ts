@@ -7,6 +7,7 @@ import {
 } from '@/features/applications/applicationTypeSchema'
 import { applicationChipStatus } from '@/features/applications/chipStatus'
 import { expiryDates } from '@/features/applications/expiryDates'
+import { withRecordedEntries } from '@/features/applications/recordedEntry'
 import { getVersion } from '@/features/config/store'
 import { isSuspendedApplication } from '@/features/lifecycle/applicationStanding'
 import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
@@ -80,10 +81,15 @@ export async function summarizeApplications(
   signal: AbortSignal,
 ): Promise<ParcelRecordSummary[]> {
   const full = seesFullRecord(viewer)
-  const rows = await db
-    .select()
-    .from(applications)
-    .where(and(inArray(applications.id, ids), full ? undefined : ne(applications.state, 'draft')))
+  const rows = await withRecordedEntries(
+    db,
+    await db
+      .select()
+      .from(applications)
+      .where(
+        and(inArray(applications.id, ids), full ? undefined : ne(applications.state, 'draft')),
+      ),
+  )
   const certificates = await db
     .select({
       applicationId: certificatesOfOccupancy.applicationId,
