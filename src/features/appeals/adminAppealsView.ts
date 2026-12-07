@@ -31,6 +31,7 @@ export interface AdministrativeAppealLine {
   typeLabel: string
   decidedOnText: string
   statusText: string
+  appealId: string | null
 }
 
 export interface ApplicationAppeals {
@@ -138,6 +139,7 @@ export async function loadAdministrativeAppeals(
         today,
         appeal === undefined ? await endsFor(node, app?.typeBody.classification) : null,
       ),
+      appealId: appeal?.appealId ?? null,
     })
   }
   return lines

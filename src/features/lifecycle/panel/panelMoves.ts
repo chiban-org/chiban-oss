@@ -4,6 +4,7 @@ import type { Actor } from '@/features/auth/actor'
 import type { FormField } from '@/features/forms/formSchema'
 import { type BlockedMove, blockedMoves } from '@/features/lifecycle/blockedMoves'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { firedMoveOf } from '@/features/lifecycle/readers/outcomeMoves'
 import { availableMoves } from '@/features/lifecycle/runner/availableMoves'
@@ -35,6 +36,7 @@ export interface PanelMove {
   latestOn: CivilDate
   hints: string[]
   deciders: PanelDecider[]
+  ownedBy?: string
 }
 
 export interface PanelMoveWorld {
@@ -143,6 +145,12 @@ async function panelDeciders(
   return await decidersFor(db, world.app, t, null, signal)
 }
 
+function ownedCopy(ref: CaseRef, t: LifecycleTransition): { ownedBy?: string } {
+  if (ref.kind === 'application') return {}
+  const copy = CASE_KIND_HOOKS[ref.kind]?.ownedMoveCopy?.(t) ?? null
+  return copy === null ? {} : { ownedBy: copy }
+}
+
 function staffRecords(t: LifecycleTransition): boolean {
   return t.actors.some((a) => a !== 'applicant')
 }
@@ -189,6 +197,7 @@ export async function loadPanelMoves(
         ...(needsHearing ? [NO_HEARING_HINT] : []),
         ...(await lateHint(db, ref, t)),
       ],
+      ...ownedCopy(ref, t),
     })
   }
   return out

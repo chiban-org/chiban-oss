@@ -5,6 +5,27 @@ import type { PanelMove } from '@/features/lifecycle/panel/panelMoves'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { ActionResult } from '@/server/actionRunner'
 
+function DefaultMoveBody({
+  panel,
+  move,
+  action,
+}: {
+  panel: CasePanelView
+  move: PanelMove
+  action: (formData: FormData) => Promise<ActionResult>
+}) {
+  if (move.ownedBy !== undefined) return <p>{move.ownedBy}</p>
+  return (
+    <MoveForm
+      applicationId={panel.ref.id}
+      owner={panel.ref}
+      rowVersion={panel.rowVersion}
+      move={move}
+      action={action}
+    />
+  )
+}
+
 export function CasePanel({
   panel,
   action,
@@ -48,13 +69,7 @@ export function CasePanel({
             <p key={hint}>{hint}</p>
           ))}
           {renderForm === undefined ? (
-            <MoveForm
-              applicationId={panel.ref.id}
-              owner={panel.ref}
-              rowVersion={panel.rowVersion}
-              move={move}
-              action={action}
-            />
+            <DefaultMoveBody panel={panel} move={move} action={action} />
           ) : (
             renderForm(move)
           )}

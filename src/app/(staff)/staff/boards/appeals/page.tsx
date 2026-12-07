@@ -55,7 +55,13 @@ export default async function AdministrativeAppealsPage() {
                   </td>
                   <td>{line.typeLabel}</td>
                   <td className="whitespace-nowrap">{line.decidedOnText}</td>
-                  <td>{line.statusText}</td>
+                  <td>
+                    {line.appealId === null ? (
+                      line.statusText
+                    ) : (
+                      <Link href={`/staff/appeals/${line.appealId}`}>{line.statusText}</Link>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
