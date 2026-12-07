@@ -17,17 +17,19 @@ export function boundHolds(
 
 async function appealedCaseOf(db: DbOrTx, ref: CaseRef): Promise<CaseRef | null> {
   const kinds = new Map((loadPack().linkKinds ?? []).map((k) => [k.key, k]))
-  const link = (await linksOf(db, ref)).find((l) => {
+  const current = (await linksOf(db, ref)).filter((l) => {
     const kind = kinds.get(l.linkKind)
     return (
       l.fromKind === ref.kind &&
       l.fromId === ref.id &&
       l.toKind === 'application' &&
+      l.endedOn === null &&
       kind !== undefined &&
       kind.from === 'appeal' &&
       shapeOf(kind) === 'child'
     )
   })
+  const link = current.at(-1)
   return link === undefined ? null : { kind: 'application', id: link.toId }
 }
 
