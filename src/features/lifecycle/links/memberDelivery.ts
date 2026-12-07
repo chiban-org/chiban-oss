@@ -14,6 +14,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { LinkKind } from '@/features/packs/schema'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { boardOfPayload } from '@/features/projects/finalReviewBoard'
+import { lockVestingPartners } from '@/features/vesting/partnerLocks'
 import type { CivilDate } from '@/types/civilDate'
 import { type CaseLinkRow, linksOf } from './caseLinks'
 import { matchesFilter } from './memberFilter'
@@ -68,7 +69,31 @@ function qualifies(tx: Tx, d: Delivery, run: Run): Promise<boolean> {
   })
 }
 
+async function originOf(tx: Tx, source: CaseEventRow): Promise<string> {
+  const [row] = await tx
+    .select({ from: caseEvents.deliveredFrom })
+    .from(caseEvents)
+    .where(eq(caseEvents.id, source.id))
+  return row?.from ?? source.id
+}
+
+async function holdsEvent(tx: Tx, ref: CaseRef, eventId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: caseEvents.id })
+    .from(caseEvents)
+    .where(
+      and(
+        eq(caseEvents.id, eventId),
+        eq(caseEvents.caseKind, ref.kind),
+        eq(caseEvents.caseId, ref.id),
+      ),
+    )
+  return row !== undefined
+}
+
 async function deliverOne(tx: Tx, d: Delivery, run: Run): Promise<void> {
+  const origin = await originOf(tx, d.source)
+  if (await holdsEvent(tx, d.member, origin)) return
   const facts = await deliveredFacts(tx, d)
   const [made] = await tx
     .insert(caseEvents)
@@ -80,7 +105,7 @@ async function deliverOne(tx: Tx, d: Delivery, run: Run): Promise<void> {
       source: 'link',
       sourceId: d.source.sourceId,
       payload: facts,
-      deliveredFrom: d.source.id,
+      deliveredFrom: origin,
       recordedAt: run.now,
     })
     .onConflictDoNothing({
@@ -88,6 +113,7 @@ async function deliverOne(tx: Tx, d: Delivery, run: Run): Promise<void> {
     })
     .returning()
   if (made === undefined) return
+  await lockVestingPartners(tx, d.member)
   const row = await lockCaseRow(tx, d.member)
   if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) return
   const event: CaseEventRow = {
@@ -118,6 +144,7 @@ async function deliverToMembers(tx: Tx, deliveries: Delivery[], run: Run): Promi
   const chosen: Delivery[] = []
   for (const d of deliveries) if (await qualifies(tx, d, run)) chosen.push(d)
   for (const d of chosen.sort(byMemberId)) {
+    await lockVestingPartners(tx, d.member)
     await lockCaseRow(tx, d.member)
     if (await qualifies(tx, d, run)) await deliverOne(tx, d, run)
   }
@@ -152,7 +179,8 @@ async function deliverPending(
   for (const { link, kind } of incoming) {
     const from: CaseRef = { kind: link.fromKind, id: link.fromId }
     for (const source of await liveSourceEvents(tx, from)) {
-      if (!kind.delivers.events.includes(source.key) || done.has(source.id)) continue
+      if (!kind.delivers.events.includes(source.key)) continue
+      if (done.has(await originOf(tx, source))) continue
       const d = { member, link, kind, from, source }
       if (await qualifies(tx, d, run)) await deliverOne(tx, d, run)
     }
@@ -217,6 +245,7 @@ export async function deliverToLateMember(
   const kinds = deliveringKinds()
   if (kinds.size === 0) return
   await lockClosuresShared(tx)
+  await lockVestingPartners(tx, member)
   await lockCaseRow(tx, member)
   const incoming = incomingOf(await linksOf(tx, member), member, kinds)
   if (incoming.length > 0) await deliverPending(tx, member, incoming, { signal, now })

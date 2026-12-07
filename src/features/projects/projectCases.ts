@@ -6,6 +6,7 @@ import type { SystemActor } from '@/features/audit/actorRef'
 import { type CaseRef, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { linkCases } from '@/features/lifecycle/links/caseLinks'
 import { openCase } from '@/features/lifecycle/runner/openCase'
+import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, type Pack } from '@/features/packs/loadPack'
 import type { Lifecycle, LinkKind } from '@/features/packs/schema'
@@ -137,6 +138,7 @@ export async function ensureProjectCase(
   await lockClosuresShared(tx)
   if (!(await lockProjectRow(tx, projectId))) return null
   const existing = await projectCaseOf(tx, projectId)
-  if (existing !== null) return existing
-  return await openProjectCase(tx, { projectId, lifecycle, on }, signal)
+  if (existing === null) return await openProjectCase(tx, { projectId, lifecycle, on }, signal)
+  await lockCaseRow(tx, existing)
+  return existing
 }

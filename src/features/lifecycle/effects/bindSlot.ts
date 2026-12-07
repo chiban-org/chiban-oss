@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { caseTransitions, slotBindings } from '@/db/schema'
 import { bindingInForce } from '@/features/slots/caseBindings'
+import { consentsOf, PARTY_CONSENTS } from '@/features/slots/partyStep'
 import { err, ok } from '@/types/result'
 import { EFFECT_PARAMS } from './params'
 import type { EffectDef } from './types'
@@ -8,6 +9,13 @@ import type { EffectDef } from './types'
 function text(payload: Record<string, unknown>, key: string): string {
   const value = payload[key]
   return typeof value === 'string' ? value.trim() : ''
+}
+
+function namesParty(payload: Record<string, unknown>, source: string): boolean {
+  if (text(payload, 'party_name') === '') return false
+  if (source !== 'agreement') return true
+  const given = consentsOf(payload.consents)
+  return PARTY_CONSENTS.every((c) => given.includes(c))
 }
 
 export const BIND_SLOT: EffectDef = {
@@ -21,6 +29,7 @@ export const BIND_SLOT: EffectDef = {
       .where(eq(caseTransitions.id, ctx.transitionId))
     if (move === undefined) return err('no_target')
     const payload = move.payload as Record<string, unknown>
+    if (!namesParty(payload, source)) return err('no_party')
     const previous = await bindingInForce(tx, ctx.case, slot, ctx.effectiveOn)
     if (previous !== null) {
       await tx

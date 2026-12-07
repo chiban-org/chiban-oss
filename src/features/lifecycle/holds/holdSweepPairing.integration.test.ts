@@ -30,6 +30,18 @@ describe('the sweep pairs a hold with the clocks of its own episode', () => {
     ])
   })
 
+  it('gives a second episode a limit clock of its own that releases it', async () => {
+    await w.moveOn(app, 'mark_incomplete', '2027-04-11')
+    await w.moveOn(app, 'receive_response', '2027-05-01')
+    expect((await w.clockOf(app, XX_HM.incompleteLimit)).status).toBe('superseded')
+    await w.moveOn(app, 'mark_incomplete', '2027-10-12')
+    expect((await w.clockOf(app, XX_HM.incompleteLimit)).status).toBe('running')
+    await w.sweepInOwnTransaction('2028-05-01')
+    const second = (await w.holdRows(app)).at(-1)
+    expect(second).toMatchObject({ holdKind: XX_HM.incomplete, placedOn: '2027-10-12' })
+    expect(second?.releasedOn).not.toBeNull()
+  })
+
   it('reads each limit clock again after a release moved its due date', async () => {
     await w.moveOn(app, 'start_waits', '2027-04-11')
     await w.sweepInOwnTransaction('2027-05-05')

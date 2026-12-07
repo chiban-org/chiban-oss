@@ -23,6 +23,7 @@ export type EffectError =
   | 'open_challenge'
   | 'parent_move_failed'
   | 'no_members'
+  | 'no_party'
 
 export interface EffectContext {
   case: CaseRef

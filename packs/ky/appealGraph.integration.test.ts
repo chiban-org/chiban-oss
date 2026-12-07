@@ -229,4 +229,19 @@ describe('a Kentucky administrative appeal in the graph', () => {
     )
     expect(voted).toEqual({ ok: false, error: 'votes_required' })
   })
+
+  it('starts the Circuit Court window on the heard-as application after the board decides the appeal', async () => {
+    const decision = await decisionNode('2027-04-01')
+    const aa = await appealApplication('2027-04-15')
+    const appeal = await fileBoardAppeal(decision, aa, '2027-05-10')
+    if (!appeal.ok) throw new Error(appeal.error)
+    const voted = await boardVote(appeal.value.nodeId, { for: 3, against: 0 })
+    if (!voted.ok) throw new Error(voted.error)
+    const rows = await handle.db.query.clocks.findMany()
+    expect(
+      rows
+        .filter((c) => c.ruleKey === 'ky.appeal.boa_court')
+        .map((c) => [c.caseId === aa ? 'AA' : c.caseId, c.status, c.startDate]),
+    ).toEqual([['AA', 'running', '2027-06-10']])
+  })
 })

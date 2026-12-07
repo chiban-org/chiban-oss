@@ -42,7 +42,7 @@ export default async function TownCasePage({
   const { townCaseId } = await params
   if (!isUuid(townCaseId)) notFound()
   const { db, actor, signal } = await requireStaffContext()
-  const view = await townCaseView(db, townCaseId)
+  const view = await townCaseView(db, townCaseId, actor)
   if (view === null) notFound()
   const panel = await loadCasePanel(db, { kind: 'town_case', id: townCaseId }, actor, signal)
   const facts = [

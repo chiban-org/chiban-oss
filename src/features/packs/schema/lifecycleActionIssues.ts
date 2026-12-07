@@ -150,21 +150,41 @@ function slotEffectIssues(s: Scope, effect: EffectSpec, at: string): string[] {
   const slot = (s.m.authoritySlots ?? []).find((x) => x.key === key)
   if (slot === undefined) return [`${at} names slot ${key}, which the pack does not declare`]
   const source = String(effect.source)
-  return slot.boundBy === source
+  if (slot.boundBy !== source) {
+    return [`${at} binds ${key} by ${source}, which the pack binds by ${slot.boundBy}`]
+  }
+  const step = s.t.action.type
+  return step === 'party_binding'
     ? []
-    : [`${at} binds ${key} by ${source}, which the pack binds by ${slot.boundBy}`]
+    : [`${at} binds ${key} on a ${step} step; only a party_binding step records the party`]
 }
 
-function effectIssues(s: Scope): string[] {
+function emitIssues(
+  s: Scope,
+  effect: EffectSpec,
+  at: string,
+  outcomes: readonly string[] | null,
+): string[] {
   const declaredEvents = new Set([...(s.m.events ?? []).map((e) => e.key), ...LEGACY_ENGINE_EVENTS])
+  const event = String(effect.event)
+  const link = effect.link as string | undefined
+  return [
+    ...(declaredEvents.has(event) ? [] : [`${at} emits undeclared event ${event}`]),
+    ...((effect.outcomes as string[] | undefined) ?? [])
+      .filter((o) => !(outcomes ?? []).includes(o))
+      .map((o) => `${at} names outcome ${o}, which ${s.t.action.type} does not return`),
+    ...(link === undefined || (s.m.linkKinds ?? []).some((k) => k.key === link)
+      ? []
+      : [`${at} names link ${link}, which the pack does not declare`]),
+  ]
+}
+
+function effectIssues(s: Scope, outcomes: readonly string[] | null): string[] {
   return (s.t.effects ?? []).flatMap((effect) => {
     const at = `${s.where} effect ${effect.type}`
     const invalid = paramsIssue(EFFECT_PARAMS[effect.type], effect)
     if (invalid !== null) return [`${at} params are invalid at ${invalid}`]
-    if (effect.type === 'emit_on_parent') {
-      const event = String(effect.event)
-      return declaredEvents.has(event) ? [] : [`${at} emits undeclared event ${event}`]
-    }
+    if (effect.type === 'emit_on_parent') return emitIssues(s, effect, at, outcomes)
     if (NO_CLOCK_EFFECTS.includes(effect.type)) return []
     if (effect.type === 'supersede') {
       const known = new Set(s.l.transitions.map((x) => x.key))
@@ -202,7 +222,7 @@ function transitionIssues(s: Scope): string[] {
     ...selectorIssues(s),
     ...requestClockIssues(s),
     ...lawIssues(s, outcomes),
-    ...effectIssues(s),
+    ...effectIssues(s, outcomes),
   ]
 }
 

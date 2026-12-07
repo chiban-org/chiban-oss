@@ -40,6 +40,30 @@ vi.mock('@/features/lifecycle/holds/holdKindRules', async (original) => {
   }
 })
 
+vi.mock('@/features/lifecycle/links/memberDelivery', async (original) => {
+  const real = await original<typeof import('@/features/lifecycle/links/memberDelivery')>()
+  return {
+    ...real,
+    deliverAfterEvents: (...args: Parameters<typeof real.deliverAfterEvents>) => {
+      const [, , events, entered] = args
+      seamCalls.push(['deliverAfterEvents', events.map((e) => e.key), entered])
+      return real.deliverAfterEvents(...args)
+    },
+  }
+})
+
+vi.mock('@/features/vesting/vestingEvents', async (original) => {
+  const real = await original<typeof import('@/features/vesting/vestingEvents')>()
+  return {
+    ...real,
+    applyVestingEvents: (...args: Parameters<typeof real.applyVestingEvents>) => {
+      const [, , events, entered] = args
+      seamCalls.push(['applyVestingEvents', events.map((e) => e.key), entered])
+      return real.applyVestingEvents(...args)
+    },
+  }
+})
+
 const signal = new AbortController().signal
 const d = (s: string) => s as CivilDate
 const at = (s: string) => new Date(`${s}T16:00:00Z`)
@@ -150,7 +174,11 @@ describe('a town case on the runner', () => {
 
   it('hands the opening events to the after-events seams', async () => {
     await open(town, '2027-04-01')
-    expect(seamCalls[0]).toEqual(['releaseHoldsOnEvents', ['received'], 'intake'])
+    expect(seamCalls.slice(0, 3)).toEqual([
+      ['releaseHoldsOnEvents', ['received'], 'intake'],
+      ['deliverAfterEvents', ['received'], 'intake'],
+      ['applyVestingEvents', ['received'], 'intake'],
+    ])
   })
 
   it('starts a town case clock with no application id', async () => {

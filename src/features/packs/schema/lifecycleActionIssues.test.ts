@@ -112,6 +112,30 @@ describe('lifecycle action checks', () => {
       mapTransition('decide', { outcomeEmits: { approve: ['xx.review_opened'] } }),
       `${L} transition decide emits on outcome approve, which body_vote does not return`,
     ],
+    [
+      mapTransition('decide', {
+        effects: [{ type: 'emit_on_parent', event: 'board_vote', outcomes: ['grant', 'approve'] }],
+      }),
+      `${L} transition decide effect emit_on_parent names outcome approve, which body_vote does not return`,
+    ],
+    [
+      mapTransition('take_up', {
+        effects: [{ type: 'emit_on_parent', event: 'board_vote', outcomes: ['grant'] }],
+      }),
+      `${L} transition take_up effect emit_on_parent names outcome grant, which staff_action does not return`,
+    ],
+    [
+      mapTransition('decide', {
+        effects: [{ type: 'emit_on_parent', event: 'board_vote', outcomes: [] }],
+      }),
+      `${L} transition decide effect emit_on_parent params are invalid at outcomes`,
+    ],
+    [
+      mapTransition('decide', {
+        effects: [{ type: 'emit_on_parent', event: 'board_vote', link: 'xx.nope' }],
+      }),
+      `${L} transition decide effect emit_on_parent names link xx.nope, which the pack does not declare`,
+    ],
   ] as [(l: Lifecycle) => Lifecycle, string][])('refuses %#', (change, message) =>
     expect(issuesOf(xxLifecycleWith(change).manifest)).toContain(message))
 
@@ -125,6 +149,24 @@ describe('lifecycle action checks', () => {
     ).not.toContain(
       `${L} transition decide effect emit_on_parent emits undeclared event board_vote`,
     ))
+
+  it('accepts an emit limited to outcomes the step returns and sent through a declared link', () =>
+    expect(
+      issuesOf(
+        xxLifecycleWith(
+          mapTransition('decide', {
+            effects: [
+              {
+                type: 'emit_on_parent',
+                event: 'board_vote',
+                outcomes: ['deny'],
+                link: 'xx.related',
+              },
+            ],
+          }),
+        ).manifest,
+      ),
+    ).toEqual([]))
 
   it('refuses an extension the clock does not allow', () => {
     const rules = withDecisionRule({ allowedAdjustments: ['waiver'] })

@@ -1,12 +1,16 @@
 import { and, eq } from 'drizzle-orm'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { caseTransitions } from '@/db/schema'
 import { openAppeal } from '@/features/appeals/openAppeal'
+import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { setActivePackForTest } from '@/features/packs/registry'
 import {
   type AppealCaseWorld,
   appealCaseSteps,
   appealRow,
+  appealsOf,
   childNodes,
   errorOf,
   linksTo,
@@ -17,11 +21,22 @@ import {
 } from '@/test/appealCaseSteps'
 import { applicationMover, at } from '@/test/applicationMoveWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { blockedOrSettled, holdOpen } from '@/test/lockWait'
 import { XX_APPEAL_HOLD } from '@/test/packs/xx/appealLifecycles'
 import { postAction, postMoveForm } from '@/test/panelForm'
 import type { CivilDate } from '@/types/civilDate'
 
 const { addAppealNodeAction } = await import('@/app/(staff)/staff/boards/hearings/decisionActions')
+const { AppealSteps } = await import(
+  '@/app/(staff)/staff/boards/appeals/[applicationId]/AppealSteps'
+)
+
+function grantedFormValue(): string {
+  const html = renderToStaticMarkup(
+    createElement(AppealSteps, { nodeChoices: [], today: '2027-05-10' }),
+  )
+  return /<option[^>]*value="([^"]*)"[^>]*>Appeal granted<\/option>/.exec(html)?.[1] ?? ''
+}
 
 const signal = new AbortController().signal
 let handle: TestDb
@@ -77,16 +92,16 @@ function openOnMove(routeKey: string, moveId: string, filedOn: string) {
 describe('board decisions on appeal cases', () => {
   it('records the board decision on a board appeal under its challenge node', async () => {
     const { appealId, nodeId } = unwrap(await steps.open('xx.admin_to_board', '2027-04-20'))
-    expect(await postNode(nodeId ?? '', 'appeals_decision', 'granted', '2027-05-10')).toMatchObject(
-      { ok: true },
-    )
+    expect(
+      await postNode(nodeId ?? '', 'appeals_decision', grantedFormValue(), '2027-05-10'),
+    ).toMatchObject({ ok: true })
     expect(await nodeRow(handle.db, nodeId)).toMatchObject({ status: 'resolved' })
     expect(await childNodes(handle.db, nodeId ?? '')).toEqual([
       expect.objectContaining({
         kind: 'appeals_decision',
         appealId,
         applicationId: await permitOfAdminDecision(),
-        outcome: 'granted',
+        outcome: 'approved',
       }),
     ])
     expect(await appealRow(handle.db, appealId)).toMatchObject({ state: 'decided' })
@@ -118,6 +133,25 @@ describe('appeals opened from a move', () => {
     expect(await linksTo(handle.db, permit)).toEqual([
       expect.objectContaining({ fromId: appealId, targetTransitionId: moveId }),
     ])
+  })
+
+  it('refuses a move superseded while the opener waits for the case lock', async () => {
+    const mover = applicationMover(handle.db, w.world, '2027-04-10')
+    const permit = await mover.made('decided')
+    unwrap(await mover.move(permit, w.world.staff, { purpose: 'issue' }, '2027-04-12'))
+    const moveId = await issueMoveOf(permit)
+    const replacing = await holdOpen(handle.db, async (tx) => {
+      await lockCaseRow(tx, { kind: 'application', id: permit })
+      await tx
+        .update(caseTransitions)
+        .set({ supersededAt: at('2027-04-19') })
+        .where(eq(caseTransitions.id, moveId))
+    })
+    const opening = openOnMove('xx.issuance_appeal', moveId, '2027-04-20')
+    expect(await blockedOrSettled(handle.db, opening)).toBe('blocked')
+    await replacing.commit()
+    expect(errorOf(await opening)).toBe('route_not_allowed')
+    expect(await appealsOf(handle.db, permit)).toEqual([])
   })
 
   it('refuses a move whose key the route does not list', async () =>

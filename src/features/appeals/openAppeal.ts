@@ -22,6 +22,7 @@ import { err, ok, type Result } from '@/types/result'
 import { challengeNodeOf, followedNodeId, hasCourtPetitionOn } from './challengeNodes'
 import { type LockedParent, lockedParent } from './openParent'
 import { startOverdueWindow } from './overdueWindow'
+import { routeAdmitsParent } from './routeEligibility'
 import { lastReturnToIssued, pastHoldCovered } from './suspensionClocks'
 
 export type OpenAppealError =
@@ -164,11 +165,14 @@ interface Prepared {
 async function prepared(
   tx: Tx,
   input: OpenAppealInput,
+  signal: AbortSignal,
 ): Promise<Result<Prepared, OpenAppealError>> {
   const route = openRoute(input.routeKey)
   if (route === null) return err('route_not_allowed')
   const parent = await lockedParent(tx, input.parent, route)
-  if (parent === null) return err('route_not_allowed')
+  const linkedComponent = input.linkedComponent === true
+  if (parent === null || !(await routeAdmitsParent(tx, route, parent, { linkedComponent, signal })))
+    return err('route_not_allowed')
   const refused = await refusal(tx, parent, route, input.filedOn)
   if (refused !== null) return err(refused)
   const lifecycle = latestLifecycle(loadPack(), route.lifecycle)
@@ -184,7 +188,7 @@ async function openIn(
   run: { signal: AbortSignal; now: Date },
 ): Promise<Result<{ appealId: string; nodeId: string | null }, OpenAppealError>> {
   const { signal, now } = run
-  const ready = await prepared(tx, input)
+  const ready = await prepared(tx, input, signal)
   if (!ready.ok) return ready
   const { route, parent, lifecycle, opening } = ready.value
   const appeal = await insertAppeal(tx, actor, { input, parent, lifecycle })

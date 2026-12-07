@@ -81,7 +81,7 @@ export const KY_BOARD_APPEAL_LIFECYCLE = appealLifecycle(
           parent: 'challenge_node',
           nodeOutcomes: { granted: 'approved' },
         },
-        { type: 'emit_on_parent', event: 'board_vote' },
+        { type: 'emit_on_parent', event: 'board_vote', link: 'ky.heard_as' },
       ],
     },
     {

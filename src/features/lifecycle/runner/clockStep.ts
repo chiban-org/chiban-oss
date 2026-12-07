@@ -9,7 +9,11 @@ import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { anchoredStartDate } from '@/features/lifecycle/clockAnchor'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import type { FactContext } from '@/features/lifecycle/facts/types'
-import { heldClockRules, pauseStartedClock } from '@/features/lifecycle/holds/caseHolds'
+import {
+  heldClockRules,
+  pausedClockIds,
+  pauseStartedClock,
+} from '@/features/lifecycle/holds/caseHolds'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
 import type { CaseEventRow } from '@/features/lifecycle/store/events'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
@@ -39,6 +43,13 @@ async function openClocks(tx: Tx, ref: CaseRef): Promise<ClockRow[]> {
   )
 }
 
+async function endableClocks(tx: Tx, ref: CaseRef): Promise<ClockRow[]> {
+  const paused = await pausedClockIds(tx, ref)
+  return (await clocksForCase(tx, ref)).filter(
+    (c) => c.status === 'running' || c.status === 'overdue' || paused.has(c.id),
+  )
+}
+
 function clockRuleOf(pack: Pack, clock: ClockRow): ClockRule | null {
   const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
   return rule.kind === 'clock' ? rule : null
@@ -59,7 +70,7 @@ async function cancelClocks(
 ): Promise<void> {
   for (const event of input.emitted) {
     const onEvent = { ...ctx, moveOn: event.effectiveOn }
-    for (const clock of await openClocks(tx, input.ref)) {
+    for (const clock of await endableClocks(tx, input.ref)) {
       const rule = clockRuleOf(pack, clock)
       if (rule === null || !cancelledOn(rule, event.key, onEvent)) continue
       await tx
@@ -183,7 +194,7 @@ export async function runClockStep(
   const pack = loadPack()
   const ctx = await loadFactContext(tx, input.ref, signal, input.decisionFacts, input.now)
   await cancelClocks(tx, input, pack, ctx)
-  for (const clock of await openClocks(tx, input.ref)) await satisfyClock(tx, pack, clock, ctx)
+  for (const clock of await endableClocks(tx, input.ref)) await satisfyClock(tx, pack, clock, ctx)
   if (input.entered !== null && isTerminalCategory(input.entered)) {
     await stopClocks(tx, input)
   }

@@ -129,6 +129,16 @@ describe('owned appeal moves on the generic case page', () => {
     expect(buttonsOf(html)).not.toContain('Record: Board vote on the motion')
     expect(buttonsOf(html)).toContain('Record: Withdraw')
   })
+
+  it('refuses the appeal to someone the appeal page refuses', async () => {
+    const { appealId } = unwrap(await steps.open('xx.zba_rehearing', '2027-04-20'))
+    state.actor = w.world.reviewer
+    const html = renderToStaticMarkup(
+      await CasePage({ params: Promise.resolve({ caseKind: 'appeal', caseId: appealId }) }),
+    )
+    expect(html).toContain('You do not have permission')
+    expect(buttonsOf(html)).toEqual([])
+  })
 })
 
 describe('the administrative appeals list', () => {

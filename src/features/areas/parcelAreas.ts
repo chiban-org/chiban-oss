@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, isNull, lte, or } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db, DbOrTx, Tx } from '@/db/client'
-import { parcelAreas } from '@/db/schema'
+import { parcelAreas, parcels } from '@/db/schema'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
@@ -51,6 +51,11 @@ export async function writeParcelArea(
   tx: Tx,
   input: AreaWrite,
 ): Promise<Result<void, 'before_current'>> {
+  await tx
+    .select({ id: parcels.id })
+    .from(parcels)
+    .where(eq(parcels.id, input.parcelId))
+    .for('no key update')
   const [open] = await tx
     .select({ id: parcelAreas.id, validFrom: parcelAreas.validFrom })
     .from(parcelAreas)

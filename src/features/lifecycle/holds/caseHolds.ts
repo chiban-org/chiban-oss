@@ -13,6 +13,7 @@ import { resumeClock } from './holdClocks'
 import { runHoldEffects } from './holdEffectRun'
 import { holdKindOf, pausedRuleKeys } from './holdKindRules'
 import type { HoldEffectError } from './holdPlacement'
+import { endEpisodeLimitClocks } from './limitClocks'
 
 export type HoldRow = typeof caseHolds.$inferSelect
 
@@ -30,15 +31,27 @@ export async function activeHolds(db: DbOrTx, ref: CaseRef): Promise<HoldRow[]> 
     .orderBy(asc(caseHolds.createdAt), asc(caseHolds.id))
 }
 
-export async function heldClockRules(db: DbOrTx, ref: CaseRef): Promise<Set<string>> {
-  const rows = await db
-    .select({ ruleKey: clocks.ruleKey })
+async function pausedClocks(db: DbOrTx, ref: CaseRef) {
+  return await db
+    .select({ id: clocks.id, ruleKey: clocks.ruleKey })
     .from(clockPauses)
     .innerJoin(clocks, eq(clocks.id, clockPauses.clockId))
     .where(
-      and(eq(clocks.caseKind, ref.kind), eq(clocks.caseId, ref.id), isNull(clockPauses.resumedOn)),
+      and(
+        eq(clocks.caseKind, ref.kind),
+        eq(clocks.caseId, ref.id),
+        eq(clocks.status, 'stopped'),
+        isNull(clockPauses.resumedOn),
+      ),
     )
-  return new Set(rows.map((r) => r.ruleKey))
+}
+
+export async function heldClockRules(db: DbOrTx, ref: CaseRef): Promise<Set<string>> {
+  return new Set((await pausedClocks(db, ref)).map((r) => r.ruleKey))
+}
+
+export async function pausedClockIds(db: DbOrTx, ref: CaseRef): Promise<Set<string>> {
+  return new Set((await pausedClocks(db, ref)).map((r) => r.id))
 }
 
 export type { HoldEffectError, PlaceHoldInput } from './holdPlacement'
@@ -112,6 +125,7 @@ async function releaseIn(
     .set({ resumedOn: input.releasedOn })
     .where(and(eq(clockPauses.holdId, input.holdId), isNull(clockPauses.resumedOn)))
   const kind = holdKindOf(loadPack(), hold.holdKind)
+  await endEpisodeLimitClocks(tx, hold, kind, input.source ?? null)
   const label = kind?.label ?? hold.holdKind
   for (const clockId of new Set(open.map((p) => p.clockId))) {
     await resumeClock(tx, clockId, { actor, reason: label, ending: input.ending }, signal)

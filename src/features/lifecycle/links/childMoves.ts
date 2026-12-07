@@ -6,6 +6,7 @@ import type { DeciderRef, MoveError, MoveRecord } from '@/features/lifecycle/run
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack } from '@/features/packs/loadPack'
 import { RESERVED_ACTORS } from '@/features/packs/schema/lifecycle'
+import { lockVestingPartners } from '@/features/vesting/partnerLocks'
 import type { CivilDate } from '@/types/civilDate'
 import { err, type Result } from '@/types/result'
 import { type CaseLinkRow, linkKindOf } from './caseLinks'
@@ -53,6 +54,7 @@ export async function invokeLinked(
   signal: AbortSignal,
   now: Date,
 ): Promise<Result<MoveRecord, MoveError>> {
+  await lockVestingPartners(tx, input.target)
   const row = await lockCaseRow(tx, input.target)
   if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) {
     return err('invalid_transition')
