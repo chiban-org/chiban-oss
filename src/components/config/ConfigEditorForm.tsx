@@ -48,13 +48,15 @@ export function ConfigEditorForm({
   if (seenKey !== resetKey) {
     setSeenKey(resetKey)
     setBody(initialBody)
-    setEffectiveOn('')
   }
   const [result, run, pending] = useActionState(
     async (_previous: ActionResult | null, formData: FormData) => {
       const intent = formData.get('intent')
       if (intent === 'discard' && discard !== undefined) return await discard.action(formData)
-      return intent === 'publish' ? await publishAction(formData) : await saveAction(formData)
+      if (intent !== 'publish') return await saveAction(formData)
+      const published = await publishAction(formData)
+      if (published.ok) setEffectiveOn('')
+      return published
     },
     null,
   )
