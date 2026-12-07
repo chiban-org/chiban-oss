@@ -21,10 +21,12 @@ const COMPLETED_ON = '2027-03-03' as CivilDate
 const PINNED_PLUMBING_PACK = xxPackWith({
   roles: PLUMBING_PACK.manifest.roles,
   manifest: {
+    ...PLUMBING_PACK.manifest,
     classifications: PLUMBING_PACK.manifest.classifications.map((c) =>
       c.key === PLUMBING_CLASSIFICATION ? { ...c, lifecycleKey: XX_PERMIT_KEY } : c,
     ),
   },
+  pack: { ruleAreas: PLUMBING_PACK.ruleAreas, appealRoutes: PLUMBING_PACK.appealRoutes },
 })
 
 let handle: TestDb
