@@ -3,6 +3,11 @@ import type { Spec } from '@/features/export/entities'
 
 export const CASE_TABLES = {
   application: 'applications',
+  enforcement_case: 'enforcement_cases',
+  enforcement_order: 'enforcement_orders',
+  citation: 'citations',
+  inspection: 'inspections',
+  records_request: 'rtk_requests',
   appeal: 'appeals',
   project_case: 'project_cases',
   town_case: 'town_cases',
@@ -36,4 +41,5 @@ export const LIFECYCLE_SPECS: Spec[] = [
   { table: t.vestingRecords, poly: CASE_OWNER },
   { table: t.slotBindings, poly: CASE_OWNER },
   { table: t.parcelAreas },
+  { table: t.caseDisclosures, poly: CASE_OWNER },
 ]

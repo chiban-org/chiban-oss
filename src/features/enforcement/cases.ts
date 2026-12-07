@@ -20,6 +20,7 @@ import {
 } from '@/features/enforcement/caseTransitions'
 import { nextEnforcementNumber } from '@/features/enforcement/numbering'
 import { caseJustOpenedBy, lockCaseOpening } from '@/features/enforcement/openCaseReuse'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { linkRecordToParcel } from '@/features/parcels/recordLinks'
 import { recordSystemEvent } from '@/features/records/recordEvents'
 import { townToday } from '@/features/town/today'
@@ -70,6 +71,7 @@ export async function openCase(
         locationText: value.locationText,
         openedOn: today,
         assignedTo: actor.userId,
+        ...withStatus('enforcement_case', 'intake'),
       })
       .returning({ id: enforcementCases.id })
     const caseId = row?.id ?? ''
@@ -184,7 +186,7 @@ export async function setCaseStatus(
     await tx
       .update(enforcementCases)
       .set({
-        status: input.to,
+        ...withStatus('enforcement_case', input.to),
         rowVersion,
         updatedAt: new Date(),
         ...(input.to === 'closed' ? { closedOn: today, closureReason: reason } : {}),

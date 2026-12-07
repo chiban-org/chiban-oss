@@ -6,6 +6,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { untouchedShells } from '@/features/enforcement/complaintShells'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { recordSystemEvent } from '@/features/records/recordEvents'
 import { townToday } from '@/features/town/today'
 import { err, ok, type Result } from '@/types/result'
@@ -60,7 +61,7 @@ async function closeShell(
   await tx
     .update(enforcementCases)
     .set({
-      status: 'closed',
+      ...withStatus('enforcement_case', 'closed'),
       closedOn: today,
       closureReason: reason,
       rowVersion: shell.rowVersion + 1,

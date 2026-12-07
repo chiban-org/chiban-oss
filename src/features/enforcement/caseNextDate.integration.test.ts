@@ -4,6 +4,7 @@ import { enforcementCases, enforcementOrders, orderServiceRecipients } from '@/d
 import type { Actor } from '@/features/auth/actor'
 import { listCaseQueue } from '@/features/enforcement/caseQueue'
 import { openCase } from '@/features/enforcement/cases'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
@@ -25,7 +26,7 @@ async function liveCase(
   const caseId = opened.value.caseId
   await handle.db
     .update(enforcementCases)
-    .set({ status: 'order_issued' })
+    .set({ ...withStatus('enforcement_case', 'order_issued') })
     .where(eq(enforcementCases.id, caseId))
   const [order] = await handle.db
     .insert(enforcementOrders)
@@ -36,7 +37,7 @@ async function liveCase(
       ruleVersion: 1,
       correctiveAction: 'Remove it',
       correctiveDeadline,
-      status: 'served',
+      ...withStatus('enforcement_order', 'served'),
       draftedBy: staff.userId,
     })
     .returning({ id: enforcementOrders.id })
@@ -95,7 +96,7 @@ describe('due date on the enforcement list', () => {
     const inCourt = await liveCase('5 Elm Lane', 'EO-E', '2027-03-18', '2027-04-20')
     await handle.db
       .update(enforcementCases)
-      .set({ status: 'in_court' })
+      .set({ ...withStatus('enforcement_case', 'in_court') })
       .where(eq(enforcementCases.id, inCourt))
     expect(await dueOf(inCourt)).toMatchObject({ date: '2027-03-18', label: 'Answer due' })
   })

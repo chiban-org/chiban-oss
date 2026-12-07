@@ -10,6 +10,7 @@ import type { Actor } from '@/features/auth/actor'
 import { listCasePage } from '@/features/enforcement/caseList'
 import { readCasesView } from '@/features/enforcement/caseListParams'
 import { openCase } from '@/features/enforcement/cases'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { loadEnforcementSection } from '@/features/staffHome/enforcementHome'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { homeContextFor, rowCount, rowHref, searchOf } from '@/test/homeFixtures'
@@ -38,7 +39,7 @@ async function caseWith(status: EnforcementStatus, assignedTo: string | null, du
   const caseId = opened.value.caseId
   await handle.db
     .update(enforcementCases)
-    .set({ status, assignedTo })
+    .set({ ...withStatus('enforcement_case', status), assignedTo })
     .where(eq(enforcementCases.id, caseId))
   if (due === undefined) return
   orders += 1
@@ -51,7 +52,7 @@ async function caseWith(status: EnforcementStatus, assignedTo: string | null, du
       ruleVersion: 1,
       correctiveAction: 'Remove it',
       correctiveDeadline: due,
-      status: 'issued',
+      ...withStatus('enforcement_order', 'issued'),
       draftedBy: staff.userId,
     })
     .returning({ id: enforcementOrders.id })

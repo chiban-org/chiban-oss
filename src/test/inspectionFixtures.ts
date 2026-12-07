@@ -8,6 +8,7 @@ import type { ConfigPins } from '@/features/config/bindings'
 import { getVersion } from '@/features/config/store'
 import { bookingFor } from '@/features/inspections/booking'
 import type { ChecklistBody } from '@/features/inspections/checklistSchema'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeUser } from '@/test/factories'
 import { issuedByMove } from '@/test/issuedByMove'
@@ -95,6 +96,7 @@ export async function insertInspection(
       channel: 'phone',
       contactName: 'Pat Contact',
       ...patch,
+      ...withStatus('inspection', patch.status ?? 'requested'),
     })
     .returning({ id: inspections.id })
   return row?.id ?? ''

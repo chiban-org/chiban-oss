@@ -17,6 +17,7 @@ import { recordCitationFine } from '@/features/citations/citationFines'
 import { liveFinalOrderOf } from '@/features/citations/finalOrders'
 import { payableFineCents } from '@/features/citations/issueChecks'
 import { lockCaseOfCitation, reopenFinishedCase } from '@/features/citations/reopenCase'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -94,7 +95,7 @@ async function applyResponse(
   await tx
     .update(citations)
     .set({
-      status: input.kind,
+      ...withStatus('citation', input.kind),
       responseKind: input.kind,
       responseReceivedOn: input.receivedOn,
       rowVersion: citation.rowVersion + 1,
@@ -194,7 +195,11 @@ export async function withdrawCitation(
     }
     await tx
       .update(citations)
-      .set({ status: 'withdrawn', withdrawnReason: reason, rowVersion: citation.rowVersion + 1 })
+      .set({
+        ...withStatus('citation', 'withdrawn'),
+        withdrawnReason: reason,
+        rowVersion: citation.rowVersion + 1,
+      })
       .where(eq(citations.id, citation.id))
     await tx
       .update(citationHearings)

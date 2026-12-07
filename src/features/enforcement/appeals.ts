@@ -13,6 +13,7 @@ import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { targetIssuer } from '@/features/enforcement/appealStayChecks'
 import { lockCase } from '@/features/enforcement/cases'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { civilDateSchema } from '@/features/packs/schema'
 import { townToday } from '@/features/town/today'
 import { err, ok, type Result } from '@/types/result'
@@ -119,7 +120,10 @@ export async function resolveEnforcementAppeal(
     if (value.outcome === 'annulled' && appeal.targetKind === 'order') {
       await tx
         .update(enforcementOrders)
-        .set({ status: 'annulled', rowVersion: sql`${enforcementOrders.rowVersion} + 1` })
+        .set({
+          ...withStatus('enforcement_order', 'annulled'),
+          rowVersion: sql`${enforcementOrders.rowVersion} + 1`,
+        })
         .where(eq(enforcementOrders.id, appeal.targetId))
     }
     await writeAudit(

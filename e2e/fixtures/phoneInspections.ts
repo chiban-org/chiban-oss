@@ -32,10 +32,10 @@ async function scheduleFromSeed(options: {
   try {
     const made = await pool.query<{ id: string; number: string }>(
       `insert into inspections (application_id, checklist_version_id, inspection_type, is_final,
-         status, booking_status, channel, requested_by_user_id, contact_name, contact_phone, access_notes,
+         status, state, state_category, booking_status, channel, requested_by_user_id, contact_name, contact_phone, access_notes,
          inspector_user_id, scheduled_date, start_minute, duration_minutes)
        select i.application_id, i.checklist_version_id, i.inspection_type, false, 'scheduled',
-         'held', i.channel, i.requested_by_user_id, i.contact_name, i.contact_phone, i.access_notes,
+         'scheduled', 'open', 'held', i.channel, i.requested_by_user_id, i.contact_name, i.contact_phone, i.access_notes,
          (select id from users where email = $1), $2::date, $3, i.duration_minutes
        from inspections i join applications a on a.id = i.application_id
        join projects p on p.id = a.project_id

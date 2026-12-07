@@ -3,6 +3,7 @@ import type { Tx } from '@/db/client'
 import { citations, enforcementCases } from '@/db/schema'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -35,7 +36,7 @@ export async function reopenFinishedCase(
   await tx
     .update(enforcementCases)
     .set({
-      status: 'violation_found',
+      ...withStatus('enforcement_case', 'violation_found'),
       closedOn: null,
       closureReason: null,
       rowVersion: kase.rowVersion + 1,

@@ -5,6 +5,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import { queueCalendarPush } from '@/features/calendar/queuePush'
 import { bookingFor } from '@/features/inspections/booking'
 import { inspectionTypeLabel } from '@/features/inspections/siteInfo'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { INSPECTION_PARTY_ROLES, queueForParties } from '@/features/notifications/queue'
 
 export type PermitStateReason = Extract<
@@ -55,7 +56,7 @@ export async function cancelOpenInspections(
     await tx
       .update(inspections)
       .set({
-        status: 'cancelled',
+        ...withStatus('inspection', 'cancelled'),
         bookingStatus: bookingFor('cancelled'),
         cancelReason: reason,
         rowVersion: inspection.rowVersion + 1,

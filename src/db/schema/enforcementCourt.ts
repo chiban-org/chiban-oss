@@ -1,4 +1,5 @@
 import { date, index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { caseTransitionColumn } from './caseColumns'
 import { documents } from './documents'
 import { enforcementOrders } from './enforcementOrders'
 
@@ -9,6 +10,7 @@ export const orderCourtSteps = pgTable(
   'order_court_steps',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    caseTransitionId: caseTransitionColumn(),
     orderId: uuid('order_id')
       .notNull()
       .references(() => enforcementOrders.id),

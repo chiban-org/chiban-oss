@@ -12,6 +12,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import { INSPECTION_BOOKINGS } from '@/features/inspections/booking'
+import { caseLifecycleColumns } from './caseColumns'
 import { configVersions } from './config'
 import { applications } from './projects'
 
@@ -49,6 +50,7 @@ export const inspections = pgTable(
     inspectionType: text('inspection_type').notNull(),
     isFinal: boolean('is_final').notNull().default(false),
     status: text('status', { enum: INSPECTION_STATUSES }).notNull().default('requested'),
+    ...caseLifecycleColumns(),
     bookingStatus: text('booking_status', { enum: INSPECTION_BOOKINGS }).notNull(),
     channel: text('channel', { enum: INSPECTION_CHANNELS }).notNull(),
     requestedByUserId: uuid('requested_by_user_id'),

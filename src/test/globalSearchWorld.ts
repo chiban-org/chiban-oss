@@ -12,6 +12,7 @@ import {
 } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { openCase } from '@/features/enforcement/cases'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { logRequest } from '@/features/rtk/requests'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { staffActor } from '@/test/parcels'
@@ -75,6 +76,7 @@ async function makeOrderAndComplaint(db: Db, world: PermitWorld, caseId: string)
     ruleVersion: 1,
     correctiveAction: 'Remove the shed.',
     draftedBy: world.staff.userId,
+    ...withStatus('enforcement_order', 'draft'),
   })
   await db.insert(complaints).values({
     number: 'CP-2027-0042',

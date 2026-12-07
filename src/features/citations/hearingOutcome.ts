@@ -21,6 +21,7 @@ import { meetingStarted, noticeStale } from '@/features/citations/hearingMeeting
 import { maximumFineCents, payableFineCents } from '@/features/citations/issueChecks'
 import { computeSubjectDue } from '@/features/clocks/subjectDue'
 import { townClock } from '@/features/hearings/publicMeetings'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
@@ -175,7 +176,7 @@ async function enterOrder(
     .where(eq(citationHearings.id, input.hearing.id))
   await tx
     .update(citations)
-    .set({ status: 'final_order', rowVersion: input.citation.rowVersion + 1 })
+    .set({ ...withStatus('citation', 'final_order'), rowVersion: input.citation.rowVersion + 1 })
     .where(eq(citations.id, input.citation.id))
   await writeAudit(
     tx,

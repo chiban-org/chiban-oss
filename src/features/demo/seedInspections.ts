@@ -27,6 +27,7 @@ import { recordInspectionResult } from '@/features/inspections/recordResult'
 import { requestInspection } from '@/features/inspections/requestInspection'
 import { scheduleInspection } from '@/features/inspections/schedule'
 import { schedulingDates } from '@/features/inspections/slots'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { packHolidayCalendar } from '@/features/packs/holidays'
 import { activePack } from '@/features/packs/registry'
 import { getObjectStore, type ObjectStore } from '@/features/storage/objectStore'
@@ -281,7 +282,7 @@ export async function seedInspections(
       requestedByUserId: cast.staff.userId,
       contactName: 'Pat Contractor',
       contactPhone: '603-555-0142',
-      status: 'scheduled',
+      ...withStatus('inspection', 'scheduled'),
       bookingStatus: bookingFor('scheduled'),
       inspectorUserId: inspector.userId,
       scheduledDate: days.recent,

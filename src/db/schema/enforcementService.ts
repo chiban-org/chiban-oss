@@ -10,6 +10,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { caseTransitionColumn } from './caseColumns'
 import { documents } from './documents'
 import { enforcementOrders } from './enforcementOrders'
 
@@ -87,6 +88,7 @@ export const orderServiceEvents = pgTable(
   'order_service_events',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    caseTransitionId: caseTransitionColumn(),
     orderId: uuid('order_id')
       .notNull()
       .references(() => enforcementOrders.id),

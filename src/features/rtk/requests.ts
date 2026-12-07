@@ -15,6 +15,7 @@ import { type AuditActor, writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { computeSubjectDue, type SubjectDue } from '@/features/clocks/subjectDue'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
@@ -126,6 +127,7 @@ export async function insertRequest(
       responseDue: due,
       openDueOn: due.due,
       createdBy: value.createdBy,
+      ...withStatus('records_request', 'open'),
     })
     .returning({ id: rtkRequests.id })
   const requestId = row?.id ?? ''
@@ -270,7 +272,7 @@ export async function closeRequest(
     await tx
       .update(rtkRequests)
       .set({
-        status: input.to,
+        ...withStatus('records_request', input.to),
         openDueOn: null,
         withdrawalNote: note,
         rowVersion: row.rowVersion + 1,

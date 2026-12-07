@@ -6,6 +6,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { civilDateSchema } from '@/features/packs/schema'
 import { fileRequestLetter } from '@/features/rtk/requestLetter'
 import { residencyDenialAllowed } from '@/features/rtk/residency'
@@ -77,7 +78,7 @@ export async function denyRequest(
     await tx
       .update(rtkRequests)
       .set({
-        status: 'responded',
+        ...withStatus('records_request', 'responded'),
         deniedOn: value.deniedOn,
         denialReason: value.denialReason ?? null,
         openDueOn: null,

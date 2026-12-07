@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { applications, inspections } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { type CasePanelView, loadCasePanel } from '@/features/lifecycle/panel/casePanelView'
 import type { PanelMove } from '@/features/lifecycle/panel/panelMoves'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -252,7 +253,7 @@ describe('the staff page of a pinned permit', () => {
       isFinal: true,
       channel: 'phone',
       contactName: 'Pat Contact',
-      status: 'passed',
+      ...withStatus('inspection', 'passed'),
       bookingStatus: 'none',
       scheduledDate: '2027-04-10',
       resultRecordedBy: world.staff.userId,

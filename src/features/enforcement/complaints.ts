@@ -7,6 +7,7 @@ import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { attachComplaintPhotos, type CleanPhoto } from '@/features/enforcement/complaintPhotos'
 import { nextEnforcementNumber } from '@/features/enforcement/numbering'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { linkRecordToParcel } from '@/features/parcels/recordLinks'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { err, ok, type Result } from '@/types/result'
@@ -51,6 +52,7 @@ export async function insertComplaintWithCase(
       parcelId: input.parcelId ?? null,
       locationText: input.locationText,
       openedOn: caseNumbered.today,
+      ...withStatus('enforcement_case', 'intake'),
     })
     .returning({ id: enforcementCases.id })
   const caseId = caseRow?.id ?? ''

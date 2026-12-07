@@ -6,9 +6,7 @@ export const appeals = pgTable(
   'appeals',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    applicationId: uuid('application_id')
-      .notNull()
-      .references(() => applications.id),
+    applicationId: uuid('application_id').references(() => applications.id),
     filedOn: date('filed_on', { mode: 'string' }).notNull(),
     appellantName: text('appellant_name'),
     recordedBy: uuid('recorded_by'),

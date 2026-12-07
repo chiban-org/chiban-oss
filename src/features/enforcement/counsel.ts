@@ -24,6 +24,7 @@ import { COURT_OUTCOMES, type CounselOutcomeKind } from '@/features/enforcement/
 import { orderAvailableForFindings } from '@/features/enforcement/orderAvailability'
 import { NOT_LIVE_ORDER } from '@/features/enforcement/workPlanInput'
 import { storeGeneratedBytes } from '@/features/files/ingest'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { civilDateSchema } from '@/features/packs/schema'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { err, ok, type Result } from '@/types/result'
@@ -214,7 +215,11 @@ export async function recordCounselOutcome(
     if (caseRow !== undefined && intoCourt) {
       await tx
         .update(enforcementCases)
-        .set({ status: 'in_court', rowVersion: caseRow.rowVersion + 1, updatedAt: new Date() })
+        .set({
+          ...withStatus('enforcement_case', 'in_court'),
+          rowVersion: caseRow.rowVersion + 1,
+          updatedAt: new Date(),
+        })
         .where(eq(enforcementCases.id, referral.caseId))
     }
     await writeAudit(

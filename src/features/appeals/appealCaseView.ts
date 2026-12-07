@@ -88,14 +88,15 @@ export async function loadAppealCaseView(
     .select({ applicationId: appeals.applicationId })
     .from(appeals)
     .where(eq(appeals.id, appealId))
-  if (found === undefined) return null
+  if (found === undefined || found.applicationId === null) return null
   if (!(await mayWorkWithAppeal(db, actor, found.applicationId, signal))) return 'forbidden'
   const [row] = await db
     .select({ appeal: appeals, number: applications.number })
     .from(appeals)
     .innerJoin(applications, eq(applications.id, appeals.applicationId))
     .where(and(eq(appeals.id, appealId), applicationVisibleTo(actor)))
-  if (row === undefined || row.appeal.lifecycleKey === null) return null
+  const applicationId = row?.appeal.applicationId ?? null
+  if (row === undefined || row.appeal.lifecycleKey === null || applicationId === null) return null
   const panel = await loadCasePanel(db, { kind: 'appeal', id: appealId }, actor, signal)
   if (panel === null) return null
   const { appeal } = row
@@ -103,11 +104,11 @@ export async function loadAppealCaseView(
   const appellant = appeal.appellantName ?? ''
   return {
     appealId,
-    applicationId: appeal.applicationId,
+    applicationId,
     applicationNumber: row.number,
     routeLabel: route?.label ?? 'Appeal',
     filedText: `Filed ${formatCivilDate(appeal.filedOn)}${appellant === '' ? '' : ` by ${appellant}`}.`,
     panel,
-    ownedHrefs: await ownedHrefsOf(db, { appealId, applicationId: appeal.applicationId, panel }),
+    ownedHrefs: await ownedHrefsOf(db, { appealId, applicationId, panel }),
   }
 }

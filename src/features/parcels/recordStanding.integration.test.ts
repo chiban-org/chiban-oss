@@ -3,6 +3,7 @@ import { enforcementCases } from '@/db/schema'
 import { summarizeApplications } from '@/features/applications/recordSource'
 import { summarizeCases } from '@/features/enforcement/recordSource'
 import { summarizeInspections } from '@/features/inspections/recordSource'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { makeApplication, type PermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { insertInspection, setupInspectionWorld } from '@/test/inspectionFixtures'
@@ -29,7 +30,7 @@ async function caseIn(status: (typeof enforcementCases.$inferInsert)['status']) 
     .values({
       number: `EC-2027-08${String(caseCounter).padStart(2, '0')}`,
       locationText: '1 Main St',
-      status,
+      ...withStatus('enforcement_case', status ?? 'intake'),
       openedOn: '2027-02-02',
     })
     .returning({ id: enforcementCases.id })

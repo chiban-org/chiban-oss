@@ -8,6 +8,7 @@ import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { mayRecordFinding } from '@/features/enforcement/caseTransitions'
 import { provisionKindOpenFor } from '@/features/enforcement/provisionKindCutoff'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { civilDateSchema } from '@/features/packs/schema'
 import { townToday } from '@/features/town/today'
 import { err, ok, type Result } from '@/types/result'
@@ -72,7 +73,11 @@ export async function recordFinding(
     if (row.status === 'investigating') {
       await tx
         .update(enforcementCases)
-        .set({ status: 'violation_found', rowVersion: row.rowVersion + 1, updatedAt: new Date() })
+        .set({
+          ...withStatus('enforcement_case', 'violation_found'),
+          rowVersion: row.rowVersion + 1,
+          updatedAt: new Date(),
+        })
         .where(eq(enforcementCases.id, value.caseId))
     }
     await writeAudit(

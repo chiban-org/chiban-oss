@@ -13,6 +13,7 @@ import type { CaseListFilters, CaseSortKey } from '@/features/enforcement/caseLi
 import { listCaseQueue } from '@/features/enforcement/caseQueue'
 import { openCase } from '@/features/enforcement/cases'
 import { stayFor } from '@/features/enforcement/stay'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
@@ -53,7 +54,7 @@ async function answerDue(
       ...(options.correctiveDeadline === undefined
         ? {}
         : { correctiveDeadline: options.correctiveDeadline }),
-      status: options.orderStatus ?? 'issued',
+      ...withStatus('enforcement_order', options.orderStatus ?? 'issued'),
       draftedBy: staff.userId,
     })
     .returning({ id: enforcementOrders.id })

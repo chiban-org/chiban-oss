@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { boolean, date, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { caseLifecycleColumns } from './caseColumns'
 import { documents } from './documents'
 import { enforcementCases } from './enforcement'
 
@@ -107,6 +108,7 @@ export const enforcementOrders = pgTable(
     correctiveDeadline: date('corrective_deadline', { mode: 'string' }),
     ceaseImmediately: boolean('cease_immediately').notNull().default(false),
     status: text('status', { enum: ORDER_STATUSES }).notNull().default('draft'),
+    ...caseLifecycleColumns(),
     draftedBy: uuid('drafted_by').notNull(),
     issuedOn: date('issued_on', { mode: 'string' }),
     issuedBy: uuid('issued_by'),

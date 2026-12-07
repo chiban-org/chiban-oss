@@ -19,6 +19,7 @@ import {
   type RequestInspectionInput,
 } from '@/features/inspections/types'
 import { isIssuedApplication } from '@/features/lifecycle/applicationStanding'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { linkRecordToParcel } from '@/features/parcels/recordLinks'
 import { townToday } from '@/features/town/today'
@@ -134,6 +135,7 @@ export async function requestInspection(
           contactPhone: input.contactPhone ?? null,
           accessNotes: input.accessNotes ?? null,
           reinspectionOf: input.reinspectionOf ?? null,
+          ...withStatus('inspection', 'requested'),
         })
         .returning({ id: inspections.id })
       const inspectionId = row?.id ?? ''

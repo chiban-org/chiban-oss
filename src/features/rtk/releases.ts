@@ -12,6 +12,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import type { MailTransport } from '@/features/mail/transport'
 import { civilDateSchema } from '@/features/packs/schema'
 import { planDelivery, type ReleaseDelivery, sendRelease } from '@/features/rtk/releaseDelivery'
@@ -182,7 +183,7 @@ export async function createRelease(
       await tx
         .update(rtkRequests)
         .set({
-          status: 'responded',
+          ...withStatus('records_request', 'responded'),
           ...responseFieldsAfterRelease(request, value.releasedOn),
           openDueOn: null,
           rowVersion: request.rowVersion + 1,

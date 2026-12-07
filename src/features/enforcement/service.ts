@@ -23,6 +23,7 @@ import {
   type ServiceStatus,
   serviceStatus,
 } from '@/features/enforcement/serviceStatus'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import {
@@ -108,7 +109,7 @@ export async function settleService(
   if (status.complete && order.status === 'issued') {
     await tx
       .update(enforcementOrders)
-      .set({ status: 'served', rowVersion: order.rowVersion + 1 })
+      .set({ ...withStatus('enforcement_order', 'served'), rowVersion: order.rowVersion + 1 })
       .where(eq(enforcementOrders.id, order.id))
   }
   await refreshAnswerDues(tx, order.id, signal)

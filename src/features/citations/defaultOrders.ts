@@ -6,6 +6,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import { recordCitationFine } from '@/features/citations/citationFines'
 import { packCitationRule } from '@/features/citations/citationRule'
 import { payableFineCents } from '@/features/citations/issueChecks'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { addDays, type CivilDate } from '@/types/civilDate'
 
 export interface CitationDefaultSweep {
@@ -47,7 +48,7 @@ async function enterDefault(
   )
   await tx
     .update(citations)
-    .set({ status: 'final_order', rowVersion: locked.rowVersion + 1 })
+    .set({ ...withStatus('citation', 'final_order'), rowVersion: locked.rowVersion + 1 })
     .where(eq(citations.id, locked.id))
   await writeAudit(
     tx,

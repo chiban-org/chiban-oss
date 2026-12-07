@@ -5,6 +5,7 @@ import { summarizeDocuments } from '@/features/documents/recordSource'
 import { summarizeCases } from '@/features/enforcement/recordSource'
 import { summarizeHistoricalRecords } from '@/features/historical/recordSource'
 import { summarizeInspections } from '@/features/inspections/recordSource'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { makeApplication, type PermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { insertInspection, setupInspectionWorld } from '@/test/inspectionFixtures'
@@ -116,7 +117,7 @@ describe('parcel record dates', () => {
       .values({
         number: 'EC-2027-0091',
         locationText: '1 Main St',
-        status: 'closed',
+        ...withStatus('enforcement_case', 'closed'),
         openedOn: '2027-02-02',
         closedOn: '2027-04-04',
       })

@@ -20,6 +20,7 @@ import { type MotionBlock, motionBlocks } from '@/features/enforcement/motionGat
 import { enforcementRulesFor } from '@/features/enforcement/ruleLinks'
 import { loadServiceState, orderRule, statusOf } from '@/features/enforcement/service'
 import { type StayState, stayFor } from '@/features/enforcement/stay'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
@@ -208,11 +209,11 @@ export async function recordCourtStep(
     const nextStatus = orderStatusAfter(value.kind, value.judgmentOutcome)
     await tx
       .update(enforcementOrders)
-      .set({ status: nextStatus, rowVersion: order.rowVersion + 1 })
+      .set({ ...withStatus('enforcement_order', nextStatus), rowVersion: order.rowVersion + 1 })
       .where(eq(enforcementOrders.id, order.id))
     await tx
       .update(enforcementCases)
-      .set({ status: 'in_court', updatedAt: new Date() })
+      .set({ ...withStatus('enforcement_case', 'in_court'), updatedAt: new Date() })
       .where(
         and(eq(enforcementCases.id, order.caseId), eq(enforcementCases.status, 'order_issued')),
       )

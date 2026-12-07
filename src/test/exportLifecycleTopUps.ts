@@ -70,6 +70,12 @@ export const LIFECYCLE_TOP_UPS: { table: string; statement: ReturnType<typeof sq
       from applications a order by a.id limit 1`,
   },
   {
+    table: 'case_disclosures',
+    statement: sql`insert into case_disclosures (case_kind, case_id, source, disclosed, ground, decided_by, decided_on)
+      select 'enforcement_case', c.id, 'override', true, 'Board vote', u.id, '2027-01-22'
+      from enforcement_cases c cross join users u order by c.id, u.email limit 1`,
+  },
+  {
     table: 'lifecycle_transitions_applied',
     statement: sql`insert into lifecycle_transitions_applied (id, applied_by, affected) values ('L-EXPORT', 'coverage', 1)`,
   },

@@ -9,6 +9,7 @@ import { requireCapability } from '@/features/authz/capabilities'
 import { nextEnforcementNumber } from '@/features/enforcement/numbering'
 import { orderRuleKeyForKind } from '@/features/enforcement/orderAvailability'
 import { provisionKindOpenFor } from '@/features/enforcement/provisionKindCutoff'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { civilDateSchema } from '@/features/packs/schema'
 import { err, ok, type Result } from '@/types/result'
@@ -106,6 +107,7 @@ export async function draftOrder(
         correctiveDeadline: value.correctiveDeadline,
         ceaseImmediately: value.ceaseImmediately,
         draftedBy: actor.userId,
+        ...withStatus('enforcement_order', 'draft'),
       })
       .returning({ id: enforcementOrders.id })
     await writeAudit(

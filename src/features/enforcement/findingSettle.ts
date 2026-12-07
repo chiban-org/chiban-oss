@@ -14,6 +14,7 @@ import {
 } from '@/db/schema'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 
 type CaseRow = typeof enforcementCases.$inferSelect
 
@@ -51,7 +52,7 @@ async function discardDrafts(tx: Tx, actor: Actor, caseId: string, signal: Abort
   for (const draft of drafts) {
     await tx
       .update(enforcementOrders)
-      .set({ status: 'withdrawn', rowVersion: draft.rowVersion + 1 })
+      .set({ ...withStatus('enforcement_order', 'withdrawn'), rowVersion: draft.rowVersion + 1 })
       .where(eq(enforcementOrders.id, draft.id))
     await writeAudit(
       tx,
@@ -84,7 +85,11 @@ export async function returnCaseIfAllWithdrawn(
   await discardDrafts(tx, actor, caseRow.id, signal)
   await tx
     .update(enforcementCases)
-    .set({ status: 'investigating', rowVersion: caseRow.rowVersion + 1, updatedAt: new Date() })
+    .set({
+      ...withStatus('enforcement_case', 'investigating'),
+      rowVersion: caseRow.rowVersion + 1,
+      updatedAt: new Date(),
+    })
     .where(eq(enforcementCases.id, caseRow.id))
   await writeAudit(
     tx,
@@ -165,7 +170,7 @@ export async function settleCompliedOrders(
     if (judgedIds.has(order.id) || !allSettled(order.findingIds, statusOf)) continue
     await tx
       .update(enforcementOrders)
-      .set({ status: 'complied', rowVersion: order.rowVersion + 1 })
+      .set({ ...withStatus('enforcement_order', 'complied'), rowVersion: order.rowVersion + 1 })
       .where(eq(enforcementOrders.id, order.id))
     await writeAudit(
       tx,

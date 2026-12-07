@@ -10,6 +10,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { caseLifecycleColumns } from './caseColumns'
 import { citext } from './identity'
 import { parcels } from './parcels'
 
@@ -36,6 +37,7 @@ export const enforcementCases = pgTable(
     parcelId: uuid('parcel_id').references(() => parcels.id),
     locationText: text('location_text').notNull(),
     status: text('status', { enum: ENFORCEMENT_STATUSES }).notNull().default('intake'),
+    ...caseLifecycleColumns(),
     openedOn: date('opened_on', { mode: 'string' }).notNull(),
     closedOn: date('closed_on', { mode: 'string' }),
     closureReason: text('closure_reason'),

@@ -19,6 +19,7 @@ import { type CitationService, serviceProblem } from '@/features/citations/issue
 import { citationResponseDue, optionValuesAtIssue } from '@/features/citations/responseDue'
 import { designationOn } from '@/features/enforcement/designations'
 import { nextEnforcementNumber } from '@/features/enforcement/numbering'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
@@ -177,6 +178,7 @@ export async function issueCitation(
         deliveredToOfficialName: input.deliveredToOfficial.name.trim(),
         deliveredToOfficialOn: input.deliveredToOfficial.on,
         responseDue: await responseDueFor(tx, rule, input, signal),
+        ...withStatus('citation', 'issued'),
       })
       .returning()
     if (row === undefined) return err('not_found')

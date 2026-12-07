@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { date, index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import type { SubjectDue } from '@/features/clocks/subjectDue'
+import { caseTransitionColumn } from './caseColumns'
 import { documents } from './documents'
 import { enforcementCases } from './enforcement'
 
@@ -11,6 +12,7 @@ export const cureNotices = pgTable(
   'cure_notices',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    caseTransitionId: caseTransitionColumn(),
     caseId: uuid('case_id')
       .notNull()
       .references(() => enforcementCases.id),

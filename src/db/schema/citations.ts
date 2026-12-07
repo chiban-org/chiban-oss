@@ -15,6 +15,7 @@ import {
 import type { SubjectDue } from '@/features/clocks/subjectDue'
 import { CITATION_SERVICE_METHODS } from '@/features/packs/schema/enforcement'
 import { boardMeetings } from './boards'
+import { caseLifecycleColumns, caseTransitionColumn } from './caseColumns'
 import { documents } from './documents'
 import { enforcementCases } from './enforcement'
 import { violationFindings } from './enforcementOrders'
@@ -81,6 +82,7 @@ export const citations = pgTable(
     ruleKey: text('rule_key').notNull(),
     ruleVersion: integer('rule_version').notNull(),
     status: text('status', { enum: CITATION_STATUSES }).notNull().default('issued'),
+    ...caseLifecycleColumns(),
     issuedOn: date('issued_on', { mode: 'string' }).notNull(),
     issuedAtMinute: integer('issued_at_minute').notNull(),
     violatorName: text('violator_name').notNull(),
@@ -149,6 +151,7 @@ export const citationHearings = pgTable(
   'citation_hearings',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    caseTransitionId: caseTransitionColumn(),
     citationId: uuid('citation_id')
       .notNull()
       .references(() => citations.id),
@@ -178,6 +181,7 @@ export const citationFinalOrders = pgTable(
   'citation_final_orders',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    caseTransitionId: caseTransitionColumn(),
     citationId: uuid('citation_id')
       .notNull()
       .references(() => citations.id),

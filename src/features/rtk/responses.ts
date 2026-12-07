@@ -19,6 +19,7 @@ import {
   type SubjectDue,
   type SubjectDueContext,
 } from '@/features/clocks/subjectDue'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import { packRoles } from '@/features/packs/roles'
@@ -160,8 +161,10 @@ function responseColumns(
   statedDue: SubjectDue | null,
 ) {
   return {
-    status:
+    ...withStatus(
+      'records_request',
       value.kind === 'time_statement' ? ('awaiting_decision' as const) : ('responded' as const),
+    ),
     firstResponseOn: followUp ? request.firstResponseOn : value.respondedOn,
     ...(followUp ? { followUpOn: value.respondedOn } : {}),
     firstResponseKind: value.kind,

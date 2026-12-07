@@ -20,6 +20,7 @@ import { renderOrderPdf } from '@/features/enforcement/orderPdf'
 import { provisionKindOpenFor } from '@/features/enforcement/provisionKindCutoff'
 import { stayFor } from '@/features/enforcement/stay'
 import { storeGeneratedBytes } from '@/features/files/ingest'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
 import {
@@ -152,7 +153,7 @@ export async function issueOrder(
     await tx
       .update(enforcementOrders)
       .set({
-        status: 'issued',
+        ...withStatus('enforcement_order', 'issued'),
         issuedOn: value.issuedOn,
         issuedBy: actor.userId,
         documentId: attached.documentId,
@@ -161,7 +162,11 @@ export async function issueOrder(
       .where(eq(enforcementOrders.id, order.id))
     await tx
       .update(enforcementCases)
-      .set({ status: 'order_issued', rowVersion: caseRow.rowVersion + 1, updatedAt: new Date() })
+      .set({
+        ...withStatus('enforcement_case', 'order_issued'),
+        rowVersion: caseRow.rowVersion + 1,
+        updatedAt: new Date(),
+      })
       .where(eq(enforcementCases.id, caseRow.id))
     await writeAudit(
       tx,

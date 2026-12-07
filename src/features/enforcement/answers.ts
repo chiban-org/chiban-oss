@@ -9,6 +9,7 @@ import { requireCapability } from '@/features/authz/capabilities'
 import { computeSubjectDue, type SubjectDue } from '@/features/clocks/subjectDue'
 import { enforcementRulesFor } from '@/features/enforcement/ruleLinks'
 import { loadServiceState, orderRule, statusOf } from '@/features/enforcement/service'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
 import { civilDateSchema } from '@/features/packs/schema'
@@ -95,7 +96,7 @@ export async function recordAnswer(
     if (['issued', 'served', 'filed_with_court'].includes(order.status)) {
       await tx
         .update(enforcementOrders)
-        .set({ status: 'answered', rowVersion: order.rowVersion + 1 })
+        .set({ ...withStatus('enforcement_order', 'answered'), rowVersion: order.rowVersion + 1 })
         .where(eq(enforcementOrders.id, order.id))
     }
     await writeAudit(

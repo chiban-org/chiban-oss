@@ -1,4 +1,5 @@
 import { date, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { appeals } from './appeals'
 import { documents } from './documents'
 import { enforcementCases } from './enforcement'
 
@@ -12,6 +13,7 @@ export const enforcementAppeals = pgTable(
     caseId: uuid('case_id')
       .notNull()
       .references(() => enforcementCases.id),
+    appealId: uuid('appeal_id').references(() => appeals.id),
     targetKind: text('target_kind', { enum: ['order', 'notice'] }).notNull(),
     targetId: uuid('target_id').notNull(),
     filedOn: date('filed_on', { mode: 'string' }).notNull(),

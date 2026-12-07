@@ -14,6 +14,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import type { SubjectDue } from '@/features/clocks/subjectDue'
+import { caseLifecycleColumns, caseTransitionColumn } from './caseColumns'
 import { documents, documentVersions } from './documents'
 import { renditionApprovals } from './renditionApprovals'
 
@@ -53,6 +54,7 @@ export const rtkRequests = pgTable(
     residencyStatementRequired: boolean('residency_statement_required').notNull().default(false),
     description: text('description').notNull(),
     status: text('status', { enum: RTK_STATUSES }).notNull().default('open'),
+    ...caseLifecycleColumns(),
     responseDue: jsonb('response_due').$type<SubjectDue>().notNull(),
     statedDue: jsonb('stated_due').$type<SubjectDue>(),
     openDueOn: date('open_due_on', { mode: 'string' }),
@@ -79,6 +81,7 @@ export const rtkRequests = pgTable(
 
 export const rtkTimeStatements = pgTable('rtk_time_statements', {
   id: uuid('id').primaryKey().defaultRandom(),
+  caseTransitionId: caseTransitionColumn(),
   requestId: uuid('request_id')
     .notNull()
     .references(() => rtkRequests.id),
