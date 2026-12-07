@@ -132,6 +132,17 @@ describe('phase 3 removals', () => {
     expect(parsed.success && Object.keys(parsed.data.workflow)).not.toContain('allowsDirectIssue')
   })
 
+  it('has no by_operation_of_law consequence', () =>
+    expect(
+      ConsequenceSchema.safeParse({
+        kind: 'by_operation_of_law',
+        text: 'Failure to decide within the period is a refusal.',
+        trigger: 'automatic',
+        result: 'refused',
+        showsOutcomeAndAppeal: true,
+      }).success,
+    ).toBe(false))
+
   it('has no resubmission bar on a classification', () =>
     expect(Object.keys(ProceedingClassificationSchema.shape)).not.toContain('resubmissionBar'))
 

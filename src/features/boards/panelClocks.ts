@@ -2,7 +2,6 @@ import { and, eq, inArray } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
-import { clockOffersRequest } from '@/features/clocks/operationOfLawRule'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { offersRequestMove } from '@/features/lifecycle/readers/byLawClocks'
@@ -19,7 +18,6 @@ export async function boardPanelClocks(db: Db, applicationId: string): Promise<B
   const [application] = await db
     .select({
       state: applications.state,
-      stateCategory: applications.stateCategory,
       lifecycleKey: applications.lifecycleKey,
       lifecycleVersion: applications.lifecycleVersion,
     })
@@ -44,13 +42,13 @@ export async function boardPanelClocks(db: Db, applicationId: string): Promise<B
       ? pinnedLifecycle(loadPack(), application.lifecycleKey, application.lifecycleVersion)
       : null
   const decisionOpen =
-    pinned !== null && application !== undefined
-      ? offersRequestMove(
-          pinned,
-          application.state,
-          open.map((c) => c.ruleKey),
-        )
-      : application?.stateCategory === 'open' && open.some(clockOffersRequest)
+    pinned !== null &&
+    application !== undefined &&
+    offersRequestMove(
+      pinned,
+      application.state,
+      open.map((c) => c.ruleKey),
+    )
   return {
     decisionOpen,
     exerciseDue: exercise?.currentDue ?? null,

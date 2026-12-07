@@ -1,8 +1,4 @@
 import { date, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
-import {
-  OPERATION_OF_LAW_RESULTS,
-  OPERATION_OF_LAW_TRIGGERS,
-} from '@/features/packs/schema/consequence'
 import { documents } from './documents'
 import { applications } from './projects'
 

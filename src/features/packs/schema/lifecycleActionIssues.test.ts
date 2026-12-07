@@ -14,14 +14,6 @@ function issuesOf(manifest: unknown): string[] {
 }
 
 const L = 'lifecycle xx.review_process@1:'
-const XX_OPERATION_OF_LAW_CONSEQUENCE = {
-  kind: 'by_operation_of_law',
-  text: 'Granted.',
-  trigger: 'automatic',
-  result: 'approved',
-  satisfiedBy: 'decision',
-  showsOutcomeAndAppeal: false,
-} as const
 
 function grantBySilence() {
   const found = XX_REVIEW_PROCESS.transitions.find((t) => t.key === 'grant_by_silence')
@@ -137,10 +129,10 @@ describe('lifecycle action checks', () => {
     )
   })
 
-  it('refuses an operation-of-law clock that decides by law itself', () => {
-    const rules = withDecisionRule({ consequence: XX_OPERATION_OF_LAW_CONSEQUENCE })
+  it('refuses an operation-of-law clock whose consequence is not the lifecycle outcome', () => {
+    const rules = withDecisionRule({ consequence: { kind: 'lapse', text: 'Lapses.' } })
     expect(issuesOf(xxLifecycleWith((l) => l, { rules }).manifest)).toContain(
-      `${L} transition grant_by_silence fires on xx.sr.decision, whose consequence must not be by_operation_of_law`,
+      `${L} transition grant_by_silence operationOfLaw clock xx.sr.decision needs consequence lifecycle_outcome`,
     )
   })
 

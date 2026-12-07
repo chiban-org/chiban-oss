@@ -1,6 +1,6 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { Db } from '@/db/client'
-import { applications, clocks, decisionNotices, documents } from '@/db/schema'
+import { applications, decisionNotices, documents } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import {
   mayBeDecisionNotice,
@@ -9,18 +9,13 @@ import {
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { mayActOnApplication } from '@/features/authz/classificationScope'
-import { clocksOfApplication } from '@/features/clocks/clockOwner'
-import { operationOfLawEffects } from '@/features/clocks/operationOfLawRule'
-import { markClockMet } from '@/features/clocks/startClocks'
 import { emitCaseEvent } from '@/features/lifecycle/events/caseEvents'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
-import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { isAfterTownToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
-const OPEN_CLOCK = ['running', 'overdue'] as const
 const UNDECIDED: readonly StateCategory[] = ['intake', 'open']
 
 export type DecisionNoticeError =
@@ -31,12 +26,6 @@ export type DecisionNoticeError =
   | 'document_not_found'
   | 'not_a_decision_document'
   | 'no_decision'
-
-function isMetByDecisionNotice(ruleKey: string, ruleVersion: number): boolean {
-  return (
-    operationOfLawEffects(ruleByKey(loadPack(), ruleKey, ruleVersion))?.metByDecisionNotice === true
-  )
-}
 
 export async function recordDecisionNotice(
   db: Db,
@@ -89,15 +78,6 @@ export async function recordDecisionNotice(
       mailedOn: input.mailedOn,
       recordedBy: actor.userId,
     })
-    const open = await tx
-      .select({ ruleKey: clocks.ruleKey, ruleVersion: clocks.ruleVersion })
-      .from(clocks)
-      .where(and(clocksOfApplication(app.id), inArray(clocks.status, [...OPEN_CLOCK])))
-    for (const clock of open) {
-      if (isMetByDecisionNotice(clock.ruleKey, clock.ruleVersion)) {
-        await markClockMet(tx, app.id, clock.ruleKey, input.mailedOn, signal)
-      }
-    }
     if (app.lifecycleKey !== null) {
       await emitCaseEvent(
         tx,

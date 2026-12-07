@@ -1,9 +1,8 @@
 import type { DbOrTx } from '@/db/client'
 import { shownRunnerOutcome } from '@/features/lifecycle/readers/shownRunnerOutcome'
-import type { OperationOfLawResult } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 
-export type ShownResult = OperationOfLawResult | 'recommendation_final'
+export type ShownResult = 'refused' | 'approved' | 'recommendation_final'
 
 export interface ShownOutcome {
   result: ShownResult

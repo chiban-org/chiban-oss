@@ -2,10 +2,10 @@ import type { PackRule, StatePack } from '@/features/packs/schema'
 import { XX_CERTIFICATION_KEY, XX_CERTIFICATION_LIFECYCLE } from './certificationLifecycle'
 import { XX_PACK } from './index'
 import {
-  XX_AUTOMATIC_CONSEQUENCE,
   XX_AUTOMATIC_KEY,
-  XX_REQUEST_CONSEQUENCE,
+  XX_AUTOMATIC_TEXT,
   XX_REQUEST_KEY,
+  XX_REQUEST_TEXT,
 } from './operationOfLaw'
 import { XX_REFUSAL_KEY, XX_REFUSAL_LIFECYCLE } from './refusalLifecycle'
 import { xxPackWith } from './variants'
@@ -17,11 +17,11 @@ const LIFECYCLE_OF: Readonly<Record<string, string>> = {
 
 const RULE_PATCH: Readonly<Record<string, Partial<PackRule>>> = {
   [XX_AUTOMATIC_KEY]: {
-    consequence: { kind: 'lifecycle_outcome', text: XX_AUTOMATIC_CONSEQUENCE.text },
+    consequence: { kind: 'lifecycle_outcome', text: XX_AUTOMATIC_TEXT },
     satisfiedBy: ['decision_notice_sent'],
   },
   [XX_REQUEST_KEY]: {
-    consequence: { kind: 'lifecycle_outcome', text: XX_REQUEST_CONSEQUENCE.text },
+    consequence: { kind: 'lifecycle_outcome', text: XX_REQUEST_TEXT },
     satisfiedBy: ['decided', 'issued'],
   },
 }

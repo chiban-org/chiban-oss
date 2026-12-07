@@ -106,11 +106,6 @@ function lawIssues(s: Scope, outcomes: readonly string[] | null): string[] {
           ...(rule.direction === 'after'
             ? []
             : [`${s.where} fires on ${spec.clock}, which must count after its start`]),
-          ...(rule.consequence.kind === 'by_operation_of_law'
-            ? [
-                `${s.where} fires on ${spec.clock}, whose consequence must not be by_operation_of_law`,
-              ]
-            : []),
         ]
   return [
     ...clockIssues,

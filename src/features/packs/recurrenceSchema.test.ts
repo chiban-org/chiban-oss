@@ -7,8 +7,7 @@ import { REVIEW_NOTICE_RULE, REVIEW_RULE, XX_PERMIT_REVIEW } from '@/test/packs/
 
 const RECURRENCE_ISSUE =
   'clock xx.review.annual has a recurrence and must be an action_due clock started by permit_issued'
-const LAPSE_ISSUE =
-  'clock xx.review.annual has a recurrence and must not lapse, void or decide by operation of law'
+const LAPSE_ISSUE = 'clock xx.review.annual has a recurrence and must not lapse or void'
 const NOTICE_ISSUE =
   'clock xx.review.hearing_notice starts at review_hearing_scheduled and must be a before-direction notice_lead clock'
 

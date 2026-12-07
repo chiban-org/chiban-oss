@@ -40,7 +40,6 @@ import { lifecycleIssues } from './lifecycleIssues'
 import { type LocalOptionsDeclaration, LocalOptionsDeclarationSchema } from './localOptions'
 import { contractReferenceIssues } from './manifestReferences'
 import { mapAmendmentIssues } from './mapAmendmentIssues'
-import { operationOfLawIssues } from './operationOfLawIssues'
 import {
   type CodeEditionEntry,
   CodeEditionEntrySchema,
@@ -234,7 +233,6 @@ export const PackManifestSchema = z
       ...citationIssues(m.rules, m.boardTypes, m.localOptions),
       ...penaltyRoleIssues(m.roles, m.rules),
       ...localOptionManifestIssues(m),
-      ...operationOfLawIssues(m.rules, m.lifecycles ?? []),
       ...mapAmendmentIssues(m.rules),
       ...contractReferenceIssues(m),
       ...lifecycleIssues(m),
