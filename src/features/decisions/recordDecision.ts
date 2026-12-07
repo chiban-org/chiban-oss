@@ -185,6 +185,7 @@ export async function recordDecision(
         boardKind,
         actorUserId: actor.userId,
         decisionId: row?.id ?? null,
+        now,
       },
       signal,
     )

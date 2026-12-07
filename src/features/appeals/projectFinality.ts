@@ -95,6 +95,7 @@ export interface FinalApprovalDeclaration {
   actorUserId: string
   decisionId: string | null
   appealNodeId?: string
+  now?: Date
 }
 
 function joinsFinalProject(input: {
