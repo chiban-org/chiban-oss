@@ -72,6 +72,17 @@ describe('the appeal kind hook', () => {
     })
   })
 
+  it('starts the court window on the challenged application when the appeal is heard as another', async () => {
+    const { nodeId } = unwrap(
+      await steps.open('xx.zba_rehearing', '2027-04-20', { heardAsApplicationId: w.appealApp }),
+    )
+    await denyRehearing(nodeId ?? '', '2027-05-05')
+    expect(await clockOf(handle.db, w.app, 'xx.appeal.zba_court')).toMatchObject({
+      status: 'running',
+      startDate: '2027-05-05',
+    })
+  })
+
   it('reads the resolution through appealStatusOf', async () => {
     const { appealId, nodeId } = unwrap(await steps.open('xx.zba_rehearing', '2027-04-20'))
     await denyRehearing(nodeId ?? '', '2027-05-05')
