@@ -11,7 +11,7 @@ import type { DeciderRef, MoveInput } from './types'
 export const OperationOfLawPayloadSchema = z.strictObject({
   outcome: z.string().min(1).nullable(),
   clock: z.string().min(1),
-  trigger: z.enum(['on_elapse', 'on_request_after_elapse', 'on_finality']),
+  trigger: z.enum(['on_elapse', 'on_request_after_elapse', 'on_finality', 'on_record']),
   due_on: civilDateSchema,
   fired_on: civilDateSchema,
 })

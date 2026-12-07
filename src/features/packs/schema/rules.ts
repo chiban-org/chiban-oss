@@ -117,6 +117,7 @@ export const ClockRuleSchema = z
     continuous: z.literal(true).optional(),
     closureRelief: z.literal(false).optional(),
     recurrence: RecurrenceSchema.optional(),
+    countingProfile: z.string().min(1).optional(),
     overridePolicy: OverridePolicySchema,
   })
   .refine(

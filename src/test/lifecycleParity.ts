@@ -96,7 +96,8 @@ export function lifecycleOfType(pack: StatePack, classification: ProceedingClass
 }
 
 export function coreNamedMismatches(pack: StatePack): string[] {
-  return (pack.manifest.lifecycles ?? []).flatMap((l) =>
+  const applications = (pack.manifest.lifecycles ?? []).filter((l) => l.caseKind === 'application')
+  return applications.flatMap((l) =>
     l.states
       .filter((s) => isCoreShaped(s.key) && CORE_SHAPED_CATEGORY[s.key] !== s.category)
       .map((s) => `${l.key}.${s.key}`),

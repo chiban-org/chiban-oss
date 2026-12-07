@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import type { Lifecycle, StatePack } from '@/features/packs/schema'
 import {
+  coreNamedMismatches,
   RECORDED_EDGES_WITH_DIRECT_ISSUE,
   RECORDED_EDGES_WITHOUT_DIRECT_ISSUE,
   recordedEdges,
 } from '@/test/lifecycleParity'
+import { XX_PACK } from '@/test/packs/xx'
 
 const touchesSuspended = (edge: readonly [string, string]) => edge.includes('suspended')
 
@@ -31,4 +34,33 @@ describe('recordedEdges', () => {
       expect(without).toHaveLength(full.length - 3)
     }
   })
+})
+
+function closedAsOther(caseKind: Lifecycle['caseKind']): Lifecycle {
+  return {
+    key: `xx.closed_${caseKind}`,
+    version: 1,
+    caseKind,
+    initial: 'open',
+    states: [
+      { key: 'open', label: 'Open', category: 'open' },
+      { key: 'closed', label: 'Closed', category: 'closed_other', terminal: true },
+    ],
+    transitions: [],
+  }
+}
+
+function withLifecycle(lifecycle: Lifecycle): StatePack {
+  const m = XX_PACK.manifest
+  return { ...XX_PACK, manifest: { ...m, lifecycles: [...(m.lifecycles ?? []), lifecycle] } }
+}
+
+describe('coreNamedMismatches', () => {
+  it('lets a lifecycle of another kind declare closed as closed_other', () =>
+    expect(coreNamedMismatches(withLifecycle(closedAsOther('records_request')))).toEqual([]))
+
+  it('still flags an application lifecycle that declares closed as closed_other', () =>
+    expect(coreNamedMismatches(withLifecycle(closedAsOther('application')))).toEqual([
+      'xx.closed_application.closed',
+    ]))
 })

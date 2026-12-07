@@ -52,7 +52,7 @@ export type LifecycleState = z.infer<typeof LifecycleStateSchema>
 
 export const OperationOfLawSpecSchema = z.object({
   clock: z.string().min(1),
-  trigger: z.enum(['on_elapse', 'on_request_after_elapse', 'on_finality']),
+  trigger: z.enum(['on_elapse', 'on_request_after_elapse', 'on_finality', 'on_record']),
   select: z
     .array(
       z.object({

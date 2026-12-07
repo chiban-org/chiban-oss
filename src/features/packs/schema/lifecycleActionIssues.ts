@@ -55,8 +55,13 @@ function requestIssues(s: Scope, clock: string): string[] {
     (other) => other.action.type === 'review_request' && other.action.clock === clock,
   )
   return [
-    ...(spec.effectiveOn === 'request_on' && spec.trigger !== 'on_request_after_elapse'
+    ...(spec.effectiveOn === 'request_on' &&
+    spec.trigger !== 'on_request_after_elapse' &&
+    spec.trigger !== 'on_record'
       ? [`${where} effectiveOn request_on needs trigger on_request_after_elapse`]
+      : []),
+    ...(spec.trigger === 'on_record' && spec.effectiveOn !== 'request_on'
+      ? [`${where}: an on_record move takes effect on its own date`]
       : []),
     ...(spec.trigger === 'on_request_after_elapse' && !requested
       ? [

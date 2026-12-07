@@ -5,6 +5,7 @@ import type {
   OnOffOption,
   StatePack,
 } from '@/features/packs/schema'
+import { XX_CITATION_LIFECYCLES, XX_CITATION_LINK_KINDS } from './citationLifecycle'
 import { XX_PACK } from './index'
 import { xxPackWith } from './variants'
 
@@ -148,6 +149,8 @@ export const XX_CITATION: StatePack = xxPackWith({
   manifest: {
     boardTypes: base.boardTypes,
     rules: [...base.rules, ...XX_CITATION_CLOCKS, XX_CITATION_RULE],
+    lifecycles: [...(base.lifecycles ?? []), ...XX_CITATION_LIFECYCLES],
+    linkKinds: [...(base.linkKinds ?? []), ...XX_CITATION_LINK_KINDS],
     localOptions: {
       ...base.localOptions,
       options: [...base.localOptions.options, ...XX_CITATION_OPTIONS],

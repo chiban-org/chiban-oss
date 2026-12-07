@@ -1,5 +1,6 @@
 import { NH_ABUTTER_PARAMS } from '@packs/nh/abutters/params'
 import { NH_BOARD_TYPES } from '@packs/nh/boardSchema'
+import { NH_CASE_LINK_KINDS } from '@packs/nh/caseLinkKinds'
 import { NH_CLASSIFICATIONS } from '@packs/nh/classifications'
 import { NH_CODE_EDITIONS } from '@packs/nh/codeEditions'
 import { NH_AGENCY_RECIPIENTS, NH_DETERMINATIONS } from '@packs/nh/determinations'
@@ -10,7 +11,12 @@ import {
   NH_PLANNING_BOARD_LIFECYCLE,
   NH_ZBA_LIFECYCLE,
 } from '@packs/nh/lifecycles/boards'
+import { NH_ENFORCEMENT_LIFECYCLES } from '@packs/nh/lifecycles/enforcement'
+import { NH_ENFORCEMENT_APPEAL_LIFECYCLES } from '@packs/nh/lifecycles/enforcementAppeals'
+import { NH_INSPECTION_LIFECYCLES } from '@packs/nh/lifecycles/inspections'
+import { NH_ORDER_LIFECYCLES } from '@packs/nh/lifecycles/orders'
 import { NH_BUILDING_PERMIT_LIFECYCLE, NH_PERMIT_LIFECYCLE } from '@packs/nh/lifecycles/permit'
+import { NH_RECORDS_LIFECYCLES } from '@packs/nh/lifecycles/records'
 import { NH_LOCAL_OPTIONS } from '@packs/nh/localOptions'
 import { NH_RECORD_SERIES, RECORD_SERIES_DEFAULTS } from '@packs/nh/recordSeries'
 import { NH_ROLES } from '@packs/nh/roles'
@@ -30,7 +36,7 @@ import type { PackManifest } from '@/features/packs/schema'
 
 export const NH_PACK_MANIFEST: PackManifest = {
   id: 'nh',
-  version: '0.16.0',
+  version: '0.17.0',
   rules: [
     ...BUILDING_RULES,
     ...APPEAL_RULES,
@@ -61,9 +67,14 @@ export const NH_PACK_MANIFEST: PackManifest = {
     NH_DESIGN_REVIEW_LIFECYCLE,
     NH_ZBA_LIFECYCLE,
     ...NH_APPEAL_LIFECYCLES,
+    ...NH_ENFORCEMENT_LIFECYCLES,
+    ...NH_ORDER_LIFECYCLES,
+    ...NH_ENFORCEMENT_APPEAL_LIFECYCLES,
+    ...NH_INSPECTION_LIFECYCLES,
+    ...NH_RECORDS_LIFECYCLES,
   ],
   switches: NH_SWITCHES,
   clockGroups: NH_CLOCK_GROUPS,
   holdKinds: NH_HOLD_KINDS,
-  linkKinds: NH_LINK_KINDS,
+  linkKinds: [...NH_LINK_KINDS, ...NH_CASE_LINK_KINDS],
 }

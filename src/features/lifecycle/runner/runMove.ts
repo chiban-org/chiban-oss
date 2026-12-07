@@ -1,6 +1,7 @@
 import type { Tx } from '@/db/client'
 import { transactionResult } from '@/db/transactionResult'
 import { settingVersionsFor } from '@/features/config/settingVersions'
+import { refreshDisclosure } from '@/features/disclosure/refresh'
 import { type CaseRef, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { EFFECTS } from '@/features/lifecycle/effects/registry'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
@@ -251,6 +252,7 @@ async function perform(
     },
     signal,
   )
+  await refreshDisclosure(tx, input.case, input.effectiveOn, signal)
   await afterCaseEvents(tx, input.case, emitted, entered, signal, now)
   return ok(record)
 }

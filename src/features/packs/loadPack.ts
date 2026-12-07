@@ -9,6 +9,7 @@ import {
   type PackRule,
   type StatePack,
 } from '@/features/packs/schema'
+import { countingProfileIssues } from '@/features/packs/schema/countingProfiles'
 
 export type Pack = PackManifestData
 
@@ -23,9 +24,18 @@ function packInvalid(error: z.ZodError): AppError {
 
 function checkParts(pack: StatePack): void {
   if (checkedParts.has(pack)) return
-  const parts = { counting: pack.counting, labels: pack.labels, portal: pack.portal }
+  const parts = {
+    counting: pack.counting,
+    countingProfiles: pack.countingProfiles,
+    labels: pack.labels,
+    portal: pack.portal,
+  }
   const parsed = PackPartsSchema.safeParse(parts)
   if (!parsed.success) throw packInvalid(parsed.error)
+  const issues = countingProfileIssues(pack)
+  if (issues.length > 0) {
+    throw new AppError(ErrorIds.PACK_INVALID, 'The jurisdiction pack failed its schema', { issues })
+  }
   checkedParts.add(pack)
 }
 

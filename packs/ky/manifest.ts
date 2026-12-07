@@ -1,6 +1,7 @@
 import { KY_ABUTTER_PARAMS } from '@packs/ky/abutters/params'
 import { KY_AGENCY_RECIPIENTS } from '@packs/ky/agencyRecipients'
 import { KY_BOARD_TYPES } from '@packs/ky/boardSchema'
+import { KY_CASE_LINK_KINDS } from '@packs/ky/caseLinkKinds'
 import { KY_CLASSIFICATIONS } from '@packs/ky/classifications'
 import { KY_CODE_EDITIONS } from '@packs/ky/codeEditions'
 import { KY_DETERMINATIONS } from '@packs/ky/determinations'
@@ -11,9 +12,13 @@ import {
   KY_COURT_PETITION_LIFECYCLE,
 } from '@packs/ky/lifecycles/appeals'
 import { KY_BOARD_OF_ADJUSTMENT_LIFECYCLE } from '@packs/ky/lifecycles/boards'
+import { KY_CITATION_LIFECYCLES } from '@packs/ky/lifecycles/citations'
+import { KY_ENFORCEMENT_LIFECYCLES } from '@packs/ky/lifecycles/enforcement'
+import { KY_INSPECTION_LIFECYCLES } from '@packs/ky/lifecycles/inspections'
 import { KY_MAP_AMENDMENT_LIFECYCLE } from '@packs/ky/lifecycles/mapAmendment'
 import { KY_ELECTRICAL_PERMIT_LIFECYCLE, KY_PERMIT_LIFECYCLE } from '@packs/ky/lifecycles/permit'
 import { KY_PLAT_LIFECYCLE } from '@packs/ky/lifecycles/plat'
+import { KY_RECORDS_LIFECYCLES } from '@packs/ky/lifecycles/records'
 import { KY_LOCAL_OPTIONS } from '@packs/ky/localOptions'
 import { KY_RECORD_SERIES, KY_RECORD_SERIES_DEFAULTS } from '@packs/ky/recordSeries'
 import { KY_ROLES } from '@packs/ky/roles'
@@ -33,7 +38,7 @@ import type { PackManifest } from '@/features/packs/schema'
 
 export const KY_PACK_MANIFEST: PackManifest = {
   id: 'ky',
-  version: '0.16.0',
+  version: '0.17.0',
   rules: [
     ...BOARD_OF_ADJUSTMENT_RULES,
     ...KY_BOA_NOTICE_RULES,
@@ -66,9 +71,13 @@ export const KY_PACK_MANIFEST: PackManifest = {
     KY_MAP_AMENDMENT_LIFECYCLE,
     KY_BOARD_APPEAL_LIFECYCLE,
     KY_COURT_PETITION_LIFECYCLE,
+    ...KY_ENFORCEMENT_LIFECYCLES,
+    ...KY_CITATION_LIFECYCLES,
+    ...KY_INSPECTION_LIFECYCLES,
+    ...KY_RECORDS_LIFECYCLES,
   ],
   switches: KY_SWITCHES,
   lifecycleRoles: KY_LIFECYCLE_ROLES,
   events: KY_PACK_EVENTS,
-  linkKinds: KY_LINK_KINDS,
+  linkKinds: [...KY_LINK_KINDS, ...KY_CASE_LINK_KINDS],
 }

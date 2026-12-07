@@ -7,6 +7,7 @@ import {
   ProceedingClassificationSchema,
 } from './boards'
 import { type BoardType, BoardTypeSchema } from './boardTypes'
+import { caseKindRequirementIssues } from './caseKindRequirements'
 import { citationIssues } from './citationIssues'
 import { clockShapeIssues } from './clockShapeIssues'
 import {
@@ -15,6 +16,11 @@ import {
   type Determination,
   DeterminationSchema,
 } from './determinations'
+import {
+  type DisclosureManifest,
+  DisclosureManifestFields,
+  disclosureIssues,
+} from './disclosureRules'
 import {
   CeaseAndDesistRuleSchema,
   CitationRuleSchema,
@@ -202,6 +208,7 @@ export const PackManifestSchema = z
     holdKinds: z.array(HoldKindSchema).optional(),
     linkKinds: z.array(LinkKindSchema).optional(),
     ...PhaseFourManifestFields,
+    ...DisclosureManifestFields,
   })
   .superRefine((m, ctx) => {
     const keys = new Set(m.rules.map((r) => r.key))
@@ -242,12 +249,14 @@ export const PackManifestSchema = z
       ...contractReferenceIssues(m),
       ...lifecycleIssues(m),
       ...phaseFourIssues(m),
+      ...disclosureIssues(m),
+      ...caseKindRequirementIssues(m),
     ]
     for (const message of issues) ctx.addIssue({ code: 'custom', message })
   })
 export type PackManifestData = z.infer<typeof PackManifestSchema>
 
-export interface PackManifest extends PhaseFourManifest {
+export interface PackManifest extends PhaseFourManifest, DisclosureManifest {
   id: string
   version: string
   rules: PackRule[]

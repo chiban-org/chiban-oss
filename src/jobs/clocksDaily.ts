@@ -4,6 +4,7 @@ import type { DbOrTx, Tx } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
 import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
 import { clockApplicationId } from '@/features/clocks/clockOwner'
+import { refreshDisclosuresForDay } from '@/features/disclosure/refresh'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { sweepEachCaseOnItsOwn } from '@/features/lifecycle/runner/sweep'
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
@@ -175,6 +176,7 @@ export const clocksDailyJob = defineJob<DailyPayload>({
     const failures = await expireLapsedPermits(ctx.root, today, ctx.signal)
     await lockClosuresShared(ctx.db)
     const defaults = await enterDefaultFinalOrders(ctx.db, today, ctx.signal)
+    await refreshDisclosuresForDay(ctx.db, today, ctx.signal)
     await stepApart(
       ctx.db,
       'due soon notices',

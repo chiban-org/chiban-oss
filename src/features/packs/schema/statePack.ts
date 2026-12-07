@@ -81,6 +81,7 @@ export type PackPortal = z.infer<typeof PackPortalSchema>
 
 export const PackPartsSchema = z.object({
   counting: CountingPolicySchema,
+  countingProfiles: z.record(z.string().min(1), CountingPolicySchema).optional(),
   labels: PackLabelsSchema,
   portal: PackPortalSchema,
 })
@@ -121,6 +122,7 @@ export interface StatePack {
   inspectionSettingsDefault: InspectionSettingsBody
   holidays(year: number): PackHoliday[]
   counting: CountingPolicy
+  countingProfiles?: Readonly<Record<string, CountingPolicy>>
   licenseTypes: readonly LicenseTypeGroup[]
   defaultLicenseType(applicationTypeKey: string): string | null
   licenseLookup: LicenseLookup | null

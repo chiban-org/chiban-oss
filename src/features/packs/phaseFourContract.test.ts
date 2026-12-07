@@ -187,14 +187,6 @@ describe('phase 4 contract additions', () => {
   it('lists the appeal purposes', () =>
     expect(MOVE_PURPOSES).toEqual(expect.arrayContaining(['uphold', 'overturn'])))
 
-  it('bumps every pack to 0.16.0', () =>
-    expect(ALL_PACKS.map((p) => p.manifest.version)).toEqual([
-      '0.16.0',
-      '0.16.0',
-      '0.16.0',
-      '0.16.0',
-    ]))
-
   it('refuses an ordering slot whose link kind cannot express a prerequisite', () => {
     const m = withPhaseFour(XX_PACK).manifest
     const orderingSlots = (m.orderingSlots ?? []).map((s) => ({ ...s, linkKind: 'xx.heard_as' }))

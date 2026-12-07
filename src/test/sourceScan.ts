@@ -21,3 +21,12 @@ export async function filesMatching(roots: string[], pattern: RegExp): Promise<s
   }
   return hits.sort()
 }
+
+const STATUS_IDENTIFIER = '\\b(?:status|state|stateKey|STATUSES\\w*)\\b'
+
+export function statusAccess(keys: readonly string[]): RegExp {
+  if (keys.length === 0) return /(?!)/
+  const alternatives = keys.map((key) => key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+  const quoted = `['"\`](?:${alternatives})['"\`]`
+  return new RegExp(`${STATUS_IDENTIFIER}.{0,40}${quoted}|${quoted}.{0,40}${STATUS_IDENTIFIER}`)
+}

@@ -18,6 +18,96 @@ const SOURCE_FILE = /\.tsx?$/
 const LIFECYCLE_PACKS = [packById('nh'), packById('me'), packById('ky'), XX_LIFECYCLE]
 const ENGINE_WORDS = new Set<string>([...STATE_CATEGORIES, 'draft'])
 const EXPECTED_OVERLAP: readonly string[] = ['decided']
+const KEYS_SHARED_WITH_ENGINE_ENUMS = [
+  'resolved',
+  'ready',
+  'scheduled',
+  'passed',
+  'failed',
+  'cancelled',
+] as const
+
+interface SharedLine {
+  file: string
+  key: string
+  line: string
+}
+
+const LINES_SHARING_A_STATE_KEY: readonly SharedLine[] = [
+  {
+    file: 'src/app/(staff)/staff/records/retention/page.tsx',
+    key: 'scheduled',
+    line: "if (state === 'scheduled') return 'No record has a later eligible date.'",
+  },
+  {
+    file: 'src/components/parcels/picker/ParcelOptions.tsx',
+    key: 'failed',
+    line: "if (state.phase === 'failed')",
+  },
+  {
+    file: 'src/components/staff/search/RecordSearchResults.tsx',
+    key: 'failed',
+    line: "if (state.phase === 'failed')",
+  },
+  {
+    file: 'src/features/documents/whoCanSee.ts',
+    key: 'failed',
+    line: "if (state.switchOn) return { status: 'failed', label }",
+  },
+  {
+    file: 'src/db/schema/health.ts',
+    key: 'resolved',
+    line: "state: text('state', { enum: ['firing', 'resolved'] }).notNull(),",
+  },
+  {
+    file: 'src/features/health/alertState.ts',
+    key: 'resolved',
+    line: "state: 'firing' | 'resolved'",
+  },
+  {
+    file: 'src/features/health/alertState.ts',
+    key: 'resolved',
+    line: ".set({ state: 'resolved', resolvedAt: now, lastSeenAt: now })",
+  },
+  { file: 'src/features/health/alertState.ts', key: 'resolved', line: "state: 'resolved'," },
+  {
+    file: 'src/features/health/channels/pagerChannel.ts',
+    key: 'resolved',
+    line: "event_action: msg.state === 'resolved' ? 'resolve' : 'trigger',",
+  },
+  {
+    file: 'src/features/health/channels/types.ts',
+    key: 'resolved',
+    line: "state: 'firing' | 'resolved' | 'test'",
+  },
+  {
+    file: 'src/features/health/runHealthCheck.ts',
+    key: 'resolved',
+    line: "summary: event.state === 'resolved' ? `${RESOLVED_PREFIX}${event.summary}` : event.summary,",
+  },
+  {
+    file: 'src/features/boards/packetPanel.ts',
+    key: 'cancelled',
+    line: "state.kind === 'cancelled' ? null : await gatherPacket(db, actor, meetingId, signal)",
+  },
+  {
+    file: 'src/features/boards/packetPanel.ts',
+    key: 'cancelled',
+    line: "const open = packet !== null && state.kind !== 'cancelled'",
+  },
+  {
+    file: 'src/features/documents/whoCanSee.ts',
+    key: 'passed',
+    line: "if (state.shown) return { status: 'passed', label: 'Shown on the public site' }",
+  },
+  {
+    file: 'src/features/payments/webhookAddress.ts',
+    key: 'ready',
+    line: "| { state: 'ready'; address: string; receiving: boolean }",
+  },
+  { file: 'src/features/payments/webhookAddress.ts', key: 'ready', line: "state: 'ready'," },
+]
+
 const STATE_IDENTIFIERS =
   'states?|fromState|toState|from_state|to_state|initial|lifecycleKey|lifecycle_key'
 
@@ -35,15 +125,42 @@ function scanned(rel: string): boolean {
   return !ALLOWED_PREFIXES.some((prefix) => rel.startsWith(prefix))
 }
 
-function couplingHits(matches: (line: string) => boolean): string[] {
+function scannedLines(): { file: string; at: number; line: string }[] {
   return SCANNED_DIRS.flatMap((dir) => sourceFiles(dir))
     .filter(scanned)
-    .flatMap((rel) => {
-      const text = readFileSync(path.join(ROOT, rel), 'utf8')
-      return text
+    .flatMap((file) =>
+      readFileSync(path.join(ROOT, file), 'utf8')
         .split('\n')
-        .flatMap((line, i) => (matches(line) ? [`${rel}:${i + 1}: ${line.trim()}`] : []))
-    })
+        .map((line, i) => ({ file, at: i + 1, line: line.trim() })),
+    )
+}
+
+function sharedKeysOf(file: string, line: string): string[] {
+  return LINES_SHARING_A_STATE_KEY.filter((s) => s.file === file && s.line === line).map(
+    (s) => s.key,
+  )
+}
+
+function couplingHits(keys: readonly string[]): string[] {
+  return scannedLines().flatMap(({ file, at, line }) => {
+    const shared = sharedKeysOf(file, line)
+    const pattern = accessOf(keys.filter((key) => !shared.includes(key)))
+    return pattern.test(line) ? [`${file}:${at}: ${line}`] : []
+  })
+}
+
+function sharedLinesFound(): SharedLine[] {
+  return scannedLines().flatMap(({ file, line }) =>
+    KEYS_SHARED_WITH_ENGINE_ENUMS.filter((key) => accessOf([key]).test(line)).map((key) => ({
+      file,
+      key,
+      line,
+    })),
+  )
+}
+
+function bySharedLine(a: SharedLine, b: SharedLine): number {
+  return `${a.file}|${a.key}|${a.line}`.localeCompare(`${b.file}|${b.key}|${b.line}`)
 }
 
 function lifecycleKeys(): string[] {
@@ -77,9 +194,13 @@ function accessOf(keys: readonly string[]): RegExp {
 
 describe('engine coupling to pack state and lifecycle keys', () => {
   it('no engine file reads or writes a pack state or lifecycle key', () => {
-    const pattern = accessOf([...lifecycleKeys(), ...stateKeys()])
-    expect(couplingHits((line) => pattern.test(line))).toEqual([])
+    expect(couplingHits([...lifecycleKeys(), ...stateKeys()])).toEqual([])
   })
+
+  it('allows exactly the engine lines that share a phase 5 state key with another enum', () =>
+    expect([...sharedLinesFound()].sort(bySharedLine)).toEqual(
+      [...LINES_SHARING_A_STATE_KEY].sort(bySharedLine),
+    ))
 
   it('collects the xx lifecycle and its state keys', () => {
     expect(lifecycleKeys()).toContain('xx.review_process')

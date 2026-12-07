@@ -12,6 +12,7 @@ import {
   XX_PERMIT_LIFECYCLE,
 } from './permitLifecycle'
 import { XX_BASE_SUSPENSION_KIND } from './permitSuspension'
+import { XX_PHASE_FIVE_LIFECYCLES, XX_PHASE_FIVE_LINK_KINDS } from './phaseFive'
 import { XX_ROLES } from './roles'
 import { XX_RULES } from './rules'
 
@@ -19,9 +20,15 @@ const PERMIT_ACT = 'https://laws.example/vellmora/permit-act'
 
 export const XX_PACK_MANIFEST: PackManifest = {
   id: 'xx',
-  version: '0.16.0',
+  version: '0.17.0',
   rules: [...XX_RULES, ...XX_ENFORCEMENT_RULES],
-  lifecycles: [XX_PERMIT_LIFECYCLE, XX_BOARD_LIFECYCLE, XX_BOARD_HEARING_LIFECYCLE],
+  lifecycles: [
+    XX_PERMIT_LIFECYCLE,
+    XX_BOARD_LIFECYCLE,
+    XX_BOARD_HEARING_LIFECYCLE,
+    ...XX_PHASE_FIVE_LIFECYCLES,
+  ],
+  linkKinds: XX_PHASE_FIVE_LINK_KINDS,
   holdKinds: [XX_BASE_SUSPENSION_KIND],
   lifecycleRoles: [],
   switches: [{ key: XX_DIRECT_ISSUE_SWITCH, label: 'Issue at the counter', default: false }],
