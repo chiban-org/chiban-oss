@@ -8,12 +8,10 @@ import {
 } from '@/features/appeals/projectFinality'
 import { classificationForRoutes, routesServing } from '@/features/appeals/routeClassification'
 import { significanceForRoutes, usesSignificance } from '@/features/appeals/routeSignificance'
+import { mostSpecificRoute, originalOutcomeFact, routeFacts } from '@/features/appeals/routes'
 import {
   clockedWindowDue,
   finalityForRoutes,
-  mostSpecificRoute,
-  originalOutcomeFact,
-  routeFacts,
   ruleWindowDue,
   windowRoutesFrom,
 } from '@/features/appeals/routeWindow'

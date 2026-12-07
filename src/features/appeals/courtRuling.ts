@@ -8,9 +8,13 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { evidenceOf } from '@/features/documents/evidence'
+import type { MoveError } from '@/features/lifecycle/runner/types'
+import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { isAfterTownToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
+import { recordRulingMove } from './courtRulingMove'
 
 export const COURT_RULINGS = ['affirmed', 'reversed', 'remanded', 'dismissed'] as const
 export type CourtRuling = (typeof COURT_RULINGS)[number]
@@ -29,6 +33,7 @@ export type CourtRulingError =
   | 'before_petition'
   | 'already_ruled'
   | 'document_not_found'
+  | MoveError
 
 const PENDING_STATUSES: readonly string[] = ['open', 'stayed']
 
@@ -46,8 +51,10 @@ async function documentOnApplication(
 }
 
 async function lockedPetition(tx: Tx, petitionId: string, signal: AbortSignal) {
+  await lockClosuresShared(tx)
   const [listed] = await tx.select().from(appealNodes).where(eq(appealNodes.id, petitionId))
   if (listed?.kind !== 'court_petition' || listed.applicationId === null) return null
+  if (listed.appealId !== null) await lockCaseRow(tx, { kind: 'appeal', id: listed.appealId })
   await lockApplication(tx, listed.applicationId)
   const app = await loadApplicationContext(tx, listed.applicationId, signal)
   const [petition] = await tx
@@ -77,6 +84,15 @@ export async function recordCourtRuling(
     if (!(await documentOnApplication(tx, input.documentId, app.id))) {
       return err('document_not_found')
     }
+    if (petition.appealId !== null) {
+      const moved = await recordRulingMove(
+        tx,
+        actor,
+        { appealId: petition.appealId, ruledOn: input.ruledOn, outcome: input.outcome },
+        { signal, now },
+      )
+      if (!moved.ok) return moved
+    }
     await tx
       .update(appealNodes)
       .set({
@@ -92,7 +108,7 @@ export async function recordCourtRuling(
       .where(
         and(
           eq(caseLinks.fromKind, 'appeal'),
-          eq(caseLinks.fromId, petition.id),
+          eq(caseLinks.fromId, petition.appealId ?? petition.id),
           isNull(caseLinks.endedOn),
         ),
       )
