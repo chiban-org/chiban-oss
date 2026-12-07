@@ -74,18 +74,18 @@ function emailErrors(raw: Raw): string[] {
 
 function toRow(raw: Raw, line: number): CutoverRow {
   const errors: string[] = []
-  const state = CUTOVER_STATES.find((s) => s === clean(raw.state))
-  if (state === undefined) errors.push('invalid_state')
+  const priorState = CUTOVER_STATES.find((s) => s === clean(raw.state))
+  if (priorState === undefined) errors.push('invalid_state')
   const receivedDate = dateOf(raw, 'received_date', errors)
   if (receivedDate === null && !errors.includes('invalid_received_date'))
     errors.push('received_date_required')
   const completedDate = dateOf(raw, 'completed_date', errors)
   const decidedOn = dateOf(raw, 'decided_on', errors)
   const issuedOn = dateOf(raw, 'issued_on', errors)
-  if (state === 'issued' && issuedOn === null && !errors.includes('invalid_issued_on')) {
+  if (priorState === 'issued' && issuedOn === null && !errors.includes('invalid_issued_on')) {
     errors.push('issued_on_required')
   }
-  if (state === 'decided' && decidedOn === null && !errors.includes('invalid_decided_on')) {
+  if (priorState === 'decided' && decidedOn === null && !errors.includes('invalid_decided_on')) {
     errors.push('decided_on_required')
   }
   const feesRaw = (clean(raw.fees_paid_in_prior_system) ?? '').toLowerCase()
@@ -113,7 +113,7 @@ function toRow(raw: Raw, line: number): CutoverRow {
     contractorName: clean(raw.contractor_name),
     contractorEmail: clean(raw.contractor_email),
     contractorLicenseNumber: clean(raw.contractor_license_number),
-    state: state ?? 'submitted',
+    state: priorState ?? CUTOVER_STATES[0],
     receivedDate: receivedDate ?? ('1970-01-01' as CivilDate),
     completedDate,
     decidedOn,

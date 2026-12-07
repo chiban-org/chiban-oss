@@ -93,7 +93,7 @@ describe('the counter', () => {
     const issued = await quickIssue(handle.db, plumber, { ...input, parcelId }, signal, {
       now: INSPECTION_NOW,
     })
-    expect(issued.ok && issued.value.state).toBe('issued')
+    expect(issued.ok && issued.value.issuance).toBe('issued')
   })
 
   it('the plumbing inspector cannot quick-issue another classification', async () => {

@@ -39,7 +39,7 @@ async function quickIssued(): Promise<string> {
     { now: NOW, store: (await makeTestStore()).store },
   )
   if (!r.ok) throw new Error(JSON.stringify(r.error))
-  expect(r.value.state).toBe('issued')
+  expect(r.value.issuance).toBe('issued')
   return r.value.applicationId
 }
 

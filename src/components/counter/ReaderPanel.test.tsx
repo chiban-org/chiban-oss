@@ -13,7 +13,7 @@ const DECLINED: ReaderStatus = { ok: true, state: 'declined', outcomeUnknown: fa
 
 const ISSUED = {
   ok: true as const,
-  state: 'issued' as const,
+  issuance: 'issued' as const,
   number: 'EL-2027-0001',
   applicationId: 'app',
   attemptId: 'att',

@@ -47,7 +47,7 @@ export function ReaderPanel({
     setPhase('issuing')
     const done = await attempt(() => actions.complete(payload(csrf, { applicationId })), setPending)
     const outcome: CounterOutcome = done.ok ? done.value : { ok: false, error: done.error }
-    if (outcome.ok && outcome.state === 'issued') {
+    if (outcome.ok && outcome.issuance === 'issued') {
       setPhase('done')
       onIssued(outcome)
       return

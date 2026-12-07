@@ -86,7 +86,7 @@ describe('counter server actions', () => {
 
   it('a cash issue returns the permit, placard, and receipt links', async () => {
     const r = await actions.quickIssueAction(form(issueFields()))
-    expect(r.ok && r.state).toBe('issued')
+    expect(r.ok && r.issuance).toBe('issued')
     expect(r.ok && r.links?.permit).toMatch(/^\/staff\/applications\/.+\/permit\.pdf$/)
     expect(r.ok && r.links?.placard).toMatch(/\/placard\.pdf$/)
     expect(r.ok && r.links?.receipt).toMatch(/^\/staff\/receipts\//)
@@ -95,7 +95,7 @@ describe('counter server actions', () => {
   it('a card issue whose reader loses connection stays unissued until checked', async () => {
     const started = await actions.quickIssueAction(form({ ...issueFields(), method: 'card' }))
     if (!started.ok || started.attemptId === null) throw new Error('card start failed')
-    expect(started.state).toBe('submitted')
+    expect(started.issuance).toBe('submitted')
     const lost = await actions.readerAction(
       form({ attemptId: started.attemptId, outcome: 'unknown' }),
     )
@@ -106,6 +106,6 @@ describe('counter server actions', () => {
     const checked = await actions.checkAction(form({ attemptId: started.attemptId }))
     expect(checked).toMatchObject({ ok: true, state: 'captured', outcomeUnknown: false })
     const done = await actions.completeAction(form({ applicationId: started.applicationId }))
-    expect(done.ok && done.state).toBe('issued')
+    expect(done.ok && done.issuance).toBe('issued')
   })
 })

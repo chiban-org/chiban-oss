@@ -7,6 +7,8 @@ import { type FieldSums, fieldSums, loadReportFields } from '@/features/reports/
 import { getTownSettings } from '@/features/town/settings'
 import { err, ok, type Result } from '@/types/result'
 
+const AUDITED_ENDINGS = ['closed', 'denied', 'withdrawn'].map((ending) => sql`${ending}`)
+
 export interface PermitVolumeRow {
   month: string
   type: string
@@ -53,7 +55,7 @@ export async function permitVolumeReport(
       from audit_log l join applications a on a.id::text = l.entity_id
       where l.action = 'application.transition' and l.entity_type = 'application'
         and l.after ->> 'transitionKey' is null
-        and l.after ->> 'state' in ('closed', 'denied', 'withdrawn')
+        and l.after ->> 'state' in (${sql.join(AUDITED_ENDINGS, sql`, `)})
         and (l.at at time zone ${zone})::date between ${range.from}::date and ${range.to}::date
       group by 1, 2, 3
     union all

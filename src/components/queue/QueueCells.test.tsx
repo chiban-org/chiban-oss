@@ -2,7 +2,7 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ApplicationCell, DueCell, ReceivedCell } from '@/components/queue/QueueCells'
-import { row } from '@/components/queue/queueTestKit'
+import { row } from '@/test/queueTestKit'
 
 afterEach(cleanup)
 

@@ -78,7 +78,7 @@ describe('finding 1: direct issue with fees due at approval', () => {
       signal,
       { now: NOW },
     )
-    expect(issued.ok && issued.value.state).toBe('issued')
+    expect(issued.ok && issued.value.issuance).toBe('issued')
     const [row] = await handle.db
       .select()
       .from(applications)
