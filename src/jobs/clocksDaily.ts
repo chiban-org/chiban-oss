@@ -14,7 +14,7 @@ import {
 } from '@/features/notifications/clockNotices'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
-import type { ClockRule } from '@/features/packs/schema'
+import type { ClockRule, PackRule } from '@/features/packs/schema'
 import { townToday } from '@/features/town/today'
 import { log } from '@/server/log'
 import { type CivilDate, todayInTimeZone } from '@/types/civilDate'
@@ -34,6 +34,10 @@ interface DailyPayload {
   today?: CivilDate
 }
 
+function voidedUnlessRecorded(rule: PackRule): boolean {
+  return rule.kind === 'clock' && rule.consequence.kind === 'void_unless_recorded'
+}
+
 export async function markOverdue(
   db: DbOrTx,
   today: CivilDate,
@@ -47,6 +51,7 @@ export async function markOverdue(
   const flipped: string[] = []
   const mark = async (sp: Tx, clock: ClockRow) => {
     if (!isActionDue(clock)) return
+    if (voidedUnlessRecorded(ruleByKey(loadPack(), clock.ruleKey, clock.ruleVersion))) return
     await lockClosuresShared(sp)
     await lockCaseRow(sp, ownerOf(clock))
     const marked = await sp
@@ -122,9 +127,7 @@ export async function markUnrecordedVoid(
 ): Promise<{ voided: string[] }> {
   signal.throwIfAborted()
   const pack = loadPack()
-  const voids = pack.rules.some(
-    (r) => r.kind === 'clock' && r.consequence.kind === 'void_unless_recorded',
-  )
+  const voids = pack.rules.some(voidedUnlessRecorded)
   if (!voids) return { voided: [] }
   const past = await db
     .select()
@@ -133,7 +136,7 @@ export async function markUnrecordedVoid(
   const voided: string[] = []
   const lapse = async (sp: Tx, clock: ClockRow) => {
     const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
-    if (rule.kind !== 'clock' || rule.consequence.kind !== 'void_unless_recorded') return
+    if (!voidedUnlessRecorded(rule)) return
     await lockClosuresShared(sp)
     await lockCaseRow(sp, ownerOf(clock))
     const lapsed = await sp
