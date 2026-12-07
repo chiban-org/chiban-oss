@@ -29,10 +29,7 @@ const WASHINGTON = {
   label: 'RCW 35.63.130',
   url: 'https://app.leg.wa.gov/RCW/default.aspx?cite=35.63.130',
 }
-const TEXAS = {
-  label: 'Tex. Loc. Gov’t Code § 242.001',
-  url: 'https://statutes.capitol.texas.gov/Docs/LG/htm/LG.242.htm',
-}
+const TEXAS = { label: 'Tex. Loc. Gov’t Code § 242.001', url: null }
 
 function boardType(key: string, label: string, fn: BoardType['function']): BoardType {
   return {
