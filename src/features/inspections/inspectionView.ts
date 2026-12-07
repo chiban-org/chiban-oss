@@ -7,7 +7,6 @@ import {
   inspections,
   users,
 } from '@/db/schema'
-import { isSuspended } from '@/features/appeals/suspension'
 import { loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -18,6 +17,7 @@ import type { HonestValue } from '@/features/honest/honest'
 import type { ChecklistBody } from '@/features/inspections/checklistSchema'
 import { type ClosingCopy, closingCopy } from '@/features/inspections/closingCopy'
 import { inspectionName } from '@/features/inspections/inspectorFocus'
+import { appealOrHoldStops } from '@/features/inspections/permitSuspension'
 import { inspectionTypeLabel, loadSiteInfo } from '@/features/inspections/siteInfo'
 import { inspectionVisibleTo, recordsInspection } from '@/features/inspections/visibility'
 import { isSuspendedApplication } from '@/features/lifecycle/applicationStanding'
@@ -135,7 +135,7 @@ export async function loadInspectionView(
     hasCapability(db, actor.userId, 'inspection.schedule', signal),
     townToday(db, now, signal),
     loadApplicationContext(db, inspection.applicationId, signal),
-    isSuspended(db, inspection.applicationId, signal),
+    appealOrHoldStops(db, inspection.applicationId, signal),
     userName(db, inspection.inspectorUserId),
   ])
   if (site === null || version === null || app === null) return err('not_found')

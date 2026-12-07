@@ -1,10 +1,22 @@
 import type { DbOrTx } from '@/db/client'
-import { isSuspended } from '@/features/appeals/suspension'
+import { permitAppealOpen } from '@/features/appeals/permitAppeals'
+import { holdSuspends } from '@/features/enforcement/holdReads'
 import {
   isIssuedApplication,
   isSuspendedApplication,
 } from '@/features/lifecycle/applicationStanding'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
+
+export async function appealOrHoldStops(
+  db: DbOrTx,
+  applicationId: string,
+  signal: AbortSignal,
+): Promise<boolean> {
+  signal.throwIfAborted()
+  return (
+    (await permitAppealOpen(db, applicationId)) || (await holdSuspends(db, applicationId, signal))
+  )
+}
 
 export async function permitIsSuspended(
   db: DbOrTx,
@@ -14,7 +26,7 @@ export async function permitIsSuspended(
 ): Promise<boolean> {
   return (
     (await isSuspendedApplication(db, applicationId, category)) ||
-    (await isSuspended(db, applicationId, signal))
+    (await appealOrHoldStops(db, applicationId, signal))
   )
 }
 

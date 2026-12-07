@@ -16,9 +16,13 @@ import { lockApplication } from '@/features/applications/lockApplication'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import {
+  caseAppealResolvedAfter,
+  releaseDevelopmentCaseHolds,
+} from '@/features/enforcement/caseHoldPermits'
 import { lockCase } from '@/features/enforcement/cases'
 import { lockedRemedyOpen, type RemedyError } from '@/features/enforcement/civilActions'
-import { holdSuspends } from '@/features/enforcement/holdReads'
+import { developmentHoldKind, holdSuspends } from '@/features/enforcement/holdReads'
 import { fineDueCents } from '@/features/ledger/fineDue'
 import { isSuspendedApplication } from '@/features/lifecycle/applicationStanding'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
@@ -136,7 +140,7 @@ async function appealResolvedAfter(
       ),
     )
     .limit(1)
-  return later.length > 0
+  return later.length > 0 || (await caseAppealResolvedAfter(tx, holdId, releasedOn))
 }
 
 async function stillSuspended(tx: Tx, app: ApplicationContext, signal: AbortSignal) {
@@ -150,6 +154,10 @@ async function reinstatePermits(
   release: { holdId: string; releasedOn: CivilDate },
   signal: AbortSignal,
 ): Promise<void> {
+  if (developmentHoldKind() !== null) {
+    await releaseDevelopmentCaseHolds(tx, actor, release, signal)
+    return
+  }
   const { holdId, releasedOn } = release
   const suspended = await tx
     .select({

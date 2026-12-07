@@ -18,7 +18,12 @@ import { type ApplicationContext, loadApplicationContext } from '@/features/appl
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
-import { applicationParcelIds, holdSuspends } from '@/features/enforcement/holdReads'
+import { placeDevelopmentCaseHold } from '@/features/enforcement/caseHoldPermits'
+import {
+  applicationParcelIds,
+  developmentHoldKind,
+  holdSuspends,
+} from '@/features/enforcement/holdReads'
 import {
   isIssuedApplication,
   isSuspendedApplication,
@@ -69,6 +74,7 @@ async function suspendableUnderHold(
 ): Promise<boolean> {
   if (!row.suspended) return true
   if (actedHere) return false
+  if (developmentHoldKind() !== null) return true
   const app = await loadApplicationContext(db, row.id, signal)
   return app !== null && (await suspendedElsewhere(db, app, signal))
 }
@@ -146,6 +152,9 @@ async function suspendedPermitCheck(
     return ok({ rowVersion: app.rowVersion, move: true })
   }
   const actedHere = action !== undefined && action.reinstatedOn === null
+  if (developmentHoldKind() !== null) {
+    return actedHere ? err('not_issued') : ok({ rowVersion: app.rowVersion, move: true })
+  }
   const elsewhere = !actedHere && (await suspendedElsewhere(tx, app, signal))
   return elsewhere ? ok({ rowVersion: app.rowVersion, move: false }) : err('not_issued')
 }
@@ -188,9 +197,15 @@ async function movePermit(
   rowVersion: number,
   signal: AbortSignal,
 ): Promise<Result<void, HoldPermitError>> {
+  const holdKind = developmentHoldKind()
+  if (holdKind !== null && action === 'suspended') {
+    return await placeDevelopmentCaseHold(tx, actor, { ...input, holdKind }, signal)
+  }
   const current = await loadApplicationContext(tx, input.applicationId, signal)
   const suspended =
-    current !== null && (await isSuspendedApplication(tx, current.id, current.stateCategory))
+    holdKind === null &&
+    current !== null &&
+    (await isSuspendedApplication(tx, current.id, current.stateCategory))
   const revokePurpose = suspended ? 'close' : 'revoke'
   const moved = await moveApplication(
     tx,

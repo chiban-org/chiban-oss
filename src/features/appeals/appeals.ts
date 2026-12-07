@@ -2,6 +2,15 @@ import { and, eq, isNull } from 'drizzle-orm'
 import type { Db, DbOrTx, Tx } from '@/db/client'
 import { appeals, applications } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
+import {
+  type AppealInput,
+  acceptsAppealOnCases,
+  type FilingError,
+  type ResolveError,
+  recordOnAppealCase,
+  resolveOnAppealCase,
+} from '@/features/appeals/issuanceAppeal'
+import { onAppealCases } from '@/features/appeals/permitAppeals'
 import { appealOpen, appealSuspends } from '@/features/appeals/suspension'
 import {
   lastReturnToIssued,
@@ -37,8 +46,6 @@ function appealsActor(actor: Actor, app: Pick<ApplicationContext, 'lifecycleKey'
   return app.lifecycleKey === null ? actor : APPEALS_ACTOR
 }
 
-type AppealInput = { applicationId: string; filedOn: CivilDate; appellantName: string }
-
 async function mayRecordAppeal(
   db: Db,
   actor: Actor,
@@ -66,13 +73,12 @@ export async function recordAppeal(
   })
 }
 
-type FilingError = 'not_issued' | 'before_reinstatement' | 'filed_during_hold'
-
 export async function acceptsIssuanceAppeal(
   tx: DbOrTx,
   app: Pick<ApplicationContext, 'id' | 'stateCategory'>,
   signal: AbortSignal,
 ): Promise<boolean> {
+  if (onAppealCases()) return await acceptsAppealOnCases(tx, app)
   if (await isIssuedApplication(tx, app.id, app.stateCategory)) return true
   return (
     (await isSuspendedApplication(tx, app.id, app.stateCategory)) &&
@@ -115,6 +121,7 @@ export async function recordAppealAuthorizedByCaller(
   now: Date = new Date(),
 ): Promise<Result<void, FilingError>> {
   signal.throwIfAborted()
+  if (onAppealCases()) return await recordOnAppealCase(tx, actor, input, { signal, now })
   const target = await filingTarget(tx, input, signal)
   if (!target.ok) return target
   const { app, held } = target.value
@@ -155,14 +162,6 @@ export async function recordAppealAuthorizedByCaller(
   )
   return ok(undefined)
 }
-
-type ResolveError =
-  | 'forbidden'
-  | 'no_open_appeal'
-  | 'before_filing'
-  | 'not_suspended'
-  | 'future_date'
-  | 'before_hold'
 
 async function moveOnResolution(
   tx: Tx,
@@ -220,11 +219,18 @@ export async function resolveAppeal(
   if (await isAfterTownToday(db, input.resolvedOn, now, signal)) return err('future_date')
   return await transactionResult<void, ResolveError>(db, async (tx) => {
     await lockClosuresShared(tx)
+    if (onAppealCases()) return await resolveOnAppealCase(tx, actor, input, { signal, now })
     if (holdsEnabled()) await lockApplication(tx, input.applicationId)
     const [open] = await tx
       .select()
       .from(appeals)
-      .where(and(eq(appeals.applicationId, input.applicationId), isNull(appeals.resolvedOn)))
+      .where(
+        and(
+          eq(appeals.applicationId, input.applicationId),
+          isNull(appeals.lifecycleKey),
+          isNull(appeals.resolvedOn),
+        ),
+      )
     if (open === undefined) return err('no_open_appeal')
     if (input.resolvedOn < open.filedOn) return err('before_filing')
     if (await holdActedOnOrAfter(tx, input.applicationId, input.resolvedOn, signal)) {

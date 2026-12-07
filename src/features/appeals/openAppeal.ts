@@ -1,5 +1,6 @@
+import { eq } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
-import { appeals } from '@/db/schema'
+import { appeals, applications } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import type { AnyActor } from '@/features/audit/actorRef'
 import { type CaseRef, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
@@ -13,6 +14,7 @@ import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
+import { packRoles } from '@/features/packs/roles'
 import type { AppealRoute, Lifecycle, LifecycleTransition } from '@/features/packs/schema'
 import { shapeOf } from '@/features/packs/schema/linkKindFields'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
@@ -20,6 +22,7 @@ import { err, ok, type Result } from '@/types/result'
 import { challengeNodeOf, followedNodeId, hasCourtPetitionOn } from './challengeNodes'
 import { type LockedParent, lockedParent } from './openParent'
 import { startOverdueWindow } from './overdueWindow'
+import { lastReturnToIssued, pastHoldCovered } from './suspensionClocks'
 
 export type OpenAppealError =
   | 'route_not_allowed'
@@ -59,6 +62,27 @@ function openRoute(key: string): OpenRoute | null {
   return route.openWith === undefined ? null : (route as OpenRoute)
 }
 
+async function filingDateRefusal(
+  tx: Tx,
+  parent: LockedParent,
+  filedOn: CivilDate,
+): Promise<OpenAppealError | null> {
+  if (packRoles().holds.enforcementSuspension === null) return null
+  if (parent.case.kind !== 'application') return null
+  const [app] = await tx
+    .select({ id: applications.id, issuedOn: applications.issuedOn })
+    .from(applications)
+    .where(eq(applications.id, parent.case.id))
+  const returned =
+    app === undefined
+      ? null
+      : await lastReturnToIssued(tx, { id: app.id, issuedOn: app.issuedOn as CivilDate | null })
+  if (returned === null || compareCivil(filedOn, returned as CivilDate) >= 0) return null
+  return (await pastHoldCovered(tx, parent.case.id, filedOn))
+    ? 'filed_during_hold'
+    : 'before_reinstatement'
+}
+
 async function refusal(
   tx: Tx,
   parent: LockedParent,
@@ -66,6 +90,8 @@ async function refusal(
   filedOn: CivilDate,
 ): Promise<OpenAppealError | null> {
   if (compareCivil(filedOn, parent.occurredOn) < 0) return 'before_parent'
+  const filing = await filingDateRefusal(tx, parent, filedOn)
+  if (filing !== null) return filing
   const node = parent.node
   const followed =
     route.node === 'court_petition' && node !== null ? followedNodeId(node, 'court_petition') : null

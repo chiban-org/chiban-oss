@@ -1,7 +1,6 @@
 import { and, asc, desc, eq, isNull } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import {
-  appeals,
   applicationConditions,
   clockAdjustments,
   clocks,
@@ -12,6 +11,7 @@ import {
   regionalImpactNotices,
 } from '@/db/schema'
 import { acceptsIssuanceAppeal } from '@/features/appeals/appeals'
+import { type PermitAppealLine, permitAppealLines } from '@/features/appeals/permitAppeals'
 import { type ApplicationStage, stageOf } from '@/features/applications/applicationStage'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
@@ -102,7 +102,7 @@ export interface StaffApplicationView {
     answer: DeterminationAnswerRow | null
     notices: (typeof regionalImpactNotices.$inferSelect)[]
   }
-  appeals: (typeof appeals.$inferSelect)[]
+  appeals: PermitAppealLine[]
   acceptsAppeal: boolean
   varianceValidity: VarianceValidity
   reliance: RelianceView | null
@@ -220,11 +220,7 @@ export async function getStaffApplicationView(
         .where(eq(regionalImpactNotices.applicationId, applicationId))
         .orderBy(desc(regionalImpactNotices.mailedOn)),
     },
-    appeals: await db
-      .select()
-      .from(appeals)
-      .where(eq(appeals.applicationId, applicationId))
-      .orderBy(asc(appeals.filedOn)),
+    appeals: await permitAppealLines(db, applicationId),
     acceptsAppeal: await acceptsIssuanceAppeal(db, app, signal),
     varianceValidity: await varianceValidity(db, app.id, signal),
     reliance: await loadRelianceView(db, app.id, project.parcelId, signal),
