@@ -1,5 +1,6 @@
 'use server'
 
+import { appealVoteCopy, isAppealVoteError, nodeVotesOf } from '@/features/appeals/appealVotes'
 import { addAppealNode } from '@/features/appeals/graph'
 import { boardErrorCopy } from '@/features/boards/errorCopy'
 import { generateDecisionDocuments } from '@/features/decisions/decisionDocuments'
@@ -153,18 +154,27 @@ export async function addAppealNodeAction(formData: FormData): Promise<ActionRes
     formData,
     ADD_APPEAL_NODE_FORM,
     async ({ db, actor, signal }, input) => {
-      const { outcome, linked, appellantName, ...rest } = input
+      const { outcome, linked, appellantName, votesFor, votesAgainst, votesAbstain, votesRecused } =
+        input
+      const votes = nodeVotesOf({ votesFor, votesAgainst, votesAbstain, votesRecused })
       const added = await addAppealNode(
         db,
         actor,
         {
-          ...rest,
+          parentId: input.parentId,
+          kind: input.kind,
+          occurredOn: input.occurredOn,
+          finalMunicipalApproval: input.finalMunicipalApproval,
           ...(outcome === '' ? {} : { outcome }),
           ...(appellantName === null ? {} : { appellantName }),
+          ...(votes === undefined ? {} : { votes }),
           linkedComponent: linked === 'yes',
         },
         signal,
       )
+      if (!added.ok && isAppealVoteError(added.error)) {
+        return refuseField('votesFor', appealVoteCopy(added.error))
+      }
       return errorOrField(added, 'Recorded on the appeal graph.', {
         future_date: 'occurredOn',
         before_parent: 'occurredOn',

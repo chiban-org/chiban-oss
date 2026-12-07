@@ -6,6 +6,7 @@ import {
   civilDate,
   inputField,
   optionalText,
+  optionalWholeNumber,
   recordId,
   requiredText,
   wholeNumber,
@@ -157,4 +158,8 @@ export const ADD_APPEAL_NODE_FORM = z.object({
   linked: choice('whether it is a linked component', ['yes', 'no'] as const),
   appellantName: optionalText('the appellant name', { max: 200 }),
   finalMunicipalApproval: checkbox(),
+  votesFor: optionalWholeNumber('the votes for', { min: 0, max: 99 }),
+  votesAgainst: optionalWholeNumber('the votes against', { min: 0, max: 99 }),
+  votesAbstain: optionalWholeNumber('the abstentions', { min: 0, max: 99 }),
+  votesRecused: optionalWholeNumber('the recusals', { min: 0, max: 99 }),
 })

@@ -9,6 +9,7 @@ import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import { addGraphNode, finishAppealDecision, occurredBefore } from './appealNodes'
 import { recordAppealOutcome } from './appealOutcomeMove'
+import type { AppealVoteError, NodeVotes } from './appealVotes'
 import { isChallengeKind, type NodeRow, nodeById } from './challengeNodes'
 import { openAppeal } from './openAppeal'
 import { chooseRoute, nodeRouteParent } from './routes'
@@ -28,6 +29,7 @@ export type AppealError =
   | 'before_reinstatement'
   | 'filed_during_hold'
   | 'hold_refuses_appeal'
+  | AppealVoteError
   | MoveError
 
 export interface AddNodeInput {
@@ -39,6 +41,7 @@ export interface AddNodeInput {
   linkedComponent?: boolean
   appellantName?: string
   finalMunicipalApproval?: boolean
+  votes?: NodeVotes
 }
 
 interface NodeStep {

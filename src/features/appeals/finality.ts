@@ -1,16 +1,27 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, or } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
-import { appealNodes, clocks } from '@/db/schema'
+import { appealNodes, appeals, clocks } from '@/db/schema'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
+import { challengeNodeOf } from './challengeNodes'
 
 export interface Finality {
   final: boolean
   finalOn: CivilDate | null
   appealPeriodEndsOn: CivilDate | null
-  open: { nodeId: string; kind: string; due: CivilDate | null }[]
+  open: OpenChallenge[]
 }
+
+export interface OpenChallenge {
+  nodeId: string | null
+  kind: string
+  due: CivilDate | null
+  appealId: string | null
+}
+
+const UNDECIDED_CATEGORIES: readonly StateCategory[] = ['intake', 'open']
 
 const DECISION_KINDS = [
   'appeals_decision',
@@ -39,6 +50,34 @@ async function windowClocks(db: DbOrTx, applicationId: string) {
   })
 }
 
+async function openAppealCases(db: DbOrTx, applicationId: string): Promise<OpenChallenge[]> {
+  const heardHere = db
+    .select({ id: appealNodes.appealId })
+    .from(appealNodes)
+    .where(and(eq(appealNodes.applicationId, applicationId), isNotNull(appealNodes.appealId)))
+  const rows = await db
+    .select({ id: appeals.id })
+    .from(appeals)
+    .where(
+      and(
+        isNotNull(appeals.lifecycleKey),
+        inArray(appeals.stateCategory, [...UNDECIDED_CATEGORIES]),
+        or(eq(appeals.applicationId, applicationId), inArray(appeals.id, heardHere)),
+      ),
+    )
+  const open: OpenChallenge[] = []
+  for (const row of rows) {
+    const node = await challengeNodeOf(db, row.id)
+    open.push({
+      nodeId: node?.id ?? null,
+      kind: node?.kind ?? 'appeal',
+      due: null,
+      appealId: row.id,
+    })
+  }
+  return open
+}
+
 export async function finality(
   db: DbOrTx,
   applicationId: string,
@@ -50,10 +89,19 @@ export async function finality(
     .select()
     .from(appealNodes)
     .where(eq(appealNodes.applicationId, applicationId))
+  const cases = await openAppealCases(db, applicationId)
   const windows = await windowClocks(db, applicationId)
-  const pending = nodes.filter(
-    (n) => !DECISION_KINDS.includes(n.kind) && (n.status === 'open' || n.status === 'stayed'),
-  )
+  const pending: OpenChallenge[] = [
+    ...nodes
+      .filter(
+        (n) =>
+          n.appealId === null &&
+          !DECISION_KINDS.includes(n.kind) &&
+          (n.status === 'open' || n.status === 'stayed'),
+      )
+      .map((n) => ({ nodeId: n.id, kind: n.kind, due: null, appealId: null })),
+    ...cases,
+  ]
   const running = windows.filter(
     (c) =>
       (c.status === 'running' || c.status === 'overdue') &&
@@ -74,6 +122,6 @@ export async function finality(
     final,
     finalOn: final && approving !== undefined ? (approving.occurredOn as CivilDate) : null,
     appealPeriodEndsOn: ends ?? null,
-    open: pending.map((n) => ({ nodeId: n.id, kind: n.kind, due: null })),
+    open: pending,
   }
 }

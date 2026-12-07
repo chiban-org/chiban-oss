@@ -3,6 +3,8 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CsrfProvider } from '@/components/CsrfProvider'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
+import { setActivePackForTest } from '@/features/packs/registry'
+import { XX_APPEAL_CASES } from '@/test/packs/xx/appealLifecycles'
 
 vi.mock('./buildingActions', () => ({
   recordAppealAction: vi.fn(),
@@ -11,7 +13,10 @@ vi.mock('./buildingActions', () => ({
 
 const { AppealsPanel } = await import('./appealsPanel')
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  setActivePackForTest(null)
+})
 
 function view(overrides: Record<string, unknown>): StaffApplicationView {
   return {
@@ -42,5 +47,38 @@ describe('the Record an appeal form', () => {
   it('is absent when an appeal would not be accepted', () => {
     show(view({ acceptsAppeal: false }))
     expect(screen.queryByText('Record an appeal')).toBeNull()
+  })
+})
+
+function caseAppeal(state: string, stateCategory: string) {
+  return {
+    id: 'p1',
+    filedOn: '2027-03-01',
+    appellantName: 'Abutter',
+    resolvedOn: null,
+    outcome: null,
+    lifecycleKey: 'xx.board_appeal',
+    lifecycleVersion: 1,
+    state,
+    stateCategory,
+  }
+}
+
+describe('an appeal case on the Appeals panel', () => {
+  it('links the appeal to its case page and names its state', () => {
+    setActivePackForTest(XX_APPEAL_CASES)
+    show(view({ appeals: [caseAppeal('filed', 'open')] }))
+    expect(screen.getByText('Filed March 1, 2027 by Abutter. Filed.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Open the appeal' }).getAttribute('href')).toBe(
+      '/staff/appeals/p1',
+    )
+    expect(screen.getByText('Resolve the appeal')).toBeTruthy()
+  })
+
+  it('offers no resolution once the appeal case has ended', () => {
+    setActivePackForTest(XX_APPEAL_CASES)
+    show(view({ appeals: [caseAppeal('upheld', 'closed_approved')] }))
+    expect(screen.getByText('Filed March 1, 2027 by Abutter. Upheld.')).toBeTruthy()
+    expect(screen.queryByText('Resolve the appeal')).toBeNull()
   })
 })

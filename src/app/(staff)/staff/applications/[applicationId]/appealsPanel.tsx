@@ -1,14 +1,21 @@
 import { ActionForm } from '@/components/ActionForm'
 import { AppealGraph, type GraphNode } from '@/components/appeals/AppealGraph'
 import { SelectField, TextField } from '@/components/staff/fields'
+import { appealCaseLine } from '@/features/appeals/appealCaseLine'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
 import { APPEAL_OUTCOME_OPTIONS, labelFor } from '@/features/building/labels'
 import { formatCivilDate } from '@/lib/formatDate'
 import { lowerFirst } from '@/lib/words'
 import { recordAppealAction, resolveAppealAction } from './buildingActions'
 
-function appealLine(a: StaffApplicationView['appeals'][number]): string {
-  const filed = `Filed ${formatCivilDate(a.filedOn)} by ${a.appellantName}.`
+type AppealRow = StaffApplicationView['appeals'][number]
+
+function filedText(a: AppealRow): string {
+  return `Filed ${formatCivilDate(a.filedOn)} by ${a.appellantName}.`
+}
+
+function appealLine(a: AppealRow): string {
+  const filed = filedText(a)
   if (a.resolvedOn === null) return `${filed} Open.`
   return `${filed} Resolved ${formatCivilDate(a.resolvedOn)}: ${lowerFirst(labelFor(APPEAL_OUTCOME_OPTIONS, a.outcome ?? ''))}.`
 }
@@ -27,8 +34,24 @@ function RecordAppealForm({ view }: { view: StaffApplicationView }) {
   )
 }
 
+function AppealItem({ appeal }: { appeal: AppealRow }) {
+  const line = appealCaseLine(appeal)
+  if (line === null) return <li className="record-item pb-3">{appealLine(appeal)}</li>
+  return (
+    <li className="record-item pb-3">
+      <span>{`${filedText(appeal)} ${line.stateLabel}.`}</span>{' '}
+      <a href={`/staff/appeals/${appeal.id}`}>Open the appeal</a>
+    </li>
+  )
+}
+
+function awaitsResolution(a: AppealRow): boolean {
+  const line = appealCaseLine(a)
+  return line === null ? a.resolvedOn === null : line.resolvable
+}
+
 function ResolveAppealForm({ view }: { view: StaffApplicationView }) {
-  const open = view.appeals.some((a) => a.resolvedOn === null)
+  const open = view.appeals.some(awaitsResolution)
   if (!open || !view.permissions.canRecordAppeal) return null
   return (
     <details>
@@ -60,9 +83,7 @@ export function AppealsPanel({ view, graph }: { view: StaffApplicationView; grap
       {view.appeals.length === 0 ? null : (
         <ul className="list-none p-0">
           {view.appeals.map((a) => (
-            <li key={a.id} className="record-item pb-3">
-              {appealLine(a)}
-            </li>
+            <AppealItem key={a.id} appeal={a} />
           ))}
         </ul>
       )}

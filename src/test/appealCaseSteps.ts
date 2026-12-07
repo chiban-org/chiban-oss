@@ -6,6 +6,7 @@ import { recordAdministrativeDecision } from '@/features/appeals/adminAppeals'
 import { type OpenAppealInput, openAppeal } from '@/features/appeals/openAppeal'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { placeHold } from '@/features/lifecycle/holds/caseHolds'
+import type { StatePack } from '@/features/packs/schema'
 import { type AppLifecycleWorld, setupAppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { makeApplication } from '@/test/applicationFixtures'
 import { applicationMover, at } from '@/test/applicationMoveWorld'
@@ -74,8 +75,11 @@ async function administrativeDecision(db: Db, world: AppLifecycleWorld): Promise
   return root.value.nodeId
 }
 
-export async function setupAppealCaseWorld(db: Db): Promise<AppealCaseWorld> {
-  const world = await setupAppLifecycleWorld(db, XX_APPEAL_CASES)
+export async function setupAppealCaseWorld(
+  db: Db,
+  pack: StatePack = XX_APPEAL_CASES,
+): Promise<AppealCaseWorld> {
+  const world = await setupAppLifecycleWorld(db, pack)
   const decided = await decidedVariance(db, world)
   const appealApp = (await makeApplication(db, world, {}, at('2027-04-16'), 'VAR')).applicationId
   return { world, ...decided, adminNodeId: await administrativeDecision(db, world), appealApp }
