@@ -227,7 +227,7 @@ export async function sweepEachCaseOnItsOwn(
     signal.throwIfAborted()
     await db.transaction(async (tx) => {
       await lockClosuresShared(tx)
-      const own = ref.kind === 'application' ? await lifecycleCandidates(tx, today, ref) : []
+      const own = await lifecycleCandidates(tx, today, ref)
       await sweepCaseIn(tx, ref, own, pass)
     })
   }

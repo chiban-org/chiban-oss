@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { sweepEachCaseOnItsOwn } from '@/features/lifecycle/runner/sweep'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import type { TestDb } from '@/test/db'
 import {
@@ -24,12 +25,14 @@ import {
   townMoved,
   tw,
 } from '@/test/townCaseWorld'
+import type { CivilDate } from '@/types/civilDate'
 
 const { openTownCaseAction } = await import('@/app/(staff)/staff/town-cases/actions')
 
 townCaseWorld()
 
 const db = (): TestDb['db'] => tw.handle.db
+const signal = new AbortController().signal
 
 async function opened(lifecycleKey: string, filedOn = '2027-03-25'): Promise<CaseRef> {
   expect(await postOpenTownCase(openTownCaseAction, lifecycleKey, filedOn)).toMatchObject({
@@ -142,6 +145,21 @@ describe('a curative amendment that holds the subdivisions it reaches', () => {
         applicationId: null,
       }),
     ])
+  })
+
+  it('lapses by law when the period runs out, releasing every held case', async () => {
+    const subdivision = await fileSubdivision('2027-03-02')
+    const curative = await opened(XX_CURATIVE_KEY)
+    await townMoved(curative, 'declare_invalidity', '2027-04-01')
+    const swept = await sweepEachCaseOnItsOwn(
+      db(),
+      '2027-10-01' as CivilDate,
+      signal,
+      at('2027-10-01'),
+    )
+    expect(swept.failures).toEqual([])
+    expect(await loadCaseRow(db(), curative)).toMatchObject({ state: 'lapsed' })
+    expect(await activeHoldKinds(subdivision)).toEqual([])
   })
 })
 
