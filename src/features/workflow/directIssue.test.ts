@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { packById } from '@/features/packs/registry'
-import { caseIssuesDirectly } from '@/features/workflow/directIssue'
+import { caseIssuesDirectly, type DirectIssueCase } from '@/features/workflow/directIssue'
 import { XX_PACK } from '@/test/packs/xx'
 import { XX_MA_TYPE } from '@/test/packs/xx/mapAmendmentRules'
 import { XX_DIRECT_ISSUE_SWITCH, XX_PERMIT_KEY } from '@/test/packs/xx/permitLifecycle'
 
 const PACK = XX_PACK.manifest
 
-function pinnedTrade(flag: boolean, switchOn: boolean | undefined) {
+function pinnedTrade(flag: boolean, switchOn: boolean | undefined): DirectIssueCase {
   return {
     typeBody: {
       ...XX_MA_TYPE,
