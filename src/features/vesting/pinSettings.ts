@@ -1,12 +1,13 @@
 import type { Tx } from '@/db/client'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { CivilDate } from '@/types/civilDate'
+import { carryLandRecords } from './landRecords'
 
-export function pinVestingAtFiling(
-  _tx: Tx,
-  _ref: CaseRef,
-  _on: CivilDate,
+export async function pinVestingAtFiling(
+  tx: Tx,
+  ref: CaseRef,
+  on: CivilDate,
   _signal: AbortSignal,
 ): Promise<void> {
-  return Promise.resolve()
+  await carryLandRecords(tx, ref, on)
 }

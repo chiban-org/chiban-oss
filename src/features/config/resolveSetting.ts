@@ -5,9 +5,15 @@ import { applications, configVersions } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import type { ConfigPins } from '@/features/config/bindings'
 import { SETTING_KINDS } from '@/features/config/settingKinds'
-import { type ConfigVersionRow, getPublished, getVersion } from '@/features/config/store'
+import {
+  type ConfigVersionRow,
+  getPublished,
+  getPublishedAsOf,
+  getVersion,
+} from '@/features/config/store'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { SettingKind } from '@/features/packs/schema/vesting'
+import { vestedOn } from '@/features/vesting/active'
 import type { CivilDate } from '@/types/civilDate'
 
 type CreationKind = Exclude<SettingKind, 'local_options' | 'clock_setting'>
@@ -96,14 +102,37 @@ export async function resolveClockSetting(
   db: DbOrTx,
   ref: CaseRef,
   setting: { key: string; scoped: boolean },
-  _at: CivilDate,
+  at: CivilDate,
   signal: AbortSignal,
 ): Promise<ResolvedClockSetting | null> {
   const found = await caseSettingsOf(db, ref, signal)
   if (found === null) return null
+  const vested = await vestedVersion(
+    db,
+    ref,
+    { kind: 'clock_setting', key: setting.key, at },
+    signal,
+  )
   return {
-    version: await clockSettingOf(db, found.pins, setting, signal),
+    version: vested.vested ? vested.version : await clockSettingOf(db, found.pins, setting, signal),
     applicationTypeKey: found.applicationTypeKey,
+  }
+}
+
+type Vested = { vested: false } | { vested: true; version: ConfigVersionRow | null }
+
+async function vestedVersion(
+  db: DbOrTx,
+  ref: CaseRef,
+  setting: { kind: SettingKind; key: string; at: CivilDate },
+  signal: AbortSignal,
+): Promise<Vested> {
+  const fixedOn = await vestedOn(db, ref, setting.kind, setting.at)
+  if (fixedOn === null) return { vested: false }
+  const configKind = SETTING_KINDS[setting.kind].configKind
+  return {
+    vested: true,
+    version: await getPublishedAsOf(db, configKind, setting.key, fixedOn, signal),
   }
 }
 
@@ -112,7 +141,7 @@ export async function resolveSettingVersion(
   ref: CaseRef,
   kind: SettingKind,
   key: string,
-  _at: CivilDate,
+  at: CivilDate,
   signal: AbortSignal,
 ): Promise<ConfigVersionRow | null> {
   if (kind === 'local_options') {
@@ -121,6 +150,10 @@ export async function resolveSettingVersion(
       'Local options are captured by value at submission; read the case snapshot',
       { caseKind: ref.kind, caseId: ref.id },
     )
+  }
+  const vested = await vestedVersion(db, ref, { kind, key, at }, signal)
+  if (vested.vested && (vested.version !== null || kind === 'clock_setting')) {
+    return vested.version
   }
   const found = await caseSettingsOf(db, ref, signal)
   if (kind === 'clock_setting') {

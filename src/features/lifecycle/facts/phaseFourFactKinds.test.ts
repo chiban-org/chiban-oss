@@ -7,7 +7,6 @@ const base = factContextOf({ classification: 'residential', dwellingUnits: 1, af
 const STUBS: [FactCondition, string][] = [
   [{ fact: 'slot', slot: 'xx.drb' }, 'slot'],
   [{ fact: 'parcelArea', in: ['xx.city'] }, 'parcelArea'],
-  [{ fact: 'vesting', kind: 'xx.permit_choice', status: 'holds' }, 'vesting'],
   [{ fact: 'ordered', slot: 'xx.review_order' }, 'ordered'],
 ]
 
