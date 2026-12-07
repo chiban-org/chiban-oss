@@ -72,6 +72,7 @@ async function onAppealCase(
         applicationId: parent.applicationId,
         linked: parent.linkedPlanningNodeId !== null,
         input,
+        now: run.now,
       },
       run.signal,
     )

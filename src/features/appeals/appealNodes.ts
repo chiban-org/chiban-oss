@@ -84,6 +84,7 @@ export async function finishAppealDecision(
     applicationId: string | null
     linked: boolean
     input: AddNodeInput
+    now: Date
   },
   signal: AbortSignal,
 ): Promise<Result<void, AppealError>> {
@@ -101,6 +102,7 @@ export async function finishAppealDecision(
       actorUserId: node.actor.userId,
       decisionId: null,
       appealNodeId: node.nodeId,
+      now: node.now,
     },
     signal,
   )
@@ -185,7 +187,7 @@ async function addInTx(
   await startWindowClocks(tx, input, clockApplicationId, linked, signal)
   const finished = await finishAppealDecision(
     tx,
-    { actor, nodeId: row?.id, applicationId, linked, input },
+    { actor, nodeId: row?.id, applicationId, linked, input, now },
     signal,
   )
   if (!finished.ok) return finished

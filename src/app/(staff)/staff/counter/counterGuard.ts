@@ -1,5 +1,6 @@
 import type { z } from 'zod'
 import type { CounterOutcome, FieldErrors, ReaderStatus } from '@/components/counter/counterTypes'
+import { NOT_ALLOWED_IN_AREA_COPY } from '@/features/areas/areaCopy'
 import type { Actor } from '@/features/auth/actor'
 import type { QuickIssueError } from '@/features/counter/quickIssue'
 import { guardAction } from '@/server/actionGuard'
@@ -46,6 +47,7 @@ export async function guardedForm<S extends z.ZodType, T extends { ok: boolean }
 }
 
 export function copyFor(error: QuickIssueError | 'not_simulated'): string {
+  if (error === 'not_allowed_in_area') return NOT_ALLOWED_IN_AREA_COPY
   if (typeof error === 'string') {
     return error === 'not_simulated' ? 'This reader is not simulated.' : errorCopy(error)
   }

@@ -1,12 +1,13 @@
 import { eq } from 'drizzle-orm'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { clocks, projects } from '@/db/schema'
+import { clocks } from '@/db/schema'
 import { projectFinality } from '@/features/appeals/projectFinality'
 import { adjustClock } from '@/features/clocks/adjustClock'
 import { START_EVENT_LABELS } from '@/features/clocks/explainClock'
 import { recordDecision } from '@/features/decisions/recordDecision'
 import { loadApplicationHearingsPanel } from '@/features/hearings/applicationPanel'
 import { loadHearingView } from '@/features/hearings/views'
+import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { formatCivilDate } from '@/lib/formatDate'
 import { BOARD_FIXTURE_NOW, setupBoardWorld, submitBoardApplication } from '@/test/boardFixtures'
 import { makeTestDb } from '@/test/db'
@@ -29,6 +30,7 @@ import {
   PB_VOTE,
   petition,
   petitionUntimely,
+  projectCaseRef,
   SUB_TYPE_KEY,
   signal,
   underPack,
@@ -68,11 +70,9 @@ describe('a pack whose approval windows wait for the last municipal approval', (
       finalOn: PB_VOTE,
       finalReviewBoard: 'land_board',
     })
-    const [row] = await fw.handle.db
-      .select()
-      .from(projects)
-      .where(eq(projects.id, fw.world.projectId))
-    expect([row?.finalApprovalOn, row?.finalReviewBoard]).toEqual([PB_VOTE, 'land_board'])
+    const project = await projectCaseRef()
+    const row = project === null ? null : await loadCaseRow(fw.handle.db, project)
+    expect(row?.state).toBe('finally_approved')
     expect(await petitionUntimely(await decisionNodeOf(variance), '2027-05-20')).toBe(false)
     expect(await petitionUntimely(await decisionNodeOf(plan), '2027-05-21')).toBe(false)
   })

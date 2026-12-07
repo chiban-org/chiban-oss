@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { parcels } from '@/db/schema'
+import { typesAllowedToday } from '@/features/areas/intakeArea'
 import { activeHoldFor, HELD_PARCEL_COPY } from '@/features/enforcement/holdReads'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { loadTownProfile } from '@/features/pdf/documentFrame'
@@ -28,7 +29,9 @@ function OfficeLine({ officeName, phone }: { officeName: string; phone: string }
 async function TypeStep({ parcelId }: { parcelId: string }) {
   const ctx = await requirePortalContext(`/portal/apply?parcel=${parcelId}`)
   const [types, display, [chosen], profile, hold] = await Promise.all([
-    listPortalTypes(ctx.db, ctx.signal),
+    listPortalTypes(ctx.db, ctx.signal).then((all) =>
+      typesAllowedToday(ctx.db, parcelId, all, ctx.signal),
+    ),
     displayIdsFor(ctx.db, [parcelId]),
     ctx.db
       .select({ status: parcels.status, siteAddress: parcels.siteAddress })
