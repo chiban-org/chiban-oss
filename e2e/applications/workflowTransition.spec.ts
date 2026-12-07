@@ -85,7 +85,7 @@ test.describe('moving an application through its workflow', () => {
       await openApplication(page, db, demoTitle('Panel upgrade with documents'))
       await expect(
         page.getByRole('button', {
-          name: /^(Start the review|Issue the permit|Withdraw the application)$/,
+          name: /^(Record: .+|Mark complete|Start the review|Issue the permit|Withdraw the application)$/,
         }),
       ).toHaveCount(0)
       await expect(page.getByText('More actions', { exact: true })).toHaveCount(0)
