@@ -34,3 +34,13 @@ describe('an event that releases a hold and ends a clock the hold paused', () =>
     expect(await steps.adjustmentsOf(appRef(app), XX_HM.overall)).toEqual([])
   })
 })
+
+describe('a clock ended while another hold still pauses it', () => {
+  it('stays ended when the last hold releases', async () => {
+    await w.moveOn(app, 'deficiency_notice', '2027-04-15')
+    await w.moveOn(app, 'receive_response', '2027-05-01')
+    await w.moveOn(app, 'cure_deficiency', '2027-05-10')
+    expect((await w.clockOf(app, XX_HM.overall)).status).toBe('superseded')
+    expect((await w.clockOf(app, XX_HM.completeness)).status).toBe('met')
+  })
+})
