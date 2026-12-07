@@ -1,6 +1,7 @@
 import { CASE_KINDS } from '@/features/lifecycle/caseRef'
 import { EFFECT_PARAMS, type EffectKey } from '@/features/lifecycle/effects/params'
 import { acceptedEvents, clockRulesOf } from './conditionReferences'
+import { gateConditionIssues } from './gateConditionIssues'
 import { HOLD_EFFECTS } from './holdKindFields'
 import { shapeOf } from './linkKindFields'
 import type { PackManifestData } from './manifest'
@@ -139,14 +140,20 @@ function slotIssues(m: Manifest): string[] {
       ? [`authoritySlot ${s.key}: boundBy party_election needs actorFor`]
       : []),
   ])
-  const ordering = (m.orderingSlots ?? []).flatMap((s) =>
-    s.reviewKinds
+  const prerequisites = new Set(
+    (m.linkKinds ?? []).filter((k) => shapeOf(k) === 'prerequisite').map((k) => k.key),
+  )
+  const ordering = (m.orderingSlots ?? []).flatMap((s) => [
+    ...s.reviewKinds
       .filter((r) => !lifecycles.has(r.lifecycle))
       .map(
         (r) =>
           `orderingSlot ${s.key}: reviewKind ${r.key} names lifecycle ${r.lifecycle}, which is not declared`,
       ),
-  )
+    ...(prerequisites.has(s.linkKind)
+      ? []
+      : [`orderingSlot ${s.key}: linkKind ${s.linkKind} is not a prerequisite link kind`]),
+  ])
   return [...authority, ...ordering]
 }
 
@@ -207,5 +214,6 @@ export function phaseFourIssues(m: Manifest): string[] {
     ...areaIssues(m),
     ...slotIssues(m),
     ...vestingIssues(m),
+    ...gateConditionIssues(m),
   ]
 }
