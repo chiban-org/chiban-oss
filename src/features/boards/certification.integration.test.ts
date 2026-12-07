@@ -5,7 +5,6 @@ import {
   applications,
   caseTransitions,
   clocks,
-  operationOfLawOutcomes,
   selectmenCertifications,
 } from '@/db/schema'
 import { shownOutcomeOf } from '@/features/applications/firedOutcomes'
@@ -209,7 +208,6 @@ describe('selectmen certification', () => {
     expect((await handle.db.select().from(selectmenCertifications)).map((r) => r.outcome)).toEqual([
       'refused',
     ])
-    expect(await handle.db.select().from(operationOfLawOutcomes)).toEqual([])
     expect(await deemedApprovalsOf(id)).toEqual([])
   })
 
@@ -225,7 +223,6 @@ describe('selectmen certification', () => {
     expect((await handle.db.select().from(selectmenCertifications)).map((r) => r.outcome)).toEqual([
       'pending',
     ])
-    expect(await handle.db.select().from(operationOfLawOutcomes)).toEqual([])
     expect(await deemedApprovalsOf(id)).toEqual([])
   })
 

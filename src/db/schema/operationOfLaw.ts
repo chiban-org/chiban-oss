@@ -17,19 +17,3 @@ export const decisionNotices = pgTable('decision_notices', {
   recordedBy: uuid('recorded_by').notNull(),
   recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
 })
-
-export const operationOfLawOutcomes = pgTable('operation_of_law_outcomes', {
-  applicationId: uuid('application_id')
-    .primaryKey()
-    .references(() => applications.id),
-  ruleKey: text('rule_key').notNull(),
-  ruleVersion: integer('rule_version').notNull(),
-  trigger: text('trigger', { enum: OPERATION_OF_LAW_TRIGGERS }).notNull(),
-  result: text('result', { enum: OPERATION_OF_LAW_RESULTS }).notNull(),
-  dueOn: date('due_on', { mode: 'string' }).notNull(),
-  firedOn: date('fired_on', { mode: 'string' }).notNull(),
-  legalEffectiveOn: date('legal_effective_on', { mode: 'string' }),
-  supersededAt: timestamp('superseded_at', { withTimezone: true }),
-  supersededBy: uuid('superseded_by'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-})

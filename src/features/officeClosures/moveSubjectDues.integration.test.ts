@@ -5,7 +5,6 @@ import {
   clocks,
   enforcementOrders,
   officeClosures,
-  operationOfLawOutcomes,
   orderCourtSteps,
   orderServiceRecipients,
   rtkRequests,
@@ -229,15 +228,6 @@ describe('a closure that lands inside open and closed deadlines', () => {
       caseId: applicationId,
     } as const
     const [clock] = await handle.db.insert(clocks).values(lapsed).returning({ id: clocks.id })
-    await handle.db.insert(operationOfLawOutcomes).values({
-      applicationId,
-      ruleKey: 'nh.rtk.response',
-      ruleVersion: 1,
-      trigger: 'automatic',
-      result: 'refused',
-      dueOn: '2027-07-09',
-      firedOn: '2027-07-10',
-    })
     const responded = await requestReceived('2027-07-01')
     await handle.db
       .update(rtkRequests)
@@ -266,7 +256,5 @@ describe('a closure that lands inside open and closed deadlines', () => {
     expect(after?.currentDue).toBe('2027-07-09')
     expect(await requestDue(responded)).toEqual({ responseDue: '2027-07-09', openDueOn: null })
     expect(await requestDue(open)).toEqual({ responseDue: '2027-07-12', openDueOn: '2027-07-12' })
-    const [refusal] = await handle.db.select().from(operationOfLawOutcomes)
-    expect(refusal?.dueOn).toBe('2027-07-09')
   })
 })

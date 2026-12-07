@@ -14,7 +14,6 @@ import {
 import { acceptsIssuanceAppeal } from '@/features/appeals/appeals'
 import { type ApplicationStage, stageOf } from '@/features/applications/applicationStage'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import { resubmissionWarning } from '@/features/applications/resubmissionWarning'
 import type { Actor } from '@/features/auth/actor'
 import { describeCodeEdition, type EditionDescription } from '@/features/building/codeEdition'
 import { codeEditionApplies } from '@/features/building/codeEditionApplies'
@@ -229,10 +228,7 @@ export async function getStaffApplicationView(
     varianceValidity: await varianceValidity(db, app.id, signal),
     reliance: await loadRelianceView(db, app.id, project.parcelId, signal),
     decisionNotice: await loadDecisionNotice(db, app),
-    resubmissionWarning:
-      app.lifecycleKey === null
-        ? await resubmissionWarning(db, app)
-        : await runnerResubmissionWarning(db, app),
+    resubmissionWarning: await runnerResubmissionWarning(db, app),
     incompleteNotices: await listIncompleteNotices(db, app.id),
     permissions: await permissionsOf(db, actor, app.typeBody.classification, signal),
   }

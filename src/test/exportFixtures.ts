@@ -151,11 +151,6 @@ const TOP_UPS: { table: string; statement: ReturnType<typeof sql> }[] = [
       select id, '2027-03-19', 'Coverage reason', gen_random_uuid() from applications limit 1`,
   },
   {
-    table: 'operation_of_law_outcomes',
-    statement: sql`insert into operation_of_law_outcomes (application_id, rule_key, rule_version, trigger, result, due_on, fired_on)
-      select id, 'export.coverage', 1, 'automatic', 'refused', '2027-03-20', '2027-03-21' from applications limit 1`,
-  },
-  {
     table: 'trc_routings',
     statement: sql`insert into trc_routings (application_id, department_key, assignment_id, comment_due)
       select application_id, 'fire', id, '2027-04-07' from review_assignments limit 1`,

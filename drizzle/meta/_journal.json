@@ -1219,6 +1219,13 @@
       "when": 1796538390793,
       "tag": "0173_eager_lilandra",
       "breakpoints": true
+    },
+    {
+      "idx": 174,
+      "version": "7",
+      "when": 1796601995763,
+      "tag": "0174_demonic_imperial_guard",
+      "breakpoints": true
     }
   ]
 }

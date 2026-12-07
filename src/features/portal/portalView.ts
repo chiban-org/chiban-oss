@@ -259,7 +259,7 @@ export async function getPortalApplicationView(
     state: app.state,
     stage,
     status: applicationStatusOf(app),
-    stateLabel: await portalStateLabel(db, app),
+    stateLabel: portalStateLabel(app),
     parcel: {
       id: project?.parcelId ?? '',
       displayId: project === undefined ? null : (display.get(project.parcelId) ?? null),
