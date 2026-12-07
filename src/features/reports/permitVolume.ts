@@ -1,13 +1,15 @@
 import { sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
+import { applications } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import { DISCARDED_DRAFT_STATE } from '@/features/lifecycle/caseRef'
+import { enteredCurrentState } from '@/features/lifecycle/versions/enteredStateSql'
+import { enteredByClause } from '@/features/queue/enteredBySql'
 import { checkRange, type RangeError, type ReportRange } from '@/features/reports/range'
 import { type FieldSums, fieldSums, loadReportFields } from '@/features/reports/reportFields'
 import { getTownSettings } from '@/features/town/settings'
 import { err, ok, type Result } from '@/types/result'
-
-const AUDITED_ENDINGS = ['closed', 'denied', 'withdrawn'].map((ending) => sql`${ending}`)
 
 export interface PermitVolumeRow {
   month: string
@@ -51,26 +53,27 @@ export async function permitVolumeReport(
       group by 1, 2
     union all
     select to_char((l.at at time zone ${zone})::date, 'YYYY-MM'), a.application_type_key,
-      l.after ->> 'state', count(*)::int
+      'withdrawn', count(*)::int
       from audit_log l join applications a on a.id::text = l.entity_id
       where l.action = 'application.transition' and l.entity_type = 'application'
         and l.after ->> 'transitionKey' is null
-        and l.after ->> 'state' in (${sql.join(AUDITED_ENDINGS, sql`, `)})
+        and l.after ->> 'state' = ${DISCARDED_DRAFT_STATE}
         and (l.at at time zone ${zone})::date between ${range.from}::date and ${range.to}::date
-      group by 1, 2, 3
+      group by 1, 2
     union all
-    select to_char(t.effective_on, 'YYYY-MM'), a.application_type_key,
-      case a.state_category when 'closed_approved' then 'closed'
+    select to_char(t.effective_on, 'YYYY-MM'), ${applications.applicationTypeKey},
+      case ${applications.stateCategory} when 'closed_approved' then 'closed'
         when 'closed_denied' then 'denied' else 'withdrawn' end,
       count(*)::int
-      from applications a
+      from ${applications}
       join lateral (
         select ct.effective_on from case_transitions ct
-        where ct.case_kind = 'application' and ct.case_id = a.id and ct.to_state = a.state
+        where ct.case_kind = 'application' and ct.case_id = ${applications.id}
+          and ${enteredCurrentState(sql`ct`, applications)}
           and ct.superseded_by is null and ct.superseded_at is null
         order by ct.seq desc limit 1) t on true
-      where a.lifecycle_key is not null
-        and a.state_category in ('closed_approved', 'closed_denied', 'closed_other')
+      where (${applications.stateCategory} in ('closed_approved', 'closed_denied')
+          or (${applications.stateCategory} = 'closed_other' and not ${enteredByClause('expire')}))
         and t.effective_on between ${range.from}::date and ${range.to}::date
       group by 1, 2, 3`)
   const sums = await fieldSums(

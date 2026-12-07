@@ -1,6 +1,7 @@
 import { type SQL, sql } from 'drizzle-orm'
 import { applications } from '@/db/schema'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
+import { enteredCurrentState } from '@/features/lifecycle/versions/enteredStateSql'
 import {
   movesWithPurpose,
   statesEnteredBy,
@@ -21,7 +22,7 @@ function latestEntryWith(purpose: MovePurpose): SQL {
       where ct.case_kind = 'application'
         and ct.case_id = ${applications.id}
         and ct.superseded_by is null
-        and ct.to_state = ${applications.state}
+        and ${enteredCurrentState(sql`ct`, applications)}
       order by ct.seq desc
       limit 1
     ) latest
