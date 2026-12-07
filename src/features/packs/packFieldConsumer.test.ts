@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { FIELD_PROBES } from '@/features/packs/fieldProbes'
 import {
-  FIELDS_READ_ONLY_THROUGH_THE_DATABASE,
+  FIELDS_WITHOUT_A_SYNCHRONOUS_READER,
   FIELDS_WITHOUT_CONSUMER,
 } from '@/features/packs/probes/unprobedFields'
 import {
   AbutterParamsSchema,
   AgencyRecipientSchema,
+  AuthoritySlotSchema,
   BoardTypeSchema,
   CeaseAndDesistRuleSchema,
   CitationRuleSchema,
@@ -24,6 +25,7 @@ import {
   LocalOptionConstraintSchema,
   LocalOptionSchema,
   NoticeRequirementRuleSchema,
+  OrderingSlotSchema,
   ProceedingClassificationSchema,
   ProximityRuleSchema,
   RecordRuleSchema,
@@ -59,13 +61,15 @@ const KIND_SCHEMAS = {
   board_type: BoardTypeSchema,
   hold_kind: HoldKindSchema,
   link_kind: LinkKindSchema,
+  authority_slot: AuthoritySlotSchema,
+  ordering_slot: OrderingSlotSchema,
 } as const
 
 const DISCRIMINATOR = 'kind'
 
 const UNPROBED: ReadonlySet<string> = new Set([
   ...FIELDS_WITHOUT_CONSUMER,
-  ...FIELDS_READ_ONLY_THROUGH_THE_DATABASE,
+  ...FIELDS_WITHOUT_A_SYNCHRONOUS_READER,
 ])
 
 function declaredFields(): string[] {
