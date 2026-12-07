@@ -20,6 +20,8 @@ export const KIND_LABELS: Record<FixedKind, string> = {
   review_routes: 'Technical Review Committee routes',
   town_profile: 'Town profile',
   notification_wording: 'Notification wording',
+  authority_slots: 'Deciding authorities',
+  ordering_slots: 'Combined review order',
 }
 
 export const KIND_DESCRIPTIONS: Record<FixedKind, string> = {
@@ -43,6 +45,9 @@ export const KIND_DESCRIPTIONS: Record<FixedKind, string> = {
     'The office name, address, contact details, logo, letterhead and signers on every document Chiban prints.',
   notification_wording:
     'The subject and wording of each email Chiban sends to applicants, contractors, staff, reviewers, boards and records requesters.',
+  authority_slots:
+    'Which board decides where state law lets the town choose, with the bylaw that names it.',
+  ordering_slots: 'Which combined reviews must decide before another may decide.',
 }
 
 export function configKindLabel(kind: ConfigKind): string {
@@ -74,6 +79,8 @@ export const KIND_NEW_LABELS: Record<ConfigKind, string> = {
   review_routes: START_SETTINGS,
   town_profile: START_SETTINGS,
   notification_wording: START_SETTINGS,
+  authority_slots: START_SETTINGS,
+  ordering_slots: START_SETTINGS,
 }
 
 const EMPTY_COPY: Partial<Record<ConfigKind, { title: string; description: string }>> = {

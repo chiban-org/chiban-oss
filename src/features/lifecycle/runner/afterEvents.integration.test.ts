@@ -40,7 +40,8 @@ vi.mock('@/features/vesting/vestingEvents', () => ({
 const slotSeam = vi.hoisted((): string[] => [])
 
 vi.mock('@/features/slots/deciderSlot', () => ({
-  slotDeciderCheck: (_tx: unknown, _move: unknown, decider: { slot: string }) => {
+  slotDeciderCheck: (_tx: unknown, _move: unknown, decider: { kind: string; slot?: string }) => {
+    if (decider.slot === undefined) return Promise.resolve({ ok: true, value: undefined })
     slotSeam.push(decider.slot)
     return Promise.resolve({ ok: false, error: 'forbidden' })
   },

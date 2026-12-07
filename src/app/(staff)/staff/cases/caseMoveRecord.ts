@@ -1,8 +1,7 @@
 import { blockedMoves } from '@/features/lifecycle/blockedMoves'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
-import { deciderFor } from '@/features/lifecycle/panel/moveDecider'
-import { chosenDecider } from '@/features/lifecycle/panel/moveDeciderInput'
+import { chosenDecider, deciderOfChoice } from '@/features/lifecycle/panel/moveDeciderInput'
 import { payloadOf } from '@/features/lifecycle/panel/movePayload'
 import { moveRefusal } from '@/features/lifecycle/panel/moveRefusals'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
@@ -68,7 +67,7 @@ export async function recordCaseMove(
           expectedRowVersion: input.expectedRowVersion,
           payload,
           effectiveOn,
-          decidedBy: await deciderFor(tx, actor, transition, payload, chosen ?? undefined),
+          decidedBy: await deciderOfChoice(tx, actor, { transition, payload }, chosen),
           recordedBy: actor,
         },
         signal,

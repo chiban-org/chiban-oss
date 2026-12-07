@@ -5,15 +5,17 @@ import type { PendingMove } from '@/features/lifecycle/kinds/registry'
 import type { DeciderRef } from '@/features/lifecycle/runner/types'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import type { CivilDate } from '@/types/civilDate'
-import { err, type Result } from '@/types/result'
+import { err, ok, type Result } from '@/types/result'
+
+export type NonReservedDecider = Exclude<DeciderRef, { kind: 'reserved' }>
 
 export function slotDeciderCheck(
   _tx: Tx,
   _move: PendingMove,
-  _decider: Extract<DeciderRef, { kind: 'slot' }>,
+  decider: NonReservedDecider,
   _signal: AbortSignal,
 ): Promise<Result<void, 'forbidden'>> {
-  return Promise.resolve(err('forbidden'))
+  return Promise.resolve(decider.kind === 'slot' ? err('forbidden') : ok(undefined))
 }
 
 export function slotReasons(

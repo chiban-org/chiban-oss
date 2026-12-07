@@ -4,8 +4,7 @@ import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { AcceptanceError } from '@/features/lifecycle/kinds/acceptance'
 import { acceptApplication } from '@/features/lifecycle/kinds/acceptance'
 import { moveProblemCopy } from '@/features/lifecycle/moveProblemCopy'
-import { deciderFor } from '@/features/lifecycle/panel/moveDecider'
-import { chosenDecider } from '@/features/lifecycle/panel/moveDeciderInput'
+import { chosenDecider, deciderOfChoice } from '@/features/lifecycle/panel/moveDeciderInput'
 import { type OwnedMove, ownedMoveOf } from '@/features/lifecycle/panel/moveOwners'
 import { payloadOf } from '@/features/lifecycle/panel/movePayload'
 import { moveRefusal } from '@/features/lifecycle/panel/moveRefusals'
@@ -85,7 +84,7 @@ export async function recordPanelMove(
         expectedRowVersion: input.expectedRowVersion,
         effectiveOn,
         note: typeof input.values.note === 'string' ? input.values.note : '',
-        decidedBy: chosen === null ? undefined : { kind: 'person', userId: chosen },
+        decidedBy: chosen ?? undefined,
         reasons: async () =>
           (await blockedMoves(db, ref, actor, signal, now)).find(
             (b) => b.transitionKey === transition.key,
@@ -104,7 +103,7 @@ export async function recordPanelMove(
           expectedRowVersion: input.expectedRowVersion,
           payload,
           effectiveOn,
-          decidedBy: await deciderFor(tx, actor, transition, payload, chosen ?? undefined),
+          decidedBy: await deciderOfChoice(tx, actor, { transition, payload }, chosen),
           recordedBy: actor,
         },
         signal,

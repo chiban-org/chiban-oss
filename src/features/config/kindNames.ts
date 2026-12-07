@@ -15,6 +15,8 @@ export const CONFIG_KINDS = [
   'review_routes',
   'town_profile',
   'notification_wording',
+  'authority_slots',
+  'ordering_slots',
 ] as const
 export type ConfigKind = (typeof CONFIG_KINDS)[number]
 
@@ -29,6 +31,8 @@ export const SINGLETON_KINDS: readonly ConfigKind[] = [
   'review_routes',
   'town_profile',
   'notification_wording',
+  'authority_slots',
+  'ordering_slots',
 ]
 
 export function isSingletonKind(kind: ConfigKind): boolean {
