@@ -5,8 +5,8 @@ import type { Actor } from '@/features/auth/actor'
 import { issueCertificateOfOccupancy } from '@/features/certificates/issueCertificate'
 import { publishConfig } from '@/features/config/publish'
 import { getPublished, saveDraft } from '@/features/config/store'
-import { type InspectionDays, pickInspectionDays } from '@/features/demo/inspectionDays'
 import { storyDay } from '@/features/demo/seedCalendar'
+import { attachPhoto, inspectionDays } from '@/features/demo/seedInspectionSupport'
 import {
   actorFor,
   BUILDING_VALUES,
@@ -19,8 +19,6 @@ import {
   readyToIssue,
   TITLE_PREFIX,
 } from '@/features/demo/seedPermitSupport'
-import { attachDocument } from '@/features/documents/attach'
-import { storeGeneratedBytes } from '@/features/files/ingest'
 import { bookingFor } from '@/features/inspections/booking'
 import { checklistItems } from '@/features/inspections/checklistItems'
 import { getInspectionSettings } from '@/features/inspections/inspectionSettings'
@@ -28,55 +26,22 @@ import { cancelOpenInspections } from '@/features/inspections/permitStateEffect'
 import { recordInspectionResult } from '@/features/inspections/recordResult'
 import { requestInspection } from '@/features/inspections/requestInspection'
 import { scheduleInspection } from '@/features/inspections/schedule'
-import type { InspectionSettingsBody } from '@/features/inspections/settingsSchema'
 import { schedulingDates } from '@/features/inspections/slots'
 import { packHolidayCalendar } from '@/features/packs/holidays'
 import { activePack } from '@/features/packs/registry'
 import { getObjectStore, type ObjectStore } from '@/features/storage/objectStore'
 import { getTownSettings } from '@/features/town/settings'
-import { addDays, type CivilDate, dayOfWeek, todayInTimeZone } from '@/types/civilDate'
+import { addDays, type CivilDate, todayInTimeZone } from '@/types/civilDate'
 
-const TINY_JPEG = Buffer.from(
-  '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=',
-  'base64',
-)
 const FIRST_SLOT = 570
 const SECOND_SLOT = 630
 const BOOKING_LEAD_DAYS = 3
 
+export { aheadInspectionDay, seededInspectionDay } from '@/features/demo/seedInspectionSupport'
+
 export interface SeedInspectionsDeps {
   now?: Date
   store?: ObjectStore
-}
-
-function inspectionDayTest(settings: InspectionSettingsBody): (date: CivilDate) => boolean {
-  const holidays = packHolidayCalendar()
-  return (date) =>
-    (settings.schedulingDays as number[]).includes(dayOfWeek(date)) && !holidays.isHoliday(date)
-}
-
-export async function seededInspectionDay(
-  db: Db,
-  today: CivilDate,
-  signal: AbortSignal,
-): Promise<CivilDate> {
-  return (await inspectionDays(db, today, signal)).seeded
-}
-
-export async function aheadInspectionDay(
-  db: Db,
-  today: CivilDate,
-  signal: AbortSignal,
-): Promise<CivilDate> {
-  return (await inspectionDays(db, today, signal)).ahead
-}
-
-async function inspectionDays(
-  db: Db,
-  today: CivilDate,
-  signal: AbortSignal,
-): Promise<InspectionDays> {
-  return pickInspectionDays(inspectionDayTest(await getInspectionSettings(db, signal)), today)
 }
 
 async function publishSettings(db: Db, cast: Cast, signal: AbortSignal): Promise<void> {
@@ -330,29 +295,4 @@ export async function seedInspections(
 
 function store(deps: SeedInspectionsDeps): ObjectStore {
   return deps.store ?? getObjectStore()
-}
-
-async function attachPhoto(
-  db: Db,
-  objectStore: ObjectStore,
-  inspector: Awaited<ReturnType<typeof actorFor>>,
-  inspectionId: string,
-  signal: AbortSignal,
-): Promise<void> {
-  const stored = await storeGeneratedBytes(db, objectStore, TINY_JPEG, 'image/jpeg', signal)
-  await db.transaction((tx) =>
-    attachDocument(
-      tx,
-      inspector,
-      {
-        target: { kind: 'inspection', id: inspectionId },
-        title: 'Stair opening without blocking',
-        docKind: 'inspection_photo',
-        audiences: ['project_parties'],
-        isPublic: false,
-        file: { sha256: stored.sha256, filename: 'stair-opening.jpg', contentType: 'image/jpeg' },
-      },
-      signal,
-    ),
-  )
 }
