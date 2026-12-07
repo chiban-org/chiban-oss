@@ -2,6 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx } from '@/db/client'
 import { applications, configVersions } from '@/db/schema'
+import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import type { ConfigPins } from '@/features/config/bindings'
 import { SETTING_KINDS } from '@/features/config/settingKinds'
 import { type ConfigVersionRow, getPublished, getVersion } from '@/features/config/store'
@@ -24,11 +25,14 @@ async function caseSettingsOf(
   signal.throwIfAborted()
   if (ref.kind !== 'application') return null
   const [row] = await db
-    .select({ pins: applications.configPins, typeKey: applications.applicationTypeKey })
+    .select({ pins: applications.configPins })
     .from(applications)
     .where(eq(applications.id, ref.id))
   if (row === undefined) return null
-  return { pins: row.pins as ConfigPins, applicationTypeKey: row.typeKey }
+  const pins = row.pins as ConfigPins
+  const type = await getVersion(db, pins.applicationType, signal)
+  if (type === null) return null
+  return { pins, applicationTypeKey: (type.body as ApplicationTypeBody).key }
 }
 
 function pinnedIds(pins: ConfigPins, kind: CreationKind): string[] {
