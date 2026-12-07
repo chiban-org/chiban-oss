@@ -19,6 +19,7 @@ import { lifecycleProbes } from '@/features/packs/probes/lifecycleProbes'
 import { linkKindConditionProbes } from '@/features/packs/probes/linkKindConditionProbes'
 import { linkKindProbes } from '@/features/packs/probes/linkKindProbes'
 import { localOptionProbes } from '@/features/packs/probes/localOptionProbes'
+import { noDueClockProbes } from '@/features/packs/probes/noDueClockProbes'
 import { noticeClockProbes } from '@/features/packs/probes/noticeClockProbes'
 import { noticeShapeProbes } from '@/features/packs/probes/noticeShapeProbes'
 import { otherProbes } from '@/features/packs/probes/otherProbes'
@@ -34,6 +35,7 @@ export type { FieldProbe } from '@/features/packs/probes/probe'
 export const FIELD_PROBES: Record<string, FieldProbe> = {
   ...clockProbes(),
   ...clockShapeProbes(),
+  ...noDueClockProbes(),
   ...cancelProbes(),
   ...boardProbes(),
   ...decisionProbes(),

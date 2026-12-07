@@ -43,3 +43,8 @@ export const XX_PHASE_FIVE_LINK_KINDS: LinkKind[] = [
     targetsMove: true,
   },
 ]
+
+export function withPhaseFiveLinks(kinds: readonly LinkKind[]): LinkKind[] {
+  const keys = new Set(kinds.map((k) => k.key))
+  return [...kinds, ...XX_PHASE_FIVE_LINK_KINDS.filter((k) => !keys.has(k.key))]
+}

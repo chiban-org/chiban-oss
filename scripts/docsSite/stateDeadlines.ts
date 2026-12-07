@@ -148,6 +148,7 @@ function lengthText(rule: ClockRule): string {
   const length: ClockLength = rule.length
   const anchor = `${rule.direction} ${startEventText(rule.startEvent)}`
   if (length.unit === 'stated_date') return 'The date the town gave in its written statement.'
+  if (length.unit === 'none') return 'No fixed date.'
   if ('fromSetting' in length) return `${townSettingDefault(length.fromSetting)}, ${anchor}.`
   if ('cases' in length) {
     const cases = length.cases.map((c) => `${amount(c.value, 'days')} when ${factText(c.when)}`)

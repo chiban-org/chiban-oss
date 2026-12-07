@@ -184,6 +184,12 @@ export const LengthSchema = z.union([
   }),
   z.object({ unit: z.literal('stated_date') }),
   z.object({
+    unit: z.literal('none'),
+    townTarget: z
+      .object({ setting: z.string().min(1), unit: z.enum(['days', 'business_days']) })
+      .optional(),
+  }),
+  z.object({
     unit: z.literal('days'),
     cases: z.array(z.object({ when: FactConditionSchema, value: z.number().int().positive() })),
     otherwise: z.number().int().positive(),

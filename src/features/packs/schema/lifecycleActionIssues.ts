@@ -112,6 +112,9 @@ function lawIssues(s: Scope, outcomes: readonly string[] | null): string[] {
           ...(rule.direction === 'after'
             ? []
             : [`${s.where} fires on ${spec.clock}, which must count after its start`]),
+          ...(spec.trigger === 'on_record' && rule.length.unit !== 'none'
+            ? [`${s.where}: an on_record move needs ${spec.clock} to have no due date`]
+            : []),
         ]
   return [
     ...clockIssues,

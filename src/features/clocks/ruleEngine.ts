@@ -71,7 +71,7 @@ export function resolveRuleLengthIn(
     const value = hit?.value ?? length.otherwise
     return { unit: length.unit, value, source: 'pack_rule', packDefault: value }
   }
-  if (length.unit === 'stated_date') {
+  if (length.unit === 'stated_date' || length.unit === 'none') {
     throw new AppError(ErrorIds.PACK_INVALID, 'A stated date rule has no fixed length', {
       key: rule.key,
     })

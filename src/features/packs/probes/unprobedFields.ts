@@ -1,5 +1,6 @@
 export const FIELDS_WITHOUT_CONSUMER: readonly string[] = [
   'clock.countingProfile',
+  'clock.length.townTarget.unit',
   'hold_kind.citation.label',
   'hold_kind.citation.url',
   'link_kind.targetsMove',

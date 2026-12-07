@@ -3,6 +3,7 @@ import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
 import { packById } from '@/features/packs/registry'
 import {
   type ClockRule,
+  LengthSchema,
   type Lifecycle,
   OperationOfLawSpecSchema,
   type PackManifest,
@@ -14,6 +15,7 @@ import { countingProfileIssues } from '@/features/packs/schema/countingProfiles'
 import type { DisclosureRule } from '@/features/packs/schema/disclosureRules'
 import { XX_PACK } from '@/test/packs/xx'
 import { XX_CITATION } from '@/test/packs/xx/citation'
+import { XX_WETLAND_PREREQUISITE } from '@/test/packs/xx/wetlandPrerequisite'
 
 const RECORDS_ACT = {
   label: 'Vellmora Records Act 2',
@@ -41,7 +43,7 @@ const PROMPTLY: PackRule = {
   clockType: 'action_due',
   whose: 'official',
   startEvent: 'received',
-  length: { unit: 'days', value: 10 },
+  length: { unit: 'none' },
   direction: 'after',
   consequence: { kind: 'lifecycle_outcome', text: 'The request is denied by law.' },
   extension: { allowed: false, note: 'The act provides no extension.' },
@@ -49,7 +51,10 @@ const PROMPTLY: PackRule = {
   overridePolicy: { policy: 'fixed' },
 }
 
-function withTransition(extra: Partial<Lifecycle['transitions'][number]>): StatePack {
+function withTransition(
+  extra: Partial<Lifecycle['transitions'][number]>,
+  clock: PackRule = PROMPTLY,
+): StatePack {
   const lifecycle: Lifecycle = {
     key: 'xx.records_promptly',
     version: 1,
@@ -74,7 +79,7 @@ function withTransition(extra: Partial<Lifecycle['transitions'][number]>): State
   }
   const m = XX_PACK.manifest
   return withManifest({
-    rules: [...m.rules, PROMPTLY],
+    rules: [...m.rules, clock],
     lifecycles: [...(m.lifecycles ?? []), lifecycle],
   })
 }
@@ -100,6 +105,46 @@ function withDisclosure(disclosure: DisclosureRule[]): StatePack {
 }
 
 describe('phase 5 contract additions', () => {
+  it('parses a clock with no due date and a town target', () =>
+    expect(
+      LengthSchema.safeParse({
+        unit: 'none',
+        townTarget: { setting: 'xx.rtk.target_days', unit: 'business_days' },
+      }).success,
+    ).toBe(true))
+
+  it('refuses a town target that names no town setting', () =>
+    expect(
+      issuesOf(
+        withTransition(
+          {},
+          {
+            ...PROMPTLY,
+            length: {
+              unit: 'none',
+              townTarget: { setting: 'xx.rtk.target_days', unit: 'business_days' },
+            },
+          },
+        ),
+      ),
+    ).toContain('clock xx.rtk.promptly townTarget xx.rtk.target_days is not a town_setting'))
+
+  it('fires an on_record move only on a clock with no due date', () => {
+    const onRecord = {
+      operationOfLaw: {
+        clock: 'xx.rtk.promptly',
+        trigger: 'on_record' as const,
+        effectiveOn: 'request_on' as const,
+      },
+    }
+    expect(issuesOf(withTransition(onRecord))).toEqual([])
+    expect(
+      issuesOf(withTransition(onRecord, { ...PROMPTLY, length: { unit: 'days', value: 10 } })),
+    ).toContain(
+      'lifecycle xx.records_promptly@1: transition deemed_denied: an on_record move needs xx.rtk.promptly to have no due date',
+    )
+  })
+
   it('accepts the on_record trigger only with a request_on date', () => {
     expect(
       OperationOfLawSpecSchema.safeParse({
@@ -175,6 +220,9 @@ describe('phase 5 contract additions', () => {
       ]),
     )
     expect(keys(XX_CITATION)).toContain('xx.citation_of')
+    expect(keys(XX_WETLAND_PREREQUISITE)).toEqual(
+      expect.arrayContaining(['xx.order_of', 'xx.inspection_of']),
+    )
   })
 
   it('registers a hook for every phase 5 kind', () => {

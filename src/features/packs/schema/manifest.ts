@@ -67,6 +67,7 @@ import {
   RecordRuleSchema,
   TownSettingRuleSchema,
 } from './rules'
+import { townTargetIssues } from './townTargetIssues'
 import { triggeredClockIssues } from './triggeredClockIssues'
 
 export const PackRuleSchema = z
@@ -236,6 +237,7 @@ export const PackManifestSchema = z
     const issues = [
       ...roleIssues(m.roles, targets),
       ...settingClockIssues(m.rules),
+      ...townTargetIssues(m.rules),
       ...clockShapeIssues(m.rules),
       ...followUpIssues(m),
       ...triggeredClockIssues(m.rules),
