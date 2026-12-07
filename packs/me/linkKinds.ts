@@ -1,3 +1,4 @@
+import { ME_PROJECT_FINAL_APPROVAL } from '@packs/me/lifecycles/project'
 import { ME_RELIES_ON_VARIANCE } from '@packs/me/rules/boardOfAppeals'
 import type { LinkKind } from '@/features/packs/schema'
 
@@ -26,5 +27,12 @@ export const ME_LINK_KINDS: LinkKind[] = [
     shape: 'project',
     from: 'project_case',
     to: 'application',
+    delivers: {
+      events: [ME_PROJECT_FINAL_APPROVAL],
+      to: {
+        caseKinds: ['application'],
+        qualifies: { fact: 'outcome', in: ['approved', 'approved_with_conditions'] },
+      },
+    },
   },
 ]

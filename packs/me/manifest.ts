@@ -12,6 +12,7 @@ import {
 } from '@packs/me/lifecycles/boards'
 import { ME_BUILDING_PERMIT_LIFECYCLE } from '@packs/me/lifecycles/buildingPermit'
 import { ME_PERMIT_LIFECYCLE, ME_PLUMBING_PERMIT_LIFECYCLE } from '@packs/me/lifecycles/permit'
+import { ME_PROJECT_LIFECYCLE } from '@packs/me/lifecycles/project'
 import { ME_LINK_KINDS } from '@packs/me/linkKinds'
 import { ME_LOCAL_OPTIONS } from '@packs/me/localOptions'
 import { ME_RECORD_SERIES, ME_RECORD_SERIES_DEFAULTS } from '@packs/me/recordSeries'
@@ -57,6 +58,7 @@ export const ME_PACK_MANIFEST: PackManifest = {
     ME_PLANNING_BOARD_LIFECYCLE,
     ME_SUBDIVISION_LIFECYCLE,
     ME_BOARD_OF_APPEALS_LIFECYCLE,
+    ME_PROJECT_LIFECYCLE,
   ],
   switches: ME_SWITCHES,
   clockGroups: ME_CLOCK_GROUPS,
