@@ -49,7 +49,12 @@ export function exclusionOf(
 
 async function agendaGroups(db: DbOrTx, meetingId: string): Promise<CandidateGroup[]> {
   const rows = await db
-    .select({ title: agendaItems.title, caseKind: hearings.caseKind, caseId: hearings.caseId })
+    .select({
+      title: agendaItems.title,
+      id: hearings.id,
+      caseKind: hearings.caseKind,
+      caseId: hearings.caseId,
+    })
     .from(agendaItems)
     .innerJoin(hearings, eq(hearings.id, agendaItems.hearingId))
     .where(eq(agendaItems.meetingId, meetingId))

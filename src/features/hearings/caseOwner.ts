@@ -31,10 +31,24 @@ const listOf = (values: readonly string[]) =>
     sql`, `,
   )
 
-export function servedMemberSql(projectCaseId: SQL, applicationId: SQL): SQL {
+function noticeGivenAt(noticeSetId: SQL): SQL {
+  return sql`(with recursive chain(id, inherited_from, created_at) as (
+      select ns.id, ns.inherited_from, ns.created_at from notice_sets ns where ns.id = ${noticeSetId}
+      union all
+      select p.id, p.inherited_from, p.created_at from notice_sets p join chain c on p.id = c.inherited_from
+    ) select min(created_at) from chain)`
+}
+
+export function servedMemberSql(
+  projectCaseId: SQL,
+  applicationId: SQL,
+  noticeSetId: SQL | null = null,
+): SQL {
   const keys = projectMemberLinkKeys()
   const heard = heardClassifications()
   if (keys.length === 0 || heard.length === 0) return sql`false`
+  const noticed =
+    noticeSetId === null ? sql`true` : sql`cl.created_at <= ${noticeGivenAt(noticeSetId)}`
   return sql`exists (select 1 from case_links cl
     join applications ma on ma.id = cl.to_id
     join config_versions mt on mt.id::text = ma.config_pins ->> 'applicationType'
@@ -42,7 +56,8 @@ export function servedMemberSql(projectCaseId: SQL, applicationId: SQL): SQL {
       and cl.from_id = ${projectCaseId} and cl.to_kind = 'application'
       and cl.to_id = ${applicationId} and cl.ended_on is null
       and ma.state_category in (${listOf(SERVED_CATEGORIES)})
-      and mt.body ->> 'classification' in (${listOf(heard)}))`
+      and mt.body ->> 'classification' in (${listOf(heard)})
+      and ${noticed})`
 }
 
 export function hearingServesSql(applicationId: SQL): SQL {
@@ -50,7 +65,7 @@ export function hearingServesSql(applicationId: SQL): SQL {
     sql`${hearings.applicationId} = ${applicationId}`,
     and(
       eq(hearings.caseKind, 'project_case'),
-      servedMemberSql(sql`${hearings.caseId}`, applicationId),
+      servedMemberSql(sql`${hearings.caseId}`, applicationId, sql`${hearings.noticeSetId}`),
     ),
   ) as SQL
 }
@@ -80,9 +95,23 @@ export async function applicationsServedBy(db: DbOrTx, owner: CaseRef): Promise<
 
 export async function applicationsServedByHearing(
   db: DbOrTx,
-  hearing: Pick<HearingRow, 'caseKind' | 'caseId'>,
+  hearing: Pick<HearingRow, 'id' | 'caseKind' | 'caseId'>,
 ): Promise<string[]> {
-  return await applicationsServedBy(db, hearingOwner(hearing))
+  if (hearing.caseKind !== 'project_case')
+    return await applicationsServedBy(db, hearingOwner(hearing))
+  const rows = await db
+    .select({ id: applications.id })
+    .from(applications)
+    .innerJoin(hearings, eq(hearings.id, hearing.id))
+    .where(
+      servedMemberSql(
+        sql`${hearings.caseId}`,
+        sql`${applications.id}`,
+        sql`${hearings.noticeSetId}`,
+      ),
+    )
+    .orderBy(asc(applications.id))
+  return rows.map((r) => r.id)
 }
 
 export async function servedNoticeSets(db: DbOrTx, applicationId: string): Promise<string[]> {
