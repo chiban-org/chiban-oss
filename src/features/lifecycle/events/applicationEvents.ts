@@ -7,6 +7,7 @@ export const APPLICATION_EVENTS = [
   'inspection_recorded',
   'decision_notice_sent',
   'incomplete_notice_sent',
+  'recorded_at_registry',
 ] as const
 
 export type ApplicationEvent = (typeof APPLICATION_EVENTS)[number]
