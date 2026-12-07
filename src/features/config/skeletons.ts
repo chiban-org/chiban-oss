@@ -48,6 +48,10 @@ function starterClassification(): string | undefined {
   )
 }
 
+function mandatoryRuleKeysOf(classification: string | undefined): string[] {
+  return loadPack().classifications.find((c) => c.key === classification)?.mandatoryRuleKeys ?? []
+}
+
 export function skeletonBody(kind: ConfigKind, key: string, label: string = key): unknown {
   switch (kind) {
     case 'form':
@@ -114,12 +118,13 @@ export function skeletonBody(kind: ConfigKind, key: string, label: string = key)
       return TOWN_PROFILE_SKELETON
     case 'notification_wording':
       return EMPTY_NOTIFICATION_WORDING
-    case 'application_type':
+    case 'application_type': {
+      const classification = starterClassification()
       return {
         key,
         label,
         prefix: prefixFromLabel(label),
-        classification: starterClassification(),
+        classification,
         formKey: 'form-key',
         feeScheduleKey: 'fee-key',
         conditionLibraryKey: 'conditions-key',
@@ -127,8 +132,9 @@ export function skeletonBody(kind: ConfigKind, key: string, label: string = key)
         templateKeys: [],
         payTiming: 'at_approval',
         attestationText: 'I attest that the information in this application is true and complete.',
-        bindings: [],
+        bindings: mandatoryRuleKeysOf(classification),
         workflow: { substeps: [], closesOn: 'final_inspection_passed' },
       }
+    }
   }
 }

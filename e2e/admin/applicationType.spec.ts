@@ -12,14 +12,15 @@ test.use({ role: 'admin' })
 const KIND = 'application_type'
 
 test.describe('application type and workflow editors', () => {
-  test('refuses a type with no kind of proceeding at publish, then saves drafts and previews the workflow', async ({
+  test('starts a new type on the building permit, refuses it at publish until the settings it uses are in use, then saves drafts and previews the workflow', async ({
     page,
     db,
     suffix,
   }) => {
     const key = await startDraft(page, KIND, 'New type', `E2E type ${suffix}`)
+    await expect(page.getByLabel('Kind of proceeding')).toHaveValue('nh.building_permit')
     await publishWithConfirm(page)
-    await expectGroupRefused(page, 'classification', 'Choose')
+    await expectGroupRefused(page, 'references', 'Pick an item that is in use')
     expect((await versionsOf(db, KIND, key)).map((v) => v.status)).toEqual(['draft'])
 
     await page.getByLabel('Kind of proceeding').selectOption({ index: 1 })
