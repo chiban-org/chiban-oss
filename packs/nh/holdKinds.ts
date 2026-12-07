@@ -29,6 +29,8 @@ export const NH_HOLD_KINDS: HoldKind[] = [
   },
 ]
 
+export const NH_RELIES_ON_VARIANCE = 'nh.relies_on_variance'
+
 export const NH_LINK_KINDS: LinkKind[] = [
   {
     key: 'nh.appeal_of',
@@ -41,4 +43,11 @@ export const NH_LINK_KINDS: LinkKind[] = [
     unmetText: `${SUSPENDED_BY_APPEAL}. Resolve the appeal first.`,
   },
   { key: 'nh.heard_as', label: 'Heard as', shape: 'heard_as', from: 'appeal', to: 'application' },
+  {
+    key: NH_RELIES_ON_VARIANCE,
+    label: 'Relies on a variance',
+    shape: 'prerequisite',
+    from: 'application',
+    to: 'application',
+  },
 ]

@@ -1,3 +1,4 @@
+import { NH_RELIES_ON_VARIANCE } from '@packs/nh/holdKinds'
 import type { PackRoles } from '@/features/packs/schema'
 
 export const NH_ROLES: PackRoles = {
@@ -55,5 +56,5 @@ export const NH_ROLES: PackRoles = {
   gates: { abutterListFresh: 'nh.pb.abutter_list_fresh', varianceRecorded: null },
   determinations: { regionalImpact: 'nh.regional_impact' },
   holds: { appealSuspension: 'nh.appeal_suspension', enforcementSuspension: null },
-  links: { reliance: null },
+  links: { reliance: NH_RELIES_ON_VARIANCE },
 }
