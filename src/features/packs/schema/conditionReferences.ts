@@ -131,6 +131,34 @@ function linkShapeIssue(c: Extract<FactCondition, { fact: 'linked' }>, m: PackMa
   return `names shape ${c.match.shape}, which link kind ${c.link} does not have`
 }
 
+type LinkedCondition = Extract<FactCondition, { fact: 'linked' }>
+
+function otherEnds(c: LinkedCondition, kind: { from: string; to: string }): string[] {
+  if (c.match.direction === 'outgoing') return [kind.to]
+  if (c.match.direction === 'incoming') return [kind.from]
+  return [...new Set([kind.from, kind.to])]
+}
+
+function lifecyclesOf(m: PackManifestData, caseKinds: readonly string[]) {
+  return (m.lifecycles ?? []).filter((l) => caseKinds.includes(l.caseKind))
+}
+
+function linkMatchIssue(c: LinkedCondition, m: PackManifestData): string | null {
+  const kind = (m.linkKinds ?? []).find((k) => k.key === c.link)
+  if (kind === undefined) return null
+  const ends = otherEnds(c, kind)
+  const states = new Set(lifecyclesOf(m, ends).flatMap((l) => l.states.map((s) => s.key)))
+  const state = (c.match.inState ?? []).find((s) => !states.has(s))
+  if (state !== undefined) {
+    return `names state ${state}, which no ${ends.join(' or ')} lifecycle at the other end of link kind ${c.link} declares`
+  }
+  const moves = new Set(lifecyclesOf(m, [kind.to]).flatMap((l) => l.transitions.map((t) => t.key)))
+  const move = (c.match.targetsTransition ?? []).find((t) => !moves.has(t))
+  return move === undefined
+    ? null
+    : `names targeted move ${move}, which no ${kind.to} lifecycle at the target of link kind ${c.link} declares`
+}
+
 function declaredKindIssue(c: FactCondition, m: PackManifestData): string | null {
   if (c.fact === 'bound' && !m.rules.some((r) => r.key === c.rule)) {
     return `names rule ${c.rule}, which the pack does not declare`
@@ -138,7 +166,7 @@ function declaredKindIssue(c: FactCondition, m: PackManifestData): string | null
   if (c.fact === 'hold' && !(m.holdKinds ?? []).some((k) => k.key === c.kind)) {
     return `names hold kind ${c.kind}, which the pack does not declare`
   }
-  return c.fact === 'linked' ? linkShapeIssue(c, m) : null
+  return c.fact === 'linked' ? (linkShapeIssue(c, m) ?? linkMatchIssue(c, m)) : null
 }
 
 function caseFactIssue(c: FactCondition, m: PackManifestData): string | null {
