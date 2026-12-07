@@ -107,7 +107,7 @@ async function pageOf(target: CaseRef): Promise<string> {
 
 async function deciderOptions(target: CaseRef): Promise<string[]> {
   const panel = await loadCasePanel(handle.db, target, world.staff, signal, NOW)
-  return panel?.moves.find((m) => m.transitionKey === 'decide')?.deciders.map((d) => d.userId) ?? []
+  return panel?.moves.find((m) => m.transitionKey === 'decide')?.deciders.flatMap((d) => (d.kind === 'person' ? [d.userId] : [])) ?? []
 }
 
 async function approve(target: CaseRef, decidedBy: string) {
