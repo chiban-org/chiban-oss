@@ -227,7 +227,7 @@ const rehearingLifecycle = (key: string, redecisionEffects: Effect[]) =>
         },
         actors: [ZBA],
         citation: CITE_677_2,
-        effects: [{ type: 'add_decision_node', kind: 'appeals_decision' }, ...redecisionEffects],
+        effects: [...redecisionEffects, { type: 'add_decision_node', kind: 'appeals_decision' }],
       },
       {
         key: 'close',

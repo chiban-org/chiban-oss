@@ -124,3 +124,24 @@ describe('NH board votes on a motion for rehearing', () => {
     expect(await windowsOf(applicationId)).toContain('nh.appeal.zba_court 2027-05-05 running')
   })
 })
+
+describe('an NH board decision after a granted rehearing', () => {
+  it('locks the decided application before writing the decision node', async () => {
+    const { applicationId, motion } = await reheardVariance()
+    const granted = await added({
+      parentId: motion,
+      kind: 'rehearing_outcome',
+      occurredOn: '2027-05-05',
+      outcome: 'granted',
+    })
+    await voteBesideShareOf(applicationId, () =>
+      addNode({
+        parentId: granted,
+        kind: 'appeals_decision',
+        occurredOn: '2027-06-10',
+        outcome: 'denied',
+      }),
+    )
+    expect(await windowsOf(applicationId)).toContain('nh.appeal.zba_rehearing 2027-06-10 running')
+  })
+})
