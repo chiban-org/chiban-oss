@@ -1,5 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Tx } from '@/db/client'
 import { caseHolds, clocks, inspections } from '@/db/schema'
 import type { ConfigPins } from '@/features/config/bindings'
@@ -25,16 +25,6 @@ import { submitPanelForm } from '@/test/panelForm'
 import type { CivilDate } from '@/types/civilDate'
 import { activeHoldStatus } from './holdStatus'
 
-const restored = vi.hoisted(() => ({ ids: [] as string[] }))
-
-vi.mock('@/features/permitReview/nextPeriod', async (original) => ({
-  ...(await original<typeof import('@/features/permitReview/nextPeriod')>()),
-  restoreReviewPeriodOnReinstatement: (_tx: unknown, applicationId: string) => {
-    restored.ids.push(applicationId)
-    return Promise.resolve()
-  },
-}))
-
 const at = (day: string) => new Date(`${day}T16:00:00Z`)
 const ref = (id: string): CaseRef => ({ kind: 'application', id })
 
@@ -43,7 +33,6 @@ let world: LifecycleWorld
 let app: string
 
 beforeEach(async () => {
-  restored.ids = []
   handle = await makeTestDb()
   world = await setupLifecycleWorld(handle.db, XX_HOLD_MODEL_PACK)
   await saveAndPublish(
@@ -172,13 +161,14 @@ describe('the full hold model', () => {
     ])
   })
 
-  it('cancels open inspections on placement and restores the review period on release', async () => {
+  it('cancels open inspections on placement and releases the review pause on resume', async () => {
     await scheduleInspection('2027-04-20')
     await moveOn('pause_for_review', '2027-04-11')
     expect(await inspectionStatuses()).toEqual([['cancelled', 'permit_suspended']])
-    expect(restored.ids).toEqual([])
     await moveOn('resume_review', '2027-04-21')
-    expect(restored.ids).toEqual([app])
+    expect(await holdRows()).toEqual([
+      expect.objectContaining({ holdKind: XX_HM.reviewPause, releasedOn: '2027-04-21' }),
+    ])
   })
 
   it('ends every hold when the case closes, without extending its clocks', async () => {
@@ -188,7 +178,6 @@ describe('the full hold model', () => {
       expect.objectContaining({ releasedOn: '2027-04-21', releaseSource: 'terminal' }),
     ])
     expect(await adjustmentsOf(XX_HM.overall)).toEqual([])
-    expect(restored.ids).toEqual([])
   })
 
   it('shows the hold as the case status', async () => {
