@@ -220,6 +220,14 @@ function vestingIssues(m: Manifest): string[] {
       ...v.fixedBy
         .filter((f) => !events.has(f.event))
         .map((f) => `${at} fixedBy event ${f.event} is not declared`),
+      ...(v.endedBy ?? [])
+        .filter((e) => !events.has(e))
+        .map((e) => `${at} endedBy event ${e} is not declared`),
+      ...(v.runsWithLand === true && v.passesBy === undefined
+        ? [
+            `${at} runsWithLand needs passesBy, the vests link a later case on the parcel receives it by`,
+          ]
+        : []),
       ...modeIssues(v),
       ...(v.passesBy !== undefined && !vests.has(v.passesBy)
         ? [`${at} passesBy ${v.passesBy} is not a vests link kind`]

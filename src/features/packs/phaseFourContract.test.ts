@@ -145,6 +145,16 @@ describe('phase 4 contract additions', () => {
       'vestingKind xx.permit_choice: mode for fee_schedule is not one of as_of, window, lower_of, vested_quantity',
     ))
 
+  it('refuses a vesting kind that runs with the land and names no link to pass by', () =>
+    expect(issuesOf(withVestingKinds([{ ...XX_VESTING, runsWithLand: true }]))).toContain(
+      'vestingKind xx.permit_choice: runsWithLand needs passesBy, the vests link a later case on the parcel receives it by',
+    ))
+
+  it('refuses a vesting kind ended by an undeclared event', () =>
+    expect(issuesOf(withVestingKinds([{ ...XX_VESTING, endedBy: ['xx.nope'] }]))).toContain(
+      'vestingKind xx.permit_choice: endedBy event xx.nope is not declared',
+    ))
+
   it('refuses a vesting kind that vests local options', () =>
     expect(
       issuesOf(
