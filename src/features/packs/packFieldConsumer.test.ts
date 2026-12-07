@@ -19,6 +19,7 @@ import {
   EffectRuleSchema,
   GateRuleSchema,
   HoldKindSchema,
+  LinkKindSchema,
   ListAgeRuleSchema,
   LocalOptionConstraintSchema,
   LocalOptionSchema,
@@ -57,6 +58,7 @@ const KIND_SCHEMAS = {
   agency_recipient: AgencyRecipientSchema,
   board_type: BoardTypeSchema,
   hold_kind: HoldKindSchema,
+  link_kind: LinkKindSchema,
 } as const
 
 const DISCRIMINATOR = 'kind'

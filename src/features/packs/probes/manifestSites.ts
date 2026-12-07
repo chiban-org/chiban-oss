@@ -3,8 +3,11 @@ import { withPackForTest } from '@/features/packs/registry'
 import { type PackManifest, PackManifestSchema } from '@/features/packs/schema'
 import { XX_LIFECYCLE } from '@/test/packs/xx/lifecycle'
 
-export function manifestWith(patch: Partial<PackManifest>): PackManifest {
-  return { ...XX_LIFECYCLE.manifest, ...patch }
+export function manifestWith(
+  patch: Partial<PackManifest>,
+  base: PackManifest = XX_LIFECYCLE.manifest,
+): PackManifest {
+  return { ...base, ...patch }
 }
 
 export function manifestIssues(manifest: PackManifest): string[] {

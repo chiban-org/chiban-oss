@@ -14,6 +14,8 @@ import { gateConditionProbes } from '@/features/packs/probes/gateConditionProbes
 import { gateFactProbes } from '@/features/packs/probes/gateFactProbes'
 import { holdKindProbes } from '@/features/packs/probes/holdKindProbes'
 import { lifecycleProbes } from '@/features/packs/probes/lifecycleProbes'
+import { linkKindConditionProbes } from '@/features/packs/probes/linkKindConditionProbes'
+import { linkKindProbes } from '@/features/packs/probes/linkKindProbes'
 import { localOptionProbes } from '@/features/packs/probes/localOptionProbes'
 import { noticeClockProbes } from '@/features/packs/probes/noticeClockProbes'
 import { noticeShapeProbes } from '@/features/packs/probes/noticeShapeProbes'
@@ -49,4 +51,6 @@ export const FIELD_PROBES: Record<string, FieldProbe> = {
   ...gateFactProbes(),
   ...slotFactProbes(),
   ...holdKindProbes(),
+  ...linkKindProbes(),
+  ...linkKindConditionProbes(),
 }
