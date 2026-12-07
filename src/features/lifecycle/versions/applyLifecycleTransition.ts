@@ -5,7 +5,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { type AnyActor, actorLabel, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import { hasCapability } from '@/features/authz/capabilities'
-import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
+import { isDiscardedDraft, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, type Pack } from '@/features/packs/loadPack'
@@ -26,12 +26,23 @@ function stateMap(target: Lifecycle, fromVersion: number): Record<string, string
   return target.lifecycleTransitions?.find((m) => m.fromVersion === fromVersion)?.states ?? {}
 }
 
+interface CaseState {
+  state: string
+  receivedDate: string | null
+}
+
+function engineCategory(target: Lifecycle, row: CaseState): StateCategory | null {
+  if (row.state === PRE_FILING_STATE) return 'intake'
+  const declared = target.states.some((s) => s.key === row.state)
+  return isDiscardedDraft(row) && !declared ? 'closed_other' : null
+}
+
 function mappedState(map: Record<string, string>, state: string): string {
   return state === PRE_FILING_STATE ? state : (map[state] ?? state)
 }
 
-function categoryIn(target: Lifecycle, state: string): StateCategory {
-  return state === PRE_FILING_STATE ? 'intake' : stateOf(target, state).category
+function categoryIn(target: Lifecycle, row: CaseState): StateCategory {
+  return engineCategory(target, row) ?? stateOf(target, row.state).category
 }
 
 export async function applyLifecycleTransition(
@@ -47,7 +58,7 @@ export async function applyLifecycleTransition(
   }
   const target = pinnedLifecycle(pack, t.lifecycleKey, t.toVersion)
   const map = stateMap(target, t.fromVersion)
-  const declared = new Set([PRE_FILING_STATE, ...target.states.map((s) => s.key)])
+  const declared = new Set(target.states.map((s) => s.key))
   return await transactionResult<{ affected: number }, ApplyLifecycleError>(db, async (tx) => {
     await lockClosuresShared(tx)
     const claimed = await tx
@@ -60,6 +71,7 @@ export async function applyLifecycleTransition(
       .select({
         id: applications.id,
         state: applications.state,
+        receivedDate: applications.receivedDate,
         rowVersion: applications.rowVersion,
       })
       .from(applications)
@@ -71,17 +83,23 @@ export async function applyLifecycleTransition(
       )
       .orderBy(asc(applications.id))
       .for('update')
+    const next = (c: CaseState) => ({ ...c, state: mappedState(map, c.state) })
     const unmapped = [
-      ...new Set(cases.map((c) => mappedState(map, c.state)).filter((s) => !declared.has(s))),
+      ...new Set(
+        cases
+          .map(next)
+          .filter((c) => engineCategory(target, c) === null && !declared.has(c.state))
+          .map((c) => c.state),
+      ),
     ]
     if (unmapped.length > 0) return err({ unmappedStates: unmapped.sort() })
     for (const row of cases) {
-      const next = mappedState(map, row.state)
+      const moved = next(row)
       await tx
         .update(applications)
         .set({
-          state: next,
-          stateCategory: categoryIn(target, next),
+          state: moved.state,
+          stateCategory: categoryIn(target, moved),
           lifecycleVersion: t.toVersion,
           rowVersion: row.rowVersion + 1,
           updatedAt: new Date(),
@@ -95,7 +113,7 @@ export async function applyLifecycleTransition(
           entityType: 'application',
           entityId: row.id,
           before: { lifecycleVersion: t.fromVersion, state: row.state },
-          after: { lifecycleVersion: t.toVersion, state: next, transition: t.id },
+          after: { lifecycleVersion: t.toVersion, state: moved.state, transition: t.id },
         },
         signal,
       )

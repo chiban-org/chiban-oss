@@ -24,6 +24,10 @@ export const PRE_FILING_STATE = 'draft'
 
 export const DISCARDED_DRAFT_STATE = 'withdrawn'
 
+export function isDiscardedDraft(row: { state: string; receivedDate: string | null }): boolean {
+  return row.state === DISCARDED_DRAFT_STATE && row.receivedDate === null
+}
+
 export function caseLabel(ref: CaseRef): string {
   return `${ref.kind}:${ref.id}`
 }

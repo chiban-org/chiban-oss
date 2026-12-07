@@ -16,7 +16,7 @@ import {
 import type { ConfigPins } from '@/features/config/bindings'
 import { getVersion } from '@/features/config/store'
 import type { FieldValue } from '@/features/forms/validateSubmission'
-import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
+import { isDiscardedDraft, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { transitionSkipsGates } from '@/features/lifecycle/kinds/applicationChecks'
 import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { caseSwitches } from '@/features/lifecycle/runner/caseSwitches'
@@ -69,7 +69,7 @@ async function candidatesOf(
       bodies.set(versionId, version === null ? null : (version.body as ApplicationTypeBody))
     }
     const body = bodies.get(versionId)
-    if (body === null || body === undefined) continue
+    if (body === null || body === undefined || isDiscardedDraft(app)) continue
     const stages =
       app.state === PRE_FILING_STATE
         ? gatedStages('intake', body.workflow.closesOn)

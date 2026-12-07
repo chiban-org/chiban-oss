@@ -1,6 +1,6 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { stageOf } from '@/features/applications/applicationStage'
-import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
+import { DISCARDED_DRAFT_STATE, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
 import { loadPack } from '@/features/packs/loadPack'
@@ -45,6 +45,16 @@ const DRAFT_STATUS: ApplicationStatus = {
   entered: null,
 }
 
+const DISCARDED_DRAFT_LABEL = 'Withdrawn'
+
+const DISCARDED_DRAFT_STATUS: ApplicationStatus = {
+  label: DISCARDED_DRAFT_LABEL,
+  portalLabel: DISCARDED_DRAFT_LABEL,
+  category: 'closed_other',
+  terminal: true,
+  entered: 'withdraw',
+}
+
 export function applicationStatusOf(app: StatusSource): ApplicationStatus {
   if (app.lifecycleKey === null || app.lifecycleVersion === null) {
     throw new AppError(ErrorIds.DB_INVARIANT, `Application in ${app.state} has no lifecycle`)
@@ -52,6 +62,7 @@ export function applicationStatusOf(app: StatusSource): ApplicationStatus {
   if (app.state === PRE_FILING_STATE) return DRAFT_STATUS
   const lifecycle = pinnedLifecycle(loadPack(), app.lifecycleKey, app.lifecycleVersion)
   const found = lifecycle.states.find((s) => s.key === app.state)
+  if (found === undefined && app.state === DISCARDED_DRAFT_STATE) return DISCARDED_DRAFT_STATUS
   if (found === undefined) {
     throw new AppError(
       ErrorIds.DB_INVARIANT,
