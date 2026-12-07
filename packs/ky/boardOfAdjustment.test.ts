@@ -174,12 +174,14 @@ describe('Kentucky Board of Adjustment classifications', () => {
   })
 
   it('routes every decision to Circuit Court in 30 days', () => {
-    expect(KY_PACK.appealRoutes.map((r) => [routeFromNode(r), r.node, r.windowRuleKey])).toEqual([
-      ['administrative_decision', 'board_appeal', 'ky.appeal.admin_to_boa'],
-      ['board_appeal', 'appeals_decision', null],
-      ['appeals_decision', 'court_petition', 'ky.appeal.boa_court'],
-      ['legislative_decision', 'court_petition', 'ky.appeal.court'],
-      ['planning_decision', 'court_petition', 'ky.appeal.court'],
+    expect(
+      KY_PACK.appealRoutes.map((r) => [routeFromNode(r), r.node, r.windowRuleKey, r.lifecycle]),
+    ).toEqual([
+      ['administrative_decision', 'board_appeal', 'ky.appeal.admin_to_boa', 'ky.board_appeal'],
+      [null, null, null, 'ky.board_appeal'],
+      ['appeals_decision', 'court_petition', 'ky.appeal.boa_court', 'ky.court_petition'],
+      ['legislative_decision', 'court_petition', 'ky.appeal.court', 'ky.court_petition'],
+      ['planning_decision', 'court_petition', 'ky.appeal.court', 'ky.court_petition'],
     ])
     for (const route of KY_PACK.appealRoutes.filter((r) => r.windowRuleKey !== null))
       expect(clockOf(route.windowRuleKey ?? '').length).toEqual({ unit: 'days', value: 30 })

@@ -6,6 +6,10 @@ import { KY_CODE_EDITIONS } from '@packs/ky/codeEditions'
 import { KY_DETERMINATIONS } from '@packs/ky/determinations'
 import { KY_PACK_EVENTS } from '@packs/ky/events'
 import { KY_LIFECYCLE_ROLES, KY_LINK_KINDS } from '@packs/ky/lifecycleRoles'
+import {
+  KY_BOARD_APPEAL_LIFECYCLE,
+  KY_COURT_PETITION_LIFECYCLE,
+} from '@packs/ky/lifecycles/appeals'
 import { KY_BOARD_OF_ADJUSTMENT_LIFECYCLE } from '@packs/ky/lifecycles/boards'
 import { KY_MAP_AMENDMENT_LIFECYCLE } from '@packs/ky/lifecycles/mapAmendment'
 import { KY_ELECTRICAL_PERMIT_LIFECYCLE, KY_PERMIT_LIFECYCLE } from '@packs/ky/lifecycles/permit'
@@ -60,6 +64,8 @@ export const KY_PACK_MANIFEST: PackManifest = {
     KY_BOARD_OF_ADJUSTMENT_LIFECYCLE,
     KY_PLAT_LIFECYCLE,
     KY_MAP_AMENDMENT_LIFECYCLE,
+    KY_BOARD_APPEAL_LIFECYCLE,
+    KY_COURT_PETITION_LIFECYCLE,
   ],
   switches: KY_SWITCHES,
   lifecycleRoles: KY_LIFECYCLE_ROLES,

@@ -1,6 +1,6 @@
 import type { FactCondition, LifecycleTransition } from '@/features/packs/schema'
 import { KY_MA_EVENTS } from '../events'
-import { KY_COURT_PETITION_LINK } from '../lifecycleRoles'
+import { KY_APPEAL_OF } from '../lifecycleRoles'
 import { KY_STATUTE_IDS, krs } from '../urls'
 import { KY_FINAL_ACTION, KY_RECOMMEND_ACTION } from './mapAmendmentVote'
 
@@ -44,11 +44,13 @@ const COMMISSION_OPEN: FactCondition[] = [
   deadlineNotPassed(KY_MA_TIE),
 ]
 
+export const KY_APPEAL_PENDING: ['intake', 'open', 'decided'] = ['intake', 'open', 'decided']
+
 export const KY_NO_OPEN_PETITION: FactCondition = {
   fact: 'linked',
-  link: KY_COURT_PETITION_LINK,
+  link: KY_APPEAL_OF,
   quantifier: 'none',
-  match: { direction: 'incoming', open: true },
+  match: { direction: 'incoming', inCategory: KY_APPEAL_PENDING },
 }
 
 export const KY_ACTED_ON_TIME: FactCondition[] = [
