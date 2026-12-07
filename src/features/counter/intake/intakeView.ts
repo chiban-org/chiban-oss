@@ -6,6 +6,8 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { getVersion } from '@/features/config/store'
 import { previewFees } from '@/features/fees/preview'
 import type { FormBody } from '@/features/forms/formSchema'
+import { enteredBy } from '@/features/lifecycle/entered'
+import type { MovePurpose } from '@/features/lifecycle/purposes'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { displayIdsFor } from '@/features/parcels/displayId'
 
@@ -14,6 +16,8 @@ export interface CounterIntakeView {
   number: string
   state: string
   stateCategory: StateCategory
+  enteredBy: MovePurpose | null
+  filed: boolean
   typeLabel: string
   payTiming: ApplicationTypeBody['payTiming']
   form: FormBody
@@ -64,10 +68,11 @@ export async function loadCounterIntake(
     loadApplicationContext(db, applicationId, signal),
   ])
   if (row === null || app === null) return null
-  const [form, display, preview] = await Promise.all([
+  const [form, display, preview, entered] = await Promise.all([
     getVersion(db, app.pins.form, signal),
     displayIdsFor(db, [row.parcelId]),
     previewFees(db, app, signal),
+    enteredBy(db, { kind: 'application', id: applicationId }),
   ])
   if (form === null) return null
   return {
@@ -75,6 +80,8 @@ export async function loadCounterIntake(
     number: app.number,
     state: app.stateKey,
     stateCategory: app.stateCategory,
+    enteredBy: entered?.purpose ?? null,
+    filed: app.receivedDate !== null,
     typeLabel: app.typeBody.label,
     payTiming: app.typeBody.payTiming,
     form: form.body as FormBody,

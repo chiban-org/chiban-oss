@@ -128,6 +128,8 @@ export default async function TakeApplicationPage({ params, searchParams }: Prop
   const step = currentTakeStep({
     state: view.state,
     stateCategory: view.stateCategory,
+    enteredBy: view.enteredBy,
+    filed: view.filed,
     payTiming: view.payTiming,
     dueCents: payments?.balance.dueCents ?? 0,
     requested,

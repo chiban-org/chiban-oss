@@ -1,5 +1,6 @@
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import type { IntakeStep } from '@/features/counter/intake/intakeHref'
+import type { MovePurpose } from '@/features/lifecycle/purposes'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
 export type TakeStep = IntakeStep | 'fee' | 'withdrawn'
@@ -17,13 +18,16 @@ type PayTiming = ApplicationTypeBody['payTiming']
 export interface StepInput {
   state: string
   stateCategory: StateCategory
+  enteredBy: MovePurpose | null
+  filed: boolean
   payTiming: PayTiming
   dueCents: number
   requested: string | undefined
 }
 
 export function currentTakeStep(input: StepInput): TakeStep {
-  if (input.stateCategory === 'closed_other') return 'withdrawn'
+  const withdrawn = input.enteredBy === 'withdraw' || !input.filed
+  if (input.stateCategory === 'closed_other' && withdrawn) return 'withdrawn'
   if (input.state === 'draft') {
     return isDraftStep(input.requested) ? input.requested : 'form'
   }
