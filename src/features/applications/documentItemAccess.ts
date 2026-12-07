@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { documents } from '@/db/schema'
 import { hasFullRecordAccess } from '@/features/access/roles'
+import { isSuspendedStage, stageOf } from '@/features/applications/applicationStage'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { stageOpenFor } from '@/features/applications/documentChecklist'
 import { type DocumentItem, documentItemsOf } from '@/features/applications/documentItemSchema'
@@ -9,8 +10,6 @@ import { mayActAsPlumbingOwner } from '@/features/applications/plumbingOwner'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { documentVisibleTo } from '@/features/documents/visibility'
-import { isSuspensionState } from '@/features/lifecycle/pinnedLifecycle'
-import { loadPack } from '@/features/packs/loadPack'
 import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import { isActiveParty } from '@/features/projects/access'
 import { err, ok, type Result } from '@/types/result'
@@ -49,7 +48,7 @@ async function roleAllowed(
   const { app } = target
   return stageOpenFor(target.item.stage, {
     category: app.stateCategory,
-    suspended: isSuspensionState(loadPack(), app),
+    suspended: isSuspendedStage(stageOf(app)),
   })
     ? null
     : 'stage_closed'

@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { gateOverrides, users } from '@/db/schema'
+import { isSuspendedStage, stageOf } from '@/features/applications/applicationStage'
 import { loadApplicationContext } from '@/features/applications/context'
 import {
   gatedStages,
@@ -24,8 +25,6 @@ import { describeCondition } from '@/features/forms/conditionRules'
 import type { FormBody, FormField } from '@/features/forms/formSchema'
 import { plainNeededWhen } from '@/features/forms/plainCondition'
 import { DOCUMENT_GATE_KEYS } from '@/features/gates/documentGates'
-import { isSuspensionState } from '@/features/lifecycle/pinnedLifecycle'
-import { loadPack } from '@/features/packs/loadPack'
 
 const DOCUMENT_LIMIT = 200
 
@@ -226,7 +225,7 @@ export async function loadDocumentChecklist(
     names: await namesOf(db, records, overrides),
     state: {
       category: app.stateCategory,
-      suspended: isSuspensionState(loadPack(), app),
+      suspended: isSuspendedStage(stageOf(app)),
     },
     overrideOf: stageOverrides(overrides, app.typeBody.workflow.closesOn),
     staffView: actor.kind === 'staff',

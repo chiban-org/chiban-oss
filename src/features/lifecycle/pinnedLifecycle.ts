@@ -55,21 +55,6 @@ export function stateOf(lifecycle: Lifecycle, key: string): LifecycleState {
   return found
 }
 
-export function isSuspensionState(
-  pack: Pick<PackManifestData, 'lifecycles'>,
-  app: { state: string; lifecycleKey: string | null; lifecycleVersion: number | null },
-): boolean {
-  if (app.lifecycleKey === null || app.lifecycleVersion === null) {
-    throw new AppError(ErrorIds.DB_INVARIANT, `Application in ${app.state} has no lifecycle`)
-  }
-  return pinnedLifecycle(pack, app.lifecycleKey, app.lifecycleVersion).transitions.some(
-    (t) =>
-      t.purpose === 'suspend' &&
-      t.to !== undefined &&
-      (typeof t.to === 'string' ? [t.to] : Object.values(t.to)).includes(app.state),
-  )
-}
-
 export function transitionOf(lifecycle: Lifecycle, key: string): LifecycleTransition | null {
   return lifecycle.transitions.find((t) => t.key === key) ?? null
 }

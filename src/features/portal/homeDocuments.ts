@@ -7,7 +7,7 @@ import {
   configVersions,
   documents,
 } from '@/db/schema'
-import { stageOf } from '@/features/applications/applicationStage'
+import { isSuspendedStage, stageOf } from '@/features/applications/applicationStage'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import {
   type ItemRecord,
@@ -17,8 +17,6 @@ import {
 import { documentItemsOf } from '@/features/applications/documentItemSchema'
 import { withRecordedEntries } from '@/features/applications/recordedEntry'
 import type { ConfigPins } from '@/features/config/bindings'
-import { isSuspensionState } from '@/features/lifecycle/pinnedLifecycle'
-import { loadPack } from '@/features/packs/loadPack'
 import { missingNow } from '@/features/portal/applicantStatus'
 
 type Records = Map<string, Map<string, ItemRecord>>
@@ -104,7 +102,7 @@ export async function missingDocumentsByApplication(
         status: itemStatus(item, values, records.get(app.id)?.get(item.key)),
         open: stageOpenFor(item.stage, {
           category: app.stateCategory,
-          suspended: isSuspensionState(loadPack(), app),
+          suspended: isSuspendedStage(stage),
         }),
       }))
       return [app.id, missingNow(rows, stage)]
