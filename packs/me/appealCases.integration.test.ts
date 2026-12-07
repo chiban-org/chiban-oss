@@ -9,6 +9,7 @@ import { addAppealNodeAction } from '@/app/(staff)/staff/boards/hearings/decisio
 import { suspendUnderHoldAction } from '@/app/(staff)/staff/enforcement/holdActions'
 import { appealNodes, appeals, applications, clocks } from '@/db/schema'
 import { recordAdministrativeDecision } from '@/features/appeals/adminAppeals'
+import { recordAppeal, resolveAppeal } from '@/features/appeals/appeals'
 import { openAppeal } from '@/features/appeals/openAppeal'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -163,5 +164,33 @@ describe('the board decision on an administrative appeal heard as a Board of App
       'me.appeal.boa_court 2027-05-06 running',
       'me.appeal.boa_reconsideration 2027-05-06 running',
     ])
+  })
+})
+
+describe('the filing date of a second appeal on a Maine permit', () => {
+  const file = (filedOn: string, now: string) =>
+    recordAppeal(
+      handle.db,
+      world.staff,
+      { applicationId: permit, filedOn: filedOn as CivilDate, appellantName: 'Abutter' },
+      signal,
+      { now: at(now) },
+    )
+
+  it('refuses a filing dated before an earlier appeal on the permit was upheld', async () => {
+    expect(await file('2027-05-01', '2027-05-01')).toEqual({ ok: true, value: undefined })
+    const upheld = await resolveAppeal(
+      handle.db,
+      world.staff,
+      { applicationId: permit, resolvedOn: '2027-05-20' as CivilDate, outcome: 'permit_upheld' },
+      signal,
+      at('2027-05-20'),
+    )
+    expect(upheld).toEqual({ ok: true, value: undefined })
+    expect(await file('2027-05-15', '2027-05-25')).toEqual({
+      ok: false,
+      error: 'before_reinstatement',
+    })
+    expect(await file('2027-05-20', '2027-05-25')).toEqual({ ok: true, value: undefined })
   })
 })
