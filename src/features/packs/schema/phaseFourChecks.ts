@@ -1,10 +1,17 @@
 import { CASE_KINDS } from '@/features/lifecycle/caseRef'
 import { EFFECT_PARAMS, type EffectKey } from '@/features/lifecycle/effects/params'
 import { acceptedEvents, clockRulesOf } from './conditionReferences'
+import { gateConditionIssues } from './gateConditionIssues'
 import { HOLD_EFFECTS } from './holdKindFields'
 import { shapeOf } from './linkKindFields'
 import type { PackManifestData } from './manifest'
-import { MODES_ONLY_FOR, SETTING_KINDS, VESTING_MODES, VestingModeSchema } from './vesting'
+import {
+  MODES_ONLY_FOR,
+  SETTING_KINDS,
+  type SettingKind,
+  VESTING_MODES,
+  VestingModeSchema,
+} from './vesting'
 
 type Manifest = PackManifestData
 type LinkKindData = NonNullable<Manifest['linkKinds']>[number]
@@ -17,6 +24,8 @@ function declaredEvents(m: Manifest): ReadonlySet<string> {
 function clockKeys(m: Manifest): ReadonlySet<string> {
   return new Set(clockRulesOf(m).map((r) => r.key))
 }
+
+const CAPTURED_BY_VALUE: SettingKind = 'local_options'
 
 function isSettingKind(key: string): boolean {
   return (SETTING_KINDS as readonly string[]).includes(key)
@@ -131,14 +140,20 @@ function slotIssues(m: Manifest): string[] {
       ? [`authoritySlot ${s.key}: boundBy party_election needs actorFor`]
       : []),
   ])
-  const ordering = (m.orderingSlots ?? []).flatMap((s) =>
-    s.reviewKinds
+  const prerequisites = new Set(
+    (m.linkKinds ?? []).filter((k) => shapeOf(k) === 'prerequisite').map((k) => k.key),
+  )
+  const ordering = (m.orderingSlots ?? []).flatMap((s) => [
+    ...s.reviewKinds
       .filter((r) => !lifecycles.has(r.lifecycle))
       .map(
         (r) =>
           `orderingSlot ${s.key}: reviewKind ${r.key} names lifecycle ${r.lifecycle}, which is not declared`,
       ),
-  )
+    ...(prerequisites.has(s.linkKind)
+      ? []
+      : [`orderingSlot ${s.key}: linkKind ${s.linkKind} is not a prerequisite link kind`]),
+  ])
   return [...authority, ...ordering]
 }
 
@@ -166,9 +181,12 @@ function vestingIssues(m: Manifest): string[] {
   const kinds = (m.vestingKinds ?? []).flatMap((v) => {
     const at = `vestingKind ${v.key}:`
     const settings = (list: readonly string[], field: string) =>
-      list
-        .filter((k) => !isSettingKind(k))
-        .map((k) => `${at} ${field} names ${k}, which is not a setting kind`)
+      list.flatMap((k) => {
+        if (!isSettingKind(k)) return [`${at} ${field} names ${k}, which is not a setting kind`]
+        return k === CAPTURED_BY_VALUE
+          ? [`${at} ${field} names ${k}, which is captured at submission and cannot vest`]
+          : []
+      })
     return [
       ...settings(v.settings, 'settings'),
       ...settings(v.optInLater ?? [], 'optInLater'),
@@ -196,5 +214,6 @@ export function phaseFourIssues(m: Manifest): string[] {
     ...areaIssues(m),
     ...slotIssues(m),
     ...vestingIssues(m),
+    ...gateConditionIssues(m),
   ]
 }

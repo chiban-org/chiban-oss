@@ -15,6 +15,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { Lifecycle } from '@/features/packs/schema/lifecycle'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
+import { afterCaseEvents } from './afterEvents'
 import { runClockStep, startRuleClock } from './clockStep'
 
 export interface EffectMove {
@@ -63,6 +64,7 @@ async function emitOn(
     },
     signal,
   )
+  await afterCaseEvents(tx, target, emitted, null, signal, move.recordedAt)
 }
 
 async function lockedOpenClock(tx: Tx, ref: CaseRef, ruleKey: string): Promise<ClockRow | null> {

@@ -58,12 +58,31 @@ function lifecycleConditions(m: PackManifestData): OnlyWhen[] {
   )
 }
 
+function phaseFourConditions(m: PackManifestData): OnlyWhen[] {
+  return [
+    ...m.rules.flatMap((r) =>
+      r.kind === 'gate' && r.condition !== undefined ? [r.condition] : [],
+    ),
+    ...(m.holdKinds ?? []).flatMap((k) => (k.requires === undefined ? [] : [k.requires])),
+  ]
+}
+
+function phaseFourEventKeys(m: PackManifestData): string[] {
+  return [
+    ...(m.vestingKinds ?? []).flatMap((v) => v.fixedBy.map((f) => f.event)),
+    ...(m.holdKinds ?? []).flatMap((k) => k.releaseOn?.events ?? []),
+    ...(m.linkKinds ?? []).flatMap((k) => k.delivers?.events ?? []),
+  ]
+}
+
 export function usedEvents(m: PackManifestData): ReadonlySet<string> {
   const rules = clockRulesOf(m)
-  const keys = new Set<string>(rules.flatMap(clockEventKeys))
+  const keys = new Set<string>([...rules.flatMap(clockEventKeys), ...phaseFourEventKeys(m)])
   const conditions = [
     ...rules.flatMap(clockFactConditions),
-    ...lifecycleConditions(m).flatMap((when) => flattenConditions(when)),
+    ...[...lifecycleConditions(m), ...phaseFourConditions(m)].flatMap((when) =>
+      flattenConditions(when),
+    ),
   ]
   for (const c of conditions) for (const key of eventOfFact(c)) keys.add(key)
   return keys

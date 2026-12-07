@@ -33,6 +33,24 @@ describe('phase 4 contract additions', () => {
   it('accepts the phase 4 fields on the xx base pack', () =>
     expect(issuesOf(withPhaseFour(XX_PACK).manifest)).toEqual([]))
 
+  it('keeps every phase 4 field it parses', () => {
+    const manifest = withPhaseFour(XX_PACK).manifest
+    const parsed = PackManifestSchema.parse(manifest)
+    const parts = (m: typeof manifest) => ({
+      clockGroups: m.clockGroups,
+      holdKinds: m.holdKinds,
+      linkKinds: m.linkKinds,
+      vestingKinds: m.vestingKinds,
+      neverVest: m.neverVest,
+      authoritySlots: m.authoritySlots,
+      orderingSlots: m.orderingSlots,
+      areaKinds: m.areaKinds,
+      defaultArea: m.defaultArea,
+      appealLifecycle: m.lifecycles?.find((l) => l.caseKind === 'appeal'),
+    })
+    expect(parts(parsed)).toEqual(parts(manifest))
+  })
+
   it('refuses a clock group naming a missing rule', () =>
     expect(
       issuesOf(withClockGroups([{ key: 'xx.exercise', label: 'Exercise', rules: ['xx.nope'] }])),
@@ -109,6 +127,24 @@ describe('phase 4 contract additions', () => {
       'vestingKind xx.permit_choice: mode for fee_schedule is not one of as_of, window, lower_of, vested_quantity',
     ))
 
+  it('refuses a vesting kind that vests local options', () =>
+    expect(
+      issuesOf(
+        withVestingKinds([
+          {
+            ...XX_VESTING,
+            settings: ['fee_schedule', 'local_options'],
+            optInLater: ['local_options'],
+          },
+        ]),
+      ),
+    ).toEqual(
+      expect.arrayContaining([
+        'vestingKind xx.permit_choice: settings names local_options, which is captured at submission and cannot vest',
+        'vestingKind xx.permit_choice: optInLater names local_options, which is captured at submission and cannot vest',
+      ]),
+    ))
+
   it('accepts an authority slot key as an actor', () =>
     expect(issuesOf(withSlotActor(XX_PACK, 'xx.drb').manifest)).toEqual([]))
 
@@ -123,10 +159,18 @@ describe('phase 4 contract additions', () => {
       '0.16.0',
     ]))
 
-  it('parses every pack route with the new schema', () => {
+  it('refuses an ordering slot whose link kind cannot express a prerequisite', () => {
+    const m = withPhaseFour(XX_PACK).manifest
+    const orderingSlots = (m.orderingSlots ?? []).map((s) => ({ ...s, linkKind: 'xx.heard_as' }))
+    expect(issuesOf({ ...m, orderingSlots })).toContain(
+      'orderingSlot xx.review_order: linkKind xx.heard_as is not a prerequisite link kind',
+    )
+  })
+
+  it('parses every pack route with the new schema and keeps every field', () => {
     for (const pack of ALL_PACKS) {
-      expect(pack.appealRoutes.map((r) => AppealRouteSchema.safeParse(r).success)).not.toContain(
-        false,
+      expect(pack.appealRoutes.map((r) => AppealRouteSchema.safeParse(r).data)).toEqual(
+        pack.appealRoutes,
       )
     }
   })

@@ -7,14 +7,20 @@ import { newItemKey } from '@/features/config/newItemKey'
 import { publishConfig, rollbackConfig } from '@/features/config/publish'
 import { fieldErrorsFor } from '@/features/config/publishErrors'
 import { retireTownRule } from '@/features/config/retireTownRule'
+import { EFFECTIVE_ON_FIELD } from '@/features/config/settingKinds'
 import { listKeysOfKind } from '@/features/config/settingsViews'
 import { skeletonBodyFor } from '@/features/config/skeletons'
 import { saveDraft } from '@/features/config/store'
 import { isLockedConfigKind } from '@/features/demo/demoMode'
+import { optionalCivilDate } from '@/features/input/schemas'
 import { type ActionResult, DEMO_REFUSED, errorCopy } from '@/server/actionRunner'
 import { refuseField, runStaffForm } from '@/server/formInput'
 import { refusedDraft } from './draftRefusal'
 import { DISCARD_FORM, DRAFT_FORM, ROLLBACK_FORM, START_DRAFT_FORM } from './forms'
+
+const PUBLISH_FORM = DRAFT_FORM.extend({
+  [EFFECTIVE_ON_FIELD]: optionalCivilDate('the date it takes effect'),
+})
 
 export async function saveDraftAction(formData: FormData): Promise<ActionResult> {
   return await runStaffForm(formData, DRAFT_FORM, async ({ db, actor, signal }, input) => {
@@ -52,11 +58,17 @@ export async function discardDraftAction(formData: FormData): Promise<ActionResu
 }
 
 export async function publishAction(formData: FormData): Promise<ActionResult> {
-  return await runStaffForm(formData, DRAFT_FORM, async ({ db, actor, signal }, input) => {
+  return await runStaffForm(formData, PUBLISH_FORM, async ({ db, actor, signal }, input) => {
     if (isLockedConfigKind(input.kind)) return DEMO_REFUSED
     const saved = await saveDraft(db, actor, input, signal)
     if (!saved.ok) return refusedDraft(saved.error)
-    const published = await publishConfig(db, actor, saved.value.versionId, signal)
+    const published = await publishConfig(
+      db,
+      actor,
+      saved.value.versionId,
+      signal,
+      input.effectiveOn ?? undefined,
+    )
     if (published.ok)
       return { ok: true, message: `Put version ${published.value.version} into use.` }
     return {

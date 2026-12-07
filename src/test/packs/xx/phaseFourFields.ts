@@ -180,7 +180,18 @@ export function withPhaseFour(pack: StatePack): StatePack {
             events: ['project_final_approval'],
             to: { caseKinds: ['application'], inCategory: ['decided'] },
           },
-          holdsReach: [{ holdKind: 'xx.appeal_stay', to: { caseKinds: ['application'] } }],
+          holdsReach: [
+            {
+              holdKind: 'xx.appeal_stay',
+              to: {
+                caseKinds: ['application'],
+                classifications: ['xx.building_permit'],
+                filed: { before: 'link', after: 'source_event' },
+                clockRunning: ['xx.bp.decision'],
+                qualifies: { fact: 'event', event: 'received', occurred: true },
+              },
+            },
+          ],
         },
         {
           key: 'xx.relies_on',
