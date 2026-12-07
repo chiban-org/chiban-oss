@@ -49,7 +49,8 @@ async function moveToComplete(
   { app, row, transition, completedOn }: Finding,
   run: { signal: AbortSignal; now: Date },
 ): Promise<Result<void, AcceptanceError>> {
-  const gates = await evaluateGates(tx, app, 'open', completedOn, run.signal)
+  const gates =
+    transition.to === undefined ? [] : await evaluateGates(tx, app, 'open', completedOn, run.signal)
   if (gates.some((g) => g.effective === 'blocked')) return err({ gateBlocked: gates })
   const moved = await runMove(
     tx,
