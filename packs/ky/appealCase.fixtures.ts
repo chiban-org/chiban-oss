@@ -2,6 +2,7 @@ import { and, desc, eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { appealNodes, appeals, applications, caseLinks } from '@/db/schema'
+import type { AnyActor } from '@/features/audit/actorRef'
 import {
   type ApplicationMoveRequest,
   moveApplication,
@@ -16,6 +17,7 @@ import type { CivilDate } from '@/types/civilDate'
 const signal = new AbortController().signal
 const d = (s: string) => s as CivilDate
 export const at = (day: string) => new Date(`${day}T16:00:00Z`)
+export const DAILY_JOB = { kind: 'system', job: 'clocks.daily' } as const
 
 const buildingActions = () =>
   import('@/app/(staff)/staff/applications/[applicationId]/buildingActions')
@@ -23,7 +25,11 @@ const buildingActions = () =>
 type MoveStep = Pick<ApplicationMoveRequest, 'purpose' | 'outcome'> & { on: string }
 
 export function kyAppealSteps(db: Db, world: SuiteWorld) {
-  async function moveBy(applicationId: string, step: MoveStep): Promise<void> {
+  async function moveBy(
+    applicationId: string,
+    step: MoveStep,
+    actor: AnyActor = world.staff,
+  ): Promise<void> {
     const [row] = await db
       .select({ rowVersion: applications.rowVersion })
       .from(applications)
@@ -32,7 +38,7 @@ export function kyAppealSteps(db: Db, world: SuiteWorld) {
     const moved = await db.transaction((tx) =>
       moveApplication(
         tx,
-        world.staff,
+        actor,
         {
           applicationId,
           expectedRowVersion: row?.rowVersion ?? 0,

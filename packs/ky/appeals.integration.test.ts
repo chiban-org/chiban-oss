@@ -1,7 +1,9 @@
 import { KY_PACK } from '@packs/ky'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { appealNodes } from '@/db/schema'
 import { addAdministrativeDecision } from '@/features/appeals/adminAppeals'
 import { recordCourtRuling } from '@/features/appeals/courtRuling'
+import { addAppealNode } from '@/features/appeals/graph'
 import { type OpenAppealInput, openAppeal } from '@/features/appeals/openAppeal'
 import { adoptStarter } from '@/features/config/adoptStarter'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -11,8 +13,9 @@ import { larkhavenWorld } from '@/test/kyBoardOfAdjustmentFixtures'
 import { firedRecommendation, setupKyFollowUps } from '@/test/kyFollowUpFixtures'
 import type { SuiteWorld } from '@/test/packSuite/world'
 import { postAction, postMoveForm } from '@/test/panelForm'
+import { pausedAfterFirstRead } from '@/test/pausedRead'
 import type { CivilDate } from '@/types/civilDate'
-import { appealsOn, at, linksTo, newestNode, nodeRow } from './appealCase.fixtures'
+import { appealsOn, at, linksTo, newestNode, nodeRow, permitRow } from './appealCase.fixtures'
 import '@/features/packs/registryAbutters'
 
 const { addAppealNodeAction } = await import('@/app/(staff)/staff/boards/hearings/decisionActions')
@@ -157,6 +160,7 @@ describe('a Kentucky court petition against a map amendment', () => {
     expect(await appealsOn(handle.db, mapAmendment)).toEqual([
       expect.objectContaining({ lifecycleKey: 'ky.court_petition', state: 'filed' }),
     ])
+    expect(await permitRow(handle.db, mapAmendment)).toMatchObject({ state: 'final_by_law' })
   })
 
   it('admits the same late council vote once the court rules on the petition', async () => {
@@ -179,5 +183,25 @@ describe('a Kentucky court petition against a map amendment', () => {
     expect(await linksTo(handle.db, mapAmendment)).toContainEqual(
       expect.objectContaining({ linkKind: 'ky.appeal_of', fromKind: 'appeal', fromId: appealId }),
     )
+  })
+
+  it('never leaves a petition case behind a retired decision', async () => {
+    let superseded: Awaited<ReturnType<typeof lateCouncilDenial>> | null = null
+    const paused = pausedAfterFirstRead(handle.db, appealNodes, async () => {
+      superseded = await lateCouncilDenial('2027-08-20')
+    })
+    const filed = await addAppealNode(
+      paused,
+      world.staff,
+      { parentId: firedNode, kind: 'court_petition', occurredOn: d('2027-08-18') },
+      signal,
+      at('2027-08-20'),
+    )
+    expect(superseded).toMatchObject({ ok: true })
+    expect(filed).toMatchObject({ ok: false })
+    expect(await appealsOn(handle.db, mapAmendment)).toEqual([])
+    expect(
+      (await linksTo(handle.db, mapAmendment)).filter((l) => l.linkKind === 'ky.appeal_of'),
+    ).toEqual([])
   })
 })

@@ -3,7 +3,14 @@ import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { KY_BOA_SUITE } from '@/test/kyBoardOfAdjustmentFixtures'
 import { suiteWorld } from '@/test/packSuite/world'
-import { appealsOn, kyAppealSteps, lastMove, linksTo, permitRow } from './appealCase.fixtures'
+import {
+  appealsOn,
+  DAILY_JOB,
+  kyAppealSteps,
+  lastMove,
+  linksTo,
+  permitRow,
+} from './appealCase.fixtures'
 
 let handle: TestDb
 let steps: ReturnType<typeof kyAppealSteps>
@@ -68,6 +75,25 @@ describe('an appeal of an issued Kentucky permit', () => {
     const issued = await lastMove(handle.db, permit)
     expect(await linksTo(handle.db, permit)).toEqual([
       expect.objectContaining({ linkKind: 'ky.appeal_of', targetTransitionId: issued?.id }),
+    ])
+  })
+
+  it('records a successful appeal on a permit that has expired without revoking it', async () => {
+    const permit = await steps.issuedPermit()
+    await steps.recordAppealForm(permit, '2027-04-01')
+    await steps.moveBy(permit, { purpose: 'expire', on: '2027-04-10' }, DAILY_JOB)
+    const resolved = await steps.resolveAppealForm(permit, {
+      resolvedOn: '2027-05-01',
+      outcome: 'permit_revoked',
+    })
+    expect(resolved).toMatchObject({ ok: true })
+    expect(await permitRow(handle.db, permit)).toMatchObject({
+      state: 'expired',
+      closureReason: null,
+    })
+    expect(await lastMove(handle.db, permit)).toMatchObject({ transitionKey: 'expire' })
+    expect(await appealsOn(handle.db, permit)).toEqual([
+      expect.objectContaining({ state: 'revoked' }),
     ])
   })
 })
