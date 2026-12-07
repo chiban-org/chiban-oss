@@ -135,6 +135,7 @@ export const CORE_SPECS: Spec[] = [
   { table: t.noticeItems },
   { table: t.noticeProofSupersessions },
   { table: t.noticeProofs },
+  { table: t.noticeSetMembers },
   {
     table: t.noticeSets,
     poly: [

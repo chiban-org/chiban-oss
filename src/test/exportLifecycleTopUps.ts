@@ -31,6 +31,11 @@ export const LIFECYCLE_TOP_UPS: { table: string; statement: ReturnType<typeof sq
       select c.id, h.id, '2027-01-21' from clocks c cross join case_holds h order by c.id limit 1`,
   },
   {
+    table: 'notice_set_members',
+    statement: sql`insert into notice_set_members (notice_set_id, application_id)
+      select ns.id, a.id from notice_sets ns cross join applications a order by ns.id, a.id limit 1`,
+  },
+  {
     table: 'project_cases',
     statement: sql`insert into project_cases (project_id, lifecycle_key, lifecycle_version, state, state_category, created_on)
       select p.id, 'xx.project', 1, 'open', 'open', '2027-01-15' from projects p order by p.id limit 1`,

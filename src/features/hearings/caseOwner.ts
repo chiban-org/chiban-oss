@@ -31,12 +31,14 @@ const listOf = (values: readonly string[]) =>
     sql`, `,
   )
 
-function noticeGivenAt(noticeSetId: SQL): SQL {
-  return sql`(with recursive chain(id, inherited_from, created_at) as (
-      select ns.id, ns.inherited_from, ns.created_at from notice_sets ns where ns.id = ${noticeSetId}
-      union all
-      select p.id, p.inherited_from, p.created_at from notice_sets p join chain c on p.id = c.inherited_from
-    ) select min(created_at) from chain)`
+function noticedMember(noticeSetId: SQL, applicationId: SQL): SQL {
+  return sql`exists (select 1 from notice_set_members nm
+    where nm.application_id = ${applicationId}
+      and nm.notice_set_id = (with recursive chain(id, inherited_from) as (
+        select ns.id, ns.inherited_from from notice_sets ns where ns.id = ${noticeSetId}
+        union all
+        select p.id, p.inherited_from from notice_sets p join chain c on p.id = c.inherited_from
+      ) select id from chain where inherited_from is null))`
 }
 
 export function servedMemberSql(
@@ -47,8 +49,7 @@ export function servedMemberSql(
   const keys = projectMemberLinkKeys()
   const heard = heardClassifications()
   if (keys.length === 0 || heard.length === 0) return sql`false`
-  const noticed =
-    noticeSetId === null ? sql`true` : sql`cl.created_at <= ${noticeGivenAt(noticeSetId)}`
+  const noticed = noticeSetId === null ? sql`true` : noticedMember(noticeSetId, sql`cl.to_id`)
   return sql`exists (select 1 from case_links cl
     join applications ma on ma.id = cl.to_id
     join config_versions mt on mt.id::text = ma.config_pins ->> 'applicationType'

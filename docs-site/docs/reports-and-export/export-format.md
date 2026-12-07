@@ -2158,6 +2158,17 @@ File: `data/notice_proofs.ndjson`. Ordered by id.
 References:
 - `item_id` refers to `notice_items`
 
+### notice_set_members
+
+File: `data/notice_set_members.ndjson`. Ordered by notice_set_id, application_id.
+
+- `notice_set_id`: uuid
+- `application_id`: uuid
+
+References:
+- `notice_set_id` refers to `notice_sets`
+- `application_id` refers to `applications`
+
 ### notice_sets
 
 File: `data/notice_sets.ndjson`. Ordered by id.
