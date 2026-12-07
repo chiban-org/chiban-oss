@@ -1,6 +1,8 @@
 import { and, asc, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { caseLinks, hearings } from '@/db/schema'
+import { loadApplicationContext } from '@/features/applications/context'
+import { boardOfApplication } from '@/features/boards/boardOf'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { loadPack } from '@/features/packs/loadPack'
 import { shapeOf } from '@/features/packs/schema/linkKindFields'
@@ -26,10 +28,17 @@ function openMemberLinks(keys: string[]): SQL | undefined {
   )
 }
 
-export function servesApplication(applicationId: string): SQL {
+const UNBOUNDED = new AbortController().signal
+
+async function heardByABoard(db: DbOrTx, applicationId: string): Promise<boolean> {
+  const app = await loadApplicationContext(db, applicationId, UNBOUNDED)
+  return app !== null && boardOfApplication(app) !== null
+}
+
+export async function servesApplication(db: DbOrTx, applicationId: string): Promise<SQL> {
   const own = eq(hearings.applicationId, applicationId)
   const keys = projectMemberLinkKeys()
-  if (keys.length === 0) return own
+  if (keys.length === 0 || !(await heardByABoard(db, applicationId))) return own
   const projects = sql`select ${caseLinks.fromId} from ${caseLinks} where ${and(
     openMemberLinks(keys),
     eq(caseLinks.toId, applicationId),
@@ -44,7 +53,7 @@ export async function hearingsServing(db: DbOrTx, applicationId: string): Promis
   return await db
     .select()
     .from(hearings)
-    .where(servesApplication(applicationId))
+    .where(await servesApplication(db, applicationId))
     .orderBy(asc(hearings.createdAt), asc(hearings.id))
 }
 
@@ -58,7 +67,9 @@ export async function applicationsServedBy(db: DbOrTx, owner: CaseRef): Promise<
     .from(caseLinks)
     .where(and(openMemberLinks(keys), eq(caseLinks.fromId, owner.id)))
     .orderBy(asc(caseLinks.toId))
-  return rows.map((r) => r.id)
+  const heard: string[] = []
+  for (const { id } of rows) if (await heardByABoard(db, id)) heard.push(id)
+  return heard
 }
 
 export async function applicationsServedByHearing(

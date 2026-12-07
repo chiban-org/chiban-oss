@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { agendaItems } from '@/db/schema'
+import { hearingsServing } from '@/features/hearings/caseOwner'
 import { endLink, linksOf } from '@/features/lifecycle/links/caseLinks'
 import { refsBelongTo } from '@/features/lifecycle/store/refs'
 import { noticeStatus } from '@/features/notices/noticeStatus'
@@ -139,5 +140,12 @@ describe('readers of a hearing owned by a project case', () => {
       }),
     )
     for (const number of numbers) expect(item?.title).toContain(number)
+  })
+
+  it('serves only the members a board hears, so a permit in the project is not noticed', async () => {
+    const permit = await submitBoardApplication(db(), cw.world, 'BP', '2027-03-02')
+    const hearing = await scheduleProjectHearing(cw.project, await meetingOn(HEARING_ON))
+    expect(await hearingsServing(db(), permit)).toEqual([])
+    expect((await hearingsServing(db(), cw.variance)).map((h) => h.id)).toEqual([hearing])
   })
 })

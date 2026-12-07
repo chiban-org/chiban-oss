@@ -1,7 +1,6 @@
 import { and, eq, ne } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { hearings } from '@/db/schema'
-import { servesApplication } from '@/features/hearings/caseOwner'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 
 export interface ElectedHearing {
@@ -17,7 +16,7 @@ export async function electedHearing(
     .from(hearings)
     .where(
       and(
-        servesApplication(applicationId),
+        eq(hearings.applicationId, applicationId),
         ne(hearings.status, 'cancelled'),
         ne(hearings.kind, 'rehearing'),
       ),

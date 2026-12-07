@@ -10,7 +10,6 @@ import {
   requiredText,
   wholeNumber,
 } from '@/features/input/schemas'
-import { CASE_KINDS } from '@/features/lifecycle/caseRef'
 import { PROOF_METHODS } from '@/features/notices/proofMethods'
 import { DECISION_OUTCOMES, DELIVERY_METHODS } from '@/features/packs/schema'
 import { err, ok } from '@/types/result'
@@ -23,6 +22,8 @@ const APPEAL_KINDS = [
   'court_petition',
   'appeals_decision',
 ] as const
+
+const HEARING_OWNER_KINDS = ['application', 'project_case'] as const
 
 const hearingId = () => recordId('a hearing')
 const meetingId = () => recordId('a meeting')
@@ -40,7 +41,7 @@ export const SCHEDULE_HEARING_FORM = z.object({
 })
 
 export const CASE_HEARING_FORM = z.object({
-  caseKind: choice('a kind of case', CASE_KINDS),
+  caseKind: choice('a kind of case', HEARING_OWNER_KINDS),
   caseId: recordId('a case'),
   meetingId: meetingId(),
   kind: choice('a kind of hearing', [

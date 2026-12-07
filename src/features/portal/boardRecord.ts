@@ -105,7 +105,7 @@ export async function loadPortalBoardRecord(
     .from(hearings)
     .innerJoin(boardMeetings, eq(boardMeetings.id, hearings.meetingId))
     .innerJoin(boards, eq(boards.id, boardMeetings.boardId))
-    .where(servesApplication(applicationId))
+    .where(await servesApplication(db, applicationId))
     .orderBy(asc(boardMeetings.meetingDate))
   const decisions = await db
     .select()

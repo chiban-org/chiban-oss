@@ -108,15 +108,22 @@ export async function proveAll(hearingId: string, owner = cw.variance) {
   await proveEverything(db(), cw.world, owner, setId, '2027-04-02' as CivilDate, at('2027-04-02'))
 }
 
-export async function markHeld(hearingId: string, heldOn: string) {
-  const { markHeldAction, markProperlyNoticedAction } = await actions()
+export async function markNoticed(hearingId: string, on: string) {
+  const { markProperlyNoticedAction } = await actions()
   await proveAll(hearingId)
   expect(
-    await postAction(db(), cw.world.staff, markProperlyNoticedAction, { hearingId }, at(heldOn)),
+    await postAction(db(), cw.world.staff, markProperlyNoticedAction, { hearingId }, at(on)),
   ).toMatchObject({ ok: true })
-  expect(
-    await postAction(db(), cw.world.staff, markHeldAction, { hearingId, heldOn }, at(heldOn)),
-  ).toMatchObject({ ok: true })
+}
+
+export async function postHeld(hearingId: string, heldOn: string) {
+  const { markHeldAction } = await actions()
+  return await postAction(db(), cw.world.staff, markHeldAction, { hearingId, heldOn }, at(heldOn))
+}
+
+export async function markHeld(hearingId: string, heldOn: string) {
+  await markNoticed(hearingId, heldOn)
+  expect(await postHeld(hearingId, heldOn)).toMatchObject({ ok: true })
 }
 
 export async function clockOf(applicationId: string, ruleKey: string) {

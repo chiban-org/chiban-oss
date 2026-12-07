@@ -80,7 +80,7 @@ async function memberHearings(db: Db, actor: Actor, applicationId: string) {
     .innerJoin(boardMeetings, eq(boardMeetings.id, hearings.meetingId))
     .where(
       and(
-        servesApplication(applicationId),
+        await servesApplication(db, applicationId),
         inArray(hearings.status, ['scheduled', 'held']),
         memberCanSeeMeeting(actor.userId, sql`${boardMeetings.id}`),
       ),

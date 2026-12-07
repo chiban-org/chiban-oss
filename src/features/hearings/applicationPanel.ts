@@ -116,7 +116,7 @@ export async function loadApplicationHearingsPanel(
     .select({ hearing: hearings, meeting: boardMeetings })
     .from(hearings)
     .innerJoin(boardMeetings, eq(boardMeetings.id, hearings.meetingId))
-    .where(servesApplication(applicationId))
+    .where(await servesApplication(db, applicationId))
     .orderBy(asc(boardMeetings.meetingDate))
   const decisions = await db
     .select()

@@ -8,8 +8,10 @@ import {
   HEARING_ON,
   hearingRow,
   markHeld,
+  markNoticed,
   meetingOn,
   noticeSetOf,
+  postHeld,
   projectRowIsFree,
   scheduleHearing,
   scheduleProjectHearing,
@@ -64,6 +66,18 @@ describe('a hearing owned by a project case (RCW 36.70B.060)', () => {
     const free = await projectRowIsFree(cw.project)
     await closure.commit()
     await running
+    expect({ waited, free }).toEqual({ waited: 'blocked', free: true })
+  })
+
+  it('waits for an office closure edit before it marks a project hearing held', async () => {
+    const hearing = await scheduleProjectHearing(cw.project, await meetingOn(HEARING_ON))
+    await markNoticed(hearing, HEARING_ON)
+    const closure = await holdOpen(cw.handle.db, (tx) => lockClosuresExclusive(tx))
+    const running = postHeld(hearing, HEARING_ON)
+    const waited = await blockedOrSettled(cw.handle.db, running)
+    const free = await projectRowIsFree(cw.project)
+    await closure.commit()
+    expect(await running).toMatchObject({ ok: true })
     expect({ waited, free }).toEqual({ waited: 'blocked', free: true })
   })
 })
