@@ -14,10 +14,20 @@ function filedText(a: AppealRow): string {
   return `Filed ${formatCivilDate(a.filedOn)} by ${a.appellantName}.`
 }
 
+function resolvedText(resolvedOn: string, outcome: string): string {
+  return `Resolved ${formatCivilDate(resolvedOn)}: ${lowerFirst(labelFor(APPEAL_OUTCOME_OPTIONS, outcome))}.`
+}
+
 function appealLine(a: AppealRow): string {
   const filed = filedText(a)
   if (a.resolvedOn === null) return `${filed} Open.`
-  return `${filed} Resolved ${formatCivilDate(a.resolvedOn)}: ${lowerFirst(labelFor(APPEAL_OUTCOME_OPTIONS, a.outcome ?? ''))}.`
+  return `${filed} ${resolvedText(a.resolvedOn, a.outcome ?? '')}`
+}
+
+function caseStatusText(a: AppealRow, stateLabel: string): string {
+  const permitOutcome = APPEAL_OUTCOME_OPTIONS.some(([key]) => key === a.outcome)
+  if (a.resolvedOn === null || a.outcome === null || !permitOutcome) return `${stateLabel}.`
+  return resolvedText(a.resolvedOn, a.outcome)
 }
 
 function RecordAppealForm({ view }: { view: StaffApplicationView }) {
@@ -39,7 +49,7 @@ function AppealItem({ appeal }: { appeal: AppealRow }) {
   if (line === null) return <li className="record-item pb-3">{appealLine(appeal)}</li>
   return (
     <li className="record-item pb-3">
-      <span>{`${filedText(appeal)} ${line.stateLabel}.`}</span>{' '}
+      <span>{`${filedText(appeal)} ${caseStatusText(appeal, line.stateLabel)}`}</span>{' '}
       <a href={`/staff/appeals/${appeal.id}`}>Open the appeal</a>
     </li>
   )
