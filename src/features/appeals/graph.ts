@@ -1,26 +1,17 @@
-import { and, eq } from 'drizzle-orm'
-import type { Db, Tx } from '@/db/client'
-import { appealNodes } from '@/db/schema'
+import type { Db } from '@/db/client'
 import { transactionResult } from '@/db/transactionResult'
-import { acceptsIssuanceAppeal, recordAppealAuthorizedByCaller } from '@/features/appeals/appeals'
-import { linkedNodeFor, statusFor } from '@/features/appeals/decisionNodes'
-import { parentStillThere } from '@/features/appeals/lockParent'
-import { filingWindowDue } from '@/features/appeals/noticeWindow'
-import { declareFinalApproval } from '@/features/appeals/projectFinality'
-import { chooseRoute, finalityForRoute, waitsForFinality } from '@/features/appeals/routeWindow'
-import { loadApplicationContext } from '@/features/applications/context'
-import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
-import { requiredBoardTypeFor } from '@/features/boards/boardFunctions'
-import { markClockMet, startClocksFor } from '@/features/clocks/startClocks'
-import { planAppealDecisionDelivery } from '@/features/decisions/appealDelivery'
-import { lockClosuresShared } from '@/features/officeClosures/closureLock'
-import type { AppealNodeKind, DecisionOutcome } from '@/features/packs/schema'
+import type { MoveError } from '@/features/lifecycle/runner/types'
+import type { AppealNodeKind, AppealRoute } from '@/features/packs/schema'
 import { isAfterTownToday } from '@/features/town/today'
-import { type CivilDate, compareCivil } from '@/types/civilDate'
+import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
-import { linkPetitionToMove } from './petitionLinks'
+import { addGraphNode, finishAppealDecision, occurredBefore } from './appealNodes'
+import { recordAppealOutcome } from './appealOutcomeMove'
+import { isChallengeKind, type NodeRow, nodeById } from './challengeNodes'
+import { openAppeal } from './openAppeal'
+import { chooseRoute, finalityForRoute, waitsForFinality } from './routeWindow'
 
 export type AppealError =
   | 'forbidden'
@@ -35,6 +26,8 @@ export type AppealError =
   | 'already_final'
   | 'before_reinstatement'
   | 'filed_during_hold'
+  | 'hold_refuses_appeal'
+  | MoveError
 
 export interface AddNodeInput {
   parentId: string
@@ -47,97 +40,72 @@ export interface AddNodeInput {
   finalMunicipalApproval?: boolean
 }
 
-type NodeRow = typeof appealNodes.$inferSelect
-
-async function hasOpenLinkedComponent(tx: Tx, pbNodeId: string): Promise<boolean> {
-  const rows = await tx
-    .select({ id: appealNodes.id })
-    .from(appealNodes)
-    .where(and(eq(appealNodes.linkedPlanningNodeId, pbNodeId), eq(appealNodes.status, 'open')))
-    .limit(1)
-  return rows.length > 0
+interface NodeStep {
+  db: Db
+  actor: Actor
+  parent: NodeRow
+  input: AddNodeInput
 }
 
-async function startWindowClocks(
-  tx: Tx,
-  parent: NodeRow,
-  input: AddNodeInput,
-  applicationId: string | null,
-  linked: boolean,
-  signal: AbortSignal,
-): Promise<void> {
-  if (applicationId === null) return
-  if (input.kind === 'rehearing_outcome') {
-    const denied = input.outcome === 'denied'
-    if (linked && !denied) return
-    await startClocksFor(tx, applicationId, 'rehearing_vote', input.occurredOn, signal, {
-      outcome: denied ? 'rehearing_denied' : 'rehearing_granted',
-    })
-    return
-  }
-  if (input.kind === 'appeals_decision' && !linked && input.outcome !== undefined) {
-    await startClocksFor(tx, applicationId, 'board_vote', input.occurredOn, signal, {
-      outcome: input.outcome as DecisionOutcome,
-    })
-  }
-  void parent
+function outcomeProblem(input: AddNodeInput): AppealError | null {
+  const known = input.outcome === 'denied' || input.outcome === 'granted'
+  return input.kind === 'rehearing_outcome' && !known ? 'wrong_outcome' : null
 }
 
-async function maybeSuspendIssuedPermit(
-  tx: Tx,
-  actor: Actor,
-  parent: NodeRow,
-  input: AddNodeInput,
-  signal: AbortSignal,
-  now: Date,
-): Promise<Result<void, AppealError>> {
-  if (parent.kind !== 'administrative_decision' || input.kind !== 'board_appeal')
-    return ok(undefined)
-  if (parent.applicationId === null) return ok(undefined)
-  const app = await loadApplicationContext(tx, parent.applicationId, signal)
-  if (app === null || !(await acceptsIssuanceAppeal(tx, app, signal))) return ok(undefined)
-  return await recordAppealAuthorizedByCaller(
-    tx,
-    actor,
-    {
-      applicationId: parent.applicationId,
-      filedOn: input.occurredOn,
-      appellantName: input.appellantName ?? 'Appellant',
-    },
-    signal,
-    undefined,
-    now,
-  )
+async function onAppealCase(
+  step: NodeStep,
+  appealId: string,
+  run: { signal: AbortSignal; now: Date },
+): Promise<Result<{ nodeId: string }, AppealError>> {
+  const { db, actor, parent, input } = step
+  if (occurredBefore(input, parent)) return err('before_parent')
+  const problem = outcomeProblem(input)
+  if (problem !== null) return err(problem)
+  return await transactionResult<{ nodeId: string }, AppealError>(db, async (tx) => {
+    const recorded = await recordAppealOutcome(tx, actor, { appealId, input }, run)
+    if (!recorded.ok) return recorded
+    const finished = await finishAppealDecision(
+      tx,
+      {
+        actor,
+        nodeId: recorded.value.nodeId,
+        applicationId: parent.applicationId,
+        linked: parent.linkedPlanningNodeId !== null,
+        input,
+      },
+      run.signal,
+    )
+    return finished.ok ? recorded : finished
+  })
 }
 
-async function finishAppealDecision(
-  tx: Tx,
-  node: {
-    actor: Actor
-    nodeId: string | undefined
-    applicationId: string | null
-    linked: boolean
-    input: AddNodeInput
-  },
-  signal: AbortSignal,
-): Promise<Result<void, AppealError>> {
-  const { input } = node
-  if (input.kind !== 'appeals_decision' || node.nodeId === undefined) return ok(undefined)
-  await planAppealDecisionDelivery(tx, node.nodeId, node.linked, input, signal)
-  return await declareFinalApproval(
-    tx,
-    {
-      declared: input.finalMunicipalApproval,
-      applicationId: node.applicationId,
-      outcome: input.outcome ?? null,
-      votedOn: input.occurredOn,
-      boardKind: requiredBoardTypeFor('appeals'),
-      actorUserId: node.actor.userId,
-      decisionId: null,
-      appealNodeId: node.nodeId,
-    },
-    signal,
-  )
+async function openOnRoute(
+  step: NodeStep,
+  route: AppealRoute,
+  run: { signal: AbortSignal; now: Date },
+): Promise<Result<{ nodeId: string }, AppealError>> {
+  const { db, actor, parent, input } = step
+  const heardAs =
+    input.applicationId !== undefined && input.applicationId !== parent.applicationId
+      ? { heardAsApplicationId: input.applicationId }
+      : {}
+  return await transactionResult<{ nodeId: string }, AppealError>(db, async (tx) => {
+    const opened = await openAppeal(
+      tx,
+      actor,
+      {
+        routeKey: route.key,
+        parent: { nodeId: parent.id },
+        filedOn: input.occurredOn,
+        appellantName: input.appellantName ?? 'Appellant',
+        linkedComponent: input.linkedComponent === true,
+        ...heardAs,
+      },
+      run.signal,
+      run.now,
+    )
+    return opened.ok ? ok({ nodeId: opened.value.nodeId ?? '' }) : opened
+  })
 }
 
 export async function addAppealNode(
@@ -150,123 +118,20 @@ export async function addAppealNode(
   signal.throwIfAborted()
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
   if (await isAfterTownToday(db, input.occurredOn, now, signal)) return err('future_date')
-  const [parent] = await db.select().from(appealNodes).where(eq(appealNodes.id, input.parentId))
-  if (parent === undefined || parent.supersededAt !== null) return err('not_found')
+  const parent = await nodeById(db, input.parentId)
+  if (parent === null || parent.supersededAt !== null) return err('not_found')
+  const step = { db, actor, parent, input }
+  if (parent.appealId !== null && !isChallengeKind(input.kind)) {
+    return await onAppealCase(step, parent.appealId, { signal, now })
+  }
   const finality = await finalityForRoute(db, parent, input.kind, signal)
   const route = await chooseRoute(db, parent, { ...input, finality }, signal)
   if (!route.ok) return route
   if (waitsForFinality(parent, input, route.value, finality)) return err('not_final')
-  if (compareCivil(input.occurredOn, parent.occurredOn as CivilDate) < 0)
-    return err('before_parent')
-  if (
-    input.kind === 'rehearing_outcome' &&
-    input.outcome !== 'denied' &&
-    input.outcome !== 'granted'
-  ) {
-    return err('wrong_outcome')
-  }
-  return await transactionResult<{ nodeId: string }, AppealError>(db, async (tx) => {
-    await lockClosuresShared(tx)
-    if (!(await parentStillThere(tx, parent))) return err('not_found')
-    const suspended = await maybeSuspendIssuedPermit(tx, actor, parent, input, signal, now)
-    if (!suspended.ok) return suspended
-    const clockApplicationId = parent.applicationId
-    const applicationId = input.applicationId ?? parent.applicationId
-    const linkedPlanningNodeId = linkedNodeFor(parent, input)
-    const toPbDecision =
-      input.kind === 'court_petition' &&
-      parent.kind === 'rehearing_outcome' &&
-      parent.linkedPlanningNodeId !== null
-    const followedId = toPbDecision ? parent.linkedPlanningNodeId : parent.id
-    if (input.kind === 'court_petition' && followedId !== null) {
-      const [existing] = await tx
-        .select({ id: appealNodes.id })
-        .from(appealNodes)
-        .where(and(eq(appealNodes.parentId, followedId), eq(appealNodes.kind, 'court_petition')))
-        .limit(1)
-      if (existing !== undefined) return err('duplicate_step')
-    }
-    let untimely = false
-    if (route.value.windowRuleKey !== null) {
-      const due = await filingWindowDue(
-        tx,
-        parent,
-        {
-          appealApplicationId: input.applicationId ?? null,
-          startsFromReceipt: route.value.windowStartsFrom === 'appellant_notice_receipt',
-          clockApplicationId,
-          ruleKey: route.value.windowRuleKey,
-          finality,
-        },
-        signal,
-      )
-      untimely = compareCivil(input.occurredOn, due) > 0
-      if (clockApplicationId !== null) {
-        await markClockMet(
-          tx,
-          clockApplicationId,
-          route.value.windowRuleKey,
-          input.occurredOn,
-          signal,
-        )
-      }
-    }
-    const stayed =
-      input.kind === 'court_petition' &&
-      parent.kind === 'planning_decision' &&
-      (await hasOpenLinkedComponent(tx, parent.id))
-    const [row] = await tx
-      .insert(appealNodes)
-      .values({
-        kind: input.kind,
-        applicationId,
-        parentId: followedId,
-        linkedPlanningNodeId,
-        occurredOn: input.occurredOn,
-        outcome: input.outcome ?? null,
-        status: statusFor(input.kind, stayed),
-        untimely,
-        createdBy: actor.userId,
-      })
-      .returning({ id: appealNodes.id })
-    if (
-      parent.kind === 'rehearing_motion' ||
-      (parent.kind === 'board_appeal' && input.kind === 'appeals_decision')
-    ) {
-      await tx.update(appealNodes).set({ status: 'resolved' }).where(eq(appealNodes.id, parent.id))
-    }
-    await linkPetitionToMove(tx, {
-      id: row?.id ?? '',
-      kind: input.kind,
-      parentId: followedId ?? parent.id,
-      applicationId,
-      occurredOn: input.occurredOn,
-    })
-    await startWindowClocks(
-      tx,
-      parent,
-      input,
-      clockApplicationId,
-      linkedPlanningNodeId !== null,
-      signal,
-    )
-    const finished = await finishAppealDecision(
-      tx,
-      { actor, nodeId: row?.id, applicationId, linked: linkedPlanningNodeId !== null, input },
-      signal,
-    )
-    if (!finished.ok) return finished
-    await writeAudit(
-      tx,
-      {
-        actor: { kind: 'user', userId: actor.userId },
-        action: 'appeal.node.add',
-        entityType: 'appeal_node',
-        entityId: row?.id ?? '',
-        after: { kind: input.kind, parentId: parent.id, occurredOn: input.occurredOn, untimely },
-      },
-      signal,
-    )
-    return ok({ nodeId: row?.id ?? '' })
-  })
+  if (occurredBefore(input, parent)) return err('before_parent')
+  const problem = outcomeProblem(input)
+  if (problem !== null) return err(problem)
+  if (route.value.lifecycle !== undefined)
+    return await openOnRoute(step, route.value, { signal, now })
+  return await addGraphNode(db, { actor, parent, input, route: route.value, finality }, signal, now)
 }
