@@ -29,11 +29,10 @@ import { linkPetitionToMove } from './petitionLinks'
 
 async function startWindowClocks(
   tx: Tx,
-  input: AddNodeInput,
-  applicationId: string | null,
-  linked: boolean,
+  step: { input: AddNodeInput; applicationId: string | null; linked: boolean },
   signal: AbortSignal,
 ): Promise<void> {
+  const { input, applicationId, linked } = step
   if (applicationId === null) return
   if (input.kind === 'rehearing_outcome') {
     const denied = input.outcome === 'denied'
@@ -134,6 +133,10 @@ async function untimelyFiling(
   return compareCivil(input.occurredOn, due) > 0
 }
 
+async function isDuplicatePetition(tx: Tx, kind: AddNodeInput['kind'], followedId: string) {
+  return kind === 'court_petition' && (await hasCourtPetitionOn(tx, followedId))
+}
+
 export interface LegacyNode {
   actor: Actor
   parent: NodeRow
@@ -157,9 +160,7 @@ async function addInTx(
   const applicationId = input.applicationId ?? parent.applicationId
   const linkedPlanningNodeId = linkedNodeFor(parent, input)
   const followedId = followedNodeId(parent, input.kind)
-  if (input.kind === 'court_petition' && (await hasCourtPetitionOn(tx, followedId))) {
-    return err('duplicate_step')
-  }
+  if (await isDuplicatePetition(tx, input.kind, followedId)) return err('duplicate_step')
   const untimely = await untimelyFiling(tx, node, clockApplicationId, signal)
   const [row] = await tx
     .insert(appealNodes)
@@ -184,7 +185,7 @@ async function addInTx(
     occurredOn: input.occurredOn,
   })
   const linked = linkedPlanningNodeId !== null
-  await startWindowClocks(tx, input, clockApplicationId, linked, signal)
+  await startWindowClocks(tx, { input, applicationId: clockApplicationId, linked }, signal)
   const finished = await finishAppealDecision(
     tx,
     { actor, nodeId: row?.id, applicationId, linked, input, now },

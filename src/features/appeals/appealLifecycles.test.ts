@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { PackManifestSchema } from '@/features/packs/schema'
 import { appealRouteIssues } from '@/features/packs/schema/appealRoutes'
 import { XX_APPEAL_CASES } from '@/test/packs/xx/appealLifecycles'
+import { XX_OVERDUE_ROUTE } from '@/test/packs/xx/overdueRoute'
 
-describe('the xx appeal case pack', () => {
+describe.each([
+  ['appeal case', XX_APPEAL_CASES],
+  ['overdue route', XX_OVERDUE_ROUTE],
+])('the xx %s pack', (_name, pack) => {
   it('parses as a pack manifest', () => {
-    const parsed = PackManifestSchema.safeParse(XX_APPEAL_CASES.manifest)
+    const parsed = PackManifestSchema.safeParse(pack.manifest)
     expect(parsed.success ? [] : parsed.error.issues.map((i) => i.message)).toEqual([])
   })
 
   it('declares routes the route checks accept', () =>
-    expect(appealRouteIssues(XX_APPEAL_CASES.appealRoutes, XX_APPEAL_CASES.manifest)).toEqual([]))
+    expect(appealRouteIssues(pack.appealRoutes, pack.manifest)).toEqual([]))
 })

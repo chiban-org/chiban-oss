@@ -1,10 +1,6 @@
 import { NH_APPEAL_ROUTES } from '@packs/nh/appealRoutes'
 import { describe, expect, it } from 'vitest'
-import {
-  mostSpecificRoute,
-  type RouteFacts,
-  usesOriginalOutcome,
-} from '@/features/appeals/routeWindow'
+import { mostSpecificRoute, type RouteFacts, usesOriginalOutcome } from '@/features/appeals/routes'
 import type { AppealRoute } from '@/features/packs/schema'
 
 const CITATION = { label: 'Vellmora Permit Act 24', url: 'https://laws.example/vellmora' }

@@ -19,6 +19,7 @@ import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import { challengeNodeOf, followedNodeId, hasCourtPetitionOn } from './challengeNodes'
 import { type LockedParent, lockedParent } from './openParent'
+import { startOverdueWindow } from './overdueWindow'
 
 export type OpenAppealError =
   | 'route_not_allowed'
@@ -179,6 +180,7 @@ async function openIn(
     createdOn: input.filedOn,
   })
   await linkHeardAs(tx, appeal, input)
+  await startOverdueWindow(tx, { parent, route, filedOn: input.filedOn }, run)
   const kindInput: { opening: OpeningInput } = {
     opening: {
       parentNodeId: parent.node?.id ?? null,

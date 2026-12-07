@@ -74,8 +74,14 @@ export const XX_APPEAL_ROUTES: AppealRoute[] = [
       { node: 'administrative_decision' },
       { lifecycle: XX_BOARD_APPEAL.key, node: 'board_appeal', window: null },
     ),
+    excludedClassifications: ['xx.excluded'],
     admittedWhileHeld: true,
   },
+  route(
+    'xx.issuance_appeal',
+    { transitions: ['issue', 'issue_at_counter'] },
+    { lifecycle: XX_BOARD_APPEAL.key, node: null, window: null },
+  ),
   route(
     'xx.zba_rehearing',
     { node: 'appeals_decision' },
@@ -86,6 +92,22 @@ export const XX_APPEAL_ROUTES: AppealRoute[] = [
     { node: 'appeals_decision' },
     { lifecycle: XX_COURT_PETITION.key, node: 'court_petition', window: XX_ZBA_COURT_WINDOW },
   ),
+  {
+    ...route(
+      'xx.zba_court_after_rehearing',
+      { node: 'rehearing_outcome' },
+      { lifecycle: XX_COURT_PETITION.key, node: 'court_petition', window: XX_ZBA_COURT_WINDOW },
+    ),
+    when: { outcome: 'denied', label: 'rehearing denied' },
+  },
+  {
+    ...route(
+      'xx.pb_court_after_zba',
+      { node: 'rehearing_outcome' },
+      { lifecycle: XX_COURT_PETITION.key, node: 'court_petition', window: XX_ZBA_COURT_WINDOW },
+    ),
+    when: { outcome: 'denied', linkedComponent: true, label: 'denied on a linked component' },
+  },
 ]
 
 const base = XX_PACK.manifest

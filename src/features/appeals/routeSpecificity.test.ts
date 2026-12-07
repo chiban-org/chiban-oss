@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mostSpecificRoute } from '@/features/appeals/routeWindow'
+import { mostSpecificRoute } from '@/features/appeals/routes'
 import type { AppealRoute } from '@/features/packs/schema'
 
 const CITATION = { label: 'Vellmora Permit Act 23', url: 'https://laws.example/vellmora' }

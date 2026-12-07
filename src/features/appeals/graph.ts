@@ -11,7 +11,8 @@ import { addGraphNode, finishAppealDecision, occurredBefore } from './appealNode
 import { recordAppealOutcome } from './appealOutcomeMove'
 import { isChallengeKind, type NodeRow, nodeById } from './challengeNodes'
 import { openAppeal } from './openAppeal'
-import { chooseRoute, finalityForRoute, waitsForFinality } from './routeWindow'
+import { chooseRoute, nodeRouteParent } from './routes'
+import { finalityForRoute, waitsForFinality } from './routeWindow'
 
 export type AppealError =
   | 'forbidden'
@@ -126,7 +127,12 @@ export async function addAppealNode(
     return await onAppealCase(step, parent.appealId, { signal, now })
   }
   const finality = await finalityForRoute(db, parent, input.kind, signal)
-  const route = await chooseRoute(db, parent, { ...input, finality }, signal)
+  const route = await chooseRoute(
+    db,
+    await nodeRouteParent(db, parent),
+    { node: input.kind, row: parent, linkedComponent: input.linkedComponent, finality },
+    signal,
+  )
   if (!route.ok) return route
   if (waitsForFinality(parent, input, route.value, finality)) return err('not_final')
   if (occurredBefore(input, parent)) return err('before_parent')
