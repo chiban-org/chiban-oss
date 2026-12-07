@@ -39,6 +39,8 @@ function starterOrDefaultBody(kind: ConfigKind): unknown {
     case 'regional_contacts':
     case 'town_profile':
     case 'notification_wording':
+    case 'authority_slots':
+    case 'ordering_slots':
       return skeletonBody(kind, 'default')
     case 'review_routes':
       return {
@@ -49,9 +51,14 @@ function starterOrDefaultBody(kind: ConfigKind): unknown {
   }
 }
 
+const OWN_PAGE_KINDS: Partial<Record<ConfigKind, string>> = {
+  authority_slots: '/staff/settings/authority',
+  ordering_slots: '/staff/settings/review-order',
+}
+
 describe('CONFIG_EDITORS', () => {
   it.each(
-    CONFIG_KINDS,
+    CONFIG_KINDS.filter((k) => OWN_PAGE_KINDS[k] === undefined),
   )('every config kind renders its editor with the starter or default body: %s', (kind) => {
     const Editor = CONFIG_EDITORS[kind]
     const { container } = render(
@@ -62,5 +69,15 @@ describe('CONFIG_EDITORS', () => {
     expect(
       container.querySelector('input, textarea, select, [role="checkbox"], [role="alert"]'),
     ).not.toBeNull()
+  })
+
+  it.each(Object.entries(OWN_PAGE_KINDS))('points %s to the page where it is set', (kind, href) => {
+    const Editor = CONFIG_EDITORS[kind as ConfigKind]
+    const { container } = render(
+      <EditorContextProvider value={editorContext()}>
+        <Editor body={starterOrDefaultBody(kind as ConfigKind)} onChange={vi.fn()} issues={[]} />
+      </EditorContextProvider>,
+    )
+    expect(container.querySelector(`a[href="${href}"]`)).not.toBeNull()
   })
 })

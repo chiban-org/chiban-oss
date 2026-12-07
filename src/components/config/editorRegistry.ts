@@ -17,6 +17,7 @@ import {
   TemplateAdapter,
   TownRuleAdapter,
 } from '@/components/config/editorAdapters'
+import { AuthoritySlotsAdapter, OrderingSlotsAdapter } from '@/components/config/slots/slotAdapters'
 import { TownProfileAdapter } from '@/components/config/town/TownProfileAdapter'
 import type { ConfigKind } from '@/features/config/kinds'
 
@@ -37,4 +38,6 @@ export const CONFIG_EDITORS: Record<ConfigKind, ComponentType<EditorProps>> = {
   review_routes: ReviewRoutesAdapter,
   town_profile: TownProfileAdapter,
   notification_wording: NotificationWordingAdapter,
+  authority_slots: AuthoritySlotsAdapter,
+  ordering_slots: OrderingSlotsAdapter,
 }

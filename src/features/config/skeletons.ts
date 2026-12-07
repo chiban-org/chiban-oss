@@ -19,6 +19,7 @@ import { activePack } from '@/features/packs/registry'
 import { packRoles } from '@/features/packs/roles'
 import type { PackRule } from '@/features/packs/schema'
 import { EMPTY_REVIEW_ROUTES } from '@/features/reviews/routesSchema'
+import { EMPTY_AUTHORITY_SLOTS, EMPTY_ORDERING_SLOTS } from '@/features/slots/slotSettings'
 import { defaultDoc } from '@/features/templates/kinds/documentKinds'
 import { TOWN_PROFILE_SKELETON } from '@/features/town/profileSchema'
 
@@ -118,6 +119,10 @@ export function skeletonBody(kind: ConfigKind, key: string, label: string = key)
       return TOWN_PROFILE_SKELETON
     case 'notification_wording':
       return EMPTY_NOTIFICATION_WORDING
+    case 'authority_slots':
+      return EMPTY_AUTHORITY_SLOTS
+    case 'ordering_slots':
+      return EMPTY_ORDERING_SLOTS
     case 'application_type': {
       const classification = starterClassification()
       return {

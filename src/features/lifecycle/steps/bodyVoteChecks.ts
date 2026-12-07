@@ -90,7 +90,7 @@ async function heldOwnHearing(tx: Tx, ctx: StepCtx, payload: Record<string, unkn
 
 async function votingBoardId(tx: Tx, ctx: StepCtx): Promise<string | null> {
   if (ctx.decidedBy?.kind === 'body') return ctx.decidedBy.boardId
-  return await decidingBoardId(tx, ctx.transition, ctx.signal)
+  return await decidingBoardId(tx, ctx.transition, ctx.signal, ctx.decidedBy)
 }
 
 export async function bodyVoteProblem(

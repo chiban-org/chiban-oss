@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applications } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { runMove } from '@/features/lifecycle/runner/runMove'
+import type { DeciderRef } from '@/features/lifecycle/runner/types'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { type AppLifecycleWorld, setupAppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { at } from '@/test/applicationMoveWorld'
@@ -13,10 +14,18 @@ import { XX_ISSUING_SLOT, XX_SLOT_DECIDER } from '@/test/packs/xx/slotDecider'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok } from '@/types/result'
 
-const seam = vi.hoisted(() => ({ calls: [] as { slot: string }[], admits: false }))
+const seam = vi.hoisted(() => ({
+  calls: [] as { slot: string }[],
+  others: [] as string[],
+  admits: false,
+}))
 
 vi.mock('@/features/slots/deciderSlot', () => ({
-  slotDeciderCheck: (_tx: unknown, _move: unknown, decider: { slot: string }) => {
+  slotDeciderCheck: (_tx: unknown, _move: unknown, decider: { kind: string; slot?: string }) => {
+    if (decider.slot === undefined) {
+      seam.others.push(decider.kind)
+      return Promise.resolve(ok(undefined))
+    }
     seam.calls.push({ slot: decider.slot })
     return Promise.resolve(seam.admits ? ok(undefined) : err('forbidden'))
   },
@@ -36,6 +45,7 @@ beforeEach(async () => {
   permit = await filedCase(handle.db, world, 'REV')
   await playTo(handle.db, world, permit, ['complete', 'decide'])
   seam.calls.length = 0
+  seam.others.length = 0
   seam.admits = false
 })
 afterEach(async () => {
@@ -43,7 +53,7 @@ afterEach(async () => {
   await handle.drop()
 })
 
-async function issueBySlot(slot: string) {
+async function issueAs(decidedBy: DeciderRef) {
   const [row] = await handle.db
     .select({ rowVersion: applications.rowVersion })
     .from(applications)
@@ -57,7 +67,7 @@ async function issueBySlot(slot: string) {
         expectedRowVersion: row?.rowVersion ?? 0,
         payload: { acted_on: '2027-04-15' },
         effectiveOn: '2027-04-15' as CivilDate,
-        decidedBy: { kind: 'slot', slot, bindingId: randomUUID() },
+        decidedBy,
         recordedBy: world.staff,
       },
       signal,
@@ -65,6 +75,18 @@ async function issueBySlot(slot: string) {
     ),
   )
 }
+
+function issueBySlot(slot: string) {
+  return issueAs({ kind: 'slot', slot, bindingId: randomUUID() })
+}
+
+describe('the slot seam for a decider that is not a slot', () => {
+  it('reaches the seam with a person decider, so a slot held by a party can refuse the town', async () => {
+    const moved = await issueAs({ kind: 'person', userId: world.staff.userId })
+    expect(moved.ok).toBe(true)
+    expect(seam.others).toEqual(['person'])
+  })
+})
 
 describe('a slot decider on a move that names the slot', () => {
   it('reaches the slot seam, which refuses until slots are built', async () => {

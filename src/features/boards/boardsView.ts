@@ -137,7 +137,7 @@ async function applicationLines(
   for (const { row, clockDue, clockRuleKey, noticeDue } of rows) {
     const app = await loadApplicationContext(db, row.id, signal)
     if (app === null || !onBoardList(app, boardKind)) continue
-    const status = applicationStatusOf(app)
+    const status = applicationStatusOf(app, app.hold)
     const meetingOn = await meetingDateOf(db, row.id)
     const deadline = headlineDeadline(clockDue, clockRuleKey, noticeDue)
     const deadlineOverdue = deadline !== null && deadline.on < today

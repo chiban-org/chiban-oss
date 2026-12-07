@@ -144,7 +144,7 @@ export async function getLimitedApplicationView(
     typeLabel: app.typeBody.label,
     state: app.state,
     stage: stageOf(app),
-    status: applicationStatusOf(app),
+    status: applicationStatusOf(app, app.hold),
     substep: app.substep,
     substeps: app.typeBody.workflow.substeps
       .filter((s) => s.state === app.state)

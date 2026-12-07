@@ -13,12 +13,16 @@ export interface ApplicationStage {
   entered: MovePurpose | null
 }
 
-export interface StageRow {
+export interface StageColumns {
   state: string
   stateCategory: StateCategory
   lifecycleKey: string | null
   lifecycleVersion: number | null
-  recordedEntry?: MovePurpose | null
+}
+
+export interface StageRow extends StageColumns {
+  recordedEntry: MovePurpose | null
+  suspended: boolean
 }
 
 const DISTINGUISHING_PURPOSES: readonly MovePurpose[] = ['suspend', 'expire', 'withdraw']
@@ -55,18 +59,17 @@ function enteringPurpose(row: StageRow): MovePurpose | null {
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
   const entry = entryOfState(lifecycle, row.state)
   if (entry !== READ_RECORDED_ENTRY) return entry
-  if (row.recordedEntry === undefined) {
-    throw new AppError(
-      ErrorIds.DB_INVARIANT,
-      `Moves of different purposes enter ${row.state} of ${row.lifecycleKey}; read the recorded move first`,
-    )
-  }
   return distinguishingPurpose(row.recordedEntry)
+}
+
+function enteredOf(row: StageRow): MovePurpose | null {
+  if (row.suspended && row.stateCategory === 'active') return 'suspend'
+  return enteringPurpose(row)
 }
 
 export function stageOf(row: StageRow): ApplicationStage {
   const draft = row.state === PRE_FILING_STATE
-  return { category: row.stateCategory, draft, entered: draft ? null : enteringPurpose(row) }
+  return { category: row.stateCategory, draft, entered: draft ? null : enteredOf(row) }
 }
 
 export const isFinished = (stage: ApplicationStage): boolean =>

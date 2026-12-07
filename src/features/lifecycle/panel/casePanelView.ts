@@ -61,7 +61,7 @@ async function kindViewOf(db: Db, row: CaseRow, signal: AbortSignal): Promise<Ki
     legislativeKind === null ? null : await boardForKind(db, legislativeKind, signal)
   const declared = app.typeBody.workflow.substeps
   return {
-    label: applicationStatusOf({ ...row, recordedEntry: app.recordedEntry }).label,
+    label: applicationStatusOf(app, app.hold).label,
     localName: app.typeBody.workflow.localNames?.[row.state] ?? null,
     substep:
       app.substep === null

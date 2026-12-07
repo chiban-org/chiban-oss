@@ -5,9 +5,7 @@ import { evaluateCondition, factContextOf } from './evaluate'
 
 const base = factContextOf({ classification: 'residential', dwellingUnits: 1, afterTheFact: false })
 const STUBS: [FactCondition, string][] = [
-  [{ fact: 'slot', slot: 'xx.drb' }, 'slot'],
   [{ fact: 'vesting', kind: 'xx.permit_choice', status: 'holds' }, 'vesting'],
-  [{ fact: 'ordered', slot: 'xx.review_order' }, 'ordered'],
 ]
 
 const ctx = (patch: Partial<CaseFactContext>): CaseFactContext => ({ ...base, ...patch })

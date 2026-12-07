@@ -77,7 +77,9 @@ describe('a decision made before its official was disqualified', () => {
   it('offers that official in the decider picker', async () => {
     const panel = await loadCasePanel(handle.db, ref, clerk, signal, at16('2027-04-14'))
     const decide = panel?.moves.find((m) => m.transitionKey === XX_DQ_STAFF_DECIDE)
-    expect(decide?.deciders.map((d) => d.userId)).toContain(official.userId)
+    expect(decide?.deciders.map((d) => (d.kind === 'person' ? d.userId : null))).toContain(
+      official.userId,
+    )
   })
 
   it('records it through the form with that official as the decider', async () => {
