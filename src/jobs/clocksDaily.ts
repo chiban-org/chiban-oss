@@ -1,6 +1,6 @@
 import { and, eq, inArray, lt } from 'drizzle-orm'
 import { JOB_NAMES } from '@/constants/jobNames'
-import type { Tx } from '@/db/client'
+import type { DbOrTx, Tx } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
 import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
 import { clockApplicationId } from '@/features/clocks/clockOwner'
@@ -35,17 +35,18 @@ interface DailyPayload {
 }
 
 export async function markOverdue(
-  tx: Tx,
+  db: DbOrTx,
   today: CivilDate,
   failures?: string[],
 ): Promise<string[]> {
-  const past = await tx
+  const past = await db
     .select()
     .from(clocks)
     .where(and(eq(clocks.status, 'running'), lt(clocks.currentDue, today)))
   const flipped: string[] = []
   const mark = async (sp: Tx, clock: ClockRow) => {
     if (!isActionDue(clock)) return
+    await lockClosuresShared(sp)
     await lockCaseRow(sp, ownerOf(clock))
     const marked = await sp
       .update(clocks)
@@ -56,7 +57,7 @@ export async function markOverdue(
       .returning({ id: clocks.id })
     if (marked.length > 0) flipped.push(clock.id)
   }
-  await eachClockApart(tx, [...past].sort(byOwner), mark, failures)
+  await eachClockApart(db, [...past].sort(byOwner), mark, failures)
   return flipped
 }
 
@@ -81,12 +82,12 @@ async function expireOnePinned(
 }
 
 export async function expireLapsedPermits(
-  tx: Tx,
+  db: DbOrTx,
   today: CivilDate,
   signal: AbortSignal,
 ): Promise<string[]> {
   const pack = loadPack()
-  const past = await tx
+  const past = await db
     .select({ clock: clocks })
     .from(clocks)
     .innerJoin(
@@ -102,7 +103,7 @@ export async function expireLapsedPermits(
     failures.push(...(await expireOnePinned(sp, clock, rule, today, signal)))
   }
   await eachClockApart(
-    tx,
+    db,
     past.map((r) => r.clock),
     expire,
     failures,
@@ -111,7 +112,7 @@ export async function expireLapsedPermits(
 }
 
 export async function markUnrecordedVoid(
-  tx: Tx,
+  db: DbOrTx,
   today: CivilDate,
   signal: AbortSignal,
   failures?: string[],
@@ -122,7 +123,7 @@ export async function markUnrecordedVoid(
     (r) => r.kind === 'clock' && r.consequence.kind === 'void_unless_recorded',
   )
   if (!voids) return { voided: [] }
-  const past = await tx
+  const past = await db
     .select()
     .from(clocks)
     .where(and(inArray(clocks.status, ['running', 'overdue']), lt(clocks.currentDue, today)))
@@ -130,6 +131,7 @@ export async function markUnrecordedVoid(
   const lapse = async (sp: Tx, clock: ClockRow) => {
     const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
     if (rule.kind !== 'clock' || rule.consequence.kind !== 'void_unless_recorded') return
+    await lockClosuresShared(sp)
     await lockCaseRow(sp, ownerOf(clock))
     const lapsed = await sp
       .update(clocks)
@@ -144,7 +146,7 @@ export async function markUnrecordedVoid(
       .returning({ id: clocks.id })
     if (lapsed.length > 0 && !voided.includes(clock.caseId)) voided.push(clock.caseId)
   }
-  await eachClockApart(tx, [...past].sort(byOwner), lapse, failures)
+  await eachClockApart(db, [...past].sort(byOwner), lapse, failures)
   return { voided }
 }
 
@@ -158,11 +160,12 @@ export const clocksDailyJob = defineJob<DailyPayload>({
   handler: async (payload, ctx) => {
     const today = payload.today ?? (await townToday(ctx.db, new Date(), ctx.signal))
     const lifecycle = await sweepEachCaseOnItsOwn(ctx.root, today, ctx.signal)
-    await lockClosuresShared(ctx.db)
     const clockFailures: string[] = []
-    const overdue = await markOverdue(ctx.db, today, clockFailures)
+    const overdue = await markOverdue(ctx.root, today, clockFailures)
+    await markUnrecordedVoid(ctx.root, today, ctx.signal, clockFailures)
+    const failures = await expireLapsedPermits(ctx.root, today, ctx.signal)
+    await lockClosuresShared(ctx.db)
     const defaults = await enterDefaultFinalOrders(ctx.db, today, ctx.signal)
-    await markUnrecordedVoid(ctx.db, today, ctx.signal, clockFailures)
     await stepApart(
       ctx.db,
       'overdue notices',
@@ -175,7 +178,6 @@ export const clocksDailyJob = defineJob<DailyPayload>({
       (sp) => warnClocksDueSoon(sp, today, ctx.signal),
       clockFailures,
     )
-    const failures = await expireLapsedPermits(ctx.db, today, ctx.signal)
     if (lifecycle.noOutcome.length > 0) {
       log.info(`[clocks.daily] no outcome to fire: ${lifecycle.noOutcome.join(', ')}`)
     }

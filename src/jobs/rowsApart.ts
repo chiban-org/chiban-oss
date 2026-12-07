@@ -1,11 +1,11 @@
-import type { Tx } from '@/db/client'
+import type { DbOrTx, Tx } from '@/db/client'
 
 function isAbort(e: unknown): boolean {
   return e instanceof Error && e.name === 'AbortError'
 }
 
 async function apart(
-  tx: Tx,
+  tx: DbOrTx,
   label: string,
   work: (sp: Tx) => Promise<void>,
   failures: string[],
@@ -19,14 +19,14 @@ async function apart(
 }
 
 export async function eachClockApart<T extends { id: string }>(
-  tx: Tx,
+  db: DbOrTx,
   rows: readonly T[],
   work: (sp: Tx, row: T) => Promise<void>,
   failures: string[] | undefined,
 ): Promise<void> {
   for (const row of rows) {
-    if (failures === undefined) await work(tx, row)
-    else await apart(tx, `clock ${row.id}`, (sp) => work(sp, row), failures)
+    if (failures === undefined) await db.transaction((sp) => work(sp, row))
+    else await apart(db, `clock ${row.id}`, (sp) => work(sp, row), failures)
   }
 }
 
