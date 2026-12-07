@@ -47,20 +47,16 @@ const refuse = (id: string, patch: { closureReason?: 'notice_costs_unpaid'; cuto
 
 describe('a refusal on the runner', () => {
   it('keeps the closure reason it was given, as a core refusal does', async () => {
-    const core = await mover.made('submitted', 'BP', true)
     const pinned = await mover.made('submitted')
-    expect(await refuse(core, { closureReason: 'notice_costs_unpaid' })).toMatchObject({ ok: true })
     expect(await refuse(pinned, { closureReason: 'notice_costs_unpaid' })).toMatchObject({
       ok: true,
     })
-    expect(await closureReasonOf(pinned)).toBe(await closureReasonOf(core))
+    expect(await closureReasonOf(pinned)).toBe('notice_costs_unpaid')
   })
 
   it('queues no denial notice for an imported refusal, as a core cutover does', async () => {
-    const core = await mover.made('submitted', 'BP', true)
     const pinned = await mover.made('submitted')
-    expect(await refuse(core, { cutover: true })).toMatchObject({ ok: true })
     expect(await refuse(pinned, { cutover: true })).toMatchObject({ ok: true })
-    expect(await denialNotices(pinned)).toBe(await denialNotices(core))
+    expect(await denialNotices(pinned)).toBe(0)
   })
 })

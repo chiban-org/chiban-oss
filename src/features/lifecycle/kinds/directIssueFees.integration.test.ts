@@ -44,7 +44,7 @@ afterEach(async () => {
   await handle.drop()
 })
 
-async function submitted(core: boolean): Promise<string> {
+async function submitted(): Promise<string> {
   const made = await makeApplication(
     handle.db,
     world,
@@ -52,12 +52,6 @@ async function submitted(core: boolean): Promise<string> {
     at('2027-05-03'),
     COUNTER_TYPE,
   )
-  if (core) {
-    await handle.db
-      .update(applications)
-      .set({ lifecycleKey: null, lifecycleVersion: null })
-      .where(eq(applications.id, made.applicationId))
-  }
   return made.applicationId
 }
 
@@ -76,12 +70,7 @@ async function feesDueNotices(id: string): Promise<number> {
 
 describe('a permit issued at the counter', () => {
   it('assesses the approval fee and sends the fees notice as a core direct issue does', async () => {
-    const core = await submitted(true)
-    const mover = applicationMover(handle.db, world)
-    expect(await mover.move(core, world.staff, { purpose: 'issue' })).toMatchObject({
-      ok: true,
-    })
-    const pinned = await submitted(false)
+    const pinned = await submitted()
     const done = await submitPanelForm(
       handle.db,
       world.staff,
@@ -91,12 +80,8 @@ describe('a permit issued at the counter', () => {
       at('2027-05-03'),
     )
     expect(done).toMatchObject({ ok: true })
-    expect(await approvalCharge(core)).toBeGreaterThan(0)
     expect({ charge: await approvalCharge(pinned), notices: await feesDueNotices(pinned) }).toEqual(
-      {
-        charge: await approvalCharge(core),
-        notices: await feesDueNotices(core),
-      },
+      { charge: 14000, notices: 1 },
     )
   })
 })

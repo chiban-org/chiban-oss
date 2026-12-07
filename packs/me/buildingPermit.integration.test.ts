@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { applications } from '@/db/schema'
+import { completenessCopy } from '@/features/applications/completenessStep'
 import { loadApplicationContext } from '@/features/applications/context'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
@@ -14,7 +15,6 @@ import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/appl
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { publishLocalOptions } from '@/test/localOptionFixtures'
-import { planOfApplication } from '@/test/planFixtures'
 import type { CivilDate } from '@/types/civilDate'
 import { ME_CLASSIFICATIONS } from './classifications'
 import { ME_PACK } from './index'
@@ -146,22 +146,7 @@ describe('the completeness step on a Maine building permit', () => {
     if (view === null) throw new Error('missing view')
     const due = view.clocks.find((c) => c.ruleKey === 'me.bp.decision')?.currentDue.value
     expect(due).toBe('2027-04-01')
-    const plan = await planOfApplication(
-      handle.db,
-      world.staff,
-      {
-        view,
-        board: null,
-        extras: {
-          reviewers: 0,
-          abilities: new Set(['mark_complete']),
-          responsible: null,
-        },
-      },
-      NOW,
-    )
-    const row = plan.groups.flatMap((g) => g.rows).find((r) => r.key === 'completeness')
-    expect(row?.detail).toBe(
+    expect(completenessCopy(view).detail).toBe(
       `The decision deadline runs from filing and falls on ${formatCivilDate('2027-04-01')}. Marking the application complete does not change it.`,
     )
   })

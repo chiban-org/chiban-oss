@@ -124,7 +124,7 @@ async function lockedProjectOf(tx: Tx, applicationId: string) {
     })
     .from(projects)
     .where(eq(projects.id, member.projectId))
-    .for('update')
+    .for('no key update')
   return row
 }
 

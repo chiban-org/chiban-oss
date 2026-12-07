@@ -1,5 +1,6 @@
 import type { PackManifest, PackRoles, PackRule, StatePack } from '@/features/packs/schema'
 import { XX_PACK } from './index'
+import { withLandBoard, XX_LAND_BOARD_KEY } from './landBoardLifecycle'
 import { XX_NO_BUILDING_LOCAL_OPTIONS } from './localOptions'
 
 type DeepPartial<T> = { [K in keyof T]?: Partial<T[K]> }
@@ -20,7 +21,8 @@ export function xxPackWith(patch: PackPatch): StatePack {
     gates: { ...base.roles.gates, ...patch.roles?.gates },
     determinations: { ...base.roles.determinations, ...patch.roles?.determinations },
   }
-  const manifest: PackManifest = { ...base, ...patch.manifest, roles }
+  const merged: PackManifest = { ...base, ...patch.manifest, roles }
+  const manifest: PackManifest = withLandBoard(merged)
   return {
     ...XX_PACK,
     ...patch.pack,
@@ -60,6 +62,7 @@ export const XX_OPTIONAL_HEARING: StatePack = xxPackWith({
       {
         key: XX_PB_SUBDIVISION_KEY,
         label: 'Subdivision',
+        lifecycleKey: XX_LAND_BOARD_KEY,
         mandatoryRuleKeys: [],
         boardKind: 'land_board',
         abutters: null,

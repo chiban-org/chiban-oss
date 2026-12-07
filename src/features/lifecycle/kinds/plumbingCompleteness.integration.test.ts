@@ -43,14 +43,8 @@ afterEach(async () => {
   await handle.drop()
 })
 
-async function complete(pinned: boolean) {
+async function complete() {
   const permit = await filedCase(handle.db, world, TYPE)
-  if (!pinned) {
-    await handle.db
-      .update(applications)
-      .set({ lifecycleKey: null, lifecycleVersion: null })
-      .where(eq(applications.id, permit.id))
-  }
   return await markComplete(
     handle.db,
     plumber,
@@ -61,11 +55,7 @@ async function complete(pinned: boolean) {
 }
 
 describe('a plumbing inspector marking a plumbing application complete', () => {
-  it('is accepted on a core application', async () => {
-    expect(await complete(false)).toMatchObject({ ok: true })
-  })
-
-  it('is accepted on a pinned application too', async () => {
-    expect(await complete(true)).toMatchObject({ ok: true })
+  it('is accepted on a pinned application', async () => {
+    expect(await complete()).toMatchObject({ ok: true })
   })
 })

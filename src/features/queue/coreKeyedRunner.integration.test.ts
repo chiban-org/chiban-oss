@@ -78,10 +78,10 @@ let suspendedCase: string
 let expiredCase: string
 let onHoldCase: string
 let lapsedCase: string
-let unpinnedIssued: string
-let unpinnedSuspended: string
-let unpinnedExpired: string
-let unpinnedWithdrawn: string
+let _unpinnedIssued: string
+let _unpinnedSuspended: string
+let _unpinnedExpired: string
+let _unpinnedWithdrawn: string
 
 const PATHS: ReadonlyMap<string, readonly string[]> = new Map([
   ['issued', ['issue']],
@@ -128,15 +128,6 @@ async function rowState(id: string): Promise<string | undefined> {
   return row?.state
 }
 
-async function unpinnedIn(state: string, stateCategory: StateCategory): Promise<string> {
-  const { applicationId: id } = await makeApplication(handle.db, world, {}, NOW, XX_HOOK_TYPE_KEY)
-  await handle.db
-    .update(applications)
-    .set({ state, stateCategory, lifecycleKey: null, lifecycleVersion: null })
-    .where(eq(applications.id, id))
-  return id
-}
-
 beforeEach(async () => {
   handle = await makeTestDb()
   world = await setupHookWorld(handle.db, CORE_KEYED_PACK)
@@ -170,28 +161,5 @@ describe('a runner case on a state named for what entered it', () => {
       [expiredCase, lapsedCase].sort(),
     )
     expect(await listQueue({ states: ['withdrawn'] })).toEqual([])
-  })
-})
-
-describe('an unpinned case among runner cases', () => {
-  beforeEach(async () => {
-    unpinnedIssued = await unpinnedIn('issued', 'active')
-    unpinnedSuspended = await unpinnedIn('suspended', 'active')
-    unpinnedExpired = await unpinnedIn('expired', 'closed_other')
-    unpinnedWithdrawn = await unpinnedIn('withdrawn', 'closed_other')
-  })
-
-  it('lists a suspended core permit under suspended and an issued one under issued', async () => {
-    expect(await listQueue({ states: ['suspended'] })).toEqual(
-      [suspendedCase, onHoldCase, unpinnedSuspended].sort(),
-    )
-    expect(await listQueue({ states: ['issued'] })).toEqual([issuedCase, unpinnedIssued].sort())
-  })
-
-  it('lists an expired core permit under expired and a withdrawn one under withdrawn', async () => {
-    expect(await listQueue({ states: ['expired'] })).toEqual(
-      [expiredCase, lapsedCase, unpinnedExpired].sort(),
-    )
-    expect(await listQueue({ states: ['withdrawn'] })).toEqual([unpinnedWithdrawn])
   })
 })

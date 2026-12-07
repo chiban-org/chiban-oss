@@ -17,14 +17,8 @@ export const SYSTEM_ACTOR = { kind: 'system', job: 'clocks.daily' } as const
 export const at = (day: string) => new Date(`${day}T16:00:00Z`)
 
 export function applicationMover(db: Db, world: AppLifecycleWorld, day = '2027-05-03') {
-  async function made(state: string, typeKey = 'BP', core = false): Promise<string> {
+  async function made(state: string, typeKey = 'BP'): Promise<string> {
     const { applicationId } = await makeApplication(db, world, { state }, at(day), typeKey)
-    if (core) {
-      await db
-        .update(applications)
-        .set({ lifecycleKey: null, lifecycleVersion: null })
-        .where(eq(applications.id, applicationId))
-    }
     return applicationId
   }
 

@@ -67,6 +67,45 @@ describe('final_action_taken under the map amendment variant', () => {
     )
   })
 
+  async function boardDecision(outcome: 'approved' | 'denied'): Promise<string> {
+    const made = await makeApplication(
+      handle.db,
+      world,
+      { state: 'under_review', receivedDate: '2027-03-02', completedDate: '2027-03-02' },
+      new Date('2027-03-02T15:00:00Z'),
+      'SUB',
+    )
+    const decided = await recordDecision(
+      handle.db,
+      world.staff,
+      {
+        applicationId: made.applicationId,
+        hearingId: null,
+        meetingId: await landBoardMeeting(handle.db, '2027-04-14'),
+        votedOn: d('2027-04-14'),
+        outcome,
+        motion: 'Motion.',
+        votes: FIXTURE_VOTES,
+        findings: 'Findings.',
+        reasonsForDisapproval: outcome === 'denied' ? 'The lots are too small.' : '',
+      },
+      signal,
+      at('2027-04-15'),
+    )
+    if (!decided.ok) throw new Error(`decision: ${JSON.stringify(decided.error)}`)
+    return made.applicationId
+  }
+
+  it('starts on a board approval at the vote date', async () => {
+    const id = await boardDecision('approved')
+    expect(await clockRows(handle.db, id, PROBE)).toMatchObject([{ startDate: '2027-04-14' }])
+  })
+
+  it('does not start on a board denial', async () => {
+    const id = await boardDecision('denied')
+    expect(await clockRows(handle.db, id, PROBE)).toEqual([])
+  })
+
   it('starts on a staff decision at the decision date', async () => {
     const made = await makeApplication(
       handle.db,

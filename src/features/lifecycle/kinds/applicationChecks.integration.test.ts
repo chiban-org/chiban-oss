@@ -142,10 +142,10 @@ describe('the application hook checks before a runner move', () => {
     expect(errorOf(await close(permit, world.staff))).toBe('held_suspension')
   })
 
-  it('still runs no gate on a core move between two active states', async () => {
-    const core = await mover.made('issued', 'BP', true)
-    await mover.addCondition(core, world.staff.userId, 'Fence the pool.')
-    const suspended = await mover.move(core, SYSTEM_ACTOR, {
+  it('runs no gate on a move between two active states', async () => {
+    const permit = await mover.made('issued')
+    await mover.addCondition(permit, world.staff.userId, 'Fence the pool.')
+    const suspended = await mover.move(permit, SYSTEM_ACTOR, {
       purpose: 'suspend',
     })
     expect(suspended.ok).toBe(true)

@@ -43,6 +43,6 @@ describe('a runner case on the readers the suite drivers call', () => {
   it('loads the board panel', async () => {
     const review = await openSiteReview(handle.db, world, '2027-04-01')
     const panel = await loadBoardPanel(handle.db, world.staff, review.id, signal)
-    expect(panel).toMatchObject({ state: 'submitted' })
+    expect(panel).toMatchObject({ state: 'lodged', stage: { category: 'intake', draft: false } })
   })
 })

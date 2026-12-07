@@ -125,19 +125,6 @@ async function caseRowIsFree(target: CaseRef): Promise<boolean> {
 
 describe('events on a runner application', () => {
   it('starts hearing_held clocks on a pinned case through the event log', async () => {
-    const core = await makeApplication(
-      handle.db,
-      world,
-      { state: 'under_review' },
-      at('2027-04-01'),
-      'VAR',
-    )
-    await handle.db
-      .update(applications)
-      .set({ lifecycleKey: null, lifecycleVersion: null })
-      .where(eq(applications.id, core.applicationId))
-    await emitInOwnTransaction(ref(core.applicationId), 'hearing_held', HEARING_DAY)
-    const due = (await clockRows(ref(core.applicationId), HEARING_CLOCK))[0]?.currentDue
     await emitInOwnTransaction(boardCase, 'hearing_held', HEARING_DAY)
     expect(await eventsOf(boardCase)).toContainEqual(
       expect.objectContaining({
@@ -147,7 +134,7 @@ describe('events on a runner application', () => {
       }),
     )
     expect(await clockRows(boardCase, HEARING_CLOCK)).toEqual([
-      { startDate: HEARING_DAY, currentDue: due, status: 'running' },
+      { startDate: HEARING_DAY, currentDue: '2027-05-06', status: 'running' },
     ])
   })
 

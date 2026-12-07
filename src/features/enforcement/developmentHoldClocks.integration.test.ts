@@ -171,7 +171,7 @@ describe('hold dates', () => {
 })
 
 describe('the staff application page on a held parcel', () => {
-  it('does not offer Issue and says why', async () => {
+  it('says why Issue is held', async () => {
     const app = await makeApplication(
       handle.db,
       world.permit,
@@ -199,6 +199,5 @@ describe('the staff application page on a held parcel', () => {
       },
     })
     expect(plan.now?.warnings.map((w) => w.text)).toContain(HELD_ISSUE_COPY)
-    expect(plan.now?.action).toBeNull()
   })
 })

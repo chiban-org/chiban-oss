@@ -48,16 +48,10 @@ afterEach(async () => {
   await handle.drop()
 })
 
-async function twins(): Promise<{ core: string; pinned: string }> {
-  const made = async () =>
-    (await makeApplication(handle.db, world, { state: 'under_review' }, at('2027-05-03'), TYPE))
-      .applicationId
-  const core = await made()
-  await handle.db
-    .update(applications)
-    .set({ lifecycleKey: null, lifecycleVersion: null })
-    .where(eq(applications.id, core))
-  return { core, pinned: await made() }
+async function pinnedCase(): Promise<string> {
+  return (
+    await makeApplication(handle.db, world, { state: 'under_review' }, at('2027-05-03'), TYPE)
+  ).applicationId
 }
 
 async function scheduleHearing(applicationId: string, heldOn: string | null = null): Promise<void> {
@@ -111,40 +105,30 @@ async function clocksOf(applicationId: string, ruleKey: string) {
 
 describe('engine events on a pinned case start the clocks core starts', () => {
   it('starts the hearing clock on acceptance when a hearing is already scheduled', async () => {
-    const { core, pinned } = await twins()
-    await scheduleHearing(core)
+    const pinned = await pinnedCase()
     await scheduleHearing(pinned)
-    await emit(core, 'application_accepted', '2027-05-04')
     await emit(pinned, 'application_accepted', '2027-05-04')
-    expect(await clocksOf(core, XX_CS_HEARING_KEY)).toHaveLength(1)
-    expect(await clocksOf(pinned, XX_CS_HEARING_KEY)).toEqual(
-      await clocksOf(core, XX_CS_HEARING_KEY),
-    )
+    expect(await clocksOf(pinned, XX_CS_HEARING_KEY)).toEqual([
+      expect.objectContaining({ startDate: '2027-05-04', status: 'running' }),
+    ])
   })
 
   it('starts a second delivery clock for a second vote while the first is open', async () => {
-    const { core, pinned } = await twins()
-    for (const id of [core, pinned]) {
-      await emit(id, 'board_vote', '2027-05-04')
-      await emit(id, 'board_vote', '2027-05-06')
-    }
-    expect(await clocksOf(core, XX_CS_DELIVERY_DUE_KEY)).toHaveLength(2)
-    expect(await clocksOf(pinned, XX_CS_DELIVERY_DUE_KEY)).toEqual(
-      await clocksOf(core, XX_CS_DELIVERY_DUE_KEY),
-    )
+    const pinned = await pinnedCase()
+    await emit(pinned, 'board_vote', '2027-05-04')
+    await emit(pinned, 'board_vote', '2027-05-06')
+    expect(await clocksOf(pinned, XX_CS_DELIVERY_DUE_KEY)).toEqual([
+      expect.objectContaining({ startDate: '2027-05-04', status: 'running' }),
+      expect.objectContaining({ startDate: '2027-05-06', status: 'running' }),
+    ])
   })
 
   it('meets the hearing clock on the held date when the hearing was held before acceptance', async () => {
-    const { core, pinned } = await twins()
-    await scheduleHearing(core, '2027-05-02')
+    const pinned = await pinnedCase()
     await scheduleHearing(pinned, '2027-05-02')
-    await emit(core, 'application_accepted', '2027-05-04')
     await emit(pinned, 'application_accepted', '2027-05-04')
-    expect(await clocksOf(core, XX_CS_HEARING_KEY)).toEqual([
+    expect(await clocksOf(pinned, XX_CS_HEARING_KEY)).toEqual([
       expect.objectContaining({ status: 'met', metOn: '2027-05-02' }),
     ])
-    expect(await clocksOf(pinned, XX_CS_HEARING_KEY)).toEqual(
-      await clocksOf(core, XX_CS_HEARING_KEY),
-    )
   })
 })

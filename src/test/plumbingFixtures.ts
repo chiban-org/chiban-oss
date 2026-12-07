@@ -6,6 +6,7 @@ import { type MadeApplication, makeApplication } from '@/test/applicationFixture
 import { saveAndPublish } from '@/test/configFixtures'
 import { INSPECTION_NOW, type InspectionWorld } from '@/test/inspectionFixtures'
 import { XX_PACK } from '@/test/packs/xx'
+import { XX_DIRECT_ISSUE_SWITCH, XX_PERMIT_KEY } from '@/test/packs/xx/permitLifecycle'
 import { xxPackWith } from '@/test/packs/xx/variants'
 
 const signal = new AbortController().signal
@@ -21,6 +22,7 @@ export const PLUMBING_PACK: StatePack = xxPackWith({
       {
         key: PLUMBING_CLASSIFICATION,
         label: 'Internal plumbing',
+        lifecycleKey: XX_PERMIT_KEY,
         mandatoryRuleKeys: [],
         boardKind: null,
         abutters: null,
@@ -45,7 +47,11 @@ export async function publishPlumbingType(db: Db, w: InspectionWorld): Promise<v
     prefix: 'PL',
     classification: PLUMBING_CLASSIFICATION,
     bindings: [],
-    workflow: { ...body.workflow, allowsDirectIssue: true },
+    workflow: {
+      ...body.workflow,
+      allowsDirectIssue: true,
+      switches: { [XX_DIRECT_ISSUE_SWITCH]: true },
+    },
   })
 }
 

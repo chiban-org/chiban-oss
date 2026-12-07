@@ -38,6 +38,10 @@ const OWN_NAMED_PACK: StatePack = {
   manifest: {
     ...NH_PACK.manifest,
     lifecycles: (NH_PACK.manifest.lifecycles ?? []).map(withOwnNames),
+    classifications: NH_PACK.manifest.classifications.map((c) => ({
+      ...c,
+      requiredSubsteps: c.requiredSubsteps.map((s) => ({ ...s, state: ownName(s.state) })),
+    })),
   },
 }
 
