@@ -121,7 +121,12 @@ function areaIssues(m: Manifest): string[] {
       .map((k) => `areaKind ${a.key}: caseKinds names ${k}, which is not a case kind`),
   )
   const fallback = m.defaultArea
-  return fallback === undefined || areas.some((a) => a.key === fallback)
+  if (fallback === undefined) {
+    return areas.length === 0
+      ? caseKinds
+      : [...caseKinds, 'areaKinds needs a defaultArea for a parcel no area names']
+  }
+  return areas.some((a) => a.key === fallback)
     ? caseKinds
     : [...caseKinds, `defaultArea ${fallback} is not an area kind`]
 }

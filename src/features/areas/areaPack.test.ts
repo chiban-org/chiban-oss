@@ -31,4 +31,9 @@ describe('the xx jurisdiction areas', () => {
     expect(issuesOf(withReleaseTo('xx.nowhere'))).toEqual([
       'lifecycle xx.etj_release@1: transition grant effect set_parcel_area names area xx.nowhere, which the pack does not declare',
     ]))
+
+  it('refuses areas without a default area', () => {
+    const { defaultArea: _dropped, ...rest } = XX_AREAS.manifest
+    expect(issuesOf(rest)).toEqual(['areaKinds needs a defaultArea for a parcel no area names'])
+  })
 })
