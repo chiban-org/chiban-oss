@@ -1,17 +1,20 @@
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, asc, eq, isNull } from 'drizzle-orm'
 import type { DbOrTx, Tx } from '@/db/client'
-import { caseHolds, clockAdjustments, clockPauses, clocks } from '@/db/schema'
+import { caseHolds, clockPauses, clocks } from '@/db/schema'
+import { transactionResult } from '@/db/transactionResult'
 import type { AnyActor } from '@/features/audit/actorRef'
-import { toAuditActor } from '@/features/audit/actorRef'
-import { writeAudit } from '@/features/audit/writeAudit'
-import { recordAdjustment } from '@/features/clocks/adjustClock'
-import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { evaluateCondition } from '@/features/lifecycle/facts/evaluate'
+import { loadFactContext } from '@/features/lifecycle/facts/loadContext'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
-import { loadPack, ruleByKey } from '@/features/packs/loadPack'
+import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
+import { loadPack } from '@/features/packs/loadPack'
+import type { HoldKind } from '@/features/packs/schema'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
-import { resumedDue } from './holdPause'
+import { openEpisodeStarts, resumeClock } from './holdClocks'
+import { runHoldEffects } from './holdEffectRun'
+import { HOLD_SYSTEM_ACTOR, holdKindOf, pausedRuleKeys } from './holdKindRules'
 
 export type HoldRow = typeof caseHolds.$inferSelect
 
@@ -40,69 +43,34 @@ export async function heldClockRules(db: DbOrTx, ref: CaseRef): Promise<Set<stri
   return new Set(rows.map((r) => r.ruleKey))
 }
 
-function holdKindOf(kind: string) {
-  return (loadPack().holdKinds ?? []).find((k) => k.key === kind) ?? null
+export type HoldEffectError = 'hold_effect_failed'
+
+export interface PlaceHoldInput {
+  case: CaseRef
+  holdKind: string
+  source: HoldSource
+  placedOn: CivilDate
+  byTransitionId: string | null
+  actor?: AnyActor
 }
 
-async function openEpisodeStarts(
+async function requiresMet(
   tx: Tx,
-  clockIds: readonly string[],
-): Promise<Map<string, CivilDate>> {
-  const starts = new Map<string, CivilDate>()
-  if (clockIds.length === 0) return starts
-  const rows = await tx
-    .select({ clockId: clockPauses.clockId, pausedOn: clockPauses.pausedOn })
-    .from(clockPauses)
-    .where(and(inArray(clockPauses.clockId, [...clockIds]), isNull(clockPauses.resumedOn)))
-  for (const row of rows) {
-    const known = starts.get(row.clockId)
-    const pausedOn = row.pausedOn as CivilDate
-    if (known === undefined || compareCivil(pausedOn, known) === -1)
-      starts.set(row.clockId, pausedOn)
-  }
-  return starts
-}
-
-export async function placeHold(
-  tx: Tx,
-  input: {
-    case: CaseRef
-    holdKind: string
-    source: HoldSource
-    placedOn: CivilDate
-    byTransitionId: string | null
-  },
+  input: PlaceHoldInput,
+  kind: HoldKind | null,
   signal: AbortSignal,
-): Promise<Result<{ holdId: string }, 'hold_exists' | 'hold_condition_unmet'>> {
-  signal.throwIfAborted()
-  const same = await tx
-    .select({ id: caseHolds.id })
-    .from(caseHolds)
-    .where(
-      and(
-        caseWhere(input.case),
-        eq(caseHolds.holdKind, input.holdKind),
-        eq(caseHolds.sourceKind, input.source.kind),
-        eq(caseHolds.sourceId, input.source.id),
-        isNull(caseHolds.releasedOn),
-      ),
-    )
-  if (same.length > 0) return err('hold_exists')
-  const [created] = await tx
-    .insert(caseHolds)
-    .values({
-      caseKind: input.case.kind,
-      caseId: input.case.id,
-      holdKind: input.holdKind,
-      sourceKind: input.source.kind,
-      sourceId: input.source.id,
-      placedOn: input.placedOn,
-      placedByTransitionId: input.byTransitionId,
-    })
-    .returning({ id: caseHolds.id })
-  const holdId = created?.id ?? ''
-  const pauses = new Set(holdKindOf(input.holdKind)?.pausesClocks ?? [])
-  const rows = (await clocksForCase(tx, input.case)).filter((c) => pauses.has(c.ruleKey))
+): Promise<boolean> {
+  if (kind?.requires === undefined) return true
+  const loaded = await loadFactContext(tx, input.case, signal)
+  return evaluateCondition({ ...loaded, today: input.placedOn }, kind.requires)
+}
+
+async function pauseKindClocks(
+  tx: Tx,
+  input: PlaceHoldInput,
+  scope: { holdId: string; rules: ReadonlySet<string> },
+): Promise<void> {
+  const rows = (await clocksForCase(tx, input.case)).filter((c) => scope.rules.has(c.ruleKey))
   const episodeStarts = await openEpisodeStarts(
     tx,
     rows.map((c) => c.id),
@@ -116,9 +84,68 @@ export async function placeHold(
       episodeStart !== undefined && compareCivil(episodeStart, input.placedOn) === -1
         ? episodeStart
         : input.placedOn
-    await tx.insert(clockPauses).values({ clockId: clock.id, holdId, pausedOn })
+    await tx.insert(clockPauses).values({ clockId: clock.id, holdId: scope.holdId, pausedOn })
   }
-  return ok({ holdId })
+}
+
+type PlaceHoldError = 'hold_exists' | 'hold_condition_unmet' | HoldEffectError
+
+export async function placeHold(
+  tx: Tx,
+  input: PlaceHoldInput,
+  signal: AbortSignal,
+): Promise<Result<{ holdId: string }, PlaceHoldError>> {
+  return await transactionResult(tx, (sp) => placeIn(sp, input, signal))
+}
+
+async function placeIn(
+  tx: Tx,
+  input: PlaceHoldInput,
+  signal: AbortSignal,
+): Promise<Result<{ holdId: string }, PlaceHoldError>> {
+  signal.throwIfAborted()
+  const pack = loadPack()
+  const kind = holdKindOf(pack, input.holdKind)
+  const same = await tx
+    .select({ id: caseHolds.id })
+    .from(caseHolds)
+    .where(
+      and(
+        caseWhere(input.case),
+        eq(caseHolds.holdKind, input.holdKind),
+        eq(caseHolds.sourceKind, input.source.kind),
+        eq(caseHolds.sourceId, input.source.id),
+        isNull(caseHolds.releasedOn),
+      ),
+    )
+  if (same.length > 0) return err('hold_exists')
+  if (!(await requiresMet(tx, input, kind, signal))) return err('hold_condition_unmet')
+  const [created] = await tx
+    .insert(caseHolds)
+    .values({
+      caseKind: input.case.kind,
+      caseId: input.case.id,
+      holdKind: input.holdKind,
+      sourceKind: input.source.kind,
+      sourceId: input.source.id,
+      placedOn: input.placedOn,
+      placedByTransitionId: input.byTransitionId,
+    })
+    .returning({ id: caseHolds.id })
+  const holdId = created?.id ?? ''
+  await pauseKindClocks(tx, input, { holdId, rules: pausedRuleKeys(pack, kind) })
+  const placed = await runHoldEffects(
+    tx,
+    {
+      case: input.case,
+      specs: kind?.onPlace ?? [],
+      on: input.placedOn,
+      actor: input.actor ?? HOLD_SYSTEM_ACTOR,
+      transitionId: input.byTransitionId,
+    },
+    signal,
+  )
+  return placed ? ok({ holdId }) : err('hold_effect_failed')
 }
 
 export async function pauseStartedClock(
@@ -126,8 +153,9 @@ export async function pauseStartedClock(
   ref: CaseRef,
   clock: { id: string; ruleKey: string; startDate: CivilDate },
 ): Promise<boolean> {
+  const pack = loadPack()
   const holds = (await activeHolds(tx, ref)).filter((h) =>
-    holdKindOf(h.holdKind)?.pausesClocks?.includes(clock.ruleKey),
+    pausedRuleKeys(pack, holdKindOf(pack, h.holdKind)).has(clock.ruleKey),
   )
   if (holds.length === 0) return false
   await tx.update(clocks).set({ status: 'stopped' }).where(eq(clocks.id, clock.id))
@@ -141,58 +169,28 @@ export async function pauseStartedClock(
   return true
 }
 
-async function resumeClock(
-  tx: Tx,
-  actor: AnyActor,
-  clockId: string,
-  reason: string,
-  signal: AbortSignal,
-): Promise<void> {
-  const [clock] = await tx.select().from(clocks).where(eq(clocks.id, clockId)).for('update')
-  if (clock === undefined || clock.status !== 'stopped') return
-  const waivers = await tx
-    .select({ id: clockAdjustments.id })
-    .from(clockAdjustments)
-    .where(and(eq(clockAdjustments.clockId, clockId), eq(clockAdjustments.kind, 'waiver')))
-  if (waivers.length > 0) return
-  const pauses = await tx.select().from(clockPauses).where(eq(clockPauses.clockId, clockId))
-  if (pauses.some((p) => p.resumedOn === null)) return
-  const rule = ruleByKey(loadPack(), clock.ruleKey, clock.ruleVersion)
-  if (rule.kind === 'clock' && !adjustmentAllowed(rule, 'tolling')) {
-    await writeAudit(
-      tx,
-      {
-        actor: toAuditActor(actor),
-        action: 'clock.tolling_refused',
-        entityType: 'clock',
-        entityId: clockId,
-        after: { ruleKey: clock.ruleKey, reason },
-      },
-      signal,
-    )
-    return
-  }
-  const { days, newDue } = resumedDue(
-    clock.currentDue as CivilDate,
-    pauses.map((p) => ({ pausedOn: p.pausedOn as CivilDate, resumedOn: p.resumedOn as CivilDate })),
-  )
-  await tx.update(clocks).set({ status: 'running' }).where(eq(clocks.id, clockId))
-  if (days === 0) return
-  await recordAdjustment(
-    tx,
-    actor,
-    { ...clock, status: 'running' },
-    { kind: 'tolling', days, newDue, reason },
-    signal,
-  )
+export interface ReleaseHoldInput {
+  holdId: string
+  releasedOn: CivilDate
+  byTransitionId: string | null
+  source?: string
 }
 
 export async function releaseHold(
   tx: Tx,
-  input: { holdId: string; releasedOn: CivilDate; byTransitionId: string | null },
+  input: ReleaseHoldInput,
   actor: AnyActor,
   signal: AbortSignal,
-): Promise<Result<void, 'not_active'>> {
+): Promise<Result<void, 'not_active' | HoldEffectError>> {
+  return await transactionResult(tx, (sp) => releaseIn(sp, input, { actor, signal }))
+}
+
+async function releaseIn(
+  tx: Tx,
+  input: ReleaseHoldInput,
+  run: { actor: AnyActor; signal: AbortSignal },
+): Promise<Result<void, 'not_active' | HoldEffectError>> {
+  const { actor, signal } = run
   signal.throwIfAborted()
   const [hold] = await tx
     .select()
@@ -202,7 +200,11 @@ export async function releaseHold(
   if (hold === undefined || hold.releasedOn !== null) return err('not_active')
   await tx
     .update(caseHolds)
-    .set({ releasedOn: input.releasedOn, releasedByTransitionId: input.byTransitionId })
+    .set({
+      releasedOn: input.releasedOn,
+      releasedByTransitionId: input.byTransitionId,
+      releaseSource: input.source ?? null,
+    })
     .where(eq(caseHolds.id, input.holdId))
   const open = await tx
     .select()
@@ -212,11 +214,44 @@ export async function releaseHold(
     .update(clockPauses)
     .set({ resumedOn: input.releasedOn })
     .where(and(eq(clockPauses.holdId, input.holdId), isNull(clockPauses.resumedOn)))
-  const label = holdKindOf(hold.holdKind)?.label ?? hold.holdKind
+  const kind = holdKindOf(loadPack(), hold.holdKind)
+  const label = kind?.label ?? hold.holdKind
   for (const clockId of new Set(open.map((p) => p.clockId))) {
-    await resumeClock(tx, actor, clockId, label, signal)
+    await resumeClock(tx, clockId, { actor, reason: label }, signal)
   }
-  return ok(undefined)
+  const released = await runHoldEffects(
+    tx,
+    {
+      case: { kind: hold.caseKind, id: hold.caseId },
+      specs: kind?.onRelease ?? [],
+      on: input.releasedOn,
+      actor,
+      transitionId: input.byTransitionId,
+    },
+    signal,
+  )
+  return released ? ok(undefined) : err('hold_effect_failed')
+}
+
+export async function endHoldsOnClosure(tx: Tx, ref: CaseRef, signal: AbortSignal): Promise<void> {
+  signal.throwIfAborted()
+  const held = await activeHolds(tx, ref)
+  const closing = (await caseTransitionsFor(tx, ref)).at(-1)
+  if (held.length === 0 || closing === undefined) return
+  for (const hold of held) {
+    await tx
+      .update(caseHolds)
+      .set({
+        releasedOn: closing.effectiveOn,
+        releasedByTransitionId: closing.id,
+        releaseSource: 'terminal',
+      })
+      .where(eq(caseHolds.id, hold.id))
+    await tx
+      .update(clockPauses)
+      .set({ resumedOn: closing.effectiveOn })
+      .where(and(eq(clockPauses.holdId, hold.id), isNull(clockPauses.resumedOn)))
+  }
 }
 
 export async function findActiveHold(
