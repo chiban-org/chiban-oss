@@ -9,6 +9,7 @@ import { clockShapeProbes } from '@/features/packs/probes/clockShapeProbes'
 import { contractProbes } from '@/features/packs/probes/contractProbes'
 import { decisionProbes } from '@/features/packs/probes/decisionProbes'
 import { deliveryProbes } from '@/features/packs/probes/deliveryProbes'
+import { disclosureProbes } from '@/features/packs/probes/disclosureProbes'
 import { enforcementProbes } from '@/features/packs/probes/enforcementProbes'
 import { factProbes } from '@/features/packs/probes/factProbes'
 import { followUpProbes } from '@/features/packs/probes/followUpProbes'
@@ -63,4 +64,5 @@ export const FIELD_PROBES: Record<string, FieldProbe> = {
   ...appealRouteProbes(),
   ...linkKindProbes(),
   ...linkKindConditionProbes(),
+  ...disclosureProbes(),
 }

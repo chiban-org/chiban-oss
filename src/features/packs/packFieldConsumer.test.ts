@@ -36,6 +36,7 @@ import {
   VestingKindSchema,
 } from '@/features/packs/schema'
 import { AppealRouteSchema } from '@/features/packs/schema/appealRoutes'
+import { DisclosureRuleSchema } from '@/features/packs/schema/disclosureRules'
 import { leafPaths } from '@/features/packs/schemaPaths'
 
 const KIND_SCHEMAS = {
@@ -69,6 +70,7 @@ const KIND_SCHEMAS = {
   vesting_kind: VestingKindSchema,
   area_kind: AreaKindSchema,
   appeal_route: AppealRouteSchema,
+  disclosure: DisclosureRuleSchema,
 } as const
 
 const DISCRIMINATOR = 'kind'
