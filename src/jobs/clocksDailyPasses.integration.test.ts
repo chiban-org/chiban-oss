@@ -1,6 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { applications, clocks } from '@/db/schema'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { applications, clocks, notificationOutbox } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
@@ -19,6 +19,16 @@ import { blockedOrSettled, holdOpen } from '@/test/lockWait'
 import { XX_INTAKE_LIFECYCLES } from '@/test/packs/xx/intakeLifecycles'
 import type { CivilDate } from '@/types/civilDate'
 
+const failDefaults = vi.hoisted(() => ({ on: false }))
+
+vi.mock('@/features/citations/defaultOrders', async (original) => ({
+  ...(await original<typeof import('@/features/citations/defaultOrders')>()),
+  enterDefaultFinalOrders: () =>
+    failDefaults.on
+      ? Promise.reject(new Error('defaults failed'))
+      : Promise.resolve({ entered: [], failures: [] }),
+}))
+
 const signal = new AbortController().signal
 const COMPLETENESS = 'xx.bp.completeness'
 const AFTER_VALIDITY = '2027-09-13'
@@ -32,6 +42,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  failDefaults.on = false
   setActivePackForTest(null)
   await handle.drop()
 })
@@ -74,5 +85,29 @@ describe('the daily job and a case locked by another writer', () => {
       overdueStatus: 'overdue',
     })
     expect(await loadCaseRow(handle.db, permit)).toMatchObject({ state: 'expired' })
+  })
+
+  it('keeps the overdue notice with the overdue mark when a later step fails', async () => {
+    const filed = await filedCase(handle.db, world, 'REV')
+    await playTo(handle.db, world, filed, ['complete'])
+    failDefaults.on = true
+    const failed = await runJob(
+      handle.db,
+      clocksDailyJob,
+      { today: '2027-04-05' as CivilDate },
+      signal,
+    )
+    expect(failed).toEqual({ ok: false, error: 'defaults failed' })
+    expect(await completenessOf(filed)).toBe('overdue')
+    const notices = await handle.db
+      .select({ id: notificationOutbox.id })
+      .from(notificationOutbox)
+      .where(
+        and(
+          eq(notificationOutbox.applicationId, filed.id),
+          eq(notificationOutbox.event, 'clock_overdue'),
+        ),
+      )
+    expect(notices.length).toBeGreaterThan(0)
   })
 })
