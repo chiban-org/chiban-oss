@@ -1,6 +1,7 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import { stageOf } from '@/features/applications/applicationStage'
+import { type StageRow, stageOf } from '@/features/applications/applicationStage'
 import { DISCARDED_DRAFT_STATE, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
+import type { HoldStatus } from '@/features/lifecycle/holds/holdStatus'
 import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
@@ -17,13 +18,7 @@ export interface ApplicationStatus {
   entered: MovePurpose | null
 }
 
-export interface StatusSource {
-  state: string
-  stateCategory: StateCategory
-  lifecycleKey: string | null
-  lifecycleVersion: number | null
-  recordedEntry?: MovePurpose | null
-}
+export type StatusSource = StageRow
 
 export const CATEGORY_PORTAL_LABELS: Readonly<Record<StateCategory, string>> = {
   intake: 'Submitted',
@@ -57,7 +52,10 @@ const DISCARDED_DRAFT_STATUS: ApplicationStatus = {
   entered: 'withdraw',
 }
 
-export function applicationStatusOf(app: StatusSource): ApplicationStatus {
+export function applicationStatusOf(
+  app: StatusSource,
+  hold: HoldStatus | null = null,
+): ApplicationStatus {
   if (app.lifecycleKey === null || app.lifecycleVersion === null) {
     throw new AppError(ErrorIds.DB_INVARIANT, `Application in ${app.state} has no lifecycle`)
   }
@@ -72,8 +70,8 @@ export function applicationStatusOf(app: StatusSource): ApplicationStatus {
     )
   }
   return {
-    label: found.label,
-    portalLabel: found.portalLabel ?? CATEGORY_PORTAL_LABELS[found.category],
+    label: hold?.label ?? found.label,
+    portalLabel: hold?.portalLabel ?? found.portalLabel ?? CATEGORY_PORTAL_LABELS[found.category],
     category: found.category,
     terminal: found.terminal === true || TERMINAL.includes(found.category),
     entered: stageOf(app).entered,

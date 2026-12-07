@@ -1,10 +1,13 @@
 import { and, eq, inArray, ne } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applicationConditions, applications, projects } from '@/db/schema'
+import { isSuspendedStage, stageOf } from '@/features/applications/applicationStage'
 import { expiryDates } from '@/features/applications/expiryDates'
+import { withStageFacts } from '@/features/applications/stageFacts'
 import { varianceValidity } from '@/features/decisions/recording'
 import type { VarianceValidity } from '@/features/decisions/recordingRequired'
 import type { Status } from '@/features/design/tokens'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { type LatestDecision, latestDecisions } from '@/features/parcels/boardOutcomes'
 import { decisionOutcome } from '@/features/parcels/openGroups'
 import type { CivilDate } from '@/types/civilDate'
@@ -25,16 +28,20 @@ export interface LotDecision {
 }
 
 const LOADED_CATEGORIES = ['decided', 'active', 'closed_approved', 'closed_denied'] as const
-const PERMIT_WORDS = new Map<string, { label: string; chip: Status }>([
-  ['issued', { label: 'Issued', chip: 'passed' }],
-  ['suspended', { label: 'Suspended', chip: 'overdue' }],
-])
+const ISSUED_WORDS = { label: 'Issued', chip: 'passed' } as const
+const SUSPENDED_WORDS = { label: 'Suspended', chip: 'overdue' } as const
 
 interface StandingApp {
   id: string
   number: string
-  state: string
+  stateCategory: StateCategory
   issuedOn: string | null
+  suspended: boolean
+}
+
+function permitWords(app: StandingApp): { label: string; chip: Status } | undefined {
+  if (app.stateCategory !== 'active') return undefined
+  return app.suspended ? SUSPENDED_WORDS : ISSUED_WORDS
 }
 
 function merged(first: readonly LotCondition[], then: readonly LotCondition[]): LotCondition[] {
@@ -65,7 +72,7 @@ function permitEntry(
   app: StandingApp,
   own: readonly LotCondition[],
 ): Omit<LotDecision, 'expires'> | null {
-  const outcome = PERMIT_WORDS.get(app.state)
+  const outcome = permitWords(app)
   if (outcome === undefined || own.length === 0) return null
   return {
     kind: 'permit',
@@ -111,12 +118,14 @@ export async function loadLotConditions(
   signal: AbortSignal,
 ): Promise<LotDecision[]> {
   signal.throwIfAborted()
-  const loaded = await db
+  const selected = await db
     .select({
       id: applications.id,
       number: applications.number,
       state: applications.state,
       stateCategory: applications.stateCategory,
+      lifecycleKey: applications.lifecycleKey,
+      lifecycleVersion: applications.lifecycleVersion,
       issuedOn: applications.issuedOn,
     })
     .from(applications)
@@ -124,7 +133,11 @@ export async function loadLotConditions(
     .where(
       and(eq(projects.parcelId, parcelId), inArray(applications.stateCategory, LOADED_CATEGORIES)),
     )
-  if (loaded.length === 0) return []
+  if (selected.length === 0) return []
+  const loaded = (await withStageFacts(db, selected)).map((a) => ({
+    ...a,
+    suspended: isSuspendedStage(stageOf(a)),
+  }))
   const decisions = await latestDecisions(
     db,
     loaded.map((a) => a.id),

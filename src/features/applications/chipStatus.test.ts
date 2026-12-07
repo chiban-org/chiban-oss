@@ -29,7 +29,12 @@ describe('applicationChipStatus', () => {
   })
 
   it('reads a pinned suspended permit as overdue and a pinned expired one as failed', () => {
-    const pinned = { lifecycleKey: NH_BUILDING_PERMIT_KEY, lifecycleVersion: 1 }
+    const pinned = {
+      lifecycleKey: NH_BUILDING_PERMIT_KEY,
+      lifecycleVersion: 1,
+      recordedEntry: null,
+      suspended: false,
+    }
     const suspended = applicationStatusOf({
       state: 'suspended',
       stateCategory: 'active',

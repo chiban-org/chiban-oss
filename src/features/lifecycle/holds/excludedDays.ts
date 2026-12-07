@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { caseHolds, clockPauses } from '@/db/schema'
-import type { CivilDate } from '@/types/civilDate'
+import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { unionDays } from './holdPause'
 
 export interface KindPause {
@@ -9,6 +9,9 @@ export interface KindPause {
   from: CivilDate
   to: CivilDate
 }
+
+const later = (a: CivilDate, b: CivilDate) => (compareCivil(a, b) === 1 ? a : b)
+const earlier = (a: CivilDate, b: CivilDate) => (compareCivil(a, b) === -1 ? a : b)
 
 export function excludedDaysOf(pauses: readonly KindPause[]): Record<string, number> {
   const byKind = new Map<string, KindPause[]>()
@@ -25,6 +28,7 @@ export async function excludedDaysByKind(
   const rows = await db
     .select({
       holdKind: caseHolds.holdKind,
+      placedOn: caseHolds.placedOn,
       pausedOn: clockPauses.pausedOn,
       resumedOn: clockPauses.resumedOn,
     })
@@ -34,8 +38,8 @@ export async function excludedDaysByKind(
   return excludedDaysOf(
     rows.map((r) => ({
       holdKind: r.holdKind,
-      from: r.pausedOn as CivilDate,
-      to: (r.resumedOn ?? until) as CivilDate,
+      from: later(r.pausedOn as CivilDate, r.placedOn as CivilDate),
+      to: earlier((r.resumedOn ?? until) as CivilDate, until),
     })),
   )
 }

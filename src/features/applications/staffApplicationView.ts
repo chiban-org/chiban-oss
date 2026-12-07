@@ -127,7 +127,7 @@ export async function getStaffApplicationView(
   const [project] = await db.select().from(projects).where(eq(projects.id, app.projectId))
   if (project === undefined) return null
   const display = await displayIdsFor(db, [project.parcelId])
-  const status = applicationStatusOf(app)
+  const status = applicationStatusOf(app, app.hold)
   const pinned = await pinnedNextMoves(db, { app, viewer: actor, signal, now })
   const moves = pinned?.moves ?? []
   const nextTransitions = targetsOfMoves(moves)
