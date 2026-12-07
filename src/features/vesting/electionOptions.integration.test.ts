@@ -19,6 +19,7 @@ import {
 } from '@/test/packs/xx/election'
 import { XX_VESTING_KEYS } from '@/test/packs/xx/vesting'
 import { postAction } from '@/test/panelForm'
+import { VESTING_FEES } from '@/test/vestingWorld'
 import type { CivilDate } from '@/types/civilDate'
 
 const stores = vi.hoisted((): { current: ObjectStore | null } => ({ current: null }))
@@ -50,6 +51,34 @@ async function publishOtherDays(v: Awaited<ReturnType<typeof worldWith>>, day: s
   )
   expect(published).toMatchObject({ ok: true })
   return await publishedIdOf(key)
+}
+
+async function publishPerAbutterSchedule(
+  v: Awaited<ReturnType<typeof worldWith>>,
+  day: string,
+): Promise<string> {
+  const { publishAction } = await import('@/app/(staff)/staff/settings/actions')
+  const perAbutter = {
+    op: 'per_unit',
+    source: { kind: 'count_of', what: 'abutters_on_issued_list' },
+    centsPerUnit: 1000,
+  }
+  const body = {
+    key: VESTING_FEES,
+    lines: [
+      { code: 'base', label: 'Base fee', due: 'at_intake', expr: { op: 'flat', cents: 5000 } },
+      { code: 'approval', label: 'Approval fee', due: 'at_approval', expr: perAbutter },
+    ],
+  }
+  const published = await postAction(
+    handle?.db as TestDb['db'],
+    v.world.admin,
+    publishAction,
+    { kind: 'fee_schedule', key: VESTING_FEES, body: JSON.stringify(body), effectiveOn: day },
+    at(day),
+  )
+  expect(published).toMatchObject({ ok: true })
+  return await publishedIdOf(VESTING_FEES)
 }
 
 async function publishedIdOf(key: string): Promise<string> {
@@ -165,6 +194,21 @@ describe('election choices', () => {
     })
     expect(await v.resolvedFeeSchedule(app, '2027-04-11')).toBe(v2)
     expect(await v.resolvedFeeSchedule(app, '2027-04-13')).toBe(v.v1)
+  })
+
+  it('refuses an election whose recomputed fee cannot be priced yet', async () => {
+    const v = await worldWith(XX_ELECTION_RECOMPUTE_PACK)
+    const app = await v.fileFirstPermit('2027-03-01')
+    await v.assess(app, 'at_approval', '2027-03-05')
+    const byAbutter = await publishPerAbutterSchedule(v, '2027-04-01')
+    const elected = await v.elect(app, '2027-04-10', { choice_fee_schedule: byAbutter })
+    expect(elected).toMatchObject({
+      ok: false,
+      error:
+        'The fee under that version cannot be worked out yet. Issue the abutter list or enter what the fee needs first.',
+    })
+    expect(await v.assessmentTotals(app)).toEqual({ at_approval: 5000 })
+    expect(await v.resolvedFeeSchedule(app, '2027-04-11')).toBe(v.v1)
   })
 
   it('keeps a paid assessment and recomputes the unpaid one', async () => {

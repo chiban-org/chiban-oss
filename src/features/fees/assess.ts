@@ -1,11 +1,12 @@
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import type { Tx } from '@/db/client'
+import type { DbOrTx, Tx } from '@/db/client'
 import { applications, feeAssessments, feeOverrides } from '@/db/schema'
 import { issuedRecipientCount } from '@/features/abutters/queries'
 import { type AnyActor, actorLabel, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { SettingChoice } from '@/features/config/resolveSetting'
+import type { FeeContext } from '@/features/fees/computeFees'
 import type { FeeStage } from '@/features/fees/feeSchema'
 import { restrictionFeeCaps } from '@/features/fees/restrictionFeeLines'
 import { feeScheduleChoice } from '@/features/fees/scheduleChoice'
@@ -33,6 +34,32 @@ async function scheduleVersions(
   return choice
 }
 
+type ApplicationRow = typeof applications.$inferSelect
+
+export async function assessmentContext(
+  db: DbOrTx,
+  app: ApplicationRow,
+  stage: FeeStage,
+  signal: AbortSignal,
+): Promise<FeeContext> {
+  const overrides = await db
+    .select()
+    .from(feeOverrides)
+    .where(and(eq(feeOverrides.applicationId, app.id), isNull(feeOverrides.supersededBy)))
+  return {
+    values: app.values as Record<string, FieldValue>,
+    facts: app.facts as ProjectFacts,
+    counts: { abutters: await issuedRecipientCount(db, app.id, signal) },
+    stage,
+    overrides: overrides.map((o) => ({
+      feeCode: o.feeCode,
+      kind: o.kind,
+      amountCents: o.amountCents,
+    })),
+    caps: restrictionFeeCaps(activePack().restrictionFee),
+  }
+}
+
 export async function assessFees(
   tx: Tx,
   applicationId: string,
@@ -55,24 +82,10 @@ export async function assessFees(
     on ?? (await townToday(tx, new Date(), signal)),
     signal,
   )
-  const overrides = await tx
-    .select()
-    .from(feeOverrides)
-    .where(and(eq(feeOverrides.applicationId, applicationId), isNull(feeOverrides.supersededBy)))
+  const ctx = await assessmentContext(tx, app, stage, signal)
   const fees = computeVestedFees(
     versions.versions,
-    {
-      values: app.values as Record<string, FieldValue>,
-      facts: app.facts as ProjectFacts,
-      counts: counts ?? { abutters: await issuedRecipientCount(tx, applicationId, signal) },
-      stage,
-      overrides: overrides.map((o) => ({
-        feeCode: o.feeCode,
-        kind: o.kind,
-        amountCents: o.amountCents,
-      })),
-      caps: restrictionFeeCaps(activePack().restrictionFee),
-    },
+    counts === undefined ? ctx : { ...ctx, counts },
     versions.quantity,
   )
   const computation = fees.computation
