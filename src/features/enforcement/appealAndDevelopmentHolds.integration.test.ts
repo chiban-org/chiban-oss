@@ -5,18 +5,20 @@ import {
   suspendUnderHoldAction,
 } from '@/app/(staff)/staff/enforcement/holdActions'
 import { markFindingCorrected } from '@/features/enforcement/findingChanges'
+import { permitsOnHeldParcel } from '@/features/enforcement/holdPermits'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { errorCopy } from '@/server/actionRunner'
 import type { AppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { at } from '@/test/applicationMoveWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { type HoldHelpers, holdHelpers, setupHoldWorld } from '@/test/holdFixtures'
+import { type HoldHelpers, type HoldWorld, holdHelpers, setupHoldWorld } from '@/test/holdFixtures'
 import {
   activeHoldKinds,
   clockOf,
   ISSUANCE_BINDINGS,
   issuanceSteps,
   issuedPermitOn,
+  permitRow,
   setupIssuanceWorld,
 } from '@/test/issuanceAppealWorld'
 import { XX_CURE_BOTH_HOLDS, XX_DEVELOPMENT_HOLD } from '@/test/packs/xx/cure'
@@ -29,6 +31,7 @@ const VALIDITY = 'xx.bp.validity'
 let handle: TestDb
 let world: AppLifecycleWorld
 let hold: HoldHelpers
+let holdWorld: HoldWorld
 let held: { holdId: string; findingId: string }
 let permit: string
 let steps: ReturnType<typeof issuanceSteps>
@@ -36,7 +39,8 @@ let steps: ReturnType<typeof issuanceSteps>
 beforeEach(async () => {
   handle = await makeTestDb()
   world = await setupIssuanceWorld(handle.db, XX_CURE_BOTH_HOLDS)
-  hold = holdHelpers(handle.db, await setupHoldWorld(handle.db, world, ISSUANCE_BINDINGS))
+  holdWorld = await setupHoldWorld(handle.db, world, ISSUANCE_BINDINGS)
+  hold = holdHelpers(handle.db, holdWorld)
   permit = await issuedPermitOn(handle.db, world)
   held = await hold.heldCase()
   steps = issuanceSteps(handle.db, world)
@@ -106,6 +110,51 @@ describe('an appeal hold and a development hold on one permit', () => {
       ok: false,
       error:
         'The release date cannot be before an appeal on a permit this hold suspends was resolved.',
+    })
+  })
+
+  it('refuses a suspension under the hold dated before the permit went back into force after an appeal', async () => {
+    await steps.recordAppealForm(permit, '2027-04-01')
+    await uphold('2027-04-21')
+    expect(await suspendUnderHold('2027-04-10')).toMatchObject({
+      ok: false,
+      error:
+        'The date cannot be before the permit last went back into force after an appeal or an earlier hold.',
+    })
+  })
+
+  it('offers to suspend a permit an appeal holds, but not one this hold already suspends', async () => {
+    const offered = async () =>
+      (
+        await permitsOnHeldParcel(
+          handle.db,
+          { holdId: held.holdId, parcelId: holdWorld.permit.parcelId },
+          signal,
+        )
+      ).find((p) => p.applicationId === permit)?.suspendable
+    expect(await steps.recordAppealForm(permit, '2027-04-01')).toMatchObject({ ok: true })
+    expect(await offered()).toBe(true)
+    expect(await suspendUnderHold('2027-04-05')).toMatchObject({ ok: true })
+    expect(await offered()).toBe(false)
+  })
+
+  it('leaves a permit revoked on appeal while held closed when the hold is released', async () => {
+    expect(await suspendUnderHold('2027-04-01')).toMatchObject({ ok: true })
+    expect(await steps.recordAppealForm(permit, '2027-04-05')).toMatchObject({ ok: true })
+    expect(
+      await steps.resolveAppealForm(permit, {
+        resolvedOn: '2027-04-21',
+        outcome: 'permit_revoked',
+      }),
+    ).toMatchObject({ ok: true })
+    expect(await permitRow(handle.db, permit)).toMatchObject({
+      state: 'closed',
+      closureReason: 'revoked_on_appeal',
+    })
+    expect(await releaseHold('2027-05-01')).toMatchObject({ ok: true })
+    expect(await permitRow(handle.db, permit)).toMatchObject({
+      state: 'closed',
+      closureReason: 'revoked_on_appeal',
     })
   })
 })

@@ -121,7 +121,6 @@ describe('the work plan of a pinned application against what the core plan did',
       },
     ],
     ['issued', { completedDate: '2027-03-03', issuedOn: '2027-03-12' }, CLOSE],
-    ['suspended', { completedDate: '2027-03-03', issuedOn: '2027-03-12' }, CLOSE],
   ])('plans a permit in %s the way the core plan did', async (state, patch, expected) => {
     const pinned = await pinnedIn(state, PARITY_TYPE, patch)
     expect(shape(await planOf(world, pinned))).toEqual(expected)

@@ -8,9 +8,11 @@ import { fileApplication, PARITY_TYPE } from '@/test/applicationParity'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { BLOWER_DOOR } from '@/test/documentItemFixtures'
 import { bookScheduledSlot } from '@/test/inspectionSlots'
+import { suspendByMove } from '@/test/moveByTarget'
 import { XX_PACK } from '@/test/packs/xx/index'
 import { XX_SUSPENSION_HOLD_PACK } from '@/test/packs/xx/suspensionHold'
 import { submitPanelForm } from '@/test/panelForm'
+import type { CivilDate } from '@/types/civilDate'
 
 export const SUSPENSION_VARIANTS = ['base', 'hold'] as const
 export type SuspensionVariant = (typeof SUSPENSION_VARIANTS)[number]
@@ -62,9 +64,17 @@ export async function issuedPermit(db: Db, world: AppLifecycleWorld): Promise<st
   return id
 }
 
-export async function suspendedPermit(db: Db, world: AppLifecycleWorld): Promise<string> {
+export async function suspendedPermit(
+  db: Db,
+  world: AppLifecycleWorld,
+  variant: SuspensionVariant,
+): Promise<string> {
   const id = await issuedPermit(db, world)
   await bookScheduledSlot(db, id, world.staff.userId)
+  if (variant === 'base') {
+    await suspendByMove(db, id, SUSPENDED_ON as CivilDate)
+    return id
+  }
   const held = await submitPanelForm(
     db,
     world.staff,

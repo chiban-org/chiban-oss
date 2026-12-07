@@ -129,11 +129,7 @@ describe('moveApplication', () => {
       signal,
       at('2027-04-16'),
     )
-    expect(offered.map((m) => m.transitionKey)).toEqual([
-      'close',
-      'suspend_by_hold',
-      'lift_suspension',
-    ])
+    expect(offered.map((m) => m.transitionKey)).toEqual(['close'])
   })
 
   it('records the issue through the panel form', async () => {

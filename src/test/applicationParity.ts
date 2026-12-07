@@ -18,7 +18,7 @@ import { makeApplication } from '@/test/applicationFixtures'
 import { applicationMover, at, SYSTEM_ACTOR } from '@/test/applicationMoveWorld'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { bookScheduledSlot } from '@/test/inspectionSlots'
-import { submitPanelForm } from '@/test/panelForm'
+import { releaseAppealHold, suspendByMove } from '@/test/moveByTarget'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -93,7 +93,7 @@ export const STORIES: Readonly<Record<string, readonly Step[]>> = {
 
 type PurposeMove = Exclude<MoveName, keyof typeof HOLD_MOVES>
 
-const HOLD_MOVES = { suspend: 'suspend_by_hold', resume: 'lift_suspension' } as const
+const HOLD_MOVES = { suspend: 'place', resume: 'release' } as const
 
 const isHoldMove = (move: MoveName): move is keyof typeof HOLD_MOVES =>
   Object.hasOwn(HOLD_MOVES, move)
@@ -184,21 +184,26 @@ export function parityRunner(db: Db, world: AppLifecycleWorld) {
     await bookScheduledSlot(db, id, world.staff.userId)
   }
 
+  async function holdStep(id: string, move: keyof typeof HOLD_MOVES, on: string): Promise<void> {
+    if (move === 'suspend') await suspendByMove(db, id, on as CivilDate)
+    else await releaseAppealHold(db, id, on as CivilDate, world.staff)
+  }
+
   async function play(id: string, story: string): Promise<void> {
     for (const step of STORIES[story] ?? []) {
       if (BOOKS_INSPECTION.test(story) && BOOKING_MOVES.includes(step.move))
         await bookInspection(id)
       const actor = BY_SYSTEM.includes(step.move) ? SYSTEM_ACTOR : world.staff
-      const moved = isHoldMove(step.move)
-        ? await submitPanelForm(
-            db,
-            world.staff,
-            { kind: 'application', id },
-            HOLD_MOVES[step.move],
-            { acted_on: step.on },
-            at(step.on),
-          )
-        : await mover.move(id, actor, { ...REQUESTS[step.move], ...EXTRA[step.move] }, step.on)
+      if (isHoldMove(step.move)) {
+        await holdStep(id, step.move, step.on)
+        continue
+      }
+      const moved = await mover.move(
+        id,
+        actor,
+        { ...REQUESTS[step.move], ...EXTRA[step.move] },
+        step.on,
+      )
       if (!moved.ok)
         throw new AppError(
           ErrorIds.DB_INVARIANT,

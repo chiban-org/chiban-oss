@@ -1,13 +1,18 @@
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
+import { loadApplicationContext } from '@/features/applications/context'
+import type { Actor } from '@/features/auth/actor'
 import { getPublished } from '@/features/config/store'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import type { StatePack } from '@/features/packs/schema'
 import { type MadeApplication, makeApplication } from '@/test/applicationFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
 import { INSPECTION_NOW, type InspectionWorld } from '@/test/inspectionFixtures'
-import { XX_PACK } from '@/test/packs/xx'
+import { XX_APPEAL_CASES } from '@/test/packs/xx/appealLifecycles'
 import { XX_DIRECT_ISSUE_SWITCH, XX_PERMIT_KEY } from '@/test/packs/xx/permitLifecycle'
 import { xxPackWith } from '@/test/packs/xx/variants'
+import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
 
@@ -17,8 +22,13 @@ export const PLUMBING_TYPE = 'PL'
 export const PLUMBING_PACK: StatePack = xxPackWith({
   roles: { classifications: { plumbingInspectorOwns: [PLUMBING_CLASSIFICATION] } },
   manifest: {
+    lifecycles: XX_APPEAL_CASES.manifest.lifecycles,
+    linkKinds: XX_APPEAL_CASES.manifest.linkKinds,
+    holdKinds: XX_APPEAL_CASES.manifest.holdKinds,
+    events: XX_APPEAL_CASES.manifest.events,
+    rules: XX_APPEAL_CASES.manifest.rules,
     classifications: [
-      ...XX_PACK.manifest.classifications,
+      ...XX_APPEAL_CASES.manifest.classifications,
       {
         key: PLUMBING_CLASSIFICATION,
         label: 'Internal plumbing',
@@ -34,6 +44,10 @@ export const PLUMBING_PACK: StatePack = xxPackWith({
         appealRights: 'A decision may be appealed under Vellmora Permit Act 9.',
       },
     ],
+  },
+  pack: {
+    ruleAreas: XX_APPEAL_CASES.ruleAreas,
+    appealRoutes: XX_APPEAL_CASES.appealRoutes,
   },
 })
 
@@ -62,6 +76,37 @@ export async function issuedPlumbingPermit(db: Db, w: InspectionWorld): Promise<
     INSPECTION_NOW,
     PLUMBING_TYPE,
   )
+}
+
+export async function plumbingPermitIssuedByMove(
+  db: Db,
+  w: InspectionWorld,
+  issuer: Actor,
+): Promise<string> {
+  const made = await makeApplication(
+    db,
+    w.world,
+    { state: 'submitted' },
+    INSPECTION_NOW,
+    PLUMBING_TYPE,
+  )
+  const moved = await db.transaction(async (tx) => {
+    const app = await loadApplicationContext(tx, made.applicationId, signal)
+    return await moveApplication(
+      tx,
+      issuer,
+      {
+        applicationId: made.applicationId,
+        purpose: 'issue',
+        expectedRowVersion: app?.rowVersion ?? 0,
+        effectiveOn: '2027-06-20' as CivilDate,
+      },
+      signal,
+      INSPECTION_NOW,
+    )
+  })
+  if (!moved.ok) throw new AppError(ErrorIds.DB_INVARIANT, `issue: ${JSON.stringify(moved.error)}`)
+  return made.applicationId
 }
 
 export const BUILDING_TYPE = 'XB'

@@ -22,6 +22,7 @@ import {
   issuedBuildingPermit,
   issuedPlumbingPermit,
   PLUMBING_PACK,
+  plumbingPermitIssuedByMove,
   publishPlumbingType,
 } from '@/test/plumbingFixtures'
 import { staffWith } from '@/test/staffUsers'
@@ -154,10 +155,10 @@ describe('appeals on an owned classification', () => {
     )
 
   it('may be recorded and resolved by the plumbing inspector or by staff who issue permits', async () => {
-    const byPlumber = (await issuedPlumbingPermit(handle.db, w)).applicationId
+    const byPlumber = await plumbingPermitIssuedByMove(handle.db, w, plumber)
     expect(await appeal(plumber, byPlumber)).toEqual({ ok: true, value: undefined })
     expect(await resolve(staff, byPlumber)).toEqual({ ok: true, value: undefined })
-    const byStaff = (await issuedPlumbingPermit(handle.db, w)).applicationId
+    const byStaff = await plumbingPermitIssuedByMove(handle.db, w, plumber)
     expect(await appeal(staff, byStaff)).toEqual({ ok: true, value: undefined })
     expect(await resolve(plumber, byStaff)).toEqual({ ok: true, value: undefined })
   })

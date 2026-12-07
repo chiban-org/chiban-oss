@@ -1,6 +1,5 @@
 import type { Lifecycle, LifecycleState, LifecycleTransition } from '@/features/packs/schema'
 import { XX_SR_CITATION } from './lifecycleRules'
-import { XX_SUSPENSION_HOLD_MOVES } from './permitSuspension'
 
 export const XX_PERMIT_KEY = 'xx.permit'
 export const XX_BOARD_KEY = 'xx.board'
@@ -71,7 +70,6 @@ export const XX_CORE_SHAPED_TAIL: LifecycleTransition[] = [
     actors: ['official', 'operation_of_law'],
     purpose: 'revoke',
   },
-  ...XX_SUSPENSION_HOLD_MOVES,
   {
     key: 'expire',
     label: 'Expire',

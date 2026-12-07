@@ -37,7 +37,9 @@ afterEach(async () => {
 
 async function permitIn(variant: SuspensionVariant, suspended: boolean): Promise<string> {
   world = await setupSuspensionWorld(handle.db, variant)
-  return suspended ? await suspendedPermit(handle.db, world) : await issuedPermit(handle.db, world)
+  return suspended
+    ? await suspendedPermit(handle.db, world, variant)
+    : await issuedPermit(handle.db, world)
 }
 
 async function applicantUpload(applicationId: string) {
@@ -93,12 +95,14 @@ async function portalLabel(applicationId: string) {
 describe.each(BOTH)('a suspended permit (%s)', (variant) => {
   it('closes every document stage while the permit is suspended', async () => {
     expect(await applicantUpload(await permitIn(variant, false))).toBe('open')
-    expect(await applicantUpload(await suspendedPermit(handle.db, world))).toBe('stage_closed')
+    expect(await applicantUpload(await suspendedPermit(handle.db, world, variant))).toBe(
+      'stage_closed',
+    )
   })
 
   it('owes no decision notice while suspended', async () => {
     expect(await owesNoticeOn(await permitIn(variant, false))).toBe(true)
-    expect(await owesNoticeOn(await suspendedPermit(handle.db, world))).toBe(false)
+    expect(await owesNoticeOn(await suspendedPermit(handle.db, world, variant))).toBe(false)
   })
 
   it('cancels the booked inspection as permit_suspended', async () =>

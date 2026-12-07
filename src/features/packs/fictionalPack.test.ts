@@ -8,7 +8,6 @@ import { censusBuildingClassifications } from '@/features/census/classify'
 import { ruleChoicesFor } from '@/features/config/ruleChoices'
 import { decisionDeadlineKeys } from '@/features/decisions/decisionClocks'
 import { defaultParcelFileVisibility } from '@/features/documents/parcelVisibility'
-import { suspensionLabel } from '@/features/lifecycle/suspensionLabel'
 import { loadPack } from '@/features/packs/loadPack'
 import { packInfo } from '@/features/packs/packInfo'
 import { setActivePackForTest, withPackForTest } from '@/features/packs/registry'
@@ -64,11 +63,6 @@ describe('a fictional pack with every optional role absent', () => {
       expect(gateAnchor('nh.bp.regional_impact')).toBe('requirements')
     })
     expect(gateAnchor('nh.bp.regional_impact')).toBe('regional-impact')
-  })
-
-  it('labels a suspended application without an appeal suspension rule', () => {
-    withPackForTest(XX_PACK, () => expect(suspensionLabel()).toBe('Suspended'))
-    expect(suspensionLabel()).toBe('Suspended by appeal (RSA 676:6)')
   })
 
   it('reads its own classifications, record series and rule groups', () => {

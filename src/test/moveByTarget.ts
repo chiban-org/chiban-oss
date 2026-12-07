@@ -1,6 +1,7 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db, Tx } from '@/db/client'
 import type { Actor } from '@/features/auth/actor'
+import { activeHolds, releaseHold } from '@/features/lifecycle/holds/caseHolds'
 import { placeHold } from '@/features/lifecycle/holds/holdPlacement'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { requireTargetMove } from '@/features/lifecycle/kinds/targetPurpose'
@@ -65,4 +66,25 @@ export async function suspendByMove(
     throw new AppError(ErrorIds.DB_INVARIANT, 'The pack names no appeal suspension hold kind')
   }
   await placeAppealHold(db, applicationId, holdKind, effectiveOn)
+}
+
+export async function releaseAppealHold(
+  db: Db,
+  applicationId: string,
+  releasedOn: CivilDate,
+  actor: Actor,
+): Promise<void> {
+  const holdKind = loadPack().roles.holds.appealSuspension
+  const ref = { kind: 'application', id: applicationId } as const
+  const held = (await activeHolds(db, ref)).find((h) => h.holdKind === holdKind)
+  if (held === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'no appeal hold to release')
+  const released = await db.transaction((tx) =>
+    releaseHold(
+      tx,
+      { holdId: held.id, releasedOn, byTransitionId: null },
+      actor,
+      new AbortController().signal,
+    ),
+  )
+  if (!released.ok) throw new AppError(ErrorIds.DB_INVARIANT, `release failed: ${released.error}`)
 }
