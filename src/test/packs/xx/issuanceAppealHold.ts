@@ -118,7 +118,7 @@ export function appealOfWithText(): LinkKind[] {
 
 export const ISSUANCE_RULES: PackRule[] = [...XX_APPEAL_CASES.manifest.rules, XX_BP_VALIDITY]
 
-const REFUSING_SUSPENSION: HoldKind = { ...XX_PERMIT_SUSPENSION_KIND, admitsAppeals: false }
+export const REFUSING_SUSPENSION: HoldKind = { ...XX_PERMIT_SUSPENSION_KIND, admitsAppeals: false }
 
 export const XX_ISSUANCE_HOLD: StatePack = xxPackWith({
   roles: { holds: { appealSuspension: XX_PERMIT_SUSPENSION, enforcementSuspension: null } },

@@ -3,11 +3,13 @@ import { sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   releaseDevelopmentHoldAction,
+  revokeUnderHoldAction,
   suspendUnderHoldAction,
 } from '@/app/(staff)/staff/enforcement/holdActions'
 import type { Tx } from '@/db/client'
 import { acceptsIssuanceAppeal } from '@/features/appeals/appeals'
 import { markFindingCorrected } from '@/features/enforcement/findingChanges'
+import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { lockClosuresExclusive } from '@/features/officeClosures/closureLock'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { errorCopy } from '@/server/actionRunner'
@@ -17,9 +19,11 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import { type HoldHelpers, holdHelpers, setupHoldWorld } from '@/test/holdFixtures'
 import {
   activeHoldKinds,
+  adjustmentsOf,
   clockOf,
   issuanceSteps,
   issuedPermitOn,
+  permitRow,
   permitRowIsFree,
   setupIssuanceWorld,
 } from '@/test/issuanceAppealWorld'
@@ -116,6 +120,32 @@ describe('a development hold on a pack that suspends by case holds', () => {
     })
   })
 
+  it('refuses an appeal dated after issuance but before a hold that has since ended', async () => {
+    await suspendUnderHoldForm(permit, '2027-04-01')
+    await reinstateForm('2027-04-11')
+    const steps = issuanceSteps(handle.db, world)
+    expect(await steps.recordAppealForm(permit, '2027-03-25', at('2027-04-12'))).toMatchObject({
+      ok: false,
+      error: errorCopy('before_reinstatement'),
+    })
+  })
+
+  it('revokes a held permit by its revoke move, ending the hold without tolling', async () => {
+    await suspendUnderHoldForm(permit, '2027-04-01')
+    const entries = { holdId: held.holdId, applicationId: permit, actedOn: '2027-04-08' }
+    expect(
+      await postAction(handle.db, world.staff, revokeUnderHoldAction, entries, at('2027-04-08')),
+    ).toMatchObject({ ok: true })
+    expect(await permitRow(handle.db, permit)).toMatchObject({
+      stateCategory: 'closed_approved',
+      closureReason: 'revoked_under_hold',
+    })
+    const moves = await caseTransitionsFor(handle.db, { kind: 'application', id: permit })
+    expect(moves.at(-1)?.transitionKey).toBe('revoke')
+    expect(await activeHoldKinds(handle.db, permit)).toEqual([])
+    expect(await adjustmentsOf(handle.db, permit, VALIDITY)).toEqual([])
+  })
+
   it('waits for an office closure edit before it locks the permit when suspending under a hold', async () => {
     const { result, waited, free } = await waitsForClosure(
       () => suspendUnderHoldForm(permit, '2027-04-01'),
@@ -136,9 +166,9 @@ describe('a development hold on a pack that suspends by case holds', () => {
   })
 
   it('locks the permits it reinstates in id order', async () => {
-    await suspendUnderHoldForm(permit, '2027-04-01')
-    await suspendUnderHoldForm(other, '2027-04-01')
     const [lower, higher] = [permit, other].sort()
+    await suspendUnderHoldForm(higher ?? '', '2027-04-01')
+    await suspendUnderHoldForm(lower ?? '', '2027-04-01')
     const holder = await holdOpen(handle.db, (tx) => lockPermit(tx, higher ?? ''))
     const running = reinstateForm('2027-04-11')
     const waited = await blockedOrSettled(handle.db, running)

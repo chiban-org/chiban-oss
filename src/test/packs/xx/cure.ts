@@ -4,7 +4,14 @@ import { XX_APPEAL_CASES } from './appealLifecycles'
 import { XX_RANGE_PENALTY, XX_RANGE_PENALTY_KEY } from './enforcementRules'
 import { XX_BP_VALIDITY_KEY } from './eventRules'
 import { XX_PACK } from './index'
-import { ISSUANCE_RULES, issuanceLifecycles } from './issuanceAppealHold'
+import {
+  appealOfWithText,
+  boardAppealHolding,
+  ISSUANCE_RULES,
+  issuanceLifecycles,
+  REFUSING_SUSPENSION,
+} from './issuanceAppealHold'
+import { XX_PERMIT_SUSPENSION } from './suspensionHold'
 import { xxPackWith } from './variants'
 
 export const XX_CURE_CLOCK_KEY = 'xx.enf.cure_period'
@@ -91,6 +98,29 @@ export const XX_CURE_CASE_HOLDS: StatePack = xxPackWith({
     rules: CASE_HOLD_RULES,
     lifecycles: issuanceLifecycles(XX_BOARD_APPEAL),
     holdKinds: [...(XX_APPEAL_CASES.manifest.holdKinds ?? []), DEVELOPMENT_HOLD_KIND],
+  },
+  pack: {
+    ruleAreas: [{ title: 'All rules', rules: CASE_HOLD_RULES }],
+    appealRoutes: XX_APPEAL_CASES.appealRoutes,
+  },
+})
+
+export const XX_CURE_BOTH_HOLDS: StatePack = xxPackWith({
+  roles: {
+    holds: { appealSuspension: XX_PERMIT_SUSPENSION, enforcementSuspension: XX_DEVELOPMENT_HOLD },
+  },
+  manifest: {
+    ...XX_APPEAL_CASES.manifest,
+    rules: CASE_HOLD_RULES,
+    lifecycles: issuanceLifecycles(
+      boardAppealHolding({ holdKind: XX_PERMIT_SUSPENSION, oneHoldAtATime: true }),
+    ),
+    linkKinds: appealOfWithText(),
+    holdKinds: [
+      ...(XX_APPEAL_CASES.manifest.holdKinds ?? []),
+      DEVELOPMENT_HOLD_KIND,
+      REFUSING_SUSPENSION,
+    ],
   },
   pack: {
     ruleAreas: [{ title: 'All rules', rules: CASE_HOLD_RULES }],
