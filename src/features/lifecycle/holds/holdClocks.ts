@@ -8,6 +8,7 @@ import { recordAdjustment } from '@/features/clocks/adjustClock'
 import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
+import { type EndingEvents, endIfEventsEnd } from './clockEnds'
 import { resumedDue } from './holdPause'
 
 export async function openEpisodeStarts(
@@ -32,7 +33,7 @@ export async function openEpisodeStarts(
 export async function resumeClock(
   tx: Tx,
   clockId: string,
-  why: { actor: AnyActor; reason: string },
+  why: { actor: AnyActor; reason: string; ending?: EndingEvents },
   signal: AbortSignal,
 ): Promise<void> {
   const { actor, reason } = why
@@ -45,6 +46,7 @@ export async function resumeClock(
   if (waivers.length > 0) return
   const pauses = await tx.select().from(clockPauses).where(eq(clockPauses.clockId, clockId))
   if (pauses.some((p) => p.resumedOn === null)) return
+  if (why.ending !== undefined && (await endIfEventsEnd(tx, clock, why.ending, signal))) return
   const rule = ruleByKey(loadPack(), clock.ruleKey, clock.ruleVersion)
   if (rule.kind === 'clock' && !adjustmentAllowed(rule, 'tolling')) {
     await writeAudit(

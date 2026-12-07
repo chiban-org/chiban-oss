@@ -2,15 +2,23 @@ import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { caseTransitions } from '@/db/schema'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
+import { type HoldStatus, holdReadOf, holdReadsOf } from '@/features/lifecycle/holds/holdStatus'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
 import { enteredStateIn, recordedTransition } from '@/features/lifecycle/versions/recordedMoves'
 import { loadPack } from '@/features/packs/loadPack'
-import { entryOfState, READ_RECORDED_ENTRY, type StageRow } from './applicationStage'
+import { entryOfState, READ_RECORDED_ENTRY, type StageColumns } from './applicationStage'
 
-type EntryRow = StageRow & { id: string }
-type Read<R> = R & { recordedEntry?: MovePurpose | null }
+type EntryRow = StageColumns & { id: string }
 
-function readsRecordedEntry(row: StageRow): boolean {
+export interface StageFacts {
+  recordedEntry: MovePurpose | null
+  suspended: boolean
+  hold: HoldStatus | null
+}
+
+export type WithStageFacts<R> = R & StageFacts
+
+function readsRecordedEntry(row: StageColumns): boolean {
   if (row.state === PRE_FILING_STATE || row.lifecycleKey === null) return false
   const lifecycle = loadPack().lifecycles?.find(
     (l) => l.key === row.lifecycleKey && l.version === row.lifecycleVersion,
@@ -52,19 +60,30 @@ async function recordedEntries(
   return found
 }
 
-export async function withRecordedEntries<R extends EntryRow>(
+export async function withStageFacts<R extends EntryRow>(
   db: DbOrTx,
   rows: readonly R[],
-): Promise<Read<R>[]> {
-  const reading = rows.filter(readsRecordedEntry)
-  if (reading.length === 0) return [...rows]
-  const entries = await recordedEntries(db, reading)
-  return rows.map((row) =>
-    entries.has(row.id) ? { ...row, recordedEntry: entries.get(row.id) ?? null } : row,
+): Promise<WithStageFacts<R>[]> {
+  const entries = await recordedEntries(db, rows.filter(readsRecordedEntry))
+  const holds = await holdReadsOf(
+    db,
+    rows.map((r) => ({ kind: 'application', id: r.id })),
   )
+  return rows.map((row) => {
+    const held = holdReadOf(holds, { kind: 'application', id: row.id })
+    return {
+      ...row,
+      recordedEntry: entries.get(row.id) ?? null,
+      suspended: held.suspended,
+      hold: held.status,
+    }
+  })
 }
 
-export async function withRecordedEntry<R extends EntryRow>(db: DbOrTx, row: R): Promise<Read<R>> {
-  const [read] = await withRecordedEntries(db, [row])
-  return read ?? row
+export async function withStageFact<R extends EntryRow>(
+  db: DbOrTx,
+  row: R,
+): Promise<WithStageFacts<R>> {
+  const [read] = await withStageFacts(db, [row])
+  return read ?? { ...row, recordedEntry: null, suspended: false, hold: null }
 }

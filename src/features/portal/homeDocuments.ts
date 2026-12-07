@@ -15,7 +15,7 @@ import {
   stageOpenFor,
 } from '@/features/applications/documentChecklist'
 import { documentItemsOf } from '@/features/applications/documentItemSchema'
-import { withRecordedEntries } from '@/features/applications/recordedEntry'
+import { withStageFacts } from '@/features/applications/stageFacts'
 import type { ConfigPins } from '@/features/config/bindings'
 import { missingNow } from '@/features/portal/applicantStatus'
 
@@ -67,7 +67,7 @@ export async function missingDocumentsByApplication(
 ): Promise<Map<string, string[]>> {
   signal.throwIfAborted()
   if (ids.length === 0) return new Map()
-  const apps = await withRecordedEntries(
+  const apps = await withStageFacts(
     db,
     await db
       .select({

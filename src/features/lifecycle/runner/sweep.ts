@@ -5,7 +5,7 @@ import { clocks } from '@/db/schema'
 import type { ClockRow } from '@/features/clocks/adjustClock'
 import { type CaseRef, caseLabel } from '@/features/lifecycle/caseRef'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
-import { releaseElapsedHolds } from '@/features/lifecycle/holds/holdSweep'
+import { heldCaseRefs, releaseElapsedHoldsOf } from '@/features/lifecycle/holds/holdSweep'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
@@ -155,6 +155,13 @@ async function sweepOne(
     result.feesDeferred.push(label)
 }
 
+function casesInIdOrder(refs: readonly CaseRef[]): CaseRef[] {
+  const byLabel = new Map(refs.map((r) => [caseLabel(r), r]))
+  return [...byLabel.values()].sort((a, b) =>
+    a.id === b.id ? a.kind.localeCompare(b.kind) : a.id.localeCompare(b.id),
+  )
+}
+
 export async function sweepLifecycleOutcomes(
   tx: Tx,
   today: CivilDate,
@@ -163,11 +170,17 @@ export async function sweepLifecycleOutcomes(
 ): Promise<SweepResult> {
   const result: SweepResult = { fired: [], noOutcome: [], feesDeferred: [], failures: [] }
   await lockClosuresShared(tx)
-  result.failures.push(...(await releaseElapsedHolds(tx, today, signal)))
-  if (!packFiresLifecycleOutcomes(loadPack())) return result
-  for (const candidate of await lifecycleCandidates(tx, today)) {
+  const lifecycle = packFiresLifecycleOutcomes(loadPack())
+    ? await lifecycleCandidates(tx, today)
+    : []
+  const held = await heldCaseRefs(tx, today)
+  for (const ref of casesInIdOrder([...held, ...lifecycle.map((c) => c.ref)])) {
     signal.throwIfAborted()
-    await sweepOne(tx, candidate, { today, signal, now }, result)
+    const failure = await releaseElapsedHoldsOf(tx, ref, today, signal)
+    if (failure !== null) result.failures.push(failure)
+    for (const candidate of lifecycle.filter((c) => caseLabel(c.ref) === caseLabel(ref))) {
+      await sweepOne(tx, candidate, { today, signal, now }, result)
+    }
   }
   return result
 }

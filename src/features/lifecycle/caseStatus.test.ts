@@ -4,8 +4,9 @@ import { applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { XX_HOOK_PACK } from '@/test/packs/xx/hookLifecycle'
 
-const UNPINNED = { lifecycleKey: null, lifecycleVersion: null }
-const HOOK = { lifecycleKey: 'xx.hook', lifecycleVersion: 1 }
+const UNREAD = { recordedEntry: null, suspended: false }
+const UNPINNED = { lifecycleKey: null, lifecycleVersion: null, ...UNREAD }
+const HOOK = { lifecycleKey: 'xx.hook', lifecycleVersion: 1, ...UNREAD }
 
 describe('applicationStatusOf', () => {
   it('refuses an application with no lifecycle', () =>
@@ -54,6 +55,20 @@ describe('applicationStatusOf', () => {
       expect(() =>
         applicationStatusOf({ state: 'nowhere', stateCategory: 'open', ...HOOK }),
       ).toThrow('nowhere')
+    })
+
+    it('shows a hold status in place of the state labels, keeping the category', () => {
+      setActivePackForTest(XX_HOOK_PACK)
+      const hold = { label: 'Paused for review', portalLabel: 'Paused', suspends: false }
+      expect(
+        applicationStatusOf({ state: 'granted', stateCategory: 'decided', ...HOOK }, hold),
+      ).toEqual({
+        label: 'Paused for review',
+        portalLabel: 'Paused',
+        category: 'decided',
+        terminal: false,
+        entered: null,
+      })
     })
 
     it('writes the status text with the substep', () => {

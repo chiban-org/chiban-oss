@@ -2,7 +2,7 @@ import { and, desc, eq, ilike, or, sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, parcels, projects } from '@/db/schema'
 import { applicationChipStatus } from '@/features/applications/chipStatus'
-import { withRecordedEntries } from '@/features/applications/recordedEntry'
+import { withStageFacts } from '@/features/applications/stageFacts'
 import { applicationStatusText } from '@/features/applications/statusText'
 import { applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import { APPLICATIONS_PATH } from '@/features/queue/queueParams'
@@ -65,9 +65,9 @@ export async function applicationMatches(
     key: 'applications',
     label: 'Applications',
     seeAll: offerList ? { href: seeAllHref(query), label: 'See all application matches' } : null,
-    rows: (await withRecordedEntries(db, rows)).map((r) => {
+    rows: (await withStageFacts(db, rows)).map((r) => {
       const type = labels.get(pinOf(r.configPins))
-      const status = applicationStatusOf(r)
+      const status = applicationStatusOf(r, r.hold)
       return {
         key: r.id,
         href: `/staff/applications/${r.id}`,
