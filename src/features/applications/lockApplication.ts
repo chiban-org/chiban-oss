@@ -18,7 +18,7 @@ export async function lockApplication(
   applicationId: string,
 ): Promise<ApplicationContext['state'] | null> {
   const row = await lockedRow(tx, applicationId)
-  return row === null ? null : (row.state as ApplicationContext['state'])
+  return row === null ? null : row.state
 }
 
 export async function lockedAndFinished(tx: Tx, applicationId: string): Promise<boolean> {
