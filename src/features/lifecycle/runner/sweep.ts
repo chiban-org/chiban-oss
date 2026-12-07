@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { JOB_NAMES } from '@/constants/jobNames'
-import type { Tx } from '@/db/client'
+import type { Db, Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
 import type { ClockRow } from '@/features/clocks/adjustClock'
 import { type CaseRef, caseLabel } from '@/features/lifecycle/caseRef'
@@ -162,27 +162,76 @@ function casesInIdOrder(refs: readonly CaseRef[]): CaseRef[] {
   )
 }
 
+interface CasePass {
+  today: CivilDate
+  signal: AbortSignal
+  now: Date
+  result: SweepResult
+}
+
+async function sweepCaseIn(
+  tx: Tx,
+  ref: CaseRef,
+  candidates: readonly { clock: ClockRow; ref: CaseRef }[],
+  pass: CasePass,
+): Promise<void> {
+  const { today, signal, now, result } = pass
+  const failure = await releaseElapsedHoldsOf(tx, ref, today, signal)
+  if (failure !== null) result.failures.push(failure)
+  for (const candidate of candidates) {
+    await sweepOne(tx, candidate, { today, signal, now }, result)
+  }
+}
+
+async function dueCases(tx: Tx, today: CivilDate) {
+  const lifecycle = packFiresLifecycleOutcomes(loadPack())
+    ? await lifecycleCandidates(tx, today)
+    : []
+  const held = await heldCaseRefs(tx, today)
+  return { lifecycle, refs: casesInIdOrder([...held, ...lifecycle.map((c) => c.ref)]) }
+}
+
+const emptyResult = (): SweepResult => ({
+  fired: [],
+  noOutcome: [],
+  feesDeferred: [],
+  failures: [],
+})
+
 export async function sweepLifecycleOutcomes(
   tx: Tx,
   today: CivilDate,
   signal: AbortSignal,
   now: Date = new Date(),
 ): Promise<SweepResult> {
-  const result: SweepResult = { fired: [], noOutcome: [], feesDeferred: [], failures: [] }
+  const pass = { today, signal, now, result: emptyResult() }
   await lockClosuresShared(tx)
-  const lifecycle = packFiresLifecycleOutcomes(loadPack())
-    ? await lifecycleCandidates(tx, today)
-    : []
-  const held = await heldCaseRefs(tx, today)
-  for (const ref of casesInIdOrder([...held, ...lifecycle.map((c) => c.ref)])) {
+  const { lifecycle, refs } = await dueCases(tx, today)
+  for (const ref of refs) {
     signal.throwIfAborted()
-    const failure = await releaseElapsedHoldsOf(tx, ref, today, signal)
-    if (failure !== null) result.failures.push(failure)
-    for (const candidate of lifecycle.filter((c) => caseLabel(c.ref) === caseLabel(ref))) {
-      await sweepOne(tx, candidate, { today, signal, now }, result)
-    }
+    const own = lifecycle.filter((c) => caseLabel(c.ref) === caseLabel(ref))
+    await sweepCaseIn(tx, ref, own, pass)
   }
-  return result
+  return pass.result
+}
+
+export async function sweepEachCaseOnItsOwn(
+  db: Db,
+  today: CivilDate,
+  signal: AbortSignal,
+  now: Date = new Date(),
+): Promise<SweepResult> {
+  const pass = { today, signal, now, result: emptyResult() }
+  const { refs } = await db.transaction((tx) => dueCases(tx, today))
+  for (const ref of refs) {
+    signal.throwIfAborted()
+    await db.transaction(async (tx) => {
+      await lockClosuresShared(tx)
+      const own = ref.kind === 'application' ? await lifecycleCandidates(tx, today, ref) : []
+      await sweepCaseIn(tx, ref, own, pass)
+    })
+  }
+  return pass.result
 }
 
 export async function sweepCase(

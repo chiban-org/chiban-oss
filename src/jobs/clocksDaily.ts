@@ -5,7 +5,7 @@ import { applications, clocks } from '@/db/schema'
 import { lockApplication } from '@/features/applications/lockApplication'
 import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
 import { clockApplicationId } from '@/features/clocks/clockOwner'
-import { sweepLifecycleOutcomes } from '@/features/lifecycle/runner/sweep'
+import { sweepEachCaseOnItsOwn } from '@/features/lifecycle/runner/sweep'
 import {
   isActionDue,
   noticeOverdueClocks,
@@ -137,10 +137,10 @@ export const clocksDailyJob = defineJob<DailyPayload>({
       ? `clocks.daily.scheduled:${todayInTimeZone('UTC', new Date())}`
       : `clocks.daily:${p.today}`,
   handler: async (payload, ctx) => {
-    await lockClosuresShared(ctx.db)
     const today = payload.today ?? (await townToday(ctx.db, new Date(), ctx.signal))
+    const lifecycle = await sweepEachCaseOnItsOwn(ctx.root, today, ctx.signal)
+    await lockClosuresShared(ctx.db)
     const overdue = await markOverdue(ctx.db, today)
-    const lifecycle = await sweepLifecycleOutcomes(ctx.db, today, ctx.signal)
     const defaults = await enterDefaultFinalOrders(ctx.db, today, ctx.signal)
     await markUnrecordedVoid(ctx.db, today, ctx.signal)
     await noticeOverdueClocks(ctx.db, overdue, ctx.signal)
