@@ -32,6 +32,10 @@ function labelOf(key: string): string {
   return declaredAreas().find((a) => a.key === key)?.label ?? key
 }
 
+function citationOf(key: string): string | null {
+  return declaredAreas().find((a) => a.key === key)?.citation?.label ?? null
+}
+
 function parcelName(p: AreaParcel): string {
   return p.displayId === '' ? p.address : `${p.address}, parcel ${p.displayId}`
 }
@@ -55,10 +59,16 @@ function AreaParcels({ group }: { group: AreaGroup }) {
   )
 }
 
+function AreaCitation({ areaKey }: { areaKey: string }) {
+  const citation = citationOf(areaKey)
+  return citation === null ? null : <p className="mb-2 text-sm text-muted-foreground">{citation}</p>
+}
+
 function AreaList({ group }: { group: AreaGroup }) {
   return (
     <section aria-label={group.label} className="mt-6">
       <h2>{group.label}</h2>
+      <AreaCitation areaKey={group.key} />
       {group.isDefault ? <p>{DEFAULT_AREA_LINE}</p> : null}
       <AreaParcels group={group} />
     </section>

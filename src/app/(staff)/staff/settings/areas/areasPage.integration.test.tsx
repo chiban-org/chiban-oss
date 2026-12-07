@@ -74,6 +74,14 @@ describe('jurisdiction areas page', () => {
     expect(html).toContain('Every parcel not listed under another area is in this one.')
   })
 
+  it('shows the citation of each area that cites one, under its heading', async () => {
+    const html = await render()
+    const etj = html.slice(html.indexOf('<h2>Extraterritorial jurisdiction</h2>'))
+    expect(etj.slice(0, etj.indexOf('</section>'))).toContain('Vellmora Plat Act 3')
+    const city = html.slice(html.indexOf('<h2>City</h2>'))
+    expect(city.slice(0, city.indexOf('</section>'))).not.toContain('Vellmora')
+  })
+
   it('finds a parcel to move and names the area it is in now', async () =>
     expect(await render('Quarry Ridge')).toContain(
       '4 Quarry Ridge Road, parcel 009004000000: Extraterritorial jurisdiction',
