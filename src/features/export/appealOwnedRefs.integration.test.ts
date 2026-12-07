@@ -108,6 +108,30 @@ describe('restoring appeal-owned lifecycle rows', () => {
     )
   })
 
+  it('refuses a notice set member naming an application the archive does not hold', async () => {
+    const setId = randomUUID()
+    const set = JSON.stringify({
+      id: setId,
+      subject_kind: 'hearing',
+      subject_id: randomUUID(),
+      application_id: null,
+      owner_case_kind: null,
+      owner_case_id: null,
+      anchor_date: '2027-04-14',
+      inherited_from: null,
+      abutter_list_id: null,
+      no_applicable_requirements: false,
+      created_at: '2027-04-01T16:00:00Z',
+    })
+    const member = JSON.stringify({ notice_set_id: setId, application_id: randomUUID() })
+    const dir = await archiveDir({ notice_sets: [set], notice_set_members: [member] })
+    const refused = await restore(dir).then(
+      () => [],
+      (e: { refs?: string[] }) => e.refs ?? [],
+    )
+    expect(refused).toEqual(['notice_set_members.application_id'])
+  })
+
   it('restores a court petition link from its appeal case', async () => {
     const world = await setupHookWorld(handle.db)
     const fired = await hookSteps(handle.db, world).firedGrant('2027-06-08')
