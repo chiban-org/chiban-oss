@@ -4,7 +4,12 @@ import { createInterface } from 'node:readline'
 import { sql } from 'drizzle-orm'
 import { getTableConfig } from 'drizzle-orm/pg-core'
 import type { Tx } from '@/db/client'
-import { EXPORT_ENTITIES, type ExportEntity, exportOrder } from '@/features/export/entities'
+import {
+  EXPORT_ENTITIES,
+  type ExportEntity,
+  exportOrder,
+  polyTargets,
+} from '@/features/export/entities'
 
 const BATCH_ROWS = 500
 
@@ -68,9 +73,23 @@ function placeFrom(start: SelfRow, into: Placement): void {
   }
 }
 
-function referencedFirst(lines: string[], selfColumns: readonly string[]): string[] {
+export class DuplicateIds extends Error {
+  readonly entities: string[]
+
+  constructor(entities: string[]) {
+    super('archive repeats a primary key')
+    this.entities = entities
+  }
+}
+
+function referencedFirst(
+  entity: string,
+  lines: string[],
+  selfColumns: readonly string[],
+): string[] {
   const rows = lines.map((line) => selfRowOf(line, selfColumns))
   const into: Placement = { byId: new Map(rows.map((r) => [r.id, r])), placed: new Set(), out: [] }
+  if (into.byId.size !== rows.length) throw new DuplicateIds([entity])
   for (const row of rows) placeFrom(row, into)
   return into.out
 }
@@ -88,7 +107,7 @@ async function insertEntity(tx: Tx, entity: ExportEntity, path: string): Promise
   }
   const read = await readLines(path)
   const selfColumns = entity.refs.filter((r) => r.entity === entity.name).map((r) => r.column)
-  const lines = selfColumns.length === 0 ? read : referencedFirst(read, selfColumns)
+  const lines = selfColumns.length === 0 ? read : referencedFirst(entity.name, read, selfColumns)
   for (let i = 0; i < lines.length; i += BATCH_ROWS) {
     await insertRows(tx, entity, lines.slice(i, i + BATCH_ROWS))
   }
@@ -114,9 +133,15 @@ async function danglingPolyRefs(tx: Tx): Promise<string[]> {
   for (const entity of EXPORT_ENTITIES) {
     for (const poly of entity.polyRefs) {
       for (const [kind, target] of Object.entries(poly.map)) {
+        const missing = polyTargets(target)
+          .map(
+            (table) =>
+              `not exists (select 1 from ${ident(table)} x where x.id = t.${ident(poly.idColumn)})`,
+          )
+          .join(' and ')
         const found = await tx.execute<{ n: number }>(
           sql.raw(
-            `select count(*)::int as n from ${ident(entity.name)} t where t.${ident(poly.kindColumn)} = '${kind}' and not exists (select 1 from ${ident(target)} x where x.id = t.${ident(poly.idColumn)})`,
+            `select count(*)::int as n from ${ident(entity.name)} t where t.${ident(poly.kindColumn)} = '${kind}' and ${missing}`,
           ),
         )
         if ((found.rows[0]?.n ?? 0) > 0) {

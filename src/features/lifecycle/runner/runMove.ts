@@ -16,6 +16,7 @@ import { recordCaseTransition } from '@/features/lifecycle/store/transitions'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
+import { lockVestingPartners } from '@/features/vesting/partnerLocks'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import { afterCaseEvents } from './afterEvents'
@@ -260,6 +261,7 @@ export async function runMoveWith(
   run: MoveRun,
 ): Promise<Result<MoveRecord, MoveError>> {
   await lockClosuresShared(tx)
+  await lockVestingPartners(tx, input.case)
   return await transactionResult(tx, (sp) => perform(sp, input, run))
 }
 

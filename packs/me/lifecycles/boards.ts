@@ -1,3 +1,4 @@
+import { ME_BOA_APPROVED } from '@packs/me/events'
 import { ME_URLS, TOWN_RULE } from '@packs/me/rules/urls'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema'
 import {
@@ -85,7 +86,21 @@ export const ME_SUBDIVISION_LIFECYCLE: Lifecycle = boardLifecycle(
   SUBDIVISION_CITATION,
 )
 
-export const ME_BOARD_OF_APPEALS_LIFECYCLE: Lifecycle = boardLifecycle(
+const BOA_APPROVAL_EMITS = {
+  approved: [ME_BOA_APPROVED],
+  approved_with_conditions: [ME_BOA_APPROVED],
+}
+
+function withApprovalEvent(lifecycle: Lifecycle): Lifecycle {
+  return {
+    ...lifecycle,
+    transitions: lifecycle.transitions.map((t) =>
+      t.key === 'decide' ? { ...t, outcomeEmits: BOA_APPROVAL_EMITS } : t,
+    ),
+  }
+}
+
+const BOARD_OF_APPEALS_BASE: Lifecycle = boardLifecycle(
   ME_BOARD_OF_APPEALS_KEY,
   APPEALS_KIND,
   TOWN_RULE,
@@ -104,3 +119,5 @@ export const ME_BOARD_OF_APPEALS_LIFECYCLE: Lifecycle = boardLifecycle(
   ],
   APPEALS_DECISION_CITATION,
 )
+
+export const ME_BOARD_OF_APPEALS_LIFECYCLE: Lifecycle = withApprovalEvent(BOARD_OF_APPEALS_BASE)

@@ -4,6 +4,7 @@ import type { Tx } from '@/db/client'
 import { appeals } from '@/db/schema'
 import { markClockMet } from '@/features/clocks/startClocks'
 import type { RecordedMove } from '@/features/lifecycle/kinds/registry'
+import { endLink, linksOf } from '@/features/lifecycle/links/caseLinks'
 import { stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { activePack } from '@/features/packs/registry'
 import type { AppealNodeKind, AppealRoute } from '@/features/packs/schema'
@@ -102,8 +103,20 @@ async function writeChallenge(
   )
 }
 
+async function endChallengeLinks(tx: Tx, move: RecordedMove): Promise<void> {
+  const route = await routeOf(tx, move.case.id)
+  if (route?.linkKind === undefined) return
+  for (const link of await linksOf(tx, move.case)) {
+    const fromAppeal = link.fromKind === move.case.kind && link.fromId === move.case.id
+    if (fromAppeal && link.linkKind === route.linkKind) {
+      await endLink(tx, link.id, move.effectiveOn)
+    }
+  }
+}
+
 async function closeChallenge(tx: Tx, move: RecordedMove): Promise<void> {
   if (move.toState === null || stateOf(move.lifecycle, move.toState).terminal !== true) return
+  await endChallengeLinks(tx, move)
   const node = await challengeNodeOf(tx, move.case.id)
   if (node === null || (node.status !== 'open' && node.status !== 'stayed')) return
   await setNodeStatus(

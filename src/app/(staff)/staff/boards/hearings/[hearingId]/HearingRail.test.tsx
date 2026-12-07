@@ -32,6 +32,7 @@ const view = {
   meetingText: 'November 12, 2026',
   typeLabel: 'Variance',
   applicationNumber: 'VAR-2026-0001',
+  members: [{ applicationId: 'a1', label: 'Variance VAR-2026-0001' }],
 } as unknown as HearingView
 
 describe('continuing a hearing', () => {

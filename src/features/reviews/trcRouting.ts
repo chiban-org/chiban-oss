@@ -51,7 +51,7 @@ async function meetingDateFor(
     .select({ date: boardMeetings.meetingDate })
     .from(hearings)
     .innerJoin(boardMeetings, eq(boardMeetings.id, hearings.meetingId))
-    .where(await servesApplication(db, applicationId))
+    .where(servesApplication(applicationId))
     .orderBy(asc(boardMeetings.meetingDate))
     .limit(1)
   if (hearing !== undefined) return hearing.date as CivilDate

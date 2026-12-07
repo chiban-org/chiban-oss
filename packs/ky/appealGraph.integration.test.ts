@@ -1,7 +1,7 @@
 import { KY_PACK } from '@packs/ky'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { appealNodes } from '@/db/schema'
+import { appealNodes, appeals } from '@/db/schema'
 import { addAdministrativeDecision } from '@/features/appeals/adminAppeals'
 import { addAppealNode } from '@/features/appeals/graph'
 import { adoptStarter } from '@/features/config/adoptStarter'
@@ -92,9 +92,21 @@ async function fileBoardAppeal(parentId: string, applicationId: string, on: stri
   )
 }
 
-async function untimelyOf(nodeId: string): Promise<boolean | undefined> {
+async function nodeOf(nodeId: string) {
   const [row] = await handle.db.select().from(appealNodes).where(eq(appealNodes.id, nodeId))
-  return row?.untimely
+  return row
+}
+
+async function untimelyOf(nodeId: string): Promise<boolean | undefined> {
+  return (await nodeOf(nodeId))?.untimely
+}
+
+async function caseOf(appealId: string | null) {
+  const [row] = await handle.db
+    .select()
+    .from(appeals)
+    .where(eq(appeals.id, appealId ?? ''))
+  return row
 }
 
 describe('a Kentucky administrative appeal in the graph', () => {
@@ -139,7 +151,63 @@ describe('a Kentucky administrative appeal in the graph', () => {
     expect(await untimelyOf(appeal.value.nodeId)).toBe(true)
   })
 
+  async function boardVote(
+    appealNodeId: string,
+    votes: { for: number; against: number },
+    outcome = 'approved',
+  ) {
+    return await addAppealNode(
+      handle.db,
+      world.staff,
+      {
+        parentId: appealNodeId,
+        kind: 'appeals_decision',
+        occurredOn: d('2027-06-10'),
+        outcome,
+        votes: { ...votes, abstain: 0, recused: 0 },
+      },
+      signal,
+      BOARD_FIXTURE_NOW,
+    )
+  }
+
   it('lets the board vote on a filed appeal', async () => {
+    const decision = await decisionNode('2027-04-01')
+    const appeal = await fileBoardAppeal(
+      decision,
+      await appealApplication('2027-04-15'),
+      '2027-05-10',
+    )
+    if (!appeal.ok) throw new Error(appeal.error)
+    const voted = await boardVote(appeal.value.nodeId, { for: 3, against: 0 })
+    if (!voted.ok) throw new Error(voted.error)
+    const node = await nodeOf(voted.value.nodeId)
+    expect(node).toMatchObject({ kind: 'appeals_decision', outcome: 'approved' })
+    expect(await caseOf(node?.appealId ?? null)).toMatchObject({
+      lifecycleKey: 'ky.board_appeal',
+      state: 'decided',
+    })
+  })
+
+  it('records a defeated motion to grant as a denial and refuses a grant the vote did not carry', async () => {
+    const decision = await decisionNode('2027-04-01')
+    const appeal = await fileBoardAppeal(
+      decision,
+      await appealApplication('2027-04-15'),
+      '2027-05-10',
+    )
+    if (!appeal.ok) throw new Error(appeal.error)
+    const lost = { for: 1, against: 3 }
+    expect(await boardVote(appeal.value.nodeId, lost)).toEqual({
+      ok: false,
+      error: 'motion_failed',
+    })
+    const denied = await boardVote(appeal.value.nodeId, lost, 'denied')
+    if (!denied.ok) throw new Error(denied.error)
+    expect(await nodeOf(denied.value.nodeId)).toMatchObject({ outcome: 'denied' })
+  })
+
+  it('asks for the vote counts', async () => {
     const decision = await decisionNode('2027-04-01')
     const appeal = await fileBoardAppeal(
       decision,
@@ -159,6 +227,6 @@ describe('a Kentucky administrative appeal in the graph', () => {
       signal,
       BOARD_FIXTURE_NOW,
     )
-    expect(voted.ok).toBe(true)
+    expect(voted).toEqual({ ok: false, error: 'votes_required' })
   })
 })

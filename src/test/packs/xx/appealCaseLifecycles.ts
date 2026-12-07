@@ -66,7 +66,14 @@ export const XX_BOARD_APPEAL = appealLifecycle(
       action: { type: 'body_vote', outcomes: ['granted', 'denied'], uncounted: true },
       actors: [BOARD],
       citation: cite('5'),
-      effects: [{ type: 'add_decision_node', kind: 'appeals_decision', parent: 'challenge_node' }],
+      effects: [
+        {
+          type: 'add_decision_node',
+          kind: 'appeals_decision',
+          parent: 'challenge_node',
+          nodeOutcomes: { granted: 'approved' },
+        },
+      ],
     },
     {
       key: 'uphold_permit',

@@ -1,6 +1,8 @@
-import { asc, desc, eq, inArray } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, townCases } from '@/db/schema'
+import { applicationVisibleTo } from '@/features/access/predicates'
+import type { Actor } from '@/features/auth/actor'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { caseStatusOf } from '@/features/lifecycle/caseStatus'
 import { linksOf } from '@/features/lifecycle/links/caseLinks'
@@ -60,7 +62,11 @@ export async function townCaseLines(db: DbOrTx): Promise<TownCaseLine[]> {
   return await Promise.all(rows.map((r) => lineOf(db, r)))
 }
 
-async function reachedApplications(db: DbOrTx, id: string): Promise<ReachedApplication[]> {
+async function reachedApplications(
+  db: DbOrTx,
+  id: string,
+  viewer: Actor,
+): Promise<ReachedApplication[]> {
   const links = (await linksOf(db, { kind: 'town_case', id })).filter(
     (l) => l.fromId === id && l.toKind === 'application' && l.endedOn === null,
   )
@@ -72,27 +78,35 @@ async function reachedApplications(db: DbOrTx, id: string): Promise<ReachedAppli
         .select({ id: applications.id, number: applications.number })
         .from(applications)
         .where(
-          inArray(
-            applications.id,
-            links.map((l) => l.toId),
+          and(
+            inArray(
+              applications.id,
+              links.map((l) => l.toId),
+            ),
+            applicationVisibleTo(viewer),
           ),
         )
         .orderBy(asc(applications.number))
     ).map((a) => [a.id, a.number]),
   )
-  return links.map((l) => ({
-    id: l.toId,
-    number: numbers.get(l.toId) ?? l.toId,
-    linkLabel: labels.get(l.linkKind) ?? l.linkKind,
-  }))
+  return links.flatMap((l) => {
+    const number = numbers.get(l.toId)
+    return number === undefined
+      ? []
+      : [{ id: l.toId, number, linkLabel: labels.get(l.linkKind) ?? l.linkKind }]
+  })
 }
 
-export async function townCaseView(db: DbOrTx, id: string): Promise<TownCaseView | null> {
+export async function townCaseView(
+  db: DbOrTx,
+  id: string,
+  viewer: Actor,
+): Promise<TownCaseView | null> {
   const [row] = await db.select().from(townCases).where(eq(townCases.id, id))
   if (row === undefined) return null
   return {
     ...(await lineOf(db, row)),
     applicantName: row.applicantName,
-    reaches: await reachedApplications(db, id),
+    reaches: await reachedApplications(db, id, viewer),
   }
 }

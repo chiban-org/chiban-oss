@@ -116,6 +116,24 @@ function lifecycleClockRuleIssues(m: Manifest): string[] {
   })
 }
 
+const NOT_STAFF: readonly string[] = ['applicant', 'operation_of_law']
+
+function electionActorIssues(m: Manifest): string[] {
+  return (m.lifecycles ?? []).flatMap((l) =>
+    l.transitions
+      .filter(
+        (t) =>
+          t.action.type === 'elect_version' &&
+          t.actors.includes('applicant') &&
+          t.actors.every((a) => NOT_STAFF.includes(a)),
+      )
+      .map(
+        (t) =>
+          `lifecycle ${l.key}@${l.version}: transition ${t.key} is an election the applicant records and must also list a staff actor`,
+      ),
+  )
+}
+
 function areaIssues(m: Manifest): string[] {
   const kinds: readonly string[] = CASE_KINDS
   const areas = m.areaKinds ?? []
@@ -202,6 +220,14 @@ function vestingIssues(m: Manifest): string[] {
       ...v.fixedBy
         .filter((f) => !events.has(f.event))
         .map((f) => `${at} fixedBy event ${f.event} is not declared`),
+      ...(v.endedBy ?? [])
+        .filter((e) => !events.has(e))
+        .map((e) => `${at} endedBy event ${e} is not declared`),
+      ...(v.runsWithLand === true && v.passesBy === undefined
+        ? [
+            `${at} runsWithLand needs passesBy, the vests link a later case on the parcel receives it by`,
+          ]
+        : []),
       ...modeIssues(v),
       ...(v.passesBy !== undefined && !vests.has(v.passesBy)
         ? [`${at} passesBy ${v.passesBy} is not a vests link kind`]
@@ -220,6 +246,7 @@ export function phaseFourIssues(m: Manifest): string[] {
     ...holdKindIssues(m),
     ...linkKindIssues(m),
     ...lifecycleClockRuleIssues(m),
+    ...electionActorIssues(m),
     ...areaIssues(m),
     ...slotIssues(m),
     ...vestingIssues(m),

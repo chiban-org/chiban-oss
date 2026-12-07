@@ -17,6 +17,7 @@ import {
   vestingRecordsOf,
   vests,
 } from './active'
+import { boundClockSettingKeys } from './boundSettings'
 import type { ElectionChoice } from './elections'
 import { inForceFrom } from './modes'
 
@@ -61,8 +62,12 @@ export const CONFIG_KIND_OF = new Map(
 
 async function keyFits(e: Electing, kind: SettingKind, version: ConfigVersionRow) {
   if (version.kind !== CONFIG_KIND_OF.get(kind) || version.status === 'draft') return false
-  if (kind === 'clock_setting' || kind === 'local_options') return true
-  return (await pinnedKeysOf(e.db, e.ref, kind, e.signal)).includes(version.key)
+  if (kind === 'local_options') return true
+  const keys =
+    kind === 'clock_setting'
+      ? await boundClockSettingKeys(e.db, e.ref, e.signal)
+      : await pinnedKeysOf(e.db, e.ref, kind, e.signal)
+  return keys.includes(version.key)
 }
 
 async function laterThanRecord(e: Electing, record: VestingRecordRow, version: ConfigVersionRow) {

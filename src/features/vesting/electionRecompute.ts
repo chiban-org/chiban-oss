@@ -1,15 +1,19 @@
 import { and, desc, eq } from 'drizzle-orm'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Tx } from '@/db/client'
-import { caseTransitions, feeAssessments } from '@/db/schema'
+import { applications, caseTransitions, feeAssessments } from '@/db/schema'
 import type { AnyActor } from '@/features/audit/actorRef'
 import { loadActor } from '@/features/auth/actor'
-import { assessFees } from '@/features/fees/assess'
-import type { FeeComputation } from '@/features/fees/computeFees'
-import type { FeeStage } from '@/features/fees/feeSchema'
+import { pinnedKeysOf } from '@/features/config/resolveSetting'
+import { type ConfigVersionRow, getPublishedAsOf, getVersion } from '@/features/config/store'
+import { assessFees, assessmentContext } from '@/features/fees/assess'
+import { computeFees, type FeeComputation } from '@/features/fees/computeFees'
+import type { FeeScheduleBody } from '@/features/fees/feeSchema'
 import { feeBalance } from '@/features/ledger/feeBalance'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { CivilDate } from '@/types/civilDate'
-import { ELECT_VERSION_STEP } from './elections'
+import { vestingRecordsOf } from './active'
+import { ELECT_VERSION_STEP, type ElectionChoice } from './elections'
 
 const ADDITIVE_STAGES: readonly string[] = ['at_renewal']
 
@@ -43,6 +47,51 @@ async function latestByStage(tx: Tx, applicationId: string) {
   return [...latest.values()]
 }
 
+async function recomputedStages(tx: Tx, applicationId: string, signal: AbortSignal) {
+  const balance = await feeBalance(tx, applicationId, signal)
+  if (balance.pendingAttempts > 0 || balance.unknownAttempts > 0) return []
+  const paidStages = new Set(balance.lines.filter((l) => l.paidCents > 0).map((l) => l.stage))
+  return (await latestByStage(tx, applicationId)).filter((row) => {
+    const empty = (row.computation as FeeComputation).lines.length === 0
+    return !empty && !paidStages.has(row.stage) && !ADDITIVE_STAGES.includes(row.stage)
+  })
+}
+
+async function electedFeeVersion(
+  tx: Tx,
+  ref: CaseRef,
+  choice: ElectionChoice,
+  signal: AbortSignal,
+): Promise<ConfigVersionRow | null> {
+  if (choice.config_version_id !== undefined) {
+    return await getVersion(tx, choice.config_version_id, signal)
+  }
+  const record = (await vestingRecordsOf(tx, ref)).find((r) => r.id === choice.vesting_record_id)
+  const [key] = await pinnedKeysOf(tx, ref, 'fee_schedule', signal)
+  if (record === undefined || key === undefined) return null
+  return await getPublishedAsOf(tx, 'fee_schedule', key, record.fixedOn as CivilDate, signal)
+}
+
+export async function electionFeesProblem(
+  tx: Tx,
+  ref: CaseRef,
+  choices: readonly ElectionChoice[],
+  signal: AbortSignal,
+): Promise<'election_fees_incomplete' | null> {
+  const choice = choices.find((c) => c.setting_kind === 'fee_schedule')
+  if (ref.kind !== 'application' || choice === undefined) return null
+  const version = await electedFeeVersion(tx, ref, choice, signal)
+  const [app] = await tx.select().from(applications).where(eq(applications.id, ref.id))
+  if (version === null || app === undefined) return null
+  for (const row of await recomputedStages(tx, ref.id, signal)) {
+    const ctx = await assessmentContext(tx, app, row.stage, signal)
+    if (!computeFees(version.body as FeeScheduleBody, ctx).complete) {
+      return 'election_fees_incomplete'
+    }
+  }
+  return null
+}
+
 export async function recomputeUnpaidFees(
   tx: Tx,
   ref: CaseRef,
@@ -50,13 +99,14 @@ export async function recomputeUnpaidFees(
   signal: AbortSignal,
 ): Promise<void> {
   if (ref.kind !== 'application') return
-  const balance = await feeBalance(tx, ref.id, signal)
-  if (balance.pendingAttempts > 0 || balance.unknownAttempts > 0) return
-  const paidStages = new Set(balance.lines.filter((l) => l.paidCents > 0).map((l) => l.stage))
   const actor = await electionRecorder(tx, ref, signal)
-  for (const row of await latestByStage(tx, ref.id)) {
-    const empty = (row.computation as FeeComputation).lines.length === 0
-    if (empty || paidStages.has(row.stage) || ADDITIVE_STAGES.includes(row.stage)) continue
-    await assessFees(tx, ref.id, row.stage, actor, signal, undefined, on)
+  for (const row of await recomputedStages(tx, ref.id, signal)) {
+    const assessed = await assessFees(tx, ref.id, row.stage, actor, signal, undefined, on)
+    if (!assessed.ok) {
+      throw new AppError(ErrorIds.DB_INVARIANT, 'An elected fee schedule could not be priced', {
+        applicationId: ref.id,
+        stage: row.stage,
+      })
+    }
   }
 }

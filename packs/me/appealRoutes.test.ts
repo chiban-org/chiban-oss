@@ -22,8 +22,25 @@ function windowFor(from: AppealNodeKind, to: AppealNodeKind, facts: Partial<Rout
 describe('Maine appeal routes', () => {
   it('sends an administrative decision to the board and the board to a decision', () => {
     expect(windowFor('administrative_decision', 'board_appeal')).toBe('me.appeal.admin_to_boa')
-    expect(windowFor('board_appeal', 'appeals_decision')).toBeNull()
-    expect(windowFor('rehearing_motion', 'rehearing_outcome')).toBeNull()
+    const outcomeRoutes = ME_PACK.appealRoutes.filter(
+      (r) => r.node === 'appeals_decision' || r.node === 'rehearing_outcome',
+    )
+    expect(outcomeRoutes).toEqual([])
+  })
+
+  it('opens every route as an appeal case linked to the challenged application', () => {
+    const lifecycleOf = (key: string) => ME_PACK.appealRoutes.find((r) => r.key === key)?.lifecycle
+    for (const route of ME_PACK.appealRoutes) {
+      expect(route, route.key).toMatchObject({ linkKind: 'me.appeal_of', openWith: 'file' })
+    }
+    expect(lifecycleOf('me.admin_to_boa')).toBe('me.board_appeal')
+    expect(lifecycleOf('me.issuance_appeal')).toBe('me.board_appeal')
+    expect(lifecycleOf('me.boa_reconsideration')).toBe('me.reconsideration')
+    expect(lifecycleOf('me.boa_court')).toBe('me.court_petition')
+    expect(ME_PACK.appealRoutes.find((r) => r.key === 'me.issuance_appeal')).toMatchObject({
+      from: { transitions: ['issue', 'issue_at_counter'] },
+      node: null,
+    })
   })
 
   it('gives a board of appeals decision 45 days unless the planning board approves last', () => {

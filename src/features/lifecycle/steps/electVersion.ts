@@ -3,7 +3,7 @@ import type { Tx } from '@/db/client'
 import type { FormField } from '@/features/forms/formSchema'
 import type { SettingKind } from '@/features/packs/schema/vesting'
 import { classifyChoice, electionProblem } from '@/features/vesting/electionChoices'
-import { recomputeUnpaidFees } from '@/features/vesting/electionRecompute'
+import { electionFeesProblem, recomputeUnpaidFees } from '@/features/vesting/electionRecompute'
 import { choicesOf, type ElectionChoice, ElectionChoiceSchema } from '@/features/vesting/elections'
 import { civilDateField, dateField, NO_REFS, outcomeLabel, uuidSchema } from './fields'
 import { STEP_PARAMS, type StepAction } from './params'
@@ -47,6 +47,10 @@ async function electedChoices(
   return out
 }
 
+function recomputesFees(params: StepAction): boolean {
+  return ((params.recompute as string[] | undefined) ?? []).includes('fee_schedule')
+}
+
 export const ELECT_VERSION: StepTypeDef = {
   paramsSchema: STEP_PARAMS.elect_version,
   payloadSchema: (params) =>
@@ -74,15 +78,16 @@ export const ELECT_VERSION: StepTypeDef = {
     const settings = settingsOf(ctx.transition.action)
     const choices = await electedChoices(tx, ctx, payload)
     const e = { db: tx, ref: ctx.case, on: ctx.effectiveOn, signal: ctx.signal }
-    return await electionProblem(e, { settings, choices })
+    const problem = await electionProblem(e, { settings, choices })
+    if (problem !== null || !recomputesFees(ctx.transition.action)) return problem
+    return await electionFeesProblem(tx, ctx.case, choices, ctx.signal)
   },
   async derive(tx, ctx, payload) {
     return { elected_on: payload.elected_on, choices: await electedChoices(tx, ctx, payload) }
   },
   async afterWrite(tx, ctx, payload) {
-    const recompute = (ctx.transition.action as StepAction).recompute as string[] | undefined
     const electsFees = choicesOf(payload).some((c) => c.setting_kind === 'fee_schedule')
-    if (recompute?.includes('fee_schedule') !== true || !electsFees) return
+    if (!recomputesFees(ctx.transition.action) || !electsFees) return
     await recomputeUnpaidFees(tx, ctx.case, ctx.effectiveOn, ctx.signal)
   },
 }

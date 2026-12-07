@@ -5,13 +5,17 @@ import {
   recordAppealAction,
   resolveAppealAction,
 } from '@/app/(staff)/staff/applications/[applicationId]/buildingActions'
+import { loadApplicationContext } from '@/features/applications/context'
+import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
 import type { Actor } from '@/features/auth/actor'
 import { adoptStarter } from '@/features/config/adoptStarter'
+import { fileDemoDocuments } from '@/features/demo/seedDocuments'
 import { loadInspectionView } from '@/features/inspections/inspectionView'
 import { bookingRefusal } from '@/features/inspections/permitSuspension'
 import { setActivePackForTest } from '@/features/packs/registry'
+import type { AppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { makeApplication, setupPermitWorld } from '@/test/applicationFixtures'
-import { at } from '@/test/applicationMoveWorld'
+import { applicationMover, at } from '@/test/applicationMoveWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { INSPECTION_NOW, scheduledInspection } from '@/test/inspectionFixtures'
 import {
@@ -43,6 +47,43 @@ async function viewSuspended(inspector: Actor, inspectionId: string) {
   return view.ok ? view.value.suspended : null
 }
 
+const SHORELAND_VALUES = {
+  description: 'Deck on the lake side of an existing cottage',
+  shoreland_district: 'limited_residential',
+  activity: 'new_structure',
+  distance_to_high_water_ft: 110,
+}
+
+async function issuedShorelandPermit(world: AppLifecycleWorld): Promise<string> {
+  const { applicationId } = await makeApplication(handle.db, world, {}, at('2027-06-10'), 'SLZ')
+  const filing = { applicationId, to: 'submitted' as const, values: SHORELAND_VALUES }
+  await fileDemoDocuments(handle.db, world.applicant, filing, signal)
+  const app = await loadApplicationContext(handle.db, applicationId, signal)
+  const filed = await submitApplication(
+    handle.db,
+    world.applicant,
+    {
+      applicationId,
+      values: SHORELAND_VALUES,
+      attestation: { statementSha256: attestationHash(app?.typeBody.attestationText ?? '') },
+    },
+    signal,
+    at('2027-06-10'),
+  )
+  expect(filed, JSON.stringify(filed)).toMatchObject({ ok: true })
+  const mover = applicationMover(handle.db, world)
+  const steps = [
+    { purpose: 'complete', on: '2027-06-12' },
+    { purpose: 'decide', on: '2027-06-15', outcome: 'approved' },
+    { purpose: 'issue', on: '2027-06-20' },
+  ] as const
+  for (const { on, ...request } of steps) {
+    const moved = await mover.move(applicationId, world.staff, request, on)
+    expect(moved, JSON.stringify(moved)).toMatchObject({ ok: true })
+  }
+  return applicationId
+}
+
 describe('an open appeal on a Maine permit, which no appeal suspends', () => {
   it('refuses inspection booking until the appeal is resolved', async () => {
     const world = await setupPermitWorld(handle.db)
@@ -50,14 +91,12 @@ describe('an open appeal on a Maine permit, which no appeal suspends', () => {
     const adopted = await adoptStarter(handle.db, world.admin, 'me.starter.shoreland', signal)
     expect(adopted.ok).toBe(true)
     const inspector = await staffWith(handle.db, ['inspector'])
-    const permit = await makeApplication(
-      handle.db,
-      world,
-      { state: 'issued', issuedOn: '2027-06-20' },
-      INSPECTION_NOW,
-      'SLZ',
-    )
-    const id = permit.applicationId
+    const id = await issuedShorelandPermit({
+      ...world,
+      pbTypeKey: '',
+      zbaTypeKey: '',
+      reviewPanelId: '',
+    })
     const inspection = await scheduledInspection(handle.db, inspector, id, 'start_of_work')
     const filed = { applicationId: id, filedOn: '2027-06-25', appellantName: 'A. Neighbour' }
     expect(

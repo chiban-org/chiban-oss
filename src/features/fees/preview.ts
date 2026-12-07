@@ -2,11 +2,12 @@ import { and, eq, isNull } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { feeAssessments, feeOverrides } from '@/db/schema'
 import type { ApplicationContext } from '@/features/applications/context'
-import { getVersion } from '@/features/config/store'
-import { computeFees, type FeeComputation } from '@/features/fees/computeFees'
-import type { FeeScheduleBody } from '@/features/fees/feeSchema'
+import type { FeeComputation, FeeContext } from '@/features/fees/computeFees'
 import { restrictionFeeCaps } from '@/features/fees/restrictionFeeLines'
+import { feeScheduleChoice } from '@/features/fees/scheduleChoice'
 import { activePack } from '@/features/packs/registry'
+import { townToday } from '@/features/town/today'
+import { computeVestedFees } from '@/features/vesting/feeModes'
 
 export async function previewFees(
   db: DbOrTx,
@@ -21,13 +22,14 @@ export async function previewFees(
     .where(and(eq(feeAssessments.applicationId, app.id), eq(feeAssessments.stage, stage)))
     .limit(1)
   if (assessed.length > 0) return null
-  const schedule = await getVersion(db, app.pins.feeSchedule, signal)
-  if (schedule === null) return null
+  const today = await townToday(db, new Date(), signal)
+  const choice = await feeScheduleChoice(db, app.id, app.pins.feeSchedule, today, signal)
+  if (choice === null) return null
   const overrides = await db
     .select()
     .from(feeOverrides)
     .where(and(eq(feeOverrides.applicationId, app.id), isNull(feeOverrides.supersededBy)))
-  return computeFees(schedule.body as FeeScheduleBody, {
+  const ctx: FeeContext = {
     values: app.values,
     facts: app.facts,
     counts: { abutters: { state: 'unknown' } },
@@ -38,5 +40,6 @@ export async function previewFees(
       amountCents: o.amountCents,
     })),
     caps: restrictionFeeCaps(activePack().restrictionFee),
-  })
+  }
+  return computeVestedFees(choice.versions, ctx, choice.quantity).computation
 }

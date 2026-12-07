@@ -1,5 +1,6 @@
+import { ME_BOA_APPROVED, RECORDED_AT_REGISTRY } from '@packs/me/events'
 import { ME_URLS, TOWN_RULE } from '@packs/me/rules/urls'
-import type { NoticeRequirementRule, PackRule } from '@/features/packs/schema'
+import type { NoticeRequirementRule, OnlyWhen, PackRule } from '@/features/packs/schema'
 
 const SECTION_2691_3_E = { label: '30-A MRSA §2691(3)(E)', url: ME_URLS.title30Asec2691 } as const
 const SECTION_4353_3 = { label: '30-A MRSA §4353(3)', url: ME_URLS.title30Asec4353 } as const
@@ -96,10 +97,28 @@ const DECISION_RULES: PackRule[] = [
   },
 ]
 
+export const BOA_VARIANCE_RECORDING_KEY = 'me.boa.final_written_approval'
+export const BOA_VARIANCE_GATE_KEY = 'me.boa.variance_recorded'
+export const ME_RELIES_ON_VARIANCE = 'me.relies_on_variance'
+
+const RELIED_VARIANCE_UNRECORDED: OnlyWhen = {
+  fact: 'linked',
+  link: ME_RELIES_ON_VARIANCE,
+  quantifier: 'none',
+  match: {
+    direction: 'outgoing',
+    qualifies: [
+      { fact: 'bound', rule: BOA_VARIANCE_RECORDING_KEY },
+      { fact: 'event', event: ME_BOA_APPROVED, occurred: true },
+      { fact: 'event', event: RECORDED_AT_REGISTRY, occurred: false },
+    ],
+  },
+}
+
 const VARIANCE_RECORDING_RULES: PackRule[] = [
   {
     kind: 'clock',
-    key: 'me.boa.final_written_approval',
+    key: BOA_VARIANCE_RECORDING_KEY,
     version: 1,
     label: 'Record the variance certificate in the registry of deeds',
     citation: SECTION_4353_5,
@@ -118,12 +137,13 @@ const VARIANCE_RECORDING_RULES: PackRule[] = [
   },
   {
     kind: 'gate',
-    key: 'me.boa.variance_recorded',
+    key: BOA_VARIANCE_GATE_KEY,
     version: 1,
     label: 'Variance relied on is recorded',
     citation: SECTION_4353_5,
     gateKind: 'statutory',
     appliesTo: ['active', 'decided'],
+    condition: RELIED_VARIANCE_UNRECORDED,
     overridePolicy: { policy: 'fixed' },
   },
 ]
@@ -141,5 +161,3 @@ export const BOA_RULE_KEYS = [
   'me.boa.hearing_notice',
   'me.boa.delivery_due',
 ]
-
-export const BOA_VARIANCE_RECORDING_KEY = 'me.boa.final_written_approval'

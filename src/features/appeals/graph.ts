@@ -11,7 +11,7 @@ import { addGraphNode, finishAppealDecision, occurredBefore } from './appealNode
 import { recordAppealOutcome } from './appealOutcomeMove'
 import type { AppealVoteError, NodeVotes } from './appealVotes'
 import { isChallengeKind, type NodeRow, nodeById } from './challengeNodes'
-import { openAppeal } from './openAppeal'
+import { type AppealParent, openAppeal } from './openAppeal'
 import { chooseRoute, nodeRouteParent } from './routes'
 import { finalityForRoute, waitsForFinality } from './routeWindow'
 
@@ -84,6 +84,11 @@ async function onAppealCase(
   })
 }
 
+function appealParentOf(parent: NodeRow, route: AppealRoute): AppealParent {
+  const moveId = parent.caseTransitionId
+  return 'transitions' in route.from && moveId !== null ? { moveId } : { nodeId: parent.id }
+}
+
 async function openOnRoute(
   step: NodeStep,
   route: AppealRoute,
@@ -100,7 +105,7 @@ async function openOnRoute(
       actor,
       {
         routeKey: route.key,
-        parent: { nodeId: parent.id },
+        parent: appealParentOf(parent, route),
         filedOn: input.occurredOn,
         appellantName: input.appellantName ?? 'Appellant',
         linkedComponent: input.linkedComponent === true,

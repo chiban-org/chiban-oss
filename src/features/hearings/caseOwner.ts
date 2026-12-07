@@ -1,13 +1,13 @@
-import { and, asc, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm'
+import { and, asc, eq, or, type SQL, sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
-import { caseLinks, hearings } from '@/db/schema'
-import { loadApplicationContext } from '@/features/applications/context'
-import { boardOfApplication } from '@/features/boards/boardOf'
+import { applications, hearings } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { loadPack } from '@/features/packs/loadPack'
 import { shapeOf } from '@/features/packs/schema/linkKindFields'
 
 export type HearingRow = typeof hearings.$inferSelect
+
+const SERVED_CATEGORIES = ['intake', 'open'] as const
 
 export function hearingOwner(hearing: Pick<HearingRow, 'caseKind' | 'caseId'>): CaseRef {
   return { kind: hearing.caseKind, id: hearing.caseId }
@@ -19,62 +19,102 @@ function projectMemberLinkKeys(): string[] {
     .map((k) => k.key)
 }
 
-function openMemberLinks(keys: string[]): SQL | undefined {
-  return and(
-    inArray(caseLinks.linkKind, keys),
-    eq(caseLinks.fromKind, 'project_case'),
-    eq(caseLinks.toKind, 'application'),
-    isNull(caseLinks.endedOn),
+function heardClassifications(): string[] {
+  return loadPack()
+    .classifications.filter((c) => c.boardKind !== null)
+    .map((c) => c.key)
+}
+
+const listOf = (values: readonly string[]) =>
+  sql.join(
+    values.map((v) => sql`${v}`),
+    sql`, `,
   )
+
+function noticeGivenAt(noticeSetId: SQL): SQL {
+  return sql`(with recursive chain(id, inherited_from, created_at) as (
+      select ns.id, ns.inherited_from, ns.created_at from notice_sets ns where ns.id = ${noticeSetId}
+      union all
+      select p.id, p.inherited_from, p.created_at from notice_sets p join chain c on p.id = c.inherited_from
+    ) select min(created_at) from chain)`
 }
 
-const UNBOUNDED = new AbortController().signal
-
-async function heardByABoard(db: DbOrTx, applicationId: string): Promise<boolean> {
-  const app = await loadApplicationContext(db, applicationId, UNBOUNDED)
-  return app !== null && boardOfApplication(app) !== null
-}
-
-export async function servesApplication(db: DbOrTx, applicationId: string): Promise<SQL> {
-  const own = eq(hearings.applicationId, applicationId)
+export function servedMemberSql(
+  projectCaseId: SQL,
+  applicationId: SQL,
+  noticeSetId: SQL | null = null,
+): SQL {
   const keys = projectMemberLinkKeys()
-  if (keys.length === 0 || !(await heardByABoard(db, applicationId))) return own
-  const projects = sql`select ${caseLinks.fromId} from ${caseLinks} where ${and(
-    openMemberLinks(keys),
-    eq(caseLinks.toId, applicationId),
-  )}`
+  const heard = heardClassifications()
+  if (keys.length === 0 || heard.length === 0) return sql`false`
+  const noticed =
+    noticeSetId === null ? sql`true` : sql`cl.created_at <= ${noticeGivenAt(noticeSetId)}`
+  return sql`exists (select 1 from case_links cl
+    join applications ma on ma.id = cl.to_id
+    join config_versions mt on mt.id::text = ma.config_pins ->> 'applicationType'
+    where cl.link_kind in (${listOf(keys)}) and cl.from_kind = 'project_case'
+      and cl.from_id = ${projectCaseId} and cl.to_kind = 'application'
+      and cl.to_id = ${applicationId} and cl.ended_on is null
+      and ma.state_category in (${listOf(SERVED_CATEGORIES)})
+      and mt.body ->> 'classification' in (${listOf(heard)})
+      and ${noticed})`
+}
+
+export function hearingServesSql(applicationId: SQL): SQL {
   return or(
-    own,
-    and(eq(hearings.caseKind, 'project_case'), sql`${hearings.caseId} in (${projects})`),
+    sql`${hearings.applicationId} = ${applicationId}`,
+    and(
+      eq(hearings.caseKind, 'project_case'),
+      servedMemberSql(sql`${hearings.caseId}`, applicationId, sql`${hearings.noticeSetId}`),
+    ),
   ) as SQL
+}
+
+export function servesApplication(applicationId: string): SQL {
+  return hearingServesSql(sql`${applicationId}::uuid`)
 }
 
 export async function hearingsServing(db: DbOrTx, applicationId: string): Promise<HearingRow[]> {
   return await db
     .select()
     .from(hearings)
-    .where(await servesApplication(db, applicationId))
+    .where(servesApplication(applicationId))
     .orderBy(asc(hearings.createdAt), asc(hearings.id))
 }
 
 export async function applicationsServedBy(db: DbOrTx, owner: CaseRef): Promise<string[]> {
   if (owner.kind === 'application') return [owner.id]
   if (owner.kind !== 'project_case') return []
-  const keys = projectMemberLinkKeys()
-  if (keys.length === 0) return []
   const rows = await db
-    .selectDistinct({ id: caseLinks.toId })
-    .from(caseLinks)
-    .where(and(openMemberLinks(keys), eq(caseLinks.fromId, owner.id)))
-    .orderBy(asc(caseLinks.toId))
-  const heard: string[] = []
-  for (const { id } of rows) if (await heardByABoard(db, id)) heard.push(id)
-  return heard
+    .select({ id: applications.id })
+    .from(applications)
+    .where(servedMemberSql(sql`${owner.id}::uuid`, sql`${applications.id}`))
+    .orderBy(asc(applications.id))
+  return rows.map((r) => r.id)
 }
 
 export async function applicationsServedByHearing(
   db: DbOrTx,
-  hearing: Pick<HearingRow, 'caseKind' | 'caseId'>,
+  hearing: Pick<HearingRow, 'id' | 'caseKind' | 'caseId'>,
 ): Promise<string[]> {
-  return await applicationsServedBy(db, hearingOwner(hearing))
+  if (hearing.caseKind !== 'project_case')
+    return await applicationsServedBy(db, hearingOwner(hearing))
+  const rows = await db
+    .select({ id: applications.id })
+    .from(applications)
+    .innerJoin(hearings, eq(hearings.id, hearing.id))
+    .where(
+      servedMemberSql(
+        sql`${hearings.caseId}`,
+        sql`${applications.id}`,
+        sql`${hearings.noticeSetId}`,
+      ),
+    )
+    .orderBy(asc(applications.id))
+  return rows.map((r) => r.id)
+}
+
+export async function servedNoticeSets(db: DbOrTx, applicationId: string): Promise<string[]> {
+  const served = await hearingsServing(db, applicationId)
+  return [...new Set(served.map((h) => h.noticeSetId))]
 }

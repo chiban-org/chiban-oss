@@ -1,18 +1,15 @@
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import type { Tx } from '@/db/client'
+import type { DbOrTx, Tx } from '@/db/client'
 import { applications, feeAssessments, feeOverrides } from '@/db/schema'
 import { issuedRecipientCount } from '@/features/abutters/queries'
 import { type AnyActor, actorLabel, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
-import {
-  resolveSettingVersion,
-  resolveVersionPair,
-  type SettingChoice,
-} from '@/features/config/resolveSetting'
-import { getVersion } from '@/features/config/store'
+import type { SettingChoice } from '@/features/config/resolveSetting'
+import type { FeeContext } from '@/features/fees/computeFees'
 import type { FeeStage } from '@/features/fees/feeSchema'
 import { restrictionFeeCaps } from '@/features/fees/restrictionFeeLines'
+import { feeScheduleChoice } from '@/features/fees/scheduleChoice'
 import type { FieldValue, ProjectFacts } from '@/features/forms/validateSubmission'
 import type { HonestValue } from '@/features/honest/honest'
 import { activePack } from '@/features/packs/registry'
@@ -28,19 +25,39 @@ async function scheduleVersions(
   signal: AbortSignal,
 ): Promise<SettingChoice> {
   const pins = app.configPins as { feeSchedule: string }
-  const pinned = await getVersion(tx, pins.feeSchedule, signal)
-  const ref = { kind: 'application' as const, id: app.id }
-  const schedule =
-    pinned === null
-      ? null
-      : await resolveSettingVersion(tx, ref, 'fee_schedule', pinned.key, on, signal)
-  if (pinned === null || schedule === null) {
+  const choice = await feeScheduleChoice(tx, app.id, pins.feeSchedule, on, signal)
+  if (choice === null) {
     throw new AppError(ErrorIds.DB_INVARIANT, 'Pinned fee schedule is missing', {
       applicationId: app.id,
     })
   }
-  const pair = await resolveVersionPair(tx, ref, 'fee_schedule', pinned.key, on, signal)
-  return pair ?? { versions: { use: schedule }, quantity: null }
+  return choice
+}
+
+type ApplicationRow = typeof applications.$inferSelect
+
+export async function assessmentContext(
+  db: DbOrTx,
+  app: ApplicationRow,
+  stage: FeeStage,
+  signal: AbortSignal,
+): Promise<FeeContext> {
+  const overrides = await db
+    .select()
+    .from(feeOverrides)
+    .where(and(eq(feeOverrides.applicationId, app.id), isNull(feeOverrides.supersededBy)))
+  return {
+    values: app.values as Record<string, FieldValue>,
+    facts: app.facts as ProjectFacts,
+    counts: { abutters: await issuedRecipientCount(db, app.id, signal) },
+    stage,
+    overrides: overrides.map((o) => ({
+      feeCode: o.feeCode,
+      kind: o.kind,
+      amountCents: o.amountCents,
+    })),
+    caps: restrictionFeeCaps(activePack().restrictionFee),
+  }
 }
 
 export async function assessFees(
@@ -65,24 +82,10 @@ export async function assessFees(
     on ?? (await townToday(tx, new Date(), signal)),
     signal,
   )
-  const overrides = await tx
-    .select()
-    .from(feeOverrides)
-    .where(and(eq(feeOverrides.applicationId, applicationId), isNull(feeOverrides.supersededBy)))
+  const ctx = await assessmentContext(tx, app, stage, signal)
   const fees = computeVestedFees(
     versions.versions,
-    {
-      values: app.values as Record<string, FieldValue>,
-      facts: app.facts as ProjectFacts,
-      counts: counts ?? { abutters: await issuedRecipientCount(tx, applicationId, signal) },
-      stage,
-      overrides: overrides.map((o) => ({
-        feeCode: o.feeCode,
-        kind: o.kind,
-        amountCents: o.amountCents,
-      })),
-      caps: restrictionFeeCaps(activePack().restrictionFee),
-    },
+    counts === undefined ? ctx : { ...ctx, counts },
     versions.quantity,
   )
   const computation = fees.computation
