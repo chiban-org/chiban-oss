@@ -61,6 +61,8 @@ export async function continueHearing(
           subjectKind: 'hearing',
           subjectId: hearingId,
           applicationId: app.id,
+          ownerCaseKind: 'application',
+          ownerCaseId: app.id,
           anchorDate: meeting.meetingDate,
           inheritedFrom: prior.noticeSetId,
         })
@@ -86,6 +88,8 @@ export async function continueHearing(
     await tx.update(hearings).set({ status: 'continued' }).where(eq(hearings.id, prior.id))
     await tx.insert(hearings).values({
       id: hearingId,
+      caseKind: 'application',
+      caseId: app.id,
       applicationId: app.id,
       meetingId: meeting.id,
       kind: prior.kind,

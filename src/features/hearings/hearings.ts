@@ -126,6 +126,8 @@ export async function scheduleHearing(
     if (!holdsHearingAuthority(app, boardKind)) return err('invalid_state')
     await tx.insert(hearings).values({
       id: hearingId,
+      caseKind: 'application',
+      caseId: app.id,
       applicationId: app.id,
       meetingId: meeting.id,
       kind: input.kind,

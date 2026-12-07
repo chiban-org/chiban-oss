@@ -1,4 +1,5 @@
 import {
+  type AnyPgColumn,
   bigserial,
   date,
   index,
@@ -7,6 +8,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
 import { CASE_KINDS } from '@/features/lifecycle/caseRef'
@@ -51,10 +53,12 @@ export const caseEvents = pgTable(
     source: text('source', { enum: CASE_EVENT_SOURCES }).notNull(),
     sourceId: uuid('source_id'),
     payload: jsonb('payload').notNull().default({}),
+    deliveredFrom: uuid('delivered_from').references((): AnyPgColumn => caseEvents.id),
     recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull(),
   },
   (t) => [
     index('case_events_case_idx').on(t.caseKind, t.caseId),
     index('case_events_key_idx').on(t.eventKey),
+    uniqueIndex('case_events_delivered_once_idx').on(t.caseKind, t.caseId, t.deliveredFrom),
   ],
 )

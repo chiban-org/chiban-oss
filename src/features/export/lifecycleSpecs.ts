@@ -17,4 +17,9 @@ export const LIFECYCLE_SPECS: Spec[] = [
   { table: t.caseLinks, poly: LINK_ENDS },
   { table: t.caseHolds, poly: CASE_OWNER },
   { table: t.clockPauses },
+  { table: t.projectCases },
+  { table: t.townCases },
+  { table: t.vestingRecords, poly: CASE_OWNER },
+  { table: t.slotBindings, poly: CASE_OWNER },
+  { table: t.parcelAreas },
 ]

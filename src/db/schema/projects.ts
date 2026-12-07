@@ -83,6 +83,7 @@ export const applications = pgTable(
     permitRevision: integer('permit_revision').notNull().default(0),
     permitCorrectedOn: date('permit_corrected_on', { mode: 'string' }),
     applicability: jsonb('applicability'),
+    areaKey: text('area_key'),
     responsibleUserId: uuid('responsible_user_id'),
     createdBy: uuid('created_by').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

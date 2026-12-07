@@ -8,6 +8,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { appeals } from './appeals'
 import { boardDecisions } from './decisions'
 import { documents } from './documents'
 import { caseTransitions } from './lifecycle'
@@ -43,6 +44,7 @@ export const appealNodes = pgTable(
     rulingDocumentId: uuid('ruling_document_id').references(() => documents.id),
     caseTransitionId: uuid('case_transition_id').references(() => caseTransitions.id),
     supersededAt: timestamp('superseded_at', { withTimezone: true }),
+    appealId: uuid('appeal_id').references(() => appeals.id),
     createdBy: uuid('created_by'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

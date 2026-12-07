@@ -15,6 +15,7 @@ export const caseHolds = pgTable(
     releasedOn: date('released_on', { mode: 'string' }),
     placedByTransitionId: uuid('placed_by_transition_id').references(() => caseTransitions.id),
     releasedByTransitionId: uuid('released_by_transition_id').references(() => caseTransitions.id),
+    releaseSource: text('release_source'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('case_holds_case_idx').on(t.caseKind, t.caseId)],

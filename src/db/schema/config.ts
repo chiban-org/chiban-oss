@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm'
-import { integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import {
+  date,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core'
 
 export const configVersions = pgTable(
   'config_versions',
@@ -17,6 +26,7 @@ export const configVersions = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     publishedBy: uuid('published_by'),
     publishedAt: timestamp('published_at', { withTimezone: true }),
+    effectiveOn: date('effective_on', { mode: 'string' }),
   },
   (t) => [
     uniqueIndex('config_versions_kind_key_version_uq').on(t.kind, t.key, t.version),
