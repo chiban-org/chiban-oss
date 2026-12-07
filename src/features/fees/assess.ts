@@ -5,6 +5,7 @@ import { applications, feeAssessments, feeOverrides } from '@/db/schema'
 import { issuedRecipientCount } from '@/features/abutters/queries'
 import { type AnyActor, actorLabel, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
+import { resolveSettingVersion } from '@/features/config/resolveSetting'
 import { getVersion } from '@/features/config/store'
 import { computeFees } from '@/features/fees/computeFees'
 import type { FeeScheduleBody, FeeStage } from '@/features/fees/feeSchema'
@@ -12,6 +13,8 @@ import { restrictionFeeCaps } from '@/features/fees/restrictionFeeLines'
 import type { FieldValue, ProjectFacts } from '@/features/forms/validateSubmission'
 import type { HonestValue } from '@/features/honest/honest'
 import { activePack } from '@/features/packs/registry'
+import { townToday } from '@/features/town/today'
+import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
 export async function assessFees(
@@ -21,6 +24,7 @@ export async function assessFees(
   actor: AnyActor,
   signal: AbortSignal,
   counts?: { abutters: HonestValue<number> },
+  on?: CivilDate,
 ): Promise<Result<{ assessmentId: string; totalCents: number }, 'incomplete'>> {
   signal.throwIfAborted()
   const [app] = await tx.select().from(applications).where(eq(applications.id, applicationId))
@@ -30,7 +34,18 @@ export async function assessFees(
     })
   }
   const pins = app.configPins as { feeSchedule: string }
-  const schedule = await getVersion(tx, pins.feeSchedule, signal)
+  const pinned = await getVersion(tx, pins.feeSchedule, signal)
+  const schedule =
+    pinned === null
+      ? null
+      : await resolveSettingVersion(
+          tx,
+          { kind: 'application', id: applicationId },
+          'fee_schedule',
+          pinned.key,
+          on ?? (await townToday(tx, new Date(), signal)),
+          signal,
+        )
   if (schedule === null) {
     throw new AppError(ErrorIds.DB_INVARIANT, 'Pinned fee schedule is missing', { applicationId })
   }
