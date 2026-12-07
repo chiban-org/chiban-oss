@@ -1,6 +1,5 @@
-import type { Db, Tx } from '@/db/client'
+import type { Db } from '@/db/client'
 import { transactionResult } from '@/db/transactionResult'
-import { loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import type { MoveError } from '@/features/lifecycle/runner/types'
@@ -12,7 +11,7 @@ import { finishAppealDecision, occurredBefore } from './appealNodes'
 import { recordAppealOutcome } from './appealOutcomeMove'
 import type { AppealVoteError, NodeVotes } from './appealVotes'
 import { isChallengeKind, type NodeRow, nodeById } from './challengeNodes'
-import { acceptsAppealOnCases, writeAppealRecordAudit } from './issuanceAppeal'
+import { writeAppealRecordAudit } from './issuanceAppeal'
 import { type AppealParent, openAppeal } from './openAppeal'
 import { chooseRoute, nodeRouteParent } from './routes'
 import { finalityForRoute, waitsForFinality } from './routeWindow'
@@ -91,14 +90,6 @@ function appealParentOf(parent: NodeRow, route: AppealRoute): AppealParent {
   return 'transitions' in route.from && moveId !== null ? { moveId } : { nodeId: parent.id }
 }
 
-async function appealedPermit(tx: Tx, step: NodeStep, signal: AbortSignal) {
-  const { parent, input } = step
-  if (parent.kind !== 'administrative_decision' || input.kind !== 'board_appeal') return null
-  if (parent.applicationId === null) return null
-  const app = await loadApplicationContext(tx, parent.applicationId, signal)
-  return app !== null && (await acceptsAppealOnCases(tx, app)) ? app.id : null
-}
-
 async function openOnRoute(
   step: NodeStep,
   route: AppealRoute,
@@ -111,7 +102,6 @@ async function openOnRoute(
       : {}
   const appellantName = input.appellantName ?? 'Appellant'
   return await transactionResult<{ nodeId: string }, AppealError>(db, async (tx) => {
-    const permit = await appealedPermit(tx, step, run.signal)
     const opened = await openAppeal(
       tx,
       actor,
@@ -127,6 +117,7 @@ async function openOnRoute(
       run.now,
     )
     if (!opened.ok) return opened
+    const permit = opened.value.appealedPermitId
     if (permit !== null) {
       const filing = { applicationId: permit, filedOn: input.occurredOn, appellantName }
       await writeAppealRecordAudit(tx, actor, filing, run.signal)

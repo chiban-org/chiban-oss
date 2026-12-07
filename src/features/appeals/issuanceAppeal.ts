@@ -4,7 +4,6 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { holdActedOnOrAfter } from '@/features/enforcement/holdReads'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
-import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { runMove } from '@/features/lifecycle/runner/runMove'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
@@ -15,6 +14,7 @@ import type { LifecycleTransition } from '@/features/packs/schema'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import { type OpenAppealError, openAppeal } from './openAppeal'
+import { acceptsAppealOnCases } from './permitAcceptance'
 import { issuanceRoutes, openPermitAppeals, permitResolutionsOf } from './permitAppeals'
 
 export type FilingError = 'not_issued' | 'before_reinstatement' | 'filed_during_hold'
@@ -40,17 +40,6 @@ export interface ResolveInput {
 }
 
 const permitRef = (id: string): CaseRef => ({ kind: 'application', id })
-
-export async function acceptsAppealOnCases(
-  db: DbOrTx,
-  app: Pick<ApplicationContext, 'id' | 'stateCategory'>,
-): Promise<boolean> {
-  if (app.stateCategory !== 'active') return false
-  const refusing = new Set(
-    (loadPack().holdKinds ?? []).filter((k) => k.admitsAppeals === false).map((k) => k.key),
-  )
-  return !(await activeHolds(db, permitRef(app.id))).some((h) => refusing.has(h.holdKind))
-}
 
 async function liveIssueMove(tx: Tx, app: ApplicationContext) {
   if (app.lifecycleKey === null || app.lifecycleVersion === null) return undefined

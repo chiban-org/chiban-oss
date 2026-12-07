@@ -1,7 +1,8 @@
 import * as t from '@/db/schema'
 import type { Spec } from '@/features/export/entities'
+import type { CaseKind } from '@/features/lifecycle/caseRef'
 
-export const CASE_TABLES = {
+export const CASE_TABLES: Record<CaseKind, string> = {
   application: 'applications',
   enforcement_case: 'enforcement_cases',
   enforcement_order: 'enforcement_orders',

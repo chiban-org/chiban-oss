@@ -36,6 +36,7 @@ import {
 import { recorderAdmitted } from './moveRecorder'
 import type { CheckedPayload, Scope } from './moveScope'
 import { reservedEventsFor, withAliases } from './reservedEvents'
+import { lockTargetSharedWithNode } from './sharedNodeTarget'
 import type { MoveError, MoveInput, MoveRecord } from './types'
 
 async function loadScope(
@@ -199,6 +200,7 @@ async function applyEffects(
     },
     signal,
   )
+  await lockTargetSharedWithNode(tx, ctx, transition.effects ?? [])
   for (const spec of transition.effects ?? []) {
     const applied = await EFFECTS[spec.type].apply(tx, ctx, spec)
     if (!applied.ok) return false

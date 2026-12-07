@@ -1,14 +1,14 @@
 import { eq } from 'drizzle-orm'
-import type { Db } from '@/db/client'
+import type { Db, DbOrTx } from '@/db/client'
 import { projectCases } from '@/db/schema'
 import { canViewProject } from '@/features/access/queries'
-import { loadAppealCaseView } from '@/features/appeals/appealCaseView'
+import { appealVisibility, loadAppealCaseView } from '@/features/appeals/appealCaseView'
 import type { Actor } from '@/features/auth/actor'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { type CasePanelView, loadCasePanel } from './casePanelView'
 
 async function projectCaseVisible(
-  db: Db,
+  db: DbOrTx,
   actor: Actor,
   id: string,
   signal: AbortSignal,
@@ -19,6 +19,20 @@ async function projectCaseVisible(
     .where(eq(projectCases.id, id))
   if (row === undefined) return null
   return await canViewProject(db, actor, row.projectId, signal)
+}
+
+export async function caseVisibility(
+  db: DbOrTx,
+  ref: CaseRef,
+  actor: Actor,
+  signal: AbortSignal,
+): Promise<'visible' | 'forbidden' | null> {
+  if (ref.kind === 'appeal') return await appealVisibility(db, actor, ref.id, signal)
+  if (ref.kind === 'project_case') {
+    const visible = await projectCaseVisible(db, actor, ref.id, signal)
+    return visible === null ? null : visible ? 'visible' : 'forbidden'
+  }
+  return ref.kind === 'town_case' ? 'visible' : null
 }
 
 export async function viewableCasePanel(

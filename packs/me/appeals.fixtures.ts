@@ -1,5 +1,9 @@
+import { eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
+import { applications } from '@/db/schema'
+import { recordAdministrativeDecision } from '@/features/appeals/adminAppeals'
+import { openAppeal } from '@/features/appeals/openAppeal'
 import { openCase, setCaseStatus } from '@/features/enforcement/cases'
 import {
   applyCureProcedure,
@@ -101,7 +105,7 @@ async function publishPermitType(db: Db, world: PermitWorld) {
   )
 }
 
-async function issuedPermit(db: Db, world: AppLifecycleWorld): Promise<string> {
+export async function issuedPermit(db: Db, world: AppLifecycleWorld): Promise<string> {
   await publishPermitType(db, world)
   const made = await makeApplication(db, world, {}, at('2027-02-15'), PERMIT_TYPE)
   await fileApplication(db, world, made.applicationId, '2027-02-15')
@@ -126,4 +130,54 @@ export async function setupMaineAppealWorld(
   await publishBoardOfAppealsTypes(db, world)
   await addAgentParty(db, world)
   return { world, permit: await issuedPermit(db, world) }
+}
+
+interface BoardAppealOn {
+  permit: string
+  heardAsApplicationId?: string | undefined
+  filedOn?: string
+}
+
+export async function fileBoardAppealOfAdministrativeDecision(
+  db: Db,
+  world: AppLifecycleWorld,
+  on: BoardAppealOn,
+) {
+  const [row] = await db
+    .select({ number: applications.number })
+    .from(applications)
+    .where(eq(applications.id, on.permit))
+  const root = await recordAdministrativeDecision(
+    db,
+    world.staff,
+    { applicationNumber: row?.number ?? '', occurredOn: d('2027-04-15'), now: at('2027-04-15') },
+    signal,
+  )
+  const nodeId = must(root, 'administrative decision').nodeId
+  const filedOn = d(on.filedOn ?? '2027-04-20')
+  return await db.transaction((tx) =>
+    openAppeal(
+      tx,
+      world.staff,
+      {
+        routeKey: 'me.admin_to_boa',
+        parent: { nodeId },
+        filedOn,
+        appellantName: 'Abutter',
+        ...(on.heardAsApplicationId === undefined
+          ? {}
+          : { heardAsApplicationId: on.heardAsApplicationId }),
+      },
+      signal,
+      at(filedOn),
+    ),
+  )
+}
+
+export async function boardAppealOfAdministrativeDecisionOn(
+  db: Db,
+  world: AppLifecycleWorld,
+  on: BoardAppealOn,
+): Promise<{ appealId: string; nodeId: string | null }> {
+  return must(await fileBoardAppealOfAdministrativeDecision(db, world, on), 'board appeal')
 }

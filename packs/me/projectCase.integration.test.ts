@@ -1,15 +1,24 @@
 import { and, eq, isNotNull } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { caseEvents, clocks } from '@/db/schema'
+import { applications, caseEvents, clocks } from '@/db/schema'
+import { recordAdministrativeDecision } from '@/features/appeals/adminAppeals'
+import { openAppeal } from '@/features/appeals/openAppeal'
 import { projectFinality } from '@/features/appeals/projectFinality'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { projectCaseOf } from '@/features/projects/projectCases'
-import { BOARD_FIXTURE_NOW, type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
+import { at } from '@/test/applicationMoveWorld'
+import {
+  BOARD_FIXTURE_NOW,
+  type BoardWorld,
+  setupBoardWorld,
+  submitBoardApplication,
+} from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { addAgentParty } from '@/test/deliveryFixtures'
 import {
+  BOA_ADMIN_TYPE,
   BOA_MEETINGS,
   decidedBoa,
   publishBoardOfAppealsTypes,
@@ -22,6 +31,7 @@ import {
 } from '@/test/maineSubdivisionFixtures'
 import { postAction } from '@/test/panelForm'
 import type { CivilDate } from '@/types/civilDate'
+import { issuedPermit } from './appeals.fixtures'
 import { ME_PACK } from './index'
 
 const signal = new AbortController().signal
@@ -143,5 +153,72 @@ describe('a Maine project whose site plan gets the last municipal approval', () 
     expect(await projectFinality(handle.db, world.projectId, signal)).toMatchObject({
       finalOn: FINAL_ON,
     })
+  })
+})
+
+async function administrativeAppealHeardAs(heardAs: string, decidedOn: string) {
+  const applicationId = await issuedPermit(handle.db, { ...world, reviewPanelId: '' })
+  const [row] = await handle.db
+    .select({ number: applications.number })
+    .from(applications)
+    .where(eq(applications.id, applicationId))
+  const root = await recordAdministrativeDecision(
+    handle.db,
+    world.staff,
+    {
+      applicationNumber: row?.number ?? '',
+      occurredOn: decidedOn as CivilDate,
+      now: at(decidedOn),
+    },
+    signal,
+  )
+  if (!root.ok) throw new TypeError(root.error)
+  const opened = await handle.db.transaction((tx) =>
+    openAppeal(
+      tx,
+      world.staff,
+      {
+        routeKey: 'me.admin_to_boa',
+        parent: { nodeId: root.value.nodeId },
+        filedOn: '2027-05-14' as CivilDate,
+        appellantName: 'Abutter',
+        heardAsApplicationId: heardAs,
+      },
+      signal,
+      at('2027-05-14'),
+    ),
+  )
+  if (!opened.ok) throw new TypeError(JSON.stringify(opened.error))
+  return opened.value.nodeId ?? ''
+}
+
+describe('a Maine administrative appeal heard as a project member while the project is final', () => {
+  it('gives the member the final approval when the board grants the appeal', async () => {
+    const sitePlan = await approvedSitePlan()
+    expect(await markLast(sitePlan.decisionId, FINAL_ON)).toMatchObject({ ok: true })
+    const heardAs = await submitBoardApplication(handle.db, world, BOA_ADMIN_TYPE, '2027-05-13')
+    const appealNode = await administrativeAppealHeardAs(heardAs, '2027-05-13')
+    const vote = {
+      parentId: appealNode,
+      kind: 'appeals_decision',
+      outcome: 'granted',
+      linked: 'no',
+      occurredOn: '2027-05-20',
+    }
+    const { addAppealNodeAction } = await import(
+      '@/app/(staff)/staff/boards/hearings/decisionActions'
+    )
+    const posted = await postAction(
+      handle.db,
+      world.staff,
+      addAppealNodeAction,
+      vote,
+      at('2027-05-20'),
+    )
+    expect(posted, JSON.stringify(posted)).toMatchObject({ ok: true })
+    expect((await deliveredEvents(heardAs)).map((e) => e.eventKey)).toEqual([
+      'project_final_approval',
+    ])
+    expect(await startedOn(heardAs, VARIANCE_WINDOW)).toEqual([FINAL_ON])
   })
 })

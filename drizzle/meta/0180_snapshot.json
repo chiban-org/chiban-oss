@@ -1,5 +1,5 @@
 {
-  "id": "32183bef-83e8-4220-bbcd-f038ff80631d",
+  "id": "cc00a84a-6950-4e3b-a536-01b37ad7fc32",
   "prevId": "e150f5ed-a9f6-43b4-967c-e8e0f6a44994",
   "version": "7",
   "dialect": "postgresql",
@@ -13651,15 +13651,6 @@
           "tableFrom": "notice_set_members",
           "tableTo": "notice_sets",
           "columnsFrom": ["notice_set_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "notice_set_members_application_id_applications_id_fk": {
-          "name": "notice_set_members_application_id_applications_id_fk",
-          "tableFrom": "notice_set_members",
-          "tableTo": "applications",
-          "columnsFrom": ["application_id"],
           "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"

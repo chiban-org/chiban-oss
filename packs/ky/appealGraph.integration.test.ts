@@ -9,6 +9,7 @@ import { setActivePackForTest } from '@/features/packs/registry'
 import { makeApplication } from '@/test/applicationFixtures'
 import { BOARD_FIXTURE_NOW } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { voteBesideKeyShare } from '@/test/keyShareRace'
 import { larkhavenWorld } from '@/test/kyBoardOfAdjustmentFixtures'
 import { atSuiteTime, useSuiteClock } from '@/test/packSuite/clock'
 import type { SuiteWorld } from '@/test/packSuite/world'
@@ -228,6 +229,18 @@ describe('a Kentucky administrative appeal in the graph', () => {
       BOARD_FIXTURE_NOW,
     )
     expect(voted).toEqual({ ok: false, error: 'votes_required' })
+  })
+
+  it('locks the heard-as application for the vote before writing the decision node', async () => {
+    const aa = await appealApplication('2027-04-15')
+    const appeal = await fileBoardAppeal(await decisionNode('2027-04-01'), aa, '2027-05-10')
+    if (!appeal.ok) throw new Error(appeal.error)
+    const race = await voteBesideKeyShare(handle.db, aa, () =>
+      boardVote(appeal.value.nodeId, { for: 3, against: 0 }),
+    )
+    expect(race.statuses, race.failure).toEqual(['fulfilled', 'fulfilled'])
+    expect(race.waited).toBe('blocked')
+    expect(race.voted).toMatchObject({ ok: true })
   })
 
   it('starts the Circuit Court window on the heard-as application after the board decides the appeal', async () => {

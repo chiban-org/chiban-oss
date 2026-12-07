@@ -153,6 +153,21 @@ async function danglingPolyRefs(tx: Tx): Promise<string[]> {
   return dangling
 }
 
+async function danglingCheckedRefs(tx: Tx): Promise<string[]> {
+  const dangling: string[] = []
+  for (const entity of EXPORT_ENTITIES) {
+    for (const ref of entity.checkedRefs) {
+      const found = await tx.execute<{ n: number }>(
+        sql.raw(
+          `select count(*)::int as n from ${ident(entity.name)} t where t.${ident(ref.column)} is not null and not exists (select 1 from ${ident(ref.entity)} x where x.id = t.${ident(ref.column)})`,
+        ),
+      )
+      if ((found.rows[0]?.n ?? 0) > 0) dangling.push(`${entity.name}.${ref.column}`)
+    }
+  }
+  return dangling
+}
+
 export class DanglingRefs extends Error {
   readonly refs: string[]
 
@@ -172,6 +187,6 @@ export async function insertAllEntities(
     await insertEntity(tx, entity, join(workDir, `${entity.name}.ndjson`))
   }
   await resetSequences(tx)
-  const dangling = await danglingPolyRefs(tx)
+  const dangling = [...(await danglingPolyRefs(tx)), ...(await danglingCheckedRefs(tx))]
   if (dangling.length > 0) throw new DanglingRefs(dangling)
 }
