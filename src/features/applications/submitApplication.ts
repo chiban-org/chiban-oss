@@ -28,6 +28,7 @@ import { hasFullRecordAccess, isActiveParty } from '@/features/projects/access'
 import { captureSnapshot } from '@/features/snapshots/captureSnapshot'
 import { getObjectStore, type ObjectStore } from '@/features/storage/objectStore'
 import { townToday } from '@/features/town/today'
+import { lockLandPartners } from '@/features/vesting/partnerLocks'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -148,6 +149,7 @@ export async function submitApplication(
   const facts = staff ? checked.value.facts : extractFacts(formBody, values)
   return await transactionResult<{ state: string }, SubmitError>(db, async (tx) => {
     await lockClosuresShared(tx)
+    await lockLandPartners(tx, { kind: 'application', id: input.applicationId })
     if (cutover === undefined && (await heldAfterLock(tx, app.id, signal))) {
       return err('parcel_held')
     }

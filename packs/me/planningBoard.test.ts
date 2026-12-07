@@ -244,6 +244,7 @@ describe('the Planning Board classifications', () => {
         'me.appeal.board_court_denial',
         'me.appeal.significant_final',
         'me.appeal.significant_denial',
+        'me.boa.variance_recorded',
       ],
     })
   })

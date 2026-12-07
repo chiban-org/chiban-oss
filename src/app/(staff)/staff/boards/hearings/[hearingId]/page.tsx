@@ -39,14 +39,14 @@ export default async function HearingPage({ params }: { params: Promise<{ hearin
     <main>
       <PageHeader
         kicker={`${view.boardName}, ${view.meetingText}`}
-        title={`${view.kindText}: ${view.typeLabel} ${view.applicationNumber}`}
+        title={view.subject}
         status={
           <StatusChip status={STATUS_CHIP[view.status] ?? 'neutral'} label={view.statusText} />
         }
       />
       <RecordLayout rail={<HearingRail view={view} today={today} />}>
         <NoticeSection view={view} today={today} />
-        {view.status === 'held' && view.decision === null ? (
+        {view.status === 'held' && view.decisionChoices.length > 0 ? (
           <RecordDecisionSection view={view} today={today} />
         ) : null}
       </RecordLayout>

@@ -22,6 +22,7 @@ export async function openApplication(
 ): Promise<Result<void, OpenError>> {
   const app = await loadApplicationContext(tx, ref.id, signal)
   if (app === null) return ok(undefined)
+  await pinVestingAtFiling(tx, ref, input.onDate, signal)
   if (app.typeBody.payTiming === 'at_intake') {
     const assessed = await assessFees(
       tx,
@@ -40,6 +41,5 @@ export async function openApplication(
   await pinSlotsAtFiling(tx, ref, input.onDate, signal)
   await linkToProjectCase(tx, ref, input.onDate, signal)
   await linkToTownCases(tx, ref, input.onDate, signal)
-  await pinVestingAtFiling(tx, ref, input.onDate, signal)
   return ok(undefined)
 }

@@ -70,9 +70,16 @@ describe('me enforcement classifications', () => {
       'me.enf.cure',
       'me.enf.cure_period',
       'me.enf.penalty',
+      'me.boa.variance_recorded',
     ])
-    expect(byKey('me.enforcement_land_use')?.mandatoryRuleKeys).toEqual(['me.enf.penalty'])
-    expect(byKey('me.enforcement_plumbing')?.mandatoryRuleKeys).toEqual(['me.enf.penalty'])
+    expect(byKey('me.enforcement_land_use')?.mandatoryRuleKeys).toEqual([
+      'me.enf.penalty',
+      'me.boa.variance_recorded',
+    ])
+    expect(byKey('me.enforcement_plumbing')?.mandatoryRuleKeys).toEqual([
+      'me.enf.penalty',
+      'me.boa.variance_recorded',
+    ])
   })
 
   it('lists them in the enforcement role with no order roles', () => {

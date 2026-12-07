@@ -8,6 +8,7 @@ import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { appendCaseEvents } from '@/features/lifecycle/store/events'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
+import { lockVestingPartners } from '@/features/vesting/partnerLocks'
 import type { CivilDate } from '@/types/civilDate'
 
 export async function emitCaseEvent(
@@ -19,6 +20,7 @@ export async function emitCaseEvent(
   options: { decisionFacts?: DecisionFacts; now?: Date } = {},
 ): Promise<{ seq: number }> {
   await lockClosuresShared(tx)
+  await lockVestingPartners(tx, ref)
   const row = await lockCaseRow(tx, ref)
   const now = options.now ?? new Date()
   const [event] = await appendCaseEvents(

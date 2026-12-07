@@ -13,7 +13,8 @@ import {
   loadSignificanceQuestion,
   type SignificanceQuestion,
 } from '@/features/decisions/significance'
-import { hearingApplicationId } from '@/features/hearings/hearingApplication'
+import { hearingMembers } from '@/features/hearings/hearingMembers'
+import { hearingSubject } from '@/features/hearings/hearingSubject'
 import { HEARING_KIND_LABELS } from '@/features/hearings/labels'
 import { loadNoticeWork, type NoticeWork } from '@/features/notices/noticeWork'
 import { getTownSettings } from '@/features/town/settings'
@@ -43,6 +44,9 @@ export interface ContinuationLink {
 
 export interface HearingView extends NoticeWork {
   hearingId: string
+  subject: string
+  members: { applicationId: string; label: string }[]
+  decisionChoices: { applicationId: string; label: string }[]
   applicationNumber: string
   typeLabel: string
   boardName: string
@@ -105,15 +109,18 @@ export async function loadHearingView(
     .innerJoin(boardMeetings, eq(boardMeetings.id, hearings.meetingId))
     .where(eq(hearings.id, hearingId))
   if (row === undefined) return null
-  const app = await loadApplicationContext(db, hearingApplicationId(row.hearing), signal)
+  const members = await hearingMembers(db, row.hearing, signal)
+  const first = members[0]
+  const app =
+    first === undefined ? null : await loadApplicationContext(db, first.applicationId, signal)
   if (app === null) return null
+  const ownedByApplication = row.hearing.caseKind === 'application'
   const today = await townToday(db, new Date(), signal)
   const board = await getBoard(db, row.meeting.boardId)
   const zone = await timeZoneOf(db, signal)
-  const [decision] = await db
-    .select()
-    .from(boardDecisions)
-    .where(eq(boardDecisions.hearingId, hearingId))
+  const [decision] = ownedByApplication
+    ? await db.select().from(boardDecisions).where(eq(boardDecisions.hearingId, hearingId))
+    : []
   const upcoming = await db
     .select()
     .from(boardMeetings)
@@ -133,6 +140,11 @@ export async function loadHearingView(
   return {
     ...work,
     hearingId,
+    subject: await hearingSubject(db, row.hearing, signal),
+    members: members.map(({ applicationId, label }) => ({ applicationId, label })),
+    decisionChoices: members
+      .filter((m) => !m.decided)
+      .map(({ applicationId, label }) => ({ applicationId, label })),
     applicationNumber: app.number,
     typeLabel: app.typeBody.label,
     boardName: board === null ? '' : boardLabel(board),
@@ -170,7 +182,9 @@ export async function loadHearingView(
       (row.hearing.heldOn ?? row.meeting.meetingDate) as CivilDate,
     ),
     offerFinalApproval: packWaitsForFinalApproval(),
-    significanceQuestion: await loadSignificanceQuestion(db, app, signal),
+    significanceQuestion: ownedByApplication
+      ? await loadSignificanceQuestion(db, app, signal)
+      : null,
   }
 }
 

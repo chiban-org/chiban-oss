@@ -1,3 +1,5 @@
+import { ME_PROJECT_FINAL_APPROVAL } from '@packs/me/lifecycles/project'
+import { ME_RELIES_ON_VARIANCE } from '@packs/me/rules/boardOfAppeals'
 import type { LinkKind } from '@/features/packs/schema'
 
 export const ME_LINK_KINDS: LinkKind[] = [
@@ -12,7 +14,7 @@ export const ME_LINK_KINDS: LinkKind[] = [
   },
   { key: 'me.heard_as', label: 'Heard as', shape: 'heard_as', from: 'appeal', to: 'application' },
   {
-    key: 'me.relies_on_variance',
+    key: ME_RELIES_ON_VARIANCE,
     label: 'Relies on a variance',
     shape: 'prerequisite',
     from: 'application',
@@ -25,5 +27,12 @@ export const ME_LINK_KINDS: LinkKind[] = [
     shape: 'project',
     from: 'project_case',
     to: 'application',
+    delivers: {
+      events: [ME_PROJECT_FINAL_APPROVAL],
+      to: {
+        caseKinds: ['application'],
+        qualifies: { fact: 'outcome', in: ['approved', 'approved_with_conditions'] },
+      },
+    },
   },
 ]

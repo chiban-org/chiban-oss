@@ -1,3 +1,4 @@
+import { BOA_VARIANCE_GATE_KEY, ME_RELIES_ON_VARIANCE } from '@packs/me/rules/boardOfAppeals'
 import type { PackRoles } from '@/features/packs/schema'
 
 export const ME_ROLES: PackRoles = {
@@ -55,8 +56,8 @@ export const ME_ROLES: PackRoles = {
     board: ['me.pb.', 'me.boa.'],
     portalBoardDeadlines: ['me.appeal.'],
   },
-  gates: { abutterListFresh: null, varianceRecorded: 'me.boa.variance_recorded' },
+  gates: { abutterListFresh: null, varianceRecorded: BOA_VARIANCE_GATE_KEY },
   determinations: { regionalImpact: null },
-  holds: { appealSuspension: null, enforcementSuspension: null },
-  links: { reliance: null },
+  holds: { appealSuspension: null, enforcementSuspension: 'me.development_hold' },
+  links: { reliance: ME_RELIES_ON_VARIANCE },
 }

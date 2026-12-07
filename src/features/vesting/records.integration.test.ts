@@ -1,9 +1,17 @@
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { applications, feeAssessments } from '@/db/schema'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { PackManifestSchema } from '@/features/packs/schema'
+import { makeApplication } from '@/test/applicationFixtures'
+import { at } from '@/test/applicationMoveWorld'
+import { fileApplication } from '@/test/applicationParity'
+import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { XX_VESTING_KEYS as K, XX_VESTING_PACK } from '@/test/packs/xx/vesting'
-import { setupVestingWorld } from '@/test/vestingWorld'
+import { setupVestingWorld, VESTING_FEES } from '@/test/vestingWorld'
+
+const AT_INTAKE = 'XI'
 
 let handle: TestDb
 let v: Awaited<ReturnType<typeof setupVestingWorld>>
@@ -41,6 +49,31 @@ describe('vesting records', () => {
     await v.moveEmitting(first, K.dormant, '2027-06-01')
     expect(await v.vestingOf(first)).toEqual([
       expect.objectContaining({ endedOn: '2027-06-01', endedReason: K.dormant }),
+    ])
+  })
+
+  it('ends the copies the series record made on later permits', async () => {
+    const first = await v.fileFirstPermit('2027-03-01')
+    const second = await v.fileLaterPermit('2027-05-03', { seriesOf: first })
+    await v.moveEmitting(first, K.dormant, '2027-06-01')
+    expect(await v.vestingOf(second)).toEqual([
+      expect.objectContaining({
+        vestingKind: K.series,
+        endedOn: '2027-06-01',
+        endedReason: K.dormant,
+      }),
+    ])
+  })
+
+  it('leaves the first permit vested when a later permit goes dormant', async () => {
+    const first = await v.fileFirstPermit('2027-03-01')
+    const second = await v.fileLaterPermit('2027-05-03', { seriesOf: first })
+    await v.moveEmitting(second, K.dormant, '2027-06-01')
+    expect(await v.vestingOf(first)).toEqual([
+      expect.objectContaining({ vestingKind: K.series, endedOn: null }),
+    ])
+    expect(await v.vestingOf(second)).toEqual([
+      expect.objectContaining({ vestingKind: K.series, endedOn: '2027-06-01' }),
     ])
   })
 
@@ -86,6 +119,36 @@ describe('vesting records', () => {
     ])
   })
 
+  it('prices the intake fee of a later permit on the land at the carried agreement', async () => {
+    const classification = XX_VESTING_PACK.manifest.classifications.find(
+      (c) => c.key === 'xx.building_permit',
+    )
+    await saveAndPublish(
+      handle.db,
+      v.world.admin,
+      'application_type',
+      AT_INTAKE,
+      appTypeBody({
+        key: AT_INTAKE,
+        prefix: AT_INTAKE,
+        classification: 'xx.building_permit',
+        feeScheduleKey: VESTING_FEES,
+        payTiming: 'at_intake',
+        bindings: classification?.mandatoryRuleKeys ?? [],
+      }),
+    )
+    const agreement = await v.fileFirstPermit('2027-02-01')
+    await v.moveEmitting(agreement, K.agreementRecorded, '2027-02-01')
+    await v.publishFeeSchedule(9000, '2027-03-20', '2027-04-01')
+    const made = await makeApplication(handle.db, v.world, {}, at('2027-05-03'), AT_INTAKE)
+    await fileApplication(handle.db, v.world, made.applicationId, '2027-05-03')
+    const assessed = await handle.db
+      .select({ totalCents: feeAssessments.totalCents })
+      .from(feeAssessments)
+      .where(eq(feeAssessments.applicationId, made.applicationId))
+    expect(assessed).toEqual([{ totalCents: 5000 }])
+  })
+
   it('keeps a building permit from lapsing while the site-specific right stands', async () => {
     const app = await v.fileFirstPermit('2027-03-01')
     await v.moveEmitting(app, K.planApproved, '2027-03-20')
@@ -104,6 +167,13 @@ describe('vesting records', () => {
     const v2 = await v.publishFeeSchedule(9000, '2027-03-20', '2027-04-01')
     const second = await v.fileLaterPermit('2027-05-03', { seriesOf: first })
     const decided = await v.decide(second, '2027-05-20')
-    expect((decided?.settingVersions as { feeSchedule: string }).feeSchedule).not.toBe(v2)
+    const [pinned] = await handle.db
+      .select({ pins: applications.configPins })
+      .from(applications)
+      .where(eq(applications.id, first))
+    const v1 = (pinned?.pins as { feeSchedule: string } | undefined)?.feeSchedule
+    expect(v1).toEqual(expect.any(String))
+    expect(v1).not.toBe(v2)
+    expect(decided?.settingVersions).toMatchObject({ feeSchedule: v1 })
   })
 })

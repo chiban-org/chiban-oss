@@ -10,17 +10,25 @@ function noticeRulesOf(pack: Pack, ruleKeys: readonly string[]): string[] {
   )
 }
 
-export function scopedSettingKeys(pack: Pack, ruleKeys: readonly string[]): string[] {
+function settingKeysOf(pack: Pack, ruleKeys: readonly string[], scopedOnly: boolean): string[] {
   const bound = new Set([...ruleKeys, ...noticeRulesOf(pack, ruleKeys)])
   const keys = pack.rules.flatMap((rule) =>
     rule.kind === 'clock' &&
     bound.has(rule.key) &&
     'fromSetting' in rule.length &&
-    rule.length.scope === 'application_type'
+    (!scopedOnly || rule.length.scope === 'application_type')
       ? [rule.length.fromSetting]
       : [],
   )
   return [...new Set(keys)]
+}
+
+export function scopedSettingKeys(pack: Pack, ruleKeys: readonly string[]): string[] {
+  return settingKeysOf(pack, ruleKeys, true)
+}
+
+export function boundSettingKeys(pack: Pack, ruleKeys: readonly string[]): string[] {
+  return settingKeysOf(pack, ruleKeys, false)
 }
 
 export function townValueFromBody(

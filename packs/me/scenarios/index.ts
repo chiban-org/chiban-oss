@@ -48,6 +48,7 @@ export const ME_SCENARIOS: PackScenarios = {
         'me.bp.code_edition_recorded',
         'town.bp.validity',
         'town.bp.expiration',
+        'me.boa.variance_recorded',
       ],
     },
     boardClassificationKey: 'me.boa_variance',

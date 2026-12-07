@@ -11,8 +11,6 @@ import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
 import type { GateRule } from '@/features/packs/schema'
 
-export { linkVarianceReliance, unlinkVarianceReliance } from '@/features/lifecycle/links/reliance'
-
 function gateRule(key: string): GateRule {
   const rule = ruleByKey(loadPack(), key)
   if (rule.kind !== 'gate') {

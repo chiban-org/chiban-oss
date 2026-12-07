@@ -91,7 +91,7 @@ async function hearingMeetingDate(
     .select({ date: boardMeetings.meetingDate })
     .from(hearings)
     .innerJoin(boardMeetings, eq(boardMeetings.id, hearings.meetingId))
-    .where(and(await servesApplication(db, applicationId), eq(hearings.status, status)))
+    .where(and(servesApplication(applicationId), eq(hearings.status, status)))
     .orderBy(desc(boardMeetings.meetingDate))
     .limit(1)
   return row?.date ?? null

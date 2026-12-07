@@ -1,7 +1,7 @@
 import type { Tx } from '@/db/client'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { linksOf } from '@/features/lifecycle/links/caseLinks'
-import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
+import { lockCasesInIdOrder } from '@/features/lifecycle/links/prerequisite'
 import type { CaseEventRow } from '@/features/lifecycle/store/events'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { VestingKind } from '@/features/packs/schema/vesting'
@@ -22,10 +22,8 @@ async function fixFor(tx: Tx, ref: CaseRef, kind: VestingKind, event: CaseEventR
   for (const by of kind.fixedBy) {
     if (by.event !== event.key) continue
     const targets = by.on === 'case' ? [ref] : await casesLinkedBy(tx, ref, by.on.link)
-    for (const target of targets) {
-      if (target.id !== ref.id) await lockCaseRow(tx, target)
-      await fixVesting(tx, target, kind, event)
-    }
+    await lockCasesInIdOrder(tx, [ref, ...targets])
+    for (const target of targets) await fixVesting(tx, target, kind, event)
   }
 }
 

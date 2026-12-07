@@ -9,6 +9,7 @@ import { BOA_APPEAL_KEYS, PB_APPEAL_KEYS } from '@packs/me/rules/appeals'
 import {
   BOA_NOTICE_REQUIREMENTS,
   BOA_RULE_KEYS,
+  BOA_VARIANCE_GATE_KEY,
   BOA_VARIANCE_RECORDING_KEY,
 } from '@packs/me/rules/boardOfAppeals'
 import { ME_CURE_CLOCK_KEY, ME_CURE_RULE_KEY, ME_PENALTY_KEY } from '@packs/me/rules/enforcement'
@@ -138,7 +139,7 @@ const SHORELAND_KEYS = [
   'town.slz.expiration',
 ]
 
-export const ME_CLASSIFICATIONS: ProceedingClassification[] = [
+const CLASSIFICATIONS: ProceedingClassification[] = [
   {
     key: 'me.building_permit',
     label: 'Building permit',
@@ -203,3 +204,8 @@ export const ME_CLASSIFICATIONS: ProceedingClassification[] = [
   ]),
   enforcement('me.enforcement_plumbing', 'Plumbing enforcement', [ME_PENALTY_KEY]),
 ]
+
+export const ME_CLASSIFICATIONS: ProceedingClassification[] = CLASSIFICATIONS.map((c) => ({
+  ...c,
+  mandatoryRuleKeys: [...c.mandatoryRuleKeys, BOA_VARIANCE_GATE_KEY],
+}))
