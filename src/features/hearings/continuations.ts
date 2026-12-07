@@ -90,7 +90,7 @@ async function lockMembersOfHearing(tx: Tx, hearingId: string): Promise<void> {
     .select({ caseKind: hearings.caseKind, caseId: hearings.caseId })
     .from(hearings)
     .where(eq(hearings.id, hearingId))
-  if (row !== undefined) await lockOwnerAfterMembers(tx, hearingOwner(row))
+  if (row?.caseKind === 'project_case') await lockOwnerAfterMembers(tx, hearingOwner(row))
 }
 
 export async function continueHearing(
