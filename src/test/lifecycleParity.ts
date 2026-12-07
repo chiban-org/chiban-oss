@@ -39,8 +39,12 @@ export const RECORDED_EDGES_WITH_DIRECT_ISSUE: readonly Edge[] = [
   ['submitted', 'issued'],
 ]
 
-export function recordedEdges(directIssue: boolean): readonly Edge[] {
-  return directIssue ? RECORDED_EDGES_WITH_DIRECT_ISSUE : RECORDED_EDGES_WITHOUT_DIRECT_ISSUE
+export function recordedEdges(
+  directIssue: boolean,
+  options: { suspension: boolean } = { suspension: true },
+): readonly Edge[] {
+  const edges = directIssue ? RECORDED_EDGES_WITH_DIRECT_ISSUE : RECORDED_EDGES_WITHOUT_DIRECT_ISSUE
+  return options.suspension ? edges : edges.filter((edge) => !edge.includes('suspended'))
 }
 
 function targetsOf(to: string | Record<string, string> | undefined): string[] {
