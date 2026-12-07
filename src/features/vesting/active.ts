@@ -46,16 +46,22 @@ export function vests(record: VestingRecordRow, setting: SettingKind): boolean {
   return vestingKindOf(record.vestingKind)?.settings.includes(setting) ?? false
 }
 
-export async function vestedOn(
+function declaredOrder(record: VestingRecordRow): number {
+  return declaredVestingKinds().findIndex((k) => k.key === record.vestingKind)
+}
+
+function firstFixed(a: VestingRecordRow, b: VestingRecordRow): number {
+  if (a.fixedOn !== b.fixedOn) return a.fixedOn < b.fixedOn ? -1 : 1
+  return declaredOrder(a) - declaredOrder(b)
+}
+
+export async function vestedRecord(
   db: DbOrTx,
   ref: CaseRef,
   setting: SettingKind,
   at: CivilDate,
-): Promise<CivilDate | null> {
+): Promise<VestingRecordRow | null> {
   if (declaredVestingKinds().length === 0) return null
-  const fixed = (await activeVesting(db, ref, at))
-    .filter((r) => vests(r, setting))
-    .map((r) => r.fixedOn as CivilDate)
-    .sort()
-  return fixed[0] ?? null
+  const vesting = (await activeVesting(db, ref, at)).filter((r) => vests(r, setting))
+  return vesting.sort(firstFixed)[0] ?? null
 }
