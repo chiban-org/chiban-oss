@@ -157,7 +157,7 @@ async function prepared(
 ): Promise<Result<Prepared, OpenAppealError>> {
   const route = openRoute(input.routeKey)
   if (route === null) return err('route_not_allowed')
-  const parent = await lockedParent(tx, input.parent, route, input.heardAsApplicationId)
+  const parent = await lockedParent(tx, input.parent, route)
   const linkedComponent = input.linkedComponent === true
   if (parent === null || !(await routeAdmitsParent(tx, route, parent, { linkedComponent, signal })))
     return err('route_not_allowed')
