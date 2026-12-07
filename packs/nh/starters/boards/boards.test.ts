@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { effectiveBindings } from '@/features/config/bindings'
 import { computeFees } from '@/features/fees/computeFees'
 import { validateSubmission } from '@/features/forms/validateSubmission'
+import { lifecycleForClassification } from '@/features/lifecycle/pinnedLifecycle'
 import { loadPack } from '@/features/packs/loadPack'
 import { unknownMergeFields } from '@/features/templates/mergeFields'
 import { validateWorkflow } from '@/features/workflow/validateWorkflow'
@@ -63,7 +64,11 @@ describe('board starters, hearing templates', () => {
       )
       if (classification === undefined) throw new Error(starter.id)
       expect(
-        validateWorkflow(starter.applicationType.workflow, classification),
+        validateWorkflow(
+          starter.applicationType.workflow,
+          classification,
+          lifecycleForClassification(pack, classification.key),
+        ),
         starter.id,
       ).toEqual([])
     }

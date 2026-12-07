@@ -73,7 +73,7 @@ export async function loadCounterIntake(
   return {
     applicationId,
     number: app.number,
-    state: app.stateKey,
+    state: app.state,
     stateCategory: app.stateCategory,
     typeLabel: app.typeBody.label,
     payTiming: app.typeBody.payTiming,

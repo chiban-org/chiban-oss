@@ -6,7 +6,7 @@ import { applicationStatusOf } from '@/features/lifecycle/caseStatus'
 const REFUSED_BY_LAW_LABEL = 'Refused by operation of law'
 
 export async function portalStateLabel(db: DbOrTx, app: ApplicationContext): Promise<string> {
-  const status = applicationStatusOf({ ...app, state: app.stateKey })
+  const status = applicationStatusOf(app)
   if (app.lifecycleKey !== null || app.stateCategory !== 'closed_denied') return status.portalLabel
   const shown = await shownOutcomeOf(db, app.id)
   return shown?.result === 'refused' ? REFUSED_BY_LAW_LABEL : status.portalLabel

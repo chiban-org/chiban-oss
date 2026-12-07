@@ -24,7 +24,7 @@ export async function loadAmendForm(
   signal.throwIfAborted()
   if (!hasFullRecordAccess(actor)) return null
   const app = await loadApplicationContext(db, applicationId, signal)
-  if (app === null || !isUnderReview(stageOf({ ...app, state: app.stateKey }))) return null
+  if (app === null || !isUnderReview(stageOf(app))) return null
   if ((await amendPermission(db, actor, app, signal)) !== 'ok') return null
   const form = (await getVersion(db, app.pins.form, signal))?.body as FormBody | undefined
   if (form === undefined) return null

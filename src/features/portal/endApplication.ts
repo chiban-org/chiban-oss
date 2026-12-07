@@ -34,7 +34,7 @@ export async function applicantMayWithdraw(
   app: ApplicationContext,
   signal: AbortSignal,
 ): Promise<boolean> {
-  if (!isRunnerCase(app)) return mayEndFrom('withdraw', stageOf({ ...app, state: app.stateKey }))
+  if (!isRunnerCase(app)) return mayEndFrom('withdraw', stageOf(app))
   const settings = await caseTypeSettings(db, { kind: 'application', id: app.id }, signal)
   return applicantWithdrawal(app, settings) !== null
 }
@@ -60,7 +60,7 @@ export async function endApplication(
       signal,
     )
   }
-  if (!mayEndFrom(input.ending, stageOf({ ...app, state: app.stateKey }))) {
+  if (!mayEndFrom(input.ending, stageOf(app))) {
     return err('invalid_transition')
   }
   const moved = await db.transaction(async (tx) => {

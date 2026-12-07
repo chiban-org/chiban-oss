@@ -6,7 +6,7 @@ import type { CivilDate } from '@/types/civilDate'
 import type { ApplicationContext } from './context'
 import { type PinnedMoves, targetsAhead } from './pinnedNextMoves'
 
-export type GateGroups = { to: ApplicationContext['state']; results: GateResult[] }[]
+export type GateGroups = { to: string; results: GateResult[] }[]
 
 const GATED_ENTRIES: readonly StateCategory[] = [
   'intake',
@@ -21,19 +21,17 @@ export async function evaluateViewGates(
   input: {
     app: ApplicationContext
     pinned: PinnedMoves | null
-    nextTransitions: readonly ApplicationContext['state'][]
+    nextTransitions: readonly string[]
     today: CivilDate
   },
   signal: AbortSignal,
 ): Promise<{ gates: GateGroups; gatesAhead: GateGroups }> {
   const { app, pinned, nextTransitions, today } = input
   const board = boardOfApplication(app) !== null
-  const ahead = (targetsAhead(pinned, app.stateKey, board) as ApplicationContext['state'][]).filter(
-    (to) => !nextTransitions.includes(to),
-  )
+  const ahead = targetsAhead(pinned, app.state, board).filter((to) => !nextTransitions.includes(to))
   const categoryOf = (to: string) => pinned?.lifecycle.states.find((s) => s.key === to)?.category
   return await db.transaction(async (tx) => {
-    const evaluate = async (targets: readonly ApplicationContext['state'][]) => {
+    const evaluate = async (targets: readonly string[]) => {
       const out: GateGroups = []
       for (const to of targets) {
         const category = categoryOf(to)

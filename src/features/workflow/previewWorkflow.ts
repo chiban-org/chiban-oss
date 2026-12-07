@@ -2,14 +2,13 @@ import { randomUUID } from 'node:crypto'
 import type { Db, Tx } from '@/db/client'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import type { CoreState } from '@/features/applications/states'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { getVersion } from '@/features/config/store'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
-import { entryCategoryOf } from '@/features/gates/categoryEntry'
 import { evaluateGates } from '@/features/gates/evaluateGates'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { lifecycleForClassification } from '@/features/lifecycle/pinnedLifecycle'
 import { getLocalOptions } from '@/features/localOptions/settings'
 import { optionSnapshotOf } from '@/features/localOptions/snapshot'
@@ -18,6 +17,7 @@ import { planRequirement } from '@/features/notices/requirementPlan'
 import { requirementsFor } from '@/features/notices/requirementsFor'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { switchDefaultsOf } from '@/features/workflow/lifecycleSwitches'
 import { clocksFor, type Dates } from '@/features/workflow/previewClocks'
 import { validateWorkflow, type WorkflowIssue } from '@/features/workflow/validateWorkflow'
@@ -25,7 +25,7 @@ import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
 export interface WorkflowPreviewStep {
-  state: CoreState
+  state: string
   substeps: { key: string; label: string }[]
   gates: { key: string; label: string; kind: string; outcome: string }[]
   clocks: { ruleKey: string; label: string; due: CivilDate; consequence: string }[]
@@ -44,7 +44,14 @@ export interface PreviewInput {
   sampleDates: { received: CivilDate; accepted?: CivilDate; meeting?: CivilDate }
 }
 
-const PATH: CoreState[] = ['draft', 'submitted', 'under_review', 'decided', 'issued', 'closed']
+const PATH: readonly { key: string; category: StateCategory | null }[] = [
+  { key: PRE_FILING_STATE, category: null },
+  { key: 'submitted', category: 'intake' },
+  { key: 'under_review', category: 'open' },
+  { key: 'decided', category: 'decided' },
+  { key: 'issued', category: 'active' },
+  { key: 'closed', category: 'closed_approved' },
+]
 const BASE_FACTS: ProjectFacts = { classification: null, dwellingUnits: null, afterTheFact: false }
 
 class Rollback extends Error {
@@ -103,8 +110,7 @@ async function sampleContext(
     id: randomUUID(),
     number: 'PREVIEW',
     projectId: randomUUID(),
-    state: 'draft',
-    stateKey: 'draft',
+    state: PRE_FILING_STATE,
     stateCategory: 'intake',
     substep: null,
     rowVersion: 1,
@@ -135,15 +141,13 @@ async function sampleContext(
 async function gatesFor(
   tx: Tx,
   app: ApplicationContext,
-  state: CoreState,
+  category: StateCategory,
   today: CivilDate,
   signal: AbortSignal,
 ): Promise<WorkflowPreviewStep['gates']> {
   try {
     return await tx.transaction(async (inner) => {
-      const category = entryCategoryOf(state)
-      const results =
-        category === null ? [] : await evaluateGates(inner, app, category, today, signal)
+      const results = await evaluateGates(inner, app, category, today, signal)
       return results.map((g) => ({
         key: g.key,
         label: g.label,
@@ -170,15 +174,15 @@ async function buildPreview(
   const notices = noticesFor(body, facts, input.sampleDates, calendar)
   const today = input.sampleDates.accepted ?? input.sampleDates.received
   const steps: WorkflowPreviewStep[] = []
-  for (const state of PATH) {
+  for (const { key, category } of PATH) {
     steps.push({
-      state,
+      state: key,
       substeps: body.workflow.substeps
-        .filter((s) => s.state === state)
+        .filter((s) => s.state === key)
         .map((s) => ({ key: s.key, label: s.label })),
-      gates: state === 'draft' ? [] : await gatesFor(tx, app, state, today, signal),
-      clocks: clocks.get(state) ?? [],
-      notices: state === 'under_review' ? notices : [],
+      gates: category === null ? [] : await gatesFor(tx, app, category, today, signal),
+      clocks: category === null ? [] : (clocks.get(category) ?? []),
+      notices: category === 'open' ? notices : [],
     })
   }
   const classification = loadPack().classifications.find((c) => c.key === body.classification)

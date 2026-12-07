@@ -1,5 +1,4 @@
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
-import { CORE_STATES, type CoreState, TERMINAL_STATES } from '@/features/applications/states'
 import type { ProceedingClassification } from '@/features/packs/schema'
 import type { Lifecycle } from '@/features/packs/schema/lifecycle'
 import { effectiveGraphIssues } from '@/features/workflow/effectiveGraph'
@@ -28,13 +27,8 @@ function inLifecycle(state: string, lifecycle: Lifecycle | null): boolean {
   return lifecycle?.states.some((s) => s.key === state) ?? false
 }
 
-function stateKnown(state: string, lifecycle: Lifecycle | null): boolean {
-  return (CORE_STATES as readonly string[]).includes(state) || inLifecycle(state, lifecycle)
-}
-
 function stateFinal(state: string, lifecycle: Lifecycle | null): boolean {
-  if (lifecycle?.states.some((s) => s.key === state && s.terminal === true)) return true
-  return !inLifecycle(state, lifecycle) && TERMINAL_STATES.includes(state as CoreState)
+  return lifecycle?.states.some((s) => s.key === state && s.terminal === true) ?? false
 }
 
 function issuesDirectly(
@@ -73,7 +67,7 @@ export function validateWorkflow(
   const issues: WorkflowIssue[] = []
   const seen = new Set<string>()
   for (const { state, key } of workflow.substeps) {
-    if (!stateKnown(state, lifecycle)) {
+    if (!inLifecycle(state, lifecycle)) {
       issues.push({ code: 'unknown_state', state, key })
       continue
     }

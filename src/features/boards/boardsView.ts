@@ -9,7 +9,6 @@ import {
   reviewAssignments,
 } from '@/db/schema'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import { stateLabel } from '@/features/applications/stateLabel'
 import { applicationStatusText } from '@/features/applications/statusText'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -137,13 +136,13 @@ async function applicationLines(
   for (const { row, clockDue, clockRuleKey, noticeDue } of rows) {
     const app = await loadApplicationContext(db, row.id, signal)
     if (app === null || !onBoardList(app, boardKind)) continue
-    const status = applicationStatusOf({ ...app, state: app.stateKey })
+    const status = applicationStatusOf(app)
     const meetingOn = await meetingDateOf(db, row.id)
     const deadline = headlineDeadline(clockDue, clockRuleKey, noticeDue)
     const deadlineOverdue = deadline !== null && deadline.on < today
     lines.push({
       typeKey: row.applicationTypeKey,
-      state: app.stateKey,
+      state: app.state,
       status,
       filedOn: row.receivedDate,
       meetingOn,

@@ -4,7 +4,6 @@ import { useActionState, useState } from 'react'
 import { CsrfField } from '@/components/CsrfField'
 import { type DiscardOffer, PublishBar } from '@/components/config/PublishBar'
 import { Check, FieldError, Input, Pick } from '@/components/config/primitives'
-import { EDITABLE_STAGE_KEYS, stateWord } from '@/components/config/stateWords'
 import { WorkflowPreview } from '@/components/config/WorkflowPreview'
 import { type StateRow, StateSteps } from '@/components/config/WorkflowStates'
 import { type PackSwitch, WorkflowSwitches } from '@/components/config/WorkflowSwitches'
@@ -31,14 +30,7 @@ export interface WorkflowClassification {
   requiredSubsteps: { state: string; key: string }[]
 }
 
-const STAGE_ROWS: StateRow[] = EDITABLE_STAGE_KEYS.map((key) => ({
-  key,
-  label: stateWord(key),
-  optional: false,
-}))
-
-function rowsOf(lifecycle: Lifecycle | null): StateRow[] {
-  if (lifecycle === null) return STAGE_ROWS
+function rowsOf(lifecycle: Lifecycle): StateRow[] {
   return lifecycle.states
     .filter((s) => s.terminal !== true)
     .map((s) => ({ key: s.key, label: s.label, optional: s.optional !== undefined }))
@@ -57,7 +49,7 @@ interface Props {
   typeKey: string
   initialBody: ApplicationTypeBody
   classification: WorkflowClassification
-  lifecycle?: Lifecycle | null
+  lifecycle: Lifecycle
   packSwitches?: readonly PackSwitch[]
   previewDeterminations: readonly { key: string; label: string }[]
   saveAction: (formData: FormData) => Promise<ActionResult>
@@ -70,7 +62,7 @@ export function WorkflowEditor({
   typeKey,
   initialBody,
   classification,
-  lifecycle = null,
+  lifecycle,
   packSwitches = [],
   previewDeterminations,
   saveAction,
@@ -118,29 +110,17 @@ export function WorkflowEditor({
           row={row}
           workflow={workflow}
           issues={issueText(row.key)}
-          withOptions={lifecycle !== null}
+          withOptions
           onChange={setWorkflow}
         />
       ))}
-      {lifecycle === null ? (
-        classification.directIssueAllowed ? (
-          <Check
-            label="Staff may issue directly at the counter"
-            checked={workflow.allowsDirectIssue}
-            onChange={(checked) => setWorkflow({ ...workflow, allowsDirectIssue: checked })}
-          />
-        ) : (
-          <p className="text-sm">This kind of proceeding always goes through the board.</p>
-        )
-      ) : (
-        <WorkflowSwitches
-          lifecycle={lifecycle}
-          packSwitches={packSwitches}
-          workflow={workflow}
-          directIssueAllowed={classification.directIssueAllowed}
-          onChange={setWorkflow}
-        />
-      )}
+      <WorkflowSwitches
+        lifecycle={lifecycle}
+        packSwitches={packSwitches}
+        workflow={workflow}
+        directIssueAllowed={classification.directIssueAllowed}
+        onChange={setWorkflow}
+      />
       <Check
         label="A reviewer must sign off before the decision"
         checked={workflow.reviewRequired !== false}

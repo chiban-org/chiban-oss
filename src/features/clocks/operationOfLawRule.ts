@@ -1,24 +1,25 @@
-import type { CoreState } from '@/features/applications/states'
 import { loadPack } from '@/features/packs/loadPack'
 import type { OperationOfLawResult, OperationOfLawTrigger, PackRule } from '@/features/packs/schema'
+
+type ResultState = 'denied' | 'decided'
 
 export interface OperationOfLawEffects {
   trigger: OperationOfLawTrigger
   result: OperationOfLawResult
   firesAutomatically: boolean
   offersRequest: boolean
-  resultState: CoreState | null
+  resultState: ResultState | null
   metByDecisionNotice: boolean
   metByDecision: boolean
   showsOutcomeAndAppeal: boolean
 }
 
-const RESULT_STATES: Record<OperationOfLawResult, CoreState | null> = {
+const RESULT_STATES: Record<OperationOfLawResult, ResultState | null> = {
   refused: 'denied',
   approved: 'decided',
 }
 
-export function resultStateOf(result: OperationOfLawResult): CoreState | null {
+export function resultStateOf(result: OperationOfLawResult): ResultState | null {
   return RESULT_STATES[result]
 }
 

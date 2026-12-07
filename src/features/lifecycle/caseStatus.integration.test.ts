@@ -30,7 +30,7 @@ describe('a runner case on the readers the suite drivers call', () => {
     const view = await getStaffApplicationView(handle.db, world.staff, ref.id, NOW, signal)
     expect(view).toMatchObject({
       nextTransitions: ['granted', 'refused', 'withdrawn'],
-      stateKey: 'open',
+      state: 'open',
       status: { label: 'Open', category: 'open' },
     })
   })

@@ -13,7 +13,7 @@ import { err, ok, type Result } from '@/types/result'
 
 export function isRunnerCase(app: ApplicationContext): boolean {
   return (
-    app.lifecycleKey !== null && app.lifecycleVersion !== null && app.stateKey !== PRE_FILING_STATE
+    app.lifecycleKey !== null && app.lifecycleVersion !== null && app.state !== PRE_FILING_STATE
   )
 }
 
@@ -35,7 +35,7 @@ export function applicantWithdrawal(
   const closures = lifecycle.transitions.filter(
     (t) =>
       t.actors.includes('applicant') &&
-      (typeof t.from === 'string' ? [t.from] : t.from).includes(app.stateKey) &&
+      (typeof t.from === 'string' ? [t.from] : t.from).includes(app.state) &&
       typeof t.to === 'string' &&
       stateOf(lifecycle, t.to).category === 'closed_other' &&
       offeredTo(t, settings),

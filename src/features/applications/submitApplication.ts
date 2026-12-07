@@ -19,9 +19,11 @@ import {
   validateSubmission,
 } from '@/features/forms/validateSubmission'
 import type { GateResult } from '@/features/gates/evaluateGates'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { captureLocalOptions } from '@/features/localOptions/snapshot'
 import { queueForParties } from '@/features/notifications/queue'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { hasFullRecordAccess, isActiveParty } from '@/features/projects/access'
 import { captureSnapshot } from '@/features/snapshots/captureSnapshot'
 import { getObjectStore, type ObjectStore } from '@/features/storage/objectStore'
@@ -124,7 +126,7 @@ export async function submitApplication(
   const app = await loadApplicationContext(db, input.applicationId, signal)
   if (app === null) return err('not_found')
   if (!(await mayEdit(db, actor, app.projectId))) return err('forbidden')
-  if (app.state !== 'draft') return err('invalid_transition')
+  if (app.state !== PRE_FILING_STATE) return err('invalid_transition')
   const cutover = input.cutover
   if (cutover === undefined && (await holdBlocksApplication(db, app.id, signal))) {
     return err('parcel_held')
@@ -181,8 +183,7 @@ export async function submitApplication(
   })
 }
 
-const OPEN_FOR_APPLICANT: readonly string[] = ['draft', 'submitted']
-const OPEN_AFTER_REVIEW: readonly string[] = ['under_review', 'decided', 'issued', 'suspended']
+const AMENDABLE_AFTER_REVIEW: readonly StateCategory[] = ['open', 'decided', 'active']
 
 type AmendError = 'forbidden' | 'not_found' | 'not_amendable' | { fieldErrors: FieldError[] }
 
@@ -192,8 +193,8 @@ export async function amendPermission(
   app: ApplicationContext,
   signal: AbortSignal,
 ): Promise<'ok' | 'forbidden' | 'not_amendable'> {
-  const early = OPEN_FOR_APPLICANT.includes(app.state)
-  if (!early && !OPEN_AFTER_REVIEW.includes(app.state)) return 'not_amendable'
+  const early = app.stateCategory === 'intake'
+  if (!early && !AMENDABLE_AFTER_REVIEW.includes(app.stateCategory)) return 'not_amendable'
   const permitted = early
     ? hasFullRecordAccess(actor) || (await isActiveParty(tx, actor.userId, app.projectId))
     : await hasCapability(tx, actor.userId, 'application.amend_after_review', signal)
@@ -260,7 +261,7 @@ export async function amendApplication(
       },
       signal,
     )
-    if (app.state !== 'draft') {
+    if (app.state !== PRE_FILING_STATE) {
       await captureSnapshot(tx, input.applicationId, 'amendment', actor, signal, store)
     }
     return ok(undefined)

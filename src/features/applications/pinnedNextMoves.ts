@@ -41,7 +41,7 @@ function bareMove(
   scope: { app: ApplicationContext; settings: PlanSettings },
 ): boolean {
   const { app, settings } = scope
-  if (![t.from].flat().includes(app.stateKey) || t.operationOfLaw !== undefined) return false
+  if (![t.from].flat().includes(app.state) || t.operationOfLaw !== undefined) return false
   if (t.purpose !== undefined && ENGINE_ONLY_PURPOSES.includes(t.purpose)) return false
   if (t.requiresSwitch !== undefined && settings.switches[t.requiresSwitch] !== true) return false
   if (unavailableUnderOptionalStates(lifecycle, t, settings.optionalStatesOff)) return false

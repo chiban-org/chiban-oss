@@ -130,8 +130,7 @@ describe('by_operation_of_law consequence', () => {
 })
 
 describe('shipped manifests', () => {
-  it('accepts the me manifest and the operation-of-law variant', () => {
+  it('accepts the me manifest', () => {
     expect(issuesOf(ME_PACK_MANIFEST)).toEqual([])
-    expect(issuesOf(XX_OPERATION_OF_LAW.manifest)).toEqual([])
   })
 })

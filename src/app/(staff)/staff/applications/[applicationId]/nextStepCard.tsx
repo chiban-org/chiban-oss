@@ -10,8 +10,6 @@ import type { PanelDecider } from '@/features/lifecycle/panel/moveDeciders'
 import { setSubstepAction } from './actions'
 import { renewAction } from './buildingActions'
 
-type MoveTarget = StaffApplicationView['state']
-
 const ENDING_VERBS: ReadonlyMap<string, string> = new Map([
   ['closed', 'Close'],
   ['denied', 'Deny'],
@@ -27,7 +25,7 @@ const ENDS = 'This ends the application. It cannot be undone.'
 const ENDS_WITH_LETTER =
   'This ends the application and makes the decision letter for the people on the project. It cannot be undone.'
 
-export function moveConfirm(view: StaffApplicationView, to: MoveTarget): ConfirmStep | undefined {
+export function moveConfirm(view: StaffApplicationView, to: string): ConfirmStep | undefined {
   const board = hasBoardClassification(view.classification)
   const ending = ENDING_VERBS.get(to)
   if (ending !== undefined) {

@@ -18,12 +18,7 @@ const PART_1_FOLDERS = [
   inRoot('src/features/lifecycle/readers'),
 ]
 
-const PART_1_DELETED_LATER = [
-  'src/features/applications/applicationTypeSchema.ts',
-  'src/features/applications/context.ts',
-  'src/features/applications/stateLabel.ts',
-  'src/features/applications/states.ts',
-].map((file) => inRoot(file))
+const PART_1_DELETED_LATER: string[] = []
 
 const PART_1_PENDING: string[] = []
 

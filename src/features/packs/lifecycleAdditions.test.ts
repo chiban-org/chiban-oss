@@ -187,7 +187,7 @@ describe('phase 2 lifecycle additions', () => {
         : { ...c, requiredSubsteps: [{ state: 'nowhere', key: 's' }] },
     )
     expect(issuesOf({ ...BASE, classifications })).toContain(
-      'classification xx.site_review: substep s names state nowhere, which is neither a core state nor a state of lifecycle xx.review_process',
+      'classification xx.site_review: substep s names state nowhere, which is not a state of lifecycle xx.review_process',
     )
   })
 

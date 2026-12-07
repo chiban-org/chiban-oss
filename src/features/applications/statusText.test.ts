@@ -10,7 +10,7 @@ const statusIn = (label: string, category: StateCategory): ApplicationStatus => 
   portalLabel: label,
   category,
   terminal: category.startsWith('closed'),
-  core: null,
+  entered: null,
 })
 
 const applicationStatusText = (

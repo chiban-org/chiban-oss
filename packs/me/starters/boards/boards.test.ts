@@ -3,6 +3,7 @@ import { ME_STARTERS } from '@packs/me/starters'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { effectiveBindings } from '@/features/config/bindings'
 import { computeFees } from '@/features/fees/computeFees'
+import { lifecycleForClassification } from '@/features/lifecycle/pinnedLifecycle'
 import { loadPack } from '@/features/packs/loadPack'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { StarterBundle } from '@/features/packs/schema'
@@ -83,7 +84,14 @@ describe('Maine board starters', () => {
         (c) => c.key === s.applicationType.classification,
       )
       if (classification === undefined) throw new Error(s.id)
-      expect(validateWorkflow(s.applicationType.workflow, classification), s.id).toEqual([])
+      expect(
+        validateWorkflow(
+          s.applicationType.workflow,
+          classification,
+          lifecycleForClassification(pack, classification.key),
+        ),
+        s.id,
+      ).toEqual([])
       expect(effectiveBindings(s.applicationType, pack).sort(), s.id).toEqual(
         [...classification.mandatoryRuleKeys].sort(),
       )

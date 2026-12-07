@@ -49,7 +49,7 @@ export async function recordPinnedCertification(
 ): Promise<Result<void, CertificationError>> {
   if (app.lifecycleKey === null || app.lifecycleVersion === null) return err('invalid_state')
   const lifecycle = pinnedLifecycle(loadPack(), app.lifecycleKey, app.lifecycleVersion)
-  const request = requestMoveFrom(lifecycle, app.stateKey)
+  const request = requestMoveFrom(lifecycle, app.state)
   const clockKey = request?.action.clock
   if (request === undefined || typeof clockKey !== 'string') {
     return err(app.stateCategory === 'open' ? 'clock_not_overdue' : 'not_under_review')

@@ -73,7 +73,7 @@ export async function markComplete(
       .for('update')
     const app = await loadApplicationContext(tx, input.applicationId, signal)
     if (app === null) return err('not_found')
-    if (app.stateKey === PRE_FILING_STATE || app.receivedDate === null) return err('not_submitted')
+    if (app.state === PRE_FILING_STATE || app.receivedDate === null) return err('not_submitted')
     if (app.completedDate !== null) return err('already_complete')
     if (input.completedDate < app.receivedDate) return err('before_receipt')
     const today = await townToday(tx, now, signal)

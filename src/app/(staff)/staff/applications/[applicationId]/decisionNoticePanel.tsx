@@ -1,5 +1,6 @@
 import { ActionForm } from '@/components/ActionForm'
 import { SelectField, TextField } from '@/components/staff/fields'
+import { type ApplicationStage, isInForce } from '@/features/applications/applicationStage'
 import type { DecisionNoticeView } from '@/features/applications/decisionNoticeView'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
 import { documentKind } from '@/features/templates/kinds/documentKinds'
@@ -9,8 +10,6 @@ import { recordDecisionNoticeAction } from './decisionNoticeActions'
 
 const LABEL = 'Written decision notice'
 const OUTCOME_LABEL = 'Outcome by operation of law'
-const OWED_STATES: readonly string[] = ['decided', 'issued']
-const NOTICE_STATES: readonly string[] = ['decided', 'issued', 'denied']
 const GENERATED_LETTER = documentKind('permit_decision_letter').title
 
 export interface NoticeDocument {
@@ -25,11 +24,18 @@ export function noticeChoices(documents: readonly NoticeDocument[]): NoticeDocum
   return [...generated, ...live.filter((d) => d.title !== GENERATED_LETTER)]
 }
 
+export function owesNotice(stage: ApplicationStage): boolean {
+  return stage.category === 'decided' || isInForce(stage)
+}
+
+function noticeOpen(stage: ApplicationStage): boolean {
+  return owesNotice(stage) || stage.category === 'closed_denied'
+}
+
 export function noticeStatusText(
   notice: DecisionNoticeView,
-  state: string,
   today: CivilDate,
-  owed: boolean = OWED_STATES.includes(state),
+  owed: boolean,
 ): string {
   const cited = notice.citation === null ? '' : ` (${notice.citation})`
   if (notice.finalOn !== null) {
@@ -104,16 +110,13 @@ export function DecisionNoticePanel({
 }) {
   const notice = view.decisionNotice
   if (notice == null) return null
-  const stage = phase ?? {
-    open: NOTICE_STATES.includes(view.state),
-    owed: OWED_STATES.includes(view.state),
-  }
+  const stage = phase ?? { open: noticeOpen(view.stage), owed: owesNotice(view.stage) }
   const open = notice.required && notice.mailedOn === null && stage.open
   const heading = notice.required ? LABEL : OUTCOME_LABEL
   return (
     <section aria-label={heading} id="decision-notice">
       <h2>{heading}</h2>
-      <p>{noticeStatusText(notice, view.state, view.today, stage.owed)}</p>
+      <p>{noticeStatusText(notice, view.today, stage.owed)}</p>
       {open && view.permissions.canIssue ? (
         <RecordForm applicationId={view.id} documents={documents} today={view.today} />
       ) : null}

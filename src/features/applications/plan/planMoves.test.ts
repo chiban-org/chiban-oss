@@ -37,7 +37,7 @@ const UNDER_REVIEW_STATUS: ApplicationStatus = {
   portalLabel: 'Under review',
   category: 'open',
   terminal: false,
-  core: 'under_review',
+  entered: null,
 }
 
 const NOW: NowStep = {

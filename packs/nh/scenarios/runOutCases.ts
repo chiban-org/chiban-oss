@@ -1,4 +1,3 @@
-import type { CoreState } from '@/features/applications/states'
 import type {
   ScenarioDecisionFacts,
   ScenarioDetermination,
@@ -10,7 +9,7 @@ import type { CivilDate } from '@/types/civilDate'
 interface RunOutRow {
   label: string
   typeKey: string
-  state: CoreState
+  state: string
   event: StartEvent
   startOn: string
   determinations?: readonly ScenarioDetermination[]

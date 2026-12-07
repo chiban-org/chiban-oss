@@ -181,7 +181,7 @@ describe('firing recommendation_final on the runner', () => {
     const notice = await loadDecisionNotice(handle.db, context)
     expect(notice).toMatchObject({ finalOn: '2027-06-08', refusedOn: null })
     if (notice === null) throw new Error('no notice view')
-    expect(noticeStatusText(notice, 'decided', d('2027-06-10'))).toBe(
+    expect(noticeStatusText(notice, d('2027-06-10'), true)).toBe(
       'Became final by operation of law on June 8, 2027 (Vellmora Permit Act 40).',
     )
   })

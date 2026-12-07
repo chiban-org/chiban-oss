@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import type { CoreState } from '@/features/applications/states'
 import { addReviewComment, assignReviewer, signOffReview } from '@/features/reviews/assignments'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -16,7 +15,7 @@ afterAll(async () => {
   await handle.drop()
 })
 
-async function assignmentOn(state: CoreState): Promise<string> {
+async function assignmentOn(state: string): Promise<string> {
   const { applicationId } = await makeApplication(handle.db, world, { state })
   const assigned = await assignReviewer(
     handle.db,

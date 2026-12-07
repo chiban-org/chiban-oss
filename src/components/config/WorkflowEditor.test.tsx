@@ -26,7 +26,7 @@ const PACK_SWITCHES = [
 function renderEditor(
   body: ApplicationTypeBody,
   classification = BOARD,
-  lifecycle: Lifecycle | null = null,
+  lifecycle: Lifecycle = XX_PERMIT_LIFECYCLE,
 ) {
   render(
     <CsrfProvider token="t1">
@@ -66,17 +66,6 @@ describe('WorkflowEditor', () => {
     expect(
       screen.getAllByLabelText('Step name').map((i) => (i as HTMLInputElement).value),
     ).toContain('Hearing')
-  })
-
-  it('hides the direct issue toggle for a board proceeding and says why', () => {
-    renderEditor(variance())
-    expect(screen.queryByLabelText('Staff may issue directly at the counter')).toBeNull()
-    expect(screen.getByText('This kind of proceeding always goes through the board.')).toBeTruthy()
-  })
-
-  it('shows the direct issue toggle for a permit', () => {
-    renderEditor(boardTypeBody('nh.zba_variance', 'VAR', 'VAR'), PERMIT)
-    expect(screen.getByLabelText('Staff may issue directly at the counter')).toBeTruthy()
   })
 
   it('adding a step puts it in the posted body', () => {

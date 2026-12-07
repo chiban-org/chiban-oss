@@ -3,13 +3,13 @@ import type { Tx } from '@/db/client'
 import { appeals, clocks, holdPermitActions } from '@/db/schema'
 import { appealSuspends } from '@/features/appeals/suspension'
 import type { ApplicationContext } from '@/features/applications/context'
-import { stateLabel } from '@/features/applications/stateLabel'
 import type { Actor } from '@/features/auth/actor'
 import { recordAdjustment } from '@/features/clocks/adjustClock'
 import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { effectiveBindings } from '@/features/config/bindings'
 import { holdsEnabled } from '@/features/enforcement/holdReads'
+import { suspensionLabel } from '@/features/lifecycle/suspensionLabel'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
 import { addDays, type CivilDate, daysBetween } from '@/types/civilDate'
 
@@ -144,7 +144,7 @@ export async function tollStoppedClocks(
   span: { applicationId: string; from: CivilDate; to: CivilDate },
   signal: AbortSignal,
 ): Promise<void> {
-  const label = stateLabel('suspended')
+  const label = suspensionLabel()
   const days = daysBetween(span.from, span.to)
   const pack = loadPack()
   for (const clock of await exerciseByClocks(tx, span.applicationId, 'stopped')) {

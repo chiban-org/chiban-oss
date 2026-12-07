@@ -51,7 +51,7 @@ export function row(overrides: Partial<WorkQueueRow>): WorkQueueRow {
     portalLabel: label,
     category,
     terminal: category.startsWith('closed'),
-    core: null,
+    entered: null,
   }
   return {
     ...base,

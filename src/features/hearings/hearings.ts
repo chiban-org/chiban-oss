@@ -70,7 +70,7 @@ async function bringToHearing(
   tx: Tx,
   actor: Actor,
   input: { applicationId: string; meetingId: string; kind: HearingKind; hearingId: string },
-  app: Pick<ApplicationContext, 'stateKey' | 'stateCategory'>,
+  app: Pick<ApplicationContext, 'state' | 'stateCategory'>,
   step: BoardAcceptanceStep | null,
   signal: AbortSignal,
   now: Date,

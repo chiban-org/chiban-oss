@@ -9,7 +9,7 @@ import type { CivilDate } from '@/types/civilDate'
 const TODAY = '2027-03-02' as CivilDate
 
 function statusIn(category: StateCategory): ApplicationStatus {
-  return { label: category, portalLabel: category, category, terminal: false, core: null }
+  return { label: category, portalLabel: category, category, terminal: false, entered: null }
 }
 
 function line(id: string, patch: Partial<BoardApplicationLine> = {}): BoardApplicationLine {

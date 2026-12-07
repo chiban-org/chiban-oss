@@ -1,5 +1,4 @@
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
-import type { CoreState } from '@/features/applications/states'
 import { computeDue } from '@/features/clocks/computeDue'
 import { computeMeetingBoundDue, meetingBoundSpec } from '@/features/clocks/meetingBound'
 import {
@@ -14,6 +13,7 @@ import { APPLICATION_EVENTS } from '@/features/lifecycle/events/applicationEvent
 import { channelsLedBy, noticeLeadInput } from '@/features/notices/requirementPlan'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { type ClockRule, LEGACY_ENGINE_EVENTS } from '@/features/packs/schema'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { PreviewInput, WorkflowPreviewStep } from '@/features/workflow/previewWorkflow'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -27,27 +27,27 @@ export type Dates = PreviewInput['sampleDates']
 function eventPlacement(
   event: ClockRule['startEvent'],
   dates: Dates,
-): { state: CoreState; on: CivilDate } | null {
+): { at: StateCategory; on: CivilDate } | null {
   const accepted = dates.accepted ?? dates.received
   const meeting = dates.meeting ?? accepted
   switch (event) {
     case 'application_received':
-      return { state: 'submitted', on: dates.received }
+      return { at: 'intake', on: dates.received }
     case 'acceptance_meeting_set':
-      return { state: 'submitted', on: meeting }
+      return { at: 'intake', on: meeting }
     case 'application_completed':
     case 'application_accepted':
-      return { state: 'under_review', on: accepted }
+      return { at: 'open', on: accepted }
     case 'hearing_held':
-      return { state: 'under_review', on: meeting }
+      return { at: 'open', on: meeting }
     case 'permit_issued':
-      return { state: 'issued', on: accepted }
+      return { at: 'active', on: accepted }
     case 'regional_impact_notice_mailed':
-      return { state: 'under_review', on: accepted }
+      return { at: 'open', on: accepted }
     case 'recommendation_made':
     case 'commission_tie_vote':
     case 'legislative_review_requested':
-      return { state: 'under_review', on: meeting }
+      return { at: 'open', on: meeting }
     case 'administrative_decision':
     case 'board_vote':
     case 'decision_filed':
@@ -56,7 +56,7 @@ function eventPlacement(
     case 'rehearing_vote':
     case 'project_final_approval':
     case 'final_action_taken':
-      return { state: 'decided', on: meeting }
+      return { at: 'decided', on: meeting }
     case 'order_served':
     case 'cure_notice_sent':
     case 'judgment_entered':
@@ -109,27 +109,27 @@ export function clocksFor(
 ) {
   const pack = loadPack()
   const bound = new Set(effectiveBindings(body, pack))
-  const byState = new Map<CoreState, WorkflowPreviewStep['clocks']>()
+  const byCategory = new Map<StateCategory, WorkflowPreviewStep['clocks']>()
   for (const event of PREVIEW_EVENTS) {
     const eventFacts: ProjectFacts =
       event === 'board_vote' ? { ...facts, outcome: 'approved' } : facts
     const placed = eventPlacement(event, dates)
     if (placed === null) continue
-    const { state, on } = placed
+    const { at, on } = placed
     const rules = [
       ...rulesForEvent(pack.rules, event, bound, eventFacts),
       ...hearingDependentRulesForEvent(pack.rules, event, bound, eventFacts),
     ]
     for (const rule of rules) {
-      const list = byState.get(state) ?? []
+      const list = byCategory.get(at) ?? []
       list.push({
         ruleKey: rule.key,
         label: rule.label,
         due: dueOf(rule, facts, on, dates, calendar),
         consequence: rule.consequence.text,
       })
-      byState.set(state, list)
+      byCategory.set(at, list)
     }
   }
-  return byState
+  return byCategory
 }

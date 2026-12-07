@@ -6,13 +6,12 @@ import { packAgencies } from '@/features/abutters/agencies'
 import { recipientRoleLabel } from '@/features/abutters/recipientRoleLabels'
 import { ENGINE_RECIPIENT_ROLES } from '@/features/abutters/roles'
 import * as appealWords from '@/features/appeals/appealWords'
-import { stateLabel } from '@/features/applications/stateLabel'
-import { CORE_STATES } from '@/features/applications/states'
 import { packBoardTypes } from '@/features/boards/boardFunctions'
 import * as certificationWords from '@/features/boards/certificationWords'
 import { START_EVENT_LABELS } from '@/features/clocks/explainClock'
 import { OUTCOME_LABELS } from '@/features/decisions/labels'
 import { demoPersonas } from '@/features/demo/personas'
+import { suspensionLabel } from '@/features/lifecycle/suspensionLabel'
 import { withPackForTest } from '@/features/packs/registry'
 import type { StatePack } from '@/features/packs/schema'
 import {
@@ -115,9 +114,21 @@ function recordsCopy(): string[][] {
   ]
 }
 
+const PINNED_STATE_LABELS = [
+  'Draft',
+  'Submitted',
+  'Under review',
+  'Decided',
+  'Issued',
+  'Closed',
+  'Denied',
+  'Withdrawn',
+  'Expired',
+]
+
 function engineLabels(): string[][] {
   return [
-    ...CORE_STATES.map((state) => ['state', stateLabel(state)]),
+    ...[...PINNED_STATE_LABELS, suspensionLabel()].map((label) => ['state', label]),
     ...Object.values(START_EVENT_LABELS).map((label) => ['start event', label]),
     ...Object.values(OUTCOME_LABELS).map((label) => ['outcome', label]),
     ...[...ENGINE_RECIPIENT_ROLES, ...packAgencies().map((a) => a.key)].map((role) => [
