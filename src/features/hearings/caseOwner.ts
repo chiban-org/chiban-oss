@@ -78,3 +78,8 @@ export async function applicationsServedByHearing(
 ): Promise<string[]> {
   return await applicationsServedBy(db, hearingOwner(hearing))
 }
+
+export async function servedNoticeSets(db: DbOrTx, applicationId: string): Promise<string[]> {
+  const served = await hearingsServing(db, applicationId)
+  return [...new Set(served.map((h) => h.noticeSetId))]
+}

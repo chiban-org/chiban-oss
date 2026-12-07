@@ -1,8 +1,8 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, or } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { documents, hearings, legislativeHearings, noticeSets } from '@/db/schema'
 import { evidenceOf } from '@/features/documents/evidence'
-import { servesApplication } from '@/features/hearings/caseOwner'
+import { servedNoticeSets, servesApplication } from '@/features/hearings/caseOwner'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { StepRefs } from '@/features/lifecycle/steps/types'
 
@@ -66,7 +66,13 @@ export async function refsBelongTo(db: DbOrTx, ref: CaseRef, refs: StepRefs): Pr
               .select({ id: noticeSets.id })
               .from(noticeSets)
               .where(
-                and(inArray(noticeSets.id, noticeSetIds), eq(noticeSets.applicationId, ref.id)),
+                and(
+                  inArray(noticeSets.id, noticeSetIds),
+                  or(
+                    eq(noticeSets.applicationId, ref.id),
+                    inArray(noticeSets.id, await servedNoticeSets(db, ref.id)),
+                  ),
+                ),
               ),
           ),
   }

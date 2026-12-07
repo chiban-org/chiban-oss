@@ -1,17 +1,27 @@
 import { describe, expect, it } from 'vitest'
 import { loadHearingView } from '@/features/hearings/views'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { refsBelongTo } from '@/features/lifecycle/store/refs'
 import {
   consolidatedWorld,
   cw,
   HEARING_ON,
+  LATER_ON,
   meetingOn,
+  noticeSetOf,
   scheduleHearing,
   scheduleProjectHearing,
 } from '@/test/consolidatedHearingFixtures'
 import type { TestDb } from '@/test/db'
 
 const signal = new AbortController().signal
+
 const db = (): TestDb['db'] => cw.handle.db
+const ref = (id: string): CaseRef => ({ kind: 'application', id })
+
+function noticeRefs(noticeSetIds: string[]) {
+  return { documentIds: [], hearingIds: [], noticeSetIds, legislativeHearingIds: [] }
+}
 
 async function numberOf(id: string): Promise<string> {
   const app = await db().query.applications.findFirst({ where: (a, o) => o.eq(a.id, id) })
@@ -36,5 +46,15 @@ describe('staff readers of a project hearing', () => {
     expect(view?.decisionChoices.map((c) => c.applicationId)).toEqual([cw.variance])
     expect(view?.applicationId).toBe(cw.variance)
     expect(view?.subject).toBe(`Public hearing: ${view?.typeLabel} ${view?.applicationNumber}`)
+  })
+
+  it("lets a member move cite the project's notice set, but not another application's", async () => {
+    const project = await scheduleProjectHearing(cw.project, await meetingOn(HEARING_ON))
+    const others = await scheduleHearing(cw.variance, await meetingOn(LATER_ON))
+    const subdivision = ref(cw.subdivision)
+    const projectSet = (await noticeSetOf(project)).setId
+    const othersSet = (await noticeSetOf(others)).setId
+    expect(await refsBelongTo(db(), subdivision, noticeRefs([projectSet]))).toBe(true)
+    expect(await refsBelongTo(db(), subdivision, noticeRefs([othersSet]))).toBe(false)
   })
 })
