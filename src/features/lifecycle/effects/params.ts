@@ -20,9 +20,25 @@ export const EFFECT_KEYS = [
   'close_related',
   'resubmission_bar',
   'restore_review_period',
+  'cancel_open_inspections',
+  'bind_slot',
+  'set_parcel_area',
 ] as const
 
 export type EffectKey = (typeof EFFECT_KEYS)[number]
+
+const parentWhen = OnlyWhenSchema.optional()
+const ifActive = z.literal(true).optional()
+const kindInput = z.record(z.string(), z.string()).optional()
+const holdTarget = z.enum(['self', 'parent'])
+
+export const DECISION_NODE_KINDS = [
+  'legislative_decision',
+  'planning_decision',
+  'administrative_decision',
+  'appeals_decision',
+  'rehearing_outcome',
+] as const
 
 export const EFFECT_PARAMS: { [K in EffectKey]: z.ZodType } = {
   start_follow_up: z.strictObject({ type: z.literal('start_follow_up'), clock: z.string().min(1) }),
@@ -37,11 +53,13 @@ export const EFFECT_PARAMS: { [K in EffectKey]: z.ZodType } = {
   place_hold: z.strictObject({
     type: z.literal('place_hold'),
     holdKind: z.string().min(1),
-    target: z.enum(['self', 'parent']),
+    target: holdTarget,
   }),
   add_decision_node: z.strictObject({
     type: z.literal('add_decision_node'),
-    kind: z.enum(['legislative_decision', 'planning_decision', 'administrative_decision']),
+    kind: z.enum(DECISION_NODE_KINDS),
+    parent: z.literal('challenge_node').optional(),
+    nodeOutcomes: z.record(z.string(), z.string().min(1)).optional(),
   }),
   reverse_fees: z.strictObject({
     type: z.literal('reverse_fees'),
@@ -56,27 +74,35 @@ export const EFFECT_PARAMS: { [K in EffectKey]: z.ZodType } = {
     type: z.literal('suspend_parent'),
     holdKind: z.string().min(1),
     link: z.string().min(1),
+    parentWhen,
   }),
   resume_parent: z.strictObject({
     type: z.literal('resume_parent'),
     holdKind: z.string().min(1),
     link: z.string().min(1),
+    parentWhen,
+    ifActive,
   }),
   reverse_parent: z.strictObject({
     type: z.literal('reverse_parent'),
     link: z.string().min(1),
     transitions: z.array(z.string().min(1)).min(1),
     transition: z.string().min(1),
+    parentWhen,
+    kindInput,
   }),
   remand_parent: z.strictObject({
     type: z.literal('remand_parent'),
     link: z.string().min(1),
     transition: z.string().min(1),
+    parentWhen,
+    kindInput,
   }),
   supersede_parent: z.strictObject({
     type: z.literal('supersede_parent'),
     link: z.string().min(1),
     transition: z.string().min(1),
+    parentWhen,
   }),
   close_related: z.strictObject({
     type: z.literal('close_related'),
@@ -95,7 +121,21 @@ export const EFFECT_PARAMS: { [K in EffectKey]: z.ZodType } = {
   release_hold: z.strictObject({
     type: z.literal('release_hold'),
     holdKind: z.string().min(1),
-    target: z.enum(['self', 'parent']),
+    target: holdTarget,
+    ifActive,
+  }),
+  cancel_open_inspections: z.strictObject({
+    type: z.literal('cancel_open_inspections'),
+    reason: z.enum(['permit_suspended', 'permit_expired', 'permit_closed']),
+  }),
+  bind_slot: z.strictObject({
+    type: z.literal('bind_slot'),
+    slot: z.string().min(1),
+    source: z.enum(['party_election', 'agreement']),
+  }),
+  set_parcel_area: z.strictObject({
+    type: z.literal('set_parcel_area'),
+    areaKind: z.string().min(1),
   }),
 }
 

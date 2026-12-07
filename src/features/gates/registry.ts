@@ -6,6 +6,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { GateRule } from '@/features/packs/schema'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
+import { conditionGateDefinitions } from './conditionGates'
 
 export type GateOutcome =
   | { status: 'pass'; notApplicable?: true }
@@ -59,9 +60,11 @@ export function registerGate(definition: GateDefinition): void {
 }
 
 export function registeredGates(): GateDefinition[] {
-  return [...registry.values()]
+  const byCondition = conditionGateDefinitions()
+  const keys = new Set(byCondition.map((g) => g.key))
+  return [...[...registry.values()].filter((g) => !keys.has(g.key)), ...byCondition]
 }
 
 export function gateByKey(key: string): GateDefinition | undefined {
-  return registry.get(key)
+  return conditionGateDefinitions().find((g) => g.key === key) ?? registry.get(key)
 }

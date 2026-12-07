@@ -1,6 +1,6 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
+import type { CaseFactContext } from '@/features/lifecycle/facts/caseFacts'
 import { evaluateCondition, factContextOf } from '@/features/lifecycle/facts/evaluate'
-import type { FactContext } from '@/features/lifecycle/facts/types'
 import type { ClockRule, FactCondition, OnlyWhen } from '@/features/packs/schema'
 import { XX_RULES } from '@/test/packs/xx/rules'
 import type { CivilDate } from '@/types/civilDate'
@@ -11,7 +11,7 @@ const d = (s: string) => s as CivilDate
 const RELATED = 'xx.related'
 const REVIEW_OPENED = 'xx.review_opened'
 
-export const PROBE_CONTEXT: FactContext = {
+export const PROBE_CONTEXT: CaseFactContext = {
   ...factContextOf({ classification: 'residential', dwellingUnits: 3, afterTheFact: false }),
   events: [
     { key: REVIEW_OPENED, seq: 4, effectiveOn: d('2027-01-10') },
@@ -32,6 +32,11 @@ export const PROBE_CONTEXT: FactContext = {
       otherState: 'filed',
       otherCategory: 'open',
       otherEvents: [REVIEW_OPENED],
+      shape: 'child',
+      otherFacts: {
+        ...factContextOf({ classification: 'residential', dwellingUnits: 1, afterTheFact: false }),
+        events: [{ key: REVIEW_OPENED, seq: 1, effectiveOn: d('2027-01-10') }],
+      },
     },
   ],
   holds: [{ kind: 'xx.stay' }],
@@ -97,7 +102,7 @@ function factOf(site: Site, rule: ClockRule): FactCondition {
   return found
 }
 
-interface FactProbeCase {
+export interface FactProbeCase {
   path: string
   base: FactCondition
   change(fact: FactCondition): FactCondition
@@ -133,6 +138,8 @@ const LINKED: Linked = {
     inCategory: ['open'],
     inState: ['filed'],
     event: REVIEW_OPENED,
+    shape: 'child',
+    qualifies: { fact: 'event', event: REVIEW_OPENED, occurred: true },
   },
 }
 const COUNTED: Linked = { ...LINKED, quantifier: 'count', count: { gte: 1, lte: 1 } }
@@ -168,6 +175,14 @@ const RUNNER_CASES: FactProbeCase[] = [
     match: { ...f.match, inState: ['nowhere'] },
   })),
   linkedCase('match.event', LINKED, (f) => ({ ...f, match: { ...f.match, event: 'xx.never' } })),
+  linkedCase('match.shape', LINKED, (f) => ({
+    ...f,
+    match: { ...f.match, shape: 'prerequisite' },
+  })),
+  linkedCase('match.qualifies', LINKED, (f) => ({
+    ...f,
+    match: { ...f.match, qualifies: { fact: 'event', event: REVIEW_OPENED, occurred: false } },
+  })),
   linkedCase('count.gte', COUNTED, (f) => ({ ...f, count: { gte: 2, lte: 1 } })),
   linkedCase('count.lte', COUNTED, (f) => ({ ...f, count: { gte: 1, lte: 0 } })),
   { path: 'kind', base: HELD, change: mapped('hold', (f) => ({ ...f, kind: 'xx.never' })) },
@@ -179,7 +194,7 @@ const RUNNER_CASES: FactProbeCase[] = [
   },
 ]
 
-const CASES: FactProbeCase[] = [
+export const FACT_PROBE_CASES: FactProbeCase[] = [
   ...RUNNER_CASES,
   { path: 'event', base: OPENED, change: mapped('event', (f) => ({ ...f, event: 'xx.never' })) },
   {
@@ -205,7 +220,7 @@ const CASES: FactProbeCase[] = [
 export function factProbes(): Record<string, FieldProbe> {
   const out: Record<string, FieldProbe> = {}
   for (const site of SITES) {
-    for (const c of CASES) {
+    for (const c of FACT_PROBE_CASES) {
       out[`clock.${site}.${c.path}`] = probe<ClockRule>({
         base: () => put(site, c.base),
         mutate: (r) => put(site, c.change(factOf(site, r))),

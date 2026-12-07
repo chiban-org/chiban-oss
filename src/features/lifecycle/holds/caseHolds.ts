@@ -15,6 +15,8 @@ import { resumedDue } from './holdPause'
 
 export type HoldRow = typeof caseHolds.$inferSelect
 
+export type HoldSource = CaseRef | { kind: 'development_hold'; id: string }
+
 function caseWhere(ref: CaseRef) {
   return and(eq(caseHolds.caseKind, ref.kind), eq(caseHolds.caseId, ref.id))
 }
@@ -71,7 +73,7 @@ export async function placeHold(
     byTransitionId: string | null
   },
   signal: AbortSignal,
-): Promise<Result<{ holdId: string }, 'hold_exists'>> {
+): Promise<Result<{ holdId: string }, 'hold_exists' | 'hold_condition_unmet'>> {
   signal.throwIfAborted()
   const same = await tx
     .select({ id: caseHolds.id })

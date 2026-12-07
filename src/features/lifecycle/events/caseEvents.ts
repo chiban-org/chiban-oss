@@ -2,6 +2,7 @@ import type { Tx } from '@/db/client'
 import type { DecisionFacts } from '@/features/clocks/startFacts'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
+import { afterCaseEvents } from '@/features/lifecycle/runner/afterEvents'
 import { runClockStep } from '@/features/lifecycle/runner/clockStep'
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { appendCaseEvents } from '@/features/lifecycle/store/events'
@@ -39,6 +40,7 @@ export async function emitCaseEvent(
       },
       signal,
     )
+    await afterCaseEvents(tx, ref, [event], null, signal, now)
   }
   return { seq: event?.seq ?? 0 }
 }

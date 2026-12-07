@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { EFFECT_KEYS } from '@/features/lifecycle/effects/params'
 import { OnlyWhenSchema } from './factConditions'
 import { CitationSchema } from './rules'
 
@@ -8,7 +9,7 @@ export const HOLD_EFFECTS = [
   'restore_review_period',
 ] as const
 
-export const HoldEffectSpecSchema = z.looseObject({ type: z.string().min(1) })
+export const HoldEffectSpecSchema = z.looseObject({ type: z.enum(EFFECT_KEYS) })
 
 export const HoldKindPhaseFourFields = {
   pausesClockGroups: z.array(z.string().min(1)).optional(),

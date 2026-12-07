@@ -1,8 +1,11 @@
 import { z } from 'zod'
+import { stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { SYSTEM_RECORDED_PURPOSES } from '@/features/lifecycle/purposes'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { civilDateSchema } from '@/features/packs/schema/rules'
+import { slotDeciderCheck } from '@/features/slots/deciderSlot'
 import { err, ok, type Result } from '@/types/result'
+import type { CheckedPayload, Scope } from './moveScope'
 import type { DeciderRef, MoveInput } from './types'
 
 export const OperationOfLawPayloadSchema = z.strictObject({
@@ -28,8 +31,37 @@ export function deciderFits(
   roles: readonly string[],
 ): boolean {
   if (decidedBy.kind === 'reserved') return t.actors.includes(decidedBy.actor)
+  if (decidedBy.kind === 'slot') return t.actors.includes(decidedBy.slot)
   if (decidedBy.kind === 'body') return boardKind !== null && t.actors.includes(boardKind)
   return t.actors.includes('official') || roles.some((role) => t.actors.includes(role))
+}
+
+export async function slotDeciderAdmits(
+  scope: Scope,
+  checked: CheckedPayload,
+): Promise<Result<void, 'forbidden'>> {
+  const { input, lifecycle, transition, row, tx, signal } = scope
+  if (input.decidedBy.kind !== 'slot') return ok(undefined)
+  const fromCategory = stateOf(lifecycle, row.state).category
+  return await slotDeciderCheck(
+    tx,
+    {
+      case: input.case,
+      lifecycle,
+      transition,
+      fromState: row.state,
+      fromCategory,
+      toCategory:
+        checked.target === null ? fromCategory : stateOf(lifecycle, checked.target).category,
+      byLaw: transition.operationOfLaw !== undefined,
+      effectiveOn: input.effectiveOn,
+      recordedBy: input.recordedBy,
+      decidedBy: input.decidedBy,
+      kindInput: input.kindInput,
+    },
+    input.decidedBy,
+    signal,
+  )
 }
 
 export function targetFor(

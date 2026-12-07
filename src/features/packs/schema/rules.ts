@@ -136,6 +136,7 @@ export const GateRuleSchema = z.object({
   appliesTo: z.array(z.enum(STATE_CATEGORIES)).min(1),
   overridePolicy: z.object({ policy: z.literal('fixed') }),
   appliesWhen: LocalOptionConditionSchema.optional(),
+  condition: OnlyWhenSchema.optional(),
 })
 export type GateRule = z.infer<typeof GateRuleSchema>
 

@@ -1,10 +1,11 @@
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import type { FactCondition, OnlyWhen } from '@/features/packs/schema/factConditions'
 import { addDays, compareCivil } from '@/types/civilDate'
+import type { CaseFactContext } from './caseFacts'
 import { clockDeadlineHolds, clocksOpenHolds } from './clockFacts'
 import { holdHolds } from './holdFact'
 import { legacyFactMatches } from './legacyFacts'
-import { linkedHolds } from './linkedFact'
+import { caseLinkedHolds } from './linkMatch'
 import type { FactClock, FactContext } from './types'
 
 export function factContextOf(facts: ProjectFacts): FactContext {
@@ -47,7 +48,7 @@ function eventDateHolds(
   return compareCivil(latest, limit) <= 0
 }
 
-function conditionHolds(ctx: FactContext, when: FactCondition): boolean {
+function conditionHolds(ctx: CaseFactContext, when: FactCondition): boolean {
   if (when.fact === 'event') return ctx.events.some((e) => e.key === when.event) === when.occurred
   if (when.fact === 'clock') {
     const latest = ctx.clocks.filter((c) => c.ruleKey === when.clock).at(-1)
@@ -58,14 +59,14 @@ function conditionHolds(ctx: FactContext, when: FactCondition): boolean {
   if (when.fact === 'atLeast') {
     return when.of.filter((c) => conditionHolds(ctx, c)).length >= when.n
   }
-  if (when.fact === 'linked') return linkedHolds(ctx, when)
+  if (when.fact === 'linked') return caseLinkedHolds(ctx, when, evaluateCondition)
   if (when.fact === 'hold') return holdHolds(ctx, when)
   if (when.fact === 'clockDeadline') return clockDeadlineHolds(ctx, when)
   if (when.fact === 'clocksOpen') return clocksOpenHolds(ctx, when)
   return legacyFactMatches(when, ctx.facts)
 }
 
-export function evaluateCondition(ctx: FactContext, cond: OnlyWhen): boolean {
+export function evaluateCondition(ctx: CaseFactContext, cond: OnlyWhen): boolean {
   const list = Array.isArray(cond) ? cond : [cond]
   return list.every((c) => conditionHolds(ctx, c))
 }

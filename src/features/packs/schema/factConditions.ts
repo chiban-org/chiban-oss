@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { BoardKindSchema } from './boards'
-import { STATE_CATEGORIES } from './stateCategories'
+import { STATE_CATEGORIES, type StateCategory } from './stateCategories'
 
 export const DECISION_OUTCOMES = [
   'approved',
@@ -48,15 +48,36 @@ export const RUNNER_FACTS = [
   'clocksOpen',
 ] as const
 
-export const LinkedMatchSchema = z.object({
+export const LINK_MATCH_SHAPES = [
+  'child',
+  'prerequisite',
+  'project',
+  'town',
+  'vests',
+  'heard_as',
+] as const
+
+export interface LinkedMatch {
+  direction?: 'incoming' | 'outgoing'
+  open?: boolean
+  targetsTransition?: string[]
+  inCategory?: StateCategory[]
+  inState?: string[]
+  event?: string
+  qualifies?: OnlyWhen
+  shape?: (typeof LINK_MATCH_SHAPES)[number]
+}
+
+export const LinkedMatchSchema: z.ZodType<LinkedMatch> = z.object({
   direction: z.enum(['incoming', 'outgoing']).optional(),
   open: z.boolean().optional(),
   targetsTransition: z.array(z.string().min(1)).min(1).optional(),
   inCategory: z.array(z.enum(STATE_CATEGORIES)).min(1).optional(),
   inState: z.array(z.string().min(1)).min(1).optional(),
   event: z.string().min(1).optional(),
+  qualifies: z.lazy(() => OnlyWhenSchema).optional(),
+  shape: z.enum(LINK_MATCH_SHAPES).optional(),
 })
-export type LinkedMatch = z.infer<typeof LinkedMatchSchema>
 
 export type FactCondition =
   | LegacyFactCondition

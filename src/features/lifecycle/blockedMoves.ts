@@ -17,6 +17,7 @@ import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack } from '@/features/packs/loadPack'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
+import { slotReasons } from '@/features/slots/deciderSlot'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -149,6 +150,7 @@ export async function blockedMoves(
         ...unmet.map((c) => describeUnmet(c, facts)),
         ...(await guardReasons(db, ref, t, { from: row.stateCategory, to: target }, signal)),
         ...gates,
+        ...(await slotReasons(db, ref, t, viewer, today, signal)),
       ]),
     ]
     const settingOff = unmet.some((c) => c.fact === 'localOption')

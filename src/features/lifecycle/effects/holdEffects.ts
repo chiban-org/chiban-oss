@@ -37,7 +37,7 @@ export const RELEASE_HOLD: EffectDef = {
       holdKind: params.holdKind as string,
       source: ctx.case,
     })
-    if (hold === null) return err('hold_not_active')
+    if (hold === null) return params.ifActive === true ? ok(undefined) : err('hold_not_active')
     const released = await releaseHold(
       tx,
       { holdId: hold.id, releasedOn: ctx.effectiveOn, byTransitionId: ctx.transitionId },

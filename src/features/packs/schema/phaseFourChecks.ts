@@ -1,4 +1,5 @@
 import { CASE_KINDS } from '@/features/lifecycle/caseRef'
+import { EFFECT_PARAMS, type EffectKey } from '@/features/lifecycle/effects/params'
 import { acceptedEvents, clockRulesOf } from './conditionReferences'
 import { HOLD_EFFECTS } from './holdKindFields'
 import { shapeOf } from './linkKindFields'
@@ -37,10 +38,14 @@ function holdKindIssues(m: Manifest): string[] {
   const holdEffects: readonly string[] = HOLD_EFFECTS
   return (m.holdKinds ?? []).flatMap((k) => {
     const at = `holdKind ${k.key}:`
-    const effects = (side: string, list: readonly { type: string }[] | undefined) =>
-      (list ?? [])
-        .filter((e) => !holdEffects.includes(e.type))
-        .map((e) => `${at} ${side} effect ${e.type} is not a hold effect`)
+    const effects = (side: string, list: readonly { type: EffectKey }[] | undefined) =>
+      (list ?? []).flatMap((e) => {
+        if (!holdEffects.includes(e.type))
+          return [`${at} ${side} effect ${e.type} is not a hold effect`]
+        return EFFECT_PARAMS[e.type].safeParse(e).success
+          ? []
+          : [`${at} ${side} effect ${e.type} params are invalid`]
+      })
     return [
       ...(k.pausesClockGroups ?? [])
         .filter((g) => !groups.has(g))

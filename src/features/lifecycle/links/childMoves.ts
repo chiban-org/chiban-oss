@@ -39,6 +39,7 @@ export interface LinkedInvocation {
   decidedBy: DeciderRef | null
   effectiveOn: CivilDate
   payload: Record<string, unknown>
+  kindInput?: Record<string, string>
 }
 
 function reservedDeciderOf(actors: readonly string[]): DeciderRef | null {
@@ -79,6 +80,7 @@ export async function invokeLinked(
         childTransitionId: input.childTransitionId,
         linkId: input.link.id,
       },
+      ...(input.kindInput === undefined ? {} : { kindInput: input.kindInput }),
     },
     signal,
     now,

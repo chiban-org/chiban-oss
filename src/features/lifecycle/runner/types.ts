@@ -9,6 +9,7 @@ export type DeciderRef =
   | { kind: 'person'; userId: string }
   | { kind: 'body'; boardId: string }
   | { kind: 'reserved'; actor: ReservedActor }
+  | { kind: 'slot'; slot: string; bindingId: string }
 
 export interface MoveVia {
   kind: 'child_effect'

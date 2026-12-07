@@ -1,4 +1,6 @@
 import { ADJUST_CLOCK } from './adjustClockEffect'
+import { BIND_SLOT } from './bindSlot'
+import { CANCEL_OPEN_INSPECTIONS } from './cancelInspections'
 import { CLOSE_RELATED } from './closeRelated'
 import { ADD_DECISION_NODE } from './decisionNode'
 import { EMIT_ON_PARENT } from './emitOnParent'
@@ -14,6 +16,7 @@ import {
 import { RESTORE_REVIEW_PERIOD } from './restoreReviewPeriod'
 import { RESUBMISSION_BAR } from './resubmissionBar'
 import { REVERSE_FEES } from './reverseFees'
+import { SET_PARCEL_AREA } from './setParcelArea'
 import { START_FOLLOW_UP } from './startFollowUp'
 import { SUPERSEDE } from './supersede'
 import type { EffectDef } from './types'
@@ -35,4 +38,7 @@ export const EFFECTS: Record<EffectKey, EffectDef> = {
   close_related: CLOSE_RELATED,
   resubmission_bar: RESUBMISSION_BAR,
   restore_review_period: RESTORE_REVIEW_PERIOD,
+  cancel_open_inspections: CANCEL_OPEN_INSPECTIONS,
+  bind_slot: BIND_SLOT,
+  set_parcel_area: SET_PARCEL_AREA,
 }

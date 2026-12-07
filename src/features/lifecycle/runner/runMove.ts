@@ -1,5 +1,6 @@
 import type { Tx } from '@/db/client'
 import { transactionResult } from '@/db/transactionResult'
+import { settingVersionsFor } from '@/features/config/settingVersions'
 import { type CaseRef, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { EFFECTS } from '@/features/lifecycle/effects/registry'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
@@ -17,6 +18,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
+import { afterCaseEvents } from './afterEvents'
 import { runClockStep } from './clockStep'
 import { effectContextFor } from './effectPort'
 import { decisionFactsFor, kindBeforeMove, runAfterWrite, runKindHook } from './hookMove'
@@ -26,6 +28,7 @@ import {
   outcomeEvents,
   type RecorderPath,
   recorderMayRecord,
+  slotDeciderAdmits,
   targetFor,
 } from './moveChecks'
 import { recorderAdmitted } from './moveRecorder'
@@ -128,7 +131,7 @@ async function writeMove(
     decidedBy: input.decidedBy,
     recordedBy: input.recordedBy.kind === 'system' ? null : input.recordedBy.userId,
     effectiveOn: input.effectiveOn,
-    settingVersions: row.settingVersions,
+    settingVersions: await settingVersionsFor(tx, row, input.effectiveOn, scope.signal),
     recordedAt: now,
     firedOn: checked.firedOn,
   })
@@ -222,6 +225,8 @@ async function perform(
   if (!checked.ok) return err(checked.error)
   const into = await checkTarget(scope, admitted.value, checked.value.target)
   if (!into.ok) return err(into.error)
+  const slot = await slotDeciderAdmits(scope, checked.value)
+  if (!slot.ok) return err(slot.error)
   const before = await kindBeforeMove(scope, checked.value)
   if (!before.ok) return err(before.error)
   await run.beforeWrite?.(tx)
@@ -229,16 +234,15 @@ async function perform(
   await runAfterWrite(scope, checked.value)
   if (!(await applyEffects(scope, record, checked.value))) return err('effect_failed')
   if (!(await runKindHook(scope, checked.value, record))) return err('effect_failed')
+  const entered =
+    checked.value.target === null ? null : stateOf(scope.lifecycle, checked.value.target).category
   await runClockStep(
     tx,
     {
       ref: input.case,
       lifecycle: scope.lifecycle,
       emitted,
-      entered:
-        checked.value.target === null
-          ? null
-          : stateOf(scope.lifecycle, checked.value.target).category,
+      entered,
       decisionFacts: decisionFactsFor(checked.value.outcome),
       keepsFollowUps:
         CASE_KIND_HOOKS[input.case.kind]?.closureKeepsFollowUps?.(input.kindInput) ?? true,
@@ -246,6 +250,7 @@ async function perform(
     },
     signal,
   )
+  await afterCaseEvents(tx, input.case, emitted, entered, signal, now)
   return ok(record)
 }
 
