@@ -9,72 +9,22 @@ import { applicantStatus } from '@/features/portal/applicantStatus'
 import { loadPortalHome } from '@/features/portal/homeView'
 import { getPortalApplicationView } from '@/features/portal/portalView'
 import { listWorkQueue } from '@/features/queue/workQueue'
-import { SYSTEM_ACTOR } from '@/test/applicationMoveWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { openHookCase, setupHookWorld } from '@/test/hookWorld'
-import { type LifecycleWorld, moveBy } from '@/test/lifecycleFixtures'
-import { XX_HOOK, XX_HOOK_PACK } from '@/test/packs/xx/hookLifecycle'
-import { xxPackWith } from '@/test/packs/xx/variants'
+import { setupHookWorld } from '@/test/hookWorld'
+import type { LifecycleWorld } from '@/test/lifecycleFixtures'
+import { endedBy, SHARED_CLOSE_ENDINGS, SHARED_CLOSE_PACK } from '@/test/packs/xx/sharedClose'
 
 const signal = new AbortController().signal
 const NOW = new Date('2027-03-10T17:00:00Z')
-const ENGINE = { kind: 'reserved', actor: 'operation_of_law' } as const
-
-const SHARED_CLOSE_PACK = xxPackWith({
-  manifest: {
-    ...XX_HOOK_PACK.manifest,
-    lifecycles: (XX_HOOK_PACK.manifest.lifecycles ?? []).map((lifecycle) =>
-      lifecycle.key === XX_HOOK.key
-        ? {
-            ...lifecycle,
-            transitions: [
-              ...lifecycle.transitions,
-              {
-                key: 'expire_open',
-                label: 'Expire',
-                from: 'open',
-                to: 'withdrawn',
-                action: { type: 'staff_action' as const },
-                actors: ['official', 'operation_of_law'],
-                purpose: 'expire' as const,
-              },
-              {
-                key: 'retire',
-                label: 'Retire the file',
-                from: 'open',
-                to: 'withdrawn',
-                action: { type: 'staff_action' as const },
-                actors: ['official'],
-              },
-            ],
-          }
-        : lifecycle,
-    ),
-  },
-})
 
 let handle: TestDb
 let world: LifecycleWorld
 const cases = new Map<string, CaseRef>()
 
-async function endedBy(transitionKey: string): Promise<CaseRef> {
-  const ref = await openHookCase(handle.db, world, '2027-03-01')
-  const engine = transitionKey === 'expire_open'
-  const by = engine ? { recordedBy: SYSTEM_ACTOR, decidedBy: ENGINE } : { recordedBy: world.staff }
-  const moved = await moveBy(handle.db, world, by, {
-    ref,
-    transitionKey,
-    payload: {},
-    effectiveOn: '2027-03-05',
-  })
-  expect({ transitionKey, moved }).toMatchObject({ transitionKey, moved: { ok: true } })
-  return ref
-}
-
 beforeAll(async () => {
   handle = await makeTestDb()
   world = await setupHookWorld(handle.db, SHARED_CLOSE_PACK)
-  for (const key of ['withdraw', 'expire_open', 'retire']) cases.set(key, await endedBy(key))
+  for (const key of SHARED_CLOSE_ENDINGS) cases.set(key, await endedBy(handle.db, world, key))
 })
 
 afterAll(async () => {
