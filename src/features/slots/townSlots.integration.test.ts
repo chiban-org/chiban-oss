@@ -28,7 +28,7 @@ import {
   XX_SITE_PLAN_AUTHORITY,
   XX_VERMONT_SLOTS,
 } from '@/test/packs/xx/slots'
-import { postAction, submitPanelForm } from '@/test/panelForm'
+import { postAction, postMoveForm, submitPanelForm } from '@/test/panelForm'
 import { parseCivilDate } from '@/types/civilDate'
 
 const DECIDE_ENTRIES = { acted_on: '2027-04-20', outcome: 'approved' }
@@ -144,6 +144,14 @@ async function lastMove(target: CaseRef) {
   return row
 }
 
+async function rowVersionOf(target: CaseRef) {
+  const [row] = await handle.db
+    .select({ rowVersion: applications.rowVersion })
+    .from(applications)
+    .where(eq(applications.id, target.id))
+  return row?.rowVersion ?? 0
+}
+
 async function stateOf(target: CaseRef) {
   const [row] = await handle.db
     .select({ state: applications.state })
@@ -219,11 +227,31 @@ describe('authority slots the town binds (24 V.S.A. § 4460)', () => {
 })
 
 describe('a hearing examiner whose legal effect the town sets (RCW 35.63.130)', () => {
+  it('binds a case received before the town published, from the date the binding took effect', async () => {
+    await setUp(XX_EXAMINER_SLOTS, XX_EXAMINED)
+    const examiner = await board('hearing_examiner', 'Hearing Examiner')
+    await publishSlots([bind(XX_EXAMINER, examiner, { legalEffect: 'final' })])
+    const early = await fileCase('2027-01-20')
+    const binding = await bindingOf(early, XX_EXAMINER)
+    expect([binding.boardId, binding.boundOn]).toEqual([examiner, '2027-02-01'])
+  })
+
   it("routes the examiner's ruling by the binding's legal effect", async () => {
     await setUp(XX_EXAMINER_SLOTS, XX_EXAMINED)
     const examiner = await board('hearing_examiner', 'Hearing Examiner')
     await publishSlots([bind(XX_EXAMINER, examiner, { legalEffect: 'recommendation' })])
     const examined = await underReview()
+    const binding = await bindingOf(examined, XX_EXAMINER)
+    expect(
+      await postMoveForm(handle.db, world.staff, {
+        ref: examined,
+        transitionKey: 'examiner_decision',
+        rowVersion: await rowVersionOf(examined),
+        values: DECIDE_ENTRIES,
+        now: at('2027-04-20'),
+        decidedBy: `slot:${binding.id}`,
+      }),
+    ).toMatchObject({ ok: false })
     await decideBySlot(examined, 'examiner_ruling', XX_EXAMINER, '2027-04-20')
     expect(await stateOf(examined)).toBe('council_review')
   })
@@ -234,11 +262,16 @@ describe('a hearing examiner whose legal effect the town sets (RCW 35.63.130)', 
     const other = await board('hearing_examiner', 'Second Hearing Examiner')
     await publishSlots([bind(XX_EXAMINER, examiner, { legalEffect: 'final' })])
     const examined = await underReview()
-    const first = await decideBySlot(examined, 'examiner_decision', XX_EXAMINER, '2027-04-20')
+    const pinned = await bindingOf(examined, XX_EXAMINER)
+    await decideBySlot(examined, 'examiner_decision', XX_EXAMINER, '2027-04-20')
     expect(
       await publishSlots([bind(XX_EXAMINER, other, { legalEffect: 'final' })], '2027-04-25'),
     ).toMatchObject({ ok: true })
-    expect((await lastMove(examined))?.decidedBy).toEqual(first?.decidedBy)
+    expect((await lastMove(examined))?.decidedBy).toEqual({
+      kind: 'slot',
+      slot: XX_EXAMINER,
+      bindingId: pinned.id,
+    })
     expect((await bindingOf(examined, XX_EXAMINER, '2027-04-26')).boardId).toBe(examiner)
     const later = await fileCase('2027-04-27')
     expect((await bindingOf(later, XX_EXAMINER, '2027-04-27')).boardId).toBe(other)
