@@ -7,6 +7,7 @@ import {
 import {
   AbutterParamsSchema,
   AgencyRecipientSchema,
+  AreaKindSchema,
   AuthoritySlotSchema,
   BoardTypeSchema,
   CeaseAndDesistRuleSchema,
@@ -65,6 +66,7 @@ const KIND_SCHEMAS = {
   authority_slot: AuthoritySlotSchema,
   ordering_slot: OrderingSlotSchema,
   vesting_kind: VestingKindSchema,
+  area_kind: AreaKindSchema,
 } as const
 
 const DISCRIMINATOR = 'kind'

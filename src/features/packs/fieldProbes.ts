@@ -1,4 +1,5 @@
 import { abutterProbes } from '@/features/packs/probes/abutterProbes'
+import { areaKindProbes } from '@/features/packs/probes/areaKindProbes'
 import { boardProbes } from '@/features/packs/probes/boardProbes'
 import { cancelProbes } from '@/features/packs/probes/cancelProbes'
 import { citationProbes } from '@/features/packs/probes/citationProbes'
@@ -55,6 +56,7 @@ export const FIELD_PROBES: Record<string, FieldProbe> = {
   ...holdKindProbes(),
   ...slotProbes(),
   ...vestingKindProbes(),
+  ...areaKindProbes(),
   ...linkKindProbes(),
   ...linkKindConditionProbes(),
 }
