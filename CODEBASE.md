@@ -61,6 +61,7 @@ Where things live. `docs-site/`, `e2e/` and `packs/` each have their own `CLAUDE
 - `decisions/`: board decisions: documents, delivery to parties, appeal rights, clocks.
 - `demo/`: demo mode: fixtures, sample users, resets, per-state demo data.
 - `design/`: design tokens.
+- `disclosure/`: whether a case may be disclosed: pack rules, staff overrides with a ground, the fields each audience may see.
 - `determinations/`: staff determinations on applications: answers, applicability, declared facts.
 - `disposition/`: records disposition batches, destruction or transfer, tombstones.
 - `documents/`: document upload, versions, publishing, download, visibility.
