@@ -18,12 +18,17 @@ function targetsOf(transition: LifecycleTransition): string[] {
   return [...new Set(listed)]
 }
 
+export interface PathStep {
+  transition: LifecycleTransition
+  to: string
+}
+
 export function lifecyclePath(
   lifecycle: Lifecycle,
   target: string,
   switches: Readonly<Record<string, boolean>>,
-): LifecycleTransition[] | null {
-  const paths = new Map<string, LifecycleTransition[]>([[lifecycle.initial, []]])
+): PathStep[] | null {
+  const paths = new Map<string, PathStep[]>([[lifecycle.initial, []]])
   const queue = [lifecycle.initial]
   for (const state of queue) {
     const here = paths.get(state) ?? []
@@ -34,7 +39,7 @@ export function lifecyclePath(
       }
       for (const next of targetsOf(transition)) {
         if (paths.has(next)) continue
-        paths.set(next, [...here, transition])
+        paths.set(next, [...here, { transition, to: next }])
         queue.push(next)
       }
     }
@@ -47,7 +52,7 @@ export function lifecyclePathThrough(
   target: string,
   switches: Readonly<Record<string, boolean>>,
   waypoints: readonly string[],
-): LifecycleTransition[] | null {
+): PathStep[] | null {
   for (const waypoint of waypoints) {
     const head = lifecyclePath(lifecycle, waypoint, switches)
     const tail = lifecyclePath({ ...lifecycle, initial: waypoint }, target, switches)
@@ -56,6 +61,6 @@ export function lifecyclePathThrough(
   return null
 }
 
-export function pathEnters(path: readonly LifecycleTransition[], states: readonly string[]) {
-  return path.some((t) => targetsOf(t).some((state) => states.includes(state)))
+export function pathEnters(path: readonly PathStep[], states: readonly string[]) {
+  return path.some((step) => states.includes(step.to))
 }
