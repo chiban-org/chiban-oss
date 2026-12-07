@@ -9,7 +9,7 @@ const BASE = localPermitStarter({
   label: 'Restoration of involuntarily merged lots',
   classification: 'nh.local_permit_other',
   payTiming: 'at_intake',
-  allowsDirectIssue: false,
+  directIssue: false,
   feeCents: 5000,
   conditionText: 'Town records updated to show the premerger lots',
   closesOn: 'staff_closes',

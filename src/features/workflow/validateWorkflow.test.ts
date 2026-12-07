@@ -1,3 +1,4 @@
+import { NH_DIRECT_ISSUE_SWITCH } from '@packs/nh/lifecycles/shared'
 import { describe, expect, it } from 'vitest'
 import { lifecycleForClassification } from '@/features/lifecycle/pinnedLifecycle'
 import { loadPack } from '@/features/packs/loadPack'
@@ -10,7 +11,7 @@ const PERMIT = classificationOf('nh.building_permit')
 const lifecycleOf = (key: string) => lifecycleForClassification(loadPack(), key)
 
 const base = (substeps: { state: never; key: string; label: string }[], direct = false) => ({
-  allowsDirectIssue: direct,
+  ...(direct ? { switches: { [NH_DIRECT_ISSUE_SWITCH]: true } } : {}),
   substeps,
   closesOn: 'staff_closes' as const,
 })
@@ -35,9 +36,9 @@ describe('validateWorkflow', () => {
     ).toEqual([{ code: 'missing_required_substep', state: 'submitted', key: 'filed' }])
   })
 
-  it('enabling direct issue on SPR is direct_issue_not_allowed', () => {
-    const workflow = base([step('submitted', 'filed'), step('under_review', 'hearing')], true)
-    expect(validateWorkflow(workflow, SPR, lifecycleOf(SPR.key))).toEqual([
+  it('switching on direct issue where the classification refuses it is direct_issue_not_allowed', () => {
+    const refusing = { ...PERMIT, directIssueAllowed: false }
+    expect(validateWorkflow(base([], true), refusing, lifecycleOf(PERMIT.key))).toEqual([
       { code: 'direct_issue_not_allowed' },
     ])
   })

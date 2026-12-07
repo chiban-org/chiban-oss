@@ -27,7 +27,6 @@ beforeAll(async () => {
     buildingType: {
       documents: [BEFORE_ISSUE],
       workflow: {
-        allowsDirectIssue: true,
         substeps: [],
         closesOn: 'certificate_of_occupancy',
         switches: { [NH_DIRECT_ISSUE_SWITCH]: true },

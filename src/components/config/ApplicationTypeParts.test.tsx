@@ -14,7 +14,6 @@ const TYPE: ApplicationTypeBody = {
   formKey: 'bp-form',
   checklistKeys: ['bp-final'],
   workflow: {
-    allowsDirectIssue: false,
     closesOn: 'certificate_of_occupancy',
     substeps: [
       { state: 'under_review', key: 'plan_review', label: 'Plan review' },

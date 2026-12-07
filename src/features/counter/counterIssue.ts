@@ -6,9 +6,6 @@ import { issuesDirectlyOn, switchDefaultsOf } from '@/features/workflow/lifecycl
 
 export function issuesAtCounter(body: ApplicationTypeBody, facts: TownFactValues): boolean {
   const pack = loadPack()
-  const lifecycle =
-    body.classification === undefined
-      ? null
-      : lifecycleForClassification(pack, body.classification, facts)
+  const lifecycle = lifecycleForClassification(pack, body.classification, facts)
   return issuesDirectlyOn(body.workflow.switches, lifecycle, switchDefaultsOf(pack))
 }

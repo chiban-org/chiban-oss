@@ -8,7 +8,7 @@ export const SIGN_STARTER = localPermitStarter({
   label: 'Sign permit',
   classification: 'nh.local_zoning_permit',
   payTiming: 'at_approval',
-  allowsDirectIssue: false,
+  directIssue: false,
   feeCents: 2500,
   conditionText: 'Sign size and setback meet the zoning ordinance',
   closesOn: 'issuance',

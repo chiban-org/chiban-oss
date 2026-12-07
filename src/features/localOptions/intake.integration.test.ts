@@ -22,7 +22,6 @@ const directBody = appTypeBody({
   label: 'Building permit at the counter',
   prefix: 'BD',
   workflow: {
-    allowsDirectIssue: true,
     switches: { 'nh.direct_issue': true },
     substeps: [],
     closesOn: 'certificate_of_occupancy',

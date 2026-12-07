@@ -108,9 +108,8 @@ describe('the Maine application lifecycles', () => {
       ME_PACK.starters.flatMap((s) =>
         validateWorkflow(
           s.applicationType.workflow,
-          classificationOf(s.applicationType.classification ?? ''),
-          lifecycleOfType(ME_PACK, classificationOf(s.applicationType.classification ?? '')) ??
-            null,
+          classificationOf(s.applicationType.classification),
+          lifecycleOfType(ME_PACK, classificationOf(s.applicationType.classification)) ?? null,
           switchDefaultsOf(ME_PACK.manifest),
         ),
       ),

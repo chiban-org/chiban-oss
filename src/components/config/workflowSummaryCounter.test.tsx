@@ -43,10 +43,9 @@ describe('the workflow summary', () => {
     }
   })
 
-  it('says nothing about the counter when the switch is off, whatever the old flag says', () => {
+  it('says nothing about the counter when the switch is off', () => {
     for (const starter of SWITCHED) {
-      const body = withCounterSwitch(starter, false)
-      renderSummary({ ...body, workflow: { ...body.workflow, allowsDirectIssue: true } })
+      renderSummary(withCounterSwitch(starter, false))
       expect(screen.queryByText(COUNTER_TEXT)).toBeNull()
       cleanup()
     }

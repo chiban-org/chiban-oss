@@ -5,7 +5,7 @@ import { validateWorkflow } from '@/features/workflow/validateWorkflow'
 import { XX_OPTIONAL_LIFECYCLE } from '@/test/packs/xx/optionalStateLifecycle'
 import { effectiveGraph, effectiveGraphIssues } from './effectiveGraph'
 
-const WORKFLOW = { allowsDirectIssue: false, substeps: [], closesOn: 'staff_closes' as const }
+const WORKFLOW = { substeps: [], closesOn: 'staff_closes' as const }
 const NO_REQUIRED = { requiredSubsteps: [], directIssueAllowed: false }
 
 const STRAIGHT_IN: Lifecycle['transitions'][number] = {

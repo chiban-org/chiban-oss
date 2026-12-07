@@ -95,7 +95,6 @@ export function boardTypeBody(
     bindings: classification.mandatoryRuleKeys,
     templateKeys: [],
     workflow: {
-      allowsDirectIssue: false,
       substeps: BOARD_SUBSTEPS.filter((s) => declared.has(s.state)),
       closesOn: 'staff_closes',
     },

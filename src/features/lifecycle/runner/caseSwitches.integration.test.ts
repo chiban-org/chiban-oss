@@ -26,7 +26,6 @@ function typeBody(key: string, switches?: Record<string, boolean>) {
     classification: 'xx.trade_permit',
     bindings: ['xx.bp.decision'],
     workflow: {
-      allowsDirectIssue: false,
       substeps: [],
       closesOn: 'certificate_of_occupancy',
       ...(switches === undefined ? {} : { switches }),

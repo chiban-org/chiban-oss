@@ -58,9 +58,7 @@ describe('Kentucky land use restriction follow-ups', () => {
 
   it('every starter for a restriction classification collects both clerk lines at intake', () => {
     const restricted = KY.starters.filter(
-      (s) =>
-        s.applicationType.classification !== undefined &&
-        KY_RESTRICTION_CLASSIFICATIONS[s.applicationType.classification] !== undefined,
+      (s) => KY_RESTRICTION_CLASSIFICATIONS[s.applicationType.classification] !== undefined,
     )
     expect(restricted.length).toBeGreaterThan(0)
     for (const s of restricted) {

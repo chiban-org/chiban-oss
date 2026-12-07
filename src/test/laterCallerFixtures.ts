@@ -12,7 +12,6 @@ import { saveAndPublish } from '@/test/configFixtures'
 const signal = new AbortController().signal
 
 export const REVIEWLESS_WORKFLOW: ApplicationTypeBody['workflow'] = {
-  allowsDirectIssue: false,
   substeps: [],
   closesOn: 'staff_closes',
   reviewRequired: false,

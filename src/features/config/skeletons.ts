@@ -1,4 +1,5 @@
 import type { DbOrTx } from '@/db/client'
+import { isApplicationClassification } from '@/features/applications/applicationTypeSchema'
 import { BOARD_SETTINGS_DEFAULT, boardSettingsDefault } from '@/features/boards/boardSettings'
 import { EMPTY_REGIONAL_CONTACTS } from '@/features/boards/regionalContacts'
 import { activeBoards } from '@/features/boards/townBoards'
@@ -15,6 +16,7 @@ import { defaultLocalOptionsBody } from '@/features/localOptions/evaluate'
 import { EMPTY_NOTIFICATION_WORDING } from '@/features/notifications/wording/wordingSchema'
 import { loadPack } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
+import { packRoles } from '@/features/packs/roles'
 import type { PackRule } from '@/features/packs/schema'
 import { EMPTY_REVIEW_ROUTES } from '@/features/reviews/routesSchema'
 import { defaultDoc } from '@/features/templates/kinds/documentKinds'
@@ -37,6 +39,13 @@ function townRuleStartValue(rule: PackRule | null): number {
 
 function inspectionTypeFor(label: string): string {
   return slugKey(label.replace(/\s*inspection\s*$/i, ''))
+}
+
+function starterClassification(): string | undefined {
+  return (
+    packRoles().classifications.buildingPermit[0] ??
+    activePack().classificationKeys.find(isApplicationClassification)
+  )
 }
 
 export function skeletonBody(kind: ConfigKind, key: string, label: string = key): unknown {
@@ -110,6 +119,7 @@ export function skeletonBody(kind: ConfigKind, key: string, label: string = key)
         key,
         label,
         prefix: prefixFromLabel(label),
+        classification: starterClassification(),
         formKey: 'form-key',
         feeScheduleKey: 'fee-key',
         conditionLibraryKey: 'conditions-key',
@@ -118,7 +128,7 @@ export function skeletonBody(kind: ConfigKind, key: string, label: string = key)
         payTiming: 'at_approval',
         attestationText: 'I attest that the information in this application is true and complete.',
         bindings: [],
-        workflow: { allowsDirectIssue: false, substeps: [], closesOn: 'final_inspection_passed' },
+        workflow: { substeps: [], closesOn: 'final_inspection_passed' },
       }
   }
 }

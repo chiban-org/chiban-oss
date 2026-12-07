@@ -8,7 +8,7 @@ export const VOLUNTARY_MERGER_STARTER = localPermitStarter({
   label: 'Voluntary merger of lots',
   classification: 'nh.local_permit_other',
   payTiming: 'at_intake',
-  allowsDirectIssue: false,
+  directIssue: false,
   feeCents: 5000,
   conditionText: 'Mortgage holder consents received, or no mortgage on any lot',
   closesOn: 'staff_closes',

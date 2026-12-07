@@ -14,8 +14,7 @@ function caseLifecycle(app: DirectIssueCase, pack: Pack): Lifecycle | null {
   if (app.lifecycleKey !== null && app.lifecycleVersion !== null) {
     return pinnedLifecycle(pack, app.lifecycleKey, app.lifecycleVersion)
   }
-  const classification = app.typeBody.classification
-  return classification === undefined ? null : lifecycleForClassification(pack, classification)
+  return lifecycleForClassification(pack, app.typeBody.classification)
 }
 
 export function caseIssuesDirectly(app: DirectIssueCase, pack: Pack = loadPack()): boolean {

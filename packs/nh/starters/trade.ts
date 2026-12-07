@@ -120,7 +120,6 @@ export function tradeStarter(input: TradeInput): StarterBundle {
       attestationText: ATTESTATION_TEXT,
       bindings: [...TRADE_BINDINGS],
       workflow: {
-        allowsDirectIssue: true,
         switches: { [NH_DIRECT_ISSUE_SWITCH]: true },
         substeps: [],
         closesOn: 'final_inspection_passed',

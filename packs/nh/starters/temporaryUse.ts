@@ -8,7 +8,7 @@ export const TEMPORARY_USE_STARTER = localPermitStarter({
   label: 'Temporary use permit',
   classification: 'nh.local_zoning_permit',
   payTiming: 'at_approval',
-  allowsDirectIssue: false,
+  directIssue: false,
   feeCents: 2500,
   conditionText: 'Dates, hours and setup confirmed on site',
   closesOn: 'issuance',

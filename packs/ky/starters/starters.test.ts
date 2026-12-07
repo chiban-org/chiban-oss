@@ -7,6 +7,7 @@ import { FormBodySchema } from '@/features/forms/formSchema'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { StarterBundle } from '@/features/packs/schema'
 import { KY_PACK } from '../index'
+import { KY_DIRECT_ISSUE_SWITCH } from '../switches'
 import { KY_STARTERS } from './index'
 
 const PREFIXES = ['MA', 'BP', 'SF', 'EL', 'VAR', 'CU', 'AA', 'PP', 'FP']
@@ -197,9 +198,11 @@ describe('Kentucky starters', () => {
   })
 
   it('only the commercial building permit refuses direct issue, because it needs plan review', () => {
-    expect(starter('BP').applicationType.workflow.allowsDirectIssue).toBe(false)
-    expect(starter('SF').applicationType.workflow.allowsDirectIssue).toBe(true)
-    expect(starter('EL').applicationType.workflow.allowsDirectIssue).toBe(true)
+    const direct = (prefix: string) =>
+      starter(prefix).applicationType.workflow.switches?.[KY_DIRECT_ISSUE_SWITCH]
+    expect(direct('BP')).toBe(false)
+    expect(direct('SF')).toBe(true)
+    expect(direct('EL')).toBe(true)
   })
 
   it('the commercial and single-family permits share their conditions, documents, substeps and fee line', () => {

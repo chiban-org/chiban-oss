@@ -12,7 +12,6 @@ beforeAll(async () => {
   world = await setupPermitWorld(handle.db, {
     buildingType: {
       workflow: {
-        allowsDirectIssue: false,
         closesOn: 'certificate_of_occupancy',
         substeps: [
           { state: 'issued', key: 'co_pending', label: 'Certificate of occupancy pending' },

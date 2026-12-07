@@ -27,7 +27,7 @@ export const KY_BUILDING_STARTER = permitStarter({
   label: 'Building permit',
   classification: 'ky.bp_commercial',
   payTiming: 'at_approval',
-  allowsDirectIssue: false,
+  directIssue: false,
   fields: [
     {
       key: 'stories',

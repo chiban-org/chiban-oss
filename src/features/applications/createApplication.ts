@@ -73,14 +73,11 @@ export async function createApplication(
     if (!(await intakeOpenNow(tx, typeBody.classification, signal))) {
       return err('not_published')
     }
-    const lifecycle =
-      typeBody.classification === undefined
-        ? null
-        : lifecycleForClassification(
-            loadPack(),
-            typeBody.classification,
-            (await getLocalOptions(tx, signal)).facts,
-          )
+    const lifecycle = lifecycleForClassification(
+      loadPack(),
+      typeBody.classification,
+      (await getLocalOptions(tx, signal)).facts,
+    )
     if (lifecycle === null) {
       throw new AppError(
         ErrorIds.DB_INVARIANT,

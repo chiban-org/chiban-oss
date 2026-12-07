@@ -191,7 +191,7 @@ export async function getStaffApplicationView(
     gatesAhead,
     allowsDirectIssue: caseIssuesDirectly(app),
     conditionLibrary: library,
-    classification: app.typeBody.classification ?? null,
+    classification: app.typeBody.classification,
     isBuildingPermit: isBuildingPermit(app.typeBody.classification),
     codeEditionApplies: codeEditionApplies(app.typeBody.classification, optionSnapshotOf(app)),
     conditions: await db

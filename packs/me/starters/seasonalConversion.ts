@@ -12,7 +12,7 @@ export const SEASONAL_CONVERSION_STARTER = permitStarter({
   label: 'Seasonal dwelling conversion permit',
   classification: 'me.seasonal_conversion',
   payTiming: 'at_approval',
-  allowsDirectIssue: false,
+  directIssue: false,
   fields: [
     {
       key: 'bedrooms',

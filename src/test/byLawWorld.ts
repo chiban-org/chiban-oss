@@ -34,7 +34,6 @@ export async function setupByLawWorld(db: Db): Promise<ByLawWorld> {
       classification: 'xx.building_permit',
       bindings: [XX_AUTOMATIC_KEY],
       workflow: {
-        allowsDirectIssue: false,
         substeps: [],
         closesOn: 'staff_closes',
         reviewRequired: false,

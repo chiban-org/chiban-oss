@@ -179,7 +179,6 @@ export const BUILDING_DEMOLITION_STARTER: StarterBundle = {
     attestationText: ATTESTATION_TEXT,
     bindings: [...BUILDING_BINDINGS],
     workflow: {
-      allowsDirectIssue: false,
       switches: { [NH_DIRECT_ISSUE_SWITCH]: false },
       substeps: [
         { state: 'under_review', key: 'plan_review', label: 'Plan review' },

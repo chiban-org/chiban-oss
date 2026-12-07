@@ -45,16 +45,15 @@ beforeEach(async () => {
   await publishReviewlessPermit(handle.db, world)
   const base = (await getPublished(handle.db, 'application_type', 'REV', signal))
     ?.body as ApplicationTypeBody
-  const counter = { ...REVIEWLESS_WORKFLOW, allowsDirectIssue: true }
   await publishVariant(handle.db, world, COUNTER_TYPE, {
     classification: 'xx.trade_permit',
     bindings: [],
-    workflow: { ...counter, switches: { 'xx.direct_issue': true } },
+    workflow: { ...REVIEWLESS_WORKFLOW, switches: { 'xx.direct_issue': true } },
   })
   await publishVariant(handle.db, world, REVIEWED_TYPE, {
     classification: 'xx.trade_permit',
     bindings: [],
-    workflow: { ...counter, switches: { 'xx.direct_issue': false } },
+    workflow: { ...REVIEWLESS_WORKFLOW, switches: { 'xx.direct_issue': false } },
   })
   await publishVariant(handle.db, world, APPEAL_TYPE, {
     bindings: [...base.bindings, 'xx.appeal.suspension'],

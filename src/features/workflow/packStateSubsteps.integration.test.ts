@@ -44,7 +44,7 @@ async function publish(substeps: { state: string; key: string; label: string }[]
     prefix: 'OPT',
     classification: XX_OPTIONAL_CLASSIFICATION_KEY,
     bindings: [],
-    workflow: { allowsDirectIssue: false, substeps, closesOn: 'staff_closes' },
+    workflow: { substeps, closesOn: 'staff_closes' },
   })
   return await postAction(
     handle.db,

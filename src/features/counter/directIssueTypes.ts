@@ -40,8 +40,9 @@ export function counterNeedsLicense(
   classification: ProceedingClassification | undefined,
   values: Readonly<Record<string, unknown>>,
 ): boolean {
-  if (!requiresTradeLicense({ classification: classification?.key })) return false
-  if (classification?.counterHonoursLicenseExemption !== true) return true
+  if (classification === undefined) return false
+  if (!requiresTradeLicense({ classification: classification.key })) return false
+  if (classification.counterHonoursLicenseExemption !== true) return true
   return licenseCheckApplies({ classification: classification.key, values })
 }
 

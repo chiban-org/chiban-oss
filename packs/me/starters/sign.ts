@@ -13,7 +13,7 @@ export const SIGN_STARTER = permitStarter({
   label: 'Sign permit',
   classification: 'me.sign_permit',
   payTiming: 'at_approval',
-  allowsDirectIssue: false,
+  directIssue: false,
   fields: [
     {
       key: 'sign_area_sq_ft',

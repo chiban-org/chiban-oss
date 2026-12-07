@@ -83,7 +83,7 @@ export function appTypeBody(overrides: Partial<ApplicationTypeBody> = {}): Appli
     payTiming: 'at_approval',
     attestationText: 'I attest the information is true.',
     bindings: MANDATORY_BP_BINDINGS,
-    workflow: { allowsDirectIssue: false, substeps: [], closesOn: 'certificate_of_occupancy' },
+    workflow: { substeps: [], closesOn: 'certificate_of_occupancy' },
     ...overrides,
   }
 }

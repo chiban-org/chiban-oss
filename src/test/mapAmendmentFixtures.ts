@@ -49,7 +49,7 @@ export async function setupMapAmendmentWorld(db: Db): Promise<MapAmendmentWorld>
   const council = await createCouncil(db, world.admin)
   await saveAndPublish(db, world.admin, 'application_type', XX_MA_TYPE_KEY, {
     ...XX_MA_TYPE,
-    bindings: mandatoryKeysOf(XX_MAP_AMENDMENT, XX_MA_TYPE.classification ?? ''),
+    bindings: mandatoryKeysOf(XX_MAP_AMENDMENT, XX_MA_TYPE.classification),
   })
   return { ...world, councilId: council.boardId }
 }

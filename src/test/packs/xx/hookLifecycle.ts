@@ -213,7 +213,6 @@ export const XX_HOOK_TYPE: ApplicationTypeBody = {
   classification: XX_HOOK_CLASSIFICATION_KEY,
   bindings: XX_HOOK_CLASSIFICATION.mandatoryRuleKeys,
   workflow: {
-    allowsDirectIssue: false,
     substeps: [
       { state: 'open', key: 'intake', label: 'Intake', onEntry: true },
       { state: 'granted', key: 'recorded', label: 'Recorded', onEntry: true },

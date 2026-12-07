@@ -13,7 +13,7 @@ export const DEMOLITION_STARTER = permitStarter({
   label: 'Demolition permit',
   classification: 'me.demolition_permit',
   payTiming: 'at_approval',
-  allowsDirectIssue: false,
+  directIssue: false,
   fields: [
     {
       key: 'structure',

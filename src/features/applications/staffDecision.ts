@@ -74,7 +74,7 @@ export async function recordStaffDecisionTx(
   const outcome = recordedOutcome(denied, data.conditions)
   const appealRights = await appealRightsForDecision(
     tx,
-    data.application.typeBody.classification ?? '',
+    data.application.typeBody.classification,
     { kind: 'administrative_decision', outcome, significant: null },
     signal,
     input.applicationId,

@@ -134,7 +134,7 @@ export const XX_CHALLENGE_TYPE: ApplicationTypeBody = {
   prefix: 'CH',
   classification: XX_CHALLENGE_CLASSIFICATION_KEY,
   bindings: [],
-  workflow: { allowsDirectIssue: false, substeps: [], closesOn: 'final_action' },
+  workflow: { substeps: [], closesOn: 'staff_closes' },
 }
 
 export const XX_CHALLENGE_LINK_KIND: LinkKind = {

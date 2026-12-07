@@ -134,7 +134,7 @@ export const SUBSURFACE_WASTEWATER_STARTER = permitStarter({
   label: 'Subsurface wastewater disposal permit',
   classification: 'me.subsurface_wastewater',
   payTiming: 'at_approval',
-  allowsDirectIssue: false,
+  directIssue: false,
   fields: [
     {
       key: 'contractor_license_number',

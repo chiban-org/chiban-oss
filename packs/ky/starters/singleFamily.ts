@@ -13,7 +13,7 @@ export const KY_SINGLE_FAMILY_STARTER = permitStarter({
   label: 'Single-family building permit',
   classification: 'ky.bp_single_family',
   payTiming: 'at_approval',
-  allowsDirectIssue: true,
+  directIssue: true,
   fields: [
     {
       key: 'floor_area_sq_ft',

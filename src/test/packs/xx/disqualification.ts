@@ -87,7 +87,7 @@ export const XX_DQ_TYPE: ApplicationTypeBody = {
   payTiming: 'at_intake',
   attestationText: 'I attest the information is true.',
   bindings: [],
-  workflow: { allowsDirectIssue: false, substeps: [], closesOn: 'staff_closes' },
+  workflow: { substeps: [], closesOn: 'staff_closes' },
 }
 
 const MANIFEST = {

@@ -1,6 +1,7 @@
 import { APPLICATION_EVENTS } from '@/features/lifecycle/events/applicationEvents'
 import { SYSTEM_RECORDED_PURPOSES } from '@/features/lifecycle/purposes'
 import { clockRulesOf, conditionIssues, emittedEvents, usedEvents } from './conditionReferences'
+import { type OnlyWhen, OnlyWhenSchema } from './factConditions'
 import {
   type Lifecycle,
   type LifecycleTransition,
@@ -89,6 +90,13 @@ function citationIssues(where: string, l: Lifecycle, t: LifecycleTransition): st
     : [`${where} cites ${t.citation.label} without a url; only the town rule may omit one`]
 }
 
+function effectConditions(t: LifecycleTransition): OnlyWhen[] {
+  return (t.effects ?? []).flatMap((e) => {
+    const parsed = OnlyWhenSchema.safeParse(e.appliesWhen)
+    return parsed.success ? [parsed.data] : []
+  })
+}
+
 function transitionIssues(l: Lifecycle, at: string, m: PackManifestData): string[] {
   const switches = new Set((m.switches ?? []).map((s) => s.key))
   const declaredEvents = new Set((m.events ?? []).map((e) => e.key))
@@ -98,6 +106,7 @@ function transitionIssues(l: Lifecycle, at: string, m: PackManifestData): string
       t.when,
       t.operationOfLaw?.precondition,
       ...(t.operationOfLaw?.select ?? []).map((s) => s.when),
+      ...effectConditions(t),
     ]
     return [
       ...(t.requiresSwitch !== undefined && !switches.has(t.requiresSwitch)

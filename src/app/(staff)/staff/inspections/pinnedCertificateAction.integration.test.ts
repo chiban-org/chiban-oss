@@ -56,7 +56,6 @@ beforeAll(async () => {
     workflow: {
       ...body.workflow,
       switches: {},
-      allowsDirectIssue: false,
       closesOn: 'certificate_of_occupancy',
     },
   })

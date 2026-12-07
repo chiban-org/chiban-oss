@@ -8,7 +8,7 @@ export const TEMPORARY_STRUCTURE_STARTER = localPermitStarter({
   label: 'Temporary structure permit',
   classification: 'nh.local_zoning_permit',
   payTiming: 'at_approval',
-  allowsDirectIssue: false,
+  directIssue: false,
   feeCents: 3000,
   conditionText: 'Removal date acknowledged',
   closesOn: 'expiration',

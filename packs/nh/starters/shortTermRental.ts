@@ -8,7 +8,7 @@ export const SHORT_TERM_RENTAL_STARTER = localPermitStarter({
   label: 'Short-term rental registration',
   classification: 'nh.local_permit_other',
   payTiming: 'at_intake',
-  allowsDirectIssue: true,
+  directIssue: true,
   feeCents: 10000,
   conditionText: 'Smoke and carbon monoxide alarms confirmed',
   closesOn: 'expiration',

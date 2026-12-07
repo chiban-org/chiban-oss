@@ -4,9 +4,11 @@ import { appealRightsOf } from '@/features/decisions/appealRights'
 import { requiredDecisionFields } from '@/features/decisions/requiredFields'
 import type { DeterminationFlags } from '@/features/determinations/flags'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
+import { lifecycleForClassification } from '@/features/lifecycle/pinnedLifecycle'
 import { planRequirement } from '@/features/notices/requirementPlan'
 import { requirementsFor } from '@/features/notices/requirementsFor'
 import { packTownCalendar } from '@/features/packs/holidays'
+import { loadPack } from '@/features/packs/loadPack'
 import { ALL_POLICY_FIELDS } from '@/features/packs/probes/clockProbes'
 import {
   classificationOf,
@@ -129,10 +131,9 @@ function rulesStarted(rule: ClockRule, facts: ProjectFacts): ClockRule[] {
 }
 
 const SAMPLE_WORKFLOWS = [
-  { allowsDirectIssue: false, substeps: [], closesOn: 'staff_closes' as const },
-  { allowsDirectIssue: true, substeps: [], closesOn: 'staff_closes' as const },
+  { substeps: [], closesOn: 'staff_closes' as const },
+  { switches: { 'nh.direct_issue': true }, substeps: [], closesOn: 'staff_closes' as const },
   {
-    allowsDirectIssue: false,
     substeps: [
       { state: 'submitted' as const, key: 'filed', label: 'Filed' },
       { state: 'under_review' as const, key: 'hearing', label: 'Hearing' },
@@ -140,7 +141,6 @@ const SAMPLE_WORKFLOWS = [
     closesOn: 'staff_closes' as const,
   },
   {
-    allowsDirectIssue: false,
     substeps: [{ state: 'decided' as const, key: 'filed', label: 'Filed' }],
     closesOn: 'staff_closes' as const,
   },
@@ -149,7 +149,9 @@ const SAMPLE_WORKFLOWS = [
 function observeClassification(c: ProceedingClassification): unknown {
   return {
     notices: FLAG_SETS.map((flags) => requirementsFor(c, flags).map((r) => r.key)),
-    workflows: SAMPLE_WORKFLOWS.map((w) => validateWorkflow(w, c)),
+    workflows: SAMPLE_WORKFLOWS.map((w) =>
+      validateWorkflow(w, c, lifecycleForClassification(loadPack(), c.key)),
+    ),
     appealRights: appealRightsOf(c),
   }
 }
@@ -258,9 +260,9 @@ export function decisionProbes(): Record<string, FieldProbe> {
       ...c,
       requiredSubsteps: c.requiredSubsteps.map((s) => ({ ...s, key: 'filed' })),
     })),
-    'classification.directIssueAllowed': classProbe('nh.pb_site_plan', (c) => ({
+    'classification.directIssueAllowed': classProbe('nh.building_permit', (c) => ({
       ...c,
-      directIssueAllowed: true,
+      directIssueAllowed: false,
     })),
     'classification.appealRights': probe<ProceedingClassification>({
       base: () => classificationOf('nh.zba_variance'),
