@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { configVersions } from '@/db/schema'
+import { loadCasePanel } from '@/features/lifecycle/panel/casePanelView'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { StatePack } from '@/features/packs/schema'
 import type { ObjectStore } from '@/features/storage/objectStore'
@@ -12,6 +13,7 @@ import { setupElectionWorld } from '@/test/electionWorld'
 import { makeTestStore } from '@/test/objectStore'
 import {
   XX_ELECTION_KEYS,
+  XX_ELECTION_MOVES,
   XX_ELECTION_PACK,
   XX_ELECTION_RECOMPUTE_PACK,
 } from '@/test/packs/xx/election'
@@ -87,6 +89,31 @@ describe('election choices', () => {
       const choice = await classifyChoice(e, 'fee_schedule', option.value)
       expect(await electionProblem(e, { settings: ['fee_schedule'], choices: [choice] })).toBeNull()
     }
+  })
+
+  it('lets staff record an election from the versions the panel form offers', async () => {
+    const v = await worldWith(XX_ELECTION_PACK)
+    const app = await v.fileFirstPermit('2027-03-01')
+    const v2 = await v.publishFeeSchedule({ effectiveOn: '2027-04-01', baseCents: 3000 })
+    const db = handle?.db
+    if (db === undefined) return
+    const panel = await loadCasePanel(
+      db,
+      { kind: 'application', id: app },
+      v.world.staff,
+      signal,
+      at('2027-04-10'),
+    )
+    const field = panel?.moves
+      .find((m) => m.transitionKey === XX_ELECTION_MOVES.elect)
+      ?.fields.find((f) => f.key === 'choice_fee_schedule')
+    const offered = (field?.options ?? []).map((o) => o.value)
+    expect(offered).toContain(v2)
+    const chosen = offered.find((value) => value === v2) ?? ''
+    expect(await v.elect(app, '2027-04-10', { choice_fee_schedule: chosen })).toMatchObject({
+      ok: true,
+    })
+    expect(await v.resolvedFeeSchedule(app, '2027-04-11')).toBe(v2)
   })
 
   it('offers and accepts only the clock settings the case type binds', async () => {
