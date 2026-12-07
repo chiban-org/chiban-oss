@@ -3,6 +3,7 @@ import { expect } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { caseLinks, caseTransitions, clocks, configVersions, vestingRecords } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { assessFees } from '@/features/fees/assess'
 import type { FeeStage } from '@/features/fees/feeSchema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
@@ -215,7 +216,7 @@ export async function setupVestingWorld(db: Db, pack: StatePack) {
     return await db
       .select()
       .from(clocks)
-      .where(and(eq(clocks.applicationId, id), eq(clocks.ruleKey, ruleKey)))
+      .where(and(clocksOfApplication(id), eq(clocks.ruleKey, ruleKey)))
   }
 
   return {
