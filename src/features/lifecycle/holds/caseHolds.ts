@@ -13,6 +13,7 @@ import { resumeClock } from './holdClocks'
 import { runHoldEffects } from './holdEffectRun'
 import { holdKindOf, pausedRuleKeys } from './holdKindRules'
 import type { HoldEffectError } from './holdPlacement'
+import { endEpisodeLimitClocks } from './limitClocks'
 
 export type HoldRow = typeof caseHolds.$inferSelect
 
@@ -124,6 +125,7 @@ async function releaseIn(
     .set({ resumedOn: input.releasedOn })
     .where(and(eq(clockPauses.holdId, input.holdId), isNull(clockPauses.resumedOn)))
   const kind = holdKindOf(loadPack(), hold.holdKind)
+  await endEpisodeLimitClocks(tx, hold, kind, input.source ?? null)
   const label = kind?.label ?? hold.holdKind
   for (const clockId of new Set(open.map((p) => p.clockId))) {
     await resumeClock(tx, clockId, { actor, reason: label, ending: input.ending }, signal)
