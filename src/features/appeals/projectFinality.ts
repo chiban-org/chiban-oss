@@ -9,30 +9,28 @@ import { hasCapability } from '@/features/authz/capabilities'
 import { isPackBoardKind } from '@/features/boards/boardFunctions'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { startClocksFor } from '@/features/clocks/startClocks'
+import { deliverToLateMember } from '@/features/lifecycle/links/memberDelivery'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, type Pack } from '@/features/packs/loadPack'
 import type { BoardKind } from '@/features/packs/schema'
+import { isApprovingOutcome, PROJECT_FINAL_APPROVAL } from '@/features/projects/finalApprovalEvent'
+import { declareOnProject, finalityOf } from '@/features/projects/legacyFinality'
+import {
+  ensureProjectCase,
+  projectCaseOf,
+  projectLifecycleOf,
+} from '@/features/projects/projectCases'
+import {
+  type ProjectFinality,
+  projectCaseFinality,
+  recordFinalApproval,
+} from '@/features/projects/projectFinalApproval'
 import { isAfterTownToday } from '@/features/town/today'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
-export const PROJECT_FINAL_APPROVAL = 'project_final_approval'
-
-export interface ProjectFinality {
-  finalOn: CivilDate
-  finalReviewBoard: BoardKind
-}
-
-const APPROVING: readonly string[] = ['approved', 'approved_with_conditions']
-const DECISION_NODE_KINDS = [
-  'appeals_decision',
-  'planning_decision',
-  'legislative_decision',
-] as const
-
-export function isApprovingOutcome(outcome: string | null): boolean {
-  return outcome !== null && APPROVING.includes(outcome)
-}
+export type { ProjectFinality }
+export { isApprovingOutcome, PROJECT_FINAL_APPROVAL }
 
 export function packWaitsForFinalApproval(pack: Pack = loadPack()): boolean {
   return pack.rules.some((r) => r.kind === 'clock' && r.startEvent === PROJECT_FINAL_APPROVAL)
@@ -44,21 +42,16 @@ export function ruleWaitsForFinalApproval(ruleKey: string, pack: Pack = loadPack
   )
 }
 
-function finalityOf(row: {
-  finalApprovalOn: string | null
-  finalReviewBoard: string | null
-}): ProjectFinality | null {
-  const board = row.finalReviewBoard
-  if (row.finalApprovalOn === null || board === null || !isPackBoardKind(board)) return null
-  return { finalOn: row.finalApprovalOn as CivilDate, finalReviewBoard: board }
-}
-
 export async function projectFinality(
   db: DbOrTx,
   projectId: string,
   signal: AbortSignal,
 ): Promise<ProjectFinality | null> {
   signal.throwIfAborted()
+  if (projectLifecycleOf() !== null) {
+    const ref = await projectCaseOf(db, projectId)
+    return ref === null ? null : await projectCaseFinality(db, ref)
+  }
   const [row] = await db
     .select({
       finalApprovalOn: projects.finalApprovalOn,
@@ -75,6 +68,13 @@ export async function applicationProjectFinality(
   signal: AbortSignal,
 ): Promise<ProjectFinality | null> {
   signal.throwIfAborted()
+  if (projectLifecycleOf() !== null) {
+    const [app] = await db
+      .select({ projectId: applications.projectId })
+      .from(applications)
+      .where(eq(applications.id, applicationId))
+    return app === undefined ? null : await projectFinality(db, app.projectId, signal)
+  }
   const [row] = await db
     .select({
       finalApprovalOn: projects.finalApprovalOn,
@@ -98,11 +98,13 @@ export interface FinalApprovalDeclaration {
   now?: Date
 }
 
-function joinsFinalProject(input: {
-  applicationId: string | null
-  boardKind: BoardKind | null
-  outcome: string | null
-}): input is { applicationId: string; boardKind: BoardKind; outcome: string } {
+type Joined = FinalApprovalDeclaration & {
+  applicationId: string
+  boardKind: BoardKind
+  outcome: string
+}
+
+function joinsFinalProject(input: FinalApprovalDeclaration): input is Joined {
   return (
     input.applicationId !== null &&
     input.boardKind !== null &&
@@ -129,27 +131,24 @@ async function lockedProjectOf(tx: Tx, applicationId: string) {
   return row
 }
 
-async function approvedMembers(tx: Tx, projectId: string): Promise<string[]> {
-  const nodes = await tx
-    .select({
-      applicationId: appealNodes.applicationId,
-      outcome: appealNodes.outcome,
-    })
-    .from(appealNodes)
-    .innerJoin(applications, eq(applications.id, appealNodes.applicationId))
-    .where(
-      and(
-        eq(applications.projectId, projectId),
-        inArray(appealNodes.kind, [...DECISION_NODE_KINDS]),
-      ),
-    )
-    .orderBy(asc(applications.seq), desc(appealNodes.occurredOn), desc(appealNodes.createdAt))
-  const latest = new Map<string, string | null>()
-  for (const node of nodes) {
-    if (node.applicationId !== null && !latest.has(node.applicationId))
-      latest.set(node.applicationId, node.outcome)
+async function declareOnProjectCase(
+  tx: Tx,
+  projectId: string,
+  input: Joined,
+  signal: AbortSignal,
+): Promise<Result<boolean, 'already_final'>> {
+  const now = input.now ?? new Date()
+  if (input.declared !== true) {
+    const member = { kind: 'application' as const, id: input.applicationId }
+    if ((await projectCaseOf(tx, projectId)) !== null)
+      await deliverToLateMember(tx, member, signal, now)
+    return ok(false)
   }
-  return [...latest].filter(([, outcome]) => isApprovingOutcome(outcome)).map(([id]) => id)
+  const ref = await ensureProjectCase(tx, projectId, input.votedOn, signal)
+  if (ref === null) return ok(false)
+  const move = { on: input.votedOn, board: input.boardKind, userId: input.actorUserId, now }
+  const recorded = await recordFinalApproval(tx, ref, move, signal)
+  return recorded.ok ? ok(true) : err(recorded.error)
 }
 
 export async function declareFinalApproval(
@@ -159,31 +158,15 @@ export async function declareFinalApproval(
 ): Promise<Result<void, 'already_final'>> {
   if (!joinsFinalProject(input)) return ok(undefined)
   signal.throwIfAborted()
+  await lockClosuresShared(tx)
   const project = await lockedProjectOf(tx, input.applicationId)
   if (project === undefined) return ok(undefined)
-  const finality = finalityOf(project)
-  if (input.declared !== true) {
-    if (finality === null) return ok(undefined)
-    await startClocksFor(
-      tx,
-      input.applicationId,
-      PROJECT_FINAL_APPROVAL,
-      finality.finalOn,
-      signal,
-      { finalReviewBoard: finality.finalReviewBoard },
-    )
-    return ok(undefined)
-  }
-  if (finality !== null) return err('already_final')
-  await tx
-    .update(projects)
-    .set({ finalApprovalOn: input.votedOn, finalReviewBoard: input.boardKind })
-    .where(eq(projects.id, project.id))
-  for (const applicationId of await approvedMembers(tx, project.id)) {
-    await startClocksFor(tx, applicationId, PROJECT_FINAL_APPROVAL, input.votedOn, signal, {
-      finalReviewBoard: input.boardKind,
-    })
-  }
+  const declared =
+    projectLifecycleOf() === null
+      ? await declareOnProject(tx, project, input, signal)
+      : await declareOnProjectCase(tx, project.id, input, signal)
+  if (!declared.ok) return err(declared.error)
+  if (!declared.value) return ok(undefined)
   await writeAudit(
     tx,
     {
@@ -244,6 +227,7 @@ export async function markLastMunicipalApproval(
         boardKind,
         actorUserId: actor.userId,
         decisionId: decision.id,
+        now,
       },
       signal,
     )

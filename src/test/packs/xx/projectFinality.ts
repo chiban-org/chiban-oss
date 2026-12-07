@@ -1,4 +1,10 @@
-import type { AppealRoute, ClockRule, StatePack } from '@/features/packs/schema'
+import type {
+  AppealRoute,
+  ClockRule,
+  Lifecycle,
+  LinkKind,
+  StatePack,
+} from '@/features/packs/schema'
 import { XX_PACK } from './index'
 import { XX_OPTIONAL_HEARING, XX_PB_SUBDIVISION_KEY, xxPackWith } from './variants'
 
@@ -52,6 +58,16 @@ export const XX_PB_FINAL_WINDOW = courtWindow(
   { startEvent: 'project_final_approval' },
 )
 
+export const XX_LAND_BOARD_FINAL_WINDOW = courtWindow(
+  'xx.appeal.after_land_board_final',
+  'Court appeal when the land board gave the final approval',
+  45,
+  {
+    startEvent: 'project_final_approval',
+    onlyWhen: { fact: 'finalReviewBoard', in: ['land_board'] },
+  },
+)
+
 const WINDOW_RULES = [XX_FINAL_APPROVAL_WINDOW, XX_DENIAL_WINDOW, XX_PB_FINAL_WINDOW]
 const WINDOW_KEYS = WINDOW_RULES.map((r) => r.key)
 const RULES = [...XX_PACK.manifest.rules, ...WINDOW_RULES]
@@ -95,26 +111,82 @@ const PLANNING_FINAL_ROUTE: AppealRoute = {
   citation: CITATION,
 }
 
-const CLASSIFICATIONS = XX_OPTIONAL_HEARING.manifest.classifications.map((c) =>
-  c.key === 'xx.board_variance' || c.key === XX_PB_SUBDIVISION_KEY
-    ? {
-        ...c,
-        hearing: 'optional' as const,
-        requiredSubsteps: [],
-        mandatoryRuleKeys: [...c.mandatoryRuleKeys, ...WINDOW_KEYS],
-      }
-    : c,
-)
+function classificationsWith(windowKeys: string[]) {
+  return XX_OPTIONAL_HEARING.manifest.classifications.map((c) =>
+    c.key === 'xx.board_variance' || c.key === XX_PB_SUBDIVISION_KEY
+      ? {
+          ...c,
+          hearing: 'optional' as const,
+          requiredSubsteps: [],
+          mandatoryRuleKeys: [...c.mandatoryRuleKeys, ...windowKeys],
+        }
+      : c,
+  )
+}
 
-function finalityPack(appealRoutes: AppealRoute[]): StatePack {
+export const XX_PROJECT_KEY = 'xx.project'
+export const XX_PROJECT_MEMBER_KEY = 'xx.project_member'
+
+export const XX_PROJECT_LIFECYCLE: Lifecycle = {
+  key: XX_PROJECT_KEY,
+  version: 1,
+  caseKind: 'project_case',
+  initial: 'open',
+  states: [
+    { key: 'open', label: 'Open', category: 'open' },
+    {
+      key: 'finally_approved',
+      label: 'Finally approved',
+      category: 'closed_approved',
+      terminal: true,
+    },
+  ],
+  transitions: [
+    {
+      key: 'final_approval',
+      label: 'Last municipal approval',
+      from: 'open',
+      to: 'finally_approved',
+      action: { type: 'staff_action', outcomes: ['land_board', 'review_panel'] },
+      actors: ['official'],
+      emits: ['project_final_approval'],
+    },
+  ],
+}
+
+export const XX_PROJECT_MEMBER: LinkKind = {
+  key: XX_PROJECT_MEMBER_KEY,
+  label: 'Member of the project',
+  shape: 'project',
+  from: 'project_case',
+  to: 'application',
+  delivers: {
+    events: ['project_final_approval'],
+    to: {
+      caseKinds: ['application'],
+      qualifies: { fact: 'outcome', in: ['approved', 'approved_with_conditions'] },
+    },
+  },
+}
+
+function finalityPack(appealRoutes: AppealRoute[], extraRules: ClockRule[] = []): StatePack {
+  const rules = [...RULES, ...extraRules]
   return xxPackWith({
-    manifest: { rules: RULES, classifications: CLASSIFICATIONS },
-    pack: { ruleAreas: [{ title: 'All rules', rules: RULES }], appealRoutes },
+    manifest: {
+      rules,
+      classifications: classificationsWith([...WINDOW_KEYS, ...extraRules.map((r) => r.key)]),
+      lifecycles: [...(XX_PACK.manifest.lifecycles ?? []), XX_PROJECT_LIFECYCLE],
+      linkKinds: [...(XX_PACK.manifest.linkKinds ?? []), XX_PROJECT_MEMBER],
+    },
+    pack: { ruleAreas: [{ title: 'All rules', rules }], appealRoutes },
   })
 }
 
 export const XX_PROJECT_FINALITY = finalityPack(GENERAL_ROUTES)
 export const XX_PROJECT_FINALITY_BY_BOARD = finalityPack([...GENERAL_ROUTES, PLANNING_FINAL_ROUTE])
+export const XX_PROJECT_FINALITY_BOARD_WINDOW = finalityPack(GENERAL_ROUTES, [
+  XX_LAND_BOARD_FINAL_WINDOW,
+])
 
 const BY_OUTCOME_ROUTES: AppealRoute[] = [
   APPEAL_TO_BOARD,
