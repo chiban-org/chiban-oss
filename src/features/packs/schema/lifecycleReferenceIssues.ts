@@ -75,13 +75,18 @@ function hasLegalEffect(l: Lifecycle, t: LifecycleTransition): boolean {
   )
 }
 
+const TOWN_RULE_LABEL = 'Town rule'
+
 function citationIssues(where: string, l: Lifecycle, t: LifecycleTransition): string[] {
   if (!hasLegalEffect(l, t)) return []
   if (t.citation === undefined) return [`${where} has legal effect and needs a citation`]
-  const needsUrl = t.reopens === true || t.operationOfLaw !== undefined
-  return needsUrl && t.citation.url === null
-    ? [`${where} fires by law or reopens and needs a citation with a url`]
-    : []
+  if (t.citation.url !== null) return []
+  if (t.reopens === true || t.operationOfLaw !== undefined) {
+    return [`${where} fires by law or reopens and needs a citation with a url`]
+  }
+  return t.citation.label === TOWN_RULE_LABEL
+    ? []
+    : [`${where} cites ${t.citation.label} without a url; only the town rule may omit one`]
 }
 
 function transitionIssues(l: Lifecycle, at: string, m: PackManifestData): string[] {

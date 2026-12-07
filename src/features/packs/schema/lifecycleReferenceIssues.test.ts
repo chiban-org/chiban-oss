@@ -152,6 +152,17 @@ describe('lifecycle reference checks', () => {
       ),
     ).toEqual([]))
 
+  it('asks a url of a statutory citation on a decision', () =>
+    expect(
+      issuesOf(
+        xxLifecycleWith(
+          mapTransition('decide', { citation: { label: 'Vellmora Permit Act 5', url: null } }),
+        ).manifest,
+      ),
+    ).toContain(
+      `${L} transition decide cites Vellmora Permit Act 5 without a url; only the town rule may omit one`,
+    ))
+
   it('asks a url of a move that fires by operation of law', () =>
     expect(
       issuesOf(
