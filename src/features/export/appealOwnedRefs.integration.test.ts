@@ -54,6 +54,23 @@ function appealEventLine(appealId: string): string {
   })
 }
 
+function holdLine(sourceId: string): string {
+  return JSON.stringify({
+    id: randomUUID(),
+    case_kind: 'application',
+    case_id: randomUUID(),
+    hold_kind: 'xx.stay',
+    source_kind: 'appeal',
+    source_id: sourceId,
+    placed_on: '2027-04-01',
+    released_on: null,
+    placed_by_transition_id: null,
+    released_by_transition_id: null,
+    release_source: null,
+    created_at: '2027-04-01T16:00:00Z',
+  })
+}
+
 async function appealOfNode(db: Db, nodeId: string): Promise<string> {
   const [node] = await db
     .select({ appealId: appealNodes.appealId })
@@ -77,6 +94,15 @@ describe('restoring appeal-owned lifecycle rows', () => {
   it('refuses an event owned by an appeal the archive does not hold', async () => {
     const dir = await archiveDir({ case_events: [appealEventLine(randomUUID())] })
     await expect(restore(dir)).rejects.toMatchObject({ refs: ['case_events.case_id (appeal)'] })
+  })
+
+  it('refuses a hold whose source appeal the archive does not hold', async () => {
+    const dir = await archiveDir({ case_holds: [holdLine(randomUUID())] })
+    const refused = await restore(dir).then(
+      () => [],
+      (e: { refs?: string[] }) => e.refs ?? [],
+    )
+    expect(refused).toContain('case_holds.source_id (appeal)')
   })
 
   it('restores a court petition link from its appeal case', async () => {

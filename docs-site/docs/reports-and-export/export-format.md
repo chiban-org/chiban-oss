@@ -756,6 +756,7 @@ References:
 
 Typed references:
 - `case_id` by `case_kind`: application to `applications`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`
+- `source_id` by `source_kind`: application to `applications`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, development_hold to `development_holds`
 
 ### case_links
 
