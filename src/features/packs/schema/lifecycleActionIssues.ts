@@ -145,6 +145,16 @@ function areaEffectIssues(s: Scope, effect: EffectSpec, at: string): string[] {
     : [`${at} names area ${area}, which the pack does not declare`]
 }
 
+function slotEffectIssues(s: Scope, effect: EffectSpec, at: string): string[] {
+  const key = String(effect.slot)
+  const slot = (s.m.authoritySlots ?? []).find((x) => x.key === key)
+  if (slot === undefined) return [`${at} names slot ${key}, which the pack does not declare`]
+  const source = String(effect.source)
+  return slot.boundBy === source
+    ? []
+    : [`${at} binds ${key} by ${source}, which the pack binds by ${slot.boundBy}`]
+}
+
 function effectIssues(s: Scope): string[] {
   const declaredEvents = new Set([...(s.m.events ?? []).map((e) => e.key), ...LEGACY_ENGINE_EVENTS])
   return (s.t.effects ?? []).flatMap((effect) => {
@@ -163,6 +173,7 @@ function effectIssues(s: Scope): string[] {
         .map((k) => `${at} names transition ${k}, which the lifecycle does not declare`)
     }
     if (effect.type === 'set_parcel_area') return areaEffectIssues(s, effect, at)
+    if (effect.type === 'bind_slot') return slotEffectIssues(s, effect, at)
     if (effect.type === 'place_hold' || effect.type === 'release_hold') {
       const kind = String(effect.holdKind)
       return (s.m.holdKinds ?? []).some((k) => k.key === kind)
