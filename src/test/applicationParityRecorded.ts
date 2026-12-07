@@ -18,7 +18,8 @@ const INSPECTION_CANCELLED = 'inspection_cancelled'
 const DOCUMENT_ATTACH = 'document.attach'
 const FEES_ASSESS = 'fees.assess'
 
-const transitions = (count: number): string[] => Array<string>(count).fill(APPLICATION_TRANSITION)
+const transitions = (count: number): string[] =>
+  Array.from({ length: count }, () => APPLICATION_TRANSITION)
 
 export const RECORDED_CORE_OUTCOMES: Readonly<Record<string, RecordedCoreOutcome>> = {
   'a permit issued, suspended, resumed and closed': {
