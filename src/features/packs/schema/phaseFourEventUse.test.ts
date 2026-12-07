@@ -70,6 +70,16 @@ describe('an event whose only consumer is a phase 4 field', () => {
     expect(issuesOf({ ...m, holdKinds })).not.toContain(UNUSED)
   })
 
+  it('counts a link kind that delivers it', () => {
+    const m = emittingManifest()
+    const linkKinds = (m.linkKinds ?? []).map((k) =>
+      k.delivers === undefined
+        ? k
+        : { ...k, delivers: { ...k.delivers, events: [...k.delivers.events, PLAN_APPROVED] } },
+    )
+    expect(issuesOf({ ...m, linkKinds })).not.toContain(UNUSED)
+  })
+
   it('counts a hold kind whose placement requires it', () => {
     const m = emittingManifest()
     const holdKinds = (m.holdKinds ?? []).map((k) => ({
