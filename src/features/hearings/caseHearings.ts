@@ -8,8 +8,8 @@ import { boardOfApplication } from '@/features/boards/boardOf'
 import { getMeeting } from '@/features/boards/meetings'
 import { applicationsServedBy } from '@/features/hearings/caseOwner'
 import type { HearingKind, ScheduleError } from '@/features/hearings/hearings'
+import { lockOwnerAfterMembers } from '@/features/hearings/memberLocks'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
-import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { deriveCaseNoticeItems } from '@/features/notices/caseNotices'
 import { rolesMissingFromNotices } from '@/features/notices/requiredRecipients'
 import type { BoardKind } from '@/features/packs/schema'
@@ -34,7 +34,7 @@ export async function boardsHearing(tx: Tx, members: readonly string[], signal: 
 }
 
 async function openOwner(tx: Tx, owner: CaseRef): Promise<Result<string[], ScheduleError>> {
-  const row = await lockCaseRow(tx, owner)
+  const row = await lockOwnerAfterMembers(tx, owner)
   if (row === null) return err('not_found')
   if (TERMINAL_CATEGORIES.some((c) => c === row.stateCategory)) return err('invalid_state')
   const members = await applicationsServedBy(tx, owner)
