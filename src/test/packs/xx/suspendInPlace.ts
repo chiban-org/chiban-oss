@@ -17,9 +17,7 @@ function inPlace(t: LifecycleTransition): LifecycleTransition {
 const SUSPEND_IN_PLACE: Lifecycle = {
   ...XX_PERMIT_LIFECYCLE,
   states: XX_PERMIT_LIFECYCLE.states.filter((s) => s.key !== SUSPENDED),
-  transitions: XX_PERMIT_LIFECYCLE.transitions
-    .filter((t) => t.from !== SUSPENDED)
-    .map(inPlace),
+  transitions: XX_PERMIT_LIFECYCLE.transitions.filter((t) => t.from !== SUSPENDED).map(inPlace),
 }
 
 export const XX_SUSPEND_IN_PLACE: StatePack = {
