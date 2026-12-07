@@ -1,8 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, developmentHolds, holdPermitActions } from '@/db/schema'
-import { recordAppeal, resolveAppeal } from '@/features/appeals/appeals'
-import { isSuspended } from '@/features/appeals/suspension'
 import { recordEnforcementAppeal } from '@/features/enforcement/appeals'
 import { designateEnforcementOfficer } from '@/features/enforcement/designations'
 import {
@@ -13,6 +11,7 @@ import {
 } from '@/features/enforcement/developmentHolds'
 import { markFindingCorrected } from '@/features/enforcement/findingChanges'
 import { draftOrder, issueOrder } from '@/features/enforcement/orders'
+import { appealOrHoldStops } from '@/features/inspections/permitSuspension'
 import { requestInspection } from '@/features/inspections/requestInspection'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { setupPermitWorld } from '@/test/applicationFixtures'
@@ -88,24 +87,13 @@ async function correct(findingId: string) {
   if (!fixed.ok) throw new Error(fixed.error)
 }
 
-async function openAppeal(applicationId: string, filedOn: CivilDate) {
-  const filed = await recordAppeal(
-    handle.db,
-    world.permit.staff,
-    { applicationId, filedOn, appellantName: 'Pat Abutter' },
-    signal,
-    { now: HOLD_LATER },
-  )
-  if (!filed.ok) throw new Error(filed.error)
-}
-
 describe('permits under a development hold', () => {
   it('suspends an issued permit, stops inspections, and release reinstates it', async () => {
     const permitId = await hold.issuedPermit()
     const { holdId, findingId } = await hold.heldCase()
     expect(await suspend(holdId, permitId)).toEqual({ ok: true, value: undefined })
-    expect((await stateOf(permitId))?.state).toBe('suspended')
-    expect(await isSuspended(handle.db, permitId, signal)).toBe(true)
+    expect((await stateOf(permitId))?.state).toBe('issued')
+    expect(await appealOrHoldStops(handle.db, permitId, signal)).toBe(true)
     const inspection = await requestInspection(
       handle.db,
       world.permit.staff,
@@ -122,7 +110,7 @@ describe('permits under a development hold', () => {
     await correct(findingId)
     expect(await release(holdId)).toEqual({ ok: true, value: undefined })
     expect((await stateOf(permitId))?.state).toBe('issued')
-    expect(await isSuspended(handle.db, permitId, signal)).toBe(false)
+    expect(await appealOrHoldStops(handle.db, permitId, signal)).toBe(false)
     const [action] = await handle.db.select().from(holdPermitActions)
     expect(action).toMatchObject({ action: 'suspended', reinstatedOn: RELEASED })
     expect(await activeHoldFor(handle.db, world.permit.parcelId, signal)).toBeNull()
@@ -234,36 +222,5 @@ describe('releasing a development hold', () => {
     expect(await release(holdId)).toEqual({ ok: false, error: 'already_released' })
     const [row] = await handle.db.select().from(developmentHolds)
     expect(row?.releasedOn).toBe(RELEASED)
-  })
-})
-
-describe('a permit both under a hold and on appeal', () => {
-  it('stays suspended until both the hold and the appeal let it go', async () => {
-    const permitId = await hold.issuedPermit()
-    const { holdId, findingId } = await hold.heldCase()
-    await suspend(holdId, permitId)
-    await openAppeal(permitId, d('2027-03-14'))
-    const upheld = await resolveAppeal(
-      handle.db,
-      world.permit.staff,
-      { applicationId: permitId, resolvedOn: d('2027-03-20'), outcome: 'permit_upheld' },
-      signal,
-      HOLD_LATER,
-    )
-    expect(upheld).toEqual({ ok: true, value: undefined })
-    expect((await stateOf(permitId))?.state).toBe('suspended')
-    await openAppeal(permitId, d('2027-03-21'))
-    await correct(findingId)
-    expect(await release(holdId)).toEqual({ ok: true, value: undefined })
-    expect((await stateOf(permitId))?.state).toBe('suspended')
-    const second = await resolveAppeal(
-      handle.db,
-      world.permit.staff,
-      { applicationId: permitId, resolvedOn: d('2027-03-31'), outcome: 'permit_upheld' },
-      signal,
-      HOLD_LATER,
-    )
-    expect(second).toEqual({ ok: true, value: undefined })
-    expect((await stateOf(permitId))?.state).toBe('issued')
   })
 })

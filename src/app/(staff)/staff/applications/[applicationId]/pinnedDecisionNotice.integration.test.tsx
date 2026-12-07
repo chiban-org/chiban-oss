@@ -7,7 +7,9 @@ import { applicationMover, at } from '@/test/applicationMoveWorld'
 import { type ByLawWorld, decidedPermit, setupByLawWorld } from '@/test/byLawWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { sectionOf } from '@/test/htmlSections'
+import { suspendByMove } from '@/test/moveByTarget'
 import { postAction } from '@/test/panelForm'
+import type { CivilDate } from '@/types/civilDate'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
@@ -40,10 +42,14 @@ afterEach(async () => {
 })
 
 async function step(target: CaseRef, purpose: 'issue' | 'suspend', on: string) {
+  if (purpose === 'suspend') {
+    await suspendByMove(handle.db, target.id, on as CivilDate)
+    return
+  }
   const moved = await applicationMover(handle.db, world, on).move(
     target.id,
-    purpose === 'issue' ? world.staff : { kind: 'system', job: 'holds' },
-    purpose === 'issue' ? { purpose } : { purpose },
+    world.staff,
+    { purpose },
     on,
   )
   if (!moved.ok)

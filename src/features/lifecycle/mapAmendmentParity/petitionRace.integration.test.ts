@@ -93,7 +93,7 @@ describe('a court petition filed against the fired outcome while a late council 
     })
     const filed = await filePetition(paused, world, nodeId)
     expect(superseded).toMatchObject({ ok: true })
-    expect(filed.ok ? null : filed.error).toBe('not_found')
+    expect(filed.ok ? null : filed.error).toBe('route_not_allowed')
     expect(await orphanNodes(app)).toEqual([])
   })
 

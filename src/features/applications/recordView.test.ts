@@ -5,7 +5,8 @@ import { type RecordViewInput, recordViewFor } from './recordView'
 const stage = (
   category: ApplicationStage['category'],
   entered: ApplicationStage['entered'] = null,
-) => ({ category, draft: false, entered }) satisfies ApplicationStage
+  suspended = false,
+) => ({ category, draft: false, entered, suspended }) satisfies ApplicationStage
 
 const inspector: RecordViewInput = {
   recordsInspections: true,
@@ -25,7 +26,7 @@ describe('which shape of the record page a viewer gets', () => {
       recordViewFor({ ...inspector, stage: stage('closed_approved'), inspectionCount: 2 }),
     ).toBe('inspector')
     expect(
-      recordViewFor({ ...inspector, stage: stage('active', 'suspend'), inspectionCount: 1 }),
+      recordViewFor({ ...inspector, stage: stage('active', null, true), inspectionCount: 1 }),
     ).toBe('inspector')
   })
 

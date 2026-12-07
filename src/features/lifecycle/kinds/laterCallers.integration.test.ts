@@ -92,32 +92,6 @@ async function quickIssueAction(typeKey: string, day: string) {
   )
 }
 
-async function appealAction(target: CaseRef, day: string) {
-  const { recordAppealAction } = await import(
-    '@/app/(staff)/staff/applications/[applicationId]/buildingActions'
-  )
-  return await postAction(
-    handle.db,
-    world.staff,
-    recordAppealAction,
-    { applicationId: target.id, filedOn: day, appellantName: 'Abutter Smith' },
-    at(day),
-  )
-}
-
-async function resolveAction(target: CaseRef, day: string, outcome: string) {
-  const { resolveAppealAction } = await import(
-    '@/app/(staff)/staff/applications/[applicationId]/buildingActions'
-  )
-  return await postAction(
-    handle.db,
-    world.staff,
-    resolveAppealAction,
-    { applicationId: target.id, resolvedOn: day, outcome },
-    at(day),
-  )
-}
-
 async function staffTransitionAction(target: CaseRef, to: string) {
   const { transitionAction } = await import(
     '@/app/(staff)/staff/applications/[applicationId]/actions'
@@ -141,30 +115,6 @@ describe('later callers on a pinned case', () => {
     const q = await quickIssueAction(COUNTER_TYPE, '2027-03-01')
     expect(q).toMatchObject({ ok: true })
     expect(await quickIssueAction(REVIEWED_TYPE, '2027-03-01')).toMatchObject({ ok: false })
-  })
-
-  it('suspends on an appeal and resumes when the appeal ends', async () => {
-    const permit = await issuedPermit(handle.db, world, APPEAL_TYPE)
-    expect(await appealAction(permit, '2027-04-01')).toMatchObject({ ok: true })
-    expect(await rowOf(permit)).toMatchObject({ state: 'suspended', stateCategory: 'active' })
-    expect(await resolveAction(permit, '2027-05-01', 'permit_upheld')).toMatchObject({ ok: true })
-    expect(await rowOf(permit)).toMatchObject({ state: 'issued' })
-  })
-
-  it('revokes a suspended permit on the appellate decision, recorded by the engine', async () => {
-    const permit = await issuedPermit(handle.db, world, APPEAL_TYPE)
-    expect(await appealAction(permit, '2027-04-01')).toMatchObject({ ok: true })
-    expect(await resolveAction(permit, '2027-05-01', 'permit_revoked')).toMatchObject({ ok: true })
-    expect(await rowOf(permit)).toMatchObject({
-      state: 'closed',
-      closureReason: 'revoked_on_appeal',
-    })
-    expect(await lastMove(permit)).toMatchObject({
-      transitionKey: 'revoke',
-      effectiveOn: '2027-05-01',
-      decidedBy: { kind: 'reserved', actor: 'operation_of_law' },
-      recordedBy: null,
-    })
   })
 
   it('discards an unfinished counter application', async () => {

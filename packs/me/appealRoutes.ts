@@ -23,13 +23,15 @@ const LIFECYCLE_OF_NODE = {
   court_petition: ME_COURT_PETITION_KEY,
 } as const
 
-function onCase(route: AppealRoute): AppealRoute {
+type RouteOnNode = Omit<AppealRoute, 'lifecycle' | 'linkKind' | 'openWith'>
+
+function onCase(route: RouteOnNode): AppealRoute {
   const node = route.node ?? 'board_appeal'
   const lifecycle = LIFECYCLE_OF_NODE[node as keyof typeof LIFECYCLE_OF_NODE]
   return { ...route, lifecycle, linkKind: ME_APPEAL_OF, openWith: ME_OPEN_APPEAL_WITH }
 }
 
-const ROUTES: AppealRoute[] = [
+const ROUTES: RouteOnNode[] = [
   {
     key: 'me.admin_to_boa',
     label: SECTION_4353_1.label,

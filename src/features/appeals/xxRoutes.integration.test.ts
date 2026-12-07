@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { appealNodes } from '@/db/schema'
 import { addAppealNode } from '@/features/appeals/graph'
 import { setActivePackForTest } from '@/features/packs/registry'
-import type { AppealRoute, ClockRule } from '@/features/packs/schema'
+import type { ClockRule } from '@/features/packs/schema'
 import {
   BOARD_FIXTURE_NOW,
   type BoardWorld,
@@ -12,6 +12,7 @@ import {
 import { makeTestDb, type TestDb } from '@/test/db'
 import { HEARING_DATE } from '@/test/deliveryFixtures'
 import { XX_PACK } from '@/test/packs/xx'
+import { type RouteOnNode, withRouteCases } from '@/test/packs/xx/routeCases'
 import { xxPackWith } from '@/test/packs/xx/variants'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -54,7 +55,7 @@ const COURT_AFTER = window(
   'rehearing_vote',
 )
 
-const ROUTES: AppealRoute[] = [
+const ROUTES: RouteOnNode[] = [
   {
     key: 'xx.routes.1',
     label: CITATION.label,
@@ -109,10 +110,10 @@ const ROUTES: AppealRoute[] = [
 
 const PACK = (() => {
   const rules = [...XX_PACK.manifest.rules, RECONSIDER, COURT_DIRECT, COURT_AFTER]
-  return xxPackWith({
-    manifest: { rules },
-    pack: { ruleAreas: [{ title: 'All rules', rules }], appealRoutes: ROUTES },
-  })
+  return withRouteCases(
+    xxPackWith({ manifest: { rules }, pack: { ruleAreas: [{ title: 'All rules', rules }] } }),
+    ROUTES,
+  )
 })()
 
 let handle: TestDb

@@ -21,7 +21,7 @@ function waitingText(stage: ApplicationStage): string {
     case 'decided':
       return 'Approved. Waiting for the permit to be issued.'
     case 'active':
-      return stage.entered === 'suspend' ? 'Suspended while an appeal is decided.' : 'Issued.'
+      return stage.suspended ? 'Suspended while an appeal is decided.' : 'Issued.'
     case 'closed_approved':
       return 'Complete.'
     case 'closed_denied':

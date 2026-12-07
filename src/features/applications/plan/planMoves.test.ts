@@ -38,6 +38,7 @@ const UNDER_REVIEW_STATUS: ApplicationStatus = {
   category: 'open',
   terminal: false,
   entered: null,
+  suspended: false,
 }
 
 const NOW: NowStep = {
@@ -68,10 +69,6 @@ describe('the path of a permit lifecycle', () => {
         optionalStatesOff: [],
       }),
     ).toEqual(['submitted', 'issued', 'closed']))
-  it('goes from a suspended permit to closing', () =>
-    expect(
-      planPath(XX_PERMIT_LIFECYCLE, 'suspended', { switches: {}, optionalStatesOff: [] }),
-    ).toEqual(['suspended', 'closed']))
   it('stays put at a closed state', () =>
     expect(
       planPath(XX_PERMIT_LIFECYCLE, 'closed', { switches: {}, optionalStatesOff: [] }),

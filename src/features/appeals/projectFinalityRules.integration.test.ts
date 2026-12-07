@@ -44,17 +44,21 @@ async function finalityAudits() {
     .where(and(eq(auditLog.action, 'project.final_approval'), eq(auditLog.entityType, 'project')))
 }
 
-async function appealNode(applicationId: string | null): Promise<string> {
+async function appealNode(applicationId: string): Promise<string> {
   const [row] = await fw.handle.db
     .insert(appealNodes)
     .values({
-      kind: 'board_appeal',
+      kind: 'administrative_decision',
       applicationId,
-      occurredOn: '2027-04-01',
+      occurredOn: '2027-03-25',
       createdBy: fw.world.staff.userId,
     })
     .returning({ id: appealNodes.id })
-  return row?.id ?? ''
+  const opened = await addStep(row?.id ?? '', 'board_appeal', '2027-04-01', {
+    appellantName: 'Pat Abutter',
+  })
+  if (!opened.ok) throw new AppError(ErrorIds.DB_INVARIANT, `board appeal: ${opened.error}`)
+  return opened.value.nodeId
 }
 
 async function windowShown(applicationId: string) {
@@ -177,19 +181,6 @@ describe('board decisions on an appeal', () => {
     expect(added.ok).toBe(true)
     const windows = await clocksOf(variance, XX_FINAL_APPROVAL_WINDOW.key)
     expect(windows.map((c) => [c.startDate, c.status])).toEqual([[PB_VOTE, 'met']])
-  })
-
-  it('counts the window from the decision when the appeal has no application', async () => {
-    const timely = await addStep(await appealNode(null), 'appeals_decision', '2027-04-20', {
-      outcome: 'approved',
-    })
-    const late = await addStep(await appealNode(null), 'appeals_decision', '2027-04-20', {
-      outcome: 'approved',
-    })
-    if (!timely.ok || !late.ok)
-      throw new AppError(ErrorIds.DB_INVARIANT, 'appeal decisions not recorded')
-    expect(await petitionUntimely(timely.value.nodeId, '2027-05-10')).toBe(false)
-    expect(await petitionUntimely(late.value.nodeId, '2027-05-25')).toBe(true)
   })
 })
 

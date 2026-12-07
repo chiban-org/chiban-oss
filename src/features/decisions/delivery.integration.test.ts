@@ -22,6 +22,7 @@ import {
   dueClockOf,
   FULL_PACK,
   HEARING_DATE,
+  openBoardAppeal,
 } from '@/test/deliveryFixtures'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -100,31 +101,17 @@ describe('two decisions on one application', () => {
 describe('an appeal decision during the original delivery period', () => {
   it('starts its own delivery clock while the original one runs and meets each on its own rows', async () => {
     const made = await decideUnderXx(handle.db, world)
-    const [pb] = await handle.db
-      .insert(appealNodes)
-      .values({
-        kind: 'planning_decision',
-        applicationId: made.applicationId,
-        occurredOn: '2027-04-01',
-        createdBy: world.staff.userId,
-      })
-      .returning({ id: appealNodes.id })
-    const [appeal] = await handle.db
-      .insert(appealNodes)
-      .values({
-        kind: 'board_appeal',
-        applicationId: made.applicationId,
-        parentId: pb?.id,
-        linkedPlanningNodeId: pb?.id,
-        occurredOn: '2027-04-05',
-        createdBy: world.staff.userId,
-      })
-      .returning({ id: appealNodes.id })
+    const appealNodeId = await openBoardAppeal(
+      handle.db,
+      world.staff,
+      { kind: 'planning_decision', applicationId: made.applicationId },
+      { decidedOn: '2027-04-01', filedOn: '2027-04-05' },
+    )
     const added = await addAppealNode(
       handle.db,
       world.staff,
       {
-        parentId: appeal?.id ?? '',
+        parentId: appealNodeId,
         kind: 'appeals_decision',
         occurredOn: d('2027-04-18'),
         outcome: 'approved',
@@ -189,31 +176,17 @@ describe('a linked component decision on the appeal chain', () => {
       world.zbaTypeKey,
       '2027-03-02',
     )
-    const [pb] = await handle.db
-      .insert(appealNodes)
-      .values({
-        kind: 'planning_decision',
-        applicationId,
-        occurredOn: '2027-03-20',
-        createdBy: world.staff.userId,
-      })
-      .returning({ id: appealNodes.id })
-    const [appeal] = await handle.db
-      .insert(appealNodes)
-      .values({
-        kind: 'board_appeal',
-        applicationId,
-        parentId: pb?.id,
-        linkedPlanningNodeId: pb?.id,
-        occurredOn: '2027-04-01',
-        createdBy: world.staff.userId,
-      })
-      .returning({ id: appealNodes.id })
+    const appealNodeId = await openBoardAppeal(
+      handle.db,
+      world.staff,
+      { kind: 'planning_decision', applicationId },
+      { decidedOn: '2027-03-20', filedOn: '2027-04-01' },
+    )
     const added = await addAppealNode(
       handle.db,
       world.staff,
       {
-        parentId: appeal?.id ?? '',
+        parentId: appealNodeId,
         kind: 'appeals_decision',
         occurredOn: d('2027-04-10'),
         outcome: 'approved',
@@ -238,16 +211,13 @@ describe('a decision recorded on the appeal chain', () => {
       world.zbaTypeKey,
       '2027-03-02',
     )
-    const [appeal] = await handle.db
-      .insert(appealNodes)
-      .values({
-        kind: 'board_appeal',
-        applicationId,
-        occurredOn: '2027-04-01',
-        createdBy: world.staff.userId,
-      })
-      .returning({ id: appealNodes.id })
-    return { applicationId, appealId: appeal?.id ?? '' }
+    const appealId = await openBoardAppeal(
+      handle.db,
+      world.staff,
+      { kind: 'administrative_decision', applicationId },
+      { decidedOn: '2027-03-25', filedOn: '2027-04-01' },
+    )
+    return { applicationId, appealId }
   }
 
   it('plans rows for the node and meets the clock on the latest delivery', async () => {

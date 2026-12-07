@@ -42,6 +42,5 @@ export async function enteredBy(db: DbOrTx, ref: CaseRef): Promise<EnteredBy | n
 
 export async function isSuspendedCase(db: DbOrTx, ref: CaseRef): Promise<boolean> {
   const row = await loadCaseRow(db, ref)
-  if (row?.stateCategory === 'active' && (await heldSuspended(db, ref))) return true
-  return (await enteredBy(db, ref))?.purpose === 'suspend'
+  return row?.stateCategory === 'active' && (await heldSuspended(db, ref))
 }

@@ -1,8 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applicationParcels, applications, clocks, enforcementAppeals } from '@/db/schema'
-import { recordAppeal, resolveAppeal } from '@/features/appeals/appeals'
-import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import {
   recordCivilAction,
@@ -21,7 +19,6 @@ import {
   HOLD_COURT,
   HOLD_EXERCISE_KEY,
   HOLD_LAPSED,
-  HOLD_LATER,
   type HoldHelpers,
   type HoldWorld,
   holdHelpers,
@@ -108,26 +105,6 @@ function release(holdId: string, releasedOn: string) {
   )
 }
 
-function appeal(applicationId: string, filedOn: string) {
-  return recordAppeal(
-    handle.db,
-    world.permit.staff,
-    { applicationId, filedOn: d(filedOn), appellantName: 'Pat Abutter' },
-    signal,
-    { now: HOLD_LATER },
-  )
-}
-
-function resolve(applicationId: string, resolvedOn: string) {
-  return resolveAppeal(
-    handle.db,
-    world.permit.staff,
-    { applicationId, resolvedOn: d(resolvedOn), outcome: 'permit_upheld' },
-    signal,
-    HOLD_LATER,
-  )
-}
-
 async function correct(findingId: string) {
   const fixed = await markFindingCorrected(
     handle.db,
@@ -165,7 +142,7 @@ describe('a permit on two held parcels', () => {
     await correct(first.findingId)
     expect(await release(first.holdId, '2027-03-20')).toEqual(DONE)
     expect(await permitState(permitId)).toEqual({
-      state: 'suspended',
+      state: 'issued',
       clock: 'stopped',
       due: '2027-05-04',
     })
@@ -195,74 +172,6 @@ describe('a permit on two held parcels', () => {
       ),
     ).toEqual(DONE)
     expect((await permitState(permitId)).state).toBe('closed')
-  })
-})
-
-describe('an appeal of a permit suspended under a hold', () => {
-  it('can be recorded while the hold stands, and the staff view offers its form', async () => {
-    const permitId = await clockedPermit()
-    const { holdId } = await hold.heldCase()
-    expect(await suspend(holdId, permitId, '2027-03-13')).toEqual(DONE)
-    const before = await getStaffApplicationView(
-      handle.db,
-      world.permit.staff,
-      permitId,
-      HOLD_LATER,
-      signal,
-    )
-    expect(before?.acceptsAppeal).toBe(true)
-    expect(await appeal(permitId, '2027-03-15')).toEqual(DONE)
-    const after = await getStaffApplicationView(
-      handle.db,
-      world.permit.staff,
-      permitId,
-      HOLD_LATER,
-      signal,
-    )
-    expect(after?.acceptsAppeal).toBe(false)
-  })
-
-  it('dated inside a past hold is refused after the release, and one dated before the hold says so too', async () => {
-    const permitId = await clockedPermit()
-    const { holdId, findingId } = await hold.heldCase()
-    expect(await suspend(holdId, permitId, '2027-03-13')).toEqual(DONE)
-    await correct(findingId)
-    expect(await release(holdId, '2027-03-20')).toEqual(DONE)
-    expect(await permitState(permitId)).toEqual({
-      state: 'issued',
-      clock: 'running',
-      due: '2027-05-11',
-    })
-    expect(await appeal(permitId, '2027-03-15')).toEqual({
-      ok: false,
-      error: 'filed_during_hold',
-    })
-    expect(await appeal(permitId, '2027-03-12')).toEqual({
-      ok: false,
-      error: 'before_reinstatement',
-    })
-    expect(await appeal(permitId, '2027-03-20')).toEqual(DONE)
-  })
-})
-
-describe('releasing a hold after an appeal was resolved while it stood', () => {
-  it('refuses a release dated before the resolution and tolls the whole span', async () => {
-    const permitId = await clockedPermit()
-    const { holdId, findingId } = await hold.heldCase()
-    expect(await suspend(holdId, permitId, '2027-03-13')).toEqual(DONE)
-    expect(await appeal(permitId, '2027-03-14')).toEqual(DONE)
-    expect(await resolve(permitId, '2027-03-25')).toEqual(DONE)
-    await correct(findingId)
-    expect(await release(holdId, '2027-03-20')).toEqual({
-      ok: false,
-      error: 'before_appeal_resolution',
-    })
-    expect(await release(holdId, '2027-03-25')).toEqual(DONE)
-    expect(await permitState(permitId)).toEqual({
-      state: 'issued',
-      clock: 'running',
-      due: '2027-05-16',
-    })
   })
 })
 

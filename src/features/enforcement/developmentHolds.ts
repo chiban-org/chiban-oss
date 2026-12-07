@@ -1,18 +1,12 @@
-import { and, eq, gt, gte, isNull } from 'drizzle-orm'
-import { AppError, ErrorIds } from '@/constants/errorIds'
+import { and, eq, gt, isNull } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
 import {
-  appeals,
   developmentHolds,
   enforcementFines,
   holdPermitActions,
   violationFindings,
 } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
-import { appealOpen } from '@/features/appeals/suspension'
-import { appealStops, stoppedSince, tollStoppedClocks } from '@/features/appeals/suspensionClocks'
-import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import { lockApplication } from '@/features/applications/lockApplication'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
@@ -22,10 +16,8 @@ import {
 } from '@/features/enforcement/caseHoldPermits'
 import { lockCase } from '@/features/enforcement/cases'
 import { lockedRemedyOpen, type RemedyError } from '@/features/enforcement/civilActions'
-import { developmentHoldKind, holdSuspends } from '@/features/enforcement/holdReads'
+import { developmentHoldKind } from '@/features/enforcement/holdReads'
 import { fineDueCents } from '@/features/ledger/fineDue'
-import { isSuspendedApplication } from '@/features/lifecycle/applicationStanding'
-import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -121,91 +113,14 @@ async function suspendedAfter(tx: Tx, holdId: string, releasedOn: CivilDate): Pr
   return later.length > 0
 }
 
-async function appealResolvedAfter(
-  tx: Tx,
-  holdId: string,
-  releasedOn: CivilDate,
-): Promise<boolean> {
-  const later = await tx
-    .select({ resolvedOn: appeals.resolvedOn })
-    .from(holdPermitActions)
-    .innerJoin(appeals, eq(appeals.applicationId, holdPermitActions.applicationId))
-    .where(
-      and(
-        eq(holdPermitActions.holdId, holdId),
-        eq(holdPermitActions.action, 'suspended'),
-        isNull(holdPermitActions.reinstatedOn),
-        gte(appeals.resolvedOn, holdPermitActions.actedOn),
-        gt(appeals.resolvedOn, releasedOn),
-      ),
-    )
-    .limit(1)
-  return later.length > 0 || (await caseAppealResolvedAfter(tx, holdId, releasedOn))
-}
-
-async function stillSuspended(tx: Tx, app: ApplicationContext, signal: AbortSignal) {
-  if (await holdSuspends(tx, app.id, signal)) return true
-  return appealStops(app) && (await appealOpen(tx, app.id, signal))
-}
-
 async function reinstatePermits(
   tx: Tx,
   actor: Actor,
   release: { holdId: string; releasedOn: CivilDate },
   signal: AbortSignal,
 ): Promise<void> {
-  if (developmentHoldKind() !== null) {
-    await releaseDevelopmentCaseHolds(tx, actor, release, signal)
-    return
-  }
-  const { holdId, releasedOn } = release
-  const suspended = await tx
-    .select({
-      applicationId: holdPermitActions.applicationId,
-      actedOn: holdPermitActions.actedOn,
-    })
-    .from(holdPermitActions)
-    .where(
-      and(
-        eq(holdPermitActions.holdId, holdId),
-        eq(holdPermitActions.action, 'suspended'),
-        isNull(holdPermitActions.reinstatedOn),
-      ),
-    )
-  for (const { applicationId, actedOn } of suspended) {
-    await lockApplication(tx, applicationId)
-    const app = await loadApplicationContext(tx, applicationId, signal)
-    if (app === null || !(await isSuspendedApplication(tx, app.id, app.stateCategory))) continue
-    await tx
-      .update(holdPermitActions)
-      .set({ reinstatedOn: releasedOn })
-      .where(
-        and(
-          eq(holdPermitActions.holdId, holdId),
-          eq(holdPermitActions.applicationId, applicationId),
-        ),
-      )
-    if (await stillSuspended(tx, app, signal)) continue
-    const moved = await moveApplication(
-      tx,
-      actor,
-      {
-        applicationId,
-        purpose: 'resume',
-        expectedRowVersion: app.rowVersion,
-        effectiveOn: releasedOn,
-        holdId,
-      },
-      signal,
-    )
-    if (!moved.ok) {
-      throw new AppError(ErrorIds.ENF_INVARIANT, 'A held permit did not reinstate', {
-        applicationId,
-      })
-    }
-    const from = await stoppedSince(tx, app, actedOn as CivilDate)
-    await tollStoppedClocks(tx, actor, { applicationId, from, to: releasedOn }, signal)
-  }
+  if (developmentHoldKind() === null) return
+  await releaseDevelopmentCaseHolds(tx, actor, release, signal)
 }
 
 export async function releaseDevelopmentHold(
@@ -236,7 +151,7 @@ export async function releaseDevelopmentHold(
     if (hold.releasedOn !== null) return err('already_released')
     if (input.releasedOn < hold.placedOn) return err('before_placed')
     if (await suspendedAfter(tx, hold.id, input.releasedOn)) return err('before_suspension')
-    if (await appealResolvedAfter(tx, hold.id, input.releasedOn)) {
+    if (await caseAppealResolvedAfter(tx, hold.id, input.releasedOn)) {
       return err('before_appeal_resolution')
     }
     const open = await tx

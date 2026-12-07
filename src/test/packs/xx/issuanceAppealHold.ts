@@ -11,6 +11,7 @@ import { XX_BOARD_APPEAL } from './appealCaseLifecycles'
 import { XX_APPEAL_CASES, XX_APPEAL_OF } from './appealLifecycles'
 import { XX_BP_VALIDITY } from './eventRules'
 import { XX_PERMIT_KEY } from './permitLifecycle'
+import { withoutBaseSuspension } from './permitSuspension'
 import {
   XX_PERMIT_SUSPENSION,
   XX_PERMIT_SUSPENSION_KIND,
@@ -129,7 +130,10 @@ export const XX_ISSUANCE_HOLD: StatePack = xxPackWith({
       boardAppealHolding({ holdKind: XX_PERMIT_SUSPENSION, oneHoldAtATime: true }),
     ),
     linkKinds: appealOfWithText(),
-    holdKinds: [...(XX_APPEAL_CASES.manifest.holdKinds ?? []), REFUSING_SUSPENSION],
+    holdKinds: [
+      ...withoutBaseSuspension(XX_APPEAL_CASES.manifest.holdKinds ?? []),
+      REFUSING_SUSPENSION,
+    ],
   },
   pack: {
     ruleAreas: [{ title: 'All rules', rules: ISSUANCE_RULES }],

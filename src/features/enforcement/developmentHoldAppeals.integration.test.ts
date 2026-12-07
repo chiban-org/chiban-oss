@@ -1,17 +1,13 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Db } from '@/db/client'
-import { appealNodes, appeals, applications, clocks, holdPermitActions } from '@/db/schema'
-import { recordAppeal, resolveAppeal } from '@/features/appeals/appeals'
-import { addAppealNode } from '@/features/appeals/graph'
+import { applications, clocks } from '@/db/schema'
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import {
-  releaseDevelopmentHold,
   revokePermitUnderHold,
   suspendPermitUnderHold,
 } from '@/features/enforcement/developmentHolds'
-import { markFindingCorrected } from '@/features/enforcement/findingChanges'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { StatePack } from '@/features/packs/schema'
 import { makeApplication, setupPermitWorld } from '@/test/applicationFixtures'
@@ -21,7 +17,6 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import {
   HOLD_CLOCK_PACK,
   HOLD_EXERCISE_KEY,
-  HOLD_LATER,
   HOLD_NOW,
   HOLD_TYPE,
   type HoldHelpers,
@@ -30,26 +25,22 @@ import {
   setupHoldWorld,
 } from '@/test/holdFixtures'
 import { useLateClock } from '@/test/lateClock'
-import { moveByTarget } from '@/test/moveByTarget'
+import { withRouteCases } from '@/test/packs/xx/routeCases'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
 const d = (s: string) => s as CivilDate
 const ISSUED = d('2027-03-05')
-const FIRST_DUE = '2027-05-04'
-const HOLD_APPEAL_PACK: StatePack = {
-  ...HOLD_CLOCK_PACK,
-  appealRoutes: [
-    {
-      key: 'xx.hold_appeal.1',
-      label: 'Vellmora Permit Act 9',
-      from: { node: 'administrative_decision' },
-      node: 'board_appeal',
-      windowRuleKey: null,
-      citation: { label: 'Vellmora Permit Act 9', url: 'https://laws.example/vellmora/permit-act' },
-    },
-  ],
-}
+const HOLD_APPEAL_PACK: StatePack = withRouteCases(HOLD_CLOCK_PACK, [
+  {
+    key: 'xx.hold_appeal.1',
+    label: 'Vellmora Permit Act 9',
+    from: { node: 'administrative_decision' },
+    node: 'board_appeal',
+    windowRuleKey: null,
+    citation: { label: 'Vellmora Permit Act 9', url: 'https://laws.example/vellmora/permit-act' },
+  },
+])
 useLateClock()
 
 let handle: TestDb
@@ -106,133 +97,9 @@ function revoke(holdId: string, applicationId: string, actedOn: CivilDate) {
   )
 }
 
-function release(holdId: string, releasedOn: CivilDate) {
-  return releaseDevelopmentHold(handle.db, world.permit.staff, { holdId, releasedOn }, signal)
-}
-
-function appeal(applicationId: string, filedOn: CivilDate) {
-  return recordAppeal(
-    handle.db,
-    world.permit.staff,
-    { applicationId, filedOn, appellantName: 'Pat Abutter' },
-    signal,
-    { now: HOLD_LATER },
-  )
-}
-
-function uphold(applicationId: string, resolvedOn: CivilDate) {
-  return resolveAppeal(
-    handle.db,
-    world.permit.staff,
-    { applicationId, resolvedOn, outcome: 'permit_upheld' },
-    signal,
-    HOLD_LATER,
-  )
-}
-
-async function correct(findingId: string) {
-  const fixed = await markFindingCorrected(
-    handle.db,
-    world.permit.staff,
-    { findingId, correctedOn: '2027-03-25', note: 'The shoreland strip was replanted.' },
-    signal,
-  )
-  if (!fixed.ok) throw new Error(fixed.error)
-}
-
 const DONE = { ok: true, value: undefined }
 
-describe('a hold on a permit already suspended by an appeal', () => {
-  it('records its suspension without a second move, and the clock tolls once', async () => {
-    const permitId = await clockedPermit()
-    const { holdId, findingId } = await hold.heldCase()
-    expect(await appeal(permitId, d('2027-03-14'))).toEqual(DONE)
-    expect(await suspend(holdId, permitId, d('2027-03-15'))).toEqual(DONE)
-    const actions = await handle.db.select().from(holdPermitActions)
-    expect(actions.map((a) => [a.action, a.actedOn])).toEqual([['suspended', '2027-03-15']])
-    expect(await uphold(permitId, d('2027-03-20'))).toEqual(DONE)
-    expect(await permitState(permitId)).toEqual({
-      state: 'suspended',
-      clock: 'stopped',
-      due: FIRST_DUE,
-    })
-    await correct(findingId)
-    expect(await release(holdId, d('2027-03-30'))).toEqual(DONE)
-    expect(await permitState(permitId)).toEqual({
-      state: 'issued',
-      clock: 'running',
-      due: '2027-05-20',
-    })
-  })
-})
-
-describe('an appeal of issuance on a permit suspended by a hold', () => {
-  it('is recorded from the appeal graph and keeps the permit suspended after release', async () => {
-    const permitId = await clockedPermit()
-    const { holdId, findingId } = await hold.heldCase()
-    const [decision] = await handle.db
-      .insert(appealNodes)
-      .values({
-        kind: 'administrative_decision',
-        applicationId: permitId,
-        occurredOn: '2027-03-06',
-        createdBy: world.permit.staff.userId,
-      })
-      .returning({ id: appealNodes.id })
-    expect(await suspend(holdId, permitId, d('2027-03-13'))).toEqual(DONE)
-    const added = await addAppealNode(
-      handle.db,
-      world.permit.admin,
-      {
-        parentId: decision?.id ?? '',
-        kind: 'board_appeal',
-        occurredOn: d('2027-03-14'),
-        appellantName: 'Pat Abutter',
-      },
-      signal,
-      HOLD_LATER,
-    )
-    expect(added.ok).toBe(true)
-    const filed = await handle.db.select().from(appeals).where(eq(appeals.applicationId, permitId))
-    expect(filed.map((a) => [a.filedOn, a.resolvedOn])).toEqual([['2027-03-14', null]])
-    await correct(findingId)
-    expect(await release(holdId, d('2027-03-30'))).toEqual(DONE)
-    expect(await permitState(permitId)).toEqual({
-      state: 'suspended',
-      clock: 'stopped',
-      due: FIRST_DUE,
-    })
-    expect(await uphold(permitId, d('2027-03-31'))).toEqual(DONE)
-    expect(await permitState(permitId)).toEqual({
-      state: 'issued',
-      clock: 'running',
-      due: '2027-05-22',
-    })
-  })
-})
-
 describe('closing a permit suspended by a hold', () => {
-  it('is refused outside the hold revocation', async () => {
-    const permitId = await clockedPermit()
-    const { holdId } = await hold.heldCase()
-    expect(await suspend(holdId, permitId, d('2027-03-13'))).toEqual(DONE)
-    const [row] = await handle.db
-      .select({ rowVersion: applications.rowVersion })
-      .from(applications)
-      .where(eq(applications.id, permitId))
-    const closed = await handle.db.transaction((tx) =>
-      moveByTarget(
-        tx,
-        world.permit.staff,
-        { applicationId: permitId, to: 'closed', expectedRowVersion: row?.rowVersion ?? 0 },
-        signal,
-        HOLD_LATER,
-      ),
-    )
-    expect(closed).toEqual({ ok: false, error: 'held_suspension' })
-    expect((await permitState(permitId)).state).toBe('suspended')
-  })
-
   it('refuses a revocation dated before the suspension it replaces', async () => {
     const permitId = await clockedPermit()
     const { holdId } = await hold.heldCase()

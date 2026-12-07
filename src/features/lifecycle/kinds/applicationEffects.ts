@@ -64,7 +64,6 @@ async function notifyFeesDue(tx: Tx, applicationId: string, signal: AbortSignal)
 
 export function inspectionCancelReason(move: RecordedMove): PermitStateReason | undefined {
   const purpose = move.transition.purpose
-  if (purpose === 'suspend') return 'permit_suspended'
   if (!TERMINAL.includes(move.toCategory) || move.toCategory === 'closed_denied') return undefined
   return purpose === 'expire' ? 'permit_expired' : 'permit_closed'
 }
@@ -86,7 +85,6 @@ export function notifiesIssue(move: RecordedMove): boolean {
     entered &&
     move.fromCategory !== 'active' &&
     !move.byLaw &&
-    move.transition.purpose !== 'resume' &&
     applicationMoveInput(move.kindInput).cutover !== true
   )
 }

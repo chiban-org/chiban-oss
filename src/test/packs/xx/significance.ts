@@ -1,6 +1,7 @@
-import type { AppealRoute, ProceedingClassification, StatePack } from '@/features/packs/schema'
+import type { ProceedingClassification, StatePack } from '@/features/packs/schema'
 import { XX_PACK } from './index'
 import { courtWindow } from './projectFinality'
+import { type RouteOnNode, withRouteCases } from './routeCases'
 import { XX_OPTIONAL_HEARING, XX_PB_SUBDIVISION_KEY, xxPackWith } from './variants'
 
 const CITATION = {
@@ -44,7 +45,7 @@ const RULES = [...XX_PACK.manifest.rules, ...WINDOW_RULES]
 
 const SIGNIFICANT = { significant: true, label: 'significant land use decision' }
 
-const ROUTES: AppealRoute[] = [
+const ROUTES: RouteOnNode[] = [
   {
     key: 'xx.significance.1',
     label: CITATION.label,
@@ -119,14 +120,13 @@ const SIGNIFICANT_LABELS = {
   significantDecisionHelp: XX_SIGNIFICANT_HELP,
 }
 
-export const XX_SIGNIFICANT_ROUTES: StatePack = xxPackWith({
-  manifest: { rules: RULES, classifications: CLASSIFICATIONS },
-  pack: {
-    ruleAreas: [{ title: 'All rules', rules: RULES }],
-    appealRoutes: ROUTES,
-    labels: SIGNIFICANT_LABELS,
-  },
-})
+export const XX_SIGNIFICANT_ROUTES: StatePack = withRouteCases(
+  xxPackWith({
+    manifest: { rules: RULES, classifications: CLASSIFICATIONS },
+    pack: { ruleAreas: [{ title: 'All rules', rules: RULES }], labels: SIGNIFICANT_LABELS },
+  }),
+  ROUTES,
+)
 
 export const XX_GENERIC_DENIAL = courtWindow(
   'xx.appeal.generic_denial',

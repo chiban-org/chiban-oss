@@ -155,7 +155,7 @@ export type RecordRule = z.infer<typeof RecordRuleSchema>
 export const EffectRuleSchema = z.object({
   ...base,
   kind: z.literal('effect'),
-  effect: z.enum(['suspend_on_appeal_of_issuance', 'stay_enforcement_on_appeal']),
+  effect: z.enum(['suspend_on_appeal_of_issuance', 'stay_enforcement_on_appeal']).optional(),
   overridePolicy: OverridePolicySchema,
 })
 

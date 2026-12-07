@@ -19,21 +19,20 @@ beforeAll(() => setActivePackForTest(XX_LIFECYCLE))
 afterAll(() => setActivePackForTest(null))
 
 describe('the stage of an application', () => {
-  it('tells a suspension from a permit in force by the move that enters the state', () => {
-    expect(pinned('suspended', 'active')).toEqual({
+  it('reads a suspending hold on an active permit as a suspension', () => {
+    expect(pinned('issued', 'active', true)).toEqual({
       category: 'active',
       draft: false,
-      entered: 'suspend',
+      entered: null,
+      suspended: true,
     })
-    expect(isSuspendedStage(pinned('suspended', 'active'))).toBe(true)
-    expect(isInForce(pinned('suspended', 'active'))).toBe(false)
+    expect(isSuspendedStage(pinned('issued', 'active', true))).toBe(true)
+    expect(isInForce(pinned('issued', 'active', true))).toBe(false)
     expect(isInForce(pinned('issued', 'active'))).toBe(true)
   })
 
-  it('reads a suspending hold on an active permit as a suspension', () => {
-    expect(pinned('issued', 'active', true).entered).toBe('suspend')
-    expect(isInForce(pinned('issued', 'active', true))).toBe(false)
-  })
+  it('reads no suspension outside the active category', () =>
+    expect(pinned('expired', 'closed_other', true).suspended).toBe(false))
 
   it('keeps the entering move of a held case outside the active category', () =>
     expect(pinned('expired', 'closed_other', true).entered).toBe('expire'))
@@ -51,7 +50,7 @@ describe('the stage of an application', () => {
       lifecycleVersion: 1,
       ...UNREAD,
     })
-    expect(draft).toEqual({ category: 'intake', draft: true, entered: null })
+    expect(draft).toEqual({ category: 'intake', draft: true, entered: null, suspended: false })
     expect(isUnderReview(draft)).toBe(false)
     expect(isFinished(draft)).toBe(false)
     expect(isUnderReview(pinned('under_review', 'open'))).toBe(true)

@@ -5,13 +5,18 @@ import type { MovePurpose } from '@/features/lifecycle/purposes'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { applicationChipStatus as chipOf } from './chipStatus'
 
-const applicationChipStatus = (category: StateCategory, entered: MovePurpose | null = null) =>
+const applicationChipStatus = (
+  category: StateCategory,
+  entered: MovePurpose | null = null,
+  suspended = false,
+) =>
   chipOf({
     label: category,
     portalLabel: category,
     category,
     terminal: category.startsWith('closed'),
     entered,
+    suspended,
   } satisfies ApplicationStatus)
 
 describe('applicationChipStatus', () => {
@@ -23,7 +28,7 @@ describe('applicationChipStatus', () => {
   })
 
   it('shows a suspended permit as overdue and an expired one as failed, as before lifecycles', () => {
-    expect(applicationChipStatus('active', 'suspend')).toBe('overdue')
+    expect(applicationChipStatus('active', null, true)).toBe('overdue')
     expect(applicationChipStatus('closed_other', 'expire')).toBe('failed')
     expect(applicationChipStatus('closed_other', 'withdraw')).toBe('neutral')
   })

@@ -18,6 +18,7 @@ import { makeApplication } from '@/test/applicationFixtures'
 import { applicationMover, at, SYSTEM_ACTOR } from '@/test/applicationMoveWorld'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { bookScheduledSlot } from '@/test/inspectionSlots'
+import { submitPanelForm } from '@/test/panelForm'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -90,12 +91,17 @@ export const STORIES: Readonly<Record<string, readonly Step[]>> = {
   ],
 }
 
-const REQUESTS: Readonly<Record<MoveName, Pick<ApplicationMoveRequest, 'purpose'>>> = {
+type PurposeMove = Exclude<MoveName, keyof typeof HOLD_MOVES>
+
+const HOLD_MOVES = { suspend: 'suspend_by_hold', resume: 'lift_suspension' } as const
+
+const isHoldMove = (move: MoveName): move is keyof typeof HOLD_MOVES =>
+  Object.hasOwn(HOLD_MOVES, move)
+
+const REQUESTS: Readonly<Record<PurposeMove, Pick<ApplicationMoveRequest, 'purpose'>>> = {
   complete: { purpose: 'complete' },
   decide: { purpose: 'decide' },
   issue: { purpose: 'issue' },
-  suspend: { purpose: 'suspend' },
-  resume: { purpose: 'resume' },
   close: { purpose: 'close' },
   revoke: { purpose: 'revoke' },
   withdraw: { purpose: 'withdraw' },
@@ -108,7 +114,7 @@ const EXTRA: Partial<Record<MoveName, Partial<ApplicationMoveRequest>>> = {
   revoke: { closureReason: 'revoked_under_hold' },
 }
 
-const BY_SYSTEM: readonly MoveName[] = ['suspend', 'resume', 'expire']
+const BY_SYSTEM: readonly MoveName[] = ['expire']
 const BOOKS_INSPECTION = /inspection booked/
 const BOOKING_MOVES: readonly MoveName[] = ['suspend', 'expire', 'close', 'revoke']
 
@@ -183,12 +189,16 @@ export function parityRunner(db: Db, world: AppLifecycleWorld) {
       if (BOOKS_INSPECTION.test(story) && BOOKING_MOVES.includes(step.move))
         await bookInspection(id)
       const actor = BY_SYSTEM.includes(step.move) ? SYSTEM_ACTOR : world.staff
-      const moved = await mover.move(
-        id,
-        actor,
-        { ...REQUESTS[step.move], ...EXTRA[step.move] },
-        step.on,
-      )
+      const moved = isHoldMove(step.move)
+        ? await submitPanelForm(
+            db,
+            world.staff,
+            { kind: 'application', id },
+            HOLD_MOVES[step.move],
+            { acted_on: step.on },
+            at(step.on),
+          )
+        : await mover.move(id, actor, { ...REQUESTS[step.move], ...EXTRA[step.move] }, step.on)
       if (!moved.ok)
         throw new AppError(
           ErrorIds.DB_INVARIANT,

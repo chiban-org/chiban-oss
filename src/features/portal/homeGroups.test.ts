@@ -9,11 +9,11 @@ function stageOf(
   entered: MovePurpose | null = null,
   draft = false,
 ): ApplicationStage {
-  return { category, draft, entered }
+  return { category, draft, entered, suspended: false }
 }
 
 const DRAFT = stageOf('intake', null, true)
-const SUSPENDED = stageOf('active', 'suspend')
+const SUSPENDED: ApplicationStage = { ...stageOf('active'), suspended: true }
 
 const base = {
   dueCents: 0,

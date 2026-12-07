@@ -1,6 +1,7 @@
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db, DbOrTx, Tx } from '@/db/client'
-import { applications, caseLinks, projects, relianceLinks } from '@/db/schema'
+import { applications, caseLinks, projects } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
@@ -39,11 +40,12 @@ function pairOf(linkKind: string, input: RelianceInput): PrerequisiteLink {
   }
 }
 
-function legacyPair(input: RelianceInput) {
-  return and(
-    eq(relianceLinks.varianceApplicationId, input.varianceApplicationId),
-    eq(relianceLinks.planningApplicationId, input.planningApplicationId),
-  )
+function requiredRelianceKind(): string {
+  const kind = relianceKind()
+  if (kind === null) {
+    throw new AppError(ErrorIds.PACK_INVALID, 'The pack names no reliance link kind')
+  }
+  return kind
 }
 
 export async function reliedVariances(
@@ -51,14 +53,7 @@ export async function reliedVariances(
   planningApplicationId: string,
 ): Promise<{ id: string; number: string }[]> {
   const kind = relianceKind()
-  if (kind === null) {
-    return await db
-      .select({ id: applications.id, number: applications.number })
-      .from(relianceLinks)
-      .innerJoin(applications, eq(applications.id, relianceLinks.varianceApplicationId))
-      .where(eq(relianceLinks.planningApplicationId, planningApplicationId))
-      .orderBy(applications.number)
-  }
+  if (kind === null) return []
   return await db
     .select({ id: applications.id, number: applications.number })
     .from(caseLinks)
@@ -76,18 +71,7 @@ export async function reliedVariances(
 
 export async function hasOpenReliance(db: DbOrTx, varianceApplicationId: string): Promise<boolean> {
   const kind = relianceKind()
-  if (kind !== null) return await hasOpenDependent(db, application(varianceApplicationId), kind)
-  const [open] = await db
-    .select({ id: relianceLinks.planningApplicationId })
-    .from(relianceLinks)
-    .where(
-      and(
-        eq(relianceLinks.varianceApplicationId, varianceApplicationId),
-        isNull(relianceLinks.resolvedOn),
-      ),
-    )
-    .limit(1)
-  return open !== undefined
+  return kind !== null && (await hasOpenDependent(db, application(varianceApplicationId), kind))
 }
 
 export async function linkRelianceTx(
@@ -96,14 +80,9 @@ export async function linkRelianceTx(
   input: RelianceInput,
   signal: AbortSignal,
 ): Promise<void> {
-  const kind = relianceKind()
-  const pair = pairOf(kind ?? '', input)
+  const pair = pairOf(requiredRelianceKind(), input)
   await lockCasesInIdOrder(tx, [pair.dependent, pair.prerequisite])
-  if (kind === null) {
-    await tx.insert(relianceLinks).values(input).onConflictDoNothing()
-  } else {
-    await linkPrerequisite(tx, { ...pair, on: await townToday(tx, new Date(), signal) }, signal)
-  }
+  await linkPrerequisite(tx, { ...pair, on: await townToday(tx, new Date(), signal) }, signal)
   await writeAudit(
     tx,
     {
@@ -123,13 +102,7 @@ export async function resolveRelianceLink(
   resolvedOn: CivilDate,
 ): Promise<boolean> {
   const kind = relianceKind()
-  if (kind !== null) return await endPrerequisite(tx, pairOf(kind, input), resolvedOn)
-  const updated = await tx
-    .update(relianceLinks)
-    .set({ resolvedOn })
-    .where(legacyPair(input))
-    .returning({ id: relianceLinks.varianceApplicationId })
-  return updated.length > 0
+  return kind !== null && (await endPrerequisite(tx, pairOf(kind, input), resolvedOn))
 }
 
 async function removeReliance(
@@ -137,15 +110,9 @@ async function removeReliance(
   input: RelianceInput,
 ): Promise<{ resolvedOn: string | null } | null> {
   const kind = relianceKind()
-  if (kind !== null) {
-    const removed = await removePrerequisite(tx, pairOf(kind, input))
-    return removed === null ? null : { resolvedOn: removed.endedOn }
-  }
-  const [row] = await tx
-    .delete(relianceLinks)
-    .where(legacyPair(input))
-    .returning({ resolvedOn: relianceLinks.resolvedOn })
-  return row ?? null
+  if (kind === null) return null
+  const removed = await removePrerequisite(tx, pairOf(kind, input))
+  return removed === null ? null : { resolvedOn: removed.endedOn }
 }
 
 async function parcelOf(db: Db, applicationId: string): Promise<string | null> {

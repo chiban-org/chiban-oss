@@ -22,7 +22,6 @@ let world: AppLifecycleWorld
 let mover: ReturnType<typeof applicationMover>
 let hold: HoldHelpers
 let issuerWithoutEnforcement: Actor
-let enforcementOfficer: Actor
 
 beforeEach(async () => {
   handle = await makeTestDb()
@@ -38,7 +37,6 @@ beforeEach(async () => {
         eq(roleCapabilities.capability, 'enforcement.manage'),
       ),
     )
-  enforcementOfficer = await staffActor(handle.db, 'inspector')
 })
 
 afterEach(async () => {
@@ -68,16 +66,5 @@ describe('a move carrying a hold id', () => {
       closureReason: 'revoked_under_hold',
     })
     expect(errorOf(revoked)).toBe('forbidden')
-  })
-
-  it('lets an enforcement officer resume a permit the hold suspended', async () => {
-    const permit = await mover.made('issued')
-    const { holdId } = await hold.heldCase()
-    expect((await mover.suspendUnderHold(permit, holdId, world.staff)).ok).toBe(true)
-    const resumed = await mover.move(permit, enforcementOfficer, {
-      purpose: 'resume',
-      holdId,
-    })
-    expect(resumed).toMatchObject({ ok: true, value: { state: 'issued' } })
   })
 })

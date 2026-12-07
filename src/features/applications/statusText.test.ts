@@ -11,6 +11,7 @@ const statusIn = (label: string, category: StateCategory): ApplicationStatus => 
   category,
   terminal: category.startsWith('closed'),
   entered: null,
+  suspended: false,
 })
 
 const applicationStatusText = (

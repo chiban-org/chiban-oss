@@ -72,11 +72,11 @@ describe('a pinned application moved through moveApplication', () => {
     expect(await parity.inspectionCancelReasons(pinned)).toEqual(['permit_expired'])
   })
 
-  it('tells a suspended permit from an issued one by the move that entered the state', async () => {
+  it('tells a suspended permit from an issued one by its suspending hold', async () => {
     const pinned = await parity.runPinned('suspended with an inspection booked')
     expect(await enteredBy(handle.db, ref(pinned))).toMatchObject({
-      transitionKey: 'suspend',
-      purpose: 'suspend',
+      transitionKey: 'issue',
+      purpose: 'issue',
     })
     expect(await isSuspendedCase(handle.db, ref(pinned))).toBe(true)
   })

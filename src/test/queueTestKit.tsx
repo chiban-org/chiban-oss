@@ -52,6 +52,7 @@ export function row(overrides: Partial<WorkQueueRow>): WorkQueueRow {
     category,
     terminal: category.startsWith('closed'),
     entered: null,
+    suspended: queueStatus === 'suspended',
   }
   return {
     ...base,

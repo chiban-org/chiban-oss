@@ -58,16 +58,5 @@ export function applicationMover(db: Db, world: AppLifecycleWorld, day = '2027-0
     })
   }
 
-  async function suspendUnderHold(applicationId: string, holdId: string, actor: Actor) {
-    await db.insert(holdPermitActions).values({
-      holdId,
-      applicationId,
-      action: 'suspended',
-      actedOn: day as CivilDate,
-      actedBy: actor.userId,
-    })
-    return await move(applicationId, actor, { purpose: 'suspend', holdId })
-  }
-
-  return { made, move, addCondition, suspendUnderHold }
+  return { made, move, addCondition }
 }

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applications } from '@/db/schema'
 import { markFindingCorrected } from '@/features/enforcement/findingChanges'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { ActionResult } from '@/server/actionRunner'
@@ -10,7 +11,7 @@ import { setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { type HoldHelpers, type HoldWorld, holdHelpers, setupHoldWorld } from '@/test/holdFixtures'
 import { LATE_CLOCK, useLateClock } from '@/test/lateClock'
-import { XX_CURE } from '@/test/packs/xx/cure'
+import { XX_CURE, XX_DEVELOPMENT_HOLD } from '@/test/packs/xx/cure'
 import { postAction } from '@/test/panelForm'
 import {
   releaseDevelopmentHoldAction,
@@ -67,12 +68,15 @@ async function rowOf(target: CaseRef) {
 }
 
 describe('the hold actions on a pinned permit', () => {
-  it('suspends the permit under the hold and resumes it when the hold is released', async () => {
+  it('holds the permit under the development hold and releases it with the hold', async () => {
     const permit = await pinnedPermit()
     const { holdId, findingId } = await hold.heldCase()
     const entries = { holdId, applicationId: permit.id, actedOn: '2027-03-13' }
     expect(await post(suspendUnderHoldAction, entries)).toMatchObject({ ok: true })
-    expect(await rowOf(permit)).toMatchObject({ state: 'suspended' })
+    expect(await rowOf(permit)).toMatchObject({ state: 'issued' })
+    expect((await activeHolds(handle.db, permit)).map((h) => h.holdKind)).toEqual([
+      XX_DEVELOPMENT_HOLD,
+    ])
     const corrected = await markFindingCorrected(
       handle.db,
       world.permit.staff,
@@ -84,10 +88,8 @@ describe('the hold actions on a pinned permit', () => {
       await post(releaseDevelopmentHoldAction, { holdId, releasedOn: '2027-03-30' }),
     ).toMatchObject({ ok: true })
     expect(await rowOf(permit)).toMatchObject({ state: 'issued' })
-    expect(await movesOf(permit)).toEqual([
-      ['suspend', '2027-03-13'],
-      ['resume', '2027-03-30'],
-    ])
+    expect(await activeHolds(handle.db, permit)).toEqual([])
+    expect(await movesOf(permit)).toEqual([])
   })
 
   it('revokes the permit under the hold', async () => {

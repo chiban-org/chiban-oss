@@ -9,7 +9,7 @@ import { fileApplication, PARITY_TYPE, parityRunner } from '@/test/applicationPa
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { BLOWER_DOOR } from '@/test/documentItemFixtures'
-import { XX_SUSPEND_IN_PLACE } from '@/test/packs/xx/suspendInPlace'
+import { XX_PACK } from '@/test/packs/xx'
 import { loadDocumentChecklist } from './documentChecklistView'
 import { itemTarget } from './documentItemAccess'
 
@@ -21,7 +21,7 @@ let parity: ReturnType<typeof parityRunner>
 
 beforeEach(async () => {
   handle = await makeTestDb()
-  world = await setupAppLifecycleWorld(handle.db, XX_SUSPEND_IN_PLACE)
+  world = await setupAppLifecycleWorld(handle.db, XX_PACK)
   await saveAndPublish(
     handle.db,
     world.admin,

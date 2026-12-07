@@ -1,5 +1,6 @@
 import type { ClockRule, PackRule, StatePack } from '@/features/packs/schema'
 import { XX_SR_CITATION } from './lifecycleRules'
+import { routeOnCase, withRouteLifecycles } from './routeCases'
 import { XX_BP_REVIEW_DAYS_KEY, XX_SCOPED_SETTING_RULES } from './scopedSettingRules'
 import { xxPackWith } from './variants'
 
@@ -69,20 +70,22 @@ const RULES: PackRule[] = [
   MEETING_REVIEW,
 ]
 
-export const XX_SCOPED_APPEAL_WINDOW: StatePack = xxPackWith({
-  roles: { rules: { adminAppealToBoard: XX_BP_APPEAL_WINDOW_KEY } },
-  manifest: { ...XX_SCOPED_SETTING_RULES.manifest, rules: RULES },
-  pack: {
-    ruleAreas: [{ title: 'All rules', rules: RULES }],
-    appealRoutes: [
-      {
-        key: 'xx.admin_to_board',
-        label: XX_SR_CITATION.label,
-        from: { node: 'administrative_decision' },
-        node: 'board_appeal',
-        windowRuleKey: XX_BP_APPEAL_WINDOW_KEY,
-        citation: XX_SR_CITATION,
-      },
-    ],
-  },
-})
+export const XX_SCOPED_APPEAL_WINDOW: StatePack = withRouteLifecycles(
+  xxPackWith({
+    roles: { rules: { adminAppealToBoard: XX_BP_APPEAL_WINDOW_KEY } },
+    manifest: { ...XX_SCOPED_SETTING_RULES.manifest, rules: RULES },
+    pack: {
+      ruleAreas: [{ title: 'All rules', rules: RULES }],
+      appealRoutes: [
+        routeOnCase({
+          key: 'xx.admin_to_board',
+          label: XX_SR_CITATION.label,
+          from: { node: 'administrative_decision' },
+          node: 'board_appeal',
+          windowRuleKey: XX_BP_APPEAL_WINDOW_KEY,
+          citation: XX_SR_CITATION,
+        }),
+      ],
+    },
+  }),
+)

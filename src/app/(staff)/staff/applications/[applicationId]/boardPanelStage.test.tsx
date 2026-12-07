@@ -31,9 +31,19 @@ const { regionalImpactEditable } = await import('./buildingForms')
 
 afterEach(cleanup)
 
-const FILED: ApplicationStage = { category: 'intake', draft: false, entered: null }
-const HEARD: ApplicationStage = { category: 'open', draft: false, entered: null }
-const GRANTED: ApplicationStage = { category: 'decided', draft: false, entered: null }
+const FILED: ApplicationStage = {
+  category: 'intake',
+  draft: false,
+  entered: null,
+  suspended: false,
+}
+const HEARD: ApplicationStage = { category: 'open', draft: false, entered: null, suspended: false }
+const GRANTED: ApplicationStage = {
+  category: 'decided',
+  draft: false,
+  entered: null,
+  suspended: false,
+}
 
 function board(state: string, stage: ApplicationStage, extra: object = {}): BoardPanelData {
   return {

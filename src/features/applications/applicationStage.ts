@@ -11,6 +11,7 @@ export interface ApplicationStage {
   category: StateCategory
   draft: boolean
   entered: MovePurpose | null
+  suspended: boolean
 }
 
 export interface StageColumns {
@@ -25,7 +26,7 @@ export interface StageRow extends StageColumns {
   suspended: boolean
 }
 
-const DISTINGUISHING_PURPOSES: readonly MovePurpose[] = ['suspend', 'expire', 'withdraw']
+const DISTINGUISHING_PURPOSES: readonly MovePurpose[] = ['expire', 'withdraw']
 
 export const READ_RECORDED_ENTRY = 'recorded'
 
@@ -62,24 +63,24 @@ function enteringPurpose(row: StageRow): MovePurpose | null {
   return distinguishingPurpose(row.recordedEntry)
 }
 
-function enteredOf(row: StageRow): MovePurpose | null {
-  if (row.suspended && row.stateCategory === 'active') return 'suspend'
-  return enteringPurpose(row)
-}
-
 export function stageOf(row: StageRow): ApplicationStage {
   const draft = row.state === PRE_FILING_STATE
-  return { category: row.stateCategory, draft, entered: draft ? null : enteredOf(row) }
+  return {
+    category: row.stateCategory,
+    draft,
+    entered: draft ? null : enteringPurpose(row),
+    suspended: !draft && row.suspended && row.stateCategory === 'active',
+  }
 }
 
 export const isFinished = (stage: ApplicationStage): boolean =>
   TERMINAL_CATEGORIES.some((category) => category === stage.category)
 
 export const isSuspendedStage = (stage: ApplicationStage): boolean =>
-  stage.category === 'active' && stage.entered === 'suspend'
+  stage.category === 'active' && stage.suspended
 
 export const isInForce = (stage: ApplicationStage): boolean =>
-  stage.category === 'active' && stage.entered !== 'suspend'
+  stage.category === 'active' && !stage.suspended
 
 export const isUnderReview = (stage: ApplicationStage): boolean =>
   !stage.draft && (stage.category === 'intake' || stage.category === 'open')

@@ -2,6 +2,7 @@ import type { PackManifest, PackRoles, PackRule, StatePack } from '@/features/pa
 import { XX_PACK } from './index'
 import { withLandBoard, XX_LAND_BOARD_KEY } from './landBoardLifecycle'
 import { XX_NO_BUILDING_LOCAL_OPTIONS } from './localOptions'
+import { withBaseSuspension } from './permitSuspension'
 
 type DeepPartial<T> = { [K in keyof T]?: Partial<T[K]> }
 
@@ -23,7 +24,12 @@ export function xxPackWith(patch: PackPatch): StatePack {
     holds: { ...base.roles.holds, ...patch.roles?.holds },
     links: { ...base.roles.links, ...patch.roles?.links },
   }
-  const merged: PackManifest = { ...base, ...patch.manifest, roles }
+  const merged: PackManifest = {
+    ...base,
+    ...patch.manifest,
+    roles,
+    holdKinds: withBaseSuspension(patch.manifest?.holdKinds ?? base.holdKinds ?? []),
+  }
   const manifest: PackManifest = withLandBoard(merged)
   return {
     ...XX_PACK,

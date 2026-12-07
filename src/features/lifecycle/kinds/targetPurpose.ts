@@ -12,7 +12,6 @@ export type MoveTarget =
   | 'decided'
   | 'denied'
   | 'issued'
-  | 'suspended'
   | 'closed'
   | 'withdrawn'
   | 'expired'
@@ -22,7 +21,6 @@ const TARGET_MOVES: Readonly<Record<MoveTarget, TargetMove>> = {
   decided: { purpose: 'decide', outcome: 'approved' },
   denied: { purpose: 'decide', outcome: 'denied' },
   issued: { purpose: 'issue' },
-  suspended: { purpose: 'suspend' },
   closed: { purpose: 'close' },
   withdrawn: { purpose: 'withdraw' },
   expired: { purpose: 'expire' },

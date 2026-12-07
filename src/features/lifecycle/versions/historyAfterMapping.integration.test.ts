@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { applications } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
-import { enteredBy, isSuspendedCase } from '@/features/lifecycle/entered'
+import { enteredBy } from '@/features/lifecycle/entered'
 import { loadPanelHistory } from '@/features/lifecycle/panel/panelHistory'
 import { operativeDecisionOf } from '@/features/lifecycle/readers/outcomeMoves'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -12,7 +12,7 @@ import { makeApplication } from '@/test/applicationFixtures'
 import { applicationMover, at, SYSTEM_ACTOR } from '@/test/applicationMoveWorld'
 import { fileApplication, PARITY_TYPE, publishParityType } from '@/test/applicationParity'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { RENAMED_SUSPENDED, XX_HISTORY_V1, XX_HISTORY_V1_V2 } from '@/test/mappedHistoryPack'
+import { RENAMED_ISSUED, XX_HISTORY_V1, XX_HISTORY_V1_V2 } from '@/test/mappedHistoryPack'
 import { XX_PERMIT_KEY } from '@/test/packs/xx/permitLifecycle'
 import { applyLifecycleTransition } from './applyLifecycleTransition'
 
@@ -42,7 +42,6 @@ beforeEach(async () => {
   await moveOrFail(mover, id, world.staff, { purpose: 'complete' }, '2027-03-03')
   await moveOrFail(mover, id, world.staff, { purpose: 'decide', outcome: 'approved' }, '2027-03-10')
   await moveOrFail(mover, id, world.staff, { purpose: 'issue' }, '2027-03-12')
-  await moveOrFail(mover, id, SYSTEM_ACTOR, { purpose: 'suspend' }, '2027-03-20')
   setActivePackForTest(XX_HISTORY_V1_V2)
   const applied = await applyLifecycleTransition(
     handle.db,
@@ -59,21 +58,19 @@ afterEach(async () => {
 })
 
 describe('history recorded before a lifecycle version mapping', () => {
-  it('moves the suspended permit into the renamed state', async () => {
+  it('moves the issued permit into the renamed state', async () => {
     const [row] = await handle.db
       .select({ state: applications.state, version: applications.lifecycleVersion })
       .from(applications)
       .where(eq(applications.id, permit.id))
-    expect(row).toEqual({ state: RENAMED_SUSPENDED, version: 2 })
+    expect(row).toEqual({ state: RENAMED_ISSUED, version: 2 })
   })
 
-  it('still reads the permit as suspended by the move that entered the renamed state', async () => {
+  it('still finds the issuing move that entered the renamed state', async () =>
     expect(await enteredBy(handle.db, permit)).toMatchObject({
-      transitionKey: 'suspend',
-      purpose: 'suspend',
-    })
-    expect(await isSuspendedCase(handle.db, permit)).toBe(true)
-  })
+      transitionKey: 'issue',
+      purpose: 'issue',
+    }))
 
   it('still finds the decision recorded under a transition key the new version renamed', async () => {
     const found = await operativeDecisionOf(handle.db, permit)

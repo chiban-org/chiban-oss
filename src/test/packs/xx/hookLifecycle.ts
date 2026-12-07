@@ -27,6 +27,7 @@ import {
 import { XX_HOOK_LATE_TRANSITIONS } from './hookLateMoves'
 import { XX_LIFECYCLE, XX_SR_TYPE } from './lifecycle'
 import { XX_SR_CITATION } from './lifecycleRules'
+import { routeOnCase, withRouteLifecycles } from './routeCases'
 import { xxPackWith } from './variants'
 
 const cited = { citation: XX_SR_CITATION }
@@ -225,49 +226,54 @@ export const XX_HOOK_TYPE: ApplicationTypeBody = {
 
 const RULES = [...XX_LIFECYCLE.manifest.rules, XX_HOOK_ANSWER, XX_HOOK_WINDOW, XX_HOOK_CERTIFICATE]
 
-export const XX_HOOK_PACK: StatePack = xxPackWith({
-  manifest: {
-    rules: RULES,
-    classifications: [
-      ...XX_LIFECYCLE.manifest.classifications,
-      XX_HOOK_CLASSIFICATION,
-      XX_CHALLENGE_CLASSIFICATION,
-    ],
-    lifecycles: [...(XX_LIFECYCLE.manifest.lifecycles ?? []), XX_HOOK, XX_CHALLENGE],
-    lifecycleRoles: [],
-    events: [
-      ...(XX_LIFECYCLE.manifest.events ?? []),
-      { key: XX_HOOK_OPENED, label: 'Hook case opened' },
-    ],
-    switches: XX_LIFECYCLE.manifest.switches ?? [],
-    holdKinds: [...XX_HOLD_KINDS, XX_CHALLENGE_HOLD_KIND],
-    linkKinds: [
-      ...(XX_LIFECYCLE.manifest.linkKinds ?? []),
-      XX_CHALLENGE_LINK_KIND,
-      {
-        key: 'court_petition',
-        label: 'Court petition',
-        from: 'appeal',
-        to: 'application',
-        targetsMove: true,
-        unmetText: "A court petition is pending. Record the court's ruling first.",
-      },
-    ],
-  },
-  pack: {
-    ruleAreas: [{ title: 'All rules', rules: RULES }],
-    appealRoutes: [
-      {
-        key: 'xx.hookLifecycle.1',
-        label: XX_SR_CITATION.label,
-        from: { node: 'planning_decision' },
-        node: 'court_petition',
-        windowRuleKey: null,
-        citation: XX_SR_CITATION,
-      },
-    ],
-  },
-})
+export const XX_HOOK_PACK: StatePack = withRouteLifecycles(
+  xxPackWith({
+    manifest: {
+      rules: RULES,
+      classifications: [
+        ...XX_LIFECYCLE.manifest.classifications,
+        XX_HOOK_CLASSIFICATION,
+        XX_CHALLENGE_CLASSIFICATION,
+      ],
+      lifecycles: [...(XX_LIFECYCLE.manifest.lifecycles ?? []), XX_HOOK, XX_CHALLENGE],
+      lifecycleRoles: [],
+      events: [
+        ...(XX_LIFECYCLE.manifest.events ?? []),
+        { key: XX_HOOK_OPENED, label: 'Hook case opened' },
+      ],
+      switches: XX_LIFECYCLE.manifest.switches ?? [],
+      holdKinds: [...XX_HOLD_KINDS, XX_CHALLENGE_HOLD_KIND],
+      linkKinds: [
+        ...(XX_LIFECYCLE.manifest.linkKinds ?? []),
+        XX_CHALLENGE_LINK_KIND,
+        {
+          key: 'court_petition',
+          label: 'Court petition',
+          from: 'appeal',
+          to: 'application',
+          targetsMove: true,
+          unmetText: "A court petition is pending. Record the court's ruling first.",
+        },
+      ],
+    },
+    pack: {
+      ruleAreas: [{ title: 'All rules', rules: RULES }],
+      appealRoutes: [
+        routeOnCase(
+          {
+            key: 'xx.hookLifecycle.1',
+            label: XX_SR_CITATION.label,
+            from: { node: 'planning_decision' },
+            node: 'court_petition',
+            windowRuleKey: null,
+            citation: XX_SR_CITATION,
+          },
+          'court_petition',
+        ),
+      ],
+    },
+  }),
+)
 
 export {
   XX_HOOK_ANSWER_KEY,

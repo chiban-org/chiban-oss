@@ -6,7 +6,6 @@ import {
   caseHolds,
   developmentHolds,
   enforcementCases,
-  holdPermitActions,
   projects,
 } from '@/db/schema'
 import { cureRules } from '@/features/enforcement/cureRules'
@@ -129,21 +128,7 @@ export async function holdSuspends(
   signal.throwIfAborted()
   if (!holdsEnabled()) return false
   const holdKind = developmentHoldKind()
-  if (holdKind !== null) return await developmentCaseHeld(db, { applicationId, holdKind })
-  const rows = await db
-    .select({ holdId: holdPermitActions.holdId })
-    .from(holdPermitActions)
-    .innerJoin(developmentHolds, eq(developmentHolds.id, holdPermitActions.holdId))
-    .where(
-      and(
-        eq(holdPermitActions.applicationId, applicationId),
-        eq(holdPermitActions.action, 'suspended'),
-        isNull(holdPermitActions.reinstatedOn),
-        isNull(developmentHolds.releasedOn),
-      ),
-    )
-    .limit(1)
-  return rows.length > 0
+  return holdKind !== null && (await developmentCaseHeld(db, { applicationId, holdKind }))
 }
 
 export async function holdActedOnOrAfter(
@@ -155,20 +140,8 @@ export async function holdActedOnOrAfter(
   signal.throwIfAborted()
   if (!holdsEnabled()) return false
   const holdKind = developmentHoldKind()
-  if (holdKind !== null) {
-    return await developmentCaseHeld(db, { applicationId, holdKind, placedOnOrAfter: on })
-  }
-  const rows = await db
-    .select({ actedOn: holdPermitActions.actedOn })
-    .from(holdPermitActions)
-    .where(
-      and(
-        eq(holdPermitActions.applicationId, applicationId),
-        eq(holdPermitActions.action, 'suspended'),
-        isNull(holdPermitActions.reinstatedOn),
-        gte(holdPermitActions.actedOn, on),
-      ),
-    )
-    .limit(1)
-  return rows.length > 0
+  return (
+    holdKind !== null &&
+    (await developmentCaseHeld(db, { applicationId, holdKind, placedOnOrAfter: on }))
+  )
 }

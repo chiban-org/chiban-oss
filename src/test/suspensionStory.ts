@@ -3,7 +3,7 @@ import type { Db } from '@/db/client'
 import type { StatePack } from '@/features/packs/schema'
 import { type AppLifecycleWorld, setupAppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { makeApplication } from '@/test/applicationFixtures'
-import { applicationMover, at, SYSTEM_ACTOR } from '@/test/applicationMoveWorld'
+import { applicationMover, at } from '@/test/applicationMoveWorld'
 import { fileApplication, PARITY_TYPE } from '@/test/applicationParity'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { BLOWER_DOOR } from '@/test/documentItemFixtures'
@@ -12,13 +12,13 @@ import { XX_PACK } from '@/test/packs/xx/index'
 import { XX_SUSPENSION_HOLD_PACK } from '@/test/packs/xx/suspensionHold'
 import { submitPanelForm } from '@/test/panelForm'
 
-export const SUSPENSION_VARIANTS = ['state', 'hold'] as const
+export const SUSPENSION_VARIANTS = ['base', 'hold'] as const
 export type SuspensionVariant = (typeof SUSPENSION_VARIANTS)[number]
 
 export const SUSPENDED_ON = '2027-03-20'
 
 const packOf = (variant: SuspensionVariant): StatePack =>
-  variant === 'state' ? XX_PACK : XX_SUSPENSION_HOLD_PACK
+  variant === 'base' ? XX_PACK : XX_SUSPENSION_HOLD_PACK
 
 export async function setupSuspensionWorld(
   db: Db,
@@ -62,23 +62,9 @@ export async function issuedPermit(db: Db, world: AppLifecycleWorld): Promise<st
   return id
 }
 
-export async function suspendedPermit(
-  db: Db,
-  world: AppLifecycleWorld,
-  variant: SuspensionVariant,
-): Promise<string> {
+export async function suspendedPermit(db: Db, world: AppLifecycleWorld): Promise<string> {
   const id = await issuedPermit(db, world)
   await bookScheduledSlot(db, id, world.staff.userId)
-  if (variant === 'state') {
-    const moved = await applicationMover(db, world).move(
-      id,
-      SYSTEM_ACTOR,
-      { purpose: 'suspend' },
-      SUSPENDED_ON,
-    )
-    if (!moved.ok) refused('suspend', moved.error)
-    return id
-  }
   const held = await submitPanelForm(
     db,
     world.staff,

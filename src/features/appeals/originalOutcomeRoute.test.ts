@@ -12,6 +12,9 @@ function route(key: string, when?: AppealRoute['when']): AppealRoute {
     from: { node: 'rehearing_outcome' },
     ...(when === undefined ? {} : { when }),
     node: 'court_petition',
+    lifecycle: 'xx.court_petition',
+    linkKind: 'xx.appeal_of',
+    openWith: 'file',
     windowRuleKey: key,
     citation: CITATION,
   }

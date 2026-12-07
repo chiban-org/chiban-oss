@@ -122,7 +122,7 @@ describe('phase 4 contract additions', () => {
       'appealRoute xx.admin_to_board: openWith decide is not a transition from the initial state of xx.board_appeal',
     ))
 
-  it('accepts a route with no lifecycle while its pack has not moved', () =>
+  it('refuses a route with no lifecycle', () =>
     expect(
       routeIssues([
         {
@@ -134,7 +134,7 @@ describe('phase 4 contract additions', () => {
           citation: XX_CITATION,
         },
       ]),
-    ).toEqual([]))
+    ).toEqual(['appealRoute 0: does not parse']))
 
   it('refuses a vesting mode outside the list', () =>
     expect(

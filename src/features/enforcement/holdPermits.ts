@@ -8,22 +8,13 @@ import {
   projects,
 } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
-import { appealOpen } from '@/features/appeals/suspension'
-import {
-  appealStops,
-  lastReturnToIssued,
-  stopExerciseClocks,
-} from '@/features/appeals/suspensionClocks'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { placeDevelopmentCaseHold } from '@/features/enforcement/caseHoldPermits'
-import {
-  applicationParcelIds,
-  developmentHoldKind,
-  holdSuspends,
-} from '@/features/enforcement/holdReads'
+import { applicationParcelIds, developmentHoldKind } from '@/features/enforcement/holdReads'
+import { lastReturnToIssued } from '@/features/enforcement/holdSpans'
 import {
   isIssuedApplication,
   isSuspendedApplication,
@@ -58,25 +49,8 @@ export interface HeldPermit {
   suspendable: boolean
 }
 
-async function appealAlreadySuspends(db: DbOrTx, app: ApplicationContext, signal: AbortSignal) {
-  return appealStops(app) && (await appealOpen(db, app.id, signal))
-}
-
-async function suspendedElsewhere(db: DbOrTx, app: ApplicationContext, signal: AbortSignal) {
-  return (await holdSuspends(db, app.id, signal)) || (await appealAlreadySuspends(db, app, signal))
-}
-
-async function suspendableUnderHold(
-  db: DbOrTx,
-  row: { id: string; suspended: boolean },
-  actedHere: boolean,
-  signal: AbortSignal,
-): Promise<boolean> {
-  if (!row.suspended) return true
-  if (actedHere) return false
-  if (developmentHoldKind() !== null) return true
-  const app = await loadApplicationContext(db, row.id, signal)
-  return app !== null && (await suspendedElsewhere(db, app, signal))
+function suspendableUnderHold(suspended: boolean, actedHere: boolean): boolean {
+  return !suspended || !actedHere
 }
 
 export async function permitsOnHeldParcel(
@@ -118,7 +92,7 @@ export async function permitsOnHeldParcel(
       number: r.number,
       suspended,
       action: actedHere ? 'suspended' : null,
-      suspendable: await suspendableUnderHold(db, { id: r.id, suspended }, actedHere, signal),
+      suspendable: suspendableUnderHold(suspended, actedHere),
     })
   }
   return permits
@@ -126,7 +100,6 @@ export async function permitsOnHeldParcel(
 
 interface Checked {
   rowVersion: number
-  move: boolean
 }
 
 async function suspendedPermitCheck(
@@ -149,14 +122,10 @@ async function suspendedPermitCheck(
   if (revoking) {
     if (action === undefined) return err('not_issued')
     if (input.actedOn < action.actedOn) return err('before_suspension')
-    return ok({ rowVersion: app.rowVersion, move: true })
+    return ok({ rowVersion: app.rowVersion })
   }
   const actedHere = action !== undefined && action.reinstatedOn === null
-  if (developmentHoldKind() !== null) {
-    return actedHere ? err('not_issued') : ok({ rowVersion: app.rowVersion, move: true })
-  }
-  const elsewhere = !actedHere && (await suspendedElsewhere(tx, app, signal))
-  return elsewhere ? ok({ rowVersion: app.rowVersion, move: false }) : err('not_issued')
+  return actedHere ? err('not_issued') : ok({ rowVersion: app.rowVersion })
 }
 
 async function checkPermit(
@@ -184,7 +153,7 @@ async function checkPermit(
   const returned = await lastReturnToIssued(tx, app)
   if (returned !== null && input.actedOn < returned) return err('before_reinstatement')
   if (await isIssuedApplication(tx, app.id, app.stateCategory)) {
-    return ok({ rowVersion: app.rowVersion, move: true })
+    return ok({ rowVersion: app.rowVersion })
   }
   if (!(await isSuspendedApplication(tx, app.id, app.stateCategory))) return err('not_issued')
   return await suspendedPermitCheck(tx, input, app, revoking, signal)
@@ -197,33 +166,27 @@ async function movePermit(
   rowVersion: number,
   signal: AbortSignal,
 ): Promise<Result<void, HoldPermitError>> {
-  const holdKind = developmentHoldKind()
-  if (holdKind !== null && action === 'suspended') {
+  if (action === 'suspended') {
+    const holdKind = developmentHoldKind()
+    if (holdKind === null) return err('not_issued')
     return await placeDevelopmentCaseHold(tx, actor, { ...input, holdKind }, signal)
   }
-  const current = await loadApplicationContext(tx, input.applicationId, signal)
-  const suspended =
-    holdKind === null &&
-    current !== null &&
-    (await isSuspendedApplication(tx, current.id, current.stateCategory))
-  const revokePurpose = suspended ? 'close' : 'revoke'
   const moved = await moveApplication(
     tx,
     actor,
     {
       applicationId: input.applicationId,
-      purpose: action === 'suspended' ? 'suspend' : revokePurpose,
+      purpose: 'revoke',
       expectedRowVersion: rowVersion,
       effectiveOn: input.actedOn,
       holdId: input.holdId,
-      ...(action === 'revoked' ? { closureReason: 'revoked_under_hold' as const } : {}),
+      closureReason: 'revoked_under_hold',
     },
     signal,
   )
   if (!moved.ok) {
     return err(transitionErrorOf(moved.error) === 'forbidden' ? 'forbidden' : 'not_issued')
   }
-  if (action === 'suspended') await stopExerciseClocks(tx, input.applicationId)
   return ok(undefined)
 }
 
@@ -240,16 +203,14 @@ async function actUnderHold(
     await lockClosuresShared(tx)
     const checked = await checkPermit(tx, input, action === 'revoked', signal)
     if (!checked.ok) return checked
-    if (checked.value.move) {
-      const moved = await movePermit(
-        tx,
-        actor,
-        { ...input, action },
-        checked.value.rowVersion,
-        signal,
-      )
-      if (!moved.ok) return moved
-    }
+    const moved = await movePermit(
+      tx,
+      actor,
+      { ...input, action },
+      checked.value.rowVersion,
+      signal,
+    )
+    if (!moved.ok) return moved
     const row = { action, actedOn: input.actedOn, actedBy: actor.userId, reinstatedOn: null }
     await tx
       .insert(holdPermitActions)

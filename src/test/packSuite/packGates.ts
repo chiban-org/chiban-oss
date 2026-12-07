@@ -1,8 +1,6 @@
 import { LIST_ISSUED_GATE_KEY, listFreshGateDefinitions } from '@/features/abutters/freshnessGate'
-import { suspensionGateDefinitions } from '@/features/appeals/suspension'
 import { regionalGateDefinitions } from '@/features/boards/regionalGate'
 import { buildingGateDefinitions } from '@/features/building/gates'
-import { varianceGateDefinitions } from '@/features/decisions/recordingGate'
 import '@/features/gates/registerAll'
 import { type GateDefinition, registeredGates } from '@/features/gates/registry'
 import { activePack, withPackForTest } from '@/features/packs/registry'
@@ -10,13 +8,7 @@ import type { StatePack } from '@/features/packs/schema'
 import { SUITE_PACKS } from '@/test/packSuite/suitePacks'
 
 function packGateDefinitions(): GateDefinition[] {
-  return [
-    ...buildingGateDefinitions(),
-    ...varianceGateDefinitions(),
-    ...regionalGateDefinitions(),
-    ...suspensionGateDefinitions(),
-    ...listFreshGateDefinitions(),
-  ]
+  return [...buildingGateDefinitions(), ...regionalGateDefinitions(), ...listFreshGateDefinitions()]
 }
 
 function gateLine(key: string, citation: GateDefinition['citation']): string {

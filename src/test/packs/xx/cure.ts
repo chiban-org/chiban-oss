@@ -11,6 +11,7 @@ import {
   issuanceLifecycles,
   REFUSING_SUSPENSION,
 } from './issuanceAppealHold'
+import { withoutBaseSuspension } from './permitSuspension'
 import { XX_PERMIT_SUSPENSION } from './suspensionHold'
 import { xxPackWith } from './variants'
 
@@ -58,12 +59,44 @@ export function xxCureRule(
   }
 }
 
+export const XX_DEVELOPMENT_HOLD = 'xx.development_hold'
+
+export function xxDevelopmentHoldKind(pausesClocks: string[]): HoldKind {
+  return {
+    key: XX_DEVELOPMENT_HOLD,
+    label: 'Suspended',
+    statusLabel: 'Suspended',
+    ...(pausesClocks.length === 0 ? {} : { pausesClocks }),
+    onPlace: [{ type: 'cancel_open_inspections', reason: 'permit_suspended' }],
+    onRelease: [{ type: 'restore_review_period' }],
+    admitsAppeals: true,
+  }
+}
+
+const DEVELOPMENT_HOLD_KIND = xxDevelopmentHoldKind([XX_BP_VALIDITY_KEY])
+
+export function withDevelopmentHolds(pack: StatePack, pausesClocks: string[] = []): StatePack {
+  return {
+    ...pack,
+    manifest: {
+      ...pack.manifest,
+      roles: {
+        ...pack.manifest.roles,
+        holds: { ...pack.manifest.roles.holds, enforcementSuspension: XX_DEVELOPMENT_HOLD },
+      },
+      holdKinds: [...(pack.manifest.holdKinds ?? []), xxDevelopmentHoldKind(pausesClocks)],
+    },
+  }
+}
+
 const CURE_RULES: PackRule[] = [...XX_PACK.manifest.rules, XX_CURE_CLOCK, xxCureRule()]
 
-export const XX_CURE: StatePack = xxPackWith({
-  manifest: { rules: CURE_RULES },
-  pack: { ruleAreas: [{ title: 'All rules', rules: CURE_RULES }] },
-})
+export const XX_CURE: StatePack = withDevelopmentHolds(
+  xxPackWith({
+    manifest: { rules: CURE_RULES },
+    pack: { ruleAreas: [{ title: 'All rules', rules: CURE_RULES }] },
+  }),
+)
 
 const RANGE_RULES: PackRule[] = [
   ...XX_PACK.manifest.rules,
@@ -76,18 +109,6 @@ export const XX_CURE_RANGE: StatePack = xxPackWith({
   manifest: { rules: RANGE_RULES },
   pack: { ruleAreas: [{ title: 'All rules', rules: RANGE_RULES }] },
 })
-
-export const XX_DEVELOPMENT_HOLD = 'xx.development_hold'
-
-const DEVELOPMENT_HOLD_KIND: HoldKind = {
-  key: XX_DEVELOPMENT_HOLD,
-  label: 'Suspended',
-  statusLabel: 'Suspended',
-  pausesClocks: [XX_BP_VALIDITY_KEY],
-  onPlace: [{ type: 'cancel_open_inspections', reason: 'permit_suspended' }],
-  onRelease: [{ type: 'restore_review_period' }],
-  admitsAppeals: true,
-}
 
 const CASE_HOLD_RULES: PackRule[] = [...ISSUANCE_RULES, XX_CURE_CLOCK, xxCureRule()]
 
@@ -117,7 +138,7 @@ export const XX_CURE_BOTH_HOLDS: StatePack = xxPackWith({
     ),
     linkKinds: appealOfWithText(),
     holdKinds: [
-      ...(XX_APPEAL_CASES.manifest.holdKinds ?? []),
+      ...withoutBaseSuspension(XX_APPEAL_CASES.manifest.holdKinds ?? []),
       DEVELOPMENT_HOLD_KIND,
       REFUSING_SUSPENSION,
     ],

@@ -1,5 +1,6 @@
 import type { PackRule, StatePack } from '@/features/packs/schema'
 import { XX_PACK } from './index'
+import { routeOnCase, withRouteLifecycles } from './routeCases'
 import { XX_RECEIPT_LEAD_KEY, XX_RECEIPT_NOTICES, XX_RECEIPT_RULES, xxPackWith } from './variants'
 
 const CITATION = {
@@ -41,23 +42,25 @@ const APPEAL_PERIOD_RULES: PackRule[] = [
 
 const APPEAL_PACK_RULES = [...XX_PACK.manifest.rules, ...APPEAL_PERIOD_RULES]
 
-export const XX_TOWN_SET_APPEAL_WINDOW: StatePack = xxPackWith({
-  roles: { rules: { adminAppealToBoard: XX_APPEAL_PERIOD_KEY } },
-  manifest: { rules: APPEAL_PACK_RULES },
-  pack: {
-    ruleAreas: [{ title: 'All rules', rules: APPEAL_PACK_RULES }],
-    appealRoutes: [
-      {
-        key: 'xx.settingVariants.1',
-        label: CITATION.label,
-        from: { node: 'administrative_decision' },
-        node: 'board_appeal',
-        windowRuleKey: XX_APPEAL_PERIOD_KEY,
-        citation: CITATION,
-      },
-    ],
-  },
-})
+export const XX_TOWN_SET_APPEAL_WINDOW: StatePack = withRouteLifecycles(
+  xxPackWith({
+    roles: { rules: { adminAppealToBoard: XX_APPEAL_PERIOD_KEY } },
+    manifest: { rules: APPEAL_PACK_RULES },
+    pack: {
+      ruleAreas: [{ title: 'All rules', rules: APPEAL_PACK_RULES }],
+      appealRoutes: [
+        routeOnCase({
+          key: 'xx.settingVariants.1',
+          label: CITATION.label,
+          from: { node: 'administrative_decision' },
+          node: 'board_appeal',
+          windowRuleKey: XX_APPEAL_PERIOD_KEY,
+          citation: CITATION,
+        }),
+      ],
+    },
+  }),
+)
 
 const RECEIPT_LEAD_SETTING: PackRule = {
   kind: 'town_setting',

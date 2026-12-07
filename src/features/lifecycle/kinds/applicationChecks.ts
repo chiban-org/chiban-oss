@@ -10,7 +10,7 @@ import { hasCapability } from '@/features/authz/capabilities'
 import { mayActOnClassification } from '@/features/authz/classificationScope'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { mayCompleteApplication } from '@/features/building/markCompleteAccess'
-import { holdBlocksApplication, holdSuspends } from '@/features/enforcement/holdReads'
+import { holdBlocksApplication } from '@/features/enforcement/holdReads'
 import { gatesForClosureReason } from '@/features/gates/closureFilter'
 import { evaluateGates, type GateResult } from '@/features/gates/evaluateGates'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
@@ -25,8 +25,7 @@ export type PreflightError = 'forbidden' | 'blocked_by_hold' | { gateBlocked: Ga
 
 const BOARD_RECORDED: readonly MovePurpose[] = ['accept', 'open_hearing', 'request_certification']
 const MANAGED: readonly MovePurpose[] = ['withdraw']
-const GATE_SKIPPING: readonly MovePurpose[] = ['resume', 'suspend']
-const HOLD_PURPOSES: readonly MovePurpose[] = ['suspend', 'resume', 'close', 'revoke']
+const HOLD_PURPOSES: readonly MovePurpose[] = ['close', 'revoke']
 
 export interface PurposeRecording {
   transition: LifecycleTransition
@@ -106,8 +105,6 @@ export async function staffMayRecordPurpose(
     case 'open_hearing':
     case 'overturn':
     case 'request_certification':
-    case 'resume':
-    case 'suspend':
     case 'uphold':
     case 'withdraw':
       return false
@@ -126,15 +123,6 @@ export async function staffMayList(
   return await staffMayRecordPurpose(db, actor, { transition, kindInput: null, app }, signal)
 }
 
-function enteredBySuspend(move: PendingMove): boolean {
-  return move.lifecycle.transitions.some(
-    (t) =>
-      t.purpose === 'suspend' &&
-      t.to !== undefined &&
-      Object.values(typeof t.to === 'string' ? { to: t.to } : t.to).includes(move.fromState),
-  )
-}
-
 async function holdRefuses(
   tx: Tx,
   move: PendingMove,
@@ -143,11 +131,11 @@ async function holdRefuses(
 ): Promise<boolean> {
   const purpose = move.transition.purpose
   if (input.cutover === true) return false
-  if (purpose === 'issue' && move.toCategory === 'active') {
-    return await holdBlocksApplication(tx, move.case.id, signal)
-  }
-  const heldClose = purpose === 'close' && input.holdId === undefined && enteredBySuspend(move)
-  return heldClose && (await holdSuspends(tx, move.case.id, signal))
+  return (
+    purpose === 'issue' &&
+    move.toCategory === 'active' &&
+    (await holdBlocksApplication(tx, move.case.id, signal))
+  )
 }
 
 function systemMayRecord(purpose: MovePurpose | undefined, input: ApplicationMoveInput): boolean {
@@ -155,11 +143,7 @@ function systemMayRecord(purpose: MovePurpose | undefined, input: ApplicationMov
 }
 
 export function transitionSkipsGates(t: LifecycleTransition): boolean {
-  return (
-    t.operationOfLaw !== undefined ||
-    t.reopens === true ||
-    (t.purpose !== undefined && GATE_SKIPPING.includes(t.purpose))
-  )
+  return t.operationOfLaw !== undefined || t.reopens === true
 }
 
 function gatesSkipped(move: PendingMove, input: ApplicationMoveInput): boolean {

@@ -1,4 +1,5 @@
 import type { PackRoles } from '@/features/packs/schema'
+import { XX_PERMIT_SUSPENSION } from './permitSuspension'
 
 export const XX_ROLES: PackRoles = {
   classifications: {
@@ -48,6 +49,6 @@ export const XX_ROLES: PackRoles = {
   },
   gates: { abutterListFresh: null, varianceRecorded: null },
   determinations: { regionalImpact: null },
-  holds: { appealSuspension: null, enforcementSuspension: null },
+  holds: { appealSuspension: XX_PERMIT_SUSPENSION, enforcementSuspension: null },
   links: { reliance: null },
 }

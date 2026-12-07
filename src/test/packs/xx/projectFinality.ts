@@ -1,11 +1,6 @@
-import type {
-  AppealRoute,
-  ClockRule,
-  Lifecycle,
-  LinkKind,
-  StatePack,
-} from '@/features/packs/schema'
+import type { ClockRule, Lifecycle, LinkKind, StatePack } from '@/features/packs/schema'
 import { XX_PACK } from './index'
+import { type RouteOnNode, withRouteCases } from './routeCases'
 import { XX_OPTIONAL_HEARING, XX_PB_SUBDIVISION_KEY, xxPackWith } from './variants'
 
 const CITATION = {
@@ -72,16 +67,16 @@ const WINDOW_RULES = [XX_FINAL_APPROVAL_WINDOW, XX_DENIAL_WINDOW, XX_PB_FINAL_WI
 const WINDOW_KEYS = WINDOW_RULES.map((r) => r.key)
 const RULES = [...XX_PACK.manifest.rules, ...WINDOW_RULES]
 
-const APPEAL_TO_BOARD: AppealRoute = {
+const APPEAL_TO_BOARD: RouteOnNode = {
   key: 'xx.projectFinality.1',
   label: CITATION.label,
-  from: { node: 'board_appeal' },
-  node: 'appeals_decision',
+  from: { node: 'administrative_decision' },
+  node: 'board_appeal',
   windowRuleKey: null,
   citation: CITATION,
 }
 
-const GENERAL_ROUTES: AppealRoute[] = [
+const GENERAL_ROUTES: RouteOnNode[] = [
   APPEAL_TO_BOARD,
   {
     key: 'xx.projectFinality.2',
@@ -101,7 +96,7 @@ const GENERAL_ROUTES: AppealRoute[] = [
   },
 ]
 
-const PLANNING_FINAL_ROUTE: AppealRoute = {
+const PLANNING_FINAL_ROUTE: RouteOnNode = {
   key: 'xx.projectFinality.4',
   label: CITATION.label,
   from: { node: 'appeals_decision' },
@@ -183,17 +178,18 @@ export const XX_PROJECT_MEMBER: LinkKind = {
   },
 }
 
-function finalityPack(appealRoutes: AppealRoute[], extraRules: ClockRule[] = []): StatePack {
+function finalityPack(appealRoutes: RouteOnNode[], extraRules: ClockRule[] = []): StatePack {
   const rules = [...RULES, ...extraRules]
-  return xxPackWith({
+  const pack = xxPackWith({
     manifest: {
       rules,
       classifications: classificationsWith([...WINDOW_KEYS, ...extraRules.map((r) => r.key)]),
       lifecycles: [...(XX_PACK.manifest.lifecycles ?? []), XX_PROJECT_LIFECYCLE],
       linkKinds: [...(XX_PACK.manifest.linkKinds ?? []), XX_PROJECT_MEMBER],
     },
-    pack: { ruleAreas: [{ title: 'All rules', rules }], appealRoutes },
+    pack: { ruleAreas: [{ title: 'All rules', rules }] },
   })
+  return withRouteCases(pack, appealRoutes)
 }
 
 export const XX_PROJECT_FINALITY = finalityPack(GENERAL_ROUTES)
@@ -202,7 +198,7 @@ export const XX_PROJECT_FINALITY_BOARD_WINDOW = finalityPack(GENERAL_ROUTES, [
   XX_LAND_BOARD_FINAL_WINDOW,
 ])
 
-const BY_OUTCOME_ROUTES: AppealRoute[] = [
+const BY_OUTCOME_ROUTES: RouteOnNode[] = [
   APPEAL_TO_BOARD,
   {
     key: 'xx.projectFinality.5',

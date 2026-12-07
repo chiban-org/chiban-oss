@@ -31,6 +31,7 @@ const row: ContractorProjectRow = {
         category: 'active',
         terminal: false,
         entered: null,
+        suspended: false,
       },
       issuedOn: null,
       dueCents: 0,

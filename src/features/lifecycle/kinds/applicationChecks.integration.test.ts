@@ -3,7 +3,7 @@ import type { Actor } from '@/features/auth/actor'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { assignReviewer } from '@/features/reviews/assignments'
 import { type AppLifecycleWorld, setupAppLifecycleWorld } from '@/test/appLifecycleWorld'
-import { applicationMover, SYSTEM_ACTOR } from '@/test/applicationMoveWorld'
+import { applicationMover, type SYSTEM_ACTOR } from '@/test/applicationMoveWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { type HoldHelpers, holdHelpers, setupHoldWorld } from '@/test/holdFixtures'
 import { XX_CURE } from '@/test/packs/xx/cure'
@@ -110,44 +110,5 @@ describe('the application hook checks before a runner move', () => {
         expect.objectContaining({ key: 'reviews.signed_off', effective: 'blocked' }),
       ]),
     })
-  })
-
-  it('skips gates when resuming a suspended permit', async () => {
-    const permit = await mover.made('issued')
-    await mover.move(permit, SYSTEM_ACTOR, { purpose: 'suspend' })
-    await mover.addCondition(permit, world.staff.userId, 'Fence the pool.')
-    const resumed = await mover.move(permit, SYSTEM_ACTOR, {
-      purpose: 'resume',
-    })
-    expect(resumed.ok).toBe(true)
-  })
-
-  it('refuses a person suspending or resuming without a hold id', async () => {
-    const permit = await mover.made('issued')
-    const suspended = await mover.move(permit, world.staff, {
-      purpose: 'suspend',
-    })
-    expect(errorOf(suspended)).toBe('forbidden')
-    await mover.move(permit, SYSTEM_ACTOR, { purpose: 'suspend' })
-    const resumed = await mover.move(permit, world.staff, {
-      purpose: 'resume',
-    })
-    expect(errorOf(resumed)).toBe('forbidden')
-  })
-
-  it('refuses closing a suspended permit without the hold while the hold suspends it', async () => {
-    const permit = await mover.made('issued')
-    const { holdId } = await hold.heldCase()
-    expect((await mover.suspendUnderHold(permit, holdId, world.staff)).ok).toBe(true)
-    expect(errorOf(await close(permit, world.staff))).toBe('held_suspension')
-  })
-
-  it('runs no gate on a move between two active states', async () => {
-    const permit = await mover.made('issued')
-    await mover.addCondition(permit, world.staff.userId, 'Fence the pool.')
-    const suspended = await mover.move(permit, SYSTEM_ACTOR, {
-      purpose: 'suspend',
-    })
-    expect(suspended.ok).toBe(true)
   })
 })

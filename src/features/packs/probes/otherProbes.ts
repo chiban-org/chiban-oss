@@ -1,9 +1,9 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import { appealSuspends } from '@/features/appeals/suspension'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import { describeCodeEdition, resolveCodeEdition } from '@/features/building/codeEdition'
 import { codeEditionPanelRows } from '@/features/building/editionPanelRows'
 import { effectiveBindings } from '@/features/config/bindings'
+import { stayRuleActive } from '@/features/enforcement/stay'
 import { buildGateDefinition } from '@/features/gates/registry'
 import { loadPack } from '@/features/packs/loadPack'
 import { classificationSummary } from '@/features/packs/ruleSummary'
@@ -117,11 +117,11 @@ export function otherProbes(): Record<string, FieldProbe> {
     'gate.appliesTo': gateProbe((r) => ({ ...r, appliesTo: ['closed_approved'] })),
     ...ruleProbes('required_record', 'nh.bp.code_edition', ALL_POLICY_FIELDS),
     'required_record.fields': recordProbe((r) => ({ ...r, fields: [...r.fields].reverse() })),
-    ...ruleProbes('effect', 'nh.appeal.suspension', ALL_POLICY_FIELDS),
+    ...ruleProbes('effect', 'nh.appeal.enforcement_stay', ALL_POLICY_FIELDS),
     'effect.effect': probe({
-      base: () => packRule('nh.appeal.suspension'),
-      mutate: (r) => ({ ...r, effect: 'other' as never }),
-      observe: (rule) => appealSuspends(packWith([rule]), new Set([rule.key])),
+      base: () => packRule('nh.appeal.enforcement_stay'),
+      mutate: (r) => (r.kind === 'effect' ? { ...r, effect: undefined } : r),
+      observe: (rule) => stayRuleActive(packWith([rule])),
     }),
     ...ruleProbes('town_setting', 'town.bp.validity', ALL_POLICY_FIELDS),
     'town_setting.unit': probe({

@@ -7,7 +7,7 @@ import type { AppealNodeKind, AppealRoute } from '@/features/packs/schema'
 import { isAfterTownToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
-import { addGraphNode, finishAppealDecision, occurredBefore } from './appealNodes'
+import { finishAppealDecision, occurredBefore } from './appealNodes'
 import { recordAppealOutcome } from './appealOutcomeMove'
 import type { AppealVoteError, NodeVotes } from './appealVotes'
 import { isChallengeKind, type NodeRow, nodeById } from './challengeNodes'
@@ -146,7 +146,5 @@ export async function addAppealNode(
   if (occurredBefore(input, parent)) return err('before_parent')
   const problem = outcomeProblem(input)
   if (problem !== null) return err(problem)
-  if (route.value.lifecycle !== undefined)
-    return await openOnRoute(step, route.value, { signal, now })
-  return await addGraphNode(db, { actor, parent, input, route: route.value, finality }, signal, now)
+  return await openOnRoute(step, route.value, { signal, now })
 }

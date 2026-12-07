@@ -16,6 +16,7 @@ export interface ApplicationStatus {
   category: StateCategory
   terminal: boolean
   entered: MovePurpose | null
+  suspended: boolean
 }
 
 export type StatusSource = StageRow
@@ -40,6 +41,7 @@ const DRAFT_STATUS: ApplicationStatus = {
   category: 'intake',
   terminal: false,
   entered: null,
+  suspended: false,
 }
 
 const DISCARDED_DRAFT_LABEL = 'Withdrawn'
@@ -50,6 +52,12 @@ const DISCARDED_DRAFT_STATUS: ApplicationStatus = {
   category: 'closed_other',
   terminal: true,
   entered: 'withdraw',
+  suspended: false,
+}
+
+function enteredAndSuspended(app: StatusSource): Pick<ApplicationStatus, 'entered' | 'suspended'> {
+  const { entered, suspended } = stageOf(app)
+  return { entered, suspended }
 }
 
 export function applicationStatusOf(
@@ -74,7 +82,7 @@ export function applicationStatusOf(
     portalLabel: hold?.portalLabel ?? found.portalLabel ?? CATEGORY_PORTAL_LABELS[found.category],
     category: found.category,
     terminal: found.terminal === true || TERMINAL.includes(found.category),
-    entered: stageOf(app).entered,
+    ...enteredAndSuspended(app),
   }
 }
 

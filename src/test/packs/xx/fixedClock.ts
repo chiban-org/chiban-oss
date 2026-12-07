@@ -1,5 +1,6 @@
 import type { ClockRule, StatePack } from '@/features/packs/schema'
 import { XX_PACK } from './index'
+import { withVarianceReliance } from './varianceGate'
 import { xxPackWith } from './variants'
 
 export const XX_FIXED_CLOCK_KEY = 'xx.fixed.clock'
@@ -25,15 +26,17 @@ export const XX_FIXED_CLOCK_RULE: ClockRule = {
 
 const RULES = [...XX_PACK.manifest.rules, XX_FIXED_CLOCK_RULE]
 
-export const XX_FIXED_CLOCK: StatePack = xxPackWith({
-  roles: { rules: { appealsExercise: XX_FIXED_CLOCK_KEY } },
-  manifest: {
-    rules: RULES,
-    classifications: XX_PACK.manifest.classifications.map((c) =>
-      c.key === 'xx.board_variance'
-        ? { ...c, mandatoryRuleKeys: [...c.mandatoryRuleKeys, XX_FIXED_CLOCK_KEY] }
-        : c,
-    ),
-  },
-  pack: { ruleAreas: [{ title: 'All rules', rules: RULES }] },
-})
+export const XX_FIXED_CLOCK: StatePack = withVarianceReliance(
+  xxPackWith({
+    roles: { rules: { appealsExercise: XX_FIXED_CLOCK_KEY } },
+    manifest: {
+      rules: RULES,
+      classifications: XX_PACK.manifest.classifications.map((c) =>
+        c.key === 'xx.board_variance'
+          ? { ...c, mandatoryRuleKeys: [...c.mandatoryRuleKeys, XX_FIXED_CLOCK_KEY] }
+          : c,
+      ),
+    },
+    pack: { ruleAreas: [{ title: 'All rules', rules: RULES }] },
+  }),
+)

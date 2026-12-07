@@ -3,16 +3,16 @@ import type { ApplicationStage } from '@/features/applications/applicationStage'
 
 const STAGES = new Map<string, ApplicationStage>(
   Object.entries({
-    draft: { category: 'intake', draft: true, entered: null },
-    submitted: { category: 'intake', draft: false, entered: null },
-    under_review: { category: 'open', draft: false, entered: null },
-    decided: { category: 'decided', draft: false, entered: null },
-    issued: { category: 'active', draft: false, entered: null },
-    suspended: { category: 'active', draft: false, entered: 'suspend' },
-    closed: { category: 'closed_approved', draft: false, entered: null },
-    denied: { category: 'closed_denied', draft: false, entered: null },
-    withdrawn: { category: 'closed_other', draft: false, entered: 'withdraw' },
-    expired: { category: 'closed_other', draft: false, entered: 'expire' },
+    draft: { category: 'intake', draft: true, entered: null, suspended: false },
+    submitted: { category: 'intake', draft: false, entered: null, suspended: false },
+    under_review: { category: 'open', draft: false, entered: null, suspended: false },
+    decided: { category: 'decided', draft: false, entered: null, suspended: false },
+    issued: { category: 'active', draft: false, entered: null, suspended: false },
+    suspended: { category: 'active', draft: false, entered: null, suspended: true },
+    closed: { category: 'closed_approved', draft: false, entered: null, suspended: false },
+    denied: { category: 'closed_denied', draft: false, entered: null, suspended: false },
+    withdrawn: { category: 'closed_other', draft: false, entered: 'withdraw', suspended: false },
+    expired: { category: 'closed_other', draft: false, entered: 'expire', suspended: false },
   } satisfies Record<string, ApplicationStage>),
 )
 

@@ -20,7 +20,7 @@ function sameFrom(a: LifecycleTransition, b: LifecycleTransition): boolean {
 
 export function isOpeningMove(t: LifecycleTransition): boolean {
   return activePack().appealRoutes.some((r) => {
-    if (r.lifecycle === undefined || r.openWith !== t.key) return false
+    if (r.openWith !== t.key) return false
     const opening = latestLifecycle(loadPack(), r.lifecycle)?.transitions.find(
       (o) => o.key === r.openWith,
     )

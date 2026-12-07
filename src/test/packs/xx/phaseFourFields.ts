@@ -2,6 +2,7 @@ import type { Lifecycle, PackManifest, StatePack } from '@/features/packs/schema
 import type { SettingKind } from '@/features/packs/schema/vesting'
 import { XX_PACK } from './index'
 import { XX_BOARD_KEY } from './permitLifecycle'
+import { XX_BASE_SUSPENSION_KIND } from './permitSuspension'
 
 export const XX_CITATION = {
   label: 'Vellmora Permit Act 9',
@@ -80,7 +81,7 @@ export function withClockGroups(groups: unknown[]): unknown {
 }
 
 export function withHoldKinds(kinds: unknown[]): unknown {
-  return manifestWith({ holdKinds: kinds })
+  return manifestWith({ holdKinds: [...kinds, XX_BASE_SUSPENSION_KIND] })
 }
 
 export function withLinkKinds(kinds: unknown[]): unknown {
@@ -147,6 +148,7 @@ export function withPhaseFour(pack: StatePack): StatePack {
       lifecycles: [...(m.lifecycles ?? []), XX_BOARD_APPEAL],
       clockGroups: [{ key: 'xx.exercise', label: 'Exercise', rules: ['xx.bp.decision'] }],
       holdKinds: [
+        XX_BASE_SUSPENSION_KIND,
         {
           key: 'xx.appeal_stay',
           label: 'Stayed by appeal',

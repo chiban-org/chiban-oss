@@ -1,5 +1,6 @@
 import type { Lifecycle, LifecycleState, LifecycleTransition } from '@/features/packs/schema'
 import { XX_SR_CITATION } from './lifecycleRules'
+import { XX_SUSPENSION_HOLD_MOVES } from './permitSuspension'
 
 export const XX_PERMIT_KEY = 'xx.permit'
 export const XX_BOARD_KEY = 'xx.board'
@@ -14,7 +15,6 @@ export const XX_CORE_SHAPED_STATES: LifecycleState[] = [
   { key: 'under_review', label: 'Under review', category: 'open' },
   { key: 'decided', label: 'Decided', category: 'decided' },
   { key: 'issued', label: 'Issued', category: 'active', portalLabel: 'Issued' },
-  { key: 'suspended', label: 'Suspended', category: 'active', portalLabel: 'Suspended' },
   { key: 'closed', label: 'Closed', category: 'closed_approved', terminal: true },
   { key: 'denied', label: 'Denied', category: 'closed_denied', terminal: true },
   {
@@ -65,40 +65,13 @@ export const XX_CORE_SHAPED_TAIL: LifecycleTransition[] = [
   {
     key: 'revoke',
     label: 'Revoke',
-    from: ['issued', 'suspended'],
+    from: 'issued',
     to: 'closed',
     action: STAFF,
     actors: ['official', 'operation_of_law'],
     purpose: 'revoke',
   },
-  {
-    key: 'suspend',
-    label: 'Suspend',
-    from: 'issued',
-    to: 'suspended',
-    action: STAFF,
-    actors: ['official', 'operation_of_law'],
-    purpose: 'suspend',
-  },
-  {
-    key: 'resume',
-    label: 'Resume',
-    from: 'suspended',
-    to: 'issued',
-    action: STAFF,
-    actors: ['official', 'operation_of_law'],
-    purpose: 'resume',
-    effects: [{ type: 'restore_review_period' }],
-  },
-  {
-    key: 'close_suspended',
-    label: 'Close a suspended permit',
-    from: 'suspended',
-    to: 'closed',
-    action: STAFF,
-    actors: ['official'],
-    purpose: 'close',
-  },
+  ...XX_SUSPENSION_HOLD_MOVES,
   {
     key: 'expire',
     label: 'Expire',

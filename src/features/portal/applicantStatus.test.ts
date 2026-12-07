@@ -14,7 +14,7 @@ function stageOf(
   entered: MovePurpose | null = null,
   draft = false,
 ): ApplicationStage {
-  return { category, draft, entered }
+  return { category, draft, entered, suspended: false }
 }
 
 const DRAFT = stageOf('intake', null, true)

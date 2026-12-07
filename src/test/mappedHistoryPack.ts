@@ -2,10 +2,10 @@ import type { Lifecycle, LifecycleTransition, StatePack } from '@/features/packs
 import { XX_PACK } from '@/test/packs/xx/index'
 import { XX_PERMIT_KEY, XX_PERMIT_LIFECYCLE } from '@/test/packs/xx/permitLifecycle'
 
-export const RENAMED_SUSPENDED = 'on_hold'
+export const RENAMED_ISSUED = 'in_force'
 export const RENAMED_DECIDE = 'determine'
 
-const renameState = (key: string): string => (key === 'suspended' ? RENAMED_SUSPENDED : key)
+const renameState = (key: string): string => (key === 'issued' ? RENAMED_ISSUED : key)
 
 function withDecisionNode(t: LifecycleTransition): LifecycleTransition {
   return t.key === 'decide'
@@ -35,10 +35,10 @@ const V2: Lifecycle = {
   ...V1,
   version: 2,
   states: V1.states.map((s) =>
-    s.key === 'suspended' ? { ...s, key: RENAMED_SUSPENDED, label: 'On hold' } : s,
+    s.key === 'issued' ? { ...s, key: RENAMED_ISSUED, label: 'In force' } : s,
   ),
   transitions: V1.transitions.map(renamedInV2),
-  lifecycleTransitions: [{ fromVersion: 1, states: { suspended: RENAMED_SUSPENDED } }],
+  lifecycleTransitions: [{ fromVersion: 1, states: { issued: RENAMED_ISSUED } }],
 }
 
 function packWith(lifecycles: Lifecycle[]): StatePack {

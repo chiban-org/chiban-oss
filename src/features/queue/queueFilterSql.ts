@@ -69,7 +69,7 @@ export function flagClause(value: FlagFilter, actor: Actor, decidableNow: readon
 }
 
 function suspendedClause(): SQL {
-  return sql`(${enteredByClause('suspend')} or ${suspendedCaseSql(loadPack())})`
+  return suspendedCaseSql(loadPack())
 }
 
 function statusClause(status: QueueStatus): SQL {

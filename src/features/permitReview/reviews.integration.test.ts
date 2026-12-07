@@ -227,7 +227,7 @@ describe('recording an annual permit review', () => {
     expect(
       await recordCompliantReview(handle.db, world.staff, input('2028-02-22'), signal, NOW),
     ).toEqual({ ok: false, error: 'not_issued' })
-    expect((await appOf(id))?.state).toBe('suspended')
+    expect((await appOf(id))?.state).toBe('issued')
   })
 
   it('a double submit of the same compliant review records one review and starts one new period', async () => {

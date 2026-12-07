@@ -7,8 +7,6 @@ export const MOVE_PURPOSES = [
   'issue',
   'close',
   'revoke',
-  'suspend',
-  'resume',
   'withdraw',
   'expire',
   'request_certification',
@@ -19,7 +17,7 @@ export const MOVE_PURPOSES = [
 
 export type MovePurpose = (typeof MOVE_PURPOSES)[number]
 
-export const ENGINE_ONLY_PURPOSES: readonly MovePurpose[] = ['suspend', 'resume', 'expire']
+export const ENGINE_ONLY_PURPOSES: readonly MovePurpose[] = ['expire']
 
 export const PERSONLESS_PURPOSES: readonly MovePurpose[] = ['expire']
 

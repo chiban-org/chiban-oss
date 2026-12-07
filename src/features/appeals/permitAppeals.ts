@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, isNull, notInArray } from 'drizzle-orm'
+import { and, asc, eq, isNotNull, notInArray } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { appeals } from '@/db/schema'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
@@ -11,12 +11,7 @@ import type { CivilDate } from '@/types/civilDate'
 
 export type AppealRow = typeof appeals.$inferSelect
 
-export type IssuanceRoute = AppealRoute & {
-  from: { transitions: string[] }
-  lifecycle: string
-  linkKind: string
-  openWith: string
-}
+export type IssuanceRoute = AppealRoute & { from: { transitions: string[] } }
 
 const PERMIT_RESOLUTIONS: ReadonlyMap<string, string> = new Map([
   ['uphold', 'permit_upheld'],
@@ -25,17 +20,7 @@ const PERMIT_RESOLUTIONS: ReadonlyMap<string, string> = new Map([
 const RESOLVING_PURPOSES: readonly string[] = ['uphold', 'overturn', 'withdraw']
 
 export function issuanceRoutes(): IssuanceRoute[] {
-  return activePack().appealRoutes.filter(
-    (r): r is IssuanceRoute =>
-      'transitions' in r.from &&
-      r.lifecycle !== undefined &&
-      r.linkKind !== undefined &&
-      r.openWith !== undefined,
-  )
-}
-
-export function onAppealCases(): boolean {
-  return issuanceRoutes().length > 0
+  return activePack().appealRoutes.filter((r): r is IssuanceRoute => 'transitions' in r.from)
 }
 
 function lifecycleOf(row: AppealRow): Lifecycle | null {
@@ -69,23 +54,7 @@ export async function openPermitAppeals(db: DbOrTx, applicationId: string): Prom
   return rows.filter(resolvesPermit)
 }
 
-export async function legacyAppealOpen(db: DbOrTx, applicationId: string): Promise<boolean> {
-  const open = await db
-    .select({ id: appeals.id })
-    .from(appeals)
-    .where(
-      and(
-        eq(appeals.applicationId, applicationId),
-        isNull(appeals.lifecycleKey),
-        isNull(appeals.resolvedOn),
-      ),
-    )
-    .limit(1)
-  return open.length > 0
-}
-
 export async function permitAppealOpen(db: DbOrTx, applicationId: string): Promise<boolean> {
-  if (await legacyAppealOpen(db, applicationId)) return true
   return (await openPermitAppeals(db, applicationId)).length > 0
 }
 
@@ -121,7 +90,7 @@ export async function permitAppealLines(
   const rows = await db
     .select()
     .from(appeals)
-    .where(eq(appeals.applicationId, applicationId))
+    .where(and(eq(appeals.applicationId, applicationId), isNotNull(appeals.lifecycleKey)))
     .orderBy(asc(appeals.filedOn), asc(appeals.id))
   const lines: PermitAppealLine[] = []
   for (const row of rows) {
@@ -135,9 +104,7 @@ export async function permitAppealLines(
       stateCategory: row.stateCategory,
     }
     const lifecycle = lifecycleOf(row)
-    if (lifecycle === null) {
-      lines.push({ ...base, resolvedOn: row.resolvedOn as CivilDate | null, outcome: row.outcome })
-    } else if (permitResolutionsOf(lifecycle).length > 0) {
+    if (lifecycle !== null && permitResolutionsOf(lifecycle).length > 0) {
       lines.push({ ...base, ...(await caseLine(db, row, lifecycle)) })
     }
   }

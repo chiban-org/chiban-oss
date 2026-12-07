@@ -11,6 +11,7 @@ import {
   XX_PERMIT_KEY,
   XX_PERMIT_LIFECYCLE,
 } from './permitLifecycle'
+import { XX_BASE_SUSPENSION_KIND } from './permitSuspension'
 import { XX_ROLES } from './roles'
 import { XX_RULES } from './rules'
 
@@ -21,6 +22,7 @@ export const XX_PACK_MANIFEST: PackManifest = {
   version: '0.16.0',
   rules: [...XX_RULES, ...XX_ENFORCEMENT_RULES],
   lifecycles: [XX_PERMIT_LIFECYCLE, XX_BOARD_LIFECYCLE, XX_BOARD_HEARING_LIFECYCLE],
+  holdKinds: [XX_BASE_SUSPENSION_KIND],
   lifecycleRoles: [],
   switches: [{ key: XX_DIRECT_ISSUE_SWITCH, label: 'Issue at the counter', default: false }],
   classifications: [

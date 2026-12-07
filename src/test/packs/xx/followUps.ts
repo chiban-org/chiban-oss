@@ -8,6 +8,7 @@ import type {
 } from '@/features/packs/schema'
 import { XX_PACK } from './index'
 import { courtWindow } from './projectFinality'
+import { routeOnCase, withRouteLifecycles } from './routeCases'
 import { xxPackWith } from './variants'
 
 const LAND_ACT = 'https://laws.example/vellmora/land-act'
@@ -65,14 +66,14 @@ export const XX_DECISION_WINDOW = courtWindow(
   { startEvent: 'board_vote' },
 )
 
-const DECISION_ROUTE: AppealRoute = {
+const DECISION_ROUTE: AppealRoute = routeOnCase({
   key: 'xx.followUps.1',
   label: 'Vellmora Permit Act 22',
   from: { node: 'appeals_decision' },
   node: 'court_petition',
   windowRuleKey: XX_DECISION_WINDOW.key,
   citation: { label: 'Vellmora Permit Act 22', url: 'https://laws.example/vellmora/permit-act' },
-}
+})
 
 const FOLLOW_UP_RULES: PackRule[] = [
   ...XX_PACK.manifest.rules,
@@ -113,52 +114,58 @@ const FOLLOW_UP_CLASSIFICATIONS: ProceedingClassification[] = [
   REZONING,
 ]
 
-export const XX_FOLLOW_UPS: StatePack = xxPackWith({
-  roles: {
-    rules: { restrictionCertificate: XX_CERTIFICATE_KEY, officialMapUpdate: XX_MAP_UPDATE_KEY },
-  },
-  manifest: { rules: FOLLOW_UP_RULES, classifications: FOLLOW_UP_CLASSIFICATIONS },
-  pack: {
-    restrictionFee: XX_RESTRICTION_FEE,
-    ruleAreas: [{ title: 'All rules', rules: FOLLOW_UP_RULES }],
-    appealRoutes: [DECISION_ROUTE],
-  },
-})
+export const XX_FOLLOW_UPS: StatePack = withRouteLifecycles(
+  xxPackWith({
+    roles: {
+      rules: { restrictionCertificate: XX_CERTIFICATE_KEY, officialMapUpdate: XX_MAP_UPDATE_KEY },
+    },
+    manifest: { rules: FOLLOW_UP_RULES, classifications: FOLLOW_UP_CLASSIFICATIONS },
+    pack: {
+      restrictionFee: XX_RESTRICTION_FEE,
+      ruleAreas: [{ title: 'All rules', rules: FOLLOW_UP_RULES }],
+      appealRoutes: [DECISION_ROUTE],
+    },
+  }),
+)
 
 const FOLLOW_UP_KEYS = new Set([XX_CERTIFICATE_KEY, XX_MAP_UPDATE_KEY])
 
-export const XX_FOLLOW_UPS_WITHOUT_ROLES: StatePack = xxPackWith({
-  roles: { rules: { restrictionCertificate: null, officialMapUpdate: null } },
-  manifest: {
-    rules: FOLLOW_UP_RULES,
-    classifications: FOLLOW_UP_CLASSIFICATIONS.map((c) => ({
-      ...c,
-      mandatoryRuleKeys: c.mandatoryRuleKeys.filter((k) => !FOLLOW_UP_KEYS.has(k)),
-    })),
-  },
-  pack: {
-    ruleAreas: [{ title: 'All rules', rules: FOLLOW_UP_RULES }],
-    appealRoutes: [DECISION_ROUTE],
-  },
-})
+export const XX_FOLLOW_UPS_WITHOUT_ROLES: StatePack = withRouteLifecycles(
+  xxPackWith({
+    roles: { rules: { restrictionCertificate: null, officialMapUpdate: null } },
+    manifest: {
+      rules: FOLLOW_UP_RULES,
+      classifications: FOLLOW_UP_CLASSIFICATIONS.map((c) => ({
+        ...c,
+        mandatoryRuleKeys: c.mandatoryRuleKeys.filter((k) => !FOLLOW_UP_KEYS.has(k)),
+      })),
+    },
+    pack: {
+      ruleAreas: [{ title: 'All rules', rules: FOLLOW_UP_RULES }],
+      appealRoutes: [DECISION_ROUTE],
+    },
+  }),
+)
 
 export const XX_EXEMPTING_DETERMINATION = 'xx.wetland_buffer'
 
-export const XX_FOLLOW_UPS_RECORDED_EXEMPT: StatePack = xxPackWith({
-  roles: {
-    rules: { restrictionCertificate: XX_CERTIFICATE_KEY, officialMapUpdate: XX_MAP_UPDATE_KEY },
-  },
-  manifest: {
-    rules: FOLLOW_UP_RULES,
-    classifications: FOLLOW_UP_CLASSIFICATIONS.map((c) =>
-      c.key === XX_REZONING_KEY
-        ? { ...c, restrictionExemptDetermination: XX_EXEMPTING_DETERMINATION }
-        : c,
-    ),
-  },
-  pack: {
-    restrictionFee: XX_RESTRICTION_FEE,
-    ruleAreas: [{ title: 'All rules', rules: FOLLOW_UP_RULES }],
-    appealRoutes: [DECISION_ROUTE],
-  },
-})
+export const XX_FOLLOW_UPS_RECORDED_EXEMPT: StatePack = withRouteLifecycles(
+  xxPackWith({
+    roles: {
+      rules: { restrictionCertificate: XX_CERTIFICATE_KEY, officialMapUpdate: XX_MAP_UPDATE_KEY },
+    },
+    manifest: {
+      rules: FOLLOW_UP_RULES,
+      classifications: FOLLOW_UP_CLASSIFICATIONS.map((c) =>
+        c.key === XX_REZONING_KEY
+          ? { ...c, restrictionExemptDetermination: XX_EXEMPTING_DETERMINATION }
+          : c,
+      ),
+    },
+    pack: {
+      restrictionFee: XX_RESTRICTION_FEE,
+      ruleAreas: [{ title: 'All rules', rules: FOLLOW_UP_RULES }],
+      appealRoutes: [DECISION_ROUTE],
+    },
+  }),
+)

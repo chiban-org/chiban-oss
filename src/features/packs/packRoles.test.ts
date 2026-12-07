@@ -55,15 +55,6 @@ describe('pack roles', () => {
     expect(issuesOf({ ...m, linkKinds: [fromAppeal] })).toContain(refused)
   })
 
-  it('names no hold or link role in any pack yet', () => {
-    for (const roles of [NH_PACK_MANIFEST.roles, XX_PACK_MANIFEST.roles]) {
-      expect([roles.holds, roles.links]).toEqual([
-        { appealSuspension: null, enforcementSuspension: null },
-        { reliance: null },
-      ])
-    }
-  })
-
   it('rejects a classification role that names no classification', () => {
     const roles = XX_PACK_MANIFEST.roles
     const classifications = { ...roles.classifications, enforcement: ['xx.nope'] }

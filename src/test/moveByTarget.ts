@@ -1,7 +1,5 @@
-import { eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db, Tx } from '@/db/client'
-import { applications } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { placeHold } from '@/features/lifecycle/holds/holdPlacement'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
@@ -63,25 +61,8 @@ export async function suspendByMove(
   effectiveOn: CivilDate = '2027-03-12' as CivilDate,
 ): Promise<void> {
   const holdKind = loadPack().roles.holds.appealSuspension
-  if (holdKind !== null) {
-    await placeAppealHold(db, applicationId, holdKind, effectiveOn)
-    return
+  if (holdKind === null) {
+    throw new AppError(ErrorIds.DB_INVARIANT, 'The pack names no appeal suspension hold kind')
   }
-  const [row] = await db.select().from(applications).where(eq(applications.id, applicationId))
-  const moved = await db.transaction((tx) =>
-    moveApplication(
-      tx,
-      { kind: 'system', job: 'test.suspend' },
-      {
-        applicationId,
-        purpose: 'suspend',
-        expectedRowVersion: row?.rowVersion ?? 0,
-        effectiveOn,
-      },
-      new AbortController().signal,
-      new Date(`${effectiveOn}T15:00:00Z`),
-    ),
-  )
-  if (!moved.ok)
-    throw new AppError(ErrorIds.DB_INVARIANT, `suspend failed: ${JSON.stringify(moved.error)}`)
+  await placeAppealHold(db, applicationId, holdKind, effectiveOn)
 }

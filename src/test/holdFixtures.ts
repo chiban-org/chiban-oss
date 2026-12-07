@@ -12,7 +12,7 @@ import { makeApplication, type PermitWorld } from '@/test/applicationFixtures'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { CURE_NOW, type CureHelpers, cureHelpers } from '@/test/cureFixtures'
 import type { EnforcementWorld } from '@/test/enforcementFixtures'
-import { XX_CURE } from '@/test/packs/xx/cure'
+import { withDevelopmentHolds, XX_CURE } from '@/test/packs/xx/cure'
 import { xxPackWith } from '@/test/packs/xx/variants'
 import { staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
@@ -39,10 +39,13 @@ const HOLD_EXERCISE: PackRule = {
 }
 
 const HOLD_CLOCK_RULES: PackRule[] = [...XX_CURE.manifest.rules, HOLD_EXERCISE]
-export const HOLD_CLOCK_PACK: StatePack = xxPackWith({
-  manifest: { rules: HOLD_CLOCK_RULES },
-  pack: { ruleAreas: [{ title: 'All rules', rules: HOLD_CLOCK_RULES }] },
-})
+export const HOLD_CLOCK_PACK: StatePack = withDevelopmentHolds(
+  xxPackWith({
+    manifest: { rules: HOLD_CLOCK_RULES },
+    pack: { ruleAreas: [{ title: 'All rules', rules: HOLD_CLOCK_RULES }] },
+  }),
+  [HOLD_EXERCISE_KEY],
+)
 
 export const HOLD_TYPE = 'BPX'
 export const HOLD_LAPSED = '2027-03-12' as CivilDate

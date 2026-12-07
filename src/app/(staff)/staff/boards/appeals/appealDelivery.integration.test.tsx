@@ -1,6 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { appealNodes } from '@/db/schema'
 import { addAppealNode } from '@/features/appeals/graph'
 import type { Actor } from '@/features/auth/actor'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -11,7 +10,7 @@ import {
   submitBoardApplication,
 } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { addAgentParty, FULL_PACK, HEARING_DATE } from '@/test/deliveryFixtures'
+import { addAgentParty, FULL_PACK, HEARING_DATE, openBoardAppeal } from '@/test/deliveryFixtures'
 import type { CivilDate } from '@/types/civilDate'
 
 const state = vi.hoisted((): { db: unknown; actor: Actor | null } => ({ db: null, actor: null }))
@@ -54,20 +53,17 @@ beforeAll(async () => {
   })
   await addAgentParty(handle.db, world)
   applicationId = await submitBoardApplication(handle.db, world, world.zbaTypeKey, '2027-03-02')
-  const [appeal] = await handle.db
-    .insert(appealNodes)
-    .values({
-      kind: 'board_appeal',
-      applicationId,
-      occurredOn: '2027-04-01',
-      createdBy: world.staff.userId,
-    })
-    .returning({ id: appealNodes.id })
+  const appealNodeId = await openBoardAppeal(
+    handle.db,
+    world.staff,
+    { kind: 'administrative_decision', applicationId },
+    { decidedOn: '2027-03-25', filedOn: '2027-04-01' },
+  )
   const added = await addAppealNode(
     handle.db,
     world.staff,
     {
-      parentId: appeal?.id ?? '',
+      parentId: appealNodeId,
       kind: 'appeals_decision',
       occurredOn: '2027-04-10' as CivilDate,
       outcome: 'approved',

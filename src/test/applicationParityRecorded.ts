@@ -36,7 +36,7 @@ export const RECORDED_CORE_OUTCOMES: Readonly<Record<string, RecordedCoreOutcome
     queued: [APPLICATION_ISSUED, APPLICATION_SUBMITTED],
     records: [],
     system: [],
-    audit: [...transitions(7), DOCUMENT_ATTACH, FEES_ASSESS],
+    audit: [...transitions(5), DOCUMENT_ATTACH, FEES_ASSESS],
   },
   'an application withdrawn': {
     row: {
@@ -88,7 +88,7 @@ export const RECORDED_CORE_OUTCOMES: Readonly<Record<string, RecordedCoreOutcome
   },
   'suspended with an inspection booked': {
     row: {
-      state: 'suspended',
+      state: 'issued',
       stateCategory: 'active',
       substep: null,
       decidedOn: ON_2027_03_10,
@@ -100,7 +100,7 @@ export const RECORDED_CORE_OUTCOMES: Readonly<Record<string, RecordedCoreOutcome
     queued: [APPLICATION_ISSUED, APPLICATION_SUBMITTED, INSPECTION_CANCELLED],
     records: [],
     system: [],
-    audit: [...transitions(5), DOCUMENT_ATTACH, FEES_ASSESS],
+    audit: [...transitions(4), DOCUMENT_ATTACH, FEES_ASSESS],
   },
   'closed with an inspection booked': {
     row: {

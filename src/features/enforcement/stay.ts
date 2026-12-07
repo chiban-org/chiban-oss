@@ -1,7 +1,7 @@
 import { and, asc, gt, inArray, isNull, lte, or } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { enforcementAppeals, perilCertifications, restrainingOrders } from '@/db/schema'
-import { loadPack } from '@/features/packs/loadPack'
+import { loadPack, type Pack } from '@/features/packs/loadPack'
 import { functionBoardAbbrev } from '@/features/packs/vocabulary'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
@@ -14,15 +14,15 @@ export interface StayState {
 
 export const NOT_STAYED: StayState = { stayed: false, reason: null, appealId: null }
 
-function stayRule() {
-  const rule = loadPack().rules.find(
+function stayRule(pack: Pack = loadPack()) {
+  const rule = pack.rules.find(
     (r) => r.kind === 'effect' && r.effect === 'stay_enforcement_on_appeal',
   )
   return rule ?? null
 }
 
-export function stayRuleActive(): boolean {
-  return stayRule() !== null
+export function stayRuleActive(pack: Pack = loadPack()): boolean {
+  return stayRule(pack) !== null
 }
 
 export async function staysFor(

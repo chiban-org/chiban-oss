@@ -1,7 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clocks } from '@/db/schema'
-import { recordAppeal, resolveAppeal } from '@/features/appeals/appeals'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import {
@@ -17,7 +16,6 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import {
   HOLD_CLOCK_PACK,
   HOLD_EXERCISE_KEY,
-  HOLD_LATER,
   HOLD_NOW,
   HOLD_TYPE,
   type HoldHelpers,
@@ -92,27 +90,6 @@ async function correct(findingId: string) {
   if (!fixed.ok) throw new Error(fixed.error)
 }
 
-async function appealThenResolve(applicationId: string, resolvedOn: CivilDate) {
-  return await resolveAppeal(
-    handle.db,
-    world.permit.staff,
-    { applicationId, resolvedOn, outcome: 'permit_upheld' },
-    signal,
-    HOLD_LATER,
-  )
-}
-
-async function openAppeal(applicationId: string) {
-  const filed = await recordAppeal(
-    handle.db,
-    world.permit.staff,
-    { applicationId, filedOn: d('2027-03-14'), appellantName: 'Pat Abutter' },
-    signal,
-    { now: HOLD_LATER },
-  )
-  if (!filed.ok) throw new Error(filed.error)
-}
-
 describe('the exercise-by clock under a development hold', () => {
   it('stops on suspension and is tolled for the held days on release', async () => {
     const permitId = await clockedPermit()
@@ -122,33 +99,6 @@ describe('the exercise-by clock under a development hold', () => {
     await correct(findingId)
     expect(await release(holdId)).toEqual({ ok: true, value: undefined })
     expect(await exerciseClock(permitId)).toEqual({ status: 'running', currentDue: '2027-05-21' })
-  })
-
-  it('stays stopped until the hold ends when the appeal ends first, then tolls once', async () => {
-    const permitId = await clockedPermit()
-    const { holdId, findingId } = await hold.heldCase()
-    await suspend(holdId, permitId)
-    await openAppeal(permitId)
-    expect(await appealThenResolve(permitId, d('2027-03-20'))).toEqual({
-      ok: true,
-      value: undefined,
-    })
-    expect(await exerciseClock(permitId)).toEqual({ status: 'stopped', currentDue: FIRST_DUE })
-    await correct(findingId)
-    await release(holdId)
-    expect(await exerciseClock(permitId)).toEqual({ status: 'running', currentDue: '2027-05-21' })
-  })
-
-  it('stays stopped until the appeal ends when the hold ends first, then tolls once', async () => {
-    const permitId = await clockedPermit()
-    const { holdId, findingId } = await hold.heldCase()
-    await suspend(holdId, permitId)
-    await openAppeal(permitId)
-    await correct(findingId)
-    await release(holdId)
-    expect(await exerciseClock(permitId)).toEqual({ status: 'stopped', currentDue: FIRST_DUE })
-    await appealThenResolve(permitId, d('2027-03-31'))
-    expect(await exerciseClock(permitId)).toEqual({ status: 'running', currentDue: '2027-05-22' })
   })
 })
 

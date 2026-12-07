@@ -3,6 +3,7 @@ import type { Tx } from '@/db/client'
 import { appeals, applications } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import type { AnyActor } from '@/features/audit/actorRef'
+import { lastReturnToIssued, pastHoldCovered } from '@/features/enforcement/holdSpans'
 import { type CaseRef, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { latestLifecycle } from '@/features/lifecycle/choose/lifecycleFor'
 import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
@@ -23,7 +24,6 @@ import { challengeNodeOf, followedNodeId, hasCourtPetitionOn } from './challenge
 import { type LockedParent, lockedParent } from './openParent'
 import { startOverdueWindow } from './overdueWindow'
 import { routeAdmitsParent } from './routeEligibility'
-import { lastReturnToIssued, pastHoldCovered } from './suspensionClocks'
 
 export type OpenAppealError =
   | 'route_not_allowed'
@@ -55,12 +55,8 @@ export interface OpeningInput {
   linkedComponent: boolean
 }
 
-type OpenRoute = AppealRoute & { lifecycle: string; linkKind: string; openWith: string }
-
-function openRoute(key: string): OpenRoute | null {
-  const route = activePack().appealRoutes.find((r) => r.key === key)
-  if (route?.lifecycle === undefined || route.linkKind === undefined) return null
-  return route.openWith === undefined ? null : (route as OpenRoute)
+function openRoute(key: string): AppealRoute | null {
+  return activePack().appealRoutes.find((r) => r.key === key) ?? null
 }
 
 async function filingDateRefusal(
@@ -87,7 +83,7 @@ async function filingDateRefusal(
 async function refusal(
   tx: Tx,
   parent: LockedParent,
-  route: OpenRoute,
+  route: AppealRoute,
   filedOn: CivilDate,
 ): Promise<OpenAppealError | null> {
   if (compareCivil(filedOn, parent.occurredOn) < 0) return 'before_parent'
@@ -156,7 +152,7 @@ async function linkHeardAs(tx: Tx, appeal: CaseRef, input: OpenAppealInput): Pro
 }
 
 interface Prepared {
-  route: OpenRoute
+  route: AppealRoute
   parent: LockedParent
   lifecycle: Lifecycle
   opening: LifecycleTransition

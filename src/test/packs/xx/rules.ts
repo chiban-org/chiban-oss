@@ -43,7 +43,6 @@ export const XX_RULES: PackRule[] = [
     version: 1,
     label: 'Held while an appeal is heard',
     citation: { label: 'Vellmora Permit Act 9', url: PERMIT_ACT },
-    effect: 'suspend_on_appeal_of_issuance',
     overridePolicy: { policy: 'fixed' },
   },
   {

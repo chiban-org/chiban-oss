@@ -3,9 +3,9 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, clocks } from '@/db/schema'
 import { recordAppeal, resolveAppeal } from '@/features/appeals/appeals'
-import { isSuspended } from '@/features/appeals/suspension'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import { getPublished } from '@/features/config/store'
+import { appealOrHoldStops } from '@/features/inspections/permitSuspension'
 import { blockedMoves } from '@/features/lifecycle/blockedMoves'
 import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
@@ -98,7 +98,7 @@ describe('recordAppeal', () => {
     expect((await appRow(app.applicationId))?.state).toBe('issued')
     expect(await heldBy(app.applicationId)).toEqual(HELD)
     expect((await expirationClock(app.applicationId))?.status).toBe('stopped')
-    expect(await isSuspended(handle.db, app.applicationId, signal)).toBe(true)
+    expect(await appealOrHoldStops(handle.db, app.applicationId, signal)).toBe(true)
   })
 
   it('appeal on a decided application is not_issued', async () => {
@@ -166,7 +166,7 @@ describe('resolveAppeal', () => {
     })
     expect((await appRow(app.applicationId))?.state).toBe('issued')
     expect(await heldBy(app.applicationId)).toEqual([])
-    expect(await isSuspended(handle.db, app.applicationId, signal)).toBe(false)
+    expect(await appealOrHoldStops(handle.db, app.applicationId, signal)).toBe(false)
   })
 
   it('revoked appeal closes with revoked_on_appeal', async () => {
@@ -263,6 +263,6 @@ describe('pack-driven suspension', () => {
       ok: true,
       value: undefined,
     })
-    expect(await isSuspended(handle.db, app.applicationId, signal)).toBe(false)
+    expect(await appealOrHoldStops(handle.db, app.applicationId, signal)).toBe(false)
   })
 })

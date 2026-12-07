@@ -1,7 +1,15 @@
 import { eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
-import { boardDecisions, clocks, decisionDeliveries, documents, projectParties } from '@/db/schema'
+import {
+  appealNodes,
+  boardDecisions,
+  clocks,
+  decisionDeliveries,
+  documents,
+  projectParties,
+} from '@/db/schema'
+import { addAppealNode } from '@/features/appeals/graph'
 import type { Actor } from '@/features/auth/actor'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { recordDecisionDelivery } from '@/features/decisions/delivery'
@@ -16,6 +24,7 @@ import {
 } from '@/test/boardFixtures'
 import { issueListWithRecipients, proveEverything, recipient } from '@/test/noticeFixtures'
 import { XX_PACK } from '@/test/packs/xx'
+import { withRouteCases } from '@/test/packs/xx/routeCases'
 import { xxPackWith } from '@/test/packs/xx/variants'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -72,7 +81,7 @@ export function deliveryPack(rule: DecisionDeliveryRule = deliveryRule, withFili
     rule,
     ...(withFiling ? [filingClock] : []),
   ]
-  return xxPackWith({
+  const pack = xxPackWith({
     roles: withFiling ? { rules: { decisionFiling: FILING_KEY } } : {},
     manifest: {
       rules,
@@ -84,18 +93,60 @@ export function deliveryPack(rule: DecisionDeliveryRule = deliveryRule, withFili
     },
     pack: {
       ruleAreas: [{ title: 'All rules', rules }],
-      appealRoutes: [
-        {
-          key: 'xx.delivery.1',
-          label: 'Vellmora Permit Act 12',
-          from: { node: 'board_appeal' },
-          node: 'appeals_decision',
-          windowRuleKey: null,
-          citation: { label: 'Vellmora Permit Act 12', url: ACT },
-        },
-      ],
     },
   })
+  const citation = { label: 'Vellmora Permit Act 12', url: ACT }
+  return withRouteCases(pack, [
+    {
+      key: 'xx.delivery.1',
+      label: citation.label,
+      from: { node: 'administrative_decision' },
+      node: 'board_appeal',
+      windowRuleKey: null,
+      citation,
+    },
+    {
+      key: 'xx.delivery.2',
+      label: citation.label,
+      from: { node: 'planning_decision' },
+      when: { linkedComponent: true, label: 'a linked zoning component' },
+      node: 'board_appeal',
+      windowRuleKey: null,
+      citation,
+    },
+  ])
+}
+
+export async function openBoardAppeal(
+  db: Db,
+  staff: Actor,
+  parent: { kind: 'administrative_decision' | 'planning_decision'; applicationId: string },
+  on: { decidedOn: string; filedOn: string },
+): Promise<string> {
+  const [node] = await db
+    .insert(appealNodes)
+    .values({
+      kind: parent.kind,
+      applicationId: parent.applicationId,
+      occurredOn: on.decidedOn,
+      createdBy: staff.userId,
+    })
+    .returning({ id: appealNodes.id })
+  const opened = await addAppealNode(
+    db,
+    staff,
+    {
+      parentId: node?.id ?? '',
+      kind: 'board_appeal',
+      occurredOn: on.filedOn as CivilDate,
+      appellantName: 'Pat Abutter',
+      linkedComponent: parent.kind === 'planning_decision',
+    },
+    new AbortController().signal,
+    new Date(`${on.filedOn}T15:00:00Z`),
+  )
+  if (!opened.ok) throw new AppError(ErrorIds.DB_INVARIANT, `board appeal: ${opened.error}`)
+  return opened.value.nodeId
 }
 
 export const FULL_PACK = deliveryPack()

@@ -3,9 +3,8 @@ import { setActivePackForTest } from '@/features/packs/registry'
 import { recordReviewBoardResult } from '@/features/permitReview/boardResult'
 import type { BoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { moveApplication } from '@/test/followUpFixtures'
 import { XX_REVIEW_RESTORE_KIND } from '@/test/packs/xx/holdKinds'
-import { XX_HOLD_REVIEW_PACK } from '@/test/packs/xx/holdReviewRestore'
+import { XX_SUSPENDING_REVIEW_PACK } from '@/test/packs/xx/holdReviewRestore'
 import { REVIEW_NOW, reviewClocks } from '@/test/permitReviewFixtures'
 import { appOfReview, noticedReview, result, setupHearingWorld } from '@/test/reviewHearingFixtures'
 import type { CivilDate } from '@/types/civilDate'
@@ -17,14 +16,14 @@ let handle: TestDb
 let world: BoardWorld
 
 beforeAll(() => {
-  setActivePackForTest(XX_HOLD_REVIEW_PACK)
+  setActivePackForTest(XX_SUSPENDING_REVIEW_PACK)
 })
 afterAll(() => {
   setActivePackForTest(null)
 })
 beforeEach(async () => {
   handle = await makeTestDb()
-  world = await setupHearingWorld(handle, XX_HOLD_REVIEW_PACK)
+  world = await setupHearingWorld(handle, XX_SUSPENDING_REVIEW_PACK)
 })
 afterEach(async () => {
   await handle.drop()
@@ -35,14 +34,23 @@ const openPeriods = async (applicationId: string) =>
     .filter((c) => c.status === 'running' || c.status === 'overdue')
     .map((c) => [c.startDate, c.currentDue])
 
-async function survivedWhileSuspended(): Promise<string> {
+async function survivedWhileHeld(): Promise<{ app: string; holdId: string }> {
   const review = await noticedReview()
   const app = await appOfReview(review)
-  await moveApplication(handle.db, world.admin, {
-    applicationId: app,
-    to: 'suspended',
-    cutover: true,
-  })
+  const ref = { kind: 'application', id: app } as const
+  const placed = await handle.db.transaction((tx) =>
+    placeHold(
+      tx,
+      {
+        case: ref,
+        holdKind: XX_REVIEW_RESTORE_KIND.key,
+        source: ref,
+        placedOn: d('2028-01-12'),
+        byTransitionId: null,
+      },
+      signal,
+    ),
+  )
   await recordReviewBoardResult(
     handle.db,
     world.staff,
@@ -50,32 +58,18 @@ async function survivedWhileSuspended(): Promise<string> {
     signal,
     REVIEW_NOW,
   )
-  return app
+  return { app, holdId: placed.ok ? placed.value.holdId : '' }
 }
 
 describe('a hold whose release restores the review period', () => {
   it('starts the next period from the review date when the hold is released', async () => {
-    const app = await survivedWhileSuspended()
-    const ref = { kind: 'application', id: app } as const
-    const placed = await handle.db.transaction((tx) =>
-      placeHold(
-        tx,
-        {
-          case: ref,
-          holdKind: XX_REVIEW_RESTORE_KIND.key,
-          source: ref,
-          placedOn: d('2028-05-12'),
-          byTransitionId: null,
-        },
-        signal,
-      ),
-    )
+    const { app, holdId } = await survivedWhileHeld()
     expect(await openPeriods(app)).toEqual([])
     await handle.db.transaction((tx) =>
       releaseHold(
         tx,
         {
-          holdId: placed.ok ? placed.value.holdId : '',
+          holdId,
           releasedOn: d('2028-05-20'),
           byTransitionId: null,
         },

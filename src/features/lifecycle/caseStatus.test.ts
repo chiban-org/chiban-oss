@@ -21,6 +21,7 @@ describe('applicationStatusOf', () => {
       category: 'intake',
       terminal: false,
       entered: null,
+      suspended: false,
     }))
 
   describe('on the hook lifecycle', () => {
@@ -32,6 +33,7 @@ describe('applicationStatusOf', () => {
         category: 'decided',
         terminal: false,
         entered: null,
+        suspended: false,
       })
     })
 
@@ -68,6 +70,7 @@ describe('applicationStatusOf', () => {
         category: 'decided',
         terminal: false,
         entered: null,
+        suspended: false,
       })
     })
 

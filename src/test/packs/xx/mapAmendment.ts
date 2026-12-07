@@ -1,9 +1,10 @@
-import type { AppealRoute, BoardType, ClockRule, StatePack } from '@/features/packs/schema'
+import type { BoardType, ClockRule, StatePack } from '@/features/packs/schema'
 import { XX_PACK } from './index'
 import { XX_MA_COURT_LINK } from './mapAmendmentKeys'
 import { XX_MA_PACK_EVENTS, XX_MAP_AMENDMENT_LIFECYCLE } from './mapAmendmentLifecycle'
 import { XX_MA_OPTIONS } from './mapAmendmentOptions'
 import { XX_MA_CLASSIFICATION, XX_MA_RULES } from './mapAmendmentRules'
+import { type RouteOnNode, withRouteCases } from './routeCases'
 import { XX_OPTIONAL_HEARING, xxPackWith } from './variants'
 
 export const XX_COUNCIL_TYPE: BoardType = {
@@ -58,7 +59,7 @@ const COURT_CITATION = {
   url: 'https://laws.example/vellmora/permit-act',
 }
 
-export const XX_MA_ROUTES: AppealRoute[] = [
+const XX_MA_ROUTES: RouteOnNode[] = [
   {
     key: 'xx.mapAmendment.1',
     label: COURT_CITATION.label,
@@ -77,30 +78,34 @@ export const XX_MA_ROUTES: AppealRoute[] = [
   },
 ]
 
-const XX_MAP_AMENDMENT_BASE: StatePack = xxPackWith({
-  manifest: {
-    rules: RULES,
-    localOptions: {
-      ...XX_PACK.manifest.localOptions,
-      options: [...XX_PACK.manifest.localOptions.options, ...XX_MA_OPTIONS],
-    },
-    boardTypes: [...XX_PACK.manifest.boardTypes, XX_COUNCIL_TYPE],
-    classifications: [...XX_OPTIONAL_HEARING.manifest.classifications, XX_MA_CLASSIFICATION],
-    lifecycles: [...(XX_PACK.manifest.lifecycles ?? []), XX_MAP_AMENDMENT_LIFECYCLE],
-    lifecycleRoles: [{ key: 'aggrieved_person', label: 'Aggrieved person' }],
-    events: XX_MA_PACK_EVENTS,
-    linkKinds: [
-      {
-        key: XX_MA_COURT_LINK,
-        label: 'Court petition',
-        from: 'appeal',
-        to: 'application',
-        targetsMove: true,
-        unmetText: "A court petition is pending. Record the court's ruling first.",
+const XX_MAP_AMENDMENT_BASE: StatePack = withRouteCases(
+  xxPackWith({
+    manifest: {
+      rules: RULES,
+      localOptions: {
+        ...XX_PACK.manifest.localOptions,
+        options: [...XX_PACK.manifest.localOptions.options, ...XX_MA_OPTIONS],
       },
-    ],
-  },
-  pack: { ruleAreas: [{ title: 'All rules', rules: RULES }], appealRoutes: XX_MA_ROUTES },
-})
+      boardTypes: [...XX_PACK.manifest.boardTypes, XX_COUNCIL_TYPE],
+      classifications: [...XX_OPTIONAL_HEARING.manifest.classifications, XX_MA_CLASSIFICATION],
+      lifecycles: [...(XX_PACK.manifest.lifecycles ?? []), XX_MAP_AMENDMENT_LIFECYCLE],
+      lifecycleRoles: [{ key: 'aggrieved_person', label: 'Aggrieved person' }],
+      events: XX_MA_PACK_EVENTS,
+      linkKinds: [
+        {
+          key: XX_MA_COURT_LINK,
+          label: 'Court petition',
+          from: 'appeal',
+          to: 'application',
+          targetsMove: true,
+          unmetText: "A court petition is pending. Record the court's ruling first.",
+        },
+      ],
+    },
+    pack: { ruleAreas: [{ title: 'All rules', rules: RULES }] },
+  }),
+  XX_MA_ROUTES,
+  XX_MA_COURT_LINK,
+)
 
 export const XX_MAP_AMENDMENT: StatePack = withFinalProbe(XX_MAP_AMENDMENT_BASE)

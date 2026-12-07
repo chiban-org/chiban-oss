@@ -29,9 +29,9 @@ export const AppealRouteSchema = z.object({
   from: AppealRouteFromSchema,
   when: AppealRouteWhenSchema.optional(),
   excludedClassifications: z.array(z.string().min(1)).optional(),
-  lifecycle: z.string().min(1).optional(),
-  linkKind: z.string().min(1).optional(),
-  openWith: z.string().min(1).optional(),
+  lifecycle: z.string().min(1),
+  linkKind: z.string().min(1),
+  openWith: z.string().min(1),
   windowRuleKey: z.string().min(1).nullable(),
   windowStartsFrom: z.literal('appellant_notice_receipt').optional(),
   admittedWhileHeld: z.literal(true).optional(),
@@ -47,11 +47,7 @@ export function routeFromNode(route: AppealRouteData): AppealNodeKind | null {
 type Lifecycles = NonNullable<PackManifestData['lifecycles']>
 
 function lifecycleIssues(r: AppealRouteData, lifecycles: Lifecycles, m: PackManifestData) {
-  if (r.lifecycle === undefined) return []
   const at = `appealRoute ${r.key}:`
-  if (r.linkKind === undefined || r.openWith === undefined) {
-    return [`${at} names lifecycle without linkKind and openWith`]
-  }
   const issues: string[] = []
   const latest = latestLifecycle({ lifecycles }, r.lifecycle)
   const appeal = latest?.caseKind === 'appeal' ? latest : null

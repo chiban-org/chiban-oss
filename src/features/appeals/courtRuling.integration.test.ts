@@ -118,7 +118,10 @@ describe('the court ruling on a map amendment petition', () => {
       ruledOn: '2027-09-01',
       rulingDocumentId: order,
     })
-    const [link] = await handle.db.select().from(caseLinks).where(eq(caseLinks.fromId, petition))
+    const [link] = await handle.db
+      .select()
+      .from(caseLinks)
+      .where(eq(caseLinks.fromId, node?.appealId ?? ''))
     expect(link).toMatchObject({ endedOn: '2027-09-01' })
     expect((await closeOn('2027-09-02')).ok).toBe(true)
     expect(await stateOf(handle.db, app)).toMatchObject({ state: 'closed' })

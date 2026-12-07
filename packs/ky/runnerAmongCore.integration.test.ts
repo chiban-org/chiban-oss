@@ -34,6 +34,7 @@ const OPEN_CHIP = applicationChipStatus({
   category: 'open',
   terminal: false,
   entered: null,
+  suspended: false,
 })
 
 let handle: TestDb
