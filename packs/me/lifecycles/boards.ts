@@ -42,7 +42,7 @@ function boardLifecycle(
   key: string,
   kind: string,
   citation: LifecycleCitation,
-  intake: LifecycleTransition,
+  intake: LifecycleTransition[],
   decisionCitation: LifecycleCitation = citation,
 ): Lifecycle {
   return {
@@ -53,33 +53,35 @@ function boardLifecycle(
     states: ME_CORE_STATES.map((s) =>
       s.key === 'submitted' || s.key === 'under_review' ? { ...s, authority: kind } : s,
     ),
-    transitions: [intake, boardDecide(kind, decisionCitation), ...meCoreTail(citation, kind)],
+    transitions: [...intake, boardDecide(kind, decisionCitation), ...meCoreTail(citation, kind)],
   }
 }
 
-const PLANNING_ACCEPT: LifecycleTransition = {
-  key: 'accept',
-  label: 'Accept',
-  from: 'submitted',
-  to: 'under_review',
-  action: { type: 'body_vote', outcomes: ['accepted'], uncounted: true },
-  actors: [PLANNING_KIND],
-  purpose: 'accept',
-  emits: ['application_accepted'],
+function boardAccept(kind: string): LifecycleTransition {
+  return {
+    key: 'accept',
+    label: 'Accept',
+    from: 'submitted',
+    to: 'under_review',
+    action: { type: 'body_vote', outcomes: ['accepted'], uncounted: true },
+    actors: [kind],
+    purpose: 'accept',
+    emits: ['application_accepted'],
+  }
 }
 
 export const ME_PLANNING_BOARD_LIFECYCLE: Lifecycle = boardLifecycle(
   ME_PLANNING_BOARD_KEY,
   PLANNING_KIND,
   TOWN_RULE,
-  PLANNING_ACCEPT,
+  [boardAccept(PLANNING_KIND)],
 )
 
 export const ME_SUBDIVISION_LIFECYCLE: Lifecycle = boardLifecycle(
   ME_SUBDIVISION_KEY,
   PLANNING_KIND,
   TOWN_RULE,
-  PLANNING_ACCEPT,
+  [boardAccept(PLANNING_KIND)],
   SUBDIVISION_CITATION,
 )
 
@@ -87,15 +89,18 @@ export const ME_BOARD_OF_APPEALS_LIFECYCLE: Lifecycle = boardLifecycle(
   ME_BOARD_OF_APPEALS_KEY,
   APPEALS_KIND,
   TOWN_RULE,
-  {
-    key: 'open_hearing',
-    label: 'Open the hearing',
-    from: 'submitted',
-    to: 'under_review',
-    action: { type: 'hearing' },
-    actors: [APPEALS_KIND],
-    purpose: 'open_hearing',
-    emits: ['application_accepted'],
-  },
+  [
+    {
+      key: 'open_hearing',
+      label: 'Open the hearing',
+      from: 'submitted',
+      to: 'under_review',
+      action: { type: 'hearing' },
+      actors: [APPEALS_KIND],
+      purpose: 'open_hearing',
+      emits: ['application_accepted'],
+    },
+    boardAccept(APPEALS_KIND),
+  ],
   APPEALS_DECISION_CITATION,
 )
