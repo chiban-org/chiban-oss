@@ -12,12 +12,14 @@ import { recordAdministrativeDecision } from '@/features/appeals/adminAppeals'
 import { recordAppeal, resolveAppeal } from '@/features/appeals/appeals'
 import { openAppeal } from '@/features/appeals/openAppeal'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
+import { suspendPermitUnderHold } from '@/features/enforcement/holdPermits'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { AppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { makeApplication } from '@/test/applicationFixtures'
 import { at } from '@/test/applicationMoveWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { activeHoldKinds, permitRow } from '@/test/issuanceAppealWorld'
+import { blockedOrSettled, heldBeforeCommit } from '@/test/lockWait'
 import { BOA_ADMIN_TYPE } from '@/test/maineBoardOfAppealsFixtures'
 import { postAction } from '@/test/panelForm'
 import type { CivilDate } from '@/types/civilDate'
@@ -192,5 +194,35 @@ describe('the filing date of a second appeal on a Maine permit', () => {
       error: 'before_reinstatement',
     })
     expect(await file('2027-05-20', '2027-05-25')).toEqual({ ok: true, value: undefined })
+  })
+})
+
+describe('resolving a Maine appeal while enforcement suspends the permit', () => {
+  it('waits for the suspension to commit and then refuses a resolution dated before it', async () => {
+    const held = await heldShorelandCase(handle.db, world)
+    const filed = { applicationId: permit, filedOn: '2027-04-05' as CivilDate, appellantName: 'A' }
+    expect(
+      await recordAppeal(handle.db, world.staff, filed, signal, { now: at('2027-04-05') }),
+    ).toEqual({ ok: true, value: undefined })
+    const gate = heldBeforeCommit(handle.db)
+    const suspending = suspendPermitUnderHold(
+      gate.db,
+      world.staff,
+      { holdId: held.holdId, applicationId: permit, actedOn: '2027-04-15' as CivilDate },
+      signal,
+    )
+    await gate.written
+    const resolving = resolveAppeal(
+      handle.db,
+      world.staff,
+      { applicationId: permit, resolvedOn: '2027-04-12' as CivilDate, outcome: 'permit_upheld' },
+      signal,
+      at('2027-04-20'),
+    )
+    const waited = await blockedOrSettled(handle.db, resolving)
+    gate.commit()
+    expect(await suspending).toEqual({ ok: true, value: undefined })
+    expect(await resolving).toEqual({ ok: false, error: 'before_hold' })
+    expect(waited).toBe('blocked')
   })
 })
