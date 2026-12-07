@@ -106,8 +106,8 @@ export const NH_BOARD_APPEAL_LIFECYCLE = appealLifecycle(
       actors: [ZBA],
       citation: CITE_676_5,
       effects: [
-        { type: 'add_decision_node', kind: 'appeals_decision', parent: 'challenge_node' },
         { type: 'emit_on_parent', event: 'board_vote', link: NH_HEARD_AS },
+        { type: 'add_decision_node', kind: 'appeals_decision', parent: 'challenge_node' },
       ],
     },
     {
