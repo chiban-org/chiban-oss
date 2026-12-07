@@ -1,48 +1,39 @@
-import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
+import { asc, eq } from 'drizzle-orm'
 import type { Db } from '@/db/client'
-import {
-  applicationConditions,
-  clocks,
-  ledgerAllocations,
-  ledgerEntries,
-  parcels,
-  projects,
-  receipts,
-} from '@/db/schema'
+import { applicationConditions, parcels, projects } from '@/db/schema'
 import { canViewApplication, isProjectParty } from '@/features/access/queries'
-import {
-  type ApplicationStage,
-  isUnderReview,
-  stageOf,
-} from '@/features/applications/applicationStage'
-import { boardKindOf } from '@/features/applications/applicationTypeSchema'
-import { completenessStepFor } from '@/features/applications/completenessStep'
-import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
+import { type ApplicationStage, stageOf } from '@/features/applications/applicationStage'
+import { loadApplicationContext } from '@/features/applications/context'
 import { attestationHash } from '@/features/applications/submitApplication'
 import type { Actor } from '@/features/auth/actor'
-import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { getVersion } from '@/features/config/store'
 import { listDocuments } from '@/features/documents/listDocuments'
 import type { DocumentListRow } from '@/features/documents/types'
-import { previewFees } from '@/features/fees/preview'
 import type { FormBody } from '@/features/forms/formSchema'
 import type { FieldValue } from '@/features/forms/validateSubmission'
 import { getLayerStatus } from '@/features/gis/layerStatus'
 import { type HonestValue, honestFromLayer } from '@/features/honest/honest'
 import { type FeeBalance, feeBalance } from '@/features/ledger/feeBalance'
-import { ledgerEntryVisibleTo } from '@/features/ledger/visibility'
 import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { computeConvenienceFee } from '@/features/payments/convenienceFee'
 import { getPaymentSettings } from '@/features/payments/paymentSettings'
 import { getActiveProcessor } from '@/features/payments/processorAccounts'
-import { isDecisionDeadline } from '@/features/portal/decisionDeadline'
 import { applicantMayWithdraw, ENDING_ROLES } from '@/features/portal/endApplication'
+import {
+  feeEstimateFor,
+  moneyHistoryFor,
+  type PortalFeeEstimate,
+  type PortalMoneyEntry,
+} from '@/features/portal/portalMoney'
+import {
+  decisionDue,
+  type PortalRecordFacts,
+  recordFacts,
+} from '@/features/portal/portalRecordFacts'
 import { portalStateLabel } from '@/features/portal/portalStateLabel'
 import { hasFullRecordAccess, isActiveParty } from '@/features/projects/access'
-import { townToday } from '@/features/town/today'
-import { caseIssuesDirectly } from '@/features/workflow/directIssue'
-import { type CivilDate, compareCivil } from '@/types/civilDate'
+import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import { isUuid } from '@/utils/uuid'
 
@@ -68,7 +59,7 @@ export interface PortalApplicationView {
   conditions: { text: string; status: 'unmet' | 'met' | 'waived' }[]
   documents: DocumentListRow[]
   fees: FeeBalance
-  feeEstimate: { totalCents: number; due: 'at_intake' | 'at_approval' } | null
+  feeEstimate: PortalFeeEstimate
   onlineTotalCents: number
   convenienceCents: number
   canPay: boolean
@@ -77,118 +68,6 @@ export interface PortalApplicationView {
   canEdit: boolean
   canUpload: boolean
   isParty: boolean
-}
-
-export interface PortalRecordFacts {
-  projectTitle: string
-  rowVersion: number
-  substep: string | null
-  board: boolean
-  allowsDirectIssue: boolean
-  completeness: boolean
-  receivedDate: CivilDate | null
-  completedDate: CivilDate | null
-  issuedOn: CivilDate | null
-  hasInspections: boolean
-  mayEnd: boolean
-  withdrawable: boolean
-}
-
-function recordFacts(
-  app: ApplicationContext,
-  projectTitle: string,
-  ending: { mayEnd: boolean; withdrawable: boolean },
-) {
-  return {
-    projectTitle,
-    rowVersion: app.rowVersion,
-    substep: app.substep,
-    board: boardKindOf(app.typeBody.classification) !== null,
-    allowsDirectIssue: caseIssuesDirectly(app),
-    completeness: completenessStepFor(app.typeBody.classification) !== null,
-    receivedDate: app.receivedDate,
-    completedDate: app.completedDate,
-    issuedOn: app.issuedOn,
-    hasInspections: app.typeBody.checklistKeys.length > 0,
-    ...ending,
-  }
-}
-
-async function decisionDue(
-  db: Db,
-  applicationId: string,
-  stage: ApplicationStage,
-  signal: AbortSignal,
-) {
-  if (!isUnderReview(stage)) return null
-  const open = await db
-    .select()
-    .from(clocks)
-    .where(and(clocksOfApplication(applicationId), inArray(clocks.status, ['running', 'overdue'])))
-    .orderBy(desc(clocks.createdAt))
-  const clock = open.find(isDecisionDeadline)
-  if (clock === undefined) return null
-  const date = clock.currentDue as CivilDate
-  const today = await townToday(db, new Date(), signal)
-  return { date, late: compareCivil(today, date) > 0 }
-}
-
-export interface PortalMoneyEntry {
-  entryId: string
-  entryType: string
-  method: string
-  checkNumber: string | null
-  amountCents: number
-  convenienceCents: number
-  date: string
-  receiptId: string | null
-  receiptNumber: string | null
-}
-
-async function historyFor(
-  db: Db,
-  actor: Actor,
-  applicationId: string,
-): Promise<PortalMoneyEntry[]> {
-  const rows = await db
-    .select({
-      entryId: ledgerEntries.id,
-      entryType: ledgerEntries.entryType,
-      method: ledgerEntries.method,
-      checkNumber: ledgerEntries.checkNumber,
-      amountCents: sql<number>`sum(${ledgerAllocations.amountCents})::int`,
-      convenienceCents: sql<
-        number | null
-      >`(sum(${ledgerAllocations.amountCents}) filter (where ${ledgerAllocations.targetKind} = 'convenience_fee'))::int`,
-      date: ledgerEntries.businessDate,
-      postedAt: ledgerEntries.postedAt,
-      receiptId: ledgerEntries.receiptId,
-      receiptNumber: receipts.number,
-    })
-    .from(ledgerEntries)
-    .innerJoin(ledgerAllocations, eq(ledgerAllocations.entryId, ledgerEntries.id))
-    .leftJoin(receipts, eq(receipts.id, ledgerEntries.receiptId))
-    .where(and(eq(ledgerAllocations.applicationId, applicationId), ledgerEntryVisibleTo(actor)))
-    .groupBy(ledgerEntries.id, receipts.number)
-    .orderBy(desc(ledgerEntries.postedAt), desc(ledgerEntries.id))
-  return rows.map(({ postedAt: _postedAt, ...r }) => ({
-    ...r,
-    convenienceCents: r.convenienceCents ?? 0,
-  }))
-}
-
-async function feeEstimate(
-  db: Db,
-  app: ApplicationContext,
-  stage: ApplicationStage,
-  signal: AbortSignal,
-): Promise<PortalApplicationView['feeEstimate']> {
-  if (!stage.draft && !isUnderReview(stage)) return null
-  const preview = await previewFees(db, app, signal)
-  if (preview?.complete !== true || preview.totalCents === null || preview.totalCents <= 0) {
-    return null
-  }
-  return { totalCents: preview.totalCents, due: app.typeBody.payTiming }
 }
 
 export async function getPortalApplicationView(
@@ -279,12 +158,12 @@ export async function getPortalApplicationView(
       )
     ).rows,
     fees,
-    feeEstimate: await feeEstimate(db, app, stage, signal),
+    feeEstimate: await feeEstimateFor(db, app, stage, signal),
     onlineTotalCents: fees.dueCents + convenienceCents,
     convenienceCents,
     canPay: payable && online,
     payAtOffice: payable && !online,
-    history: await historyFor(db, actor, applicationId),
+    history: await moneyHistoryFor(db, actor, applicationId),
     canEdit: stage.draft && isParty,
     canUpload: writable && isParty,
     isParty,

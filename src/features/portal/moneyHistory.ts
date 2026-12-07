@@ -1,4 +1,4 @@
-import type { PortalMoneyEntry } from '@/features/portal/portalView'
+import type { PortalMoneyEntry } from '@/features/portal/portalMoney'
 import { formatCivilDate } from '@/lib/formatDate'
 import { formatCents } from '@/lib/money'
 
