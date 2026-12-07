@@ -6,6 +6,8 @@ import {
   notificationOutbox,
   projectParties,
 } from '@/db/schema'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { caseNumberOf } from '@/features/lifecycle/store/caseRow'
 import { type RecipientRole, resolveRecipients } from '@/features/notifications/recipients'
 
 export interface NotificationPayload {
@@ -32,6 +34,14 @@ export interface NotificationPayload {
   filedOn?: string
 }
 
+export interface CaseQueueInput {
+  event: NotificationEvent
+  owner: CaseRef
+  recipientUserIds: string[]
+  discriminator?: string
+  extra?: Partial<Omit<NotificationPayload, 'number' | 'discriminator'>>
+}
+
 export interface QueueInput {
   event: NotificationEvent
   applicationId: string
@@ -50,7 +60,7 @@ const APPLICANT_NAME = sql<string | null>`(select ${projectParties.name} from ${
 export const INSPECTION_PARTY_ROLES = ['applicant', 'owner', 'agent', 'contractor'] as const
 
 function recipientRows(
-  input: QueueInput,
+  input: Pick<QueueInput, 'recipientUserIds' | 'recipientPartyIds'>,
 ): { recipientUserId?: string; recipientPartyId?: string }[] {
   return [
     ...[...new Set(input.recipientUserIds)].map((recipientUserId) => ({ recipientUserId })),
@@ -85,6 +95,41 @@ export async function queueNotification(
       recipients.map((recipient) => ({
         event: input.event,
         applicationId: input.applicationId,
+        caseKind: 'application' as const,
+        caseId: input.applicationId,
+        payload,
+        ...recipient,
+      })),
+    )
+    .onConflictDoNothing()
+}
+
+export async function queueCaseNotification(
+  tx: Tx,
+  input: CaseQueueInput,
+  signal: AbortSignal,
+): Promise<void> {
+  const { owner, ...rest } = input
+  if (owner.kind === 'application') {
+    await queueNotification(tx, { ...rest, applicationId: owner.id }, signal)
+    return
+  }
+  signal.throwIfAborted()
+  const recipients = recipientRows(input)
+  if (recipients.length === 0) return
+  const payload: NotificationPayload = {
+    number: (await caseNumberOf(tx, owner)) ?? '',
+    ...(input.discriminator === undefined ? {} : { discriminator: input.discriminator }),
+    ...input.extra,
+  }
+  await tx
+    .insert(notificationOutbox)
+    .values(
+      recipients.map((recipient) => ({
+        event: input.event,
+        applicationId: null,
+        caseKind: owner.kind,
+        caseId: owner.id,
         payload,
         ...recipient,
       })),

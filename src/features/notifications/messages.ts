@@ -1,6 +1,7 @@
 import { env } from '@/config/env'
 import type { NotificationEvent } from '@/db/schema'
 import type { SystemClaimLink } from '@/features/contractors/systemClaim'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { wordingValues } from '@/features/notifications/messageValues'
 import type { NotificationPayload } from '@/features/notifications/queue'
 import {
@@ -16,6 +17,7 @@ export type Rendered = RenderedMessage
 
 export interface Context {
   applicationId: string
+  case?: CaseRef
   payload: NotificationPayload
   townName: string
   wording?: WordingOverrides
@@ -45,6 +47,12 @@ function reviewLink(ctx: Context): WordingLink {
 }
 
 function staffRecordLink(ctx: Context): WordingLink {
+  if (ctx.case !== undefined && ctx.case.kind !== 'application') {
+    return {
+      href: `${env.BASE_URL}/staff/cases/${ctx.case.kind}/${ctx.case.id}`,
+      label: 'Open the case',
+    }
+  }
   return { href: `${env.BASE_URL}/staff/applications/${ctx.applicationId}`, label: OPEN }
 }
 

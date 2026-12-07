@@ -75,7 +75,8 @@ async function recordOutcome(db: DbOrTx, row: OutboxRow, sent: boolean, now: Dat
 
 async function sendOne(batch: Batch, row: OutboxRow, delivery: Delivery & { kind: 'send' }) {
   const message = MESSAGES[row.event]({
-    applicationId: row.applicationId,
+    applicationId: row.applicationId ?? row.caseId,
+    case: { kind: row.caseKind, id: row.caseId },
     payload: row.payload as NotificationPayload,
     townName: batch.settings.townName,
     wording: batch.settings.wording,

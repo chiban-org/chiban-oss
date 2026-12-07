@@ -78,6 +78,8 @@ async function outbox(createdAt: Date, discriminator: string): Promise<void> {
   await handle.db.insert(notificationOutbox).values({
     event: 'application_submitted',
     applicationId: w.trade.applicationId,
+    caseKind: 'application',
+    caseId: w.trade.applicationId,
     recipientUserId: w.inspector.userId,
     payload: { discriminator },
     createdAt,
