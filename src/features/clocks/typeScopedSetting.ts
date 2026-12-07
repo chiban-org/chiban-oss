@@ -1,17 +1,14 @@
 import { eq } from 'drizzle-orm'
 import type { DbOrTx, Tx } from '@/db/client'
 import { applications } from '@/db/schema'
-import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
+import type { ApplicationContext } from '@/features/applications/context'
 import { scopedSettingKeys, townValueFromBody } from '@/features/clocks/scopedKeys'
 import { type ConfigPins, effectiveBindings } from '@/features/config/bindings'
-import { getPublished, getVersion } from '@/features/config/store'
+import { resolveClockSetting } from '@/features/config/resolveSetting'
+import { getPublished } from '@/features/config/store'
 import type { Pack } from '@/features/packs/loadPack'
-
-export interface ScopedSettingInput {
-  settingKey: string
-  applicationTypeKey: string
-  pinnedVersionId: string | null
-}
+import { townToday } from '@/features/town/today'
+import type { CivilDate } from '@/types/civilDate'
 
 export async function publishedSettingValue(
   db: DbOrTx,
@@ -22,38 +19,33 @@ export async function publishedSettingValue(
   return (published?.body as { value: number } | undefined)?.value
 }
 
-export async function scopedSettingValue(
-  db: DbOrTx,
-  input: ScopedSettingInput,
-  signal: AbortSignal,
-): Promise<number | undefined> {
-  const version =
-    input.pinnedVersionId === null
-      ? await getPublished(db, 'town_rule_setting', input.settingKey, signal)
-      : await getVersion(db, input.pinnedVersionId, signal)
-  return townValueFromBody(version?.body, 'application_type', input.applicationTypeKey)
+export interface CaseSettingInput {
+  settingKey: string
+  scoped: boolean
+  applicationId: string | undefined
+  at?: CivilDate
 }
 
 export async function settingValueForCase(
   db: DbOrTx,
-  input: { settingKey: string; scoped: boolean; applicationId: string | undefined },
+  input: CaseSettingInput,
   signal: AbortSignal,
 ): Promise<number | undefined> {
-  if (!input.scoped || input.applicationId === undefined) {
+  if (input.applicationId === undefined) {
     return await publishedSettingValue(db, input.settingKey, signal)
   }
-  const app = await loadApplicationContext(db, input.applicationId, signal)
-  if (app === null) return await publishedSettingValue(db, input.settingKey, signal)
-  const pinned = app.pins.settings?.[input.settingKey]
-  if (pinned === null) return undefined
-  return await scopedSettingValue(
+  const resolved = await resolveClockSetting(
     db,
-    {
-      settingKey: input.settingKey,
-      applicationTypeKey: app.typeBody.key,
-      pinnedVersionId: pinned ?? null,
-    },
+    { kind: 'application', id: input.applicationId },
+    { key: input.settingKey, scoped: input.scoped },
+    input.at ?? (await townToday(db, new Date(), signal)),
     signal,
+  )
+  if (resolved === null) return await publishedSettingValue(db, input.settingKey, signal)
+  return townValueFromBody(
+    resolved.version?.body,
+    input.scoped ? 'application_type' : undefined,
+    resolved.applicationTypeKey,
   )
 }
 

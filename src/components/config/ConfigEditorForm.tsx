@@ -92,7 +92,7 @@ export function ConfigEditorForm({
           <Input
             name={EFFECTIVE_ON_FIELD}
             type="date"
-            label="Takes effect on"
+            label="Effective date"
             hint="The date in the ordinance or vote. Leave it blank to use today."
             value={effectiveOn}
             onChange={(e) => setEffectiveOn(e.target.value)}

@@ -109,6 +109,24 @@ describe('phase 4 contract additions', () => {
       'vestingKind xx.permit_choice: mode for fee_schedule is not one of as_of, window, lower_of, vested_quantity',
     ))
 
+  it('refuses a vesting kind that vests local options', () =>
+    expect(
+      issuesOf(
+        withVestingKinds([
+          {
+            ...XX_VESTING,
+            settings: ['fee_schedule', 'local_options'],
+            optInLater: ['local_options'],
+          },
+        ]),
+      ),
+    ).toEqual(
+      expect.arrayContaining([
+        'vestingKind xx.permit_choice: settings names local_options, which is captured at submission and cannot vest',
+        'vestingKind xx.permit_choice: optInLater names local_options, which is captured at submission and cannot vest',
+      ]),
+    ))
+
   it('accepts an authority slot key as an actor', () =>
     expect(issuesOf(withSlotActor(XX_PACK, 'xx.drb').manifest)).toEqual([]))
 

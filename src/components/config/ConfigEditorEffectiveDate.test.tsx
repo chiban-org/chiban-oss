@@ -41,7 +41,7 @@ describe('the effective date on the settings publish form', () => {
       posted.push(formData)
       return Promise.resolve({ ok: true, message: 'Put version 1 into use.' })
     })
-    fireEvent.change(screen.getByLabelText('Takes effect on'), {
+    fireEvent.change(screen.getByLabelText('Effective date'), {
       target: { value: '2027-05-01' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Put into use' }))
@@ -60,7 +60,7 @@ describe('the effective date on the settings publish form', () => {
           : { ok: true, message: 'Put version 1 into use.' },
       )
     })
-    fireEvent.change(screen.getByLabelText('Takes effect on'), {
+    fireEvent.change(screen.getByLabelText('Effective date'), {
       target: { value: '2027-05-01' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Put into use' }))
@@ -77,6 +77,6 @@ describe('the effective date on the settings publish form', () => {
 
   it('asks for no effective date on a setting no case resolves', () => {
     renderEditor('payment_settings', () => Promise.resolve({ ok: true, message: 'Done.' }))
-    expect(screen.queryByLabelText('Takes effect on')).toBeNull()
+    expect(screen.queryByLabelText('Effective date')).toBeNull()
   })
 })
