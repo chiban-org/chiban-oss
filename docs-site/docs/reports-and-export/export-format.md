@@ -269,13 +269,9 @@ File: `data/appeals.ndjson`. Ordered by id.
 
 - `id`: uuid
 - `application_id`: uuid
-- `kind`: text, nullable
 - `filed_on`: date
 - `appellant_name`: text, nullable
-- `resolved_on`: date, nullable
-- `outcome`: text, nullable
 - `recorded_by`: uuid, nullable
-- `resolved_by`: uuid, nullable
 - `lifecycle_key`: text, nullable
 - `lifecycle_version`: integer, nullable
 - `state`: text, nullable
@@ -780,8 +776,8 @@ References:
 - `target_transition_id` refers to `case_transitions`
 
 Typed references:
-- `from_id` by `from_kind`: application to `applications`, appeal to `appeals` or `appeal_nodes`, project_case to `project_cases`, town_case to `town_cases`
-- `to_id` by `to_kind`: application to `applications`, appeal to `appeals` or `appeal_nodes`, project_case to `project_cases`, town_case to `town_cases`
+- `from_id` by `from_kind`: application to `applications`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`
+- `to_id` by `to_kind`: application to `applications`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`
 
 ### case_transitions
 
@@ -2633,8 +2629,6 @@ File: `data/projects.ndjson`. Ordered by id.
 - `id`: uuid
 - `parcel_id`: uuid
 - `title`: text
-- `final_approval_on`: date, nullable
-- `final_review_board`: text, nullable
 - `created_by`: uuid
 - `created_at`: timestamp with time zone
 
@@ -2761,18 +2755,6 @@ File: `data/regional_impact_parties.ndjson`. Ordered by application_id, municipa
 
 References:
 - `application_id` refers to `applications`
-
-### reliance_links
-
-File: `data/reliance_links.ndjson`. Ordered by variance_application_id, planning_application_id.
-
-- `variance_application_id`: uuid
-- `planning_application_id`: uuid
-- `resolved_on`: date, nullable
-
-References:
-- `variance_application_id` refers to `applications`
-- `planning_application_id` refers to `applications`
 
 ### remediation_tasks
 

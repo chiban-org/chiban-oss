@@ -54,12 +54,19 @@ function appealEventLine(appealId: string): string {
   })
 }
 
-async function linksFromNode(db: Db, nodeId: string) {
+async function appealOfNode(db: Db, nodeId: string): Promise<string> {
+  const [node] = await db
+    .select({ appealId: appealNodes.appealId })
+    .from(appealNodes)
+    .where(eq(appealNodes.id, nodeId))
+  return node?.appealId ?? ''
+}
+
+async function linksFrom(db: Db, appealId: string) {
   return await db
     .select({ id: caseLinks.id })
     .from(caseLinks)
-    .innerJoin(appealNodes, eq(appealNodes.id, caseLinks.fromId))
-    .where(and(eq(caseLinks.fromKind, 'appeal'), eq(appealNodes.id, nodeId)))
+    .where(and(eq(caseLinks.fromKind, 'appeal'), eq(caseLinks.fromId, appealId)))
 }
 
 async function restore(dir: string): Promise<void> {
@@ -72,7 +79,7 @@ describe('restoring appeal-owned lifecycle rows', () => {
     await expect(restore(dir)).rejects.toMatchObject({ refs: ['case_events.case_id (appeal)'] })
   })
 
-  it('restores a court petition link whose appeal end is a petition node', async () => {
+  it('restores a court petition link from its appeal case', async () => {
     const world = await setupHookWorld(handle.db)
     const fired = await hookSteps(handle.db, world).firedGrant('2027-06-08')
     const petition = await addAppealNode(
@@ -82,15 +89,37 @@ describe('restoring appeal-owned lifecycle rows', () => {
       signal,
       new Date('2027-06-13T16:00:00Z'),
     )
-    const petitionId = petition.ok ? petition.value.nodeId : ''
-    expect(await linksFromNode(handle.db, petitionId)).toHaveLength(1)
+    const appealId = petition.ok ? await appealOfNode(handle.db, petition.value.nodeId) : ''
+    expect(await linksFrom(handle.db, appealId)).toHaveLength(1)
     const zip = await buildZip(handle.db, getObjectStore(), signal)
     const { target, store } = await freshTarget()
     try {
       expect(await importArchive(target.db, store, sourceOf(zip), signal)).toMatchObject({
         ok: true,
       })
-      expect(await linksFromNode(target.db, petitionId)).toHaveLength(1)
+      expect(await linksFrom(target.db, appealId)).toHaveLength(1)
+    } finally {
+      await target.drop()
+    }
+  }, 120_000)
+
+  it('refuses a link whose appeal end is a decision node rather than an appeal', async () => {
+    const world = await setupHookWorld(handle.db)
+    const fired = await hookSteps(handle.db, world).firedGrant('2027-06-08')
+    await handle.db.insert(caseLinks).values({
+      linkKind: 'court_petition',
+      fromKind: 'appeal',
+      fromId: fired.nodeId,
+      toKind: 'application',
+      toId: fired.ref.id,
+      createdOn: '2027-06-12',
+    })
+    const zip = await buildZip(handle.db, getObjectStore(), signal)
+    const { target, store } = await freshTarget()
+    try {
+      expect(await importArchive(target.db, store, sourceOf(zip), signal)).toMatchObject({
+        ok: false,
+      })
     } finally {
       await target.drop()
     }

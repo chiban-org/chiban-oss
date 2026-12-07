@@ -10,11 +10,9 @@ export const CASE_TABLES = {
 
 const CASE_OWNER = [{ kindColumn: 'case_kind', idColumn: 'case_id', map: CASE_TABLES }]
 
-const LINK_END_TABLES = { ...CASE_TABLES, appeal: ['appeals', 'appeal_nodes'] }
-
 const LINK_ENDS = [
-  { kindColumn: 'from_kind', idColumn: 'from_id', map: LINK_END_TABLES },
-  { kindColumn: 'to_kind', idColumn: 'to_id', map: LINK_END_TABLES },
+  { kindColumn: 'from_kind', idColumn: 'from_id', map: CASE_TABLES },
+  { kindColumn: 'to_kind', idColumn: 'to_id', map: CASE_TABLES },
 ]
 
 export const LIFECYCLE_SPECS: Spec[] = [
