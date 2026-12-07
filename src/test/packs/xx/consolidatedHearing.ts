@@ -1,4 +1,5 @@
 import type { ClockRule, Lifecycle, LinkKind, StatePack } from '@/features/packs/schema'
+import { XX_BOARD_HEARING_KEY, XX_BOARD_HEARING_LIFECYCLE } from './hearingLifecycle'
 import { XX_PACK } from './index'
 import { XX_OPTIONAL_HEARING, XX_PB_SUBDIVISION_KEY, xxPackWith } from './variants'
 
@@ -10,6 +11,7 @@ const WASHINGTON_CONSOLIDATED = {
 export const XX_CONSOLIDATED_KEY = 'xx.consolidated'
 export const XX_CONSOLIDATED_MEMBER = 'xx.consolidated_member'
 export const XX_AFTER_HEARING = 'xx.after_hearing'
+export const XX_HEARD_VARIANCE_KEY = 'xx.heard_variance'
 export const XX_CONSOLIDATED_CLASSIFICATIONS = ['xx.board_variance', XX_PB_SUBDIVISION_KEY]
 
 const AFTER_HEARING: ClockRule = {
@@ -50,6 +52,16 @@ export const XX_CONSOLIDATED: Lifecycle = {
   ],
 }
 
+export const XX_HEARD_VARIANCE: Lifecycle = {
+  ...XX_BOARD_HEARING_LIFECYCLE,
+  key: XX_HEARD_VARIANCE_KEY,
+  transitions: XX_BOARD_HEARING_LIFECYCLE.transitions.map((t) =>
+    t.key === 'decide' && t.action.type === 'body_vote'
+      ? { ...t, action: { ...t.action, venue: 'held_hearing' as const } }
+      : t,
+  ),
+}
+
 export const XX_CONSOLIDATED_LINK: LinkKind = {
   key: XX_CONSOLIDATED_MEMBER,
   label: 'Heard together',
@@ -64,17 +76,22 @@ export const XX_CONSOLIDATED_LINK: LinkKind = {
 
 const base = XX_PACK.manifest
 const RULES = [...base.rules, AFTER_HEARING]
-const CLASSIFICATIONS = XX_OPTIONAL_HEARING.manifest.classifications.map((c) =>
-  XX_CONSOLIDATED_CLASSIFICATIONS.includes(c.key)
-    ? { ...c, mandatoryRuleKeys: [...c.mandatoryRuleKeys, XX_AFTER_HEARING] }
-    : c,
-)
+function heardTogether<
+  C extends { key: string; lifecycleKey?: string; mandatoryRuleKeys: string[] },
+>(c: C): C {
+  if (!XX_CONSOLIDATED_CLASSIFICATIONS.includes(c.key)) return c
+  const lifecycleKey =
+    c.lifecycleKey === XX_BOARD_HEARING_KEY ? XX_HEARD_VARIANCE_KEY : c.lifecycleKey
+  return { ...c, lifecycleKey, mandatoryRuleKeys: [...c.mandatoryRuleKeys, XX_AFTER_HEARING] }
+}
+
+const CLASSIFICATIONS = XX_OPTIONAL_HEARING.manifest.classifications.map(heardTogether)
 
 export const XX_CONSOLIDATED_PACK: StatePack = xxPackWith({
   manifest: {
     rules: RULES,
     classifications: CLASSIFICATIONS,
-    lifecycles: [...(base.lifecycles ?? []), XX_CONSOLIDATED],
+    lifecycles: [...(base.lifecycles ?? []), XX_HEARD_VARIANCE, XX_CONSOLIDATED],
     linkKinds: [...(base.linkKinds ?? []), XX_CONSOLIDATED_LINK],
   },
   pack: { ruleAreas: [{ title: 'All rules', rules: RULES }] },
