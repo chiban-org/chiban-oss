@@ -1,11 +1,21 @@
 import * as t from '@/db/schema'
 import type { Spec } from '@/features/export/entities'
+import { CASE_KINDS, type CaseKind } from '@/features/lifecycle/caseRef'
 
 export const CASE_TABLES = {
   application: 'applications',
   appeal: 'appeals',
   project_case: 'project_cases',
   town_case: 'town_cases',
+}
+
+const EVERY_CASE_TABLE: Record<CaseKind, string> = {
+  ...CASE_TABLES,
+  enforcement_case: 'enforcement_cases',
+  enforcement_order: 'enforcement_orders',
+  citation: 'citations',
+  inspection: 'inspections',
+  records_request: 'rtk_requests',
 }
 
 const CASE_OWNER = [{ kindColumn: 'case_kind', idColumn: 'case_id', map: CASE_TABLES }]
@@ -15,7 +25,10 @@ const HOLD_ENDS = [
   {
     kindColumn: 'source_kind',
     idColumn: 'source_id',
-    map: { ...CASE_TABLES, development_hold: 'development_holds' },
+    map: {
+      ...Object.fromEntries(CASE_KINDS.map((kind) => [kind, EVERY_CASE_TABLE[kind]])),
+      development_hold: 'development_holds',
+    },
   },
 ]
 

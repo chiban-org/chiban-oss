@@ -10,6 +10,7 @@ import { addAppealNode } from '@/features/appeals/graph'
 import { EXPORT_ENTITIES } from '@/features/export/entities'
 import { importArchive } from '@/features/export/importArchive'
 import { insertAllEntities } from '@/features/export/insertEntities'
+import { CASE_KINDS } from '@/features/lifecycle/caseRef'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { getObjectStore } from '@/features/storage/objectStore'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -54,14 +55,14 @@ function appealEventLine(appealId: string): string {
   })
 }
 
-function holdLine(sourceId: string): string {
+function holdLine(sourceKind: string): string {
   return JSON.stringify({
     id: randomUUID(),
     case_kind: 'application',
     case_id: randomUUID(),
     hold_kind: 'xx.stay',
-    source_kind: 'appeal',
-    source_id: sourceId,
+    source_kind: sourceKind,
+    source_id: randomUUID(),
     placed_on: '2027-04-01',
     released_on: null,
     placed_by_transition_id: null,
@@ -96,13 +97,15 @@ describe('restoring appeal-owned lifecycle rows', () => {
     await expect(restore(dir)).rejects.toMatchObject({ refs: ['case_events.case_id (appeal)'] })
   })
 
-  it('refuses a hold whose source appeal the archive does not hold', async () => {
-    const dir = await archiveDir({ case_holds: [holdLine(randomUUID())] })
+  it('refuses a hold whose source case of any kind the archive does not hold', async () => {
+    const dir = await archiveDir({ case_holds: CASE_KINDS.map(holdLine) })
     const refused = await restore(dir).then(
       () => [],
       (e: { refs?: string[] }) => e.refs ?? [],
     )
-    expect(refused).toContain('case_holds.source_id (appeal)')
+    expect(refused.filter((r) => r.startsWith('case_holds.source_id'))).toEqual(
+      CASE_KINDS.map((kind) => `case_holds.source_id (${kind})`),
+    )
   })
 
   it('restores a court petition link from its appeal case', async () => {
