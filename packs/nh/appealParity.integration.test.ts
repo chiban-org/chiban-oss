@@ -3,7 +3,7 @@ import { issuedNhBuildingPermit } from '@packs/nh/appealWorld.fixtures'
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import { appealNodes, applications, clocks } from '@/db/schema'
+import { appealNodes, applications, auditLog, clocks } from '@/db/schema'
 import { recordAdministrativeDecision } from '@/features/appeals/adminAppeals'
 import { addAppealNode } from '@/features/appeals/graph'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
@@ -107,6 +107,18 @@ describe('a board appeal of an administrative decision on an issued permit', () 
     expect(await staffStatusLabel(handle.db, lifecycleWorld, permit, at('2027-04-06'))).toBe(
       'Suspended by appeal (RSA 676:6)',
     )
+  })
+
+  it("records the filing in the permit's audit history, as the permit form does", async () => {
+    const permit = await issuedNhBuildingPermit(handle.db, world)
+    await addedNode(await adminDecisionOn(permit), 'board_appeal', '2027-04-05')
+    const entries = await handle.db
+      .select({ entityType: auditLog.entityType, after: auditLog.after })
+      .from(auditLog)
+      .where(and(eq(auditLog.entityId, permit), eq(auditLog.action, 'appeal.record')))
+    expect(entries).toEqual([
+      { entityType: 'application', after: { filedOn: '2027-04-05', appellantName: 'Appellant' } },
+    ])
   })
 })
 

@@ -68,6 +68,25 @@ function filingErrorOf(error: OpenAppealError): FilingError {
   return error === 'before_parent' ? 'before_reinstatement' : 'not_issued'
 }
 
+export async function writeAppealRecordAudit(
+  tx: Tx,
+  actor: Actor,
+  input: AppealInput,
+  signal: AbortSignal,
+): Promise<void> {
+  await writeAudit(
+    tx,
+    {
+      actor: { kind: 'user', userId: actor.userId },
+      action: 'appeal.record',
+      entityType: 'application',
+      entityId: input.applicationId,
+      after: { filedOn: input.filedOn, appellantName: input.appellantName },
+    },
+    signal,
+  )
+}
+
 export async function recordOnAppealCase(
   tx: Tx,
   actor: Actor,
@@ -96,17 +115,7 @@ export async function recordOnAppealCase(
     run.now,
   )
   if (!opened.ok) return err(filingErrorOf(opened.error))
-  await writeAudit(
-    tx,
-    {
-      actor: { kind: 'user', userId: actor.userId },
-      action: 'appeal.record',
-      entityType: 'application',
-      entityId: input.applicationId,
-      after: { filedOn: input.filedOn, appellantName: input.appellantName },
-    },
-    run.signal,
-  )
+  await writeAppealRecordAudit(tx, actor, input, run.signal)
   return ok(undefined)
 }
 
