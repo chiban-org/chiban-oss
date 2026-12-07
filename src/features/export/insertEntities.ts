@@ -73,9 +73,23 @@ function placeFrom(start: SelfRow, into: Placement): void {
   }
 }
 
-function referencedFirst(lines: string[], selfColumns: readonly string[]): string[] {
+export class DuplicateIds extends Error {
+  readonly entities: string[]
+
+  constructor(entities: string[]) {
+    super('archive repeats a primary key')
+    this.entities = entities
+  }
+}
+
+function referencedFirst(
+  entity: string,
+  lines: string[],
+  selfColumns: readonly string[],
+): string[] {
   const rows = lines.map((line) => selfRowOf(line, selfColumns))
   const into: Placement = { byId: new Map(rows.map((r) => [r.id, r])), placed: new Set(), out: [] }
+  if (into.byId.size !== rows.length) throw new DuplicateIds([entity])
   for (const row of rows) placeFrom(row, into)
   return into.out
 }
@@ -93,7 +107,7 @@ async function insertEntity(tx: Tx, entity: ExportEntity, path: string): Promise
   }
   const read = await readLines(path)
   const selfColumns = entity.refs.filter((r) => r.entity === entity.name).map((r) => r.column)
-  const lines = selfColumns.length === 0 ? read : referencedFirst(read, selfColumns)
+  const lines = selfColumns.length === 0 ? read : referencedFirst(entity.name, read, selfColumns)
   for (let i = 0; i < lines.length; i += BATCH_ROWS) {
     await insertRows(tx, entity, lines.slice(i, i + BATCH_ROWS))
   }
