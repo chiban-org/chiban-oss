@@ -13364,15 +13364,6 @@
           "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "notice_set_members_application_id_applications_id_fk": {
-          "name": "notice_set_members_application_id_applications_id_fk",
-          "tableFrom": "notice_set_members",
-          "tableTo": "applications",
-          "columnsFrom": ["application_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {

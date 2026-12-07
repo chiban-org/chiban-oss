@@ -20,6 +20,18 @@ import { XX_INTAKE_LIFECYCLES } from '@/test/packs/xx/intakeLifecycles'
 import type { CivilDate } from '@/types/civilDate'
 
 const failDefaults = vi.hoisted(() => ({ on: false }))
+const failNotice = vi.hoisted(() => ({ on: false }))
+
+vi.mock('@/features/notifications/clockNotices', async (original) => {
+  const real = await original<typeof import('@/features/notifications/clockNotices')>()
+  return {
+    ...real,
+    noticeOverdueClocks: (...args: Parameters<typeof real.noticeOverdueClocks>) =>
+      failNotice.on
+        ? Promise.reject(new Error('outbox refused'))
+        : real.noticeOverdueClocks(...args),
+  }
+})
 
 vi.mock('@/features/citations/defaultOrders', async (original) => ({
   ...(await original<typeof import('@/features/citations/defaultOrders')>()),
@@ -43,6 +55,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   failDefaults.on = false
+  failNotice.on = false
   setActivePackForTest(null)
   await handle.drop()
 })
@@ -60,6 +73,17 @@ async function rowIsFree(id: string): Promise<boolean> {
 
 const completenessOf = async (ref: CaseRef) =>
   (await clocksForCase(handle.db, ref)).find((c) => c.ruleKey === COMPLETENESS)?.status
+
+const overdueNotices = async (applicationId: string) =>
+  await handle.db
+    .select({ id: notificationOutbox.id })
+    .from(notificationOutbox)
+    .where(
+      and(
+        eq(notificationOutbox.applicationId, applicationId),
+        eq(notificationOutbox.event, 'clock_overdue'),
+      ),
+    )
 
 describe('the daily job and a case locked by another writer', () => {
   it('commits the overdue case before the expiry pass waits for the locked permit', async () => {
@@ -99,15 +123,20 @@ describe('the daily job and a case locked by another writer', () => {
     )
     expect(failed).toEqual({ ok: false, error: 'defaults failed' })
     expect(await completenessOf(filed)).toBe('overdue')
-    const notices = await handle.db
-      .select({ id: notificationOutbox.id })
-      .from(notificationOutbox)
-      .where(
-        and(
-          eq(notificationOutbox.applicationId, filed.id),
-          eq(notificationOutbox.event, 'clock_overdue'),
-        ),
-      )
-    expect(notices.length).toBeGreaterThan(0)
+    expect((await overdueNotices(filed.id)).length).toBeGreaterThan(0)
+  })
+
+  it('leaves the clock running when its overdue notice cannot be queued, so a rerun sends it', async () => {
+    const filed = await filedCase(handle.db, world, 'REV')
+    await playTo(handle.db, world, filed, ['complete'])
+    const run = () =>
+      runJob(handle.db, clocksDailyJob, { today: '2027-04-05' as CivilDate }, signal)
+    failNotice.on = true
+    expect((await run()).ok).toBe(false)
+    expect(await completenessOf(filed)).toBe('running')
+    failNotice.on = false
+    expect(await run()).toEqual({ ok: true, value: undefined })
+    expect(await completenessOf(filed)).toBe('overdue')
+    expect((await overdueNotices(filed.id)).length).toBeGreaterThan(0)
   })
 })

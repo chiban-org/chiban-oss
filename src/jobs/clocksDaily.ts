@@ -57,14 +57,8 @@ export async function markOverdue(
       )
       .returning({ id: clocks.id })
     if (marked.length === 0) return
+    if (noticeSignal !== undefined) await noticeOverdueClocks(sp, [clock.id], noticeSignal)
     flipped.push(clock.id)
-    if (noticeSignal === undefined || failures === undefined) return
-    await stepApart(
-      sp,
-      'overdue notices',
-      (n) => noticeOverdueClocks(n, [clock.id], noticeSignal),
-      failures,
-    )
   }
   await eachClockApart(db, [...past].sort(byOwner), mark, failures)
   return flipped
@@ -170,8 +164,8 @@ export const clocksDailyJob = defineJob<DailyPayload>({
     const today = payload.today ?? (await townToday(ctx.db, new Date(), ctx.signal))
     const lifecycle = await sweepEachCaseOnItsOwn(ctx.root, today, ctx.signal)
     const clockFailures: string[] = []
-    await markOverdue(ctx.root, today, clockFailures, ctx.signal)
     await markUnrecordedVoid(ctx.root, today, ctx.signal, clockFailures)
+    await markOverdue(ctx.root, today, clockFailures, ctx.signal)
     const failures = await expireLapsedPermits(ctx.root, today, ctx.signal)
     await lockClosuresShared(ctx.db)
     const defaults = await enterDefaultFinalOrders(ctx.db, today, ctx.signal)

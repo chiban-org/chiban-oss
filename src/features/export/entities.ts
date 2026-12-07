@@ -10,6 +10,7 @@ export interface ExportEntity {
   importMode: 'insert' | 'replace'
   orderBy: string[]
   refs: { column: string; entity: string }[]
+  checkedRefs: { column: string; entity: string }[]
   polyRefs: { kindColumn: string; idColumn: string; map: Record<string, string | string[]> }[]
   omitColumns: string[]
   omitFill: Record<string, string>
@@ -36,6 +37,7 @@ export interface Spec {
   omit?: string[]
   fill?: Record<string, string>
   poly?: ExportEntity['polyRefs']
+  checkedRefs?: ExportEntity['checkedRefs']
 }
 
 function orderColumns(table: PgTable): string[] {
@@ -55,13 +57,17 @@ function build(spec: Spec): ExportEntity {
     file: `data/${name}.ndjson`,
     importMode: spec.importMode ?? 'insert',
     orderBy: orderColumns(spec.table),
-    refs: config.foreignKeys.map((fk) => {
-      const ref = fk.reference()
-      return {
-        column: ref.columns[0]?.name ?? '',
-        entity: getTableName(ref.foreignTable),
-      }
-    }),
+    refs: [
+      ...config.foreignKeys.map((fk) => {
+        const ref = fk.reference()
+        return {
+          column: ref.columns[0]?.name ?? '',
+          entity: getTableName(ref.foreignTable),
+        }
+      }),
+      ...(spec.checkedRefs ?? []),
+    ],
+    checkedRefs: spec.checkedRefs ?? [],
     polyRefs: spec.poly ?? [],
     omitColumns: [
       ...(spec.omit ?? []),

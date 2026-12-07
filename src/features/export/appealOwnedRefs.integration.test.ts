@@ -10,6 +10,7 @@ import { addAppealNode } from '@/features/appeals/graph'
 import { EXPORT_ENTITIES } from '@/features/export/entities'
 import { importArchive } from '@/features/export/importArchive'
 import { insertAllEntities } from '@/features/export/insertEntities'
+import { CASE_KINDS } from '@/features/lifecycle/caseRef'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { getObjectStore } from '@/features/storage/objectStore'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -54,14 +55,14 @@ function appealEventLine(appealId: string): string {
   })
 }
 
-function holdLine(sourceId: string): string {
+function holdLine(sourceKind: string): string {
   return JSON.stringify({
     id: randomUUID(),
     case_kind: 'application',
     case_id: randomUUID(),
     hold_kind: 'xx.stay',
-    source_kind: 'appeal',
-    source_id: sourceId,
+    source_kind: sourceKind,
+    source_id: randomUUID(),
     placed_on: '2027-04-01',
     released_on: null,
     placed_by_transition_id: null,
@@ -96,13 +97,39 @@ describe('restoring appeal-owned lifecycle rows', () => {
     await expect(restore(dir)).rejects.toMatchObject({ refs: ['case_events.case_id (appeal)'] })
   })
 
-  it('refuses a hold whose source appeal the archive does not hold', async () => {
-    const dir = await archiveDir({ case_holds: [holdLine(randomUUID())] })
+  it('refuses a hold whose source case of any kind the archive does not hold', async () => {
+    const dir = await archiveDir({ case_holds: CASE_KINDS.map(holdLine) })
     const refused = await restore(dir).then(
       () => [],
       (e: { refs?: string[] }) => e.refs ?? [],
     )
-    expect(refused).toContain('case_holds.source_id (appeal)')
+    expect(refused.filter((r) => r.startsWith('case_holds.source_id'))).toEqual(
+      CASE_KINDS.map((kind) => `case_holds.source_id (${kind})`),
+    )
+  })
+
+  it('refuses a notice set member naming an application the archive does not hold', async () => {
+    const setId = randomUUID()
+    const set = JSON.stringify({
+      id: setId,
+      subject_kind: 'hearing',
+      subject_id: randomUUID(),
+      application_id: null,
+      owner_case_kind: null,
+      owner_case_id: null,
+      anchor_date: '2027-04-14',
+      inherited_from: null,
+      abutter_list_id: null,
+      no_applicable_requirements: false,
+      created_at: '2027-04-01T16:00:00Z',
+    })
+    const member = JSON.stringify({ notice_set_id: setId, application_id: randomUUID() })
+    const dir = await archiveDir({ notice_sets: [set], notice_set_members: [member] })
+    const refused = await restore(dir).then(
+      () => [],
+      (e: { refs?: string[] }) => e.refs ?? [],
+    )
+    expect(refused).toEqual(['notice_set_members.application_id'])
   })
 
   it('restores a court petition link from its appeal case', async () => {
