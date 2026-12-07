@@ -21,8 +21,8 @@ export async function GET(
   if (actor === null) return toResponse(FORBIDDEN, accept)
   const { exportId } = await context.params
   if (!isUuid(exportId)) return toResponse(NOT_FOUND, accept)
-  const state = await currentServiceState(db, new Date(), signal)
-  if (state.mode === 'closed') return toResponse(FORBIDDEN, accept)
+  const service = await currentServiceState(db, new Date(), signal)
+  if (service.mode === 'closed') return toResponse(FORBIDDEN, accept)
   const link = await downloadLink(db, getObjectStore(), actor, exportId, signal)
   if (!link.ok) return toResponse(link.error === 'forbidden' ? FORBIDDEN : NOT_FOUND, accept)
   return new Response(null, {

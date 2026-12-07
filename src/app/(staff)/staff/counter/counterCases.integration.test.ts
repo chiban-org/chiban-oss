@@ -87,7 +87,7 @@ describeActionCases(h, 'quickIssueAction', {
     }),
   },
   accepted: async (result, { db, written }) => {
-    expect(result).toMatchObject({ ok: true, state: 'issued' })
+    expect(result).toMatchObject({ ok: true, issuance: 'issued' })
     expect(written).toEqual(
       expect.arrayContaining(['applications', 'audit_log', 'ledger_entries', 'receipts']),
     )

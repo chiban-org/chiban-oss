@@ -64,15 +64,10 @@ describe('archive round trip', () => {
       entities: { name: string }[]
     }
     const names = manifest.entities.map((e) => e.name)
-    expect(names).toEqual(
-      expect.arrayContaining([
-        'office_closures',
-        'operation_of_law_outcomes',
-        'determination_answers',
-      ]),
-    )
+    expect(names).toEqual(expect.arrayContaining(['office_closures', 'determination_answers']))
     const retired = [
       'deemed_refusals',
+      'operation_of_law_outcomes',
       'regional_impact_determinations',
       'des_proximity_determinations',
       'source_water_determinations',

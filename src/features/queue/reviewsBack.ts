@@ -29,7 +29,7 @@ function idIn(ids: readonly string[]): SQL {
 
 export function reviewsBackClause(decidableNow: readonly string[]): SQL {
   const { unconditional } = statesDecidedFrom()
-  const decidable = sql`(${applications.lifecycleKey} is null or ${pinnedIn(unconditional)} or ${idIn(decidableNow)})`
+  const decidable = sql`(${pinnedIn(unconditional)} or ${idIn(decidableNow)})`
   return sql`(${applications.stateCategory} = 'open' and ${decidable} and ${REVIEWS_ANSWERED})`
 }
 

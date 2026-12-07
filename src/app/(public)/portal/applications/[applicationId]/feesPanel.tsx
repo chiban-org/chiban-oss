@@ -1,4 +1,5 @@
 import { NEW_TAB } from '@/components/newTab'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { moneyEntrySentence } from '@/features/portal/moneyHistory'
 import type { PortalApplicationView } from '@/features/portal/portalView'
 import { formatCents } from '@/lib/money'
@@ -12,7 +13,7 @@ function NoFeesYet({ view }: { view: PortalApplicationView }) {
   if (view.feeEstimate === null) return <p>No fees have been set for this application yet.</p>
   const amount = formatCents(view.feeEstimate.totalCents)
   const due = ESTIMATE_DUE[view.feeEstimate.due]
-  if (view.state === 'draft') {
+  if (view.state === PRE_FILING_STATE) {
     return (
       <p>{`No fees are due yet. From the answers saved so far, the estimated fee is ${amount}, due ${due}. Save the draft to update it.`}</p>
     )

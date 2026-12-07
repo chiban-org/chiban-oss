@@ -1,29 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import { applicationStatusText } from '@/features/applications/statusText'
-import { applicationStatusOf, coreStatusOf } from '@/features/lifecycle/caseStatus'
+import { applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { XX_HOOK_PACK } from '@/test/packs/xx/hookLifecycle'
 
-const CORE = { lifecycleKey: null, lifecycleVersion: null }
+const UNPINNED = { lifecycleKey: null, lifecycleVersion: null }
 const HOOK = { lifecycleKey: 'xx.hook', lifecycleVersion: 1 }
 
 describe('applicationStatusOf', () => {
-  it('resolves a core case as today', () =>
-    expect(applicationStatusOf({ state: 'under_review', stateCategory: 'open', ...CORE })).toEqual({
-      label: 'Under review',
-      portalLabel: 'Under review',
-      category: 'open',
-      terminal: false,
-      core: 'under_review',
-    }))
+  it('refuses an application with no lifecycle', () =>
+    expect(() =>
+      applicationStatusOf({ state: 'under_review', stateCategory: 'open', ...UNPINNED }),
+    ).toThrow('has no lifecycle'))
 
-  it('resolves a pinned draft as a core draft', () =>
+  it('reads a pinned draft with the engine label', () =>
     expect(applicationStatusOf({ state: 'draft', stateCategory: 'intake', ...HOOK })).toEqual({
       label: 'Draft',
       portalLabel: 'Draft',
       category: 'intake',
       terminal: false,
-      core: 'draft',
+      entered: null,
     }))
 
   describe('on the hook lifecycle', () => {
@@ -34,7 +30,7 @@ describe('applicationStatusOf', () => {
         portalLabel: 'Decided',
         category: 'decided',
         terminal: false,
-        core: null,
+        entered: null,
       })
     })
 
@@ -68,7 +64,4 @@ describe('applicationStatusOf', () => {
       )
     })
   })
-
-  it('reads a core state through coreStatusOf', () =>
-    expect(coreStatusOf('closed')).toMatchObject({ category: 'closed_approved', terminal: true }))
 })

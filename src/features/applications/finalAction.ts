@@ -28,14 +28,7 @@ export async function emitFinalActionTaken(
     .from(applications)
     .where(eq(applications.id, input.applicationId))
   if (row?.lifecycleKey != null) return
-  await startClocksFor(
-    tx,
-    input.applicationId,
-    'final_action_taken',
-    input.on,
-    signal,
-    undefined,
-    undefined,
-    { outcome: input.outcome },
-  )
+  await startClocksFor(tx, input.applicationId, 'final_action_taken', input.on, signal, {
+    outcome: input.outcome,
+  })
 }

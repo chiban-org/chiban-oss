@@ -1,4 +1,3 @@
-import { CORE_STATES } from '@/features/applications/states'
 import { CASE_KINDS } from '@/features/lifecycle/caseRef'
 import { STEP_PAYLOAD_KEYS } from '@/features/lifecycle/steps/payloads'
 import { clockRulesOf } from './conditionReferences'
@@ -94,18 +93,25 @@ function linkKindIssues(m: PackManifestData): string[] {
   )
 }
 
+function lifecycleKeysOf(c: PackManifestData['classifications'][number]): string[] {
+  const chosen =
+    c.lifecycleBy === undefined
+      ? []
+      : [...Object.values(c.lifecycleBy.lifecycles), c.lifecycleBy.default]
+  return [...(c.lifecycleKey === undefined ? [] : [c.lifecycleKey]), ...chosen]
+}
+
 function substepIssues(m: PackManifestData): string[] {
-  const core = new Set<string>(CORE_STATES)
   const lifecycles = m.lifecycles ?? []
   return m.classifications.flatMap((c) => {
-    const owned = lifecycles.filter((l) => l.key === c.lifecycleKey)
+    const keys = lifecycleKeysOf(c)
+    const owned = lifecycles.filter((l) => keys.includes(l.key))
     const own = new Set(owned.flatMap((l) => l.states.map((s) => s.key)))
     return c.requiredSubsteps
-      .filter((s) => !core.has(s.state) && !own.has(s.state))
-      .map((s) =>
-        c.lifecycleKey === undefined
-          ? `classification ${c.key}: substep ${s.key} names state ${s.state}, which is not a core state`
-          : `classification ${c.key}: substep ${s.key} names state ${s.state}, which is neither a core state nor a state of lifecycle ${c.lifecycleKey}`,
+      .filter((s) => !own.has(s.state))
+      .map(
+        (s) =>
+          `classification ${c.key}: substep ${s.key} names state ${s.state}, which is not a state of lifecycle ${keys.join(' or ')}`,
       )
   })
 }

@@ -136,7 +136,7 @@ describe('quickIssue cash and check', () => {
   it('cash quick issue creates an issued EL permit with one 4500 entry, a license check row, and a contractor party with no user id', async () => {
     const r = await quickIssue(handle.db, world.staff, input(), signal, deps)
     expect(r.ok && r.value).toMatchObject({
-      state: 'issued',
+      issuance: 'issued',
       number: 'EL-2027-0001',
       attemptId: null,
     })
@@ -239,7 +239,7 @@ describe('quickIssue cash and check', () => {
       values: { description: 'Burglar alarm', emergency_contact: 'Sam, 603 555 0100' },
     })
     const r = await quickIssue(handle.db, world.staff, withoutLicense, signal, deps)
-    expect(r.ok && r.value).toMatchObject({ state: 'issued', number: 'AR-2027-0001' })
+    expect(r.ok && r.value).toMatchObject({ issuance: 'issued', number: 'AR-2027-0001' })
     expect(await handle.db.select().from(licenseChecks)).toHaveLength(0)
   })
 
@@ -318,7 +318,7 @@ describe('quickIssue card', () => {
       deps,
     )
     if (!r.ok) throw new Error(JSON.stringify(r.error))
-    expect(r.value).toMatchObject({ state: 'submitted', receiptNumber: null })
+    expect(r.value).toMatchObject({ issuance: 'submitted', receiptNumber: null })
     return r.value
   }
 
@@ -346,7 +346,7 @@ describe('quickIssue card', () => {
       deps,
     )
     const done = await complete(started.applicationId)
-    expect(done.ok && done.value.state).toBe('issued')
+    expect(done.ok && done.value.issuance).toBe('issued')
     expect(await handle.db.select().from(ledgerEntries)).toMatchObject([
       { method: 'card_present', amountCents: 4635 },
     ])
@@ -391,7 +391,7 @@ describe('quickIssue card', () => {
     expect(retry.ok && retry.value).toMatchObject({
       applicationId: started.applicationId,
       number: started.number,
-      state: 'issued',
+      issuance: 'issued',
     })
     expect(await handle.db.select().from(applications)).toHaveLength(baseline.applications + 1)
     expect(await handle.db.select().from(projects)).toHaveLength(baseline.projects + 1)
@@ -413,7 +413,7 @@ describe('quickIssue card', () => {
     expect(retry.ok && retry.value).toMatchObject({
       applicationId: started.applicationId,
       number: started.number,
-      state: 'submitted',
+      issuance: 'submitted',
     })
     expect(retry.ok && retry.value.attemptId).not.toBe(started.attemptId)
     expect(retry.ok && retry.value.attemptId).not.toBeNull()

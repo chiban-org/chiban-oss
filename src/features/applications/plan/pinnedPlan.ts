@@ -2,22 +2,22 @@ import { HELD_ISSUE_COPY } from '@/features/enforcement/holdCopy'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { meetingStep } from '../boardRequirements'
 import { meetingConflict, meetingDeadline } from '../meetingDeadline'
-import type { PlanView, WorkPlanExtras } from '../workPlan'
-import {
-  addWarning,
-  type PlanBoard,
-  type PlanEnding,
-  type Requirement,
-  type WorkPlan,
-} from '../workPlanTypes'
-import { DRAFT_SENTENCE } from '../workSentence'
 import { taskOfMove } from './moveWords'
 import { boardPlanOf, followedMoves, groupsOf, type PlanContext } from './planGroups'
 import type { PlanInput } from './planInput'
 import { moveRow, nowStep, type PlanMovesView, planMoves } from './planMoves'
-import { planSentence } from './planSentence'
+import { DRAFT_SENTENCE, planSentence } from './planSentence'
+import {
+  addWarning,
+  type PlanBoard,
+  type PlanEnding,
+  type PlanView,
+  type Requirement,
+  type WorkPlan,
+  type WorkPlanExtras,
+} from './planTypes'
 
-const EMPTY: Omit<WorkPlan, 'state' | 'sentence'> = { now: null, groups: [], terminal: [] }
+const EMPTY: Omit<WorkPlan, 'state' | 'sentence'> = { now: null, groups: [] }
 
 function movesOf(c: PlanContext): Requirement[] {
   const { board, extras, input } = c
@@ -65,7 +65,7 @@ function inspectionNow(now: WorkPlan['now'], c: PlanContext): WorkPlan['now'] {
   }
 }
 
-export function pinnedPlan(
+export function planWork(
   view: PlanView,
   board: PlanBoard | null,
   extras: WorkPlanExtras,
@@ -111,7 +111,6 @@ export function pinnedPlan(
     sentence,
     now,
     groups,
-    terminal: [],
     endings: endingsOf(input, now),
   })
 }

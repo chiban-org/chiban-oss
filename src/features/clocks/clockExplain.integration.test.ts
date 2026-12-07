@@ -1,10 +1,11 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, clockAdjustments, clocks } from '@/db/schema'
 import { adjustClock } from '@/features/clocks/adjustClock'
 import { listClockAdjustments } from '@/features/clocks/clockOverrides'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { explainClock } from '@/features/clocks/explainClock'
-import { startClocksFor, stopRunningClocks } from '@/features/clocks/startClocks'
+import { startClocksFor } from '@/features/clocks/startClocks'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
@@ -136,7 +137,12 @@ describe('listClockAdjustments', () => {
       .update(applications)
       .set({ state: 'closed', stateCategory: categoryOfStateKey('closed') })
       .where(eq(applications.id, app.applicationId))
-    await handle.db.transaction((tx) => stopRunningClocks(tx, app.applicationId, signal))
+    await handle.db
+      .update(clocks)
+      .set({ status: 'stopped' })
+      .where(
+        and(clocksOfApplication(app.applicationId), inArray(clocks.status, ['running', 'overdue'])),
+      )
     expect((await listClockAdjustments(handle.db, signal)).map((r) => r.status)).toEqual([
       'expired',
     ])

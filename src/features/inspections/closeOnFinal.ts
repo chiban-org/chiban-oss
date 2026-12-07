@@ -1,6 +1,6 @@
 import type { Tx } from '@/db/client'
 import { loadApplicationContext } from '@/features/applications/context'
-import { setSubstep } from '@/features/applications/transition'
+import { setSubstep } from '@/features/applications/substep'
 import type { Actor } from '@/features/auth/actor'
 import type { GateResult } from '@/features/gates/evaluateGates'
 import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
@@ -42,7 +42,6 @@ export async function applyPassedFinal(
     {
       applicationId,
       purpose: 'close',
-      coreTarget: 'closed',
       closureReason: 'final_inspection_passed',
       expectedRowVersion: app.rowVersion,
       effectiveOn: today,

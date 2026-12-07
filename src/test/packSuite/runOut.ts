@@ -90,16 +90,7 @@ export async function startCase(
   }
   await recordScenarioDeterminations(db, world, made.applicationId, c.determinations, c.startOn)
   await db.transaction((tx) =>
-    startClocksFor(
-      tx,
-      made.applicationId,
-      c.event,
-      c.startOn,
-      signal,
-      loadPack(),
-      boardMeetingCalendar(tx),
-      decisionFactsOf(c),
-    ),
+    startClocksFor(tx, made.applicationId, c.event, c.startOn, signal, decisionFactsOf(c)),
   )
   return {
     c,

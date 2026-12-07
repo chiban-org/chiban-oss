@@ -25,7 +25,7 @@ export interface LimitedApplicationView {
   id: string
   number: string
   typeLabel: string
-  state: ApplicationContext['state']
+  state: string
   stage: ApplicationStage
   status: ApplicationStatus
   substep: string | null
@@ -142,11 +142,11 @@ export async function getLimitedApplicationView(
     number: app.number,
     typeLabel: app.typeBody.label,
     state: app.state,
-    stage: stageOf({ ...app, state: app.stateKey }),
-    status: applicationStatusOf({ ...app, state: app.stateKey }),
+    stage: stageOf(app),
+    status: applicationStatusOf(app),
     substep: app.substep,
     substeps: app.typeBody.workflow.substeps
-      .filter((s) => s.state === app.stateKey)
+      .filter((s) => s.state === app.state)
       .map((s) => ({ key: s.key, label: s.label })),
     projectTitle: project.title,
     parcelId: project.parcelId,

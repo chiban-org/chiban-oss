@@ -28,14 +28,13 @@ import type { CivilDate } from '@/types/civilDate'
 const signal = new AbortController().signal
 const d = (s: string) => s as CivilDate
 const NEEDS_ACTION_FILTER: WorkQueueFilters = {}
-const OPEN_CHIP = applicationChipStatus(
-  applicationStatusOf({
-    state: 'under_review',
-    stateCategory: 'open',
-    lifecycleKey: null,
-    lifecycleVersion: null,
-  }),
-)
+const OPEN_CHIP = applicationChipStatus({
+  label: 'Under review',
+  portalLabel: 'Under review',
+  category: 'open',
+  terminal: false,
+  entered: null,
+})
 
 let handle: TestDb
 let world: SuiteWorld

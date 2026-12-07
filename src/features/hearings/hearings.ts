@@ -4,7 +4,7 @@ import type { Db, Tx } from '@/db/client'
 import { applications, hearings } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import { setSubstep } from '@/features/applications/transition'
+import { setSubstep } from '@/features/applications/substep'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -70,7 +70,7 @@ async function bringToHearing(
   tx: Tx,
   actor: Actor,
   input: { applicationId: string; meetingId: string; kind: HearingKind; hearingId: string },
-  app: Pick<ApplicationContext, 'stateKey' | 'stateCategory'>,
+  app: Pick<ApplicationContext, 'state' | 'stateCategory'>,
   step: BoardAcceptanceStep | null,
   signal: AbortSignal,
   now: Date,

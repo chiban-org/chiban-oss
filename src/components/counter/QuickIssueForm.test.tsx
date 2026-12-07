@@ -141,7 +141,7 @@ describe('QuickIssueForm', () => {
       issue: () =>
         Promise.resolve({
           ok: true,
-          state: 'issued',
+          issuance: 'issued',
           number: 'EL-2027-0001',
           applicationId: 'a1',
           attemptId: null,
@@ -185,7 +185,7 @@ describe('ReaderPanel', () => {
             complete: () =>
               Promise.resolve({
                 ok: true,
-                state: 'issued',
+                issuance: 'issued',
                 number: 'EL-2027-0001',
                 applicationId: 'app',
                 attemptId: 'att',
@@ -234,7 +234,7 @@ describe('ReaderPanel', () => {
   describe('after a declined card', () => {
     const waiting = {
       ok: true as const,
-      state: 'submitted' as const,
+      issuance: 'submitted' as const,
       number: 'EL-2027-0001',
       applicationId: 'app-1',
       attemptId: 'att-1',
@@ -270,7 +270,7 @@ describe('ReaderPanel', () => {
         return Promise.resolve(
           sent.length === 1
             ? waiting
-            : { ...waiting, state: 'issued' as const, attemptId: null, links: null },
+            : { ...waiting, issuance: 'issued' as const, attemptId: null, links: null },
         )
       })
       fireEvent.click(screen.getByLabelText(/^Cash( \*)?$/))

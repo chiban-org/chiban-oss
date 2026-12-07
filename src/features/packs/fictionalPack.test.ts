@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { isApplicationClassification } from '@/features/applications/applicationTypeSchema'
-import { gateAnchor } from '@/features/applications/nextStep'
-import { stateLabel } from '@/features/applications/stateLabel'
+import { gateAnchor } from '@/features/applications/gateAnchor'
 import { regionalGateDefinitions } from '@/features/boards/regionalGate'
 import { codeEditionApplies } from '@/features/building/codeEditionApplies'
 import { buildingGateDefinitions } from '@/features/building/gates'
@@ -10,6 +9,7 @@ import { ruleChoicesFor } from '@/features/config/ruleChoices'
 import { decisionDeadlineKeys } from '@/features/decisions/decisionClocks'
 import { varianceGateDefinitions } from '@/features/decisions/recordingGate'
 import { defaultParcelFileVisibility } from '@/features/documents/parcelVisibility'
+import { suspensionLabel } from '@/features/lifecycle/suspensionLabel'
 import { loadPack } from '@/features/packs/loadPack'
 import { packInfo } from '@/features/packs/packInfo'
 import { setActivePackForTest, withPackForTest } from '@/features/packs/registry'
@@ -68,8 +68,8 @@ describe('a fictional pack with every optional role absent', () => {
   })
 
   it('labels a suspended application without an appeal suspension rule', () => {
-    withPackForTest(XX_PACK, () => expect(stateLabel('suspended')).toBe('Suspended'))
-    expect(stateLabel('suspended')).toBe('Suspended by appeal (RSA 676:6)')
+    withPackForTest(XX_PACK, () => expect(suspensionLabel()).toBe('Suspended'))
+    expect(suspensionLabel()).toBe('Suspended by appeal (RSA 676:6)')
   })
 
   it('reads its own classifications, record series and rule groups', () => {

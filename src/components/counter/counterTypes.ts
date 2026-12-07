@@ -10,7 +10,7 @@ export type CounterOutcome =
   | { ok: false; error: string; fieldErrors?: FieldErrors; reviewHref?: string }
   | {
       ok: true
-      state: 'issued' | 'submitted'
+      issuance: 'issued' | 'submitted'
       number: string
       applicationId: string
       attemptId: string | null

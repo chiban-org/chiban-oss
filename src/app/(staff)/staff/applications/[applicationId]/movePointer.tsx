@@ -3,7 +3,7 @@ import {
   type MoveHost,
   type PlanActionKind,
   type WorkPlan,
-} from '@/features/applications/workPlanTypes'
+} from '@/features/applications/plan/planTypes'
 import type { PanelMove } from '@/features/lifecycle/panel/panelMoves'
 
 const FORM_ACTIONS: ReadonlyMap<string, PlanActionKind> = new Map([

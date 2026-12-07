@@ -20,7 +20,7 @@ import { checkDemoLicense } from '@/features/demo/seedLicense'
 import type { SeedTarget } from '@/features/demo/seedTarget'
 import { feeBalance } from '@/features/ledger/feeBalance'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
-import { requireTargetMove } from '@/features/lifecycle/kinds/targetPurpose'
+import { type MoveTarget, requireTargetMove } from '@/features/lifecycle/kinds/targetPurpose'
 import { activePack } from '@/features/packs/registry'
 import { resolveParcelId } from '@/features/parcels/resolveParcelId'
 import { createProject } from '@/features/projects/projects'
@@ -85,7 +85,7 @@ export class Scenario {
     readonly store: ObjectStore = getObjectStore(),
   ) {}
 
-  async step(to: SeedTarget, on: string, actor: Actor = this.cast.staff): Promise<void> {
+  async step(to: MoveTarget, on: string, actor: Actor = this.cast.staff): Promise<void> {
     if (to === 'issued') {
       await this.payFeesInCash(on)
       await checkDemoLicense(

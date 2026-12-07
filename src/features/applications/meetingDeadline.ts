@@ -5,7 +5,7 @@ import { packRoles } from '@/features/packs/roles'
 import { formatCivilDate } from '@/lib/formatDate'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { meetingIsAhead } from './boardRequirements'
-import type { PlanBoard } from './workPlanTypes'
+import type { PlanBoard } from './plan/planTypes'
 
 type DeadlineBoard = Pick<PlanBoard, 'boardKind' | 'acceptance'>
 

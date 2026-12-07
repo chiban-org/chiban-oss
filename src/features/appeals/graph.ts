@@ -70,29 +70,15 @@ async function startWindowClocks(
   if (input.kind === 'rehearing_outcome') {
     const denied = input.outcome === 'denied'
     if (linked && !denied) return
-    await startClocksFor(
-      tx,
-      applicationId,
-      'rehearing_vote',
-      input.occurredOn,
-      signal,
-      undefined,
-      undefined,
-      { outcome: denied ? 'rehearing_denied' : 'rehearing_granted' },
-    )
+    await startClocksFor(tx, applicationId, 'rehearing_vote', input.occurredOn, signal, {
+      outcome: denied ? 'rehearing_denied' : 'rehearing_granted',
+    })
     return
   }
   if (input.kind === 'appeals_decision' && !linked && input.outcome !== undefined) {
-    await startClocksFor(
-      tx,
-      applicationId,
-      'board_vote',
-      input.occurredOn,
-      signal,
-      undefined,
-      undefined,
-      { outcome: input.outcome as DecisionOutcome },
-    )
+    await startClocksFor(tx, applicationId, 'board_vote', input.occurredOn, signal, {
+      outcome: input.outcome as DecisionOutcome,
+    })
   }
   void parent
 }

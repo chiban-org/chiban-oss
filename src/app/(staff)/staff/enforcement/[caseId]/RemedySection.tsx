@@ -98,7 +98,7 @@ function PermitItem(props: { hold: Hold; permit: HeldPermit; today: string; mana
   const suspendedHere = permit.action === 'suspended'
   const status = suspendedHere
     ? 'suspended under this hold'
-    : permit.state === 'suspended'
+    : permit.suspended
       ? 'suspended on appeal'
       : 'issued'
   return (
@@ -110,7 +110,7 @@ function PermitItem(props: { hold: Hold; permit: HeldPermit; today: string; mana
         {`, ${status}.`}
       </p>
       {manage && permit.suspendable ? <SuspendForm {...props} /> : null}
-      {manage && (permit.state === 'issued' || suspendedHere) ? <RevokeForm {...props} /> : null}
+      {manage && (!permit.suspended || suspendedHere) ? <RevokeForm {...props} /> : null}
     </li>
   )
 }

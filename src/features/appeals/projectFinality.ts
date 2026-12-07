@@ -124,7 +124,7 @@ async function lockedProjectOf(tx: Tx, applicationId: string) {
     })
     .from(projects)
     .where(eq(projects.id, member.projectId))
-    .for('update')
+    .for('no key update')
   return row
 }
 
@@ -169,8 +169,6 @@ export async function declareFinalApproval(
       PROJECT_FINAL_APPROVAL,
       finality.finalOn,
       signal,
-      undefined,
-      undefined,
       { finalReviewBoard: finality.finalReviewBoard },
     )
     return ok(undefined)
@@ -181,16 +179,9 @@ export async function declareFinalApproval(
     .set({ finalApprovalOn: input.votedOn, finalReviewBoard: input.boardKind })
     .where(eq(projects.id, project.id))
   for (const applicationId of await approvedMembers(tx, project.id)) {
-    await startClocksFor(
-      tx,
-      applicationId,
-      PROJECT_FINAL_APPROVAL,
-      input.votedOn,
-      signal,
-      undefined,
-      undefined,
-      { finalReviewBoard: input.boardKind },
-    )
+    await startClocksFor(tx, applicationId, PROJECT_FINAL_APPROVAL, input.votedOn, signal, {
+      finalReviewBoard: input.boardKind,
+    })
   }
   await writeAudit(
     tx,

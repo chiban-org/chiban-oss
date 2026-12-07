@@ -176,7 +176,6 @@ describe('resolveAppeal', () => {
         {
           applicationId: app.applicationId,
           purpose: 'close',
-          coreTarget: 'closed',
           expectedRowVersion: row?.rowVersion ?? 0,
           effectiveOn: d('2027-06-01'),
         },

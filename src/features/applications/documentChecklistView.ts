@@ -226,7 +226,7 @@ export async function loadDocumentChecklist(
     names: await namesOf(db, records, overrides),
     state: {
       category: app.stateCategory,
-      suspended: isSuspensionState(loadPack(), { ...app, state: app.stateKey }),
+      suspended: isSuspensionState(loadPack(), app),
     },
     overrideOf: stageOverrides(overrides, app.typeBody.workflow.closesOn),
     staffView: actor.kind === 'staff',

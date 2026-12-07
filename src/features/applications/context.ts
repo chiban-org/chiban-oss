@@ -8,14 +8,12 @@ import type { FieldValue, ProjectFacts } from '@/features/forms/validateSubmissi
 import type { LocalOptionValues } from '@/features/packs/schema'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
-import { type CoreState, coreEquivalentOf } from './states'
 
 export interface ApplicationContext {
   id: string
   number: string
   projectId: string
-  state: CoreState
-  stateKey: string
+  state: string
   stateCategory: StateCategory
   substep: string | null
   rowVersion: number
@@ -50,8 +48,7 @@ export async function loadApplicationContext(
     id: row.id,
     number: row.number,
     projectId: row.projectId,
-    state: coreEquivalentOf(row.state, row.stateCategory, row.lifecycleKey !== null),
-    stateKey: row.state,
+    state: row.state,
     stateCategory: row.stateCategory,
     substep: row.substep,
     rowVersion: row.rowVersion,

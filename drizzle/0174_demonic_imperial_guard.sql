@@ -1,0 +1,1 @@
+DROP TABLE "operation_of_law_outcomes" CASCADE;

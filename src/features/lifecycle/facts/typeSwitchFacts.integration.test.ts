@@ -86,7 +86,6 @@ describe('a switch the case type turns on', () => {
     )
     const issued = await applicationMover(handle.db, world).move(id, world.staff, {
       purpose: 'issue',
-      coreTarget: 'issued',
     })
     expect(issued).toMatchObject({ ok: true })
     const started = await handle.db

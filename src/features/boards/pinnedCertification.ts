@@ -1,6 +1,6 @@
 import type { Tx } from '@/db/client'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import { setSubstep } from '@/features/applications/transition'
+import { setSubstep } from '@/features/applications/substep'
 import type { Actor } from '@/features/auth/actor'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
@@ -49,7 +49,7 @@ export async function recordPinnedCertification(
 ): Promise<Result<void, CertificationError>> {
   if (app.lifecycleKey === null || app.lifecycleVersion === null) return err('invalid_state')
   const lifecycle = pinnedLifecycle(loadPack(), app.lifecycleKey, app.lifecycleVersion)
-  const request = requestMoveFrom(lifecycle, app.stateKey)
+  const request = requestMoveFrom(lifecycle, app.state)
   const clockKey = request?.action.clock
   if (request === undefined || typeof clockKey !== 'string') {
     return err(app.stateCategory === 'open' ? 'clock_not_overdue' : 'not_under_review')
@@ -64,7 +64,6 @@ export async function recordPinnedCertification(
     {
       applicationId: app.id,
       purpose: 'request_certification',
-      coreTarget: 'under_review',
       expectedRowVersion: app.rowVersion,
       effectiveOn: input.requestedOn,
       payload: {

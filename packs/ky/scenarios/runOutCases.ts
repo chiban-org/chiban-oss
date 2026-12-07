@@ -1,4 +1,3 @@
-import type { CoreState } from '@/features/applications/states'
 import type { ScenarioDecisionFacts, ScenarioRunOutCase, StartEvent } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 import { KY_MA_RUN_OUT_CASES } from './mapAmendmentCases'
@@ -6,7 +5,7 @@ import { KY_MA_RUN_OUT_CASES } from './mapAmendmentCases'
 interface RunOutRow {
   label: string
   typeKey: string
-  state: CoreState
+  state: string
   event: StartEvent
   startOn: string
   decisionFacts?: ScenarioDecisionFacts

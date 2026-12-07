@@ -54,7 +54,7 @@ export interface PortalApplicationView {
   projectId: string
   number: string
   typeLabel: string
-  state: ApplicationContext['state']
+  state: string
   stage: ApplicationStage
   status: ApplicationStatus
   stateLabel: string
@@ -219,7 +219,7 @@ export async function getPortalApplicationView(
   const staffKeys = new Set(
     (fullForm?.fields ?? []).filter((f) => f.staffOnly === true).map((f) => f.key),
   )
-  const stage = stageOf({ ...app, state: app.stateKey })
+  const stage = stageOf(app)
   const fees = await feeBalance(db, applicationId, signal)
   const isParty = hasFullRecordAccess(actor)
     ? false
@@ -253,8 +253,8 @@ export async function getPortalApplicationView(
     typeLabel: app.typeBody.label,
     state: app.state,
     stage,
-    status: applicationStatusOf({ ...app, state: app.stateKey }),
-    stateLabel: await portalStateLabel(db, app),
+    status: applicationStatusOf(app),
+    stateLabel: portalStateLabel(app),
     parcel: {
       id: project?.parcelId ?? '',
       displayId: project === undefined ? null : (display.get(project.parcelId) ?? null),

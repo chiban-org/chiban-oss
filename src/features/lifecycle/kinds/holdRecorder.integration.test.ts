@@ -54,7 +54,6 @@ describe('a move carrying a hold id', () => {
     const { holdId } = await hold.heldCase()
     const closed = await mover.move(permit, issuerWithoutEnforcement, {
       purpose: 'close',
-      coreTarget: 'closed',
       holdId,
     })
     expect(errorOf(closed)).toBe('forbidden')
@@ -65,7 +64,6 @@ describe('a move carrying a hold id', () => {
     const { holdId } = await hold.heldCase()
     const revoked = await mover.move(permit, issuerWithoutEnforcement, {
       purpose: 'revoke',
-      coreTarget: 'closed',
       holdId,
       closureReason: 'revoked_under_hold',
     })
@@ -78,7 +76,6 @@ describe('a move carrying a hold id', () => {
     expect((await mover.suspendUnderHold(permit, holdId, world.staff)).ok).toBe(true)
     const resumed = await mover.move(permit, enforcementOfficer, {
       purpose: 'resume',
-      coreTarget: 'issued',
       holdId,
     })
     expect(resumed).toMatchObject({ ok: true, value: { state: 'issued' } })

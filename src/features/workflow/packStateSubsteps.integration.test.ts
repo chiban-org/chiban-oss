@@ -79,4 +79,9 @@ describe('substeps of a pack state', () => {
       .where(eq(applications.id, made.applicationId))
     expect(row?.substep).toBe('desk_check')
   })
+
+  it('refuses a substep under a core state key the lifecycle does not declare', async () => {
+    const published = await publish([{ state: 'issued', key: 'archive', label: 'Archive' }])
+    expect(published).toMatchObject({ ok: false })
+  })
 })

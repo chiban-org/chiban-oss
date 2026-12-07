@@ -107,9 +107,7 @@ describe('record forms show a refusal beside its field', () => {
 
   it('the renewal date', async () => {
     refuseWith('renewedOn', 'Enter the renewal date as a date.')
-    inProvider(
-      <MoreActions view={view({ state: 'issued', stage: stageOfKey('issued') })} moves={[]} />,
-    )
+    inProvider(<MoreActions view={view({ state: 'issued', stage: stageOfKey('issued') })} />)
     fireEvent.click(screen.getByRole('button', { name: 'Renew permit' }))
     await expectRefusalBeside(
       screen.getByLabelText(/Renewed on/),

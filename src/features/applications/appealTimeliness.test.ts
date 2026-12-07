@@ -2,7 +2,6 @@ import { ME_PACK } from '@packs/me'
 import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import { lateAppealWarning } from '@/features/applications/appealTimeliness'
-import { planWork } from '@/features/applications/workPlan'
 import { buildTownCalendar, type TownCalendar } from '@/features/clocks/townCalendar'
 import { withPackForTest } from '@/features/packs/registry'
 import type { CivilDate } from '@/types/civilDate'
@@ -114,29 +113,5 @@ describe('a late administrative appeal with a town closure', () => {
 
   it('a closure removed on the decision day still counts', () => {
     expect(late(storm(d('2026-10-01')))).toBeNull()
-  })
-})
-
-describe('the late filing warning in the work plan', () => {
-  it('shows on the card and starts nothing', () => {
-    const text = 'Filed after the appeal window closed on November 2, 2026.'
-    const plan = planWork(
-      {
-        state: 'submitted',
-        isBuildingPermit: false,
-        classification: null,
-        completedDate: null,
-        nextTransitions: ['under_review', 'withdrawn'],
-        allowedMoves: ['under_review', 'withdrawn'],
-        gates: [{ to: 'under_review', results: [] }],
-        gatesAhead: [],
-        allowsDirectIssue: false,
-        clocks: [],
-        regionalImpact: { applies: false, answer: null, notices: [] },
-      },
-      null,
-      { reviewers: 0, abilities: new Set(), responsible: null, lateAppeal: text },
-    )
-    expect(plan.now?.warnings).toEqual([{ key: 'appeal.late', text }])
   })
 })

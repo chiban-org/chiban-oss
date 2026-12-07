@@ -77,27 +77,3 @@ describe('the contractor dashboard on a runner permit', () => {
     expect(await missingOn('RNO', 'issued')).toBeUndefined()
   })
 })
-
-async function missingUnpinned(typeKey: string, state: string): Promise<string[] | undefined> {
-  const { applicationId } = await makeApplication(
-    handle.db,
-    world,
-    { state, lifecycleKey: null, lifecycleVersion: null },
-    at('2027-03-12'),
-    typeKey,
-  )
-  const rows = await handle.db.select().from(applications).where(eq(applications.id, applicationId))
-  return (await missingDocumentsFor(handle.db, rows, signal)).get(applicationId)
-}
-
-describe('the contractor dashboard on an unpinned permit', () => {
-  it('asks for the issuing document on a decided core permit, as core did', async () => {
-    await publishType('UNP', false)
-    expect(await missingUnpinned('UNP', 'decided')).toEqual(['State septic approval'])
-  })
-
-  it('asks for no issuing document on a core permit still under review', async () => {
-    await publishType('UNP', false)
-    expect(await missingUnpinned('UNP', 'under_review')).toBeUndefined()
-  })
-})

@@ -1,13 +1,13 @@
 import { PDFDocument, StandardFonts } from 'pdf-lib'
 import type { Db } from '@/db/client'
 import { loadApplicationContext } from '@/features/applications/context'
-import { gatedStagesForCore, unmetItems } from '@/features/applications/documentChecklist'
+import { gatedStages, unmetItems } from '@/features/applications/documentChecklist'
 import { documentItemsOf } from '@/features/applications/documentItemSchema'
 import { insertItemLink } from '@/features/applications/documentItems'
 import { loadItemRecords } from '@/features/applications/documentRecords'
 import type { Actor } from '@/features/auth/actor'
 import { boardOfApplication } from '@/features/boards/boardOf'
-import type { SeedTarget } from '@/features/demo/seedTarget'
+import { categoryEnteredBy, type SeedTarget } from '@/features/demo/seedTarget'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
 import { getObjectStore } from '@/features/storage/objectStore'
@@ -43,7 +43,8 @@ export async function fileDemoDocuments(
 ): Promise<void> {
   const app = await loadApplicationContext(db, input.applicationId, signal)
   if (app === null) return
-  const stages = gatedStagesForCore(input.to, app.typeBody.workflow.closesOn)
+  const entered = categoryEnteredBy(input.to)
+  const stages = entered === null ? [] : gatedStages(entered, app.typeBody.workflow.closesOn)
   const values = input.values ?? app.values
   const items = documentItemsOf(app.typeBody)
   if (unmetItems(items, stages, values).length === 0) return

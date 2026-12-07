@@ -41,7 +41,7 @@ const CLAIM_COPY = {
 } as const
 
 async function linksFor(result: QuickIssueResult): Promise<CounterLinks | null> {
-  if (result.state !== 'issued') return null
+  if (result.issuance !== 'issued') return null
   const base = `/staff/applications/${result.applicationId}`
   const [receipt] =
     result.receiptNumber === null
@@ -61,7 +61,7 @@ async function outcomeOf(result: QuickIssueResult): Promise<CounterOutcome> {
   revalidatePath('/staff', 'layout')
   return {
     ok: true,
-    state: result.state,
+    issuance: result.issuance,
     number: result.number,
     applicationId: result.applicationId,
     attemptId: result.attemptId,

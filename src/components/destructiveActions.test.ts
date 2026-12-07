@@ -36,7 +36,6 @@ const DESTRUCTIVE_ACTIONS = [
   'removeAgendaItemAction',
   'reopenAgendaAction',
   'terminateUnpaidAction',
-  'transitionAction',
   'cancelInspectionAction',
   'revokeOverrideAction',
   'removeReviewerAction',

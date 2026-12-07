@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CsrfProvider } from '@/components/CsrfProvider'
 import { QueueTable } from '@/components/queue/QueueTable'
-import { d, row, setup } from '@/components/queue/queueTestKit'
 import { findIsoDates } from '@/test/leaks'
+import { d, row, setup } from '@/test/queueTestKit'
 
 const noopAssign = () => Promise.resolve({ ok: true as const, message: 'Assigned.' })
 

@@ -5,10 +5,10 @@ import { applications } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { loadApplicationContext } from '@/features/applications/context'
 import { recordIssuedDecisionTx } from '@/features/applications/staffDecision'
-import type { TransitionError } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
+import type { TransitionError } from '@/features/lifecycle/kinds/applicationErrors'
 import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import type { DeciderRef } from '@/features/lifecycle/runner/types'
@@ -47,7 +47,6 @@ export async function issueInTransaction(
     {
       applicationId: input.applicationId,
       purpose: 'issue',
-      coreTarget: 'issued',
       expectedRowVersion: input.expectedRowVersion ?? row?.rowVersion ?? 0,
       ...(input.effectiveOn === undefined ? {} : { effectiveOn: input.effectiveOn }),
       ...(input.decidedBy === undefined ? {} : { decidedBy: input.decidedBy }),
@@ -106,7 +105,6 @@ async function closeIfIssuanceCloses(
     {
       applicationId,
       purpose: 'close',
-      coreTarget: 'closed',
       closureReason: 'issuance',
       expectedRowVersion: app.rowVersion,
       ...(effectiveOn === undefined ? {} : { effectiveOn }),

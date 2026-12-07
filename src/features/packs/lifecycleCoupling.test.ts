@@ -1,7 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { CORE_STATES } from '@/features/applications/states'
 import { packById } from '@/features/packs/registry'
 import { STATE_CATEGORIES } from '@/features/packs/schema'
 import { XX_LIFECYCLE } from '@/test/packs/xx/lifecycle'
@@ -17,18 +16,8 @@ const TEST_FILE = /\.test\.tsx?$/
 const SOURCE_FILE = /\.tsx?$/
 
 const LIFECYCLE_PACKS = [packById('nh'), packById('me'), packById('ky'), XX_LIFECYCLE]
-const ENGINE_WORDS = new Set<string>([...CORE_STATES, ...STATE_CATEGORIES, 'draft'])
-const EXPECTED_OVERLAP: readonly string[] = [
-  'closed',
-  'decided',
-  'denied',
-  'expired',
-  'issued',
-  'submitted',
-  'suspended',
-  'under_review',
-  'withdrawn',
-]
+const ENGINE_WORDS = new Set<string>([...STATE_CATEGORIES, 'draft'])
+const EXPECTED_OVERLAP: readonly string[] = ['decided']
 const STATE_IDENTIFIERS =
   'states?|fromState|toState|from_state|to_state|initial|lifecycleKey|lifecycle_key'
 

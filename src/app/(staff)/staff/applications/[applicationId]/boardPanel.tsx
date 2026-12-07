@@ -1,6 +1,6 @@
 import { meetingIsAhead } from '@/features/applications/boardRequirements'
 import type { MeetingDeadline } from '@/features/applications/meetingDeadline'
-import type { PlanActionKind } from '@/features/applications/workPlanTypes'
+import type { PlanActionKind } from '@/features/applications/plan/planTypes'
 import type { BoardPanelData } from '@/features/boards/panelData'
 import { DecisionSection } from './boardDecisionSection'
 import { MeetingForm, ScheduleHearingForm, VoteFormBody } from './boardForms'

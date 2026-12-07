@@ -1,11 +1,10 @@
-import type { CoreState } from '@/features/applications/states'
 import type { ScenarioDecisionFacts, ScenarioRunOutCase, StartEvent } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 
 interface RunOutRow {
   label: string
   typeKey: string
-  state: CoreState
+  state: string
   event: StartEvent
   startOn: string
   decisionFacts?: ScenarioDecisionFacts

@@ -84,7 +84,7 @@ function permitFeeCents(props: Props, values: Record<string, FieldValue> | null)
 }
 
 function openPrintouts(result: CounterOutcome): void {
-  if (!result.ok || result.state !== 'issued' || result.links === null) return
+  if (!result.ok || result.issuance !== 'issued' || result.links === null) return
   for (const href of [result.links.permit, result.links.placard, result.links.receipt]) {
     if (href !== null) window.open(href, NEW_TAB.target, 'noopener')
   }
@@ -92,8 +92,8 @@ function openPrintouts(result: CounterOutcome): void {
 
 type Accepted = Extract<CounterOutcome, { ok: true }>
 
-function accepted(outcome: CounterOutcome | null, state: Accepted['state']): Accepted | null {
-  return outcome?.ok === true && outcome.state === state ? outcome : null
+function accepted(outcome: CounterOutcome | null, issuance: Accepted['issuance']): Accepted | null {
+  return outcome?.ok === true && outcome.issuance === issuance ? outcome : null
 }
 
 function receiptFor(

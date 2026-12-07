@@ -3,8 +3,6 @@ import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { applications, inspections } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
-import { loadApplicationContext } from '@/features/applications/context'
-import { actorMayMove } from '@/features/applications/transition'
 import type { Actor } from '@/features/auth/actor'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { getPublished } from '@/features/config/store'
@@ -22,6 +20,7 @@ import {
   scheduledInspection,
   setupInspectionWorld,
 } from '@/test/inspectionFixtures'
+import { staffMayRecord } from '@/test/purposeAccess'
 import { staffWith } from '@/test/staffUsers'
 import { clockRows } from '@/test/triggerClockFixtures'
 import type { CivilDate } from '@/types/civilDate'
@@ -75,9 +74,7 @@ async function issued(typeKey: string): Promise<string> {
 }
 
 async function mayMove(actor: Actor, applicationId: string) {
-  const app = await loadApplicationContext(handle.db, applicationId, signal)
-  if (app === null) throw new Error('missing application')
-  return await actorMayMove(handle.db, actor, app, 'issued', signal)
+  return await staffMayRecord(handle.db, actor, applicationId, 'issue', signal)
 }
 
 async function recordFirstInspection(applicationId: string) {

@@ -1,17 +1,46 @@
-import {
-  CORE_STATE_CATEGORY,
-  CORE_TRANSITIONS,
-  type CoreState,
-  isCoreState,
-  isTransitionAllowed,
-} from '@/features/applications/states'
 import type { Lifecycle, ProceedingClassification, StatePack } from '@/features/packs/schema'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
 export type Edge = readonly [string, string]
 
-export interface TypeShape {
-  allowsDirectIssue: boolean
-  closesOn?: string
+const CORE_SHAPED_CATEGORY: Readonly<Record<string, StateCategory>> = {
+  submitted: 'intake',
+  under_review: 'open',
+  decided: 'decided',
+  issued: 'active',
+  suspended: 'active',
+  closed: 'closed_approved',
+  denied: 'closed_denied',
+  withdrawn: 'closed_other',
+  expired: 'closed_other',
+}
+
+const isCoreShaped = (key: string): boolean => Object.hasOwn(CORE_SHAPED_CATEGORY, key)
+
+export const RECORDED_EDGES_WITHOUT_DIRECT_ISSUE: readonly Edge[] = [
+  ['decided', 'expired'],
+  ['decided', 'issued'],
+  ['decided', 'withdrawn'],
+  ['issued', 'closed'],
+  ['issued', 'expired'],
+  ['issued', 'suspended'],
+  ['submitted', 'denied'],
+  ['submitted', 'under_review'],
+  ['submitted', 'withdrawn'],
+  ['suspended', 'closed'],
+  ['suspended', 'issued'],
+  ['under_review', 'decided'],
+  ['under_review', 'denied'],
+  ['under_review', 'withdrawn'],
+]
+
+export const RECORDED_EDGES_WITH_DIRECT_ISSUE: readonly Edge[] = [
+  ...RECORDED_EDGES_WITHOUT_DIRECT_ISSUE,
+  ['submitted', 'issued'],
+]
+
+export function recordedEdges(directIssue: boolean): readonly Edge[] {
+  return directIssue ? RECORDED_EDGES_WITH_DIRECT_ISSUE : RECORDED_EDGES_WITHOUT_DIRECT_ISSUE
 }
 
 function targetsOf(to: string | Record<string, string> | undefined): string[] {
@@ -41,7 +70,7 @@ export function lifecycleEdges(lifecycle: Lifecycle, switches: Record<string, bo
       .flatMap((t) =>
         fromsOf(t.from).flatMap((from) =>
           targetsOf(t.to)
-            .filter((to) => isCoreState(from) && isCoreState(to))
+            .filter((to) => isCoreShaped(from) && isCoreShaped(to))
             .map((to): Edge => [from, to]),
         ),
       ),
@@ -58,16 +87,6 @@ export function byLawEdges(lifecycle: Lifecycle): Edge[] {
   )
 }
 
-export function coreEdges(workflow: TypeShape): Edge[] {
-  return (Object.keys(CORE_TRANSITIONS) as CoreState[])
-    .filter((from) => from !== 'draft')
-    .flatMap((from) =>
-      CORE_TRANSITIONS[from]
-        .filter((to) => isTransitionAllowed(from, to, workflow))
-        .map((to): Edge => [from, to]),
-    )
-}
-
 export function lifecycleOfType(pack: StatePack, classification: ProceedingClassification) {
   return (pack.manifest.lifecycles ?? []).find((l) => l.key === classification.lifecycleKey)
 }
@@ -75,7 +94,7 @@ export function lifecycleOfType(pack: StatePack, classification: ProceedingClass
 export function coreNamedMismatches(pack: StatePack): string[] {
   return (pack.manifest.lifecycles ?? []).flatMap((l) =>
     l.states
-      .filter((s) => isCoreState(s.key) && CORE_STATE_CATEGORY[s.key] !== s.category)
+      .filter((s) => isCoreShaped(s.key) && CORE_SHAPED_CATEGORY[s.key] !== s.category)
       .map((s) => `${l.key}.${s.key}`),
   )
 }

@@ -63,17 +63,4 @@ describe('reviews back, ready to decide, among Kentucky cases', () => {
     await transmitted(handle.db, world, KY_MAP_AMENDMENT_PLAN, ma)
     expect(await reviewsBack()).toEqual({ ids: [bp, ma].sort(), count: 2 })
   })
-
-  it('still counts an unpinned permit under review, as core did', async () => {
-    const [pinned] = await handle.db
-      .select({ lifecycleKey: applications.lifecycleKey })
-      .from(applications)
-      .where(eq(applications.id, bp))
-    expect(pinned?.lifecycleKey).not.toBeNull()
-    await handle.db
-      .update(applications)
-      .set({ lifecycleKey: null, lifecycleVersion: null })
-      .where(eq(applications.id, bp))
-    expect(await reviewsBack()).toEqual({ ids: [bp], count: 1 })
-  })
 })

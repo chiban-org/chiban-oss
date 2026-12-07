@@ -50,15 +50,14 @@ afterEach(async () => {
 })
 
 const issue = (id: string, actor: Actor | typeof SYSTEM_ACTOR) =>
-  mover.move(id, actor, { purpose: 'issue', coreTarget: 'issued' })
+  mover.move(id, actor, { purpose: 'issue' })
 const close = (id: string, actor: Actor) =>
   mover.move(id, actor, {
     purpose: 'close',
-    coreTarget: 'closed',
     closureReason: 'final_inspection_passed',
   })
 const decide = (id: string, actor: Actor, outcome: string) =>
-  mover.move(id, actor, { purpose: 'decide', coreTarget: 'decided', outcome })
+  mover.move(id, actor, { purpose: 'decide', outcome })
 const errorOf = (r: { ok: boolean; error?: unknown }) => (r.ok ? null : r.error)
 
 describe('the application hook checks before a runner move', () => {
@@ -74,7 +73,6 @@ describe('the application hook checks before a runner move', () => {
     const decideBoard = (actor: Actor) =>
       mover.move(board, actor, {
         purpose: 'decide',
-        coreTarget: 'decided',
         outcome: 'approved',
         payload: BOARD_VOTE,
         ...body,
@@ -116,11 +114,10 @@ describe('the application hook checks before a runner move', () => {
 
   it('skips gates when resuming a suspended permit', async () => {
     const permit = await mover.made('issued')
-    await mover.move(permit, SYSTEM_ACTOR, { purpose: 'suspend', coreTarget: 'suspended' })
+    await mover.move(permit, SYSTEM_ACTOR, { purpose: 'suspend' })
     await mover.addCondition(permit, world.staff.userId, 'Fence the pool.')
     const resumed = await mover.move(permit, SYSTEM_ACTOR, {
       purpose: 'resume',
-      coreTarget: 'issued',
     })
     expect(resumed.ok).toBe(true)
   })
@@ -129,13 +126,11 @@ describe('the application hook checks before a runner move', () => {
     const permit = await mover.made('issued')
     const suspended = await mover.move(permit, world.staff, {
       purpose: 'suspend',
-      coreTarget: 'suspended',
     })
     expect(errorOf(suspended)).toBe('forbidden')
-    await mover.move(permit, SYSTEM_ACTOR, { purpose: 'suspend', coreTarget: 'suspended' })
+    await mover.move(permit, SYSTEM_ACTOR, { purpose: 'suspend' })
     const resumed = await mover.move(permit, world.staff, {
       purpose: 'resume',
-      coreTarget: 'issued',
     })
     expect(errorOf(resumed)).toBe('forbidden')
   })
@@ -147,12 +142,11 @@ describe('the application hook checks before a runner move', () => {
     expect(errorOf(await close(permit, world.staff))).toBe('held_suspension')
   })
 
-  it('still runs no gate on a core move between two active states', async () => {
-    const core = await mover.made('issued', 'BP', true)
-    await mover.addCondition(core, world.staff.userId, 'Fence the pool.')
-    const suspended = await mover.move(core, SYSTEM_ACTOR, {
+  it('runs no gate on a move between two active states', async () => {
+    const permit = await mover.made('issued')
+    await mover.addCondition(permit, world.staff.userId, 'Fence the pool.')
+    const suspended = await mover.move(permit, SYSTEM_ACTOR, {
       purpose: 'suspend',
-      coreTarget: 'suspended',
     })
     expect(suspended.ok).toBe(true)
   })

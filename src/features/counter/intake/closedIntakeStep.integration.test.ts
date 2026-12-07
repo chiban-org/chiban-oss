@@ -87,10 +87,10 @@ describe('reopening a closed counter intake', () => {
     expect(submitted.ok).toBe(true)
     const mover = applicationMover(handle.db, world)
     const steps = [
-      { actor: world.staff, purpose: 'complete', coreTarget: 'under_review', on: '2027-03-02' },
-      { actor: world.staff, purpose: 'decide', coreTarget: 'decided', on: '2027-03-10' },
-      { actor: world.staff, purpose: 'issue', coreTarget: 'issued', on: '2027-03-11' },
-      { actor: SYSTEM_ACTOR, purpose: 'expire', coreTarget: 'expired', on: '2027-09-13' },
+      { actor: world.staff, purpose: 'complete', on: '2027-03-02' },
+      { actor: world.staff, purpose: 'decide', on: '2027-03-10' },
+      { actor: world.staff, purpose: 'issue', on: '2027-03-11' },
+      { actor: SYSTEM_ACTOR, purpose: 'expire', on: '2027-09-13' },
     ] as const
     for (const step of steps) {
       const moved = await mover.move(
@@ -98,7 +98,6 @@ describe('reopening a closed counter intake', () => {
         step.actor,
         {
           purpose: step.purpose,
-          coreTarget: step.coreTarget,
           ...(step.purpose === 'decide' ? { outcome: 'approved' as const } : {}),
         },
         step.on,

@@ -42,9 +42,9 @@ export async function guardAction(
     secFetchSite: h.get('sec-fetch-site'),
   })
   if (!verdict.ok) return err('csrf')
-  const state = await currentServiceState(db, new Date(), signal)
-  if (state.mode === 'closed' && options.exempt !== 'session') return err('service_inactive')
-  if (state.mode === 'export_only' && options.exempt === undefined) return err('service_inactive')
+  const service = await currentServiceState(db, new Date(), signal)
+  if (service.mode === 'closed' && options.exempt !== 'session') return err('service_inactive')
+  if (service.mode === 'export_only' && options.exempt === undefined) return err('service_inactive')
   if (isCheckOnly(input) && options.answersCheck !== true) return err('check_unsupported')
   return ok(await getActor(signal))
 }

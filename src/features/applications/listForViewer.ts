@@ -3,6 +3,7 @@ import type { DbOrTx } from '@/db/client'
 import { applications, projects } from '@/db/schema'
 import { applicationPartyOf, applicationVisibleTo } from '@/features/access/predicates'
 import type { Actor } from '@/features/auth/actor'
+import { DISCARDED_DRAFT_STATE } from '@/features/lifecycle/caseRef'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
 export interface ApplicationListRow {
@@ -68,7 +69,7 @@ export async function listApplicationsForViewer(
         input.scope === 'party' ? applicationPartyOf(actor) : applicationVisibleTo(actor),
         afterClause,
         input.withoutDeletedDrafts === true
-          ? or(ne(applications.state, 'withdrawn'), isNotNull(applications.receivedDate))
+          ? or(ne(applications.state, DISCARDED_DRAFT_STATE), isNotNull(applications.receivedDate))
           : undefined,
       ),
     )

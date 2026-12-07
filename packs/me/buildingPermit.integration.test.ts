@@ -1,10 +1,10 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { applications } from '@/db/schema'
+import { completenessCopy } from '@/features/applications/completenessStep'
 import { loadApplicationContext } from '@/features/applications/context'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
-import { planWork } from '@/features/applications/workPlan'
 import { buildingGateDefinitions } from '@/features/building/gates'
 import { evaluateGates } from '@/features/gates/evaluateGates'
 import { registerGate } from '@/features/gates/registry'
@@ -76,7 +76,6 @@ async function issue(applicationId: string) {
       {
         applicationId,
         purpose: 'issue',
-        coreTarget: 'issued',
         expectedRowVersion: row?.rowVersion ?? 0,
         effectiveOn: TODAY,
       },
@@ -147,13 +146,7 @@ describe('the completeness step on a Maine building permit', () => {
     if (view === null) throw new Error('missing view')
     const due = view.clocks.find((c) => c.ruleKey === 'me.bp.decision')?.currentDue.value
     expect(due).toBe('2027-04-01')
-    const plan = planWork(view, null, {
-      reviewers: 0,
-      abilities: new Set(['mark_complete']),
-      responsible: null,
-    })
-    const row = plan.groups.flatMap((g) => g.rows).find((r) => r.key === 'completeness')
-    expect(row?.detail).toBe(
+    expect(completenessCopy(view).detail).toBe(
       `The decision deadline runs from filing and falls on ${formatCivilDate('2027-04-01')}. Marking the application complete does not change it.`,
     )
   })

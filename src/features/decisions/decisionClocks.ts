@@ -10,7 +10,7 @@ import type { PackRule } from '@/features/packs/schema'
 import type { ReservedEvent } from '@/features/packs/schema/lifecycle'
 import type { CivilDate } from '@/types/civilDate'
 
-export function satisfiedByDecisionKeys(): string[] {
+function flaggedDecisionKeys(): string[] {
   const { rules } = loadPack()
   const operationOfLawKeys = rules
     .filter((rule) => operationOfLawEffects(rule)?.metByDecision === true)
@@ -19,7 +19,7 @@ export function satisfiedByDecisionKeys(): string[] {
 }
 
 function withSatisfiedByDecision(keys: string[]): string[] {
-  return [...new Set([...keys, ...satisfiedByDecisionKeys()])]
+  return [...new Set([...keys, ...flaggedDecisionKeys()])]
 }
 
 function boardDecisionRoleKeys(): string[] {
@@ -85,15 +85,6 @@ async function markMetByDeciding(
   const met = open.filter((clock) => metByDeciding(roleKeys, clock)).map((clock) => clock.id)
   if (met.length === 0) return
   await tx.update(clocks).set({ status: 'met', metOn: input.onDate }).where(inArray(clocks.id, met))
-}
-
-export async function markDecisionClocksMet(
-  tx: Tx,
-  applicationId: string,
-  onDate: CivilDate,
-  signal: AbortSignal,
-): Promise<void> {
-  await markMetByDeciding(tx, { applicationId, roleKeys: decisionRoleKeys(), onDate }, signal)
 }
 
 export async function markBoardDecisionClocksMet(

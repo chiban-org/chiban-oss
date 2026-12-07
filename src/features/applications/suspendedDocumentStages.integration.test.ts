@@ -64,19 +64,11 @@ const applicantUpload = async (applicationId: string) => {
 describe('certificate documents on a suspended permit', () => {
   it('stay open to the applicant while the permit is issued', async () => {
     const pinned = await issuedPermit()
-    const core = await issuedPermit()
-    await handle.db
-      .update(applications)
-      .set({ lifecycleKey: null, lifecycleVersion: null })
-      .where(eq(applications.id, core))
-    expect([await applicantUpload(core), await applicantUpload(pinned)]).toEqual(['open', 'open'])
+    expect(await applicantUpload(pinned)).toBe('open')
   })
 
-  it('are closed to the applicant on a core and on a runner permit', async () => {
-    const [core, pinned] = await parity.runBoth('suspended with an inspection booked')
-    expect([await applicantUpload(core), await applicantUpload(pinned)]).toEqual([
-      'stage_closed',
-      'stage_closed',
-    ])
+  it('are closed to the applicant on a suspended permit', async () => {
+    const pinned = await parity.runPinned('suspended with an inspection booked')
+    expect(await applicantUpload(pinned)).toBe('stage_closed')
   })
 })

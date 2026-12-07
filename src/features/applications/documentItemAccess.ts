@@ -49,7 +49,7 @@ async function roleAllowed(
   const { app } = target
   return stageOpenFor(target.item.stage, {
     category: app.stateCategory,
-    suspended: isSuspensionState(loadPack(), { ...app, state: app.stateKey }),
+    suspended: isSuspensionState(loadPack(), app),
   })
     ? null
     : 'stage_closed'

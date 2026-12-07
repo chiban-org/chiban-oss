@@ -78,7 +78,7 @@ export async function loadCounterIntake(
   return {
     applicationId,
     number: app.number,
-    state: app.stateKey,
+    state: app.state,
     stateCategory: app.stateCategory,
     enteredBy: entered?.purpose ?? null,
     filed: app.receivedDate !== null,

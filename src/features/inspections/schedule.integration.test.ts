@@ -369,7 +369,6 @@ describe('permit state effects', () => {
         {
           applicationId: permit.applicationId,
           purpose: 'expire',
-          coreTarget: 'expired',
           expectedRowVersion: 1,
           effectiveOn: civil('2027-07-03'),
         },
@@ -401,7 +400,6 @@ describe('permit state effects', () => {
         {
           applicationId: permit.applicationId,
           purpose: 'close',
-          coreTarget: 'closed',
           expectedRowVersion: 1,
           effectiveOn: civil('2027-07-03'),
         },

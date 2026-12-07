@@ -126,8 +126,6 @@ export async function recordAppealAuthorizedByCaller(
       {
         applicationId: input.applicationId,
         purpose: 'suspend',
-        coreTarget: 'suspended',
-        engine: true,
         expectedRowVersion: app.rowVersion,
         effectiveOn: input.filedOn,
       },
@@ -185,8 +183,6 @@ async function moveOnResolution(
     {
       applicationId: input.applicationId,
       purpose: resuming ? 'resume' : 'revoke',
-      coreTarget: to,
-      engine: true,
       expectedRowVersion: app.rowVersion,
       effectiveOn: input.resolvedOn,
       ...(resuming ? {} : { closureReason: 'revoked_on_appeal' as const }),

@@ -40,7 +40,7 @@ async function issuedPermit(): Promise<CaseRef> {
   const moved = await applicationMover(handle.db, world, '2027-03-12').move(
     target.id,
     world.staff,
-    { purpose: 'issue', coreTarget: 'issued' },
+    { purpose: 'issue' },
     '2027-03-12',
   )
   if (!moved.ok) throw new AppError(ErrorIds.DB_INVARIANT, `issue: ${JSON.stringify(moved)}`)

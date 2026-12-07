@@ -122,6 +122,6 @@ describe('a direct-issue rental whose septic approval is a filing item', () => {
       values: { ...RENTAL.values, septic_system: false },
     }
     const issued = await quickIssue(handle.db, world.staff, input, signal, { now: NOW })
-    expect(issued.ok && issued.value.state).toBe('issued')
+    expect(issued.ok && issued.value.issuance).toBe('issued')
   })
 })

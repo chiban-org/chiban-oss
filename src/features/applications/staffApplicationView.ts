@@ -14,7 +14,6 @@ import {
 import { acceptsIssuanceAppeal } from '@/features/appeals/appeals'
 import { type ApplicationStage, stageOf } from '@/features/applications/applicationStage'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import { resubmissionWarning } from '@/features/applications/resubmissionWarning'
 import type { Actor } from '@/features/auth/actor'
 import { describeCodeEdition, type EditionDescription } from '@/features/building/codeEdition'
 import { codeEditionApplies } from '@/features/building/codeEditionApplies'
@@ -54,15 +53,12 @@ import { permissionsOf, type StaffViewPermissions } from './staffViewPermissions
 import { evaluateViewGates, type GateGroups } from './viewGates'
 import { loadViewParties, type ViewParty } from './viewParties'
 
-type StateKey = ApplicationContext['state']
-
 export interface StaffApplicationView {
   id: string
   number: string
   typeKey: string
   typeLabel: string
-  state: StateKey
-  stateKey: string
+  state: string
   stage: ApplicationStage
   status: ApplicationStatus
   substep: string | null
@@ -79,8 +75,8 @@ export interface StaffApplicationView {
   parties: ViewParty[]
   clocks: ClockView[]
   noticeDeadlines: NoticeDeadline[]
-  nextTransitions: StateKey[]
-  allowedMoves: StateKey[]
+  nextTransitions: string[]
+  allowedMoves: string[]
   heldParcel?: boolean
   gates: GateGroups
   gatesAhead: GateGroups
@@ -131,10 +127,10 @@ export async function getStaffApplicationView(
   const [project] = await db.select().from(projects).where(eq(projects.id, app.projectId))
   if (project === undefined) return null
   const display = await displayIdsFor(db, [project.parcelId])
-  const status = applicationStatusOf({ ...app, state: app.stateKey })
+  const status = applicationStatusOf(app)
   const pinned = await pinnedNextMoves(db, { app, viewer: actor, signal, now })
   const moves = pinned?.moves ?? []
-  const nextTransitions = targetsOfMoves(moves) as StateKey[]
+  const nextTransitions = targetsOfMoves(moves)
   const heldParcel =
     moves.some((m) => m.issues) && (await holdBlocksApplication(db, app.id, signal))
   const { gates, gatesAhead } = await evaluateViewGates(
@@ -170,12 +166,11 @@ export async function getStaffApplicationView(
     typeKey: app.typeBody.key,
     typeLabel: app.typeBody.label,
     state: app.state,
-    stateKey: app.stateKey,
-    stage: stageOf({ ...app, state: app.stateKey }),
+    stage: stageOf(app),
     status,
     substep: app.substep,
     substeps: app.typeBody.workflow.substeps
-      .filter((s) => s.state === app.stateKey)
+      .filter((s) => s.state === app.state)
       .map((s) => ({ key: s.key, label: s.label })),
     rowVersion: app.rowVersion,
     projectId: project.id,
@@ -190,9 +185,7 @@ export async function getStaffApplicationView(
     clocks: await clockExplanations(db, applicationId, today),
     noticeDeadlines: await loadNoticeDeadlines(db, applicationId, today, signal),
     nextTransitions,
-    allowedMoves: targetsOfMoves(
-      moves.filter((m) => m.offered && !(heldParcel && m.issues)),
-    ) as StateKey[],
+    allowedMoves: targetsOfMoves(moves.filter((m) => m.offered && !(heldParcel && m.issues))),
     heldParcel,
     gates,
     gatesAhead,
@@ -236,10 +229,7 @@ export async function getStaffApplicationView(
     varianceValidity: await varianceValidity(db, app.id, signal),
     reliance: await loadRelianceView(db, app.id, project.parcelId, signal),
     decisionNotice: await loadDecisionNotice(db, app),
-    resubmissionWarning:
-      app.lifecycleKey === null
-        ? await resubmissionWarning(db, app)
-        : await runnerResubmissionWarning(db, app),
+    resubmissionWarning: await runnerResubmissionWarning(db, app),
     incompleteNotices: await listIncompleteNotices(db, app.id),
     permissions: await permissionsOf(db, actor, app.typeBody.classification, signal),
   }

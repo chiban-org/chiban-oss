@@ -1,3 +1,4 @@
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
@@ -20,19 +21,9 @@ export interface StageRow {
 
 const DISTINGUISHING_PURPOSES: readonly MovePurpose[] = ['suspend', 'expire', 'withdraw']
 
-const UNPINNED_ENTERING: ReadonlyMap<string, MovePurpose> = new Map([
-  ['suspended', 'suspend'],
-  ['expired', 'expire'],
-  ['withdrawn', 'withdraw'],
-])
-
-export function unpinnedStatesEnteredBy(purpose: MovePurpose): string[] {
-  return [...UNPINNED_ENTERING].filter(([, entered]) => entered === purpose).map(([state]) => state)
-}
-
 function enteringPurpose(row: StageRow): MovePurpose | null {
   if (row.lifecycleKey === null || row.lifecycleVersion === null) {
-    return UNPINNED_ENTERING.get(row.state) ?? null
+    throw new AppError(ErrorIds.DB_INVARIANT, `Application in ${row.state} has no lifecycle`)
   }
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
   const entering = new Set(

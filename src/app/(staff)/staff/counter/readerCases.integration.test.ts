@@ -139,7 +139,7 @@ describeActionCases(h, 'completeAction', {
     invalid: plainRefusalFor({ applicationId: 'Choose an application.' }),
   },
   accepted: (result) => {
-    expect(result).toMatchObject({ ok: true, state: 'issued' })
+    expect(result).toMatchObject({ ok: true, issuance: 'issued' })
   },
 })
 
@@ -172,7 +172,7 @@ describe('the card panel after the reader loses its connection', () => {
     expect(reconnected).toEqual({ ok: true, state: 'captured', outcomeUnknown: false })
     expect(await stateOf(card.attemptId)).toEqual({ state: 'captured', unknown: false })
     const issued = await completeAction(h.form({ applicationId: card.applicationId }))
-    expect(issued).toMatchObject({ ok: true, state: 'issued' })
+    expect(issued).toMatchObject({ ok: true, issuance: 'issued' })
   })
 
   it('declines the attempt when the reader reconnects declined', async () => {

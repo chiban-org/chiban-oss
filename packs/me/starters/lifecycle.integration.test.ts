@@ -171,7 +171,6 @@ describe('closing a permit by hand before its final inspection', () => {
             {
               applicationId,
               purpose: 'close',
-              coreTarget: 'closed',
               expectedRowVersion: row?.rowVersion ?? 0,
             },
             signal,

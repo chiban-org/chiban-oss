@@ -1,6 +1,6 @@
 import type { ApplicationStage } from '@/features/applications/applicationStage'
 import { meetingIsAhead } from '@/features/applications/boardRequirements'
-import type { PlanActionKind } from '@/features/applications/workPlanTypes'
+import type { PlanActionKind } from '@/features/applications/plan/planTypes'
 import type { BoardPanelData } from '@/features/boards/panelData'
 import { codeEditionEditable, regionalImpactEditable } from './buildingForms'
 import type { RecordPanelsInput } from './panelSet'

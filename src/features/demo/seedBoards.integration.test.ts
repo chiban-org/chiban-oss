@@ -16,7 +16,6 @@ import {
   selectmenCertifications,
   users,
 } from '@/db/schema'
-import { CORE_STATES } from '@/features/applications/states'
 import { withStoryCalendar } from '@/features/demo/seedCalendar'
 import { demoUsers, seedDemo } from '@/features/demo/seedDemo'
 import { seededInspectionDay } from '@/features/demo/seedInspections'
@@ -176,10 +175,13 @@ describe('board demo data', () => {
   })
 })
 
+const EVERY_STATE =
+  'closed decided denied draft expired issued submitted suspended under_review withdrawn'
+
 describe('states the screens tell apart', () => {
   it('has an application in every state', async () => {
     const states = new Set((await handle.db.select().from(applications)).map((a) => a.state))
-    expect([...states].sort()).toEqual([...CORE_STATES].sort())
+    expect([...states].sort().join(' ')).toBe(EVERY_STATE)
   })
 
   it('has a decided building permit ready to issue with its fee still due', async () => {

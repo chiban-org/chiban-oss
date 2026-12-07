@@ -1,14 +1,13 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { LIST_ISSUED_GATE_KEY } from '@/features/abutters/freshnessGate'
 import { loadApplicationContext } from '@/features/applications/context'
-import type { CoreState } from '@/features/applications/states'
 import { linkReliance } from '@/features/boards/exercise'
 import { recordFinalWrittenApproval } from '@/features/decisions/recording'
 import { varianceGateDefinitions } from '@/features/decisions/recordingGate'
-import { entryCategoryOf } from '@/features/gates/categoryEntry'
 import { evaluateGates } from '@/features/gates/evaluateGates'
 import { registerGate } from '@/features/gates/registry'
 import { setActivePackForTest } from '@/features/packs/registry'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -19,10 +18,8 @@ import type { CivilDate } from '@/types/civilDate'
 const signal = new AbortController().signal
 let handle: TestDb
 
-async function gateResults(applicationId: string, to: CoreState) {
+async function gateResults(applicationId: string, category: StateCategory) {
   const app = await loadApplicationContext(handle.db, applicationId, signal)
-  const category = entryCategoryOf(to)
-  if (category === null) return []
   return await handle.db.transaction((tx) =>
     evaluateGates(tx, app as NonNullable<typeof app>, category, '2027-06-01' as CivilDate, signal),
   )
@@ -41,7 +38,7 @@ describe('a permit that needs no abutter list', () => {
 
   it('has no abutter list issued result while under review', async () => {
     const permit = await makeApplication(handle.db, world, { state: 'submitted' })
-    const results = await gateResults(permit.applicationId, 'under_review')
+    const results = await gateResults(permit.applicationId, 'open')
     expect(results.map((r) => r.key)).not.toContain(LIST_ISSUED_GATE_KEY)
   })
 })
@@ -66,7 +63,7 @@ describe('the variance recorded gate', () => {
 
   it('has no result for an application with no reliance links', async () => {
     const permit = await makeApplication(handle.db, world, { state: 'decided' })
-    const results = await gateResults(permit.applicationId, 'issued')
+    const results = await gateResults(permit.applicationId, 'active')
     expect(results.map((r) => r.key)).not.toContain(XX_VARIANCE_GATE_KEY)
   })
 
@@ -87,7 +84,7 @@ describe('the variance recorded gate', () => {
       { varianceApplicationId: made.applicationId, planningApplicationId: permit.applicationId },
       signal,
     )
-    const results = await gateResults(permit.applicationId, 'issued')
+    const results = await gateResults(permit.applicationId, 'active')
     expect(results.find((r) => r.key === XX_VARIANCE_GATE_KEY)?.effective).toBe('blocked')
   })
 })

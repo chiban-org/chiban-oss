@@ -10,6 +10,7 @@ import { mayMarkComplete } from '@/features/building/completeness'
 import { markClockMet } from '@/features/clocks/startClocks'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
+import { isFiledIntake } from '@/features/lifecycle/applicationStanding'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -51,7 +52,7 @@ function offersNoticeFrom(app: ApplicationContext): boolean {
     return offersIncompleteNotice(app.typeBody.classification)
   }
   return pinnedLifecycle(loadPack(), app.lifecycleKey, app.lifecycleVersion).transitions.some(
-    (t) => t.purpose === 'notify_incomplete' && [t.from].flat().includes(app.stateKey),
+    (t) => t.purpose === 'notify_incomplete' && [t.from].flat().includes(app.state),
   )
 }
 
@@ -59,7 +60,7 @@ function refusal(app: ApplicationContext | null): IncompleteNoticeError | null {
   if (app === null) return 'not_found'
   if (!offersNoticeFrom(app)) return 'not_applicable'
   if (app.completedDate !== null) return 'already_complete'
-  if (app.state !== 'submitted' || app.receivedDate === null) return 'not_submitted'
+  if (!isFiledIntake(app) || app.receivedDate === null) return 'not_submitted'
   return null
 }
 
@@ -157,7 +158,6 @@ export async function sendIncompleteNotice(
         {
           applicationId: app.id,
           purpose: 'notify_incomplete',
-          coreTarget: 'submitted',
           expectedRowVersion: current?.rowVersion ?? app.rowVersion,
           effectiveOn: sentOn,
           payload: { document_id: documentId },

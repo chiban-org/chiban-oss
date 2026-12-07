@@ -1,8 +1,7 @@
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { meetingDeadline } from '@/features/applications/meetingDeadline'
-import { hasBoardClassification, moveTask } from '@/features/applications/moveTasks'
-import type { PlanAction } from '@/features/applications/workPlanTypes'
+import type { PlanAction } from '@/features/applications/plan/planTypes'
 import type { BoardPanelData } from '@/features/boards/panelData'
 import type { CasePanelView } from '@/features/lifecycle/panel/casePanelView'
 import type { PanelMove } from '@/features/lifecycle/panel/panelMoves'
@@ -12,7 +11,6 @@ import { endingConfirm } from './endingMoves'
 import { IssueCertificateForm } from './inspectionsPanel'
 import { RecordResultLink } from './inspectorSections'
 import { LicenseCheckForm } from './licensePanel'
-import { endsApplication, MoveForm } from './nextStepCard'
 import type { RecordPanelsInput } from './panelSet'
 import { MarkCompleteForm } from './panels'
 import { PaymentForm } from './paymentControls'
@@ -65,9 +63,7 @@ export function actionSummary(action: PlanAction, input: PlanFormInput): string 
     case 'record_license_check':
       return 'Record the license check'
     case 'move':
-      return action.transitionKey === undefined
-        ? moveTask(action.to, hasBoardClassification(input.view.classification))
-        : (panelMove(input, action.transitionKey)?.label ?? action.transitionKey)
+      return panelMove(input, action.transitionKey)?.label ?? action.transitionKey
   }
 }
 
@@ -170,38 +166,6 @@ function OpenDraftList({ board, variant }: { board: BoardPanelData; variant: Var
   )
 }
 
-function MoveAction({
-  action,
-  input,
-  variant,
-  task,
-}: {
-  action: Extract<PlanAction, { kind: 'move' }>
-  input: PlanFormInput
-  variant: Variant
-  task: string | undefined
-}) {
-  if (action.transitionKey !== undefined) {
-    return (
-      <PanelMoveForm
-        input={input}
-        transitionKey={action.transitionKey}
-        task={task}
-        ends={action.ends === true}
-      />
-    )
-  }
-  const { view } = input
-  return (
-    <MoveForm
-      view={view}
-      to={action.to}
-      label={moveTask(action.to, hasBoardClassification(view.classification))}
-      variant={endsApplication(action.to) ? 'destructive' : variant}
-    />
-  )
-}
-
 export function PlanActionForm({
   action,
   input,
@@ -259,11 +223,11 @@ export function PlanActionForm({
       )
     case 'move':
       return (
-        <MoveAction
-          action={action}
+        <PanelMoveForm
           input={input}
-          variant={variant}
+          transitionKey={action.transitionKey}
           task={primary ? task : undefined}
+          ends={action.ends === true}
         />
       )
   }

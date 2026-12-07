@@ -175,7 +175,7 @@ export async function loadBoardPanel(
     acceptance: boardAcceptanceStep(app) ?? 'hearing_opens',
     missingBoard: boardRow === null ? missingBoardMessage(boardKind) : null,
     state: app.state,
-    stage: stageOf({ ...app, state: app.stateKey }),
+    stage: stageOf(app),
     ...permissions,
     canOpenLists: await mayManageAbutters(db, actor.userId, signal),
     hasFilingLead: boundByClassification(classification?.mandatoryRuleKeys, rules.filingLead),

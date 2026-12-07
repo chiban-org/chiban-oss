@@ -4,7 +4,7 @@ import type { Db, Tx } from '@/db/client'
 import { acceptanceSchedules, applications, clocks, completenessVotes } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { loadApplicationContext } from '@/features/applications/context'
-import { setSubstep } from '@/features/applications/transition'
+import { setSubstep } from '@/features/applications/substep'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -120,7 +120,6 @@ async function moveOnVote(
       ? {
           applicationId: app.id,
           purpose: 'accept',
-          coreTarget: 'under_review',
           outcome: 'accepted',
           payload: { motion: ACCEPTANCE_MOTION },
           decidedBy: { kind: 'body', boardId: vote.boardId },
@@ -130,7 +129,6 @@ async function moveOnVote(
       : {
           applicationId: app.id,
           purpose: 'refuse',
-          coreTarget: 'denied',
           expectedRowVersion: app.rowVersion,
           effectiveOn: vote.votedOn,
           decidedBy: { kind: 'body', boardId: vote.boardId },
@@ -140,17 +138,6 @@ async function moveOnVote(
     run.now,
   )
   return moved.ok ? ok(moved.value.rowVersion) : err(voteErrorFrom(moved.error))
-}
-
-async function startAcceptedClocks(
-  tx: Tx,
-  app: { id: string; lifecycleKey: string | null },
-  votedOn: CivilDate,
-  signal: AbortSignal,
-): Promise<void> {
-  if (app.lifecycleKey === null) {
-    await startClocksFor(tx, app.id, 'application_accepted', votedOn, signal)
-  }
 }
 
 export async function recordCompletenessVote(
@@ -228,7 +215,6 @@ export async function recordCompletenessVote(
         )
         if (!stepped.ok) return err('invalid_state')
       }
-      await startAcceptedClocks(tx, app, input.votedOn, signal)
       await applyHearingHeldBeforeAcceptance(tx, app.id, signal)
     }
     await writeAudit(

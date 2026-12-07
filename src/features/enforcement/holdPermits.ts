@@ -48,7 +48,7 @@ interface HoldPermitInput {
 export interface HeldPermit {
   applicationId: string
   number: string
-  state: 'issued' | 'suspended'
+  suspended: boolean
   action: 'suspended' | null
   suspendable: boolean
 }
@@ -110,7 +110,7 @@ export async function permitsOnHeldParcel(
     permits.push({
       applicationId: r.id,
       number: r.number,
-      state: suspended ? 'suspended' : 'issued',
+      suspended,
       action: actedHere ? 'suspended' : null,
       suspendable: await suspendableUnderHold(db, { id: r.id, suspended }, actedHere, signal),
     })
@@ -198,7 +198,6 @@ async function movePermit(
     {
       applicationId: input.applicationId,
       purpose: action === 'suspended' ? 'suspend' : revokePurpose,
-      coreTarget: action === 'suspended' ? 'suspended' : 'closed',
       expectedRowVersion: rowVersion,
       effectiveOn: input.actedOn,
       holdId: input.holdId,

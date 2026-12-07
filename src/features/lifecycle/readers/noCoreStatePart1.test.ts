@@ -18,22 +18,7 @@ const PART_1_FOLDERS = [
   inRoot('src/features/lifecycle/readers'),
 ]
 
-const PART_1_DELETED_LATER = [
-  'src/features/applications/applicationTypeSchema.ts',
-  'src/features/applications/context.ts',
-  'src/features/applications/nextStep.ts',
-  'src/features/applications/stateLabel.ts',
-  'src/features/applications/states.ts',
-  'src/features/applications/submitApplication.ts',
-  'src/features/applications/transition.ts',
-  'src/features/applications/transitionActor.ts',
-  'src/features/applications/transitionEffects.ts',
-  'src/features/applications/transitionHold.ts',
-  'src/features/applications/workPath.ts',
-  'src/features/applications/workPlan.ts',
-  'src/features/applications/workPlanTypes.ts',
-  'src/features/applications/workSentence.ts',
-].map((file) => inRoot(file))
+const PART_1_DELETED_LATER: string[] = []
 
 const PART_1_PENDING: string[] = []
 

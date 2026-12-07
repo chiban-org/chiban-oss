@@ -80,7 +80,6 @@ export async function carryLifecycleState(
       {
         applicationId,
         purpose: transition.purpose,
-        coreTarget: target as ApplicationMoveRequest['coreTarget'],
         expectedRowVersion: current.rowVersion,
         effectiveOn: dateIn(row, lifecycle, target),
         cutover: true,

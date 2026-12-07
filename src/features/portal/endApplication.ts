@@ -6,8 +6,9 @@ import {
   stageOf,
 } from '@/features/applications/applicationStage'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
-import { type TransitionError, transitionApplication } from '@/features/applications/transition'
+import { discardDraft } from '@/features/applications/discardDraft'
 import type { Actor } from '@/features/auth/actor'
+import type { TransitionError } from '@/features/lifecycle/kinds/applicationErrors'
 import { caseTypeSettings } from '@/features/lifecycle/runner/caseSwitches'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import {
@@ -33,7 +34,7 @@ export async function applicantMayWithdraw(
   app: ApplicationContext,
   signal: AbortSignal,
 ): Promise<boolean> {
-  if (!isRunnerCase(app)) return mayEndFrom('withdraw', stageOf({ ...app, state: app.stateKey }))
+  if (!isRunnerCase(app)) return mayEndFrom('withdraw', stageOf(app))
   const settings = await caseTypeSettings(db, { kind: 'application', id: app.id }, signal)
   return applicantWithdrawal(app, settings) !== null
 }
@@ -59,20 +60,17 @@ export async function endApplication(
       signal,
     )
   }
-  if (!mayEndFrom(input.ending, stageOf({ ...app, state: app.stateKey }))) {
+  if (!mayEndFrom(input.ending, stageOf(app))) {
     return err('invalid_transition')
   }
   const moved = await db.transaction(async (tx) => {
     await lockClosuresShared(tx)
-    return await transitionApplication(
+    return await discardDraft(
       tx,
       actor,
-      {
-        applicationId: input.applicationId,
-        to: 'withdrawn',
-        expectedRowVersion: input.expectedRowVersion,
-      },
+      { applicationId: input.applicationId, expectedRowVersion: input.expectedRowVersion },
       signal,
+      input.now,
     )
   })
   return moved.ok ? ok(undefined) : err(moved.error)

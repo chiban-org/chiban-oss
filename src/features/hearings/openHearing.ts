@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { applications } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
-import { setSubstep } from '@/features/applications/transition'
+import { setSubstep } from '@/features/applications/substep'
 import type { Actor } from '@/features/auth/actor'
 import { declaresSubstep } from '@/features/boards/boardOf'
 import { startClocksFor } from '@/features/clocks/startClocks'
@@ -28,7 +28,6 @@ export async function openZbaHearing(
     {
       applicationId,
       purpose: 'open_hearing',
-      coreTarget: 'under_review',
       payload: { hearing_id: hearingId },
       expectedRowVersion: app.rowVersion,
       effectiveOn: today,
@@ -51,9 +50,6 @@ export async function openZbaHearing(
       signal,
     )
     if (!stepped.ok) return err('invalid_state')
-  }
-  if (app.lifecycleKey === null) {
-    await startClocksFor(tx, applicationId, 'application_accepted', today, signal)
   }
   return ok(undefined)
 }

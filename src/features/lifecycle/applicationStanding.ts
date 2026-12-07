@@ -43,8 +43,8 @@ export async function isIssuedApplication(
   return category === 'active' && !(await isSuspendedApplication(db, applicationId, category))
 }
 
-export function isFiledIntake(app: { stateKey: string; stateCategory: StateCategory }): boolean {
-  return app.stateCategory === 'intake' && app.stateKey !== PRE_FILING_STATE
+export function isFiledIntake(app: { state: string; stateCategory: StateCategory }): boolean {
+  return app.stateCategory === 'intake' && app.state !== PRE_FILING_STATE
 }
 
 export async function isWithdrawnApplication(

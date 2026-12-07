@@ -63,7 +63,7 @@ export interface QuickIssueInput {
 export interface QuickIssueResult {
   applicationId: string
   number: string
-  state: 'issued' | 'submitted'
+  issuance: 'issued' | 'submitted'
   attemptId: string | null
   receiptNumber: string | null
 }
@@ -201,7 +201,7 @@ export async function quickIssue(
     const { applicationId } = target.value
     const base = { applicationId, number: target.value.number, attemptId: null }
     if (input.payment.method === 'card') {
-      return ok({ ...base, state: 'submitted' as const, receiptNumber: null })
+      return ok({ ...base, issuance: 'submitted' as const, receiptNumber: null })
     }
     const collected = await collectPayment(
       tx,
@@ -217,7 +217,7 @@ export async function quickIssue(
       ...(deps.store === undefined ? {} : { store: deps.store }),
     })
     if (!issued.ok) return err(issued.error)
-    return ok({ ...base, state: 'issued' as const, receiptNumber })
+    return ok({ ...base, issuance: 'issued' as const, receiptNumber })
   })
   if (!created.ok || input.payment.method !== 'card') return created
   const started = await startCardPresentPayment(
@@ -261,7 +261,7 @@ export async function completeQuickIssue(
   return ok({
     applicationId: input.applicationId,
     number: row?.number ?? '',
-    state: row?.stateCategory === 'active' ? 'issued' : 'submitted',
+    issuance: row?.stateCategory === 'active' ? 'issued' : 'submitted',
     attemptId: null,
     receiptNumber: await receiptNumberFor(db, input.applicationId),
   })

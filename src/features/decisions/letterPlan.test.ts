@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { WorkPlan } from '@/features/applications/workPlanTypes'
+import type { WorkPlan } from '@/features/applications/plan/planTypes'
 import type { LetterToMail } from '@/features/decisions/letterDelivery'
 import { withLettersToMail } from '@/features/decisions/letterPlan'
 
@@ -16,7 +16,6 @@ const PLAN: WorkPlan = {
     warnings: [],
   },
   groups: [],
-  terminal: [],
 }
 
 const letter = (partyName: string, mailedOn: string | null): LetterToMail => ({

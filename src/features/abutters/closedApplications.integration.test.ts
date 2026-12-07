@@ -8,12 +8,12 @@ import {
 } from '@/db/schema'
 import { addApplicantParcel } from '@/features/abutters/applicantParcels'
 import { generateList } from '@/features/abutters/lists'
-import { CORE_STATE_CATEGORY, type CoreState } from '@/features/applications/states'
 import { recordDetermination } from '@/features/determinations/record'
 import { addProfessional } from '@/features/rosters/professionals'
 import { type BoardWorld, publishRegionalContacts, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { LIST_NOW, type ListWorld, prepareListWorld } from '@/test/listFixtures'
+import { categoryOfStateKey } from '@/test/stateKeyCategory'
 
 const signal = new AbortController().signal
 const CLOSED = { ok: false, error: 'application_closed' }
@@ -31,10 +31,10 @@ afterEach(async () => {
   await handle.drop()
 })
 
-async function finishAs(state: CoreState) {
+async function finishAs(state: string) {
   await handle.db
     .update(applications)
-    .set({ state, stateCategory: CORE_STATE_CATEGORY[state] })
+    .set({ state, stateCategory: categoryOfStateKey(state) })
     .where(eq(applications.id, lw.applicationId))
 }
 
@@ -46,7 +46,7 @@ async function parcelsHeld() {
   return rows.map((r) => r.parcelId).sort()
 }
 
-describe.each<CoreState>([
+describe.each<string>([
   'closed',
   'denied',
   'withdrawn',

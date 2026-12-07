@@ -6,6 +6,7 @@ import { VersionHistory } from '@/components/config/VersionHistory'
 import { WorkflowEditor } from '@/components/config/WorkflowEditor'
 import { SettingsHeader } from '@/components/settings/SettingsHeader'
 import { NoPermission } from '@/components/staff/NoPermission'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import { ApplicationTypeBodySchema } from '@/features/applications/applicationTypeSchema'
 import { hasCapability } from '@/features/authz/capabilities'
 import { discardOffer } from '@/features/config/discardOffer'
@@ -42,6 +43,17 @@ export default async function WorkflowPage({ params }: Props) {
     (c) => c.key === parsed.data.classification,
   )
   if (classification === undefined) notFound()
+  const lifecycle = lifecycleForClassification(
+    loadPack(),
+    classification.key,
+    (await getLocalOptions(ctx.db, ctx.signal)).facts,
+  )
+  if (lifecycle === null) {
+    throw new AppError(
+      ErrorIds.DB_INVARIANT,
+      `Classification ${classification.key} names no lifecycle`,
+    )
+  }
   const town = await getTownSettings(ctx.db, ctx.signal)
   const timeZone = town.ok ? town.value.timeZone : 'America/New_York'
   return (
@@ -60,11 +72,7 @@ export default async function WorkflowPage({ params }: Props) {
         typeKey={key}
         initialBody={parsed.data}
         classification={classification}
-        lifecycle={lifecycleForClassification(
-          loadPack(),
-          classification.key,
-          (await getLocalOptions(ctx.db, ctx.signal)).facts,
-        )}
+        lifecycle={lifecycle}
         packSwitches={loadPack().switches ?? []}
         previewDeterminations={previewDeterminations()}
         saveAction={saveDraftAction}

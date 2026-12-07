@@ -1,6 +1,9 @@
+import { dueNext } from '@/features/clocks/clockSummary'
+import type { ClockExplanation } from '@/features/clocks/explainClock'
 import type { ApplicationStatus } from '@/features/lifecycle/caseStatus'
-import type { NowStep, PlanActor } from '../workPlanTypes'
-import { duePhrase } from '../workSentence'
+import { daysLeftPhrase } from '@/lib/dayCount'
+import { formatCivilDate } from '@/lib/formatDate'
+import type { NowStep, PlanActor } from './planTypes'
 
 type DueClocks = Parameters<typeof duePhrase>[0]
 
@@ -39,4 +42,15 @@ export function planSentence(
       ? 'Nothing is waiting on anyone.'
       : `Waiting on: ${actorLabel(now.actor, names)}. ${now.task}.`
   return due === null ? waiting : `${waiting} ${due}`
+}
+
+export const DRAFT_SENTENCE = 'Waiting on the applicant to submit.'
+
+type Clock = Pick<ClockExplanation, 'status' | 'daysRemaining' | 'ruleLabel' | 'currentDue'>
+
+export function duePhrase(clocks: readonly Clock[]): string | null {
+  const clock = dueNext(clocks)
+  if (clock === null) return null
+  const left = daysLeftPhrase(clock.daysRemaining)
+  return `${clock.ruleLabel}: ${formatCivilDate(clock.currentDue.value)}, ${left}.`
 }

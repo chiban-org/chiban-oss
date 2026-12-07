@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { meetingConflict, meetingDeadline, meetingHint, meetingOptionText } from './meetingDeadline'
-import type { PlanBoard } from './workPlanTypes'
+import type { PlanBoard } from './plan/planTypes'
 
 function clock(ruleKey: string, due: string, o: Record<string, unknown> = {}) {
   return {

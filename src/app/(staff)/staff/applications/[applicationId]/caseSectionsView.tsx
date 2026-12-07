@@ -1,7 +1,7 @@
 import { CourtRulingForms } from '@/components/appeals/CourtRulingForm'
 import { PropertyLocationForm } from '@/components/applications/PropertyLocationForm'
 import { CasePanel } from '@/components/lifecycle/CasePanel'
-import type { MoveHost } from '@/features/applications/workPlanTypes'
+import type { MoveHost } from '@/features/applications/plan/planTypes'
 import type { PanelMove } from '@/features/lifecycle/panel/panelMoves'
 import { recordMoveAction } from './caseMoveActions'
 import type { CaseSections } from './caseSections'

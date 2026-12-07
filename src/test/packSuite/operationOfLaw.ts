@@ -1,4 +1,7 @@
-import { noticeStatusText } from '@/app/(staff)/staff/applications/[applicationId]/decisionNoticePanel'
+import {
+  noticeStatusText,
+  owesNotice,
+} from '@/app/(staff)/staff/applications/[applicationId]/decisionNoticePanel'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { loadGraphNodeRows } from '@/features/appeals/graphNodeRows'
@@ -62,7 +65,9 @@ async function afterTheClock(
     { title: 'State', rows: stateRows(staff, portal.ok ? portal.value : null) },
     {
       title: 'Decision notice panel',
-      rows: [[notice === null ? 'none' : noticeStatusText(notice, staff.state, staff.today)]],
+      rows: [
+        [notice === null ? 'none' : noticeStatusText(notice, staff.today, owesNotice(staff.stage))],
+      ],
     },
   ]
   const nodes = await toGraphNodes(db, await loadGraphNodeRows(db, applicationId), signal)

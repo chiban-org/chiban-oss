@@ -1,5 +1,5 @@
 import type { Tx } from '@/db/client'
-import { setSubstep } from '@/features/applications/transition'
+import { setSubstep } from '@/features/applications/substep'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { err } from '@/types/result'

@@ -71,7 +71,7 @@ export async function loadInspectionsPanelData(
     certificateReady:
       canIssue &&
       app !== null &&
-      isInForce(stageOf({ ...app, state: app.stateKey })) &&
+      isInForce(stageOf(app)) &&
       app.typeBody.workflow.closesOn === 'certificate_of_occupancy' &&
       latestFinal?.status === 'passed',
     rowVersion: app?.rowVersion ?? 1,

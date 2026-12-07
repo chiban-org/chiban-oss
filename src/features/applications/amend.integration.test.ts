@@ -18,7 +18,6 @@ import {
 } from '@/test/applicationFixtures'
 import { appTypeBody, FORM_BODY, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { NH_CORE_VARIANT } from '@/test/packs/nhCoreVariant'
 
 const signal = new AbortController().signal
 const ATTESTATION = appTypeBody().attestationText
@@ -27,7 +26,6 @@ let handle: TestDb
 let world: PermitWorld
 
 beforeEach(async () => {
-  setActivePackForTest(NH_CORE_VARIANT)
   handle = await makeTestDb()
   world = await setupPermitWorld(handle.db)
 })

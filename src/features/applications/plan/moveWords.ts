@@ -1,7 +1,7 @@
 import { loadPack } from '@/features/packs/loadPack'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { RESERVED_ACTORS } from '@/features/packs/schema/lifecycle'
-import type { PlanActor } from '../workPlanTypes'
+import type { PlanActor } from './planTypes'
 
 function isBody(actor: string): boolean {
   const roles = (loadPack().lifecycleRoles ?? []).map((r) => r.key)

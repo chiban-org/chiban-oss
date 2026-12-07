@@ -16,7 +16,7 @@ const actions: CounterActions = {
   issue: () =>
     Promise.resolve({
       ok: true,
-      state: 'issued',
+      issuance: 'issued',
       number: 'EL-2027-0001',
       applicationId: 'a1',
       attemptId: null,

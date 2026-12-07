@@ -14,9 +14,9 @@ function opensHearingFrom(lifecycle: Lifecycle, state: string): boolean {
 export function holdsHearingAuthority(app: ApplicationContext, boardKind: BoardKind): boolean {
   if (app.lifecycleKey === null || app.lifecycleVersion === null) return true
   const lifecycle = pinnedLifecycle(loadPack(), app.lifecycleKey, app.lifecycleVersion)
-  if (stateOf(lifecycle, app.stateKey).authority !== boardKind) return false
+  if (stateOf(lifecycle, app.state).authority !== boardKind) return false
   return (
     app.stateCategory === 'open' ||
-    (app.stateCategory === 'intake' && opensHearingFrom(lifecycle, app.stateKey))
+    (app.stateCategory === 'intake' && opensHearingFrom(lifecycle, app.state))
   )
 }

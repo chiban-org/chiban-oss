@@ -45,17 +45,17 @@ afterEach(async () => {
   await handle.drop()
 })
 
-async function twins(): Promise<{ core: string; pinned: string }> {
-  const made = async () =>
-    (await makeApplication(handle.db, world, { state: 'under_review' }, at('2027-05-03'), TYPE))
-      .applicationId
-  const core = await made()
-  await handle.db
-    .update(applications)
-    .set({ lifecycleKey: null, lifecycleVersion: null })
-    .where(eq(applications.id, core))
-  return { core, pinned: await made() }
+async function pinnedCase(): Promise<string> {
+  return (
+    await makeApplication(handle.db, world, { state: 'under_review' }, at('2027-05-03'), TYPE)
+  ).applicationId
 }
+
+const ONE_MET = [{ startDate: '2027-05-04', status: 'met' }]
+const TWO_RUNNING = [
+  { startDate: '2027-05-04', status: 'running' },
+  { startDate: '2027-05-06', status: 'running' },
+]
 
 async function emit(applicationId: string, event: StartEvent, on: string): Promise<void> {
   await handle.db.transaction((tx) =>
@@ -110,56 +110,38 @@ async function clocksOf(applicationId: string, ruleKey: string) {
 
 describe('a pinned case starts a rule clock only where core would', () => {
   it('starts no second project approval clock on an engine event once the first is met', async () => {
-    const { core, pinned } = await twins()
-    for (const id of [core, pinned]) {
-      await emit(id, 'project_final_approval', '2027-05-04')
-      await meetAll(id, '2027-05-08')
-      await emit(id, 'project_final_approval', '2027-05-10')
-    }
-    expect(await clocksOf(core, XX_FS_PROJECT_KEY)).toHaveLength(1)
-    expect(await clocksOf(pinned, XX_FS_PROJECT_KEY)).toEqual(
-      await clocksOf(core, XX_FS_PROJECT_KEY),
-    )
+    const pinned = await pinnedCase()
+    await emit(pinned, 'project_final_approval', '2027-05-04')
+    await meetAll(pinned, '2027-05-08')
+    await emit(pinned, 'project_final_approval', '2027-05-10')
+    expect(await clocksOf(pinned, XX_FS_PROJECT_KEY)).toEqual(ONE_MET)
   })
 
   it('starts no second project approval clock on a follow-up once the first is met', async () => {
-    const { core, pinned } = await twins()
-    await emit(core, 'project_final_approval', '2027-05-04')
-    await meetAll(core, '2027-05-08')
-    await emit(core, 'project_final_approval', '2027-05-10')
+    const pinned = await pinnedCase()
     await followUp(pinned, XX_FS_PROJECT_KEY, '2027-05-04')
     await meetAll(pinned, '2027-05-08')
     await followUp(pinned, XX_FS_PROJECT_KEY, '2027-05-10')
-    expect(await clocksOf(pinned, XX_FS_PROJECT_KEY)).toEqual(
-      await clocksOf(core, XX_FS_PROJECT_KEY),
-    )
+    expect(await clocksOf(pinned, XX_FS_PROJECT_KEY)).toEqual(ONE_MET)
   })
 
   it('starts a second delivery clock on a follow-up for a second date while the first is open', async () => {
-    const { core, pinned } = await twins()
-    await emit(core, 'board_vote', '2027-05-04')
-    await emit(core, 'board_vote', '2027-05-06')
+    const pinned = await pinnedCase()
     await followUp(pinned, XX_CS_DELIVERY_DUE_KEY, '2027-05-04')
     await followUp(pinned, XX_CS_DELIVERY_DUE_KEY, '2027-05-06')
-    expect(await clocksOf(core, XX_CS_DELIVERY_DUE_KEY)).toHaveLength(2)
-    expect(await clocksOf(pinned, XX_CS_DELIVERY_DUE_KEY)).toEqual(
-      await clocksOf(core, XX_CS_DELIVERY_DUE_KEY),
-    )
+    expect(await clocksOf(pinned, XX_CS_DELIVERY_DUE_KEY)).toEqual(TWO_RUNNING)
   })
 
   it('starts a second clock on an engine event while the first is only overdue', async () => {
-    const { core, pinned } = await twins()
-    for (const id of [core, pinned]) {
-      await emit(id, 'application_completed', '2027-05-04')
-      await markOverdue(id)
-      await emit(id, 'application_completed', '2027-05-06')
-    }
-    expect(await clocksOf(core, XX_BP_DECISION_KEY)).toEqual(OVERDUE_THEN_RUNNING)
+    const pinned = await pinnedCase()
+    await emit(pinned, 'application_completed', '2027-05-04')
+    await markOverdue(pinned)
+    await emit(pinned, 'application_completed', '2027-05-06')
     expect(await clocksOf(pinned, XX_BP_DECISION_KEY)).toEqual(OVERDUE_THEN_RUNNING)
   })
 
   it('starts a second clock on a follow-up while the first is only overdue', async () => {
-    const { pinned } = await twins()
+    const pinned = await pinnedCase()
     await followUp(pinned, XX_BP_DECISION_KEY, '2027-05-04')
     await markOverdue(pinned)
     await followUp(pinned, XX_BP_DECISION_KEY, '2027-05-06')
