@@ -41,7 +41,7 @@ export async function slotDeciderAdmits(
   checked: CheckedPayload,
 ): Promise<Result<void, 'forbidden'>> {
   const { input, lifecycle, transition, row, tx, signal } = scope
-  if (input.decidedBy.kind !== 'slot') return ok(undefined)
+  if (input.decidedBy.kind === 'reserved') return ok(undefined)
   const fromCategory = stateOf(lifecycle, row.state).category
   return await slotDeciderCheck(
     tx,

@@ -8,6 +8,7 @@ import {
   RESERVED_ACTORS,
   type ReservedActor,
 } from '@/features/packs/schema/lifecycle'
+import { authoritySlotKeys } from '@/features/slots/declaredSlots'
 
 function isReserved(actor: string): actor is ReservedActor {
   return (RESERVED_ACTORS as readonly string[]).includes(actor)
@@ -29,9 +30,11 @@ export async function deciderFor(
   if (isReserved(first)) {
     return { kind: 'reserved', actor: first }
   }
-  const roles = (loadPack().lifecycleRoles ?? []).map((r) => r.key)
+  const pack = loadPack()
+  const roles = (pack.lifecycleRoles ?? []).map((r) => r.key)
   if (requesterActor !== null && roles.includes(requesterActor)) return person
-  const board = transition.actors.find((a) => !roles.includes(a))
+  const slots = authoritySlotKeys()
+  const board = transition.actors.find((a) => !roles.includes(a) && !slots.includes(a))
   if (board === undefined) return person
   return { kind: 'body', boardId: await boardIdOf(db, board) }
 }

@@ -14,6 +14,7 @@ import { NotificationWordingBodySchema } from '@/features/notifications/wording/
 import { civilDateSchema } from '@/features/packs/schema'
 import { PaymentSettingsBodySchema } from '@/features/payments/settingsSchema'
 import { ReviewRoutesBodySchema } from '@/features/reviews/routesSchema'
+import { AuthoritySlotsBodySchema, OrderingSlotsBodySchema } from '@/features/slots/slotSettings'
 import { TemplateBodySchema } from '@/features/templates/templateSchema'
 import { TownProfileBodySchema } from '@/features/town/profileSchema'
 
@@ -63,6 +64,8 @@ export const CONFIG_SCHEMAS: Record<ConfigKind, ZodType> = {
   review_routes: ReviewRoutesBodySchema,
   town_profile: TownProfileBodySchema,
   notification_wording: NotificationWordingBodySchema,
+  authority_slots: AuthoritySlotsBodySchema,
+  ordering_slots: OrderingSlotsBodySchema,
 }
 
 const CONFIG_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/

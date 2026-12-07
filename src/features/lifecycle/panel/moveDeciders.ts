@@ -8,12 +8,16 @@ import { boardOfApplication } from '@/features/boards/boardOf'
 import { isDisqualifiedOn } from '@/features/lifecycle/disqualifications/checks'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
+import { type SlotDeciderChoice, slotChoicesFor } from '@/features/slots/slotChoices'
 import type { CivilDate } from '@/types/civilDate'
 
-export interface PanelDecider {
+export interface PersonDecider {
+  kind: 'person'
   userId: string
   name: string
 }
+
+export type PanelDecider = PersonDecider | SlotDeciderChoice
 
 function capabilityFor(purpose: MovePurpose | undefined, hasBoard: boolean): Capability | null {
   if (purpose === 'decide') return hasBoard ? 'board.record' : 'permit.issue'
@@ -28,10 +32,12 @@ export async function decidersFor(
   decidedOn: CivilDate | null,
   signal: AbortSignal,
 ): Promise<PanelDecider[]> {
-  if (transition.action.type !== 'staff_action') return []
+  const ref = { kind: 'application', id: app.id } as const
+  const slots = await slotChoicesFor(db, ref, transition, decidedOn)
+  if (transition.action.type !== 'staff_action') return slots
   const capability = capabilityFor(transition.purpose, boardOfApplication(app) !== null)
-  if (capability === null) return []
-  return await holdersOf(db, app, capability, decidedOn, signal)
+  if (capability === null) return slots
+  return [...(await holdersOf(db, app, capability, decidedOn, signal)), ...slots]
 }
 
 export async function staffDecidersFor(
@@ -39,7 +45,7 @@ export async function staffDecidersFor(
   app: ApplicationContext,
   decidedOn: CivilDate,
   signal: AbortSignal,
-): Promise<PanelDecider[]> {
+): Promise<PersonDecider[]> {
   return await holdersOf(db, app, 'permit.issue', decidedOn, signal)
 }
 
@@ -49,7 +55,7 @@ async function holdersOf(
   capability: Capability,
   decidedOn: CivilDate | null,
   signal: AbortSignal,
-): Promise<PanelDecider[]> {
+): Promise<PersonDecider[]> {
   const holders = await db
     .selectDistinct({ userId: users.id, name: users.displayName })
     .from(users)
@@ -61,7 +67,7 @@ async function holdersOf(
     .where(and(eq(users.isActive, true), eq(users.kind, 'staff')))
     .orderBy(asc(users.displayName))
   const ref = { kind: 'application', id: app.id } as const
-  const out: PanelDecider[] = []
+  const out: PersonDecider[] = []
   for (const holder of holders) {
     const scoped = await userMayActOnClassification(
       db,
@@ -72,7 +78,7 @@ async function holdersOf(
     )
     if (!scoped) continue
     if (decidedOn === null || !(await isDisqualifiedOn(db, ref, holder.userId, decidedOn))) {
-      out.push(holder)
+      out.push({ kind: 'person', ...holder })
     }
   }
   return out
