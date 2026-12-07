@@ -95,6 +95,10 @@ export interface PermitAppealLine {
   appellantName: string
   resolvedOn: CivilDate | null
   outcome: string | null
+  lifecycleKey: string | null
+  lifecycleVersion: number | null
+  state: string | null
+  stateCategory: AppealRow['stateCategory']
 }
 
 async function caseLine(db: DbOrTx, row: AppealRow, lifecycle: Lifecycle) {
@@ -125,6 +129,10 @@ export async function permitAppealLines(
       id: row.id,
       filedOn: row.filedOn as CivilDate,
       appellantName: row.appellantName ?? '',
+      lifecycleKey: row.lifecycleKey,
+      lifecycleVersion: row.lifecycleVersion,
+      state: row.state,
+      stateCategory: row.stateCategory,
     }
     const lifecycle = lifecycleOf(row)
     if (lifecycle === null) {

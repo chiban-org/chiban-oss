@@ -16,7 +16,9 @@ export interface AppealCaseLine {
 const RESOLVING_PURPOSES: readonly string[] = ['uphold', 'overturn']
 const ENDED: readonly string[] = TERMINAL_CATEGORIES
 
-export function appealCaseLine(row: AppealRow): AppealCaseLine | null {
+export function appealCaseLine(
+  row: Pick<AppealRow, 'lifecycleKey' | 'lifecycleVersion' | 'state' | 'stateCategory'>,
+): AppealCaseLine | null {
   if (row.lifecycleKey == null || row.lifecycleVersion == null || row.state == null) return null
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
   const ended = ENDED.includes(row.stateCategory ?? '')
