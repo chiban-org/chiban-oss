@@ -75,13 +75,13 @@ export const KY_BOARD_APPEAL_LIFECYCLE = appealLifecycle(
       actors: [BOARD_KIND],
       citation: CITE_BOARD_APPEAL,
       effects: [
+        { type: 'emit_on_parent', event: 'board_vote', link: 'ky.heard_as' },
         {
           type: 'add_decision_node',
           kind: 'appeals_decision',
           parent: 'challenge_node',
           nodeOutcomes: { granted: 'approved' },
         },
-        { type: 'emit_on_parent', event: 'board_vote', link: 'ky.heard_as' },
       ],
     },
     {
