@@ -37,7 +37,12 @@ afterEach(async () => {
   await handle.drop()
 })
 
-type NodeKind = 'rehearing_motion' | 'rehearing_outcome' | 'board_appeal' | 'appeals_decision'
+type NodeKind =
+  | 'rehearing_motion'
+  | 'rehearing_outcome'
+  | 'board_appeal'
+  | 'appeals_decision'
+  | 'court_petition'
 
 async function addedNode(
   parentId: string,
@@ -223,5 +228,50 @@ describe('a zoning component appealed from a planning board decision', () => {
     expect(
       await staffStatusLabel(handle.db, lifecycleWorld, held.applicationId, at('2027-06-21')),
     ).toBe('Issued')
+  })
+
+  it('starts no planning board court window when a granted rehearing of the component is decided', async () => {
+    const held = await decidedSitePlan()
+    const pbNode = await planningNode(held.applicationId)
+    await addedNode(pbNode, 'court_petition', '2027-06-15')
+    const linked = await addedNode(pbNode, 'board_appeal', '2027-06-20', { linkedComponent: true })
+    const decision = await addedNode(linked, 'appeals_decision', '2027-07-15', {
+      outcome: 'approved',
+    })
+    const motion = await addedNode(decision, 'rehearing_motion', '2027-08-05')
+    const granted = await addedNode(motion, 'rehearing_outcome', '2027-08-19', {
+      outcome: 'granted',
+    })
+    const windows = async () =>
+      (await handle.db.select().from(clocks).where(clocksOfApplication(held.applicationId)))
+        .map((c) => `${c.ruleKey} ${c.startDate} ${c.status}`)
+        .sort()
+    const before = await windows()
+    await addedNode(granted, 'appeals_decision', '2027-09-10', { outcome: 'denied' })
+    expect(await windows()).toEqual(before)
+  })
+})
+
+describe('an ordinary ZBA decision reheard', () => {
+  it('starts a new rehearing window when the board decides again after granting the rehearing', async () => {
+    const store = (await makeTestStore()).store
+    const variance = await decidedZba(handle.db, world, store, { documents: false })
+    const [decision] = await handle.db
+      .select({ id: appealNodes.id })
+      .from(appealNodes)
+      .where(
+        and(
+          eq(appealNodes.applicationId, variance.applicationId),
+          eq(appealNodes.kind, 'appeals_decision'),
+        ),
+      )
+    const motion = await addedNode(decision?.id ?? '', 'rehearing_motion', '2027-04-20')
+    const granted = await addedNode(motion, 'rehearing_outcome', '2027-05-05', {
+      outcome: 'granted',
+    })
+    await addedNode(granted, 'appeals_decision', '2027-06-10', { outcome: 'denied' })
+    expect(await clockStarts(variance.applicationId)).toContain(
+      'nh.appeal.zba_rehearing 2027-06-10 running',
+    )
   })
 })
