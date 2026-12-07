@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { appealNodes, applications } from '@/db/schema'
 import { recordAppeal, resolveAppeal } from '@/features/appeals/appeals'
 import { quickIssue } from '@/features/counter/quickIssue'
+import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
 import type { PermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { setupTradeWorld } from '@/test/ledgerFixtures'
@@ -58,6 +59,11 @@ async function stateOf(applicationId: string): Promise<string | undefined> {
   return row?.state
 }
 
+async function heldBy(applicationId: string): Promise<string[]> {
+  const holds = await activeHolds(handle.db, { kind: 'application', id: applicationId })
+  return holds.map((hold) => hold.holdKind)
+}
+
 describe('the Appeals register after a counter quick issue', () => {
   it('holds exactly one entry for the quick issue', async () => {
     const applicationId = await quickIssued()
@@ -66,7 +72,7 @@ describe('the Appeals register after a counter quick issue', () => {
     ])
   })
 
-  it('adds no second entry when the permit is issued again after a suspension', async () => {
+  it('adds no second entry when an appeal holds the permit and is upheld', async () => {
     const applicationId = await quickIssued()
     const later = new Date('2027-03-20T17:00:00Z')
     const filed = await recordAppeal(
@@ -77,7 +83,8 @@ describe('the Appeals register after a counter quick issue', () => {
       { now: later },
     )
     expect(filed).toEqual({ ok: true, value: undefined })
-    expect(await stateOf(applicationId)).toBe('suspended')
+    expect(await stateOf(applicationId)).toBe('issued')
+    expect(await heldBy(applicationId)).toEqual(['nh.appeal_suspension'])
     const upheld = await resolveAppeal(
       handle.db,
       world.staff,
@@ -86,7 +93,7 @@ describe('the Appeals register after a counter quick issue', () => {
       later,
     )
     expect(upheld).toEqual({ ok: true, value: undefined })
-    expect(await stateOf(applicationId)).toBe('issued')
+    expect(await heldBy(applicationId)).toEqual([])
     expect(await registerEntries(applicationId)).toEqual([
       { kind: 'administrative_decision', outcome: 'approved' },
     ])

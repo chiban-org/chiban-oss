@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { appealNodes, applications } from '@/db/schema'
+import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
 import { CHECK_PASSED, refuseField } from '@/server/formInput'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { dateMessage, textMessage } from '@/test/boardCases'
@@ -86,7 +87,7 @@ describe('recordAdministrativeDecisionAction refusals beside the field', () => {
 })
 
 describe('starting the appeal to the Zoning Board', () => {
-  it('records the appeal with the appellant and suspends the issued permit', async () => {
+  it('records the appeal with the appellant and holds the issued permit', async () => {
     const appealed = await makeApplication(h.db, world, { state: 'issued' })
     h.signIn(await h.actorFor('staff'))
     await settle(
@@ -113,6 +114,8 @@ describe('starting the appeal to the Zoning Board', () => {
       .select({ state: applications.state })
       .from(applications)
       .where(eq(applications.id, appealed.applicationId))
-    expect(app?.state).toBe('suspended')
+    expect(app?.state).toBe('issued')
+    const holds = await activeHolds(h.db, { kind: 'application', id: appealed.applicationId })
+    expect(holds.map((hold) => hold.holdKind)).toEqual(['nh.appeal_suspension'])
   })
 })

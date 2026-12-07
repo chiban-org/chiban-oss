@@ -4,6 +4,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import { applications } from '@/db/schema'
 import { recordAdministrativeDecision } from '@/features/appeals/adminAppeals'
 import { addAppealNode } from '@/features/appeals/graph'
+import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
 import { makeApplication } from '@/test/applicationFixtures'
 import { BOARD_FIXTURE_NOW } from '@/test/boardFixtures'
 import { makeTestDb } from '@/test/db'
@@ -33,14 +34,16 @@ async function issuedPermitDecision(world: GraphWorld) {
 }
 
 describe('administrative decisions and issued permits', () => {
-  it('zba appeal of an issued building permit suspends it', async () => {
+  it('zba appeal of an issued building permit holds it', async () => {
     const { permit, rootId } = await issuedPermitDecision(g)
     const appeal = await added(rootId, 'board_appeal', '2027-03-20')
     const [row] = await g.handle.db
       .select()
       .from(applications)
       .where(eq(applications.id, permit.applicationId))
-    expect(row?.state).toBe('suspended')
+    expect(row?.state).toBe('issued')
+    const holds = await activeHolds(g.handle.db, { kind: 'application', id: permit.applicationId })
+    expect(holds.map((hold) => hold.holdKind)).toEqual(['nh.appeal_suspension'])
     expect((await nodeOf(g, appeal)).untimely).toBe(false)
   })
 
