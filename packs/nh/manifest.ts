@@ -4,6 +4,7 @@ import { NH_CLASSIFICATIONS } from '@packs/nh/classifications'
 import { NH_CODE_EDITIONS } from '@packs/nh/codeEditions'
 import { NH_AGENCY_RECIPIENTS, NH_DETERMINATIONS } from '@packs/nh/determinations'
 import { NH_CLOCK_GROUPS, NH_HOLD_KINDS, NH_LINK_KINDS } from '@packs/nh/holdKinds'
+import { NH_APPEAL_LIFECYCLES } from '@packs/nh/lifecycles/appeals'
 import {
   NH_DESIGN_REVIEW_LIFECYCLE,
   NH_PLANNING_BOARD_LIFECYCLE,
@@ -59,6 +60,7 @@ export const NH_PACK_MANIFEST: PackManifest = {
     NH_PLANNING_BOARD_LIFECYCLE,
     NH_DESIGN_REVIEW_LIFECYCLE,
     NH_ZBA_LIFECYCLE,
+    ...NH_APPEAL_LIFECYCLES,
   ],
   switches: NH_SWITCHES,
   clockGroups: NH_CLOCK_GROUPS,

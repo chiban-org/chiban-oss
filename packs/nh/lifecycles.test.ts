@@ -35,7 +35,6 @@ describe('nh lifecycles', () => {
         'Under review',
         'Decided',
         'Issued',
-        'Suspended by appeal (RSA 676:6)',
         'Closed',
         'Denied',
         'Withdrawn',
@@ -43,13 +42,24 @@ describe('nh lifecycles', () => {
       ]),
     ))
 
-  it('labels a suspended permit as the appeal suspension rule does', () => {
+  it('labels a suspended permit as the appeal suspension rule does, through the hold', () => {
     const rule = NH_PACK.manifest.rules.find((r) => r.key === 'nh.appeal.suspension')
-    const labels = (NH_PACK.manifest.lifecycles ?? []).flatMap((l) =>
-      l.states.filter((s) => s.key === 'suspended').map((s) => s.label),
+    const hold = (NH_PACK.manifest.holdKinds ?? []).find(
+      (k) => k.key === NH_PACK.manifest.roles.holds.appealSuspension,
     )
-    expect(new Set(labels)).toEqual(new Set([rule?.label]))
+    expect([hold?.label, hold?.statusLabel, hold?.portalStatusLabel]).toEqual([
+      rule?.label,
+      rule?.label,
+      rule?.label,
+    ])
   })
+
+  it('declares no suspended state, so suspension is only the hold', () =>
+    expect(
+      (NH_PACK.manifest.lifecycles ?? []).flatMap((l) =>
+        l.states.filter((s) => s.key === 'suspended').map(() => l.key),
+      ),
+    ).toEqual([]))
 
   it('gives every core-named state its core category', () =>
     expect(coreNamedMismatches(NH_PACK)).toEqual([]))

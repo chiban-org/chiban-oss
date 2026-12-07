@@ -1,9 +1,10 @@
-import { eq, sql } from 'drizzle-orm'
+import { eq, isNull, sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   appeals,
   applications,
   boardMemberships,
+  caseHolds,
   clocks,
   codeEditionRecords,
   importExceptions,
@@ -198,12 +199,12 @@ describe('seedDemo', () => {
       'issued',
       'issued',
       'issued',
+      'issued',
       'submitted',
       'submitted',
       'submitted',
       'submitted',
       'submitted',
-      'suspended',
       'under_review',
       'under_review',
       'under_review',
@@ -213,14 +214,23 @@ describe('seedDemo', () => {
     expect(Object.keys(byState).filter((n) => n.startsWith('EL-'))).toHaveLength(6)
   })
 
-  it('seeds one fee waiver, one renewal, one appeal, and an open comment period', async () => {
+  it('seeds one fee waiver, one renewal, one permit appeal, and an open comment period', async () => {
     const overrides = (await listFeeOverrides(handle.db, signal)).filter(
       (o) => !o.reason.startsWith('Paid in prior system'),
     )
     expect(overrides.map((o) => [o.kind, o.status])).toEqual([['waive', 'applied']])
     const adjustments = await listClockAdjustments(handle.db, signal)
     expect(adjustments.map((a) => [a.kind, a.status])).toEqual([['renewal', 'applied']])
-    expect(await handle.db.select().from(appeals)).toHaveLength(1)
+    const appealCases = await handle.db.select().from(appeals)
+    expect(appealCases.map((a) => a.lifecycleKey).sort()).toEqual([
+      'nh.board_appeal',
+      'nh.rehearing',
+    ])
+    const held = await handle.db
+      .select({ holdKind: caseHolds.holdKind })
+      .from(caseHolds)
+      .where(isNull(caseHolds.releasedOn))
+    expect(held.map((h) => h.holdKind)).toEqual(['nh.appeal_suspension'])
     const comment = (await handle.db.select().from(clocks)).filter(
       (c) => c.ruleKey === 'nh.bp.regional_impact_comment' && c.status === 'running',
     )

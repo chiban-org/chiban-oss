@@ -175,8 +175,7 @@ describe('board demo data', () => {
   })
 })
 
-const EVERY_STATE =
-  'closed decided denied draft expired issued submitted suspended under_review withdrawn'
+const EVERY_STATE = 'closed decided denied draft expired issued submitted under_review withdrawn'
 
 describe('states the screens tell apart', () => {
   it('has an application in every state', async () => {

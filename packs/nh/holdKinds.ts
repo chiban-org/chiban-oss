@@ -38,6 +38,7 @@ export const NH_LINK_KINDS: LinkKind[] = [
     to: 'application',
     targetsMove: true,
     mayReopen: true,
+    unmetText: `${SUSPENDED_BY_APPEAL}. Resolve the appeal first.`,
   },
   { key: 'nh.heard_as', label: 'Heard as', shape: 'heard_as', from: 'appeal', to: 'application' },
 ]

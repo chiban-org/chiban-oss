@@ -9,6 +9,10 @@ const EXPECTED_BY_LAW_EDGES: Record<string, [string, string][]> = {
   'nh.planning_board': [['under_review', 'decided']],
   'nh.design_review': [],
   'nh.zba': [],
+  'nh.board_appeal': [],
+  'nh.component_appeal': [],
+  'nh.rehearing': [],
+  'nh.court_petition': [],
 }
 
 function classificationOf(key: string | undefined) {

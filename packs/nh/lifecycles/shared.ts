@@ -1,10 +1,20 @@
+import { NH_APPEAL_OF, NH_BOARD_APPEAL_OPEN_STATES } from '@packs/nh/lifecycles/appeals'
 import type { Lifecycle, LifecycleState, LifecycleTransition } from '@/features/packs/schema'
+import type { OnlyWhen } from '@/features/packs/schema/factConditions'
 
 export const NH_DIRECT_ISSUE_SWITCH = 'nh.direct_issue'
 
-const SUSPENDED_LABEL = 'Suspended by appeal (RSA 676:6)'
 const STAFF = { type: 'staff_action' as const }
 const DECISION_OUTCOMES = ['approved', 'approved_with_conditions', 'denied']
+const NO_OPEN_APPEAL: OnlyWhen = {
+  fact: 'linked',
+  link: NH_APPEAL_OF,
+  quantifier: 'none',
+  match: {
+    inCategory: ['intake', 'open', 'decided'],
+    inState: NH_BOARD_APPEAL_OPEN_STATES,
+  },
+}
 
 export interface Citation {
   label: string
@@ -39,12 +49,6 @@ export function nhStates(authority?: string): LifecycleState[] {
     { key: 'under_review', label: 'Under review', category: 'open', ...board },
     { key: 'decided', label: 'Decided', category: 'decided' },
     { key: 'issued', label: 'Issued', category: 'active', portalLabel: 'Issued' },
-    {
-      key: 'suspended',
-      label: SUSPENDED_LABEL,
-      category: 'active',
-      portalLabel: SUSPENDED_LABEL,
-    },
     { key: 'closed', label: 'Closed', category: 'closed_approved', terminal: true },
     { key: 'denied', label: 'Denied', category: 'closed_denied', terminal: true },
     {
@@ -107,43 +111,16 @@ export function nhTail(citation: Citation, board?: string): LifecycleTransition[
       action: STAFF,
       actors: ['official'],
       purpose: 'close',
+      when: NO_OPEN_APPEAL,
     },
     {
       key: 'revoke',
       label: 'Revoke',
-      from: ['issued', 'suspended'],
+      from: 'issued',
       to: 'closed',
       action: STAFF,
       actors: ['official', 'operation_of_law'],
       purpose: 'revoke',
-    },
-    {
-      key: 'suspend',
-      label: 'Suspend',
-      from: 'issued',
-      to: 'suspended',
-      action: STAFF,
-      actors: ['official', 'operation_of_law'],
-      purpose: 'suspend',
-    },
-    {
-      key: 'resume',
-      label: 'Resume',
-      from: 'suspended',
-      to: 'issued',
-      action: STAFF,
-      actors: ['official', 'operation_of_law'],
-      purpose: 'resume',
-      effects: [{ type: 'restore_review_period' }],
-    },
-    {
-      key: 'close_suspended',
-      label: 'Close a suspended permit',
-      from: 'suspended',
-      to: 'closed',
-      action: STAFF,
-      actors: ['official'],
-      purpose: 'close',
     },
     {
       key: 'expire',

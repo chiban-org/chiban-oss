@@ -1,0 +1,176 @@
+import '@/test/panelForm'
+import { issuedNhBuildingPermit } from '@packs/nh/appealWorld.fixtures'
+import { and, eq } from 'drizzle-orm'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { AppError, ErrorIds } from '@/constants/errorIds'
+import { appealNodes, applications, clocks } from '@/db/schema'
+import { recordAdministrativeDecision } from '@/features/appeals/adminAppeals'
+import { addAppealNode } from '@/features/appeals/graph'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
+import { recordDecision } from '@/features/decisions/recordDecision'
+import { setActivePackForTest } from '@/features/packs/registry'
+import type { AppLifecycleWorld } from '@/test/appLifecycleWorld'
+import { at } from '@/test/applicationMoveWorld'
+import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
+import { makeTestDb, type TestDb } from '@/test/db'
+import { decidedZba, FIXTURE_VOTES, heldPbHearing } from '@/test/hearingFixtures'
+import { blockedReasons, permitRow, staffStatusLabel } from '@/test/issuanceAppealWorld'
+import { makeTestStore } from '@/test/objectStore'
+import type { CivilDate } from '@/types/civilDate'
+
+const signal = new AbortController().signal
+const NOW = at('2027-12-30')
+
+let handle: TestDb
+let world: BoardWorld
+let lifecycleWorld: AppLifecycleWorld
+
+beforeEach(async () => {
+  handle = await makeTestDb()
+  setActivePackForTest(null)
+  world = await setupBoardWorld(handle.db, { zbaMeetings: ['2027-04-15'] })
+  lifecycleWorld = world as unknown as AppLifecycleWorld
+})
+afterEach(async () => {
+  setActivePackForTest(null)
+  await handle.drop()
+})
+
+type NodeKind = 'rehearing_motion' | 'rehearing_outcome' | 'board_appeal' | 'appeals_decision'
+
+async function addedNode(
+  parentId: string,
+  kind: NodeKind,
+  occurredOn: string,
+  extra: { outcome?: string; linkedComponent?: boolean } = {},
+) {
+  const added = await addAppealNode(
+    handle.db,
+    world.staff,
+    {
+      parentId,
+      kind,
+      occurredOn: occurredOn as CivilDate,
+      ...extra,
+    },
+    signal,
+    NOW,
+  )
+  if (!added.ok) throw new AppError(ErrorIds.DB_INVARIANT, `${kind}: ${added.error}`)
+  return added.value.nodeId
+}
+
+describe('NH appeals that hold no permit', () => {
+  it('closes an issued variance whose rehearing was denied', async () => {
+    const store = (await makeTestStore()).store
+    const variance = await decidedZba(handle.db, world, store, { documents: false })
+    const [decision] = await handle.db
+      .select({ id: appealNodes.id })
+      .from(appealNodes)
+      .where(
+        and(
+          eq(appealNodes.applicationId, variance.applicationId),
+          eq(appealNodes.kind, 'appeals_decision'),
+        ),
+      )
+    const motion = await addedNode(decision?.id ?? '', 'rehearing_motion', '2027-04-20')
+    await addedNode(motion, 'rehearing_outcome', '2027-05-05', { outcome: 'denied' })
+    await handle.db
+      .update(applications)
+      .set({ state: 'issued', stateCategory: 'active' })
+      .where(eq(applications.id, variance.applicationId))
+    const close = { permit: variance.applicationId, transitionKey: 'close', now: at('2027-05-12') }
+    expect(await blockedReasons(handle.db, lifecycleWorld, close)).toEqual([])
+  })
+})
+
+async function adminDecisionOn(permit: string): Promise<string> {
+  const decision = await recordAdministrativeDecision(
+    handle.db,
+    world.staff,
+    {
+      applicationNumber: (await permitRow(handle.db, permit))?.number ?? '',
+      occurredOn: '2027-03-20' as CivilDate,
+      now: at('2027-03-20'),
+    },
+    signal,
+  )
+  if (!decision.ok) throw new AppError(ErrorIds.DB_INVARIANT, decision.error)
+  return decision.value.nodeId
+}
+
+describe('a board appeal of an administrative decision on an issued permit', () => {
+  it('suspends the permit with the RSA 676:6 status', async () => {
+    const permit = await issuedNhBuildingPermit(handle.db, world)
+    await addedNode(await adminDecisionOn(permit), 'board_appeal', '2027-04-05')
+    expect(await staffStatusLabel(handle.db, lifecycleWorld, permit, at('2027-04-06'))).toBe(
+      'Suspended by appeal (RSA 676:6)',
+    )
+  })
+})
+
+async function decidedSitePlan() {
+  const held = await heldPbHearing(handle.db, world)
+  const decided = await recordDecision(
+    handle.db,
+    world.staff,
+    {
+      applicationId: held.applicationId,
+      hearingId: held.hearingId,
+      votedOn: '2027-06-09' as CivilDate,
+      outcome: 'approved',
+      motion: 'Approve.',
+      votes: FIXTURE_VOTES,
+      findings: 'Meets the regulations.',
+    },
+    signal,
+    NOW,
+  )
+  if (!decided.ok) throw new AppError(ErrorIds.DB_INVARIANT, 'planning decision')
+  return held
+}
+
+async function planningNode(applicationId: string): Promise<string> {
+  const [node] = await handle.db
+    .select({ id: appealNodes.id })
+    .from(appealNodes)
+    .where(eq(appealNodes.applicationId, applicationId))
+  return node?.id ?? ''
+}
+
+describe('a zoning component appealed from a planning board decision', () => {
+  it('starts no planning board court window on the zoning board decision', async () => {
+    const held = await decidedSitePlan()
+    const windows = async () =>
+      (await handle.db.select().from(clocks).where(clocksOfApplication(held.applicationId)))
+        .map((c) => `${c.ruleKey} ${c.startDate}`)
+        .sort()
+    const before = await windows()
+    const linked = await addedNode(
+      await planningNode(held.applicationId),
+      'board_appeal',
+      '2027-06-20',
+      {
+        linkedComponent: true,
+      },
+    )
+    await addedNode(linked, 'appeals_decision', '2027-07-15', {
+      outcome: 'approved',
+    })
+    expect(await windows()).toEqual(before)
+  })
+
+  it('leaves an issued site plan in force while its zoning component is appealed', async () => {
+    const held = await decidedSitePlan()
+    await handle.db
+      .update(applications)
+      .set({ state: 'issued', stateCategory: 'active' })
+      .where(eq(applications.id, held.applicationId))
+    await addedNode(await planningNode(held.applicationId), 'board_appeal', '2027-06-20', {
+      linkedComponent: true,
+    })
+    expect(
+      await staffStatusLabel(handle.db, lifecycleWorld, held.applicationId, at('2027-06-21')),
+    ).toBe('Issued')
+  })
+})
