@@ -57,8 +57,8 @@ export async function markOverdue(
       )
       .returning({ id: clocks.id })
     if (marked.length === 0) return
-    flipped.push(clock.id)
     if (noticeSignal !== undefined) await noticeOverdueClocks(sp, [clock.id], noticeSignal)
+    flipped.push(clock.id)
   }
   await eachClockApart(db, [...past].sort(byOwner), mark, failures)
   return flipped
