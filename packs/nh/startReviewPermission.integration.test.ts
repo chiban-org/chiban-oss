@@ -58,7 +58,7 @@ describe('Start review on a New Hampshire building permit, as on core states', (
   it('is neither offered nor recorded for staff whose only authority is board.record', async () => {
     const permit = await filedBuilding()
     const moves = await offered(boardClerk, permit)
-    expect(moves).toContain('complete')
+    expect(moves).not.toContain('complete')
     expect(moves).not.toContain('start_review')
     const [row] = await handle.db
       .select({ rowVersion: applications.rowVersion })
