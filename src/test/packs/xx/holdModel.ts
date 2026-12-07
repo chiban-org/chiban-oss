@@ -73,6 +73,9 @@ export const XX_HOLD_MODEL: Lifecycle = {
   transitions: [
     staffMove('open_case', 'Open the case', { emits: [XX_HM.opened] }),
     staffMove('deficiency_notice', 'Send a deficiency notice', placing(XX_HM.deficiency)),
+    staffMove('cure_deficiency', 'Record the cure', {
+      effects: [{ type: 'release_hold', holdKind: XX_HM.deficiency, target: 'self' }],
+    }),
     staffMove('certify_peril', 'Certify imminent peril', {
       emits: [XX_HM.perilCertified],
     }),
