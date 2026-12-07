@@ -81,13 +81,13 @@ export const ME_BOARD_APPEAL_LIFECYCLE = appealLifecycle(
       actors: [BOARD],
       citation: SECTION_4353_1,
       effects: [
+        { type: 'emit_on_parent', event: 'board_vote', link: ME_HEARD_AS },
         {
           type: 'add_decision_node',
           kind: 'appeals_decision',
           parent: 'challenge_node',
           nodeOutcomes: { granted: 'approved' },
         },
-        { type: 'emit_on_parent', event: 'board_vote', link: ME_HEARD_AS },
       ],
     },
     {
