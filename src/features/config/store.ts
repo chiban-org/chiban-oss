@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import type { Db, DbOrTx, Tx } from '@/db/client'
-import { configVersions } from '@/db/schema'
+import { auditLog, configVersions } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
@@ -161,7 +161,27 @@ export async function getPublishedAsOf(
     )
     .orderBy(desc(inForceFrom), desc(configVersions.version))
     .limit(1)
-  return row ?? null
+  if (row === undefined) return null
+  if (row.status === 'superseded' && (await retiredBy(db, row.id, asOf))) return null
+  return row
+}
+
+export const RETIRE_TOWN_RULE_ACTION = 'config.retire_town_rule'
+
+async function retiredBy(db: DbOrTx, versionId: string, asOf: CivilDate): Promise<boolean> {
+  const [retired] = await db
+    .select({ id: auditLog.id })
+    .from(auditLog)
+    .where(
+      and(
+        eq(auditLog.entityType, 'config_version'),
+        eq(auditLog.entityId, versionId),
+        eq(auditLog.action, RETIRE_TOWN_RULE_ACTION),
+        sql`(${auditLog.after}->>'retiredOn')::date <= ${asOf}::date`,
+      ),
+    )
+    .limit(1)
+  return retired !== undefined
 }
 
 export async function listVersions(
