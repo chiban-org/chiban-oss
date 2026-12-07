@@ -139,7 +139,7 @@ describe('variance reliance stored as a prerequisite case link', () => {
   it('blocks while a relied variance is approved and unrecorded, naming it', async () => {
     const variance = await steps.approvedVariance()
     const planning = await planningApp()
-    await steps.relyOn(planning, variance.applicationId)
+    expect(await steps.relyOn(planning, variance.applicationId)).toMatchObject({ ok: true })
     expect(await steps.gateResult(planning, XX_VARIANCE_GATE_KEY)).toEqual({
       status: 'blocked',
       reason: `Relies on ${await steps.numberOf(variance.applicationId)}, which is not valid until its certificate is recorded.`,
