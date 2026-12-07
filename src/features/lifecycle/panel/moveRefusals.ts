@@ -1,3 +1,4 @@
+import type { BlockedMove } from '@/features/lifecycle/blockedMoves'
 import type { MoveError } from '@/features/lifecycle/runner/types'
 import { errorCopy } from '@/server/actionRunner'
 
@@ -10,9 +11,15 @@ const COPY: Readonly<Partial<Record<MoveError, string>>> = {
   payload_invalid: 'Check the form fields and try again.',
 }
 
-export function moveRefusal(error: MoveError, reasons: readonly string[]): string {
-  if ((error === 'condition_unmet' || error === 'effect_failed') && reasons.length > 0) {
-    return reasons.join(' ')
-  }
-  return COPY[error] ?? errorCopy(error)
+type MoveHints = Pick<BlockedMove, 'reasons' | 'slotReasons'>
+
+function hintsFor(error: MoveError, hints: MoveHints | undefined): readonly string[] {
+  if (hints === undefined) return []
+  if (error === 'forbidden') return hints.slotReasons
+  return error === 'condition_unmet' || error === 'effect_failed' ? hints.reasons : []
+}
+
+export function moveRefusal(error: MoveError, hints: MoveHints | undefined): string {
+  const reasons = hintsFor(error, hints)
+  return reasons.length > 0 ? reasons.join(' ') : (COPY[error] ?? errorCopy(error))
 }

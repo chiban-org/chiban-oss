@@ -13,7 +13,12 @@ import {
 } from '@/features/config/store'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { SettingKind } from '@/features/packs/schema/vesting'
-import { declaredVestingKinds, vestedRecord, vestingKindOf } from '@/features/vesting/active'
+import {
+  declaredVestingKinds,
+  type VestingRecordRow,
+  vestedRecord,
+  vestingKindOf,
+} from '@/features/vesting/active'
 import { electionInForce } from '@/features/vesting/elections'
 import { type ClockSides, lowerClockVersion } from '@/features/vesting/lowerClock'
 import { lowerSetting, modeOf, type VersionChoice, versionsFor } from '@/features/vesting/modes'
@@ -131,7 +136,15 @@ async function vestedChoice(
     const version = elected.version
     return { vested: true, version, choice: { versions: { use: version }, quantity: null } }
   }
-  const record = elected?.by === 'record' ? elected.record : first
+  return await recordChoice(db, elected?.by === 'record' ? elected.record : first, setting, signal)
+}
+
+export async function recordChoice(
+  db: DbOrTx,
+  record: VestingRecordRow,
+  setting: SettingAt,
+  signal: AbortSignal,
+): Promise<Vested> {
   const configKind = SETTING_KINDS[setting.kind].configKind
   const version = await getPublishedAsOf(
     db,

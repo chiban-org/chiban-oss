@@ -25,6 +25,7 @@ export interface BlockedMove {
   transitionKey: string
   label: string
   reasons: string[]
+  slotReasons: string[]
   settingOff: boolean
 }
 
@@ -144,17 +145,20 @@ export async function blockedMoves(
       app === null
         ? []
         : await gateReasonsFor(db, app, t, lifecycle, row.stateCategory, today, signal)
+    const held = await slotReasons(db, ref, t, viewer, today, signal)
     const reasons = [
       ...new Set([
         ...(await disqualifiedReason(db, ref, viewer, t, today)),
         ...unmet.map((c) => describeUnmet(c, facts)),
         ...(await guardReasons(db, ref, t, { from: row.stateCategory, to: target }, signal)),
         ...gates,
-        ...(await slotReasons(db, ref, t, viewer, today, signal)),
+        ...held,
       ]),
     ]
     const settingOff = unmet.some((c) => c.fact === 'localOption')
-    if (reasons.length > 0) out.push({ transitionKey: t.key, label: t.label, reasons, settingOff })
+    if (reasons.length > 0) {
+      out.push({ transitionKey: t.key, label: t.label, reasons, slotReasons: held, settingOff })
+    }
   }
   return out
 }

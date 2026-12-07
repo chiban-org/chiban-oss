@@ -95,6 +95,7 @@ const COPY: Record<string, string> = {
   contacts_missing: 'Add the regional planning commission and affected municipalities in Settings.',
   no_clock: 'The transmittal deadline was not started for this application.',
   route_not_allowed: 'That step does not follow from the one you chose.',
+  not_issued: 'The permit is not issued.',
   get wrong_outcome() {
     return `Choose whether the ${rehearingWords().noun} was granted or denied.`
   },

@@ -91,7 +91,13 @@ describe('the moves of the next step', () => {
   })
   it('carries what blocks the move in its detail', () => {
     const blocked: BlockedMove[] = [
-      { transitionKey: 'decide', label: 'Decide', reasons: ['Wait.'], settingOff: false },
+      {
+        transitionKey: 'decide',
+        label: 'Decide',
+        reasons: ['Wait.'],
+        slotReasons: [],
+        settingOff: false,
+      },
     ]
     const [row] = planMoves({
       available: [DECIDE],
