@@ -7,7 +7,6 @@ const base = factContextOf({ classification: 'residential', dwellingUnits: 1, af
 const STUBS: [FactCondition, string][] = [
   [{ fact: 'parcelArea', in: ['xx.city'] }, 'parcelArea'],
   [{ fact: 'vesting', kind: 'xx.permit_choice', status: 'holds' }, 'vesting'],
-  [{ fact: 'ordered', slot: 'xx.review_order' }, 'ordered'],
 ]
 
 const ctx = (patch: Partial<CaseFactContext>): CaseFactContext => ({ ...base, ...patch })

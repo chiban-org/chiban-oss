@@ -29,7 +29,8 @@ import { checkTownValue } from '@/features/packs/overridePolicy'
 import { activePack } from '@/features/packs/registry'
 import type { PackRule, ProceedingClassification } from '@/features/packs/schema'
 import type { Lifecycle } from '@/features/packs/schema/lifecycle'
-import type { AuthoritySlotsBody } from '@/features/slots/slotSettings'
+import { orderIssues } from '@/features/slots/ordering'
+import type { AuthoritySlotsBody, OrderingSlotsBody } from '@/features/slots/slotSettings'
 import { authorityIssues } from '@/features/slots/townIssues'
 import { checkTemplate, unknownTemplateFields } from '@/features/templates/templateChecks'
 import type { TemplateBody } from '@/features/templates/templateSchema'
@@ -218,5 +219,6 @@ export async function runPublishChecks(
   if (kind === 'authority_slots') {
     return placeholderError(await authorityIssues(tx, body as AuthoritySlotsBody))
   }
+  if (kind === 'ordering_slots') return placeholderError(orderIssues(body as OrderingSlotsBody))
   return null
 }
