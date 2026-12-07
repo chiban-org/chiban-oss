@@ -150,9 +150,13 @@ function slotEffectIssues(s: Scope, effect: EffectSpec, at: string): string[] {
   const slot = (s.m.authoritySlots ?? []).find((x) => x.key === key)
   if (slot === undefined) return [`${at} names slot ${key}, which the pack does not declare`]
   const source = String(effect.source)
-  return slot.boundBy === source
+  if (slot.boundBy !== source) {
+    return [`${at} binds ${key} by ${source}, which the pack binds by ${slot.boundBy}`]
+  }
+  const step = s.t.action.type
+  return step === 'party_binding'
     ? []
-    : [`${at} binds ${key} by ${source}, which the pack binds by ${slot.boundBy}`]
+    : [`${at} binds ${key} on a ${step} step; only a party_binding step records the party`]
 }
 
 function effectIssues(s: Scope): string[] {

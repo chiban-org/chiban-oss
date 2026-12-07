@@ -5,7 +5,10 @@ import { XX_PARTY_SLOTS, XX_PROVIDER_PERMIT } from '@/test/packs/xx/partySlots'
 
 const L = `lifecycle ${XX_PROVIDER_PERMIT}@1:`
 
-function issuesOf(effect: Record<string, unknown>): string[] {
+function issuesOf(
+  effect: Record<string, unknown>,
+  action: LifecycleTransition['action'] = { type: 'party_binding' },
+): string[] {
   const manifest = {
     ...XX_PARTY_SLOTS.manifest,
     lifecycles: (XX_PARTY_SLOTS.manifest.lifecycles ?? []).map((l) =>
@@ -16,7 +19,7 @@ function issuesOf(effect: Record<string, unknown>): string[] {
             transitions: l.transitions.map(
               (t): LifecycleTransition =>
                 t.key === 'elect_provider'
-                  ? { ...t, effects: [{ type: 'bind_slot', ...effect }] }
+                  ? { ...t, action, effects: [{ type: 'bind_slot', ...effect }] }
                   : t,
             ),
           },
@@ -38,5 +41,12 @@ describe('the bind_slot effect in a pack', () => {
   it('refuses a source the slot is not bound by', () =>
     expect(issuesOf({ slot: 'xx.private_review', source: 'agreement' })).toEqual([
       `${L} transition elect_provider effect bind_slot binds xx.private_review by agreement, which the pack binds by party_election`,
+    ]))
+
+  it('refuses binding a party slot on any step but party_binding', () =>
+    expect(
+      issuesOf({ slot: 'xx.private_review', source: 'party_election' }, { type: 'staff_action' }),
+    ).toEqual([
+      `${L} transition elect_provider effect bind_slot binds xx.private_review on a staff_action step; only a party_binding step records the party`,
     ]))
 })
