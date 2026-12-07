@@ -1,6 +1,6 @@
 import { and, desc, eq } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
-import { clocks, relianceLinks } from '@/db/schema'
+import { clocks } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { loadApplicationContext } from '@/features/applications/context'
 import { lockApplication } from '@/features/applications/lockApplication'
@@ -16,6 +16,7 @@ import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { effectiveBindings } from '@/features/config/bindings'
 import { isIssuedApplication } from '@/features/lifecycle/applicationStanding'
+import { linkRelianceTx, resolveRelianceLink } from '@/features/lifecycle/links/reliance'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
@@ -97,18 +98,7 @@ export async function linkReliance(
   signal.throwIfAborted()
   if (!(await hasCapability(db, actor.userId, 'board.record', signal))) return err('forbidden')
   return await transactionResult(db, async (tx) => {
-    await tx.insert(relianceLinks).values(input).onConflictDoNothing()
-    await writeAudit(
-      tx,
-      {
-        actor: { kind: 'user', userId: actor.userId },
-        action: 'board.reliance.link',
-        entityType: 'application',
-        entityId: input.varianceApplicationId,
-        after: { planningApplicationId: input.planningApplicationId },
-      },
-      signal,
-    )
+    await linkRelianceTx(tx, actor, input, signal)
     return ok(undefined)
   })
 }
@@ -129,17 +119,7 @@ export async function recordRelianceResolutionTx(
   signal.throwIfAborted()
   if (!(await hasCapability(tx, actor.userId, 'board.record', signal))) return err('forbidden')
   await lockApplication(tx, input.varianceApplicationId)
-  const updated = await tx
-    .update(relianceLinks)
-    .set({ resolvedOn: input.resolvedOn })
-    .where(
-      and(
-        eq(relianceLinks.varianceApplicationId, input.varianceApplicationId),
-        eq(relianceLinks.planningApplicationId, input.planningApplicationId),
-      ),
-    )
-    .returning({ id: relianceLinks.varianceApplicationId })
-  if (updated.length === 0) return err('not_linked')
+  if (!(await resolveRelianceLink(tx, input, input.resolvedOn))) return err('not_linked')
   const clock = await runningExerciseClock(tx, input.varianceApplicationId)
   if (clock === null) return ok({ dueOn: null })
   const rule = ruleByKey(loadPack(), clock.ruleKey, clock.ruleVersion)

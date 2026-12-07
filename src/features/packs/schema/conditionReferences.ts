@@ -6,6 +6,15 @@ import type { PackManifestData } from './manifest'
 import type { ClockRule } from './rules'
 import { LEGACY_ENGINE_EVENTS } from './startEvents'
 
+function withQualifying(c: FactCondition): FactCondition[] {
+  if (c.fact !== 'linked' || c.match.qualifies === undefined) return [c]
+  return [c, ...flattenConditions(c.match.qualifies).flatMap(withQualifying)]
+}
+
+export function conditionsWithin(onlyWhen: OnlyWhen | undefined): FactCondition[] {
+  return flattenConditions(onlyWhen).flatMap(withQualifying)
+}
+
 export function clockRulesOf(m: PackManifestData): ClockRule[] {
   return m.rules.filter((r): r is ClockRule => r.kind === 'clock')
 }
@@ -80,9 +89,7 @@ export function usedEvents(m: PackManifestData): ReadonlySet<string> {
   const keys = new Set<string>([...rules.flatMap(clockEventKeys), ...phaseFourEventKeys(m)])
   const conditions = [
     ...rules.flatMap(clockFactConditions),
-    ...[...lifecycleConditions(m), ...phaseFourConditions(m)].flatMap((when) =>
-      flattenConditions(when),
-    ),
+    ...[...lifecycleConditions(m), ...phaseFourConditions(m)].flatMap(conditionsWithin),
   ]
   for (const c of conditions) for (const key of eventOfFact(c)) keys.add(key)
   return keys
@@ -138,7 +145,7 @@ export function conditionIssues(
   m: PackManifestData,
 ): string[] {
   const accepted = acceptedEvents(m)
-  return flattenConditions(onlyWhen).flatMap((c) => {
+  return conditionsWithin(onlyWhen).flatMap((c) => {
     const issue = referenceIssue(c, m, accepted)
     return issue === null ? [] : [`${where} condition ${issue}`]
   })

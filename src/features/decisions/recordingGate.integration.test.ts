@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { applications, auditLog, documents, relianceLinks } from '@/db/schema'
+import { applications, auditLog, caseLinks, documents } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
 import { linkReliance } from '@/features/boards/exercise'
@@ -9,13 +9,10 @@ import {
   recordFinalWrittenApproval,
   varianceValidity,
 } from '@/features/decisions/recording'
-import {
-  linkVarianceReliance,
-  unlinkVarianceReliance,
-  varianceGateDefinitions,
-} from '@/features/decisions/recordingGate'
+import { varianceGateDefinitions } from '@/features/decisions/recordingGate'
 import { evaluateGates } from '@/features/gates/evaluateGates'
 import { registerGate } from '@/features/gates/registry'
+import { linkVarianceReliance, unlinkVarianceReliance } from '@/features/lifecycle/links/reliance'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { markUnrecordedVoid } from '@/jobs/clocksDaily'
 import { makeApplication } from '@/test/applicationFixtures'
@@ -193,7 +190,7 @@ describe('the dependent permit gate', () => {
       ok: true,
       value: undefined,
     })
-    expect(await handle.db.select().from(relianceLinks)).toEqual([])
+    expect(await handle.db.select().from(caseLinks)).toEqual([])
     expect(await gateResult(permit.applicationId, 'issued')).toBeUndefined()
     const [audit] = await handle.db
       .select()
