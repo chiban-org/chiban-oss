@@ -41,6 +41,7 @@ export interface ApplicationMoveOutcome {
   substep: string | null
   rowVersion: number
   feesDeferred?: true
+  transitionId?: string
 }
 
 export type ApplicationMoveError =
@@ -153,6 +154,7 @@ async function moveRunner(
     state: moved.value.toState ?? plan.state,
     substep: after?.substep ?? null,
     rowVersion: moved.value.rowVersion,
+    transitionId: moved.value.transitionId,
   })
 }
 

@@ -174,6 +174,7 @@ export async function recordDecision(
         outcome: input.outcome,
         occurredOn: input.votedOn,
         createdBy: actor.userId,
+        caseTransitionId: moved.value.transitionId ?? null,
       })
     }
     if (isFinalOutcome(input.outcome)) {

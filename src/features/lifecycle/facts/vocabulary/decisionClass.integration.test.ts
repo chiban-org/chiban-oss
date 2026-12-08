@@ -1,8 +1,9 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import { appealNodes } from '@/db/schema'
+import { appealNodes, boardDecisions } from '@/db/schema'
 import { chooseRoute, nodeRouteParent } from '@/features/appeals/routes'
+import { decisionDocumentInput } from '@/features/decisions/decisionDocuments'
 import { blockedMoves } from '@/features/lifecycle/blockedMoves'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { loadCasePanel } from '@/features/lifecycle/panel/casePanelView'
@@ -13,6 +14,8 @@ import { at } from '@/test/applicationMoveWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   XX_CLASS_APPEALS,
+  XX_CLASS_REVIEW,
+  XX_FORM_CLASS_APPEALS,
   XX_LEGISLATIVE_ROUTE,
   XX_QUASI_JUDICIAL_ROUTE,
 } from '@/test/packs/xx/vocabulary/caseFactsAppeals'
@@ -116,5 +119,48 @@ describe('the class of a decision', () => {
     const panel = await loadCasePanel(handle.db, target, world.staff, signal, at('2027-04-16'))
     const line = panel?.history.find((h) => h.text.startsWith('Decide'))
     expect(line?.text).toBe('Decide: Approved, April 15, 2027. Quasi-judicial.')
+  })
+})
+
+describe('the class of a decision the board form records without a decision node effect', () => {
+  it('routes an appeal of the board-form node by the class of its decide move', async () => {
+    setActivePackForTest(XX_FORM_CLASS_APPEALS)
+    const { nodeId } = await decidedReview()
+    const opened = await openClassAppeal(handle.db, world, {
+      routeKey: XX_QUASI_JUDICIAL_ROUTE,
+      nodeId,
+      appellantName: 'Abutting owner',
+      filedOn: '2027-04-20',
+    })
+    expect(opened).toMatchObject({ ok: true })
+  })
+})
+
+describe('appeal rights on the notice of a classed board decision', () => {
+  it('states only the route serving the class of the decide move', async () => {
+    const m = XX_FORM_CLASS_APPEALS.manifest
+    setActivePackForTest({
+      ...XX_FORM_CLASS_APPEALS,
+      manifest: {
+        ...m,
+        classifications: m.classifications.map((c) =>
+          c.key === XX_CLASS_REVIEW ? { ...c, appealRights: '' } : c,
+        ),
+      },
+      appealRoutes: XX_FORM_CLASS_APPEALS.appealRoutes.map((r) => ({
+        ...r,
+        windowRuleKey: r.key === XX_LEGISLATIVE_ROUTE ? 'xx.bp.decision' : 'xx.zba.hearing',
+      })),
+    })
+    const { target } = await decidedReview()
+    const [decision] = await handle.db
+      .select({ id: boardDecisions.id })
+      .from(boardDecisions)
+      .where(eq(boardDecisions.applicationId, target.id))
+    const loaded = await decisionDocumentInput(handle.db, decision?.id ?? '', signal)
+    if (!loaded.ok) throw new AppError(ErrorIds.DB_INVARIANT, loaded.error)
+    expect(loaded.value.input.context.values['decision.appealRights']).toBe(
+      'Variance hearing deadline: within 45 days after the decision (Vellmora Permit Act 7).',
+    )
   })
 })

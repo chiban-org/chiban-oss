@@ -1,8 +1,9 @@
 import { ME_PACK } from '@packs/me'
 import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
-import { appealRightsFromRoutes } from '@/features/decisions/appealRights'
+import { appealRightsFromRoutes, appealRightsOfDecision } from '@/features/decisions/appealRights'
 import { withPackForTest } from '@/features/packs/registry'
+import { XX_CLASS_APPEALS, XX_LEGISLATIVE_ROUTE } from '@/test/packs/xx/vocabulary/caseFactsAppeals'
 
 const RECONSIDER =
   'Request to the Board of Appeals to reconsider its decision: within 10 days after the vote (30-A MRSA §2691(3)(F)).'
@@ -83,5 +84,40 @@ describe('appeal rights stated from the pack routes', () => {
     expect(text).toBe(
       'Appeal of an administrative decision to the ZBA: within 30 days after the decision (RSA 676:5 I).',
     )
+  })
+})
+
+describe('appeal rights from routes restricted to a decision class', () => {
+  const pack = {
+    ...XX_CLASS_APPEALS,
+    appealRoutes: XX_CLASS_APPEALS.appealRoutes.map((r) => ({
+      ...r,
+      windowRuleKey: r.key === XX_LEGISLATIVE_ROUTE ? 'xx.bp.decision' : 'xx.zba.hearing',
+    })),
+  }
+  const text = (decisionClass?: 'quasi_judicial' | 'legislative') =>
+    withPackForTest(pack, () =>
+      appealRightsOfDecision({
+        kind: 'appeals_decision',
+        outcome: 'approved',
+        significant: null,
+        decisionClass: decisionClass ?? null,
+      }),
+    )
+  const QUASI = 'Variance hearing deadline'
+  const QUASI_WINDOW = 'within 45 days after the decision (Vellmora Permit Act 7).'
+  const LEGISLATIVE = 'Building permit decision deadline'
+  const LEGISLATIVE_WINDOW = 'within 21 days after the decision (Vellmora Permit Act 4).'
+
+  it('states each class route as conditional when the class is not known', () => {
+    expect(sentencesOf(text())).toEqual([
+      `If a quasi-judicial decision: ${QUASI}, ${QUASI_WINDOW}`,
+      `If a legislative decision: ${LEGISLATIVE}, ${LEGISLATIVE_WINDOW}`,
+    ])
+  })
+
+  it('states only the route serving the decision class', () => {
+    expect(text('quasi_judicial')).toBe(`${QUASI}: ${QUASI_WINDOW}`)
+    expect(text('legislative')).toBe(`${LEGISLATIVE}: ${LEGISLATIVE_WINDOW}`)
   })
 })

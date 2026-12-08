@@ -21,6 +21,7 @@ export async function recordDecisionNode(
     outcome: DecisionOutcome
     occurredOn: CivilDate
     createdBy: string
+    caseTransitionId: string | null
   },
 ): Promise<void> {
   await tx.insert(appealNodes).values({
@@ -30,6 +31,7 @@ export async function recordDecisionNode(
     occurredOn: input.occurredOn,
     outcome: input.outcome,
     createdBy: input.createdBy,
+    caseTransitionId: input.caseTransitionId,
   })
 }
 

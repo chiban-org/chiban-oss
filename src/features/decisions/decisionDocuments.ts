@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import type { Db, DbOrTx } from '@/db/client'
-import { boardDecisions, boardMeetings } from '@/db/schema'
+import { appealNodes, boardDecisions, boardMeetings } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { decisionNodeKind } from '@/features/appeals/decisionNodes'
 import { loadApplicationContext } from '@/features/applications/context'
@@ -14,6 +14,8 @@ import { OUTCOME_LABELS } from '@/features/decisions/labels'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
 import { formatMinuteOfDay } from '@/features/hearings/labels'
+import { decisionClassOfMove } from '@/features/lifecycle/facts/vocabulary/decisionClass'
+import type { DecisionClass } from '@/features/lifecycle/vocabulary/caseFacts/decisionClasses'
 import { documentFrame } from '@/features/pdf/documentFrame'
 import { loadPermitData, mergeContextOf, NOT_APPLICABLE } from '@/features/permits/permitData'
 import type { ObjectStore } from '@/features/storage/objectStore'
@@ -30,6 +32,14 @@ export interface DecisionPdf {
 }
 
 const DECISION_KINDS = ['notice_of_decision', 'decision_letter'] as const
+
+async function classOfDecision(db: DbOrTx, decisionId: string): Promise<DecisionClass | null> {
+  const [node] = await db
+    .select({ moveId: appealNodes.caseTransitionId })
+    .from(appealNodes)
+    .where(eq(appealNodes.decisionId, decisionId))
+  return await decisionClassOfMove(db, node?.moveId ?? null)
+}
 
 export async function decisionDocumentInput(
   db: DbOrTx,
@@ -58,6 +68,7 @@ export async function decisionDocumentInput(
       kind: decisionNodeKind(boardOfApplication(app)),
       outcome: decision.outcome,
       significant: decision.significant,
+      decisionClass: await classOfDecision(db, decision.id),
     },
     signal,
     app.id,

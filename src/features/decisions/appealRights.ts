@@ -6,6 +6,7 @@ import { boardBehaviour } from '@/features/boards/boardFunctions'
 import { type LengthOf, resolvedLength } from '@/features/clocks/resolvedLength'
 import { resolveRuleLength } from '@/features/clocks/ruleEngine'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
+import type { DecisionClass } from '@/features/lifecycle/vocabulary/caseFacts/decisionClasses'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import type {
@@ -35,6 +36,7 @@ interface KnownFacts {
   significant: boolean | null
   originalOutcome: Side | null
   classification: string | null
+  decisionClass: DecisionClass | null
 }
 
 type Fit = 'no' | 'known' | 'conditional'
@@ -69,9 +71,16 @@ function compare<T>(wanted: T | undefined, known: T | null): Fit {
   return wanted === known ? 'known' : 'no'
 }
 
+function classFit(wanted: readonly DecisionClass[] | undefined, known: DecisionClass | null): Fit {
+  if (wanted === undefined) return 'known'
+  if (known === null) return 'conditional'
+  return wanted.includes(known) ? 'known' : 'no'
+}
+
 function fitOf(when: AppealRoute['when'], facts: KnownFacts): Fit {
   if (when === undefined) return 'known'
   const fits: Fit[] = [
+    classFit(when.decisionClass, facts.decisionClass),
     compare(when.outcome, facts.outcome),
     compare(when.significant, facts.significant),
     compare(when.originalOutcome, facts.originalOutcome),
@@ -90,6 +99,7 @@ function specificity(when: AppealRoute['when']): number {
     when.originalOutcome,
     when.finalReviewBoard,
     when.linkedComponent,
+    when.decisionClass,
   ].filter((v) => v !== undefined).length
 }
 
@@ -153,16 +163,19 @@ interface StatedDecision {
   outcome: DecisionOutcome | null
   significant: boolean | null
   classification?: string | null
+  decisionClass?: DecisionClass | null
 }
 
 function statedRoutes(decision: StatedDecision): StatedRoute[] {
   const side = sideOf(decision.outcome)
   const classification = decision.classification ?? null
+  const decisionClass = decision.decisionClass ?? null
   const direct = routesFrom(decision.kind, {
     outcome: side,
     significant: decision.significant,
     originalOutcome: null,
     classification,
+    decisionClass,
   })
   if (!direct.some(({ route }) => route.node === 'rehearing_motion')) return direct
   return [
@@ -172,6 +185,7 @@ function statedRoutes(decision: StatedDecision): StatedRoute[] {
       significant: null,
       originalOutcome: side,
       classification,
+      decisionClass,
     }),
   ]
 }
@@ -192,6 +206,10 @@ export function appealRightsFromRoutes(
   return sentencesFor({ kind: decisionKind, outcome, significant }, lengths)
 }
 
+export function appealRightsOfDecision(decision: Omit<StatedDecision, 'classification'>): string {
+  return sentencesFor(decision, new Map())
+}
+
 export async function townAppealRightsFromRoutes(
   db: DbOrTx,
   decision: StatedDecision,
@@ -210,7 +228,7 @@ export async function townAppealRightsFromRoutes(
 export async function appealRightsForDecision(
   db: DbOrTx,
   classificationKey: string,
-  decision: { kind: AppealNodeKind; outcome: DecisionOutcome | null; significant: boolean | null },
+  decision: Omit<StatedDecision, 'classification'>,
   signal: AbortSignal,
   applicationId?: string,
 ): Promise<string> {

@@ -190,3 +190,19 @@ export const XX_STANDING_APPEALS = classAppealsWith({
   who: 'appellant',
   in: 'parent',
 })
+
+function withoutDecideEffects(l: Lifecycle): Lifecycle {
+  if (l.key !== XX_CLASS_HEARING_KEY) return l
+  return {
+    ...l,
+    transitions: l.transitions.map((t) => (t.key === 'decide' ? { ...t, effects: [] } : t)),
+  }
+}
+
+export const XX_FORM_CLASS_APPEALS: StatePack = {
+  ...XX_CLASS_APPEALS,
+  manifest: {
+    ...XX_CLASS_APPEALS.manifest,
+    lifecycles: (XX_CLASS_APPEALS.manifest.lifecycles ?? []).map(withoutDecideEffects),
+  },
+}
