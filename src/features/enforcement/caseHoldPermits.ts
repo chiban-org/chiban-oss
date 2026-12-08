@@ -107,6 +107,7 @@ export async function releaseDevelopmentCaseHolds(
   const { holdId, releasedOn } = release
   for (const held of await openDevelopmentCaseHolds(tx, holdId)) {
     await lockCaseRow(tx, permitRef(held.applicationId))
+    if ((await developmentCaseHoldOn(tx, held.applicationId, holdId)) === null) continue
     const released = await releaseHold(
       tx,
       { holdId: held.id, releasedOn, byTransitionId: null, source: `development_hold:${holdId}` },

@@ -1,9 +1,11 @@
 import '@/test/panelForm'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   releaseDevelopmentHoldAction,
   suspendUnderHoldAction,
 } from '@/app/(staff)/staff/enforcement/holdActions'
+import { caseHolds } from '@/db/schema'
 import {
   releaseDevelopmentHold,
   revokePermitUnderHold,
@@ -120,5 +122,29 @@ describe('hold permit actions folded into case holds and permit moves', () => {
     await closure.commit()
     expect({ waited, free }).toEqual({ waited: 'blocked', free: true })
     expect(await result).toMatchObject({ ok: true })
+  })
+
+  it('skips a permit whose case hold ended while the release waited for the permit row', async () => {
+    await suspendUnderHold('2027-04-01')
+    await correctFinding()
+    const holder = await holdOpen(handle.db, async (tx) => {
+      await tx.execute(sql`select id from applications where id = ${permit} for update`)
+      await tx
+        .update(caseHolds)
+        .set({ releasedOn: '2027-04-08', releaseSource: 'terminal' })
+        .where(and(eq(caseHolds.caseId, permit), isNull(caseHolds.releasedOn)))
+    })
+    const entries = { holdId: held.holdId, releasedOn: '2027-04-11' }
+    const running = postAction(
+      handle.db,
+      world.staff,
+      releaseDevelopmentHoldAction,
+      entries,
+      at('2027-04-11'),
+    )
+    const waited = await blockedOrSettled(handle.db, running)
+    await holder.commit()
+    expect(waited).toBe('blocked')
+    expect(await running).toMatchObject({ ok: true })
   })
 })
