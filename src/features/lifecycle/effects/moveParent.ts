@@ -1,4 +1,9 @@
-import { invokeLinked, parentLinkThrough } from '@/features/lifecycle/links/childMoves'
+import { invokeLinked } from '@/features/lifecycle/links/childMoves'
+import {
+  lockParentFirst,
+  parentLinkThrough,
+  transitionOnCase,
+} from '@/features/lifecycle/links/parentLocks'
 import { pinnedLifecycle, transitionOf } from '@/features/lifecycle/pinnedLifecycle'
 import { lockEmitTarget } from '@/features/lifecycle/runner/emitTargetLock'
 import type { DeciderRef } from '@/features/lifecycle/runner/types'
@@ -20,6 +25,8 @@ export const MOVE_PARENT: EffectDef = {
   async apply(tx, ctx, params) {
     const found = await parentLinkThrough(tx, ctx.case, String(params.link))
     if (found === null) return err('no_parent')
+    const planned = await transitionOnCase(tx, found.parent, String(params.transition))
+    if (planned !== null) await lockParentFirst(tx, found.parent, planned)
     const row = await lockEmitTarget(tx, found.parent)
     if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) {
       return err('no_parent')

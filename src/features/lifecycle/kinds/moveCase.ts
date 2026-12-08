@@ -1,13 +1,11 @@
 import type { Tx } from '@/db/client'
 import type { AnyActor } from '@/features/audit/actorRef'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
-import { linksOf, parentLinkOf } from '@/features/lifecycle/links/caseLinks'
-import { parentLinkThrough } from '@/features/lifecycle/links/childMoves'
+import { lockParentFirst } from '@/features/lifecycle/links/parentLocks'
 import { deciderFor } from '@/features/lifecycle/panel/moveDecider'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { type MovePurpose, PERSONLESS_PURPOSES } from '@/features/lifecycle/purposes'
 import { caseTypeSettings } from '@/features/lifecycle/runner/caseSwitches'
-import { lockEmitTarget } from '@/features/lifecycle/runner/emitTargetLock'
 import { resolvePurpose } from '@/features/lifecycle/runner/resolvePurpose'
 import { runMove } from '@/features/lifecycle/runner/runMove'
 import type { DeciderRef, MoveError } from '@/features/lifecycle/runner/types'
@@ -38,51 +36,9 @@ export interface CaseMoveOutcome {
   transitionId: string
 }
 
+export { lockParentFirst }
+
 export type CaseMoveError = 'not_found' | 'no_transition' | 'ambiguous_transition' | MoveError
-
-async function emitTarget(tx: Tx, ref: CaseRef, link: unknown): Promise<CaseRef | null> {
-  if (typeof link === 'string') {
-    const open = (await linksOf(tx, ref)).filter((l) => l.linkKind === link && l.endedOn === null)
-    const found = open.at(-1)
-    if (found !== undefined) {
-      const outward = found.fromKind === ref.kind && found.fromId === ref.id
-      return outward
-        ? { kind: found.toKind, id: found.toId }
-        : { kind: found.fromKind, id: found.fromId }
-    }
-  }
-  const parent = await parentLinkOf(tx, ref)
-  return parent === null ? null : { kind: parent.toKind, id: parent.toId }
-}
-
-async function parentTargets(
-  tx: Tx,
-  ref: CaseRef,
-  transition: LifecycleTransition,
-): Promise<CaseRef[]> {
-  const targets: CaseRef[] = []
-  for (const effect of transition.effects ?? []) {
-    if (effect.type === 'move_parent' && typeof effect.link === 'string') {
-      const found = await parentLinkThrough(tx, ref, effect.link)
-      if (found !== null) targets.push(found.parent)
-    }
-    if (effect.type === 'emit_on_parent') {
-      const target = await emitTarget(tx, ref, effect.link)
-      if (target !== null) targets.push(target)
-    }
-  }
-  return targets
-}
-
-export async function lockParentFirst(
-  tx: Tx,
-  ref: CaseRef,
-  transition: LifecycleTransition,
-): Promise<void> {
-  for (const target of await parentTargets(tx, ref, transition)) {
-    await lockEmitTarget(tx, target)
-  }
-}
 
 function moveActorOf(actor: AnyActor): string {
   if (actor.kind === 'system') return 'operation_of_law'
