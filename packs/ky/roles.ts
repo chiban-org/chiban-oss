@@ -14,8 +14,6 @@ export const KY_ROLES: PackRoles = {
     zoningOrder: null,
     buildingCodeOrder: null,
     enforcementPenalty: KY_PENALTY_KEY,
-    rtkResponse: 'ky.records.response',
-    rtkStatedTime: 'ky.records.delay',
     planningDecision: null,
     appealsDecision: null,
     planningCompleteness: null,

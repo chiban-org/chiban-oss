@@ -17,8 +17,6 @@ export const ME_ROLES: PackRoles = {
     zoningOrder: null,
     buildingCodeOrder: null,
     enforcementPenalty: 'me.enf.penalty',
-    rtkResponse: 'me.foaa.acknowledge',
-    rtkStatedTime: 'me.foaa.estimate',
     planningDecision: 'me.pb.decision_no_hearing',
     appealsDecision: null,
     planningCompleteness: 'me.pb.completeness',

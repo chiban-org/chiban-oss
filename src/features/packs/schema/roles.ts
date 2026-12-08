@@ -15,8 +15,6 @@ export const RuleRolesSchema = z.object({
   zoningOrder: absentOr,
   buildingCodeOrder: absentOr,
   enforcementPenalty: absentOr,
-  rtkResponse: key,
-  rtkStatedTime: key,
   planningDecision: absentOr,
   appealsDecision: absentOr,
   planningCompleteness: absentOr,
