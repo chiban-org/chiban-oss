@@ -15,6 +15,8 @@ const EXPECTED_BY_LAW_EDGES: Record<string, [string, string][]> = {
   'nh.component_rehearing': [],
   'nh.court_petition': [],
   'nh.enforcement': [],
+  'nh.zoning_order': [],
+  'nh.building_order': [],
 }
 
 function classificationOf(key: string | undefined) {
