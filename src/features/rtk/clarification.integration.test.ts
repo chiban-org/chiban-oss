@@ -15,6 +15,7 @@ import { recordFirstResponse } from '@/features/rtk/responses'
 import type { RequestWorkPlan } from '@/features/rtk/workPlanTypes'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { publishTownProfileSection } from '@/features/town/profileSettings'
+import { closureLockFirst } from '@/test/caseLockRace'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { makeTestStore } from '@/test/objectStore'
 import { ACKNOWLEDGING_PACK } from '@/test/packs/acknowledgingPack'
@@ -253,4 +254,13 @@ describe('how the letter tells the requester to answer', () => {
     expect(wording).toContain(QUESTION)
     expect(wording).not.toContain('Answer the town at')
   })
+})
+
+it('waits for an office closure edit before it records the requester answer', async () => {
+  const requestId = await acknowledged(QUESTION)
+  const race = await closureLockFirst(handle.db, { kind: 'records_request', id: requestId }, () =>
+    answer(requestId, '2027-07-10'),
+  )
+  expect(race.result).toMatchObject({ ok: true })
+  expect({ waited: race.waited, free: race.free }).toEqual({ waited: 'blocked', free: true })
 })

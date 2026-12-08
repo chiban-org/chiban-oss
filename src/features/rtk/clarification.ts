@@ -6,6 +6,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { civilDateSchema } from '@/features/packs/schema'
 import { requestEnded } from '@/features/rtk/requestStage'
 import { townToday } from '@/features/town/today'
@@ -43,6 +44,7 @@ export async function recordClarificationAnswer(
   if (!parsed.success) return err('invalid')
   const value = parsed.data
   return await transactionResult<void, ClarificationAnswerError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const [request] = await tx
       .select()
       .from(rtkRequests)
