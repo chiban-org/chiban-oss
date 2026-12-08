@@ -8,9 +8,9 @@
   "type": "module",
   "scripts": {
     "fixtures:abutters": "tsx scripts/generateAbutterFixtures.ts",
-    "lint": "biome check . && eslint . --no-warn-ignored",
-    "lint:cached": "biome check . && eslint . --no-warn-ignored --cache --cache-location .cache/eslint/",
-    "lint:fix": "biome check --write . && eslint . --fix --no-warn-ignored",
+    "lint": "biome check . && NODE_OPTIONS=--max-old-space-size=8192 eslint . --no-warn-ignored",
+    "lint:cached": "biome check . && NODE_OPTIONS=--max-old-space-size=8192 eslint . --no-warn-ignored --cache --cache-location .cache/eslint/",
+    "lint:fix": "biome check --write . && NODE_OPTIONS=--max-old-space-size=8192 eslint . --fix --no-warn-ignored",
     "typecheck": "tsc --noEmit",
     "format": "biome format --write .",
     "predev": "tsx scripts/copyMaplibreWorkerCli.ts",
