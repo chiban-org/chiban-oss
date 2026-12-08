@@ -2,7 +2,9 @@ import type { DbOrTx, Tx } from '@/db/client'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { EffectDef } from '@/features/lifecycle/effects/types'
 import type { CaseFactContext } from '@/features/lifecycle/facts/caseFacts'
+import { type CountFact, withinBounds } from '@/features/lifecycle/facts/vocabulary/count'
 import type { StepTypeDef } from '@/features/lifecycle/steps/types'
+import { loadPack } from '@/features/packs/loadPack'
 import type { FactCondition } from '@/features/packs/schema/factConditions'
 import type {
   ClockChange,
@@ -12,23 +14,39 @@ import type {
   VocabularyProblem,
   VocabularySweep,
 } from '../types'
+import { decodeAnswer, encodeAnswer } from './answers'
+import { cachedOtherCaseConditions, type NamedFact } from './conditions'
 import type { EffectKey, StepKey } from './keys'
+import { type CountData, loadCount } from './loadCount'
 
 export const STEPS: { [K in StepKey]: StepTypeDef } = {}
 export const EFFECTS: { [K in EffectKey]: EffectDef } = {}
 export type EffectErrors = never
 
-export function evaluateFact(_ctx: CaseFactContext, _cond: FactCondition): boolean | undefined {
+export function evaluateFact(ctx: CaseFactContext, cond: FactCondition): boolean | undefined {
+  if (cond.fact === 'count') return withinBounds(decodeAnswer<CountData>(ctx, cond).n, cond)
   return undefined
 }
 
-export function loadFacts(
-  _tx: DbOrTx,
-  _ref: CaseRef,
+async function loadOne(db: DbOrTx, ref: CaseRef, cond: NamedFact): Promise<unknown> {
+  if (cond.fact === 'count') return await loadCount(db, ref, cond as CountFact)
+  return null
+}
+
+export async function loadFacts(
+  tx: DbOrTx,
+  ref: CaseRef,
   _ctx: CaseFactContext,
-  _signal: AbortSignal,
+  signal: AbortSignal,
 ): Promise<VocabularyAnswers> {
-  return Promise.resolve({})
+  const conditions = cachedOtherCaseConditions(loadPack())
+  const answers: Record<string, boolean> = {}
+  for (const cond of conditions) {
+    signal.throwIfAborted()
+    const data = await loadOne(tx, ref, cond)
+    Object.assign(answers, encodeAnswer(cond as FactCondition, data))
+  }
+  return answers
 }
 
 export function moveProblems(
