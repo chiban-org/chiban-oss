@@ -9,6 +9,7 @@ import type { Lifecycle } from '../lifecycle'
 import type { PackManifestData } from '../manifest'
 import { RESERVED_EVENTS } from '../reservedEvents'
 import { type CertificateKind, CertificateKindSchema, certificateIssues } from './stepsCertificates'
+import { documentStepIssues } from './stepsDocuments'
 import {
   coverEvents,
   type ItemisedSpec,
@@ -64,6 +65,7 @@ export function issues(m: PackManifestData): string[] {
     ...itemisedIssues(lifecycles),
     ...certificateIssues(m.certificateKinds ?? [], lifecycles),
     ...noticeEventIssues(m),
+    ...documentStepIssues(lifecycles),
   ]
 }
 

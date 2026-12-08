@@ -67,13 +67,44 @@ export function assessedLinesFromRows(
   return [...[...latest.values()].flatMap(linesOf), ...addUp(cumulative)]
 }
 
-export async function assessedLines(db: DbOrTx, applicationId: string): Promise<AssessedLine[]> {
-  const rows = await db
+export interface LinePart {
+  feeAssessmentId: string
+  assessedCents: number
+}
+
+export function linePartsFromRows(
+  rows: (typeof feeAssessments.$inferSelect)[],
+): Map<string, LinePart[]> {
+  const parts = new Map<string, LinePart[]>()
+  for (const row of rows) {
+    if (!CUMULATIVE_STAGES.includes(row.stage)) continue
+    for (const line of linesOf(row)) {
+      const key = lineKey(line.stage, line.feeCode)
+      const part = { feeAssessmentId: line.feeAssessmentId, assessedCents: line.assessedCents }
+      parts.set(key, [...(parts.get(key) ?? []), part])
+    }
+  }
+  return parts
+}
+
+async function assessmentRows(db: DbOrTx, applicationId: string) {
+  return await db
     .select()
     .from(feeAssessments)
     .where(eq(feeAssessments.applicationId, applicationId))
     .orderBy(feeAssessments.assessedAt, feeAssessments.sequence)
-  return assessedLinesFromRows(rows)
+}
+
+export async function assessedLines(db: DbOrTx, applicationId: string): Promise<AssessedLine[]> {
+  return assessedLinesFromRows(await assessmentRows(db, applicationId))
+}
+
+export async function assessedLinesWithParts(
+  db: DbOrTx,
+  applicationId: string,
+): Promise<{ lines: AssessedLine[]; parts: Map<string, LinePart[]> }> {
+  const rows = await assessmentRows(db, applicationId)
+  return { lines: assessedLinesFromRows(rows), parts: linePartsFromRows(rows) }
 }
 
 export async function paidByLine(db: DbOrTx, applicationId: string): Promise<Map<string, number>> {

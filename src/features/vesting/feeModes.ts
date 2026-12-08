@@ -116,6 +116,6 @@ export function computeVestedFees(
     vestedUnits: quantity?.vestedUnits ?? 0,
     quantityField: quantity?.field ?? '',
   }
-  const lines = computeFees(split.vested, ctx).lines.map((l) => splitLine(l, split, ctx))
-  return { computation: totalOf(lines), scheduleVersionId: vested.id }
+  const computation = computeFees(split.vested, ctx, (l) => splitLine(l, split, ctx))
+  return { computation, scheduleVersionId: vested.id }
 }

@@ -211,6 +211,10 @@ export async function caseNumberOf(db: DbOrTx, ref: CaseRef): Promise<string | n
   return (await OTHER_CASE_TABLES.get(ref.kind)?.numberOf?.(db, ref.id)) ?? null
 }
 
+export function keepsDocuments(kind: CaseKind): boolean {
+  return kind === 'application' || OTHER_CASE_TABLES.get(kind)?.documentRecordOf !== undefined
+}
+
 export async function caseDocumentRecord(db: DbOrTx, ref: CaseRef): Promise<RecordRef | null> {
   return (await OTHER_CASE_TABLES.get(ref.kind)?.documentRecordOf?.(db, ref.id)) ?? null
 }

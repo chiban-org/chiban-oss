@@ -19,6 +19,7 @@ import {
 } from '@/features/lifecycle/vocabulary/clockStarts/instanceClocks'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { civilDateSchema } from '@/features/packs/schema'
+import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
 export function orderRef(orderId: string): CaseRef {
@@ -47,6 +48,10 @@ export async function refreshAnswerDues(
     }
     const start = { owner, rule: answerRule, onDate: served, instanceKey: recipient.id }
     await restartInstanceClock(tx, start, signal)
+    const answeredOn = recipient.row.answeredOn as CivilDate | null
+    if (answeredOn === null) continue
+    const key = { owner, ruleKey: answerRule.key, instanceKey: recipient.id }
+    await meetInstanceClock(tx, key, answeredOn, signal)
   }
 }
 

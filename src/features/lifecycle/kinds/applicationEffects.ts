@@ -21,8 +21,17 @@ export async function assessAtDecision(
   on?: CivilDate,
 ): Promise<Result<void, 'fees_incomplete'>> {
   const assessed = await assessFees(tx, app.id, 'at_approval', actor, signal, undefined, on)
-  if (!assessed.ok) return err('fees_incomplete')
-  await notifyFeesDue(tx, app.id, signal)
+  return await afterAssessing(tx, app.id, assessed, signal)
+}
+
+async function afterAssessing(
+  tx: Tx,
+  applicationId: string,
+  assessed: Result<unknown, 'incomplete' | 'fees_barred'>,
+  signal: AbortSignal,
+): Promise<Result<void, 'fees_incomplete'>> {
+  if (!assessed.ok) return assessed.error === 'fees_barred' ? ok(undefined) : err('fees_incomplete')
+  await notifyFeesDue(tx, applicationId, signal)
   return ok(undefined)
 }
 
@@ -42,9 +51,7 @@ export async function assessDirectIssue(
     undefined,
     move.effectiveOn,
   )
-  if (!assessed.ok) return err('fees_incomplete')
-  await notifyFeesDue(tx, app.id, signal)
-  return ok(undefined)
+  return await afterAssessing(tx, app.id, assessed, signal)
 }
 
 async function notifyFeesDue(tx: Tx, applicationId: string, signal: AbortSignal): Promise<void> {

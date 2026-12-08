@@ -1,52 +1,67 @@
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { enforcementFines } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
+import { caseFineDueCents } from '@/features/ledger/fineDue'
 import { postEntry } from '@/features/ledger/postEntry'
-import { setActivePackForTest } from '@/features/packs/registry'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { setupEnforcementWorld } from '@/test/enforcementFixtures'
-import { XX_FINES_PACK } from '@/test/packs/xx/vocabulary/finesPack'
 import { dailyFine, fineCase } from '@/test/packs/xx/vocabulary/finesWorld'
+import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
-const at = (day: string) => new Date(`${day}T16:00:00Z`)
+const RECORDED_ON = '2027-03-01' as CivilDate
 
 let handle: TestDb
 let staff: Actor
-let fineId: string
+let fined: CaseRef
 
 beforeEach(async () => {
   handle = await makeTestDb()
-  setActivePackForTest(XX_FINES_PACK)
   staff = (await setupEnforcementWorld(handle.db)).staff
-  const ref = await fineCase(handle.db, staff, at('2027-01-04'))
-  fineId = await dailyFine(handle.db, ref, staff, { perDayCents: 2500, accruesFrom: '2027-02-01' })
+  fined = await fineCase(handle.db, staff, new Date('2027-01-04T16:00:00Z'))
 })
 afterEach(async () => {
-  setActivePackForTest(null)
   await handle.drop()
 })
 
-async function payOn(day: string, amountCents: number) {
-  return await handle.db.transaction((tx) =>
-    postEntry(
-      tx,
-      {
-        entryType: 'payment',
-        method: 'cash',
-        amountCents,
-        postedAt: at(day),
-        payerName: 'Pat Owner',
-        actor: { kind: 'user', userId: staff.userId },
-        allocations: [{ targetKind: 'fine', fineId, amountCents }],
-      },
-      signal,
-    ),
-  )
+function fixedFine(): Promise<string> {
+  return dailyFine(handle.db, fined, staff, {
+    amountCents: 10000,
+    perDayCents: 0,
+    accruesFrom: '2027-01-29',
+  })
 }
 
-describe('a payment on a fine that accrues by day', () => {
-  it('is checked against what accrued by the date the payment is posted', async () => {
-    expect(await payOn('2027-02-10', 25001)).toEqual({ ok: false, error: 'over_allocated' })
-    expect(await payOn('2027-02-10', 25000)).toMatchObject({ ok: true })
+describe('the fine due on a past recording date', () => {
+  it('counts a payment made after that date as still due on it', async () => {
+    const fineId = await fixedFine()
+    const paid = await handle.db.transaction((tx) =>
+      postEntry(
+        tx,
+        {
+          entryType: 'payment',
+          method: 'cash',
+          amountCents: 10000,
+          postedAt: new Date('2027-03-05T15:00:00Z'),
+          payerName: 'Pat Owner',
+          actor: { kind: 'user', userId: staff.userId },
+          allocations: [{ targetKind: 'fine', fineId, amountCents: 10000 }],
+        },
+        signal,
+      ),
+    )
+    expect(paid.ok).toBe(true)
+    expect(await caseFineDueCents(handle.db, fined.id, RECORDED_ON)).toBe(10000)
+  })
+
+  it('leaves out a fine imposed after that date', async () => {
+    const fineId = await fixedFine()
+    await handle.db
+      .update(enforcementFines)
+      .set({ imposedOn: '2027-04-01' })
+      .where(eq(enforcementFines.id, fineId))
+    expect(await caseFineDueCents(handle.db, fined.id, RECORDED_ON)).toBe(0)
   })
 })

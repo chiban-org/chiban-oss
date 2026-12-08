@@ -10,7 +10,7 @@ import { refreshDisclosure } from '@/features/disclosure/refresh'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { releaseHold } from '@/features/lifecycle/holds/caseHolds'
 import { placeHold } from '@/features/lifecycle/holds/holdPlacement'
-import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
+import { caseDocumentRecord, lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import type { EscrowKind } from '@/features/packs/schema/vocabulary/refunds'
@@ -204,14 +204,15 @@ export interface VoucherInput {
 }
 
 async function documentOnCase(tx: Tx, ref: CaseRef, documentId: string): Promise<boolean> {
+  const record = (await caseDocumentRecord(tx, ref)) ?? ref
   const [doc] = await tx
     .select({ id: documents.id })
     .from(documents)
     .where(
       and(
         eq(documents.id, documentId),
-        eq(documents.recordKind, ref.kind),
-        eq(documents.recordId, ref.id),
+        eq(documents.recordKind, record.kind),
+        eq(documents.recordId, record.id),
       ),
     )
   return doc !== undefined

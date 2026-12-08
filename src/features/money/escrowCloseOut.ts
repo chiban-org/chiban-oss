@@ -4,7 +4,7 @@ import { escrowAccounts, escrowEntries } from '@/db/schema'
 import type { AnyActor } from '@/features/audit/actorRef'
 import type { Actor } from '@/features/auth/actor'
 import { refreshDisclosure } from '@/features/disclosure/refresh'
-import { releaseHold } from '@/features/lifecycle/holds/caseHolds'
+import { type HoldEffectError, releaseHold } from '@/features/lifecycle/holds/caseHolds'
 import { loadPack } from '@/features/packs/loadPack'
 import type { EscrowKind } from '@/features/packs/schema/vocabulary/refunds'
 import { type CivilDate, daysBetween } from '@/types/civilDate'
@@ -74,7 +74,7 @@ export async function closeLockedEscrow(
   account: EscrowAccount,
   input: CloseInput,
   run: { actor: AnyActor; signal: AbortSignal },
-): Promise<void> {
+): Promise<Result<void, HoldEffectError>> {
   const kind = escrowKindIn(loadPack().escrowKinds, account.escrowKind)
   const balance = await escrowBalance(tx, account.id)
   const byTransitionId = input.byTransitionId ?? null
@@ -87,14 +87,16 @@ export async function closeLockedEscrow(
     .set({ closedOn: input.on })
     .where(eq(escrowAccounts.id, account.id))
   const held = await activeHold(tx, account, kind.holdKind)
-  if (held === null) return
-  await releaseHold(
+  if (held === null) return ok(undefined)
+  const released = await releaseHold(
     tx,
     { holdId: held, releasedOn: input.on, byTransitionId, source: `escrow:${account.id}` },
     run.actor,
     run.signal,
   )
+  if (!released.ok && released.error !== 'not_active') return err(released.error)
   await refreshDisclosure(tx, caseOf(account), new Date(), run.signal)
+  return ok(undefined)
 }
 
 export async function closeEscrow(
@@ -102,11 +104,10 @@ export async function closeEscrow(
   input: CloseInput,
   actor: Actor,
   signal: AbortSignal,
-): Promise<Result<void, EscrowError | 'forbidden'>> {
+): Promise<Result<void, EscrowError | HoldEffectError | 'forbidden'>> {
   signal.throwIfAborted()
   if (!(await mayPayOut(tx, actor, signal))) return err('forbidden')
   const locked = await lockAccount(tx, input.accountId)
   if (!locked.ok) return locked
-  await closeLockedEscrow(tx, locked.value, input, { actor, signal })
-  return ok(undefined)
+  return await closeLockedEscrow(tx, locked.value, input, { actor, signal })
 }

@@ -42,12 +42,12 @@ export const CLOSE_ESCROW: EffectDef = {
       )
       .for('update')
     if (account === undefined) return err('escrow_not_open')
-    await closeLockedEscrow(
+    const closed = await closeLockedEscrow(
       tx,
       account,
       { accountId: account.id, on: ctx.effectiveOn, byTransitionId: ctx.transitionId },
       { actor: ctx.recordedBy, signal: ctx.signal },
     )
-    return ok(undefined)
+    return closed.ok ? ok(undefined) : err('escrow_hold_not_released')
   },
 }
