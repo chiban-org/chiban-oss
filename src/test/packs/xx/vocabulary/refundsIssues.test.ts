@@ -53,6 +53,17 @@ describe('refunds in a pack', () => {
       }),
     ).toEqual([`Refund ${XX_LATE_REVIEW} names fee line base twice in lines.`]))
 
+  it('refuses two refunds that share some fee lines but not all', () => {
+    const first = { ...lateReviewRefund('met_late'), lines: ['base', 'surcharge'] }
+    const same = { ...first, key: 'xx.same_lines', lines: ['surcharge', 'base'] }
+    const part = { ...first, key: 'xx.part_lines', lines: ['base'] }
+    const apart = { ...first, key: 'xx.other_lines', lines: ['renewal'] }
+    expect(issuesOf({ ...refunds, refunds: [first, same, apart] })).toEqual([])
+    expect(issuesOf({ ...refunds, refunds: [first, part] })).toEqual([
+      `Refunds ${XX_LATE_REVIEW} and xx.part_lines share some fee lines in lines but not all.`,
+    ])
+  })
+
   it('refuses a move that settles a refund the pack does not declare', () =>
     expect(
       issuesOf(

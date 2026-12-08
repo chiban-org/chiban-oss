@@ -133,6 +133,20 @@ function refundRuleIssues(m: PackManifestData, refund: RefundRule): string[] {
   ]
 }
 
+function partlyShared(a: RefundRule, b: RefundRule): boolean {
+  const shared = a.lines.filter((code) => b.lines.includes(code)).length
+  return shared > 0 && (shared < new Set(a.lines).size || shared < new Set(b.lines).size)
+}
+
+function overlapIssues(refunds: readonly RefundRule[]): string[] {
+  return refunds.flatMap((a, i) =>
+    refunds
+      .slice(i + 1)
+      .filter((b) => partlyShared(a, b))
+      .map((b) => `Refunds ${a.key} and ${b.key} share some fee lines in lines but not all.`),
+  )
+}
+
 type Transition = Lifecycle['transitions'][number]
 type Effect = NonNullable<Transition['effects']>[number]
 
@@ -214,6 +228,7 @@ export function issues(m: PackManifestData): string[] {
       (kind) => `Payable kind ${kind} is declared twice.`,
     ),
     ...refunds.flatMap((r) => refundRuleIssues(m, r)),
+    ...overlapIssues(refunds),
     ...escrowKindIssues(m),
     ...effectIssues(m, new Set(keys)),
   ]
