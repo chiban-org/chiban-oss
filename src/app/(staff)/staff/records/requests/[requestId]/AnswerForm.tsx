@@ -1,11 +1,12 @@
 import { ActionForm } from '@/components/ActionForm'
 import { AreaField, TextField } from '@/components/staff/fields'
+import { isRequestOpen } from '@/features/rtk/requestStatus'
 import type { RtkRequestView } from '@/features/rtk/requests'
 import { clarificationAnswerAction } from '../actions'
 
 export function answerOpen(request: RtkRequestView): boolean {
   const unanswered = typeof request.clarificationAnswer !== 'string'
-  const open = request.status !== 'closed' && request.status !== 'withdrawn'
+  const open = isRequestOpen(request)
   return typeof request.clarificationQuestion === 'string' && unanswered && open
 }
 

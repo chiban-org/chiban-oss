@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { officeClosures, rtkRequests } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
+import { requestDues } from '@/features/rtk/requestDues'
 import { insertRequest } from '@/features/rtk/requests'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
@@ -46,12 +47,8 @@ async function dueFor(receivedOn: string): Promise<{ responseDue: string; openDu
       signal,
     ),
   )
-  const rows = await handle.db.select().from(rtkRequests)
-  const row = rows.find((r) => r.id === requestId)
-  return {
-    responseDue: (row?.responseDue as { due: string }).due,
-    openDueOn: row?.openDueOn ?? '',
-  }
+  const dues = await requestDues(handle.db, requestId)
+  return { responseDue: dues.responseDue.due, openDueOn: dues.runningDue ?? '' }
 }
 
 describe('records request due dates count with the town calendar', () => {

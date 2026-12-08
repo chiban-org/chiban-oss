@@ -11,7 +11,7 @@ function input(
 ): RequestPlanInput {
   return {
     request: {
-      status: 'open',
+      stage: 'unanswered',
       firstResponseKind: null,
       firstResponseOn: null,
       statedDue: null,
@@ -53,7 +53,7 @@ describe('request status sentence', () => {
 
   it('names the date the town stated while a decision is waiting', () => {
     const waiting = input({
-      status: 'awaiting_decision',
+      stage: 'time_stated',
       firstResponseKind: 'time_statement',
       firstResponseOn: d('2026-11-03'),
       statedDue: STATED,
@@ -67,7 +67,7 @@ describe('request status sentence', () => {
 
   it('asks to release approved records before closing a responded request', () => {
     const plan = planRequestWork(
-      input({ status: 'responded', firstResponseOn: d('2026-11-03'), current: null }, [pending]),
+      input({ stage: 'answered', firstResponseOn: d('2026-11-03'), current: null }, [pending]),
     )
     expect(plan.sentence).toBe(
       'Waiting on: Town. Release the approved records, then close the request.',
@@ -79,7 +79,7 @@ describe('request status sentence', () => {
     const released: PlanApproval = { ...pending, releasedIn: 1 }
     const revoked: PlanApproval = { ...pending, revoked: true }
     const plan = planRequestWork(
-      input({ status: 'responded', firstResponseOn: d('2026-11-03'), current: null }, [
+      input({ stage: 'answered', firstResponseOn: d('2026-11-03'), current: null }, [
         released,
         revoked,
       ]),
@@ -90,10 +90,10 @@ describe('request status sentence', () => {
   })
 
   it('reads only the outcome once closed or withdrawn, with no card', () => {
-    const closed = planRequestWork(input({ status: 'closed', current: null }))
+    const closed = planRequestWork(input({ stage: 'town_closed', current: null }))
     expect(closed.sentence).toBe('This request is closed.')
     expect(closed.now).toBeNull()
-    const withdrawn = planRequestWork(input({ status: 'withdrawn', current: null }))
+    const withdrawn = planRequestWork(input({ stage: 'requester_withdrew', current: null }))
     expect(withdrawn.sentence).toBe('The requester withdrew this request.')
     expect(withdrawn.now).toBeNull()
   })
@@ -149,7 +149,7 @@ describe('request requirements', () => {
     const plan = planRequestWork(
       input(
         {
-          status: 'awaiting_decision',
+          stage: 'time_stated',
           firstResponseKind: 'time_statement',
           firstResponseOn: d('2026-11-03'),
           statedDue: STATED,
@@ -175,7 +175,7 @@ describe('request requirements', () => {
   it('a closed request keeps only the first response group', () => {
     const plan = planRequestWork(
       input({
-        status: 'closed',
+        stage: 'town_closed',
         firstResponseOn: d('2026-11-03'),
         current: null,
         timeliness: {
@@ -192,7 +192,7 @@ describe('request requirements', () => {
 
 describe('after an acknowledgement', () => {
   const acknowledged = input({
-    status: 'responded',
+    stage: 'acknowledged',
     firstResponseKind: 'acknowledged',
     firstResponseOn: d('2026-11-03'),
     current: null,

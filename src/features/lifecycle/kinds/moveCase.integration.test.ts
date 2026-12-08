@@ -83,15 +83,19 @@ describe('moveCase', () => {
       (await availableMoves(handle.db, ref, applicationManageOnly, signal, at('2027-01-06'))).map(
         (m) => m.transitionKey,
       )
-    expect(await keys()).toEqual(['resolve'])
+    expect(await keys()).toEqual([])
     expect(
-      await withKindHook('records_request', { recorderCapability: () => 'rtk.manage' }, keys),
-    ).toEqual([])
+      await withKindHook(
+        'records_request',
+        { recorderCapability: () => 'application.manage' },
+        keys,
+      ),
+    ).toEqual(['resolve'])
   })
 
   it('returns the outcome of the move that entered the state', async () => {
     const ref = await openedPurposeCase(handle.db, 'records_request', '2027-01-05')
-    const staff = await staffActor(handle.db, 'admin')
+    const staff = await staffActor(handle.db, 'records_custodian')
     await handle.db.transaction((tx) =>
       moveCase(
         tx,

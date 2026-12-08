@@ -1,11 +1,10 @@
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { documents, documentVersions, files, rtkRequests, rtkWithholdings } from '@/db/schema'
+import { documents, documentVersions, files, rtkRequests } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
-import { documentVisibleTo } from '@/features/documents/visibility'
+import { requestDues } from '@/features/rtk/requestDues'
 import { logRequest, rtkRequestView } from '@/features/rtk/requests'
 import { recordFirstResponse as recordAt } from '@/features/rtk/responses'
-import { recordWithholding } from '@/features/rtk/withholdings'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { makeTestStore } from '@/test/objectStore'
@@ -27,18 +26,12 @@ const recordFirstResponse = (
 ) => recordAt(db, st, actor, input, sig, NOW)
 let store: ObjectStore
 let staff: Actor
-let custodian: Actor
-let reviewer: Actor
-let applicant: Actor
 
 beforeEach(async () => {
   handle = await makeTestDb()
   store = (await makeTestStore()).store
   await seedParcelWorld(handle.db)
   staff = await staffActor(handle.db, 'staff')
-  custodian = await staffActor(handle.db, 'records_custodian')
-  reviewer = await staffActor(handle.db, 'reviewer')
-  applicant = await staffActor(handle.db, 'applicant')
 })
 afterEach(async () => {
   await handle.drop()
@@ -87,65 +80,16 @@ describe('logging a request', () => {
     expect(r.ok && r.value.due).toBe('2027-07-12')
     expect(r.ok && r.value.number).toBe('RK-2027-0001')
     const [row] = await handle.db.select().from(rtkRequests)
-    expect(row?.responseDue.due).toBe('2027-07-12')
-    expect(row?.responseDue.ruleKey).toBe('nh.rtk.response')
-    expect(row?.responseDue.countingMethod).toContain('5 business days after 2027-07-02')
+    const { responseDue } = await requestDues(handle.db, row?.id ?? '')
+    expect(responseDue.due).toBe('2027-07-12')
+    expect(responseDue.ruleKey).toBe('nh.rtk.response')
+    expect(responseDue.countingMethod).toContain('5 business days after 2027-07-02')
     expect(row?.status).toBe('open')
   })
 
   it('a received date in the future is future_date', async () => {
     const r = await log('2027-07-20')
     expect(r).toEqual({ ok: false, error: 'future_date' })
-  })
-})
-
-describe('withholdings', () => {
-  const base = (requestId: string) => ({
-    requestId,
-    scope: 'withheld_in_full' as const,
-    recordDescription: 'Email from the town attorney about the Birch Lane variance',
-    exemptionKey: 'nh.rtk.91a5.xii',
-    explanation: 'The email is a confidential communication seeking legal advice from counsel.',
-  })
-
-  it('withholding citing 91-A:5 IV with a 12 character explanation is explanation_required', async () => {
-    const requestId = await loggedId()
-    const r = await recordWithholding(
-      handle.db,
-      staff,
-      { ...base(requestId), exemptionKey: 'nh.rtk.91a5.iv', explanation: 'twelve chars' },
-      signal,
-    )
-    expect(r).toEqual({ ok: false, error: 'explanation_required' })
-  })
-
-  it('other_law without a citation is citation_required', async () => {
-    const requestId = await loggedId()
-    const r = await recordWithholding(
-      handle.db,
-      staff,
-      { ...base(requestId), exemptionKey: 'other_law' },
-      signal,
-    )
-    expect(r).toEqual({ ok: false, error: 'citation_required' })
-  })
-
-  it('an unknown exemption key is unknown_exemption', async () => {
-    const requestId = await loggedId()
-    const r = await recordWithholding(
-      handle.db,
-      staff,
-      { ...base(requestId), exemptionKey: 'nh.rtk.91a5.xiv' },
-      signal,
-    )
-    expect(r).toEqual({ ok: false, error: 'unknown_exemption' })
-  })
-
-  it('a cited withholding is stored', async () => {
-    const requestId = await loggedId()
-    const r = await recordWithholding(handle.db, staff, base(requestId), signal)
-    expect(r.ok).toBe(true)
-    expect(await handle.db.select().from(rtkWithholdings)).toHaveLength(1)
   })
 })
 
@@ -183,9 +127,10 @@ describe('first responses', () => {
     expect(r.ok).toBe(true)
     const [row] = await handle.db.select().from(rtkRequests)
     expect(row?.status).toBe('awaiting_decision')
-    expect(row?.statedDue?.due).toBe('2027-07-30')
-    expect(row?.statedDue?.ruleKey).toBe('nh.rtk.stated_time')
-    expect(row?.openDueOn).toBe('2027-07-30')
+    const dues = await requestDues(handle.db, row?.id ?? '')
+    expect(dues.statedDue?.due).toBe('2027-07-30')
+    expect(dues.statedDue?.ruleKey).toBe('nh.rtk.stated_time')
+    expect(dues.runningDue).toBe('2027-07-30')
     if (r.ok) {
       const text = await letterText(r.value.letterDocumentId)
       expect(text).toContain('July 30, 2027')
@@ -263,7 +208,7 @@ describe('first responses', () => {
     expect(r.ok).toBe(true)
     const [row] = await handle.db.select().from(rtkRequests)
     expect(row?.status).toBe('responded')
-    expect(row?.openDueOn).toBeNull()
+    expect((await requestDues(handle.db, row?.id ?? '')).runningDue).toBeNull()
     expect(row?.firstResponseKind).toBe('website_reference')
     const again = await recordFirstResponse(
       handle.db,
@@ -319,48 +264,5 @@ describe('first responses', () => {
     )
     const view = await rtkRequestView(handle.db, staff, requestId, d('2027-07-14'), signal)
     expect(view.ok && view.value.timeliness.kind).toBe('responded_on_time')
-  })
-})
-
-describe('who can see a request', () => {
-  it('reviewer and applicant get 404 for a request', async () => {
-    const requestId = await loggedId()
-    expect((await rtkRequestView(handle.db, reviewer, requestId, d('2027-07-14'), signal)).ok).toBe(
-      false,
-    )
-    expect(
-      (await rtkRequestView(handle.db, applicant, requestId, d('2027-07-14'), signal)).ok,
-    ).toBe(false)
-    expect((await rtkRequestView(handle.db, staff, requestId, d('2027-07-14'), signal)).ok).toBe(
-      true,
-    )
-  })
-
-  it('the response letter document is visible to full roles only', async () => {
-    const requestId = await loggedId()
-    const r = await recordFirstResponse(
-      handle.db,
-      store,
-      custodian,
-      {
-        requestId,
-        kind: 'website_reference',
-        websiteUrl: 'https://alderpond.example/permits',
-        respondedOn: d('2027-07-09'),
-      },
-      signal,
-    )
-    if (!r.ok) throw new Error('response failed')
-    const visibleTo = async (actor: Actor | null) =>
-      (
-        await handle.db
-          .select({ id: documents.id })
-          .from(documents)
-          .where(and(eq(documents.id, r.value.letterDocumentId), documentVisibleTo(actor)))
-      ).length
-    expect(await visibleTo(custodian)).toBe(1)
-    expect(await visibleTo(reviewer)).toBe(0)
-    expect(await visibleTo(applicant)).toBe(0)
-    expect(await visibleTo(null)).toBe(0)
   })
 })

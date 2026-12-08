@@ -6,7 +6,7 @@ import type { CivilDate } from '@/types/civilDate'
 import { denyRequestAction } from '../actions'
 
 export function DenyStep({ request, today }: { request: RtkRequestView; today: CivilDate }) {
-  if (request.status !== 'awaiting_decision') return null
+  if (request.stage !== 'time_stated') return null
   const ready = request.withholdings.length > 0 || request.residencyDenialAllowed
   return (
     <section aria-label="Deny the request" data-slot="deny-step">

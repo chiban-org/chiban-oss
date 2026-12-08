@@ -13,7 +13,7 @@ afterEach(cleanup)
 function railData(patch: Partial<RtkRequestView>): RailData {
   const request = {
     id: '6a7b8c9d-0e1f-4a2b-8c3d-4e5f6a7b8c9d',
-    status: 'responded',
+    stage: 'answered',
     receivedOn: '2026-11-02',
     receivedVia: 'email',
     requesterName: null,
@@ -26,7 +26,7 @@ function railData(patch: Partial<RtkRequestView>): RailData {
     ...patch,
   } as unknown as RtkRequestView
   const plan = { now: null, due: null } as unknown as RequestWorkPlan
-  return { request, plan, today: '2026-11-20' as CivilDate, canManage: false }
+  return { request, plan, today: '2026-11-20' as CivilDate, canManage: false, panel: null }
 }
 
 function factIn(region: HTMLElement, label: string): string {

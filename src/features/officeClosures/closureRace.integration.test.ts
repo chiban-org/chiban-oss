@@ -1,7 +1,7 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Db } from '@/db/client'
-import { officeClosures, rtkRequests } from '@/db/schema'
+import { clocks, officeClosures, rtkRequests } from '@/db/schema'
 import { addOneOffClosure, setHolidayObserved } from '@/features/officeClosures/changeClosures'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { logRequest } from '@/features/rtk/requests'
@@ -127,8 +127,17 @@ async function loggedOnFirstOfJuly(): Promise<string> {
 }
 
 async function openDueOf(requestId: string): Promise<string | null | undefined> {
-  const [row] = await handle.db.select().from(rtkRequests).where(eq(rtkRequests.id, requestId))
-  return row?.openDueOn
+  const [clock] = await handle.db
+    .select()
+    .from(clocks)
+    .where(
+      and(
+        eq(clocks.caseKind, 'records_request'),
+        eq(clocks.caseId, requestId),
+        inArray(clocks.status, ['running', 'overdue']),
+      ),
+    )
+  return clock?.currentDue
 }
 
 describe('two closures on different days added at once', () => {
@@ -137,7 +146,7 @@ describe('two closures on different days added at once', () => {
     const second: { running: Promise<unknown> } = { running: Promise.resolve() }
     const waited: { outcome: string } = { outcome: '' }
     const first = await addOneOffClosure(
-      pausedAfterFirstRead(handle.db, rtkRequests, async () => {
+      pausedAfterFirstRead(handle.db, clocks, async () => {
         second.running = addOneOffClosure(
           handle.db,
           world.admin,
@@ -153,7 +162,7 @@ describe('two closures on different days added at once', () => {
       at('2027-07-02'),
     )
     expect(first.ok).toBe(true)
-    expect(await second.running).toEqual(ok({ movedClocks: 0, movedDeadlines: 1 }))
+    expect(await second.running).toEqual(ok({ movedClocks: 1, movedDeadlines: 0 }))
     expect(await openDueOf(requestId)).toBe('2027-07-13')
     expect(waited.outcome).toBe('blocked')
   })

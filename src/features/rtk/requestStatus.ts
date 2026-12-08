@@ -1,45 +1,22 @@
 import type { Status } from '@/features/design/tokens'
-import { RTK_STATUS_LABELS } from '@/features/rtk/labels'
-import type { RtkRequestView } from '@/features/rtk/requests'
-
-type RequestState = Pick<
-  RtkRequestView,
-  'status' | 'firstResponseKind' | 'responseDue' | 'statedDue' | 'current'
->
+import { acknowledgedOnly, type RequestStage, type StagedRow } from '@/features/rtk/requestStage'
 
 export const ACKNOWLEDGED_LABEL = 'Acknowledged'
 
-export function isRequestOpen(request: Pick<RtkRequestView, 'status'>): boolean {
-  return request.status !== 'closed' && request.status !== 'withdrawn'
-}
-
-export function isAcknowledgedOnly(request: {
-  status: string
-  firstResponseKind: string | null
-}): boolean {
-  return request.status === 'responded' && request.firstResponseKind === 'acknowledged'
-}
-
-export function requestRowChipStatus(
-  status: RtkRequestView['status'],
-  pastDue: boolean,
-  firstResponseKind: string | null = null,
-): Status {
+export function requestRowChipStatus(row: StagedRow, pastDue: boolean): Status {
   if (pastDue) return 'overdue'
-  if (isAcknowledgedOnly({ status, firstResponseKind })) return 'neutral'
-  return status === 'responded' ? 'passed' : 'neutral'
+  if (acknowledgedOnly(row)) return 'neutral'
+  return row.stateCategory === 'decided' ? 'passed' : 'neutral'
 }
 
-export function requestChipStatus(request: RequestState): Status {
-  return requestRowChipStatus(
-    request.status,
-    request.current?.kind === 'overdue',
-    request.firstResponseKind,
-  )
+export function requestStatusLabel(row: StagedRow & { stateLabel: string }): string {
+  return acknowledgedOnly(row) ? ACKNOWLEDGED_LABEL : row.stateLabel
 }
 
-export function requestStatusLabel(
-  request: Pick<RtkRequestView, 'status' | 'firstResponseKind'>,
-): string {
-  return isAcknowledgedOnly(request) ? ACKNOWLEDGED_LABEL : RTK_STATUS_LABELS[request.status]
+export function requestChipStatus(view: StagedRow & { current: { kind: string } | null }): Status {
+  return requestRowChipStatus(view, view.current?.kind === 'overdue')
+}
+
+export function isRequestOpen(view: { stage: RequestStage }): boolean {
+  return view.stage !== 'town_closed' && view.stage !== 'requester_withdrew'
 }

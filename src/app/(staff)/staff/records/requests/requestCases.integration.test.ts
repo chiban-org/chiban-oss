@@ -80,7 +80,13 @@ describeActionCases(h, 'logRequestAction', {
       ok: true,
       message: expect.stringMatching(/^Request RK-\d{4}-\d{4} logged\.$/),
     })
-    expect(written).toEqual(['application_number_counters', 'audit_log', 'rtk_requests'])
+    expect(written).toEqual([
+      'application_number_counters',
+      'audit_log',
+      'case_events',
+      'clocks',
+      'rtk_requests',
+    ])
     const rows = await db.select().from(rtkRequests)
     expect(rows.at(-1)).toMatchObject({
       receivedOn: '2026-11-04',
@@ -134,6 +140,9 @@ describeActionCases(h, 'firstResponseAction', {
     })
     expect(written).toEqual([
       'audit_log',
+      'case_events',
+      'case_transitions',
+      'clocks',
       'document_versions',
       'documents',
       'files',

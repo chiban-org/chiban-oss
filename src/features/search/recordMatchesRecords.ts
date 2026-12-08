@@ -1,6 +1,8 @@
 import { desc, ilike, or } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { rtkRequests } from '@/db/schema'
+import { OPEN_DUE } from '@/features/rtk/requestListSql'
+import { requestStateLabel } from '@/features/rtk/requestStage'
 import { requestRowChipStatus, requestStatusLabel } from '@/features/rtk/requestStatus'
 import type { CivilDate } from '@/types/civilDate'
 import { GROUP_LIMIT, joinDetail, likePattern, type SearchGroup } from './searchTypes'
@@ -15,10 +17,13 @@ export async function requestMatches(
     .select({
       id: rtkRequests.id,
       number: rtkRequests.number,
-      status: rtkRequests.status,
+      state: rtkRequests.state,
+      stateCategory: rtkRequests.stateCategory,
+      lifecycleKey: rtkRequests.lifecycleKey,
+      lifecycleVersion: rtkRequests.lifecycleVersion,
       requesterName: rtkRequests.requesterName,
       description: rtkRequests.description,
-      dueOn: rtkRequests.openDueOn,
+      dueOn: OPEN_DUE,
       firstResponseKind: rtkRequests.firstResponseKind,
     })
     .from(rtkRequests)
@@ -41,12 +46,8 @@ export async function requestMatches(
       title: r.number,
       detail: joinDetail([r.requesterName, r.description]),
       chip: {
-        status: requestRowChipStatus(
-          r.status,
-          r.dueOn !== null && r.dueOn < today,
-          r.firstResponseKind,
-        ),
-        label: requestStatusLabel(r),
+        status: requestRowChipStatus(r, r.dueOn !== null && r.dueOn < today),
+        label: requestStatusLabel({ ...r, stateLabel: requestStateLabel(r) }),
       },
       newTab: false,
     })),

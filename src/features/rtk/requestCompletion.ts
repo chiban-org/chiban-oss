@@ -1,9 +1,10 @@
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, inArray } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import { auditLog, recordEvents } from '@/db/schema'
 import { townTimeZone } from '@/features/town/timeZone'
 import { type CivilDate, todayInTimeZone } from '@/types/civilDate'
 
+const ENDING_ACTIONS = ['rtk.request_closed', 'rtk.request_withdrawn']
 const CIVIL_DATE = /^\d{4}-\d{2}-\d{2}$/
 
 function auditDateOf(after: unknown): CivilDate | null {
@@ -14,10 +15,10 @@ function auditDateOf(after: unknown): CivilDate | null {
 
 export async function requestCompletedOn(
   db: Db,
-  request: { id: string; status: string },
+  request: { id: string; ended: boolean },
   signal: AbortSignal,
 ): Promise<CivilDate | null> {
-  if (request.status !== 'closed' && request.status !== 'withdrawn') return null
+  if (!request.ended) return null
   const [event] = await db
     .select({ occurredOn: recordEvents.occurredOn })
     .from(recordEvents)
@@ -33,7 +34,7 @@ export async function requestCompletedOn(
       and(
         eq(auditLog.entityType, 'rtk_request'),
         eq(auditLog.entityId, request.id),
-        eq(auditLog.action, `rtk.request_${request.status}`),
+        inArray(auditLog.action, ENDING_ACTIONS),
       ),
     )
     .orderBy(desc(auditLog.at))

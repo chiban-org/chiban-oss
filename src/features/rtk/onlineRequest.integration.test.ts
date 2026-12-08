@@ -6,8 +6,9 @@ import { createMemoryTransport } from '@/features/mail/memoryTransport'
 import type { MailTransport } from '@/features/mail/transport'
 import { rtkDueContext } from '@/features/rtk/dueContext'
 import { resetOnlineRequestLimits, submitOnlineRequest } from '@/features/rtk/onlineRequest'
+import { intakeResponseRule, recordsLifecycleOf } from '@/features/rtk/recordsMove'
+import { requestDues } from '@/features/rtk/requestDues'
 import { requesterEmailOf } from '@/features/rtk/requesterEmail'
-import { responseRule } from '@/features/rtk/requests'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { seedParcelWorld } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
@@ -44,16 +45,21 @@ describe('submitOnlineRequest', () => {
       .select()
       .from(rtkRequests)
       .where(eq(rtkRequests.id, result.value.requestId))
-    const due = computeSubjectDue(responseRule(), TODAY, await rtkDueContext(handle.db, signal))
+    const due = computeSubjectDue(
+      intakeResponseRule(recordsLifecycleOf()),
+      TODAY,
+      await rtkDueContext(handle.db, signal),
+    )
     expect(row).toMatchObject({
       receivedOn: TODAY,
       receivedVia: 'portal',
       requesterName: 'Jordan Reyes',
       status: 'open',
-      openDueOn: due.due,
       createdBy: null,
     })
-    expect(row?.responseDue).toEqual(due)
+    const dues = await requestDues(handle.db, result.value.requestId)
+    expect(dues.responseDue).toEqual(due)
+    expect(dues.runningDue).toBe(due.due)
     expect(requesterEmailOf(row?.requesterContact ?? null)).toBe('jordan@example.test')
     expect(row?.requesterContact).toContain('603-555-0142')
     const audits = await handle.db
