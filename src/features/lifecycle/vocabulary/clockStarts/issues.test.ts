@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { packById } from '@/features/packs/registry'
-import type { ClockRule, Lifecycle, PackManifest, StatePack } from '@/features/packs/schema'
+import type {
+  ClockRule,
+  Lifecycle,
+  LifecycleTransition,
+  PackManifest,
+  StatePack,
+} from '@/features/packs/schema'
 import { XX_LIFECYCLE } from '@/test/packs/xx/lifecycle'
 import {
+  field,
   HOURS_CLOCK,
   LIMITATION_CLOCK,
   PRODUCTION_CLOCK,
@@ -89,6 +96,34 @@ describe('clock start vocabulary checks', () => {
     }
     expect(issuesOf({ ...m, lifecycles: [...(m.lifecycles ?? []), next] })).toContain(
       'lifecycle xx.limitation_case@2: drops transition open_enforcement, which version 1 names in clock xx.enf.limitation bars',
+    )
+  })
+
+  it('refuses an instance field that is not a required field of its move', () => {
+    const m = variant(withAgreement, XX_AGREEMENT)
+    const withMeet = (change: (t: LifecycleTransition) => LifecycleTransition): PackManifest => ({
+      ...m,
+      lifecycles: (m.lifecycles ?? []).map((l) =>
+        l.key === XX_AGREEMENT.key
+          ? {
+              ...l,
+              transitions: l.transitions.map((t) => (t.key === 'meet_milestone' ? change(t) : t)),
+            }
+          : l,
+      ),
+    })
+    expect(issuesOf(withMeet((t) => ({ ...t, instanceField: 'milestone_id' })))).toContain(
+      'transition meet_milestone: instanceField milestone_id is not a required field of the move',
+    )
+    const optional = withMeet((t) => ({
+      ...t,
+      action: {
+        type: 'staff_action',
+        extraFields: [{ ...field('milestone', 'Milestone', 'text'), required: false }],
+      },
+    }))
+    expect(issuesOf(optional)).toContain(
+      'transition meet_milestone: instanceField milestone is not a required field of the move',
     )
   })
 })

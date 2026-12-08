@@ -7,6 +7,7 @@ import type { TransitionKeyRef } from './types'
 interface FieldShape {
   key: string
   type: string
+  required?: boolean
   options?: readonly { value: string }[]
 }
 
@@ -155,6 +156,17 @@ function listEffectIssues(m: PackManifestData): string[] {
     })
 }
 
+function instanceFieldIssues(m: PackManifestData): string[] {
+  return transitionsOf(m).flatMap((t) => {
+    const key = t.instanceField
+    if (key === undefined) return []
+    const required = extraFieldsOf(t).some((f) => f.key === key && f.required === true)
+    return required
+      ? []
+      : [`transition ${t.key}: instanceField ${key} is not a required field of the move`]
+  })
+}
+
 export function clockStartIssues(m: PackManifestData): string[] {
   return [
     ...clockRules(m).flatMap((r) => [
@@ -165,6 +177,7 @@ export function clockStartIssues(m: PackManifestData): string[] {
       ...optionUnitIssues(r, m),
     ]),
     ...listEffectIssues(m),
+    ...instanceFieldIssues(m),
   ]
 }
 
