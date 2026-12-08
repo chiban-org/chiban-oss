@@ -13,11 +13,13 @@ import { setupExtensionWorld } from '@/test/packs/xx/vocabulary/clockExtensionsW
 import {
   XX_INTAKE_LINE,
   XX_LATE_REVIEW,
+  XX_SECOND_REFUND,
   xxElapsedRefundDecidedOpenPack,
   xxFeesBarredPack,
   xxMixedUnitRefundPack,
   xxRefundOnAbandonPack,
   xxRefundPack,
+  xxTwoRefundsOnOneLinePack,
 } from '@/test/packs/xx/vocabulary/refunds'
 import { submitPanelForm } from '@/test/panelForm'
 import type { CivilDate } from '@/types/civilDate'
@@ -201,6 +203,18 @@ describe('a greater-of refund mixing calendar and business days', () => {
     await pay(10000)
     await decide('2027-02-22')
     expect(await payables()).toEqual([['refund', XX_LATE_REVIEW, 300, 300]])
+  })
+})
+
+describe('two refund rules on one fee line', () => {
+  it('never owe more together than the fee', async () => {
+    await openCase(xxTwoRefundsOnOneLinePack())
+    await pay(10000)
+    await decide('2027-02-18')
+    expect(await payables()).toEqual([
+      ['refund', XX_LATE_REVIEW, 7500, 7500],
+      ['refund', XX_SECOND_REFUND, 2500, 2500],
+    ])
   })
 })
 

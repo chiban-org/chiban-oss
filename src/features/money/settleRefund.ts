@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx, Tx } from '@/db/client'
 import { feeAssessments, type LineCut, refundSettlements, townPayables } from '@/db/schema'
@@ -117,6 +117,30 @@ async function loweredAtPayout(tx: Tx, ref: CaseRef, key: string): Promise<numbe
   return row?.cents ?? 0
 }
 
+function rulesSharingLines(rule: RefundRule): string[] {
+  return (loadPack().refunds ?? [])
+    .filter((r) => r.lines.some((code) => rule.lines.includes(code)))
+    .map((r) => r.key)
+}
+
+async function owedUnpaid(tx: Tx, ref: CaseRef, rule: RefundRule): Promise<number> {
+  const [row] = await tx
+    .select({
+      cents: sql<number>`coalesce(sum(${townPayables.ledgerRefundableCents}), 0)::int`,
+    })
+    .from(townPayables)
+    .where(
+      and(
+        eq(townPayables.caseKind, ref.kind),
+        eq(townPayables.caseId, ref.id),
+        eq(townPayables.kind, 'refund'),
+        inArray(townPayables.sourceKey, rulesSharingLines(rule)),
+        isNull(townPayables.closedOn),
+      ),
+    )
+  return row?.cents ?? 0
+}
+
 async function settledSoFar(tx: Tx, ref: CaseRef, key: string): Promise<RefundSettlement> {
   const [row] = await tx
     .select({
@@ -132,6 +156,10 @@ async function settledSoFar(tx: Tx, ref: CaseRef, key: string): Promise<RefundSe
       ),
     )
   return { reducedCents: row?.reduced ?? 0, payableCents: row?.payable ?? 0 }
+}
+
+function assessedCents(lines: readonly AssessedLine[]): number {
+  return lines.reduce((sum, l) => sum + l.assessedCents, 0)
 }
 
 export function ruleLines(lines: readonly AssessedLine[], rule: RefundRule): AssessedLine[] {
@@ -238,10 +266,11 @@ export async function settleRefund(
   const already = await settledSoFar(tx, ref, rule.key)
   const lines = ruleLines(await assessedLines(tx, ref.id), rule)
   const lowered = already.reducedCents + (await loweredAtPayout(tx, ref, rule.key))
-  const feeCents = lines.reduce((sum, l) => sum + l.assessedCents, 0) + lowered
+  const feeCents = assessedCents(lines) + lowered
   const late = await lateUnitsOf(tx, ref, { rule, on: input.on }, signal)
   const amount = refundCents(rule.amount, { feeCents, ...late })
-  const due = amount - already.reducedCents - already.payableCents
+  const room = assessedCents(lines) - (await owedUnpaid(tx, ref, rule))
+  const due = Math.min(amount - already.reducedCents - already.payableCents, room)
   if (due <= 0) return NOTHING
   const cuts = cutsFor(lines, await paidByLine(tx, ref.id), due)
   const reduced = cuts.reduce((sum, c) => sum + c.cents, 0)

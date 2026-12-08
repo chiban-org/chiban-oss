@@ -161,3 +161,16 @@ export function xxMixedUnitRefundPack(): StatePack {
     ],
   })
 }
+
+export const XX_SECOND_REFUND = 'xx.late_review_second'
+
+export function xxTwoRefundsOnOneLinePack(): StatePack {
+  const threeQuarters = { ...lateReviewRefund('met_late'), amount: { percent: 7500 } }
+  return xxLifecycleWith((l) => l, {
+    ...SILENCE_OFF,
+    refunds: [
+      threeQuarters,
+      { ...threeQuarters, key: XX_SECOND_REFUND, label: 'Second refund for a late review' },
+    ],
+  })
+}
