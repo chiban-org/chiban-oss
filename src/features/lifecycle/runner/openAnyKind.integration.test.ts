@@ -63,7 +63,10 @@ describe('every tabled case kind on the runner', () => {
     expect(await caseEventsFor(handle.db, ref)).toContainEqual(
       expect.objectContaining({ key: 'received', effectiveOn: '2027-01-05' }),
     )
-    const staff = await staffActor(handle.db, 'admin')
+    const staff = await staffActor(
+      handle.db,
+      kind === 'records_request' ? 'records_custodian' : 'admin',
+    )
     const moved = await handle.db.transaction((tx) =>
       runMove(
         tx,

@@ -1,3 +1,4 @@
+import type { CaseKind } from '@/features/lifecycle/caseRef'
 import type {
   Lifecycle,
   LifecycleState,
@@ -10,15 +11,26 @@ import { XX_LIFECYCLE } from './lifecycle'
 import { XX_BOARD_KEY, XX_PERMIT_KEY } from './permitLifecycle'
 
 const XX_BASE_LIFECYCLE_KEYS = [XX_PERMIT_KEY, XX_BOARD_KEY, XX_BOARD_HEARING_KEY]
+const PHASE_FIVE_KINDS: readonly CaseKind[] = [
+  'enforcement_case',
+  'enforcement_order',
+  'citation',
+  'inspection',
+  'records_request',
+]
+
+function keptAsIs(lifecycle: Lifecycle): boolean {
+  return (
+    XX_BASE_LIFECYCLE_KEYS.includes(lifecycle.key) || PHASE_FIVE_KINDS.includes(lifecycle.caseKind)
+  )
+}
 
 export function xxLifecycleWith(
   change: (lifecycle: Lifecycle) => Lifecycle,
   manifest?: Partial<PackManifest>,
 ): StatePack {
   const merged = { ...XX_LIFECYCLE.manifest, ...manifest }
-  const lifecycles = (merged.lifecycles ?? []).map((l) =>
-    XX_BASE_LIFECYCLE_KEYS.includes(l.key) ? l : change(l),
-  )
+  const lifecycles = (merged.lifecycles ?? []).map((l) => (keptAsIs(l) ? l : change(l)))
   const next = { ...merged, lifecycles }
   return {
     ...XX_LIFECYCLE,

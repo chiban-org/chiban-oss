@@ -1,7 +1,7 @@
-import { sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
-import { enforcementOrders } from '@/db/schema'
+import { caseEvents, clocks, enforcementOrders } from '@/db/schema'
 import { openCase as openEnforcementCase } from '@/features/enforcement/cases'
 import type { CaseKind, CaseRef } from '@/features/lifecycle/caseRef'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
@@ -148,5 +148,9 @@ export async function insertFixtureCase(
   await db.execute(
     sql`update ${caseTableOf(ref.kind)} set state = ${PRE_FILING_STATE}, state_category = 'intake', lifecycle_key = ${lifecycle.key}, lifecycle_version = ${lifecycle.version}, row_version = 1 where id = ${ref.id}`,
   )
+  await db.delete(clocks).where(and(eq(clocks.caseKind, ref.kind), eq(clocks.caseId, ref.id)))
+  await db
+    .delete(caseEvents)
+    .where(and(eq(caseEvents.caseKind, ref.kind), eq(caseEvents.caseId, ref.id)))
   return ref
 }
