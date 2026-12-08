@@ -45,7 +45,7 @@ export const townPayables = pgTable(
     index('town_payables_case_idx').on(t.caseKind, t.caseId),
     check(
       'town_payables_amounts_check',
-      sql`${t.principalCents} > 0 and ${t.ledgerRefundableCents} between 0 and ${t.principalCents}`,
+      sql`${t.principalCents} >= 0 and ${t.ledgerRefundableCents} between 0 and ${t.principalCents}`,
     ),
     check('town_payables_accrual_check', sql`(${t.accrual} is null) = (${t.accruesFrom} is null)`),
   ],

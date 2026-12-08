@@ -1,6 +1,6 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import type { DbOrTx, Tx } from '@/db/client'
-import { escrowAccounts, escrowEntries } from '@/db/schema'
+import { escrowAccounts, escrowEntries, townPayables } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { netAllocations } from '@/features/ledger/reversalAllocations'
 import type { AllocationInput } from '@/features/ledger/types'
@@ -45,6 +45,34 @@ export function escrowReversedCents(allocations: readonly AllocationInput[]): nu
     .reduce((sum, a) => sum + a.amountCents, 0)
 }
 
+async function lowerCloseOutRefund(
+  tx: Tx,
+  account: EscrowAccount,
+  returned: { cents: number; on: CivilDate },
+): Promise<void> {
+  const [payable] = await tx
+    .select()
+    .from(townPayables)
+    .where(
+      and(
+        eq(townPayables.kind, 'escrow_refund'),
+        eq(townPayables.sourceKey, account.id),
+        isNull(townPayables.closedOn),
+      ),
+    )
+    .for('update')
+  if (payable === undefined) return
+  const principal = Math.max(payable.principalCents - returned.cents, 0)
+  await tx
+    .update(townPayables)
+    .set({
+      principalCents: principal,
+      ledgerRefundableCents: Math.min(payable.ledgerRefundableCents, principal),
+      closedOn: principal === 0 ? returned.on : null,
+    })
+    .where(eq(townPayables.id, payable.id))
+}
+
 export async function recordReturnedDeposit(
   tx: Tx,
   account: EscrowAccount,
@@ -60,7 +88,10 @@ export async function recordReturnedDeposit(
     ledgerEntryId: returned.ledgerEntryId,
     recordedBy: returned.actor.userId,
   })
-  if (account.closedOn !== null) return
+  if (account.closedOn !== null) {
+    await lowerCloseOutRefund(tx, account, { cents: returned.cents, on: returned.on })
+    return
+  }
   await settleLowBalance(
     tx,
     account,

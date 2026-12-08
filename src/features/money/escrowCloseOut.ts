@@ -62,7 +62,7 @@ async function owe(
   await insertPayable(tx, {
     case: caseOf(account),
     kind: entry.kind === 'refund' ? 'escrow_refund' : 'interest',
-    sourceKey: account.escrowKind,
+    sourceKey: account.id,
     principalCents: entry.cents,
     ledgerRefundableCents: entry.kind === 'refund' ? entry.cents : 0,
     byTransitionId: entry.byTransitionId,

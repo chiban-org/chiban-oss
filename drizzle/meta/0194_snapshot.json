@@ -1,5 +1,5 @@
 {
-  "id": "7757a4ad-8431-451f-8de7-8ef9699b2edf",
+  "id": "fd9b4535-b9fd-41de-b72e-ff09277c472d",
   "prevId": "0c75d086-b9b5-4448-a43c-0ae763ab100e",
   "version": "7",
   "dialect": "postgresql",
@@ -21605,7 +21605,7 @@
       "checkConstraints": {
         "town_payables_amounts_check": {
           "name": "town_payables_amounts_check",
-          "value": "\"town_payables\".\"principal_cents\" > 0 and \"town_payables\".\"ledger_refundable_cents\" between 0 and \"town_payables\".\"principal_cents\""
+          "value": "\"town_payables\".\"principal_cents\" >= 0 and \"town_payables\".\"ledger_refundable_cents\" between 0 and \"town_payables\".\"principal_cents\""
         },
         "town_payables_accrual_check": {
           "name": "town_payables_accrual_check",
