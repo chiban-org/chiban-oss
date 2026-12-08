@@ -4,6 +4,7 @@ import type { EffectDef } from '@/features/lifecycle/effects/types'
 import type { CaseFactContext } from '@/features/lifecycle/facts/caseFacts'
 import type { StepTypeDef } from '@/features/lifecycle/steps/types'
 import { OFFER, OFFER_RESPONSE } from '@/features/lifecycle/steps/vocabulary/offer'
+import { REFERRAL, REFERRAL_REPLY } from '@/features/lifecycle/steps/vocabulary/referral'
 import type { FactCondition } from '@/features/packs/schema/factConditions'
 import type {
   ClockChange,
@@ -20,6 +21,8 @@ import type { EffectKey, StepKey } from './keys'
 export const STEPS: { [K in StepKey]: StepTypeDef } = {
   offer: OFFER,
   offer_response: OFFER_RESPONSE,
+  referral: REFERRAL,
+  referral_reply: REFERRAL_REPLY,
 }
 export const EFFECTS: { [K in EffectKey]: EffectDef } = { emit_if_covered: EMIT_IF_COVERED }
 export type EffectErrors = never
