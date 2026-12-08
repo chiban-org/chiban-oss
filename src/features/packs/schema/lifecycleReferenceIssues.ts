@@ -11,7 +11,6 @@ import {
 import { declaredFactIssues } from './lifecycleFactIssues'
 import { targetsOf } from './lifecycleGraphIssues'
 import type { PackManifestData } from './manifest'
-import { isLegacyEngineEvent } from './startEvents'
 
 function declaredActors(m: PackManifestData): ReadonlySet<string> {
   return new Set<string>([
@@ -57,7 +56,6 @@ function engineEventIssue(l: Lifecycle, t: LifecycleTransition, at: string, key:
   if (ENGINE_EVENTS[l.caseKind].includes(key)) return []
   const owner = engineEventOwner(key)
   if (owner !== null) return [`${at} transition ${t.key}: ${key} is an engine event of ${owner}`]
-  if (isLegacyEngineEvent(key)) return []
   return [`${at} transition ${t.key} emits undeclared event ${key}`]
 }
 

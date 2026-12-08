@@ -19,6 +19,20 @@ interface Targeted {
 }
 
 const PARENT_STEP_TYPES: readonly string[] = ['staff_action', 'court_ruling']
+const MOVE_PARENT_STEP_TYPES: readonly string[] = ['staff_action']
+
+function stepIssue(t: Targeted, life: Lifecycle, target: LifecycleTransition): string[] {
+  const fired = `lifecycle ${life.key}@${life.version}: transition ${target.key} is fired by`
+  if (t.effect === 'move_parent') {
+    return MOVE_PARENT_STEP_TYPES.includes(target.action.type)
+      ? []
+      : [`${fired} move_parent but its step type is ${target.action.type}`]
+  }
+  if (!(PARENT_MOVES as readonly string[]).includes(t.effect)) return []
+  return PARENT_STEP_TYPES.includes(target.action.type)
+    ? []
+    : [`${fired} a child effect but its step type is ${target.action.type}`]
+}
 
 function targetedMoves(m: PackManifestData): Targeted[] {
   const kinds = new Map((m.linkKinds ?? []).map((k) => [k.key, k]))
@@ -141,16 +155,7 @@ export function lifecycleParentIssues(m: PackManifestData): string[] {
         `${t.at} names transition ${t.transition}, which no lifecycle of kind ${t.kind} declares`,
       ]
     }
-    return found
-      .filter(
-        ([, target]) =>
-          (PARENT_MOVES as readonly string[]).includes(t.effect) &&
-          !PARENT_STEP_TYPES.includes(target.action.type),
-      )
-      .map(
-        ([life, target]) =>
-          `lifecycle ${life.key}@${life.version}: transition ${target.key} is fired by a child effect but its step type is ${target.action.type}`,
-      )
+    return found.flatMap(([life, target]) => stepIssue(t, life, target))
   })
   return [...own, ...moves, ...reopenThroughIssues(m)]
 }

@@ -3,7 +3,6 @@ import { APPLICATION_EVENTS } from '@/features/lifecycle/events/applicationEvent
 import { ENGINE_EVENT_ALIASES, ENGINE_EVENTS } from '@/features/lifecycle/events/engineEvents'
 import { withAliases } from '@/features/lifecycle/runner/reservedEvents'
 import { type Lifecycle, type PackManifest, PackManifestSchema } from '@/features/packs/schema'
-import { LEGACY_ENGINE_EVENTS } from '@/features/packs/schema/startEvents'
 import { XX_PACK } from '@/test/packs/xx'
 
 function issuesOf(manifest: PackManifest): string[] {
@@ -48,6 +47,29 @@ const serveFixture = step('serve')
 const respondFixture = step('respond')
 const passFixture = step('pass')
 
+const FORMER_LEGACY_WITH_EMITTER = [
+  'regional_impact_notice_mailed',
+  'acceptance_meeting_set',
+  'hearing_held',
+  'final_approval',
+  'final_written_approval',
+  'board_vote',
+  'decision_filed',
+  'rehearing_vote',
+  'project_final_approval',
+  'administrative_decision',
+  'order_served',
+  'cure_notice_sent',
+  'judgment_entered',
+  'citation_issued',
+  'citation_hearing_scheduled',
+  'final_order_entered',
+  'rtk_request_received',
+  'rtk_time_statement',
+  'final_action_taken',
+  'review_hearing_scheduled',
+]
+
 describe('engine events by kind', () => {
   it('accepts a kind engine event only in a lifecycle of that kind', () => {
     expect(
@@ -89,13 +111,14 @@ describe('engine events by kind', () => {
       ),
     ))
 
-  it('gives every legacy key with an emitter a kind', () => {
+  it('gives every former legacy key with an emitter a kind, and drops the three with none', () => {
     const listed = new Set(Object.values(ENGINE_EVENTS).flat())
-    expect(LEGACY_ENGINE_EVENTS.filter((key) => !listed.has(key))).toEqual([
-      'recommendation_made',
-      'commission_tie_vote',
-      'legislative_review_requested',
-    ])
+    expect(FORMER_LEGACY_WITH_EMITTER.filter((key) => !listed.has(key))).toEqual([])
+    expect(
+      ['recommendation_made', 'commission_tie_vote', 'legislative_review_requested'].filter((key) =>
+        listed.has(key),
+      ),
+    ).toEqual([])
   })
 
   it('writes the kind alias beside received for every non-application kind', () => {

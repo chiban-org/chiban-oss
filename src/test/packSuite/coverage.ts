@@ -1,19 +1,17 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { orderRuleKeyForKind } from '@/features/enforcement/orderAvailability'
+import { ENGINE_EVENTS } from '@/features/lifecycle/events/engineEvents'
 import type { ClockRule, PackRule, StatePack } from '@/features/packs/schema'
 import type { SuitePack } from './suitePacks'
 
 export type CoverageRoute = 'run_out' | 'decisions' | 'permit' | 'enforcement' | 'records'
 
-const ENFORCEMENT_EVENTS = [
-  'order_served',
-  'judgment_entered',
-  'cure_notice_sent',
-  'citation_issued',
-  'citation_hearing_scheduled',
-  'final_order_entered',
+const ENFORCEMENT_EVENTS: readonly string[] = [
+  ...ENGINE_EVENTS.enforcement_case,
+  ...ENGINE_EVENTS.enforcement_order,
+  ...ENGINE_EVENTS.citation,
 ]
-const RECORDS_EVENTS = ['rtk_request_received', 'rtk_time_statement']
+const RECORDS_EVENTS: readonly string[] = ENGINE_EVENTS.records_request
 
 function latestByKey(rules: readonly PackRule[]): Map<string, PackRule> {
   const latest = new Map<string, PackRule>()

@@ -5,7 +5,6 @@ import {
   type ClockRule,
   ClockRuleSchema,
   ConsequenceSchema,
-  LEGACY_ENGINE_EVENTS,
   PackManifestSchema,
   type ProceedingClassification,
   ProceedingClassificationSchema,
@@ -14,32 +13,6 @@ import { XX_PACK } from '@/test/packs/xx'
 import { XX_CERTIFICATE_KEY, XX_FOLLOW_UPS } from '@/test/packs/xx/followUps'
 import { XX_MAP_AMENDMENT } from '@/test/packs/xx/mapAmendment'
 import { XX_MA_TYPE } from '@/test/packs/xx/mapAmendmentRules'
-
-const EXPECTED_LEGACY_AFTER_PHASE_3 = [
-  'acceptance_meeting_set',
-  'administrative_decision',
-  'board_vote',
-  'citation_hearing_scheduled',
-  'citation_issued',
-  'commission_tie_vote',
-  'cure_notice_sent',
-  'decision_filed',
-  'final_action_taken',
-  'final_approval',
-  'final_order_entered',
-  'final_written_approval',
-  'hearing_held',
-  'judgment_entered',
-  'legislative_review_requested',
-  'order_served',
-  'project_final_approval',
-  'recommendation_made',
-  'regional_impact_notice_mailed',
-  'rehearing_vote',
-  'review_hearing_scheduled',
-  'rtk_request_received',
-  'rtk_time_statement',
-]
 
 const FOLLOW_UP_DECIDED_ISSUE = `role rules.restrictionCertificate names ${XX_CERTIFICATE_KEY}, which must not be met by decided`
 
@@ -173,9 +146,6 @@ describe('phase 3 removals', () => {
     expect(
       ConsequenceSchema.options.some((o) => Object.keys(o.shape).includes('satisfiedBy')),
     ).toBe(false))
-
-  it('keeps every legacy event that still has an engine emitter, and only those', () =>
-    expect([...LEGACY_ENGINE_EVENTS].sort()).toEqual(EXPECTED_LEGACY_AFTER_PHASE_3))
 
   it('refuses decided on a follow-up clock', () =>
     expect(issuesOf(withFollowUpSatisfiedBy(['decided']))).toContain(FOLLOW_UP_DECIDED_ISSUE))

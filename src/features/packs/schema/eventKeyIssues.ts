@@ -1,10 +1,10 @@
+import { ENGINE_FEATURE_EVENTS } from '@/features/lifecycle/events/engineEvents'
 import { clockFactConditions } from './clockFacts'
 import { acceptedEvents, clockRulesOf, conditionIssues } from './conditionReferences'
 import { RUNNER_FACTS } from './factConditions'
 import { guardIssues } from './lifecycleFactIssues'
 import type { PackManifestData } from './manifest'
 import { type ClockRule, satisfierEvents } from './rules'
-import { isLegacyEngineEvent } from './startEvents'
 
 const RUNNER_FACT_NAMES: readonly string[] = RUNNER_FACTS
 
@@ -30,7 +30,7 @@ function referenceIssues(rule: ClockRule, accepted: ReadonlySet<string>): string
 
 function legacyStartIssues(rule: ClockRule): string[] {
   const usesRunnerFact = clockFactConditions(rule).some((c) => RUNNER_FACT_NAMES.includes(c.fact))
-  if (!usesRunnerFact || !isLegacyEngineEvent(rule.startEvent)) return []
+  if (!usesRunnerFact || !ENGINE_FEATURE_EVENTS.includes(rule.startEvent)) return []
   return [
     `clock ${rule.key} uses an event, clock, eventDate or switch fact and starts on ${rule.startEvent}, which only engine code emits`,
   ]

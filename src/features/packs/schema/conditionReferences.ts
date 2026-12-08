@@ -5,7 +5,6 @@ import { type LifecycleTransition, RESERVED_EVENTS } from './lifecycle'
 import { shapeOf } from './linkKindFields'
 import type { PackManifestData } from './manifest'
 import type { ClockRule } from './rules'
-import { LEGACY_ENGINE_EVENTS } from './startEvents'
 
 function withQualifying(c: FactCondition): FactCondition[] {
   if (c.fact !== 'linked' || c.match.qualifies === undefined) return [c]
@@ -34,7 +33,6 @@ export function emittedEvents(m: PackManifestData): ReadonlySet<string> {
 export function acceptedEvents(m: PackManifestData): ReadonlySet<string> {
   return new Set<string>([
     ...RESERVED_EVENTS,
-    ...LEGACY_ENGINE_EVENTS,
     ...Object.values(ENGINE_EVENTS).flat(),
     ...emittedEvents(m),
   ])

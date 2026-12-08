@@ -7,7 +7,6 @@ import type { Lifecycle, LifecycleTransition } from './lifecycle'
 import type { PackManifestData } from './manifest'
 import { parentEngineEvents } from './parentEvents'
 import type { ClockRule } from './rules'
-import { LEGACY_ENGINE_EVENTS } from './startEvents'
 
 interface Scope {
   m: PackManifestData
@@ -175,7 +174,7 @@ function emitIssues(
   at: string,
   outcomes: readonly string[] | null,
 ): string[] {
-  const declaredEvents = new Set([...(s.m.events ?? []).map((e) => e.key), ...LEGACY_ENGINE_EVENTS])
+  const declaredEvents = new Set((s.m.events ?? []).map((e) => e.key))
   const event = String(effect.event)
   const link = effect.link as string | undefined
   const accepted = declaredEvents.has(event) || parentEngineEvents(s.m, s.l, link).has(event)

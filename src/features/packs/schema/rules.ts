@@ -19,24 +19,15 @@ import {
 } from './factConditions'
 import { RecurrenceSchema } from './followUps'
 import { LocalOptionConditionSchema } from './localOptions'
-import {
-  EventKeySchema,
-  isLegacyEngineEvent,
-  LEGACY_ENGINE_EVENTS,
-  type LegacyEngineEvent,
-  type StartEvent,
-  StartEventSchema,
-} from './startEvents'
+import { EventKeySchema, type StartEvent, StartEventSchema } from './startEvents'
 import { STATE_CATEGORIES } from './stateCategories'
 
-export type { ClockLength, DecisionOutcome, FactCondition, LegacyEngineEvent, OnlyWhen, StartEvent }
+export type { ClockLength, DecisionOutcome, FactCondition, OnlyWhen, StartEvent }
 export {
   DECISION_OUTCOMES,
   DecisionOutcomeSchema,
   EventKeySchema,
   FactConditionSchema,
-  isLegacyEngineEvent,
-  LEGACY_ENGINE_EVENTS,
   LengthSchema,
   OnlyWhenSchema,
   StartEventSchema,

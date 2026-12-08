@@ -3,10 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { START_EVENT_LABELS } from '@/features/clocks/explainClock'
 import { computeRuleDue, resolveRuleLength, rulesForEvent } from '@/features/clocks/ruleEngine'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
+import {
+  ENGINE_EVENT_LABELS,
+  ENGINE_EVENTS,
+  ENGINE_FEATURE_EVENTS,
+} from '@/features/lifecycle/events/engineEvents'
 import { packTownCalendar } from '@/features/packs/holidays'
 import { loadPack } from '@/features/packs/loadPack'
 import type { ClockRule, DecisionOutcome } from '@/features/packs/schema'
-import { LEGACY_ENGINE_EVENTS } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 
 const d = (s: string) => s as CivilDate
@@ -190,8 +194,11 @@ describe('nh board classifications', () => {
 
 describe('start event labels', () => {
   it('every start event has a human label without underscores', () => {
-    for (const event of LEGACY_ENGINE_EVENTS) {
-      const label = START_EVENT_LABELS[event]
+    const engineEmitted = Object.entries(ENGINE_EVENTS).flatMap(([kind, keys]) =>
+      kind === 'application' ? ENGINE_FEATURE_EVENTS : keys,
+    )
+    for (const event of engineEmitted) {
+      const label = ENGINE_EVENT_LABELS[event] ?? START_EVENT_LABELS[event]
       expect(label, event).toBeDefined()
       expect(label).not.toContain('_')
     }

@@ -38,6 +38,11 @@ export const ENGINE_EVENTS: Readonly<Record<CaseKind, readonly string[]>> = {
   town_case: [],
 }
 
+export const ENGINE_FEATURE_EVENTS: readonly string[] = [
+  ...APPLICATION_FEATURE_EVENTS,
+  'rtk_time_statement',
+]
+
 export const ENGINE_EVENT_ALIASES: Readonly<
   Partial<Record<CaseKind, Readonly<Partial<Record<ReservedEvent, string>>>>>
 > = {

@@ -10,7 +10,7 @@ import {
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { effectiveBindings } from '@/features/config/bindings'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
-import { APPLICATION_EVENTS } from '@/features/lifecycle/events/applicationEvents'
+import { ENGINE_EVENTS } from '@/features/lifecycle/events/engineEvents'
 import { channelsLedBy, noticeLeadInput } from '@/features/notices/requirementPlan'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
@@ -18,11 +18,12 @@ import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { PreviewInput, WorkflowPreviewStep } from '@/features/workflow/previewWorkflow'
 import type { CivilDate } from '@/types/civilDate'
 
-const START_EVENTS: readonly string[] = Object.keys(START_EVENT_LABELS)
+const LABEL_ORDER: readonly string[] = Object.keys(START_EVENT_LABELS)
+const ENGINE_KEYS: readonly string[] = [...new Set(Object.values(ENGINE_EVENTS).flat())]
 
 const PREVIEW_EVENTS: readonly string[] = [
-  ...START_EVENTS,
-  ...APPLICATION_EVENTS.filter((e) => !START_EVENTS.includes(e)),
+  ...LABEL_ORDER.filter((e) => ENGINE_KEYS.includes(e)),
+  ...ENGINE_KEYS.filter((e) => !LABEL_ORDER.includes(e)),
 ]
 
 export type Dates = PreviewInput['sampleDates']
@@ -47,10 +48,6 @@ function eventPlacement(
       return { at: 'active', on: accepted }
     case 'regional_impact_notice_mailed':
       return { at: 'open', on: accepted }
-    case 'recommendation_made':
-    case 'commission_tie_vote':
-    case 'legislative_review_requested':
-      return { at: 'open', on: meeting }
     case 'administrative_decision':
     case 'board_vote':
     case 'decision_filed':
