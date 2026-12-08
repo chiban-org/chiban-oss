@@ -24,11 +24,11 @@ import { decisionMovePayload } from '@/features/decisions/decisionMovePayload'
 import { cancelUnheldHearings, resolveVenue } from '@/features/decisions/decisionVenue'
 import { planDeliveries } from '@/features/decisions/delivery'
 import { classificationOfApplication } from '@/features/decisions/hearingOptional'
+import { meetingDecider } from '@/features/decisions/meetingDecider'
 import { storedSignificance } from '@/features/decisions/significance'
 import { decideVote } from '@/features/decisions/voteParamChecks'
 import type { GateResult } from '@/features/gates/evaluateGates'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
-import type { DeciderRef } from '@/features/lifecycle/runner/types'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import type { DecisionOutcome } from '@/features/packs/schema'
 import { isAfterTownToday } from '@/features/town/today'
@@ -87,10 +87,6 @@ async function applyConditions(
   }
 }
 
-function meetingDecider(boardId: string | null): { decidedBy?: DeciderRef } {
-  return boardId === null ? {} : { decidedBy: { kind: 'body', boardId } }
-}
-
 export async function recordDecision(
   db: Db,
   actor: Actor,
@@ -118,6 +114,7 @@ export async function recordDecision(
     const seatingBoardId = boardOfApplication(app) === null ? null : boardId
     const problem = await inputProblem(tx, seatingBoardId, input, classification)
     if (problem !== null) return err(problem)
+    const decidedBy = await meetingDecider(tx, app, boardId, input.votedOn)
     const [row] = await tx
       .insert(boardDecisions)
       .values({
@@ -142,7 +139,7 @@ export async function recordDecision(
         outcome: input.outcome,
         votedOn: input.votedOn,
         boardId,
-        decidedBy: meetingDecider(boardId).decidedBy,
+        decidedBy,
         payload: decisionMovePayload(input, { hearingId, meetingId }),
         members: input.votes.members,
         now,
@@ -157,7 +154,7 @@ export async function recordDecision(
         purpose: 'decide',
         outcome: input.outcome,
         payload: vote.payload,
-        ...meetingDecider(boardId),
+        ...(decidedBy === undefined ? {} : { decidedBy }),
         expectedRowVersion: app.rowVersion,
         effectiveOn: input.votedOn,
       },

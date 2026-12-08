@@ -1,0 +1,15 @@
+## Transitions
+take_up | filed | before_board | none | staff_action | 2027-01-04 | person
+close_hearing | before_board | none | none | staff_action | 2027-01-20 | person
+vote | before_board | granted_unfiled | approved | body_vote | 2027-04-15 | slot
+file_grant | granted_unfiled | granted | none | staff_action | 2027-04-19 | town_clerk
+## Events
+received | 2027-01-04 | reserved
+application_received | 2027-01-04 | reserved
+completed | 2027-01-04 | reserved
+xx.hearing_closed | 2027-01-20 | transition
+decided | 2027-04-15 | reserved
+xx.decision_filed | 2027-04-19 | transition
+## Clocks
+xx.sp.decision | 2027-01-20 | 2027-04-20 | none | 2027-04-20 | met | 2027-04-19
+## Holds
