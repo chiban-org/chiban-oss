@@ -39,9 +39,31 @@ export async function parcelAreaOn(db: DbOrTx, parcelId: string, on: CivilDate):
   return fallback
 }
 
+export async function parcelAreasOn(
+  db: DbOrTx,
+  parcelId: string,
+  on: CivilDate,
+): Promise<string[]> {
+  const [row] = await db
+    .select({ areaKind: parcelAreas.areaKind, splitAreas: parcelAreas.splitAreas })
+    .from(parcelAreas)
+    .where(
+      and(
+        eq(parcelAreas.parcelId, parcelId),
+        lte(parcelAreas.validFrom, on),
+        or(isNull(parcelAreas.validTo), gte(parcelAreas.validTo, on)),
+      ),
+    )
+    .orderBy(desc(parcelAreas.validFrom))
+    .limit(1)
+  if (row === undefined) return [await parcelAreaOn(db, parcelId, on)]
+  return [row.areaKind, ...(row.splitAreas ?? []).filter((a) => a !== row.areaKind)]
+}
+
 export interface AreaWrite {
   parcelId: string
   areaKind: string
+  splitAreas?: readonly string[]
   validFrom: CivilDate
   setByTransitionId: string | null
   recordedBy: string | null
@@ -69,20 +91,23 @@ export async function writeParcelArea(
       .set({ validTo: addDays(input.validFrom, -1) })
       .where(eq(parcelAreas.id, open.id))
   }
-  await tx.insert(parcelAreas).values(input)
+  const { splitAreas, ...row } = input
+  const split = (splitAreas ?? []).filter((a) => a !== input.areaKind)
+  await tx.insert(parcelAreas).values({ ...row, splitAreas: split.length === 0 ? null : split })
   return ok(undefined)
 }
 
 export async function assignParcelArea(
   db: Db,
   actor: Actor,
-  input: { parcelId: string; areaKind: string; validFrom: CivilDate },
+  input: { parcelId: string; areaKind: string; validFrom: CivilDate; splitAreas?: string[] },
   signal: AbortSignal,
 ): Promise<Result<void, 'forbidden' | 'unknown_area' | 'before_current'>> {
   signal.throwIfAborted()
   const allowed = await requireCapability(db, actor.userId, 'config.edit', signal)
   if (!allowed.ok) return allowed
-  if (areaKindOf(input.areaKind) === undefined) return err('unknown_area')
+  const named = [input.areaKind, ...(input.splitAreas ?? [])]
+  if (named.some((key) => areaKindOf(key) === undefined)) return err('unknown_area')
   return await db.transaction(async (tx) => {
     const written = await writeParcelArea(tx, {
       ...input,
@@ -97,7 +122,13 @@ export async function assignParcelArea(
         action: 'parcel.area_assigned',
         entityType: 'parcel',
         entityId: input.parcelId,
-        after: { areaKind: input.areaKind, validFrom: input.validFrom },
+        after: {
+          areaKind: input.areaKind,
+          validFrom: input.validFrom,
+          ...(input.splitAreas === undefined || input.splitAreas.length === 0
+            ? {}
+            : { splitAreas: input.splitAreas }),
+        },
       },
       signal,
     )

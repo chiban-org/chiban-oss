@@ -2365,6 +2365,7 @@ File: `data/parcel_areas.ndjson`. Ordered by id.
 - `id`: uuid
 - `parcel_id`: uuid
 - `area_kind`: text
+- `split_areas`: jsonb, nullable
 - `valid_from`: date
 - `valid_to`: date, nullable
 - `set_by_transition_id`: uuid, nullable
@@ -2906,6 +2907,20 @@ File: `data/report_schedules.ndjson`. Ordered by id.
 
 References:
 - `created_by` refers to `users`
+
+### requester_limits
+
+File: `data/requester_limits.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `requester_key`: text
+- `max_open`: integer
+- `ordered_on`: date
+- `expires_on`: date, nullable
+- `court`: text
+- `docket`: text
+- `document_id`: uuid, nullable
+- `recorded_by`: uuid, nullable
 
 ### restraining_orders
 

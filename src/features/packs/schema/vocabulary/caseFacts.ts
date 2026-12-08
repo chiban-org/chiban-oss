@@ -6,6 +6,11 @@ import {
   decisionClassText,
 } from '@/features/lifecycle/vocabulary/caseFacts/decisionClasses'
 import {
+  CONSENT_QUANTIFIERS,
+  type OwnerConsentCondition,
+  ownerConsentText,
+} from '@/features/lifecycle/vocabulary/caseFacts/ownerConsentFact'
+import {
   type ParticipatedCondition,
   participatedText,
 } from '@/features/lifecycle/vocabulary/caseFacts/participatedFact'
@@ -47,13 +52,23 @@ const ParticipatedConditionSchema = z.strictObject({
   in: z.literal('parent'),
 })
 
+const OwnerConsentConditionSchema = z.strictObject({
+  fact: z.literal('ownerConsent'),
+  quantifier: z.enum(CONSENT_QUANTIFIERS),
+})
+
 export const FACTS = [
   TownFactConditionSchema,
   DecisionClassConditionSchema,
   ParticipatedConditionSchema,
+  OwnerConsentConditionSchema,
 ] as const
-export type Fact = TownFactCondition | DecisionClassCondition | ParticipatedCondition
-export const FACT_NAMES = ['townFact', 'decisionClass', 'participated'] as const
+export type Fact =
+  | TownFactCondition
+  | DecisionClassCondition
+  | ParticipatedCondition
+  | OwnerConsentCondition
+export const FACT_NAMES = ['townFact', 'decisionClass', 'participated', 'ownerConsent'] as const
 
 export function issues(m: PackManifestData): string[] {
   return townFactIssues(m)
@@ -75,6 +90,7 @@ export function factText(cond: FactCondition): string | undefined {
   if (cond.fact === 'townFact') return townFactText(cond)
   if (cond.fact === 'decisionClass') return decisionClassText(cond)
   if (cond.fact === 'participated') return participatedText(cond)
+  if (cond.fact === 'ownerConsent') return ownerConsentText(cond)
   return undefined
 }
 
