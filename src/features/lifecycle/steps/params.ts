@@ -1,6 +1,10 @@
 import { z } from 'zod'
 import { FormFieldSchema } from '@/features/forms/formSchema'
-import { VOCABULARY_STEP_KEYS, VOCABULARY_STEP_PARAMS } from '@/features/lifecycle/vocabulary/keys'
+import {
+  VOCABULARY_STEP_KEYS,
+  VOCABULARY_STEP_OUTCOMES,
+  VOCABULARY_STEP_PARAMS,
+} from '@/features/lifecycle/vocabulary/keys'
 import { SETTING_KINDS } from '@/features/packs/schema/vesting'
 import { BODY_VOTE_PARAMS, bodyVoteOutcomes } from './bodyVoteParams'
 import { HEARING_PARAMS } from './hearingStep'
@@ -86,7 +90,17 @@ const OUTCOME_STEPS: readonly StepTypeKey[] = [
   'inspection_result',
 ]
 
+function vocabularyOutcomes(action: StepAction): readonly string[] | null {
+  const own = VOCABULARY_STEP_OUTCOMES.get(action.type)
+  if (own !== undefined) return own(action)
+  const { outcomes } = action
+  return Array.isArray(outcomes) ? (outcomes as string[]) : null
+}
+
 export function stepOutcomes(action: StepAction): readonly string[] | null {
+  if ((VOCABULARY_STEP_KEYS as readonly string[]).includes(action.type)) {
+    return vocabularyOutcomes(action)
+  }
   if (!OUTCOME_STEPS.includes(action.type)) return null
   if (action.type === 'body_vote') return bodyVoteOutcomes(action)
   const { outcomes } = action

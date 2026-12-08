@@ -19,12 +19,15 @@ import {
 } from './factConditions'
 import { RecurrenceSchema } from './followUps'
 import { LocalOptionConditionSchema } from './localOptions'
+import { CitationSchema, civilDateSchema } from './primitives'
 import { EventKeySchema, type StartEvent, StartEventSchema } from './startEvents'
 import { STATE_CATEGORIES } from './stateCategories'
 import { VOCABULARY_CLOCK_RULE_FIELDS } from './vocabulary'
 
 export type { ClockLength, DecisionOutcome, FactCondition, OnlyWhen, StartEvent }
 export {
+  CitationSchema,
+  civilDateSchema,
   DECISION_OUTCOMES,
   DecisionOutcomeSchema,
   EventKeySchema,
@@ -33,16 +36,6 @@ export {
   OnlyWhenSchema,
   StartEventSchema,
 }
-
-export const civilDateSchema = z
-  .string()
-  .refine((s) => parseCivilDate(s).ok, 'invalid civil date')
-  .transform((s) => s as CivilDate)
-
-export const CitationSchema = z.object({
-  label: z.string().min(1),
-  url: z.string().url().nullable(),
-})
 
 export const OverridePolicySchema = z.discriminatedUnion('policy', [
   z.object({ policy: z.literal('fixed') }),

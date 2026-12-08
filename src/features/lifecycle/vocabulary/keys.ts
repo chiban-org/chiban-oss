@@ -1,3 +1,4 @@
+import type { StepAction } from '@/features/lifecycle/steps/params'
 import * as caseFacts from './caseFacts/keys'
 import * as clockEvents from './clockEvents/keys'
 import * as clockExtensions from './clockExtensions/keys'
@@ -54,6 +55,29 @@ export const VOCABULARY_STEP_PAYLOAD_KEYS = {
   ...steps.STEP_PAYLOAD_KEYS,
   ...links.STEP_PAYLOAD_KEYS,
 }
+
+type StepOutcomes = (params: StepAction) => readonly string[]
+
+export const VOCABULARY_STEP_OUTCOMES: ReadonlyMap<string, StepOutcomes> = new Map(
+  [
+    clockExtensions.STEP_OUTCOMES,
+    clockStarts.STEP_OUTCOMES,
+    clockEvents.STEP_OUTCOMES,
+    refunds.STEP_OUTCOMES,
+    feeLines.STEP_OUTCOMES,
+    fines.STEP_OUTCOMES,
+    otherCases.STEP_OUTCOMES,
+    caseFacts.STEP_OUTCOMES,
+    ruleReach.STEP_OUTCOMES,
+    votes.STEP_OUTCOMES,
+    steps.STEP_OUTCOMES,
+    links.STEP_OUTCOMES,
+  ].flatMap((outcomes) =>
+    Object.entries(outcomes as Readonly<Record<string, StepOutcomes | undefined>>).flatMap(
+      ([key, of]): [string, StepOutcomes][] => (of === undefined ? [] : [[key, of]]),
+    ),
+  ),
+)
 
 export const VOCABULARY_EFFECT_KEYS = [
   ...clockExtensions.EFFECT_KEYS,

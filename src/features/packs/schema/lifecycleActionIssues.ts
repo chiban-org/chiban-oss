@@ -1,6 +1,7 @@
 import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
 import { EFFECT_PARAMS, type EffectSpec } from '@/features/lifecycle/effects/params'
 import { STEP_PARAMS, type StepAction, stepOutcomes } from '@/features/lifecycle/steps/params'
+import { VOCABULARY_EFFECT_KEYS } from '@/features/lifecycle/vocabulary/keys'
 import { clockRulesOf } from './conditionReferences'
 import { latestClockRules } from './latestClockRules'
 import type { Lifecycle, LifecycleTransition } from './lifecycle'
@@ -189,13 +190,17 @@ function emitIssues(
   ]
 }
 
+function isVocabularyEffect(type: string): boolean {
+  return (VOCABULARY_EFFECT_KEYS as readonly string[]).includes(type)
+}
+
 function effectIssues(s: Scope, outcomes: readonly string[] | null): string[] {
   return (s.t.effects ?? []).flatMap((effect) => {
     const at = `${s.where} effect ${effect.type}`
     const invalid = paramsIssue(EFFECT_PARAMS[effect.type], effect)
     if (invalid !== null) return [`${at} params are invalid at ${invalid}`]
     if (effect.type === 'emit_on_parent') return emitIssues(s, effect, at, outcomes)
-    if (NO_CLOCK_EFFECTS.includes(effect.type)) return []
+    if (NO_CLOCK_EFFECTS.includes(effect.type) || isVocabularyEffect(effect.type)) return []
     if (effect.type === 'supersede') {
       const known = new Set(s.l.transitions.map((x) => x.key))
       return (effect.transitions as string[])
