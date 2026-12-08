@@ -11,6 +11,7 @@ import { townAppealRightsFromRoutes } from '@/features/decisions/appealRights'
 import { attachDocument } from '@/features/documents/attach'
 import { offersPurpose } from '@/features/enforcement/caseLifecycle'
 import { casePenaltyOf } from '@/features/enforcement/casePenalty'
+import { isTerminalCategory } from '@/features/enforcement/caseStates'
 import {
   lastMoveOn,
   laterOf,
@@ -55,7 +56,8 @@ function declaresNotice(row: { lifecycleKey: string | null; lifecycleVersion: nu
 }
 
 function noticeRefused(row: typeof enforcementCases.$inferSelect): boolean {
-  return declaresNotice(row) && !offersPurpose(row, 'send_notice')
+  if (!declaresNotice(row)) return isTerminalCategory(row.stateCategory)
+  return !offersPurpose(row, 'send_notice')
 }
 
 async function recordNoticeMove(
