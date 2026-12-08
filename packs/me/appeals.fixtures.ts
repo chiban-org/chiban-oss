@@ -27,6 +27,7 @@ import { ME_PACK } from './index'
 
 const signal = new AbortController().signal
 const d = (s: string) => s as CivilDate
+const FOUND_NOW = new Date('2027-02-26T15:00:00Z')
 const SENT_NOW = new Date('2027-03-02T15:00:00Z')
 const LATER = new Date('2027-04-01T15:00:00Z')
 
@@ -46,10 +47,11 @@ export async function heldShorelandCase(
     world.staff,
     { locationText: '12 Loon Cove Road', parcelId: world.parcelId },
     signal,
+    FOUND_NOW,
   )
   const { caseId } = must(opened, 'open case')
   const status = { caseId, to: 'investigating' as const, expectedRowVersion: 1 }
-  must(await setCaseStatus(db, world.staff, status, signal), 'investigate')
+  must(await setCaseStatus(db, world.staff, status, signal, FOUND_NOW), 'investigate')
   const finding = {
     caseId,
     provisionKind: 'zoning_ordinance' as const,
@@ -58,7 +60,7 @@ export async function heldShorelandCase(
     inspectionDate: '2027-02-20',
   }
   const { findingId } = must(
-    await recordFinding(db, world.staff, finding, signal, SENT_NOW),
+    await recordFinding(db, world.staff, finding, signal, FOUND_NOW),
     'finding',
   )
   const cure = { caseId, ruleKey: 'me.enf.cure' }
