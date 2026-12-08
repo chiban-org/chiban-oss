@@ -8,6 +8,7 @@ import { activePack } from '@/features/packs/registry'
 import type { AppealRoute, Lifecycle, LifecycleTransition } from '@/features/packs/schema'
 import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
+import { routesForParent } from './routeClassification'
 
 export type AppealRow = typeof appeals.$inferSelect
 
@@ -21,6 +22,15 @@ const RESOLVING_PURPOSES: readonly string[] = ['uphold', 'overturn', 'withdraw']
 
 export function issuanceRoutes(): IssuanceRoute[] {
   return activePack().appealRoutes.filter((r): r is IssuanceRoute => 'transitions' in r.from)
+}
+
+export function issuanceRoutesFor(
+  app: { lifecycleKey: string | null; classification: string | null },
+  transitionKey: string,
+): IssuanceRoute[] {
+  const fromMove = issuanceRoutes().filter((r) => r.from.transitions.includes(transitionKey))
+  const parent = { ...app, findingKinds: null }
+  return routesForParent(fromMove, parent) as IssuanceRoute[]
 }
 
 function lifecycleOf(row: AppealRow): Lifecycle | null {

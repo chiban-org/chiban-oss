@@ -48,3 +48,10 @@ describe('the parent a route serves', () => {
   it('names the same finding kinds as the findings table', () =>
     expect([...APPEAL_FINDING_KINDS]).toEqual([...PROVISION_KINDS]))
 })
+
+describe('a route from a move that counts from the notice receipt', () => {
+  it('needs its opening move to declare the receipt date field', () =>
+    expect(issuesOf({ ...ISSUANCE, windowStartsFrom: 'appellant_notice_receipt' })).toContain(
+      'appealRoute xx.issuance_appeal: windowStartsFrom needs file to declare notice_received_on',
+    ))
+})

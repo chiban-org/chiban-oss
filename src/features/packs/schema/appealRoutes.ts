@@ -8,6 +8,8 @@ import type { PackManifestData } from './manifest'
 
 const NodeKindSchema = z.enum(APPEAL_NODE_KINDS)
 
+export const NOTICE_RECEIVED_FIELD = 'notice_received_on'
+
 export const APPEAL_FINDING_KINDS = [
   'zoning_ordinance',
   'building_code',
@@ -57,6 +59,17 @@ export function routeFromNode(route: AppealRouteData): AppealNodeKind | null {
 
 type Lifecycles = NonNullable<PackManifestData['lifecycles']>
 
+function receiptIssues(r: AppealRouteData, appeal: Lifecycles[number] | null): string[] {
+  if (!('transitions' in r.from) || r.windowStartsFrom === undefined) return []
+  const opener = appeal?.transitions.find((t) => t.key === r.openWith)
+  const fields = (opener?.action.extraFields as { key: string }[] | undefined) ?? []
+  return fields.some((f) => f.key === NOTICE_RECEIVED_FIELD)
+    ? []
+    : [
+        `appealRoute ${r.key}: windowStartsFrom needs ${r.openWith} to declare ${NOTICE_RECEIVED_FIELD}`,
+      ]
+}
+
 function lifecycleIssues(r: AppealRouteData, lifecycles: Lifecycles, m: PackManifestData) {
   const at = `appealRoute ${r.key}:`
   const issues: string[] = []
@@ -76,6 +89,7 @@ function lifecycleIssues(r: AppealRouteData, lifecycles: Lifecycles, m: PackMani
   if (link === undefined || shapeOf(link) !== 'child' || link.from !== 'appeal') {
     issues.push(`${at} linkKind ${r.linkKind} is not a child link from appeal`)
   }
+  issues.push(...receiptIssues(r, appeal))
   if (link !== undefined && !('overdueClock' in r.from) && link.targetsMove !== true) {
     issues.push(`${at} linkKind ${r.linkKind} targets a move but does not declare targetsMove`)
   }

@@ -6,6 +6,7 @@ import {
   type ResolveError,
   recordOnAppealCase,
   resolveOnAppealCase,
+  servingIssuanceRoutes,
 } from '@/features/appeals/issuanceAppeal'
 import { acceptsAppealOnCases } from '@/features/appeals/permitAcceptance'
 import type { ApplicationContext } from '@/features/applications/context'
@@ -45,13 +46,33 @@ export async function recordAppeal(
   })
 }
 
+export interface OfferedRoute {
+  key: string
+  label: string
+  asksNoticeReceipt: boolean
+}
+
+export async function issuanceAppealOffer(
+  tx: DbOrTx,
+  app: ApplicationContext,
+  signal: AbortSignal,
+): Promise<{ accepts: boolean; routes: OfferedRoute[] }> {
+  signal.throwIfAborted()
+  if (!(await acceptsAppealOnCases(tx, app))) return { accepts: false, routes: [] }
+  const routes = (await servingIssuanceRoutes(tx, app)).map((r) => ({
+    key: r.key,
+    label: r.label,
+    asksNoticeReceipt: r.windowStartsFrom === 'appellant_notice_receipt',
+  }))
+  return { accepts: routes.length > 0, routes }
+}
+
 export async function acceptsIssuanceAppeal(
   tx: DbOrTx,
-  app: Pick<ApplicationContext, 'id' | 'stateCategory'>,
+  app: ApplicationContext,
   signal: AbortSignal,
 ): Promise<boolean> {
-  signal.throwIfAborted()
-  return await acceptsAppealOnCases(tx, app)
+  return (await issuanceAppealOffer(tx, app, signal)).accepts
 }
 
 export async function recordAppealAuthorizedByCaller(

@@ -18,6 +18,9 @@ afterEach(() => {
   setActivePackForTest(null)
 })
 
+const ZONING = { key: 'xx.zoning', label: 'Zoning appeal', asksNoticeReceipt: false }
+const CODE = { key: 'xx.code', label: 'Building code appeal', asksNoticeReceipt: true }
+
 function view(overrides: Record<string, unknown>): StaffApplicationView {
   return {
     id: 'a1',
@@ -25,6 +28,7 @@ function view(overrides: Record<string, unknown>): StaffApplicationView {
     today: '2027-03-20',
     appeals: [],
     acceptsAppeal: true,
+    appealRoutes: [ZONING],
     permissions: { canIssue: true, canRecordAppeal: true },
     ...overrides,
   } as unknown as StaffApplicationView
@@ -47,6 +51,22 @@ describe('the Record an appeal form', () => {
   it('is absent when an appeal would not be accepted', () => {
     show(view({ acceptsAppeal: false }))
     expect(screen.queryByText('Record an appeal')).toBeNull()
+  })
+
+  it('asks neither the route nor the notice date when one route serves without a receipt', () => {
+    show(view({}))
+    expect(screen.queryByLabelText('Appeal')).toBeNull()
+    expect(screen.queryByLabelText('Date notice received')).toBeNull()
+  })
+
+  it('asks which route when more than one serves, and the notice date when one counts from it', () => {
+    show(view({ appealRoutes: [ZONING, CODE] }))
+    const select = screen.getByLabelText<HTMLSelectElement>('Appeal')
+    expect([...select.options].map((o) => [o.value, o.text])).toEqual([
+      ['xx.zoning', 'Zoning appeal'],
+      ['xx.code', 'Building code appeal'],
+    ])
+    expect(screen.getByLabelText('Date notice received')).toBeTruthy()
   })
 })
 

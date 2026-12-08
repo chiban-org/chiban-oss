@@ -15,10 +15,12 @@ import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import type { AppealRoute, Lifecycle, LifecycleTransition } from '@/features/packs/schema'
+import { NOTICE_RECEIVED_FIELD } from '@/features/packs/schema/appealRoutes'
 import { shapeOf } from '@/features/packs/schema/linkKindFields'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import { challengeNodeOf, followedNodeId, hasCourtPetitionOn } from './challengeNodes'
+import { filedAfterMoveWindow } from './moveWindow'
 import { type LockedParent, lockedParent } from './openParent'
 import { startOverdueWindow } from './overdueWindow'
 import { appealsThePermit, filingDateRefusal } from './permitFiling'
@@ -32,6 +34,7 @@ export type OpenAppealError =
   | 'hold_refuses_appeal'
   | 'filed_during_hold'
   | 'before_reinstatement'
+  | 'filed_late'
   | MoveError
 
 export type AppealParent =
@@ -47,6 +50,7 @@ export interface OpenAppealInput {
   heardAsApplicationId?: string
   linkedComponent?: boolean
   receivedOn?: CivilDate
+  noticeReceivedOn?: CivilDate
 }
 
 export interface OpeningInput {
@@ -87,10 +91,21 @@ async function refusal(
   return holds.some((h) => refusing.includes(h.holdKind)) ? 'hold_refuses_appeal' : null
 }
 
-function openingPayload(t: LifecycleTransition, filedOn: CivilDate): Record<string, unknown> {
+function declaresReceipt(t: LifecycleTransition): boolean {
+  const fields = (t.action.extraFields as { key: string }[] | undefined) ?? []
+  return fields.some((f) => f.key === NOTICE_RECEIVED_FIELD)
+}
+
+function openingPayload(t: LifecycleTransition, input: OpenAppealInput): Record<string, unknown> {
   const def = STEP_TYPES[t.action.type]
   const only = def.outcomes(t.action)
-  return { [def.dateKey]: filedOn, ...(only?.length === 1 ? { outcome: only[0] } : {}) }
+  return {
+    [def.dateKey]: input.filedOn,
+    ...(only?.length === 1 ? { outcome: only[0] } : {}),
+    ...(input.noticeReceivedOn === undefined || !declaresReceipt(t)
+      ? {}
+      : { [NOTICE_RECEIVED_FIELD]: input.noticeReceivedOn }),
+  }
 }
 
 function deciderOf(actor: AnyActor): DeciderRef {
@@ -166,6 +181,9 @@ async function prepared(
     parent.case.kind === 'application' && (await appealsThePermit(tx, parent, route))
   const refused = await refusal(tx, parent, route, { filedOn: input.filedOn, appealsPermit })
   if (refused !== null) return err(refused)
+  if (await filedAfterMoveWindow(tx, { parent, route, filing: input }, signal)) {
+    return err('filed_late')
+  }
   const lifecycle = latestLifecycle(loadPack(), route.lifecycle)
   const opening = lifecycle?.transitions.find((t) => t.key === route.openWith)
   if (lifecycle === null || opening === undefined) return err('route_not_allowed')
@@ -215,7 +233,7 @@ async function openIn(
       case: appeal,
       transitionKey: opening.key,
       expectedRowVersion: opened.value.rowVersion,
-      payload: openingPayload(opening, input.filedOn),
+      payload: openingPayload(opening, input),
       effectiveOn: input.filedOn,
       decidedBy: deciderOf(actor),
       recordedBy: actor,

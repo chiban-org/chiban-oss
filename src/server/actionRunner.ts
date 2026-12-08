@@ -99,6 +99,8 @@ export const ERROR_COPY: Record<string, string> = {
   after_issuance:
     'The regional impact record is fixed once the permit is issued or the application is closed.',
   not_issued: 'The permit is not issued.',
+  filed_late: 'The appeal was filed after its filing window closed.',
+  route_required: 'Choose which appeal this is.',
   no_open_appeal: 'There is no open appeal on this application.',
   before_filing: 'The resolution date cannot be before the appeal was filed.',
   not_suspended: 'The permit is not suspended.',

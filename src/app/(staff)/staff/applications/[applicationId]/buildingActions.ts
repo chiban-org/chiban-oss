@@ -8,7 +8,13 @@ import {
 } from '@/features/building/regionalImpact'
 import { renewPermit } from '@/features/building/renewal'
 import { renewedMessage } from '@/features/building/renewalText'
-import { choice, civilDate, optionalText, requiredText } from '@/features/input/schemas'
+import {
+  choice,
+  civilDate,
+  optionalCivilDate,
+  optionalText,
+  requiredText,
+} from '@/features/input/schemas'
 import { type ActionResult, errorCopy } from '@/server/actionRunner'
 import { refuseField, runStaffForm } from '@/server/formInput'
 import { runStaffFormToday } from '@/server/formInputToday'
@@ -22,6 +28,8 @@ const APPEAL_FORM = z.object({
   applicationId: applicationIdField(),
   filedOn: civilDate('the filing date'),
   appellantName: requiredText('the appellant name', { max: 200 }),
+  routeKey: optionalText('the appeal route', { max: 200 }),
+  noticeReceivedOn: optionalCivilDate('the date notice was received'),
 })
 
 const RESOLVE_FORM = z.object({
@@ -94,13 +102,25 @@ export async function regionalNoticeAction(formData: FormData): Promise<ActionRe
 
 export async function recordAppealAction(formData: FormData): Promise<ActionResult> {
   return await runStaffForm(formData, APPEAL_FORM, async ({ db, actor, signal }, input) => {
-    const recorded = await recordAppeal(db, actor, input, signal)
+    const { routeKey, noticeReceivedOn, ...rest } = input
+    const recorded = await recordAppeal(
+      db,
+      actor,
+      {
+        ...rest,
+        ...(routeKey === null ? {} : { routeKey }),
+        ...(noticeReceivedOn === null ? {} : { noticeReceivedOn }),
+      },
+      signal,
+    )
     if (!recorded.ok && recorded.error === 'future_date') {
       return refuseField('filedOn', FUTURE_FILING)
     }
     return outcome(recorded, 'Appeal recorded. The permit is suspended.', {
       before_reinstatement: 'filedOn',
       filed_during_hold: 'filedOn',
+      filed_late: 'filedOn',
+      route_required: 'routeKey',
     })
   })
 }

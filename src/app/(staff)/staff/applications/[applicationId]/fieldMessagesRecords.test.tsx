@@ -96,7 +96,12 @@ describe('record forms show a refusal beside its field', () => {
     refuseWith('appellantName', 'Enter the appellant name.')
     inProvider(
       <AppealsPanel
-        view={view({ state: 'issued', stage: stageOfKey('issued'), acceptsAppeal: true })}
+        view={view({
+          state: 'issued',
+          stage: stageOfKey('issued'),
+          acceptsAppeal: true,
+          appealRoutes: [],
+        })}
         graph={[]}
       />,
     )
