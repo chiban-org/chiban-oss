@@ -156,6 +156,11 @@ describe('votes in a pack', () => {
       'thresholds',
     ],
     [
+      'no majority listed as an ordinary outcome',
+      { outcomes: [...DECISIONS, 'no_majority'] },
+      'noMajority',
+    ],
+    [
       'conditions from a link without the conditions field',
       { conditionsFrom: { link: 'xx.votes_regional_review' } },
       'conditionsFrom',

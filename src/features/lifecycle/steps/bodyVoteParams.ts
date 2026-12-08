@@ -161,8 +161,8 @@ export const BODY_VOTE_PARAMS = z
   )
   .refine(
     (params) =>
-      params.noMajority !== true ||
-      (params.uncounted !== true && !params.outcomes.includes(NO_MAJORITY_OUTCOME)),
+      !params.outcomes.includes(NO_MAJORITY_OUTCOME) &&
+      (params.noMajority !== true || params.uncounted !== true),
     {
       message: 'No majority is offered by the noMajority param, and only on a counted vote.',
       path: ['noMajority'],
