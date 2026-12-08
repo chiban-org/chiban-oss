@@ -144,6 +144,34 @@ function nextSlotOffset(): number {
   return 1000 + slotOffset
 }
 
+export async function slotInspection(
+  db: Db,
+  applicationId: string,
+  inspectorUserId: string,
+  slot: { date: string; startMinute: number },
+): Promise<string> {
+  const [app] = await db.select().from(applications).where(eq(applications.id, applicationId))
+  const [row] = await db
+    .insert(inspections)
+    .values({
+      applicationId,
+      checklistVersionId: (app?.configPins as ConfigPins).applicationType,
+      inspectionType: 'framing',
+      isFinal: false,
+      channel: 'phone',
+      contactName: 'Pat Contact',
+      bookingStatus: bookingFor('scheduled'),
+      inspectorUserId,
+      scheduledDate: slot.date,
+      startMinute: slot.startMinute,
+      durationMinutes: 60,
+      ...withStatus('inspection', 'scheduled'),
+    })
+    .returning({ id: inspections.id })
+  if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'inspection not booked')
+  return row.id
+}
+
 export async function passingItems(
   db: Db,
   applicationId: string,
