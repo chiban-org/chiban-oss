@@ -12,8 +12,6 @@ export interface CivilActionFiling {
   docket: string | null
 }
 
-export const CIVIL_ACTION_FILED = 'filed'
-
 export function civilActionPayload(court: string, docket: string | null): Record<string, string> {
   return docket === null ? { court } : { court, docket }
 }

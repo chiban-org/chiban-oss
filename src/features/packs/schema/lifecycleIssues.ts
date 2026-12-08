@@ -1,3 +1,4 @@
+import { civilActionFilingIssues } from './civilActionFilingIssues'
 import { eventKeyIssues } from './eventKeyIssues'
 import { lifecycleActionIssues } from './lifecycleActionIssues'
 import { lifecycleAdditionIssues } from './lifecycleAdditionIssues'
@@ -18,6 +19,7 @@ export function lifecycleIssues(m: PackManifestData): string[] {
     ...lifecycleAdditionIssues(m),
     ...lifecycleParentIssues(m),
     ...purposeIssues(m),
+    ...civilActionFilingIssues(m),
     ...lifecycleChoiceIssues(m),
     ...lifecycleVersionKeyIssues(m.lifecycles ?? []),
   ]
