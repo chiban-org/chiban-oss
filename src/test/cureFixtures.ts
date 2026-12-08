@@ -44,7 +44,13 @@ export function cureHelpers(db: Db, world: EnforcementWorld, store?: ObjectStore
   }
 
   async function foundCase(count = 1): Promise<{ caseId: string; findingIds: string[] }> {
-    const opened = await openCase(db, world.staff, { locationText: '14 Birch Lane' }, signal)
+    const opened = await openCase(
+      db,
+      world.staff,
+      { locationText: '14 Birch Lane' },
+      signal,
+      FIXTURE_NOW,
+    )
     if (!opened.ok) fail('open case', opened.error)
     const { caseId } = opened.value
     await setCaseStatus(
@@ -52,6 +58,7 @@ export function cureHelpers(db: Db, world: EnforcementWorld, store?: ObjectStore
       world.staff,
       { caseId, to: 'investigating', expectedRowVersion: 1 },
       signal,
+      FIXTURE_NOW,
     )
     const findingIds: string[] = []
     for (let i = 0; i < count; i += 1) findingIds.push(await addFinding(caseId, i))

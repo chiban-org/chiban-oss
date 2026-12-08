@@ -6,6 +6,11 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { computeSubjectDue } from '@/features/clocks/subjectDue'
+import {
+  type CureMoveError,
+  cureMoveBlock,
+  recordCureMove,
+} from '@/features/enforcement/cureCaseMove'
 import { attachCureLetters, type CureNoticeRecipient } from '@/features/enforcement/cureNoticePdf'
 import {
   casePlanCure,
@@ -52,6 +57,7 @@ export async function sendCureNotice(
     | 'no_open_findings'
     | 'finding_not_open'
     | 'future_date'
+    | CureMoveError
   >
 > {
   signal.throwIfAborted()
@@ -82,6 +88,9 @@ export async function sendCureNotice(
         ),
       )
     if (open.length !== findingIds.length) return err('finding_not_open')
+    const move = { purpose: 'send_cure_notice' as const, on: input.sentOn }
+    const blocked = await cureMoveBlock(tx, caseRow, move, { now, signal })
+    if (blocked !== null) return err(blocked)
     const cureDue = computeSubjectDue(cureClockOf(rule), input.sentOn, {
       calendar: await loadTownCalendar(tx, signal),
       packVersion: loadPack().version,
@@ -105,6 +114,13 @@ export async function sendCureNotice(
         recipients,
       },
     )
+    const moved = await recordCureMove(
+      tx,
+      actor,
+      { ...move, caseId: input.caseId, payload: { document_id: documentIds.at(0) } },
+      { now, signal },
+    )
+    if (!moved.ok) return err(moved.error)
     const rows = await tx
       .insert(cureNotices)
       .values(
@@ -118,6 +134,7 @@ export async function sendCureNotice(
           documentId: documentIds.at(i) ?? null,
           cureDue,
           sentBy: actor.userId,
+          caseTransitionId: moved.value,
         })),
       )
       .returning({ id: cureNotices.id })

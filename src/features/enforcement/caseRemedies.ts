@@ -1,6 +1,11 @@
 import { asc, eq, inArray } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
-import { developmentHolds, enforcementCivilActions } from '@/db/schema'
+import { developmentHolds } from '@/db/schema'
+import {
+  type CivilActionFiling,
+  casesWithCivilAction,
+  civilActionsOf,
+} from '@/features/enforcement/civilActionMoves'
 import {
   type CasePlanCure,
   cureRuleByKey,
@@ -19,7 +24,7 @@ export interface CaseRemedies {
   civilOffered: boolean
   holds: (typeof developmentHolds.$inferSelect)[]
   permits: HeldPermit[]
-  civilActions: (typeof enforcementCivilActions.$inferSelect)[]
+  civilActions: CivilActionFiling[]
 }
 
 export const NO_REMEDIES: CaseRemedies = {
@@ -63,13 +68,7 @@ export async function loadCaseRemedies(
           .where(eq(developmentHolds.caseId, row.id))
           .orderBy(asc(developmentHolds.placedOn))
       : [],
-    civilOffered
-      ? db
-          .select()
-          .from(enforcementCivilActions)
-          .where(eq(enforcementCivilActions.caseId, row.id))
-          .orderBy(asc(enforcementCivilActions.filedOn))
-      : [],
+    civilOffered ? civilActionsOf(db, row.id) : [],
   ])
   const active = holds.find((h) => h.releasedOn === null)
   const permits =
@@ -93,15 +92,12 @@ export async function remedyFactsFor(
           .from(developmentHolds)
           .where(inArray(developmentHolds.caseId, ids))
       : [],
-    db
-      .select({ caseId: enforcementCivilActions.caseId })
-      .from(enforcementCivilActions)
-      .where(inArray(enforcementCivilActions.caseId, ids)),
+    casesWithCivilAction(db, ids),
   ])
   for (const id of ids) {
     facts.set(id, {
       holdPlaced: holds.some((h) => h.caseId === id && h.releasedOn === null),
-      civilActionFiled: civil.some((c) => c.caseId === id),
+      civilActionFiled: civil.has(id),
     })
   }
   return facts
