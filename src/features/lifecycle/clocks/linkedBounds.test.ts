@@ -82,6 +82,15 @@ describe('bounds in a pack', () => {
     )
   })
 
+  it('refuses a bound event the pack does not know, with or without its prefix', () => {
+    const typo = withRuleField(XX_LINKED_FLOOR.manifest, XX_CT_DECISION_KEY, {
+      bounds: { floor: { link: 'xx.wetlands_for', event: 'final_action_takn', plusDays: 35 } },
+    })
+    expect(issuesOf(typo)).toContain(
+      'clock xx.ct.decision is bounded by event final_action_takn, which the pack does not declare',
+    )
+  })
+
   it('refuses a bound naming both an event and a clock', () => {
     const both = withRuleField(XX_LINKED_FLOOR.manifest, XX_CT_DECISION_KEY, {
       bounds: {

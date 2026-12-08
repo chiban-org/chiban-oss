@@ -1,7 +1,7 @@
 import type { PackManifestData } from '@/features/packs/schema/manifest'
 import type { ClockRule } from '@/features/packs/schema/rules'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
-import { unknownPackEvent } from './derivedIssues'
+import { unknownEvent } from './derivedIssues'
 
 export interface LinkedBound {
   link: string
@@ -85,7 +85,7 @@ function oneBoundIssues(m: PackManifestData, rule: ClockRule, side: 'floor' | 'c
   ) {
     issues.push(`${where} is bounded by clock ${bound.clock}, which the pack does not declare`)
   }
-  if (bound.event !== undefined && unknownPackEvent(m, bound.event)) {
+  if (bound.event !== undefined && unknownEvent(m, bound.event)) {
     issues.push(`${where} is bounded by event ${bound.event}, which the pack does not declare`)
   }
   const kind: BoundKind = side === 'floor' ? 'statutory_floor' : 'statutory_exception'

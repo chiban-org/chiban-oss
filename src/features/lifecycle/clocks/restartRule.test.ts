@@ -16,6 +16,13 @@ describe('restartOn in a pack', () => {
     expect(issuesOf(engine)).toEqual([])
   })
 
+  it('accepts a reserved event', () => {
+    const reserved = withRuleField(XX_ACTIVITY_RESTART.manifest, XX_ACTIVITY_KEY, {
+      restartOn: ['xx.work_inspected', 'decided'],
+    })
+    expect(issuesOf(reserved)).toEqual([])
+  })
+
   it('refuses an event the pack does not declare', () => {
     const typo = withRuleField(XX_ACTIVITY_RESTART.manifest, XX_ACTIVITY_KEY, {
       restartOn: ['xx.work_inspected', 'xx.work_inspectd'],

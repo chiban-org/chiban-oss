@@ -1,8 +1,7 @@
-import { ENGINE_EVENT_ALIASES } from '@/features/lifecycle/events/engineEvents'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import type { PackManifestData } from '@/features/packs/schema/manifest'
 import type { DerivedEvent, DerivedTerm } from '@/features/packs/schema/vocabulary/clockEvents'
-import { declaredEventKeys } from './restartRule'
+import { knownEventKeys } from './restartRule'
 
 interface Declared {
   key: string
@@ -51,20 +50,15 @@ function dependsOnItself(start: string, edges: ReadonlyMap<string, readonly stri
   return false
 }
 
-function knownEvents(m: PackManifestData): ReadonlySet<string> {
-  const reservedAliases = Object.values(ENGINE_EVENT_ALIASES).flatMap((a) => Object.keys(a))
-  return new Set([...declaredEventKeys(m), ...reservedAliases])
-}
-
-export function unknownPackEvent(m: PackManifestData, key: string): boolean {
-  return !knownEvents(m).has(key) && key.startsWith(`${m.id}.`)
+export function unknownEvent(m: PackManifestData, key: string): boolean {
+  return !knownEventKeys(m).has(key)
 }
 
 function termIssues(m: PackManifestData, d: Declared): string[] {
   const boards = new Set(m.boardTypes.map((b) => b.key))
   return derivedTerms(d.derived).flatMap((term) => {
     const event = termEvent(term)
-    const issues = !unknownPackEvent(m, event)
+    const issues = !unknownEvent(m, event)
       ? []
       : [`Derived event ${d.key} waits for event ${event}, which the pack does not declare.`]
     if ('nextRegularMeeting' in term && !boards.has(term.nextRegularMeeting.boardKind)) {

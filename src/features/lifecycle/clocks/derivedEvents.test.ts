@@ -104,6 +104,16 @@ describe('derived events in a pack', () => {
     )
   })
 
+  it('accepts a reserved term event and refuses an unknown one without the pack prefix', () => {
+    const terms = (event: string): DerivedEvent => ({
+      latestOf: [{ event: 'received' }, { event, offset: { unit: 'days', value: 10 } }],
+    })
+    expect(issuesOf(withDerived(XX_RECEIVED_BY_BOARD, terms('decided')))).toEqual([])
+    expect(issuesOf(withDerived(XX_RECEIVED_BY_BOARD, terms('recieved')))).toContain(
+      'Derived event xx.received_by_board waits for event recieved, which the pack does not declare.',
+    )
+  })
+
   it('refuses an undeclared term event and an undeclared board type', () => {
     expect(
       issuesOf(
