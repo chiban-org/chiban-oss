@@ -127,7 +127,7 @@ describe('clock start vocabulary checks', () => {
     )
   })
 
-  it('refuses an hours length that moves its start or counts backwards', () => {
+  it('refuses an hours length that moves its start, and accepts one counted back', () => {
     const m = variant(withTimedClocks, XX_TIMED_CASE)
     const cutoff = { ...HOURS_CLOCK, cutoff: { minute: 17 * 60 } }
     const offset = {
@@ -141,8 +141,6 @@ describe('clock start vocabulary checks', () => {
     expect(issuesOf(swapRule(m, offset))).toContain(
       'clock xx.timed.hours: an hours length cannot take a deliveryOffset',
     )
-    expect(issuesOf(swapRule(m, before))).toContain(
-      'clock xx.timed.hours: an hours length cannot take direction before',
-    )
+    expect(issuesOf(swapRule(m, before))).toEqual([])
   })
 })

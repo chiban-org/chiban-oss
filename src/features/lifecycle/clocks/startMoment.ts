@@ -63,15 +63,22 @@ export function hoursDue(
   start: { at: Date | null; on: CivilDate },
   hours: number,
   timeZone: string,
+  direction: ClockRule['direction'],
 ): { startAt: Date; dueAt: Date; due: CivilDate } {
   const startAt = start.at ?? localToUtc(start.on, 0, timeZone)
-  const dueAt = new Date(startAt.getTime() + hours * HOUR_MS)
+  const step = direction === 'after' ? 1 : -1
+  const dueAt = new Date(startAt.getTime() + step * hours * HOUR_MS)
   return { startAt, dueAt, due: utcToLocal(dueAt, timeZone).date }
 }
 
-export function hoursCounting(startAt: Date, hours: number, timeZone: string): string {
+export function hoursCounting(
+  startAt: Date,
+  hours: number,
+  timeZone: string,
+  direction: ClockRule['direction'],
+): string {
   const local = utcToLocal(startAt, timeZone)
   const hh = String(Math.floor(local.minute / 60)).padStart(2, '0')
   const mm = String(local.minute % 60).padStart(2, '0')
-  return `${String(hours)} hours after ${local.date} ${hh}:${mm}, counted straight through. Weekends and holidays count, and the time does not move.`
+  return `${String(hours)} hours ${direction} ${local.date} ${hh}:${mm}, counted straight through. Weekends and holidays count, and the time does not move.`
 }
