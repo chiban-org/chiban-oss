@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { applications, inspections } from '@/db/schema'
+import { inspections } from '@/db/schema'
 import { recordAppeal } from '@/features/appeals/appeals'
 import { listInspectionHistory } from '@/features/inspections/history'
 import { recordInspectionResult } from '@/features/inspections/recordResult'
@@ -32,12 +32,6 @@ afterAll(async () => {
 
 async function row(id: string) {
   const [r] = await handle.db.select().from(inspections).where(eq(inspections.id, id))
-  if (r === undefined) throw new Error('missing')
-  return r
-}
-
-async function appRow(id: string) {
-  const [r] = await handle.db.select().from(applications).where(eq(applications.id, id))
   if (r === undefined) throw new Error('missing')
   return r
 }
