@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import { clockAdjustments, clocks } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -35,7 +36,7 @@ async function openedOn(day: string): Promise<CaseRef> {
 
 async function clockOf(ruleKey: string) {
   const [clock] = await handle.db.select().from(clocks).where(eq(clocks.ruleKey, ruleKey))
-  if (clock === undefined) throw new Error(`no clock ${ruleKey}`)
+  if (clock === undefined) throw new AppError(ErrorIds.DB_INVARIANT, `no clock ${ruleKey}`)
   return clock
 }
 
