@@ -15,7 +15,10 @@ import { boardForKind } from '@/features/boards/townBoards'
 import { startHearingScheduledClocks } from '@/features/clocks/triggeredClocks'
 import type { GateResult } from '@/features/gates/evaluateGates'
 import { type CaseHearingInput, scheduleCaseHearingTx } from '@/features/hearings/caseHearings'
-import { holdsHearingAuthority } from '@/features/hearings/hearingAuthority'
+import {
+  hearingBoardByFact,
+  holdsResolvedHearingAuthority,
+} from '@/features/hearings/hearingAuthority'
 import { openZbaHearing } from '@/features/hearings/openHearing'
 import { isFiledIntake } from '@/features/lifecycle/applicationStanding'
 import { deriveNoticeItems } from '@/features/notices/deriveItems'
@@ -82,7 +85,7 @@ async function scheduleApplicationHearingTx(
     .for('update')
   const app = await loadApplicationContext(tx, input.applicationId, signal)
   if (app === null) return err('not_found')
-  const boardKind = boardOfApplication(app)
+  const boardKind = (await hearingBoardByFact(tx, app, signal)) ?? boardOfApplication(app)
   if (boardKind === null) return err('wrong_board')
   if ((await boardForKind(tx, boardKind, signal)) === null) return err({ noBoard: boardKind })
   const meeting = await getMeeting(tx, input.meetingId, signal)
@@ -102,7 +105,9 @@ async function scheduleApplicationHearingTx(
     signal,
   )
   if (!derived.ok) return err(derived.error)
-  if (!holdsHearingAuthority(app, boardKind)) return err('invalid_state')
+  if (!(await holdsResolvedHearingAuthority(tx, app, boardKind, signal))) {
+    return err('invalid_state')
+  }
   await tx.insert(hearings).values({
     id: hearingId,
     caseKind: 'application',

@@ -185,4 +185,14 @@ describe('the case panel of another case kind', () => {
     show({ ...PANEL, clocks: RECORDS.clocks })
     expect(screen.queryByRole('list', { name: 'Clocks' })).toBeNull()
   })
+
+  it('names the board a case fact sets to decide the case', () => {
+    show({ ...PANEL, authority: { key: 'review_panel', label: 'Vellmora Review Panel' } })
+    expect(screen.getByText('Decided by Vellmora Review Panel')).toBeTruthy()
+  })
+
+  it('names no deciding board when the state sets none by a case fact', () => {
+    show(PANEL)
+    expect(screen.queryByText(/^Decided by/)).toBeNull()
+  })
 })

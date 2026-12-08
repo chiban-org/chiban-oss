@@ -56,6 +56,7 @@ export function CasePanel({
     <section aria-label="Case moves" id="case-moves">
       <h2>{panel.state.localName ?? panel.state.label}</h2>
       {panel.substep === null ? null : <p>{panel.substep.label}</p>}
+      {panel.authority === undefined ? null : <p>{`Decided by ${panel.authority.label}`}</p>}
       {panel.holds.length === 0 ? null : (
         <ul aria-label="Holds">
           {panel.holds.map((h) => (

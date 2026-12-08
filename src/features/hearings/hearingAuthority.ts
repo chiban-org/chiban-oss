@@ -26,13 +26,6 @@ function pinnedOf(app: ApplicationContext): Lifecycle | null {
   return pinnedLifecycle(loadPack(), app.lifecycleKey, app.lifecycleVersion)
 }
 
-export function holdsHearingAuthority(app: ApplicationContext, boardKind: BoardKind): boolean {
-  const lifecycle = pinnedOf(app)
-  if (lifecycle === null) return true
-  if (stateOf(lifecycle, app.state).authority !== boardKind) return false
-  return mayHoldIn(app, lifecycle)
-}
-
 async function resolvedOf(
   db: DbOrTx,
   app: ApplicationContext,

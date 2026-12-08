@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { determinationAnswers } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
+import { scheduleMeeting } from '@/features/boards/meetings'
 import {
   hearingBoardByFact,
   holdsResolvedHearingAuthority,
 } from '@/features/hearings/hearingAuthority'
+import { scheduleHearing } from '@/features/hearings/hearings'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { loadCasePanel } from '@/features/lifecycle/panel/casePanelView'
@@ -25,6 +27,7 @@ import {
   XX_USE_VARIANCE,
 } from '@/test/packs/xx/vocabulary/linksAuthority'
 import { postAction } from '@/test/panelForm'
+import type { CivilDate } from '@/types/civilDate'
 import { resolveAuthority } from './authority'
 
 const signal = new AbortController().signal
@@ -119,6 +122,30 @@ async function landBoardDecision() {
   )
 }
 
+async function reviewPanelMeeting(date: string): Promise<string> {
+  const scheduled = await scheduleMeeting(
+    handle.db,
+    world.staff,
+    {
+      boardId: await boardIdOf(handle.db, 'review_panel'),
+      meetingDate: date as CivilDate,
+      kind: 'regular',
+    },
+    signal,
+  )
+  return scheduled.ok ? scheduled.value.meetingId : ''
+}
+
+function scheduleAt(meetingId: string) {
+  return scheduleHearing(
+    handle.db,
+    world.staff,
+    { applicationId: ref.id, meetingId, kind: 'public_hearing' },
+    signal,
+    at('2027-04-01'),
+  )
+}
+
 describe('authority set by a case fact', () => {
   it('resolves to the planning board until a use variance is found', async () => {
     expect(await resolved()).toBe('land_board')
@@ -156,5 +183,14 @@ describe('authority set by a case fact', () => {
     expect((await caseTransitionsFor(handle.db, ref)).at(-1)).toMatchObject({
       transitionKey: 'decide',
     })
+  })
+
+  it('schedules the hearing only at a meeting of the board the case fact names', async () => {
+    await recordVariance('needed')
+    expect(await scheduleAt(await landBoardMeeting('2027-04-14'))).toEqual({
+      ok: false,
+      error: 'wrong_board',
+    })
+    expect(await scheduleAt(await reviewPanelMeeting('2027-04-21'))).toMatchObject({ ok: true })
   })
 })

@@ -100,6 +100,7 @@ export const XX_COMBINED_PACK: StatePack = {
               label: 'Combined board application',
               lifecycleKey: XX_COMBINED_KEY,
               determinationKeys: [XX_USE_VARIANCE],
+              hearingNoticeWithoutAbutters: true,
             },
           ]),
     ],
