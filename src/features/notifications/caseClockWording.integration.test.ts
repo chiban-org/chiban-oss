@@ -8,7 +8,8 @@ import type { CaseKind, CaseRef } from '@/features/lifecycle/caseRef'
 import { openCase } from '@/features/lifecycle/runner/openCase'
 import { caseNumberOf } from '@/features/lifecycle/store/caseRow'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
-import { noticeOverdueClocks } from '@/features/notifications/clockNotices'
+import { noticeOverdueClocks, warnClocksDueSoon } from '@/features/notifications/clockNotices'
+import { queueCaseNotification } from '@/features/notifications/queue'
 import { sendQueuedNotifications } from '@/features/notifications/send'
 import { renderWording } from '@/features/notifications/wording/renderWording'
 import { DEFAULT_WORDING } from '@/features/notifications/wording/wordingDefaults'
@@ -138,6 +139,54 @@ describe('clock notices worded for the kind of case', () => {
     expect(queued.map((r) => r.event)).toEqual(['clock_overdue'])
     expect(mail[0]?.text).toContain(`Edited by the town: ${app.number} was due`)
     expect(mail[0]?.subject).toMatch(/^Town edit: .+ passed$/)
+  })
+})
+
+describe('due-soon notices on another kind of case', () => {
+  const warnOn = (day: string) =>
+    handle.db.transaction((tx) => warnClocksDueSoon(tx, day as CivilDate, signal))
+
+  async function probeClockOf(ref: CaseRef) {
+    const [clock] = await handle.db
+      .select({ id: clocks.id, currentDue: clocks.currentDue })
+      .from(clocks)
+      .where(and(eq(clocks.caseId, ref.id), eq(clocks.ruleKey, PROBE_CLOCK)))
+    return clock
+  }
+
+  it('warns each manager once with the case notice', async () => {
+    const ref = await openedCase('records_request')
+    await warnOn('2027-01-12')
+    await warnOn('2027-01-13')
+    const { queued, mail } = await sentFor(handle.db, ref)
+    expect(queued.length).toBeGreaterThan(0)
+    expect(queued.map((r) => r.event)).toEqual(queued.map(() => 'case_clock_due_soon'))
+    expect(new Set(queued.map((r) => r.recipientUserId)).size).toBe(queued.length)
+    expect(mail[0]?.text).toContain('Probe clock for records request')
+  })
+
+  it('does not warn again for a clock already warned under the application event', async () => {
+    const ref = await openedCase('records_request')
+    const clock = await probeClockOf(ref)
+    const staff = await staffActor(handle.db, 'staff')
+    await handle.db.transaction((tx) =>
+      queueCaseNotification(
+        tx,
+        {
+          event: 'clock_due_soon',
+          owner: ref,
+          recipientUserIds: [staff.userId],
+          discriminator: `clock:${clock?.id ?? ''}:${clock?.currentDue ?? ''}`,
+        },
+        signal,
+      ),
+    )
+    await warnOn('2027-01-12')
+    const queued = await handle.db
+      .select({ event: notificationOutbox.event })
+      .from(notificationOutbox)
+      .where(eq(notificationOutbox.caseId, ref.id))
+    expect(queued.map((r) => r.event)).toEqual(['clock_due_soon'])
   })
 })
 

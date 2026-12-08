@@ -14,7 +14,7 @@ Chiban sends email when an application is received, a fee is due, a permit is is
 - **To boards**: Board comments requested, Added to a board, Board packet ready, Board packet ready by link, Board packet updated, and Meeting cancelled.
 - **To records requesters**: Records request received, Letter about a records request, Records ready by link, and Records attached.
 
-Deadline coming up and Deadline passed are about an application's deadlines. Case deadline coming up and Case deadline passed are about the deadlines of every other kind of case: enforcement cases, orders, citations, inspections, records requests, appeals, projects and town cases. They name the kind of case and its number, as in "Response for citation CIT-2027-0003". An inspection carries the number of the application it belongs to. Changing the application messages does not change the case messages, so each pair is worded on its own.
+Deadline coming up and Deadline passed are sent about an application's deadlines. Case deadline coming up and Case deadline passed are sent about the deadlines of every other kind of case: enforcement cases, orders, citations, inspections, records requests, appeals, projects and town cases. The case messages name the kind of case and its number, as in "Response for citation CIT-2027-0003". Appeals and projects have no number of their own, so their messages leave it blank, and an inspection uses the number of its application. A change to the application messages does not change the case messages, so edit both pairs if you want them to match.
 
 Sign-in links, password resets and new staff account emails keep fixed wording, and so do health alerts and scheduled report emails.
 
