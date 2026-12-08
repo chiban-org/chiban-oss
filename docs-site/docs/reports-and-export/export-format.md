@@ -774,7 +774,7 @@ References:
 
 Typed references:
 - `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
-- `source_id` by `source_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`, development_hold to `development_holds`
+- `source_id` by `source_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`, development_hold to `development_holds`, escrow_account to `escrow_accounts`
 
 ### case_links
 
@@ -2832,6 +2832,7 @@ File: `data/refund_settlements.ndjson`. Ordered by id.
 - `reduced_cents`: integer
 - `payable_cents`: integer
 - `payable_id`: uuid, nullable
+- `line_cuts`: jsonb
 - `created_at`: timestamp with time zone
 
 References:
@@ -3298,6 +3299,7 @@ File: `data/town_payables.ndjson`. Ordered by id.
 - `accrues_from`: date, nullable
 - `created_by_transition_id`: uuid, nullable
 - `closed_on`: date, nullable
+- `line_cuts`: jsonb
 - `created_at`: timestamp with time zone
 
 References:

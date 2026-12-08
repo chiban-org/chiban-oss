@@ -1,5 +1,6 @@
+import { eq } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
-import type { townPayables } from '@/db/schema'
+import { townPayables } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { assessedLines, lineKey } from '@/features/ledger/lineTotals'
 import { netAllocations } from '@/features/ledger/reversalAllocations'
@@ -8,7 +9,7 @@ import type { AllocationInput } from '@/features/ledger/types'
 import { loadPack } from '@/features/packs/loadPack'
 import type { RefundRule } from '@/features/packs/schema/vocabulary/refunds'
 import { err, ok, type Result } from '@/types/result'
-import { type Cut, insertLowered, refundRuleIn } from './settleRefund'
+import { type Cut, insertLowered, lineCutsOf, refundRuleIn } from './settleRefund'
 
 type PayableRow = typeof townPayables.$inferSelect
 
@@ -76,6 +77,10 @@ async function lowerRefundedLines(tx: Tx, payable: PayableRow, plan: Plan): Prom
     return line === undefined ? [] : [{ line, cents: -a.amountCents }]
   })
   await insertLowered(tx, cuts, plan.rule)
+  await tx
+    .update(townPayables)
+    .set({ lineCuts: lineCutsOf(cuts) })
+    .where(eq(townPayables.id, payable.id))
 }
 
 export async function reverseLedgerPart(

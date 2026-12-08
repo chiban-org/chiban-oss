@@ -2,6 +2,8 @@ import { asc, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { feeAssessments, refundSettlements, townPayables } from '@/db/schema'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
+import { assessFees } from '@/features/fees/assess'
+import { feeBalance } from '@/features/ledger/feeBalance'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { runVocabularySweeps } from '@/features/lifecycle/vocabulary/sweeps'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -16,6 +18,7 @@ import {
   xxFeesBarredPack,
   xxRateRefundPack,
   xxRefundByDecisionFormPack,
+  xxRefundPack,
 } from '@/test/packs/xx/vocabulary/refunds'
 import { postAction, submitPanelForm } from '@/test/panelForm'
 import { staffActor } from '@/test/parcels'
@@ -143,6 +146,67 @@ describe('a refund that grows with lateness after part of it was paid out', () =
       ['2027-02-18', 0, 3000],
       ['2027-02-20', 0, 2000],
     ])
+  })
+})
+
+async function decideLate(): Promise<void> {
+  const sent = await submitPanelForm(
+    handle.db,
+    world.staff,
+    ref,
+    'decide',
+    {
+      outcome: 'grant',
+      voted_on: '2027-02-18',
+      motion: 'Move to grant.',
+      votes_for: '4',
+      votes_against: '1',
+      votes_abstain: '0',
+      votes_recused: '0',
+    },
+    at16('2027-02-18'),
+  )
+  expect(sent).toMatchObject({ ok: true })
+}
+
+async function reassessIntake(): Promise<number | null> {
+  const assessed = await handle.db.transaction((tx) =>
+    assessFees(tx, ref.id, 'at_intake', world.staff, signal, undefined, '2027-02-20' as CivilDate),
+  )
+  return assessed.ok ? assessed.value.totalCents : null
+}
+
+describe('a reassessment after a refund was settled', () => {
+  it('keeps a reduction of the unpaid fee', async () => {
+    await openCase(xxRefundPack('met_late'))
+    await decideLate()
+    expect(await reassessIntake()).toBe(5000)
+  })
+
+  it('keeps a reduction made when the refund was paid out', async () => {
+    await openCase(xxRefundPack('met_late'))
+    const entry = await payInFull()
+    await decideLate()
+    const [payable] = await handle.db.select().from(townPayables)
+    const party = await handle.db.query.projectParties.findFirst()
+    const { payOutAction } = await import('@/app/(staff)/staff/money/actions')
+    const paidOut = await postAction(
+      handle.db,
+      await staffActor(handle.db, 'finance'),
+      payOutAction,
+      {
+        payableId: payable?.id ?? '',
+        paidOn: '2027-02-19',
+        payeePartyId: party?.id ?? '',
+        method: 'check',
+        reference: 'Check 2210',
+        reversesEntryId: entry,
+      },
+      at16('2027-02-19'),
+    )
+    expect(paidOut).toMatchObject({ ok: true })
+    expect(await reassessIntake()).toBe(5000)
+    expect((await feeBalance(handle.db, ref.id, signal)).dueCents).toBe(0)
   })
 })
 
