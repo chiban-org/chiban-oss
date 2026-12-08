@@ -1,14 +1,20 @@
 import { and, desc, eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx, Tx } from '@/db/client'
-import { type CitationRow, clocks } from '@/db/schema'
+import { type CitationRow, citations, clocks, enforcementCases } from '@/db/schema'
 import type { AnyActor } from '@/features/audit/actorRef'
 import { citationRuleAt } from '@/features/citations/citationRule'
 import type { ClockRow } from '@/features/clocks/adjustClock'
 import type { SubjectDue } from '@/features/clocks/subjectDue'
 import { subjectDueOfClock } from '@/features/clocks/subjectDueOfClock'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import {
+  type CaseMoveOutcome,
+  type CaseMoveRequest,
+  moveCase,
+} from '@/features/lifecycle/kinds/moveCase'
 import { linkCases } from '@/features/lifecycle/links/caseLinks'
+import type { MovePurpose } from '@/features/lifecycle/purposes'
 import { openCase } from '@/features/lifecycle/runner/openCase'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
 import type { Lifecycle } from '@/features/packs/schema'
@@ -139,4 +145,48 @@ export async function responseDueOf(
 
 export async function withResponseDue<T extends CitationRow>(db: DbOrTx, citation: T): Promise<T> {
   return { ...citation, responseDue: await responseDueOf(db, citation) }
+}
+
+export async function lockCaseOfCitation(tx: Tx, citationId: string) {
+  const [owner] = await tx
+    .select({ caseId: citations.caseId })
+    .from(citations)
+    .where(eq(citations.id, citationId))
+  if (owner === undefined) return null
+  const [kase] = await tx
+    .select()
+    .from(enforcementCases)
+    .where(eq(enforcementCases.id, owner.caseId))
+    .for('update')
+  return kase ?? null
+}
+
+export interface CitationMove {
+  citationId: string
+  purpose: MovePurpose
+  effectiveOn: CivilDate
+  outcome?: string
+}
+
+export async function moveCitation(
+  tx: Tx,
+  actor: AnyActor,
+  move: CitationMove,
+  run: { signal: AbortSignal; now: Date },
+): Promise<CaseMoveOutcome> {
+  const request: CaseMoveRequest = {
+    case: citationRef(move.citationId),
+    purpose: move.purpose,
+    effectiveOn: move.effectiveOn,
+    ...(move.outcome === undefined ? {} : { outcome: move.outcome }),
+  }
+  const moved = await moveCase(tx, actor, request, run.signal, run.now)
+  if (!moved.ok) {
+    throw new AppError(ErrorIds.DB_INVARIANT, 'A citation move was refused', {
+      citationId: move.citationId,
+      purpose: move.purpose,
+      error: moved.error,
+    })
+  }
+  return moved.value
 }

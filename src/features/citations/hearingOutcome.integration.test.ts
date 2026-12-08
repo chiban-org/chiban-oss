@@ -253,6 +253,7 @@ describe('holding a citation hearing', () => {
       w.staff,
       { citationId, reason: 'Issued in error.' },
       signal,
+      new Date('2027-04-05T16:00:00Z'),
     )
     expect(withdrawn.ok).toBe(true)
     expect(await hold(UPHELD)).toEqual(err('not_awaiting_hearing'))

@@ -11,12 +11,14 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import { moveCitation } from '@/features/citations/citationCase'
 import { citationClocks, citationRuleAt, packCitationRule } from '@/features/citations/citationRule'
 import { activeEnforcementBoard } from '@/features/citations/enforcementBoard'
 import { lockCitationThenHearing } from '@/features/citations/hearingLock'
 import { noticeStale } from '@/features/citations/hearingMeeting'
 import { deliveryProblem, type NoticeDelivery } from '@/features/citations/noticeDelivery'
 import { computeSubjectDue } from '@/features/clocks/subjectDue'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
 import { townToday } from '@/features/town/today'
@@ -65,6 +67,7 @@ export async function scheduleCitationHearing(
     return err('forbidden')
   }
   return await transactionResult(db, async (tx: Tx) => {
+    await lockClosuresShared(tx)
     const citation = await lockCitation(tx, input.citationId)
     if (citation === null) return err('not_found')
     if (citation.status !== 'hearing_requested') return err('no_hearing_requested')
@@ -77,7 +80,15 @@ export async function scheduleCitationHearing(
     if (board === null || meeting.boardId !== board.id) return err('not_enforcement_board')
     if (meeting.status === 'cancelled') return err('meeting_cancelled')
     const noticeDue = await noticeDueFor(tx, citation, meeting.meetingDate as CivilDate, signal)
-    if (noticeDue.due < (await townToday(tx, now, signal))) return err('notice_window_passed')
+    const today = await townToday(tx, now, signal)
+    if (noticeDue.due < today) return err('notice_window_passed')
+    const scheduling = { citationId: citation.id, purpose: 'schedule_hearing' as const }
+    const moved = await moveCitation(
+      tx,
+      actor,
+      { ...scheduling, effectiveOn: today },
+      { signal, now },
+    )
     await tx
       .update(citationHearings)
       .set({ status: 'moved' })
@@ -91,6 +102,7 @@ export async function scheduleCitationHearing(
         meetingId: meeting.id,
         noticeDue,
         scheduledBy: actor.userId,
+        caseTransitionId: moved.transitionId,
       })
       .returning({ id: citationHearings.id })
     const hearingId = row?.id ?? ''
