@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { applications, developmentHolds, holdPermitActions } from '@/db/schema'
+import { applications, developmentHolds } from '@/db/schema'
 import { recordEnforcementAppeal } from '@/features/enforcement/appeals'
 import { designateEnforcementOfficer } from '@/features/enforcement/designations'
 import {
@@ -16,6 +16,7 @@ import { requestInspection } from '@/features/inspections/requestInspection'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { developmentCaseHoldsOf, lastMoveOf } from '@/test/developmentHoldFolds'
 import {
   HOLD_LATER,
   HOLD_NOW,
@@ -111,8 +112,9 @@ describe('permits under a development hold', () => {
     expect(await release(holdId)).toEqual({ ok: true, value: undefined })
     expect((await stateOf(permitId))?.state).toBe('issued')
     expect(await appealOrHoldStops(handle.db, permitId, signal)).toBe(false)
-    const [action] = await handle.db.select().from(holdPermitActions)
-    expect(action).toMatchObject({ action: 'suspended', reinstatedOn: RELEASED })
+    expect(await developmentCaseHoldsOf(handle.db, permitId)).toEqual([
+      expect.objectContaining({ placedOn: ACTED, releasedOn: RELEASED }),
+    ])
     expect(await activeHoldFor(handle.db, world.permit.parcelId, signal)).toBeNull()
   })
 
@@ -143,8 +145,10 @@ describe('permits under a development hold', () => {
       signal,
     )
     expect(revoked).toEqual({ ok: true, value: undefined })
-    const [action] = await handle.db.select().from(holdPermitActions)
-    expect(action).toMatchObject({ action: 'revoked', reinstatedOn: null })
+    expect(await lastMoveOf(handle.db, permitId)).toMatchObject({ transitionKey: 'revoke' })
+    expect(await developmentCaseHoldsOf(handle.db, permitId)).toEqual([
+      expect.objectContaining({ releasedOn: '2027-03-15', releaseSource: 'terminal' }),
+    ])
     await correct(findingId)
     expect(await release(holdId)).toEqual({ ok: true, value: undefined })
     expect(await stateOf(permitId)).toEqual({

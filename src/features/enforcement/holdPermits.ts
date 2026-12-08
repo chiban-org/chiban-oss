@@ -1,18 +1,16 @@
 import { and, eq, inArray, or } from 'drizzle-orm'
 import type { Db, DbOrTx, Tx } from '@/db/client'
-import {
-  applicationParcels,
-  applications,
-  developmentHolds,
-  holdPermitActions,
-  projects,
-} from '@/db/schema'
+import { applicationParcels, applications, developmentHolds, projects } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
-import { placeDevelopmentCaseHold } from '@/features/enforcement/caseHoldPermits'
+import {
+  developmentCaseHoldOn,
+  openDevelopmentCaseHolds,
+  placeDevelopmentCaseHold,
+} from '@/features/enforcement/caseHoldPermits'
 import { applicationParcelIds, developmentHoldKind } from '@/features/enforcement/holdReads'
 import { lastReturnToIssued } from '@/features/enforcement/holdSpans'
 import {
@@ -78,14 +76,12 @@ export async function permitsOnHeldParcel(
       ),
     )
     .orderBy(applications.number)
-  const actions = await db
-    .select()
-    .from(holdPermitActions)
-    .where(eq(holdPermitActions.holdId, hold.holdId))
+  const heldHere = new Set(
+    (await openDevelopmentCaseHolds(db, hold.holdId)).map((h) => h.applicationId),
+  )
   const permits: HeldPermit[] = []
   for (const r of rows) {
-    const acted = actions.find((a) => a.applicationId === r.id && a.reinstatedOn === null)
-    const actedHere = acted?.action === 'suspended'
+    const actedHere = heldHere.has(r.id)
     const suspended = await isSuspendedApplication(db, r.id, r.stateCategory)
     permits.push({
       applicationId: r.id,
@@ -107,25 +103,14 @@ async function suspendedPermitCheck(
   input: HoldPermitInput,
   app: ApplicationContext,
   revoking: boolean,
-  signal: AbortSignal,
 ): Promise<Result<Checked, Exclude<HoldPermitError, 'forbidden'>>> {
-  const [action] = await tx
-    .select()
-    .from(holdPermitActions)
-    .where(
-      and(
-        eq(holdPermitActions.holdId, input.holdId),
-        eq(holdPermitActions.applicationId, app.id),
-        eq(holdPermitActions.action, 'suspended'),
-      ),
-    )
+  const held = await developmentCaseHoldOn(tx, app.id, input.holdId)
   if (revoking) {
-    if (action === undefined) return err('not_issued')
-    if (input.actedOn < action.actedOn) return err('before_suspension')
+    if (held === null) return err('not_issued')
+    if (input.actedOn < held.placedOn) return err('before_suspension')
     return ok({ rowVersion: app.rowVersion })
   }
-  const actedHere = action !== undefined && action.reinstatedOn === null
-  return actedHere ? err('not_issued') : ok({ rowVersion: app.rowVersion })
+  return held === null ? ok({ rowVersion: app.rowVersion }) : err('not_issued')
 }
 
 async function checkPermit(
@@ -156,15 +141,22 @@ async function checkPermit(
     return ok({ rowVersion: app.rowVersion })
   }
   if (!(await isSuspendedApplication(tx, app.id, app.stateCategory))) return err('not_issued')
-  return await suspendedPermitCheck(tx, input, app, revoking, signal)
+  return await suspendedPermitCheck(tx, input, app, revoking)
+}
+
+type HoldAction = 'suspended' | 'revoked'
+
+interface HoldMove {
+  rowVersion: number
+  signal: AbortSignal
+  now: Date
 }
 
 async function movePermit(
   tx: Tx,
   actor: Actor,
-  { action, ...input }: HoldPermitInput & { action: 'suspended' | 'revoked' },
-  rowVersion: number,
-  signal: AbortSignal,
+  { action, ...input }: HoldPermitInput & { action: HoldAction },
+  { rowVersion, signal, now }: HoldMove,
 ): Promise<Result<void, HoldPermitError>> {
   if (action === 'suspended') {
     const holdKind = developmentHoldKind()
@@ -183,6 +175,7 @@ async function movePermit(
       closureReason: 'revoked_under_hold',
     },
     signal,
+    now,
   )
   if (!moved.ok) {
     return err(transitionErrorOf(moved.error) === 'forbidden' ? 'forbidden' : 'not_issued')
@@ -193,8 +186,8 @@ async function movePermit(
 async function actUnderHold(
   db: Db,
   actor: Actor,
-  { action, ...input }: HoldPermitInput & { action: 'suspended' | 'revoked' },
-  signal: AbortSignal,
+  { action, ...input }: HoldPermitInput & { action: HoldAction },
+  { signal, now }: { signal: AbortSignal; now: Date },
 ): Promise<Result<void, HoldPermitError>> {
   signal.throwIfAborted()
   const allowed = await requireCapability(db, actor.userId, 'enforcement.manage', signal)
@@ -203,22 +196,9 @@ async function actUnderHold(
     await lockClosuresShared(tx)
     const checked = await checkPermit(tx, input, action === 'revoked', signal)
     if (!checked.ok) return checked
-    const moved = await movePermit(
-      tx,
-      actor,
-      { ...input, action },
-      checked.value.rowVersion,
-      signal,
-    )
+    const move = { rowVersion: checked.value.rowVersion, signal, now }
+    const moved = await movePermit(tx, actor, { ...input, action }, move)
     if (!moved.ok) return moved
-    const row = { action, actedOn: input.actedOn, actedBy: actor.userId, reinstatedOn: null }
-    await tx
-      .insert(holdPermitActions)
-      .values({ holdId: input.holdId, applicationId: input.applicationId, ...row })
-      .onConflictDoUpdate({
-        target: [holdPermitActions.holdId, holdPermitActions.applicationId],
-        set: row,
-      })
     await writeAudit(
       tx,
       {
@@ -240,7 +220,8 @@ export async function suspendPermitUnderHold(
   input: HoldPermitInput,
   signal: AbortSignal,
 ): Promise<Result<void, HoldPermitError>> {
-  return await actUnderHold(db, actor, { ...input, action: 'suspended' }, signal)
+  const now = new Date()
+  return await actUnderHold(db, actor, { ...input, action: 'suspended' }, { signal, now })
 }
 
 export async function revokePermitUnderHold(
@@ -248,6 +229,7 @@ export async function revokePermitUnderHold(
   actor: Actor,
   input: HoldPermitInput,
   signal: AbortSignal,
+  now: Date = new Date(),
 ): Promise<Result<void, HoldPermitError>> {
-  return await actUnderHold(db, actor, { ...input, action: 'revoked' }, signal)
+  return await actUnderHold(db, actor, { ...input, action: 'revoked' }, { signal, now })
 }

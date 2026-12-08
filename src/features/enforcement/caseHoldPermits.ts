@@ -1,7 +1,7 @@
-import { and, asc, eq, isNull } from 'drizzle-orm'
+import { and, asc, eq, isNull, ne, or } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import type { Tx } from '@/db/client'
-import { caseHolds, holdPermitActions } from '@/db/schema'
+import type { DbOrTx, Tx } from '@/db/client'
+import { applications, caseHolds } from '@/db/schema'
 import { permitAppealLines } from '@/features/appeals/permitAppeals'
 import type { Actor } from '@/features/auth/actor'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
@@ -33,20 +33,69 @@ export async function placeDevelopmentCaseHold(
   return placed.ok ? ok(undefined) : err('not_issued')
 }
 
-async function developmentCaseHoldOn(tx: Tx, applicationId: string, holdId: string) {
+function fromDevelopmentHold(holdId: string) {
+  return and(
+    eq(caseHolds.caseKind, 'application'),
+    eq(caseHolds.sourceKind, 'development_hold'),
+    eq(caseHolds.sourceId, holdId),
+  )
+}
+
+export async function openDevelopmentCaseHolds(
+  db: DbOrTx,
+  holdId: string,
+): Promise<{ id: string; applicationId: string; placedOn: CivilDate }[]> {
+  const rows = await db
+    .select({ id: caseHolds.id, applicationId: caseHolds.caseId, placedOn: caseHolds.placedOn })
+    .from(caseHolds)
+    .where(and(fromDevelopmentHold(holdId), isNull(caseHolds.releasedOn)))
+    .orderBy(asc(caseHolds.caseId))
+  return rows.map((r) => ({ ...r, placedOn: r.placedOn as CivilDate }))
+}
+
+export async function developmentCaseHoldOn(
+  tx: Tx,
+  applicationId: string,
+  holdId: string,
+): Promise<{ placedOn: CivilDate } | null> {
   const [row] = await tx
-    .select({ id: caseHolds.id })
+    .select({ placedOn: caseHolds.placedOn })
     .from(caseHolds)
     .where(
       and(
-        eq(caseHolds.caseKind, 'application'),
+        fromDevelopmentHold(holdId),
         eq(caseHolds.caseId, applicationId),
-        eq(caseHolds.sourceKind, 'development_hold'),
-        eq(caseHolds.sourceId, holdId),
         isNull(caseHolds.releasedOn),
       ),
     )
-  return row
+  return row === undefined ? null : { placedOn: row.placedOn as CivilDate }
+}
+
+export async function suspendedUnderHold(
+  tx: Tx,
+  holdId: string,
+): Promise<{ applicationId: string; placedOn: CivilDate }[]> {
+  const rows = await tx
+    .select({ applicationId: caseHolds.caseId, placedOn: caseHolds.placedOn })
+    .from(caseHolds)
+    .innerJoin(applications, eq(applications.id, caseHolds.caseId))
+    .where(
+      and(
+        fromDevelopmentHold(holdId),
+        or(
+          isNull(caseHolds.releasedOn),
+          and(
+            eq(caseHolds.releaseSource, 'terminal'),
+            or(
+              isNull(applications.closureReason),
+              ne(applications.closureReason, 'revoked_under_hold'),
+            ),
+          ),
+        ),
+      ),
+    )
+    .orderBy(asc(caseHolds.caseId))
+  return rows.map((r) => ({ ...r, placedOn: r.placedOn as CivilDate }))
 }
 
 export async function releaseDevelopmentCaseHolds(
@@ -56,30 +105,8 @@ export async function releaseDevelopmentCaseHolds(
   signal: AbortSignal,
 ): Promise<void> {
   const { holdId, releasedOn } = release
-  const suspended = await tx
-    .select({ applicationId: holdPermitActions.applicationId })
-    .from(holdPermitActions)
-    .where(
-      and(
-        eq(holdPermitActions.holdId, holdId),
-        eq(holdPermitActions.action, 'suspended'),
-        isNull(holdPermitActions.reinstatedOn),
-      ),
-    )
-    .orderBy(asc(holdPermitActions.applicationId))
-  for (const { applicationId } of suspended) {
-    await lockCaseRow(tx, permitRef(applicationId))
-    await tx
-      .update(holdPermitActions)
-      .set({ reinstatedOn: releasedOn })
-      .where(
-        and(
-          eq(holdPermitActions.holdId, holdId),
-          eq(holdPermitActions.applicationId, applicationId),
-        ),
-      )
-    const held = await developmentCaseHoldOn(tx, applicationId, holdId)
-    if (held === undefined) continue
+  for (const held of await openDevelopmentCaseHolds(tx, holdId)) {
+    await lockCaseRow(tx, permitRef(held.applicationId))
     const released = await releaseHold(
       tx,
       { holdId: held.id, releasedOn, byTransitionId: null, source: `development_hold:${holdId}` },
@@ -88,7 +115,7 @@ export async function releaseDevelopmentCaseHolds(
     )
     if (!released.ok) {
       throw new AppError(ErrorIds.ENF_INVARIANT, 'A held permit did not reinstate', {
-        applicationId,
+        applicationId: held.applicationId,
       })
     }
   }
@@ -99,20 +126,10 @@ export async function caseAppealResolvedAfter(
   holdId: string,
   releasedOn: CivilDate,
 ): Promise<boolean> {
-  const acted = await tx
-    .select({ applicationId: holdPermitActions.applicationId, actedOn: holdPermitActions.actedOn })
-    .from(holdPermitActions)
-    .where(
-      and(
-        eq(holdPermitActions.holdId, holdId),
-        eq(holdPermitActions.action, 'suspended'),
-        isNull(holdPermitActions.reinstatedOn),
-      ),
-    )
-  for (const { applicationId, actedOn } of acted) {
+  for (const { applicationId, placedOn } of await suspendedUnderHold(tx, holdId)) {
     const lines = await permitAppealLines(tx, applicationId)
     const later = lines.some(
-      (l) => l.resolvedOn !== null && l.resolvedOn >= actedOn && l.resolvedOn > releasedOn,
+      (l) => l.resolvedOn !== null && l.resolvedOn >= placedOn && l.resolvedOn > releasedOn,
     )
     if (later) return true
   }

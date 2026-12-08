@@ -1,11 +1,6 @@
-import { and, eq, gt, isNull } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
-import {
-  developmentHolds,
-  enforcementFines,
-  holdPermitActions,
-  violationFindings,
-} from '@/db/schema'
+import { developmentHolds, enforcementFines, violationFindings } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
@@ -13,6 +8,7 @@ import { requireCapability } from '@/features/authz/capabilities'
 import {
   caseAppealResolvedAfter,
   releaseDevelopmentCaseHolds,
+  suspendedUnderHold,
 } from '@/features/enforcement/caseHoldPermits'
 import { lockCase } from '@/features/enforcement/cases'
 import { lockedRemedyOpen, type RemedyError } from '@/features/enforcement/civilActions'
@@ -98,19 +94,7 @@ async function balanceDue(tx: Tx, caseId: string): Promise<boolean> {
 }
 
 async function suspendedAfter(tx: Tx, holdId: string, releasedOn: CivilDate): Promise<boolean> {
-  const later = await tx
-    .select({ actedOn: holdPermitActions.actedOn })
-    .from(holdPermitActions)
-    .where(
-      and(
-        eq(holdPermitActions.holdId, holdId),
-        eq(holdPermitActions.action, 'suspended'),
-        isNull(holdPermitActions.reinstatedOn),
-        gt(holdPermitActions.actedOn, releasedOn),
-      ),
-    )
-    .limit(1)
-  return later.length > 0
+  return (await suspendedUnderHold(tx, holdId)).some((h) => h.placedOn > releasedOn)
 }
 
 async function reinstatePermits(
