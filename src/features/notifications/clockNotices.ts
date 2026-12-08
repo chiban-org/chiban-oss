@@ -10,9 +10,11 @@ import {
   users,
 } from '@/db/schema'
 import { FULL_RECORD_ROLES } from '@/features/access/roles'
+import { loadActor } from '@/features/auth/actor'
 import { requireDue } from '@/features/clocks/clockDue'
 import type { CaseKind, CaseRef } from '@/features/lifecycle/caseRef'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
+import { MANAGER_CAPABILITY, managesCase } from '@/features/notifications/caseManagers'
 import { queueCaseNotification } from '@/features/notifications/queue'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
@@ -27,20 +29,6 @@ export interface NoticeClock {
   ruleKey: string
   ruleVersion: number
   currentDue: string
-}
-
-const APPLICATION_MANAGE: Capability = 'application.manage'
-
-const MANAGER_CAPABILITY: Record<CaseKind, Capability> = {
-  application: APPLICATION_MANAGE,
-  appeal: APPLICATION_MANAGE,
-  project_case: APPLICATION_MANAGE,
-  town_case: APPLICATION_MANAGE,
-  inspection: APPLICATION_MANAGE,
-  enforcement_case: 'enforcement.manage',
-  enforcement_order: 'enforcement.manage',
-  citation: 'enforcement.manage',
-  records_request: 'rtk.manage',
 }
 
 export function isActionDue(clock: Pick<NoticeClock, 'ruleKey' | 'ruleVersion'>): boolean {
@@ -99,7 +87,21 @@ async function responsibleStaff(tx: Tx, applicationId: string): Promise<string |
   return staff?.id ?? null
 }
 
-function staffResolver(tx: Tx): (owner: CaseRef) => Promise<string[]> {
+async function seeingCase(
+  tx: Tx,
+  userIds: readonly string[],
+  owner: CaseRef,
+  signal: AbortSignal,
+): Promise<string[]> {
+  const seeing: string[] = []
+  for (const userId of userIds) {
+    const actor = await loadActor(tx, userId, signal)
+    if (actor !== null && (await managesCase(tx, actor, owner, signal))) seeing.push(userId)
+  }
+  return seeing
+}
+
+function staffResolver(tx: Tx, signal: AbortSignal): (owner: CaseRef) => Promise<string[]> {
   const managers = new Map<Capability, Promise<string[]>>()
   return async (owner) => {
     if (owner.kind === 'application') {
@@ -109,7 +111,8 @@ function staffResolver(tx: Tx): (owner: CaseRef) => Promise<string[]> {
     const capability = MANAGER_CAPABILITY[owner.kind]
     const found = managers.get(capability) ?? managersOf(tx, capability)
     managers.set(capability, found)
-    return await found
+    if (owner.kind === 'application') return await found
+    return await seeingCase(tx, await found, owner, signal)
   }
 }
 
@@ -118,7 +121,7 @@ async function queueClockNotices(
   input: { event: ClockNoticeEvent; clocks: readonly NoticeClock[] },
   signal: AbortSignal,
 ): Promise<void> {
-  const staffFor = staffResolver(tx)
+  const staffFor = staffResolver(tx, signal)
   for (const clock of input.clocks) {
     if (await alreadyQueued(tx, input.event, clock)) continue
     await queueCaseNotification(

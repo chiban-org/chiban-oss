@@ -137,6 +137,13 @@ describe('a clock started on a stated date', () => {
     })
   })
 
+  it('refuses a stated_due that is not a full civil date', async () => {
+    await expect(
+      statedTime(handle.db, clerk, request, { on: d('2027-01-08'), statedDue: d('20270101') }),
+    ).rejects.toThrow('A stated date clock needs a stated date')
+    await expect(clockOf(request, 'xx.rtk.stated_time_fixture')).rejects.toThrow('no clock')
+  })
+
   it('prints the snapshot today readers print, from the clock row', async () => {
     await statedTime(handle.db, clerk, request, { on: d('2027-01-08'), statedDue: d('2027-02-15') })
     const context = {
