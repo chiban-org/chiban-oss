@@ -50,7 +50,12 @@ export async function sendCureNoticeAction(formData: FormData): Promise<ActionRe
           signal,
         ),
         'Cure notice recorded.',
-        { future_date: 'sentOn', finding_not_open: 'findingIds', no_open_findings: 'findingIds' },
+        {
+          future_date: 'sentOn',
+          date_out_of_range: 'sentOn',
+          finding_not_open: 'findingIds',
+          no_open_findings: 'findingIds',
+        },
       )
     },
   )

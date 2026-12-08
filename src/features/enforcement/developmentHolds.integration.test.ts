@@ -242,6 +242,7 @@ describe('a civil action', () => {
       world.permit.staff,
       { caseId, filedOn: d('2027-03-11'), court: HOLD_COURT, docket: null },
       signal,
+      HOLD_NOW,
     )
     expect(early).toEqual({ ok: false, error: 'cure_not_lapsed' })
     const filed = await recordCivilAction(
@@ -249,6 +250,7 @@ describe('a civil action', () => {
       world.permit.staff,
       { caseId, filedOn: HOLD_LAPSED, court: HOLD_COURT, docket: 'VD-2027-0042' },
       signal,
+      HOLD_NOW,
     )
     expect(filed.ok).toBe(true)
     const plan = await world.cure.planOn(caseId, HOLD_LAPSED)

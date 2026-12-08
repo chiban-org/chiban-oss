@@ -21,6 +21,7 @@ import { ME_PACK } from './index'
 
 const signal = new AbortController().signal
 const d = (s: string) => s as CivilDate
+const FOUND_NOW = new Date('2027-02-26T15:00:00Z')
 const SENT_NOW = new Date('2027-03-02T15:00:00Z')
 const LATER = new Date('2027-04-01T15:00:00Z')
 let handle: TestDb
@@ -45,7 +46,13 @@ async function shorelandCaseWithRemedies(): Promise<string> {
   const db = handle.db
   const parcelId = await makeParcel(db, [], { siteAddress: '12 Loon Cove Road' })
   const { caseId } = must(
-    await openCase(db, world.staff, { locationText: '12 Loon Cove Road', parcelId }, signal),
+    await openCase(
+      db,
+      world.staff,
+      { locationText: '12 Loon Cove Road', parcelId },
+      signal,
+      FOUND_NOW,
+    ),
   )
   must(
     await setCaseStatus(
@@ -53,6 +60,7 @@ async function shorelandCaseWithRemedies(): Promise<string> {
       world.staff,
       { caseId, to: 'investigating', expectedRowVersion: 1 },
       signal,
+      FOUND_NOW,
     ),
   )
   const { findingId } = must(
@@ -67,7 +75,7 @@ async function shorelandCaseWithRemedies(): Promise<string> {
         inspectionDate: '2027-02-20',
       },
       signal,
-      SENT_NOW,
+      FOUND_NOW,
     ),
   )
   must(await applyCureProcedure(db, world.staff, { caseId, ruleKey: 'me.enf.cure' }, signal))
@@ -108,6 +116,7 @@ async function shorelandCaseWithRemedies(): Promise<string> {
         docket: 'VD-2027-0042',
       },
       signal,
+      LATER,
     ),
   )
   return caseId

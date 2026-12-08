@@ -11,7 +11,7 @@ import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeApplication, type PermitWorld } from '@/test/applicationFixtures'
 import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { CURE_NOW, type CureHelpers, cureHelpers } from '@/test/cureFixtures'
-import type { EnforcementWorld } from '@/test/enforcementFixtures'
+import { type EnforcementWorld, FIXTURE_NOW } from '@/test/enforcementFixtures'
 import { withDevelopmentHolds, XX_CURE } from '@/test/packs/xx/cure'
 import { xxPackWith } from '@/test/packs/xx/variants'
 import { staffActor } from '@/test/parcels'
@@ -104,6 +104,7 @@ export function holdHelpers(db: Db, world: HoldWorld) {
         staff,
         { ...(parcelId === null ? {} : { parcelId }), locationText: '14 Birch Lane' },
         signal,
+        FIXTURE_NOW,
       ),
       'open case',
     )
@@ -113,6 +114,7 @@ export function holdHelpers(db: Db, world: HoldWorld) {
         staff,
         { caseId: opened.caseId, to: 'investigating', expectedRowVersion: 1 },
         signal,
+        FIXTURE_NOW,
       ),
       'investigate',
     )

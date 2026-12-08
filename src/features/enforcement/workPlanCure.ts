@@ -2,12 +2,17 @@ import { formatCivilDate } from '@/lib/formatDate'
 import { type CivilDate, compareCivil, daysBetween } from '@/types/civilDate'
 import { cureStanding, uncoveredOpenFindings } from './cureStanding'
 import { orderAvailableForFindings } from './orderAvailability'
-import { type CasePlanInput, courtWithoutOrder, draftOrderOf } from './workPlanInput'
+import {
+  type CasePlanInput,
+  courtWithoutOrder,
+  draftOrderOf,
+  violationStanding,
+} from './workPlanInput'
 import { noOrderCounselStep, type Step } from './workPlanNoOrder'
 import type { CaseAction, CaseDue } from './workPlanTypes'
 
 function remedyStatus(input: CasePlanInput): boolean {
-  return input.staff.row.status === 'violation_found' || courtWithoutOrder(input)
+  return violationStanding(input) || courtWithoutOrder(input)
 }
 
 export function remedyActions(input: CasePlanInput): CaseAction[] {
@@ -37,7 +42,7 @@ export function cureReceiptRecorded(input: CasePlanInput): boolean {
 
 export function cureDue(input: CasePlanInput): CaseDue | null {
   const cure = input.cure
-  if (cure?.rule == null || input.staff.row.status !== 'violation_found') return null
+  if (cure?.rule == null || !violationStanding(input)) return null
   const { due } = cureStanding(input.findings, cure.notices, input.today)
   if (due === null || compareCivil(due, input.today) < 0) return null
   if (uncoveredOpenFindings(input.findings, cure.notices).length > 0) return null
