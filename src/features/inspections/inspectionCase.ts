@@ -10,6 +10,8 @@ import { shapeOf } from '@/features/packs/schema/linkKindFields'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
 
+const UNOPENED_ROW_VERSION = 0
+
 export function inspectionLifecycleOf(pack: Pack = loadPack()): Lifecycle {
   const declared = (pack.lifecycles ?? []).filter((l) => l.caseKind === 'inspection')
   const key = declared[0]?.key
@@ -40,6 +42,7 @@ export function pinnedInspectionColumns(): {
   stateCategory: StateCategory
   lifecycleKey: string
   lifecycleVersion: number
+  rowVersion: number
 } {
   const lifecycle = inspectionLifecycleOf()
   return {
@@ -47,6 +50,7 @@ export function pinnedInspectionColumns(): {
     stateCategory: 'intake',
     lifecycleKey: lifecycle.key,
     lifecycleVersion: lifecycle.version,
+    rowVersion: UNOPENED_ROW_VERSION,
   }
 }
 
@@ -67,7 +71,7 @@ export async function openInspectionCase(
   const opened = await openCase(
     tx,
     actor,
-    { case: ref, onDate: input.onDate, expectedRowVersion: 1 },
+    { case: ref, onDate: input.onDate, expectedRowVersion: UNOPENED_ROW_VERSION },
     signal,
     input.now,
   )
