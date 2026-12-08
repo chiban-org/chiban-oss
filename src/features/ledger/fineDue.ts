@@ -2,40 +2,67 @@ import { eq, inArray, sql } from 'drizzle-orm'
 import type { DbOrTx, Tx } from '@/db/client'
 import { enforcementFines, ledgerAllocations } from '@/db/schema'
 import type { AllocationInput } from '@/features/ledger/types'
+import {
+  accruedFines,
+  FINE_ACCRUAL_COLUMNS,
+  type FineAccrualRow,
+} from '@/features/money/fineAccrual'
+import type { CivilDate } from '@/types/civilDate'
 
-export async function fineDueCents(db: DbOrTx, fineId: string): Promise<number> {
-  const [fine] = await db
-    .select({ amountCents: enforcementFines.amountCents })
-    .from(enforcementFines)
-    .where(eq(enforcementFines.id, fineId))
-  const [paid] = await db
-    .select({ cents: sql<number>`coalesce(sum(${ledgerAllocations.amountCents}), 0)::int` })
-    .from(ledgerAllocations)
-    .where(eq(ledgerAllocations.fineId, fineId))
-  return (fine?.amountCents ?? 0) - (paid?.cents ?? 0)
+export async function fineDueCents(db: DbOrTx, fineId: string, asOf?: CivilDate): Promise<number> {
+  return (await fineDueByIds(db, [fineId], asOf)).get(fineId) ?? 0
 }
 
-export async function fineDueByIds(
+async function dueOf(
   db: DbOrTx,
-  fineIds: readonly string[],
+  fines: readonly FineAccrualRow[],
+  asOf: CivilDate | undefined,
 ): Promise<Map<string, number>> {
-  if (fineIds.length === 0) return new Map()
-  const [fines, paid] = await Promise.all([
-    db
-      .select({ id: enforcementFines.id, amountCents: enforcementFines.amountCents })
-      .from(enforcementFines)
-      .where(inArray(enforcementFines.id, [...fineIds])),
+  if (fines.length === 0) return new Map()
+  const [accrued, paid] = await Promise.all([
+    accruedFines(db, fines, asOf),
     db
       .select({
         fineId: ledgerAllocations.fineId,
         cents: sql<number>`coalesce(sum(${ledgerAllocations.amountCents}), 0)::int`,
       })
       .from(ledgerAllocations)
-      .where(inArray(ledgerAllocations.fineId, [...fineIds]))
+      .where(
+        inArray(
+          ledgerAllocations.fineId,
+          fines.map((f) => f.id),
+        ),
+      )
       .groupBy(ledgerAllocations.fineId),
   ])
   const paidBy = new Map(paid.map((p) => [p.fineId, p.cents]))
-  return new Map(fines.map((f) => [f.id, f.amountCents - (paidBy.get(f.id) ?? 0)]))
+  return new Map(fines.map((f) => [f.id, (accrued.get(f.id) ?? 0) - (paidBy.get(f.id) ?? 0)]))
+}
+
+export async function fineDueByIds(
+  db: DbOrTx,
+  fineIds: readonly string[],
+  asOf?: CivilDate,
+): Promise<Map<string, number>> {
+  if (fineIds.length === 0) return new Map()
+  const fines = await db
+    .select(FINE_ACCRUAL_COLUMNS)
+    .from(enforcementFines)
+    .where(inArray(enforcementFines.id, [...fineIds]))
+  return await dueOf(db, fines, asOf)
+}
+
+export async function caseFineDueCents(
+  db: DbOrTx,
+  caseId: string,
+  asOf: CivilDate,
+): Promise<number> {
+  const fines = await db
+    .select(FINE_ACCRUAL_COLUMNS)
+    .from(enforcementFines)
+    .where(eq(enforcementFines.caseId, caseId))
+  const due = await dueOf(db, fines, asOf)
+  return [...due.values()].reduce((sum, cents) => sum + Math.max(cents, 0), 0)
 }
 
 function fineDeltas(allocations: AllocationInput[]): Map<string, number> {
@@ -58,9 +85,13 @@ export async function lockFines(tx: Tx, allocations: AllocationInput[]): Promise
     .for('update')
 }
 
-export async function exceedsFineDue(tx: Tx, allocations: AllocationInput[]): Promise<boolean> {
+export async function exceedsFineDue(
+  tx: Tx,
+  allocations: AllocationInput[],
+  asOf: CivilDate,
+): Promise<boolean> {
   for (const [fineId, delta] of fineDeltas(allocations)) {
-    if (delta > 0 && delta > (await fineDueCents(tx, fineId))) return true
+    if (delta > 0 && delta > (await fineDueCents(tx, fineId, asOf))) return true
   }
   return false
 }

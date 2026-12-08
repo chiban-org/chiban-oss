@@ -102,6 +102,11 @@ export const ledgerAllocations = pgTable(
       'ledger_allocations_fine_fields',
       sql`${t.targetKind} <> 'fine' or (${t.fineId} is not null and ${t.applicationId} is null)`,
     ),
+    check(
+      'ledger_allocations_escrow_fields',
+      sql`${t.targetKind} <> 'escrow_deposit'
+        or (${t.feeAssessmentId} is null and ${t.feeCode} is null and ${t.fineId} is null)`,
+    ),
     check('ledger_allocations_nonzero', sql`${t.amountCents} <> 0`),
     index('ledger_allocations_entry_idx').on(t.entryId),
     index('ledger_allocations_line_idx').on(t.applicationId, t.stage, t.feeCode),
