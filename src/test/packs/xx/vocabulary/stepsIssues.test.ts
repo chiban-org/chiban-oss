@@ -4,6 +4,7 @@ import { issuesOf } from './helpers'
 import { XX_CERTIFICATES, XX_DEEMED_CERTIFICATE } from './stepsCertificate'
 import { XX_ITEMISED } from './stepsItemised'
 import { XX_NOTICES } from './stepsNotice'
+import { XX_OFFERS } from './stepsOffer'
 
 const manifest = XX_ITEMISED.manifest
 const where = 'Lifecycle xx.review_process@1 move respond'
@@ -103,5 +104,31 @@ describe('the steps vocabulary checks', () => {
     }
     expect(issuesOf(m)).toEqual([])
     expect(issuesOf(misspelt).join('\n')).toContain('xx.misspelt')
+  })
+
+  it('needs an offer response to choose from an offer move', () => {
+    const m = XX_OFFERS.manifest
+    const respondWith = (itemised: LifecycleTransition['itemised']) => ({
+      ...m,
+      lifecycles: (m.lifecycles ?? []).map((l) => ({
+        ...l,
+        transitions: l.transitions.map((t) => (t.key === 'answer_offer' ? { ...t, itemised } : t)),
+      })),
+    })
+    const at = 'Lifecycle xx.review_process@1 move answer_offer'
+    const needs = `${at} records accepted_option without itemising it as a choice from an offer move.`
+    expect(issuesOf(m)).toEqual([])
+    expect(issuesOf(respondWith(undefined))).toContain(needs)
+    expect(
+      issuesOf(
+        respondWith([
+          {
+            field: 'accepted_option',
+            label: 'Option accepted',
+            from: { transition: 'answer_offer', field: 'accepted_option', mode: 'choice' },
+          },
+        ]),
+      ),
+    ).toContain(needs)
   })
 })

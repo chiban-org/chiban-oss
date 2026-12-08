@@ -73,6 +73,20 @@ function coverIssue(where: string, t: LifecycleTransition, spec: ItemisedSpec): 
   return out
 }
 
+function choosesFromOffer(lifecycle: Lifecycle, spec: ItemisedSpec): boolean {
+  const from = spec.from
+  if (spec.field !== 'accepted_option' || from?.mode !== 'choice') return false
+  const earlier = lifecycle.transitions.find((e) => e.key === from.transition)
+  return earlier?.action.type === 'offer' && from.field === 'options'
+}
+
+function offerIssue(where: string, lifecycle: Lifecycle, t: LifecycleTransition): string[] {
+  if (t.action.type !== 'offer_response') return []
+  return (t.itemised ?? []).some((spec) => choosesFromOffer(lifecycle, spec))
+    ? []
+    : [`${where} records accepted_option without itemising it as a choice from an offer move.`]
+}
+
 function transitionIssues(lifecycle: Lifecycle, t: LifecycleTransition): string[] {
   const where = `Lifecycle ${lifecycle.key}@${String(lifecycle.version)} move ${t.key}`
   const specs = t.itemised ?? []
@@ -81,6 +95,7 @@ function transitionIssues(lifecycle: Lifecycle, t: LifecycleTransition): string[
     ...earlierIssue(where, lifecycle, spec),
     ...coverIssue(where, t, spec),
   ])
+  out.push(...offerIssue(where, lifecycle, t))
   const runsCover = (t.effects ?? []).some((e) => e.type === COVER_EFFECT)
   if (runsCover && !specs.some((s) => s.coversEmits !== undefined)) {
     out.push(`${where} runs ${COVER_EFFECT} but no itemised field declares coversEmits.`)
