@@ -19,6 +19,7 @@ import { settingValueForCase } from '@/features/clocks/typeScopedSetting'
 import { createUndatedClock, hasNoCountedLength } from '@/features/clocks/undatedClock'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { optionUnitRule } from '@/features/lifecycle/clocks/optionUnit'
 import { payloadStart } from '@/features/lifecycle/clocks/payloadLength'
 import { hoursCounting, hoursDue } from '@/features/lifecycle/clocks/startMoment'
 import type { CaseFactContext } from '@/features/lifecycle/facts/caseFacts'
@@ -153,7 +154,13 @@ export async function createClock(
 ): Promise<string> {
   const timed = timedRule(input.rule, input.recordedEvent ?? input.event)
   const townCalendar = input.townCalendar ?? (await loadTownCalendar(tx, signal))
-  const { rule, statedDue } = await payloadStart(tx, timed, {
+  const chosen = await optionUnitRule(
+    tx,
+    timed,
+    { pack: input.pack, onDate: input.onDate, startAt: input.startAt ?? null },
+    signal,
+  )
+  const { rule, statedDue } = await payloadStart(tx, chosen, {
     onDate: input.onDate,
     startedByEventSeq: input.startedByEventSeq,
     calendar: townCalendar,

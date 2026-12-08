@@ -20,7 +20,11 @@ describe('the Kentucky code enforcement board citation data', () => {
       const { response, hearingNotice, appeal } = citationClocks(loadPack(), rule)
       expect([response.key, response.length, response.citation.label]).toEqual([
         'ky.ceb.response',
-        { unit: 'days', value: 7 },
+        {
+          unit: 'days_or_business_days',
+          value: 7,
+          businessDaysWhen: { option: 'citation_response_business_days', is: true },
+        },
         'KRS 65.8825(6)',
       ])
       expect([hearingNotice.direction, hearingNotice.length, hearingNotice.citation.label]).toEqual(

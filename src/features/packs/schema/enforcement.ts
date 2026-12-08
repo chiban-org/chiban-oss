@@ -142,7 +142,6 @@ export const CitationRuleSchema = z.object({
   kind: z.literal('citation'),
   offers: z.array(CitationOfferSchema).min(1),
   responseRuleKey: z.string().min(1),
-  responseBusinessDaysWhen: LocalOptionConditionSchema.nullable(),
   hearingNoticeRuleKey: z.string().min(1),
   appealRuleKey: z.string().min(1),
   serviceMethods: z.array(z.enum(CITATION_SERVICE_METHODS)).min(1),

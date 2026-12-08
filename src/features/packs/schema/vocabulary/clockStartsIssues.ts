@@ -124,6 +124,16 @@ function barIssues(rule: ClockRule, m: PackManifestData): string[] {
   ]
 }
 
+function optionUnitIssues(rule: ClockRule, m: PackManifestData): string[] {
+  const length = rule.length
+  if (length.unit !== 'days_or_business_days') return []
+  const option = length.businessDaysWhen.option
+  const declared = m.localOptions.options.some((o) => o.key === option)
+  return declared
+    ? []
+    : [`clock ${rule.key}: businessDaysWhen names undeclared local option ${option}`]
+}
+
 function listEffectIssues(m: PackManifestData): string[] {
   const rules = clockRules(m)
   return transitionsOf(m)
@@ -152,6 +162,7 @@ export function clockStartIssues(m: PackManifestData): string[] {
       ...startFieldIssues(r, m),
       ...deliveryIssues(r, m),
       ...barIssues(r, m),
+      ...optionUnitIssues(r, m),
     ]),
     ...listEffectIssues(m),
   ]

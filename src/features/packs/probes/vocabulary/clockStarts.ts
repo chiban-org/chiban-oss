@@ -1,11 +1,17 @@
 import { makeHolidayCalendar } from '@/features/clocks/holidayCalendar'
 import { localToUtc } from '@/features/inspections/zonedTime'
 import { barredBy } from '@/features/lifecycle/clocks/limitation'
+import { countedUnit } from '@/features/lifecycle/clocks/optionUnit'
 import { payloadDue, statedFromPayload } from '@/features/lifecycle/clocks/payloadLength'
 import { momentInput } from '@/features/lifecycle/clocks/startDate'
 import { startMoment } from '@/features/lifecycle/clocks/startMoment'
 import { activePack } from '@/features/packs/registry'
-import type { ClockRule, PackManifestData } from '@/features/packs/schema'
+import type {
+  ClockRule,
+  LocalOptionCondition,
+  LocalOptionsDeclaration,
+  PackManifestData,
+} from '@/features/packs/schema'
 import { clockStartIssues } from '@/features/packs/schema/vocabulary/clockStartsIssues'
 import { DEFAULT_TIME_ZONE } from '@/features/town/timeZone'
 import type { CivilDate } from '@/types/civilDate'
@@ -120,8 +126,32 @@ const withOffset = (r: Rule, days: Record<string, number>, unit = r.deliveryOffs
     ? r
     : { ...r, deliveryOffset: { ...r.deliveryOffset, unit, days } }
 
+const OPTION_DECL = {
+  options: [
+    { key: 'probe.on', kind: 'on_off', default: false },
+    { key: 'probe.regime', kind: 'choice', default: 'a' },
+  ],
+} as unknown as LocalOptionsDeclaration
+const OPTION_VALUES = { 'probe.on': true, 'probe.regime': 'a' }
+const OPTION_LENGTH = {
+  unit: 'days_or_business_days',
+  value: 7,
+  businessDaysWhen: { option: 'probe.on', is: true },
+} as const
+
+function optionProbe(businessDaysWhen: LocalOptionCondition): FieldProbe {
+  return probe<typeof OPTION_LENGTH | { value: number; businessDaysWhen: LocalOptionCondition }>({
+    base: () => OPTION_LENGTH,
+    mutate: (l) => ({ ...l, businessDaysWhen }),
+    observe: (l) => countedUnit(l, OPTION_VALUES, OPTION_DECL),
+  })
+}
+
 export function probes(): Record<string, FieldProbe> {
   return {
+    'clock.length.businessDaysWhen.option': optionProbe({ option: 'probe.off', is: true }),
+    'clock.length.businessDaysWhen.is': optionProbe({ option: 'probe.on', is: false }),
+    'clock.length.businessDaysWhen.in': optionProbe({ option: 'probe.regime', in: ['b'] }),
     'clock.bars': ruleProbe((r) => ({ ...r, bars: ['close_case'] }), barred),
     'clock.cutoff.minute': ruleProbe((r) => ({ ...r, cutoff: { minute: 1439 } }), moments),
     'clock.deliveryOffset.days.mail': ruleProbe(

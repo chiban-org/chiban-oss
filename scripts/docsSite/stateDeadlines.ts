@@ -150,8 +150,15 @@ function townSettingDefault(key: string): string {
   return `${name}, ${amount(policy.default, setting.unit)} unless the town changes it`
 }
 
+type DayLength = Exclude<ClockLength, { unit: 'days_or_business_days' }>
+
+function calendarLength(rule: ClockRule): DayLength {
+  const length = rule.length
+  return length.unit === 'days_or_business_days' ? { unit: 'days', value: length.value } : length
+}
+
 export function lengthText(rule: ClockRule): string {
-  const length: ClockLength = rule.length
+  const length = calendarLength(rule)
   const anchor = `${rule.direction} ${startEventText(rule.startEvent)}`
   const vocabulary = vocabularyLengthText(length)
   if (vocabulary !== undefined) return `${vocabulary} ${anchor}.`
@@ -175,7 +182,7 @@ const HOURS_COUNTING =
 const STATED_NOT_COUNTED = 'The stated date is used as given. The limit is counted this way:'
 
 export function countingText(rule: ClockRule): string {
-  const { length } = rule
+  const length = calendarLength(rule)
   const policy = activePack().counting
   if (length.unit === 'stated_date') return ''
   if (length.unit === 'hours') return HOURS_COUNTING

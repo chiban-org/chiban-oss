@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { ClockLength, FactCondition } from '../factConditions'
 import type { Lifecycle } from '../lifecycle'
+import { LocalOptionConditionSchema } from '../localOptions'
 import type { PackManifestData } from '../manifest'
 import {
   clockStartIssues,
@@ -39,8 +40,13 @@ export const LENGTHS = [
     ceiling: z.object({ unit: z.enum(['days', 'business_days', 'months']), value: count }),
   }),
   z.object({ unit: z.literal('hours'), value: count }),
+  z.object({
+    unit: z.literal('days_or_business_days'),
+    value: count,
+    businessDaysWhen: LocalOptionConditionSchema,
+  }),
 ] as const
-export const LENGTH_UNITS = ['from_payload', 'hours'] as const
+export const LENGTH_UNITS = ['from_payload', 'hours', 'days_or_business_days'] as const
 export const MANIFEST_FIELDS = {}
 export type Manifest = Record<never, never>
 export const TRANSITION_FIELDS = {}

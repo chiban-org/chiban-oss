@@ -1,0 +1,67 @@
+import { and, eq } from 'drizzle-orm'
+import { PgDatabase } from 'drizzle-orm/pg-core'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { clocks } from '@/db/schema'
+import { setActivePackForTest } from '@/features/packs/registry'
+import type { ObjectStore } from '@/features/storage/objectStore'
+import { type CitationWorld, citationWorld, issuedCitation } from '@/test/citationFixtures'
+import { makeTestDb, type TestDb } from '@/test/db'
+import { publishLocalOptions } from '@/test/localOptionFixtures'
+import { makeTestStore } from '@/test/objectStore'
+import { XX_CITATION, XX_CITATION_OPTIONS_ON } from '@/test/packs/xx/citation'
+
+let handle: TestDb
+let store: ObjectStore
+let w: CitationWorld
+
+beforeEach(async () => {
+  setActivePackForTest(XX_CITATION)
+  handle = await makeTestDb()
+  store = (await makeTestStore()).store
+  w = await citationWorld(handle.db)
+})
+afterEach(async () => {
+  vi.restoreAllMocks()
+  setActivePackForTest(null)
+  await handle.drop()
+})
+
+async function issuedWith(businessDays: boolean) {
+  await publishLocalOptions(handle.db, w.admin, {
+    ...XX_CITATION_OPTIONS_ON,
+    'xx.citation_business_days': businessDays,
+  })
+  const update = vi.spyOn(PgDatabase.prototype, 'update')
+  const { citationId } = await issuedCitation(handle.db, store, w)
+  const clockUpdates = update.mock.calls.filter(([table]) => table === clocks).length
+  const [clock] = await handle.db
+    .select()
+    .from(clocks)
+    .where(
+      and(
+        eq(clocks.caseKind, 'citation'),
+        eq(clocks.caseId, citationId),
+        eq(clocks.ruleKey, 'xx.enf.citation_response'),
+      ),
+    )
+  return { clock, clockUpdates }
+}
+
+describe('a response length counted in business days when a local option holds', () => {
+  it('inserts the clock in business days when the option holds at issue, and never rewrites it', async () => {
+    const { clock, clockUpdates } = await issuedWith(true)
+    expect(clock).toMatchObject({
+      lengthUnit: 'business_days',
+      lengthValue: 7,
+      currentDue: '2027-03-16',
+      computedDue: '2027-03-16',
+    })
+    expect(clockUpdates).toBe(0)
+  })
+
+  it('counts calendar days when the option is off', async () => {
+    const { clock, clockUpdates } = await issuedWith(false)
+    expect(clock).toMatchObject({ lengthUnit: 'days', lengthValue: 7, currentDue: '2027-03-12' })
+    expect(clockUpdates).toBe(0)
+  })
+})

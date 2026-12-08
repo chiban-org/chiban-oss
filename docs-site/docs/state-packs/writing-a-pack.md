@@ -812,7 +812,6 @@ A `citation` rule lets a case issue a citation that an enforcement board hears i
     },
   ],
   responseRuleKey: 'xx.enf.citation_response',
-  responseBusinessDaysWhen: { option: 'xx.citation_business_days', is: true },
   hearingNoticeRuleKey: 'xx.enf.citation_hearing_notice',
   appealRuleKey: 'xx.enf.citation_appeal',
   serviceMethods: ['personal', 'adult_on_premises', 'first_class_mail', 'posting'],
@@ -826,7 +825,7 @@ A `citation` rule lets a case issue a citation that an enforcement board hears i
 }
 ```
 
-`offers` decide what may be cited. Each names the finding provision kinds it covers and the local option conditions that must all hold, so the engine never knows the option keys. Kentucky's offers read its `code_enforcement_board` and `ceb_hears_zoning` options. The three rule keys name the clocks: an `action_due` response clock started by `citation_issued`, a `before` notice lead started by `citation_hearing_scheduled`, and a `filing_window` started by `final_order_entered`, each in plain days. `responseBusinessDaysWhen` names a condition under which the response clock counts business days instead, or is `null`. `serviceMethods` are the ways a citation may be served. `texts` are the waiver, default order and appeal sentences on the citation documents.
+`offers` decide what may be cited. Each names the finding provision kinds it covers and the local option conditions that must all hold, so the engine never knows the option keys. Kentucky's offers read its `code_enforcement_board` and `ceb_hears_zoning` options. The three rule keys name the clocks: an `action_due` response clock started by `citation_issued`, a `before` notice lead started by `citation_hearing_scheduled`, and a `filing_window` started by `final_order_entered`, each in plain days. The response clock may instead use the length `{ unit: 'days_or_business_days', value, businessDaysWhen }`, which counts business days when that local option condition holds at the moment the citation is issued, and calendar days otherwise. `serviceMethods` are the ways a citation may be served. `texts` are the waiver, default order and appeal sentences on the citation documents.
 
 Amounts are not in the rule. Each town keeps a citation fine schedule under **Settings**, **Citation fine schedule**. An entry belongs to one of the rule's offers and has the ordinance section, a short description, either one fine or an uncontested fine with a contested maximum, and the dates it applies. Adding one asks the town to confirm that the ordinance section makes each violation a civil offense, and the confirmation cites `civilOffenseCitation`.
 

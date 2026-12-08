@@ -70,6 +70,13 @@ function minuteOf(rule: ClockRule, payload: Payload): number | null {
   return typeof value === 'string' ? timeOfDay(value) : null
 }
 
+function openingInstant(event: CaseEventRow): Date | null {
+  const value = event.payload === undefined ? undefined : payloadField(event.payload, 'start_at')
+  if (typeof value !== 'string') return null
+  const at = new Date(value)
+  return Number.isNaN(at.getTime()) ? null : at
+}
+
 export function momentInput(
   rule: ClockRule,
   payload: Payload,
@@ -93,7 +100,7 @@ export async function clockStartFor(
   signal: AbortSignal,
 ): Promise<ClockStart> {
   const anchored = anchoredStartDate(rule, ctx.events, event.effectiveOn)
-  if (!readsMovePayload(rule)) return { startDate: anchored, startAt: null }
+  if (!readsMovePayload(rule)) return { startDate: anchored, startAt: openingInstant(event) }
   const payload = await payloadOfEvent(tx, event)
   const on = startDayOf(rule, payload, anchored)
   if (!countsFromMoment(rule)) return { startDate: on, startAt: null }

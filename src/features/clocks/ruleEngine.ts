@@ -81,15 +81,22 @@ export function resolveRuleLengthIn(
       key: rule.key,
     })
   }
+  const unit = calendarUnit(length.unit)
   if (townValue !== undefined && hasLocalBound(rule)) {
     return {
-      unit: length.unit,
+      unit,
       value: townValue,
       source: 'town_setting',
       packDefault: length.value,
     }
   }
-  return { unit: length.unit, value: length.value, source: 'pack_rule', packDefault: length.value }
+  return { unit, value: length.value, source: 'pack_rule', packDefault: length.value }
+}
+
+export function calendarUnit(
+  unit: 'days' | 'months' | 'business_days' | 'days_or_business_days',
+): 'days' | 'months' | 'business_days' {
+  return unit === 'days_or_business_days' ? 'days' : unit
 }
 
 export function hasLocalBound(rule: ClockRule): boolean {

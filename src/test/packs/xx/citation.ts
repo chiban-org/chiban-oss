@@ -70,7 +70,11 @@ export const XX_CITATION_CLOCKS: ClockRule[] = [
     whose: 'third_party',
     startEvent: 'citation_issued',
     satisfiedBy: ['citation_responded'],
-    length: { unit: 'days', value: 7 },
+    length: {
+      unit: 'days_or_business_days',
+      value: 7,
+      businessDaysWhen: { option: 'xx.citation_business_days', is: true },
+    },
     direction: 'after',
     consequence: {
       kind: 'lifecycle_outcome',
@@ -127,7 +131,6 @@ export const XX_CITATION_RULE: CitationRule = {
     },
   ],
   responseRuleKey: 'xx.enf.citation_response',
-  responseBusinessDaysWhen: { option: 'xx.citation_business_days', is: true },
   hearingNoticeRuleKey: 'xx.enf.citation_hearing_notice',
   appealRuleKey: 'xx.enf.citation_appeal',
   serviceMethods: ['personal', 'adult_on_premises', 'first_class_mail', 'posting'],
