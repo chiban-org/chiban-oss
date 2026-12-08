@@ -1,5 +1,5 @@
 import type { CaseRef } from '@/features/lifecycle/caseRef'
-import { withApplicationAliases } from '@/features/lifecycle/events/applicationEvents'
+import { withKindAliases } from '@/features/lifecycle/events/engineEvents'
 import type { Lifecycle, ReservedEvent, StateCategory } from '@/features/packs/schema/lifecycle'
 
 const DECIDING: readonly StateCategory[] = ['decided', 'closed_approved', 'closed_denied']
@@ -18,8 +18,7 @@ export function withAliases(
   lifecycle: Lifecycle,
   reserved: readonly string[],
 ): string[] {
+  if (ref.kind !== 'application') return withKindAliases(ref.kind, reserved)
   const servesApplications = lifecycle.transitions.some((t) => t.purpose !== undefined)
-  return ref.kind === 'application' && servesApplications
-    ? withApplicationAliases(reserved)
-    : [...reserved]
+  return servesApplications ? withKindAliases(ref.kind, reserved) : [...reserved]
 }

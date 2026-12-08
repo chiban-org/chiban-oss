@@ -1,4 +1,4 @@
-import { APPLICATION_EVENTS } from '@/features/lifecycle/events/applicationEvents'
+import { ENGINE_EVENTS, engineEventOwner } from '@/features/lifecycle/events/engineEvents'
 import { SYSTEM_RECORDED_PURPOSES } from '@/features/lifecycle/purposes'
 import { clockRulesOf, conditionIssues, emittedEvents, usedEvents } from './conditionReferences'
 import { type OnlyWhen, OnlyWhenSchema } from './factConditions'
@@ -11,7 +11,7 @@ import {
 import { declaredFactIssues } from './lifecycleFactIssues'
 import { targetsOf } from './lifecycleGraphIssues'
 import type { PackManifestData } from './manifest'
-import { LEGACY_ENGINE_EVENTS } from './startEvents'
+import { isLegacyEngineEvent } from './startEvents'
 
 function declaredActors(m: PackManifestData): ReadonlySet<string> {
   return new Set<string>([
@@ -53,16 +53,26 @@ function actorIssues(l: Lifecycle, at: string, actors: ReadonlySet<string>): str
   return [...authority, ...named, ...byLaw]
 }
 
-const ENGINE_EVENT_KEYS: readonly string[] = [...LEGACY_ENGINE_EVENTS, ...APPLICATION_EVENTS]
+function engineEventIssue(l: Lifecycle, t: LifecycleTransition, at: string, key: string) {
+  if (ENGINE_EVENTS[l.caseKind].includes(key)) return []
+  const owner = engineEventOwner(key)
+  if (owner !== null) return [`${at} transition ${t.key}: ${key} is an engine event of ${owner}`]
+  if (isLegacyEngineEvent(key)) return []
+  return [`${at} transition ${t.key} emits undeclared event ${key}`]
+}
 
-function emitIssues(t: LifecycleTransition, at: string, declared: ReadonlySet<string>): string[] {
+function emitIssues(
+  l: Lifecycle,
+  t: LifecycleTransition,
+  at: string,
+  declared: ReadonlySet<string>,
+): string[] {
   const keys = [...(t.emits ?? []), ...Object.values(t.outcomeEmits ?? {}).flat()]
   return keys.flatMap((key) => {
     if ((RESERVED_EVENTS as readonly string[]).includes(key)) {
       return [`${at} transition ${t.key} emits reserved event ${key}`]
     }
-    if (declared.has(key) || ENGINE_EVENT_KEYS.includes(key)) return []
-    return [`${at} transition ${t.key} emits undeclared event ${key}`]
+    return declared.has(key) ? [] : engineEventIssue(l, t, at, key)
   })
 }
 
@@ -113,7 +123,7 @@ function transitionIssues(l: Lifecycle, at: string, m: PackManifestData): string
       ...(t.requiresSwitch !== undefined && !switches.has(t.requiresSwitch)
         ? [`${where} requires undeclared switch ${t.requiresSwitch}`]
         : []),
-      ...emitIssues(t, at, declaredEvents),
+      ...emitIssues(l, t, at, declaredEvents),
       ...conditions.flatMap((c) => [
         ...conditionIssues(where, c, m),
         ...declaredFactIssues(where, c, m),
@@ -190,6 +200,16 @@ function classificationIssues(m: PackManifestData): string[] {
   })
 }
 
+function disclosureConditionIssues(m: PackManifestData): string[] {
+  return (m.disclosure ?? []).flatMap((d) => {
+    const where = `disclosure ${d.caseKind}`
+    return [
+      ...conditionIssues(where, d.disclosable, m),
+      ...declaredFactIssues(where, d.disclosable, m),
+    ]
+  })
+}
+
 export function lifecycleReferenceIssues(m: PackManifestData): string[] {
   const actors = declaredActors(m)
   return [
@@ -199,5 +219,6 @@ export function lifecycleReferenceIssues(m: PackManifestData): string[] {
       return [...actorIssues(l, at, actors), ...transitionIssues(l, at, m)]
     }),
     ...classificationIssues(m),
+    ...disclosureConditionIssues(m),
   ]
 }
