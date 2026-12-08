@@ -1,14 +1,12 @@
 import { asc, eq, inArray } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { clockAdjustments, clocks } from '@/db/schema'
-import { loadApplicationContext } from '@/features/applications/context'
 import { boardMeetingCalendar } from '@/features/boards/calendar'
 import { countedLengthOf } from '@/features/clocks/clockDue'
-import { clockApplicationId } from '@/features/clocks/clockOwner'
-import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
 import { meetingBoundSpec } from '@/features/clocks/meetingBound'
 import { meetingBoundTiming } from '@/features/clocks/meetingBoundTiming'
 import { effectiveNoticeLeadDays } from '@/features/clocks/noticeLead'
+import { clockOwnerFacts } from '@/features/clocks/ownerFacts'
 import { replacementStart } from '@/features/clocks/replacementStart'
 import { createClock } from '@/features/clocks/startClocks'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
@@ -54,9 +52,9 @@ export async function recomputeMeetingBoundClocks(
     const spec = meetingBoundSpec(rule, pack)
     const counted = countedLengthOf(clock)
     if (spec === null || spec.boardKind !== boardKind || counted === null) continue
-    const app = await loadApplicationContext(tx, clockApplicationId(clock), signal)
-    if (app === null) continue
-    const facts = await factsWithDeterminations(tx, clockApplicationId(clock), app.facts)
+    const ownerFacts = await clockOwnerFacts(tx, clock, signal)
+    if (ownerFacts === null) continue
+    const { owner, facts, applicationId } = ownerFacts
     const timing = await meetingBoundTiming(
       {
         rule,
@@ -70,7 +68,7 @@ export async function recomputeMeetingBoundClocks(
           facts,
           pack,
           signal,
-          clockApplicationId(clock),
+          applicationId,
           clock.startDate as CivilDate,
         ),
       },
@@ -80,7 +78,7 @@ export async function recomputeMeetingBoundClocks(
     const freshId = await createClock(
       tx,
       {
-        owner: { kind: 'application', id: clockApplicationId(clock) },
+        owner,
         rule,
         facts,
         event: clock.startEvent,

@@ -1,6 +1,5 @@
 import type { DbOrTx } from '@/db/client'
 import type { clocks } from '@/db/schema'
-import { clockApplicationId } from '@/features/clocks/clockOwner'
 import type { NewClockInput } from '@/features/clocks/createClock'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { loadFactContext } from '@/features/lifecycle/facts/loadContext'
@@ -18,7 +17,7 @@ export async function replacementStart(
 ): Promise<ReplacementStart> {
   const cycle =
     clock.startedByEventSeq === null ? {} : { startedByEventSeq: clock.startedByEventSeq }
-  const ref: CaseRef = { kind: 'application', id: clockApplicationId(clock) }
+  const ref: CaseRef = { kind: clock.caseKind, id: clock.caseId }
   const row = await loadCaseRow(db, ref)
   if (row === null || row.lifecycleKey === null) return cycle
   const ctx = await loadFactContext(db, ref, signal)
