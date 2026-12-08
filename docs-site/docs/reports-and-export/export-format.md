@@ -2550,6 +2550,28 @@ File: `data/payment_attempts.ndjson`. Ordered by id.
 References:
 - `processor_account_id` refers to `processor_accounts`
 
+### performance_guarantees
+
+File: `data/performance_guarantees.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_kind`: text
+- `case_id`: uuid
+- `kind`: text
+- `amount_cents`: integer
+- `held_cents`: integer
+- `posted_on`: date
+- `expires_on`: date, nullable
+- `released_on`: date, nullable
+- `posted_by_transition_id`: uuid
+- `created_at`: timestamp with time zone
+
+References:
+- `posted_by_transition_id` refers to `case_transitions`
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
+
 ### peril_certifications
 
 File: `data/peril_certifications.ndjson`. Ordered by id.
