@@ -108,6 +108,42 @@ describe('a lien recorded from an accrued fine', () => {
     expect(moved?.state).toBe('foreclosing')
   })
 
+  it('records a lien for an amount stated on the form', async () => {
+    const stated = (amount: string) =>
+      submitPanelForm(
+        handle.db,
+        staff,
+        fined,
+        'record_stated_lien',
+        { acted_on: '2027-03-01', book: '412', page: '78', amount },
+        at('2027-03-01'),
+      )
+    expect(await stated('ten dollars')).toEqual({
+      ok: false,
+      error: 'The recorded amount must be an amount in dollars and cents.',
+    })
+    expect(await stated('120.50')).toMatchObject({ ok: true })
+    const [row] = await handle.db
+      .select({ amountCents: recordedInstruments.amountCents })
+      .from(recordedInstruments)
+      .where(eq(recordedInstruments.id, (await lienOf()).id))
+    expect(row?.amountCents).toBe(12050)
+  })
+
+  it('refuses a lien for the fine due on a case with nothing due', async () => {
+    const unfined = await fineCase(handle.db, staff, at('2027-01-04'))
+    expect(
+      await submitPanelForm(
+        handle.db,
+        staff,
+        unfined,
+        'record_lien',
+        { acted_on: '2027-03-01', book: '412', page: '79' },
+        at('2027-03-01'),
+      ),
+    ).toEqual({ ok: false, error: 'The case has no fine due to record.' })
+  })
+
   it('waits for an office closure edit before it locks the fined case', async () => {
     const { waited, free, result } = await closureLockFirst(handle.db, fined, async () => {
       const recorded = await recordLien()

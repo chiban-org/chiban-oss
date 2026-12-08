@@ -55,11 +55,11 @@ async function pay(amountCents: number) {
   )
 }
 
-function vote(reducedTo: string) {
+function vote(reducedTo: string, on: CaseRef = ref) {
   return submitPanelForm(
     handle.db,
     staff,
-    ref,
+    on,
     'reduce_fine_vote',
     {
       outcome: 'reduced',
@@ -112,6 +112,40 @@ describe('a fine that accrues by day', () => {
       ok: false,
       error: 'The reduced fine is more than the $375.00 accrued by the date of the vote.',
     })
+  })
+
+  it('refuses a vote on a case with no fine accruing by the day', async () => {
+    const unfined = await fineCase(handle.db, staff, at('2027-01-04'))
+    expect(await vote('100.00', unfined)).toEqual({
+      ok: false,
+      error: 'The case has no fine accruing by the day to reduce.',
+    })
+  })
+
+  it('reads a fine as of the town today when no date is given', async () => {
+    const closed = await dailyFine(handle.db, ref, staff, {
+      perDayCents: 2500,
+      accruesFrom: '2026-02-01',
+      accruesUntil: '2026-02-10',
+    })
+    const payClosed = (amountCents: number) =>
+      handle.db.transaction((tx) =>
+        postEntry(
+          tx,
+          {
+            entryType: 'payment',
+            method: 'cash',
+            amountCents,
+            postedAt: at('2026-03-02'),
+            payerName: 'Pat Owner',
+            actor: { kind: 'user', userId: staff.userId },
+            allocations: [{ targetKind: 'fine', fineId: closed, amountCents }],
+          },
+          signal,
+        ),
+      )
+    expect(await payClosed(25001)).toEqual({ ok: false, error: 'over_allocated' })
+    expect(await payClosed(25000)).toMatchObject({ ok: true })
   })
 
   it('refuses a reduced amount that is not money', async () => {

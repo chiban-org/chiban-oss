@@ -37,6 +37,29 @@ export const RECORD_LIEN: LifecycleTransition = {
   citation: LIEN_ACT,
 }
 
+export const RECORD_STATED_LIEN: LifecycleTransition = {
+  ...RECORD_LIEN,
+  key: 'record_stated_lien',
+  label: 'Record a lien for a stated amount',
+  action: {
+    type: 'staff_action',
+    extraFields: [
+      { key: 'book', label: 'Book', type: 'text', required: true },
+      { key: 'page', label: 'Page', type: 'text', required: true },
+      { key: 'amount', label: 'Lien amount', type: 'money', required: true },
+    ],
+  },
+  effects: [
+    {
+      type: 'record_instrument',
+      instrumentKind: 'lien',
+      lifecycle: 'xx.lien',
+      link: LIEN_OF,
+      amount: { field: 'amount' },
+    },
+  ],
+}
+
 export const XX_LIEN: Lifecycle = {
   key: 'xx.lien',
   version: 1,
@@ -102,7 +125,7 @@ const fined = XX_FINES_PACK.manifest
 
 function withLien(lifecycle: Lifecycle): Lifecycle {
   return lifecycle.caseKind === 'enforcement_case'
-    ? { ...lifecycle, transitions: [...lifecycle.transitions, RECORD_LIEN] }
+    ? { ...lifecycle, transitions: [...lifecycle.transitions, RECORD_LIEN, RECORD_STATED_LIEN] }
     : lifecycle
 }
 
