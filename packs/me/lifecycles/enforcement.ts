@@ -71,6 +71,14 @@ const TRANSITIONS: LifecycleTransition[] = [
     ...STAFF,
   },
   {
+    key: 'send_notice',
+    label: 'Send a notice of violation',
+    from: ['violation_found', 'in_court', 'resolved'],
+    purpose: 'send_notice',
+    action: { type: 'letter' },
+    actors: ['official'],
+  },
+  {
     key: 'send_cure_notice',
     label: 'Send a cure notice',
     from: ['violation_found'],
