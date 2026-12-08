@@ -735,6 +735,10 @@ A form question's `fact` may be `'appealedDecisionDate'`, which marks the answer
 
 `windowStartsFrom: 'appellant_notice_receipt'` on a route counts the appeal graph's timeliness from that tagged date instead of the date staff recorded for the decision. Kentucky's administrative appeal route to the Board of Adjustment sets it (KRS 100.261). A route without it counts from the recorded decision date.
 
+`parentLifecycles` on a route lists the lifecycles of the case appealed from, and the route serves no other case. New Hampshire sends an appeal of a land use cease and desist order (`nh.zoning_order`) to the ZBA under RSA 676:5 I, and an appeal of a building code order (`nh.building_order`) to the building code board of appeals under RSA 155-A:3-d I. `findingKinds` on a route from a notice of violation lists finding kinds, and the route serves a notice whose findings are all of those kinds. A notice with mixed findings takes the route without `findingKinds`.
+
+A route from a move (`from: { transitions }`) with a `windowRuleKey` refuses an appeal filed after that window, counted from the move's date. With `windowStartsFrom: 'appellant_notice_receipt'` it counts from the date the appellant received notice, when staff enter one. The opening move must then declare a `notice_received_on` date field, where that date is kept. Kentucky's zoning appeal of an issued building permit does this (KRS 100.261). When more than one route from a move serves a permit, the staff form asks which appeal it is. Where none serves, the form is not offered. Kentucky offers a building permit both the zoning appeal to the Board of Adjustment and the building code appeal to the local appeals board (KRS 198B.070(3)), and an electrical permit only the building code appeal.
+
 ## Enforcement features
 
 ### Enforcement without a statutory order
