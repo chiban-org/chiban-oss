@@ -22,7 +22,11 @@ const HOLD_ENDS = [
   {
     kindColumn: 'source_kind',
     idColumn: 'source_id',
-    map: { ...CASE_TABLES, development_hold: 'development_holds' },
+    map: {
+      ...CASE_TABLES,
+      development_hold: 'development_holds',
+      escrow_account: 'escrow_accounts',
+    },
   },
 ]
 

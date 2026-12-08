@@ -4,6 +4,7 @@ import type { Tx } from '@/db/client'
 import { caseHolds, documents, escrowAccounts, escrowEntries } from '@/db/schema'
 import type { AnyActor } from '@/features/audit/actorRef'
 import type { Actor } from '@/features/auth/actor'
+import { requireCapability } from '@/features/authz/capabilities'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
 import { refreshDisclosure } from '@/features/disclosure/refresh'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
@@ -18,6 +19,12 @@ import { err, ok, type Result } from '@/types/result'
 
 export type EscrowAccount = typeof escrowAccounts.$inferSelect
 export type EscrowError = 'not_found' | 'closed'
+
+export const MONEY_OUT_CAPABILITY = 'payment.refund_void_correct'
+
+export async function mayPayOut(tx: Tx, actor: Actor, signal: AbortSignal): Promise<boolean> {
+  return (await requireCapability(tx, actor.userId, MONEY_OUT_CAPABILITY, signal)).ok
+}
 
 export function findEscrowKind(
   kinds: readonly EscrowKind[] | undefined,
@@ -61,14 +68,19 @@ export async function escrowBalance(tx: Tx, accountId: string): Promise<number> 
   const [row] = await tx
     .select({
       cents: sql<number>`coalesce(sum(case when ${escrowEntries.kind} = 'deposit' then ${escrowEntries.cents}
-        when ${escrowEntries.kind} in ('voucher', 'refund') then -${escrowEntries.cents} else 0 end), 0)::int`,
+        when ${escrowEntries.kind} in ('voucher', 'refund', 'returned') then -${escrowEntries.cents} else 0 end), 0)::int`,
     })
     .from(escrowEntries)
     .where(eq(escrowEntries.accountId, accountId))
   return row?.cents ?? 0
 }
 
-export async function activeHold(tx: Tx, ref: CaseRef, holdKind: string): Promise<string | null> {
+export async function activeHold(
+  tx: Tx,
+  account: EscrowAccount,
+  holdKind: string,
+): Promise<string | null> {
+  const ref = caseOf(account)
   const [hold] = await tx
     .select({ id: caseHolds.id })
     .from(caseHolds)
@@ -77,8 +89,8 @@ export async function activeHold(tx: Tx, ref: CaseRef, holdKind: string): Promis
         eq(caseHolds.caseKind, ref.kind),
         eq(caseHolds.caseId, ref.id),
         eq(caseHolds.holdKind, holdKind),
-        eq(caseHolds.sourceKind, ref.kind),
-        eq(caseHolds.sourceId, ref.id),
+        eq(caseHolds.sourceKind, 'escrow_account'),
+        eq(caseHolds.sourceId, account.id),
         isNull(caseHolds.releasedOn),
       ),
     )
@@ -94,14 +106,14 @@ export async function settleLowBalance(
   const kind = escrowKindIn(loadPack().escrowKinds, account.escrowKind)
   const ref = caseOf(account)
   const low = (await escrowBalance(tx, account.id)) < lowBalanceCents(kind, account.initialCents)
-  const held = await activeHold(tx, ref, kind.holdKind)
+  const held = await activeHold(tx, account, kind.holdKind)
   if (low && held === null) {
     const placed = await placeHold(
       tx,
       {
         case: ref,
         holdKind: kind.holdKind,
-        source: ref,
+        source: { kind: 'escrow_account', id: account.id },
         placedOn: at.on,
         byTransitionId: null,
         actor: at.actor,
@@ -208,10 +220,11 @@ async function documentOnCase(tx: Tx, ref: CaseRef, documentId: string): Promise
 export async function postVoucher(
   tx: Tx,
   voucher: VoucherInput,
-  actor: AnyActor,
+  actor: Actor,
   signal: AbortSignal,
-): Promise<Result<void, 'over_balance' | 'document_not_on_case' | EscrowError>> {
+): Promise<Result<void, 'over_balance' | 'document_not_on_case' | 'forbidden' | EscrowError>> {
   signal.throwIfAborted()
+  if (!(await mayPayOut(tx, actor, signal))) return err('forbidden')
   const locked = await lockAccount(tx, voucher.accountId)
   if (!locked.ok) return locked
   const account = locked.value
@@ -226,7 +239,7 @@ export async function postVoucher(
     on: voucher.on,
     professional: voucher.professional,
     documentId: voucher.documentId,
-    recordedBy: actor.kind === 'system' ? null : actor.userId,
+    recordedBy: actor.userId,
   })
   await settleLowBalance(tx, account, { on: voucher.on, now: new Date(), actor }, signal)
   return ok(undefined)

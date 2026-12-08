@@ -3,7 +3,6 @@ import type { Tx } from '@/db/client'
 import { projectParties, townPayablePayouts, townPayables } from '@/db/schema'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
-import { requireCapability } from '@/features/authz/capabilities'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -11,6 +10,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { Accrual } from '@/features/packs/schema/vocabulary/refunds'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
+import { mayPayOut } from './escrow'
 import { accruedCents } from './payableAccrual'
 import { payeeAnyoneFor } from './payables'
 import { reverseLedgerPart } from './payoutLedger'
@@ -81,8 +81,7 @@ export async function payOut(
   signal: AbortSignal,
 ): Promise<Result<{ payoutId: string }, PayoutError>> {
   signal.throwIfAborted()
-  const allowed = await requireCapability(tx, actor.userId, 'payment.refund_void_correct', signal)
-  if (!allowed.ok) return err('forbidden')
+  if (!(await mayPayOut(tx, actor, signal))) return err('forbidden')
   await lockClosuresShared(tx)
   const payable = await lockPayable(tx, input.payableId)
   if (payable === undefined) return err('not_found')

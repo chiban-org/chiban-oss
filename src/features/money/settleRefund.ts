@@ -1,7 +1,7 @@
 import { and, eq, isNotNull, sql } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx, Tx } from '@/db/client'
-import { feeAssessments, refundSettlements, townPayables } from '@/db/schema'
+import { feeAssessments, type LineCut, refundSettlements, townPayables } from '@/db/schema'
 import type { ClockRow } from '@/features/clocks/adjustClock'
 import type { FeeComputation } from '@/features/fees/computeFees'
 import { type AssessedLine, assessedLines, lineKey, paidByLine } from '@/features/ledger/lineTotals'
@@ -11,10 +11,10 @@ import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
 import type { RefundAmount, RefundRule } from '@/features/packs/schema/vocabulary/refunds'
-import { formatCents } from '@/lib/money'
 import { addDays, type CivilDate, compareCivil, dayOfWeek, daysBetween } from '@/types/civilDate'
 import { insertPayable } from './payables'
 import { refundCents } from './refundAmount'
+import { lowerByCode } from './refundCuts'
 
 export interface RefundSettlement {
   reducedCents: number
@@ -162,18 +162,12 @@ function cutsFor(lines: readonly AssessedLine[], paid: ReadonlyMap<string, numbe
   return cuts
 }
 
+export function lineCutsOf(cuts: readonly Cut[]): LineCut[] {
+  return cuts.map((c) => ({ stage: c.line.stage, feeCode: c.line.feeCode, cents: c.cents }))
+}
+
 export function lowered(computation: FeeComputation, cuts: readonly Cut[], label: string) {
-  const lines = computation.lines.map((line) => {
-    const cut = cuts.find((c) => c.line.feeCode === line.code)
-    if (cut === undefined || !('value' in line.amount)) return line
-    return {
-      ...line,
-      amount: { ...line.amount, value: line.amount.value - cut.cents },
-      explanation: [...line.explanation, `Lowered by ${formatCents(cut.cents)}: ${label}.`],
-    }
-  })
-  const total = lines.reduce((sum, l) => sum + ('value' in l.amount ? l.amount.value : 0), 0)
-  return { ...computation, lines, totalCents: total }
+  return lowerByCode(computation, new Map(cuts.map((c) => [c.line.feeCode, c.cents])), label)
 }
 
 export async function insertLowered(tx: Tx, cuts: readonly Cut[], rule: RefundRule): Promise<void> {
@@ -211,7 +205,7 @@ async function record(
   tx: Tx,
   ref: CaseRef,
   rule: RefundRule,
-  settled: { input: SettleInput; reduced: number; payable: number },
+  settled: { input: SettleInput; reduced: number; payable: number; cuts: readonly Cut[] },
 ): Promise<void> {
   const payableId =
     settled.payable > 0
@@ -232,6 +226,7 @@ async function record(
     reducedCents: settled.reduced,
     payableCents: settled.payable,
     payableId,
+    lineCuts: lineCutsOf(settled.cuts),
   })
 }
 
@@ -257,6 +252,6 @@ export async function settleRefund(
   const reduced = cuts.reduce((sum, c) => sum + c.cents, 0)
   if (reduced > 0) await insertLowered(tx, cuts, rule)
   const payable = due - reduced
-  await record(tx, ref, rule, { input, reduced, payable })
+  await record(tx, ref, rule, { input, reduced, payable, cuts })
   return { reducedCents: reduced, payableCents: payable }
 }

@@ -7,6 +7,7 @@ import { db } from '@/db/client'
 import { clientKey } from '@/features/anonymousIntake/clientKey'
 import { emailAddress, optionalPhone, optionalText, requiredText } from '@/features/input/schemas'
 import { getMailTransport } from '@/features/mail/transport'
+import { REQUESTER_LIMIT_COPY } from '@/features/parties/requesterLimits'
 import { MAX_REQUEST_CHARS, submitOnlineRequest } from '@/features/rtk/onlineRequest'
 import { guardAction } from '@/server/actionGuard'
 import { type ActionResult, errorCopy } from '@/server/actionRunner'
@@ -27,6 +28,7 @@ const REFUSED = {
   rate_limited: 'Too many requests were sent from here. Wait an hour and try again.',
   residency_required: errorCopy('residency_required'),
   unknown_residency: errorCopy('unknown_residency'),
+  requester_limit_reached: REQUESTER_LIMIT_COPY,
 } as const
 
 export async function submitRecordsRequestAction(formData: FormData): Promise<ActionResult> {

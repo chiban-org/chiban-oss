@@ -6,6 +6,7 @@ import { applicationVisibleTo } from '@/features/access/predicates'
 import { loadGraphNodeRows } from '@/features/appeals/graphNodeRows'
 import { packWaitsForFinalApproval } from '@/features/appeals/projectFinality'
 import { boardAppealExcludes, routesServing } from '@/features/appeals/routeClassification'
+import { decisionClassFact } from '@/features/appeals/routes'
 import { mostSpecificRoute, routeFacts } from '@/features/appeals/routeWindow'
 import { loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
@@ -49,17 +50,21 @@ type WindowEnds = (
   classification: string | null | undefined,
 ) => Promise<CivilDate | null>
 
-function applicableWindowKey(
+async function applicableWindowKey(
+  db: Db,
   decision: NodeRow,
   classification: string | null | undefined,
-): string | null {
-  const routes = activePack().appealRoutes.filter(
-    (r) => routeFromNode(r) === 'administrative_decision' && r.node === 'board_appeal',
+): Promise<string | null> {
+  const routes = routesServing(
+    activePack().appealRoutes.filter(
+      (r) => routeFromNode(r) === 'administrative_decision' && r.node === 'board_appeal',
+    ),
+    classification,
   )
-  const route = mostSpecificRoute(
-    routesServing(routes, classification),
-    routeFacts(decision, false, null, null),
-  )
+  const route = mostSpecificRoute(routes, {
+    ...routeFacts(decision, false, null, null),
+    ...(await decisionClassFact(db, decision.caseTransitionId, routes)),
+  })
   return route?.windowRuleKey ?? null
 }
 
@@ -75,7 +80,7 @@ async function appealWindowEnds(db: Db, signal: AbortSignal): Promise<WindowEnds
     return resolved
   }
   return async (decision, classification) => {
-    const key = applicableWindowKey(decision, classification)
+    const key = await applicableWindowKey(db, decision, classification)
     if (key === null) return null
     const rule = ruleByKey(loadPack(), key)
     if (rule.kind !== 'clock') return null

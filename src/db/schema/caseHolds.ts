@@ -9,7 +9,9 @@ export const caseHolds = pgTable(
     caseKind: text('case_kind', { enum: CASE_KINDS }).notNull(),
     caseId: uuid('case_id').notNull(),
     holdKind: text('hold_kind').notNull(),
-    sourceKind: text('source_kind', { enum: [...CASE_KINDS, 'development_hold'] }).notNull(),
+    sourceKind: text('source_kind', {
+      enum: [...CASE_KINDS, 'development_hold', 'escrow_account'],
+    }).notNull(),
     sourceId: uuid('source_id').notNull(),
     placedOn: date('placed_on', { mode: 'string' }).notNull(),
     releasedOn: date('released_on', { mode: 'string' }),
