@@ -119,8 +119,13 @@ export async function postEntry(
   }
   await lockApplications(tx, input.allocations)
   await lockFines(tx, input.allocations)
+  const town = await getTownSettings(tx, signal)
+  const businessDate = todayInTimeZone(
+    town.ok ? town.value.timeZone : FALLBACK_TIME_ZONE,
+    input.postedAt,
+  )
   if (await exceedsDue(tx, input.allocations)) return err('over_allocated')
-  if (await exceedsFineDue(tx, input.allocations)) return err('over_allocated')
+  if (await exceedsFineDue(tx, input.allocations, businessDate)) return err('over_allocated')
   if (
     input.reversesEntryId !== undefined &&
     input.processorReported !== true &&
@@ -128,11 +133,6 @@ export async function postEntry(
   ) {
     return err('over_reversed')
   }
-  const town = await getTownSettings(tx, signal)
-  const businessDate = todayInTimeZone(
-    town.ok ? town.value.timeZone : FALLBACK_TIME_ZONE,
-    input.postedAt,
-  )
   const [entry] = await tx
     .insert(ledgerEntries)
     .values({

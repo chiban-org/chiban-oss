@@ -6,7 +6,13 @@ import { labelsFor } from '@/features/reports/cashReceipts'
 import { checkRange, type RangeError, type ReportRange } from '@/features/reports/range'
 import { err, ok, type Result } from '@/types/result'
 
-export type RevenueKind = 'fee' | 'convenience_fee' | 'overpayment' | 'simulated' | 'fine'
+export type RevenueKind =
+  | 'fee'
+  | 'convenience_fee'
+  | 'overpayment'
+  | 'simulated'
+  | 'fine'
+  | 'escrow_deposit'
 
 export interface RevenueRow {
   month: string
@@ -42,6 +48,7 @@ export async function revenueReport(
            when a.target_kind = 'convenience_fee' then 'convenience_fee'
            when a.target_kind = 'overpayment' then 'overpayment'
            when a.target_kind = 'fine' then 'fine'
+           when a.target_kind = 'escrow_deposit' then 'escrow_deposit'
            else 'fee' end as kind,
       case when e.processor is distinct from 'simulated' and a.target_kind = 'fee_assessment_line'
            then a.fee_code else '' end as code,
@@ -66,6 +73,7 @@ export async function revenueReport(
               overpayment: 'Overpayment held for refund (not town revenue)',
               simulated: 'Simulated payments (not town revenue)',
               fine: 'Court-imposed fines',
+              escrow_deposit: 'Escrow deposits held (not town revenue)',
             }[r.kind],
       netCents: r.net,
     })),

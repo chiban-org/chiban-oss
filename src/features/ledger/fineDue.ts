@@ -85,9 +85,13 @@ export async function lockFines(tx: Tx, allocations: AllocationInput[]): Promise
     .for('update')
 }
 
-export async function exceedsFineDue(tx: Tx, allocations: AllocationInput[]): Promise<boolean> {
+export async function exceedsFineDue(
+  tx: Tx,
+  allocations: AllocationInput[],
+  asOf: CivilDate,
+): Promise<boolean> {
   for (const [fineId, delta] of fineDeltas(allocations)) {
-    if (delta > 0 && delta > (await fineDueCents(tx, fineId))) return true
+    if (delta > 0 && delta > (await fineDueCents(tx, fineId, asOf))) return true
   }
   return false
 }
