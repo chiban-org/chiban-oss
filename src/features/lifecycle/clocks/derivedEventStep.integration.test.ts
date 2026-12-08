@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { boardMeetings } from '@/db/schema'
+import { boardMeetings, caseHolds } from '@/db/schema'
 import { liveDisclosure } from '@/features/disclosure/store'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
@@ -16,6 +17,7 @@ import {
 } from '@/test/lifecycleFixtures'
 import { XX_SR_DECISION_KEY } from '@/test/packs/xx/lifecycleRules'
 import {
+  XX_AWAITING_BOARD,
   XX_DERIVED_RECEIPT,
   XX_RECEIVED_BY_BOARD,
 } from '@/test/packs/xx/vocabulary/clockEventsDerived'
@@ -73,5 +75,17 @@ describe('a derived receipt (Vellmora Permit Act 14)', () => {
       ok: true,
     })
     expect(await receipts()).toEqual([[XX_RECEIVED_BY_BOARD, '2027-01-26', 'derived']])
+  })
+
+  it('releases a hold that ends on the derived event', async () => {
+    expect(await move(handle.db, world, ref, 'await_board', {}, '2027-01-05')).toMatchObject({
+      ok: true,
+    })
+    expect(await runClocksDaily(handle.db, '2027-01-26')).toMatchObject({ ok: true })
+    const holds = await handle.db
+      .select({ kind: caseHolds.holdKind, releasedOn: caseHolds.releasedOn })
+      .from(caseHolds)
+      .where(eq(caseHolds.caseId, ref.id))
+    expect(holds).toEqual([{ kind: XX_AWAITING_BOARD, releasedOn: '2027-01-26' }])
   })
 })

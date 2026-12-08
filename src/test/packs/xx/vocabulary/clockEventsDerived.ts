@@ -6,6 +6,7 @@ import { xxLifecycleWith } from '../lifecycleVariants'
 
 export const XX_RECEIVED_BY_BOARD = 'xx.received_by_board'
 const REVIEW_OPENED = 'xx.review_opened'
+export const XX_AWAITING_BOARD = 'xx.awaiting_board'
 const ACT_14 = { label: 'Vellmora Permit Act 14', url: 'https://laws.example/vellmora/14' }
 
 export const XX_RECEIPT: DerivedEvent = {
@@ -20,9 +21,19 @@ const base = XX_LIFECYCLE.manifest
 export const XX_DERIVED_RECEIPT: StatePack = xxLifecycleWith(
   (lifecycle) => ({
     ...lifecycle,
-    transitions: lifecycle.transitions.map((t) =>
-      t.emits === undefined ? t : { ...t, emits: t.emits.filter((e) => e !== REVIEW_OPENED) },
-    ),
+    transitions: [
+      ...lifecycle.transitions.map((t) =>
+        t.emits === undefined ? t : { ...t, emits: t.emits.filter((e) => e !== REVIEW_OPENED) },
+      ),
+      {
+        key: 'await_board',
+        label: 'Wait for the land board',
+        from: 'lodged',
+        action: { type: 'staff_action' },
+        actors: ['official'],
+        effects: [{ type: 'place_hold', holdKind: XX_AWAITING_BOARD, target: 'self' }],
+      },
+    ],
   }),
   {
     rules: base.rules.map((r) =>
@@ -36,6 +47,14 @@ export const XX_DERIVED_RECEIPT: StatePack = xxLifecycleWith(
         key: XX_RECEIVED_BY_BOARD,
         label: 'Received by the land board',
         derived: XX_RECEIPT,
+      },
+    ],
+    holdKinds: [
+      ...(base.holdKinds ?? []),
+      {
+        key: XX_AWAITING_BOARD,
+        label: 'Awaiting the land board',
+        releaseOn: { events: [XX_RECEIVED_BY_BOARD] },
       },
     ],
     disclosure: [
