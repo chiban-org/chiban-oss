@@ -1,5 +1,6 @@
 import { inArray } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import { auditLog } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -61,7 +62,7 @@ async function provider(name = 'Ridgeline Plan Review', partyKind = XX_PRIVATE_P
 
 async function providerId(name?: string): Promise<string> {
   const made = await provider(name)
-  if (!made.ok) throw new Error(`register failed: ${made.error}`)
+  if (!made.ok) throw new AppError(ErrorIds.DB_INVARIANT, `register failed: ${made.error}`)
   return made.value.partyId
 }
 
@@ -120,6 +121,14 @@ describe('the party registry (Vellmora Permit Act 42)', () => {
       holdsOn(handle.db, review, PROVIDER_CREDENTIAL_VALID, { moveOn, now: later })
     expect(await on('2027-06-30')).toBe(true)
     expect(await on('2027-07-01')).toBe(false)
+  })
+
+  it('judges the credential on the date the move carries, not the day it is recorded', async () => {
+    const review = await reviewBy(await providerId(), '2027-01-11')
+    const dated = (actedOn: string) =>
+      apps.onPanel(review, 'accept_private_review', { acted_on: actedOn }, '2027-07-10')
+    expect(await dated('2027-07-01')).toEqual({ ok: false, error: NOT_IN_GOOD_STANDING })
+    expect(await dated('2027-06-30')).toMatchObject({ ok: true })
   })
 
   it("counts the provider's cases in the calendar year of the move", async () => {

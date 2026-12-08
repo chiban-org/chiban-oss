@@ -15,7 +15,10 @@ import {
   SumFactSchema,
   sumText,
 } from '@/features/lifecycle/facts/vocabulary/history'
-import { otherCaseConditionsIn } from '@/features/lifecycle/vocabulary/otherCases/conditions'
+import {
+  OTHER_CASE_FACTS,
+  otherCaseConditionsIn,
+} from '@/features/lifecycle/vocabulary/otherCases/conditions'
 import {
   type PartyKind,
   PartyKindSchema,
@@ -47,7 +50,7 @@ export const FACTS = [
   RegisteredPartyFactSchema,
 ] as const
 export type Fact = CountFact | HistoryFact | SumFact | RegisteredPartyFact
-export const FACT_NAMES = ['count', 'history', 'sum', 'registeredParty'] as const
+export const FACT_NAMES = OTHER_CASE_FACTS
 
 function countsIn(m: PackManifestData): CountFact[] {
   return otherCaseConditionsIn(m).filter((c): c is CountFact => c.fact === 'count')
