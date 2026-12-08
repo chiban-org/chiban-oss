@@ -65,14 +65,13 @@ function clockIssues(rule: CitationRule, byKey: ReadonlyMap<string, PackRule>): 
 }
 
 function optionIssues(rule: CitationRule, declared: ReadonlySet<string>): string[] {
-  const offers = rule.offers.flatMap((offer) =>
+  return rule.offers.flatMap((offer) =>
     offer.when
       .filter((c) => !declared.has(c.option))
       .map(
         (c) => `citation ${rule.key} offer ${offer.key} names undeclared local option ${c.option}`,
       ),
   )
-  return offers
 }
 
 export function citationIssues(
