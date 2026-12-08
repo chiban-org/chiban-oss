@@ -10,6 +10,7 @@ import {
   rtkRequests,
 } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { moveOpenClocks } from '@/features/officeClosures/moveOpenClocks'
 import { moveOpenSubjectDues } from '@/features/officeClosures/moveSubjectDues'
@@ -175,7 +176,7 @@ describe('moveOpenSubjectDues', () => {
     )
     await handle.db
       .update(enforcementOrders)
-      .set({ status: 'annulled' })
+      .set(withStatus('enforcement_order', 'annulled'))
       .where(eq(enforcementOrders.id, served.orderId))
     await closureRow({ closedOn: '2027-07-07', removedOn: null })
     expect(await runMove()).toBe(0)
