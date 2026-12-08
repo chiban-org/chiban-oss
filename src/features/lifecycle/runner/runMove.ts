@@ -3,6 +3,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { settingVersionsFor } from '@/features/config/settingVersions'
 import { refreshDisclosure } from '@/features/disclosure/refresh'
 import { type CaseRef, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
+import { catchUpDerivedEvents } from '@/features/lifecycle/clocks/derivedEventStep'
 import { EFFECTS } from '@/features/lifecycle/effects/registry'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
@@ -232,6 +233,7 @@ async function perform(
   const loaded = await loadScope(tx, input, signal, now)
   if (!loaded.ok) return err(loaded.error)
   const scope = loaded.value
+  await catchUpDerivedEvents(tx, input.case, now, signal)
   const admitted = await checkAdmission(scope)
   if (!admitted.ok) return err(admitted.error)
   const checked = await checkPayload(scope, admitted.value)
