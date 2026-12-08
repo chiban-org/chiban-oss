@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import type { EnforcementStatus } from '@/db/schema'
+import { legacyCategoryOf } from '@/features/lifecycle/kinds/legacyCategories'
 import { packById, withPackForTest } from '@/features/packs/registry'
 import {
   applicationOpenGroup,
@@ -15,6 +17,15 @@ const permit = { board: false, approved: false, suspended: false }
 const board = { board: true, approved: true, suspended: false }
 const issued = { state: 'issued', stateCategory: 'active' as const }
 const decided = { state: 'decided', stateCategory: 'decided' as const }
+
+function nhRow(status: EnforcementStatus) {
+  return {
+    state: status,
+    stateCategory: legacyCategoryOf('enforcement_case', status),
+    lifecycleKey: 'nh.enforcement',
+    lifecycleVersion: 1,
+  }
+}
 
 describe('what counts as open on a lot', () => {
   it('counts an issued permit as in force, not closed', () => {
@@ -68,10 +79,10 @@ describe('what counts as open on a lot', () => {
       'order_issued',
       'in_court',
     ] as const) {
-      expect(caseOpenGroup(status)).toBe('case')
+      expect(caseOpenGroup(nhRow(status))).toBe('case')
     }
     for (const status of ['resolved', 'closed', 'no_violation'] as const) {
-      expect(caseOpenGroup(status)).toBeNull()
+      expect(caseOpenGroup(nhRow(status))).toBeNull()
     }
   })
 
@@ -86,9 +97,9 @@ describe('what counts as open on a lot', () => {
 
 describe('enforcement case chips', () => {
   it('marks a violation, an order and a court case as failed', () => {
-    expect(caseChip('violation_found')).toBe('failed')
-    expect(caseChip('order_issued')).toBe('failed')
-    expect(caseChip('in_court')).toBe('failed')
+    expect(caseChip(nhRow('violation_found'))).toBe('failed')
+    expect(caseChip(nhRow('order_issued'))).toBe('failed')
+    expect(caseChip(nhRow('in_court'))).toBe('failed')
   })
 
   it('keeps intake, investigation, no violation, resolved and closed neutral', () => {
@@ -99,7 +110,7 @@ describe('enforcement case chips', () => {
       'resolved',
       'closed',
     ] as const) {
-      expect(caseChip(status)).toBe('neutral')
+      expect(caseChip(nhRow(status))).toBe('neutral')
     }
   })
 })

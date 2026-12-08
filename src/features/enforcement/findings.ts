@@ -8,11 +8,11 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { nowAfterLastMove, offersPurpose } from '@/features/enforcement/caseLifecycle'
+import { findingsOpenIn } from '@/features/enforcement/caseStates'
 import { provisionKindOpenFor } from '@/features/enforcement/provisionKindCutoff'
 import { moveCase } from '@/features/lifecycle/kinds/moveCase'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { civilDateSchema } from '@/features/packs/schema'
-import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { townToday } from '@/features/town/today'
 import { err, ok, type Result } from '@/types/result'
 
@@ -25,8 +25,6 @@ const FindingSchema = z.object({
 })
 
 export type FindingInput = z.input<typeof FindingSchema>
-
-const FINDING_CATEGORIES: readonly StateCategory[] = ['open', 'active']
 
 export async function recordFinding(
   db: Db,
@@ -54,7 +52,7 @@ export async function recordFinding(
       .where(eq(enforcementCases.id, value.caseId))
       .for('update')
     if (row === undefined) return err('not_found')
-    if (!FINDING_CATEGORIES.includes(row.stateCategory)) {
+    if (!findingsOpenIn(row.stateCategory)) {
       return err('case_not_investigating')
     }
     if (

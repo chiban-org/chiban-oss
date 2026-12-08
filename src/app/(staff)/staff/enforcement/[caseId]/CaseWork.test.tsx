@@ -54,6 +54,7 @@ const detail = stubDetail({
 function planWith(now: Partial<NonNullable<CaseWorkPlan['now']>>): CaseWorkPlan {
   return {
     status: 'order_issued',
+    category: 'active',
     stayed: false,
     sentence: '',
     due: null,

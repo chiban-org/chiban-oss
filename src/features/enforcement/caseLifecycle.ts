@@ -98,3 +98,20 @@ export async function nowAfterLastMove(
   if (latest === null || compareCivil(latest, today) !== 1) return now
   return new Date(`${latest}T16:00:00Z`)
 }
+
+export function purposesOffered(row: PinnedRow): MovePurpose[] {
+  if (row.lifecycleKey === null || row.lifecycleVersion === null) return []
+  const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
+  return lifecycle.transitions.flatMap((t) =>
+    t.purpose !== undefined && [t.from].flat().includes(row.state) ? [t.purpose] : [],
+  )
+}
+
+export function statesOffering(purpose: MovePurpose, pack: Pack = loadPack()): string[] {
+  const states = (pack.lifecycles ?? [])
+    .filter((l) => l.caseKind === 'enforcement_case')
+    .flatMap((l) =>
+      l.transitions.filter((t) => t.purpose === purpose).flatMap((t) => [t.from].flat()),
+    )
+  return [...new Set(states)].sort()
+}

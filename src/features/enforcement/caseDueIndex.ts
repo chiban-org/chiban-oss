@@ -3,6 +3,7 @@ import type { DbOrTx } from '@/db/client'
 import { citations, enforcementCases } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { enforcementCaseVisibleTo } from '@/features/enforcement/access'
+import { statesOffering } from '@/features/enforcement/caseLifecycle'
 import { loadCasePlanInputs } from '@/features/enforcement/casePlanInputs'
 import { type CasePlanInput, caseDue } from '@/features/enforcement/workPlan'
 import type { CaseDue } from '@/features/enforcement/workPlanTypes'
@@ -26,10 +27,11 @@ export async function loadCaseDueIndex(
     .where(
       and(
         enforcementCaseVisibleTo(actor),
+        inArray(enforcementCases.state, statesOffering('resolve')),
         or(
-          inArray(enforcementCases.status, ['order_issued', 'in_court']),
+          eq(enforcementCases.stateCategory, 'active'),
           and(
-            eq(enforcementCases.status, 'violation_found'),
+            eq(enforcementCases.stateCategory, 'open'),
             or(
               isNotNull(enforcementCases.cureRuleKey),
               exists(

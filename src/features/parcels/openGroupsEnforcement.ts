@@ -1,21 +1,20 @@
-import type { EnforcementStatus } from '@/db/schema'
 import type { Status } from '@/features/design/tokens'
+import { purposesOffered } from '@/features/enforcement/caseLifecycle'
+import { caseIsLive } from '@/features/enforcement/caseStates'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { OpenGroup } from './openGroups'
 
-const OPEN_CASE: readonly EnforcementStatus[] = [
-  'intake',
-  'investigating',
-  'violation_found',
-  'order_issued',
-  'in_court',
-]
-
-export function caseOpenGroup(status: EnforcementStatus): OpenGroup | null {
-  return OPEN_CASE.includes(status) ? 'case' : null
+export interface CaseGroupRow {
+  state: string
+  stateCategory: StateCategory
+  lifecycleKey: string | null
+  lifecycleVersion: number | null
 }
 
-const FAILED_CASE: readonly EnforcementStatus[] = ['violation_found', 'order_issued', 'in_court']
+export function caseOpenGroup(row: CaseGroupRow): OpenGroup | null {
+  return caseIsLive(row.stateCategory) ? 'case' : null
+}
 
-export function caseChip(status: EnforcementStatus): Status {
-  return FAILED_CASE.includes(status) ? 'failed' : 'neutral'
+export function caseChip(row: CaseGroupRow): Status {
+  return purposesOffered(row).includes('resolve') ? 'failed' : 'neutral'
 }

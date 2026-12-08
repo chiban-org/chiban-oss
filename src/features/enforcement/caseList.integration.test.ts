@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import type { EnforcementStatus } from '@/db/schema'
 import {
   enforcementAppeals,
   enforcementCases,
@@ -35,6 +36,17 @@ async function open(location: string): Promise<string> {
   const result = await openCase(handle.db, staff, { locationText: location }, signal, NOW)
   if (!result.ok) throw new Error('open failed')
   return result.value.caseId
+}
+
+async function setCase(
+  id: string,
+  status: EnforcementStatus,
+  extra: Partial<typeof enforcementCases.$inferInsert> = {},
+) {
+  await handle.db
+    .update(enforcementCases)
+    .set({ ...withStatus('enforcement_case', status), ...extra })
+    .where(eq(enforcementCases.id, id))
 }
 
 async function answerDue(
@@ -81,30 +93,12 @@ beforeAll(async () => {
   dune = await open('70 Dune Street')
   elm = await open('5 Elm Street')
   ivy = await open('8 Ivy Way')
-  await handle.db
-    .update(enforcementCases)
-    .set({ status: 'investigating', openedOn: '2027-02-10' })
-    .where(eq(enforcementCases.id, alder))
-  await handle.db
-    .update(enforcementCases)
-    .set({ status: 'order_issued', openedOn: '2027-01-05', assignedTo: other.userId })
-    .where(eq(enforcementCases.id, birch))
-  await handle.db
-    .update(enforcementCases)
-    .set({ status: 'closed', openedOn: '2026-12-20', assignedTo: null })
-    .where(eq(enforcementCases.id, cedar))
-  await handle.db
-    .update(enforcementCases)
-    .set({ status: 'order_issued', openedOn: '2027-02-10', assignedTo: null })
-    .where(eq(enforcementCases.id, dune))
-  await handle.db
-    .update(enforcementCases)
-    .set({ status: 'order_issued' })
-    .where(eq(enforcementCases.id, elm))
-  await handle.db
-    .update(enforcementCases)
-    .set({ status: 'in_court' })
-    .where(eq(enforcementCases.id, ivy))
+  await setCase(alder, 'investigating', { openedOn: '2027-02-10' })
+  await setCase(birch, 'order_issued', { openedOn: '2027-01-05', assignedTo: other.userId })
+  await setCase(cedar, 'closed', { openedOn: '2026-12-20', assignedTo: null })
+  await setCase(dune, 'order_issued', { openedOn: '2027-02-10', assignedTo: null })
+  await setCase(elm, 'order_issued')
+  await setCase(ivy, 'in_court')
   const birchOrder = await answerDue(birch, 'EO-1', '2027-03-05')
   await answerDue(dune, 'EO-2', '2027-02-20')
   await answerDue(dune, 'EO-3', '2027-03-20')

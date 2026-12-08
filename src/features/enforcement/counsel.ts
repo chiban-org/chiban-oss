@@ -28,6 +28,7 @@ import { storeGeneratedBytes } from '@/features/files/ingest'
 import { moveCase } from '@/features/lifecycle/kinds/moveCase'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { civilDateSchema } from '@/features/packs/schema'
+import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { err, ok, type Result } from '@/types/result'
 
@@ -80,12 +81,14 @@ export async function referToCounsel(
   const value = parsed.data
   return await transactionResult(db, async (tx) => {
     const [caseRow] = await tx
-      .select({ number: enforcementCases.number, status: enforcementCases.status })
+      .select({ number: enforcementCases.number, stateCategory: enforcementCases.stateCategory })
       .from(enforcementCases)
       .where(eq(enforcementCases.id, value.caseId))
       .for('update')
     if (caseRow === undefined) return err('not_found')
-    if (caseRow.status === 'closed') return err('case_closed')
+    if ((TERMINAL_CATEGORIES as readonly string[]).includes(caseRow.stateCategory)) {
+      return err('case_closed')
+    }
     if (!(await counselNoticeSent(tx, value.caseId))) return err('counsel_notice_required')
     const bytes = await buildCounselPacket(tx, value.caseId, value.referredOn, now, signal)
     const stored = await storeGeneratedBytes(tx, store, bytes, 'application/pdf', signal)
