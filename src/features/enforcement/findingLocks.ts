@@ -55,12 +55,12 @@ export async function lockFindingWithCase(
     .where(eq(violationFindings.id, findingId))
   if (found === undefined) return null
   await lockClosuresShared(tx)
-  await lockCaseOrders(tx, found.caseId)
   const [caseRow] = await tx
     .select()
     .from(enforcementCases)
     .where(eq(enforcementCases.id, found.caseId))
     .for('update')
+  await lockCaseOrders(tx, found.caseId)
   const [finding] = await tx
     .select()
     .from(violationFindings)

@@ -156,11 +156,12 @@ describe('the case page status sentence, stage strip and Do this now card', () =
     expect(text).toContain('Service is not complete.')
   })
 
-  it('puts Resolve under More actions as an outline button', async () => {
+  it('offers Resolve on the case panel, not under More actions', async () => {
     await actAs('staff')
     const page = await pageFor(byNumber('EC-2026-0001'))
     const more = /<details class="more-actions"[\s\S]*?<\/details>/.exec(page)?.[0] ?? ''
-    expect(more).toMatch(/<button[^>]*data-variant="outline"[^>]*>[\s\S]*?Resolve the case/)
+    expect(more).not.toContain('Resolve')
+    expect(visibleText(page)).toMatch(/Record: Resolve\b/)
   })
 })
 

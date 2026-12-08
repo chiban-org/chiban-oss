@@ -30,19 +30,14 @@ function latestByKey(lifecycles: readonly Lifecycle[]): Lifecycle[] {
   return [...latest.values()]
 }
 
-function citesRule(lifecycle: Lifecycle, rule: CeaseAndDesistRule): boolean {
-  const judgment = lifecycle.transitions.find((t) => t.purpose === 'enter_judgment')
-  const cited = judgment?.citation
-  return cited?.label === rule.citation.label && cited.url === rule.citation.url
-}
-
 export function orderLifecycleFor(rule: CeaseAndDesistRule, pack: Pack = loadPack()): Lifecycle {
-  const declared = latestByKey(
-    (pack.lifecycles ?? []).filter((l) => l.caseKind === 'enforcement_order'),
-  )
-  const chosen = declared.length === 1 ? declared[0] : declared.find((l) => citesRule(l, rule))
+  const chosen = latestByKey(
+    (pack.lifecycles ?? []).filter(
+      (l) => l.caseKind === 'enforcement_order' && l.key === rule.lifecycle,
+    ),
+  )[0]
   if (chosen === undefined) {
-    throw new AppError(ErrorIds.PACK_INVALID, 'No order lifecycle cites this order rule', {
+    throw new AppError(ErrorIds.PACK_INVALID, 'The order rule names no declared order lifecycle', {
       rule: rule.key,
     })
   }
@@ -134,7 +129,6 @@ export interface OrderMove {
   on: CivilDate
   outcome?: string
   payload?: Record<string, unknown>
-  kindInput?: unknown
 }
 
 export async function moveOrder(
@@ -154,7 +148,7 @@ export async function moveOrder(
     effectiveOn: on,
     ...(move.outcome === undefined ? {} : { outcome: move.outcome }),
     ...(move.payload === undefined ? {} : { payload: move.payload }),
-    ...(move.kindInput === undefined ? {} : { kindInput: move.kindInput }),
+    kindInput: { actualOn: move.on },
   }
   return await moveCase(tx, run.actor, request, run.signal, nowCovering(run.now, on))
 }

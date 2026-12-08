@@ -79,6 +79,7 @@ export async function draftOrder(
   if (!parsed.success) return err('invalid')
   const value = parsed.data
   return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
     const [caseRow] = await tx
       .select({ id: enforcementCases.id, createdAt: enforcementCases.createdAt })
       .from(enforcementCases)
@@ -168,6 +169,7 @@ async function changeDraft(
   const allowed = await requireCapability(db, actor.userId, 'enforcement.manage', signal)
   if (!allowed.ok) return err('forbidden')
   return await transactionResult<void, DraftChangeError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const [order] = await tx
       .select()
       .from(enforcementOrders)

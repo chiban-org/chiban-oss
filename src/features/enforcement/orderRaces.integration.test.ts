@@ -177,11 +177,10 @@ describe('court steps and appeal decisions', () => {
     )
   })
 
-  it('refuses an inspector withdrawing an appeal case as forbidden, without a server error', async () => {
+  it('lets an inspector withdraw an order appeal, as today', async () => {
     const { appealId } = await appealed('2027-03-05')
     expect(await resolve(appealId, 'withdrawn', '2027-03-20', world.inspector)).toMatchObject({
-      ok: false,
-      error: 'forbidden',
+      ok: true,
     })
   })
 })

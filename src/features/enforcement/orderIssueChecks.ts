@@ -2,14 +2,30 @@ import { eq } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import {
   cureNotices,
+  type enforcementCases,
   type enforcementOrders,
   type violationFindings,
   violationNotices,
 } from '@/db/schema'
+import { offersPurpose } from '@/features/enforcement/caseLifecycle'
+import { isTerminalCategory, purposesArriving } from '@/features/enforcement/caseStates'
 import { packHasCureRules } from '@/features/enforcement/cureRules'
 import { noticeOfViolationSent } from '@/features/enforcement/noticeRequirement'
 import { missingOrderContent } from '@/features/enforcement/orderPdf'
+import type { MovePurpose } from '@/features/lifecycle/purposes'
 import type { CeaseAndDesistRule, OrderContentField } from '@/features/packs/schema'
+
+const PAST_ORDER_ARRIVALS: readonly MovePurpose[] = ['court_by_order', 'enter_court', 'resolve']
+
+export function caseReadiness(
+  caseRow: typeof enforcementCases.$inferSelect,
+): 'case_past_orders' | 'case_not_ready' | null {
+  if (offersPurpose(caseRow, 'record_order')) return null
+  const ended =
+    isTerminalCategory(caseRow.stateCategory) ||
+    purposesArriving(caseRow).some((p) => PAST_ORDER_ARRIVALS.includes(p))
+  return ended ? 'case_past_orders' : 'case_not_ready'
+}
 
 export function contentProblem(
   rule: CeaseAndDesistRule,

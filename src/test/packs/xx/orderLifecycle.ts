@@ -1,4 +1,5 @@
 import type { Lifecycle, LifecycleState, LifecycleTransition } from '@/features/packs/schema'
+import { XX_ORDER_APPEAL_LIFECYCLES } from './orderAppealLifecycle'
 
 type Citation = NonNullable<LifecycleTransition['citation']>
 
@@ -148,4 +149,5 @@ function orderLifecycle(key: string, label: string, judgmentCitation: Citation):
 
 export const XX_ORDER_LIFECYCLES: Lifecycle[] = [
   orderLifecycle('xx.order', 'Order to stop', ORDER_ACT),
+  ...XX_ORDER_APPEAL_LIFECYCLES,
 ]

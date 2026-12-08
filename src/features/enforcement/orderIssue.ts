@@ -2,13 +2,7 @@ import { eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db, Tx } from '@/db/client'
-import {
-  type EnforcementStatus,
-  enforcementCases,
-  enforcementOrders,
-  users,
-  violationFindings,
-} from '@/db/schema'
+import { enforcementCases, enforcementOrders, users, violationFindings } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
@@ -16,7 +10,7 @@ import { requireCapability } from '@/features/authz/capabilities'
 import { attachDocument } from '@/features/documents/attach'
 import { lockCase } from '@/features/enforcement/cases'
 import { designationOn } from '@/features/enforcement/designations'
-import { contentProblem, issueBlock } from '@/features/enforcement/orderIssueChecks'
+import { caseReadiness, contentProblem, issueBlock } from '@/features/enforcement/orderIssueChecks'
 import { moveOrder, type OrderRun, openOrder } from '@/features/enforcement/orderLifecycle'
 import { renderOrderPdf } from '@/features/enforcement/orderPdf'
 import { provisionKindOpenFor } from '@/features/enforcement/provisionKindCutoff'
@@ -36,9 +30,6 @@ import type { ObjectStore } from '@/features/storage/objectStore'
 import { publishedTemplate } from '@/features/templates/findTemplate'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
-
-const ORDERABLE_STATUSES: readonly EnforcementStatus[] = ['violation_found', 'order_issued']
-const PAST_ORDER_STATUSES: readonly EnforcementStatus[] = ['in_court', 'resolved', 'closed']
 
 export function issuerAuthorized(rule: CeaseAndDesistRule, designated: boolean): boolean {
   return designated || !rule.issuerMustBeDesignated
@@ -126,8 +117,8 @@ export async function issueOrder(
       .where(eq(enforcementCases.id, order.caseId))
     if (caseRow === undefined) return err('not_found')
     if ((await stayFor(tx, caseRow.id, value.issuedOn, signal)).stayed) return err('stayed')
-    if (PAST_ORDER_STATUSES.includes(caseRow.status)) return err('case_past_orders')
-    if (!ORDERABLE_STATUSES.includes(caseRow.status)) return err('case_not_ready')
+    const readiness = caseReadiness(caseRow)
+    if (readiness !== null) return err(readiness)
     const rule = ruleByKey(loadPack(), order.ruleKey, order.ruleVersion)
     if (rule.kind !== 'cease_and_desist') {
       throw new AppError(ErrorIds.ENF_INVARIANT, 'Order rule is not a cease and desist rule', {

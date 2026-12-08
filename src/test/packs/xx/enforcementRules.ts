@@ -24,6 +24,7 @@ function order(key: string, label: string): PackRule {
     courtFilingLeadDays: 3,
     judgmentAppealRuleKey: 'xx.enf.answer',
     penaltyRuleKey: 'xx.enf.penalty',
+    lifecycle: 'xx.order',
     overridePolicy: { policy: 'fixed' },
   }
 }
