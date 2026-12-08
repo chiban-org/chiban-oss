@@ -1,20 +1,16 @@
 import type { Tx } from '@/db/client'
-import { createClock } from '@/features/clocks/createClock'
 import { milestoneLines } from '@/features/lifecycle/clocks/milestoneLines'
 import { payloadField } from '@/features/lifecycle/clocks/payloadLength'
 import type { EffectContext, EffectDef, EffectError } from '@/features/lifecycle/effects/types'
-import { pauseStartedClock } from '@/features/lifecycle/holds/caseHolds'
 import { caseClockRules } from '@/features/lifecycle/runner/caseClockRules'
-import { reportClockStart } from '@/features/lifecycle/runner/clockChange'
 import { alreadyStarted } from '@/features/lifecycle/runner/clockStartGuards'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
+import { startInstanceClock } from '@/features/lifecycle/vocabulary/clockStarts/instanceClocks'
 import { EFFECT_PARAMS } from '@/features/lifecycle/vocabulary/clockStarts/keys'
 import { loadPack } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
-
-const NO_FACTS = { classification: null, dwellingUnits: null, afterTheFact: false }
 
 interface ListParams {
   rule: string
@@ -33,24 +29,18 @@ async function startOne(
   )
   const scope = { ref: ctx.case, pack, open }
   if (await alreadyStarted(tx, scope, rule, ctx.effectiveOn, milestone.key)) return
-  const id = await createClock(
+  await startInstanceClock(
     tx,
     {
       owner: ctx.case,
       rule,
-      facts: NO_FACTS,
-      event: rule.startEvent,
       onDate: ctx.effectiveOn,
-      pack,
-      startedByEventSeq: ctx.lastEventSeq,
-      statedDue: milestone.dueOn,
       instanceKey: milestone.key,
+      statedDue: milestone.dueOn,
+      startedByEventSeq: ctx.lastEventSeq,
     },
     ctx.signal,
   )
-  const created = (await clocksForCase(tx, ctx.case)).find((c) => c.id === id)
-  await reportClockStart(tx, created, ctx.effectiveOn, ctx.signal)
-  await pauseStartedClock(tx, ctx.case, { id, ruleKey: rule.key, startDate: ctx.effectiveOn })
 }
 
 async function apply(

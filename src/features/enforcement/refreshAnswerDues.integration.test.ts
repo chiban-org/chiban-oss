@@ -16,6 +16,7 @@ import {
   uploadProof,
 } from '@/test/enforcementFixtures'
 import { makeTestStore } from '@/test/objectStore'
+import { instanceDueOf } from '@/test/packs/xx/vocabulary/clockStartsDues'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -31,11 +32,7 @@ afterEach(async () => {
 })
 
 async function dueOf(id: string): Promise<string | undefined> {
-  const [row] = await handle.db
-    .select()
-    .from(orderServiceRecipients)
-    .where(eq(orderServiceRecipients.id, id))
-  return (row?.answerDue as { due: string } | null)?.due
+  return (await instanceDueOf(handle.db, id))?.due
 }
 
 describe('listing another recipient after a closure', () => {
@@ -44,10 +41,18 @@ describe('listing another recipient after a closure', () => {
     const order = await issuedOrder(handle.db, store, world)
     const served = await completeService(handle.db, store, world, order, '2027-06-17')
     expect(await dueOf(served.ownerId)).toBe('2027-07-07')
-    await handle.db
-      .update(orderServiceRecipients)
-      .set({ answeredOn: '2027-07-06' })
-      .where(eq(orderServiceRecipients.id, served.ownerId))
+    const answered = await recordAnswer(
+      handle.db,
+      world.staff,
+      {
+        recipientId: served.ownerId,
+        answeredOn: '2027-07-06',
+        documentId: await uploadProof(handle.db, store, world.staff, order.caseId, 'Answer'),
+      },
+      signal,
+      new Date('2027-07-06T15:00:00Z'),
+    )
+    expect(answered.ok).toBe(true)
     await addOneOffClosure(
       handle.db,
       world.admin,

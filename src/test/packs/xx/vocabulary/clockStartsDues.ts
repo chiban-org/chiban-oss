@@ -1,10 +1,13 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, ne } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
-import { orderCourtSteps } from '@/db/schema'
+import { clocks, orderCourtSteps } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
+import type { SubjectDue } from '@/features/clocks/subjectDue'
+import { subjectDueOfClock } from '@/features/clocks/subjectDueOfClock'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { addOneOffClosure } from '@/features/officeClosures/changeClosures'
+import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { at } from '@/test/enforcementCaseFixtures'
 import { setupEnforcementWorld } from '@/test/enforcementFixtures'
@@ -123,4 +126,36 @@ export async function closeOn(db: Db, admin: Actor, closedOn: string) {
   )
   if (!closed.ok) throw new AppError(ErrorIds.DB_INVARIANT, `closure failed: ${closed.error}`)
   return closed.value
+}
+
+export async function insertAnswerClock(
+  db: Db,
+  answer: { orderId: string; recipientId: string; due: string; ruleKey: string },
+): Promise<void> {
+  await db.insert(clocks).values({
+    caseKind: 'enforcement_order',
+    caseId: answer.orderId,
+    ruleKey: answer.ruleKey,
+    ruleVersion: 1,
+    packVersion: '1',
+    startEvent: 'order_served',
+    startDate: answer.due,
+    lengthUnit: 'days',
+    lengthValue: 20,
+    countingMethod: 'stored',
+    computedDue: answer.due,
+    currentDue: answer.due,
+    source: 'pack_rule',
+    instanceKey: answer.recipientId,
+  })
+}
+
+export async function instanceDueOf(db: Db, instanceKey: string): Promise<SubjectDue | null> {
+  const [clock] = await db
+    .select()
+    .from(clocks)
+    .where(and(eq(clocks.instanceKey, instanceKey), ne(clocks.status, 'superseded')))
+  if (clock === undefined) return null
+  const rule = ruleByKey(loadPack(), clock.ruleKey, clock.ruleVersion)
+  return rule.kind === 'clock' ? subjectDueOfClock(clock, rule) : null
 }

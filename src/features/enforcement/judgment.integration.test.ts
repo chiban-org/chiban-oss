@@ -12,6 +12,7 @@ import {
   setupEnforcementWorld,
 } from '@/test/enforcementFixtures'
 import { makeTestStore } from '@/test/objectStore'
+import { instanceDueOf } from '@/test/packs/xx/vocabulary/clockStartsDues'
 
 const LATER = new Date('2027-07-20T15:00:00Z')
 let handle: TestDb
@@ -46,11 +47,10 @@ describe('court judgment', () => {
   it('judgment on 2027-06-18 stores appeal due 2027-07-06', async () => {
     const judgment = await step('judgment', '2027-06-18', { judgmentOutcome: 'affirmed' })
     if (!judgment.ok) throw new Error(JSON.stringify(judgment.error))
-    const [stored] = await handle.db
-      .select()
-      .from(orderCourtSteps)
-      .where(eq(orderCourtSteps.id, judgment.value.stepId))
-    expect(stored?.appealDue).toMatchObject({ due: '2027-07-06', rolledFrom: '2027-07-03' })
+    expect(await instanceDueOf(handle.db, judgment.value.stepId)).toMatchObject({
+      due: '2027-07-06',
+      rolledFrom: '2027-07-03',
+    })
     expect(await orderStatus()).toBe('judgment')
     const [kase] = await handle.db
       .select()

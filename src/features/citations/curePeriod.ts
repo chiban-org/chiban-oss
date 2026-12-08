@@ -1,6 +1,6 @@
 import { and, eq, gte, sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
-import { cureNotices, violationNotices } from '@/db/schema'
+import { clocks, cureNotices, violationNotices } from '@/db/schema'
 import type { CivilDate } from '@/types/civilDate'
 
 export async function curePeriodOpen(
@@ -26,7 +26,7 @@ export async function curePeriodOpen(
       and(
         eq(cureNotices.caseId, input.caseId),
         sql`${cureNotices.findingIds} @> array[${input.findingId}]::uuid[]`,
-        sql`${cureNotices.cureDue}->>'due' >= ${input.on}`,
+        sql`exists (select 1 from ${clocks} where ${clocks.caseKind} = 'enforcement_case' and ${clocks.caseId} = ${cureNotices.caseId} and ${clocks.instanceKey} = ${cureNotices.id}::text and ${clocks.status} <> 'superseded' and ${clocks.currentDue} >= ${input.on})`,
       ),
     )
     .limit(1)
