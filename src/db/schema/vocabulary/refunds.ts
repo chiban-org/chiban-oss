@@ -8,10 +8,12 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
 import { CASE_KINDS } from '@/features/lifecycle/caseRef'
 import { PAYABLE_KINDS } from '@/features/packs/schema/vocabulary/refunds'
+import { documents } from '../documents'
 import { ledgerEntries } from '../ledger'
 import { caseTransitions } from '../lifecycle'
 import { projectParties } from '../projects'
@@ -88,5 +90,54 @@ export const townPayablePayouts = pgTable(
   (t) => [
     index('town_payable_payouts_payable_idx').on(t.payableId),
     check('town_payable_payouts_cents_check', sql`${t.cents} > 0`),
+  ],
+)
+
+export const ESCROW_ENTRY_KINDS = ['deposit', 'voucher', 'refund', 'interest'] as const
+
+export const escrowAccounts = pgTable(
+  'escrow_accounts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    caseKind: text('case_kind', { enum: CASE_KINDS }).notNull(),
+    caseId: uuid('case_id').notNull(),
+    escrowKind: text('escrow_kind').notNull(),
+    initialCents: integer('initial_cents').notNull(),
+    openedOn: date('opened_on', { mode: 'string' }).notNull(),
+    closedOn: date('closed_on', { mode: 'string' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('escrow_accounts_case_idx').on(t.caseKind, t.caseId),
+    uniqueIndex('escrow_accounts_open_kind_uq')
+      .on(t.caseKind, t.caseId, t.escrowKind)
+      .where(sql`${t.closedOn} is null`),
+    check('escrow_accounts_initial_check', sql`${t.initialCents} > 0`),
+  ],
+)
+
+export const escrowEntries = pgTable(
+  'escrow_entries',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => escrowAccounts.id),
+    kind: text('kind', { enum: ESCROW_ENTRY_KINDS }).notNull(),
+    cents: integer('cents').notNull(),
+    on: date('on', { mode: 'string' }).notNull(),
+    ledgerEntryId: uuid('ledger_entry_id').references(() => ledgerEntries.id),
+    professional: text('professional'),
+    documentId: uuid('document_id').references(() => documents.id),
+    recordedBy: uuid('recorded_by'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('escrow_entries_account_idx').on(t.accountId),
+    check('escrow_entries_cents_check', sql`${t.cents} > 0`),
+    check(
+      'escrow_entries_voucher_check',
+      sql`(${t.kind} = 'voucher') = (${t.professional} is not null and ${t.documentId} is not null)`,
+    ),
   ],
 )

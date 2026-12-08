@@ -1601,6 +1601,42 @@ References:
 - `case_id` refers to `enforcement_cases`
 - `document_id` refers to `documents`
 
+### escrow_accounts
+
+File: `data/escrow_accounts.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_kind`: text
+- `case_id`: uuid
+- `escrow_kind`: text
+- `initial_cents`: integer
+- `opened_on`: date
+- `closed_on`: date, nullable
+- `created_at`: timestamp with time zone
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
+
+### escrow_entries
+
+File: `data/escrow_entries.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `account_id`: uuid
+- `kind`: text
+- `cents`: integer
+- `on`: date
+- `ledger_entry_id`: uuid, nullable
+- `professional`: text, nullable
+- `document_id`: uuid, nullable
+- `recorded_by`: uuid, nullable
+- `created_at`: timestamp with time zone
+
+References:
+- `account_id` refers to `escrow_accounts`
+- `ledger_entry_id` refers to `ledger_entries`
+- `document_id` refers to `documents`
+
 ### export_targets
 
 File: `data/export_targets.ndjson`. Ordered by id.

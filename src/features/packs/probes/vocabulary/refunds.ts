@@ -1,10 +1,14 @@
 import type { FeeComputation } from '@/features/fees/computeFees'
 import type { AssessedLine } from '@/features/ledger/lineTotals'
+import { findEscrowKind, lowBalanceCents } from '@/features/money/escrow'
+import { escrowInterestCents } from '@/features/money/escrowCloseOut'
 import { payeeAnyoneFor } from '@/features/money/payables'
 import { refundCents } from '@/features/money/refundAmount'
 import { rulesWhen } from '@/features/money/refundTriggers'
 import { lowered, namesClock, refundRuleIn, ruleLines } from '@/features/money/settleRefund'
 import {
+  type EscrowKind,
+  EscrowKindSchema,
   type PayableKindRule,
   PayableKindRuleSchema,
   type RefundRule,
@@ -67,9 +71,49 @@ function payableKindProbes(): Record<string, FieldProbe> {
   }
 }
 
+const ESCROW: EscrowKind = {
+  key: 'xx.probe_escrow',
+  label: 'Probe escrow',
+  lowBalanceBps: 3000,
+  holdKind: 'xx.probe_hold',
+  interest: { minBalanceCents: 100000, bpsPerYear: 100 },
+  citation: { label: 'Vellmora Fee Act 5', url: 'https://laws.example/vellmora/fee-act' },
+}
+
+function escrowProbe(
+  mutate: (kind: EscrowKind) => EscrowKind,
+  observe: (kind: EscrowKind) => unknown,
+): FieldProbe {
+  return probe<EscrowKind>({ base: () => ESCROW, mutate, observe })
+}
+
+const interestOn = (k: EscrowKind) => escrowInterestCents(k, 250000, 365)
+
+function escrowProbes(): Record<string, FieldProbe> {
+  return {
+    'escrow_kind.key': escrowProbe(
+      (k) => ({ ...k, key: 'xx.renamed_escrow' }),
+      (k) => findEscrowKind([k], ESCROW.key) !== undefined,
+    ),
+    'escrow_kind.lowBalanceBps': escrowProbe(
+      (k) => ({ ...k, lowBalanceBps: 2000 }),
+      (k) => lowBalanceCents(k, 600000),
+    ),
+    'escrow_kind.interest.minBalanceCents': escrowProbe(
+      (k) => ({ ...k, interest: { bpsPerYear: 100, minBalanceCents: 300000 } }),
+      interestOn,
+    ),
+    'escrow_kind.interest.bpsPerYear': escrowProbe(
+      (k) => ({ ...k, interest: { minBalanceCents: 100000, bpsPerYear: 200 } }),
+      interestOn,
+    ),
+  }
+}
+
 export function probes(): Record<string, FieldProbe> {
   return {
     ...payableKindProbes(),
+    ...escrowProbes(),
     'refund.key': ruleProbe(
       (r) => ({ ...r, key: 'xx.renamed_refund' }),
       (r) => refundRuleIn([r], RULE.key) !== undefined,
@@ -97,11 +141,18 @@ export function probes(): Record<string, FieldProbe> {
   }
 }
 
-export const KIND_SCHEMAS = { refund: RefundRuleSchema, payable_kind: PayableKindRuleSchema }
+export const KIND_SCHEMAS = {
+  refund: RefundRuleSchema,
+  payable_kind: PayableKindRuleSchema,
+  escrow_kind: EscrowKindSchema,
+}
 export const FIELDS_WITHOUT_CONSUMER: readonly string[] = [
   'refund.citation.label',
   'refund.citation.url',
   'payable_kind.citation.label',
   'payable_kind.citation.url',
+  'escrow_kind.label',
+  'escrow_kind.citation.label',
+  'escrow_kind.citation.url',
 ]
-export const FIELDS_WITHOUT_A_SYNCHRONOUS_READER: readonly string[] = []
+export const FIELDS_WITHOUT_A_SYNCHRONOUS_READER: readonly string[] = ['escrow_kind.holdKind']

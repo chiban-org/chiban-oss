@@ -20,4 +20,15 @@ export const EXPORT_TOP_UPS: ExportTopUp[] = [
       select p.id, '2027-06-01', 10227, 'Pat Applicant', 'check', 'Check 2207', u.id
       from town_payables p cross join users u order by p.id, u.email limit 1`,
   },
+  {
+    table: 'escrow_accounts',
+    statement: sql`insert into escrow_accounts (case_kind, case_id, escrow_kind, initial_cents, opened_on)
+      select 'application', a.id, 'xx.review_escrow', 600000, '2027-01-04'
+      from applications a order by a.id limit 1`,
+  },
+  {
+    table: 'escrow_entries',
+    statement: sql`insert into escrow_entries (account_id, kind, cents, "on")
+      select e.id, 'deposit', 600000, '2027-01-04' from escrow_accounts e order by e.id limit 1`,
+  },
 ]

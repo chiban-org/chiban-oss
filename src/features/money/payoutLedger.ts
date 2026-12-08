@@ -44,11 +44,21 @@ async function refundLinePlan(
   return left > 0 ? null : out
 }
 
+function escrowReversal(payable: PayableRow): AllocationInput {
+  return {
+    targetKind: 'escrow_deposit',
+    ...(payable.caseKind === 'application' ? { applicationId: payable.caseId } : {}),
+    amountCents: -payable.ledgerRefundableCents,
+  }
+}
+
 async function planFor(
   tx: Tx,
   payable: PayableRow,
   entryId: string,
 ): Promise<Result<Plan, 'over_reversed'>> {
+  if (payable.kind === 'escrow_refund')
+    return ok({ rule: null, allocations: [escrowReversal(payable)] })
   const rule =
     payable.kind === 'refund' ? refundRuleIn(loadPack().refunds, payable.sourceKey) : undefined
   if (rule === undefined || payable.caseKind !== 'application') return err('over_reversed')

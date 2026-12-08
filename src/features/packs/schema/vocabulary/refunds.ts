@@ -76,14 +76,34 @@ export const PayableKindRuleSchema = z.strictObject({
 })
 export type PayableKindRule = z.infer<typeof PayableKindRuleSchema>
 
+export const EscrowKindSchema = z.strictObject({
+  key: z.string().min(1),
+  label: z.string().min(1),
+  lowBalanceBps: bps,
+  holdKind: z.string().min(1),
+  interest: z
+    .strictObject({
+      minBalanceCents: z.number().int().nonnegative(),
+      bpsPerYear: z.number().int().positive(),
+    })
+    .optional(),
+  citation: CitationSchema,
+})
+export type EscrowKind = z.infer<typeof EscrowKindSchema>
+
 export const CLOCK_RULE_FIELDS = {}
 export const LENGTHS = [] as const
 export const LENGTH_UNITS = [] as const
 export const MANIFEST_FIELDS = {
   refunds: z.array(RefundRuleSchema).optional(),
   payableKinds: z.array(PayableKindRuleSchema).optional(),
+  escrowKinds: z.array(EscrowKindSchema).optional(),
 }
-export type Manifest = { refunds?: RefundRule[]; payableKinds?: PayableKindRule[] }
+export type Manifest = {
+  refunds?: RefundRule[]
+  payableKinds?: PayableKindRule[]
+  escrowKinds?: EscrowKind[]
+}
 export const TRANSITION_FIELDS = {}
 export const STATE_FIELDS = {}
 export const EVENT_FIELDS = {}
@@ -131,9 +151,26 @@ function owesIssues(m: PackManifestData, where: string, t: Transition, e: Effect
   return out
 }
 
+function escrowEffectIssues(m: PackManifestData, where: string, t: Transition, e: Effect) {
+  const out: string[] = []
+  if (!(m.escrowKinds ?? []).some((k) => k.key === e.kind)) {
+    out.push(`${where} names escrow kind ${String(e.kind)}, which the pack does not declare.`)
+  }
+  const field = e.initialCentsField as string | undefined
+  if (e.type === 'open_escrow' && field !== undefined && !moneyFieldOf(t, field)) {
+    out.push(
+      `${where} reads the initial deposit from ${field}, which is not a money field of the move.`,
+    )
+  }
+  return out
+}
+
+const ESCROW_EFFECTS: readonly string[] = ['open_escrow', 'close_escrow']
+
 function effectIssue(m: PackManifestData, refunds: ReadonlySet<string>) {
   return (where: string, t: Transition, e: Effect): string[] => {
     if (e.type === 'town_owes') return owesIssues(m, where, t, e)
+    if (ESCROW_EFFECTS.includes(e.type)) return escrowEffectIssues(m, where, t, e)
     if (e.type !== 'refund_fee' || refunds.has(e.refund as string)) return []
     return [`${where} settles refund ${String(e.refund)}, which the pack does not declare.`]
   }
@@ -150,6 +187,19 @@ function effectIssues(m: PackManifestData, refunds: ReadonlySet<string>): string
   )
 }
 
+function escrowKindIssues(m: PackManifestData): string[] {
+  const kinds = m.escrowKinds ?? []
+  const holds = new Set((m.holdKinds ?? []).map((h) => h.key))
+  return [
+    ...duplicates(kinds.map((k) => k.key)).map((key) => `Escrow kind ${key} is declared twice.`),
+    ...kinds
+      .filter((k) => !holds.has(k.holdKind))
+      .map(
+        (k) => `Escrow kind ${k.key} holds with ${k.holdKind}, which the pack does not declare.`,
+      ),
+  ]
+}
+
 export function issues(m: PackManifestData): string[] {
   const refunds = m.refunds ?? []
   const keys = refunds.map((r) => r.key)
@@ -159,6 +209,7 @@ export function issues(m: PackManifestData): string[] {
       (kind) => `Payable kind ${kind} is declared twice.`,
     ),
     ...refunds.flatMap((r) => refundRuleIssues(m, r)),
+    ...escrowKindIssues(m),
     ...effectIssues(m, new Set(keys)),
   ]
 }
