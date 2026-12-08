@@ -1,0 +1,35 @@
+import type { DbOrTx } from '@/db/client'
+import type { ApplicationContext } from '@/features/applications/context'
+import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
+import type { DeciderRef } from '@/features/lifecycle/runner/types'
+import { loadPack } from '@/features/packs/loadPack'
+import { bindingInForce } from '@/features/slots/caseBindings'
+import { authoritySlotOf } from '@/features/slots/declaredSlots'
+import type { CivilDate } from '@/types/civilDate'
+
+function decidingSlots(app: ApplicationContext): Set<string> {
+  if (app.lifecycleKey === null || app.lifecycleVersion === null) return new Set()
+  const lifecycle = pinnedLifecycle(loadPack(), app.lifecycleKey, app.lifecycleVersion)
+  return new Set(
+    lifecycle.transitions
+      .filter((t) => t.purpose === 'decide' && [t.from].flat().includes(app.state))
+      .flatMap((t) => t.actors.filter((a) => authoritySlotOf(a) !== undefined)),
+  )
+}
+
+export async function meetingDecider(
+  db: DbOrTx,
+  app: ApplicationContext,
+  boardId: string | null,
+  votedOn: CivilDate,
+): Promise<DeciderRef | undefined> {
+  if (boardId === null) return undefined
+  const ref = { kind: 'application', id: app.id } as const
+  for (const slot of decidingSlots(app)) {
+    const binding = await bindingInForce(db, ref, slot, votedOn)
+    if (binding !== null && binding.boardId === boardId) {
+      return { kind: 'slot', slot, bindingId: binding.id }
+    }
+  }
+  return { kind: 'body', boardId }
+}
