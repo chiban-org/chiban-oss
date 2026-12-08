@@ -12,11 +12,14 @@ export interface SeatClass {
   label: string
 }
 
+export const SeatClassSchema = z.strictObject({ key: z.string().min(1), label: z.string().min(1) })
+
+export function seatClassLabel(classes: readonly SeatClass[] | undefined, key: string): string {
+  return (classes ?? []).find((c) => c.key === key)?.label ?? key
+}
+
 export const MANIFEST_FIELDS = {
-  seatClasses: z
-    .array(z.strictObject({ key: z.string().min(1), label: z.string().min(1) }))
-    .min(1)
-    .optional(),
+  seatClasses: z.array(SeatClassSchema).min(1).optional(),
 }
 export type Manifest = { seatClasses?: SeatClass[] }
 export const TRANSITION_FIELDS = {}
@@ -84,6 +87,14 @@ function seatIssues(m: PackManifestData, move: VoteMove): string[] {
     )
 }
 
+function memberVotesFieldIssues(move: VoteMove): string[] {
+  const takesMemberVotes =
+    move.action.excludeSeats !== undefined || move.action.extraterritorialVotes !== undefined
+  const fields = (move.action.extraFields as { key?: string }[] | undefined) ?? []
+  if (!takesMemberVotes || !fields.some((f) => f.key === 'member_votes')) return []
+  return [`${move.where} declares a field member_votes, which the member votes of this vote use.`]
+}
+
 function duplicateSeatClasses(m: PackManifestData): string[] {
   const keys = ((m as Manifest).seatClasses ?? []).map((c) => c.key)
   return keys
@@ -98,6 +109,7 @@ export function issues(m: PackManifestData): string[] {
       ...noMajorityIssues(move),
       ...directedIssues(m, move),
       ...seatIssues(m, move),
+      ...memberVotesFieldIssues(move),
     ]),
   ]
 }

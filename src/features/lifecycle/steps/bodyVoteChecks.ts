@@ -24,7 +24,12 @@ import {
   votingProblem,
 } from './bodyVoteRules'
 import { checkVenue } from './bodyVoteVenue'
-import { memberVoteLines, seatedVoteProblem, withoutExcludedSeats } from './memberVoteLines'
+import {
+  memberVoteLines,
+  NON_SEAT_TITLES,
+  seatedVoteProblem,
+  withoutExcludedSeats,
+} from './memberVoteLines'
 import type { StepAction } from './params'
 import type { StepCtx } from './types'
 import { childDirectedVoteProblem } from './vocabulary/childDirected'
@@ -101,14 +106,15 @@ async function excludedSeats(
   tx: Tx,
   ctx: StepCtx,
   holds: (when: OnlyWhen) => boolean,
-): Promise<Map<string, string>> {
+): Promise<{ excluded: Map<string, string>; seats: number }> {
   const params = ctx.transition.action as StepAction
   const boardId = await votingBoardId(tx, ctx)
-  if (boardId === null) return new Map()
+  if (boardId === null) return { excluded: new Map(), seats: 0 }
   const on = ctx.effectiveOn
   const seated = await tx
     .select({
       id: boardMemberships.id,
+      title: boardMemberships.title,
       seatClass: boardMemberships.seatClass,
       extraterritorial: boardMemberships.extraterritorial,
     })
@@ -133,7 +139,8 @@ async function excludedSeats(
       excluded.set(m.id, 'extraterritorial_member_voted')
     }
   }
-  return excluded
+  const seats = seated.filter((m) => excluded.has(m.id) && !NON_SEAT_TITLES.includes(m.title))
+  return { excluded, seats: seats.length }
 }
 
 async function seatedPayload(
@@ -143,14 +150,14 @@ async function seatedPayload(
   holds: (when: OnlyWhen) => boolean,
 ): Promise<{ problem: string } | { payload: Record<string, unknown> }> {
   if (!takesMemberVotes(ctx.transition.action)) return { payload }
-  const excluded = await excludedSeats(tx, ctx, holds)
+  const { excluded, seats } = await excludedSeats(tx, ctx, holds)
   const text = typeof payload.member_votes === 'string' ? payload.member_votes : ''
   const problem = seatedVoteProblem(text, payload, excluded)
   if (problem !== null) return { problem }
   const recusals = (memberVoteLines(text) ?? []).filter(
     (l) => l.vote === 'recused' && excluded.has(l.membershipId),
   ).length
-  return { payload: withoutExcludedSeats(payload, excluded.size, recusals) }
+  return { payload: withoutExcludedSeats(payload, seats, recusals) }
 }
 
 export async function bodyVoteProblem(

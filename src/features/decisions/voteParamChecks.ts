@@ -10,7 +10,7 @@ import { caseTypeSettings } from '@/features/lifecycle/runner/caseSwitches'
 import { resolvePurpose } from '@/features/lifecycle/runner/resolvePurpose'
 import type { DeciderRef } from '@/features/lifecycle/runner/types'
 import { takesMemberVotes } from '@/features/lifecycle/steps/bodyVoteParams'
-import { memberVoteText } from '@/features/lifecycle/steps/memberVoteLines'
+import { memberVoteText, NON_SEAT_TITLES } from '@/features/lifecycle/steps/memberVoteLines'
 import type { StepAction } from '@/features/lifecycle/steps/params'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
@@ -64,12 +64,18 @@ export async function decideTransitionOf(
 interface SeatedMember {
   id: string
   userId: string
+  title: string
   name: string
 }
 
 async function seatedRoster(tx: Tx, boardId: string, on: CivilDate): Promise<SeatedMember[]> {
   return await tx
-    .select({ id: boardMemberships.id, userId: boardMemberships.userId, name: users.displayName })
+    .select({
+      id: boardMemberships.id,
+      userId: boardMemberships.userId,
+      title: boardMemberships.title,
+      name: users.displayName,
+    })
     .from(boardMemberships)
     .innerJoin(users, eq(users.id, boardMemberships.userId))
     .where(
@@ -79,6 +85,10 @@ async function seatedRoster(tx: Tx, boardId: string, on: CivilDate): Promise<Sea
         or(isNull(boardMemberships.termEnd), gte(boardMemberships.termEnd, on)),
       ),
     )
+}
+
+function seatCount(roster: readonly SeatedMember[]): number {
+  return new Set(roster.filter((m) => !NON_SEAT_TITLES.includes(m.title)).map((m) => m.userId)).size
 }
 
 function nameKey(name: string): string {
@@ -105,7 +115,7 @@ async function rosterFields(
   if (params.bodySize !== true && !memberVotes) return {}
   const roster = await seatedRoster(tx, input.boardId, input.votedOn)
   return {
-    ...(params.bodySize === true ? { body_size: new Set(roster.map((m) => m.userId)).size } : {}),
+    ...(params.bodySize === true ? { body_size: seatCount(roster) } : {}),
     ...(memberVotes ? { member_votes: memberVotesOf(roster, input.members) } : {}),
   }
 }

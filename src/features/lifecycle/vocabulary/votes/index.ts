@@ -6,6 +6,7 @@ import type { StepTypeDef } from '@/features/lifecycle/steps/types'
 import { PROTEST_PETITION } from '@/features/lifecycle/steps/vocabulary/protestPetition'
 import { loadPack } from '@/features/packs/loadPack'
 import type { FactCondition } from '@/features/packs/schema/factConditions'
+import { seatClassLabel } from '@/features/packs/schema/vocabulary/votes'
 import type {
   ClockChange,
   ProblemCopy,
@@ -41,13 +42,9 @@ export function moveProblems(
   return Promise.resolve([])
 }
 
-function seatClassLabel(key: string): string {
-  return (loadPack().seatClasses ?? []).find((c) => c.key === key)?.label ?? key
-}
-
 export const PROBLEM_COPY: ProblemCopy = {
   seat_excluded: (seatClass) =>
-    `A member in the ${seatClassLabel(seatClass)} seat cannot vote on this case.`,
+    `A member in the ${seatClassLabel(loadPack().seatClasses, seatClass)} seat cannot vote on this case.`,
   extraterritorial_member_voted:
     'A member from the extraterritorial area can vote only on land in that area.',
   member_votes_malformed:
@@ -63,7 +60,7 @@ export const PROBLEM_COPY: ProblemCopy = {
   child_conditions_missing:
     'The vote must adopt every condition of the linked decision. Add the ones that are missing.',
   outcome_directed: (outcome) =>
-    `The regional decision directs this vote to record ${outcome.replaceAll('_', ' ')}.`,
+    `The linked decision directs this vote to record ${outcome.replaceAll('_', ' ')}.`,
   signer_line_malformed:
     'Enter one signer per line: the parcel ID, a bar, then its share in basis points, like "P-12 | 1200".',
   duplicate_signer: (parcel) => `Parcel ${parcel} is listed more than once. List each parcel once.`,

@@ -100,7 +100,7 @@ describe('a town vote directed by the regional agency', () => {
       }),
     ).toEqual({
       ok: false,
-      error: 'The regional decision directs this vote to record denied.',
+      error: 'The linked decision directs this vote to record denied.',
     })
     expect(
       await postBoardVote(world, world.staff, town, {

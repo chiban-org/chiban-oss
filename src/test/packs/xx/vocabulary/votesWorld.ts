@@ -28,7 +28,12 @@ export interface VotesWorld extends AppLifecycleWorld {
   landBoardId: string
 }
 
-export async function seatMember(db: Db, world: VotesWorld, name: string): Promise<string> {
+export async function seatMember(
+  db: Db,
+  world: VotesWorld,
+  name: string,
+  title: 'member' | 'alternate' | 'clerk' = 'member',
+): Promise<string> {
   const [user] = await db
     .insert(users)
     .values({
@@ -42,7 +47,7 @@ export async function seatMember(db: Db, world: VotesWorld, name: string): Promi
     .values({
       userId: user?.id ?? '',
       boardId: world.landBoardId,
-      title: 'member',
+      title,
       termStart: '2026-01-01',
       createdBy: world.admin.userId,
     })

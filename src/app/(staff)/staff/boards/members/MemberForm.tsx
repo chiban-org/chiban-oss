@@ -37,20 +37,20 @@ function SeatFields({
   seatClasses: readonly SeatClassOption[]
   seat: MemberSeat | undefined
 }) {
-  if (seatClasses.length === 0) return null
+  if (seatClasses.length === 0 || seat === undefined) return null
   return (
     <>
       <SelectField
         label="Seat class"
         name="seatClass"
         options={[['', 'No seat class'], ...seatClasses]}
-        defaultValue={seat?.seatClass ?? ''}
+        defaultValue={seat.seatClass ?? ''}
       />
       <SelectField
         label="Extraterritorial member"
         name="extraterritorial"
         options={EXTRATERRITORIAL}
-        defaultValue={seat?.extraterritorial === true ? 'yes' : 'no'}
+        defaultValue={seat.extraterritorial ? 'yes' : 'no'}
         hint="An extraterritorial member votes only on land in the extraterritorial area."
       />
     </>

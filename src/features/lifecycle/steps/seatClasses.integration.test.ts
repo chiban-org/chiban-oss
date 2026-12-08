@@ -23,6 +23,7 @@ import { postAction, submitPanelForm } from '@/test/panelForm'
 
 const CLASS_ONE_MEMBER = SEVENTH_MEMBER
 const ETJ_MEMBER = 'Sam Pike'
+const UNKNOWN_CLASS = 'Choose a seat class this state declares.'
 
 let handle: TestDb
 let world: VotesWorld
@@ -32,14 +33,14 @@ afterEach(async () => {
   await handle.drop()
 })
 
-async function setSeat(name: string, change: { seatClass?: string; extraterritorial?: string }) {
+async function postSeat(name: string, change: { seatClass?: string; extraterritorial?: string }) {
   const [row] = await handle.db
     .select({ id: boardMemberships.id, email: users.email })
     .from(boardMemberships)
     .innerJoin(users, eq(users.id, boardMemberships.userId))
     .where(and(eq(users.displayName, name), eq(boardMemberships.boardId, world.landBoardId)))
   const { updateMemberAction } = await import('@/app/(staff)/staff/boards/members/actions')
-  const saved = await postAction(
+  return await postAction(
     handle.db,
     world.admin,
     updateMemberAction,
@@ -54,7 +55,22 @@ async function setSeat(name: string, change: { seatClass?: string; extraterritor
     },
     at('2027-03-01'),
   )
-  expect(saved).toMatchObject({ ok: true })
+}
+
+async function setSeat(name: string, change: { seatClass?: string; extraterritorial?: string }) {
+  expect(await postSeat(name, change)).toMatchObject({ ok: true })
+}
+
+async function seatOf(name: string) {
+  const [row] = await handle.db
+    .select({
+      seatClass: boardMemberships.seatClass,
+      extraterritorial: boardMemberships.extraterritorial,
+    })
+    .from(boardMemberships)
+    .innerJoin(users, eq(users.id, boardMemberships.userId))
+    .where(and(eq(users.displayName, name), eq(boardMemberships.boardId, world.landBoardId)))
+  return row
 }
 
 async function caseIn(area: string, useVariance: boolean): Promise<string> {
@@ -129,5 +145,29 @@ describe('seat classes and extraterritorial members', () => {
     expect(
       await vote(applicationId, { ...FIVE, [CLASS_ONE_MEMBER]: 'for', [ETJ_MEMBER]: 'against' }),
     ).toMatchObject({ ok: true })
+  })
+})
+
+describe('seat settings on a board member', () => {
+  it('keeps the seat when the form leaves it out, clears it when blank, and refuses an unknown class', async () => {
+    await caseIn(XX_SEATS_CITY, false)
+    expect(await seatOf(CLASS_ONE_MEMBER)).toEqual({
+      seatClass: XX_CLASS_ONE,
+      extraterritorial: false,
+    })
+    await setSeat(CLASS_ONE_MEMBER, {})
+    expect(await seatOf(CLASS_ONE_MEMBER)).toEqual({
+      seatClass: XX_CLASS_ONE,
+      extraterritorial: false,
+    })
+    expect(await postSeat(CLASS_ONE_MEMBER, { seatClass: 'xx.class_nine' })).toEqual({
+      ok: false,
+      error: UNKNOWN_CLASS,
+      fieldErrors: { seatClass: UNKNOWN_CLASS },
+    })
+    await setSeat(CLASS_ONE_MEMBER, { seatClass: '', extraterritorial: 'no' })
+    expect(await seatOf(CLASS_ONE_MEMBER)).toEqual({ seatClass: null, extraterritorial: false })
+    await setSeat(ETJ_MEMBER, { extraterritorial: 'no' })
+    expect(await seatOf(ETJ_MEMBER)).toEqual({ seatClass: null, extraterritorial: false })
   })
 })

@@ -104,4 +104,67 @@ describe('votes in a pack', () => {
     ).toEqual([
       'Lifecycle xx.votes_board@1 move decide excludes seat class xx.class_one, which the pack does not declare.',
     ]))
+
+  it('refuses a pack field named member_votes on a vote that takes member votes', () => {
+    const manifest = xxVotesPack({
+      decide: (t) => ({
+        ...t,
+        action: {
+          type: 'body_vote',
+          outcomes: DECISIONS,
+          extraFields: [
+            { key: 'member_votes', label: 'Roll call', type: 'textarea', required: false },
+          ],
+          extraterritorialVotes: { when: { fact: 'parcelArea', in: ['xx.votes_etj'] } },
+        },
+      }),
+      manifest: {
+        areaKinds: [
+          { key: 'xx.votes_city', label: 'City', caseKinds: ['application'] },
+          { key: 'xx.votes_etj', label: 'Extraterritorial area', caseKinds: ['application'] },
+        ],
+        defaultArea: 'xx.votes_city',
+      },
+    }).manifest
+    expect(issuesOf(manifest)).toEqual([
+      `${AT} declares a field member_votes, which the member votes of this vote use.`,
+    ])
+  })
+
+  it.each([
+    [
+      'a counted threshold without the body size',
+      { thresholds: [{ votes: { fraction: [2, 3] } }] },
+      'thresholds',
+    ],
+    [
+      'conditions from a link without the conditions field',
+      { conditionsFrom: { link: 'xx.votes_regional_review' } },
+      'conditionsFrom',
+    ],
+    [
+      'a directed outcome the vote does not offer',
+      { outcomeFrom: { link: 'xx.votes_regional_review', map: { disapprove: 'deny' } } },
+      'outcomeFrom',
+    ],
+    [
+      'an outcome rule that neither requires nor blocks',
+      {
+        outcomeRules: [{ outcomes: ['denied'], when: { fact: 'switch', key: 'xx.any', is: true } }],
+      },
+      'outcomeRules.0',
+    ],
+    [
+      'excluded seats on an uncounted vote',
+      { uncounted: true, excludeSeats: [{ seatClass: 'xx.class_one' }] },
+      'excludeSeats',
+    ],
+  ] as const)('refuses %s', (_name, params, path) => {
+    const manifest = xxVotesPack({
+      decide: (t) => ({ ...t, action: { type: 'body_vote', outcomes: DECISIONS, ...params } }),
+    }).manifest
+    expect(issuesOf(manifest)).toContain(
+      `lifecycle xx.votes_board@1: transition decide action body_vote params are invalid at ${path}`,
+    )
+  })
 })

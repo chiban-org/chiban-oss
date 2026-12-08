@@ -1,3 +1,5 @@
+export const NON_SEAT_TITLES: readonly string[] = ['alternate', 'clerk']
+
 export const MEMBER_VOTES = ['for', 'against', 'abstain', 'recused'] as const
 export type MemberVote = (typeof MEMBER_VOTES)[number]
 

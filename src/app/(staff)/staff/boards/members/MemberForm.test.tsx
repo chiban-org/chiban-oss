@@ -124,10 +124,15 @@ describe('board member dialogs', () => {
     expect(value('Extraterritorial member')).toBe('yes')
   })
 
-  it('leaves the seat fields off when the state declares no seat classes', () => {
+  it('leaves the seat fields off without the current seat of the member', () => {
     render(
       <CsrfProvider token="t1">
-        <EditMember row={row} today="2026-11-04" boards={BOARD_OPTIONS} />
+        <EditMember
+          row={row}
+          today="2026-11-04"
+          boards={BOARD_OPTIONS}
+          seatClasses={[['xx.class_one', 'Class I']]}
+        />
       </CsrfProvider>,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Edit Avery Stone' }))
