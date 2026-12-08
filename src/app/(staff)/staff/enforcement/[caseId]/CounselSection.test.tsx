@@ -78,7 +78,15 @@ describe('recording a counsel outcome', () => {
 describe('counsel on a closed case', () => {
   it('lists the referral and offers no refer or outcome controls', () => {
     const closed = stubDetail({
-      staff: { ...detail.staff, row: { ...detail.staff.row, status: 'closed' } },
+      staff: {
+        ...detail.staff,
+        row: {
+          ...detail.staff.row,
+          status: 'closed',
+          state: 'closed',
+          stateCategory: 'closed_other',
+        },
+      },
       referrals: detail.referrals,
     })
     renderForm(<CounselSection detail={closed} can={ALL_CAN} />)
@@ -86,6 +94,24 @@ describe('counsel on a closed case', () => {
     expect(screen.queryByText('Refer to counsel')).toBeNull()
     expect(screen.queryByText('Record an outcome')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Record outcome' })).toBeNull()
+  })
+
+  it('offers no outcome control on a closed case whose state the pack renamed', () => {
+    const archived = stubDetail({
+      staff: {
+        ...detail.staff,
+        row: {
+          ...detail.staff.row,
+          status: 'violation_found',
+          state: 'archived',
+          stateCategory: 'closed_other',
+        },
+      },
+      referrals: detail.referrals,
+    })
+    renderForm(<CounselSection detail={archived} can={ALL_CAN} />)
+    expect(screen.queryAllByText('Refer to counsel')).toEqual([])
+    expect(screen.queryAllByText('Record an outcome')).toEqual([])
   })
 
   it('offers both controls while the case is open', () => {

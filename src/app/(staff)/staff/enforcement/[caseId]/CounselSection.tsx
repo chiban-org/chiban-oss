@@ -2,6 +2,7 @@ import { ActionForm } from '@/components/ActionForm'
 import { NEW_TAB } from '@/components/newTab'
 import { AreaField, SelectField, TextField } from '@/components/staff/fields'
 import type { CaseDetail } from '@/features/enforcement/caseDetail'
+import { isTerminalCategory } from '@/features/enforcement/caseStates'
 import { COUNSEL_OUTCOME_LABELS, COUNSEL_PURPOSE_LABELS } from '@/features/enforcement/labels'
 import { formatCivilDate } from '@/lib/formatDate'
 import { outcomeAction, referAction } from '../moneyActions'
@@ -26,7 +27,7 @@ export function CounselSection({
       .filter((d) => d.docKind === 'court_document')
       .map((d) => [d.documentId, d.title] as [string, string]),
   ]
-  const open = detail.staff.row.status !== 'closed'
+  const open = !isTerminalCategory(detail.staff.row.stateCategory)
   return (
     <Section id="counsel" title="Town counsel">
       {detail.referrals.length === 0 ? <p>This case has not been referred to counsel.</p> : null}

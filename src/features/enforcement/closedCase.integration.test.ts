@@ -2,15 +2,21 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { enforcementCases } from '@/db/schema'
 import { openCase, setCaseStatus } from '@/features/enforcement/cases'
-import { referToCounsel } from '@/features/enforcement/counsel'
+import { recordCounselOutcome, referToCounsel } from '@/features/enforcement/counsel'
 import { applyCureProcedure } from '@/features/enforcement/cureNotices'
 import { markFindingCorrected } from '@/features/enforcement/findingChanges'
 import { addNote } from '@/features/enforcement/notes'
+import { sendViolationNotice } from '@/features/enforcement/notices'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { ObjectStore } from '@/features/storage/objectStore'
+import { caseWithFinding } from '@/test/citationFixtures'
 import { type CureHelpers, cureHelpers } from '@/test/cureFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { type EnforcementWorld, setupEnforcementWorld } from '@/test/enforcementFixtures'
+import {
+  type EnforcementWorld,
+  FIXTURE_NOW,
+  setupEnforcementWorld,
+} from '@/test/enforcementFixtures'
 import { makeTestStore } from '@/test/objectStore'
 import { XX_CURE, XX_CURE_RULE_KEY } from '@/test/packs/xx/cure'
 
@@ -118,5 +124,40 @@ describe('a closed case under the default pack', () => {
     await moveTo(caseId, 'no_violation')
     await moveTo(caseId, 'closed')
     expect(await refer(caseId)).toEqual({ ok: false, error: 'case_closed' })
+  })
+})
+
+describe('a counsel outcome on a case closed after its referral', () => {
+  it('is refused', async () => {
+    const { caseId, findingId } = await caseWithFinding(handle.db, world)
+    const sent = await sendViolationNotice(
+      handle.db,
+      store,
+      world.staff,
+      { caseId, findingIds: [findingId], sentOn: '2027-02-26', method: 'first_class_mail' },
+      signal,
+      FIXTURE_NOW,
+    )
+    expect(sent).toMatchObject({ ok: true })
+    const referred = await referToCounsel(
+      handle.db,
+      store,
+      world.staff,
+      { caseId, counselName: 'Attorney Rivera', purpose: 'injunction', referredOn: '2027-02-26' },
+      signal,
+      FIXTURE_NOW,
+    )
+    if (!referred.ok) expect.unreachable(referred.error)
+    await moveTo(caseId, 'resolved')
+    await moveTo(caseId, 'closed')
+    expect(
+      await recordCounselOutcome(
+        handle.db,
+        world.staff,
+        { referralId: referred.value.referralId, kind: 'settled', occurredOn: '2027-02-26' },
+        signal,
+        FIXTURE_NOW,
+      ),
+    ).toEqual({ ok: false, error: 'case_closed' })
   })
 })
