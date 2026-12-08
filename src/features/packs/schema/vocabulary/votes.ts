@@ -1,5 +1,5 @@
-import type { ClockLength, FactCondition } from '../factConditions'
-import type { Lifecycle } from '../lifecycle'
+import type { ClockLength, FactCondition, OnlyWhen } from '../factConditions'
+import type { Lifecycle, LifecycleTransition } from '../lifecycle'
 import type { PackManifestData } from '../manifest'
 import type { TransitionKeyRef } from './types'
 
@@ -17,8 +17,35 @@ export const FACTS = [] as const
 export type Fact = never
 export const FACT_NAMES = [] as const
 
-export function issues(_m: PackManifestData): string[] {
-  return []
+type Action = Readonly<Record<string, unknown>>
+
+interface VoteMove {
+  where: string
+  transition: LifecycleTransition
+  action: Action
+}
+
+function voteMoves(m: PackManifestData): VoteMove[] {
+  return (m.lifecycles ?? []).flatMap((l) =>
+    l.transitions
+      .filter((t) => t.action.type === 'body_vote')
+      .map((t) => ({
+        where: `Lifecycle ${l.key}@${String(l.version)} move ${t.key}`,
+        transition: t,
+        action: t.action,
+      })),
+  )
+}
+
+function noMajorityIssues(move: VoteMove): string[] {
+  if (move.action.noMajority !== true || (move.transition.emits ?? []).length === 0) return []
+  return [
+    `${move.where} offers no majority but emits ${(move.transition.emits ?? []).join(', ')} on every outcome; list them under outcomeEmits for the outcomes that decide.`,
+  ]
+}
+
+export function issues(m: PackManifestData): string[] {
+  return voteMoves(m).flatMap((move) => noMajorityIssues(move))
 }
 
 export function transitionKeyRefs(_lifecycle: Lifecycle, _m: PackManifestData): TransitionKeyRef[] {
@@ -29,8 +56,22 @@ export function emittedEvents(_m: PackManifestData): string[] {
   return []
 }
 
-export function usedEvents(_m: PackManifestData): string[] {
-  return []
+function conditionsOf(when: OnlyWhen | undefined): FactCondition[] {
+  if (when === undefined) return []
+  return (Array.isArray(when) ? when : [when]).flatMap((c) =>
+    c.fact === 'atLeast' ? c.of.flatMap((inner) => conditionsOf(inner)) : [c],
+  )
+}
+
+function voteConditions(action: Action): FactCondition[] {
+  const listed = (key: string) => (action[key] as { when?: OnlyWhen }[] | undefined) ?? []
+  return [...listed('thresholds')].flatMap((entry) => conditionsOf(entry.when))
+}
+
+export function usedEvents(m: PackManifestData): string[] {
+  return voteMoves(m)
+    .flatMap((move) => voteConditions(move.action))
+    .flatMap((c) => (c.fact === 'event' || c.fact === 'eventDate' ? [c.event] : []))
 }
 
 export function factText(_cond: FactCondition): string | undefined {

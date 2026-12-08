@@ -28,9 +28,14 @@ function voteTiming(
   return null
 }
 
+export type VenueInput = Pick<
+  RecordDecisionInput,
+  'applicationId' | 'hearingId' | 'meetingId' | 'votedOn'
+>
+
 async function hearingVenue(
   tx: Tx,
-  input: RecordDecisionInput,
+  input: VenueInput,
   hearingId: string,
 ): Promise<Result<DecisionVenue, DecisionError>> {
   const [hearing] = await tx
@@ -92,7 +97,7 @@ export async function cancelUnheldHearings(
 async function meetingVenue(
   tx: Tx,
   app: ApplicationContext,
-  input: RecordDecisionInput,
+  input: VenueInput,
 ): Promise<Result<DecisionVenue, DecisionError>> {
   const classification = classificationOfApplication(app)
   if (classification === undefined || !hearingIsOptional(classification))
@@ -137,7 +142,7 @@ async function meetingVenue(
 export async function resolveVenue(
   tx: Tx,
   app: ApplicationContext,
-  input: RecordDecisionInput,
+  input: VenueInput,
 ): Promise<Result<DecisionVenue, DecisionError>> {
   if (input.hearingId !== null) return await hearingVenue(tx, input, input.hearingId)
   return await meetingVenue(tx, app, input)

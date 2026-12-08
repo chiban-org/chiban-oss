@@ -54,6 +54,18 @@ export function votesConsistent(votes: DecisionVotes): boolean {
   )
 }
 
+export async function ballotProblem(
+  tx: Tx,
+  boardId: string | null,
+  input: Pick<RecordDecisionInput, 'votes' | 'votedOn'>,
+): Promise<DecisionError | null> {
+  if (!votesConsistent(input.votes)) return 'votes_inconsistent'
+  if (boardId === null) return null
+  const voters = input.votes.members.map((m) => m.name)
+  const notSeated = await unseatedVoters(tx, boardId, input.votedOn, voters)
+  return notSeated.length > 0 ? { notSeated } : null
+}
+
 export async function inputProblem(
   tx: Tx,
   boardId: string | null,
@@ -62,9 +74,5 @@ export async function inputProblem(
 ): Promise<DecisionError | null> {
   const missing = missingFieldsOf(input, classification)
   if (missing.length > 0) return { missingFields: missing }
-  if (!votesConsistent(input.votes)) return 'votes_inconsistent'
-  if (boardId === null) return null
-  const voters = input.votes.members.map((m) => m.name)
-  const notSeated = await unseatedVoters(tx, boardId, input.votedOn, voters)
-  return notSeated.length > 0 ? { notSeated } : null
+  return await ballotProblem(tx, boardId, input)
 }

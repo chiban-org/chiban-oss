@@ -1,5 +1,6 @@
 import type { OnlyWhen } from '@/features/packs/schema/factConditions'
 import { bodyVoteDenominator } from './bodyVoteDenominator'
+import type { VotesRule } from './bodyVoteParams'
 import type { StepAction } from './params'
 
 export interface VoteKindFlags {
@@ -12,7 +13,7 @@ interface Threshold {
   override?: boolean
   basis?: string[]
   outcomes?: string[]
-  votes: 'majority_of_those_voting' | 'majority_of_entire_body'
+  votes: VotesRule
   requires?: string[]
   forbidsBasis?: string[]
 }
@@ -24,6 +25,48 @@ export function text(payload: Record<string, unknown>, key: string): string {
 
 export function present(payload: Record<string, unknown>, key: string): boolean {
   return text(payload, key) !== ''
+}
+
+type CountedRule =
+  | 'majority_of_entire_body'
+  | 'majority_plus_one_of_entire_body'
+  | { readonly fraction: readonly [number, number] }
+  | { readonly count: number }
+  | { readonly bySize: readonly { readonly size: number; readonly votes: number }[] }
+
+export function requiredVotes(votes: CountedRule, base: number, seats: number): number | null {
+  if (votes === 'majority_of_entire_body') return Math.floor(base / 2) + 1
+  if (votes === 'majority_plus_one_of_entire_body') return Math.floor(base / 2) + 2
+  if ('fraction' in votes) return Math.ceil((base * votes.fraction[0]) / votes.fraction[1])
+  if ('count' in votes) return votes.count
+  const exact = votes.bySize.find((r) => r.size === seats)
+  const below = votes.bySize
+    .filter((r) => r.size < seats)
+    .reduce<{ size: number; votes: number } | undefined>(
+      (best, r) => (best === undefined || r.size > best.size ? r : best),
+      undefined,
+    )
+  const row = exact ?? below
+  return row?.votes ?? null
+}
+
+function countProblem(
+  votes: VotesRule,
+  payload: Record<string, unknown>,
+  size: () => number,
+): string | null {
+  const forCount = Number(payload.votes_for)
+  if (votes === 'majority_of_those_voting') return null
+  if (votes === 'unanimous_of_present') {
+    const present = forCount + Number(payload.votes_against) + Number(payload.votes_abstain ?? 0)
+    return forCount >= 1 && forCount === present ? null : 'unanimity_required'
+  }
+  const needed = requiredVotes(votes, size(), Number(payload.body_size))
+  if (needed === null) return 'board_size_not_listed'
+  if (forCount >= needed) return null
+  return votes === 'majority_of_entire_body'
+    ? 'majority_of_entire_body_required'
+    : 'threshold_not_met'
 }
 
 function thresholdFor(
@@ -73,12 +116,8 @@ function thresholdProblem(
   payload: Record<string, unknown>,
   size: () => number,
 ): string | null {
-  if (threshold.votes === 'majority_of_entire_body') {
-    const body = size()
-    if (Number(payload.votes_for) < Math.floor(body / 2) + 1) {
-      return 'majority_of_entire_body_required'
-    }
-  }
+  const counted = countProblem(threshold.votes, payload, size)
+  if (counted !== null) return counted
   for (const key of threshold.requires ?? []) {
     if (!present(payload, key))
       return key === 'findings' ? 'findings_required' : `field_required:${key}`
@@ -93,6 +132,16 @@ export interface CountedVote {
   kind: VoteKindFlags
   factsHold: (when: OnlyWhen) => boolean
   disqualified: number
+}
+
+export function thresholdCarries(vote: CountedVote): boolean {
+  const { params, payload, kind, factsHold, disqualified } = vote
+  const threshold = thresholdFor(params, payload, kind, factsHold)
+  if (threshold === null) return true
+  return (
+    countProblem(threshold.votes, payload, () => denominatorOf(params, payload, disqualified)) ===
+    null
+  )
 }
 
 export function thresholdOutcome(vote: CountedVote): string | null {

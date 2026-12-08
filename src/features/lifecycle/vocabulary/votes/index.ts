@@ -39,7 +39,14 @@ export function moveProblems(
   return Promise.resolve([])
 }
 
-export const PROBLEM_COPY: ProblemCopy = {}
+export const PROBLEM_COPY: ProblemCopy = {
+  threshold_not_met: 'The motion did not get the number of votes this decision needs.',
+  unanimity_required: 'This decision needs every member present to vote for it.',
+  board_size_not_listed:
+    'The vote table in the law does not cover a board of this size, so the votes needed cannot be worked out.',
+  votes_carry:
+    'The votes carry one of the outcomes, so record that outcome instead of no majority.',
+}
 
 export function onClockChange(_tx: Tx, _change: ClockChange, _signal: AbortSignal): Promise<void> {
   return Promise.resolve()

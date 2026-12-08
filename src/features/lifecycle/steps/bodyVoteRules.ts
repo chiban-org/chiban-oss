@@ -1,7 +1,8 @@
 import type { DecisionCondition } from '@/db/schema'
 import { parseConditions } from '@/features/decisions/formParsing'
 import type { OnlyWhen } from '@/features/packs/schema/factConditions'
-import { present, thresholdOutcome } from './bodyVoteThresholds'
+import { NO_MAJORITY_OUTCOME } from './bodyVoteParams'
+import { type CountedVote, present, thresholdCarries, thresholdOutcome } from './bodyVoteThresholds'
 import type { StepAction } from './params'
 
 export interface PriorVote {
@@ -118,6 +119,20 @@ function requiredFieldProblem(params: StepAction, payload: Record<string, unknow
   return null
 }
 
+function carriesAs(vote: CountedVote, outcome: string): boolean {
+  const payload = { ...vote.payload, outcome }
+  if (defeatedMotionRecords(vote.params, payload)) return true
+  return motionProblem(payload) === null && thresholdCarries({ ...vote, payload })
+}
+
+function noMajorityProblem(vote: CountedVote): string | null {
+  const others = ((vote.params.outcomes as string[] | undefined) ?? []).filter(
+    (o) => o !== NO_MAJORITY_OUTCOME,
+  )
+  if (others.some((o) => carriesAs(vote, o))) return 'votes_carry'
+  return requiredFieldProblem(vote.params, vote.payload)
+}
+
 export function votingProblem(
   params: StepAction,
   payload: Record<string, unknown>,
@@ -129,6 +144,9 @@ export function votingProblem(
   if (shape !== null) return shape
   if (params.uncounted === true || defeatedMotionRecords(params, payload)) {
     return requiredFieldProblem(params, payload)
+  }
+  if (payload.outcome === NO_MAJORITY_OUTCOME) {
+    return noMajorityProblem({ params, payload, kind, factsHold, disqualified })
   }
   const motion = motionProblem(payload)
   if (motion !== null) return motion

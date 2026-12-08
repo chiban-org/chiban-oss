@@ -1,10 +1,19 @@
 import { ActionForm } from '@/components/ActionForm'
 import { SelectField } from '@/components/staff/fields'
+import type { BoardVoteChoices } from '@/features/decisions/voteChoices'
 import type { HearingView } from '@/features/hearings/views'
 import { DecisionFields } from '../DecisionFields'
 import { recordDecisionAction } from '../decisionActions'
 
-export function RecordDecisionSection({ view, today }: { view: HearingView; today: string }) {
+export function RecordDecisionSection({
+  view,
+  today,
+  vote,
+}: {
+  view: HearingView
+  today: string
+  vote?: BoardVoteChoices
+}) {
   return (
     <section aria-labelledby="record-decision">
       <h2 id="record-decision">Record the decision</h2>
@@ -41,6 +50,7 @@ export function RecordDecisionSection({ view, today }: { view: HearingView; toda
           minVotedOn={view.defaultVotedOn}
           offerFinalApproval={view.offerFinalApproval}
           significance={view.significanceQuestion ?? null}
+          {...(vote === undefined ? {} : { vote })}
         />
       </ActionForm>
     </section>

@@ -4,7 +4,36 @@ import { OnlyWhenSchema } from '@/features/packs/schema/factConditions'
 import { OUTCOME_KEY, OutcomeList } from './outcomeList'
 import type { StepAction } from './params'
 
-const VotesRuleSchema = z.enum(['majority_of_those_voting', 'majority_of_entire_body'])
+export const NO_MAJORITY_OUTCOME = 'no_majority'
+
+const VotesRuleSchema = z.union([
+  z.enum([
+    'majority_of_those_voting',
+    'majority_of_entire_body',
+    'majority_plus_one_of_entire_body',
+    'unanimous_of_present',
+  ]),
+  z.strictObject({
+    fraction: z
+      .tuple([z.number().int().min(1), z.number().int().min(1)])
+      .refine(([n, d]) => n <= d, { message: 'A fraction of the body is at most the whole body.' }),
+  }),
+  z.strictObject({ count: z.number().int().min(1) }),
+  z.strictObject({
+    bySize: z
+      .array(z.strictObject({ size: z.number().int().min(1), votes: z.number().int().min(1) }))
+      .min(1),
+  }),
+])
+
+export type VotesRule = z.infer<typeof VotesRuleSchema>
+
+const SEATED_RULES: readonly unknown[] = ['majority_plus_one_of_entire_body']
+
+function needsBodySize(votes: VotesRule): boolean {
+  if (typeof votes === 'string') return SEATED_RULES.includes(votes)
+  return !('count' in votes)
+}
 
 const ThresholdSchema = z.strictObject({
   when: OnlyWhenSchema.optional(),
@@ -46,6 +75,7 @@ export const BODY_VOTE_PARAMS = z
     basis: BasisSchema.optional(),
     overrideAgainst: z.array(z.string().min(1)).min(1).optional(),
     thresholds: z.array(ThresholdSchema).optional(),
+    noMajority: z.literal(true).optional(),
   })
   .refine(
     (params) =>
@@ -73,6 +103,23 @@ export const BODY_VOTE_PARAMS = z
     message: 'An eligible-voter denominator needs the body size.',
     path: ['denominator'],
   })
+  .refine(
+    (params) =>
+      params.bodySize === true || !(params.thresholds ?? []).some((t) => needsBodySize(t.votes)),
+    {
+      message: 'A threshold counted over the body needs the body size.',
+      path: ['thresholds'],
+    },
+  )
+  .refine(
+    (params) =>
+      params.noMajority !== true ||
+      (params.uncounted !== true && !params.outcomes.includes(NO_MAJORITY_OUTCOME)),
+    {
+      message: 'No majority is offered by the noMajority param, and only on a counted vote.',
+      path: ['noMajority'],
+    },
+  )
 
 export const BODY_VOTE_PAYLOAD_KEYS: readonly string[] = [
   'outcome',
@@ -96,5 +143,6 @@ export const BODY_VOTE_PAYLOAD_KEYS: readonly string[] = [
 
 export function bodyVoteOutcomes(params: StepAction): readonly string[] {
   const { outcomes } = params
-  return Array.isArray(outcomes) ? (outcomes as string[]) : []
+  const listed = Array.isArray(outcomes) ? (outcomes as string[]) : []
+  return params.noMajority === true ? [...listed, NO_MAJORITY_OUTCOME] : listed
 }
