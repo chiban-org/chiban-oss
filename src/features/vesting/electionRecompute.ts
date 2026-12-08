@@ -1,9 +1,8 @@
-import { and, desc, eq } from 'drizzle-orm'
+import { desc, eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Tx } from '@/db/client'
-import { applications, caseTransitions, feeAssessments } from '@/db/schema'
+import { applications, feeAssessments, users } from '@/db/schema'
 import type { AnyActor } from '@/features/audit/actorRef'
-import { loadActor } from '@/features/auth/actor'
 import { pinnedKeysOf, recordChoice, type SettingChoice } from '@/features/config/resolveSetting'
 import { getVersion } from '@/features/config/store'
 import { assessFees, assessmentContext } from '@/features/fees/assess'
@@ -12,28 +11,26 @@ import { feeBalance } from '@/features/ledger/feeBalance'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { CivilDate } from '@/types/civilDate'
 import { vestingRecordsOf } from './active'
-import { ELECT_VERSION_STEP, type ElectionChoice } from './elections'
+import type { ElectionChoice } from './elections'
 import { computeVestedFees } from './feeModes'
 
 const ADDITIVE_STAGES: readonly string[] = ['at_renewal']
 
 const ELECTION_JOB: AnyActor = { kind: 'system', job: 'lifecycle.elect_version' }
 
-async function electionRecorder(tx: Tx, ref: CaseRef, signal: AbortSignal): Promise<AnyActor> {
-  const [row] = await tx
-    .select({ recordedBy: caseTransitions.recordedBy })
-    .from(caseTransitions)
-    .where(
-      and(
-        eq(caseTransitions.caseKind, ref.kind),
-        eq(caseTransitions.caseId, ref.id),
-        eq(caseTransitions.stepType, ELECT_VERSION_STEP),
-      ),
-    )
-    .orderBy(desc(caseTransitions.seq))
+async function electionRecorder(
+  tx: Tx,
+  recordedBy: AnyActor,
+  signal: AbortSignal,
+): Promise<AnyActor> {
+  if (recordedBy.kind === 'system') return ELECTION_JOB
+  signal.throwIfAborted()
+  const [user] = await tx
+    .select({ isActive: users.isActive })
+    .from(users)
+    .where(eq(users.id, recordedBy.userId))
     .limit(1)
-  const userId = row?.recordedBy ?? null
-  return (userId === null ? null : await loadActor(tx, userId, signal)) ?? ELECTION_JOB
+  return user?.isActive === true ? recordedBy : ELECTION_JOB
 }
 
 async function latestByStage(tx: Tx, applicationId: string) {
@@ -97,12 +94,12 @@ export async function electionFeesProblem(
 
 export async function recomputeUnpaidFees(
   tx: Tx,
-  ref: CaseRef,
-  on: CivilDate,
+  election: { ref: CaseRef; on: CivilDate; recordedBy: AnyActor },
   signal: AbortSignal,
 ): Promise<void> {
+  const { ref, on } = election
   if (ref.kind !== 'application') return
-  const actor = await electionRecorder(tx, ref, signal)
+  const actor = await electionRecorder(tx, election.recordedBy, signal)
   for (const row of await recomputedStages(tx, ref.id, signal)) {
     const assessed = await assessFees(tx, ref.id, row.stage, actor, signal, undefined, on)
     if (!assessed.ok) {

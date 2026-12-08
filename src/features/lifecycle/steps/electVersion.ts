@@ -88,6 +88,10 @@ export const ELECT_VERSION: StepTypeDef = {
   async afterWrite(tx, ctx, payload) {
     const electsFees = choicesOf(payload).some((c) => c.setting_kind === 'fee_schedule')
     if (!recomputesFees(ctx.transition.action) || !electsFees) return
-    await recomputeUnpaidFees(tx, ctx.case, ctx.effectiveOn, ctx.signal)
+    await recomputeUnpaidFees(
+      tx,
+      { ref: ctx.case, on: ctx.effectiveOn, recordedBy: ctx.recordedBy },
+      ctx.signal,
+    )
   },
 }
