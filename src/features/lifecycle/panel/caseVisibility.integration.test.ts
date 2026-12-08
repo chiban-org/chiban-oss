@@ -101,7 +101,7 @@ describe('overdue notices on a records request', () => {
     const queued = await handle.db
       .select()
       .from(notificationOutbox)
-      .where(eq(notificationOutbox.event, 'clock_overdue'))
+      .where(eq(notificationOutbox.event, 'case_clock_overdue'))
     expect(queued.length).toBeGreaterThan(0)
     const mail = createMemoryTransport()
     await sendQueuedNotifications(handle.db, mail, signal, at('2027-01-20'))
