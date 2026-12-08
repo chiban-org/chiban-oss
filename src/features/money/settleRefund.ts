@@ -13,7 +13,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { RefundAmount, RefundRule } from '@/features/packs/schema/vocabulary/refunds'
 import { addDays, type CivilDate, compareCivil, dayOfWeek, daysBetween } from '@/types/civilDate'
 import { insertPayable } from './payables'
-import { refundCents } from './refundAmount'
+import { type RefundInput, refundCents } from './refundAmount'
 import { lowerByCode } from './refundCuts'
 
 export interface RefundSettlement {
@@ -33,17 +33,10 @@ export function namesClock(rule: RefundRule, ruleKey: string): boolean {
 
 const COUNTED: readonly ClockRow['status'][] = ['met', 'running', 'overdue', 'lapsed']
 
-type LateUnit = 'days' | 'business_days'
-
-function unitOf(amount: RefundAmount): LateUnit | null {
-  if ('perLateUnit' in amount) return amount.perLateUnit.unit
-  if ('bands' in amount) return amount.unit
-  if (!('greaterOf' in amount)) return null
-  for (const inner of amount.greaterOf) {
-    const unit = unitOf(inner)
-    if (unit !== null) return unit
-  }
-  return null
+function countsBusinessDays(amount: RefundAmount): boolean {
+  if ('perLateUnit' in amount) return amount.perLateUnit.unit === 'business_days'
+  if ('bands' in amount) return amount.unit === 'business_days'
+  return 'greaterOf' in amount && amount.greaterOf.some(countsBusinessDays)
 }
 
 function lateEnd(clock: ClockRow, on: CivilDate): CivilDate | null {
@@ -66,26 +59,28 @@ async function businessDaysAfter(
   return count
 }
 
+export type LateUnits = Pick<RefundInput, 'lateUnits' | 'businessLateUnits'>
+
 export async function lateUnitsOf(
   tx: DbOrTx,
   ref: CaseRef,
   scope: { rule: RefundRule; on: CivilDate },
   signal: AbortSignal,
-): Promise<number[]> {
-  const unit = unitOf(scope.rule.amount) ?? 'days'
+): Promise<LateUnits> {
+  const business = countsBusinessDays(scope.rule.amount)
   const named = (await clocksForCase(tx, ref)).filter(
     (c) => namesClock(scope.rule, c.ruleKey) && COUNTED.includes(c.status),
   )
-  const out: number[] = []
+  const lateUnits: number[] = []
+  const businessLateUnits: number[] = []
   for (const clock of named) {
     const due = clock.currentDue as CivilDate | null
     const end = lateEnd(clock, scope.on)
     if (due === null || end === null || compareCivil(end, due) <= 0) continue
-    out.push(
-      unit === 'days' ? daysBetween(due, end) : await businessDaysAfter(tx, due, end, signal),
-    )
+    lateUnits.push(daysBetween(due, end))
+    if (business) businessLateUnits.push(await businessDaysAfter(tx, due, end, signal))
   }
-  return out
+  return business ? { lateUnits, businessLateUnits } : { lateUnits }
 }
 
 const NOTHING: RefundSettlement = { reducedCents: 0, payableCents: 0 }
@@ -244,8 +239,8 @@ export async function settleRefund(
   const lines = ruleLines(await assessedLines(tx, ref.id), rule)
   const lowered = already.reducedCents + (await loweredAtPayout(tx, ref, rule.key))
   const feeCents = lines.reduce((sum, l) => sum + l.assessedCents, 0) + lowered
-  const lateUnits = await lateUnitsOf(tx, ref, { rule, on: input.on }, signal)
-  const amount = refundCents(rule.amount, { feeCents, lateUnits })
+  const late = await lateUnitsOf(tx, ref, { rule, on: input.on }, signal)
+  const amount = refundCents(rule.amount, { feeCents, ...late })
   const due = amount - already.reducedCents - already.payableCents
   if (due <= 0) return NOTHING
   const cuts = cutsFor(lines, await paidByLine(tx, ref.id), due)

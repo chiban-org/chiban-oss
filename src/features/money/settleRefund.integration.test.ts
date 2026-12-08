@@ -15,6 +15,7 @@ import {
   XX_LATE_REVIEW,
   xxElapsedRefundDecidedOpenPack,
   xxFeesBarredPack,
+  xxMixedUnitRefundPack,
   xxRefundOnAbandonPack,
   xxRefundPack,
 } from '@/test/packs/xx/vocabulary/refunds'
@@ -35,10 +36,10 @@ afterEach(async () => {
   await handle.drop()
 })
 
-async function openCase(pack: StatePack): Promise<void> {
+async function openCase(pack: StatePack, takenUp = '2027-01-15'): Promise<void> {
   world = await setupExtensionWorld(handle.db, pack)
   ref = await openSiteReview(handle.db, world, '2027-01-04')
-  expect(await move(handle.db, world, ref, 'take_up', {}, '2027-01-15')).toMatchObject({
+  expect(await move(handle.db, world, ref, 'take_up', {}, takenUp)).toMatchObject({
     ok: true,
   })
 }
@@ -191,6 +192,15 @@ describe('an elapsed refund on a case a late decision leaves open', () => {
     await decide('2027-02-18')
     await runVocabularySweeps(handle.db, '2027-02-19' as CivilDate, signal)
     expect(await settlements()).toEqual([[XX_LATE_REVIEW, '2027-02-18', 5000, 0]])
+  })
+})
+
+describe('a greater-of refund mixing calendar and business days', () => {
+  it('counts each branch in its own unit', async () => {
+    await openCase(xxMixedUnitRefundPack(), '2027-01-20')
+    await pay(10000)
+    await decide('2027-02-22')
+    expect(await payables()).toEqual([['refund', XX_LATE_REVIEW, 300, 300]])
   })
 })
 

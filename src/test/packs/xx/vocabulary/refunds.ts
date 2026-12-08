@@ -144,3 +144,20 @@ export function xxElapsedRefundDecidedOpenPack(): StatePack {
     refunds: [lateReviewRefund('elapsed_while_open')],
   })
 }
+
+export function xxMixedUnitRefundPack(): StatePack {
+  return xxLifecycleWith((l) => l, {
+    ...SILENCE_OFF,
+    refunds: [
+      {
+        ...lateReviewRefund('met_late'),
+        amount: {
+          greaterOf: [
+            { perLateUnit: { unit: 'days', bps: 100 } },
+            { perLateUnit: { unit: 'business_days', bps: 200 } },
+          ],
+        },
+      },
+    ],
+  })
+}
