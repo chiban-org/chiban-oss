@@ -38,9 +38,9 @@ export function loadFacts(
 export function moveProblems(
   tx: DbOrTx,
   move: VocabularyMove,
-  _signal: AbortSignal,
+  signal: AbortSignal,
 ): Promise<VocabularyProblem[]> {
-  return clockStartProblems(tx, move)
+  return clockStartProblems(tx, move, signal)
 }
 
 export const PROBLEM_COPY: ProblemCopy = CLOCK_START_COPY

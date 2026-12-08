@@ -48,10 +48,14 @@ export function seatedVoteProblem(
   text: string,
   counts: Record<string, unknown>,
   excluded: ReadonlyMap<string, string>,
+  roster: ReadonlySet<string> | null = null,
 ): string | null {
   const lines = memberVoteLines(text)
   if (lines === null || lines.length === 0) return 'member_votes_malformed'
   if (!tallyMatches(lines, counts)) return 'votes_inconsistent'
+  if (roster !== null && lines.some((l) => !roster.has(l.membershipId))) {
+    return 'member_not_seated'
+  }
   const barred = lines.find((l) => l.vote !== 'recused' && excluded.has(l.membershipId))
   return barred === undefined ? null : (excluded.get(barred.membershipId) ?? null)
 }

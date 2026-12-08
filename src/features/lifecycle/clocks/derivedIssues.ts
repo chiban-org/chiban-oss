@@ -30,11 +30,14 @@ export function derivedTermEvents(m: PackManifestData): string[] {
   return derivedDeclarations(m).flatMap((d) => derivedTerms(d.derived).map(termEvent))
 }
 
+const LINKED_EMITS: readonly string[] = ['emit_on_parent', 'emit_on_children']
+
 function transitionEmits(t: LifecycleTransition): string[] {
-  const onParent = (t.effects ?? []).flatMap((e) =>
-    e.type === 'emit_on_parent' && typeof e.event === 'string' ? [e.event] : [],
+  const linked = (t.effects ?? []).flatMap((e) =>
+    LINKED_EMITS.includes(e.type) && typeof e.event === 'string' ? [e.event] : [],
   )
-  return [...(t.emits ?? []), ...Object.values(t.outcomeEmits ?? {}).flat(), ...onParent]
+  const covers = (t.itemised ?? []).flatMap((s) => s.coversEmits ?? [])
+  return [...(t.emits ?? []), ...Object.values(t.outcomeEmits ?? {}).flat(), ...linked, ...covers]
 }
 
 function dependsOnItself(start: string, edges: ReadonlyMap<string, readonly string[]>): boolean {

@@ -16,6 +16,10 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import { insertFixtureCase } from '@/test/lifecycleKindFixtures'
 import { XX_LIFECYCLE } from '@/test/packs/xx/lifecycle'
 import {
+  agreementLifecycle,
+  HOURS_CLOCK,
+  recordOnly,
+  withClockStartRules,
   withTimedClocks,
   XX_CUTOFF,
   XX_HOURS,
@@ -140,6 +144,52 @@ describe('clocks counted in hours, from a cutoff or after a delivery offset', ()
     expect(await clockOf(XX_CUTOFF)).toMatchObject({
       startDate: '2027-01-18',
       currentDue: '2027-02-17',
+    })
+  })
+
+  it('does not ask for a time on a move whose lifecycle does not bind the hours clock', async () => {
+    const other = agreementLifecycle(
+      'xx.untimed_case',
+      [
+        recordOnly('start_untimed', 'Start without a time', [], {
+          emits: [HOURS_CLOCK.startEvent],
+        }),
+      ],
+      [XX_MAILED],
+    )
+    setActivePackForTest(XX_LIFECYCLE)
+    const otherRef = await insertFixtureCase(handle.db, other)
+    setActivePackForTest(withClockStartRules(withTimedClocks(activePack()), [], [], XX_TIMED_CASE))
+    const opened = await handle.db.transaction((tx) =>
+      openCase(
+        tx,
+        staff,
+        { case: otherRef, onDate: d('2027-01-04'), expectedRowVersion: 1 },
+        signal,
+        at('2027-01-04'),
+      ),
+    )
+    expect(opened).toMatchObject({ ok: true })
+    const entries = { acted_on: '2027-01-15' }
+    expect(
+      await submitPanelForm(handle.db, staff, otherRef, 'start_untimed', entries, at('2027-01-15')),
+    ).toEqual({ ok: true, message: expect.any(String) })
+  })
+
+  it('puts an hourly notice lead the declared hours before the hearing instant', async () => {
+    const lead = { ...HOURS_CLOCK, clockType: 'notice_lead', direction: 'before' } as const
+    const pack = activePack()
+    const rules = pack.manifest.rules.map((r) => (r.key === XX_HOURS ? lead : r))
+    setActivePackForTest({ ...pack, manifest: { ...pack.manifest, rules } })
+    const hearing = { acted_on: '2027-01-15', filed_on: '2027-01-20', filed_at: '10:00' }
+    expect(await move('start_hours', hearing)).toMatchObject({ ok: true })
+    const tz = await townTimeZone(handle.db, signal)
+    expect(await clockOf(XX_HOURS)).toMatchObject({
+      lengthUnit: 'hours',
+      startAt: localToUtc(d('2027-01-20'), 10 * 60, tz),
+      dueAt: localToUtc(d('2027-01-18'), 10 * 60, tz),
+      computedDue: '2027-01-18',
+      currentDue: '2027-01-18',
     })
   })
 })

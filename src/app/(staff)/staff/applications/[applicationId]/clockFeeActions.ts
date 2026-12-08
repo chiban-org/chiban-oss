@@ -14,6 +14,7 @@ import {
   recordId,
   requiredText,
 } from '@/features/input/schemas'
+import { vocabularyProblemCopy } from '@/features/lifecycle/vocabulary/index'
 import { activePack } from '@/features/packs/registry'
 import { formatCivilDate } from '@/lib/formatDate'
 import { formatCents } from '@/lib/money'
@@ -69,7 +70,10 @@ function adjusted(result: Result<{ newDue: CivilDate | null }, AdjustError>): Ac
     }
   }
   const field = ADJUSTMENT_FIELD[result.error]
-  const message = errorCopy(result.error)
+  const message =
+    result.error === 'extension_pool_exhausted'
+      ? (vocabularyProblemCopy(result.error) ?? errorCopy(result.error))
+      : errorCopy(result.error)
   return field === undefined ? { ok: false, error: message } : refuseField(field, message)
 }
 

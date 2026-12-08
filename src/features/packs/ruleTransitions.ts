@@ -238,6 +238,7 @@ async function switchClock(
       onDate: clock.startDate as CivilDate,
       pack: scope.pack,
       townCalendar: scope.calendar,
+      instanceKey: clock.instanceKey,
       ...(await replacementStart(tx, clock, signal)),
     },
     signal,

@@ -33,6 +33,8 @@ export const FACT_NAMES = [] as const
 
 type Action = Readonly<Record<string, unknown>>
 
+const NO_MAJORITY = 'no_majority'
+
 interface VoteMove {
   where: string
   caseKind: string
@@ -53,10 +55,25 @@ function voteMoves(m: PackManifestData): VoteMove[] {
   )
 }
 
+function movesOnNoMajority(to: LifecycleTransition['to']): boolean {
+  if (typeof to === 'string') return true
+  return to !== undefined && Object.hasOwn(to, NO_MAJORITY) && to[NO_MAJORITY] !== null
+}
+
 function noMajorityIssues(move: VoteMove): string[] {
-  if (move.action.noMajority !== true || (move.transition.emits ?? []).length === 0) return []
+  if (move.action.noMajority !== true) return []
+  const emits = move.transition.emits ?? []
   return [
-    `${move.where} offers no majority but emits ${(move.transition.emits ?? []).join(', ')} on every outcome; list them under outcomeEmits for the outcomes that decide.`,
+    ...(emits.length === 0
+      ? []
+      : [
+          `${move.where} offers no majority but emits ${emits.join(', ')} on every outcome; list them under outcomeEmits for the outcomes that decide.`,
+        ]),
+    ...(movesOnNoMajority(move.transition.to)
+      ? [
+          `${move.where} offers no majority, so its to must map no_majority to null: a vote with no majority records the move and leaves the case where it is.`,
+        ]
+      : []),
   ]
 }
 

@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { caseTransitions, clockAdjustments, clocks } from '@/db/schema'
+import { adjustClock } from '@/features/clocks/adjustClock'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -81,5 +82,30 @@ describe('extension pools across chained clocks', () => {
     expect(await caseRows()).toEqual(before)
     expect(await extend(XX_CT_MOVES.decision, 2, '2027-01-23')).toMatchObject({ ok: true })
     expect(await dueOf(XX_CT_CLOCKS.decision)).toBe('2027-04-15')
+  })
+
+  it('refuses a staff extension past the pool and writes nothing', async () => {
+    expect(await extend(XX_CT_MOVES.hearingStart, 20, '2027-01-20')).toMatchObject({ ok: true })
+    expect(await extend(XX_CT_MOVES.hearingClose, 15, '2027-01-21')).toMatchObject({ ok: true })
+    expect(await extend(XX_CT_MOVES.decision, 30, '2027-01-22')).toMatchObject({ ok: true })
+    const [decision] = await handle.db
+      .select()
+      .from(clocks)
+      .where(eq(clocks.ruleKey, XX_CT_CLOCKS.decision))
+    const before = await caseRows()
+    const staffExtension = await adjustClock(
+      handle.db,
+      world.staff,
+      {
+        clockId: decision?.id ?? '',
+        kind: 'extension',
+        days: 1,
+        reason: 'The applicant asked for one more day.',
+        applicantConsent: true,
+      },
+      new AbortController().signal,
+    )
+    expect(staffExtension).toEqual(err('extension_pool_exhausted'))
+    expect(await caseRows()).toEqual(before)
   })
 })

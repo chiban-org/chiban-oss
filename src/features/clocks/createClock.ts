@@ -102,7 +102,7 @@ async function createHoursClock(
   const { owner, rule } = input
   const timeZone = await townTimeZone(tx, signal)
   const at = { at: input.startAt ?? null, on: input.onDate }
-  const { startAt, dueAt, due } = hoursDue(at, hours, timeZone)
+  const { startAt, dueAt, due } = hoursDue(at, hours, timeZone, rule.direction)
   const [row] = await tx
     .insert(clocks)
     .values({
@@ -117,7 +117,7 @@ async function createHoursClock(
       lengthValue: hours,
       lengthUnit: 'hours',
       countingProfile: rule.countingProfile ?? null,
-      countingMethod: hoursCounting(startAt, hours, timeZone),
+      countingMethod: hoursCounting(startAt, hours, timeZone, rule.direction),
       computedDue: due,
       currentDue: due,
       rolledFrom: null,

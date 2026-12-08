@@ -21,7 +21,7 @@ export interface LinkedFloorWorld {
   zoning: CaseRef
 }
 
-async function publishType(
+export async function publishType(
   db: Db,
   world: AppLifecycleWorld,
   type: { key: string; classification: string; bindings: string[] },
@@ -39,7 +39,11 @@ async function publishType(
   )
 }
 
-async function underReview(db: Db, world: AppLifecycleWorld, typeKey: string): Promise<CaseRef> {
+export async function underReview(
+  db: Db,
+  world: AppLifecycleWorld,
+  typeKey: string,
+): Promise<CaseRef> {
   const made = await makeApplication(
     db,
     world,

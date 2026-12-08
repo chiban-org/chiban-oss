@@ -5,7 +5,7 @@ import { RecordLayout } from '@/components/layout/RecordLayout'
 import { StatusChip } from '@/components/StatusChip'
 import { NoPermission } from '@/components/staff/NoPermission'
 import { hasCapability } from '@/features/authz/capabilities'
-import { boardVoteChoices } from '@/features/decisions/voteChoices'
+import { hearingVoteChoices } from '@/features/decisions/voteChoices'
 import type { Status } from '@/features/design/tokens'
 import { loadHearingView } from '@/features/hearings/views'
 import { townToday } from '@/features/town/today'
@@ -36,11 +36,11 @@ export default async function HearingPage({ params }: { params: Promise<{ hearin
   const view = await loadHearingView(ctx.db, ctx.actor, hearingId, ctx.signal)
   if (view === null) notFound()
   const today = await townToday(ctx.db, new Date(), ctx.signal)
-  const choice = view.decisionChoices[0]
-  const vote =
-    choice === undefined
-      ? undefined
-      : await boardVoteChoices(ctx.db, choice.applicationId, ctx.signal)
+  const vote = await hearingVoteChoices(
+    ctx.db,
+    view.decisionChoices.map((c) => c.applicationId),
+    ctx.signal,
+  )
   return (
     <main>
       <PageHeader

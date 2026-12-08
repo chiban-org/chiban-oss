@@ -3,11 +3,13 @@ import { transactionResult } from '@/db/transactionResult'
 import { settingVersionsFor } from '@/features/config/settingVersions'
 import { refreshDisclosure } from '@/features/disclosure/refresh'
 import { type CaseRef, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
+import { catchUpDerivedEvents } from '@/features/lifecycle/clocks/derivedEventStep'
 import { EFFECTS } from '@/features/lifecycle/effects/registry'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
 import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
 import { pinnedLifecycle, stateOf, transitionOf } from '@/features/lifecycle/pinnedLifecycle'
+import { NO_MAJORITY_OUTCOME } from '@/features/lifecycle/steps/bodyVoteParams'
 import type { StepAction } from '@/features/lifecycle/steps/params'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
 import { type CaseRow, lockCaseRow, writeCaseState } from '@/features/lifecycle/store/caseRow'
@@ -189,6 +191,7 @@ async function applyEffects(
   record: MoveRecord,
   checked: CheckedPayload,
 ): Promise<boolean> {
+  if (checked.outcome === NO_MAJORITY_OUTCOME) return true
   const { tx, input, now, lifecycle, transition, signal } = scope
   const ctx = await effectContextFor(
     tx,
@@ -232,6 +235,7 @@ async function perform(
   const loaded = await loadScope(tx, input, signal, now)
   if (!loaded.ok) return err(loaded.error)
   const scope = loaded.value
+  await catchUpDerivedEvents(tx, input.case, now, signal)
   const admitted = await checkAdmission(scope)
   if (!admitted.ok) return err(admitted.error)
   const checked = await checkPayload(scope, admitted.value)

@@ -104,6 +104,29 @@ describe('derived events in a pack', () => {
     )
   })
 
+  it('refuses a derived event that a move emits on its children or on a cover', () => {
+    const emittingOnTakeUp = (extra: Record<string, unknown>) => {
+      const manifest = XX_DERIVED_RECEIPT.manifest
+      return {
+        ...manifest,
+        lifecycles: (manifest.lifecycles ?? []).map((l) => ({
+          ...l,
+          transitions: l.transitions.map((t) => (t.key === 'take_up' ? { ...t, ...extra } : t)),
+        })),
+      }
+    }
+    const onChildren = emittingOnTakeUp({
+      effects: [{ type: 'emit_on_children', event: XX_RECEIVED_BY_BOARD }],
+    })
+    const onCover = emittingOnTakeUp({
+      itemised: [{ field: 'items', label: 'Items', coversEmits: XX_RECEIVED_BY_BOARD }],
+      effects: [{ type: 'emit_if_covered' }],
+    })
+    const emitted = 'Derived event xx.received_by_board is also emitted by a transition.'
+    expect(issuesOf(onChildren)).toContain(emitted)
+    expect(issuesOf(onCover)).toContain(emitted)
+  })
+
   it('accepts a reserved term event and refuses an unknown one without the pack prefix', () => {
     const terms = (event: string): DerivedEvent => ({
       latestOf: [{ event: 'received' }, { event, offset: { unit: 'days', value: 10 } }],

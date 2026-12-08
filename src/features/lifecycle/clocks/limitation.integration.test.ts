@@ -11,6 +11,8 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import { insertFixtureCase } from '@/test/lifecycleKindFixtures'
 import { XX_LIFECYCLE } from '@/test/packs/xx/lifecycle'
 import {
+  LIMITATION_CLOCK,
+  withClockStartRules,
   withLimitation,
   XX_ENF_LIMITATION,
   XX_LIMITATION_CASE,
@@ -86,6 +88,17 @@ describe('a limitation clock that bars a move', () => {
 
   it('never bars the move it does not list', async () => {
     await move('record_violation', { acted_on: '2027-01-12', violation_on: '2012-01-10' })
+    expect(await move('end', { acted_on: '2027-01-12' })).toMatchObject({ ok: true })
+  })
+
+  it('bars only the moves listed by the rule version the clock started under', async () => {
+    await move('record_violation', { acted_on: '2027-01-12', violation_on: '2012-01-10' })
+    expect(await limitationClock()).toMatchObject({ ruleVersion: 1 })
+    const v2 = { ...LIMITATION_CLOCK, version: 2, bars: ['end'] }
+    setActivePackForTest(withClockStartRules(activePack(), [v2], []))
+    const blocked = await blockedMoves(handle.db, ref, staff, signal, at('2027-01-12'))
+    expect(blocked.find((m) => m.transitionKey === 'open_enforcement')?.reasons).toContain(RAN_OUT)
+    expect(blocked.find((m) => m.transitionKey === 'end')).toBeUndefined()
     expect(await move('end', { acted_on: '2027-01-12' })).toMatchObject({ ok: true })
   })
 })

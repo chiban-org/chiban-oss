@@ -15,6 +15,7 @@ import {
 } from '@/features/lifecycle/store/events'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, type Pack } from '@/features/packs/loadPack'
+import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { type DerivedInputs, type DerivedMeeting, derivedEventDate } from './derivedEvents'
 import { derivedDeclarations, derivedTerms, termEvent } from './derivedIssues'
@@ -114,6 +115,16 @@ export async function emitDerivedEvents(
     appended.push(...rows)
   }
   return appended
+}
+
+export async function catchUpDerivedEvents(
+  tx: Tx,
+  ref: CaseRef,
+  now: Date,
+  signal: AbortSignal,
+): Promise<void> {
+  if (derivedDeclarations(loadPack()).length === 0) return
+  await emitDerivedEvents(tx, ref, await townToday(tx, now, signal), signal)
 }
 
 export async function derivedSweepCases(tx: Tx, today: CivilDate): Promise<CaseRef[]> {

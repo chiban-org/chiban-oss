@@ -5,26 +5,37 @@ import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { consentDocumentIds, consentProblem } from '@/features/lifecycle/clocks/extensionConsent'
 import { extensionKindOf } from '@/features/lifecycle/clocks/extensionKinds'
 import { caseDocumentRecord } from '@/features/lifecycle/store/caseRow'
-import { loadPack } from '@/features/packs/loadPack'
+import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import {
   EXTEND_EFFECTS,
   type ExtensionKind,
 } from '@/features/packs/schema/vocabulary/clockExtensions'
 import type { VocabularyMove, VocabularyProblem } from '../types'
+import { latestClockOf } from './usage'
 
-function kindsOfMove(transition: LifecycleTransition): ExtensionKind[] {
-  const rules = loadPack().rules
-  return (transition.effects ?? [])
-    .filter((e) => EXTEND_EFFECTS.includes(e.type))
-    .flatMap((e) => {
-      const named = e.type === 'extend_clock' ? [e.clock as string] : (e.clocks as string[])
-      return named.flatMap((key) => {
-        const rule = rules.filter((r) => r.key === key).sort((a, b) => b.version - a.version)[0]
-        const kind = rule?.kind === 'clock' ? extensionKindOf(rule, e.kind as string) : null
-        return kind?.consents === undefined ? [] : [kind]
-      })
-    })
+async function ruleOfCaseClock(db: DbOrTx, ref: CaseRef, key: string) {
+  const pack = loadPack()
+  const clock = await latestClockOf(db, ref, key)
+  if (clock !== null) return ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
+  return pack.rules.filter((r) => r.key === key).sort((a, b) => b.version - a.version)[0]
+}
+
+async function kindsOfMove(
+  db: DbOrTx,
+  ref: CaseRef,
+  transition: LifecycleTransition,
+): Promise<ExtensionKind[]> {
+  const kinds: ExtensionKind[] = []
+  for (const e of (transition.effects ?? []).filter((x) => EXTEND_EFFECTS.includes(x.type))) {
+    const named = e.type === 'extend_clock' ? [e.clock as string] : (e.clocks as string[])
+    for (const key of named) {
+      const rule = await ruleOfCaseClock(db, ref, key)
+      const kind = rule?.kind === 'clock' ? extensionKindOf(rule, e.kind as string) : null
+      if (kind?.consents !== undefined) kinds.push(kind)
+    }
+  }
+  return kinds
 }
 
 async function recordOf(db: DbOrTx, ref: CaseRef) {
@@ -53,7 +64,7 @@ export async function consentMoveProblems(
 ): Promise<VocabularyProblem[]> {
   const payload = move.payload
   if (payload === null) return []
-  for (const kind of kindsOfMove(move.transition)) {
+  for (const kind of await kindsOfMove(db, move.case, move.transition)) {
     if (consentProblem(kind, payload) !== null) {
       return [{ code: 'consent_missing', as: 'payload_invalid' }]
     }

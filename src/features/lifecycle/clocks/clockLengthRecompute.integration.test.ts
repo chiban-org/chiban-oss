@@ -72,6 +72,19 @@ describe('clock lengths recomputed on a version election', () => {
     ])
   })
 
+  it('does not move the due again when the same setting is elected twice', async () => {
+    const v = await worldWith(XX_ELECTION_CLOCK_LENGTHS_PACK)
+    const app = await v.fileFirstPermit('2027-01-11')
+    await v.startDecisionClock(app, '2027-01-15')
+    const later = await v.publishClockSetting(45, '2027-01-18')
+    for (const on of ['2027-01-20', '2027-01-22']) {
+      expect(await v.elect(app, on, { choice_clock_setting: later })).toMatchObject({ ok: true })
+    }
+    const clock = await v.reviewClockOf(app)
+    expect(clock).toMatchObject({ currentDue: '2027-03-01', status: 'running' })
+    expect((await adjustmentsOf(clock?.id ?? '')).map((a) => a.kind)).toEqual(['version_election'])
+  })
+
   it('leaves the clock alone without clock_lengths', async () => {
     const clock = await electedOn(XX_ELECTION_PACK)
     expect(clock).toMatchObject({ currentDue: '2027-02-15' })

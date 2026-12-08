@@ -5,11 +5,15 @@ import { clocks } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { openCase } from '@/features/lifecycle/runner/openCase'
+import { instanceDuesFor } from '@/features/lifecycle/vocabulary/clockStarts/instanceClocks'
 import { activePack, setActivePackForTest } from '@/features/packs/registry'
+import { applyRuleTransition } from '@/features/packs/ruleTransitions'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { insertFixtureCase } from '@/test/lifecycleKindFixtures'
 import { XX_LIFECYCLE } from '@/test/packs/xx/lifecycle'
 import {
+  INSTANCE_CLOCK,
+  withClockStartRules,
   withInstanceClock,
   XX_INSTANCE_WINDOW,
   XX_INSTANCES_CASE,
@@ -81,5 +85,34 @@ describe('starting a second instance of a running clock rule', () => {
     await move('open_unkeyed', '2027-02-02')
     await move('open_unkeyed', '2027-02-03')
     expect(await windows()).toEqual([['a', 'running']])
+  })
+
+  it('keeps each instance when a rule switch replaces its clocks', async () => {
+    await move('open_permit', '2027-02-01', { permit: 'a' })
+    await move('open_permit', '2027-02-02', { permit: 'b' })
+    const v2 = { ...INSTANCE_CLOCK, version: 2, length: { unit: 'days', value: 45 } } as const
+    setActivePackForTest(withClockStartRules(activePack(), [v2], []))
+    const switched = await applyRuleTransition(
+      handle.db,
+      { kind: 'system', job: 'rules:migrate' },
+      {
+        id: 'xx.inst.window_v2',
+        ruleKey: XX_INSTANCE_WINDOW,
+        fromVersion: 1,
+        toVersion: 2,
+        policy: 'switch',
+        reason: 'The window grows to 45 days.',
+      },
+      signal,
+    )
+    expect(switched).toEqual({ ok: true, value: { affected: 2 } })
+    expect((await windows()).map((w) => w.join(' ')).sort()).toEqual([
+      'a running',
+      'a superseded',
+      'b running',
+      'b superseded',
+    ])
+    const dues = await instanceDuesFor(handle.db, 'enforcement_case', [ref.id])
+    expect([...dues.keys()].sort()).toEqual(['a', 'b'])
   })
 })
