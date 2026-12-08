@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import {
   applications,
+  inspections,
   type NotificationEvent,
   notificationOutbox,
   projectParties,
@@ -104,6 +105,16 @@ export async function queueNotification(
     .onConflictDoNothing()
 }
 
+async function noticeNumberOf(tx: Tx, owner: CaseRef): Promise<string> {
+  if (owner.kind !== 'inspection') return (await caseNumberOf(tx, owner)) ?? ''
+  const [row] = await tx
+    .select({ number: applications.number })
+    .from(inspections)
+    .innerJoin(applications, eq(applications.id, inspections.applicationId))
+    .where(eq(inspections.id, owner.id))
+  return row?.number ?? ''
+}
+
 export async function queueCaseNotification(
   tx: Tx,
   input: CaseQueueInput,
@@ -118,7 +129,7 @@ export async function queueCaseNotification(
   const recipients = recipientRows(input)
   if (recipients.length === 0) return
   const payload: NotificationPayload = {
-    number: (await caseNumberOf(tx, owner)) ?? '',
+    number: await noticeNumberOf(tx, owner),
     ...(input.discriminator === undefined ? {} : { discriminator: input.discriminator }),
     ...input.extra,
   }
