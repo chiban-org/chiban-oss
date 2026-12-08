@@ -27,7 +27,7 @@ describe('Kentucky building permits', () => {
       expect(classificationOf(key).directIssueAllowed).toBe(true)
       expect(classificationOf(key).boardKind).toBeNull()
       expect(classificationOf(key).appealRights).toContain('KRS 198B.070')
-      expect(classificationOf(key).appealRights).not.toContain('Board of Adjustment')
+      expect(classificationOf(key).appealRights).toContain('Board of Adjustment within 30 days')
     }
   })
 
