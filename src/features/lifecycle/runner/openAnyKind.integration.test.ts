@@ -57,6 +57,14 @@ async function open(ref: CaseRef, on: string) {
 }
 
 describe('every tabled case kind on the runner', () => {
+  const RECORDER_ROLE = {
+    enforcement_case: 'staff',
+    enforcement_order: 'staff',
+    citation: 'staff',
+    records_request: 'records_custodian',
+    inspection: 'inspector',
+  } as const
+
   it.each(PHASE_FIVE_KINDS)('locks, opens and moves a %s', async (kind) => {
     const ref = await fixtureCase(kind)
     const opened = await open(ref, '2027-01-05')
@@ -65,15 +73,7 @@ describe('every tabled case kind on the runner', () => {
     expect(await caseEventsFor(handle.db, ref)).toContainEqual(
       expect.objectContaining({ key: 'received', effectiveOn: '2027-01-05' }),
     )
-    const actorRole =
-      kind === 'enforcement_case' || kind === 'enforcement_order' || kind === 'citation'
-        ? 'staff'
-        : kind === 'records_request'
-          ? 'records_custodian'
-          : kind === 'inspection'
-            ? 'inspector'
-            : 'admin'
-    const staff = await staffActor(handle.db, actorRole)
+    const staff = await staffActor(handle.db, RECORDER_ROLE[kind])
     const moved = await handle.db.transaction((tx) =>
       runMove(
         tx,
