@@ -67,11 +67,11 @@ function noonOf(day: CivilDate): Date {
   return new Date(`${day}T16:00:00Z`)
 }
 
-function laterOf(a: CivilDate, b: CivilDate | null): CivilDate {
+export function laterOf(a: CivilDate, b: CivilDate | null): CivilDate {
   return b !== null && compareCivil(b, a) === 1 ? b : a
 }
 
-async function lastMoveOn(tx: Tx, ref: CaseRef): Promise<CivilDate | null> {
+export async function lastMoveOn(tx: Tx, ref: CaseRef): Promise<CivilDate | null> {
   const dates = (await caseTransitionsFor(tx, ref))
     .filter((t) => t.supersededBy === null)
     .map((t) => t.effectiveOn as CivilDate)
@@ -98,7 +98,7 @@ async function parentFloor(
     : await lastMoveOn(tx, { kind: 'enforcement_case', id: order.caseId })
 }
 
-function nowCovering(now: Date, day: CivilDate): Date {
+export function nowCovering(now: Date, day: CivilDate): Date {
   const noon = noonOf(day)
   return noon > now ? noon : now
 }

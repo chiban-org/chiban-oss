@@ -1,6 +1,7 @@
 import { and, asc, gt, inArray, isNull, lte, or } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { enforcementAppeals, perilCertifications, restrainingOrders } from '@/db/schema'
+import { appealStatusOf } from '@/features/appeals/appealStatus'
 import { loadPack, type Pack } from '@/features/packs/loadPack'
 import { functionBoardAbbrev } from '@/features/packs/vocabulary'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -25,6 +26,22 @@ export function stayRuleActive(pack: Pack = loadPack()): boolean {
   return stayRule(pack) !== null
 }
 
+async function openOn<T extends { appealId: string | null; resolvedOn: string | null }>(
+  db: DbOrTx,
+  filed: readonly T[],
+  today: CivilDate,
+): Promise<T[]> {
+  const open: T[] = []
+  for (const appeal of filed) {
+    const resolvedOn =
+      appeal.appealId === null
+        ? appeal.resolvedOn
+        : (await appealStatusOf(db, appeal.appealId)).resolvedOn
+    if (resolvedOn === null || resolvedOn > today) open.push(appeal)
+  }
+  return open
+}
+
 export async function staysFor(
   db: DbOrTx,
   caseIds: readonly string[],
@@ -34,17 +51,19 @@ export async function staysFor(
   signal.throwIfAborted()
   const states = new Map<string, StayState>(caseIds.map((id) => [id, NOT_STAYED]))
   if (stayRule() === null || caseIds.length === 0) return states
-  const open = await db
-    .select({ id: enforcementAppeals.id, caseId: enforcementAppeals.caseId })
+  const filed = await db
+    .select({
+      id: enforcementAppeals.id,
+      caseId: enforcementAppeals.caseId,
+      appealId: enforcementAppeals.appealId,
+      resolvedOn: enforcementAppeals.resolvedOn,
+    })
     .from(enforcementAppeals)
     .where(
-      and(
-        inArray(enforcementAppeals.caseId, [...caseIds]),
-        lte(enforcementAppeals.filedOn, today),
-        or(isNull(enforcementAppeals.resolvedOn), gt(enforcementAppeals.resolvedOn, today)),
-      ),
+      and(inArray(enforcementAppeals.caseId, [...caseIds]), lte(enforcementAppeals.filedOn, today)),
     )
     .orderBy(asc(enforcementAppeals.filedOn))
+  const open = await openOn(db, filed, today)
   if (open.length === 0) return states
   const appealIds = open.map((a) => a.id)
   const [certified, restrained] = await Promise.all([

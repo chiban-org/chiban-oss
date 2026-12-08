@@ -1,6 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
-import type { Db } from '@/db/client'
+import { AppError, ErrorIds } from '@/constants/errorIds'
+import type { Db, Tx } from '@/db/client'
 import { enforcementCases, NOTICE_METHODS, violationFindings, violationNotices } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
@@ -8,12 +9,25 @@ import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { townAppealRightsFromRoutes } from '@/features/decisions/appealRights'
 import { attachDocument } from '@/features/documents/attach'
+import { offersPurpose } from '@/features/enforcement/caseLifecycle'
 import { casePenaltyOf } from '@/features/enforcement/casePenalty'
+import {
+  lastMoveOn,
+  laterOf,
+  nowCovering,
+  type OrderRun,
+} from '@/features/enforcement/orderLifecycle'
 import { renderNoticePdf } from '@/features/enforcement/orderPdf'
 import { storeGeneratedBytes } from '@/features/files/ingest'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { moveCase } from '@/features/lifecycle/kinds/moveCase'
+import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
+import { loadPack } from '@/features/packs/loadPack'
 import { civilDateSchema } from '@/features/packs/schema'
 import { documentFrame } from '@/features/pdf/documentFrame'
 import type { ObjectStore } from '@/features/storage/objectStore'
+import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
 const SendSchema = z
@@ -34,17 +48,53 @@ const ADMINISTRATIVE_DECISION = {
   significant: null,
 } as const
 
+function declaresNotice(row: { lifecycleKey: string | null; lifecycleVersion: number | null }) {
+  if (row.lifecycleKey === null || row.lifecycleVersion === null) return false
+  const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
+  return lifecycle.transitions.some((t) => t.purpose === 'send_notice')
+}
+
+function noticeRefused(row: typeof enforcementCases.$inferSelect): boolean {
+  return declaresNotice(row) && !offersPurpose(row, 'send_notice')
+}
+
+async function recordNoticeMove(
+  tx: Tx,
+  row: typeof enforcementCases.$inferSelect,
+  notice: { sentOn: CivilDate; documentId: string },
+  run: OrderRun,
+): Promise<void> {
+  if (!declaresNotice(row)) return
+  const ref: CaseRef = { kind: 'enforcement_case', id: row.id }
+  const on = laterOf(notice.sentOn, await lastMoveOn(tx, ref))
+  const moved = await moveCase(
+    tx,
+    run.actor,
+    {
+      case: ref,
+      purpose: 'send_notice',
+      effectiveOn: on,
+      payload: { document_id: notice.documentId },
+    },
+    run.signal,
+    nowCovering(run.now, on),
+  )
+  if (!moved.ok) {
+    throw new AppError(ErrorIds.DB_INVARIANT, 'The notice move was refused', { error: moved.error })
+  }
+}
+
 export async function sendViolationNotice(
   db: Db,
   store: ObjectStore,
   actor: Actor,
   input: z.input<typeof SendSchema>,
   signal: AbortSignal,
-  _now: Date = new Date(),
+  now: Date = new Date(),
 ): Promise<
   Result<
     { noticeId: string; documentId: string },
-    'forbidden' | 'invalid' | 'not_found' | 'findings_invalid'
+    'forbidden' | 'invalid' | 'not_found' | 'findings_invalid' | 'case_closed'
   >
 > {
   signal.throwIfAborted()
@@ -54,12 +104,14 @@ export async function sendViolationNotice(
   if (!parsed.success) return err('invalid')
   const value = parsed.data
   return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
     const [caseRow] = await tx
       .select()
       .from(enforcementCases)
       .where(eq(enforcementCases.id, value.caseId))
       .for('update')
     if (caseRow === undefined) return err('not_found')
+    if (noticeRefused(caseRow)) return err('case_closed')
     const findings = await tx
       .select()
       .from(violationFindings)
@@ -116,6 +168,16 @@ export async function sendViolationNotice(
         correctBy,
       })
       .returning({ id: violationNotices.id })
+    await recordNoticeMove(
+      tx,
+      caseRow,
+      { sentOn: value.sentOn, documentId: attached.documentId },
+      {
+        actor,
+        signal,
+        now,
+      },
+    )
     await writeAudit(
       tx,
       {

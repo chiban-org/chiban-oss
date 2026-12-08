@@ -6,6 +6,12 @@ import {
   NH_COURT_PETITION_KEY,
   NH_REHEARING_KEY,
 } from '@packs/nh/lifecycles/appeals'
+import {
+  NH_NOTICE_APPEAL_KEY,
+  NH_NOTICE_APPEAL_OF,
+  NH_ORDER_APPEAL_KEY,
+  NH_ORDER_APPEAL_OF,
+} from '@packs/nh/lifecycles/enforcementAppeals'
 import { RSA_676_5, RSA_677_2, RSA_677_4, RSA_677_15 } from '@packs/nh/rules/boardUrls'
 import type { AppealRoute } from '@/features/packs/schema'
 
@@ -89,5 +95,27 @@ export const NH_APPEAL_ROUTES: AppealRoute[] = [
     node: 'court_petition',
     windowRuleKey: 'nh.appeal.pb_court_after_zba',
     citation: { label: 'RSA 677:15 I-a', url: RSA_677_15 },
+  },
+  {
+    key: 'nh.order_appeal',
+    label: 'RSA 676:5 I',
+    from: { transitions: ['issue_order'] },
+    lifecycle: NH_ORDER_APPEAL_KEY,
+    linkKind: NH_ORDER_APPEAL_OF,
+    openWith: 'file',
+    node: null,
+    windowRuleKey: null,
+    citation: { label: 'RSA 676:5 I', url: RSA_676_5 },
+  },
+  {
+    key: 'nh.notice_appeal',
+    label: 'RSA 676:5 I',
+    from: { transitions: ['send_notice'] },
+    lifecycle: NH_NOTICE_APPEAL_KEY,
+    linkKind: NH_NOTICE_APPEAL_OF,
+    openWith: 'file',
+    node: null,
+    windowRuleKey: null,
+    citation: { label: 'RSA 676:5 I', url: RSA_676_5 },
   },
 ]

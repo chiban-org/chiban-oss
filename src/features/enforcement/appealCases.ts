@@ -1,0 +1,140 @@
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
+import { AppError, ErrorIds } from '@/constants/errorIds'
+import type { Tx } from '@/db/client'
+import { caseTransitions, violationNotices } from '@/db/schema'
+import { openAppeal } from '@/features/appeals/openAppeal'
+import type { CaseKind } from '@/features/lifecycle/caseRef'
+import { moveCase } from '@/features/lifecycle/kinds/moveCase'
+import type { MovePurpose } from '@/features/lifecycle/purposes'
+import { loadPack } from '@/features/packs/loadPack'
+import { activePack } from '@/features/packs/registry'
+import type { AppealRoute } from '@/features/packs/schema'
+import type { CivilDate } from '@/types/civilDate'
+import { lastMoveOn, laterOf, nowCovering, type OrderRun } from './orderLifecycle'
+
+type TargetKind = 'order' | 'notice'
+
+function parentKind(target: TargetKind): CaseKind {
+  return target === 'order' ? 'enforcement_order' : 'enforcement_case'
+}
+
+function routeFor(target: TargetKind): AppealRoute | null {
+  const links = loadPack().linkKinds ?? []
+  return (
+    activePack().appealRoutes.find((r) => {
+      const link = links.find((k) => k.key === r.linkKind)
+      return 'transitions' in r.from && link?.to === parentKind(target)
+    }) ?? null
+  )
+}
+
+async function parentMove(
+  tx: Tx,
+  route: AppealRoute,
+  target: { kind: TargetKind; id: string; caseId: string },
+): Promise<{ id: string; effectiveOn: string } | null> {
+  const keys = 'transitions' in route.from ? route.from.transitions : []
+  const caseId = target.kind === 'order' ? target.id : target.caseId
+  const [notice] =
+    target.kind === 'notice'
+      ? await tx
+          .select({ sentOn: violationNotices.sentOn })
+          .from(violationNotices)
+          .where(eq(violationNotices.id, target.id))
+      : []
+  const [move] = await tx
+    .select({ id: caseTransitions.id, effectiveOn: caseTransitions.effectiveOn })
+    .from(caseTransitions)
+    .where(
+      and(
+        eq(caseTransitions.caseKind, parentKind(target.kind)),
+        eq(caseTransitions.caseId, caseId),
+        inArray(caseTransitions.transitionKey, keys),
+        isNull(caseTransitions.supersededAt),
+        ...(notice === undefined ? [] : [eq(caseTransitions.effectiveOn, notice.sentOn)]),
+      ),
+    )
+    .orderBy(desc(caseTransitions.seq))
+    .limit(1)
+  return move ?? null
+}
+
+export async function openAppealCase(
+  tx: Tx,
+  filing: {
+    target: { kind: TargetKind; id: string; caseId: string }
+    filedOn: CivilDate
+    appellantName: string
+  },
+  run: OrderRun,
+): Promise<string | null> {
+  const route = routeFor(filing.target.kind)
+  if (route === null) return null
+  const move = await parentMove(tx, route, filing.target)
+  if (move === null) return null
+  const filedOn = laterOf(filing.filedOn, move.effectiveOn as CivilDate)
+  const opened = await openAppeal(
+    tx,
+    run.actor,
+    {
+      routeKey: route.key,
+      parent: { moveId: move.id },
+      filedOn,
+      appellantName: filing.appellantName,
+    },
+    run.signal,
+    nowCovering(run.now, filedOn),
+  )
+  if (!opened.ok) {
+    throw new AppError(
+      ErrorIds.DB_INVARIANT,
+      `The enforcement appeal could not be opened: ${String(opened.error)}`,
+      {
+        error: opened.error,
+      },
+    )
+  }
+  return opened.value.appealId
+}
+
+const RESOLUTION = new Map<string, { purpose: MovePurpose; outcome?: string }>([
+  ['upheld', { purpose: 'uphold', outcome: 'upheld' }],
+  ['modified', { purpose: 'uphold', outcome: 'modified' }],
+  ['annulled', { purpose: 'overturn', outcome: 'annulled' }],
+  ['withdrawn', { purpose: 'withdraw' }],
+])
+
+export async function resolveAppealCase(
+  tx: Tx,
+  appeal: { appealId: string; orderId: string | null; outcome: string; resolvedOn: CivilDate },
+  run: OrderRun,
+): Promise<void> {
+  const resolution = RESOLUTION.get(appeal.outcome)
+  if (resolution === undefined) return
+  const orderOn =
+    appeal.orderId === null
+      ? null
+      : await lastMoveOn(tx, { kind: 'enforcement_order', id: appeal.orderId })
+  const on = laterOf(appeal.resolvedOn, orderOn)
+  const moved = await moveCase(
+    tx,
+    run.actor,
+    {
+      case: { kind: 'appeal', id: appeal.appealId },
+      purpose: resolution.purpose,
+      effectiveOn: on,
+      ...(resolution.outcome === undefined ? {} : { outcome: resolution.outcome }),
+    },
+    run.signal,
+    nowCovering(run.now, on),
+  )
+  if (!moved.ok) {
+    throw new AppError(
+      ErrorIds.DB_INVARIANT,
+      `The enforcement appeal could not be resolved: ${String(moved.error)}`,
+      {
+        error: moved.error,
+      },
+    )
+  }
+}

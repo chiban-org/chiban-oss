@@ -1,22 +1,22 @@
-import { eq, sql } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { z } from 'zod'
-import type { Db } from '@/db/client'
-import {
-  ENFORCEMENT_APPEAL_OUTCOMES,
-  enforcementAppeals,
-  enforcementOrders,
-  restrainingOrders,
-} from '@/db/schema'
+import type { Db, Tx } from '@/db/client'
+import { ENFORCEMENT_APPEAL_OUTCOMES, enforcementAppeals, restrainingOrders } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
+import type { SystemActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import { openAppealCase, resolveAppealCase } from '@/features/enforcement/appealCases'
 import { targetIssuer } from '@/features/enforcement/appealStayChecks'
 import { lockCase } from '@/features/enforcement/cases'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { mustMoveOrder, type OrderRun, orderOffers } from '@/features/enforcement/orderLifecycle'
 import { civilDateSchema } from '@/features/packs/schema'
 import { townToday } from '@/features/town/today'
+import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
+
+const APPEAL_SYSTEM: SystemActor = { kind: 'system', job: 'enforcement_appeal' }
 
 export {
   certifyImminentPeril,
@@ -50,9 +50,19 @@ export async function recordEnforcementAppeal(
     if (value.filedOn > (await townToday(tx, now, signal))) return err('date_in_future')
     const issuer = await targetIssuer(tx, value.caseId, value.targetKind, value.targetId)
     if (issuer === undefined) return err('target_not_found')
+    const appealId = await openAppealCase(
+      tx,
+      {
+        target: { kind: value.targetKind, id: value.targetId, caseId: value.caseId },
+        filedOn: value.filedOn,
+        appellantName: value.appellantName,
+      },
+      { actor, signal, now },
+    )
     const [row] = await tx
       .insert(enforcementAppeals)
       .values({
+        appealId,
         caseId: value.caseId,
         targetKind: value.targetKind,
         targetId: value.targetId,
@@ -117,14 +127,21 @@ export async function resolveEnforcementAppeal(
       .update(enforcementAppeals)
       .set({ resolvedOn: value.resolvedOn, outcome: value.outcome })
       .where(eq(enforcementAppeals.id, value.appealId))
-    if (value.outcome === 'annulled' && appeal.targetKind === 'order') {
-      await tx
-        .update(enforcementOrders)
-        .set({
-          ...withStatus('enforcement_order', 'annulled'),
-          rowVersion: sql`${enforcementOrders.rowVersion} + 1`,
-        })
-        .where(eq(enforcementOrders.id, appeal.targetId))
+    const orderId = appeal.targetKind === 'order' ? appeal.targetId : null
+    const run = { actor, signal, now }
+    if (appeal.appealId !== null) {
+      await resolveAppealCase(
+        tx,
+        {
+          appealId: appeal.appealId,
+          orderId,
+          outcome: value.outcome,
+          resolvedOn: value.resolvedOn,
+        },
+        run,
+      )
+    } else if (value.outcome === 'annulled' && orderId !== null) {
+      await annulWithoutCase(tx, orderId, value.resolvedOn, run)
     }
     await writeAudit(
       tx,
@@ -139,6 +156,11 @@ export async function resolveEnforcementAppeal(
     )
     return ok(undefined)
   })
+}
+
+async function annulWithoutCase(tx: Tx, orderId: string, on: CivilDate, run: OrderRun) {
+  if (!(await orderOffers(tx, orderId, 'annul'))) return
+  await mustMoveOrder(tx, orderId, { purpose: 'annul', on }, { ...run, actor: APPEAL_SYSTEM })
 }
 
 export async function dissolveRestrainingOrder(
