@@ -1,4 +1,6 @@
-import { shapeOf } from './linkKindFields'
+import { conditionIssues } from './conditionReferences'
+import { declaredFactIssues } from './lifecycleFactIssues'
+import { type MemberFilter, shapeOf } from './linkKindFields'
 import type { PackManifestData } from './manifest'
 
 type LinkKindData = NonNullable<PackManifestData['linkKinds']>[number]
@@ -19,9 +21,29 @@ function shapeIssue(k: LinkKindData): string[] {
   ]
 }
 
+function filterIssues(where: string, filter: MemberFilter, m: PackManifestData): string[] {
+  return [
+    ...conditionIssues(where, filter.qualifies, m),
+    ...declaredFactIssues(where, filter.qualifies, m),
+  ]
+}
+
+function memberFilterIssues(k: LinkKindData, m: PackManifestData): string[] {
+  const at = `linkKind ${k.key}:`
+  return [
+    ...(k.delivers === undefined
+      ? []
+      : filterIssues(`${at} delivers.to.qualifies`, k.delivers.to, m)),
+    ...(k.holdsReach ?? []).flatMap((r, i) =>
+      filterIssues(`${at} holdsReach[${String(i)}].to.qualifies`, r.to, m),
+    ),
+  ]
+}
+
 export function linkKindIssues(m: PackManifestData): string[] {
   return (m.linkKinds ?? []).flatMap((k) => [
     ...shapeIssue(k),
+    ...memberFilterIssues(k, m),
     ...(k.delivers !== undefined && !['project', 'town'].includes(shapeOf(k))
       ? [`linkKind ${k.key}: delivers needs shape project or town`]
       : []),

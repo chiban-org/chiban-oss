@@ -6,7 +6,6 @@ import {
 export const FIELDS_WITHOUT_CONSUMER: readonly string[] = [
   'hold_kind.citation.label',
   'hold_kind.citation.url',
-  'link_kind.targetsMove',
   'authority_slot.citation.url',
   'ordering_slot.citation.label',
   'ordering_slot.citation.url',

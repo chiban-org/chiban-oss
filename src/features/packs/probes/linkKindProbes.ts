@@ -1,7 +1,9 @@
 import { describeUnmet } from '@/features/lifecycle/facts/describeUnmet'
 import { linkKindOf } from '@/features/lifecycle/links/caseLinks'
 import type { LinkKind, PackManifest } from '@/features/packs/schema'
+import { appealRouteIssues } from '@/features/packs/schema/appealRoutes'
 import type { MemberFilter } from '@/features/packs/schema/linkKindFields'
+import { XX_BOARD_APPEAL, XX_ROUTE } from '@/test/packs/xx/phaseFourFields'
 import { PROBE_CONTEXT } from './factProbes'
 import { BASE_FILTER, LINK_KEY, manifestOfLink, REACH, reachFits } from './linkKindFixtures'
 import { manifestIssues, readLoaded } from './manifestSites'
@@ -25,6 +27,26 @@ const sentence: Observe = (manifest) =>
   readLoaded(manifest, () => describeUnmet(UNMET, UNMET_CONTEXT))
 
 const found: Observe = (manifest) => readLoaded(manifest, () => linkKindOf(LINK_KEY) !== null)
+
+const ROUTE = {
+  ...XX_ROUTE,
+  linkKind: LINK_KEY,
+  lifecycle: XX_BOARD_APPEAL.key,
+}
+
+const routeIssues: Observe = (manifest) =>
+  appealRouteIssues([ROUTE], {
+    ...manifest,
+    lifecycles: [...(manifest.lifecycles ?? []), XX_BOARD_APPEAL],
+  })
+
+const APPEAL_OF: LinkKind = {
+  key: LINK_KEY,
+  label: 'Probe appeal of',
+  from: 'appeal',
+  to: 'application',
+  targetsMove: true,
+}
 
 const HEARD: LinkKind = {
   key: LINK_KEY,
@@ -89,6 +111,11 @@ export function linkKindProbes(): Record<string, FieldProbe> {
     'link_kind.from': linkProbe((k) => ({ ...k, from: 'application' }), reachFits),
     'link_kind.to': linkProbe((k) => ({ ...k, to: 'project_case' }), manifestIssues, HEARD),
     'link_kind.shape': linkProbe((k) => ({ ...k, shape: 'project' }), reachFits),
+    'link_kind.targetsMove': linkProbe(
+      ({ targetsMove: _dropped, ...k }) => k,
+      routeIssues,
+      APPEAL_OF,
+    ),
     'link_kind.delivers.events': linkProbe(
       (k) => ({ ...k, delivers: k.delivers && { ...k.delivers, events: ['xx.review_opened'] } }),
       reachFits,

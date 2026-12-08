@@ -77,6 +77,11 @@ function phaseFourConditions(m: PackManifestData): OnlyWhen[] {
       r.kind === 'gate' && r.condition !== undefined ? [r.condition] : [],
     ),
     ...(m.holdKinds ?? []).flatMap((k) => (k.requires === undefined ? [] : [k.requires])),
+    ...(m.linkKinds ?? []).flatMap((k) =>
+      [k.delivers?.to, ...(k.holdsReach ?? []).map((r) => r.to)].flatMap((to) =>
+        to?.qualifies === undefined ? [] : [to.qualifies],
+      ),
+    ),
   ]
 }
 
@@ -156,6 +161,9 @@ function lifecyclesOf(m: PackManifestData, caseKinds: readonly string[]) {
 function linkMatchIssue(c: LinkedCondition, m: PackManifestData): string | null {
   const kind = (m.linkKinds ?? []).find((k) => k.key === c.link)
   if (kind === undefined) return null
+  if (c.match.targetsTransition !== undefined && kind.targetsMove !== true) {
+    return `names link ${c.link} with targetsTransition, which does not declare targetsMove`
+  }
   const ends = otherEnds(c, kind)
   const states = new Set(lifecyclesOf(m, ends).flatMap((l) => l.states.map((s) => s.key)))
   const state = (c.match.inState ?? []).find((s) => !states.has(s))
