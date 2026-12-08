@@ -68,7 +68,7 @@ export function InspectionRail({
     <>
       {panel === null ? null : (
         <div className="rail-card">
-          <CasePanel panel={panel} action={recordCaseMoveAction} />
+          <CasePanel panel={panel} action={recordCaseMoveAction} ownPage />
         </div>
       )}
       {opensForScheduling(record) ? (

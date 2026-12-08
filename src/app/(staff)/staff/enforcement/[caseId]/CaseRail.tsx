@@ -26,7 +26,7 @@ function closeMoves(plan: CaseWorkPlan) {
 }
 
 function CaseMoves({ panel }: { panel: CasePanelView | null | undefined }) {
-  return panel == null ? null : <CasePanel panel={panel} action={recordCaseMoveAction} />
+  return panel == null ? null : <CasePanel panel={panel} action={recordCaseMoveAction} ownPage />
 }
 
 function caseFacts(detail: CaseDetail) {

@@ -152,7 +152,9 @@ export function RequestRail({ data }: { data: RailData }) {
       <section aria-label="Key facts" data-plain className="rail-card">
         <FactList facts={requestFacts(data.request)} stacked />
       </section>
-      {data.panel === null ? null : <CasePanel panel={data.panel} action={recordCaseMoveAction} />}
+      {data.panel === null ? null : (
+        <CasePanel panel={data.panel} action={recordCaseMoveAction} ownPage />
+      )}
     </>
   )
 }

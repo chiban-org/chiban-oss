@@ -73,10 +73,10 @@ const PANEL: CasePanelView = {
   today: TODAY,
 }
 
-function show(panel: CasePanelView) {
+function show(panel: CasePanelView, ownPage = false) {
   render(
     <CsrfProvider token="t">
-      <CasePanel panel={panel} action={vi.fn()} />
+      <CasePanel panel={panel} action={vi.fn()} ownPage={ownPage} />
     </CsrfProvider>,
   )
 }
@@ -167,6 +167,18 @@ describe('the case panel of another case kind', () => {
     })
     expect(screen.getByText('Record the response from the request page.')).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('leaves an owned move out on the page that records it', () => {
+    show(
+      {
+        ...RECORDS,
+        moves: [{ ...RECOMMEND, ownedBy: 'Record the response from the request page.' }],
+      },
+      true,
+    )
+    expect(screen.queryByText('Record the response from the request page.')).toBeNull()
+    expect(screen.queryByRole('region', { name: RECOMMEND.label })).toBeNull()
   })
 
   it('leaves the clocks of an application to the application page', () => {

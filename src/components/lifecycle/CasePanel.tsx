@@ -44,11 +44,14 @@ export function CasePanel({
   panel,
   action,
   renderForm,
+  ownPage = false,
 }: {
   panel: CasePanelView
   action: (formData: FormData) => Promise<ActionResult>
   renderForm?: (move: PanelMove) => ReactNode
+  ownPage?: boolean
 }) {
+  const moves = ownPage ? panel.moves.filter((m) => m.ownedBy === undefined) : panel.moves
   return (
     <section aria-label="Case moves" id="case-moves">
       <h2>{panel.state.localName ?? panel.state.label}</h2>
@@ -77,7 +80,7 @@ export function CasePanel({
           ))}
         </ol>
       )}
-      {panel.moves.map((move) => (
+      {moves.map((move) => (
         <section key={move.transitionKey} aria-label={move.label}>
           <h3>{move.label}</h3>
           {move.hints.map((hint) => (

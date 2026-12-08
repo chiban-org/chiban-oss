@@ -194,7 +194,7 @@ export function CitationSection({
             <p>{`Citation ${view.citation.number}: ${view.label}.`}</p>
           )}
           {view.panel === null ? null : (
-            <CasePanel panel={view.panel} action={recordCaseMoveAction} />
+            <CasePanel panel={view.panel} action={recordCaseMoveAction} ownPage />
           )}
         </div>
       ))}
