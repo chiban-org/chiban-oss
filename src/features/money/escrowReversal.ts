@@ -87,7 +87,7 @@ export async function withShortfall(
 async function payoutsMade(tx: Tx, payableId: string): Promise<number> {
   const [row] = await tx
     .select({
-      cents: sql<number>`coalesce(sum(${townPayablePayouts.cents}) filter (where ${townPayablePayouts.status} <> 'failed'), 0)::int`,
+      cents: sql<number>`coalesce(sum(${townPayablePayouts.cents}) filter (where ${townPayablePayouts.status} = 'paid'), 0)::int`,
     })
     .from(townPayablePayouts)
     .where(eq(townPayablePayouts.payableId, payableId))
