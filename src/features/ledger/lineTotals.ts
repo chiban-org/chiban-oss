@@ -18,6 +18,10 @@ export function lineKey(stage: string, feeCode: string): string {
 
 const CUMULATIVE_STAGES: readonly string[] = ['at_renewal']
 
+export function isCumulativeStage(stage: string): boolean {
+  return CUMULATIVE_STAGES.includes(stage)
+}
+
 function linesOf(row: typeof feeAssessments.$inferSelect): AssessedLine[] {
   const computation = row.computation as FeeComputation
   return computation.lines.flatMap((line) =>
@@ -57,7 +61,7 @@ export function assessedLinesFromRows(
   const cumulative: AssessedLine[] = []
   for (const row of rows) {
     const held = latest.get(row.stage)
-    if (CUMULATIVE_STAGES.includes(row.stage)) cumulative.push(...linesOf(row))
+    if (isCumulativeStage(row.stage)) cumulative.push(...linesOf(row))
     else if (held === undefined || row.sequence > held.sequence) latest.set(row.stage, row)
   }
   return [...[...latest.values()].flatMap(linesOf), ...addUp(cumulative)]

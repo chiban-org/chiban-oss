@@ -4,7 +4,13 @@ import type { DbOrTx, Tx } from '@/db/client'
 import { feeAssessments, type LineCut, refundSettlements, townPayables } from '@/db/schema'
 import type { ClockRow } from '@/features/clocks/adjustClock'
 import type { FeeComputation } from '@/features/fees/computeFees'
-import { type AssessedLine, assessedLines, lineKey, paidByLine } from '@/features/ledger/lineTotals'
+import {
+  type AssessedLine,
+  assessedLines,
+  isCumulativeStage,
+  lineKey,
+  paidByLine,
+} from '@/features/ledger/lineTotals'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
@@ -14,7 +20,7 @@ import type { RefundAmount, RefundRule } from '@/features/packs/schema/vocabular
 import { addDays, type CivilDate, compareCivil, dayOfWeek, daysBetween } from '@/types/civilDate'
 import { insertPayable } from './payables'
 import { type RefundInput, refundCents } from './refundAmount'
-import { lowerByCode } from './refundCuts'
+import { creditByCode, lowerByCode } from './refundCuts'
 
 export interface RefundSettlement {
   reducedCents: number
@@ -84,7 +90,6 @@ export async function lateUnitsOf(
 }
 
 const NOTHING: RefundSettlement = { reducedCents: 0, payableCents: 0 }
-const CUMULATIVE_STAGE = 'at_renewal'
 
 export function refundRuleIn(
   rules: readonly RefundRule[] | undefined,
@@ -176,7 +181,7 @@ function cutsFor(lines: readonly AssessedLine[], paid: ReadonlyMap<string, numbe
   let left = due
   for (const line of lines) {
     if (left <= 0) break
-    if (line.stage === CUMULATIVE_STAGE) continue
+    if (isCumulativeStage(line.stage)) continue
     const unpaid = line.assessedCents - (paid.get(lineKey(line.stage, line.feeCode)) ?? 0)
     const cents = Math.min(left, Math.max(unpaid, 0))
     if (cents > 0) cuts.push({ line, cents })
@@ -190,7 +195,10 @@ export function lineCutsOf(cuts: readonly Cut[]): LineCut[] {
 }
 
 export function lowered(computation: FeeComputation, cuts: readonly Cut[], label: string) {
-  return lowerByCode(computation, new Map(cuts.map((c) => [c.line.feeCode, c.cents])), label)
+  const byCode = new Map(cuts.map((c) => [c.line.feeCode, c.cents]))
+  return cuts.some((c) => isCumulativeStage(c.line.stage))
+    ? creditByCode(computation, byCode, label)
+    : lowerByCode(computation, byCode, label)
 }
 
 export async function insertLowered(tx: Tx, cuts: readonly Cut[], rule: RefundRule): Promise<void> {
