@@ -10,6 +10,7 @@ export const CASE_KINDS = [
   'appeal',
   'project_case',
   'town_case',
+  'recorded_instrument',
 ] as const
 
 export type CaseKind = (typeof CASE_KINDS)[number]

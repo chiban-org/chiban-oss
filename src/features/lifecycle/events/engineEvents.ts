@@ -36,6 +36,7 @@ export const ENGINE_EVENTS: Readonly<Record<CaseKind, readonly string[]>> = {
   appeal: [],
   project_case: ['project_final_approval'],
   town_case: [],
+  recorded_instrument: [],
 }
 
 export const ENGINE_FEATURE_EVENTS: readonly string[] = [

@@ -8,6 +8,7 @@ import {
   enforcementOrders,
   inspections,
   type projectCases,
+  type recordedInstruments,
   rtkRequests,
   type townCases,
 } from '@/db/schema'
@@ -30,6 +31,7 @@ export type OtherCaseTable =
   | typeof citations
   | typeof inspections
   | typeof rtkRequests
+  | typeof recordedInstruments
 
 type NumberedTable =
   | typeof townCases
@@ -47,7 +49,9 @@ export interface CaseTableEntry {
   documentRecordOf?(db: DbOrTx, id: string): Promise<RecordRef | null>
 }
 
-export function writeTo(table: typeof appeals | typeof projectCases | typeof townCases) {
+export function writeTo(
+  table: typeof appeals | typeof projectCases | typeof townCases | typeof recordedInstruments,
+) {
   return async (tx: Tx, id: string, next: StateWrite) => {
     await tx.update(table).set(next).where(eq(table.id, id))
   }

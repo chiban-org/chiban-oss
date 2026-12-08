@@ -25,6 +25,7 @@ const UNNAMED: Readonly<Record<CaseKind, string>> = {
   appeal: 'an appeal',
   project_case: 'a project',
   town_case: 'a town case',
+  recorded_instrument: 'a recorded instrument',
 }
 
 async function applicationName(db: DbOrTx, id: string, viewer: Actor): Promise<string | null> {

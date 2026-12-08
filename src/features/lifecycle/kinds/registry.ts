@@ -4,6 +4,7 @@ import type { AnyActor } from '@/features/audit/actorRef'
 import type { Actor } from '@/features/auth/actor'
 import type { DisclosureAudience } from '@/features/disclosure/clearedFields'
 import type { CaseKind, CaseRef } from '@/features/lifecycle/caseRef'
+import { INSTRUMENT_HOOK } from '@/features/money/instrumentHook'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
@@ -103,4 +104,5 @@ export const CASE_KIND_HOOKS: Partial<Record<CaseKind, CaseKindHook>> = {
   appeal: APPEAL_HOOK,
   project_case: PROJECT_CASE_HOOK,
   town_case: TOWN_CASE_HOOK,
+  recorded_instrument: INSTRUMENT_HOOK,
 }

@@ -17,6 +17,7 @@ export const MANAGER_CAPABILITY: Record<CaseKind, Capability> = {
   enforcement_order: 'enforcement.manage',
   citation: 'enforcement.manage',
   records_request: 'rtk.manage',
+  recorded_instrument: 'enforcement.manage',
 }
 
 export async function managesCase(
