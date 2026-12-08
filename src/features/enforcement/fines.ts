@@ -16,6 +16,7 @@ import { requireCapability } from '@/features/authz/capabilities'
 import { lockCase } from '@/features/enforcement/cases'
 import { stayFor } from '@/features/enforcement/stay'
 import { fineDueCents } from '@/features/ledger/fineDue'
+import { accruedFines, FINE_ACCRUAL_COLUMNS } from '@/features/money/fineAccrual'
 import { loadPack } from '@/features/packs/loadPack'
 import { type CivilPenaltyRule, civilDateSchema } from '@/features/packs/schema'
 import { townToday } from '@/features/town/today'
@@ -43,10 +44,10 @@ export async function fineBalance(
 ): Promise<{ imposedCents: number; paidCents: number; dueCents: number }> {
   signal.throwIfAborted()
   const [fine] = await db
-    .select({ amountCents: enforcementFines.amountCents })
+    .select(FINE_ACCRUAL_COLUMNS)
     .from(enforcementFines)
     .where(eq(enforcementFines.id, fineId))
-  const imposedCents = fine?.amountCents ?? 0
+  const imposedCents = fine === undefined ? 0 : ((await accruedFines(db, [fine])).get(fine.id) ?? 0)
   const dueCents = await fineDueCents(db, fineId)
   return { imposedCents, paidCents: imposedCents - dueCents, dueCents }
 }

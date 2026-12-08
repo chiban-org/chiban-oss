@@ -130,8 +130,20 @@ export function fineApplies(detail: CaseDetail): boolean {
   return fineBases(detail).length > 0 && !detail.stay.stayed
 }
 
-function fineLine(row: CaseDetail['fines'][number]['row'], numbers: CaseDetail['citationNumbers']) {
-  const head = `${FINE_KIND_LABELS[row.kind]}, ${formatCents(row.amountCents)}, imposed ${formatCivilDate(row.imposedOn)}`
+type FineView = CaseDetail['fines'][number]
+
+function fineAmount(fine: FineView): string {
+  const { row } = fine
+  if (typeof row.perDayCents !== 'number') return formatCents(row.amountCents)
+  const rate = `${formatCents(row.perDayCents)} a day from ${formatCivilDate(row.accruesFrom ?? row.imposedOn)}`
+  return typeof row.reducedToCents === 'number'
+    ? `${rate}, reduced to ${formatCents(row.reducedToCents)}`
+    : `${rate}, ${formatCents(fine.paidCents + fine.dueCents)} accrued`
+}
+
+function fineLine(fine: FineView, numbers: CaseDetail['citationNumbers']) {
+  const { row } = fine
+  const head = `${FINE_KIND_LABELS[row.kind]}, ${fineAmount(fine)}, imposed ${formatCivilDate(row.imposedOn)}`
   if (row.citationId !== null) return `${head} on citation ${numbers[row.citationId] ?? ''}`
   return `${head} by ${row.court ?? ''}, docket ${row.docket ?? ''}`
 }
@@ -156,7 +168,7 @@ export function MoneySection({
       {detail.fines.length === 0 ? <p>No fine has been imposed by a court.</p> : null}
       {detail.fines.map((f) => (
         <article key={f.row.id} className="record-item space-y-2">
-          <p className="font-medium">{fineLine(f.row, detail.citationNumbers)}</p>
+          <p className="font-medium">{fineLine(f, detail.citationNumbers)}</p>
           <p>{`Paid ${formatCents(f.paidCents)}. Balance due ${formatCents(f.dueCents)}.`}</p>
           <FinePayments
             fineId={f.row.id}

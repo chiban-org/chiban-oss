@@ -5,6 +5,7 @@ import { documents } from './documents'
 import { enforcementCases } from './enforcement'
 import { orderCourtSteps } from './enforcementCourt'
 import { enforcementOrders } from './enforcementOrders'
+import { caseTransitions } from './lifecycle'
 
 export const FINE_KINDS = ['civil_penalty', 'costs_and_fees', 'restitution'] as const
 export const COUNSEL_PURPOSES = [
@@ -72,6 +73,12 @@ export const enforcementFines = pgTable(
     kind: text('kind', { enum: FINE_KINDS }).notNull(),
     ruleKey: text('rule_key'),
     amountCents: integer('amount_cents').notNull(),
+    perDayCents: integer('per_day_cents'),
+    accruesFrom: date('accrues_from', { mode: 'string' }),
+    accruesUntil: date('accrues_until', { mode: 'string' }),
+    capCents: integer('cap_cents'),
+    reducedToCents: integer('reduced_to_cents'),
+    reducedByTransitionId: uuid('reduced_by_transition_id').references(() => caseTransitions.id),
     imposedOn: date('imposed_on', { mode: 'string' }).notNull(),
     court: text('court'),
     docket: text('docket'),
@@ -83,7 +90,12 @@ export const enforcementFines = pgTable(
   },
   (t) => [
     index('enforcement_fines_case_idx').on(t.caseId),
-    check('enforcement_fines_amount_positive', sql`${t.amountCents} > 0`),
+    check(
+      'enforcement_fines_amount_positive',
+      sql`${t.amountCents} > 0 or (${t.amountCents} >= 0 and ${t.perDayCents} > 0 and ${t.accruesFrom} is not null)`,
+    ),
+    check('enforcement_fines_reduced_not_negative', sql`${t.reducedToCents} >= 0`),
+    check('enforcement_fines_cap_positive', sql`${t.capCents} > 0`),
     check(
       'enforcement_fines_one_basis',
       sql`num_nonnulls(${t.judgmentStepId}, ${t.counselOutcomeId}, ${t.citationId}) = 1`,
