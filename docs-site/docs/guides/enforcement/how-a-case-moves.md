@@ -28,7 +28,7 @@ The strip at the top of a case shows which of these stages it is in.
 | Stage | What it means |
 | --- | --- |
 | **Received** | A complaint or a staff member opened the case. No investigation has started. |
-| **Investigating** | Staff are visiting the site and writing notes. |
+| **Under investigation** | Staff are visiting the site and writing notes. |
 | **Violation found** | At least one finding is on record. Notices and the order come next. |
 | **Order issued** | A cease and desist order has been issued. Service, answers and the answer period happen here. |
 | **In court** | The order was filed with the court clerk. |

@@ -47,7 +47,7 @@ Choose **Reassign the case** under **Assignment** and pick a staff member, or **
 
 ## Start the investigation
 
-A new case says **Do this now: Start the investigation**. Choose **Start the investigation**. The case moves to **Investigating**, and it can now take findings.
+A new case says **Do this now: Start the investigation**. Choose **Start the investigation**. The case moves to **Under investigation**, and it can now take findings.
 
 ## Notes and photos
 

@@ -19,7 +19,7 @@ When every finding is settled, **Do this now** reads **Resolve the case**. Choos
 
 Open **More** on the finding and choose **Withdraw**. **Why it is withdrawn** is required. A finding that was already in a notice or order stays on record as withdrawn.
 
-- If every finding is withdrawn and nothing was sent or issued, the case goes back to **Investigating** by itself.
+- If every finding is withdrawn and nothing was sent or issued, the case goes back to **Under investigation** by itself.
 - If something was sent or issued, **Do this now** reads **Record no violation**. Choose it and confirm. The case ends at **No violation found**, and from there it can only be closed.
 - An open draft order that includes a withdrawn finding must be discarded and redrafted.
 
