@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { applications, inspections, users } from '@/db/schema'
 import { loadActor } from '@/features/auth/actor'
 import { seedDemo } from '@/features/demo/seedDemo'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -209,7 +210,7 @@ describe('the inspection record page', () => {
     await suspendByMove(handle.db, final.applicationId)
     await handle.db
       .update(inspections)
-      .set({ status: 'scheduled', bookingStatus: 'held', cancelReason: null })
+      .set({ ...withStatus('inspection', 'scheduled'), bookingStatus: 'held', cancelReason: null })
       .where(eq(inspections.id, final.id))
     const body = await page(final.id)
     expect(sentence(body)).toBe('Inspections are paused while this permit is under appeal.')

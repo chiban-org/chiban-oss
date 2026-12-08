@@ -72,7 +72,7 @@ describe('seeded inspections', () => {
       signal,
       { now: DEMO_SEED_INSTANT },
     )
-    expect(list.ok && list.value.map((s) => s.status)).toEqual(['scheduled', 'scheduled'])
+    expect(list.ok && list.value.map((s) => s.standing)).toEqual(['booked', 'booked'])
     expect(list.ok && list.value.some((s) => s.isReinspection)).toBe(true)
     expect(list.ok && list.value.find((s) => s.isReinspection)?.previousFailureNotes).toContain(
       'blocking',

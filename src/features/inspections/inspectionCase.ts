@@ -6,39 +6,12 @@ import { type CaseMoveError, moveCase } from '@/features/lifecycle/kinds/moveCas
 import { linkCases } from '@/features/lifecycle/links/caseLinks'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
 import { openCase } from '@/features/lifecycle/runner/openCase'
-import { loadPack, type Pack } from '@/features/packs/loadPack'
-import type { Lifecycle, LinkKind } from '@/features/packs/schema'
-import { shapeOf } from '@/features/packs/schema/linkKindFields'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
+import { inspectionLifecycleOf, inspectionLinkKindOf } from './inspectionLifecycle'
 
 const UNOPENED_ROW_VERSION = 0
-
-export function inspectionLifecycleOf(pack: Pack = loadPack()): Lifecycle {
-  const declared = (pack.lifecycles ?? []).filter((l) => l.caseKind === 'inspection')
-  const key = declared[0]?.key
-  const latest = declared
-    .filter((l) => l.key === key)
-    .reduce<Lifecycle | null>(
-      (best, l) => (best === null || l.version > best.version ? l : best),
-      null,
-    )
-  if (latest === null) {
-    throw new AppError(ErrorIds.PACK_INVALID, 'The pack declares no inspection lifecycle')
-  }
-  return latest
-}
-
-export function inspectionLinkKindOf(pack: Pack = loadPack()): LinkKind {
-  const kind = (pack.linkKinds ?? []).find(
-    (k) => shapeOf(k) === 'child' && k.from === 'inspection' && k.to === 'application',
-  )
-  if (kind === undefined) {
-    throw new AppError(ErrorIds.PACK_INVALID, 'The pack declares no inspection link')
-  }
-  return kind
-}
 
 export function pinnedInspectionColumns(): {
   state: string
@@ -78,11 +51,6 @@ export async function openInspectionCase(
       error: opened.error,
     })
   }
-}
-
-export function inspectionPin(): { lifecycleKey: string; lifecycleVersion: number } {
-  const lifecycle = inspectionLifecycleOf()
-  return { lifecycleKey: lifecycle.key, lifecycleVersion: lifecycle.version }
 }
 
 export async function linkInspection(

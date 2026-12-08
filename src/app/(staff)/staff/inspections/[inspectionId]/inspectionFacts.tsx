@@ -3,6 +3,7 @@ import type { Fact } from '@/components/layout/PageHeader'
 import type { InspectionCancelReason, InspectionChannel } from '@/db/schema'
 import type { CancelFacts } from '@/features/inspections/inspectionPlan'
 import type { InspectionRecord } from '@/features/inspections/inspectionRecord'
+import { standingOf } from '@/features/inspections/standing'
 import { minutesToClock } from '@/features/inspections/zonedTime'
 import { formatCivilDate } from '@/lib/formatDate'
 
@@ -42,7 +43,7 @@ function whenValue(record: InspectionRecord): string {
 
 function requestFacts(record: InspectionRecord): Fact[] {
   const { inspection } = record.view
-  if (inspection.status !== 'requested') return []
+  if (standingOf(inspection) !== 'awaiting_booking') return []
   return [
     {
       label: 'Preferred day',

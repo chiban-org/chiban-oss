@@ -31,7 +31,7 @@ test.describe('cancelling an inspection from the permit', () => {
       await dialog.getByRole('button', { name: 'Keep the inspection' }).click()
       await expect(dialog).toHaveCount(0)
       const kept = await db.one<{ status: string }>(
-        `select i.status from inspections i join applications a on a.id = i.application_id
+        `select i.state as status from inspections i join applications a on a.id = i.application_id
           join projects p on p.id = a.project_id
           where p.title = $1 and i.inspection_type = 'final'`,
         [SERVICE],
@@ -42,7 +42,7 @@ test.describe('cancelling an inspection from the permit', () => {
       await dialog.getByRole('button', { name: 'Cancel the inspection' }).click()
       await expect(row).toContainText('Cancelled')
       const done = await db.one<{ status: string }>(
-        `select i.status from inspections i join applications a on a.id = i.application_id
+        `select i.state as status from inspections i join applications a on a.id = i.application_id
           join projects p on p.id = a.project_id
           where p.title = $1 and i.inspection_type = 'final'`,
         [SERVICE],

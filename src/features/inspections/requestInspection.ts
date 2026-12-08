@@ -14,6 +14,7 @@ import { getInspectionSettings } from '@/features/inspections/inspectionSettings
 import { reinspectableFailureIds } from '@/features/inspections/lookup'
 import { permitIsSuspended } from '@/features/inspections/permitSuspension'
 import { schedulingDates } from '@/features/inspections/slots'
+import { isOpenStanding, standingOf } from '@/features/inspections/standing'
 import {
   PORTAL_PARTY_ROLES,
   type RequestInspectionError,
@@ -44,15 +45,15 @@ async function checkReinspection(
     .where(eq(inspections.id, input.reinspectionOf))
   const sameRecord =
     previous?.applicationId === input.applicationId && previous.inspectionType === inspectionType
-  if (!sameRecord || previous.status !== 'failed') return 'reinspection_not_failed'
+  if (!sameRecord || standingOf(previous) !== 'failed') return 'reinspection_not_failed'
   const followUps = await tx
-    .select({ status: inspections.status })
+    .select({ stateCategory: inspections.stateCategory, cancelReason: inspections.cancelReason })
     .from(inspections)
     .where(eq(inspections.reinspectionOf, previous.id))
-  if (followUps.some((r) => r.status === 'requested' || r.status === 'scheduled')) {
+  if (followUps.some((r) => isOpenStanding(standingOf(r)))) {
     return 'reinspection_open'
   }
-  if (followUps.some((r) => r.status !== 'cancelled')) return 'reinspection_exists'
+  if (followUps.some((r) => standingOf(r) !== 'cancelled')) return 'reinspection_exists'
   const latest = await reinspectableFailureIds(tx, input.applicationId)
   return latest.has(previous.id) ? null : 'reinspection_superseded'
 }
@@ -126,7 +127,6 @@ export async function requestInspection(
         .insert(inspections)
         .values({
           applicationId: app.id,
-          status: 'requested',
           ...pinnedInspectionColumns(),
           bookingStatus: bookingFor('intake'),
           checklistVersionId: type.checklistVersionId,

@@ -12,7 +12,8 @@ const ME = 'user-ira'
 
 function row(over: Partial<FocusRow> & { id: string }): FocusRow {
   return {
-    status: 'scheduled',
+    stateCategory: 'open',
+    cancelReason: null,
     inspectionType: 'framing',
     reinspectionOf: null,
     inspectorUserId: ME,
@@ -25,7 +26,8 @@ function row(over: Partial<FocusRow> & { id: string }): FocusRow {
 
 const failed = row({
   id: 'a',
-  status: 'failed',
+  stateCategory: 'closed_other',
+  cancelReason: null,
   scheduledDate: '2026-11-04',
   startMinute: 570,
   resultRecordedAt: new Date('2026-11-04T21:00:00Z'),
@@ -54,7 +56,8 @@ describe('the inspection an inspector works next', () => {
   it('takes the most recently recorded result as the last one', () => {
     const passed = row({
       id: 'e',
-      status: 'passed',
+      stateCategory: 'closed_approved',
+      cancelReason: null,
       inspectionType: 'footing',
       resultRecordedAt: new Date('2026-10-01T21:00:00Z'),
     })
@@ -104,7 +107,8 @@ describe('the status sentence on the inspection view', () => {
   it('points a request with no date at the town', () => {
     const requested = row({
       id: 'g',
-      status: 'requested',
+      stateCategory: 'intake',
+      cancelReason: null,
       inspectionType: 'final',
       scheduledDate: null,
       startMinute: null,

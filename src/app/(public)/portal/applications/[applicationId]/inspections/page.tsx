@@ -12,6 +12,7 @@ import {
   type PortalInspectionsView,
 } from '@/features/inspections/portalInspections'
 import { inspectionTypeLabel } from '@/features/inspections/siteInfo'
+import { isOpenStanding, standingOf } from '@/features/inspections/standing'
 import { minutesToClock } from '@/features/inspections/zonedTime'
 import { loadOfficeName } from '@/features/pdf/officeName'
 import { contactDefaults } from '@/features/portal/contactDefaults'
@@ -37,11 +38,11 @@ function HistoryItem(props: {
   const { row, view, applicationId } = props
   const { chip, label } = portalInspectionLabel(row, view.today)
   const reinspect =
-    row.status === 'failed' && view.canRequest && view.reinspectableIds.includes(row.id)
+    standingOf(row) === 'failed' && view.canRequest && view.reinspectableIds.includes(row.id)
   const cancellable =
     row.channel === 'portal' &&
     row.requestedByUserId === props.userId &&
-    (row.status === 'requested' || row.status === 'scheduled')
+    isOpenStanding(standingOf(row))
   return (
     <li className="space-y-1 rounded-md border p-3">
       <div className="flex flex-wrap items-center gap-3">

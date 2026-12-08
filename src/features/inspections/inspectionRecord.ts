@@ -1,6 +1,6 @@
-import { and, asc, desc, eq, ne } from 'drizzle-orm'
+import { and, asc, desc, eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
-import { applicationConditions, auditLog, type InspectionStatus, inspections } from '@/db/schema'
+import { applicationConditions, auditLog, inspections } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -15,6 +15,7 @@ import {
   userName,
 } from '@/features/inspections/inspectionView'
 import { describeIntakeBlock, reinspectableFailureIds } from '@/features/inspections/lookup'
+import { type InspectionStanding, standingIn, standingOf } from '@/features/inspections/standing'
 import { getTownSettings } from '@/features/town/settings'
 import { type CivilDate, todayInTimeZone } from '@/types/civilDate'
 import { ok, type Result } from '@/types/result'
@@ -42,7 +43,7 @@ async function cancelFacts(
   zone: string,
 ): Promise<CancelFacts | null> {
   const { inspection } = view
-  if (inspection.status !== 'cancelled') return null
+  if (standingOf(inspection) !== 'cancelled') return null
   const [entry] = await db
     .select({ at: auditLog.at, userId: auditLog.actorUserId, kind: auditLog.actorKind })
     .from(auditLog)
@@ -65,14 +66,23 @@ async function cancelFacts(
 async function followUpOf(
   db: DbOrTx,
   inspectionId: string,
-): Promise<{ id: string; status: InspectionStatus } | null> {
+): Promise<{ id: string; standing: InspectionStanding } | null> {
   const [row] = await db
-    .select({ id: inspections.id, status: inspections.status })
+    .select({
+      id: inspections.id,
+      stateCategory: inspections.stateCategory,
+      cancelReason: inspections.cancelReason,
+    })
     .from(inspections)
-    .where(and(eq(inspections.reinspectionOf, inspectionId), ne(inspections.status, 'cancelled')))
+    .where(
+      and(
+        eq(inspections.reinspectionOf, inspectionId),
+        standingIn('awaiting_booking', 'booked', 'passed', 'failed'),
+      ),
+    )
     .orderBy(desc(inspections.requestedAt))
     .limit(1)
-  return row ?? null
+  return row === undefined ? null : { id: row.id, standing: standingOf(row) }
 }
 
 async function unmetConditions(db: DbOrTx, applicationId: string): Promise<string[]> {
@@ -95,7 +105,7 @@ async function takesReinspection(
   signal: AbortSignal,
 ): Promise<boolean> {
   const { inspection } = view
-  if (inspection.status !== 'failed') return false
+  if (standingOf(inspection) !== 'failed') return false
   if (!(await reinspectableFailureIds(db, inspection.applicationId)).has(inspection.id)) {
     return false
   }
@@ -124,7 +134,7 @@ export async function loadInspectionRecord(
       hasCapability(db, actor.userId, 'inspection.schedule', signal),
       userName(db, inspection.resultRecordedBy),
       cancelFacts(db, view, zone),
-      inspection.status === 'failed' ? followUpOf(db, inspection.id) : Promise.resolve(null),
+      standingOf(inspection) === 'failed' ? followUpOf(db, inspection.id) : Promise.resolve(null),
       takesReinspection(db, view, signal),
       unmetConditions(db, inspection.applicationId),
     ])
@@ -141,7 +151,7 @@ export async function loadInspectionRecord(
     preferredDate: inspection.preferredDate as CivilDate | null,
     permitClosed:
       inspection.isFinal &&
-      inspection.status === 'passed' &&
+      standingOf(inspection) === 'passed' &&
       view.applicationCategory === 'closed_approved',
     mayRecord: view.mayRecord,
     maySchedule,

@@ -13,6 +13,7 @@ import type { CalendarBooking } from '@/features/calendar/ics'
 import type { CalendarError, CalendarPublisher } from '@/features/calendar/publisher'
 import { MAX_PUSH_ATTEMPTS } from '@/features/calendar/queuePush'
 import { inspectionTypeLabel, loadSiteInfo } from '@/features/inspections/siteInfo'
+import { standingOf } from '@/features/inspections/standing'
 import { localToUtc } from '@/features/inspections/zonedTime'
 import { resolveSender } from '@/features/mail/mailbox'
 import { getTownSettings } from '@/features/town/settings'
@@ -47,13 +48,10 @@ async function recordFailure(
   error: CalendarError,
 ): Promise<void> {
   const attempts = push.attempts + 1
+  const pushOutcome = attempts >= MAX_PUSH_ATTEMPTS ? 'failed' : 'queued'
   await db
     .update(calendarPushes)
-    .set({
-      attempts,
-      lastError: error.detail,
-      status: attempts >= MAX_PUSH_ATTEMPTS ? 'failed' : 'queued',
-    })
+    .set({ attempts, lastError: error.detail, status: pushOutcome })
     .where(eq(calendarPushes.id, push.id))
 }
 
@@ -171,14 +169,15 @@ async function isStale(db: DbOrTx, push: CalendarPushRow): Promise<boolean> {
   const [inspection] = await db
     .select({
       sequence: inspections.calendarSequence,
-      status: inspections.status,
+      stateCategory: inspections.stateCategory,
+      cancelReason: inspections.cancelReason,
       inspectorUserId: inspections.inspectorUserId,
     })
     .from(inspections)
     .where(eq(inspections.id, push.inspectionId))
   return (
     inspection === undefined ||
-    inspection.status !== 'scheduled' ||
+    standingOf(inspection) !== 'booked' ||
     inspection.inspectorUserId !== push.inspectorUserId ||
     push.sequence < inspection.sequence
   )

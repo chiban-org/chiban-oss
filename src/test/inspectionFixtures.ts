@@ -8,7 +8,10 @@ import type { ConfigPins } from '@/features/config/bindings'
 import { getVersion } from '@/features/config/store'
 import { bookingFor } from '@/features/inspections/booking'
 import type { ChecklistBody } from '@/features/inspections/checklistSchema'
-import { inspectionLifecycleOf, inspectionLinkKindOf } from '@/features/inspections/inspectionCase'
+import {
+  inspectionLifecycleOf,
+  inspectionLinkKindOf,
+} from '@/features/inspections/inspectionLifecycle'
 import { legacyCategoryOf, withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { linkCases } from '@/features/lifecycle/links/caseLinks'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
@@ -80,6 +83,12 @@ export async function checklistIdFor(
   throw new AppError(ErrorIds.DB_INVARIANT, 'no checklist pinned', { inspectionType })
 }
 
+function cancelledWithReason(
+  patch: Partial<typeof inspections.$inferInsert>,
+): Partial<typeof inspections.$inferInsert> {
+  return patch.status === 'cancelled' ? { cancelReason: 'staff', ...patch } : patch
+}
+
 export async function insertInspection(
   db: Db,
   applicationId: string,
@@ -97,7 +106,7 @@ export async function insertInspection(
       isFinal: inspectionType === 'final',
       channel: 'phone',
       contactName: 'Pat Contact',
-      ...patch,
+      ...cancelledWithReason(patch),
       ...withStatus('inspection', patch.status ?? 'requested'),
     })
     .returning({ id: inspections.id })
@@ -185,7 +194,7 @@ export async function bareInspection(
       channel: 'phone',
       contactName: 'Pat Contact',
       bookingStatus: bookingFor(legacyCategoryOf('inspection', status)),
-      ...patch,
+      ...cancelledWithReason(patch),
       ...withStatus('inspection', status),
     })
     .returning({ id: inspections.id })

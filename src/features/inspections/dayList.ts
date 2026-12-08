@@ -1,10 +1,16 @@
-import { and, asc, eq, gt, inArray } from 'drizzle-orm'
+import { and, asc, eq, gt } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { inspections } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import type { HonestValue } from '@/features/honest/honest'
 import { inspectionTypeLabel, loadSiteInfo } from '@/features/inspections/siteInfo'
+import {
+  type InspectionStanding,
+  inspectionStateLabel,
+  standingIn,
+  standingOf,
+} from '@/features/inspections/standing'
 import { inspectionVisibleTo, managesAllInspectors } from '@/features/inspections/visibility'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -24,7 +30,8 @@ export interface DayListRow {
   accessNotes: string | null
   isReinspection: boolean
   previousFailureNotes: string | null
-  status: 'scheduled' | 'passed' | 'failed'
+  standing: InspectionStanding
+  stateLabel: string
   rowVersion: number
 }
 
@@ -59,7 +66,7 @@ export async function getDayList(
       and(
         eq(inspections.inspectorUserId, input.inspectorUserId),
         eq(inspections.scheduledDate, input.date),
-        inArray(inspections.status, ['scheduled', 'passed', 'failed']),
+        standingIn('booked', 'passed', 'failed'),
         inspectionVisibleTo(actor),
       ),
     )
@@ -88,7 +95,8 @@ export async function getDayList(
       accessNotes: row.accessNotes,
       isReinspection: row.reinspectionOf !== null,
       previousFailureNotes: previous?.resultNotes ?? null,
-      status: row.status as DayListRow['status'],
+      standing: standingOf(row),
+      stateLabel: inspectionStateLabel(row),
       rowVersion: row.rowVersion,
     })
   }
@@ -109,7 +117,7 @@ export async function nextDayWithInspections(
       and(
         eq(inspections.inspectorUserId, input.inspectorUserId),
         gt(inspections.scheduledDate, input.date),
-        inArray(inspections.status, ['scheduled', 'passed', 'failed']),
+        standingIn('booked', 'passed', 'failed'),
         inspectionVisibleTo(actor),
       ),
     )

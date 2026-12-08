@@ -270,7 +270,12 @@ export async function cancelInspection(
       signal,
     )
     if (!moved.ok) return err(moved.error === 'not_moveable' ? 'not_cancellable' : moved.error)
-    const pushIds = await announceCancel(tx, actor, { locked, reason }, signal)
+    const pushIds = await announceCancel(
+      tx,
+      actor,
+      { locked, reason, state: moved.value.state },
+      signal,
+    )
     return ok({ pushIds })
   })
 }

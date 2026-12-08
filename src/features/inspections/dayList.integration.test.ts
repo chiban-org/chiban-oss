@@ -59,7 +59,8 @@ describe('inspector day list', () => {
     expect(r.ok && r.value[0]).toMatchObject({
       typeLabel: 'Rough',
       contactPhone: '603-555-0100',
-      status: 'scheduled',
+      standing: 'booked',
+      stateLabel: 'Scheduled',
       isReinspection: false,
     })
   })

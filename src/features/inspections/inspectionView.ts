@@ -19,6 +19,7 @@ import { type ClosingCopy, closingCopy } from '@/features/inspections/closingCop
 import { inspectionName } from '@/features/inspections/inspectorFocus'
 import { appealOrHoldStops } from '@/features/inspections/permitSuspension'
 import { inspectionTypeLabel, loadSiteInfo } from '@/features/inspections/siteInfo'
+import { standingOf } from '@/features/inspections/standing'
 import { inspectionVisibleTo, recordsInspection } from '@/features/inspections/visibility'
 import { isSuspendedApplication } from '@/features/lifecycle/applicationStanding'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
@@ -81,7 +82,7 @@ function recordAccess(input: {
   today: string
 }) {
   const { inspection, mayRecord, suspended, today } = input
-  const open = mayRecord && inspection.status === 'scheduled' && !suspended
+  const open = mayRecord && standingOf(inspection) === 'booked' && !suspended
   const dateReached = inspection.scheduledDate !== null && today >= inspection.scheduledDate
   return { canRecord: open && dateReached, waitingForDate: open && !dateReached }
 }

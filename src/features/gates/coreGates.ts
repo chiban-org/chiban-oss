@@ -11,6 +11,7 @@ import {
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { type GateOutcome, registerGate } from '@/features/gates/registry'
+import { standingIn } from '@/features/inspections/standing'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 
 export const CONDITIONS_GATE_KEY = 'conditions.blocking_met'
@@ -62,7 +63,7 @@ async function hasPassedFinal(tx: Tx, applicationId: string): Promise<boolean> {
       and(
         eq(inspections.applicationId, applicationId),
         eq(inspections.isFinal, true),
-        eq(inspections.status, 'passed'),
+        standingIn('passed'),
       ),
     )
     .limit(1)
