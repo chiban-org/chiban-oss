@@ -2,6 +2,7 @@ import { loadActor } from '@/features/auth/actor'
 import { blockedMoves } from '@/features/lifecycle/blockedMoves'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
+import { lockParentFirst } from '@/features/lifecycle/links/parentLocks'
 import { chosenDecider, deciderOfChoice } from '@/features/lifecycle/panel/moveDeciderInput'
 import { payloadOf } from '@/features/lifecycle/panel/movePayload'
 import { moveRefusal } from '@/features/lifecycle/panel/moveRefusals'
@@ -80,6 +81,7 @@ export async function recordCaseMove(
   if (chosen === false) return refuseField('decidedBy', 'Choose someone who can decide this step.')
   const moved = await db.transaction(async (tx) => {
     await lockClosuresShared(tx)
+    await lockParentFirst(tx, ref, transition)
     await lockVestingPartners(tx, ref)
     await lockCaseRow(tx, ref)
     const current = await loadActor(tx, actor.userId, signal)

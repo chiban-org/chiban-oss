@@ -52,6 +52,8 @@ export async function transitionOnCase(
   )
 }
 
+const PARENT_MOVES: readonly string[] = ['move_parent', 'decide_parent']
+
 interface ParentTarget {
   ref: CaseRef
   runs: LifecycleTransition | null
@@ -64,7 +66,7 @@ async function parentTargets(
 ): Promise<ParentTarget[]> {
   const targets: ParentTarget[] = []
   for (const effect of transition.effects ?? []) {
-    if (effect.type === 'move_parent' && typeof effect.link === 'string') {
+    if (PARENT_MOVES.includes(effect.type) && typeof effect.link === 'string') {
       const found = await parentLinkThrough(tx, ref, effect.link)
       if (found !== null) {
         const runs = await transitionOnCase(tx, found.parent, String(effect.transition))

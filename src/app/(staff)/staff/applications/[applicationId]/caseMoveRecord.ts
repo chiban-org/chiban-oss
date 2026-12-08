@@ -3,6 +3,7 @@ import { blockedMoves } from '@/features/lifecycle/blockedMoves'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { AcceptanceError } from '@/features/lifecycle/kinds/acceptance'
 import { acceptApplication } from '@/features/lifecycle/kinds/acceptance'
+import { lockParentFirst } from '@/features/lifecycle/links/parentLocks'
 import { moveProblemCopy } from '@/features/lifecycle/moveProblemCopy'
 import { chosenDecider, deciderOfChoice } from '@/features/lifecycle/panel/moveDeciderInput'
 import { type OwnedMove, ownedMoveOf } from '@/features/lifecycle/panel/moveOwners'
@@ -15,6 +16,7 @@ import type { StepAction } from '@/features/lifecycle/steps/params'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { vocabularyMoveProblems } from '@/features/lifecycle/vocabulary'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { civilDateSchema } from '@/features/packs/schema/rules'
@@ -94,23 +96,24 @@ export async function recordPanelMove(
       now,
     )
   }
-  const moved = await db.transaction(
-    async (tx) =>
-      await runMove(
-        tx,
-        {
-          case: ref,
-          transitionKey: transition.key,
-          expectedRowVersion: input.expectedRowVersion,
-          payload,
-          effectiveOn,
-          decidedBy: await deciderOfChoice(tx, actor, { transition, payload }, chosen),
-          recordedBy: actor,
-        },
-        signal,
-        now,
-      ),
-  )
+  const moved = await db.transaction(async (tx) => {
+    await lockClosuresShared(tx)
+    await lockParentFirst(tx, ref, transition)
+    return await runMove(
+      tx,
+      {
+        case: ref,
+        transitionKey: transition.key,
+        expectedRowVersion: input.expectedRowVersion,
+        payload,
+        effectiveOn,
+        decidedBy: await deciderOfChoice(tx, actor, { transition, payload }, chosen),
+        recordedBy: actor,
+      },
+      signal,
+      now,
+    )
+  })
   if (moved.ok) return { ok: true, message: `${transition.label} recorded.` }
   if (moved.error === 'date_out_of_range') {
     return refuseField(def.dateKey, 'Enter a date within the range shown for this step.')
