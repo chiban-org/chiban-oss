@@ -54,12 +54,15 @@ function exprConditionFields(expr: FeeExpr): string[] {
     case 'conditional_multiplier':
       return [...conditionFields(expr.when), ...exprConditionFields(expr.of)]
     case 'minimum':
+    case 'cap_by_linked':
       return exprConditionFields(expr.of)
     case 'sum':
       return expr.of.flatMap(exprConditionFields)
     case 'flat':
     case 'per_unit':
     case 'tiered':
+    case 'line':
+    case 'percent_of':
       return []
   }
 }
