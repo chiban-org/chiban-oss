@@ -90,3 +90,12 @@ export async function settlePendingPayout(
       .where(eq(townPayables.id, payable.id))
   }
 }
+
+export async function settleFailedRefunds(
+  tx: Tx,
+  refunds: readonly { objectId: string; status: string }[],
+): Promise<void> {
+  for (const refund of refunds) {
+    if (refund.status === 'failed') await settlePendingPayout(tx, refund.objectId, 'failed')
+  }
+}

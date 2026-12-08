@@ -12,7 +12,7 @@ import { postEntry } from '@/features/ledger/postEntry'
 import { prorate } from '@/features/ledger/prorate'
 import { allocateReversal, netAllocations } from '@/features/ledger/reversalAllocations'
 import type { AllocationInput, LedgerEntryType } from '@/features/ledger/types'
-import { settlePendingPayout } from '@/features/money/pendingPayouts'
+import { settleFailedRefunds, settlePendingPayout } from '@/features/money/pendingPayouts'
 import type { ProcessorPaymentState } from '@/features/payments/processors/types'
 import {
   findProcessorEntry,
@@ -199,9 +199,7 @@ export async function postProcessorReversals(
     posted += result.posted
     await settlePendingPayout(tx, refund.objectId, { ledgerEntryId: result.entryId })
   }
-  for (const failed of ctx.state.refunds.filter((r) => r.status === 'failed')) {
-    await settlePendingPayout(tx, failed.objectId, 'failed')
-  }
+  await settleFailedRefunds(tx, ctx.state.refunds)
   for (const dispute of [...ctx.state.disputes].sort((a, b) =>
     a.objectId.localeCompare(b.objectId),
   )) {
