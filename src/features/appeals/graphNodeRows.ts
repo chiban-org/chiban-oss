@@ -13,7 +13,7 @@ const windowClocks = sql<WindowClock[]>`coalesce((
     'currentDue', c.current_due
   ) order by c.created_at desc)
   from ${clocks} c
-  where c.application_id = ${appealNodes.applicationId} and c.status <> 'superseded'
+  where c.case_kind = 'application' and c.case_id = ${appealNodes.applicationId} and c.status <> 'superseded'
 ), '[]'::json)`
 
 export async function loadGraphNodeRows(

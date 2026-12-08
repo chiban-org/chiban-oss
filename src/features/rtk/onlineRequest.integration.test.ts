@@ -54,7 +54,7 @@ describe('submitOnlineRequest', () => {
       receivedOn: TODAY,
       receivedVia: 'portal',
       requesterName: 'Jordan Reyes',
-      status: 'open',
+      state: 'open',
       createdBy: null,
     })
     const dues = await requestDues(handle.db, result.value.requestId)

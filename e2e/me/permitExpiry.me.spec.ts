@@ -19,7 +19,7 @@ test.describe('Fernhollow permit expiry dates', () => {
       const id = await storyApplicationId(db, story)
       const clock = await db.one<{ due: string }>(
         `select c.current_due::text as due from clocks c
-         where c.application_id = $1
+         where c.case_kind = 'application' and c.case_id = $1
            and c.superseded_by is null
            and c.rule_key = any($2::text[])
          order by c.created_at desc, c.id desc

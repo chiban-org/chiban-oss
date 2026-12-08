@@ -97,7 +97,7 @@ export async function processingTimeReport(
       ? sql`left join (select null::uuid as id, null::date as met_on, null::date as current_due) c on false`
       : sql`left join lateral (
       select id, met_on, current_due from clocks
-      where application_id = a.id and rule_key = ${decisionRuleKey} and status = 'met'
+      where case_kind = 'application' and case_id = a.id and rule_key = ${decisionRuleKey} and status = 'met'
       order by created_at desc limit 1
     ) c on true`
   const result = await db.execute<Raw>(sql`

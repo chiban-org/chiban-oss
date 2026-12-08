@@ -88,7 +88,7 @@ beforeAll(async () => {
   const inspected = await first<{ id: string; type: string }>(sql`select l.parcel_id as id,
       i.inspection_type as type from inspections i
       join parcel_record_links l on l.record_kind = 'inspection' and l.record_id = i.id
-      where i.status = 'scheduled' and l.status = 'linked' limit 1`)
+      where i.state = 'scheduled' and l.status = 'linked' limit 1`)
   lots.inspected = inspected.id
   inspectionType = inspected.type
 })

@@ -109,8 +109,9 @@ describeActionCases(h, 'publishCaseAction', {
   },
   accepted: async (result) => {
     expect(result).toEqual({ ok: true, message: 'The case is now shown on the public site.' })
-    expect(await caseRow((await forPublish()).caseId)).toMatchObject({
-      isPublic: true,
+    const { caseId } = await forPublish()
+    expect(await caseDisclosed(h.db, caseId)).toBe(true)
+    expect(await caseRow(caseId)).toMatchObject({
       publicSummary: 'A stop-work order was issued for unpermitted construction.',
     })
   },

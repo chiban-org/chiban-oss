@@ -21,6 +21,7 @@ import { createRateLimiter, type RateLimiter } from '@/server/rateLimiter'
 import { openAnonymousIntake } from '@/test/anonymousFixtures'
 import { databaseContains } from '@/test/databaseSearch'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { casesWithDisclosure } from '@/test/enforcementCaseFixtures'
 import { makeTestStore } from '@/test/objectStore'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
 
@@ -101,8 +102,8 @@ describe('anonymous intake handler', () => {
       descriptionOriginal: 'A shed with no permit',
       isProbe: false,
     })
-    const [kase] = await handle.db.select().from(enforcementCases)
-    expect(kase).toMatchObject({ isPublic: false, state: 'intake' })
+    const [kase] = await casesWithDisclosure(handle.db)
+    expect(kase).toMatchObject({ disclosed: false, state: 'intake' })
     const [doc] = await handle.db.select().from(documents)
     expect(doc).toMatchObject({
       recordKind: 'enforcement_case',
