@@ -12,6 +12,7 @@ export const RTK_RULES: PackRule[] = [
     clockType: 'action_due',
     whose: 'official',
     startEvent: 'rtk_request_received',
+    satisfiedBy: ['decided', 'rtk_time_statement'],
     length: { unit: 'business_days', value: 5 },
     direction: 'after',
     consequence: {
@@ -34,6 +35,7 @@ export const RTK_RULES: PackRule[] = [
     clockType: 'action_due',
     whose: 'official',
     startEvent: 'rtk_time_statement',
+    satisfiedBy: ['decided'],
     length: { unit: 'stated_date' },
     direction: 'after',
     consequence: {

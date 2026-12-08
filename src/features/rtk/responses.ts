@@ -19,13 +19,15 @@ import {
   type SubjectDue,
   type SubjectDueContext,
 } from '@/features/clocks/subjectDue'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import { packRoles } from '@/features/packs/roles'
 import { civilDateSchema } from '@/features/packs/schema'
 import { acknowledgementEnabled } from '@/features/packs/vocabulary'
 import { rtkDueContext } from '@/features/rtk/dueContext'
+import { moveRequest, offersMove } from '@/features/rtk/recordsMove'
+import type { RecordsKindInput } from '@/features/rtk/recordsMoveEffects'
 import { fileRequestLetter } from '@/features/rtk/requestLetter'
 import { isAcknowledgedOnly } from '@/features/rtk/requestStatus'
 import { residencyDenialAllowed } from '@/features/rtk/residency'
@@ -161,10 +163,6 @@ function responseColumns(
   statedDue: SubjectDue | null,
 ) {
   return {
-    ...withStatus(
-      'records_request',
-      value.kind === 'time_statement' ? ('awaiting_decision' as const) : ('responded' as const),
-    ),
     firstResponseOn: followUp ? request.firstResponseOn : value.respondedOn,
     ...(followUp ? { followUpOn: value.respondedOn } : {}),
     firstResponseKind: value.kind,
@@ -177,16 +175,14 @@ function responseColumns(
       : {}),
     statedDue,
     openDueOn: statedDue === null ? null : statedDue.due,
-    rowVersion: request.rowVersion + 1,
   }
 }
 
-async function recordTimeStatement(
+async function timeStatementOf(
   tx: Tx,
-  requestId: string,
   value: ResponseInput,
   signal: AbortSignal,
-): Promise<SubjectDue | null> {
+): Promise<{ statedDue: SubjectDue; kindInput: RecordsKindInput } | null> {
   const statement = value.timeStatement
   if (value.kind !== 'time_statement' || statement === undefined) return null
   const inspectionCovered = activePack().recordsRequests.delayInspection !== null
@@ -195,16 +191,14 @@ async function recordTimeStatement(
     statement.statedDate,
     await rtkDueContext(tx, signal),
   )
-  await tx.insert(rtkTimeStatements).values({
-    requestId,
-    statedOn: value.respondedOn,
+  const timeStatement = {
     statedDate: statement.statedDate,
     delayReason: statement.delayReason,
     inspectionPlace: inspectionCovered ? (statement.inspectionPlace ?? null) : null,
     inspectionTime: inspectionCovered ? (statement.inspectionTime ?? null) : null,
     costEstimate: statement.costEstimate,
-  })
-  return statedDue
+  }
+  return { statedDue, kindInput: { timeStatement } }
 }
 
 export async function recordFirstResponse(
@@ -228,6 +222,7 @@ export async function recordFirstResponse(
   return await transactionResult<{ letterDocumentId: string }, FirstResponseError>(
     db,
     async (tx) => {
+      await lockClosuresShared(tx)
       const [request] = await tx
         .select()
         .from(rtkRequests)
@@ -235,8 +230,11 @@ export async function recordFirstResponse(
         .for('update')
       if (request === undefined) return err('not_found')
       const followUp = isAcknowledgedOnly(request)
-      if (request.status !== 'open' && !followUp) return err('already_responded')
-      if (followUp && value.kind === 'acknowledged') return err('already_responded')
+      const respond = { purpose: 'respond' as const, outcome: value.kind }
+      const offered = await offersMove(tx, request.id, respond, signal)
+      if (!offered || (request.firstResponseOn !== null && !followUp)) {
+        return err('already_responded')
+      }
       const today = await townToday(tx, now, signal)
       if (daysBetween(today, value.respondedOn) > 0) return err('future_date')
       if (daysBetween(request.receivedOn as CivilDate, value.respondedOn) < 0) {
@@ -247,10 +245,21 @@ export async function recordFirstResponse(
       }
       const refused = await kindPrecondition(tx, request, value, signal)
       if (refused !== null) return err(refused)
-      const statedDue = await recordTimeStatement(tx, request.id, value, signal)
+      const stated = await timeStatementOf(tx, value, signal)
+      await moveRequest(
+        tx,
+        actor,
+        {
+          requestId: request.id,
+          ...respond,
+          effectiveOn: value.respondedOn,
+          ...(stated === null ? {} : { kindInput: stated.kindInput }),
+        },
+        { signal, now },
+      )
       await tx
         .update(rtkRequests)
-        .set(responseColumns(value, request, followUp, statedDue))
+        .set(responseColumns(value, request, followUp, stated?.statedDue ?? null))
         .where(eq(rtkRequests.id, request.id))
       const letterDocumentId = await fileRequestLetter(
         tx,

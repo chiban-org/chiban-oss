@@ -192,6 +192,7 @@ describe('denying a request after a time statement', () => {
       custodian,
       { requestId: closed, to: 'closed', expectedRowVersion: row?.rowVersion ?? 0 },
       signal,
+      NOW,
     )
     expect(await deny(custodian, closed, '2027-07-14')).toEqual({
       ok: false,

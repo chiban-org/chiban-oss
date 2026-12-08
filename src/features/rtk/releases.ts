@@ -12,9 +12,10 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import type { MailTransport } from '@/features/mail/transport'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { civilDateSchema } from '@/features/packs/schema'
+import { lastMovedOn, moveRequest, offersMove, requestCaseRow } from '@/features/rtk/recordsMove'
 import { planDelivery, type ReleaseDelivery, sendRelease } from '@/features/rtk/releaseDelivery'
 import { resolveItems, withholdingsFor } from '@/features/rtk/releaseItems'
 import { fileRequestLetter } from '@/features/rtk/requestLetter'
@@ -23,7 +24,6 @@ import { townToday } from '@/features/town/today'
 import { type CivilDate, daysBetween } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
-const OPEN_STATUSES = ['open', 'awaiting_decision', 'responded']
 const NEEDS_RECIPIENT = ['electronic_link', 'email']
 
 const ReleaseSchema = z.object({
@@ -47,6 +47,7 @@ export type ReleaseError =
   | 'future_date'
   | 'before_received'
   | 'before_acknowledged'
+  | 'before_statement'
   | 'approval_missing'
   | 'approval_revoked'
   | 'duplicate_document'
@@ -81,6 +82,20 @@ function releasedBeforeAcknowledgement(request: RequestRow, releasedOn: CivilDat
     acknowledgedOn !== null &&
     daysBetween(acknowledgedOn, releasedOn) < 0
   )
+}
+
+async function releaseMoves(tx: Tx, request: RequestRow): Promise<boolean> {
+  const row = await requestCaseRow(tx, request.id)
+  return row.stateCategory !== 'decided' || request.firstResponseKind === 'acknowledged'
+}
+
+async function releasedBeforeLastMove(
+  tx: Tx,
+  requestId: string,
+  releasedOn: CivilDate,
+): Promise<boolean> {
+  const last = await lastMovedOn(tx, requestId)
+  return last !== null && daysBetween(last, releasedOn) < 0
 }
 
 function responseFieldsAfterRelease(request: RequestRow, releasedOn: CivilDate) {
@@ -119,13 +134,15 @@ export async function createRelease(
     return err('duplicate_document')
   }
   return await transactionResult<ReleaseDone, ReleaseError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const [request] = await tx
       .select()
       .from(rtkRequests)
       .where(eq(rtkRequests.id, value.requestId))
       .for('update')
     if (request === undefined) return err('not_found')
-    if (!OPEN_STATUSES.includes(request.status)) return err('not_open')
+    if (!(await offersMove(tx, request.id, { purpose: 'release' }, signal))) return err('not_open')
+    const moves = await releaseMoves(tx, request)
     const dated = await checkReleaseDate(
       tx,
       request.receivedOn as CivilDate,
@@ -136,6 +153,9 @@ export async function createRelease(
     if (dated !== null) return err(dated)
     if (releasedBeforeAcknowledgement(request, value.releasedOn)) {
       return err('before_acknowledged')
+    }
+    if (moves && (await releasedBeforeLastMove(tx, request.id, value.releasedOn))) {
+      return err('before_statement')
     }
     const items = await resolveItems(tx, value.requestId, value.items)
     if (!items.ok) return err(items.error)
@@ -179,15 +199,16 @@ export async function createRelease(
         position,
       })),
     )
-    if (request.status !== 'responded' || request.firstResponseKind === 'acknowledged') {
+    if (moves) {
+      await moveRequest(
+        tx,
+        actor,
+        { requestId: request.id, purpose: 'release', effectiveOn: value.releasedOn },
+        { signal, now },
+      )
       await tx
         .update(rtkRequests)
-        .set({
-          ...withStatus('records_request', 'responded'),
-          ...responseFieldsAfterRelease(request, value.releasedOn),
-          openDueOn: null,
-          rowVersion: request.rowVersion + 1,
-        })
+        .set({ ...responseFieldsAfterRelease(request, value.releasedOn), openDueOn: null })
         .where(eq(rtkRequests.id, request.id))
     }
     const letterDocumentId = await fileRequestLetter(

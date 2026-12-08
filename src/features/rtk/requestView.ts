@@ -12,6 +12,7 @@ import type { Actor } from '@/features/auth/actor'
 import type { SubjectDue } from '@/features/clocks/subjectDue'
 import { rtkRequestVisibleTo } from '@/features/rtk/access'
 import { requestCompletedOn } from '@/features/rtk/requestCompletion'
+import { requestDues } from '@/features/rtk/requestDues'
 import { residencyDenialAllowed } from '@/features/rtk/residency'
 import { firstResponseTimeliness, type RtkTimeliness } from '@/features/rtk/timeliness'
 import type { CivilDate } from '@/types/civilDate'
@@ -73,11 +74,10 @@ export async function rtkRequestView(
     .where(eq(rtkWithholdings.requestId, requestId))
     .orderBy(asc(rtkWithholdings.createdAt))
   const firstResponseOn = row.firstResponseOn as CivilDate | null
-  const timeliness = firstResponseTimeliness(row.responseDue.due, firstResponseOn, today)
+  const dues = await requestDues(db, row.id)
+  const timeliness = firstResponseTimeliness(dues.responseDue.due, firstResponseOn, today)
   const current =
-    row.openDueOn === null || row.status === 'closed' || row.status === 'withdrawn'
-      ? null
-      : firstResponseTimeliness(row.openDueOn as CivilDate, null, today)
+    dues.openDueOn === null ? null : firstResponseTimeliness(dues.openDueOn, null, today)
   return ok({
     id: row.id,
     number: row.number,
@@ -88,8 +88,8 @@ export async function rtkRequestView(
     residencyCategory: row.residencyCategory,
     description: row.description,
     status: row.status,
-    responseDue: row.responseDue,
-    statedDue: row.statedDue,
+    responseDue: dues.responseDue,
+    statedDue: dues.statedDue,
     firstResponseOn,
     firstResponseKind: row.firstResponseKind,
     firstResponseUrl: row.firstResponseUrl,

@@ -115,6 +115,7 @@ export async function submitOnlineRequest(
       },
       { kind: 'system', job: 'rtk.online_request' },
       signal,
+      now,
     )
   })
   const receipt = { number: created.number, receivedOn, due: created.due }

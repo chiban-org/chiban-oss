@@ -1,6 +1,6 @@
-import { type SQL, type SQLWrapper, sql } from 'drizzle-orm'
+import { getTableName, type SQL, type SQLWrapper, sql } from 'drizzle-orm'
 import type { Db } from '@/db/client'
-import { RTK_STATUSES, type RtkStatus, rtkRequests } from '@/db/schema'
+import { clocks, RTK_STATUSES, type RtkStatus, rtkRequests } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { anyOf, countFacets, facet, whereAll } from '@/features/dataTable/facets'
 import { defaultSort, type SortState } from '@/features/dataTable/sort'
@@ -46,6 +46,10 @@ export interface RtkRequestFacets {
 type ListGroup = 'statuses' | 'due'
 
 const NO_DUE = '9999-12-31'
+const REQUEST_ID = sql`${sql.identifier(getTableName(rtkRequests))}.${sql.identifier('id')}`
+const OPEN_DUE = sql<
+  string | null
+>`(select c.current_due from ${clocks} c where c.case_kind = 'records_request' and c.case_id = ${REQUEST_ID} and c.status in ('running', 'overdue') order by c.started_by_event_seq desc nulls last limit 1)`
 const AWAITING_RESPONSE = sql`${rtkRequests.status} in ('open', 'awaiting_decision')`
 
 const STATUS_ORDER = sql`array_position(array[${sql.join(
@@ -58,22 +62,22 @@ const SORT_COLUMNS: Readonly<Record<RequestSortKey, SQLWrapper>> = {
   asked: rtkRequests.description,
   received: rtkRequests.receivedOn,
   status: STATUS_ORDER,
-  due: rtkRequests.openDueOn,
+  due: OPEN_DUE,
 }
 
 const TIEBREAK: readonly SQL[] = [
-  sql`coalesce(${rtkRequests.openDueOn}, ${NO_DUE}::date) asc`,
+  sql`coalesce(${OPEN_DUE}, ${NO_DUE}::date) asc`,
   sql`${rtkRequests.id} asc`,
 ]
 
 function dueClause(value: DueFilter, today: CivilDate): SQL {
   switch (value) {
     case 'overdue':
-      return sql`(${rtkRequests.openDueOn} < ${today}::date and ${AWAITING_RESPONSE})`
+      return sql`(${OPEN_DUE} < ${today}::date and ${AWAITING_RESPONSE})`
     case 'week':
-      return sql`(${rtkRequests.openDueOn} >= ${today}::date and ${rtkRequests.openDueOn} <= ${addDays(today, DUE_WEEK_DAYS)}::date and ${AWAITING_RESPONSE})`
+      return sql`(${OPEN_DUE} >= ${today}::date and ${OPEN_DUE} <= ${addDays(today, DUE_WEEK_DAYS)}::date and ${AWAITING_RESPONSE})`
     case 'none':
-      return sql`${rtkRequests.openDueOn} is null`
+      return sql`${OPEN_DUE} is null`
   }
 }
 
@@ -135,7 +139,7 @@ export async function listRtkRequestPage(
       receivedOn: rtkRequests.receivedOn,
       description: rtkRequests.description,
       status: rtkRequests.status,
-      dueOn: rtkRequests.openDueOn,
+      dueOn: OPEN_DUE,
       requesterName: rtkRequests.requesterName,
       firstResponseKind: rtkRequests.firstResponseKind,
     })

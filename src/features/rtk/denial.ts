@@ -6,8 +6,9 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { civilDateSchema } from '@/features/packs/schema'
+import { moveRequest, offersMove } from '@/features/rtk/recordsMove'
 import { fileRequestLetter } from '@/features/rtk/requestLetter'
 import { residencyDenialAllowed } from '@/features/rtk/residency'
 import type { ObjectStore } from '@/features/storage/objectStore'
@@ -51,13 +52,16 @@ export async function denyRequest(
   if (!parsed.success) return err('invalid')
   const value = parsed.data
   return await transactionResult<{ letterDocumentId: string }, DenyError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const [request] = await tx
       .select()
       .from(rtkRequests)
       .where(eq(rtkRequests.id, value.requestId))
       .for('update')
     if (request === undefined) return err('not_found')
-    if (request.status !== 'awaiting_decision') return err('not_awaiting_decision')
+    if (!(await offersMove(tx, request.id, { purpose: 'deny' }, signal))) {
+      return err('not_awaiting_decision')
+    }
     const today = await townToday(tx, now, signal)
     if (daysBetween(today, value.deniedOn) > 0) return err('future_date')
     const statedOn = (request.followUpOn ??
@@ -75,15 +79,15 @@ export async function denyRequest(
         .where(eq(rtkWithholdings.requestId, request.id))
       if ((withheld?.n ?? 0) === 0) return err('withholding_required')
     }
+    const moved = await moveRequest(
+      tx,
+      actor,
+      { requestId: request.id, purpose: 'deny', effectiveOn: value.deniedOn },
+      { signal, now },
+    )
     await tx
       .update(rtkRequests)
-      .set({
-        ...withStatus('records_request', 'responded'),
-        deniedOn: value.deniedOn,
-        denialReason: value.denialReason ?? null,
-        openDueOn: null,
-        rowVersion: request.rowVersion + 1,
-      })
+      .set({ deniedOn: value.deniedOn, denialReason: value.denialReason ?? null, openDueOn: null })
       .where(eq(rtkRequests.id, request.id))
     const letterDocumentId = await fileRequestLetter(
       tx,
@@ -103,7 +107,7 @@ export async function denyRequest(
         entityType: 'rtk_request',
         entityId: request.id,
         before: { status: request.status },
-        after: { status: 'responded', deniedOn: value.deniedOn },
+        after: { status: moved.state, deniedOn: value.deniedOn },
       },
       signal,
     )

@@ -1,11 +1,11 @@
-import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { rtkRequests } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { listRtkRequestPage, rtkRequestFacets } from '@/features/rtk/requestList'
 import type { RequestListFilters, RequestSortKey } from '@/features/rtk/requestListParams'
-import { logRequest } from '@/features/rtk/requests'
+import { closeRequest, logRequest } from '@/features/rtk/requests'
+import { recordFirstResponse } from '@/features/rtk/responses'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { makeTestStore } from '@/test/objectStore'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -48,14 +48,27 @@ beforeAll(async () => {
   recent = await log('2027-07-12', 'Culvert survey')
   responded = await log('2027-07-06', 'Assessor cards')
   closed = await log('2027-07-01', 'Old petition')
-  await handle.db
-    .update(rtkRequests)
-    .set({ status: 'responded' })
-    .where(eq(rtkRequests.id, responded))
-  await handle.db
-    .update(rtkRequests)
-    .set({ status: 'closed', openDueOn: null })
-    .where(eq(rtkRequests.id, closed))
+  const answered = await recordFirstResponse(
+    handle.db,
+    (await makeTestStore()).store,
+    staff,
+    {
+      requestId: responded,
+      kind: 'website_reference',
+      respondedOn: '2027-07-08',
+      websiteUrl: 'https://records.example.org/cards',
+    },
+    signal,
+    NOW,
+  )
+  const shut = await closeRequest(
+    handle.db,
+    staff,
+    { requestId: closed, to: 'closed', expectedRowVersion: 1 },
+    signal,
+    NOW,
+  )
+  if (!answered.ok || !shut.ok) throw new Error('setup failed')
 })
 afterAll(async () => {
   await handle.drop()
@@ -89,7 +102,7 @@ const by = (key: RequestSortKey, dir: 'asc' | 'desc') => ({ sort: { key, dir } }
 
 describe('right-to-know list sorting', () => {
   it('opens with the soonest due date first and requests with no due date last', async () => {
-    expect(await ids({})).toEqual([oldest, middle, responded, recent, closed])
+    expect(await ids({})).toEqual([oldest, middle, recent, ...[responded, closed].sort()])
   })
 
   it('sorts by request number and by what was asked for', async () => {
@@ -142,7 +155,7 @@ describe('right-to-know quick filters', () => {
   })
 
   it('no deadline running lists requests without a due date', async () => {
-    expect(await ids({ filters: { due: ['none'] } })).toEqual([closed])
+    expect(await ids({ filters: { due: ['none'] } })).toEqual([responded, closed].sort())
   })
 
   it('ANDs groups together', async () => {
@@ -156,7 +169,7 @@ describe('right-to-know quick filters', () => {
     expect(counts.statuses.get('withdrawn')).toBe(0)
     expect(counts.due.get('overdue')).toBe(2)
     expect(counts.due.get('week')).toBe(1)
-    expect(counts.due.get('none')).toBe(1)
+    expect(counts.due.get('none')).toBe(2)
     const narrowed = await rtkRequestFacets(
       handle.db,
       staff,
