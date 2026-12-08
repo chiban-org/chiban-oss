@@ -109,7 +109,7 @@ function SplitAreas({ split }: { split: readonly string[] }) {
   return (
     <fieldset className="space-y-1.5">
       <legend className="text-sm font-medium">Also partly in</legend>
-      <p className="m-0 text-sm text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Tick each other area a boundary runs through this parcel into. A case on it can then elect
         which area's rules it is reviewed under.
       </p>
