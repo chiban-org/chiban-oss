@@ -1,6 +1,7 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx, Tx } from '@/db/client'
 import type { AnyActor } from '@/features/audit/actorRef'
+import { hasNoCountedLength } from '@/features/clocks/undatedClock'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import {
   type CaseMoveOutcome,
@@ -40,7 +41,10 @@ export function recordsLifecycleOf(pack: Pack = loadPack()): Lifecycle {
 export function intakeResponseRule(lifecycle: Lifecycle, pack: Pack = loadPack()): ClockRule {
   const rule = (lifecycle.clockRules ?? [])
     .map((key) => ruleByKey(pack, key))
-    .find((r): r is ClockRule => r.kind === 'clock' && r.startEvent !== TIME_STATEMENT_EVENT)
+    .find(
+      (r): r is ClockRule =>
+        r.kind === 'clock' && r.startEvent !== TIME_STATEMENT_EVENT && !hasNoCountedLength(r),
+    )
   if (rule === undefined) {
     throw new AppError(ErrorIds.RTK_INVARIANT, 'The records lifecycle binds no response clock', {
       lifecycle: lifecycle.key,
