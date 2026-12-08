@@ -148,6 +148,30 @@ describe('a rule transition limited to clocks started in a window (Vellmora Perm
     expect(await recordClocksOf(early.ref)).toHaveLength(2)
   })
 
+  it('switches an overdue clock when the window lists overdue', async () => {
+    const lapsing = await grantedWithClock('2026-05-01', '2026-07-30', 'overdue')
+    const both = {
+      ...XX_RECORDING_EXTENSION,
+      id: 'xx.recording_extension_overdue',
+      onlyClocks: {
+        startedOnOrBefore: d('2026-12-31'),
+        statuses: ['running' as const, 'overdue' as const],
+      },
+    }
+    expect(await applyRuleTransition(handle.db, SYSTEM, both, signal, loadPack())).toEqual({
+      ok: true,
+      value: { affected: 1 },
+    })
+    expect(await recordClocksOf(lapsing.ref)).toEqual([
+      expect.objectContaining({ id: lapsing.clockId, ruleVersion: 1, status: 'superseded' }),
+      expect.objectContaining({
+        ruleVersion: 2,
+        startDate: '2026-05-01',
+        currentDue: '2026-08-31',
+      }),
+    ])
+  })
+
   it('takes the closure lock before it locks the case it rewrites', async () => {
     const early = await grantedWithClock('2026-06-01', '2026-08-31')
     const race = await closureLockFirst(handle.db, early.ref, () =>
