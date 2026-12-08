@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { recordDisqualification } from '@/features/lifecycle/disqualifications/store'
 import { linkCases } from '@/features/lifecycle/links/caseLinks'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
@@ -82,5 +83,50 @@ describe('decide_parent', () => {
     expect(await loadCaseRow(handle.db, parent)).toMatchObject({ state: 'open' })
     expect(await caseTransitionsFor(handle.db, parent)).toEqual(before)
     expect(await caseTransitionsFor(handle.db, child)).toEqual([])
+  })
+})
+
+describe('decide_parent by an authorized official', () => {
+  const byOfficial = (child: CaseRef) =>
+    submitPanelForm(
+      handle.db,
+      world.staff,
+      child,
+      'grant_by_official',
+      { acted_on: '2027-05-03' },
+      at16('2027-05-03'),
+    )
+
+  it('moves the parent with the official as its decider', async () => {
+    const child = await writCase(XX_WRIT_OF)
+    expect(await byOfficial(child)).toMatchObject({ ok: true })
+    expect(await loadCaseRow(handle.db, parent)).toMatchObject({ state: 'granted' })
+    expect((await caseTransitionsFor(handle.db, parent)).at(-1)).toMatchObject({
+      transitionKey: 'official_decides',
+      effectiveOn: '2027-05-03',
+      decidedBy: { kind: 'person', userId: world.staff.userId },
+    })
+  })
+
+  it('refuses an official disqualified on the parent and writes nothing', async () => {
+    const child = await writCase(XX_WRIT_OF)
+    await handle.db.transaction((tx) =>
+      recordDisqualification(
+        tx,
+        world.staff,
+        {
+          case: parent,
+          userId: world.staff.userId,
+          ground: 'Owns an abutting lot',
+          kind: 'recused',
+          recordedOn: '2027-04-20' as CivilDate,
+        },
+        new AbortController().signal,
+      ),
+    )
+    const before = await caseTransitionsFor(handle.db, parent)
+    expect(await byOfficial(child)).toMatchObject({ ok: false })
+    expect(await caseTransitionsFor(handle.db, parent)).toEqual(before)
+    expect(await loadCaseRow(handle.db, child)).toMatchObject({ state: 'filed' })
   })
 })

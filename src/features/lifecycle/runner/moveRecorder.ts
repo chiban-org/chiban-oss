@@ -36,6 +36,15 @@ async function childEffectIsReal(
   return (await caseTransitionsFor(tx, via.child)).some((t) => t.id === via.childTransitionId)
 }
 
+async function deciderAdmitted(tx: Tx, input: MoveInput, t: LifecycleTransition): Promise<boolean> {
+  const boardKind =
+    input.decidedBy.kind === 'body' ? await activeBoardKind(tx, input.decidedBy.boardId) : null
+  const roles = (loadPack().lifecycleRoles ?? []).map((r) => r.key)
+  if (!deciderFits(t, input.decidedBy, boardKind, roles)) return false
+  if (input.decidedBy.kind !== 'person') return true
+  return !(await isDisqualifiedOn(tx, input.case, input.decidedBy.userId, input.effectiveOn))
+}
+
 async function staffMayRecord(
   tx: Tx,
   input: MoveInput,
@@ -49,12 +58,7 @@ async function staffMayRecord(
   if (!byKind && !(await hasCapability(tx, input.recordedBy.userId, capability, signal))) {
     return false
   }
-  const boardKind =
-    input.decidedBy.kind === 'body' ? await activeBoardKind(tx, input.decidedBy.boardId) : null
-  const roles = (loadPack().lifecycleRoles ?? []).map((r) => r.key)
-  if (!deciderFits(t, input.decidedBy, boardKind, roles)) return false
-  if (input.decidedBy.kind !== 'person') return true
-  return !(await isDisqualifiedOn(tx, input.case, input.decidedBy.userId, input.effectiveOn))
+  return await deciderAdmitted(tx, input, t)
 }
 
 export async function recorderAdmitted(
@@ -65,7 +69,10 @@ export async function recorderAdmitted(
 ): Promise<boolean> {
   const { input, transition, row } = scope
   if (path === 'system_by_law' || path === 'system_engine') return true
-  if (path === 'system_child') return await childEffectIsReal(tx, input, transition)
+  if (path === 'system_child') {
+    if (!(await childEffectIsReal(tx, input, transition))) return false
+    return input.decidedBy.kind === 'reserved' || (await deciderAdmitted(tx, input, transition))
+  }
   if (path === 'staff') return await staffMayRecord(tx, input, transition, signal)
   if (path === 'applicant' && input.recordedBy.kind === 'public' && row.projectId !== null) {
     return await isProjectParty(

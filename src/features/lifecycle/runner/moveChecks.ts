@@ -83,7 +83,11 @@ function reservedListed(input: MoveInput, t: LifecycleTransition, actor?: string
 }
 
 function systemPath(input: MoveInput, t: LifecycleTransition): RecorderPath {
-  if (input.via !== undefined) return reservedListed(input, t) ? 'system_child' : 'forbidden'
+  if (input.via !== undefined) {
+    return input.decidedBy.kind !== 'reserved' || reservedListed(input, t)
+      ? 'system_child'
+      : 'forbidden'
+  }
   const engineRecorded = t.purpose !== undefined && SYSTEM_RECORDED_PURPOSES.includes(t.purpose)
   const lawful = engineRecorded && t.actors.includes('operation_of_law')
   return lawful && reservedListed(input, t, 'operation_of_law') ? 'system_engine' : 'forbidden'
