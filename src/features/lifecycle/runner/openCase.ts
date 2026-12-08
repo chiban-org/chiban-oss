@@ -1,6 +1,7 @@
 import type { Tx } from '@/db/client'
 import { loadApplicationContext } from '@/features/applications/context'
 import type { AnyActor } from '@/features/audit/actorRef'
+import { refreshDisclosure } from '@/features/disclosure/refresh'
 import { type CaseRef, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { auditFiling } from '@/features/lifecycle/kinds/applicationOutcome'
 import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
@@ -93,5 +94,6 @@ export async function openCase(
     signal,
   )
   await afterCaseEvents(tx, input.case, emitted, initial, signal, now)
+  await refreshDisclosure(tx, input.case, now, signal)
   return ok({ state: lifecycle.initial, rowVersion })
 }

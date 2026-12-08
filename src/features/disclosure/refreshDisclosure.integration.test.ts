@@ -65,6 +65,10 @@ describe('keeping the stored disclosure in step with the rule', () => {
     expect(await listed()).toEqual([])
   })
 
+  it('lists a case disclosable from the day it opens', async () => {
+    expect(await listed()).toEqual([ref.id])
+  })
+
   it('keeps a case off the list when a note is backdated before its deadline', async () => {
     await runClocksDaily(handle.db, '2027-07-16')
     expect(await listed()).toEqual([])
