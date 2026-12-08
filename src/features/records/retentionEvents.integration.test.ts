@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { applications, enforcementCases, inspections, recordEvents } from '@/db/schema'
 import { issueCertificateOfOccupancy } from '@/features/certificates/issueCertificate'
 import { startClocksFor } from '@/features/clocks/startClocks'
-import { moveEnforcementCase } from '@/features/enforcement/cases'
+import { moveEnforcementCase as moveTo } from '@/features/enforcement/cases'
 import { attachComplaint } from '@/features/enforcement/complaintAttach'
 import { recordComplaint } from '@/features/enforcement/complaints'
 import { recordInspectionResult } from '@/features/inspections/recordResult'
@@ -160,16 +160,10 @@ describe('the case closed event', () => {
       { purpose: 'close' as const, reason: 'No violation found.', expectedRowVersion: 3 },
     ]
     for (const move of moves) {
-      const moved = await moveEnforcementCase(
-        handle.db,
-        world.staff,
-        { caseId, ...move },
-        signal,
-        now,
-      )
+      const moved = await moveTo(handle.db, world.staff, { caseId, ...move }, signal, now)
       if (!moved.ok) throw new Error(`move ${move.purpose} ${moved.error}`)
     }
-    const again = await moveEnforcementCase(
+    const again = await moveTo(
       handle.db,
       world.staff,
       { caseId, purpose: 'close', reason: 'Again.', expectedRowVersion: 4 },
@@ -217,9 +211,7 @@ describe('the case closed event', () => {
         { purpose: 'clear' as const, expectedRowVersion: 2 },
         { purpose: 'close' as const, reason: 'No violation found.', expectedRowVersion: 3 },
       ]) {
-        expect(
-          (await moveEnforcementCase(handle.db, world.staff, { caseId, ...move }, signal)).ok,
-        ).toBe(true)
+        expect((await moveTo(handle.db, world.staff, { caseId, ...move }, signal)).ok).toBe(true)
       }
       expect(await eventsOf(recordEvents.caseId, caseId)).toEqual([])
     } finally {

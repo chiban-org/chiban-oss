@@ -17,7 +17,6 @@ const ROOTS = [
 
 const E3_FILES = [
   'src/features/enforcement/workPlanCitation.ts',
-  'src/features/officeClosures/moveSubjectDues/citations.ts',
   'src/features/templates/preview/citationSources.ts',
   'src/features/hearings/meetingView.ts',
   'src/components/enforcement/DueLine.tsx',

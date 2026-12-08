@@ -5,11 +5,9 @@ import type { SubjectDue } from '@/features/clocks/subjectDue'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { loadPack } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
-import { moveCitationResponseDues } from './moveSubjectDues/citations'
 import { moveCureDues } from './moveSubjectDues/cure'
 import type { DueMove } from './moveSubjectDues/movedWith'
 import { moveCourtStepAppealDues, moveOrderAnswerDues } from './moveSubjectDues/orders'
-import { moveRecordsRequestDues } from './moveSubjectDues/records'
 
 export async function moveOpenSubjectDues(
   tx: Tx,
@@ -43,10 +41,8 @@ export async function moveOpenSubjectDues(
   }
 
   const move: DueMove = { tx, calendar, pack: loadPack(), signal, record }
-  await moveRecordsRequestDues(move)
   await moveOrderAnswerDues(move)
   await moveCureDues(move)
   await moveCourtStepAppealDues(move)
-  await moveCitationResponseDues(move)
   return moved
 }
