@@ -43,12 +43,35 @@ function earliestBeforeIssues(rules: PackRule[], rule: NoticeRequirementRule): s
   return issues
 }
 
+const PLANNED_FACTS: readonly string[] = ['determination', 'localOption', 'atLeast']
+
+function factsNamed(value: unknown): string[] {
+  if (Array.isArray(value)) return value.flatMap(factsNamed)
+  if (value === null || typeof value !== 'object') return []
+  const own = 'fact' in value && typeof value.fact === 'string' ? [value.fact] : []
+  return [...own, ...Object.values(value).flatMap(factsNamed)]
+}
+
+function leadLengthIssues(rules: PackRule[], rule: NoticeRequirementRule): string[] {
+  const lead = rules.find((r) => r.key === rule.leadRuleKey)
+  if (lead?.kind !== 'clock' || !('cases' in lead.length)) return []
+  const unread = new Set(
+    lead.length.cases.flatMap((c) => factsNamed(c.when)).filter((f) => !PLANNED_FACTS.includes(f)),
+  )
+  return [...unread].map(
+    (fact) =>
+      `notice_requirement ${rule.key}: lead clock ${lead.key} chooses its length by the ${fact} fact, which notice planning cannot read`,
+  )
+}
+
 export function clockShapeIssues(rules: PackRule[]): string[] {
   return [
     ...continuousIssues(rules),
     ...allowedAdjustmentIssues(rules),
     ...rules.flatMap((rule) =>
-      rule.kind === 'notice_requirement' ? earliestBeforeIssues(rules, rule) : [],
+      rule.kind === 'notice_requirement'
+        ? [...earliestBeforeIssues(rules, rule), ...leadLengthIssues(rules, rule)]
+        : [],
     ),
   ]
 }
