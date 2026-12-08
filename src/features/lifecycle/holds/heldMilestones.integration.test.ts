@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import { clocks } from '@/db/schema'
+import { clockAdjustments, clocks } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { openCase } from '@/features/lifecycle/runner/openCase'
@@ -10,7 +10,11 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import { insertFixtureCase } from '@/test/lifecycleKindFixtures'
 import { XX_LIFECYCLE } from '@/test/packs/xx/lifecycle'
 import { XX_DA_MILESTONE } from '@/test/packs/xx/vocabulary/clockStarts'
-import { withHeldMilestones, XX_HELD_AGREEMENT } from '@/test/packs/xx/vocabulary/heldMilestones'
+import {
+  MILESTONE_RELEASE_DAYS,
+  withHeldMilestones,
+  XX_HELD_AGREEMENT,
+} from '@/test/packs/xx/vocabulary/heldMilestones'
 import { submitPanelForm } from '@/test/panelForm'
 import { staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
@@ -76,5 +80,22 @@ describe('a hold released over several paused milestones', () => {
       ['phase_one', 'met'],
       ['phase_two', 'running'],
     ])
+  })
+
+  it('adds the release days to every milestone it resumes', async () => {
+    await stayBothMilestones()
+    expect(await move('resume_milestones', { acted_on: '2027-03-20' })).toMatchObject({ ok: true })
+    const resumed = await milestones()
+    expect(resumed.map((c) => [c.instanceKey, c.status, c.currentDue])).toEqual([
+      ['phase_one', 'running', '2027-06-18'],
+      ['phase_two', 'running', '2028-06-18'],
+    ])
+    for (const clock of resumed) {
+      const added = await handle.db
+        .select({ days: clockAdjustments.days })
+        .from(clockAdjustments)
+        .where(eq(clockAdjustments.clockId, clock.id))
+      expect(added.map((a) => a.days)).toContain(MILESTONE_RELEASE_DAYS)
+    }
   })
 })
