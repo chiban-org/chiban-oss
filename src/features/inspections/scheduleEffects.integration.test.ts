@@ -1,0 +1,290 @@
+import { and, eq } from 'drizzle-orm'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { calendarPushes, inspections, notificationOutbox, projectParties } from '@/db/schema'
+import { recordAppeal } from '@/features/appeals/appeals'
+import { overrideAdministrativeGate } from '@/features/gates/overrides'
+import { availability } from '@/features/inspections/availability'
+import { requestInspection } from '@/features/inspections/requestInspection'
+import { cancelInspection, scheduleInspection } from '@/features/inspections/schedule'
+import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
+import { createMemoryTransport } from '@/features/mail/memoryTransport'
+import { sendQueuedNotifications } from '@/features/notifications/send'
+import { makeTestDb, type TestDb } from '@/test/db'
+import {
+  checklistIdFor,
+  civil,
+  INSPECTION_NOW,
+  type InspectionWorld,
+  insertInspection,
+  newIssuedPermit,
+  setupInspectionWorld,
+} from '@/test/inspectionFixtures'
+import { staffActor } from '@/test/parcels'
+
+const signal = new AbortController().signal
+const deps = { now: INSPECTION_NOW }
+let handle: TestDb
+let w: InspectionWorld
+let current: Awaited<ReturnType<typeof staffActor>>
+
+beforeEach(async () => {
+  current = await staffActor(handle.db, 'inspector')
+})
+beforeAll(async () => {
+  handle = await makeTestDb()
+  w = await setupInspectionWorld(handle.db)
+})
+afterAll(async () => {
+  await handle.drop()
+})
+
+async function requested(applicationId = w.trade.applicationId, type = 'rough'): Promise<string> {
+  return await insertInspection(handle.db, applicationId, type, { channel: 'phone' })
+}
+
+async function row(id: string) {
+  const [r] = await handle.db.select().from(inspections).where(eq(inspections.id, id))
+  if (r === undefined) throw new Error('missing inspection')
+  return r
+}
+
+async function book(
+  id: string,
+  over: Partial<Parameters<typeof scheduleInspection>[2]> = {},
+  actor: Parameters<typeof scheduleInspection>[1] = w.world.staff,
+) {
+  return await scheduleInspection(
+    handle.db,
+    actor,
+    {
+      inspectionId: id,
+      inspectorUserId: current.userId,
+      date: civil('2027-07-07'),
+      startMinute: 570,
+      expectedRowVersion: (await row(id)).rowVersion,
+      ...over,
+    },
+    signal,
+    deps,
+  )
+}
+
+async function pushesFor(id: string) {
+  return await handle.db.select().from(calendarPushes).where(eq(calendarPushes.inspectionId, id))
+}
+
+describe('cancelling', () => {
+  it('the requesting applicant can cancel their own portal request; another applicant gets not_found', async () => {
+    const permit = await newIssuedPermit(handle.db, w, 'EL')
+    const made = await requestInspection(
+      handle.db,
+      w.world.applicant,
+      {
+        applicationId: permit.applicationId,
+        checklistVersionId: await checklistIdFor(handle.db, permit.applicationId, 'rough'),
+        channel: 'portal',
+        contactName: 'Alex',
+      },
+      signal,
+      deps,
+    )
+    if (!made.ok) throw new Error('request failed')
+    const id = made.value.inspectionId
+    const version = (await row(id)).rowVersion
+    const other = await cancelInspection(
+      handle.db,
+      w.stranger,
+      { inspectionId: id, reason: 'requester', expectedRowVersion: version },
+      signal,
+      deps,
+    )
+    expect(other).toEqual({ ok: false, error: 'not_found' })
+    const mine = await cancelInspection(
+      handle.db,
+      w.world.applicant,
+      { inspectionId: id, reason: 'requester', expectedRowVersion: version },
+      signal,
+      deps,
+    )
+    expect(mine.ok).toBe(true)
+    expect(await row(id)).toMatchObject({ status: 'cancelled', cancelReason: 'requester' })
+  })
+
+  it('a party cannot cancel a phone request made by staff', async () => {
+    const id = await requested()
+    const r = await cancelInspection(
+      handle.db,
+      w.world.applicant,
+      { inspectionId: id, reason: 'requester', expectedRowVersion: 1 },
+      signal,
+    )
+    expect(r).toEqual({ ok: false, error: 'not_found' })
+  })
+})
+
+describe('permit state effects', () => {
+  it('recording an appeal cancels scheduled inspections and pushes cancels', async () => {
+    const permit = await newIssuedPermit(handle.db, w, 'BP')
+    const a = await insertInspection(handle.db, permit.applicationId, 'footing')
+    const b = await insertInspection(handle.db, permit.applicationId, 'framing')
+    expect((await book(a)).ok).toBe(true)
+    expect((await book(b, { startMinute: 630 })).ok).toBe(true)
+    const appeal = await recordAppeal(
+      handle.db,
+      w.world.staff,
+      {
+        applicationId: permit.applicationId,
+        filedOn: civil('2027-07-02'),
+        appellantName: 'Neighbor',
+      },
+      signal,
+      { now: new Date('2027-12-31T17:00:00Z') },
+    )
+    expect(appeal.ok).toBe(true)
+    for (const id of [a, b]) {
+      expect(await row(id)).toMatchObject({ status: 'cancelled', cancelReason: 'permit_suspended' })
+      expect((await pushesFor(id)).filter((p) => p.op === 'cancel')).toHaveLength(1)
+    }
+    const notices = await handle.db
+      .select()
+      .from(notificationOutbox)
+      .where(
+        and(
+          eq(notificationOutbox.applicationId, permit.applicationId),
+          eq(notificationOutbox.event, 'inspection_cancelled'),
+        ),
+      )
+    expect(notices.length).toBeGreaterThanOrEqual(2)
+    const fresh = await requestInspection(
+      handle.db,
+      w.world.staff,
+      {
+        applicationId: permit.applicationId,
+        checklistVersionId: await checklistIdFor(handle.db, permit.applicationId, 'footing'),
+        channel: 'phone',
+        contactName: 'Pat',
+      },
+      signal,
+      deps,
+    )
+    expect(fresh).toEqual({ ok: false, error: 'permit_suspended' })
+    const again = await insertInspection(handle.db, permit.applicationId, 'foundation')
+    expect(await book(again)).toEqual({ ok: false, error: 'permit_suspended' })
+  })
+
+  it('expiring a permit cancels its scheduled inspection with permit_expired', async () => {
+    const permit = await newIssuedPermit(handle.db, w, 'EL')
+    const id = await requested(permit.applicationId)
+    await book(id)
+    const result = await handle.db.transaction((tx) =>
+      moveApplication(
+        tx,
+        { kind: 'system', job: 'clocks.daily' },
+        {
+          applicationId: permit.applicationId,
+          purpose: 'expire',
+          expectedRowVersion: 2,
+          effectiveOn: civil('2027-07-03'),
+        },
+        signal,
+        new Date('2027-07-03T15:00:00Z'),
+      ),
+    )
+    expect(result).toMatchObject({ ok: true })
+    expect(await row(id)).toMatchObject({ status: 'cancelled', cancelReason: 'permit_expired' })
+  })
+
+  it('closing a permit cancels its open requests with permit_closed', async () => {
+    const permit = await newIssuedPermit(handle.db, w, 'EL')
+    const id = await requested(permit.applicationId)
+    await overrideAdministrativeGate(
+      handle.db,
+      w.world.staff,
+      {
+        applicationId: permit.applicationId,
+        gateKey: 'closure.requirement_met',
+        reason: 'Work abandoned before the final inspection.',
+      },
+      signal,
+    )
+    const result = await handle.db.transaction((tx) =>
+      moveApplication(
+        tx,
+        w.world.staff,
+        {
+          applicationId: permit.applicationId,
+          purpose: 'close',
+          expectedRowVersion: 2,
+          effectiveOn: civil('2027-07-03'),
+        },
+        signal,
+        new Date('2027-07-03T15:00:00Z'),
+      ),
+    )
+    expect(result).toMatchObject({ ok: true })
+    expect(await row(id)).toMatchObject({ status: 'cancelled', cancelReason: 'permit_closed' })
+  })
+})
+
+describe('notifications', () => {
+  it('scheduling queues inspection_scheduled for parties and none is sent to a removed party', async () => {
+    const permit = await newIssuedPermit(handle.db, w, 'EL')
+    const id = await requested(permit.applicationId)
+    await book(id)
+    const queued = await handle.db
+      .select()
+      .from(notificationOutbox)
+      .where(
+        and(
+          eq(notificationOutbox.applicationId, permit.applicationId),
+          eq(notificationOutbox.event, 'inspection_scheduled'),
+        ),
+      )
+    expect(queued.map((q) => q.recipientUserId)).toContain(w.world.applicant.userId)
+    await handle.db
+      .update(projectParties)
+      .set({ removedAt: new Date() })
+      .where(eq(projectParties.userId, w.world.applicant.userId))
+    const mail = createMemoryTransport()
+    await sendQueuedNotifications(handle.db, mail, signal)
+    expect(mail.sent.filter((m) => m.subject.startsWith('Inspection scheduled'))).toHaveLength(0)
+    await handle.db
+      .update(projectParties)
+      .set({ removedAt: null })
+      .where(eq(projectParties.userId, w.world.applicant.userId))
+  })
+
+  it('the scheduled message names the permit, the type, the date, and the time', async () => {
+    const permit = await newIssuedPermit(handle.db, w, 'EL')
+    const id = await requested(permit.applicationId, 'final')
+    await book(id, { date: civil('2027-07-12'), startMinute: 810 })
+    const mail = createMemoryTransport()
+    await sendQueuedNotifications(handle.db, mail, signal)
+    const message = mail.sent.find((m) => m.subject.includes(permit.number))
+    expect(message?.subject).toBe(
+      `Inspection scheduled: ${permit.number}, Final on July 12, 2027 at 1:30 PM`,
+    )
+  })
+})
+
+describe('availability', () => {
+  it('availability lists free starts only on scheduling days', async () => {
+    const inspector = await staffActor(handle.db, 'inspector')
+    const id = await requested()
+    await book(id, {
+      inspectorUserId: inspector.userId,
+      date: civil('2027-07-21'),
+      startMinute: 570,
+    })
+    const days = await availability(
+      handle.db,
+      { inspectorUserId: inspector.userId, from: civil('2027-07-19'), to: civil('2027-07-23') },
+      civil('2027-07-01'),
+      signal,
+    )
+    expect(days.map((d) => d.date)).toEqual(['2027-07-19', '2027-07-21', '2027-07-23'])
+    const wednesday = days.find((d) => d.date === '2027-07-21')
+    expect(wednesday).toMatchObject({ booked: 1, freeStarts: [630, 690, 750, 810, 870] })
+    expect(days.find((d) => d.date === '2027-07-19')?.freeStarts).toHaveLength(6)
+  })
+})
