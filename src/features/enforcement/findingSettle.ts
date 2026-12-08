@@ -1,4 +1,5 @@
 import { and, eq, inArray, ne, notInArray } from 'drizzle-orm'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Tx } from '@/db/client'
 import {
   counselOutcomes,
@@ -14,7 +15,9 @@ import {
 } from '@/db/schema'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
+import { nowAfterLastMove, offersPurpose } from '@/features/enforcement/caseLifecycle'
 import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { moveCase } from '@/features/lifecycle/kinds/moveCase'
 
 type CaseRow = typeof enforcementCases.$inferSelect
 
@@ -73,37 +76,37 @@ export async function returnCaseIfAllWithdrawn(
   tx: Tx,
   actor: Actor,
   caseRow: CaseRow,
-  signal: AbortSignal,
+  scope: { signal: AbortSignal; now: Date },
 ): Promise<EnforcementStatus> {
-  if (caseRow.status !== 'violation_found') return caseRow.status
+  if (!offersPurpose(caseRow, 'return_to_investigation')) return caseRow.status
   const [standing] = await tx
     .select({ id: violationFindings.id })
     .from(violationFindings)
     .where(and(eq(violationFindings.caseId, caseRow.id), ne(violationFindings.status, 'withdrawn')))
     .limit(1)
   if (standing !== undefined || (await somethingWentOut(tx, caseRow.id))) return caseRow.status
-  await discardDrafts(tx, actor, caseRow.id, signal)
-  await tx
-    .update(enforcementCases)
-    .set({
-      ...withStatus('enforcement_case', 'investigating'),
-      rowVersion: caseRow.rowVersion + 1,
-      updatedAt: new Date(),
-    })
-    .where(eq(enforcementCases.id, caseRow.id))
-  await writeAudit(
+  await discardDrafts(tx, actor, caseRow.id, scope.signal)
+  const moved = await moveCase(
     tx,
+    actor,
     {
-      actor: { kind: 'user', userId: actor.userId },
-      action: 'enforcement.case_status',
-      entityType: 'enforcement_case',
-      entityId: caseRow.id,
-      before: { status: caseRow.status },
-      after: { status: 'investigating', reason: 'Every finding was withdrawn.' },
+      case: { kind: 'enforcement_case', id: caseRow.id },
+      purpose: 'return_to_investigation',
+      kindInput: { note: 'Every finding was withdrawn.' },
     },
-    signal,
+    scope.signal,
+    await nowAfterLastMove(tx, caseRow.id, scope.now, scope.signal),
   )
-  return 'investigating'
+  if (!moved.ok) {
+    throw new AppError(ErrorIds.DB_INVARIANT, 'The case could not return to investigation', {
+      error: moved.error,
+    })
+  }
+  const [row] = await tx
+    .select({ status: enforcementCases.status })
+    .from(enforcementCases)
+    .where(eq(enforcementCases.id, caseRow.id))
+  return row?.status ?? caseRow.status
 }
 
 const IN_FORCE: readonly OrderStatus[] = [

@@ -1,15 +1,18 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { enforcementCases, PROVISION_KINDS, violationFindings } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
-import { mayRecordFinding } from '@/features/enforcement/caseTransitions'
+import { nowAfterLastMove, offersPurpose } from '@/features/enforcement/caseLifecycle'
 import { provisionKindOpenFor } from '@/features/enforcement/provisionKindCutoff'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { moveCase } from '@/features/lifecycle/kinds/moveCase'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { civilDateSchema } from '@/features/packs/schema'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { townToday } from '@/features/town/today'
 import { err, ok, type Result } from '@/types/result'
 
@@ -22,6 +25,8 @@ const FindingSchema = z.object({
 })
 
 export type FindingInput = z.input<typeof FindingSchema>
+
+const FINDING_CATEGORIES: readonly StateCategory[] = ['open', 'active']
 
 export async function recordFinding(
   db: Db,
@@ -42,13 +47,14 @@ export async function recordFinding(
   if (!parsed.success) return err('invalid')
   const value = parsed.data
   return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
     const [row] = await tx
       .select()
       .from(enforcementCases)
       .where(eq(enforcementCases.id, value.caseId))
       .for('update')
     if (row === undefined) return err('not_found')
-    if (!mayRecordFinding(row.status)) {
+    if (!FINDING_CATEGORIES.includes(row.stateCategory)) {
       return err('case_not_investigating')
     }
     if (
@@ -70,15 +76,19 @@ export async function recordFinding(
         foundBy: actor.userId,
       })
       .returning({ id: violationFindings.id })
-    if (row.status === 'investigating') {
-      await tx
-        .update(enforcementCases)
-        .set({
-          ...withStatus('enforcement_case', 'violation_found'),
-          rowVersion: row.rowVersion + 1,
-          updatedAt: new Date(),
+    if (offersPurpose(row, 'find_violation')) {
+      const moved = await moveCase(
+        tx,
+        actor,
+        { case: { kind: 'enforcement_case', id: value.caseId }, purpose: 'find_violation' },
+        signal,
+        await nowAfterLastMove(tx, value.caseId, now, signal),
+      )
+      if (!moved.ok) {
+        throw new AppError(ErrorIds.DB_INVARIANT, 'The finding could not move the case', {
+          error: moved.error,
         })
-        .where(eq(enforcementCases.id, value.caseId))
+      }
     }
     await writeAudit(
       tx,

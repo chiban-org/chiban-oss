@@ -197,6 +197,7 @@ describe('enforcement case parity', () => {
       staff,
       { findingId, reason: 'Recorded on the wrong lot.' },
       signal,
+      NOW,
     )
     expect(withdrawn).toEqual({ ok: true, value: { caseStatus: 'investigating' } })
     expect(await rowOf(caseId)).toMatchObject({

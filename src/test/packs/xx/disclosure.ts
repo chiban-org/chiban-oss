@@ -1,4 +1,4 @@
-import type { ClockRule, Lifecycle, StatePack } from '@/features/packs/schema'
+import type { ClockRule, Lifecycle, LifecycleTransition, StatePack } from '@/features/packs/schema'
 import type { DisclosureRule } from '@/features/packs/schema/disclosureRules'
 import { XX_PACK } from './index'
 import { xxPackWith } from './variants'
@@ -70,6 +70,26 @@ export const XX_DISCLOSURE_CASE_LIFECYCLE: Lifecycle = {
   clockRules: [XX_CASE_LIMITATION_KEY],
 }
 
+export const XX_CLOSE_NOT_PURSUED: LifecycleTransition = {
+  key: 'close_not_pursued',
+  label: 'Close as not pursued',
+  from: 'investigating',
+  to: 'closed',
+  action: { type: 'staff_action' },
+  actors: ['official'],
+  emits: [XX_INVESTIGATION_CLOSED],
+  citation: XX_RECORDS_ACT_3,
+}
+
+function withDisclosureMoves(lifecycle: Lifecycle): Lifecycle {
+  if (lifecycle.caseKind !== 'enforcement_case') return lifecycle
+  return {
+    ...lifecycle,
+    transitions: [...lifecycle.transitions, XX_CLOSE_NOT_PURSUED],
+    clockRules: [XX_CASE_LIMITATION_KEY],
+  }
+}
+
 export const XX_CASE_DISCLOSURE: DisclosureRule = {
   caseKind: 'enforcement_case',
   disclosable: {
@@ -86,7 +106,10 @@ export const XX_CASE_DISCLOSURE: DisclosureRule = {
 export const XX_DISCLOSURE_PACK: StatePack = xxPackWith({
   manifest: {
     rules: [...XX_PACK.manifest.rules, XX_CASE_LIMITATION, XX_CASE_RELEASE],
-    lifecycles: [...(XX_PACK.manifest.lifecycles ?? []), XX_DISCLOSURE_CASE_LIFECYCLE],
+    lifecycles: [
+      ...(XX_PACK.manifest.lifecycles ?? []).map(withDisclosureMoves),
+      XX_DISCLOSURE_CASE_LIFECYCLE,
+    ],
     events: [
       ...(XX_PACK.manifest.events ?? []),
       { key: XX_INVESTIGATION_CLOSED, label: 'Investigation closed' },

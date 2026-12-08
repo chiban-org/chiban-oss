@@ -47,6 +47,14 @@ export const SET_CASE_STATUS_FORM = z.object({
   reason: optionalText('a reason', { max: 1000 }),
 })
 
+export const closeCaseForm = (today: CivilDate) =>
+  z.object({
+    caseId: recordId('a case'),
+    expectedRowVersion: rowVersion(),
+    reason: requiredText('a reason for closing', { max: 1000 }),
+    closedOn: civilDate('the date closed', { latest: today }),
+  })
+
 export const addNoteForm = (today: CivilDate) =>
   z.object({
     caseId: recordId('a case'),

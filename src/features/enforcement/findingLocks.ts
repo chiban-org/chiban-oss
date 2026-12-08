@@ -7,6 +7,7 @@ import {
   violationFindings,
   violationNotices,
 } from '@/db/schema'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 
 export type FindingRow = typeof violationFindings.$inferSelect
 export type CaseRow = typeof enforcementCases.$inferSelect
@@ -53,6 +54,7 @@ export async function lockFindingWithCase(
     .from(violationFindings)
     .where(eq(violationFindings.id, findingId))
   if (found === undefined) return null
+  await lockClosuresShared(tx)
   await lockCaseOrders(tx, found.caseId)
   const [caseRow] = await tx
     .select()

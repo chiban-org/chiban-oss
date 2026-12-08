@@ -1,8 +1,8 @@
 import { ActionForm } from '@/components/ActionForm'
-import { TextField } from '@/components/staff/fields'
+import { DateField, TextField } from '@/components/staff/fields'
 import type { CaseDetail } from '@/features/enforcement/caseDetail'
 import type { CaseMove } from '@/features/enforcement/workPlanTypes'
-import { setCaseStatusAction } from '../actions'
+import { closeCaseAction, setCaseStatusAction } from '../actions'
 import { Hidden } from './Section'
 
 export const MOVE_LABELS = {
@@ -59,9 +59,10 @@ export function MoveForm({
 }
 
 export function CloseForm({ detail }: { detail: CaseDetail }) {
+  const { row } = detail.staff
   return (
     <ActionForm
-      action={setCaseStatusAction}
+      action={closeCaseAction}
       submitLabel={MOVE_LABELS.closed}
       variant="destructive"
       confirm={{
@@ -70,8 +71,10 @@ export function CloseForm({ detail }: { detail: CaseDetail }) {
         confirmLabel: MOVE_LABELS.closed,
       }}
     >
-      <CaseHidden detail={detail} to="closed" />
+      <Hidden name="caseId" value={row.id} />
+      <Hidden name="expectedRowVersion" value={row.rowVersion} />
       <TextField label="Reason for closing" name="reason" required />
+      <DateField label="Date closed" name="closedOn" today={detail.today} />
     </ActionForm>
   )
 }

@@ -4,16 +4,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { expectRefusalBeside, refusal } from '@/test/besideField'
 import { fillField, labelled, renderForm, stubDetail } from '@/test/enforcementRender'
 
-vi.mock('../actions', () => ({ setCaseStatusAction: vi.fn() }))
+vi.mock('../actions', () => ({ closeCaseAction: vi.fn(), setCaseStatusAction: vi.fn() }))
 
 const { CaseMoreActions, CloseForm, MoveForm } = await import('./CaseStatusForm')
-const { setCaseStatusAction } = await import('../actions')
+const { closeCaseAction, setCaseStatusAction } = await import('../actions')
 
 afterEach(cleanup)
 
 describe('changing the case status', () => {
   it('shows a refused reason beside the reason field', async () => {
-    vi.mocked(setCaseStatusAction).mockResolvedValue(
+    vi.mocked(closeCaseAction).mockResolvedValue(
       refusal('reason', 'Enter a reason of 1000 characters or fewer.'),
     )
     renderForm(<CloseForm detail={stubDetail()} />)
