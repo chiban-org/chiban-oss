@@ -25,6 +25,7 @@ import {
   issueOrder,
   reviseDraftOrder,
 } from '@/features/enforcement/orders'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { sendFixtureNotice } from '@/test/enforcementNoticeFixture'
@@ -238,7 +239,7 @@ describe('cease and desist orders', () => {
     if (!drafted.ok) throw new Error('draft')
     await handle.db
       .update(enforcementCases)
-      .set({ status: 'in_court' })
+      .set(withStatus('enforcement_case', 'in_court'))
       .where(eq(enforcementCases.id, caseId))
     const result = await issueOrder(
       handle.db,
