@@ -14,6 +14,7 @@ export const RECORD_SALE: LifecycleTransition = {
     type: 'staff_action',
     extraFields: [
       { key: 'new_party_name', label: 'New owner', type: 'text', required: true },
+      { key: 'new_party_address', label: 'New owner address', type: 'text', required: false },
       { key: 'transferred_on', label: 'Transferred on', type: 'date', required: true },
     ],
   },

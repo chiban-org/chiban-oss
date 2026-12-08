@@ -1,13 +1,10 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { citations } from '@/db/schema'
-import { withResponseDue } from '@/features/citations/citationCase'
-import { finalOrderDocumentInput } from '@/features/citations/citationPdf'
-import { citationRuleAt } from '@/features/citations/citationRule'
+import { type CitationRow, citations, type FinalOrderRow } from '@/db/schema'
+import { finalOrderDocumentFor } from '@/features/citations/finalOrders'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { currentParty } from '@/features/parties/currentParty'
-import { documentFrame } from '@/features/pdf/documentFrame'
 import { CITATION_SOURCE } from '@/features/templates/preview/citationSources'
 import { type CitationWorld, citationWorld, issuedCitation } from '@/test/citationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -37,26 +34,72 @@ afterEach(async () => {
   await handle.drop()
 })
 
-function recordSale() {
+function recordSale(address = '') {
   return submitPanelForm(
     handle.db,
     world.staff,
     citation,
     'record_sale',
-    { acted_on: '2027-04-12', new_party_name: 'Sam Buyer', transferred_on: '2027-04-12' },
+    {
+      acted_on: '2027-04-12',
+      new_party_name: 'Sam Buyer',
+      new_party_address: address,
+      transferred_on: '2027-04-12',
+    },
     at('2027-04-12'),
   )
+}
+
+function finalOrderOn(row: CitationRow, enteredOn: string): FinalOrderRow {
+  return {
+    id: 'b2c4e6a8-0000-4000-8000-000000000001',
+    caseTransitionId: null,
+    citationId: row.id,
+    hearingId: null,
+    kind: 'hearing_upheld',
+    enteredOn,
+    findings: null,
+    fineCents: null,
+    remedyText: null,
+    remedyDueOn: null,
+    fineIfNotRemediedCents: null,
+    remedyResult: null,
+    remedyResultOn: null,
+    appealWaived: false,
+    appealDue: null,
+    appealFiledOn: null,
+    noticeSentOn: null,
+    noticeMethod: null,
+    documentId: null,
+    supersededAt: null,
+    supersededReason: null,
+    enteredBy: null,
+    createdAt: at(enteredOn),
+  }
+}
+
+async function finalOrderAddressee(enteredOn: string): Promise<string[]> {
+  const [row] = await handle.db.select().from(citations).where(eq(citations.id, citation.id))
+  if (row === undefined) return expect.fail('no citation')
+  const input = await finalOrderDocumentFor(
+    handle.db,
+    { citation: row, order: finalOrderOn(row, enteredOn) },
+    signal,
+  )
+  const values = input.context.values
+  return [values['citation.violatorName'] ?? '', values['citation.violatorAddress'] ?? '']
 }
 
 const respondentOn = (day: string) =>
   currentParty(handle.db, citation, { role: 'respondent', on: day as CivilDate }, signal)
 
-async function previewName(): Promise<string | null | undefined> {
+async function previewAddressee(): Promise<string[]> {
   const input = await CITATION_SOURCE.input(
     { db: handle.db, actor: world.staff, signal },
     citation.id,
   )
-  return input?.context.values['citation.violatorName']
+  const values = input?.context.values ?? {}
+  return [values['citation.violatorName'] ?? '', values['citation.violatorAddress'] ?? '']
 }
 
 describe('substitute_party', () => {
@@ -73,47 +116,26 @@ describe('substitute_party', () => {
     expect(stored?.name).toBe('Robin Renter')
   })
 
-  it('addresses later notices to the new owner', async () => {
-    expect(await recordSale()).toMatchObject({ ok: true })
+  it('addresses later notices to the new owner at the address the sale gives', async () => {
+    expect(await recordSale('9 Elm Street, Vellmora')).toMatchObject({ ok: true })
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(at('2027-04-11'))
-    expect(await previewName()).toBe('Robin Renter')
+    expect(await previewAddressee()).toEqual(['Robin Renter', '14 Birch Lane, Vellmora'])
     vi.setSystemTime(at('2027-05-01'))
-    expect(await previewName()).toBe('Sam Buyer')
-    const [row] = await handle.db.select().from(citations).where(eq(citations.id, citation.id))
-    if (row === undefined) return expect.fail('no citation')
-    const order = finalOrderDocumentInput({
-      citation: await withResponseDue(handle.db, row),
-      order: {
-        id: 'b2c4e6a8-0000-4000-8000-000000000001',
-        caseTransitionId: null,
-        citationId: row.id,
-        hearingId: null,
-        kind: 'hearing_upheld',
-        enteredOn: '2027-05-01',
-        findings: null,
-        fineCents: null,
-        remedyText: null,
-        remedyDueOn: null,
-        fineIfNotRemediedCents: null,
-        remedyResult: null,
-        remedyResultOn: null,
-        appealWaived: false,
-        appealDue: null,
-        appealFiledOn: null,
-        noticeSentOn: null,
-        noticeMethod: null,
-        documentId: null,
-        supersededAt: null,
-        supersededReason: null,
-        enteredBy: null,
-        createdAt: at('2027-05-01'),
-      },
-      rule: citationRuleAt(row.ruleKey, row.ruleVersion),
-      boardName: 'Vellmora Code Board',
-      frame: await documentFrame(handle.db, {}, signal),
-      respondentName: (await respondentOn('2027-05-01')) ?? undefined,
-    })
-    expect(order.context.values['citation.violatorName']).toBe('Sam Buyer')
+    expect(await previewAddressee()).toEqual(['Sam Buyer', '9 Elm Street, Vellmora'])
+    vi.useRealTimers()
+    expect(await finalOrderAddressee('2027-04-11')).toEqual([
+      'Robin Renter',
+      '14 Birch Lane, Vellmora',
+    ])
+    expect(await finalOrderAddressee('2027-05-01')).toEqual(['Sam Buyer', '9 Elm Street, Vellmora'])
+  })
+
+  it('keeps the stored address when the sale gives none', async () => {
+    expect(await recordSale()).toMatchObject({ ok: true })
+    expect(await finalOrderAddressee('2027-05-01')).toEqual([
+      'Sam Buyer',
+      '14 Birch Lane, Vellmora',
+    ])
   })
 })

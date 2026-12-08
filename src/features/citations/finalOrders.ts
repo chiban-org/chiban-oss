@@ -12,10 +12,11 @@ import { citationRuleAt } from '@/features/citations/citationRule'
 import { deliveryProblem, type NoticeDelivery } from '@/features/citations/noticeDelivery'
 import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
+import { citationRespondentOn } from '@/features/parties/currentParty'
 import { documentFrame } from '@/features/pdf/documentFrame'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { publishedTemplate } from '@/features/templates/findTemplate'
-import { renderDocumentOrDefault } from '@/features/templates/templateBlocks'
+import { type DocumentInput, renderDocumentOrDefault } from '@/features/templates/templateBlocks'
 import { completeTemplate } from '@/features/templates/templateChecks'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
@@ -34,24 +35,44 @@ export async function liveFinalOrderOf(
   return row ?? null
 }
 
+interface FinalOrderOf {
+  citation: CitationRow
+  order: FinalOrderRow
+}
+
+export async function finalOrderDocumentFor(
+  db: DbOrTx,
+  input: FinalOrderOf,
+  signal: AbortSignal,
+  store?: ObjectStore,
+): Promise<DocumentInput> {
+  return finalOrderDocumentInput({
+    ...input,
+    citation: await withResponseDue(db, input.citation),
+    rule: citationRuleAt(input.citation.ruleKey, input.citation.ruleVersion),
+    boardName: await citationBoardName(db, signal),
+    frame: await documentFrame(db, {}, signal, store),
+    ...(await citationRespondentOn(
+      db,
+      input.citation.id,
+      input.order.enteredOn as CivilDate,
+      signal,
+    )),
+  })
+}
+
 export async function storeFinalOrderDocument(
   tx: Tx,
   store: ObjectStore,
   actor: Actor,
-  input: { citation: CitationRow; order: FinalOrderRow },
+  input: FinalOrderOf,
   signal: AbortSignal,
 ): Promise<string> {
   const template = completeTemplate(await publishedTemplate(tx, 'citation_final_order', signal))
   const bytes = await renderDocumentOrDefault(
     'citation_final_order',
     template,
-    finalOrderDocumentInput({
-      ...input,
-      citation: await withResponseDue(tx, input.citation),
-      rule: citationRuleAt(input.citation.ruleKey, input.citation.ruleVersion),
-      boardName: await citationBoardName(tx, signal),
-      frame: await documentFrame(tx, {}, signal, store),
-    }),
+    await finalOrderDocumentFor(tx, input, signal, store),
   )
   const stored = await storeGeneratedBytes(tx, store, bytes, 'application/pdf', signal)
   const attached = await attachDocument(
