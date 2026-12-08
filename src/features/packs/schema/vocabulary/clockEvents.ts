@@ -1,10 +1,34 @@
 import { z } from 'zod'
+import {
+  derivedEventKeys,
+  derivedIssues,
+  derivedTermEvents,
+} from '@/features/lifecycle/clocks/derivedIssues'
 import { restartEvents, restartIssues } from '@/features/lifecycle/clocks/restartRule'
 import type { ClockLength, FactCondition } from '../factConditions'
 import type { Lifecycle } from '../lifecycle'
 import type { PackManifestData } from '../manifest'
 import { EventKeySchema } from '../startEvents'
 import type { TransitionKeyRef } from './types'
+
+const OffsetSchema = z.strictObject({
+  unit: z.enum(['days', 'business_days']),
+  value: z.number().int().min(1).max(365),
+})
+
+const DerivedTermSchema = z.union([
+  z.strictObject({ event: EventKeySchema, offset: OffsetSchema.optional() }),
+  z.strictObject({
+    nextRegularMeeting: z.strictObject({ boardKind: z.string().min(1), after: EventKeySchema }),
+  }),
+])
+export type DerivedTerm = z.infer<typeof DerivedTermSchema>
+
+export const DerivedEventSchema = z.union([
+  z.strictObject({ earliestOf: z.array(DerivedTermSchema).min(2) }),
+  z.strictObject({ latestOf: z.array(DerivedTermSchema).min(2) }),
+])
+export type DerivedEvent = z.infer<typeof DerivedEventSchema>
 
 export const CLOCK_RULE_FIELDS = {
   restartOn: z.array(EventKeySchema).min(1).optional(),
@@ -15,7 +39,7 @@ export const MANIFEST_FIELDS = {}
 export type Manifest = Record<never, never>
 export const TRANSITION_FIELDS = {}
 export const STATE_FIELDS = {}
-export const EVENT_FIELDS = {}
+export const EVENT_FIELDS = { derived: DerivedEventSchema.optional() }
 export const HOLD_KIND_FIELDS = {}
 export const LINK_KIND_FIELDS = {}
 export const FACTS = [] as const
@@ -23,19 +47,19 @@ export type Fact = never
 export const FACT_NAMES = [] as const
 
 export function issues(m: PackManifestData): string[] {
-  return restartIssues(m)
+  return [...restartIssues(m), ...derivedIssues(m)]
 }
 
 export function transitionKeyRefs(_lifecycle: Lifecycle, _m: PackManifestData): TransitionKeyRef[] {
   return []
 }
 
-export function emittedEvents(_m: PackManifestData): string[] {
-  return []
+export function emittedEvents(m: PackManifestData): string[] {
+  return derivedEventKeys(m)
 }
 
 export function usedEvents(m: PackManifestData): string[] {
-  return restartEvents(m)
+  return [...restartEvents(m), ...derivedTermEvents(m)]
 }
 
 export function factText(_cond: FactCondition): string | undefined {

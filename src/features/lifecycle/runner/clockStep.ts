@@ -2,6 +2,7 @@ import type { Tx } from '@/db/client'
 import { createClock } from '@/features/clocks/createClock'
 import type { DecisionFacts } from '@/features/clocks/startFacts'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { emitDerivedEvents } from '@/features/lifecycle/clocks/derivedEventStep'
 import { loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { heldClockRules, pauseStartedClock } from '@/features/lifecycle/holds/caseHolds'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
@@ -20,7 +21,8 @@ export async function runClockStep(
   input: ClockStepInput,
   signal: AbortSignal,
 ): Promise<void> {
-  await runClockPasses(tx, input, signal)
+  const { today } = await runClockPasses(tx, input, signal)
+  if (today !== null) await emitDerivedEvents(tx, input.ref, today, signal)
 }
 
 export async function startRuleClock(

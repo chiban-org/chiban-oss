@@ -1,6 +1,7 @@
 import type { Tx } from '@/db/client'
 import { loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { loadPack } from '@/features/packs/loadPack'
+import type { CivilDate } from '@/types/civilDate'
 import { isTerminalCategory } from './categories'
 import {
   type ClockStepInput,
@@ -15,7 +16,7 @@ export async function runClockPasses(
   tx: Tx,
   input: ClockStepInput,
   signal: AbortSignal,
-): Promise<void> {
+): Promise<{ today: CivilDate | null }> {
   const pack = loadPack()
   const ctx = await loadFactContext(tx, input.ref, signal, input.decisionFacts, input.now)
   await cancelClocks(tx, input, pack, ctx, signal)
@@ -26,4 +27,5 @@ export async function runClockPasses(
     await stopClocks(tx, input, signal)
   }
   await startClocks(tx, input, pack, ctx, signal)
+  return { today: ctx.today }
 }
