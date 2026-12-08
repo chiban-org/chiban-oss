@@ -9,6 +9,7 @@ import { type AppLifecycleWorld, setupAppLifecycleWorld } from '@/test/appLifecy
 import { makeTestDb, type TestDb } from '@/test/db'
 import { filedCase } from '@/test/laterCallerFixtures'
 import { XX_PACK } from '@/test/packs/xx'
+import { withPhaseFiveLinks } from '@/test/packs/xx/phaseFive'
 import { XX_APPEAL_OF } from '@/test/packs/xx/phaseFourFields'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -16,7 +17,7 @@ const signal = new AbortController().signal
 
 const APPEAL_PACK: StatePack = {
   ...XX_PACK,
-  manifest: { ...XX_PACK.manifest, linkKinds: [XX_APPEAL_OF] },
+  manifest: { ...XX_PACK.manifest, linkKinds: withPhaseFiveLinks([XX_APPEAL_OF]) },
 }
 
 let handle: TestDb
