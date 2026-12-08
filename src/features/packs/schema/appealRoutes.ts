@@ -37,6 +37,7 @@ export const AppealRouteFromSchema = z.union([
 export const AppealRouteSchema = z.object({
   key: z.string().min(1),
   label: z.string().min(1),
+  body: z.string().min(1).optional(),
   from: AppealRouteFromSchema,
   when: AppealRouteWhenSchema.optional(),
   excludedClassifications: z.array(z.string().min(1)).optional(),
