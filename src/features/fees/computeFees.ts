@@ -264,18 +264,24 @@ function priceLine(
   }
 }
 
-function priceAll(schedule: FeeScheduleBody, ctx: FeeContext): Priced {
+export type LineAdjuster = (line: FeeLineResult) => FeeLineResult
+
+function priceAll(schedule: FeeScheduleBody, ctx: FeeContext, adjust: LineAdjuster): Priced {
   const byCode = new Map(schedule.lines.map((l) => [l.code, l]))
   const priced = new Map<string, FeeLineResult>()
   for (const code of pricingOrder(schedule, ctx.stage)) {
     const line = byCode.get(code)
-    if (line !== undefined) priced.set(code, heldToCap(priceLine(line, ctx, priced), ctx))
+    if (line !== undefined) priced.set(code, heldToCap(adjust(priceLine(line, ctx, priced)), ctx))
   }
   return priced
 }
 
-export function computeFees(schedule: FeeScheduleBody, ctx: FeeContext): FeeComputation {
-  const priced = priceAll(schedule, ctx)
+export function computeFees(
+  schedule: FeeScheduleBody,
+  ctx: FeeContext,
+  adjust: LineAdjuster = (line) => line,
+): FeeComputation {
+  const priced = priceAll(schedule, ctx, adjust)
   const lines = schedule.lines
     .filter((l) => l.due === ctx.stage)
     .flatMap((l) => {
