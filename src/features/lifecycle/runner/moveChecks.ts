@@ -18,6 +18,7 @@ export const OperationOfLawPayloadSchema = z.strictObject({
 
 export type RecorderPath =
   | 'staff'
+  | 'staff_by_law'
   | 'applicant'
   | 'system_by_law'
   | 'system_child'
@@ -87,14 +88,18 @@ function systemPath(input: MoveInput, t: LifecycleTransition): RecorderPath {
   return lawful && reservedListed(input, t, 'operation_of_law') ? 'system_engine' : 'forbidden'
 }
 
+function byLawPath(input: MoveInput, t: LifecycleTransition): RecorderPath {
+  const { recordedBy, via } = input
+  if (!reservedListed(input, t, 'operation_of_law') || via !== undefined) return 'forbidden'
+  if (t.operationOfLaw?.trigger === 'on_record') {
+    return recordedBy.kind === 'staff' ? 'staff_by_law' : 'forbidden'
+  }
+  return recordedBy.kind === 'system' ? 'system_by_law' : 'forbidden'
+}
+
 export function recorderMayRecord(input: MoveInput, t: LifecycleTransition): RecorderPath {
   const { recordedBy, via } = input
-  if (t.operationOfLaw !== undefined) {
-    const lawful = reservedListed(input, t, 'operation_of_law')
-    return lawful && recordedBy.kind === 'system' && via === undefined
-      ? 'system_by_law'
-      : 'forbidden'
-  }
+  if (t.operationOfLaw !== undefined) return byLawPath(input, t)
   if (recordedBy.kind === 'system') return systemPath(input, t)
   if (via !== undefined) return 'forbidden'
   if (recordedBy.kind === 'public') {

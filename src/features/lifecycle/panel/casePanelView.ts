@@ -5,6 +5,7 @@ import type { Actor } from '@/features/auth/actor'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import { boardForKind } from '@/features/boards/townBoards'
+import { dueOf } from '@/features/clocks/clockDue'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { applicationStatusOf, caseStatusOf } from '@/features/lifecycle/caseStatus'
 import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
@@ -18,13 +19,20 @@ import { loadPanelHistory, type PanelHistoryLine } from './panelHistory'
 import { type PanelLink, panelLinks } from './panelLinks'
 import { loadPanelMoves, type PanelMove, type PanelMoveWorld } from './panelMoves'
 
+export interface PanelClock {
+  label: string
+  due: CivilDate | null
+  target: CivilDate | null
+  status: string
+}
+
 export interface CasePanelView {
   ref: CaseRef
   rowVersion: number
   state: { key: string; label: string; localName: string | null; category: StateCategory }
   substep: { key: string; label: string } | null
   holds: { kind: string; label: string; placedOn: CivilDate }[]
-  clocks: { label: string; due: CivilDate; status: string }[]
+  clocks: PanelClock[]
   links: PanelLink[]
   moves: PanelMove[]
   history: PanelHistoryLine[]
@@ -103,10 +111,11 @@ export async function loadCasePanel(
       placedOn: h.placedOn as CivilDate,
     })),
     clocks: (await clocksForCase(db, ref))
-      .filter((c) => OPEN_CLOCKS.includes(c.status) && c.currentDue !== null)
+      .filter((c) => OPEN_CLOCKS.includes(c.status))
       .map((c) => ({
         label: ruleByKey(loadPack(), c.ruleKey, c.ruleVersion).label,
-        due: c.currentDue as CivilDate,
+        due: dueOf(c),
+        target: c.targetDue === null ? null : (c.targetDue as CivilDate),
         status: c.status,
       })),
     links: await panelLinks(db, ref, viewer),

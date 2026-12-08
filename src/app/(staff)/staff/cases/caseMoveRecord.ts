@@ -5,6 +5,7 @@ import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
 import { chosenDecider, deciderOfChoice } from '@/features/lifecycle/panel/moveDeciderInput'
 import { payloadOf } from '@/features/lifecycle/panel/movePayload'
 import { moveRefusal } from '@/features/lifecycle/panel/moveRefusals'
+import { recordedByStaff } from '@/features/lifecycle/panel/onRecordMoves'
 import { caseVisibility } from '@/features/lifecycle/panel/viewableCasePanel'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { runMove } from '@/features/lifecycle/runner/runMove'
@@ -18,6 +19,8 @@ import { lockVestingPartners } from '@/features/vesting/partnerLocks'
 import { type ActionContext, type ActionResult, errorCopy } from '@/server/actionRunner'
 import { refuseField } from '@/server/formInput'
 import { payloadFailure } from '../applications/[applicationId]/caseMoveRecord'
+
+const BY_LAW = { kind: 'reserved', actor: 'operation_of_law' } as const
 
 export interface CaseMoveInput {
   ref: CaseRef
@@ -83,7 +86,9 @@ export async function recordCaseMove(
         expectedRowVersion: input.expectedRowVersion,
         payload,
         effectiveOn,
-        decidedBy: await deciderOfChoice(tx, actor, { transition, payload }, chosen),
+        decidedBy: recordedByStaff(transition)
+          ? BY_LAW
+          : await deciderOfChoice(tx, actor, { transition, payload }, chosen),
         recordedBy: actor,
       },
       signal,

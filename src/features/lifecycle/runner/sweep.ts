@@ -47,7 +47,10 @@ async function chooseOutcome(
 
 function firstMatching(lifecycle: Lifecycle, clock: ClockRow, state: string) {
   return lifecycle.transitions.find(
-    (t) => t.operationOfLaw?.clock === clock.ruleKey && [t.from].flat().includes(state),
+    (t) =>
+      t.operationOfLaw?.clock === clock.ruleKey &&
+      t.operationOfLaw.trigger !== 'on_record' &&
+      [t.from].flat().includes(state),
   )
 }
 

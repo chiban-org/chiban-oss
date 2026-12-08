@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { MoveForm } from '@/components/lifecycle/MoveForm'
+import { dueText } from '@/features/clocks/clockDue'
 import type { CasePanelView } from '@/features/lifecycle/panel/casePanelView'
 import type { PanelMove } from '@/features/lifecycle/panel/panelMoves'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -26,6 +27,19 @@ function DefaultMoveBody({
   )
 }
 
+function PanelClocks({ panel }: { panel: CasePanelView }) {
+  if (panel.ref.kind === 'application' || panel.clocks.length === 0) return null
+  return (
+    <ul aria-label="Clocks">
+      {panel.clocks.map((c) => (
+        <li key={`${c.label}-${c.due ?? c.target ?? 'none'}`}>
+          {`${c.label}: ${dueText({ currentDue: c.due, targetDue: c.target }, formatCivilDate)}`}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function CasePanel({
   panel,
   action,
@@ -48,6 +62,7 @@ export function CasePanel({
           ))}
         </ul>
       )}
+      <PanelClocks panel={panel} />
       {panel.links.length === 0 ? null : (
         <ul aria-label="Linked cases">
           {panel.links.map((l) => (

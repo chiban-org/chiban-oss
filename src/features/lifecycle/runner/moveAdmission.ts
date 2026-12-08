@@ -1,4 +1,6 @@
+import { and, eq, isNull } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
+import { clocks } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
@@ -29,10 +31,31 @@ async function dateAdmitted(scope: Scope, engine: boolean): Promise<boolean> {
   return withinRange(engine ? { ...range, earliestOn: null } : range, input.effectiveOn)
 }
 
+async function lapseRecordedClock(scope: Scope): Promise<boolean> {
+  const { tx, input, transition } = scope
+  const ruleKey = transition.operationOfLaw?.clock
+  if (ruleKey === undefined) return false
+  const lapsed = await tx
+    .update(clocks)
+    .set({ status: 'lapsed' })
+    .where(
+      and(
+        eq(clocks.caseKind, input.case.kind),
+        eq(clocks.caseId, input.case.id),
+        eq(clocks.ruleKey, ruleKey),
+        eq(clocks.status, 'running'),
+        isNull(clocks.currentDue),
+      ),
+    )
+    .returning({ id: clocks.id })
+  return lapsed.length > 0
+}
+
 export async function checkAdmission(scope: Scope): Promise<Result<RecorderPath, MoveError>> {
   const { tx, input, transition, row, signal, now, lifecycle } = scope
   const path = recorderMayRecord(input, transition)
-  if (!(await recorderAdmitted(tx, path, { input, transition, row }, signal))) {
+  const checkedAs = path === 'staff_by_law' ? 'staff' : path
+  if (!(await recorderAdmitted(tx, checkedAs, { input, transition, row }, signal))) {
     return err('forbidden')
   }
   const settings = await caseTypeSettings(tx, input.case, signal)
@@ -55,6 +78,7 @@ export async function checkAdmission(scope: Scope): Promise<Result<RecorderPath,
       return err('condition_unmet')
     }
   }
+  if (path === 'staff_by_law' && !(await lapseRecordedClock(scope))) return err('condition_unmet')
   return ok(path)
 }
 
