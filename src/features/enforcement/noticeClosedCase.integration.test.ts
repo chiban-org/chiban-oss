@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { enforcementCases, violationNotices } from '@/db/schema'
 import { setCaseStatus } from '@/features/enforcement/cases'
 import { sendViolationNotice } from '@/features/enforcement/notices'
+import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { StatePack } from '@/features/packs/schema'
 import type { ObjectStore } from '@/features/storage/objectStore'
@@ -87,10 +88,12 @@ describe.each([
     expect(await noticesOn(caseId)).toBe(0)
   })
 
-  it('is still sent on a resolved case', async () => {
+  it('is still sent on a resolved case, as a case move', async () => {
     const { caseId, findingId } = await caseWithFinding(handle.db, world)
     await moveTo(caseId, 'resolved')
     expect(await send(caseId, findingId)).toMatchObject({ ok: true })
     expect(await noticesOn(caseId)).toBe(1)
+    const moves = await caseTransitionsFor(handle.db, { kind: 'enforcement_case', id: caseId })
+    expect(moves.at(-1)).toMatchObject({ transitionKey: 'send_notice', effectiveOn: '2027-02-26' })
   })
 })
