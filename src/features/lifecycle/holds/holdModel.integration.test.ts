@@ -13,6 +13,7 @@ import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { hookSteps } from '@/test/hookCaseSteps'
 import { openHookCase } from '@/test/hookWorld'
+import { pinnedAndLinked } from '@/test/inspectionFixtures'
 import { type LifecycleWorld, setupLifecycleWorld, sweep } from '@/test/lifecycleFixtures'
 import { runWhileApplicationLocked } from '@/test/lockOrder'
 import { blockedOrSettled, holdOpen } from '@/test/lockWait'
@@ -81,16 +82,20 @@ async function holdRows() {
 
 async function scheduleInspection(date: string) {
   const row = await hookSteps(handle.db, world).rowOf(ref(app))
-  await handle.db.insert(inspections).values({
-    applicationId: app,
-    checklistVersionId: (row?.configPins as ConfigPins).applicationType,
-    inspectionType: 'framing',
-    channel: 'phone',
-    contactName: 'Pat Contact',
-    ...withStatus('inspection', 'requested'),
-    bookingStatus: 'pending',
-    preferredDate: date,
-  })
+  const [made] = await handle.db
+    .insert(inspections)
+    .values({
+      applicationId: app,
+      checklistVersionId: (row?.configPins as ConfigPins).applicationType,
+      inspectionType: 'framing',
+      channel: 'phone',
+      contactName: 'Pat Contact',
+      ...withStatus('inspection', 'requested'),
+      bookingStatus: 'pending',
+      preferredDate: date,
+    })
+    .returning({ id: inspections.id })
+  await pinnedAndLinked(handle.db, made?.id ?? '', app)
 }
 
 async function inspectionStatuses() {

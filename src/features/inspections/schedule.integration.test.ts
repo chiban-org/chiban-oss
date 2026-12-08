@@ -254,6 +254,7 @@ describe('scheduling', () => {
       w.world.staff,
       { inspectionId: first, reason: 'staff', expectedRowVersion: (await row(first)).rowVersion },
       signal,
+      deps,
     )
     expect(cancelled.ok).toBe(true)
     expect((await book(second, slot)).ok).toBe(true)
@@ -284,6 +285,7 @@ describe('cancelling', () => {
       w.stranger,
       { inspectionId: id, reason: 'requester', expectedRowVersion: version },
       signal,
+      deps,
     )
     expect(other).toEqual({ ok: false, error: 'not_found' })
     const mine = await cancelInspection(
@@ -291,6 +293,7 @@ describe('cancelling', () => {
       w.world.applicant,
       { inspectionId: id, reason: 'requester', expectedRowVersion: version },
       signal,
+      deps,
     )
     expect(mine.ok).toBe(true)
     expect(await row(id)).toMatchObject({ status: 'cancelled', cancelReason: 'requester' })

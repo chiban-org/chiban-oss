@@ -5,6 +5,7 @@ import { recordAppeal } from '@/features/appeals/appeals'
 import { listInspectionHistory } from '@/features/inspections/history'
 import { recordInspectionResult } from '@/features/inspections/recordResult'
 import { requestInspection } from '@/features/inspections/requestInspection'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   checklistIdFor,
@@ -243,7 +244,11 @@ describe('recording results', () => {
     )
     await handle.db
       .update(inspections)
-      .set({ status: 'scheduled', cancelReason: null })
+      .set({
+        ...withStatus('inspection', 'scheduled'),
+        bookingStatus: 'held',
+        cancelReason: null,
+      })
       .where(eq(inspections.id, id))
     const items = await passingItems(handle.db, permit.applicationId, 'footing')
     expect(await record(id, { result: 'passed', items })).toEqual({

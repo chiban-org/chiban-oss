@@ -4,6 +4,7 @@ import type { Db } from '@/db/client'
 import { applications, inspections } from '@/db/schema'
 import type { ConfigPins } from '@/features/config/bindings'
 import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { pinnedAndLinked } from '@/test/inspectionFixtures'
 
 const SLOT_DAY = '2027-08-02'
 let nextStartMinute = 480
@@ -33,7 +34,7 @@ export async function bookScheduledSlot(
     })
     .returning({ id: inspections.id })
   if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'inspection not booked')
-  return row.id
+  return await pinnedAndLinked(db, row.id, applicationId)
 }
 
 export async function slotFreed(db: Db, inspectionId: string): Promise<boolean> {

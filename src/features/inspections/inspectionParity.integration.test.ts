@@ -107,6 +107,7 @@ describe('inspection writers on an NH permit', () => {
         expectedRowVersion: (await rowOf(handle.db, id)).rowVersion,
       },
       signal,
+      { now: INSPECTION_NOW },
     )
   }
 

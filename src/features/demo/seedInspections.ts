@@ -271,7 +271,7 @@ export async function seedInspections(
   await seedAppealedInspection(
     db,
     await applicationByTitle(db, 'Barn conversion under appeal'),
-    { staff: cast.staff, inspector, day: days.recent, slot: FIRST_SLOT },
+    { staff: cast.staff, inspector, day: days.recent, slot: FIRST_SLOT, now: clock },
     signal,
   )
   return true
