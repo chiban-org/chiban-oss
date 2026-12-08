@@ -1,0 +1,47 @@
+# project
+## Transitions
+negative_declaration | lead_agency_review | negative_declaration | none | staff_action | 2027-02-01 | person
+## Events
+received | 2027-01-04 | reserved
+xx.seqra_complete | 2027-02-01 | transition
+## Clocks
+## Holds
+
+# site plan
+## Transitions
+take_up | filed | before_board | none | staff_action | 2027-01-04 | person
+refer | before_board | none | none | referral | 2027-02-02 | person
+county_reply | before_board | none | disapprove | referral_reply | 2027-02-19 | other_local_government
+decide | before_board | granted | approved | body_vote | 2027-03-10 | body
+## Events
+received | 2027-01-04 | reserved
+application_received | 2027-01-04 | reserved
+completed | 2027-01-04 | reserved
+xx.seqra_complete | 2027-02-01 | link
+xx.ny_referral_sent | 2027-02-02 | transition
+xx.ny_referral_answered | 2027-02-19 | transition
+xx.county_disapproved | 2027-02-19 | transition
+decided | 2027-03-10 | reserved
+## Clocks
+xx.ny.county_reply | 2027-02-02 | 2027-03-04 | none | 2027-03-04 | met | 2027-02-19
+xx.ny.decision | 2027-02-01 | 2027-04-05 | 2027-04-04 | 2027-04-05 | met | 2027-03-10
+## Holds
+
+# special use
+## Transitions
+take_up | filed | before_board | none | staff_action | 2027-01-04 | person
+refer | before_board | none | none | referral | 2027-02-02 | person
+county_silent | before_board | none | no_recommendation | staff_action | 2027-03-04 | operation_of_law
+decide | before_board | granted | approved | body_vote | 2027-03-10 | body
+## Events
+received | 2027-01-04 | reserved
+application_received | 2027-01-04 | reserved
+completed | 2027-01-04 | reserved
+xx.seqra_complete | 2027-02-01 | link
+xx.ny_referral_sent | 2027-02-02 | transition
+xx.county_silent | 2027-03-04 | transition
+decided | 2027-03-10 | reserved
+## Clocks
+xx.ny.county_reply | 2027-02-02 | 2027-03-04 | none | 2027-03-04 | lapsed | none
+xx.ny.decision | 2027-02-01 | 2027-04-05 | 2027-04-04 | 2027-04-05 | met | 2027-03-10
+## Holds
