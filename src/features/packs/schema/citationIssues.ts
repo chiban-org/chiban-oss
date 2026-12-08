@@ -32,8 +32,9 @@ const CLOCK_SHAPES: readonly ClockShape[] = [
   },
 ]
 
-function inPlainDays(clock: ClockRule): boolean {
+function inPlainDays(clock: ClockRule, field: ClockShape['field']): boolean {
   const length = clock.length
+  if (field === 'responseRuleKey' && length.unit === 'days_or_business_days') return true
   return (
     length.unit === 'days' &&
     !('cases' in length) &&
@@ -48,7 +49,7 @@ function fits(clock: PackRule | undefined, shape: ClockShape): boolean {
     clock.clockType === shape.clockType &&
     clock.startEvent === shape.startEvent &&
     clock.direction === shape.direction &&
-    inPlainDays(clock)
+    inPlainDays(clock, shape.field)
   )
 }
 
@@ -71,14 +72,7 @@ function optionIssues(rule: CitationRule, declared: ReadonlySet<string>): string
         (c) => `citation ${rule.key} offer ${offer.key} names undeclared local option ${c.option}`,
       ),
   )
-  const switchOption = rule.responseBusinessDaysWhen?.option
-  const businessDays =
-    switchOption === undefined || declared.has(switchOption)
-      ? []
-      : [
-          `citation ${rule.key} responseBusinessDaysWhen names undeclared local option ${switchOption}`,
-        ]
-  return [...offers, ...businessDays]
+  return offers
 }
 
 export function citationIssues(

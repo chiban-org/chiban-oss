@@ -15,6 +15,7 @@ const RSA_155A_8B = 'https://gc.nh.gov/rsa/html/XII/155-A/155-A-8-b.htm'
 const RSA_676_17 = 'https://gc.nh.gov/rsa/html/LXIV/676/676-17.htm'
 const RSA_155A_8A = 'https://gc.nh.gov/rsa/html/XII/155-A/155-A-8-a.htm'
 const RSA_676_6 = 'https://gc.nh.gov/rsa/html/LXIV/676/676-6.htm'
+const RSA_155A_3D = 'https://gc.nh.gov/rsa/html/XII/155-A/155-A-3-d.htm'
 
 const ANSWER_CONSEQUENCE =
   'If no answer is served, the enforcement official may move the district court to enforce the order.'
@@ -138,6 +139,15 @@ export const ENFORCEMENT_RULES: PackRule[] = [
     version: 1,
     label: 'Enforcement stayed by appeal (RSA 676:6)',
     citation: { label: 'RSA 676:6', url: RSA_676_6 },
+    effect: 'stay_enforcement_on_appeal',
+    overridePolicy: { policy: 'fixed' },
+  },
+  {
+    kind: 'effect',
+    key: 'nh.appeal.building_enforcement_stay',
+    version: 1,
+    label: 'Building code enforcement stayed by appeal (RSA 155-A:3-d XXV)',
+    citation: { label: 'RSA 155-A:3-d XXV', url: RSA_155A_3D },
     effect: 'stay_enforcement_on_appeal',
     overridePolicy: { policy: 'fixed' },
   },

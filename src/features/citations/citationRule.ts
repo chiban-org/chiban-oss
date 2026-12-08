@@ -63,24 +63,6 @@ export function offerCovers(offer: CitationOffer, kind: ProvisionKind): boolean 
   return (offer.provisionKinds as readonly string[]).includes(kind)
 }
 
-export function responseLength(
-  rule: CitationRule,
-  response: ClockRule,
-  values: LocalOptionValues,
-  decl: LocalOptionsDeclaration,
-): { unit: 'days' | 'business_days'; value: number } {
-  const length = response.length
-  if (length.unit !== 'days' || !('value' in length)) {
-    throw new AppError(ErrorIds.PACK_INVALID, 'A citation response clock counts in days', {
-      key: response.key,
-    })
-  }
-  const business =
-    rule.responseBusinessDaysWhen !== null &&
-    conditionHolds(rule.responseBusinessDaysWhen, values, decl)
-  return { unit: business ? 'business_days' : 'days', value: length.value }
-}
-
 export function offeredServiceMethods(rule: CitationRule): readonly CitationServiceMethod[] {
   return rule.serviceMethods
 }

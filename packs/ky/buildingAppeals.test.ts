@@ -15,9 +15,16 @@ describe('Kentucky building permit appeals', () => {
         expect(text).toContain('local appeals board')
         expect(text).toContain('Department of Housing, Buildings and Construction')
         expect(text).toContain('(KRS 198B.070(3), (5))')
-        expect(text).not.toContain('Board of Adjustment')
-        expect(text).not.toContain('100.261')
-        expect(text).not.toContain('30 days')
+      }
+    })
+  })
+
+  it('also states the zoning appeal of an issued building permit to the Board of Adjustment', () => {
+    withPackForTest(KY_PACK, () => {
+      for (const key of BUILDING_PERMITS) {
+        expect(appealRightsFor(key)).toContain(
+          'A person or entity claiming to be injuriously affected or aggrieved by the issuance of this permit under the zoning regulation may appeal it to the Board of Adjustment within 30 days after receiving notice of the issuance (KRS 100.261, 100.271).',
+        )
       }
     })
   })

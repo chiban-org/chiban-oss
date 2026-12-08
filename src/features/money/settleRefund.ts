@@ -181,6 +181,7 @@ export async function insertLowered(tx: Tx, cuts: readonly Cut[], rule: RefundRu
       stage: row.stage,
       sequence: seq?.next ?? row.sequence + 1,
       scheduleVersionId: row.scheduleVersionId,
+      payerShares: row.payerShares,
       computation,
       totalCents: computation.totalCents,
       assessedBy: `Refund: ${rule.label}`,

@@ -4,8 +4,10 @@ import { appeals, enforcementAppeals, perilCertifications, restrainingOrders } f
 import { appealStatusOf } from '@/features/appeals/appealStatus'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { loadPack, type Pack } from '@/features/packs/loadPack'
+import { activePack } from '@/features/packs/registry'
 import { functionBoardAbbrev } from '@/features/packs/vocabulary'
 import { formatCivilDate } from '@/lib/formatDate'
+import { lowerFirst } from '@/lib/words'
 import type { CivilDate } from '@/types/civilDate'
 
 export interface StayState {
@@ -13,6 +15,12 @@ export interface StayState {
   reason: 'appeal_pending' | 'restraining_order' | null
   appealId: string | null
   citation?: string
+  body?: string
+}
+
+interface AppealElsewhere {
+  citation: string
+  body: string
 }
 
 export const NOT_STAYED: StayState = { stayed: false, reason: null, appealId: null }
@@ -47,21 +55,28 @@ async function appealStayCitations(
   db: DbOrTx,
   appealIds: readonly (string | null)[],
   ruleCitation: string,
-): Promise<Map<string, string>> {
+): Promise<Map<string, AppealElsewhere>> {
   const ids = appealIds.filter((id): id is string => id !== null)
   if (ids.length === 0) return new Map()
   const rows = await db
-    .select({ id: appeals.id, key: appeals.lifecycleKey, version: appeals.lifecycleVersion })
+    .select({
+      id: appeals.id,
+      key: appeals.lifecycleKey,
+      version: appeals.lifecycleVersion,
+      routeKey: appeals.routeKey,
+    })
     .from(appeals)
     .where(inArray(appeals.id, ids))
-  const cited = new Map<string, string>()
+  const cited = new Map<string, AppealElsewhere>()
   for (const row of rows) {
     if (row.key === null || row.version === null) continue
     const annul = pinnedLifecycle(loadPack(), row.key, row.version).transitions.find(
       (t) => t.purpose === 'overturn',
     )
     const label = annul?.citation?.label
-    if (label !== undefined && label !== ruleCitation) cited.set(row.id, label)
+    const route = activePack().appealRoutes.find((r) => r.key === row.routeKey)
+    if (label === undefined || label === ruleCitation || route === undefined) continue
+    cited.set(row.id, { citation: label, body: route.label })
   }
   return cited
 }
@@ -120,12 +135,8 @@ export async function staysFor(
   )
   for (const appeal of open) {
     if (states.get(appeal.caseId)?.stayed === true) continue
-    const citation = appeal.appealId === null ? undefined : cited.get(appeal.appealId)
-    const stayed = {
-      stayed: true,
-      appealId: appeal.id,
-      ...(citation === undefined ? {} : { citation }),
-    }
+    const elsewhere = appeal.appealId === null ? undefined : cited.get(appeal.appealId)
+    const stayed = { stayed: true, appealId: appeal.id, ...elsewhere }
     if (!certifiedIds.has(appeal.id)) {
       states.set(appeal.caseId, { ...stayed, reason: 'appeal_pending' })
     } else if (restrainedIds.has(appeal.id)) {
@@ -152,7 +163,7 @@ export function stayBanner(
   const own = stay.citation ?? stayRule()?.citation.label ?? null
   const cite = own === null ? '' : ` (${own})`
   if (stay.reason === 'appeal_pending' && appealFiledOn !== null) {
-    const board = stay.citation == null ? ` to the ${functionBoardAbbrev('appeals')}` : ''
+    const board = ` to the ${stay.body === undefined ? functionBoardAbbrev('appeals') : lowerFirst(stay.body)}`
     return `Enforcement stayed by appeal${board} filed ${formatCivilDate(appealFiledOn)}${cite}.`
   }
   if (stay.reason === 'restraining_order') {

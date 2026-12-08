@@ -132,7 +132,7 @@ const NOT_OPEN_COPY = 'That finding was already withdrawn or marked corrected.'
 const LATE_COPY = 'Enter the date mailed between January 1, 1900 and March 2, 2027.'
 
 describe('the cure notice, through its form', () => {
-  it('writes one row per recipient with the due snapshot and no clock', async () => {
+  it('writes one row per recipient with the due copied from its cure clock', async () => {
     const { caseId, findingIds } = await shorelandCase()
     expect(await send(caseId, findingIds, '2027-03-01')).toEqual({
       ok: true,
@@ -161,7 +161,10 @@ describe('the cure notice, through its form', () => {
         },
       },
     ])
-    expect(await clocksForCase(handle.db, { kind: 'enforcement_case', id: caseId })).toEqual([])
+    const cureClocks = await clocksForCase(handle.db, { kind: 'enforcement_case', id: caseId })
+    expect(cureClocks.map((c) => [c.ruleKey, c.currentDue])).toEqual([
+      ['me.enf.cure_period', '2027-03-11'],
+    ])
     expect((await remediesOn(caseId, '2027-03-02')).due).toEqual({
       key: 'cure',
       label: 'Cure period ends',

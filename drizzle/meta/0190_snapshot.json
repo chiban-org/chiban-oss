@@ -1,6 +1,6 @@
 {
-  "id": "b8248925-23c9-429b-947e-307d3bc94924",
-  "prevId": "eda5f6a8-7068-4933-92ff-796d6e6e64c9",
+  "id": "69e5c5f0-7dee-4e8b-9fb5-0530ad658503",
+  "prevId": "0406ccde-f9b5-4bd3-8778-d944ce7f95cb",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -9918,6 +9918,12 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true
+        },
+        "payer_shares": {
+          "name": "payer_shares",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "total_cents": {
           "name": "total_cents",

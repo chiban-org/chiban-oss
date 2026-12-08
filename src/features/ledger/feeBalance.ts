@@ -1,8 +1,15 @@
 import { and, inArray, sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
-import { paymentAttempts } from '@/db/schema'
-import { assessedLines, lineKey, paidByLine } from '@/features/ledger/lineTotals'
+import { type AssessedPayerShares, feeAssessments, paymentAttempts } from '@/db/schema'
+import { type AssessedLine, assessedLines, lineKey, paidByLine } from '@/features/ledger/lineTotals'
 import type { AllocationInput, FeeStageKey } from '@/features/ledger/types'
+
+export interface PayerBalance {
+  payer: string
+  assessedCents: number
+  paidCents: number
+  dueCents: number
+}
 
 export interface FeeBalanceLine {
   stage: FeeStageKey
@@ -12,6 +19,7 @@ export interface FeeBalanceLine {
   assessedCents: number
   paidCents: number
   dueCents: number
+  payers?: PayerBalance[]
 }
 
 export interface FeeBalance {
@@ -40,6 +48,48 @@ async function countAttempts(
   return { pendingAttempts: row?.pending ?? 0, unknownAttempts: row?.unknown ?? 0 }
 }
 
+async function sharesByAssessment(
+  db: DbOrTx,
+  lines: readonly AssessedLine[],
+): Promise<Map<string, AssessedPayerShares>> {
+  const ids = [...new Set(lines.map((l) => l.feeAssessmentId))]
+  if (ids.length === 0) return new Map()
+  const rows = await db
+    .select({ id: feeAssessments.id, payerShares: feeAssessments.payerShares })
+    .from(feeAssessments)
+    .where(inArray(feeAssessments.id, ids))
+  return new Map(rows.flatMap((r) => (r.payerShares === null ? [] : [[r.id, r.payerShares]])))
+}
+
+type PartyShare = { payer: string; cents: number }
+
+function inProportion(total: number, parties: readonly PartyShare[]): PartyShare[] {
+  const sum = parties.reduce((acc, p) => acc + p.cents, 0)
+  if (sum === total || sum === 0) return [...parties]
+  const scaled = parties.map((p) => ({ ...p, cents: Math.floor((total * p.cents) / sum) }))
+  const left = total - scaled.reduce((acc, p) => acc + p.cents, 0)
+  return scaled.map((p, i) => (i === 0 ? { ...p, cents: p.cents + left } : p))
+}
+
+function payersOf(
+  line: AssessedLine,
+  shares: AssessedPayerShares | undefined,
+  paidCents: number,
+): { payers?: PayerBalance[] } {
+  const parties = new Map(Object.entries(shares ?? {}))
+    .get(line.feeCode)
+    ?.filter((s) => s.payer !== 'town')
+  if (parties === undefined || parties.length === 0) return {}
+  let paidLeft = paidCents
+  return {
+    payers: inProportion(line.assessedCents, parties).map((p) => {
+      const paid = Math.min(p.cents, paidLeft)
+      paidLeft -= paid
+      return { payer: p.payer, assessedCents: p.cents, paidCents: paid, dueCents: p.cents - paid }
+    }),
+  }
+}
+
 export async function feeBalance(
   db: DbOrTx,
   applicationId: string,
@@ -48,12 +98,14 @@ export async function feeBalance(
   signal.throwIfAborted()
   const assessed = await assessedLines(db, applicationId)
   const paid = await paidByLine(db, applicationId)
+  const shares = await sharesByAssessment(db, assessed)
   const lines = assessed.map((line) => {
     const paidCents = paid.get(lineKey(line.stage, line.feeCode)) ?? 0
     return {
       ...line,
       paidCents,
       dueCents: Math.max(0, line.assessedCents - paidCents),
+      ...payersOf(line, shares.get(line.feeAssessmentId), paidCents),
     }
   })
   return {

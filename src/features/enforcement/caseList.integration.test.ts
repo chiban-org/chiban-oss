@@ -16,6 +16,7 @@ import { openEnforcementCase } from '@/features/enforcement/cases'
 import { stayFor } from '@/features/enforcement/stay'
 import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { insertAnswerClock } from '@/test/packs/xx/vocabulary/clockStartsDues'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -76,14 +77,22 @@ async function answerDue(
       draftedBy: staff.userId,
     })
     .returning({ id: enforcementOrders.id })
-  await handle.db.insert(orderServiceRecipients).values({
+  const [recipient] = await handle.db
+    .insert(orderServiceRecipients)
+    .values({
+      orderId: order?.id ?? '',
+      role: 'record_owner',
+      name: 'Pat Owner',
+      address: '1 Main St',
+      source: 'CAMA owner',
+      ...(options.answeredOn === undefined ? {} : { answeredOn: options.answeredOn }),
+    })
+    .returning({ id: orderServiceRecipients.id })
+  await insertAnswerClock(handle.db, {
     orderId: order?.id ?? '',
-    role: 'record_owner',
-    name: 'Pat Owner',
-    address: '1 Main St',
-    source: 'CAMA owner',
-    answerDue: { due },
-    ...(options.answeredOn === undefined ? {} : { answeredOn: options.answeredOn }),
+    recipientId: recipient?.id ?? '',
+    due,
+    ruleKey: 'nh.enf.answer_zoning',
   })
   return order?.id ?? ''
 }

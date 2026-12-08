@@ -1,11 +1,14 @@
+import { randomUUID } from 'node:crypto'
 import { and, asc, eq, inArray } from 'drizzle-orm'
-import type { Db, DbOrTx } from '@/db/client'
+import { AppError, ErrorIds } from '@/constants/errorIds'
+import type { Db, DbOrTx, Tx } from '@/db/client'
 import { cureNotices, enforcementCases, violationFindings } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
-import { computeSubjectDue } from '@/features/clocks/subjectDue'
+import type { SubjectDue } from '@/features/clocks/subjectDue'
+import { subjectDueOfClock } from '@/features/clocks/subjectDueOfClock'
 import {
   type CureMoveError,
   cureMoveBlock,
@@ -17,11 +20,14 @@ import {
   cureClockOf,
   cureRecipientRoles,
   cureRuleByKey,
+  withClockDues,
 } from '@/features/enforcement/cureRules'
 import { cureStanding } from '@/features/enforcement/cureStanding'
+import {
+  instanceDuesFor,
+  startInstanceClock,
+} from '@/features/lifecycle/vocabulary/clockStarts/instanceClocks'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
-import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
-import { loadPack } from '@/features/packs/loadPack'
 import type { CureNoticeRule } from '@/features/packs/schema'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { townToday } from '@/features/town/today'
@@ -34,6 +40,31 @@ interface Recipient {
 }
 
 export { applyCureProcedure } from '@/features/enforcement/cureProcedure'
+
+async function startCureClocks(
+  tx: Tx,
+  input: { caseId: string; rule: CureNoticeRule; sentOn: CivilDate; ids: readonly string[] },
+  signal: AbortSignal,
+): Promise<SubjectDue> {
+  const clockRule = cureClockOf(input.rule)
+  const owner = { kind: 'enforcement_case' as const, id: input.caseId }
+  const started: SubjectDue[] = []
+  for (const instanceKey of input.ids) {
+    const clock = await startInstanceClock(
+      tx,
+      { owner, rule: clockRule, onDate: input.sentOn, instanceKey },
+      signal,
+    )
+    if (clock !== undefined) started.push(subjectDueOfClock(clock, clockRule))
+  }
+  const [first] = started
+  if (first === undefined) {
+    throw new AppError(ErrorIds.DB_INVARIANT, 'A cure notice started no cure clock', {
+      caseId: input.caseId,
+    })
+  }
+  return first
+}
 
 export async function sendCureNotice(
   db: Db,
@@ -91,15 +122,17 @@ export async function sendCureNotice(
     const move = { purpose: 'send_cure_notice' as const, on: input.sentOn }
     const blocked = await cureMoveBlock(tx, caseRow, move, { now, signal })
     if (blocked !== null) return err(blocked)
-    const cureDue = computeSubjectDue(cureClockOf(rule), input.sentOn, {
-      calendar: await loadTownCalendar(tx, signal),
-      packVersion: loadPack().version,
-    })
     const recipients: CureNoticeRecipient[] = []
     for (const role of cureRecipientRoles(rule, input.occupant !== 'none')) {
       if (role === 'owner') recipients.push({ role, ...input.owner })
       else if (input.occupant !== 'none') recipients.push({ role, ...input.occupant })
     }
+    const ids = recipients.map(() => randomUUID())
+    const cureDue = await startCureClocks(
+      tx,
+      { caseId: input.caseId, rule, sentOn: input.sentOn, ids },
+      signal,
+    )
     const documentIds = await attachCureLetters(
       tx,
       { store, actor, signal },
@@ -125,6 +158,7 @@ export async function sendCureNotice(
       .insert(cureNotices)
       .values(
         recipients.map((r, i) => ({
+          id: ids.at(i),
           caseId: input.caseId,
           findingIds,
           recipientRole: r.role,
@@ -217,6 +251,7 @@ export async function cureStatus(
       .orderBy(asc(cureNotices.sentOn)),
     db.select().from(violationFindings).where(eq(violationFindings.caseId, caseId)),
   ])
-  const facts = casePlanCure(rule.key, notices)?.notices ?? []
+  const dues = await instanceDuesFor(db, 'enforcement_case', [caseId])
+  const facts = casePlanCure(rule.key, withClockDues(notices, dues))?.notices ?? []
   return { rule, ...cureStanding(findings, facts, today) }
 }

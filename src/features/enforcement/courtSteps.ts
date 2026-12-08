@@ -13,9 +13,8 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
-import { computeSubjectDue, type SubjectDue } from '@/features/clocks/subjectDue'
-import type { TownCalendar } from '@/features/clocks/townCalendar'
-import { answerDueOf } from '@/features/enforcement/answers'
+import type { SubjectDue } from '@/features/clocks/subjectDue'
+import { answerDuesOf, orderRef } from '@/features/enforcement/answers'
 import { lockCase } from '@/features/enforcement/cases'
 import { type MotionBlock, motionBlocks } from '@/features/enforcement/motionGate'
 import { moveOrder, type OrderMove, type OrderRun } from '@/features/enforcement/orderLifecycle'
@@ -24,10 +23,9 @@ import { loadServiceState, orderRule, statusOf } from '@/features/enforcement/se
 import { type StayState, stayFor } from '@/features/enforcement/stay'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { isTerminalCategory } from '@/features/lifecycle/runner/categories'
+import { startInstanceClock } from '@/features/lifecycle/vocabulary/clockStarts/instanceClocks'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
-import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
-import { loadPack } from '@/features/packs/loadPack'
-import { type ClockRule, civilDateSchema } from '@/features/packs/schema'
+import { civilDateSchema } from '@/features/packs/schema'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -64,9 +62,10 @@ function firstMotionBlock(input: {
   filedOn: string | null
   stay: StayState
   today: CivilDate
+  dues: ReadonlyMap<string, SubjectDue>
 }): MotionBlock | undefined {
   const recipients = input.state.recipients.map((r) => ({
-    answerDue: answerDueOf(r.row),
+    answerDue: input.dues.get(r.id) ?? null,
     answeredOn: r.row.answeredOn as CivilDate | null,
     served: input.status.servedOn[r.id] !== undefined,
   }))
@@ -156,10 +155,6 @@ async function validCourtDocument(tx: Tx, caseId: string, documentId: string): P
   return doc !== undefined
 }
 
-function judgmentAppealDue(rule: ClockRule, on: CivilDate, calendar: TownCalendar): SubjectDue {
-  return computeSubjectDue(rule, on, { calendar, packVersion: loadPack().version })
-}
-
 interface StepContext {
   value: z.output<typeof CourtStepSchema>
   rule: ReturnType<typeof orderRule>
@@ -168,6 +163,7 @@ interface StepContext {
   steps: (typeof orderCourtSteps.$inferSelect)[]
   filedOn: string | null
   stay: StayState
+  dues: ReadonlyMap<string, SubjectDue>
 }
 
 function stepRefusal(c: StepContext): CourtStepError | null {
@@ -184,6 +180,7 @@ function stepRefusal(c: StepContext): CourtStepError | null {
         filedOn: c.filedOn,
         stay: c.stay,
         today: value.occurredOn,
+        dues: c.dues,
       }) ?? null
     )
   }
@@ -223,16 +220,9 @@ export async function recordCourtStep(
         .map((s) => s.occurredOn)
         .sort()[0] ?? null
     const stay = await stayFor(tx, order.caseId, value.occurredOn, signal)
-    const refusal = stepRefusal({ value, rule, status, state, steps, filedOn, stay })
+    const dues = await answerDuesOf(tx, order.id)
+    const refusal = stepRefusal({ value, rule, status, state, steps, filedOn, stay, dues })
     if (refusal !== null) return err(refusal)
-    const appealDue =
-      value.kind === 'judgment'
-        ? judgmentAppealDue(
-            enforcementRulesFor(rule).judgmentAppeal,
-            value.occurredOn,
-            await loadTownCalendar(tx, signal),
-          )
-        : null
     const [row] = await tx
       .insert(orderCourtSteps)
       .values({
@@ -243,7 +233,6 @@ export async function recordCourtStep(
         docket: value.docket ?? null,
         documentId: value.documentId,
         judgmentOutcome: value.judgmentOutcome ?? null,
-        appealDue,
         recordedBy: actor.userId,
       })
       .returning({ id: orderCourtSteps.id })
@@ -253,6 +242,15 @@ export async function recordCourtStep(
       { actor, signal, now },
     )
     if (!linked.ok) return linked
+    if (value.kind === 'judgment') {
+      const start = {
+        owner: orderRef(order.id),
+        rule: enforcementRulesFor(rule).judgmentAppeal,
+        onDate: value.occurredOn,
+        instanceKey: row?.id ?? '',
+      }
+      await startInstanceClock(tx, start, signal)
+    }
     await writeAudit(
       tx,
       {

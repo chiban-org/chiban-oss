@@ -11,6 +11,7 @@ const ENFORCEMENT_KEYS = [
   'nh.enf.penalty_zoning',
   'nh.enf.penalty_building',
   'nh.appeal.enforcement_stay',
+  'nh.appeal.building_enforcement_stay',
 ]
 
 function cd(key: string) {
@@ -75,7 +76,20 @@ describe('nh enforcement rules', () => {
     expect(zoning?.mandatoryRuleKeys).toContain('nh.enf.cd_zoning')
     expect(zoning?.mandatoryRuleKeys).toContain('nh.appeal.enforcement_stay')
     expect(building?.mandatoryRuleKeys).toContain('nh.enf.cd_building')
-    expect(building?.mandatoryRuleKeys).toContain('nh.appeal.enforcement_stay')
+    expect(building?.mandatoryRuleKeys).toContain('nh.appeal.building_enforcement_stay')
+    expect(building?.mandatoryRuleKeys).not.toContain('nh.appeal.enforcement_stay')
+  })
+
+  it('stays building code enforcement under RSA 155-A:3-d XXV', () => {
+    const rule = ruleByKey(loadPack(), 'nh.appeal.building_enforcement_stay')
+    expect(rule).toMatchObject({
+      kind: 'effect',
+      effect: 'stay_enforcement_on_appeal',
+      citation: {
+        label: 'RSA 155-A:3-d XXV',
+        url: 'https://gc.nh.gov/rsa/html/XII/155-A/155-A-3-d.htm',
+      },
+    })
   })
 
   it('answer rules are twenty-day third-party filing windows from service with no extension', () => {
