@@ -13,7 +13,13 @@ import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { loadEnforcementSection } from '@/features/staffHome/enforcementHome'
 import { loadNavViewer } from '@/features/staffNav/viewer'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { at, caseWithFinding, investigatingCase, openedCase } from '@/test/enforcementCaseFixtures'
+import {
+  at,
+  caseRowOf,
+  caseWithFinding,
+  investigatingCase,
+  openedCase,
+} from '@/test/enforcementCaseFixtures'
 import {
   type EnforcementWorld,
   issuedOrder,
@@ -190,10 +196,11 @@ describe('enforcement case readers', () => {
         ],
       }
     `)
+    const { rowVersion } = await caseRowOf(handle.db, ref)
     const resolved = await setCaseStatus(
       handle.db,
       officer,
-      { caseId: ref.id, to: 'resolved', expectedRowVersion: 4 },
+      { caseId: ref.id, to: 'resolved', expectedRowVersion: rowVersion },
       signal,
       at(TODAY),
     )
