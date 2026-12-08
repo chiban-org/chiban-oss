@@ -1,4 +1,5 @@
 import type { DbOrTx } from '@/db/client'
+import type { ClockRow } from '@/features/clocks/adjustClock'
 import { barredBy } from '@/features/lifecycle/clocks/limitation'
 import { milestoneLines } from '@/features/lifecycle/clocks/milestoneLines'
 import { payloadDate, payloadField } from '@/features/lifecycle/clocks/payloadLength'
@@ -73,15 +74,28 @@ function payloadProblems(pack: Pack, move: VocabularyMove, payload: Payload) {
   ]
 }
 
+function ruleOfClock(pack: Pack, clock: ClockRow): ClockRule | undefined {
+  return clockRules(pack).find((r) => r.key === clock.ruleKey && r.version === clock.ruleVersion)
+}
+
 async function barProblems(tx: DbOrTx, pack: Pack, move: VocabularyMove) {
-  const rules = clockRules(pack).filter((r) => r.bars?.includes(move.transition.key) === true)
-  if (rules.length === 0) return []
-  const clocks: FactClock[] = (await clocksForCase(tx, move.case)).map((c) => ({
-    ruleKey: c.ruleKey,
-    status: c.status,
-    currentDue: c.currentDue as CivilDate | null,
+  const key = move.transition.key
+  if (!clockRules(pack).some((r) => r.bars?.includes(key) === true)) return []
+  const barring = (await clocksForCase(tx, move.case)).flatMap((c) => {
+    const rule = ruleOfClock(pack, c)
+    return rule?.bars?.includes(key) === true ? [{ clock: c, rule }] : []
+  })
+  const clocks: FactClock[] = barring.map(({ clock }) => ({
+    ruleKey: clock.ruleKey,
+    status: clock.status,
+    currentDue: clock.currentDue as CivilDate | null,
   }))
-  const barred = barredBy(clocks, rules, move.transition.key, move.effectiveOn)
+  const barred = barredBy(
+    clocks,
+    barring.map(({ rule }) => rule),
+    key,
+    move.effectiveOn,
+  )
   return barred === null
     ? []
     : [{ code: `limitation_ran_out:${barred.due}`, as: 'condition_unmet' as const }]
