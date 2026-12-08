@@ -155,3 +155,41 @@ export function withAgreement(pack: StatePack): StatePack {
     [XX_MILESTONES_SET, XX_MILESTONE_MET, XX_PRODUCTION_STATED],
   )
 }
+
+export const XX_ENF_LIMITATION = 'xx.enf.limitation'
+export const XX_VIOLATION_RECORDED = 'xx.enf.violation_recorded'
+
+export const LIMITATION_CLOCK: ClockRule = {
+  ...baseClock,
+  key: XX_ENF_LIMITATION,
+  label: 'Limitation on enforcement',
+  citation: ACT('22'),
+  clockType: 'filing_window',
+  whose: 'official',
+  startEvent: XX_VIOLATION_RECORDED,
+  startFrom: { field: 'violation_on' },
+  length: { unit: 'months', value: 180 },
+  bars: ['open_enforcement'],
+  consequence: {
+    kind: 'enforcement_barred',
+    text: 'No enforcement may begin once fifteen years have passed since the violation.',
+  },
+}
+
+export const XX_LIMITATION_CASE = agreementLifecycle(
+  'xx.limitation_case',
+  [
+    recordOnly(
+      'record_violation',
+      'Record the violation',
+      [field('violation_on', 'Violation began on', 'date')],
+      { emits: [XX_VIOLATION_RECORDED], citation: ACT('22') },
+    ),
+    recordOnly('open_enforcement', 'Open enforcement', [], { citation: ACT('22') }),
+  ],
+  [XX_ENF_LIMITATION],
+)
+
+export function withLimitation(pack: StatePack): StatePack {
+  return withClockStartRules(pack, [LIMITATION_CLOCK], [XX_VIOLATION_RECORDED])
+}
