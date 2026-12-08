@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, notInArray } from 'drizzle-orm'
 import { enforcementOrders, orderCourtSteps, orderServiceRecipients } from '@/db/schema'
 import type { SubjectDue } from '@/features/clocks/subjectDue'
-import { NOT_LIVE_ORDER } from '@/features/enforcement/workPlanInput'
+import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import { type DueMove, movedWith } from './movedWith'
 
 export async function moveOrderAnswerDues({ tx, calendar, pack, record }: DueMove) {
@@ -14,7 +14,7 @@ export async function moveOrderAnswerDues({ tx, calendar, pack, record }: DueMov
     .from(enforcementOrders)
     .where(
       and(
-        notInArray(enforcementOrders.status, [...NOT_LIVE_ORDER]),
+        notInArray(enforcementOrders.stateCategory, ['intake', ...TERMINAL_CATEGORIES]),
         inArray(
           enforcementOrders.id,
           tx

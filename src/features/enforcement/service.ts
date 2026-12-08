@@ -16,6 +16,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { refreshAnswerDues } from '@/features/enforcement/answers'
+import { mustMoveOrder, type OrderRun, orderOffers } from '@/features/enforcement/orderLifecycle'
 import {
   type ServiceCheck,
   type ServiceEvent,
@@ -23,7 +24,6 @@ import {
   type ServiceStatus,
   serviceStatus,
 } from '@/features/enforcement/serviceStatus'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import {
@@ -100,19 +100,25 @@ export function statusOf(rule: CeaseAndDesistRule, state: ServiceState): Service
   return serviceStatus(rule, state)
 }
 
+function completedOn(status: ServiceStatus): CivilDate | null {
+  const dates = [...Object.values(status.servedOn), status.fallbackCompletedOn]
+  return dates.reduce<CivilDate | null>(
+    (best, on) => (on === null || (best !== null && best >= on) ? best : on),
+    null,
+  )
+}
+
 export async function settleService(
   tx: Tx,
   order: typeof enforcementOrders.$inferSelect,
-  signal: AbortSignal,
+  run: OrderRun,
 ): Promise<ServiceStatus> {
-  const status = statusOf(orderRule(order), await loadServiceState(tx, order.id, signal))
-  if (status.complete && order.status === 'issued') {
-    await tx
-      .update(enforcementOrders)
-      .set({ ...withStatus('enforcement_order', 'served'), rowVersion: order.rowVersion + 1 })
-      .where(eq(enforcementOrders.id, order.id))
+  const status = statusOf(orderRule(order), await loadServiceState(tx, order.id, run.signal))
+  if (status.complete && (await orderOffers(tx, order.id, 'serve'))) {
+    const on = completedOn(status) ?? (await townToday(tx, run.now, run.signal))
+    await mustMoveOrder(tx, order.id, { purpose: 'serve', on }, run)
   }
-  await refreshAnswerDues(tx, order.id, signal)
+  await refreshAnswerDues(tx, order.id, run.signal)
   return status
 }
 
@@ -162,7 +168,7 @@ export async function listRecipient(
         source: value.source,
       })
       .returning({ id: orderServiceRecipients.id })
-    await settleService(tx, order, signal)
+    await settleService(tx, order, { actor, signal, now: new Date() })
     await writeAudit(
       tx,
       {
@@ -234,7 +240,7 @@ export async function recordRoleCheck(
         target: [orderServiceRoleChecks.orderId, orderServiceRoleChecks.role],
         set: values,
       })
-    await settleService(tx, order, signal)
+    await settleService(tx, order, { actor, signal, now: new Date() })
     await writeAudit(
       tx,
       {

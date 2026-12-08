@@ -1,10 +1,10 @@
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db, Tx } from '@/db/client'
 import {
   COURT_STEP_KINDS,
   documents,
-  enforcementCases,
   enforcementOrders,
   JUDGMENT_OUTCOMES,
   orderCourtSteps,
@@ -16,11 +16,12 @@ import { requireCapability } from '@/features/authz/capabilities'
 import { computeSubjectDue, type SubjectDue } from '@/features/clocks/subjectDue'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { answerDueOf } from '@/features/enforcement/answers'
+import { lockCase } from '@/features/enforcement/cases'
 import { type MotionBlock, motionBlocks } from '@/features/enforcement/motionGate'
+import { moveOrder, type OrderMove, type OrderRun } from '@/features/enforcement/orderLifecycle'
 import { enforcementRulesFor } from '@/features/enforcement/ruleLinks'
 import { loadServiceState, orderRule, statusOf } from '@/features/enforcement/service'
 import { type StayState, stayFor } from '@/features/enforcement/stay'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
@@ -56,19 +57,6 @@ export type CourtStepError =
 
 const INACTIVE_STATUSES: readonly string[] = ['annulled', 'withdrawn', 'complied']
 
-const STEP_ORDER_STATUS = {
-  filed_with_clerk: 'filed_with_court',
-  motion_to_enforce: 'motion_filed',
-} as const
-
-function orderStatusAfter(
-  kind: (typeof COURT_STEP_KINDS)[number],
-  outcome: (typeof JUDGMENT_OUTCOMES)[number] | undefined,
-): 'filed_with_court' | 'motion_filed' | 'judgment' | 'annulled' {
-  if (kind !== 'judgment') return STEP_ORDER_STATUS[kind]
-  return outcome === 'annulled' ? 'annulled' : 'judgment'
-}
-
 function firstMotionBlock(input: {
   rule: ReturnType<typeof orderRule>
   status: ReturnType<typeof statusOf>
@@ -90,6 +78,67 @@ function firstMotionBlock(input: {
     stay: input.stay,
     today: input.today,
   })[0]
+}
+
+async function lockedOrder(tx: Tx, orderId: string) {
+  await lockClosuresShared(tx)
+  const [seen] = await tx
+    .select({ caseId: enforcementOrders.caseId })
+    .from(enforcementOrders)
+    .where(eq(enforcementOrders.id, orderId))
+  if (seen === undefined) return undefined
+  await lockCase(tx, seen.caseId)
+  const [order] = await tx
+    .select()
+    .from(enforcementOrders)
+    .where(eq(enforcementOrders.id, orderId))
+    .for('update')
+  return order
+}
+
+function courtMove(value: z.output<typeof CourtStepSchema>): OrderMove {
+  const judgment = value.kind === 'judgment'
+  return {
+    purpose: judgment ? 'enter_judgment' : 'court_filing',
+    on: value.occurredOn,
+    outcome: judgment ? (value.judgmentOutcome ?? '') : value.kind,
+    payload: {
+      court: value.court,
+      ...(value.docket === undefined ? {} : { docket: value.docket }),
+    },
+  }
+}
+
+async function linkStepMove(
+  tx: Tx,
+  step: { order: { id: string }; value: z.output<typeof CourtStepSchema>; stepId: string },
+  run: OrderRun,
+): Promise<Result<void, 'stayed'>> {
+  const moved = await moveOrder(tx, step.order.id, courtMove(step.value), run)
+  if (!moved.ok && moved.error === 'blocked_by_hold') return err('stayed')
+  if (!moved.ok) {
+    throw new AppError(ErrorIds.DB_INVARIANT, 'The court step move was refused', {
+      error: moved.error,
+    })
+  }
+  await tx
+    .update(orderCourtSteps)
+    .set({ caseTransitionId: moved.value.transitionId })
+    .where(eq(orderCourtSteps.id, step.stepId))
+  return ok(undefined)
+}
+
+async function orderRefusal(
+  tx: Tx,
+  order: typeof enforcementOrders.$inferSelect,
+  value: z.output<typeof CourtStepSchema>,
+  run: { signal: AbortSignal; now: Date },
+): Promise<CourtStepError | null> {
+  if (order.status === 'draft') return 'order_not_issued'
+  if (INACTIVE_STATUSES.includes(order.status)) return 'order_not_active'
+  if (value.occurredOn > (await townToday(tx, run.now, run.signal))) return 'date_in_future'
+  const documented = await validCourtDocument(tx, order.caseId, value.documentId)
+  return documented ? null : 'court_step_document_required'
 }
 
 async function validCourtDocument(tx: Tx, caseId: string, documentId: string): Promise<boolean> {
@@ -157,18 +206,10 @@ export async function recordCourtStep(
   if (!parsed.success) return err('invalid')
   const value = parsed.data
   return await transactionResult<{ stepId: string }, CourtStepError>(db, async (tx) => {
-    await lockClosuresShared(tx)
-    const [order] = await tx
-      .select()
-      .from(enforcementOrders)
-      .where(eq(enforcementOrders.id, value.orderId))
-      .for('update')
+    const order = await lockedOrder(tx, value.orderId)
     if (order === undefined) return err('not_found')
-    if (order.status === 'draft') return err('order_not_issued')
-    if (INACTIVE_STATUSES.includes(order.status)) return err('order_not_active')
-    if (value.occurredOn > (await townToday(tx, now, signal))) return err('date_in_future')
-    if (!(await validCourtDocument(tx, order.caseId, value.documentId)))
-      return err('court_step_document_required')
+    const unready = await orderRefusal(tx, order, value, { signal, now })
+    if (unready !== null) return err(unready)
     const rule = orderRule(order)
     const state = await loadServiceState(tx, order.id, signal)
     const status = statusOf(rule, state)
@@ -206,17 +247,12 @@ export async function recordCourtStep(
         recordedBy: actor.userId,
       })
       .returning({ id: orderCourtSteps.id })
-    const nextStatus = orderStatusAfter(value.kind, value.judgmentOutcome)
-    await tx
-      .update(enforcementOrders)
-      .set({ ...withStatus('enforcement_order', nextStatus), rowVersion: order.rowVersion + 1 })
-      .where(eq(enforcementOrders.id, order.id))
-    await tx
-      .update(enforcementCases)
-      .set({ ...withStatus('enforcement_case', 'in_court'), updatedAt: new Date() })
-      .where(
-        and(eq(enforcementCases.id, order.caseId), eq(enforcementCases.status, 'order_issued')),
-      )
+    const linked = await linkStepMove(
+      tx,
+      { order, value, stepId: row?.id ?? '' },
+      { actor, signal, now },
+    )
+    if (!linked.ok) return linked
     await writeAudit(
       tx,
       {

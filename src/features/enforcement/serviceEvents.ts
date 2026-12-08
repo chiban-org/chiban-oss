@@ -1,11 +1,12 @@
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
-import type { Db, DbOrTx } from '@/db/client'
+import type { Db, DbOrTx, Tx } from '@/db/client'
 import { documents, orderServiceEvents, SERVER_ROLES, SERVICE_METHODS } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import { mustMoveOrder, type OrderRun, orderOffers } from '@/features/enforcement/orderLifecycle'
 import {
   issuedOrderForUpdate,
   loadServiceState,
@@ -17,6 +18,7 @@ import type { ServiceStatus } from '@/features/enforcement/serviceStatus'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { type CeaseAndDesistRule, civilDateSchema } from '@/features/packs/schema'
 import { townToday } from '@/features/town/today'
+import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
 const ServiceEventSchema = z.object({
@@ -109,7 +111,9 @@ export async function recordServiceEvent(
           recordedBy: actor.userId,
         })
         .returning({ id: orderServiceEvents.id })
-      const status = await settleService(tx, order, signal)
+      const run = { actor, signal, now }
+      await linkServiceMove(tx, row?.id ?? '', { orderId: order.id, servedOn: value.servedOn }, run)
+      const status = await settleService(tx, order, run)
       await writeAudit(
         tx,
         {
@@ -124,6 +128,25 @@ export async function recordServiceEvent(
       return ok({ eventId: row?.id ?? '', status })
     },
   )
+}
+
+async function linkServiceMove(
+  tx: Tx,
+  eventId: string,
+  event: { orderId: string; servedOn: CivilDate },
+  run: OrderRun,
+): Promise<void> {
+  if (!(await orderOffers(tx, event.orderId, 'record_service'))) return
+  const moved = await mustMoveOrder(
+    tx,
+    event.orderId,
+    { purpose: 'record_service', on: event.servedOn },
+    run,
+  )
+  await tx
+    .update(orderServiceEvents)
+    .set({ caseTransitionId: moved.transitionId })
+    .where(eq(orderServiceEvents.id, eventId))
 }
 
 export function serverRoleAllowed(

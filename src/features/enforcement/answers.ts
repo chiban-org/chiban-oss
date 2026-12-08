@@ -7,9 +7,10 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { computeSubjectDue, type SubjectDue } from '@/features/clocks/subjectDue'
+import { mustMoveOrder, orderOffers } from '@/features/enforcement/orderLifecycle'
 import { enforcementRulesFor } from '@/features/enforcement/ruleLinks'
 import { loadServiceState, orderRule, statusOf } from '@/features/enforcement/service'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
 import { civilDateSchema } from '@/features/packs/schema'
@@ -59,6 +60,7 @@ export async function recordAnswer(
   actor: Actor,
   input: z.input<typeof AnswerSchema>,
   signal: AbortSignal,
+  now: Date = new Date(),
 ): Promise<Result<void, 'forbidden' | 'invalid' | 'not_found' | 'document_invalid'>> {
   signal.throwIfAborted()
   const allowed = await requireCapability(db, actor.userId, 'enforcement.record_service', signal)
@@ -67,6 +69,7 @@ export async function recordAnswer(
   if (!parsed.success) return err('invalid')
   const value = parsed.data
   return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
     const [recipient] = await tx
       .select()
       .from(orderServiceRecipients)
@@ -93,11 +96,9 @@ export async function recordAnswer(
       .update(orderServiceRecipients)
       .set({ answeredOn: value.answeredOn, answerDocumentId: value.documentId })
       .where(eq(orderServiceRecipients.id, value.recipientId))
-    if (['issued', 'served', 'filed_with_court'].includes(order.status)) {
-      await tx
-        .update(enforcementOrders)
-        .set({ ...withStatus('enforcement_order', 'answered'), rowVersion: order.rowVersion + 1 })
-        .where(eq(enforcementOrders.id, order.id))
+    if (await orderOffers(tx, order.id, 'answer')) {
+      const run = { actor, signal, now }
+      await mustMoveOrder(tx, order.id, { purpose: 'answer', on: value.answeredOn }, run)
     }
     await writeAudit(
       tx,
