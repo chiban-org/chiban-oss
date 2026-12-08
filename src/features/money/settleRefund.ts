@@ -1,7 +1,7 @@
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, isNotNull, sql } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx, Tx } from '@/db/client'
-import { feeAssessments, refundSettlements } from '@/db/schema'
+import { feeAssessments, refundSettlements, townPayables } from '@/db/schema'
 import type { ClockRow } from '@/features/clocks/adjustClock'
 import type { FeeComputation } from '@/features/fees/computeFees'
 import { type AssessedLine, assessedLines, lineKey, paidByLine } from '@/features/ledger/lineTotals'
@@ -102,6 +102,24 @@ function refundRule(key: string): RefundRule {
   const rule = refundRuleIn(loadPack().refunds, key)
   if (rule === undefined) throw new AppError(ErrorIds.PACK_INVALID, `No refund ${key}`)
   return rule
+}
+
+async function loweredAtPayout(tx: Tx, ref: CaseRef, key: string): Promise<number> {
+  const [row] = await tx
+    .select({
+      cents: sql<number>`coalesce(sum(${townPayables.ledgerRefundableCents}), 0)::int`,
+    })
+    .from(townPayables)
+    .where(
+      and(
+        eq(townPayables.caseKind, ref.kind),
+        eq(townPayables.caseId, ref.id),
+        eq(townPayables.kind, 'refund'),
+        eq(townPayables.sourceKey, key),
+        isNotNull(townPayables.closedOn),
+      ),
+    )
+  return row?.cents ?? 0
 }
 
 async function settledSoFar(tx: Tx, ref: CaseRef, key: string): Promise<RefundSettlement> {
@@ -229,7 +247,8 @@ export async function settleRefund(
   await lockCaseRow(tx, ref)
   const already = await settledSoFar(tx, ref, rule.key)
   const lines = ruleLines(await assessedLines(tx, ref.id), rule)
-  const feeCents = lines.reduce((sum, l) => sum + l.assessedCents, 0) + already.reducedCents
+  const lowered = already.reducedCents + (await loweredAtPayout(tx, ref, rule.key))
+  const feeCents = lines.reduce((sum, l) => sum + l.assessedCents, 0) + lowered
   const lateUnits = await lateUnitsOf(tx, ref, { rule, on: input.on }, signal)
   const amount = refundCents(rule.amount, { feeCents, lateUnits })
   const due = amount - already.reducedCents - already.payableCents

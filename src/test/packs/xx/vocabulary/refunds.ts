@@ -89,3 +89,26 @@ export function xxRefundOnAbandonPack(): StatePack {
     { ...SILENCE_OFF, refunds: [lateReviewRefund('met_late')] },
   )
 }
+
+export function xxRefundByDecisionFormPack(): StatePack {
+  return xxLifecycleWith(
+    mapTransition('decide', {
+      purpose: 'decide',
+      to: { approved: 'land_board_granted', denied: 'turned_down' },
+      action: { type: 'body_vote', outcomes: ['approved', 'denied'] },
+    }),
+    { ...SILENCE_OFF, refunds: [lateReviewRefund('met_late')] },
+  )
+}
+
+export function xxRateRefundPack(): StatePack {
+  return xxLifecycleWith((l) => l, {
+    ...SILENCE_OFF,
+    refunds: [
+      {
+        ...lateReviewRefund('elapsed_while_open'),
+        amount: { perLateUnit: { unit: 'days', bps: 1000 } },
+      },
+    ],
+  })
+}
