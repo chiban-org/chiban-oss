@@ -147,16 +147,15 @@ interface Identity {
   address: string
 }
 
-async function respondentOf(db: DbOrTx, ref: CaseRef): Promise<Identity | null> {
+async function respondentsOf(db: DbOrTx, ref: CaseRef): Promise<Identity[]> {
   if (ref.kind === 'citation') {
-    const [row] = await db
+    return await db
       .select({ name: citations.violatorName, address: citations.violatorAddress })
       .from(citations)
       .where(eq(citations.id, ref.id))
-    return row ?? null
   }
-  if (ref.kind !== 'enforcement_order') return null
-  const [row] = await db
+  if (ref.kind !== 'enforcement_order') return []
+  return await db
     .select({ name: orderServiceRecipients.name, address: orderServiceRecipients.address })
     .from(orderServiceRecipients)
     .where(
@@ -165,7 +164,6 @@ async function respondentOf(db: DbOrTx, ref: CaseRef): Promise<Identity | null> 
         eq(orderServiceRecipients.role, RECORD_OWNER),
       ),
     )
-  return row ?? null
 }
 
 async function withRespondent(db: DbOrTx, kind: CaseKind, who: Identity): Promise<CaseRef[]> {
@@ -196,9 +194,11 @@ async function withRespondent(db: DbOrTx, kind: CaseKind, who: Identity): Promis
 }
 
 const byRespondent: Matcher = async (db, input) => {
-  const who = await respondentOf(db, input.ref)
-  if (who === null) return []
-  return await eachKind(input.kinds, (kind) => withRespondent(db, kind, who))
+  const out: CaseRef[] = []
+  for (const who of await respondentsOf(db, input.ref)) {
+    out.push(...(await eachKind(input.kinds, (kind) => withRespondent(db, kind, who))))
+  }
+  return out
 }
 
 const byRequester: Matcher = async (db, input) => {

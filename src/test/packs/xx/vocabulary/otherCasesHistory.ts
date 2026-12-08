@@ -29,6 +29,13 @@ export const REPEAT_RESPONDENT: FactCondition = {
   count: { gte: 1 },
 }
 
+export const PRIOR_ORDER_TO_AN_OWNER: FactCondition = {
+  fact: 'history',
+  match: 'respondent',
+  kinds: ['enforcement_order'],
+  count: { gte: 1 },
+}
+
 export const ANY_ON_PARCEL: FactCondition = {
   fact: 'history',
   match: 'parcel',
@@ -129,6 +136,7 @@ const base = XX_CITATION.manifest
 const LIFECYCLES = (base.lifecycles ?? [])
   .map(withAdded(XX_PERMIT_KEY, PERMIT_ADDED))
   .map(withAdded('xx.citation', [check('check_repeat', 'issued', REPEAT_RESPONDENT, CODE_ACT_8)]))
+  .map(withAdded('xx.order', [check('check_prior_order', 'issued', PRIOR_ORDER_TO_AN_OWNER)]))
   .map(
     withAdded('xx.records_request', [
       check('check_frequent', 'open', FREQUENT_REQUESTER, RECORDS_ACT_5),

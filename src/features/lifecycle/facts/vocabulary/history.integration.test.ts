@@ -1,16 +1,21 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { listRecipient } from '@/features/enforcement/service'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { type AppLifecycleWorld, setupAppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { at } from '@/test/applicationMoveWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { must } from '@/test/enforcementFixtures'
 import { makeTestStore } from '@/test/objectStore'
+import { issuedXxOrder, noticedCase } from '@/test/orderFixtures'
 import {
   ANY_ON_PARCEL,
   DISTURBED_AREA,
   DISTURBED_OVER_LIMIT,
   FREQUENT_REQUESTER,
   OPEN_ON_PARCEL,
+  PRIOR_ORDER_TO_AN_OWNER,
   REPEAT_RESPONDENT,
   SPLIT_NEXT_DOOR,
   XX_HISTORY_PACK,
@@ -125,6 +130,39 @@ describe('history by respondent (Vellmora Code Act 8)', () => {
     await citationIssuedOn(handle.db, store, world, { ...ROBIN, on: '2026-02-10' })
     const subject = await citationIssuedOn(handle.db, store, world, { ...ROBIN, on: '2027-02-15' })
     expect(await holdsOn(handle.db, subject, REPEAT_RESPONDENT, ON_MOVE)).toBe(false)
+  })
+})
+
+describe('history by respondent over orders with two record owners', () => {
+  it("counts a prior order to either owner on the order's list", async () => {
+    const world = await respondentWorld(handle.db)
+    const orders = { db: handle.db, store: (await makeTestStore()).store, officer: world.staff }
+    const owner = async (order: CaseRef, name: string) =>
+      must(
+        await listRecipient(
+          handle.db,
+          world.staff,
+          {
+            orderId: order.id,
+            role: 'record_owner',
+            name,
+            address: ROBIN.address,
+            source: 'Town records',
+          },
+          new AbortController().signal,
+        ),
+        name,
+      )
+    const prior = await issuedXxOrder(orders, await noticedCase(orders, '2026-11-02'), '2026-11-09')
+    await owner(prior, 'Sam Coowner')
+    const subject = await issuedXxOrder(
+      orders,
+      await noticedCase(orders, '2027-02-01'),
+      '2027-02-08',
+    )
+    await owner(subject, 'Pat Owner')
+    await owner(subject, 'Sam Coowner')
+    expect(await holdsOn(handle.db, subject, PRIOR_ORDER_TO_AN_OWNER, ON_MOVE)).toBe(true)
   })
 })
 
