@@ -13,6 +13,7 @@ export type RevenueKind =
   | 'simulated'
   | 'fine'
   | 'escrow_deposit'
+  | 'escrow_shortfall'
 
 export interface RevenueRow {
   month: string
@@ -49,6 +50,7 @@ export async function revenueReport(
            when a.target_kind = 'overpayment' then 'overpayment'
            when a.target_kind = 'fine' then 'fine'
            when a.target_kind = 'escrow_deposit' then 'escrow_deposit'
+           when a.target_kind = 'escrow_shortfall' then 'escrow_shortfall'
            else 'fee' end as kind,
       case when e.processor is distinct from 'simulated' and a.target_kind = 'fee_assessment_line'
            then a.fee_code else '' end as code,
@@ -74,6 +76,7 @@ export async function revenueReport(
               simulated: 'Simulated payments (not town revenue)',
               fine: 'Court-imposed fines',
               escrow_deposit: 'Escrow deposits held (not town revenue)',
+              escrow_shortfall: 'Escrow paid back against a returned check (owed to the town)',
             }[r.kind],
       netCents: r.net,
     })),

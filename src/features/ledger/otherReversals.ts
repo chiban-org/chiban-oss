@@ -14,8 +14,10 @@ import {
 import type { AllocationInput } from '@/features/ledger/types'
 import {
   escrowReversedCents,
+  isEscrowDeposit,
   lockDepositAccount,
   recordReturnedDeposit,
+  withShortfall,
 } from '@/features/money/escrowReversal'
 import { findProcessorEntry } from '@/features/payments/reconcileSupport'
 import { townToday } from '@/features/town/today'
@@ -69,7 +71,7 @@ async function postReversalEntry(
         tx,
         escrow,
         {
-          cents: escrowReversedCents(input.allocations),
+          reversed: escrowReversedCents(input.allocations),
           on: input.on ?? (await townToday(tx, now, signal)),
           ledgerEntryId: posted.value.entryId,
           actor,
@@ -112,17 +114,21 @@ export async function recordReturnedCheck(
   const remaining = (await netAllocations(db, entry.id))
     .filter((n) => n.cents > 0)
     .reduce((sum, n) => sum + n.cents, 0)
-  if (remaining <= 0) return err('over_reversed')
-  const split = await allocateReversal(db, entry.id, remaining)
+  const escrow = await isEscrowDeposit(db, entry.id)
+  if (remaining <= 0 && !escrow) return err('over_reversed')
+  const held = remaining > 0 ? (await allocateReversal(db, entry.id, remaining)).allocations : []
+  const allocations = escrow
+    ? await withShortfall(db, entry, { cents: remaining, allocations: held })
+    : held
   return await postReversalEntry(
     db,
     actor,
     {
       entryType: 'returned_check',
       entryId: entry.id,
-      amountCents: -remaining,
+      amountCents: allocations.reduce((sum, a) => sum + a.amountCents, 0),
       reason: returnedCheckReason(input.returnedOn, authorized.value),
-      allocations: split.allocations,
+      allocations,
       action: 'payment.returned_check',
       on: input.returnedOn,
     },

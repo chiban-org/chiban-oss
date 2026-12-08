@@ -1,7 +1,8 @@
-import { and, eq, isNotNull } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { type LineCut, refundSettlements, townPayables } from '@/db/schema'
 import type { FeeComputation } from '@/features/fees/computeFees'
+import { isCumulativeStage } from '@/features/ledger/lineTotals'
 import { loadPack } from '@/features/packs/loadPack'
 import { formatCents } from '@/lib/money'
 
@@ -26,6 +27,26 @@ export function lowerByCode(
   return { ...computation, lines, totalCents: total }
 }
 
+export function creditByCode(
+  computation: FeeComputation,
+  cuts: ReadonlyMap<string, number>,
+  label: string,
+): FeeComputation & { totalCents: number } {
+  const lines = computation.lines.flatMap(({ payerShares: _shares, ...line }) => {
+    const cut = cuts.get(line.code) ?? 0
+    if (cut <= 0 || !('value' in line.amount)) return []
+    return [
+      {
+        ...line,
+        amount: { ...line.amount, value: -cut },
+        explanation: [`Refunded ${formatCents(cut)}: ${label}.`],
+      },
+    ]
+  })
+  const total = lines.reduce((sum, l) => sum + l.amount.value, 0)
+  return { ...computation, lines, totalCents: total }
+}
+
 export function cutsOnStage(cuts: readonly LineCut[], stage: string): Map<string, number> {
   const out = new Map<string, number>()
   for (const cut of cuts) {
@@ -47,13 +68,7 @@ async function settledCuts(tx: Tx, applicationId: string): Promise<LineCut[]> {
   const paidOut = await tx
     .select({ cuts: townPayables.lineCuts })
     .from(townPayables)
-    .where(
-      and(
-        eq(townPayables.caseKind, 'application'),
-        eq(townPayables.caseId, applicationId),
-        isNotNull(townPayables.closedOn),
-      ),
-    )
+    .where(and(eq(townPayables.caseKind, 'application'), eq(townPayables.caseId, applicationId)))
   return [...settled, ...paidOut].flatMap((r) => r.cuts)
 }
 
@@ -63,7 +78,7 @@ export async function keepRefundCuts(
   stage: string,
   computation: FeeComputation,
 ): Promise<FeeComputation> {
-  if ((loadPack().refunds ?? []).length === 0) return computation
+  if ((loadPack().refunds ?? []).length === 0 || isCumulativeStage(stage)) return computation
   const cuts = cutsOnStage(await settledCuts(tx, applicationId), stage)
   return cuts.size === 0 ? computation : lowerByCode(computation, cuts, SETTLED_LABEL)
 }

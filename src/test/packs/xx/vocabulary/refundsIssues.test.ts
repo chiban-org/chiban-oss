@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import type { Lifecycle, LifecycleTransition, PackManifest } from '@/features/packs/schema'
 import { BANDS_OUT_OF_ORDER } from '@/features/packs/schema/vocabulary/refunds'
 import { XX_REVIEW_PROCESS_KEY } from '@/test/packs/xx/lifecycle'
+import { XX_SR_DECISION_KEY } from '@/test/packs/xx/lifecycleRules'
 import { issuesOf } from './helpers'
 import { lateReviewRefund, XX_LATE_REVIEW, xxRefundOnAbandonPack } from './refunds'
-import { XX_ESCROW, XX_ESCROW_MOVES, XX_REVIEW_ESCROW } from './refundsEscrow'
+import { XX_ESCROW, XX_ESCROW_LOW, XX_ESCROW_MOVES, XX_REVIEW_ESCROW } from './refundsEscrow'
 import { XX_PAYABLE_MOVES, XX_PAYABLES } from './refundsPayables'
 
 const AT = `Lifecycle ${XX_REVIEW_PROCESS_KEY}@1`
@@ -44,6 +45,25 @@ describe('refunds in a pack', () => {
       `Refund ${XX_LATE_REVIEW} is declared twice.`,
       `Refund ${XX_LATE_REVIEW} names clock xx.nowhere, which the pack does not declare.`,
     ]))
+
+  it('refuses a refund that names one fee line twice', () =>
+    expect(
+      issuesOf({
+        ...refunds,
+        refunds: [{ ...lateReviewRefund('met_late'), lines: ['base', 'base'] }],
+      }),
+    ).toEqual([`Refund ${XX_LATE_REVIEW} names fee line base twice in lines.`]))
+
+  it('refuses two refunds that share some fee lines but not all', () => {
+    const first = { ...lateReviewRefund('met_late'), lines: ['base', 'surcharge'] }
+    const same = { ...first, key: 'xx.same_lines', lines: ['surcharge', 'base'] }
+    const part = { ...first, key: 'xx.part_lines', lines: ['base'] }
+    const apart = { ...first, key: 'xx.other_lines', lines: ['renewal'] }
+    expect(issuesOf({ ...refunds, refunds: [first, same, apart] })).toEqual([])
+    expect(issuesOf({ ...refunds, refunds: [first, part] })).toEqual([
+      `Refunds ${XX_LATE_REVIEW} and xx.part_lines share some fee lines in lines but not all.`,
+    ])
+  })
 
   it('refuses a move that settles a refund the pack does not declare', () =>
     expect(
@@ -137,4 +157,26 @@ describe('escrow in a pack', () => {
       `${AT} move ${XX_ESCROW_MOVES.open} names escrow kind xx.none, which the pack does not declare.`,
       `${AT} move ${XX_ESCROW_MOVES.open} reads the initial deposit from acted_on, which is not a money field of the move.`,
     ]))
+
+  it('refuses an escrow hold whose release adjusts a clock without ifOpen', () => {
+    const adjust = {
+      type: 'adjust_clock' as const,
+      clock: XX_SR_DECISION_KEY,
+      kind: 'tolling',
+      days: 5,
+      reason: 'The escrow was refilled.',
+    }
+    const releasing = (ifOpen: boolean) => ({
+      ...escrow,
+      holdKinds: (escrow.holdKinds ?? []).map((h) =>
+        h.key === XX_ESCROW_LOW
+          ? { ...h, onRelease: [ifOpen ? { ...adjust, ifOpen: true as const } : adjust] }
+          : h,
+      ),
+    })
+    expect(issuesOf(releasing(true))).toEqual([])
+    expect(issuesOf(releasing(false))).toEqual([
+      `Escrow kind ${XX_REVIEW_ESCROW} holds with ${XX_ESCROW_LOW}, whose release adjusts clock ${XX_SR_DECISION_KEY} without holdKinds.onRelease.ifOpen, so the escrow could not close once that clock stops.`,
+    ])
+  })
 })

@@ -13,9 +13,13 @@ import { setupExtensionWorld } from '@/test/packs/xx/vocabulary/clockExtensionsW
 import {
   XX_INTAKE_LINE,
   XX_LATE_REVIEW,
+  XX_SECOND_REFUND,
+  xxElapsedRefundDecidedOpenPack,
   xxFeesBarredPack,
+  xxMixedUnitRefundPack,
   xxRefundOnAbandonPack,
   xxRefundPack,
+  xxTwoRefundsOnOneLinePack,
 } from '@/test/packs/xx/vocabulary/refunds'
 import { submitPanelForm } from '@/test/panelForm'
 import type { CivilDate } from '@/types/civilDate'
@@ -34,10 +38,10 @@ afterEach(async () => {
   await handle.drop()
 })
 
-async function openCase(pack: StatePack): Promise<void> {
+async function openCase(pack: StatePack, takenUp = '2027-01-15'): Promise<void> {
   world = await setupExtensionWorld(handle.db, pack)
   ref = await openSiteReview(handle.db, world, '2027-01-04')
-  expect(await move(handle.db, world, ref, 'take_up', {}, '2027-01-15')).toMatchObject({
+  expect(await move(handle.db, world, ref, 'take_up', {}, takenUp)).toMatchObject({
     ok: true,
   })
 }
@@ -181,6 +185,36 @@ describe('a refund settled while the case stays open past the clock', () => {
   it('settles nothing on the due date itself', async () => {
     await runVocabularySweeps(handle.db, '2027-02-15' as CivilDate, signal)
     expect(await settlements()).toEqual([])
+  })
+})
+
+describe('an elapsed refund on a case a late decision leaves open', () => {
+  it('settles when the late move meets the clock before the next sweep', async () => {
+    await openCase(xxElapsedRefundDecidedOpenPack())
+    await decide('2027-02-18')
+    await runVocabularySweeps(handle.db, '2027-02-19' as CivilDate, signal)
+    expect(await settlements()).toEqual([[XX_LATE_REVIEW, '2027-02-18', 5000, 0]])
+  })
+})
+
+describe('a greater-of refund mixing calendar and business days', () => {
+  it('counts each branch in its own unit', async () => {
+    await openCase(xxMixedUnitRefundPack(), '2027-01-20')
+    await pay(10000)
+    await decide('2027-02-22')
+    expect(await payables()).toEqual([['refund', XX_LATE_REVIEW, 300, 300]])
+  })
+})
+
+describe('two refund rules on one fee line', () => {
+  it('never owe more together than the fee', async () => {
+    await openCase(xxTwoRefundsOnOneLinePack())
+    await pay(10000)
+    await decide('2027-02-18')
+    expect(await payables()).toEqual([
+      ['refund', XX_LATE_REVIEW, 7500, 7500],
+      ['refund', XX_SECOND_REFUND, 2500, 2500],
+    ])
   })
 })
 

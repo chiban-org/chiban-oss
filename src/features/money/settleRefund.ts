@@ -1,10 +1,16 @@
-import { and, eq, isNotNull, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx, Tx } from '@/db/client'
-import { feeAssessments, type LineCut, refundSettlements, townPayables } from '@/db/schema'
+import { feeAssessments, type LineCut, refundSettlements } from '@/db/schema'
 import type { ClockRow } from '@/features/clocks/adjustClock'
 import type { FeeComputation } from '@/features/fees/computeFees'
-import { type AssessedLine, assessedLines, lineKey, paidByLine } from '@/features/ledger/lineTotals'
+import {
+  type AssessedLine,
+  assessedLines,
+  isCumulativeStage,
+  lineKey,
+  paidByLine,
+} from '@/features/ledger/lineTotals'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
@@ -13,8 +19,9 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { RefundAmount, RefundRule } from '@/features/packs/schema/vocabulary/refunds'
 import { addDays, type CivilDate, compareCivil, dayOfWeek, daysBetween } from '@/types/civilDate'
 import { insertPayable } from './payables'
-import { refundCents } from './refundAmount'
-import { lowerByCode } from './refundCuts'
+import { type RefundInput, refundCents } from './refundAmount'
+import { creditByCode, lowerByCode } from './refundCuts'
+import { refundPayableTotals } from './refundPayables'
 
 export interface RefundSettlement {
   reducedCents: number
@@ -33,17 +40,10 @@ export function namesClock(rule: RefundRule, ruleKey: string): boolean {
 
 const COUNTED: readonly ClockRow['status'][] = ['met', 'running', 'overdue', 'lapsed']
 
-type LateUnit = 'days' | 'business_days'
-
-function unitOf(amount: RefundAmount): LateUnit | null {
-  if ('perLateUnit' in amount) return amount.perLateUnit.unit
-  if ('bands' in amount) return amount.unit
-  if (!('greaterOf' in amount)) return null
-  for (const inner of amount.greaterOf) {
-    const unit = unitOf(inner)
-    if (unit !== null) return unit
-  }
-  return null
+function countsBusinessDays(amount: RefundAmount): boolean {
+  if ('perLateUnit' in amount) return amount.perLateUnit.unit === 'business_days'
+  if ('bands' in amount) return amount.unit === 'business_days'
+  return 'greaterOf' in amount && amount.greaterOf.some(countsBusinessDays)
 }
 
 function lateEnd(clock: ClockRow, on: CivilDate): CivilDate | null {
@@ -66,30 +66,31 @@ async function businessDaysAfter(
   return count
 }
 
+export type LateUnits = Pick<RefundInput, 'lateUnits' | 'businessLateUnits'>
+
 export async function lateUnitsOf(
   tx: DbOrTx,
   ref: CaseRef,
   scope: { rule: RefundRule; on: CivilDate },
   signal: AbortSignal,
-): Promise<number[]> {
-  const unit = unitOf(scope.rule.amount) ?? 'days'
+): Promise<LateUnits> {
+  const business = countsBusinessDays(scope.rule.amount)
   const named = (await clocksForCase(tx, ref)).filter(
     (c) => namesClock(scope.rule, c.ruleKey) && COUNTED.includes(c.status),
   )
-  const out: number[] = []
+  const lateUnits: number[] = []
+  const businessLateUnits: number[] = []
   for (const clock of named) {
     const due = clock.currentDue as CivilDate | null
     const end = lateEnd(clock, scope.on)
     if (due === null || end === null || compareCivil(end, due) <= 0) continue
-    out.push(
-      unit === 'days' ? daysBetween(due, end) : await businessDaysAfter(tx, due, end, signal),
-    )
+    lateUnits.push(daysBetween(due, end))
+    if (business) businessLateUnits.push(await businessDaysAfter(tx, due, end, signal))
   }
-  return out
+  return business ? { lateUnits, businessLateUnits } : { lateUnits }
 }
 
 const NOTHING: RefundSettlement = { reducedCents: 0, payableCents: 0 }
-const CUMULATIVE_STAGE = 'at_renewal'
 
 export function refundRuleIn(
   rules: readonly RefundRule[] | undefined,
@@ -104,22 +105,10 @@ function refundRule(key: string): RefundRule {
   return rule
 }
 
-async function loweredAtPayout(tx: Tx, ref: CaseRef, key: string): Promise<number> {
-  const [row] = await tx
-    .select({
-      cents: sql<number>`coalesce(sum(${townPayables.ledgerRefundableCents}), 0)::int`,
-    })
-    .from(townPayables)
-    .where(
-      and(
-        eq(townPayables.caseKind, ref.kind),
-        eq(townPayables.caseId, ref.id),
-        eq(townPayables.kind, 'refund'),
-        eq(townPayables.sourceKey, key),
-        isNotNull(townPayables.closedOn),
-      ),
-    )
-  return row?.cents ?? 0
+function rulesSharingLines(rule: RefundRule): string[] {
+  return (loadPack().refunds ?? [])
+    .filter((r) => r.lines.some((code) => rule.lines.includes(code)))
+    .map((r) => r.key)
 }
 
 async function settledSoFar(tx: Tx, ref: CaseRef, key: string): Promise<RefundSettlement> {
@@ -139,6 +128,10 @@ async function settledSoFar(tx: Tx, ref: CaseRef, key: string): Promise<RefundSe
   return { reducedCents: row?.reduced ?? 0, payableCents: row?.payable ?? 0 }
 }
 
+function assessedCents(lines: readonly AssessedLine[]): number {
+  return lines.reduce((sum, l) => sum + l.assessedCents, 0)
+}
+
 export function ruleLines(lines: readonly AssessedLine[], rule: RefundRule): AssessedLine[] {
   return rule.lines.flatMap((code) => lines.filter((l) => l.feeCode === code))
 }
@@ -153,7 +146,7 @@ function cutsFor(lines: readonly AssessedLine[], paid: ReadonlyMap<string, numbe
   let left = due
   for (const line of lines) {
     if (left <= 0) break
-    if (line.stage === CUMULATIVE_STAGE) continue
+    if (isCumulativeStage(line.stage)) continue
     const unpaid = line.assessedCents - (paid.get(lineKey(line.stage, line.feeCode)) ?? 0)
     const cents = Math.min(left, Math.max(unpaid, 0))
     if (cents > 0) cuts.push({ line, cents })
@@ -167,7 +160,10 @@ export function lineCutsOf(cuts: readonly Cut[]): LineCut[] {
 }
 
 export function lowered(computation: FeeComputation, cuts: readonly Cut[], label: string) {
-  return lowerByCode(computation, new Map(cuts.map((c) => [c.line.feeCode, c.cents])), label)
+  const byCode = new Map(cuts.map((c) => [c.line.feeCode, c.cents]))
+  return cuts.some((c) => isCumulativeStage(c.line.stage))
+    ? creditByCode(computation, byCode, label)
+    : lowerByCode(computation, byCode, label)
 }
 
 export async function insertLowered(tx: Tx, cuts: readonly Cut[], rule: RefundRule): Promise<void> {
@@ -242,11 +238,14 @@ export async function settleRefund(
   await lockCaseRow(tx, ref)
   const already = await settledSoFar(tx, ref, rule.key)
   const lines = ruleLines(await assessedLines(tx, ref.id), rule)
-  const lowered = already.reducedCents + (await loweredAtPayout(tx, ref, rule.key))
-  const feeCents = lines.reduce((sum, l) => sum + l.assessedCents, 0) + lowered
-  const lateUnits = await lateUnitsOf(tx, ref, { rule, on: input.on }, signal)
-  const amount = refundCents(rule.amount, { feeCents, lateUnits })
-  const due = amount - already.reducedCents - already.payableCents
+  const paidOut = (await refundPayableTotals(tx, ref, [rule.key])).paidOutCents
+  const lowered = already.reducedCents + paidOut
+  const feeCents = assessedCents(lines) + lowered
+  const late = await lateUnitsOf(tx, ref, { rule, on: input.on }, signal)
+  const amount = refundCents(rule.amount, { feeCents, ...late })
+  const owed = await refundPayableTotals(tx, ref, rulesSharingLines(rule))
+  const room = assessedCents(lines) - owed.unpaidCents
+  const due = Math.min(amount - already.reducedCents - already.payableCents, room)
   if (due <= 0) return NOTHING
   const cuts = cutsFor(lines, await paidByLine(tx, ref.id), due)
   const reduced = cuts.reduce((sum, c) => sum + c.cents, 0)

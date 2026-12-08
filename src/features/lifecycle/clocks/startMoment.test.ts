@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { makeHolidayCalendar } from '@/features/clocks/holidayCalendar'
 import { localToUtc } from '@/features/inspections/zonedTime'
-import { startMoment, timeOfDay } from '@/features/lifecycle/clocks/startMoment'
+import { hoursDue, startMoment, timeOfDay } from '@/features/lifecycle/clocks/startMoment'
 import { XX_COUNTING, xxHolidays } from '@/test/packs/xx/calendar'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -61,6 +61,21 @@ describe('startMoment', () => {
       ),
     ).toEqual({ startDate: '2027-01-15', startAt: at })
   })
+})
+
+describe('hoursDue', () => {
+  it('counts an hourly notice lead back from the hearing instant', () =>
+    expect(
+      hoursDue({ at: town('2027-01-15T10:00'), on: d('2027-01-15') }, 48, TZ, 'before'),
+    ).toEqual({
+      startAt: town('2027-01-15T10:00'),
+      dueAt: town('2027-01-13T10:00'),
+      due: '2027-01-13',
+    }))
+  it('counts forward after the start instant', () =>
+    expect(
+      hoursDue({ at: town('2027-01-15T10:00'), on: d('2027-01-15') }, 48, TZ, 'after').due,
+    ).toBe('2027-01-17'))
 })
 
 describe('timeOfDay', () => {

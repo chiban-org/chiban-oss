@@ -34,6 +34,7 @@ export interface RefundOutcome {
   entryId: string | null
   receiptNumber: string | null
   pending: boolean
+  refundObjectId: string | null
 }
 
 export type RefundError =
@@ -133,7 +134,7 @@ export async function refundEntry(
         },
         signal,
       )
-      return ok({ entryId: null, receiptNumber: null, pending: true })
+      return ok({ entryId: null, receiptNumber: null, pending: true, refundObjectId })
     }
     const receipt = await issueReceipt(
       tx,
@@ -195,6 +196,11 @@ export async function refundEntry(
       },
       signal,
     )
-    return ok({ entryId: posted.value.entryId, receiptNumber: receipt.number, pending: false })
+    return ok({
+      entryId: posted.value.entryId,
+      receiptNumber: receipt.number,
+      pending: false,
+      refundObjectId,
+    })
   })
 }

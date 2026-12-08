@@ -12,6 +12,10 @@ const ESCROW_COPY = new Map<string, string>([
   ['closed', 'This escrow account is closed.'],
   ['over_balance', 'That is more than the escrow holds.'],
   ['document_not_on_case', 'Choose an invoice uploaded to this case.'],
+  [
+    'hold_effect_failed',
+    'The hold this escrow placed could not be lifted, so the account was not closed.',
+  ],
 ])
 
 function settled(result: { ok: true } | { ok: false; error: string }, message: string) {

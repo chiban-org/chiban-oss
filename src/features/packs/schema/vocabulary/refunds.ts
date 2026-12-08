@@ -123,9 +123,28 @@ function clockKeys(m: PackManifestData): ReadonlySet<string> {
 
 function refundRuleIssues(m: PackManifestData, refund: RefundRule): string[] {
   const clocks = clockKeys(m)
-  return refund.clocks
-    .filter((c) => !clocks.has(c))
-    .map((c) => `Refund ${refund.key} names clock ${c}, which the pack does not declare.`)
+  return [
+    ...refund.clocks
+      .filter((c) => !clocks.has(c))
+      .map((c) => `Refund ${refund.key} names clock ${c}, which the pack does not declare.`),
+    ...duplicates(refund.lines).map(
+      (line) => `Refund ${refund.key} names fee line ${line} twice in lines.`,
+    ),
+  ]
+}
+
+function partlyShared(a: RefundRule, b: RefundRule): boolean {
+  const shared = a.lines.filter((code) => b.lines.includes(code)).length
+  return shared > 0 && (shared < new Set(a.lines).size || shared < new Set(b.lines).size)
+}
+
+function overlapIssues(refunds: readonly RefundRule[]): string[] {
+  return refunds.flatMap((a, i) =>
+    refunds
+      .slice(i + 1)
+      .filter((b) => partlyShared(a, b))
+      .map((b) => `Refunds ${a.key} and ${b.key} share some fee lines in lines but not all.`),
+  )
 }
 
 type Transition = Lifecycle['transitions'][number]
@@ -187,6 +206,16 @@ function effectIssues(m: PackManifestData, refunds: ReadonlySet<string>): string
   )
 }
 
+function unguardedReleaseIssues(m: PackManifestData, kind: EscrowKind): string[] {
+  const hold = (m.holdKinds ?? []).find((h) => h.key === kind.holdKind)
+  return (hold?.onRelease ?? [])
+    .filter((e) => e.type === 'adjust_clock' && e.ifOpen !== true)
+    .map(
+      (e) =>
+        `Escrow kind ${kind.key} holds with ${kind.holdKind}, whose release adjusts clock ${String(e.clock)} without holdKinds.onRelease.ifOpen, so the escrow could not close once that clock stops.`,
+    )
+}
+
 function escrowKindIssues(m: PackManifestData): string[] {
   const kinds = m.escrowKinds ?? []
   const holds = new Set((m.holdKinds ?? []).map((h) => h.key))
@@ -197,6 +226,7 @@ function escrowKindIssues(m: PackManifestData): string[] {
       .map(
         (k) => `Escrow kind ${k.key} holds with ${k.holdKind}, which the pack does not declare.`,
       ),
+    ...kinds.flatMap((k) => unguardedReleaseIssues(m, k)),
   ]
 }
 
@@ -209,6 +239,7 @@ export function issues(m: PackManifestData): string[] {
       (kind) => `Payable kind ${kind} is declared twice.`,
     ),
     ...refunds.flatMap((r) => refundRuleIssues(m, r)),
+    ...overlapIssues(refunds),
     ...escrowKindIssues(m),
     ...effectIssues(m, new Set(keys)),
   ]

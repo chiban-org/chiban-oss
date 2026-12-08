@@ -1,9 +1,17 @@
 import { asc, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { escrowAccounts, escrowEntries, townPayables } from '@/db/schema'
+import {
+  escrowAccounts,
+  escrowEntries,
+  ledgerAllocations,
+  ledgerEntries,
+  townPayables,
+} from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { setActivePackForTest } from '@/features/packs/registry'
+import { cashReceiptsReport } from '@/features/reports/cashReceipts'
+import { revenueReport } from '@/features/reports/revenue'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { at16, type LifecycleWorld, openSiteReview } from '@/test/lifecycleFixtures'
 import { applicationDocument } from '@/test/mapAmendmentSteps'
@@ -15,8 +23,11 @@ import {
 } from '@/test/packs/xx/vocabulary/refundsEscrow'
 import { postAction, submitPanelForm } from '@/test/panelForm'
 import { staffActor } from '@/test/parcels'
+import type { CivilDate } from '@/types/civilDate'
 
 const DAY = '2027-01-04'
+const SHORTFALL_LABEL = 'Escrow paid back against a returned check (owed to the town)'
+const signal = new AbortController().signal
 
 let handle: TestDb
 let world: LifecycleWorld
@@ -106,6 +117,34 @@ async function refundPayable() {
   return payable
 }
 
+async function payOutAgainst(reversesEntryId: string) {
+  const payable = await refundPayable()
+  const { payOutAction } = await import('@/app/(staff)/staff/money/actions')
+  return await postAction(
+    handle.db,
+    finance,
+    payOutAction,
+    {
+      payableId: payable?.id ?? '',
+      paidOn: '2027-01-05',
+      payeeName: 'Pat Applicant',
+      method: 'check',
+      reference: 'Check 2211',
+      reversesEntryId,
+    },
+    at16('2027-01-05'),
+  )
+}
+
+async function returnedAllocations() {
+  const rows = await handle.db
+    .select({ kind: ledgerAllocations.targetKind, cents: ledgerAllocations.amountCents })
+    .from(ledgerAllocations)
+    .innerJoin(ledgerEntries, eq(ledgerEntries.id, ledgerAllocations.entryId))
+    .where(eq(ledgerEntries.entryType, 'returned_check'))
+  return rows.map((r) => [r.kind, r.cents]).sort((a, b) => String(a[0]).localeCompare(String(b[0])))
+}
+
 async function returnedEntries() {
   return (
     await handle.db.select().from(escrowEntries).where(eq(escrowEntries.kind, 'returned'))
@@ -155,28 +194,49 @@ describe('a returned check after the escrow closed', () => {
     )
     expect(voucher).toMatchObject({ ok: true })
     await closeOut()
-    const payable = await refundPayable()
-    const { payOutAction } = await import('@/app/(staff)/staff/money/actions')
-    const paid = await postAction(
-      handle.db,
-      finance,
-      payOutAction,
-      {
-        payableId: payable?.id ?? '',
-        paidOn: '2027-01-05',
-        payeeName: 'Pat Applicant',
-        method: 'check',
-        reference: 'Check 2211',
-        reversesEntryId: check,
-      },
-      at16('2027-01-05'),
-    )
-    expect(paid).toMatchObject({ ok: true })
+    expect(await payOutAgainst(check)).toMatchObject({ ok: true })
     expect(await returnCheck(check)).toMatchObject({ ok: true })
-    expect(await returnedEntries()).toEqual([100000])
+    expect(await returnedEntries()).toEqual([600000])
+    expect(await returnedAllocations()).toEqual([
+      ['escrow_deposit', -100000],
+      ['escrow_shortfall', -500000],
+    ])
     expect(await refundPayable()).toMatchObject({
       principalCents: 500000,
       closedOn: '2027-01-05',
     })
+  })
+
+  it('records the whole check as a shortfall when all of it was paid back', async () => {
+    const check = await deposit('6000.00', 'check')
+    await closeOut()
+    expect(await payOutAgainst(check)).toMatchObject({ ok: true })
+    expect(await returnCheck(check)).toMatchObject({ ok: true })
+    expect(await returnedEntries()).toEqual([600000])
+    expect(await returnedAllocations()).toEqual([['escrow_shortfall', -600000]])
+    const range = { from: DAY as CivilDate, to: '2027-01-31' as CivilDate }
+    const revenue = await revenueReport(handle.db, finance, range, signal)
+    expect(revenue.ok && revenue.value.map((r) => [r.kind, r.label, r.netCents])).toEqual(
+      expect.arrayContaining([['escrow_shortfall', SHORTFALL_LABEL, -600000]]),
+    )
+    const day = await cashReceiptsReport(
+      handle.db,
+      finance,
+      { date: '2027-01-12' as CivilDate },
+      signal,
+    )
+    expect(day.ok && day.value.rows.map((r) => [r.label, r.totalCents])).toEqual(
+      expect.arrayContaining([[SHORTFALL_LABEL, -600000]]),
+    )
+  })
+
+  it('closes a part-paid close-out refund the returned check leaves nothing more of', async () => {
+    const check = await deposit('6000.00', 'check')
+    const cash = await deposit('1000.00', 'cash')
+    await closeOut()
+    expect(await payOutAgainst(cash)).toMatchObject({ ok: true })
+    expect((await refundPayable())?.closedOn).toBeNull()
+    expect(await returnCheck(check)).toMatchObject({ ok: true })
+    expect(await refundPayable()).toMatchObject({ principalCents: 100000, closedOn: '2027-01-11' })
   })
 })

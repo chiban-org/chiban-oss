@@ -146,6 +146,7 @@ export async function recordDecision(
       },
       signal,
     )
+    if (vote.refusal !== null) return err(vote.refusal)
     const moved = await moveApplication(
       tx,
       actor,

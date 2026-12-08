@@ -5,9 +5,12 @@ const WHOLE = 10_000n
 export interface RefundInput {
   feeCents: number
   lateUnits: readonly number[]
+  businessLateUnits?: readonly number[]
 }
 
-function late(units: readonly number[]): number[] {
+function late(input: RefundInput, unit: 'days' | 'business_days'): number[] {
+  const units =
+    unit === 'business_days' ? (input.businessLateUnits ?? input.lateUnits) : input.lateUnits
   return units.filter((u) => u > 0)
 }
 
@@ -29,14 +32,14 @@ function scaled(amount: RefundAmount, input: RefundInput): bigint {
     }, 0n)
   }
   if ('perLateUnit' in amount) {
-    const { bps, capBps } = amount.perLateUnit
-    return late(input.lateUnits).reduce((sum, units) => {
+    const { bps, capBps, unit } = amount.perLateUnit
+    return late(input, unit).reduce((sum, units) => {
       const owed = fee * BigInt(bps) * BigInt(units)
       const cap = capBps === undefined ? owed : fee * BigInt(capBps)
       return sum + (owed < cap ? owed : cap)
     }, 0n)
   }
-  return late(input.lateUnits).reduce(
+  return late(input, amount.unit).reduce(
     (sum, units) => sum + fee * BigInt(bandBps(amount.bands, units)),
     0n,
   )

@@ -1,6 +1,6 @@
-import { eq, inArray, sql } from 'drizzle-orm'
+import { and, eq, inArray, lte, sql } from 'drizzle-orm'
 import type { DbOrTx, Tx } from '@/db/client'
-import { enforcementFines, ledgerAllocations } from '@/db/schema'
+import { enforcementFines, ledgerAllocations, ledgerEntries } from '@/db/schema'
 import type { AllocationInput } from '@/features/ledger/types'
 import {
   accruedFines,
@@ -13,27 +13,36 @@ export async function fineDueCents(db: DbOrTx, fineId: string, asOf?: CivilDate)
   return (await fineDueByIds(db, [fineId], asOf)).get(fineId) ?? 0
 }
 
+function paidOn(db: DbOrTx, fines: readonly FineAccrualRow[], postedThrough: CivilDate | null) {
+  const ofFines = inArray(
+    ledgerAllocations.fineId,
+    fines.map((f) => f.id),
+  )
+  return db
+    .select({
+      fineId: ledgerAllocations.fineId,
+      cents: sql<number>`coalesce(sum(${ledgerAllocations.amountCents}), 0)::int`,
+    })
+    .from(ledgerAllocations)
+    .innerJoin(ledgerEntries, eq(ledgerEntries.id, ledgerAllocations.entryId))
+    .where(
+      postedThrough === null
+        ? ofFines
+        : and(ofFines, lte(ledgerEntries.businessDate, postedThrough)),
+    )
+    .groupBy(ledgerAllocations.fineId)
+}
+
 async function dueOf(
   db: DbOrTx,
   fines: readonly FineAccrualRow[],
   asOf: CivilDate | undefined,
+  postedThrough: CivilDate | null = null,
 ): Promise<Map<string, number>> {
   if (fines.length === 0) return new Map()
   const [accrued, paid] = await Promise.all([
     accruedFines(db, fines, asOf),
-    db
-      .select({
-        fineId: ledgerAllocations.fineId,
-        cents: sql<number>`coalesce(sum(${ledgerAllocations.amountCents}), 0)::int`,
-      })
-      .from(ledgerAllocations)
-      .where(
-        inArray(
-          ledgerAllocations.fineId,
-          fines.map((f) => f.id),
-        ),
-      )
-      .groupBy(ledgerAllocations.fineId),
+    paidOn(db, fines, postedThrough),
   ])
   const paidBy = new Map(paid.map((p) => [p.fineId, p.cents]))
   return new Map(fines.map((f) => [f.id, (accrued.get(f.id) ?? 0) - (paidBy.get(f.id) ?? 0)]))
@@ -60,8 +69,8 @@ export async function caseFineDueCents(
   const fines = await db
     .select(FINE_ACCRUAL_COLUMNS)
     .from(enforcementFines)
-    .where(eq(enforcementFines.caseId, caseId))
-  const due = await dueOf(db, fines, asOf)
+    .where(and(eq(enforcementFines.caseId, caseId), lte(enforcementFines.imposedOn, asOf)))
+  const due = await dueOf(db, fines, asOf, asOf)
   return [...due.values()].reduce((sum, cents) => sum + Math.max(cents, 0), 0)
 }
 

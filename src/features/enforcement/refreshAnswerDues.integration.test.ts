@@ -1,7 +1,7 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, ne } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import { auditLog, orderServiceRecipients } from '@/db/schema'
+import { auditLog, clocks, orderServiceRecipients } from '@/db/schema'
 import { recordAnswer } from '@/features/enforcement/answers'
 import { listRecipient, recordRoleCheck } from '@/features/enforcement/service'
 import { recordServiceEvent } from '@/features/enforcement/serviceEvents'
@@ -161,5 +161,18 @@ describe('an answer recorded before the service is entered', () => {
     )
     expect(served.ok).toBe(true)
     expect(await dueOf(ownerId)).toBe('2027-07-07')
+    await addOneOffClosure(
+      handle.db,
+      world.admin,
+      { closedOn: '2027-07-07' as CivilDate, reason: 'Storm' },
+      signal,
+      new Date('2027-07-10T12:00:00Z'),
+    )
+    expect(await dueOf(ownerId)).toBe('2027-07-07')
+    const [clock] = await handle.db
+      .select({ status: clocks.status, metOn: clocks.metOn })
+      .from(clocks)
+      .where(and(eq(clocks.instanceKey, ownerId), ne(clocks.status, 'superseded')))
+    expect(clock).toEqual({ status: 'met', metOn: '2027-07-01' })
   })
 })

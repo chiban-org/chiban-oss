@@ -175,4 +175,21 @@ describe('clocks counted in hours, from a cutoff or after a delivery offset', ()
       await submitPanelForm(handle.db, staff, otherRef, 'start_untimed', entries, at('2027-01-15')),
     ).toEqual({ ok: true, message: expect.any(String) })
   })
+
+  it('puts an hourly notice lead the declared hours before the hearing instant', async () => {
+    const lead = { ...HOURS_CLOCK, clockType: 'notice_lead', direction: 'before' } as const
+    const pack = activePack()
+    const rules = pack.manifest.rules.map((r) => (r.key === XX_HOURS ? lead : r))
+    setActivePackForTest({ ...pack, manifest: { ...pack.manifest, rules } })
+    const hearing = { acted_on: '2027-01-15', filed_on: '2027-01-20', filed_at: '10:00' }
+    expect(await move('start_hours', hearing)).toMatchObject({ ok: true })
+    const tz = await townTimeZone(handle.db, signal)
+    expect(await clockOf(XX_HOURS)).toMatchObject({
+      lengthUnit: 'hours',
+      startAt: localToUtc(d('2027-01-20'), 10 * 60, tz),
+      dueAt: localToUtc(d('2027-01-18'), 10 * 60, tz),
+      computedDue: '2027-01-18',
+      currentDue: '2027-01-18',
+    })
+  })
 })

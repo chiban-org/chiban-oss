@@ -68,6 +68,7 @@ export async function recordNoMajority(
       },
       signal,
     )
+    if (vote.refusal !== null) return err(vote.refusal)
     const moved = await moveApplication(
       tx,
       actor,

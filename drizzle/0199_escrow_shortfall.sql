@@ -1,0 +1,3 @@
+ALTER TABLE "ledger_allocations" DROP CONSTRAINT "ledger_allocations_escrow_fields";--> statement-breakpoint
+ALTER TABLE "ledger_allocations" ADD CONSTRAINT "ledger_allocations_escrow_fields" CHECK ("ledger_allocations"."target_kind" not in ('escrow_deposit', 'escrow_shortfall')
+        or ("ledger_allocations"."fee_assessment_id" is null and "ledger_allocations"."fee_code" is null and "ledger_allocations"."fine_id" is null));

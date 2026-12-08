@@ -36,13 +36,33 @@ function metLate(change: ClockChange): boolean {
   )
 }
 
-export async function settleMetLate(tx: Tx, change: ClockChange, signal: AbortSignal) {
-  if (!metLate(change)) return
+async function stillOpen(tx: Tx, ref: CaseRef): Promise<boolean> {
+  const row = await lockCaseRow(tx, ref)
+  return row !== null && OPEN_CATEGORIES.includes(row.stateCategory)
+}
+
+async function settleNaming(
+  tx: Tx,
+  change: ClockChange,
+  rules: readonly RefundRule[],
+  signal: AbortSignal,
+): Promise<void> {
   const ref: CaseRef = { kind: change.clock.caseKind, id: change.clock.caseId }
-  for (const rule of refundsWhen('met_late')) {
+  for (const rule of rules) {
     if (!namesClock(rule, change.clock.ruleKey)) continue
     await settleRefund(tx, ref, { refundKey: rule.key, on: change.on }, signal)
   }
+}
+
+export async function settleMetLate(tx: Tx, change: ClockChange, signal: AbortSignal) {
+  if (!metLate(change)) return
+  await settleNaming(tx, change, refundsWhen('met_late'), signal)
+  const elapsed = refundsWhen('elapsed_while_open').filter((r) =>
+    namesClock(r, change.clock.ruleKey),
+  )
+  if (elapsed.length === 0) return
+  if (!(await stillOpen(tx, { kind: change.clock.caseKind, id: change.clock.caseId }))) return
+  await settleNaming(tx, change, elapsed, signal)
 }
 
 function elapsedClockKeys(): string[] {
@@ -71,8 +91,7 @@ export const REFUND_SWEEP: VocabularySweep = {
     return [...seen.values()].map((r) => ({ kind: r.caseKind, id: r.caseId }))
   },
   async sweepCase(tx, ref, today, signal) {
-    const row = await lockCaseRow(tx, ref)
-    if (row === null || !OPEN_CATEGORIES.includes(row.stateCategory)) return
+    if (!(await stillOpen(tx, ref))) return
     const elapsed = (await clocksForCase(tx, ref)).filter(
       (c) =>
         STILL_OPEN.includes(c.status) &&

@@ -99,7 +99,6 @@ function hoursIssues(rule: ClockRule): string[] {
   const refused = [
     ...(rule.cutoff === undefined ? [] : ['a cutoff']),
     ...(rule.deliveryOffset === undefined ? [] : ['a deliveryOffset']),
-    ...(rule.direction === 'before' ? ['direction before'] : []),
   ]
   return refused.map((what) => `clock ${rule.key}: an hours length cannot take ${what}`)
 }
