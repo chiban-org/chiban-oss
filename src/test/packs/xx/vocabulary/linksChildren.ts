@@ -99,3 +99,51 @@ export const XX_CHILDREN_PACK: StatePack = {
     lifecycles: (m.lifecycles ?? []).map(withFamilyMoves),
   },
 }
+
+const ENFORCEMENT_AMENDS: LinkKind = {
+  key: 'xx.enforcement_amends',
+  label: 'Enforcement amendment',
+  from: 'enforcement_case',
+  to: 'enforcement_case',
+}
+
+const ENFORCEMENT_MOVES: LifecycleTransition[] = [
+  {
+    key: 'decide_enforcement_appeal',
+    label: 'Decide the enforcement appeal',
+    from: 'investigating',
+    action: { type: 'staff_action', extraFields: [CONDITIONS] },
+    actors: ['official'],
+    effects: [
+      {
+        type: 'amend_parent_conditions',
+        link: ENFORCEMENT_AMENDS.key,
+        transition: 'reconsider_children',
+      },
+    ],
+    citation: PERMIT_ACT_56,
+  },
+  {
+    key: 'reconsider_children',
+    label: 'Amend the enforcement conditions',
+    from: 'investigating',
+    action: { type: 'staff_action', extraFields: [CONDITIONS] },
+    actors: ['official'],
+    citation: PERMIT_ACT_56,
+  },
+]
+
+function withEnforcementAmendment(l: Lifecycle): Lifecycle {
+  return l.key === 'xx.enforcement'
+    ? { ...l, transitions: [...l.transitions, ...ENFORCEMENT_MOVES] }
+    : l
+}
+
+export const XX_CROSS_KIND_AMEND_PACK: StatePack = {
+  ...XX_CHILDREN_PACK,
+  manifest: {
+    ...XX_CHILDREN_PACK.manifest,
+    linkKinds: [...(XX_CHILDREN_PACK.manifest.linkKinds ?? []), ENFORCEMENT_AMENDS],
+    lifecycles: (XX_CHILDREN_PACK.manifest.lifecycles ?? []).map(withEnforcementAmendment),
+  },
+}

@@ -151,12 +151,15 @@ function conditionsOfRecorded(found: OperativeDecision): DecisionCondition[] {
   return conditionsOf((source?.payload as Record<string, unknown> | undefined)?.conditions)
 }
 
-function amendingMoves(pack: Pack): ReadonlySet<string> {
+function amendingMoves(pack: Pack, caseKind: Lifecycle['caseKind']): ReadonlySet<string> {
+  const reaching = new Set(
+    (pack.linkKinds ?? []).filter((k) => k.to === caseKind).map((k) => k.key),
+  )
   return new Set(
     (pack.lifecycles ?? []).flatMap((l) =>
       l.transitions.flatMap((t) =>
         (t.effects ?? [])
-          .filter((e) => e.type === 'amend_parent_conditions')
+          .filter((e) => e.type === 'amend_parent_conditions' && reaching.has(String(e.link)))
           .map((e) => String(e.transition)),
       ),
     ),
@@ -164,7 +167,7 @@ function amendingMoves(pack: Pack): ReadonlySet<string> {
 }
 
 function latestAmendment(found: OperativeDecision): CaseTransitionRow | null {
-  const amending = amendingMoves(found.live.pack)
+  const amending = amendingMoves(found.live.pack, found.live.lifecycle.caseKind)
   return found.live.rows
     .filter((r) => amending.has(r.transitionKey) && laterThan(r, found.move))
     .reduce<CaseTransitionRow | null>(

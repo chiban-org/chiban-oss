@@ -11,6 +11,7 @@ import { XX_HOOK_ANSWER_KEY } from '@/test/packs/xx/hookKeys'
 import {
   XX_APPEAL_CHILD_OF,
   XX_CHILDREN_PACK,
+  XX_CROSS_KIND_AMEND_PACK,
   XX_RECONSIDERATION_OPENED,
 } from '@/test/packs/xx/vocabulary/linksChildren'
 import { submitPanelForm } from '@/test/panelForm'
@@ -97,6 +98,18 @@ describe('amend_parent_conditions', () => {
     expect(await conditionsInForce(handle.db, parent.id)).toEqual([
       { code: 'C1', text: 'Fence the yard', precedent: false },
       { code: 'C2', text: 'Plant six trees', precedent: false },
+    ])
+  })
+})
+
+describe('conditions in force beside an amendment of another case kind', () => {
+  it('keeps the decided conditions after an ordinary move that shares the amended move key', async () => {
+    setActivePackForTest(XX_CROSS_KIND_AMEND_PACK)
+    expect(await decideParent()).toMatchObject({ ok: true })
+    expect(await record(parent, 'reconsider_children', '2027-04-20')).toMatchObject({ ok: true })
+    expect((await conditionsInForce(handle.db, parent.id)).map((c) => c.text)).toEqual([
+      'Fence the yard',
+      'Plant trees',
     ])
   })
 })

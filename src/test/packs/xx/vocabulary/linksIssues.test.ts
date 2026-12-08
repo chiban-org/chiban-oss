@@ -5,7 +5,7 @@ import { lifecycleVersionKeyIssues } from '@/features/packs/schema/lifecycleVers
 import { XX_HOOK_KEY } from '../hookKeys'
 import { issuesOf } from './helpers'
 import { XX_COMBINED_KEY, XX_COMBINED_PACK } from './linksAuthority'
-import { XX_CHILDREN_PACK } from './linksChildren'
+import { XX_CHILDREN_PACK, XX_CROSS_KIND_AMEND_PACK } from './linksChildren'
 import { XX_SALE_PACK } from './linksParties'
 import { WRIT_DECIDES, writPack, XX_WRIT_PACK } from './linksWrit'
 
@@ -100,6 +100,7 @@ describe('child effects and party substitution in a pack', () => {
   it('accepts the children and sale packs, an event emitted on children counting as emitted', () => {
     expect(issuesOf(children)).toEqual([])
     expect(issuesOf(sale)).toEqual([])
+    expect(issuesOf(XX_CROSS_KIND_AMEND_PACK.manifest)).toEqual([])
   })
 
   it('refuses an amended parent move that changes state', () =>
