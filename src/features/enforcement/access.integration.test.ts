@@ -9,6 +9,7 @@ import { openCase } from '@/features/enforcement/cases'
 import { recordComplaint } from '@/features/enforcement/complaints'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { pdfBytes, uploadAs } from '@/test/documentFixtures'
+import { markCaseDisclosed } from '@/test/enforcementCaseFixtures'
 import { makeTestStore } from '@/test/objectStore'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
 import { approvePublic } from '@/test/renditionFixtures'
@@ -58,10 +59,7 @@ describe('enforcement case access', () => {
     const ids: string[] = []
     for (let i = 0; i < 30; i++) ids.push(await openOne(`${i} Birch Lane`))
     for (const id of [ids[2], ids[14], ids[28]]) {
-      await handle.db
-        .update(enforcementCases)
-        .set({ isPublic: true, publicSummary: 'Open violation' })
-        .where(eq(enforcementCases.id, id ?? ''))
+      await markCaseDisclosed(handle.db, id ?? '', 'Open violation')
     }
     const page = await listCasePage(
       handle.db,
@@ -100,10 +98,7 @@ describe('enforcement case access', () => {
     )
     if (!complaint.ok) throw new Error('complaint')
     const caseId = complaint.value.caseId
-    await handle.db
-      .update(enforcementCases)
-      .set({ isPublic: true, publicSummary: 'Open violation' })
-      .where(eq(enforcementCases.id, caseId))
+    await markCaseDisclosed(handle.db, caseId, 'Open violation')
     const view = await getCase(handle.db, null, caseId, signal)
     expect(view.ok && view.value.kind).toBe('public')
     const text = JSON.stringify(view)
@@ -134,10 +129,7 @@ describe('enforcement case access', () => {
     }
     const staffList = await listDocuments(handle.db, staff, { record, limit: 10 }, signal)
     expect(staffList.rows.map((r) => r.docKind)).toEqual(['enforcement_photo'])
-    await handle.db
-      .update(enforcementCases)
-      .set({ isPublic: true, publicSummary: 'Open violation' })
-      .where(eq(enforcementCases.id, caseId))
+    await markCaseDisclosed(handle.db, caseId, 'Open violation')
     const publicList = await listDocuments(handle.db, null, { record, limit: 10 }, signal)
     expect(publicList.rows).toHaveLength(1)
   })

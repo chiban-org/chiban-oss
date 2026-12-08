@@ -7,6 +7,7 @@ import { openCase } from '@/features/enforcement/cases'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { pdfBytes, uploadAs } from '@/test/documentFixtures'
+import { markCaseDisclosed } from '@/test/enforcementCaseFixtures'
 import { makeTestStore } from '@/test/objectStore'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
 
@@ -38,10 +39,7 @@ describe('heldByPrivateCase', () => {
       { title: 'Photo log', docKind: 'enforcement_photo' },
     )
     expect(await heldByPrivateCase(handle.db, doc.documentId)).toBe(true)
-    await handle.db
-      .update(enforcementCases)
-      .set({ isPublic: true, publicSummary: 'Shed built without a permit.' })
-      .where(eq(enforcementCases.id, opened.value.caseId))
+    await markCaseDisclosed(handle.db, opened.value.caseId, 'Shed built without a permit.')
     expect(await heldByPrivateCase(handle.db, doc.documentId)).toBe(false)
   })
 })

@@ -12,9 +12,9 @@ describe('the public page a staff record opens', () => {
   })
 
   it('opens the parcel page for a public case with a parcel, and nothing otherwise', () => {
-    expect(casePublicHref({ isPublic: true, parcelId: 'p1' })).toBe('/parcels/p1')
-    expect(casePublicHref({ isPublic: false, parcelId: 'p1' })).toBeNull()
-    expect(casePublicHref({ isPublic: true, parcelId: null })).toBeNull()
+    expect(casePublicHref(true, 'p1')).toBe('/parcels/p1')
+    expect(casePublicHref(false, 'p1')).toBeNull()
+    expect(casePublicHref(true, null)).toBeNull()
   })
 
   it('opens the public page of the same parcel', () => {

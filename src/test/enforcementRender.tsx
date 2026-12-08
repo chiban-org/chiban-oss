@@ -40,6 +40,7 @@ export function stubDetail(overrides: Record<string, unknown> = {}): CaseDetail 
         isPublic: false,
         publicSummary: null,
       },
+      disclosed: false,
       notes: [],
       complaints: [],
     },

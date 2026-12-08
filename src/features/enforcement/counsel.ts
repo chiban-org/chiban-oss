@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db, Tx } from '@/db/client'
 import {
   COUNSEL_OUTCOME_KINDS,
@@ -8,7 +9,6 @@ import {
   counselReferrals,
   cureNotices,
   documents,
-  type EnforcementStatus,
   enforcementCases,
   enforcementOrders,
   violationFindings,
@@ -19,12 +19,14 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { attachDocument } from '@/features/documents/attach'
+import { nowAfterLastMove, offersPurpose } from '@/features/enforcement/caseLifecycle'
 import { buildCounselPacket } from '@/features/enforcement/counselPacket'
 import { COURT_OUTCOMES, type CounselOutcomeKind } from '@/features/enforcement/courtOutcomes'
 import { orderAvailableForFindings } from '@/features/enforcement/orderAvailability'
 import { NOT_LIVE_ORDER } from '@/features/enforcement/workPlanInput'
 import { storeGeneratedBytes } from '@/features/files/ingest'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { moveCase } from '@/features/lifecycle/kinds/moveCase'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { civilDateSchema } from '@/features/packs/schema'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { err, ok, type Result } from '@/types/result'
@@ -128,13 +130,28 @@ export async function referToCounsel(
   })
 }
 
+interface CourtCandidate {
+  state: string
+  lifecycleKey: string | null
+  lifecycleVersion: number | null
+}
+
+async function statusOf(tx: Tx, caseId: string): Promise<string> {
+  const [row] = await tx
+    .select({ status: enforcementCases.status })
+    .from(enforcementCases)
+    .where(eq(enforcementCases.id, caseId))
+  if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'The moved case is gone')
+  return row.status
+}
+
 async function movesIntoCourt(
   tx: Tx,
   caseId: string,
-  row: { status: EnforcementStatus },
+  row: CourtCandidate,
   kind: CounselOutcomeKind,
 ): Promise<boolean> {
-  if (row.status !== 'violation_found' || !COURT_OUTCOMES.includes(kind)) return false
+  if (!offersPurpose(row, 'enter_court') || !COURT_OUTCOMES.includes(kind)) return false
   const [findings, orders] = await Promise.all([
     tx
       .select({ status: violationFindings.status, provisionKind: violationFindings.provisionKind })
@@ -164,6 +181,7 @@ export async function recordCounselOutcome(
   actor: Actor,
   input: z.input<typeof OutcomeSchema>,
   signal: AbortSignal,
+  now: Date = new Date(),
 ): Promise<
   Result<{ outcomeId: string }, 'forbidden' | 'invalid' | 'not_found' | 'document_invalid'>
 > {
@@ -179,8 +197,13 @@ export async function recordCounselOutcome(
       .from(counselReferrals)
       .where(eq(counselReferrals.id, value.referralId))
     if (referral === undefined) return err('not_found')
+    await lockClosuresShared(tx)
     const [caseRow] = await tx
-      .select({ status: enforcementCases.status, rowVersion: enforcementCases.rowVersion })
+      .select({
+        state: enforcementCases.state,
+        lifecycleKey: enforcementCases.lifecycleKey,
+        lifecycleVersion: enforcementCases.lifecycleVersion,
+      })
       .from(enforcementCases)
       .where(eq(enforcementCases.id, referral.caseId))
       .for('update')
@@ -212,15 +235,22 @@ export async function recordCounselOutcome(
       .returning({ id: counselOutcomes.id })
     const intoCourt =
       caseRow !== undefined && (await movesIntoCourt(tx, referral.caseId, caseRow, value.kind))
-    if (caseRow !== undefined && intoCourt) {
-      await tx
-        .update(enforcementCases)
-        .set({
-          ...withStatus('enforcement_case', 'in_court'),
-          rowVersion: caseRow.rowVersion + 1,
-          updatedAt: new Date(),
+    if (intoCourt) {
+      const moved = await moveCase(
+        tx,
+        actor,
+        {
+          case: { kind: 'enforcement_case', id: referral.caseId },
+          purpose: 'enter_court',
+        },
+        signal,
+        await nowAfterLastMove(tx, referral.caseId, now, signal),
+      )
+      if (!moved.ok) {
+        throw new AppError(ErrorIds.DB_INVARIANT, 'The counsel outcome could not move the case', {
+          error: moved.error,
         })
-        .where(eq(enforcementCases.id, referral.caseId))
+      }
     }
     await writeAudit(
       tx,
@@ -233,7 +263,7 @@ export async function recordCounselOutcome(
           outcomeId: row?.id,
           kind: value.kind,
           occurredOn: value.occurredOn,
-          ...(intoCourt ? { status: 'in_court' } : {}),
+          ...(intoCourt ? { status: await statusOf(tx, referral.caseId) } : {}),
         },
       },
       signal,

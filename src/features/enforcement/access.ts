@@ -9,13 +9,14 @@ import {
 } from '@/db/schema'
 import { hasFullRecordAccess } from '@/features/access/roles'
 import type { Actor } from '@/features/auth/actor'
+import { disclosedSql } from '@/features/disclosure/disclosedSql'
 import { CASE_STATUS_LABELS, PROVISION_KIND_LABELS } from '@/features/enforcement/labels'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
 export function enforcementCaseVisibleTo(actor: Actor | null): SQL {
   if (actor !== null && hasFullRecordAccess(actor)) return sql`true`
-  return sql`${enforcementCases.isPublic}`
+  return disclosedSql('enforcement_case', enforcementCases.id)
 }
 
 export interface PublicCaseView {
@@ -34,6 +35,7 @@ export interface PublicCaseView {
 export interface StaffCaseView {
   kind: 'staff'
   row: typeof enforcementCases.$inferSelect
+  disclosed: boolean
   complaints: (typeof complaints.$inferSelect)[]
   notes: (typeof enforcementNotes.$inferSelect)[]
 }
@@ -95,11 +97,15 @@ export async function getCase(
   signal: AbortSignal,
 ): Promise<Result<CaseView, 'not_found'>> {
   signal.throwIfAborted()
-  const [row] = await db
-    .select()
+  const [found] = await db
+    .select({
+      row: enforcementCases,
+      disclosed: disclosedSql('enforcement_case', enforcementCases.id).mapWith(Boolean),
+    })
     .from(enforcementCases)
     .where(and(eq(enforcementCases.id, caseId), enforcementCaseVisibleTo(actor)))
-  if (row === undefined) return err('not_found')
+  if (found === undefined) return err('not_found')
+  const { row, disclosed } = found
   if (actor === null || !hasFullRecordAccess(actor)) {
     return ok(publicCaseView(row, await publicExtras(db, row.id)))
   }
@@ -115,5 +121,5 @@ export async function getCase(
       .where(eq(enforcementNotes.caseId, row.id))
       .orderBy(asc(enforcementNotes.createdAt)),
   ])
-  return ok({ kind: 'staff', row, complaints: caseComplaints, notes })
+  return ok({ kind: 'staff', row, disclosed, complaints: caseComplaints, notes })
 }

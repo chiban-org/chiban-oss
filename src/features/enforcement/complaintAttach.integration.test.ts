@@ -11,6 +11,7 @@ import { addNote } from '@/features/enforcement/notes'
 import { publishCase } from '@/features/enforcement/publicText'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { markCaseDisclosed } from '@/test/enforcementCaseFixtures'
 import { makeTestStore } from '@/test/objectStore'
 import { makeParcel, seedParcelWorld, staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
@@ -195,10 +196,7 @@ describe('attaching a complaint to an existing case', () => {
   it('does not offer a complaint whose own case is on the public site', async () => {
     const caseId = await workedCase()
     const other = await complaint('3 Mill Brook Lane')
-    await handle.db
-      .update(enforcementCases)
-      .set({ isPublic: true, publicSummary: 'Open.' })
-      .where(eq(enforcementCases.id, other.caseId))
+    await markCaseDisclosed(handle.db, other.caseId, 'Open.')
     expect(await attachableComplaints(handle.db, { caseId, parcelId })).toEqual([])
   })
 })

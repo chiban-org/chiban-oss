@@ -21,6 +21,7 @@ function HideControl({ detail }: { detail: CaseDetail }) {
         }}
       >
         <Hidden name="caseId" value={row.id} />
+        <TextField label="Reason for hiding the case" name="ground" required />
       </ActionForm>
     </div>
   )
@@ -44,12 +45,12 @@ function ShowControl({ detail }: { detail: CaseDetail }) {
 }
 
 export function CaseVisibility({ detail, can }: { detail: CaseDetail; can: Can }) {
-  const { row } = detail.staff
-  const label = row.isPublic ? 'Public' : 'Private to town staff'
+  const { disclosed } = detail.staff
+  const label = disclosed ? 'Public' : 'Private to town staff'
   return (
     <section aria-label="Visibility" data-plain className="flex flex-col gap-2">
       <FactList facts={[{ label: 'Visibility', value: label }]} stacked />
-      {!can.manage ? null : row.isPublic ? (
+      {!can.manage ? null : disclosed ? (
         <HideControl detail={detail} />
       ) : (
         <ShowControl detail={detail} />

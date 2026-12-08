@@ -1,14 +1,16 @@
 import { and, eq } from 'drizzle-orm'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db, Tx } from '@/db/client'
 import { complaints, documents, type EnforcementStatus, enforcementCases } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import { disclosureOf } from '@/features/disclosure/disclosureOf'
+import { nowAfterLastMove } from '@/features/enforcement/caseLifecycle'
 import { untouchedShells } from '@/features/enforcement/complaintShells'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
-import { recordSystemEvent } from '@/features/records/recordEvents'
-import { townToday } from '@/features/town/today'
+import { moveCase } from '@/features/lifecycle/kinds/moveCase'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { err, ok, type Result } from '@/types/result'
 
 export type AttachComplaintError =
@@ -44,10 +46,8 @@ async function closeShell(
   tx: Tx,
   actor: Actor,
   shell: typeof enforcementCases.$inferSelect,
-  context: { reason: string; signal: AbortSignal; targetCaseId: string },
+  context: { reason: string; signal: AbortSignal; now: Date; targetCaseId: string },
 ): Promise<void> {
-  const { reason } = context
-  const today = await townToday(tx, new Date(), context.signal)
   await tx
     .update(documents)
     .set({ recordId: context.targetCaseId })
@@ -58,29 +58,23 @@ async function closeShell(
         eq(documents.docKind, 'enforcement_photo'),
       ),
     )
-  await tx
-    .update(enforcementCases)
-    .set({
-      ...withStatus('enforcement_case', 'closed'),
-      closedOn: today,
-      closureReason: reason,
-      rowVersion: shell.rowVersion + 1,
-      updatedAt: new Date(),
-    })
-    .where(eq(enforcementCases.id, shell.id))
-  await recordSystemEvent(tx, { kind: 'case_closed', caseId: shell.id }, today)
-  await writeAudit(
+  const moved = await moveCase(
     tx,
+    actor,
     {
-      actor: { kind: 'user', userId: actor.userId },
-      action: 'enforcement.case_status',
-      entityType: 'enforcement_case',
-      entityId: shell.id,
-      before: { status: shell.status },
-      after: { status: 'closed', reason },
+      case: { kind: 'enforcement_case', id: shell.id },
+      purpose: 'close_shell',
+      expectedRowVersion: shell.rowVersion,
+      kindInput: { closureReason: context.reason },
     },
     context.signal,
+    await nowAfterLastMove(tx, shell.id, context.now, context.signal),
   )
+  if (!moved.ok) {
+    throw new AppError(ErrorIds.DB_INVARIANT, 'The complaint shell could not be closed', {
+      error: moved.error,
+    })
+  }
 }
 
 export async function attachComplaint(
@@ -88,11 +82,13 @@ export async function attachComplaint(
   actor: Actor,
   input: { caseId: string; complaintId: string },
   signal: AbortSignal,
+  now: Date = new Date(),
 ): Promise<Result<Moved, AttachComplaintError>> {
   signal.throwIfAborted()
   const allowed = await requireCapability(db, actor.userId, 'enforcement.manage', signal)
   if (!allowed.ok) return err('forbidden')
   return await transactionResult<Moved, AttachComplaintError>(db, async (tx) => {
+    await lockClosuresShared(tx)
     const target = await lockedCase(tx, input.caseId)
     if (target === undefined) return err('not_found')
     if (ENDED_CASE_STATUSES.includes(target.status)) return err('case_not_open')
@@ -103,7 +99,10 @@ export async function attachComplaint(
       .for('update')
     if (complaint === undefined || complaint.isProbe) return err('complaint_not_found')
     if (complaint.caseId === target.id) return err('already_on_case')
-    if (target.isPublic && complaint.descriptionPublic === null) {
+    if (
+      complaint.descriptionPublic === null &&
+      (await disclosureOf(tx, { kind: 'enforcement_case', id: target.id }, signal)).disclosable
+    ) {
       return err('public_text_required')
     }
     const shell = complaint.caseId === null ? undefined : await lockedCase(tx, complaint.caseId)
@@ -113,7 +112,7 @@ export async function attachComplaint(
     await tx.update(complaints).set({ caseId: target.id }).where(eq(complaints.id, complaint.id))
     if (shell !== undefined) {
       const reason = `Complaint ${complaint.number} was moved to case ${target.number}.`
-      await closeShell(tx, actor, shell, { reason, signal, targetCaseId: target.id })
+      await closeShell(tx, actor, shell, { reason, signal, now, targetCaseId: target.id })
     }
     await writeAudit(
       tx,

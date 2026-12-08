@@ -1,18 +1,22 @@
 import { z } from 'zod'
 import type { Db, Tx } from '@/db/client'
-import { complaints, enforcementCases } from '@/db/schema'
+import { complaints } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
+import type { SystemActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import { openPinnedCase } from '@/features/enforcement/caseLifecycle'
 import { attachComplaintPhotos, type CleanPhoto } from '@/features/enforcement/complaintPhotos'
 import { nextEnforcementNumber } from '@/features/enforcement/numbering'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { linkRecordToParcel } from '@/features/parcels/recordLinks'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { err, ok, type Result } from '@/types/result'
 
 export const MAX_COMPLAINT_CHARS = 5000
+
+const COMPLAINT_OPENER: SystemActor = { kind: 'system', job: 'enforcement.complaint_intake' }
 
 const ComplaintSchema = z.object({
   channel: z.enum(['public_named', 'staff_entry']),
@@ -44,18 +48,20 @@ export async function insertComplaintWithCase(
   now: Date,
   signal: AbortSignal,
 ): Promise<{ complaintId: string; number: string; caseId: string; caseNumber: string }> {
+  await lockClosuresShared(tx)
   const caseNumbered = await nextEnforcementNumber(tx, 'EC', now, signal)
-  const [caseRow] = await tx
-    .insert(enforcementCases)
-    .values({
+  const caseId = await openPinnedCase(
+    tx,
+    COMPLAINT_OPENER,
+    {
       number: caseNumbered.number,
       parcelId: input.parcelId ?? null,
       locationText: input.locationText,
       openedOn: caseNumbered.today,
-      ...withStatus('enforcement_case', 'intake'),
-    })
-    .returning({ id: enforcementCases.id })
-  const caseId = caseRow?.id ?? ''
+    },
+    signal,
+    now,
+  )
   const complaintNumbered = await nextEnforcementNumber(tx, 'CP', now, signal)
   const [row] = await tx
     .insert(complaints)

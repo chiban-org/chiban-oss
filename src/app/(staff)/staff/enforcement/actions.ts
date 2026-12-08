@@ -10,14 +10,16 @@ import {
   parcelForLocation,
   setCaseParcel,
 } from '@/features/enforcement/caseParcel'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { closeCase, openCase, setCaseStatus } from '@/features/enforcement/cases'
 import { recordComplaint } from '@/features/enforcement/complaints'
 import { REPEAT_SUBMIT_WINDOW_SECONDS } from '@/features/enforcement/openCaseReuse'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import type { ActionResult } from '@/server/actionRunner'
 import { refuseField, runStaffForm } from '@/server/formInput'
+import { runStaffFormToday } from '@/server/formInputToday'
 import { err, ok, type Result } from '@/types/result'
 import {
+  closeCaseForm,
   OPEN_CASE_FORM,
   SET_CASE_PARCEL_FORM,
   SET_CASE_STATUS_FORM,
@@ -159,5 +161,15 @@ export async function setCaseStatusAction(formData: FormData): Promise<ActionRes
         finding_required: 'to',
       })
     },
+  )
+}
+
+export async function closeCaseAction(formData: FormData): Promise<ActionResult> {
+  return await runStaffFormToday(formData, closeCaseForm, async ({ db, actor, signal }, input) =>
+    settled(await closeCase(db, actor, input, signal), 'Case closed.', {
+      reason_required: 'reason',
+      invalid_transition: 'closedOn',
+      date_out_of_range: 'closedOn',
+    }),
   )
 }

@@ -11,6 +11,7 @@ import {
 } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { disclosedSql } from '@/features/disclosure/disclosedSql'
 import { listDocuments } from '@/features/documents/listDocuments'
 import type { DocumentListRow, RecordKind, RecordRef } from '@/features/documents/types'
 import { retentionFor } from '@/features/records/disposition'
@@ -141,10 +142,10 @@ async function uploaders(db: DbOrTx, ids: string[]): Promise<Map<string, string>
 async function caseIsPublic(db: DbOrTx, record: RecordRef): Promise<boolean | null> {
   if (record.kind !== 'enforcement_case') return null
   const [row] = await db
-    .select({ isPublic: enforcementCases.isPublic })
+    .select({ disclosed: disclosedSql('enforcement_case', enforcementCases.id).mapWith(Boolean) })
     .from(enforcementCases)
     .where(eq(enforcementCases.id, record.id))
-  return row?.isPublic ?? false
+  return row?.disclosed ?? false
 }
 
 async function linkedParcels(db: DbOrTx, ids: string[]): Promise<Map<string, string>> {

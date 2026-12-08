@@ -41,7 +41,7 @@ afterEach(async () => {
 })
 
 async function override(disclosed: boolean, ground: string, day = '2027-03-02') {
-  const staff = await staffActor(handle.db, 'admin')
+  const staff = await staffActor(handle.db, 'staff')
   return await handle.db.transaction((tx) =>
     recordDisclosure(
       tx,
@@ -95,6 +95,10 @@ describe('disclosure of a case', () => {
   })
 
   it('supersedes the live override when a new one is recorded', async () => {
+    await handle.db
+      .update(enforcementCases)
+      .set({ publicSummary: 'A shed built without a permit.' })
+      .where(eq(enforcementCases.id, ref.id))
     await override(false, 'Pending criminal referral')
     await override(true, 'Referral closed', '2027-03-09')
     expect(await disclosureOf(handle.db, ref, signal)).toMatchObject({
@@ -122,6 +126,7 @@ describe('disclosure of a case', () => {
   it('runs the kind check before an override to disclose but not before one to withhold', async () => {
     const hook = CASE_KIND_HOOKS.enforcement_case
     if (hook === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'no hook')
+    const kept = hook.beforeDisclose
     hook.beforeDisclose = () => Promise.resolve(err('summary_missing'))
     try {
       expect(await override(true, 'Board vote')).toMatchObject({
@@ -130,7 +135,7 @@ describe('disclosure of a case', () => {
       })
       expect(await override(false, 'Pending referral')).toMatchObject({ ok: true })
     } finally {
-      hook.beforeDisclose = undefined
+      hook.beforeDisclose = kept
     }
   })
 
@@ -167,11 +172,20 @@ describe('disclosure of a case', () => {
     })
   })
 
-  it('shows no fields to an audience when the kind clears none', async () =>
-    expect(await clearedFieldsOf(handle.db, ref, 'public', signal)).toEqual({}))
+  it('shows no fields to an audience when the kind clears none', async () => {
+    const hook = CASE_KIND_HOOKS.enforcement_case
+    if (hook === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'no hook')
+    const kept = hook.clearedFields
+    hook.clearedFields = undefined
+    try {
+      expect(await clearedFieldsOf(handle.db, ref, 'public', signal)).toEqual({})
+    } finally {
+      hook.clearedFields = kept
+    }
+  })
 
   it('waits for an office closure edit before it locks the case', async () => {
-    const staff = await staffActor(handle.db, 'admin')
+    const staff = await staffActor(handle.db, 'staff')
     const { waited, free, result } = await closureLockFirst(handle.db, ref, () =>
       handle.db.transaction((t) =>
         recordDisclosure(

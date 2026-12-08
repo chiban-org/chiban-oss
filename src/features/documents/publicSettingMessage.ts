@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import { documents, enforcementCases } from '@/db/schema'
+import { disclosedSql } from '@/features/disclosure/disclosedSql'
 
 export function publicSettingMessage(input: {
   isPublic: boolean
@@ -14,9 +15,12 @@ export function publicSettingMessage(input: {
 
 export async function heldByPrivateCase(db: Db, documentId: string): Promise<boolean> {
   const [row] = await db
-    .select({ recordKind: documents.recordKind, isPublic: enforcementCases.isPublic })
+    .select({
+      recordKind: documents.recordKind,
+      disclosed: disclosedSql('enforcement_case', enforcementCases.id).mapWith(Boolean),
+    })
     .from(documents)
     .leftJoin(enforcementCases, eq(enforcementCases.id, documents.recordId))
     .where(eq(documents.id, documentId))
-  return row?.recordKind === 'enforcement_case' && row.isPublic !== true
+  return row?.recordKind === 'enforcement_case' && row.disclosed !== true
 }

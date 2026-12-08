@@ -18,6 +18,7 @@ const publicDetail = () =>
   stubDetail({
     staff: {
       ...stubDetail().staff,
+      disclosed: true,
       row: { ...stubDetail().staff.row, isPublic: true, publicSummary: 'Unpermitted rental.' },
     },
   })

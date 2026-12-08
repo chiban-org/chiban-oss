@@ -153,7 +153,9 @@ describe('complaint redaction and the public case record', () => {
     ).toBe(true)
     const seen = await getParcelHistory(handle.db, parcelId, { kind: 'public' }, signal)
     expect(seen.own.map((r) => r.number)).toContain(number)
-    expect((await unpublishCase(handle.db, staff, { caseId }, signal)).ok).toBe(true)
+    expect(
+      (await unpublishCase(handle.db, staff, { caseId, ground: 'Pending referral' }, signal)).ok,
+    ).toBe(true)
     const hidden = await getParcelHistory(handle.db, parcelId, { kind: 'public' }, signal)
     expect(hidden.own.map((r) => r.number)).not.toContain(number)
   })

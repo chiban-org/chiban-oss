@@ -21,7 +21,7 @@ export async function openDisclosureCase(
   openedOn: string,
   pack: StatePack = XX_DISCLOSURE_PACK,
 ): Promise<CaseRef> {
-  const staff = await staffActor(db, 'admin')
+  const staff = await staffActor(db, 'staff')
   setActivePackForTest({
     ...pack,
     manifest: {
@@ -48,7 +48,7 @@ export async function moveDisclosureCase(
   move: { transitionKey: string; day: string; expectedRowVersion: number },
 ) {
   const { transitionKey, day, expectedRowVersion } = move
-  const staff = await staffActor(db, 'admin')
+  const staff = await staffActor(db, 'staff')
   return await db.transaction((tx) =>
     runMove(
       tx,

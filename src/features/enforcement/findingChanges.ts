@@ -120,6 +120,7 @@ export async function withdrawFinding(
   actor: Actor,
   input: z.input<typeof WithdrawSchema>,
   signal: AbortSignal,
+  now: Date = new Date(),
 ): Promise<Result<{ caseStatus: EnforcementStatus }, ChangeError>> {
   if (!(await mayManage(db, actor, signal))) return err('forbidden')
   const parsed = WithdrawSchema.safeParse(input)
@@ -151,7 +152,7 @@ export async function withdrawFinding(
       signal,
     )
     await settleCompliedOrders(tx, actor, finding.caseId, signal)
-    return ok({ caseStatus: await returnCaseIfAllWithdrawn(tx, actor, caseRow, signal) })
+    return ok({ caseStatus: await returnCaseIfAllWithdrawn(tx, actor, caseRow, { signal, now }) })
   })
 }
 

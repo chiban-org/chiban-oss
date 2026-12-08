@@ -143,12 +143,15 @@ const forUnpublish = lazy(async () => {
 describeActionCases(h, 'unpublishCaseAction', {
   invoke: actions.unpublishCaseAction,
   actor: () => world.staff,
-  input: async () => ({ caseId: await forUnpublish() }),
-  fields: { caseId: uuid({ required: true }) },
+  input: async () => ({ caseId: await forUnpublish(), ground: 'Pending referral' }),
+  fields: { caseId: uuid({ required: true }), ground: text({ required: true, max: 1000 }) },
   capability: 'enforcement.manage',
   refusals: {
     ...STAFF_REFUSALS,
-    invalid: refuseField('caseId', idMessage('a case')),
+    invalid: (variant: InvalidVariant) =>
+      variant.field === 'caseId'
+        ? refuseField('caseId', idMessage('a case'))
+        : refuseField('ground', textMessage('the reason for hiding the case', 1000, variant)),
     checkOnly: CHECK_PASSED,
   },
   accepted: async (result) => {
