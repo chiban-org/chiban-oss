@@ -13,6 +13,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import { responseDueOf } from '@/features/citations/citationCase'
 import { recordCitationFine } from '@/features/citations/citationFines'
 import { liveFinalOrderOf } from '@/features/citations/finalOrders'
 import { payableFineCents } from '@/features/citations/issueChecks'
@@ -143,7 +144,7 @@ export async function recordCitationResponse(
     if (citation.status !== 'issued' && defaultOrder === null) return err('not_open')
     if (input.receivedOn < citation.issuedOn) return err('before_issue')
     if (input.receivedOn > (await townToday(tx, now, signal))) return err('future_date')
-    if (input.receivedOn > citation.responseDue.due) return err('late')
+    if (input.receivedOn > (await responseDueOf(tx, citation)).due) return err('late')
     if (defaultOrder !== null) {
       const superseded = await supersedeDefaultOrder(
         tx,
@@ -189,7 +190,7 @@ export async function withdrawCitation(
     }
     if (
       citation.status === 'issued' &&
-      citation.responseDue.due < (await townToday(tx, now, signal))
+      (await responseDueOf(tx, citation)).due < (await townToday(tx, now, signal))
     ) {
       return err('final_order')
     }

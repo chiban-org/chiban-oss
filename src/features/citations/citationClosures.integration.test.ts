@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { auditLog, citations } from '@/db/schema'
-import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
+import { responseDueOf } from '@/features/citations/citationCase'
 import { liveFinalOrderOf } from '@/features/citations/finalOrders'
 import { recordCitationHearing } from '@/features/citations/hearingOutcome'
 import { recordCitationHearingNotice, scheduleCitationHearing } from '@/features/citations/hearings'
@@ -12,6 +12,7 @@ import {
   type CitationWorld,
   citationWorld,
   codeBoardMeeting,
+  enterDefaults,
   issuedCitation,
   requestedCitation,
 } from '@/test/citationFixtures'
@@ -52,7 +53,7 @@ async function close(on: string, now: string) {
 
 async function dueOf(id: string): Promise<string | undefined> {
   const [row] = await handle.db.select().from(citations).where(eq(citations.id, id))
-  return row?.responseDue.due
+  return row === undefined ? undefined : (await responseDueOf(handle.db, row)).due
 }
 
 describe('a town closure added while a citation response is open', () => {
@@ -61,16 +62,12 @@ describe('a town closure added while a citation response is open', () => {
     expect(await dueOf(citationId)).toBe('2027-03-12')
     await close('2027-03-12', '2027-03-08T15:00:00Z')
     expect(await dueOf(citationId)).toBe('2027-03-15')
-    const sweep = await handle.db.transaction((tx) =>
-      enterDefaultFinalOrders(tx, d('2027-03-13'), signal),
-    )
-    expect(sweep.entered).toEqual([])
+    const sweep = await enterDefaults(handle.db, '2027-03-13')
+    expect(sweep).toEqual([])
     const moves = await handle.db
       .select()
       .from(auditLog)
-      .where(
-        and(eq(auditLog.action, 'subject_due.office_closure'), eq(auditLog.entityId, citationId)),
-      )
+      .where(and(eq(auditLog.action, 'clock.office_closure'), eq(auditLog.entityId, citationId)))
     expect(moves).toHaveLength(1)
   })
 

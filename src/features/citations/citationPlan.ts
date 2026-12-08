@@ -11,6 +11,7 @@ import {
   type FinalOrderRow,
   violationFindings,
 } from '@/db/schema'
+import { withResponseDue } from '@/features/citations/citationCase'
 import { citationBoardName } from '@/features/citations/citationPdf'
 import { packCitationRule } from '@/features/citations/citationRule'
 import { activeEnforcementBoard } from '@/features/citations/enforcementBoard'
@@ -136,7 +137,7 @@ async function citationViews(db: DbOrTx, caseId: string): Promise<CaseCitationVi
   const views: CaseCitationView[] = []
   for (const citation of rows) {
     views.push({
-      citation,
+      citation: await withResponseDue(db, citation),
       hearing: await hearingOf(db, citation.id),
       finalOrder: await liveOrderOf(db, citation.id),
     })

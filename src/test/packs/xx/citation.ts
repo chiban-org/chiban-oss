@@ -6,6 +6,7 @@ import type {
   StatePack,
 } from '@/features/packs/schema'
 import { XX_CITATION_LIFECYCLES, XX_CITATION_LINK_KINDS } from './citationLifecycle'
+import { withCaseReopen } from './enforcementLifecycle'
 import { XX_PACK } from './index'
 import { xxPackWith } from './variants'
 
@@ -68,10 +69,11 @@ export const XX_CITATION_CLOCKS: ClockRule[] = [
     clockType: 'action_due',
     whose: 'third_party',
     startEvent: 'citation_issued',
+    satisfiedBy: ['citation_responded'],
     length: { unit: 'days', value: 7 },
     direction: 'after',
     consequence: {
-      kind: 'enforcement_step_opens',
+      kind: 'lifecycle_outcome',
       text: 'The citation becomes a final order and the appeal is waived.',
     },
   },
@@ -149,7 +151,7 @@ export const XX_CITATION: StatePack = xxPackWith({
   manifest: {
     boardTypes: base.boardTypes,
     rules: [...base.rules, ...XX_CITATION_CLOCKS, XX_CITATION_RULE],
-    lifecycles: [...(base.lifecycles ?? []), ...XX_CITATION_LIFECYCLES],
+    lifecycles: [...withCaseReopen(base.lifecycles ?? []), ...XX_CITATION_LIFECYCLES],
     linkKinds: [...(base.linkKinds ?? []), ...XX_CITATION_LINK_KINDS],
     localOptions: {
       ...base.localOptions,

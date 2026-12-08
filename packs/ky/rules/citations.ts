@@ -28,9 +28,10 @@ export const KY_CITATION_CLOCKS: ClockRule[] = [
     clockType: 'action_due',
     whose: 'third_party',
     startEvent: 'citation_issued',
+    satisfiedBy: ['citation_responded'],
     direction: 'after',
     consequence: {
-      kind: 'enforcement_step_opens',
+      kind: 'lifecycle_outcome',
       text: 'If the person neither pays nor asks in writing for a hearing within seven days, the citation becomes a final order and the right to appeal to District Court is waived.',
     },
     extension: { allowed: false, note: 'KRS 65.8825(6) sets seven days.' },

@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { citations, enforcementCases } from '@/db/schema'
+import { responseDueOf } from '@/features/citations/citationCase'
 import { type IssueCitationInput, issueCitation } from '@/features/citations/issue'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { ObjectStore } from '@/features/storage/objectStore'
@@ -79,7 +80,7 @@ describe('issuing a citation', () => {
       deliveredToOfficialName: 'Dana Clerk',
       officerName: 'Ira Inspector',
     })
-    expect(row.responseDue).toMatchObject({
+    expect(await responseDueOf(handle.db, row)).toMatchObject({
       ruleKey: 'xx.enf.citation_response',
       startEvent: 'citation_issued',
       startDate: '2027-03-05',
@@ -98,7 +99,7 @@ describe('issuing a citation', () => {
       'xx.citation_business_days': true,
     })
     const row = await citationRow(must(await issue()).citationId)
-    expect(row.responseDue.due).toBe('2027-03-16')
+    expect((await responseDueOf(handle.db, row)).due).toBe('2027-03-16')
   })
 
   it.each([

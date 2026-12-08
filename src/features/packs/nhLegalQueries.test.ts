@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Tx } from '@/db/client'
 import { emitFinalActionTaken } from '@/features/applications/finalAction'
-import { redateOpenCitationResponses } from '@/features/citations/closureRedate'
-import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
 import { planDeliveries } from '@/features/decisions/delivery'
 import { loadDeliveryGroups } from '@/features/decisions/deliveryView'
 import { activePack } from '@/features/packs/registry'
@@ -43,16 +41,4 @@ describe('legal features under the New Hampshire pack', () => {
         signal,
       ),
     ).resolves.toBeUndefined())
-
-  it('enters no citation default order without a query', async () => {
-    expect(await enterDefaultFinalOrders(unqueryable, today, signal)).toEqual({
-      entered: [],
-      failures: [],
-    })
-  })
-
-  it('re-dates no citation response without a query', async () => {
-    const calendar = {} as Parameters<typeof redateOpenCitationResponses>[1]
-    expect(await redateOpenCitationResponses(unqueryable, calendar, signal)).toEqual([])
-  })
 })

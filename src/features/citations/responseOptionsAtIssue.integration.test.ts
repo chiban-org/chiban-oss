@@ -1,6 +1,7 @@
 import { and, desc, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { citations, configVersions } from '@/db/schema'
+import { responseDueOf } from '@/features/citations/citationCase'
 import { issueCitation } from '@/features/citations/issue'
 import { addOneOffClosure } from '@/features/officeClosures/changeClosures'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -53,7 +54,7 @@ async function publishBusinessDays(on: boolean, publishedAt: string) {
 
 async function dueOf(id: string): Promise<string | undefined> {
   const [row] = await handle.db.select().from(citations).where(eq(citations.id, id))
-  return row?.responseDue.due
+  return row === undefined ? undefined : (await responseDueOf(handle.db, row)).due
 }
 
 describe('the business-day option of a citation response', () => {

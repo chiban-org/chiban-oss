@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
 import { withdrawCitation } from '@/features/citations/responses'
 import { setActivePackForTest } from '@/features/packs/registry'
-import { type CitationWorld, citationWorld, issuedCitation } from '@/test/citationFixtures'
+import {
+  type CitationWorld,
+  citationWorld,
+  enterDefaults,
+  issuedCitation,
+} from '@/test/citationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { makeTestStore } from '@/test/objectStore'
 import { XX_CITATION } from '@/test/packs/xx/citation'
@@ -39,10 +43,8 @@ function withdraw(now: string) {
 describe('withdrawing a citation once the response day has passed', () => {
   it('refuses, because silence already made the citation a final order', async () => {
     expect(await withdraw('2027-03-13T15:00:00Z')).toEqual(err('final_order'))
-    const sweep = await handle.db.transaction((tx) =>
-      enterDefaultFinalOrders(tx, '2027-03-13' as CivilDate, signal),
-    )
-    expect(sweep).toEqual({ entered: [citationId], failures: [] })
+    const sweep = await enterDefaults(handle.db, '2027-03-13')
+    expect(sweep).toEqual([citationId])
   })
 
   it('still allows it on the last response day', async () => {

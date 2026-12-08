@@ -1,11 +1,15 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { enforcementFines } from '@/db/schema'
-import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
 import { recordCitationResponse } from '@/features/citations/responses'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
 import { setActivePackForTest } from '@/features/packs/registry'
-import { type CitationWorld, citationWorld, issuedCitation } from '@/test/citationFixtures'
+import {
+  type CitationWorld,
+  citationWorld,
+  enterDefaults,
+  issuedCitation,
+} from '@/test/citationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { blockedOrSettled, heldBeforeCommit } from '@/test/lockWait'
 import { makeTestStore } from '@/test/objectStore'
@@ -26,9 +30,7 @@ beforeEach(async () => {
   const { store } = await makeTestStore()
   w = await citationWorld(handle.db)
   ;({ caseId, citationId } = await issuedCitation(handle.db, store, w))
-  await handle.db.transaction((tx) =>
-    enterDefaultFinalOrders(tx, '2027-03-13' as CivilDate, signal),
-  )
+  await enterDefaults(handle.db, '2027-03-13')
 })
 afterEach(async () => {
   setActivePackForTest(null)
