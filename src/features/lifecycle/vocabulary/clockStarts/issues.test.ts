@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { packById } from '@/features/packs/registry'
-import type { ClockRule, Lifecycle, PackManifest, StatePack } from '@/features/packs/schema'
+import type {
+  ClockRule,
+  Lifecycle,
+  LifecycleTransition,
+  PackManifest,
+  StatePack,
+} from '@/features/packs/schema'
 import { XX_LIFECYCLE } from '@/test/packs/xx/lifecycle'
 import {
+  field,
   HOURS_CLOCK,
   LIMITATION_CLOCK,
   PRODUCTION_CLOCK,
@@ -89,6 +96,53 @@ describe('clock start vocabulary checks', () => {
     }
     expect(issuesOf({ ...m, lifecycles: [...(m.lifecycles ?? []), next] })).toContain(
       'lifecycle xx.limitation_case@2: drops transition open_enforcement, which version 1 names in clock xx.enf.limitation bars',
+    )
+  })
+
+  it('refuses an instance field that is not a required field of its move', () => {
+    const m = variant(withAgreement, XX_AGREEMENT)
+    const withMeet = (change: (t: LifecycleTransition) => LifecycleTransition): PackManifest => ({
+      ...m,
+      lifecycles: (m.lifecycles ?? []).map((l) =>
+        l.key === XX_AGREEMENT.key
+          ? {
+              ...l,
+              transitions: l.transitions.map((t) => (t.key === 'meet_milestone' ? change(t) : t)),
+            }
+          : l,
+      ),
+    })
+    expect(issuesOf(withMeet((t) => ({ ...t, instanceField: 'milestone_id' })))).toContain(
+      'transition meet_milestone: instanceField milestone_id is not a required field of the move',
+    )
+    const optional = withMeet((t) => ({
+      ...t,
+      action: {
+        type: 'staff_action',
+        extraFields: [{ ...field('milestone', 'Milestone', 'text'), required: false }],
+      },
+    }))
+    expect(issuesOf(optional)).toContain(
+      'transition meet_milestone: instanceField milestone is not a required field of the move',
+    )
+  })
+
+  it('refuses an hours length that moves its start or counts backwards', () => {
+    const m = variant(withTimedClocks, XX_TIMED_CASE)
+    const cutoff = { ...HOURS_CLOCK, cutoff: { minute: 17 * 60 } }
+    const offset = {
+      ...HOURS_CLOCK,
+      deliveryOffset: { field: 'sent_by', unit: 'days', days: { mail: 3, hand: 0 } },
+    } as const
+    const before = { ...HOURS_CLOCK, clockType: 'notice_lead', direction: 'before' } as const
+    expect(issuesOf(swapRule(m, cutoff))).toContain(
+      'clock xx.timed.hours: an hours length cannot take a cutoff',
+    )
+    expect(issuesOf(swapRule(m, offset))).toContain(
+      'clock xx.timed.hours: an hours length cannot take a deliveryOffset',
+    )
+    expect(issuesOf(swapRule(m, before))).toContain(
+      'clock xx.timed.hours: an hours length cannot take direction before',
     )
   })
 })

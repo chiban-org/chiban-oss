@@ -16,6 +16,10 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import { insertFixtureCase } from '@/test/lifecycleKindFixtures'
 import { XX_LIFECYCLE } from '@/test/packs/xx/lifecycle'
 import {
+  agreementLifecycle,
+  HOURS_CLOCK,
+  recordOnly,
+  withClockStartRules,
   withTimedClocks,
   XX_CUTOFF,
   XX_HOURS,
@@ -141,5 +145,34 @@ describe('clocks counted in hours, from a cutoff or after a delivery offset', ()
       startDate: '2027-01-18',
       currentDue: '2027-02-17',
     })
+  })
+
+  it('does not ask for a time on a move whose lifecycle does not bind the hours clock', async () => {
+    const other = agreementLifecycle(
+      'xx.untimed_case',
+      [
+        recordOnly('start_untimed', 'Start without a time', [], {
+          emits: [HOURS_CLOCK.startEvent],
+        }),
+      ],
+      [XX_MAILED],
+    )
+    setActivePackForTest(XX_LIFECYCLE)
+    const otherRef = await insertFixtureCase(handle.db, other)
+    setActivePackForTest(withClockStartRules(withTimedClocks(activePack()), [], [], XX_TIMED_CASE))
+    const opened = await handle.db.transaction((tx) =>
+      openCase(
+        tx,
+        staff,
+        { case: otherRef, onDate: d('2027-01-04'), expectedRowVersion: 1 },
+        signal,
+        at('2027-01-04'),
+      ),
+    )
+    expect(opened).toMatchObject({ ok: true })
+    const entries = { acted_on: '2027-01-15' }
+    expect(
+      await submitPanelForm(handle.db, staff, otherRef, 'start_untimed', entries, at('2027-01-15')),
+    ).toEqual({ ok: true, message: expect.any(String) })
   })
 })

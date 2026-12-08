@@ -1,4 +1,4 @@
-import { and, eq, inArray, lt } from 'drizzle-orm'
+import { and, eq, inArray, lt, lte, or } from 'drizzle-orm'
 import { JOB_NAMES } from '@/constants/jobNames'
 import type { DbOrTx, Tx } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
@@ -35,16 +35,23 @@ interface DailyPayload {
   today?: CivilDate
 }
 
+function pastDue(today: CivilDate, now: Date | undefined) {
+  const byDate = lt(clocks.currentDue, today)
+  if (now === undefined) return byDate
+  return or(byDate, and(eq(clocks.currentDue, today), lte(clocks.dueAt, now)))
+}
+
 export async function markOverdue(
   db: DbOrTx,
   today: CivilDate,
   failures?: string[],
   noticeSignal?: AbortSignal,
+  now?: Date,
 ): Promise<string[]> {
   const past = await db
     .select()
     .from(clocks)
-    .where(and(eq(clocks.status, 'running'), lt(clocks.currentDue, today)))
+    .where(and(eq(clocks.status, 'running'), pastDue(today, now)))
   const flipped: string[] = []
   const mark = async (sp: Tx, clock: ClockRow) => {
     if (!isActionDue(clock)) return
@@ -53,9 +60,7 @@ export async function markOverdue(
     const marked = await sp
       .update(clocks)
       .set({ status: 'overdue' })
-      .where(
-        and(eq(clocks.id, clock.id), eq(clocks.status, 'running'), lt(clocks.currentDue, today)),
-      )
+      .where(and(eq(clocks.id, clock.id), eq(clocks.status, 'running'), pastDue(today, now)))
       .returning({ id: clocks.id })
     if (marked.length === 0) return
     if (noticeSignal !== undefined) await noticeOverdueClocks(sp, [clock.id], noticeSignal)
@@ -162,12 +167,13 @@ export const clocksDailyJob = defineJob<DailyPayload>({
       ? `clocks.daily.scheduled:${todayInTimeZone('UTC', new Date())}`
       : `clocks.daily:${p.today}`,
   handler: async (payload, ctx) => {
-    const today = payload.today ?? (await townToday(ctx.db, new Date(), ctx.signal))
+    const now = new Date()
+    const today = payload.today ?? (await townToday(ctx.db, now, ctx.signal))
     const lifecycle = await sweepEachCaseOnItsOwn(ctx.root, today, ctx.signal)
     const vocabulary = await runVocabularySweeps(ctx.root, today, ctx.signal)
     const clockFailures: string[] = [...vocabulary.failures]
     await markUnrecordedVoid(ctx.root, today, ctx.signal, clockFailures)
-    await markOverdue(ctx.root, today, clockFailures, ctx.signal)
+    await markOverdue(ctx.root, today, clockFailures, ctx.signal, now)
     const failures = await expireLapsedPermits(ctx.root, today, ctx.signal)
     await lockClosuresShared(ctx.db)
     await stepApart(
