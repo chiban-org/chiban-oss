@@ -38,21 +38,6 @@ export function recordsLifecycleOf(pack: Pack = loadPack()): Lifecycle {
   return latest
 }
 
-export function intakeResponseRule(lifecycle: Lifecycle, pack: Pack = loadPack()): ClockRule {
-  const rule = (lifecycle.clockRules ?? [])
-    .map((key) => ruleByKey(pack, key))
-    .find(
-      (r): r is ClockRule =>
-        r.kind === 'clock' && r.startEvent !== TIME_STATEMENT_EVENT && !hasNoCountedLength(r),
-    )
-  if (rule === undefined) {
-    throw new AppError(ErrorIds.RTK_INVARIANT, 'The records lifecycle binds no response clock', {
-      lifecycle: lifecycle.key,
-    })
-  }
-  return rule
-}
-
 export async function requestCaseRow(db: DbOrTx, requestId: string): Promise<CaseRow> {
   const row = await loadCaseRow(db, requestRef(requestId))
   if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) {

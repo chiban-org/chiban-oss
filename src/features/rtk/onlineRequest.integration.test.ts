@@ -1,16 +1,14 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { auditLog, rtkRequests } from '@/db/schema'
-import { computeSubjectDue } from '@/features/clocks/subjectDue'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
 import type { MailTransport } from '@/features/mail/transport'
-import { rtkDueContext } from '@/features/rtk/dueContext'
 import { resetOnlineRequestLimits, submitOnlineRequest } from '@/features/rtk/onlineRequest'
-import { intakeResponseRule, recordsLifecycleOf } from '@/features/rtk/recordsMove'
 import { requestDues } from '@/features/rtk/requestDues'
 import { requesterEmailOf } from '@/features/rtk/requesterEmail'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { seedParcelWorld } from '@/test/parcels'
+import { expectedIntakeDue } from '@/test/recordsIntakeDue'
 import type { CivilDate } from '@/types/civilDate'
 import { err } from '@/types/result'
 
@@ -45,11 +43,7 @@ describe('submitOnlineRequest', () => {
       .select()
       .from(rtkRequests)
       .where(eq(rtkRequests.id, result.value.requestId))
-    const due = computeSubjectDue(
-      intakeResponseRule(recordsLifecycleOf()),
-      TODAY,
-      await rtkDueContext(handle.db, signal),
-    )
+    const due = await expectedIntakeDue(handle.db, TODAY, signal)
     expect(row).toMatchObject({
       receivedOn: TODAY,
       receivedVia: 'portal',
