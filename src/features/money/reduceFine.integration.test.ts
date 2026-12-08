@@ -107,6 +107,13 @@ describe('a fine that accrues by day', () => {
     expect(await fineDueCents(handle.db, fineId, d('2027-03-01'))).toBe(0)
   })
 
+  it('refuses a reduction above what accrued by the date of the vote', async () => {
+    expect(await vote('400.00')).toEqual({
+      ok: false,
+      error: 'The reduced fine is more than the $375.00 accrued by the date of the vote.',
+    })
+  })
+
   it('refuses a reduced amount that is not money', async () => {
     expect(await vote('ten dollars')).toEqual({
       ok: false,
