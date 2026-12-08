@@ -25,8 +25,8 @@ import { cancelUnheldHearings, resolveVenue } from '@/features/decisions/decisio
 import { planDeliveries } from '@/features/decisions/delivery'
 import { classificationOfApplication } from '@/features/decisions/hearingOptional'
 import { storedSignificance } from '@/features/decisions/significance'
+import { decideVote } from '@/features/decisions/voteParamChecks'
 import type { GateResult } from '@/features/gates/evaluateGates'
-import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import type { DeciderRef } from '@/features/lifecycle/runner/types'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -68,6 +68,7 @@ export type DecisionError =
   | { notSeated: string[] }
   | { missingFields: string[] }
   | { gateBlocked: GateResult[] }
+  | { voteProblem: string }
 
 async function applyConditions(
   tx: Tx,
@@ -134,6 +135,20 @@ export async function recordDecision(
         recordedBy: actor.userId,
       })
       .returning({ id: boardDecisions.id })
+    const vote = await decideVote(
+      tx,
+      {
+        applicationId: app.id,
+        outcome: input.outcome,
+        votedOn: input.votedOn,
+        boardId,
+        decidedBy: meetingDecider(boardId).decidedBy,
+        payload: decisionMovePayload(input, { hearingId, meetingId }),
+        members: input.votes.members,
+        now,
+      },
+      signal,
+    )
     const moved = await moveApplication(
       tx,
       actor,
@@ -141,7 +156,7 @@ export async function recordDecision(
         applicationId: app.id,
         purpose: 'decide',
         outcome: input.outcome,
-        payload: decisionMovePayload(input, { hearingId, meetingId }),
+        payload: vote.payload,
         ...meetingDecider(boardId),
         expectedRowVersion: app.rowVersion,
         effectiveOn: input.votedOn,
@@ -149,11 +164,7 @@ export async function recordDecision(
       signal,
       now,
     )
-    if (!moved.ok) {
-      const error = transitionErrorOf(moved.error)
-      if (typeof error !== 'string') return err(error)
-      return err(error === 'forbidden' || error === 'not_found' ? error : 'invalid_state')
-    }
+    if (!moved.ok) return err(await vote.decisionError(moved.error))
     await markBoardDecisionClocksMet(tx, app.id, input.votedOn, signal)
     await applyConditions(tx, actor, app.id, input.conditions ?? [])
     const cancelled = await cancelUnheldHearings(tx, { hearingId }, app.id)

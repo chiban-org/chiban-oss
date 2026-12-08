@@ -8,6 +8,7 @@ import {
   ledgerAllocations,
   townPayables,
 } from '@/db/schema'
+import type { Actor } from '@/features/auth/actor'
 import { liveDisclosure } from '@/features/disclosure/store'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -67,11 +68,11 @@ async function deposit(accountId: string, dollars: string, day: string) {
   )
 }
 
-async function voucher(accountId: string, dollars: string, day: string) {
+async function voucher(accountId: string, dollars: string, day: string, actor?: Actor) {
   const { escrowVoucherAction } = await import('@/app/(staff)/staff/money/escrowActions')
   return await postAction(
     handle.db,
-    world.staff,
+    actor ?? (await staffActor(handle.db, 'finance')),
     escrowVoucherAction,
     {
       accountId,
@@ -84,11 +85,11 @@ async function voucher(accountId: string, dollars: string, day: string) {
   )
 }
 
-async function closeOut(accountId: string, day: string) {
+async function closeOut(accountId: string, day: string, actor?: Actor) {
   const { closeEscrowAction } = await import('@/app/(staff)/staff/money/escrowActions')
   return await postAction(
     handle.db,
-    await staffActor(handle.db, 'finance'),
+    actor ?? (await staffActor(handle.db, 'finance')),
     closeEscrowAction,
     { accountId, closedOn: day },
     at16(day),
@@ -106,7 +107,7 @@ async function decisionClock() {
 async function lowHolds() {
   return (
     await handle.db.select().from(caseHolds).where(eq(caseHolds.holdKind, XX_ESCROW_LOW))
-  ).map((h) => [h.placedOn, h.releasedOn])
+  ).map((h) => [h.placedOn, h.releasedOn, h.sourceKind, h.sourceId])
 }
 
 async function disclosed(): Promise<boolean | undefined> {
@@ -124,7 +125,7 @@ describe('an escrow account with a low-balance hold', () => {
     expect(await disclosed()).toBe(true)
 
     expect(await voucher(accountId, '4500.00', '2027-02-01')).toMatchObject({ ok: true })
-    expect(await lowHolds()).toEqual([['2027-02-01', null]])
+    expect(await lowHolds()).toEqual([['2027-02-01', null, 'escrow_account', accountId]])
     expect(await decisionClock()).toMatchObject({ status: 'stopped' })
     expect(await disclosed()).toBe(false)
 
@@ -134,7 +135,7 @@ describe('an escrow account with a low-balance hold', () => {
     })
 
     expect(await deposit(accountId, '1000.00', '2027-02-10')).toMatchObject({ ok: true })
-    expect(await lowHolds()).toEqual([['2027-02-01', '2027-02-10']])
+    expect(await lowHolds()).toEqual([['2027-02-01', '2027-02-10', 'escrow_account', accountId]])
     expect(await decisionClock()).toMatchObject({ currentDue: '2027-02-24', status: 'running' })
     expect(await disclosed()).toBe(true)
 
@@ -213,6 +214,19 @@ describe('an escrow account with a low-balance hold', () => {
       ['escrow_deposit', 600000],
       ['escrow_deposit', -600000],
     ])
+  })
+
+  it('lets only staff who may pay money out draw a voucher or close the account', async () => {
+    const accountId = await openAccount()
+    await deposit(accountId, '6000.00', '2027-01-04')
+    const refused = { ok: false, error: 'You do not have permission to do this.' }
+    expect(await voucher(accountId, '100.00', '2027-02-01', world.staff)).toEqual(refused)
+    expect(await closeOut(accountId, '2027-02-01', world.staff)).toEqual(refused)
+    const entries = await handle.db
+      .select()
+      .from(escrowEntries)
+      .where(eq(escrowEntries.accountId, accountId))
+    expect(entries.map((e) => e.kind)).toEqual(['deposit'])
   })
 
   it('closes the account through the move that names it', async () => {

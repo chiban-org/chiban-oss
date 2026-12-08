@@ -5,7 +5,7 @@ import type { AppealRoute } from '@/features/packs/schema'
 import type { NodeRow } from './challengeNodes'
 import type { LockedParent } from './openParent'
 import { classificationForRoutes, routeServesClassification } from './routeClassification'
-import { factsFor, mostSpecificRoute, NO_FACTS } from './routes'
+import { decisionClassFact, factsFor, mostSpecificRoute, NO_FACTS } from './routes'
 import { finalityForRoutes } from './routeWindow'
 
 interface Opening {
@@ -38,7 +38,7 @@ async function servesParentLifecycle(
 export async function routeAdmitsParent(
   db: DbOrTx,
   route: AppealRoute,
-  parent: Pick<LockedParent, 'case' | 'node'>,
+  parent: Pick<LockedParent, 'case' | 'node'> & Partial<Pick<LockedParent, 'targetTransitionId'>>,
   opening: Opening,
 ): Promise<boolean> {
   const { signal } = opening
@@ -48,6 +48,12 @@ export async function routeAdmitsParent(
   if (!routeServesClassification(route, classification)) return false
   if (!(await servesParentLifecycle(db, route, parent.case))) return false
   if (route.when === undefined) return true
-  const facts = parent.node === null ? NO_FACTS : await factsOfNode(db, route, parent.node, opening)
+  const facts =
+    parent.node === null
+      ? {
+          ...NO_FACTS,
+          ...(await decisionClassFact(db, parent.targetTransitionId ?? null, [route])),
+        }
+      : await factsOfNode(db, route, parent.node, opening)
   return mostSpecificRoute([route], facts) !== undefined
 }

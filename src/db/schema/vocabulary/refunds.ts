@@ -18,6 +18,12 @@ import { ledgerEntries } from '../ledger'
 import { caseTransitions } from '../lifecycle'
 import { projectParties } from '../projects'
 
+export interface LineCut {
+  stage: string
+  feeCode: string
+  cents: number
+}
+
 export const townPayables = pgTable(
   'town_payables',
   {
@@ -32,13 +38,14 @@ export const townPayables = pgTable(
     accruesFrom: date('accrues_from', { mode: 'string' }),
     createdByTransitionId: uuid('created_by_transition_id').references(() => caseTransitions.id),
     closedOn: date('closed_on', { mode: 'string' }),
+    lineCuts: jsonb('line_cuts').$type<LineCut[]>().notNull().default([]),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index('town_payables_case_idx').on(t.caseKind, t.caseId),
     check(
       'town_payables_amounts_check',
-      sql`${t.principalCents} > 0 and ${t.ledgerRefundableCents} between 0 and ${t.principalCents}`,
+      sql`${t.principalCents} >= 0 and ${t.ledgerRefundableCents} between 0 and ${t.principalCents}`,
     ),
     check('town_payables_accrual_check', sql`(${t.accrual} is null) = (${t.accruesFrom} is null)`),
   ],
@@ -55,6 +62,7 @@ export const refundSettlements = pgTable(
     reducedCents: integer('reduced_cents').notNull(),
     payableCents: integer('payable_cents').notNull(),
     payableId: uuid('payable_id').references(() => townPayables.id),
+    lineCuts: jsonb('line_cuts').$type<LineCut[]>().notNull().default([]),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -93,7 +101,7 @@ export const townPayablePayouts = pgTable(
   ],
 )
 
-export const ESCROW_ENTRY_KINDS = ['deposit', 'voucher', 'refund', 'interest'] as const
+export const ESCROW_ENTRY_KINDS = ['deposit', 'voucher', 'refund', 'interest', 'returned'] as const
 
 export const escrowAccounts = pgTable(
   'escrow_accounts',

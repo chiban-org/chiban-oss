@@ -548,6 +548,8 @@ File: `data/board_memberships.ndjson`. Ordered by id.
 - `title`: text
 - `term_start`: date
 - `term_end`: date, nullable
+- `seat_class`: text, nullable
+- `extraterritorial`: boolean
 - `created_by`: uuid
 - `created_at`: timestamp with time zone
 
@@ -693,6 +695,27 @@ File: `data/calendar_pushes.ndjson`. Ordered by id.
 References:
 - `inspection_id` refers to `inspections`
 
+### case_certificates
+
+File: `data/case_certificates.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_kind`: text
+- `case_id`: uuid
+- `certificate_kind`: text
+- `number`: text
+- `issued_on`: date
+- `issued_by_transition_id`: uuid
+- `document_id`: uuid, nullable
+- `created_at`: timestamp with time zone
+
+References:
+- `issued_by_transition_id` refers to `case_transitions`
+- `document_id` refers to `documents`
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
+
 ### case_disclosures
 
 File: `data/case_disclosures.ndjson`. Ordered by id.
@@ -774,7 +797,7 @@ References:
 
 Typed references:
 - `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
-- `source_id` by `source_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`, development_hold to `development_holds`
+- `source_id` by `source_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`, development_hold to `development_holds`, escrow_account to `escrow_accounts`
 
 ### case_links
 
@@ -797,6 +820,26 @@ References:
 Typed references:
 - `from_id` by `from_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 - `to_id` by `to_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
+
+### case_participants
+
+File: `data/case_participants.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_kind`: text
+- `case_id`: uuid
+- `name`: text
+- `address`: text, nullable
+- `mode`: text
+- `source`: text
+- `source_transition_id`: uuid, nullable
+- `participated_on`: date
+
+References:
+- `source_transition_id` refers to `case_transitions`
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 
 ### case_subject_parties
 
@@ -2407,6 +2450,7 @@ File: `data/parcel_areas.ndjson`. Ordered by id.
 - `id`: uuid
 - `parcel_id`: uuid
 - `area_kind`: text
+- `split_areas`: jsonb, nullable
 - `valid_from`: date
 - `valid_to`: date, nullable
 - `set_by_transition_id`: uuid, nullable
@@ -2567,6 +2611,28 @@ File: `data/payment_attempts.ndjson`. Ordered by id.
 
 References:
 - `processor_account_id` refers to `processor_accounts`
+
+### performance_guarantees
+
+File: `data/performance_guarantees.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_kind`: text
+- `case_id`: uuid
+- `kind`: text
+- `amount_cents`: integer
+- `held_cents`: integer
+- `posted_on`: date
+- `expires_on`: date, nullable
+- `released_on`: date, nullable
+- `posted_by_transition_id`: uuid
+- `created_at`: timestamp with time zone
+
+References:
+- `posted_by_transition_id` refers to `case_transitions`
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 
 ### peril_certifications
 
@@ -2850,6 +2916,7 @@ File: `data/refund_settlements.ndjson`. Ordered by id.
 - `reduced_cents`: integer
 - `payable_cents`: integer
 - `payable_id`: uuid, nullable
+- `line_cuts`: jsonb
 - `created_at`: timestamp with time zone
 
 References:
@@ -2982,6 +3049,20 @@ File: `data/report_schedules.ndjson`. Ordered by id.
 
 References:
 - `created_by` refers to `users`
+
+### requester_limits
+
+File: `data/requester_limits.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `requester_key`: text
+- `max_open`: integer
+- `ordered_on`: date
+- `expires_on`: date, nullable
+- `court`: text
+- `docket`: text
+- `document_id`: uuid, nullable
+- `recorded_by`: uuid, nullable
 
 ### restraining_orders
 
@@ -3330,6 +3411,7 @@ File: `data/town_payables.ndjson`. Ordered by id.
 - `accrues_from`: date, nullable
 - `created_by_transition_id`: uuid, nullable
 - `closed_on`: date, nullable
+- `line_cuts`: jsonb
 - `created_at`: timestamp with time zone
 
 References:

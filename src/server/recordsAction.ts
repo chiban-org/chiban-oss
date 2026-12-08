@@ -1,3 +1,4 @@
+import { REQUESTER_LIMIT_COPY } from '@/features/parties/requesterLimits'
 import { type ActionResult, errorCopy } from '@/server/actionRunner'
 import { refuseField } from '@/server/formInput'
 import type { Result } from '@/types/result'
@@ -7,6 +8,7 @@ export const RECORDS_COPY: Record<string, string> = {
   invalid: errorCopy('invalid_input'),
   not_found: errorCopy('not_found'),
   future_date: 'The date cannot be in the future.',
+  requester_limit_reached: REQUESTER_LIMIT_COPY,
   before_received: 'The response date cannot be before the request was received.',
   before_acknowledged: 'The response date cannot be before the acknowledgement.',
   acknowledgement_unavailable: 'This town does not record an acknowledgement as a response.',

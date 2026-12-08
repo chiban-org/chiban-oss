@@ -51,12 +51,14 @@ function MembersTable({
   ending,
   today,
   boards,
+  seatClasses,
 }: {
   rows: MemberRow[]
   links: Record<MemberSortKey, SortLink>
   ending: boolean
   today: string
   boards: readonly BoardOption[]
+  seatClasses: readonly BoardOption[]
 }) {
   return (
     <table className="w-full min-w-[48rem] text-sm">
@@ -87,7 +89,13 @@ function MembersTable({
             </td>
             <td>
               <div className="row-actions">
-                <EditMember row={row} today={today} boards={boards} />
+                <EditMember
+                  row={row}
+                  today={today}
+                  boards={boards}
+                  seatClasses={seatClasses}
+                  seat={row.seat}
+                />
                 {ending && row.active ? <EndMembership row={row} /> : null}
               </div>
             </td>
@@ -144,6 +152,7 @@ export default async function BoardMembersPage({
             ending={tab === 'active'}
             today={today}
             boards={view.boardOptions}
+            seatClasses={view.seatClasses}
           />
         )}
       </div>

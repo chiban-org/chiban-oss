@@ -51,9 +51,37 @@ export interface PanelMoveWorld {
 
 const NO_HEARING_HINT = 'Record the hearing as held before recording this vote.'
 const CONSENT_DOCUMENT_FIELD = 'consent_document_'
+const DOCUMENT_STEPS: readonly string[] = [
+  'protest_petition',
+  'offer',
+  'offer_response',
+  'referral',
+  'referral_reply',
+  'performance_guarantee',
+]
 
 function selectOf(field: FormField, choices: readonly PanelChoice[], required: boolean): FormField {
   return { ...field, type: 'select', required, options: [...choices] }
+}
+
+function vocabularySelectOf(
+  stepType: string,
+  f: FormField,
+  choices: PanelChoices,
+): FormField | null {
+  if (stepType === 'owner_consent' && f.key === 'parcel_id') {
+    return selectOf(f, choices.caseParcels, true)
+  }
+  if (stepType === 'owner_consent' && f.key === 'document_id') {
+    return selectOf(f, choices.caseDocuments, false)
+  }
+  if (DOCUMENT_STEPS.includes(stepType) && f.key === 'document_id') {
+    return selectOf(f, choices.caseDocuments, f.required)
+  }
+  if (stepType === 'area_election' && f.key === 'area') {
+    return selectOf(f, choices.electableAreas, true)
+  }
+  return null
 }
 
 function fieldsOf(move: AvailableMove, t: LifecycleTransition, choices: PanelChoices): FormField[] {
@@ -69,6 +97,8 @@ function fieldsOf(move: AvailableMove, t: LifecycleTransition, choices: PanelCho
     }
     if (f.key === 'hearing_id') return selectOf(f, choices.heldHearings, true)
     if (f.key.startsWith(CONSENT_DOCUMENT_FIELD)) return selectOf(f, choices.caseDocuments, false)
+    const owned = vocabularySelectOf(move.stepType, f, choices)
+    if (owned !== null) return owned
     if (f.key === 'legislative_hearing_id') {
       return selectOf(f, choices.heldLegislativeHearings, false)
     }
@@ -177,7 +207,11 @@ export async function loadPanelMoves(
   const blocked = new Map<string, BlockedMove>(
     (await blockedMoves(db, ref, viewer, signal, now)).map((b) => [b.transitionKey, b]),
   )
-  const choices = await loadPanelChoices(db, ref, world.boardKind)
+  const choices = await loadPanelChoices(db, ref, world.boardKind, {
+    on: world.today,
+    signal,
+    stepTypes: new Set(lifecycle.transitions.map((t) => t.action.type)),
+  })
   const out: PanelMove[] = []
   const listed = [
     ...(await availableMoves(db, ref, viewer, signal, now)),

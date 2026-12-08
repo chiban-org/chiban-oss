@@ -5,13 +5,14 @@ import { loadPack } from '@/features/packs/loadPack'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import { searchParcels } from '@/features/parcels/searchParcels'
 import type { CivilDate } from '@/types/civilDate'
-import { declaredAreas, parcelAreaOn } from './parcelAreas'
+import { declaredAreas, parcelAreasOn } from './parcelAreas'
 
 export interface AreaParcel {
   parcelId: string
   address: string
   displayId: string
   areaKind: string
+  splitAreas: string[]
   validFrom: CivilDate | null
 }
 
@@ -33,6 +34,7 @@ export async function areaGroups(db: DbOrTx): Promise<AreaGroup[]> {
           .select({
             parcelId: parcelAreas.parcelId,
             areaKind: parcelAreas.areaKind,
+            splitAreas: parcelAreas.splitAreas,
             validFrom: parcelAreas.validFrom,
             address: parcels.siteAddress,
           })
@@ -56,6 +58,7 @@ export async function areaGroups(db: DbOrTx): Promise<AreaGroup[]> {
         address: r.address ?? NO_ADDRESS,
         displayId: display.get(r.parcelId) ?? '',
         areaKind: r.areaKind,
+        splitAreas: r.splitAreas ?? [],
         validFrom: r.validFrom as CivilDate,
       })),
   }))
@@ -74,11 +77,13 @@ export async function parcelsMatching(
   )
   const found: AreaParcel[] = []
   for (const hit of hits) {
+    const [areaKind = '', ...splitAreas] = await parcelAreasOn(db, hit.parcelId, on)
     found.push({
       parcelId: hit.parcelId,
       address: hit.siteAddress ?? NO_ADDRESS,
       displayId: display.get(hit.parcelId) ?? '',
-      areaKind: await parcelAreaOn(db, hit.parcelId, on),
+      areaKind,
+      splitAreas,
       validFrom: null,
     })
   }

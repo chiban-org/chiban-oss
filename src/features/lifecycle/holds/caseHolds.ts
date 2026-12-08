@@ -19,7 +19,10 @@ import { releaseReachedHolds } from './parcelReach'
 
 export type HoldRow = typeof caseHolds.$inferSelect
 
-export type HoldSource = CaseRef | { kind: 'development_hold'; id: string }
+export type HoldSource =
+  | CaseRef
+  | { kind: 'development_hold'; id: string }
+  | { kind: 'escrow_account'; id: string }
 
 function caseWhere(ref: CaseRef) {
   return and(eq(caseHolds.caseKind, ref.kind), eq(caseHolds.caseId, ref.id))

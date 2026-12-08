@@ -6,15 +6,20 @@ import { boardErrorCopy } from '@/features/boards/errorCopy'
 import { generateDecisionDocuments } from '@/features/decisions/decisionDocuments'
 import { recordDecisionDelivery } from '@/features/decisions/delivery'
 import { fileDecision } from '@/features/decisions/fileDecision'
-import { recordDecision } from '@/features/decisions/recordDecision'
+import { recordNoMajority } from '@/features/decisions/noMajorityVote'
+import { type DecisionError, recordDecision } from '@/features/decisions/recordDecision'
 import { recordDecisionRecording, recordFinalWrittenApproval } from '@/features/decisions/recording'
 import { recordRegionalTransmittal } from '@/features/decisions/regionalTransmittal'
+import { moveProblemCopy } from '@/features/lifecycle/moveProblemCopy'
+import { NO_MAJORITY_OUTCOME } from '@/features/lifecycle/steps/bodyVoteParams'
 import { getObjectStore } from '@/features/storage/objectStore'
 import type { ActionResult } from '@/server/actionRunner'
 import { refuseField, runStaffForm } from '@/server/formInput'
+import type { Result } from '@/types/result'
 import { errorOrField } from '../formFields'
 import {
   ADD_APPEAL_NODE_FORM,
+  type BoardVoteForm,
   DECISION_ONLY_FORM,
   FILE_DECISION_FORM,
   RECORD_DECISION_FORM,
@@ -24,44 +29,58 @@ import {
   RECORD_REGISTRY_FORM,
 } from './forms'
 
+const DECIDED = 'Decision recorded. The filing deadline has started.'
+const NO_MAJORITY = 'No majority recorded. The application stays where it is.'
+
+async function recordBoardVote(
+  context: Parameters<Parameters<typeof runStaffForm>[2]>[0],
+  input: BoardVoteForm & { hearingId: string | null },
+): Promise<Result<unknown, DecisionError>> {
+  const { db, actor, signal } = context
+  const { reasons, outcome, ...rest } = input
+  if (outcome === NO_MAJORITY_OUTCOME) return await recordNoMajority(db, actor, rest, signal)
+  return await recordDecision(
+    db,
+    actor,
+    { ...rest, outcome, reasonsForDisapproval: reasons ?? '' },
+    signal,
+  )
+}
+
+function voteRefusal(recorded: Result<unknown, DecisionError>): ActionResult | null {
+  if (recorded.ok || typeof recorded.error !== 'object' || !('voteProblem' in recorded.error))
+    return null
+  return { ok: false, error: moveProblemCopy(recorded.error.voteProblem) }
+}
+
+function recordedMessage(outcome: string): string {
+  return outcome === NO_MAJORITY_OUTCOME ? NO_MAJORITY : DECIDED
+}
+
 export async function recordDecisionAction(formData: FormData): Promise<ActionResult> {
-  return await runStaffForm(
-    formData,
-    RECORD_DECISION_FORM,
-    async ({ db, actor, signal }, input) => {
-      const { reasons, ...rest } = input
-      const recorded = await recordDecision(
-        db,
-        actor,
-        { ...rest, reasonsForDisapproval: reasons ?? '' },
-        signal,
-      )
-      return errorOrField(recorded, 'Decision recorded. The filing deadline has started.', {
+  return await runStaffForm(formData, RECORD_DECISION_FORM, async (context, input) => {
+    const recorded = await recordBoardVote(context, input)
+    return (
+      voteRefusal(recorded) ??
+      errorOrField(recorded, recordedMessage(input.outcome), {
         future_date: 'votedOn',
         already_final: 'finalMunicipalApproval',
       })
-    },
-  )
+    )
+  })
 }
 
 export async function recordDecisionWithoutHearingAction(
   formData: FormData,
 ): Promise<ActionResult> {
-  return await runStaffForm(
-    formData,
-    RECORD_DECISION_NO_HEARING_FORM,
-    async ({ db, actor, signal }, input) => {
-      const { reasons, ...rest } = input
-      const recorded = await recordDecision(
-        db,
-        actor,
-        { ...rest, hearingId: null, reasonsForDisapproval: reasons ?? '' },
-        signal,
-      )
-      if (!recorded.ok && typeof recorded.error === 'object' && 'meetingBefore' in recorded.error) {
-        return refuseField('meetingId', boardErrorCopy(recorded.error.meetingBefore))
-      }
-      return errorOrField(recorded, 'Decision recorded. The filing deadline has started.', {
+  return await runStaffForm(formData, RECORD_DECISION_NO_HEARING_FORM, async (context, input) => {
+    const recorded = await recordBoardVote(context, { ...input, hearingId: null })
+    if (!recorded.ok && typeof recorded.error === 'object' && 'meetingBefore' in recorded.error) {
+      return refuseField('meetingId', boardErrorCopy(recorded.error.meetingBefore))
+    }
+    return (
+      voteRefusal(recorded) ??
+      errorOrField(recorded, recordedMessage(input.outcome), {
         future_date: 'votedOn',
         before_meeting: 'votedOn',
         before_receipt: 'votedOn',
@@ -69,8 +88,8 @@ export async function recordDecisionWithoutHearingAction(
         not_found: 'meetingId',
         already_final: 'finalMunicipalApproval',
       })
-    },
-  )
+    )
+  })
 }
 
 export async function generateDecisionDocumentsAction(formData: FormData): Promise<ActionResult> {

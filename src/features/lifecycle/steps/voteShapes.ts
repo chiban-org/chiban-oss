@@ -62,10 +62,32 @@ function schemaOf(field: FormField): z.ZodType {
   return z.string().trim().min(1)
 }
 
+function memberVotesShape(params: StepAction): Shape {
+  return params.excludeSeats !== undefined || params.extraterritorialVotes !== undefined
+    ? { member_votes: z.string().trim().min(1) }
+    : {}
+}
+
 export function extraShape(params: StepAction): Shape {
-  return Object.fromEntries(
-    extraFieldsOf(params).map((f) => [f.key, f.required ? schemaOf(f) : schemaOf(f).optional()]),
-  )
+  return {
+    ...Object.fromEntries(
+      extraFieldsOf(params).map((f) => [f.key, f.required ? schemaOf(f) : schemaOf(f).optional()]),
+    ),
+    ...memberVotesShape(params),
+  }
+}
+
+function memberVotesFields(params: StepAction): FormField[] {
+  if (params.excludeSeats === undefined && params.extraterritorialVotes === undefined) return []
+  return [
+    {
+      key: 'member_votes',
+      label: 'How each member voted',
+      type: 'textarea',
+      required: true,
+      help: 'One line per member: the membership ID, a bar, then for, against, abstain or recused.',
+    },
+  ]
 }
 
 export function voteExtraFields(params: StepAction): FormField[] {
@@ -97,5 +119,6 @@ export function voteExtraFields(params: StepAction): FormField[] {
             : [textField('legislative_hearing_id', 'Council hearing', false)]),
         ]),
     ...extraFieldsOf(params),
+    ...memberVotesFields(params),
   ]
 }

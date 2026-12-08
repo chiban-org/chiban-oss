@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { date, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { date, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { parcels } from './parcels'
 
 export const parcelAreas = pgTable(
@@ -10,6 +10,7 @@ export const parcelAreas = pgTable(
       .notNull()
       .references(() => parcels.id),
     areaKind: text('area_kind').notNull(),
+    splitAreas: jsonb('split_areas').$type<string[]>(),
     validFrom: date('valid_from', { mode: 'string' }).notNull(),
     validTo: date('valid_to', { mode: 'string' }),
     setByTransitionId: uuid('set_by_transition_id'),

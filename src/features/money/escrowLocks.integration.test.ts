@@ -83,7 +83,7 @@ describe('escrow entry points take the closure lock first', () => {
     )
     const documentId = await applicationDocument(handle.db, ref.id, 'Engineer invoice')
     const race = await raced(
-      world.staff,
+      await staffActor(handle.db, 'finance'),
       escrowVoucherAction,
       { accountId, voucherOn: '2027-02-01', amount: '100.00', professional: 'Rowan', documentId },
       '2027-02-01',
