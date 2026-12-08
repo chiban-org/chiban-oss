@@ -36,6 +36,8 @@ import { townToday } from '@/features/town/today'
 import { type CivilDate, civilYear, daysBetween } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
+export { type RtkRequestView, rtkRequestView } from '@/features/rtk/requestView'
+
 const LogSchema = z.object({
   receivedOn: civilDateSchema,
   receivedVia: z.enum(RTK_RECEIVED_VIA),
@@ -143,99 +145,6 @@ export async function insertRequest(
     signal,
   )
   return { requestId, number, due: due.due }
-}
-
-export interface RtkRequestView {
-  id: string
-  number: string
-  receivedOn: CivilDate
-  receivedVia: (typeof RTK_RECEIVED_VIA)[number]
-  requesterName: string | null
-  requesterContact: string | null
-  residencyCategory: string | null
-  description: string
-  status: RtkStatus
-  responseDue: SubjectDue
-  statedDue: SubjectDue | null
-  firstResponseOn: CivilDate | null
-  firstResponseKind: string | null
-  firstResponseUrl: string | null
-  acknowledgedOn: CivilDate | null
-  clarificationQuestion: string | null
-  clarificationAnswer: string | null
-  clarificationAnsweredOn: CivilDate | null
-  withdrawalNote: string | null
-  completedOn: CivilDate | null
-  followUpOn: CivilDate | null
-  deniedOn: CivilDate | null
-  residencyDenialAllowed: boolean
-  rowVersion: number
-  timeliness: RtkTimeliness
-  current: RtkTimeliness | null
-  timeStatements: (typeof rtkTimeStatements.$inferSelect)[]
-  withholdings: (typeof rtkWithholdings.$inferSelect)[]
-}
-
-export async function rtkRequestView(
-  db: Db,
-  actor: Actor,
-  requestId: string,
-  today: CivilDate,
-  signal: AbortSignal,
-): Promise<Result<RtkRequestView, 'not_found'>> {
-  signal.throwIfAborted()
-  if (!z.string().uuid().safeParse(requestId).success) return err('not_found')
-  const [row] = await db
-    .select()
-    .from(rtkRequests)
-    .where(and(eq(rtkRequests.id, requestId), rtkRequestVisibleTo(actor)))
-  if (row === undefined) return err('not_found')
-  const timeStatements = await db
-    .select()
-    .from(rtkTimeStatements)
-    .where(eq(rtkTimeStatements.requestId, requestId))
-    .orderBy(asc(rtkTimeStatements.statedOn))
-  const withholdings = await db
-    .select()
-    .from(rtkWithholdings)
-    .where(eq(rtkWithholdings.requestId, requestId))
-    .orderBy(asc(rtkWithholdings.createdAt))
-  const firstResponseOn = row.firstResponseOn as CivilDate | null
-  const timeliness = firstResponseTimeliness(row.responseDue.due, firstResponseOn, today)
-  const current =
-    row.openDueOn === null || row.status === 'closed' || row.status === 'withdrawn'
-      ? null
-      : firstResponseTimeliness(row.openDueOn as CivilDate, null, today)
-  return ok({
-    id: row.id,
-    number: row.number,
-    receivedOn: row.receivedOn as CivilDate,
-    receivedVia: row.receivedVia,
-    requesterName: row.requesterName,
-    requesterContact: row.requesterContact,
-    residencyCategory: row.residencyCategory,
-    description: row.description,
-    status: row.status,
-    responseDue: row.responseDue,
-    statedDue: row.statedDue,
-    firstResponseOn,
-    firstResponseKind: row.firstResponseKind,
-    firstResponseUrl: row.firstResponseUrl,
-    acknowledgedOn: row.acknowledgedOn as CivilDate | null,
-    clarificationQuestion: row.clarificationQuestion,
-    clarificationAnswer: row.clarificationAnswer,
-    clarificationAnsweredOn: row.clarificationAnsweredOn as CivilDate | null,
-    withdrawalNote: row.withdrawalNote,
-    completedOn: await requestCompletedOn(db, row, signal),
-    followUpOn: row.followUpOn as CivilDate | null,
-    deniedOn: row.deniedOn as CivilDate | null,
-    residencyDenialAllowed: residencyDenialAllowed(row),
-    rowVersion: row.rowVersion,
-    timeliness,
-    current,
-    timeStatements,
-    withholdings,
-  })
 }
 
 function noteOf(note: string | undefined): string | null {
