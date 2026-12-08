@@ -193,3 +193,74 @@ export const XX_LIMITATION_CASE = agreementLifecycle(
 export function withLimitation(pack: StatePack): StatePack {
   return withClockStartRules(pack, [LIMITATION_CLOCK], [XX_VIOLATION_RECORDED])
 }
+
+export const XX_HOURS = 'xx.timed.hours'
+export const XX_MAILED = 'xx.timed.mailed'
+export const XX_CUTOFF = 'xx.timed.cutoff'
+const HOURS_STARTED = 'xx.timed.hours_started'
+const NOTICE_SENT = 'xx.timed.notice_sent'
+const FILED = 'xx.timed.filed'
+const START_AT = { dateField: 'filed_on', timeField: 'filed_at' }
+const CALENDAR_ACT = ACT('8', 'Calendar Act')
+
+export const HOURS_CLOCK: ClockRule = {
+  ...baseClock,
+  key: XX_HOURS,
+  label: 'Emergency order review',
+  citation: CALENDAR_ACT,
+  startEvent: HOURS_STARTED,
+  startAt: START_AT,
+  length: { unit: 'hours', value: 48 },
+}
+
+export const MAILED_CLOCK: ClockRule = {
+  ...baseClock,
+  key: XX_MAILED,
+  label: 'Appeal window after a mailed notice',
+  citation: ACT('23'),
+  clockType: 'filing_window',
+  startEvent: NOTICE_SENT,
+  deliveryOffset: { field: 'sent_by', unit: 'days', days: { mail: 3, hand: 0 } },
+  length: { unit: 'days', value: 30 },
+}
+
+export const CUTOFF_CLOCK: ClockRule = {
+  ...baseClock,
+  key: XX_CUTOFF,
+  label: 'Review after filing',
+  citation: CALENDAR_ACT,
+  startEvent: FILED,
+  startAt: START_AT,
+  cutoff: { minute: 17 * 60 },
+  length: { unit: 'days', value: 30 },
+}
+
+const SENT_BY: FormField = {
+  key: 'sent_by',
+  label: 'Sent by',
+  type: 'select',
+  required: true,
+  options: [
+    { value: 'mail', label: 'Mail' },
+    { value: 'hand', label: 'Hand delivery' },
+  ],
+}
+const TIMED_FIELDS = [field('filed_on', 'Filed on', 'date'), field('filed_at', 'Filed at', 'text')]
+
+export const XX_TIMED_CASE = agreementLifecycle(
+  'xx.timed_case',
+  [
+    recordOnly('start_hours', 'Start the review', TIMED_FIELDS, { emits: [HOURS_STARTED] }),
+    recordOnly('send_notice_by', 'Send the notice', [SENT_BY], { emits: [NOTICE_SENT] }),
+    recordOnly('file_at', 'File', TIMED_FIELDS, { emits: [FILED] }),
+  ],
+  [XX_HOURS, XX_MAILED, XX_CUTOFF],
+)
+
+export function withTimedClocks(pack: StatePack): StatePack {
+  return withClockStartRules(
+    pack,
+    [HOURS_CLOCK, MAILED_CLOCK, CUTOFF_CLOCK],
+    [HOURS_STARTED, NOTICE_SENT, FILED],
+  )
+}
