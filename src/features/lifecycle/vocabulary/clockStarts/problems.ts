@@ -5,6 +5,7 @@ import { milestoneLines } from '@/features/lifecycle/clocks/milestoneLines'
 import { payloadDate, payloadField } from '@/features/lifecycle/clocks/payloadLength'
 import { timeOfDay } from '@/features/lifecycle/clocks/startMoment'
 import type { FactClock } from '@/features/lifecycle/facts/types'
+import { caseClockRules } from '@/features/lifecycle/runner/caseClockRules'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
 import { loadPack, type Pack } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
@@ -46,8 +47,19 @@ function clockRules(pack: Pack): ClockRule[] {
   return pack.rules.filter((r): r is ClockRule => r.kind === 'clock')
 }
 
-function startedRules(pack: Pack, t: LifecycleTransition): ClockRule[] {
-  return clockRules(pack).filter((r) => emitsEvent(t, r.startEvent))
+function startedBy(rules: readonly ClockRule[], t: LifecycleTransition): ClockRule[] {
+  return rules.filter((r) => emitsEvent(t, r.startEvent))
+}
+
+async function timedRulesOf(
+  tx: DbOrTx,
+  pack: Pack,
+  move: VocabularyMove,
+  signal: AbortSignal,
+): Promise<ClockRule[]> {
+  const timed = startedBy(clockRules(pack), move.transition).filter((r) => r.startAt !== undefined)
+  if (timed.length === 0) return []
+  return startedBy(await caseClockRules(tx, move.case, pack, signal), move.transition)
 }
 
 function timeMalformed(rule: ClockRule, payload: Payload): boolean {
@@ -58,7 +70,12 @@ function timeMalformed(rule: ClockRule, payload: Payload): boolean {
   return typeof value !== 'string' || timeOfDay(value) === null
 }
 
-function payloadProblems(pack: Pack, move: VocabularyMove, payload: Payload) {
+function payloadProblems(
+  pack: Pack,
+  move: VocabularyMove,
+  payload: Payload,
+  timed: readonly ClockRule[],
+) {
   const t = move.transition
   const stated = clockRules(pack).flatMap((r) =>
     r.length.unit === 'from_payload' && r.length.transition === t.key
@@ -68,9 +85,7 @@ function payloadProblems(pack: Pack, move: VocabularyMove, payload: Payload) {
   return [
     ...listProblems(t, payload, move.effectiveOn),
     ...(stated.some((day) => before(day, move.effectiveOn)) ? [invalid('stated_before_move')] : []),
-    ...(startedRules(pack, t).some((r) => timeMalformed(r, payload))
-      ? [invalid('time_malformed')]
-      : []),
+    ...(timed.some((r) => timeMalformed(r, payload)) ? [invalid('time_malformed')] : []),
   ]
 }
 
@@ -104,8 +119,12 @@ async function barProblems(tx: DbOrTx, pack: Pack, move: VocabularyMove) {
 export async function clockStartProblems(
   tx: DbOrTx,
   move: VocabularyMove,
+  signal: AbortSignal,
 ): Promise<VocabularyProblem[]> {
   const pack = loadPack()
-  const payload = move.payload === null ? [] : payloadProblems(pack, move, move.payload)
+  const payload =
+    move.payload === null
+      ? []
+      : payloadProblems(pack, move, move.payload, await timedRulesOf(tx, pack, move, signal))
   return [...payload, ...(await barProblems(tx, pack, move))]
 }

@@ -1,4 +1,4 @@
-import type { Tx } from '@/db/client'
+import type { DbOrTx } from '@/db/client'
 import { loadApplicationContext } from '@/features/applications/context'
 import { effectiveBindings } from '@/features/config/bindings'
 import type { Pack } from '@/features/packs/loadPack'
@@ -6,7 +6,7 @@ import type { ClockRule } from '@/features/packs/schema'
 import { latestClockRules } from '@/features/packs/schema/latestClockRules'
 
 export async function boundClockRules(
-  tx: Tx,
+  tx: DbOrTx,
   applicationId: string,
   pack: Pack,
   signal: AbortSignal,

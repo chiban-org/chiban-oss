@@ -1,4 +1,4 @@
-import type { Tx } from '@/db/client'
+import type { DbOrTx } from '@/db/client'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
@@ -16,7 +16,7 @@ function lifecycleClockRules(pack: Pack, lifecycle: Lifecycle): ClockRule[] {
 }
 
 export async function caseClockRules(
-  tx: Tx,
+  tx: DbOrTx,
   ref: CaseRef,
   pack: Pack,
   signal: AbortSignal,
