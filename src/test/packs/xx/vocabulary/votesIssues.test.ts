@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { PackManifest } from '@/features/packs/schema'
+import type { LifecycleTransition, PackManifest } from '@/features/packs/schema'
 import { issuesOf } from './helpers'
 import { xxVotesPack } from './votesPack'
 import { XX_REGIONAL_PACK } from './votesRegional'
@@ -9,16 +9,21 @@ const DECISIONS = ['approved', 'approved_with_conditions', 'denied']
 const AT = 'Lifecycle xx.votes_board@1 move decide'
 const PROTEST = 'xx.votes_protest_seen'
 
-function noMajorityPack(emits: string[]): PackManifest {
+const RECORDS_NO_MAJORITY = {
+  approved: 'decided',
+  approved_with_conditions: 'decided',
+  denied: 'denied',
+  no_majority: null,
+}
+
+function noMajorityPack(
+  emits: string[],
+  to: LifecycleTransition['to'] = RECORDS_NO_MAJORITY,
+): PackManifest {
   return xxVotesPack({
     decide: (t) => ({
       ...t,
-      to: {
-        approved: 'decided',
-        approved_with_conditions: 'decided',
-        denied: 'denied',
-        no_majority: null,
-      },
+      to,
       action: { type: 'body_vote', outcomes: DECISIONS, noMajority: true },
       emits,
       outcomeEmits: {
@@ -37,6 +42,14 @@ describe('votes in a pack', () => {
   it('refuses no majority on a move that emits on every outcome', () =>
     expect(issuesOf(noMajorityPack(['final_action_taken']))).toEqual([
       `${AT} offers no majority but emits final_action_taken on every outcome; list them under outcomeEmits for the outcomes that decide.`,
+    ]))
+
+  it.each([
+    ['moves the case on no majority', { ...RECORDS_NO_MAJORITY, no_majority: 'denied' }],
+    ['sends every outcome to one state', 'decided'],
+  ] as const)('refuses no majority on a move that %s', (_name, to) =>
+    expect(issuesOf(noMajorityPack([], to))).toEqual([
+      `${AT} offers no majority, so its to must map no_majority to null: a vote with no majority records the move and leaves the case where it is.`,
     ]))
 
   it('counts an event read by a threshold as used', () => {
