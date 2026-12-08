@@ -28,6 +28,7 @@ interface OpenInput {
   onDate: CivilDate
   expectedRowVersion: number
   cutover?: boolean
+  startAt?: Date
 }
 
 async function auditApplicationFiling(
@@ -86,6 +87,9 @@ export async function openCase(
       effectiveOn: input.onDate,
       source: 'reserved' as const,
       sourceId: null,
+      ...(input.startAt === undefined
+        ? {}
+        : { payload: { start_at: input.startAt.toISOString() } }),
     })),
     now,
   )

@@ -65,7 +65,7 @@ function multiplierRefs(expr: FeeExpr): string[] {
   if (expr.op === 'conditional_multiplier') {
     return [...conditionFields(expr.when), ...multiplierRefs(expr.of)]
   }
-  if (expr.op === 'minimum') return multiplierRefs(expr.of)
+  if (expr.op === 'minimum' || expr.op === 'cap_by_linked') return multiplierRefs(expr.of)
   if (expr.op === 'sum') return expr.of.flatMap(multiplierRefs)
   return []
 }

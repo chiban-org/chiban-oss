@@ -49,36 +49,10 @@ function citationLinkKind(pack: Pack = loadPack()): string {
   return kind.key
 }
 
-export interface IssuedResponse {
-  due: SubjectDue
-  unit: 'days' | 'business_days'
-}
-
-async function alignResponseClock(tx: Tx, ref: CaseRef, response: IssuedResponse) {
-  const { due } = response
-  await tx
-    .update(clocks)
-    .set({
-      lengthUnit: response.unit,
-      computedDue: due.due,
-      currentDue: due.due,
-      rolledFrom: due.rolledFrom,
-      countingMethod: due.countingMethod,
-    })
-    .where(
-      and(
-        eq(clocks.caseKind, ref.kind),
-        eq(clocks.caseId, ref.id),
-        eq(clocks.ruleKey, due.ruleKey),
-        eq(clocks.status, 'running'),
-      ),
-    )
-}
-
 export async function openIssuedCitation(
   tx: Tx,
   actor: AnyActor,
-  input: { citationId: string; caseId: string; issuedOn: CivilDate; response: IssuedResponse },
+  input: { citationId: string; caseId: string; issuedOn: CivilDate; issuedAt: Date },
   run: { signal: AbortSignal; now: Date },
 ): Promise<void> {
   const ref = citationRef(input.citationId)
@@ -92,7 +66,7 @@ export async function openIssuedCitation(
   const opened = await openCase(
     tx,
     actor,
-    { case: ref, onDate: input.issuedOn, expectedRowVersion: 0 },
+    { case: ref, onDate: input.issuedOn, expectedRowVersion: 0, startAt: input.issuedAt },
     run.signal,
     run.now,
   )
@@ -101,7 +75,6 @@ export async function openIssuedCitation(
       error: opened.error,
     })
   }
-  if (input.response.unit !== 'days') await alignResponseClock(tx, ref, input.response)
 }
 
 export async function responseClockOf(

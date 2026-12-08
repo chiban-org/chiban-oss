@@ -94,6 +94,12 @@ export function feeExprText(expr: FeeExpr, labels: FieldLabels): string {
       return expr.of.map((part) => feeExprText(part, labels)).join(', plus ')
     case 'conditional_multiplier':
       return `${feeExprText(expr.of, labels)}, ${factorText(expr.factor)} ${conditionText(expr.when, labels)}`
+    case 'line':
+      return `the ${expr.code} fee`
+    case 'percent_of':
+      return `${expr.basisPoints / 100}% of the ${expr.codes.join(' and ')} fees`
+    case 'cap_by_linked':
+      return `${feeExprText(expr.of, labels)}, at most ${expr.basisPoints / 100}% of the ${expr.line} fee on the linked case`
   }
 }
 

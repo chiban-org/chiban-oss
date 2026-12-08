@@ -49,4 +49,13 @@ export function onCaseOpened(_tx: Tx, _ref: CaseRef, _signal: AbortSignal): Prom
   return Promise.resolve()
 }
 
-export const SWEEP: VocabularySweep | null = null
+export const SWEEP: VocabularySweep | null = {
+  async cases(tx, today) {
+    const { derivedSweepCases } = await import('@/features/lifecycle/clocks/derivedEventStep')
+    return await derivedSweepCases(tx, today)
+  },
+  async sweepCase(tx, ref, today, signal) {
+    const { sweepDerivedEvents } = await import('@/features/lifecycle/clocks/derivedEventStep')
+    await sweepDerivedEvents(tx, ref, today, signal)
+  },
+}

@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { appeals, enforcementAppeals, violationNotices } from '@/db/schema'
 import { recordEnforcementAppeal } from '@/features/enforcement/appeals'
 import { loadCaseDetail } from '@/features/enforcement/caseDetail'
+import { EVERY_CASE_ABILITY } from '@/features/enforcement/caseNextStep'
 import { stayBanner, stayFor } from '@/features/enforcement/stay'
+import { actorLabel, planCaseWork } from '@/features/enforcement/workPlan'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { at } from '@/test/enforcementCaseFixtures'
@@ -65,7 +67,7 @@ describe('a New Hampshire building code order appeal', () => {
     })
     const stay = await stayFor(handle.db, order.caseId, '2027-03-06' as CivilDate, signal)
     expect(stayBanner(stay, '2027-03-05' as CivilDate, null)).toBe(
-      'Enforcement stayed by appeal filed March 5, 2027 (RSA 155-A:3-d XXV).',
+      'Enforcement stayed by appeal to the building code board of appeals filed March 5, 2027 (RSA 155-A:3-d XXV).',
     )
   })
 
@@ -77,8 +79,20 @@ describe('a New Hampshire building code order appeal', () => {
       'detail',
     )
     expect(detail.banner).toBe(
-      'Enforcement stayed by appeal filed March 5, 2027 (RSA 155-A:3-d XXV).',
+      'Enforcement stayed by appeal to the building code board of appeals filed March 5, 2027 (RSA 155-A:3-d XXV).',
     )
+  })
+
+  it('waits on the building code board of appeals in the work plan', async () => {
+    const order = await issuedOrder(handle.db, store, world, { provisionKind: 'building_code' })
+    must(await appeal(order, 'order', '2027-03-05'), 'appeal')
+    const detail = must(
+      await loadCaseDetail(handle.db, world.staff, order.caseId, '2027-03-06' as CivilDate, signal),
+      'detail',
+    )
+    const now = planCaseWork(detail, { abilities: EVERY_CASE_ABILITY, responsible: null }).now
+    expect(now?.task).toBe('Wait for the building code board of appeals decision')
+    expect(now === null ? null : actorLabel(now, null)).toBe('Building code board of appeals')
   })
 
   it('opens a notice appeal with only building code findings on the building code route', async () => {

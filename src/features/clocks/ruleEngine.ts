@@ -71,20 +71,32 @@ export function resolveRuleLengthIn(
     const value = hit?.value ?? length.otherwise
     return { unit: length.unit, value, source: 'pack_rule', packDefault: value }
   }
-  if (length.unit === 'stated_date' || length.unit === 'none') {
-    throw new AppError(ErrorIds.PACK_INVALID, 'A stated date rule has no fixed length', {
+  if (
+    length.unit === 'stated_date' ||
+    length.unit === 'none' ||
+    length.unit === 'hours' ||
+    length.unit === 'from_payload'
+  ) {
+    throw new AppError(ErrorIds.PACK_INVALID, 'This rule has no length counted in days', {
       key: rule.key,
     })
   }
+  const unit = calendarUnit(length.unit)
   if (townValue !== undefined && hasLocalBound(rule)) {
     return {
-      unit: length.unit,
+      unit,
       value: townValue,
       source: 'town_setting',
       packDefault: length.value,
     }
   }
-  return { unit: length.unit, value: length.value, source: 'pack_rule', packDefault: length.value }
+  return { unit, value: length.value, source: 'pack_rule', packDefault: length.value }
+}
+
+export function calendarUnit(
+  unit: 'days' | 'months' | 'business_days' | 'days_or_business_days',
+): 'days' | 'months' | 'business_days' {
+  return unit === 'days_or_business_days' ? 'days' : unit
 }
 
 export function hasLocalBound(rule: ClockRule): boolean {

@@ -87,11 +87,22 @@ describe('the citation rule kind', () => {
     ).toContain('citation xx.enf.citation offer ordinance names undeclared local option xx.nope')
   })
 
-  it('refuses a business day switch naming an undeclared option', () => {
-    expect(
-      issuesOf(withCitationRule({ responseBusinessDaysWhen: { option: 'xx.nope', is: true } })),
-    ).toContain(
-      'citation xx.enf.citation responseBusinessDaysWhen names undeclared local option xx.nope',
+  it('refuses a business day unit naming an undeclared option', () => {
+    const manifest = XX_CITATION.manifest
+    const rules = manifest.rules.map((r) =>
+      r.key === 'xx.enf.citation_response' && r.kind === 'clock'
+        ? {
+            ...r,
+            length: {
+              unit: 'days_or_business_days' as const,
+              value: 7,
+              businessDaysWhen: { option: 'xx.nope', is: true },
+            },
+          }
+        : r,
+    )
+    expect(issuesOf({ ...manifest, rules })).toContain(
+      'clock xx.enf.citation_response: businessDaysWhen names undeclared local option xx.nope',
     )
   })
 

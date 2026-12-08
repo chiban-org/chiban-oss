@@ -25,6 +25,7 @@ const RSA_155A_3D_I = {
   url: 'https://gc.nh.gov/rsa/html/XII/155-A/155-A-3-d.htm',
 }
 const ADMIN_WINDOW = 'nh.appeal.admin_to_zba'
+const BUILDING_CODE_BOARD = 'Building code board of appeals'
 
 export const NH_BOARD_APPROVALS = [
   'nh.pb_site_plan',
@@ -142,7 +143,7 @@ export const NH_APPEAL_ROUTES: AppealRoute[] = [
   },
   {
     key: 'nh.building_order_appeal',
-    label: RSA_155A_3D_I.label,
+    label: BUILDING_CODE_BOARD,
     ...orderAppeal,
     parentLifecycles: ['nh.building_order'],
     lifecycle: NH_BUILDING_ORDER_APPEAL_KEY,
@@ -159,7 +160,7 @@ export const NH_APPEAL_ROUTES: AppealRoute[] = [
   },
   {
     key: 'nh.building_notice_appeal',
-    label: RSA_155A_3D_I.label,
+    label: BUILDING_CODE_BOARD,
     ...noticeAppeal,
     findingKinds: ['building_code'],
     lifecycle: NH_BUILDING_NOTICE_APPEAL_KEY,

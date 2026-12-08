@@ -17,7 +17,7 @@ export const ADJUST_CLOCK: EffectDef = {
   paramsSchema: EFFECT_PARAMS.adjust_clock,
   async apply(tx, ctx, params) {
     const clock = await ctx.openClock(params.clock as string)
-    if (clock === null) return err('clock_not_open')
+    if (clock === null) return params.ifOpen === true ? ok(undefined) : err('clock_not_open')
     if (clock.currentDue === null) return err('adjustment_refused')
     const rule = ruleByKey(loadPack(), clock.ruleKey, clock.ruleVersion)
     const kind = params.kind as 'extension' | 'tolling'

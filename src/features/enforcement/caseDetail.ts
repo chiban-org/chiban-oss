@@ -29,7 +29,12 @@ import {
 import { type CaseRemedies, factsOf, loadCaseRemedies } from '@/features/enforcement/caseRemedies'
 import { purposesArriving } from '@/features/enforcement/caseStates'
 import type { AttachableComplaint } from '@/features/enforcement/complaintCandidates'
-import { cureRuleByKey, cureRules, earliestReturnReceipt } from '@/features/enforcement/cureRules'
+import {
+  cureRuleByKey,
+  cureRules,
+  earliestReturnReceipt,
+  withClockDues,
+} from '@/features/enforcement/cureRules'
 import { fineBalance } from '@/features/enforcement/fines'
 import { loadOrderDetail, type OrderDetail } from '@/features/enforcement/orderDetail'
 import { orderIsDraft } from '@/features/enforcement/orderStanding'
@@ -39,6 +44,7 @@ import { enforcementRulesFor } from '@/features/enforcement/ruleLinks'
 import type { SuggestionsByKind } from '@/features/enforcement/sections/suggestions'
 import { type StayState, stayBanner, stayFor } from '@/features/enforcement/stay'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
+import { instanceDuesFor } from '@/features/lifecycle/vocabulary/clockStarts/instanceClocks'
 import { loadPack } from '@/features/packs/loadPack'
 import type { CureNoticeRule } from '@/features/packs/schema'
 import type { CasePayments } from '@/features/payments/casePayments'
@@ -253,7 +259,9 @@ export async function loadCaseDetail(
     cure: {
       choices: cureRules().map((r) => ({ key: r.key, label: r.label })),
       rule: cureRuleByKey(view.value.row.cureRuleKey),
-      notices: cureRows.map((row) => ({ ...row, due: row.cureDue.due })),
+      notices: withClockDues(cureRows, await instanceDuesFor(db, 'enforcement_case', [caseId])).map(
+        (row) => ({ ...row, due: row.cureDue.due }),
+      ),
       ...factsOf(remedies),
     },
     remedies,

@@ -258,7 +258,7 @@ export const NH_CLASSIFICATIONS: ProceedingClassification[] = [
       'nh.enf.answer_building',
       'nh.enf.judgment_appeal_building',
       'nh.enf.penalty_building',
-      'nh.appeal.enforcement_stay',
+      'nh.appeal.building_enforcement_stay',
     ],
     boardKind: null,
     abutters: null,

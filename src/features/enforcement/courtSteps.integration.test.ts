@@ -23,6 +23,7 @@ import {
   uploadProof,
 } from '@/test/enforcementFixtures'
 import { makeTestStore } from '@/test/objectStore'
+import { instanceDueOf } from '@/test/packs/xx/vocabulary/clockStartsDues'
 import { staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -59,11 +60,7 @@ async function courtDoc() {
 let step: ReturnType<typeof makeStepper>
 
 async function recipientDue(recipientId: string): Promise<SubjectDue | null> {
-  const [row] = await handle.db
-    .select()
-    .from(orderServiceRecipients)
-    .where(eq(orderServiceRecipients.id, recipientId))
-  return (row?.answerDue as SubjectDue | null) ?? null
+  return await instanceDueOf(handle.db, recipientId)
 }
 
 async function orderStatus() {

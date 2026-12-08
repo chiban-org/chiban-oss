@@ -10,7 +10,6 @@ import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { lockClosuresExclusive } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { moveOpenClocks } from '@/features/officeClosures/moveOpenClocks'
-import { moveOpenSubjectDues } from '@/features/officeClosures/moveSubjectDues'
 import { isOptionalHoliday } from '@/features/officeClosures/optionalHolidays'
 import {
   ACTIVE_DAY_INDEX,
@@ -66,8 +65,7 @@ export async function moveForNewClosure(
     signal,
     closedOn,
   )
-  const movedDeadlines = await moveOpenSubjectDues(tx, actor, calendar, signal, closedOn)
-  return { movedClocks: clockIds.length, movedDeadlines }
+  return { movedClocks: clockIds.length, movedDeadlines: 0 }
 }
 
 export function alreadyHoliday(

@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { type enforcementOrders, orderCourtSteps } from '@/db/schema'
 import type { SubjectDue } from '@/features/clocks/subjectDue'
-import { answerDueOf } from '@/features/enforcement/answers'
+import { answerDuesOf } from '@/features/enforcement/answers'
 import { type MotionBlock, motionBlocks } from '@/features/enforcement/motionGate'
 import {
   loadServiceState,
@@ -32,6 +32,7 @@ export function buildOrderDetail(
   steps: (typeof orderCourtSteps.$inferSelect)[],
   stay: StayState,
   today: CivilDate,
+  dues: ReadonlyMap<string, SubjectDue>,
 ): OrderDetail {
   const rule = orderRule(row)
   const status = statusOf(rule, service)
@@ -43,7 +44,7 @@ export function buildOrderDetail(
     rule,
     status,
     recipients: service.recipients.map((r) => ({
-      answerDue: answerDueOf(r.row),
+      answerDue: dues.get(r.id) ?? null,
       answeredOn: r.row.answeredOn as CivilDate | null,
       served: status.servedOn[r.id] !== undefined,
     })),
@@ -60,15 +61,12 @@ export function buildOrderDetail(
     steps,
     gate: gate.length === 0 ? { open: true } : { open: false, blocks: gate },
     answerDues: service.recipients.flatMap((r) => {
-      const due = answerDueOf(r.row)
+      const due = dues.get(r.id) ?? null
       return due === null
         ? []
         : [{ recipientId: r.id, name: r.name, due, answeredOn: r.row.answeredOn }]
     }),
-    appealDue:
-      judgment?.appealDue === undefined || judgment.appealDue === null
-        ? null
-        : (judgment.appealDue as SubjectDue),
+    appealDue: judgment === undefined ? null : (dues.get(judgment.id) ?? null),
   }
 }
 
@@ -81,5 +79,5 @@ export async function loadOrderDetail(
 ): Promise<OrderDetail> {
   const service = await loadServiceState(db, row.id, signal)
   const steps = await db.select().from(orderCourtSteps).where(eq(orderCourtSteps.orderId, row.id))
-  return buildOrderDetail(row, service, steps, stay, today)
+  return buildOrderDetail(row, service, steps, stay, today, await answerDuesOf(db, row.id))
 }

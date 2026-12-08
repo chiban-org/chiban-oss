@@ -48,7 +48,7 @@ export interface CasePlanInput {
   offers: readonly MovePurpose[]
   arrivals: readonly MovePurpose[]
   today: CivilDate
-  stay: Pick<StayState, 'stayed' | 'reason'>
+  stay: Pick<StayState, 'stayed' | 'reason' | 'body'>
   banner: string | null
   findings: readonly (Pick<typeof violationFindings.$inferSelect, 'id' | 'status'> &
     Partial<Pick<typeof violationFindings.$inferSelect, 'provisionKind'>>)[]

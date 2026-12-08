@@ -91,6 +91,13 @@ export function casePlanCure(
   }
 }
 
+export function withClockDues<T extends { id: string; cureDue: SubjectDue }>(
+  rows: readonly T[],
+  dues: ReadonlyMap<string, SubjectDue>,
+): T[] {
+  return rows.map((r) => ({ ...r, cureDue: dues.get(r.id) ?? r.cureDue }))
+}
+
 export function packHasCureRules(): boolean {
   return cureRules().length > 0
 }

@@ -26,6 +26,7 @@ import {
   uploadProof,
 } from '@/test/enforcementFixtures'
 import { makeTestStore } from '@/test/objectStore'
+import { instanceDueOf } from '@/test/packs/xx/vocabulary/clockStartsDues'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -257,11 +258,9 @@ describe('stay on appeal', () => {
       LATER,
     )
     expect(recorded.ok).toBe(true)
-    const [row] = await handle.db
-      .select()
-      .from(orderServiceRecipients)
-      .where(eq(orderServiceRecipients.id, owner.value.recipientId))
-    expect(row?.answerDue).toMatchObject({ due: '2027-03-22' })
+    expect(await instanceDueOf(handle.db, owner.value.recipientId)).toMatchObject({
+      due: '2027-03-22',
+    })
   })
 
   it('notes still record while stayed', async () => {

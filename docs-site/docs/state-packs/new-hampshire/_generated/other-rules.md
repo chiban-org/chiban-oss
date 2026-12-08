@@ -33,4 +33,5 @@ generated_from:
 | Enforcement | Civil penalty for a land use violation | [RSA 676:17 I](https://gc.nh.gov/rsa/html/LXIV/676/676-17.htm) |
 | Enforcement | Civil penalty for a building code violation | [RSA 155-A:8-a](https://gc.nh.gov/rsa/html/XII/155-A/155-A-8-a.htm) |
 | Enforcement | Enforcement stayed by appeal (RSA 676:6) | [RSA 676:6](https://gc.nh.gov/rsa/html/LXIV/676/676-6.htm) |
+| Enforcement | Building code enforcement stayed by appeal (RSA 155-A:3-d XXV) | [RSA 155-A:3-d XXV](https://gc.nh.gov/rsa/html/XII/155-A/155-A-3-d.htm) |
 | Right-to-Know requests | Statement of the exemption and its explanation for a denied request | [RSA 91-A:4 IV(c)](https://gc.nh.gov/rsa/html/VI/91-A/91-A-4.htm) |
