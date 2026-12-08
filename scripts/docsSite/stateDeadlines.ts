@@ -150,7 +150,7 @@ function townSettingDefault(key: string): string {
   return `${name}, ${amount(policy.default, setting.unit)} unless the town changes it`
 }
 
-function lengthText(rule: ClockRule): string {
+export function lengthText(rule: ClockRule): string {
   const length: ClockLength = rule.length
   const anchor = `${rule.direction} ${startEventText(rule.startEvent)}`
   const vocabulary = vocabularyLengthText(length)
@@ -174,7 +174,7 @@ const HOURS_COUNTING =
   'Hours, counted straight through from the moment it starts: weekends and holidays count, and the time does not move.'
 const STATED_NOT_COUNTED = 'The stated date is used as given. The limit is counted this way:'
 
-function countingText(rule: ClockRule): string {
+export function countingText(rule: ClockRule): string {
   const { length } = rule
   const policy = activePack().counting
   if (length.unit === 'stated_date') return ''

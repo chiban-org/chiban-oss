@@ -1,11 +1,14 @@
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import { clocks } from '@/db/schema'
+import { clocks, officeClosures } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { moveProblemCopy } from '@/features/lifecycle/moveProblemCopy'
+import { loadCasePanel } from '@/features/lifecycle/panel/casePanelView'
 import { openCase } from '@/features/lifecycle/runner/openCase'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
+import { moveOpenClocks } from '@/features/officeClosures/moveOpenClocks'
 import { activePack, setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { insertFixtureCase } from '@/test/lifecycleKindFixtures'
@@ -22,6 +25,7 @@ import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
 const at = (day: string) => new Date(`${day}T16:00:00Z`)
+const SYSTEM = { kind: 'system', job: 'office-closure' } as const
 const MILESTONES = 'phase_one | Phase one | 2027-06-01\nphase_two | Phase two | 2028-06-01'
 
 let handle: TestDb
@@ -115,6 +119,10 @@ describe('a length taken from the payload under a ceiling', () => {
       lengthValue: null,
       currentDue: '2027-02-01',
     })
+    const panel = await loadCasePanel(handle.db, ref, staff, signal, at('2027-01-05'))
+    expect(panel?.clocks).toContainEqual(
+      expect.objectContaining({ label: 'Records production date', due: '2027-02-01' }),
+    )
   })
 
   it('caps a later stated date at the ceiling', async () => {
@@ -125,6 +133,29 @@ describe('a length taken from the payload under a ceiling', () => {
       lengthValue: 25,
       currentDue: '2027-02-08',
     })
+    const panel = await loadCasePanel(handle.db, ref, staff, signal, at('2027-01-05'))
+    expect(panel?.clocks).toContainEqual(
+      expect.objectContaining({ label: 'Records production date', due: '2027-02-08' }),
+    )
+  })
+
+  it('recounts a capped clock in its ceiling unit when the office closes, and leaves a stated date', async () => {
+    await move('state_production', { acted_on: '2027-01-04', produce_by: '2027-03-01' })
+    const before = await loadTownCalendar(handle.db, signal)
+    await handle.db.insert(officeClosures).values({
+      kind: 'one_off',
+      closedOn: '2027-01-20',
+      reason: 'Storm',
+      addedOn: '2027-01-05',
+      addedBy: staff.userId,
+    })
+    await handle.db.transaction(async (tx) => {
+      const after = await loadTownCalendar(tx, signal)
+      const today = '2027-01-20' as CivilDate
+      await moveOpenClocks(tx, SYSTEM, { before, after }, today, signal, today)
+    })
+    const [clock] = await clocksOf(XX_DA_PRODUCTION)
+    expect(clock?.currentDue).toBe('2027-02-09')
   })
 
   it('refuses a stated date before the move', async () => {

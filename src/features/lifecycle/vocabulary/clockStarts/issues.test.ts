@@ -79,4 +79,16 @@ describe('clock start vocabulary checks', () => {
       'transition set_milestones: start_clocks_from_list names clock xx.timed.hours, whose length is not stated_date',
     )
   })
+
+  it('keeps a barred move in every later version of the lifecycle', () => {
+    const m = variant(withLimitation, XX_LIMITATION_CASE)
+    const next: Lifecycle = {
+      ...XX_LIMITATION_CASE,
+      version: 2,
+      transitions: XX_LIMITATION_CASE.transitions.filter((t) => t.key !== 'open_enforcement'),
+    }
+    expect(issuesOf({ ...m, lifecycles: [...(m.lifecycles ?? []), next] })).toContain(
+      'lifecycle xx.limitation_case@2: drops transition open_enforcement, which version 1 names in clock xx.enf.limitation bars',
+    )
+  })
 })

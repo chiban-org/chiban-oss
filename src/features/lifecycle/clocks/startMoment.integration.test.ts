@@ -1,12 +1,15 @@
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import { clocks } from '@/db/schema'
+import { clocks, officeClosures } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { localToUtc } from '@/features/inspections/zonedTime'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { moveProblemCopy } from '@/features/lifecycle/moveProblemCopy'
+import { loadCasePanel } from '@/features/lifecycle/panel/casePanelView'
 import { openCase } from '@/features/lifecycle/runner/openCase'
+import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
+import { moveOpenClocks } from '@/features/officeClosures/moveOpenClocks'
 import { activePack, setActivePackForTest } from '@/features/packs/registry'
 import { townTimeZone } from '@/features/town/timeZone'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -26,6 +29,7 @@ import type { CivilDate } from '@/types/civilDate'
 const signal = new AbortController().signal
 const at = (day: string) => new Date(`${day}T22:00:00Z`)
 const d = (s: string) => s as CivilDate
+const SYSTEM = { kind: 'system', job: 'office-closure' } as const
 
 let handle: TestDb
 let staff: Actor
@@ -52,6 +56,21 @@ afterEach(async () => {
   setActivePackForTest(null)
   await handle.drop()
 })
+
+async function closeOffice(day: string): Promise<string[]> {
+  const before = await loadTownCalendar(handle.db, signal)
+  await handle.db.insert(officeClosures).values({
+    kind: 'one_off',
+    closedOn: day,
+    reason: 'Storm',
+    addedOn: '2027-01-15',
+    addedBy: staff.userId,
+  })
+  return await handle.db.transaction(async (tx) => {
+    const after = await loadTownCalendar(tx, signal)
+    return await moveOpenClocks(tx, SYSTEM, { before, after }, d(day), signal, d(day))
+  })
+}
 
 function move(key: string, entries: Record<string, string>) {
   return submitPanelForm(handle.db, staff, ref, key, entries, at(entries.acted_on ?? '2027-01-15'))
@@ -80,6 +99,18 @@ describe('clocks counted in hours, from a cutoff or after a delivery offset', ()
       currentDue: '2027-01-17',
       rolledFrom: null,
     })
+    const panel = await loadCasePanel(handle.db, ref, staff, signal, at('2027-01-15'))
+    expect(panel?.clocks).toContainEqual(
+      expect.objectContaining({ label: 'Emergency order review', due: '2027-01-17' }),
+    )
+  })
+
+  it('leaves an hours clock where it is when the office closes on its due day', async () => {
+    const timed = { acted_on: '2027-01-20', filed_on: '2027-01-20', filed_at: '16:00' }
+    await move('start_hours', timed)
+    expect(await clockOf(XX_HOURS)).toMatchObject({ currentDue: '2027-01-22' })
+    expect(await closeOffice('2027-01-22')).toEqual([])
+    expect(await clockOf(XX_HOURS)).toMatchObject({ currentDue: '2027-01-22' })
   })
 
   it('refuses a malformed time', async () => {

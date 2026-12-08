@@ -56,7 +56,7 @@ export async function alreadyStarted(
   scope: { ref: CaseRef; pack: Pack; open: readonly ClockRow[] },
   rule: ClockRule,
   startDate: CivilDate,
-  instanceKey: string | null = null,
+  instanceKey?: string | null,
 ): Promise<boolean> {
   if (perSourceKeys(scope.pack).has(rule.key)) {
     return await startedBefore(tx, scope.ref, rule.key, startDate)
@@ -66,7 +66,9 @@ export async function alreadyStarted(
   }
   return scope.open.some(
     (c) =>
-      c.ruleKey === rule.key && c.status === 'running' && (c.instanceKey ?? null) === instanceKey,
+      c.ruleKey === rule.key &&
+      c.status === 'running' &&
+      (instanceKey === undefined || (c.instanceKey ?? null) === instanceKey),
   )
 }
 
