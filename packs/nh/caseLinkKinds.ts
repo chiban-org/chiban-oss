@@ -22,6 +22,7 @@ export const NH_CASE_LINK_KINDS: LinkKind[] = [
     from: 'appeal',
     to: 'enforcement_order',
     targetsMove: true,
+    mayReopen: true,
   },
   {
     key: 'nh.notice_appeal_of',
