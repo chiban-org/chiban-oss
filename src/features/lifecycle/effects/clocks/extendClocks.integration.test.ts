@@ -4,6 +4,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import { clockAdjustments, clocks } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { setActivePackForTest } from '@/features/packs/registry'
+import type { StatePack } from '@/features/packs/schema'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { at16, type LifecycleWorld, move, openSiteReview } from '@/test/lifecycleFixtures'
 import { applicationDocument } from '@/test/mapAmendmentSteps'
@@ -154,6 +155,35 @@ describe('consent extensions', () => {
       ok: false,
       error: await copyOf('consent_not_on_case'),
     })
+  })
+})
+
+function withConsentDroppedInV2(pack: StatePack): StatePack {
+  const rules = pack.manifest.rules.flatMap((r) =>
+    r.key === XX_MULTI_CLOCKS.overall && r.kind === 'clock'
+      ? [
+          r,
+          {
+            ...r,
+            version: 2,
+            extensionKinds: (r.extensionKinds ?? []).map(({ consents: _, ...k }) => k),
+          },
+        ]
+      : [r],
+  )
+  return { ...pack, manifest: { ...pack.manifest, rules } }
+}
+
+describe('consent extensions across rule versions', () => {
+  it('asks for the consents of the version the running clock started under', async () => {
+    const ref = await openedOn('2027-02-01')
+    expect(await clockOf(XX_MULTI_CLOCKS.overall)).toMatchObject({ ruleVersion: 1 })
+    setActivePackForTest(withConsentDroppedInV2(XX_EXTENSION_MULTI))
+    expect(await record(ref, XX_MULTI_MOVES.withConsent, '2027-02-10', days(10))).toEqual({
+      ok: false,
+      error: await copyOf('consent_missing'),
+    })
+    expect(await adjustmentsOf(XX_MULTI_CLOCKS.overall)).toEqual([])
   })
 })
 
