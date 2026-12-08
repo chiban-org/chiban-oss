@@ -6,6 +6,7 @@ import type { EffectDef } from '@/features/lifecycle/effects/types'
 import type { CaseFactContext } from '@/features/lifecycle/facts/caseFacts'
 import type { StepTypeDef } from '@/features/lifecycle/steps/types'
 import { PERFORMANCE_GUARANTEE } from '@/features/lifecycle/steps/vocabulary/guarantee'
+import { NOTICE_COPY } from '@/features/lifecycle/steps/vocabulary/noticeParams'
 import { OFFER, OFFER_RESPONSE } from '@/features/lifecycle/steps/vocabulary/offer'
 import { REFERRAL, REFERRAL_REPLY } from '@/features/lifecycle/steps/vocabulary/referral'
 import type { FactCondition } from '@/features/packs/schema/factConditions'
@@ -22,6 +23,7 @@ import { EMIT_IF_COVERED } from './coverEffect'
 import { GUARANTEE_COPY, type GuaranteeError, guaranteeProblems } from './guarantees'
 import { ITEMISED_COPY, itemisedProblems } from './itemisedProblems'
 import type { EffectKey, StepKey } from './keys'
+import { noticeProblems } from './noticeProblems'
 
 export const STEPS: { [K in StepKey]: StepTypeDef } = {
   offer: OFFER,
@@ -62,6 +64,7 @@ export async function moveProblems(
   ]
   return [
     ...(await itemisedProblems(tx, move)),
+    ...(await noticeProblems(tx, move)),
     ...unmet.map((code) => ({ code, as: 'condition_unmet' as const })),
   ]
 }
@@ -70,6 +73,7 @@ export const PROBLEM_COPY: ProblemCopy = {
   ...ITEMISED_COPY,
   ...GUARANTEE_COPY,
   ...CERTIFICATE_COPY,
+  ...NOTICE_COPY,
 }
 
 export function onClockChange(_tx: Tx, _change: ClockChange, _signal: AbortSignal): Promise<void> {

@@ -1,4 +1,8 @@
 import { z } from 'zod'
+import {
+  type NoticeVocabulary,
+  noticeEvents,
+} from '@/features/lifecycle/steps/vocabulary/noticeParams'
 import type { ClockLength, FactCondition } from '../factConditions'
 import type { Lifecycle } from '../lifecycle'
 import type { PackManifestData } from '../manifest'
@@ -45,8 +49,12 @@ export function emittedEvents(m: PackManifestData): string[] {
   return coverEvents(m.lifecycles ?? [])
 }
 
-export function usedEvents(_m: PackManifestData): string[] {
-  return []
+export function usedEvents(m: PackManifestData): string[] {
+  return (m.lifecycles ?? []).flatMap((l) =>
+    l.transitions.flatMap((t) =>
+      t.action.type === 'notice' ? noticeEvents(t.action as NoticeVocabulary) : [],
+    ),
+  )
 }
 
 export function factText(_cond: FactCondition): string | undefined {
