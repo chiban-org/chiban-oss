@@ -1,4 +1,3 @@
-import type { OrderStatus } from '@/db/schema'
 import { formatCivilDate } from '@/lib/formatDate'
 
 interface UseSources {
@@ -8,7 +7,6 @@ interface UseSources {
     row: {
       findingIds: readonly string[]
       number: string
-      status: OrderStatus
       issuedOn: string | null
     }
   }[]
@@ -17,7 +15,7 @@ interface UseSources {
 export type FindingUses = ReadonlyMap<string, readonly string[]>
 
 function orderPhrase(row: UseSources['orders'][number]['row']): string {
-  if (row.status === 'draft' || row.issuedOn === null) return `In draft order ${row.number}`
+  if (row.issuedOn === null) return `In draft order ${row.number}`
   return `In order ${row.number}, issued ${formatCivilDate(row.issuedOn)}`
 }
 

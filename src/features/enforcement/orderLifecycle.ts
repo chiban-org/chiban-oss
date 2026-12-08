@@ -3,14 +3,14 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Tx } from '@/db/client'
 import { enforcementOrders } from '@/db/schema'
 import type { AnyActor } from '@/features/audit/actorRef'
-import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { type CaseRef, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import {
   type CaseMoveError,
   type CaseMoveOutcome,
   type CaseMoveRequest,
   moveCase,
 } from '@/features/lifecycle/kinds/moveCase'
-import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
+import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
 import { openCase as openRunnerCase } from '@/features/lifecycle/runner/openCase'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
@@ -186,4 +186,25 @@ export async function orderOffers(tx: Tx, orderId: string, purpose: MovePurpose)
   return lifecycle.transitions.some(
     (t) => t.purpose === purpose && [t.from].flat().includes(row.state),
   )
+}
+
+const DRAFT_LABEL = 'Draft'
+
+export function orderStateLabel(row: {
+  state: string
+  lifecycleKey: string | null
+  lifecycleVersion: number | null
+}): string {
+  if (row.state === PRE_FILING_STATE) return DRAFT_LABEL
+  if (row.lifecycleKey === null || row.lifecycleVersion === null) {
+    throw new AppError(ErrorIds.DB_INVARIANT, 'This order has no lifecycle')
+  }
+  return stateOf(pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion), row.state)
+    .label
+}
+
+export function orderHeading(
+  row: { number: string } & Parameters<typeof orderStateLabel>[0],
+): string {
+  return `${row.number}, ${orderStateLabel(row)}`
 }

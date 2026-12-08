@@ -15,6 +15,7 @@ import {
   settleService,
 } from '@/features/enforcement/service'
 import type { ServiceStatus } from '@/features/enforcement/serviceStatus'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { type CeaseAndDesistRule, civilDateSchema } from '@/features/packs/schema'
 import { townToday } from '@/features/town/today'
@@ -89,7 +90,7 @@ export async function recordServiceEvent(
       await lockClosuresShared(tx)
       const order = await issuedOrderForUpdate(tx, value.orderId)
       if (order === undefined) return err('not_found')
-      if (order.status === 'draft') return err('order_not_issued')
+      if (order.state === PRE_FILING_STATE) return err('order_not_issued')
       if (value.servedOn > (await townToday(tx, now, signal))) return err('date_in_future')
       const rule = orderRule(order)
       const before = await loadServiceState(tx, value.orderId, signal)

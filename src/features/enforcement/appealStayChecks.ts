@@ -15,6 +15,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { stayRuleActive } from '@/features/enforcement/stay'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { civilDateSchema } from '@/features/packs/schema'
 import { err, ok, type Result } from '@/types/result'
 
@@ -26,10 +27,10 @@ export async function targetIssuer(
 ): Promise<string | null | undefined> {
   if (kind === 'order') {
     const [row] = await tx
-      .select({ issuedBy: enforcementOrders.issuedBy, status: enforcementOrders.status })
+      .select({ issuedBy: enforcementOrders.issuedBy, state: enforcementOrders.state })
       .from(enforcementOrders)
       .where(and(eq(enforcementOrders.id, id), eq(enforcementOrders.caseId, caseId)))
-    return row === undefined || row.status === 'draft' ? undefined : row.issuedBy
+    return row === undefined || row.state === PRE_FILING_STATE ? undefined : row.issuedBy
   }
   const [row] = await tx
     .select({ sentBy: violationNotices.sentBy })

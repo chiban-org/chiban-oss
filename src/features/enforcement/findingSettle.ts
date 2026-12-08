@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne, notInArray } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, ne } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Tx } from '@/db/client'
 import {
@@ -8,7 +8,7 @@ import {
   type EnforcementStatus,
   enforcementCases,
   enforcementOrders,
-  type OrderStatus,
+  type FindingStatus,
   orderCourtSteps,
   violationFindings,
   violationNotices,
@@ -17,10 +17,13 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { nowAfterLastMove, offersPurpose } from '@/features/enforcement/caseLifecycle'
 import { mustMoveOrder, openOrder } from '@/features/enforcement/orderLifecycle'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { moveCase } from '@/features/lifecycle/kinds/moveCase'
 import { townToday } from '@/features/town/today'
 
 type CaseRow = typeof enforcementCases.$inferSelect
+
+const WITHDRAWN_FINDING: FindingStatus = 'withdrawn'
 
 async function somethingWentOut(tx: Tx, caseId: string): Promise<boolean> {
   const [notice] = await tx
@@ -38,12 +41,7 @@ async function somethingWentOut(tx: Tx, caseId: string): Promise<boolean> {
   const [order] = await tx
     .select({ id: enforcementOrders.id })
     .from(enforcementOrders)
-    .where(
-      and(
-        eq(enforcementOrders.caseId, caseId),
-        notInArray(enforcementOrders.status, ['withdrawn', 'draft']),
-      ),
-    )
+    .where(and(eq(enforcementOrders.caseId, caseId), isNotNull(enforcementOrders.issuedOn)))
     .limit(1)
   return order !== undefined
 }
@@ -52,12 +50,12 @@ async function discardDrafts(tx: Tx, actor: Actor, caseId: string, signal: Abort
   const drafts = await tx
     .select()
     .from(enforcementOrders)
-    .where(and(eq(enforcementOrders.caseId, caseId), eq(enforcementOrders.status, 'draft')))
+    .where(and(eq(enforcementOrders.caseId, caseId), eq(enforcementOrders.state, PRE_FILING_STATE)))
   const run = { actor, signal, now: new Date() }
   for (const draft of drafts) {
     const today = await townToday(tx, run.now, signal)
     await openOrder(tx, draft, today, run)
-    await mustMoveOrder(tx, draft.id, { purpose: 'discard', on: today }, run)
+    const moved = await mustMoveOrder(tx, draft.id, { purpose: 'discard', on: today }, run)
     await writeAudit(
       tx,
       {
@@ -65,8 +63,8 @@ async function discardDrafts(tx: Tx, actor: Actor, caseId: string, signal: Abort
         action: 'enforcement.order_draft_discarded',
         entityType: 'enforcement_order',
         entityId: draft.id,
-        before: { status: 'draft' },
-        after: { status: 'withdrawn', reason: 'Every finding on the draft was withdrawn.' },
+        before: { status: draft.state },
+        after: { status: moved.state, reason: 'Every finding on the draft was withdrawn.' },
       },
       signal,
     )
@@ -83,7 +81,12 @@ export async function returnCaseIfAllWithdrawn(
   const [standing] = await tx
     .select({ id: violationFindings.id })
     .from(violationFindings)
-    .where(and(eq(violationFindings.caseId, caseRow.id), ne(violationFindings.status, 'withdrawn')))
+    .where(
+      and(
+        eq(violationFindings.caseId, caseRow.id),
+        ne(violationFindings.status, WITHDRAWN_FINDING),
+      ),
+    )
     .limit(1)
   if (standing !== undefined || (await somethingWentOut(tx, caseRow.id))) return caseRow.status
   await discardDrafts(tx, actor, caseRow.id, scope.signal)
@@ -109,14 +112,6 @@ export async function returnCaseIfAllWithdrawn(
     .where(eq(enforcementCases.id, caseRow.id))
   return row?.status ?? caseRow.status
 }
-
-const IN_FORCE: readonly OrderStatus[] = [
-  'issued',
-  'served',
-  'answered',
-  'filed_with_court',
-  'motion_filed',
-]
 
 function allSettled(findingIds: readonly string[], statusOf: Map<string, string>): boolean {
   const statuses = findingIds.map((id) => statusOf.get(id) ?? 'open')
@@ -149,7 +144,7 @@ export async function settleCompliedOrders(
   const orders = await tx
     .select()
     .from(enforcementOrders)
-    .where(and(eq(enforcementOrders.caseId, caseId), inArray(enforcementOrders.status, IN_FORCE)))
+    .where(and(eq(enforcementOrders.caseId, caseId), eq(enforcementOrders.stateCategory, 'active')))
   if (orders.length === 0) return
   const findings = await tx
     .select({ id: violationFindings.id, status: violationFindings.status })
@@ -174,7 +169,7 @@ export async function settleCompliedOrders(
   for (const order of orders) {
     if (judgedIds.has(order.id) || !allSettled(order.findingIds, statusOf)) continue
     const today = await townToday(tx, run.now, signal)
-    await mustMoveOrder(tx, order.id, { purpose: 'comply', on: today }, run)
+    const moved = await mustMoveOrder(tx, order.id, { purpose: 'comply', on: today }, run)
     await writeAudit(
       tx,
       {
@@ -182,8 +177,8 @@ export async function settleCompliedOrders(
         action: 'enforcement.order_complied',
         entityType: 'enforcement_order',
         entityId: order.id,
-        before: { status: order.status },
-        after: { status: 'complied', reason: 'Every finding on the order was corrected.' },
+        before: { status: order.state },
+        after: { status: moved.state, reason: 'Every finding on the order was corrected.' },
       },
       signal,
     )

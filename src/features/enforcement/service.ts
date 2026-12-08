@@ -24,6 +24,7 @@ import {
   type ServiceStatus,
   serviceStatus,
 } from '@/features/enforcement/serviceStatus'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import {
@@ -157,7 +158,7 @@ export async function listRecipient(
     await lockClosuresShared(tx)
     const order = await issuedOrderForUpdate(tx, value.orderId)
     if (order === undefined) return err('not_found')
-    if (order.status === 'draft') return err('order_not_issued')
+    if (order.state === PRE_FILING_STATE) return err('order_not_issued')
     const [row] = await tx
       .insert(orderServiceRecipients)
       .values({
@@ -219,7 +220,7 @@ export async function recordRoleCheck(
     await lockClosuresShared(tx)
     const order = await issuedOrderForUpdate(tx, value.orderId)
     if (order === undefined) return err('not_found')
-    if (order.status === 'draft') return err('order_not_issued')
+    if (order.state === PRE_FILING_STATE) return err('order_not_issued')
     const rule = orderRule(order)
     const permitted =
       rule.recipientRoles.includes(value.role) &&

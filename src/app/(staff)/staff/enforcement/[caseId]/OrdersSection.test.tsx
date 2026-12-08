@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { expectRefusalBeside, refusal } from '@/test/besideField'
 import {
   ALL_CAN,
@@ -37,7 +38,7 @@ const draft = {
     id: 'o1',
     number: 'CD-2027-0001',
     findingIds: [],
-    status: 'draft',
+    state: PRE_FILING_STATE,
     rowVersion: 1,
     correctiveAction: '',
     correctiveDeadline: null,

@@ -16,6 +16,7 @@ import {
   orderRef,
 } from '@/features/enforcement/orderLifecycle'
 import { provisionKindOpenFor } from '@/features/enforcement/provisionKindCutoff'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { linkCases } from '@/features/lifecycle/links/caseLinks'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -173,7 +174,7 @@ async function changeDraft(
       .where(eq(enforcementOrders.id, input.orderId))
       .for('update')
     if (order === undefined) return err('not_found')
-    if (order.status !== 'draft') return err('not_a_draft')
+    if (order.state !== PRE_FILING_STATE) return err('not_a_draft')
     if (order.rowVersion !== input.expectedRowVersion) return err('stale_version')
     await tx
       .update(enforcementOrders)
@@ -232,7 +233,7 @@ export async function discardDraftOrder(
       .where(eq(enforcementOrders.id, input.orderId))
       .for('update')
     if (order === undefined) return err('not_found')
-    if (order.status !== 'draft') return err('not_a_draft')
+    if (order.state !== PRE_FILING_STATE) return err('not_a_draft')
     if (order.rowVersion !== input.expectedRowVersion) return err('stale_version')
     const run = { actor, signal, now }
     const today = await townToday(tx, now, signal)

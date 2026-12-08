@@ -22,6 +22,8 @@ import { moveOrder, type OrderMove, type OrderRun } from '@/features/enforcement
 import { enforcementRulesFor } from '@/features/enforcement/ruleLinks'
 import { loadServiceState, orderRule, statusOf } from '@/features/enforcement/service'
 import { type StayState, stayFor } from '@/features/enforcement/stay'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
+import { isTerminalCategory } from '@/features/lifecycle/runner/categories'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
@@ -54,8 +56,6 @@ export type CourtStepError =
   | 'filing_needs_complete_service'
   | 'motion_required'
   | MotionBlock
-
-const INACTIVE_STATUSES: readonly string[] = ['annulled', 'withdrawn', 'complied']
 
 function firstMotionBlock(input: {
   rule: ReturnType<typeof orderRule>
@@ -134,8 +134,8 @@ async function orderRefusal(
   value: z.output<typeof CourtStepSchema>,
   run: { signal: AbortSignal; now: Date },
 ): Promise<CourtStepError | null> {
-  if (order.status === 'draft') return 'order_not_issued'
-  if (INACTIVE_STATUSES.includes(order.status)) return 'order_not_active'
+  if (order.state === PRE_FILING_STATE) return 'order_not_issued'
+  if (isTerminalCategory(order.stateCategory)) return 'order_not_active'
   if (value.occurredOn > (await townToday(tx, run.now, run.signal))) return 'date_in_future'
   const documented = await validCourtDocument(tx, order.caseId, value.documentId)
   return documented ? null : 'court_step_document_required'

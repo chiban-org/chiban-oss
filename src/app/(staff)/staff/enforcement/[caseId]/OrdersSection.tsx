@@ -8,10 +8,12 @@ import type { CaseDetail, OrderDetail } from '@/features/enforcement/caseDetail'
 import { openFindingChoices } from '@/features/enforcement/findingChoices'
 import { findingUses } from '@/features/enforcement/findingUses'
 import { motionGateText } from '@/features/enforcement/gateText'
-import { MOTION_BLOCK_TEXT, ORDER_STATUS_LABELS } from '@/features/enforcement/labels'
+import { MOTION_BLOCK_TEXT } from '@/features/enforcement/labels'
 import { NO_ORDER_TEXT, orderAvailableForFindings } from '@/features/enforcement/orderAvailability'
+import { orderHeading } from '@/features/enforcement/orderLifecycle'
 import { draftIsStale } from '@/features/enforcement/workPlanInput'
 import { NO_HOSTED } from '@/features/enforcement/workPlanTypes'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
 import {
@@ -185,10 +187,11 @@ function IssuedParts({ order, detail, can, hosted, withService }: BlockProps) {
 function OrderBlock({ order, detail, can, hosted, withService }: BlockProps) {
   const { row } = order
   const issued = row.issuedOn !== null
-  const stale = row.status === 'draft' && draftIsStale(detail.findings, row.findingIds)
+  const draft = row.state === PRE_FILING_STATE
+  const stale = draft && draftIsStale(detail.findings, row.findingIds)
   return (
     <article className="record-item space-y-4">
-      <h3>{`${row.number}, ${ORDER_STATUS_LABELS[row.status]}`}</h3>
+      <h3>{orderHeading(row)}</h3>
       <OrderSummary order={order} detail={detail} />
       {stale ? (
         <p className="font-medium">
@@ -196,11 +199,16 @@ function OrderBlock({ order, detail, can, hosted, withService }: BlockProps) {
           issued. Discard it and draft a new order.
         </p>
       ) : null}
-      {row.status === 'draft' && can.manage ? <DraftForms order={order} /> : null}
-      {row.status === 'draft' && !stale && can.issue && !hosted.has(`issue_order:${row.id}`) ? (
+      {draft && can.manage ? <DraftForms order={order} /> : null}
+      {draft && !stale && can.issue && !hosted.has(`issue_order:${row.id}`) ? (
         <IssueOrderForm order={order} detail={detail} variant="outline" />
       ) : null}
       {issued ? <IssuedParts {...{ order, detail, can, hosted, withService }} /> : null}
+      {issued ? (
+        <a className="text-sm" href={`/staff/cases/enforcement_order/${row.id}`}>
+          Order history and moves
+        </a>
+      ) : null}
     </article>
   )
 }

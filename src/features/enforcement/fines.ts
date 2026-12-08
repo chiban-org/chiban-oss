@@ -58,7 +58,7 @@ async function judgmentSupports(tx: Tx, value: z.output<typeof FineSchema>): Pro
       .select({
         kind: orderCourtSteps.kind,
         outcome: orderCourtSteps.judgmentOutcome,
-        orderStatus: enforcementOrders.status,
+        orderCategory: enforcementOrders.stateCategory,
       })
       .from(orderCourtSteps)
       .innerJoin(enforcementOrders, eq(enforcementOrders.id, orderCourtSteps.orderId))
@@ -70,7 +70,9 @@ async function judgmentSupports(tx: Tx, value: z.output<typeof FineSchema>): Pro
         ),
       )
     return (
-      step?.kind === 'judgment' && step.outcome !== 'annulled' && step.orderStatus !== 'annulled'
+      step?.kind === 'judgment' &&
+      step.outcome !== 'annulled' &&
+      step.orderCategory !== 'closed_other'
     )
   }
   if (value.counselOutcomeId === undefined) return false

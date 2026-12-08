@@ -22,6 +22,7 @@ import { renderOrderPdf } from '@/features/enforcement/orderPdf'
 import { provisionKindOpenFor } from '@/features/enforcement/provisionKindCutoff'
 import { stayFor } from '@/features/enforcement/stay'
 import { storeGeneratedBytes } from '@/features/files/ingest'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
@@ -81,7 +82,7 @@ async function lockedDraft(
     .where(eq(enforcementOrders.id, value.orderId))
     .for('update')
   if (order === undefined) return err('not_found')
-  if (order.status !== 'draft') return err('not_a_draft')
+  if (order.state !== PRE_FILING_STATE) return err('not_a_draft')
   if (order.rowVersion !== value.expectedRowVersion) return err('stale_version')
   return ok(order)
 }

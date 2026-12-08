@@ -8,8 +8,6 @@ import { type PreviewSource, SAMPLE_LIMIT } from '@/features/templates/preview/p
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 
-const STATUS_WORDS: Record<string, string> = { draft: 'draft', issued: 'issued' }
-
 export const ENFORCEMENT_ORDER_SOURCE: PreviewSource = {
   async samples({ db, signal }) {
     signal.throwIfAborted()
@@ -17,7 +15,7 @@ export const ENFORCEMENT_ORDER_SOURCE: PreviewSource = {
       .select({
         id: enforcementOrders.id,
         number: enforcementOrders.number,
-        status: enforcementOrders.status,
+        state: enforcementOrders.state,
         property: enforcementCases.locationText,
       })
       .from(enforcementOrders)
@@ -26,7 +24,7 @@ export const ENFORCEMENT_ORDER_SOURCE: PreviewSource = {
       .limit(SAMPLE_LIMIT)
     return rows.map((r) => ({
       id: r.id,
-      label: `${r.number}, ${r.property} (${STATUS_WORDS[r.status] ?? r.status.replaceAll('_', ' ')})`,
+      label: `${r.number}, ${r.property} (${r.state.replaceAll('_', ' ')})`,
     }))
   },
   async input({ db, signal }, id) {
