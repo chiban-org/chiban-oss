@@ -3,6 +3,7 @@ import { ROLE_LABELS } from '@/features/enforcement/labels'
 import type { RecipientRole } from '@/features/packs/schema'
 import { functionBoardAbbrev } from '@/features/packs/vocabulary'
 import { formatCivilDate } from '@/lib/formatDate'
+import { lowerFirst } from '@/lib/words'
 import { noticeOfViolationSent } from './noticeRequirement'
 import { orderAvailableForFindings } from './orderAvailability'
 import { citationStep } from './workPlanCitation'
@@ -231,21 +232,23 @@ function afterOrderStep(input: CasePlanInput): Step {
   return courtWithoutOrder(input) ? noOrderCounselStep(input) : resolveStep(input)
 }
 
-export function stayStepTask(): string {
-  return `Wait for the ${functionBoardAbbrev('appeals')} decision`
+export function stayStepTask(body?: string): string {
+  const deciding = body === undefined ? functionBoardAbbrev('appeals') : lowerFirst(body)
+  return `Wait for the ${deciding} decision`
 }
 
-function stayStep(): Step {
-  return waiting({
+function stayStep(body: string | undefined): Step {
+  const step = waiting({
     key: 'stay',
     actor: 'appeals',
     ask: 'Decide the appeal',
-    task: stayStepTask(),
+    task: stayStepTask(body),
   })
+  return { ...step, actorName: body ?? null }
 }
 
 export function currentStep(input: CasePlanInput): Step | null {
-  if (input.stay.stayed && input.offers.includes('resolve')) return stayStep()
+  if (input.stay.stayed && input.offers.includes('resolve')) return stayStep(input.stay.body)
   if (input.offers.includes('investigate')) {
     return town('move:investigating', 'Start the investigation', {
       kind: 'move',

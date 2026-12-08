@@ -1,7 +1,7 @@
 ---
 title: Serving an order, answers and deadlines
 sidebar_label: Service and answers
-description: Listing who must be served, recording service with proof, tracking each answer deadline, and what an appeal to the zoning board does.
+description: Listing who must be served, recording service with proof, tracking each answer deadline, and what an appeal of an order or notice does.
 sidebar_position: 4
 ---
 
@@ -52,10 +52,14 @@ Under **Answer periods**, each served person has a line with the day they were s
 
 If someone answers, open **Record an answer**. Choose **Who answered**, the **Date received** and the document. An answer means the town cannot ask the court to enforce the order itself. **Do this now** then says **Refer the case to town counsel**, because counsel takes an answered order to court. See [court, counsel and penalty exposure](./court-counsel-and-penalties.md).
 
-## When the owner appeals to the zoning board
+## When the owner appeals
 
-If the owner appeals to the Zoning Board of Adjustment, open **Record an appeal** under the appeals section. Choose **What is appealed** (the order or the notice of violation, listed as, for example, "Notice of violation sent by certified mail on July 3, 2027, Section 4.2"), enter the **Appellant** and **Date filed**.
+Where an appeal goes depends on what was violated. In New Hampshire, a land use order or notice is appealed to the Zoning Board of Adjustment (RSA 676:5 I). A building code order, or a notice that lists only building code violations, is appealed to the building code board of appeals (RSA 155-A:3-d I). A notice that lists both kinds goes to the Zoning Board of Adjustment. Chiban picks the right one from what is appealed, so you record both the same way.
 
-While the appeal is open the case shows **Stayed**, and **Do this now** reads **Wait for the ZBA decision** with a warning that enforcement is stayed. During a stay you can still add notes, photos, service and answers. You cannot issue an order, file the motion to enforce or record a fine. The list's **Appeal stay** column shows which cases are stayed. These controls exist only where the town's rules stay enforcement while an appeal is open. Where they do not, the case has no **Appeal stay** column, no forms to certify imminent peril or record a restraining order, and Chiban refuses them with "An appeal does not stop enforcement here, so there is nothing to record."
+To record an appeal, open **Record an appeal** under the appeals section. Choose **What is appealed** (the order or the notice of violation, listed as, for example, "Notice of violation sent by certified mail on July 3, 2027, Section 4.2"), enter the **Appellant** and **Date filed**.
+
+An appeal to the Zoning Board of Adjustment has to be filed within 30 days of the order or notice. Chiban refuses a later date with "The appeal was filed after its filing window closed." A building code appeal has to be filed within a reasonable time (RSA 155-A:3-d XXIII), with no fixed number of days, so Chiban does not check its filing date.
+
+While the appeal is open the case shows **Stayed**, and **Do this now** reads **Wait for the ZBA decision**, or **Wait for the building code board of appeals decision** for a building code appeal. A warning says that enforcement is stayed, and it cites RSA 676:6 or, for a building code appeal, RSA 155-A:3-d XXV. During a stay you can still add notes, photos, service and answers. You cannot issue an order, file the motion to enforce or record a fine. The list's **Appeal stay** column shows which cases are stayed. These controls exist only where the town's rules stay enforcement while an appeal is open. Where they do not, the case has no **Appeal stay** column, no forms to certify imminent peril or record a restraining order, and Chiban refuses them with "An appeal does not stop enforcement here, so there is nothing to record."
 
 When the board decides, record the decision with **Decision** (**Upheld**, **Modified**, **Annulled** or **Withdrawn**) and **Date decided**. The appeals section also has forms to certify imminent peril, record a restraining order, and mark a stay dissolved.
