@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications } from '@/db/schema'
 import { blockedMoves } from '@/features/lifecycle/blockedMoves'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { loadCasePanel } from '@/features/lifecycle/panel/casePanelView'
 import { PROBLEM_COPY } from '@/features/lifecycle/vocabulary/caseFacts/index'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { AppLifecycleWorld } from '@/test/appLifecycleWorld'
@@ -91,6 +92,35 @@ describe('owner consent', () => {
     expect(await consent(target, stray, '2027-03-05', true)).toEqual({
       ok: false,
       error: PROBLEM_COPY.consent_parcel_not_on_case,
+    })
+  })
+})
+
+async function fieldOf(target: CaseRef, transitionKey: string, key: string) {
+  const panel = await loadCasePanel(handle.db, target, world.staff, signal, at('2027-03-12'))
+  return panel?.moves
+    .find((m) => m.transitionKey === transitionKey)
+    ?.fields.find((f) => f.key === key)
+}
+
+describe('the choices the panel offers', () => {
+  it('offers the case parcels for a consent and the parcel areas for an election', async () => {
+    expect(await splitParcel(XX_ETJ)).toMatchObject({ ok: true })
+    const target = await downZoningCase(handle.db, world)
+    const second = await withSecondParcel(handle.db, world, target)
+    const parcel = await fieldOf(target, 'record_consent', 'parcel_id')
+    expect(parcel).toMatchObject({ type: 'select', required: true })
+    expect(parcel?.options?.map((o) => o.value).sort()).toEqual([world.parcelId, second].sort())
+    expect(await fieldOf(target, 'record_consent', 'document_id')).toMatchObject({
+      type: 'select',
+      required: false,
+    })
+    expect(await fieldOf(target, 'elect_area', 'area')).toMatchObject({
+      type: 'select',
+      options: [
+        { value: 'xx.city', label: 'City' },
+        { value: XX_ETJ, label: 'Extraterritorial jurisdiction' },
+      ],
     })
   })
 })
