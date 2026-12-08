@@ -1,5 +1,6 @@
 import '@/test/panelForm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { boardMeetings } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -63,8 +64,8 @@ async function caseUnderReview(): Promise<CaseRef> {
   return { kind: 'application', id: made.applicationId }
 }
 
-async function landBoardMeeting(date: string): Promise<string> {
-  const boardId = await boardIdOf(handle.db, 'land_board')
+async function landBoardMeeting(date: string, kind = 'land_board'): Promise<string> {
+  const boardId = await boardIdOf(handle.db, kind)
   const rows = await handle.db.query.boardMeetings.findMany({
     where: (m, { and, eq }) => and(eq(m.meetingDate, date), eq(m.boardId, boardId)),
   })
@@ -77,6 +78,7 @@ async function decideAtLandBoard(
     outcome: 'approved',
     votes: VOTES,
   },
+  boardKind = 'land_board',
 ) {
   const { recordDecisionWithoutHearingAction } = await import(
     '@/app/(staff)/staff/boards/hearings/decisionActions'
@@ -87,7 +89,7 @@ async function decideAtLandBoard(
     recordDecisionWithoutHearingAction,
     {
       applicationId: ref.id,
-      meetingId: await landBoardMeeting('2027-04-14'),
+      meetingId: await landBoardMeeting('2027-04-14', boardKind),
       votedOn: '2027-04-14',
       outcome: vote.outcome,
       motion: 'Move to approve.',
@@ -181,6 +183,51 @@ describe('a decision by a board that holds two slots', () => {
       transitionKey: 'decide_denial',
       outcome: 'denied',
       decidedBy: { kind: 'slot', slot: XX_DENYING_SLOT, bindingId: binding?.id },
+    })
+  })
+})
+
+describe('a decision at the meeting of the board a slot is bound to, not the classification board', () => {
+  const SPLIT = [
+    'Avery Stone: for',
+    'Robin Vale: for',
+    'Morgan Reed: against',
+    'Casey Lund: against',
+  ]
+
+  it.each([
+    ['records an ordinary vote', XX_SLOT_BOARD_DECISION, { outcome: 'approved', votes: VOTES }],
+    [
+      'records a vote with no majority',
+      XX_SLOT_NO_MAJORITY,
+      { outcome: 'no_majority', votes: SPLIT.join('\n') },
+    ],
+  ] as const)('%s', async (_name, pack, vote) => {
+    await setUp(pack)
+    const ref = await caseUnderReview()
+    expect(
+      await bindSlot(handle.db, world, { [XX_DECIDING_SLOT]: 'review_panel' }, '2027-03-10'),
+    ).toEqual({ error: null })
+    await handle.db.insert(boardMeetings).values({
+      boardId: await boardIdOf(handle.db, 'review_panel'),
+      meetingDate: '2027-04-14',
+      kind: 'regular',
+      createdBy: world.admin.userId,
+    })
+    expect(await decideAtLandBoard(ref, vote, 'review_panel')).toEqual({
+      ok: true,
+      message: expect.any(String),
+    })
+    const binding = await bindingInForce(
+      handle.db,
+      ref,
+      XX_DECIDING_SLOT,
+      '2027-04-14' as CivilDate,
+    )
+    expect((await caseTransitionsFor(handle.db, ref)).at(-1)).toMatchObject({
+      transitionKey: 'decide',
+      outcome: vote.outcome,
+      decidedBy: { kind: 'slot', slot: XX_DECIDING_SLOT, bindingId: binding?.id },
     })
   })
 })

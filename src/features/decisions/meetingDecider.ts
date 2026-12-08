@@ -8,7 +8,7 @@ import { bindingInForce } from '@/features/slots/caseBindings'
 import { authoritySlotOf } from '@/features/slots/declaredSlots'
 import type { CivilDate } from '@/types/civilDate'
 
-function decidingSlots(app: ApplicationContext, outcome: string): Set<string> {
+function decidingSlots(app: ApplicationContext, outcome?: string): Set<string> {
   if (app.lifecycleKey === null || app.lifecycleVersion === null) return new Set()
   const lifecycle = pinnedLifecycle(loadPack(), app.lifecycleKey, app.lifecycleVersion)
   return new Set(
@@ -17,10 +17,23 @@ function decidingSlots(app: ApplicationContext, outcome: string): Set<string> {
         (t) =>
           t.purpose === 'decide' &&
           [t.from].flat().includes(app.state) &&
-          offersOutcome(t, outcome),
+          (outcome === undefined || offersOutcome(t, outcome)),
       )
       .flatMap((t) => t.actors.filter((a) => authoritySlotOf(a) !== undefined)),
   )
+}
+
+export async function boardHoldsDecidingSlot(
+  db: DbOrTx,
+  app: ApplicationContext,
+  boardId: string,
+  votedOn: CivilDate,
+): Promise<boolean> {
+  const ref = { kind: 'application', id: app.id } as const
+  for (const slot of decidingSlots(app)) {
+    if ((await bindingInForce(db, ref, slot, votedOn))?.boardId === boardId) return true
+  }
+  return false
 }
 
 export async function meetingDecider(
