@@ -2,6 +2,7 @@ import type { Tx } from '@/db/client'
 import { createClock } from '@/features/clocks/createClock'
 import type { DecisionFacts } from '@/features/clocks/startFacts'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { supersedeRestarted } from '@/features/lifecycle/clocks/restart'
 import { clockStartFor } from '@/features/lifecycle/clocks/startDate'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import type { FactContext } from '@/features/lifecycle/facts/types'
@@ -82,6 +83,33 @@ async function startOne(tx: Tx, start: StartOne, signal: AbortSignal): Promise<s
   return id
 }
 
+interface StartPass {
+  input: ClockStepInput
+  pack: Pack
+  ctx: FactContext
+  hearing: HearingState
+}
+
+async function startRule(
+  tx: Tx,
+  pass: StartPass,
+  start: { rule: ClockRule; event: CaseEventRow; restarting: boolean },
+  signal: AbortSignal,
+): Promise<void> {
+  const { input, pack, ctx, hearing } = pass
+  const { rule, event } = start
+  const { startDate, startAt } = await clockStartFor(tx, rule, event, ctx, signal)
+  const open = await openClocks(tx, input.ref)
+  if (
+    !start.restarting &&
+    (await alreadyStarted(tx, { ref: input.ref, pack, open }, rule, startDate))
+  ) {
+    return
+  }
+  const id = await startOne(tx, { input, pack, ctx, rule, event, startDate, startAt }, signal)
+  if (rule.onlyIfHearingScheduled === true) await meetIfHeld(tx, id, hearing)
+}
+
 async function startClocks(
   tx: Tx,
   input: ClockStepInput,
@@ -95,13 +123,13 @@ async function startClocks(
   const events = [...input.emitted].sort((a, b) => a.seq - b.seq)
   for (const event of events) {
     const onEvent = { ...ctx, moveOn: event.effectiveOn }
+    const restarted = await supersedeRestarted(tx, { ref: input.ref, pack }, event, signal)
     for (const rule of rules) {
-      if (!startsOn(rule, event.key, onEvent, hearing) || held.has(rule.key)) continue
-      const { startDate, startAt } = await clockStartFor(tx, rule, event, ctx, signal)
-      const open = await openClocks(tx, input.ref)
-      if (await alreadyStarted(tx, { ref: input.ref, pack, open }, rule, startDate)) continue
-      const id = await startOne(tx, { input, pack, ctx, rule, event, startDate, startAt }, signal)
-      if (rule.onlyIfHearingScheduled === true) await meetIfHeld(tx, id, hearing)
+      const restarting = restarted.has(rule.key)
+      if (!restarting && (!startsOn(rule, event.key, onEvent, hearing) || held.has(rule.key))) {
+        continue
+      }
+      await startRule(tx, { input, pack, ctx, hearing }, { rule, event, restarting }, signal)
     }
   }
 }
