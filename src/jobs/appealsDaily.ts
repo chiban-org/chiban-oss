@@ -5,14 +5,15 @@ import { applications, clocks, recordEvents } from '@/db/schema'
 import { finality } from '@/features/appeals/finality'
 import { lockApplication } from '@/features/applications/lockApplication'
 import { recordFinalApproval } from '@/features/boards/exercise'
-import { clockApplicationId } from '@/features/clocks/clockOwner'
 import { firesPinnedLifecycleOutcome } from '@/features/lifecycle/runner/sweepCandidates'
+import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { ok } from '@/types/result'
-import { defineJob } from './defineJob'
+import { defineJob, failKeepingWrites } from './defineJob'
+import { byOwner, eachClockApart } from './rowsApart'
 
 const SECONDS_PER_DAY = 86_400
 const SYSTEM_ACTOR = { kind: 'system', job: JOB_NAMES.APPEALS_DAILY } as const
@@ -21,31 +22,44 @@ interface DailyPayload {
   today?: CivilDate
 }
 
-async function lapseEndedWindows(tx: Tx, today: CivilDate): Promise<string[]> {
-  const pack = loadPack()
+type ClockRow = typeof clocks.$inferSelect
+
+async function lockOwner(tx: Tx, clock: ClockRow): Promise<void> {
+  if (clock.caseKind === 'application') await lockApplication(tx, clock.caseId)
+  else await lockCaseRow(tx, { kind: clock.caseKind, id: clock.caseId })
+}
+
+async function lapseOne(tx: Tx, clock: ClockRow, today: CivilDate): Promise<boolean> {
+  const rule = ruleByKey(loadPack(), clock.ruleKey, clock.ruleVersion)
+  if (rule.kind !== 'clock' || rule.clockType !== 'filing_window') return false
+  if (await firesPinnedLifecycleOutcome(tx, clock)) return false
+  await lockOwner(tx, clock)
+  const lapsed = await tx
+    .update(clocks)
+    .set({ status: 'lapsed' })
+    .where(
+      and(
+        eq(clocks.id, clock.id),
+        inArray(clocks.status, ['running', 'overdue']),
+        lt(clocks.currentDue, today),
+      ),
+    )
+    .returning({ id: clocks.id })
+  return lapsed.length > 0
+}
+
+async function lapseEndedWindows(tx: Tx, today: CivilDate, failures: string[]): Promise<string[]> {
   const past = await tx
     .select()
     .from(clocks)
     .where(and(inArray(clocks.status, ['running', 'overdue']), lt(clocks.currentDue, today)))
   const touched = new Set<string>()
-  for (const clock of past) {
-    const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
-    if (rule.kind !== 'clock' || rule.clockType !== 'filing_window') continue
-    if (await firesPinnedLifecycleOutcome(tx, clock)) continue
-    await lockApplication(tx, clockApplicationId(clock))
-    const lapsed = await tx
-      .update(clocks)
-      .set({ status: 'lapsed' })
-      .where(
-        and(
-          eq(clocks.id, clock.id),
-          inArray(clocks.status, ['running', 'overdue']),
-          lt(clocks.currentDue, today),
-        ),
-      )
-      .returning({ id: clocks.id })
-    if (lapsed.length > 0) touched.add(clockApplicationId(clock))
+  const lapse = async (sp: Tx, clock: ClockRow) => {
+    if ((await lapseOne(sp, clock, today)) && clock.caseKind === 'application') {
+      touched.add(clock.caseId)
+    }
   }
+  await eachClockApart(tx, [...past].sort(byOwner), lapse, failures)
   return [...touched]
 }
 
@@ -76,9 +90,10 @@ export async function closeAppealPeriods(
   tx: Tx,
   today: CivilDate,
   signal: AbortSignal,
-): Promise<{ closed: string[] }> {
+): Promise<{ closed: string[]; failures: string[] }> {
   const closed: string[] = []
-  for (const applicationId of await lapseEndedWindows(tx, today)) {
+  const failures: string[] = []
+  for (const applicationId of await lapseEndedWindows(tx, today, failures)) {
     const result = await finality(tx, applicationId, today, signal)
     if (!result.final) continue
     if (await recordExpiry(tx, applicationId, today)) closed.push(applicationId)
@@ -92,7 +107,7 @@ export async function closeAppealPeriods(
       )
     }
   }
-  return { closed }
+  return { closed, failures }
 }
 
 export const appealsDailyJob = defineJob<DailyPayload>({
@@ -102,7 +117,9 @@ export const appealsDailyJob = defineJob<DailyPayload>({
   handler: async (payload, ctx) => {
     await lockClosuresShared(ctx.db)
     const today = payload.today ?? (await townToday(ctx.db, new Date(), ctx.signal))
-    await closeAppealPeriods(ctx.db, today, ctx.signal)
+    const { failures } = await closeAppealPeriods(ctx.db, today, ctx.signal)
+    if (failures.length > 0)
+      return failKeepingWrites(`appeal expiry failed: ${failures.join('; ')}`)
     return ok(undefined)
   },
 })
