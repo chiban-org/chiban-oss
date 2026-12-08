@@ -81,7 +81,12 @@ export async function moveCaseTo(page: Page, label: string) {
   const inCard = doThisNow(page).getByRole('button', { name, exact: true })
   if ((await inCard.count()) === 0) {
     const panelMove = PANEL_MOVES.get(label) ?? label
-    await region(page, 'Case moves').getByRole('button', { name: panelMove, exact: true }).click()
+    const panelButton = region(page, 'Case moves').getByRole('button', {
+      name: panelMove,
+      exact: true,
+    })
+    await panelButton.click()
+    await expect(panelButton).toHaveCount(0)
     await expect(page.getByRole('main').getByText(label, { exact: true }).first()).toBeVisible()
     return
   }
@@ -92,6 +97,7 @@ export async function moveCaseTo(page: Page, label: string) {
       .getByRole('button', { name: 'Record no violation' })
       .click()
   }
+  await expect(inCard).toHaveCount(0)
   await expect(page.getByRole('main').getByText(label, { exact: true }).first()).toBeVisible()
 }
 
