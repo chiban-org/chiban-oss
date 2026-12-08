@@ -8,6 +8,7 @@ import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
 import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { lockCaseRow, writeCaseState } from '@/features/lifecycle/store/caseRow'
 import { appendCaseEvents } from '@/features/lifecycle/store/events'
+import { notifyCaseOpened } from '@/features/lifecycle/vocabulary'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
@@ -94,6 +95,7 @@ export async function openCase(
     signal,
   )
   await afterCaseEvents(tx, input.case, emitted, initial, signal, now)
+  await notifyCaseOpened(tx, input.case, signal)
   await refreshDisclosure(tx, input.case, now, signal)
   return ok({ state: lifecycle.initial, rowVersion })
 }

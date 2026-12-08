@@ -26,12 +26,14 @@ import { effectContextFor } from './effectPort'
 import { decisionFactsFor, kindBeforeMove, runAfterWrite, runKindHook } from './hookMove'
 import { checkAdmission, checkTarget } from './moveAdmission'
 import {
+  instancePayload,
   OperationOfLawPayloadSchema,
   outcomeEvents,
   type RecorderPath,
   recorderMayRecord,
   slotDeciderAdmits,
   targetFor,
+  vocabularyRefusal,
 } from './moveChecks'
 import { recorderAdmitted } from './moveRecorder'
 import type { CheckedPayload, Scope } from './moveScope'
@@ -163,7 +165,12 @@ async function writeMove(
         key,
         source: 'transition' as const,
       })),
-    ].map((e) => ({ ...e, effectiveOn: input.effectiveOn, sourceId: made.id })),
+    ].map((e) => ({
+      ...e,
+      effectiveOn: input.effectiveOn,
+      sourceId: made.id,
+      ...instancePayload(transition, checked.payload),
+    })),
     now,
   )
   const record = {
@@ -197,6 +204,8 @@ async function applyEffects(
       recordedAt: now,
       decisionFacts: decisionFactsFor(checked.outcome),
       viaLinkId: input.via?.linkId,
+      payload: checked.payload,
+      decidedBy: input.decidedBy,
     },
     signal,
   )
@@ -227,6 +236,8 @@ async function perform(
   if (!admitted.ok) return err(admitted.error)
   const checked = await checkPayload(scope, admitted.value)
   if (!checked.ok) return err(checked.error)
+  const refused = await vocabularyRefusal(scope, checked.value.payload)
+  if (refused !== null) return err(refused)
   const into = await checkTarget(scope, admitted.value, checked.value.target)
   if (!into.ok) return err(into.error)
   const slot = await slotDeciderAdmits(scope, checked.value)

@@ -5,6 +5,7 @@ import { type LifecycleTransition, RESERVED_EVENTS } from './lifecycle'
 import { shapeOf } from './linkKindFields'
 import type { PackManifestData } from './manifest'
 import type { ClockRule } from './rules'
+import { vocabularyEmittedEvents, vocabularyUsedEvents } from './vocabulary'
 
 function withQualifying(c: FactCondition): FactCondition[] {
   if (c.fact !== 'linked' || c.match.qualifies === undefined) return [c]
@@ -27,7 +28,10 @@ function transitionEmits(t: LifecycleTransition): string[] {
 }
 
 export function emittedEvents(m: PackManifestData): ReadonlySet<string> {
-  return new Set((m.lifecycles ?? []).flatMap((l) => l.transitions.flatMap(transitionEmits)))
+  return new Set([
+    ...(m.lifecycles ?? []).flatMap((l) => l.transitions.flatMap(transitionEmits)),
+    ...vocabularyEmittedEvents(m),
+  ])
 }
 
 export function acceptedEvents(m: PackManifestData): ReadonlySet<string> {
@@ -96,7 +100,11 @@ function phaseFourEventKeys(m: PackManifestData): string[] {
 
 export function usedEvents(m: PackManifestData): ReadonlySet<string> {
   const rules = clockRulesOf(m)
-  const keys = new Set<string>([...rules.flatMap(clockEventKeys), ...phaseFourEventKeys(m)])
+  const keys = new Set<string>([
+    ...rules.flatMap(clockEventKeys),
+    ...phaseFourEventKeys(m),
+    ...vocabularyUsedEvents(m),
+  ])
   const conditions = [
     ...rules.flatMap(clockFactConditions),
     ...[

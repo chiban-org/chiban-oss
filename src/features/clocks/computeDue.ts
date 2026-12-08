@@ -32,7 +32,7 @@ export function isNonBusinessDay(d: CivilDate, holidays: HolidayCalendar): boole
   return dow === 0 || dow === 6 || holidays.isHoliday(d)
 }
 
-function stepBusinessDays(
+export function stepBusinessDays(
   start: CivilDate,
   count: number,
   step: 1 | -1,

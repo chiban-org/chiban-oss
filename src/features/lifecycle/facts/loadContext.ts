@@ -9,6 +9,7 @@ import { linkFactsOf } from '@/features/lifecycle/links/linkedFact'
 import { clocksForCase, factClocksOf } from '@/features/lifecycle/store/caseClocks'
 import { hasCaseTable, loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { caseEventsFor } from '@/features/lifecycle/store/events'
+import { loadVocabularyFacts } from '@/features/lifecycle/vocabulary'
 import { loadPack } from '@/features/packs/loadPack'
 import { townToday } from '@/features/town/today'
 import type { CaseFactContext } from './caseFacts'
@@ -70,9 +71,14 @@ async function contextOf(
     ? (other: CaseRef) =>
         contextOf(tx, other, signal, { decisionFacts: {}, now: run.now, withLinkedFacts: false })
     : null
-  return {
+  const base: CaseFactContext = {
     facts: kind.facts,
-    events: events.map((e) => ({ key: e.key, seq: e.seq, effectiveOn: e.effectiveOn })),
+    events: events.map((e) => ({
+      key: e.key,
+      seq: e.seq,
+      effectiveOn: e.effectiveOn,
+      instanceKey: e.instanceKey,
+    })),
     clocks: factClocksOf(clockRows),
     switches: kind.switches,
     today: await townToday(tx, run.now, signal),
@@ -81,6 +87,7 @@ async function contextOf(
     holds: await holdFactsOf(tx, ref),
     ...(await phaseFourFactsOf(tx, ref, signal)),
   }
+  return { ...base, vocabulary: await loadVocabularyFacts(tx, ref, base, signal) }
 }
 
 export async function loadFactContext(

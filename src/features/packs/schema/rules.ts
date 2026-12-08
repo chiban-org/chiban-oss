@@ -21,6 +21,7 @@ import { RecurrenceSchema } from './followUps'
 import { LocalOptionConditionSchema } from './localOptions'
 import { EventKeySchema, type StartEvent, StartEventSchema } from './startEvents'
 import { STATE_CATEGORIES } from './stateCategories'
+import { VOCABULARY_CLOCK_RULE_FIELDS } from './vocabulary'
 
 export type { ClockLength, DecisionOutcome, FactCondition, OnlyWhen, StartEvent }
 export {
@@ -110,6 +111,7 @@ export const ClockRuleSchema = z
     recurrence: RecurrenceSchema.optional(),
     countingProfile: z.string().min(1).optional(),
     overridePolicy: OverridePolicySchema,
+    ...VOCABULARY_CLOCK_RULE_FIELDS,
   })
   .refine(
     (r) =>

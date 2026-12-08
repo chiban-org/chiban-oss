@@ -72,6 +72,8 @@ async function ctxFor(ruleKey: string): Promise<EffectContext> {
     toCategory: 'open',
     effectiveOn: d('2027-03-02'),
     recordedBy: { kind: 'system', job: 'test' },
+    payload: {},
+    decidedBy: { kind: 'reserved', actor: 'operation_of_law' },
     parent: null,
     signal,
     lastEventSeq: 1,

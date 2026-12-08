@@ -4,6 +4,7 @@ import {
   FIELDS_WITHOUT_A_SYNCHRONOUS_READER,
   FIELDS_WITHOUT_CONSUMER,
 } from '@/features/packs/probes/unprobedFields'
+import { VOCABULARY_KIND_SCHEMAS } from '@/features/packs/probes/vocabulary'
 import {
   AbutterParamsSchema,
   AgencyRecipientSchema,
@@ -71,6 +72,7 @@ const KIND_SCHEMAS = {
   area_kind: AreaKindSchema,
   appeal_route: AppealRouteSchema,
   disclosure: DisclosureRuleSchema,
+  ...VOCABULARY_KIND_SCHEMAS,
 } as const
 
 const DISCRIMINATOR = 'kind'

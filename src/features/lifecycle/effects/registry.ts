@@ -1,3 +1,5 @@
+import { vocabularyEffects, withVocabulary } from '@/features/lifecycle/vocabulary'
+import { VOCABULARY_EFFECT_KEYS } from '@/features/lifecycle/vocabulary/keys'
 import { ADJUST_CLOCK } from './adjustClockEffect'
 import { BIND_SLOT } from './bindSlot'
 import { CANCEL_OPEN_INSPECTIONS } from './cancelInspections'
@@ -22,7 +24,7 @@ import { START_FOLLOW_UP } from './startFollowUp'
 import { SUPERSEDE } from './supersede'
 import type { EffectDef } from './types'
 
-export const EFFECTS: Record<EffectKey, EffectDef> = {
+const CORE_EFFECTS = {
   start_follow_up: START_FOLLOW_UP,
   adjust_clock: ADJUST_CLOCK,
   emit_on_parent: EMIT_ON_PARENT,
@@ -44,3 +46,9 @@ export const EFFECTS: Record<EffectKey, EffectDef> = {
   set_parcel_area: SET_PARCEL_AREA,
   move_parent: MOVE_PARENT,
 }
+
+export const EFFECTS: Record<EffectKey, EffectDef> = withVocabulary(
+  CORE_EFFECTS,
+  VOCABULARY_EFFECT_KEYS,
+  vocabularyEffects,
+)

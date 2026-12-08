@@ -997,6 +997,10 @@ File: `data/clock_adjustments.ndjson`. Ordered by id.
 - `applicant_consent`: boolean
 - `evidence_document_id`: uuid, nullable
 - `superseded_by`: uuid, nullable
+- `extension_kind`: text, nullable
+- `switches_off_consequence`: boolean
+- `consent_document_ids`: jsonb, nullable
+- `group_id`: uuid, nullable
 - `created_by`: text
 - `created_at`: timestamp with time zone
 
@@ -1046,6 +1050,9 @@ File: `data/clocks.ndjson`. Ordered by id.
 - `replaced_due`: date, nullable
 - `superseded_by`: uuid, nullable
 - `superseded_reason`: text, nullable
+- `instance_key`: text, nullable
+- `start_at`: timestamp with time zone, nullable
+- `due_at`: timestamp with time zone, nullable
 - `created_at`: timestamp with time zone
 
 Typed references:

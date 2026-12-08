@@ -1,4 +1,8 @@
 import { z } from 'zod'
+import {
+  VOCABULARY_EFFECT_KEYS,
+  VOCABULARY_EFFECT_PARAMS,
+} from '@/features/lifecycle/vocabulary/keys'
 import { OnlyWhenSchema } from '@/features/packs/schema/factConditions'
 import { EventKeySchema } from '@/features/packs/schema/startEvents'
 import { STATE_CATEGORIES } from '@/features/packs/schema/stateCategories'
@@ -24,6 +28,7 @@ export const EFFECT_KEYS = [
   'bind_slot',
   'set_parcel_area',
   'move_parent',
+  ...VOCABULARY_EFFECT_KEYS,
 ] as const
 
 export type EffectKey = (typeof EFFECT_KEYS)[number]
@@ -49,6 +54,7 @@ export const EFFECT_PARAMS: { [K in EffectKey]: z.ZodType } = {
     kind: z.enum(['extension', 'tolling']),
     days: z.number().int().min(1).max(365),
     reason: z.string().min(1),
+    ifOpen: z.literal(true).optional(),
   }),
   emit_on_parent: z.strictObject({
     type: z.literal('emit_on_parent'),
@@ -149,6 +155,7 @@ export const EFFECT_PARAMS: { [K in EffectKey]: z.ZodType } = {
     transition: z.string().min(1),
     ifAvailable: z.literal(true).optional(),
   }),
+  ...VOCABULARY_EFFECT_PARAMS,
 }
 
 export type EffectSpec = { type: EffectKey } & Record<string, unknown>

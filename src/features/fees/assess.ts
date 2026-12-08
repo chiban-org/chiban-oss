@@ -12,6 +12,7 @@ import { restrictionFeeCaps } from '@/features/fees/restrictionFeeLines'
 import { feeScheduleChoice } from '@/features/fees/scheduleChoice'
 import type { FieldValue, ProjectFacts } from '@/features/forms/validateSubmission'
 import type { HonestValue } from '@/features/honest/honest'
+import { assessmentBar } from '@/features/money/assessBar'
 import { activePack } from '@/features/packs/registry'
 import { townToday } from '@/features/town/today'
 import { computeVestedFees } from '@/features/vesting/feeModes'
@@ -68,8 +69,10 @@ export async function assessFees(
   signal: AbortSignal,
   counts?: { abutters: HonestValue<number> },
   on?: CivilDate,
-): Promise<Result<{ assessmentId: string; totalCents: number }, 'incomplete'>> {
+): Promise<Result<{ assessmentId: string; totalCents: number }, 'incomplete' | 'fees_barred'>> {
   signal.throwIfAborted()
+  const bar = await assessmentBar(tx, { kind: 'application', id: applicationId }, stage, signal)
+  if (!bar.ok) return err(bar.error)
   const [app] = await tx.select().from(applications).where(eq(applications.id, applicationId))
   if (app === undefined) {
     throw new AppError(ErrorIds.DB_INVARIANT, 'Application not found for fee assessment', {

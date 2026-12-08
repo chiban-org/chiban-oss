@@ -21,6 +21,6 @@ export function lifecycleIssues(m: PackManifestData): string[] {
     ...purposeIssues(m),
     ...civilActionFilingIssues(m),
     ...lifecycleChoiceIssues(m),
-    ...lifecycleVersionKeyIssues(m.lifecycles ?? []),
+    ...lifecycleVersionKeyIssues(m.lifecycles ?? [], m),
   ]
 }

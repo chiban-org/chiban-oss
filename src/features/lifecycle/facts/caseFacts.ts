@@ -1,3 +1,4 @@
+import type { VocabularyFacts } from '@/features/lifecycle/vocabulary'
 import type { LinkShape } from '@/features/packs/schema/linkKindFields'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { OrderedFacts } from './orderedFact'
@@ -20,4 +21,5 @@ export interface CaseFactContext extends FactContext {
   area?: ParcelAreaFacts
   vesting?: VestingFacts
   ordered?: OrderedFacts
+  vocabulary?: VocabularyFacts
 }

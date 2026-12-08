@@ -62,6 +62,9 @@ function syntheticClock(rule: ClockRule): typeof clocks.$inferSelect {
     replacedDue: null,
     supersededBy: null,
     supersededReason: null,
+    instanceKey: null,
+    startAt: null,
+    dueAt: null,
     createdAt: new Date(0),
   }
 }

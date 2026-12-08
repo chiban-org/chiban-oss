@@ -1,5 +1,7 @@
 import { flattenConditions, type OnlyWhen } from './factConditions'
 import type { Lifecycle, LifecycleTransition } from './lifecycle'
+import type { PackManifestData } from './manifest'
+import { vocabularyTransitionKeyRefs } from './vocabulary'
 
 interface KeyReference {
   key: string
@@ -34,11 +36,15 @@ function referencesOf(t: LifecycleTransition): KeyReference[] {
   return [...superseded, ...overridden, ...targeted]
 }
 
-function droppedKeyIssues(older: Lifecycle, newer: Lifecycle): string[] {
+function droppedKeyIssues(
+  older: Lifecycle,
+  newer: Lifecycle,
+  m: PackManifestData | undefined,
+): string[] {
   const olderKeys = new Set(older.transitions.map((t) => t.key))
   const newerKeys = new Set(newer.transitions.map((t) => t.key))
-  const issues = older.transitions
-    .flatMap(referencesOf)
+  const vocabulary = m === undefined ? [] : vocabularyTransitionKeyRefs(older, m)
+  const issues = [...older.transitions.flatMap(referencesOf), ...vocabulary]
     .filter((r) => olderKeys.has(r.key) && !newerKeys.has(r.key))
     .map(
       (r) =>
@@ -47,11 +53,14 @@ function droppedKeyIssues(older: Lifecycle, newer: Lifecycle): string[] {
   return [...new Set(issues)]
 }
 
-export function lifecycleVersionKeyIssues(lifecycles: readonly Lifecycle[]): string[] {
+export function lifecycleVersionKeyIssues(
+  lifecycles: readonly Lifecycle[],
+  m?: PackManifestData,
+): string[] {
   const ordered = [...lifecycles].sort((a, b) => a.version - b.version)
   return ordered.flatMap((newer) =>
     ordered
       .filter((older) => older.key === newer.key && older.version < newer.version)
-      .flatMap((older) => droppedKeyIssues(older, newer)),
+      .flatMap((older) => droppedKeyIssues(older, newer, m)),
   )
 }

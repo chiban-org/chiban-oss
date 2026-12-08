@@ -1,5 +1,8 @@
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
+import { vocabularyEvaluateFact } from '@/features/lifecycle/vocabulary'
 import type { FactCondition, OnlyWhen } from '@/features/packs/schema/factConditions'
+import { isVocabularyFact } from '@/features/packs/schema/vocabulary'
 import { addDays, compareCivil } from '@/types/civilDate'
 import { caseFactHolds, isCaseFact } from './caseFactHolds'
 import type { CaseFactContext } from './caseFacts'
@@ -50,6 +53,12 @@ function eventDateHolds(
   return compareCivil(latest, limit) <= 0
 }
 
+function unansweredFact(when: FactCondition): never {
+  throw new AppError(ErrorIds.PACK_INVALID, 'No vocabulary module answers this fact', {
+    fact: when.fact,
+  })
+}
+
 function conditionHolds(ctx: CaseFactContext, when: FactCondition): boolean {
   if (when.fact === 'event') return ctx.events.some((e) => e.key === when.event) === when.occurred
   if (when.fact === 'clock') {
@@ -65,6 +74,9 @@ function conditionHolds(ctx: CaseFactContext, when: FactCondition): boolean {
   if (when.fact === 'hold') return holdHolds(ctx, when)
   if (when.fact === 'clockDeadline') return clockDeadlineHolds(ctx, when)
   if (when.fact === 'clocksOpen') return clocksOpenHolds(ctx, when)
+  const vocabulary = vocabularyEvaluateFact(ctx, when)
+  if (vocabulary !== undefined) return vocabulary
+  if (isVocabularyFact(when)) return unansweredFact(when)
   if (isCaseFact(when)) return caseFactHolds(ctx, when)
   return legacyFactMatches(when, ctx.facts)
 }

@@ -4,14 +4,17 @@ import type { clocks } from '@/db/schema/clocks'
 import type { AnyActor } from '@/features/audit/actorRef'
 import type { DecisionFacts } from '@/features/clocks/startFacts'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import type { DeciderRef } from '@/features/lifecycle/runner/types'
+import type { VocabularyEffectError } from '@/features/lifecycle/vocabulary'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
+import type { AnyOf } from '@/features/packs/schema/vocabulary/types'
 import type { CivilDate } from '@/types/civilDate'
 import type { Result } from '@/types/result'
 import type { EffectSpec } from './params'
 
 export type ClockRow = typeof clocks.$inferSelect
 
-export type EffectError =
+type CoreEffectError =
   | 'clock_not_open'
   | 'clock_not_bound'
   | 'no_parent'
@@ -25,6 +28,8 @@ export type EffectError =
   | 'no_members'
   | 'no_party'
 
+export type EffectError = AnyOf<[CoreEffectError, VocabularyEffectError]>
+
 export interface EffectContext {
   case: CaseRef
   transitionId: string
@@ -34,6 +39,8 @@ export interface EffectContext {
   toCategory: StateCategory
   effectiveOn: CivilDate
   recordedBy: AnyActor
+  payload: Readonly<Record<string, unknown>>
+  decidedBy: DeciderRef
   parent: CaseRef | null
   viaLinkId?: string
   signal: AbortSignal

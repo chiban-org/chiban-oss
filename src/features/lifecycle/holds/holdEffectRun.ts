@@ -57,6 +57,8 @@ async function contextFor(tx: Tx, run: HoldEffectRun, signal: AbortSignal): Prom
     toCategory: row.stateCategory,
     effectiveOn: run.on,
     recordedBy: run.actor,
+    payload: {},
+    decidedBy: { kind: 'reserved', actor: 'operation_of_law' },
     parent: null,
     signal,
     lastEventSeq: 0,

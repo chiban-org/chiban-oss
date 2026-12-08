@@ -1,5 +1,6 @@
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { FactCondition } from '@/features/packs/schema/factConditions'
+import { vocabularyFactText } from '@/features/packs/schema/vocabulary'
 import type { CaseFactContext } from './caseFacts'
 import { evaluateCondition } from './evaluate'
 import { matchingLinks } from './linkMatch'
@@ -63,5 +64,7 @@ export function describeUnmet(cond: FactCondition, ctx: CaseFactContext): string
   if (cond.fact === 'event') return `${eventLabel(cond.event)} has not occurred.`
   if (cond.fact === 'hold') return `A ${cond.kind} hold is in force.`
   if (cond.fact === 'clockDeadline') return `The ${clockLabel(cond.clock)} deadline has passed.`
+  const vocabulary = vocabularyFactText(cond)
+  if (vocabulary !== undefined) return `Not yet: ${vocabulary}.`
   return 'A condition of this move is not met.'
 }

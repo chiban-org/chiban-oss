@@ -77,6 +77,7 @@ import {
 } from './rules'
 import { townTargetIssues } from './townTargetIssues'
 import { triggeredClockIssues } from './triggeredClockIssues'
+import { VOCABULARY_MANIFEST_FIELDS, type VocabularyManifest, vocabularyIssues } from './vocabulary'
 
 export const PackRuleSchema = z
   .union([
@@ -132,6 +133,7 @@ export const PackManifestSchema = z
     linkKinds: z.array(LinkKindSchema).optional(),
     ...PhaseFourManifestFields,
     ...DisclosureManifestFields,
+    ...VOCABULARY_MANIFEST_FIELDS,
   })
   .superRefine((m, ctx) => {
     const keys = new Set(m.rules.map((r) => r.key))
@@ -176,12 +178,13 @@ export const PackManifestSchema = z
       ...disclosureIssues(m),
       ...orderLifecycleIssues(m),
       ...caseKindRequirementIssues(m),
+      ...vocabularyIssues(m),
     ]
     for (const message of issues) ctx.addIssue({ code: 'custom', message })
   })
 export type PackManifestData = z.infer<typeof PackManifestSchema>
 
-export interface PackManifest extends PhaseFourManifest, DisclosureManifest {
+export interface PackManifest extends PhaseFourManifest, DisclosureManifest, VocabularyManifest {
   id: string
   version: string
   rules: PackRule[]

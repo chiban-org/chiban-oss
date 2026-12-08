@@ -14,6 +14,7 @@ import { runMove } from '@/features/lifecycle/runner/runMove'
 import type { StepAction } from '@/features/lifecycle/steps/params'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
+import { vocabularyMoveProblems } from '@/features/lifecycle/vocabulary'
 import { loadPack } from '@/features/packs/loadPack'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { civilDateSchema } from '@/features/packs/schema/rules'
@@ -199,5 +200,12 @@ export async function payloadFailure(
         parsed.data as Record<string, unknown>,
       ),
   )
-  return { ok: false, error: typeof problem === 'string' ? moveProblemCopy(problem) : CHECK_FORM }
+  if (typeof problem === 'string') return { ok: false, error: moveProblemCopy(problem) }
+  const vocabulary = await vocabularyMoveProblems(
+    ctx.db,
+    { case: ref, transition, payload: parsed.data as Record<string, unknown>, effectiveOn, now },
+    ctx.signal,
+  )
+  const invalid = vocabulary.find((p) => p.as === 'payload_invalid')
+  return { ok: false, error: invalid === undefined ? CHECK_FORM : moveProblemCopy(invalid.code) }
 }

@@ -18,6 +18,7 @@ import type { CivilDate } from '@/types/civilDate'
 import { afterCaseEvents } from './afterEvents'
 import { runClockStep, startRuleClock } from './clockStep'
 import { lockEmitTarget } from './emitTargetLock'
+import type { DeciderRef } from './types'
 
 export interface EffectMove {
   ref: CaseRef
@@ -31,7 +32,11 @@ export interface EffectMove {
   recordedAt: Date
   decisionFacts: DecisionFacts
   viaLinkId?: string
+  payload?: Readonly<Record<string, unknown>>
+  decidedBy?: DeciderRef
 }
+
+const BY_LAW: DeciderRef = { kind: 'reserved', actor: 'operation_of_law' }
 
 async function emitOn(
   tx: Tx,
@@ -105,6 +110,8 @@ export async function effectContextFor(
     toCategory: move.toCategory,
     effectiveOn: move.effectiveOn,
     recordedBy: move.recordedBy,
+    payload: move.payload ?? {},
+    decidedBy: move.decidedBy ?? BY_LAW,
     parent: await parentOf(tx, move.ref),
     viaLinkId: move.viaLinkId,
     signal,

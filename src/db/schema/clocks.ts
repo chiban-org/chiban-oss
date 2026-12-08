@@ -23,6 +23,7 @@ export const CLOCK_LENGTH_UNITS = [
   'business_days',
   'none',
   'stated_date',
+  'hours',
 ] as const
 
 export const clocks = pgTable(
@@ -55,6 +56,9 @@ export const clocks = pgTable(
     replacedDue: date('replaced_due', { mode: 'string' }),
     supersededBy: uuid('superseded_by'),
     supersededReason: text('superseded_reason'),
+    instanceKey: text('instance_key'),
+    startAt: timestamp('start_at', { withTimezone: true }),
+    dueAt: timestamp('due_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -64,6 +68,7 @@ export const clocks = pgTable(
       'clocks_due_shape_check',
       sql`(${t.computedDue} is null) = (${t.currentDue} is null) and ((${t.lengthUnit} = 'none') = (${t.currentDue} is null)) and (${t.lengthValue} is null) = (${t.lengthUnit} in ('none', 'stated_date'))`,
     ),
+    check('clocks_instants_check', sql`(${t.startAt} is null) = (${t.dueAt} is null)`),
   ],
 )
 
@@ -92,7 +97,15 @@ export const clockAdjustments = pgTable(
       .notNull()
       .references(() => clocks.id),
     kind: text('kind', {
-      enum: ['extension', 'waiver', 'renewal', 'tolling', 'statutory_exception', 'statutory_floor'],
+      enum: [
+        'extension',
+        'waiver',
+        'renewal',
+        'tolling',
+        'statutory_exception',
+        'statutory_floor',
+        'version_election',
+      ],
     }).notNull(),
     days: integer('days'),
     newDue: date('new_due', { mode: 'string' }),
@@ -101,6 +114,10 @@ export const clockAdjustments = pgTable(
     applicantConsent: boolean('applicant_consent').notNull().default(false),
     evidenceDocumentId: uuid('evidence_document_id').references(() => documents.id),
     supersededBy: uuid('superseded_by'),
+    extensionKind: text('extension_kind'),
+    switchesOffConsequence: boolean('switches_off_consequence').notNull().default(false),
+    consentDocumentIds: jsonb('consent_document_ids'),
+    groupId: uuid('group_id'),
     createdBy: text('created_by').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

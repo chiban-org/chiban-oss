@@ -85,6 +85,8 @@ export interface NewClockInput {
   startedByEventSeq?: number
   factContext?: FactContext
   statedDue?: CivilDate
+  startAt?: Date | null
+  instanceKey?: string | null
 }
 
 export async function createClock(
@@ -108,6 +110,7 @@ export async function createClock(
         townCalendar: input.townCalendar ?? (await loadTownCalendar(tx, signal)),
         startedByEventSeq: input.startedByEventSeq,
         statedDue: input.statedDue,
+        instanceKey: input.instanceKey ?? null,
       },
       signal,
     )
@@ -176,6 +179,7 @@ export async function createClock(
       rolledFrom: due.rolledFrom,
       source: length.source,
       replacedDue: length.source === 'town_setting' ? packDue.due : null,
+      instanceKey: input.instanceKey ?? null,
     })
     .returning({ id: clocks.id })
   return row?.id ?? ''

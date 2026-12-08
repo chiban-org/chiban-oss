@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { FormFieldSchema } from '@/features/forms/formSchema'
+import { VOCABULARY_STEP_KEYS, VOCABULARY_STEP_PARAMS } from '@/features/lifecycle/vocabulary/keys'
 import { SETTING_KINDS } from '@/features/packs/schema/vesting'
 import { BODY_VOTE_PARAMS, bodyVoteOutcomes } from './bodyVoteParams'
 import { HEARING_PARAMS } from './hearingStep'
@@ -22,6 +23,7 @@ export const STEP_TYPE_KEYS = [
   'record_lapse',
   'elect_version',
   'party_binding',
+  ...VOCABULARY_STEP_KEYS,
 ] as const
 
 export type StepTypeKey = (typeof STEP_TYPE_KEYS)[number]
@@ -66,9 +68,13 @@ export const STEP_PARAMS: { [K in StepTypeKey]: z.ZodType } = {
     type: z.literal('elect_version'),
     settings: z.array(z.enum(SETTING_KINDS)).min(1),
     reopenedBy: z.array(z.string().min(1)).min(1).optional(),
-    recompute: z.array(z.literal('fee_schedule')).min(1).optional(),
+    recompute: z
+      .array(z.enum(['fee_schedule', 'clock_lengths']))
+      .min(1)
+      .optional(),
   }),
   party_binding: z.strictObject({ type: z.literal('party_binding') }),
+  ...VOCABULARY_STEP_PARAMS,
 }
 
 export type StepAction = { type: StepTypeKey } & Record<string, unknown>
@@ -82,6 +88,7 @@ const OUTCOME_STEPS: readonly StepTypeKey[] = [
 
 export function stepOutcomes(action: StepAction): readonly string[] | null {
   if (!OUTCOME_STEPS.includes(action.type)) return null
+  if (action.type === 'body_vote') return bodyVoteOutcomes(action)
   const { outcomes } = action
   return Array.isArray(outcomes) ? (outcomes as string[]) : null
 }

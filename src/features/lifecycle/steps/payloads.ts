@@ -1,3 +1,4 @@
+import { VOCABULARY_STEP_PAYLOAD_KEYS } from '@/features/lifecycle/vocabulary/keys'
 import { BODY_VOTE_PAYLOAD_KEYS } from './bodyVoteParams'
 import { HEARING_PAYLOAD_KEYS } from './hearingStep'
 import { NOTICE_PAYLOAD_KEYS } from './noticeStep'
@@ -35,4 +36,5 @@ export const STEP_PAYLOAD_KEYS: Record<StepTypeKey, readonly string[]> = {
     'consents',
     'note',
   ],
+  ...VOCABULARY_STEP_PAYLOAD_KEYS,
 }

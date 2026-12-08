@@ -1,12 +1,13 @@
 import { z } from 'zod'
 import { stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { SYSTEM_RECORDED_PURPOSES } from '@/features/lifecycle/purposes'
+import { vocabularyMoveProblems } from '@/features/lifecycle/vocabulary'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { civilDateSchema } from '@/features/packs/schema/rules'
 import { slotDeciderCheck } from '@/features/slots/deciderSlot'
 import { err, ok, type Result } from '@/types/result'
 import type { CheckedPayload, Scope } from './moveScope'
-import type { DeciderRef, MoveInput } from './types'
+import type { DeciderRef, MoveError, MoveInput } from './types'
 
 export const OperationOfLawPayloadSchema = z.strictObject({
   outcome: z.string().min(1).nullable(),
@@ -113,4 +114,31 @@ export function recorderMayRecord(input: MoveInput, t: LifecycleTransition): Rec
 export function outcomeEvents(t: LifecycleTransition, outcome: string | null): string[] {
   const chosen = outcome === null ? [] : (t.outcomeEmits?.[outcome] ?? [])
   return [...(t.emits ?? []), ...chosen]
+}
+
+export async function vocabularyRefusal(
+  scope: Scope,
+  payload: Readonly<Record<string, unknown>>,
+): Promise<MoveError | null> {
+  const problems = await vocabularyMoveProblems(
+    scope.tx,
+    {
+      case: scope.input.case,
+      transition: scope.transition,
+      payload,
+      effectiveOn: scope.input.effectiveOn,
+      now: scope.now,
+    },
+    scope.signal,
+  )
+  if (problems.some((p) => p.as === 'payload_invalid')) return 'payload_invalid'
+  return problems.length > 0 ? 'condition_unmet' : null
+}
+
+export function instancePayload(
+  t: LifecycleTransition,
+  payload: Readonly<Record<string, unknown>>,
+): { payload?: Record<string, unknown> } {
+  const value = t.instanceField === undefined ? undefined : payload[t.instanceField]
+  return typeof value === 'string' ? { payload: { instance_key: value } } : {}
 }

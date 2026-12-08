@@ -7,6 +7,7 @@ import { refreshDisclosuresForDay } from '@/features/disclosure/refresh'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { sweepEachCaseOnItsOwn } from '@/features/lifecycle/runner/sweep'
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
+import { runVocabularySweeps } from '@/features/lifecycle/vocabulary/sweeps'
 import {
   isActionDue,
   noticeOverdueClocks,
@@ -163,7 +164,8 @@ export const clocksDailyJob = defineJob<DailyPayload>({
   handler: async (payload, ctx) => {
     const today = payload.today ?? (await townToday(ctx.db, new Date(), ctx.signal))
     const lifecycle = await sweepEachCaseOnItsOwn(ctx.root, today, ctx.signal)
-    const clockFailures: string[] = []
+    const vocabulary = await runVocabularySweeps(ctx.root, today, ctx.signal)
+    const clockFailures: string[] = [...vocabulary.failures]
     await markUnrecordedVoid(ctx.root, today, ctx.signal, clockFailures)
     await markOverdue(ctx.root, today, clockFailures, ctx.signal)
     const failures = await expireLapsedPermits(ctx.root, today, ctx.signal)
