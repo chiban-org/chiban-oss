@@ -50,7 +50,10 @@ export async function recordNoMajority(
       input,
     )
     if (problem !== null) return err(problem)
-    const decidedBy = await meetingDecider(tx, app, boardId, input.votedOn)
+    const decidedBy = await meetingDecider(tx, app, boardId, {
+      votedOn: input.votedOn,
+      outcome: NO_MAJORITY_OUTCOME,
+    })
     const vote = await decideVote(
       tx,
       {

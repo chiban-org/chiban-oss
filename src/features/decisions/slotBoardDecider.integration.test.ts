@@ -14,8 +14,10 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import { bindSlot } from '@/test/packSuite/fitCheckMoves'
 import {
   XX_DECIDING_SLOT,
+  XX_DENYING_SLOT,
   XX_SLOT_BOARD_DECISION,
   XX_SLOT_NO_MAJORITY,
+  XX_SPLIT_SLOT_DECISION,
 } from '@/test/packs/xx/slotBoardDecision'
 import { XX_TWO_BOARD_SITE_KEY } from '@/test/packs/xx/twoBoardDecision'
 import { postAction } from '@/test/panelForm'
@@ -69,7 +71,13 @@ async function landBoardMeeting(date: string): Promise<string> {
   return rows[0]?.id ?? ''
 }
 
-async function decideAtLandBoard(ref: CaseRef, vote = { outcome: 'approved', votes: VOTES }) {
+async function decideAtLandBoard(
+  ref: CaseRef,
+  vote: { outcome: string; votes: string; reasons?: string } = {
+    outcome: 'approved',
+    votes: VOTES,
+  },
+) {
   const { recordDecisionWithoutHearingAction } = await import(
     '@/app/(staff)/staff/boards/hearings/decisionActions'
   )
@@ -85,6 +93,7 @@ async function decideAtLandBoard(ref: CaseRef, vote = { outcome: 'approved', vot
       motion: 'Move to approve.',
       votes: vote.votes,
       findings: 'The proposal meets each criterion of the ordinance.',
+      ...(vote.reasons === undefined ? {} : { reasons: vote.reasons }),
     },
     at('2027-04-14'),
   )
@@ -143,6 +152,35 @@ describe('a vote with no majority at the board an authority slot is bound to', (
       transitionKey: 'decide',
       outcome: 'no_majority',
       decidedBy: { kind: 'slot', slot: XX_DECIDING_SLOT, bindingId: binding?.id },
+    })
+  })
+})
+
+describe('a decision by a board that holds two slots', () => {
+  beforeEach(() => setUp(XX_SPLIT_SLOT_DECISION))
+
+  it('names the slot of the move that records the chosen outcome', async () => {
+    const ref = await caseUnderReview()
+    expect(
+      await bindSlot(
+        handle.db,
+        world,
+        { [XX_DECIDING_SLOT]: 'land_board', [XX_DENYING_SLOT]: 'land_board' },
+        '2027-03-10',
+      ),
+    ).toEqual({ error: null })
+    expect(
+      await decideAtLandBoard(ref, {
+        outcome: 'denied',
+        votes: VOTES,
+        reasons: 'The plan does not meet the setback.',
+      }),
+    ).toEqual({ ok: true, message: expect.any(String) })
+    const binding = await bindingInForce(handle.db, ref, XX_DENYING_SLOT, '2027-04-14' as CivilDate)
+    expect((await caseTransitionsFor(handle.db, ref)).at(-1)).toMatchObject({
+      transitionKey: 'decide_denial',
+      outcome: 'denied',
+      decidedBy: { kind: 'slot', slot: XX_DENYING_SLOT, bindingId: binding?.id },
     })
   })
 })

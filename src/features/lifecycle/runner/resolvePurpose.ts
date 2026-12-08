@@ -27,6 +27,11 @@ function declaredOutcomes(t: LifecycleTransition): readonly string[] | null {
   return stepOutcomes(t.action)
 }
 
+export function offersOutcome(t: LifecycleTransition, outcome: string): boolean {
+  const declared = declaredOutcomes(t)
+  return declared === null || declared.includes(outcome)
+}
+
 function offered(lifecycle: Lifecycle, t: LifecycleTransition, options: PurposeOptions): boolean {
   if (bypassesOnlyStatesThatAreOn(lifecycle, t, options.optionalStatesOff)) return false
   if (t.requiresSwitch !== undefined && options.switches[t.requiresSwitch] !== true) return false
