@@ -47,7 +47,6 @@ export type ReleaseError =
   | 'future_date'
   | 'before_received'
   | 'before_acknowledged'
-  | 'before_statement'
   | 'approval_missing'
   | 'approval_revoked'
   | 'duplicate_document'
@@ -89,13 +88,9 @@ async function releaseMoves(tx: Tx, request: RequestRow): Promise<boolean> {
   return row.stateCategory !== 'decided' || request.firstResponseKind === 'acknowledged'
 }
 
-async function releasedBeforeLastMove(
-  tx: Tx,
-  requestId: string,
-  releasedOn: CivilDate,
-): Promise<boolean> {
+async function releaseMoveOn(tx: Tx, requestId: string, releasedOn: CivilDate): Promise<CivilDate> {
   const last = await lastMovedOn(tx, requestId)
-  return last !== null && daysBetween(last, releasedOn) < 0
+  return last !== null && daysBetween(last, releasedOn) < 0 ? last : releasedOn
 }
 
 function responseFieldsAfterRelease(request: RequestRow, releasedOn: CivilDate) {
@@ -154,9 +149,6 @@ export async function createRelease(
     if (releasedBeforeAcknowledgement(request, value.releasedOn)) {
       return err('before_acknowledged')
     }
-    if (moves && (await releasedBeforeLastMove(tx, request.id, value.releasedOn))) {
-      return err('before_statement')
-    }
     const items = await resolveItems(tx, value.requestId, value.items)
     if (!items.ok) return err(items.error)
     const [last] = await tx
@@ -203,7 +195,11 @@ export async function createRelease(
       await moveRequest(
         tx,
         actor,
-        { requestId: request.id, purpose: 'release', effectiveOn: value.releasedOn },
+        {
+          requestId: request.id,
+          purpose: 'release',
+          effectiveOn: await releaseMoveOn(tx, request.id, value.releasedOn),
+        },
         { signal, now },
       )
       await tx
