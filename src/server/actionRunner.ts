@@ -83,6 +83,7 @@ export const ERROR_COPY: Record<string, string> = {
   clock_not_open: 'Only a running or overdue clock can be adjusted.',
   not_extendable: 'This clock cannot be extended.',
   not_waivable: 'This clock cannot be waived.',
+  no_due_date: 'This clock has no fixed date, so it can only be waived.',
   adjustment_not_allowed: 'The law does not allow this adjustment to this clock.',
   not_renewable: 'This permit cannot be renewed.',
   consent_required: "This extension needs the applicant's consent.",

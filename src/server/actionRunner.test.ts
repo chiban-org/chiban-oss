@@ -92,3 +92,10 @@ describe('runStaffValue', () => {
     })
   })
 })
+
+describe('the copy for a clock with no due date', () => {
+  it('says the clock can only be waived', async () => {
+    const { errorCopy } = await import('./actionRunner')
+    expect(errorCopy('no_due_date')).toBe('This clock has no fixed date, so it can only be waived.')
+  })
+})
