@@ -32,6 +32,16 @@ const E2_FILES = new Set([
   'src/features/officeClosures/moveSubjectDues/orders.ts',
   'src/features/templates/preview/orderSources.ts',
   'src/app/(staff)/staff/enforcement/[caseId]/OrdersSection.tsx',
+  'src/app/(staff)/staff/enforcement/[caseId]/AppealsSection.tsx',
+  'src/app/(staff)/staff/enforcement/[caseId]/CourtForms.tsx',
+  'src/app/(staff)/staff/enforcement/[caseId]/ServiceForms.tsx',
+  'src/app/(staff)/staff/enforcement/[caseId]/ServiceMethodFields.tsx',
+  'src/app/(staff)/staff/enforcement/appealActions.ts',
+  'src/app/(staff)/staff/enforcement/appealForms.ts',
+  'src/app/(staff)/staff/enforcement/orderActions.ts',
+  'src/app/(staff)/staff/enforcement/orderForms.ts',
+  'src/app/(staff)/staff/enforcement/serviceActions.ts',
+  'src/app/(staff)/staff/enforcement/serviceInputs.ts',
 ])
 
 const ROOTS = [
@@ -39,7 +49,7 @@ const ROOTS = [
   'src/features/lifecycle/kinds',
   'src/features/officeClosures/moveSubjectDues',
   'src/features/templates/preview',
-  'src/app/(staff)/staff/enforcement/[caseId]',
+  'src/app/(staff)/staff/enforcement',
 ]
 
 describe('enforcement order readers name no order status', () => {

@@ -9,6 +9,7 @@ import {
 } from '@/features/enforcement/labels'
 import { restraintIssuer, restraintIssuerOptions } from '@/features/enforcement/restraintWords'
 import { stayRuleActive } from '@/features/enforcement/stay'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { functionBoardLabel } from '@/features/packs/vocabulary'
 import { formatCivilDate } from '@/lib/formatDate'
 import {
@@ -44,7 +45,7 @@ export function AppealsSection({ detail, can }: { detail: CaseDetail; can: Can }
   const caseId = detail.staff.row.id
   const targets: [string, string][] = [
     ...detail.orders
-      .filter((o) => o.row.status !== 'draft')
+      .filter((o) => o.row.state !== PRE_FILING_STATE)
       .map((o) => [`order:${o.row.id}`, `Order ${o.row.number}`] as [string, string]),
     ...detail.notices.map(
       (n) => [`notice:${n.id}`, noticeTargetLabel(n, detail)] as [string, string],
