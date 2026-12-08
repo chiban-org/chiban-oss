@@ -1,14 +1,11 @@
 import type { Db } from '@/db/client'
-import { boardMemberships, users } from '@/db/schema'
-import type { Actor } from '@/features/auth/actor'
+import { boardMemberships, hearings, noticeSets, users } from '@/db/schema'
 import type { StatePack } from '@/features/packs/schema'
-import type { ActionResult } from '@/server/actionRunner'
 import { type AppLifecycleWorld, setupAppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { makeApplication } from '@/test/applicationFixtures'
 import { at } from '@/test/applicationMoveWorld'
 import { boardIdOf, boardTypeBody } from '@/test/boardFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
-import { postAction } from '@/test/panelForm'
 import { XX_VOTES_SITE_KEY, XX_VOTES_TYPE } from './votesPack'
 
 export const VOTE_DAY = '2027-04-14'
@@ -110,38 +107,32 @@ export function castBy(counts: {
   )
 }
 
-export interface BoardVote {
-  outcome: string
-  votes: Readonly<Record<string, string>>
-  findings?: string
-  conditions?: string
-  reasons?: string
-}
-
-export async function postBoardVote(
-  world: VotesWorld,
-  actor: Actor,
-  applicationId: string,
-  vote: BoardVote,
-): Promise<ActionResult> {
-  const { recordDecisionWithoutHearingAction } = await import(
-    '@/app/(staff)/staff/boards/hearings/decisionActions'
-  )
-  return await postAction(
-    world.db,
-    actor,
-    recordDecisionWithoutHearingAction,
-    {
+export async function heldHearing(world: VotesWorld, applicationId: string): Promise<string> {
+  const [notice] = await world.db
+    .insert(noticeSets)
+    .values({
+      subjectKind: 'hearing',
+      subjectId: applicationId,
+      applicationId,
+      ownerCaseKind: 'application',
+      ownerCaseId: applicationId,
+      anchorDate: VOTE_DAY,
+      noApplicableRequirements: true,
+    })
+    .returning({ id: noticeSets.id })
+  const [hearing] = await world.db
+    .insert(hearings)
+    .values({
+      caseKind: 'application',
+      caseId: applicationId,
       applicationId,
       meetingId: await landBoardMeeting(world),
-      votedOn: VOTE_DAY,
-      outcome: vote.outcome,
-      motion: 'Move on the site plan.',
-      votes: ballotLines(vote.votes),
-      findings: vote.findings ?? 'The plan meets each criterion of the ordinance.',
-      ...(vote.conditions === undefined ? {} : { conditions: vote.conditions }),
-      ...(vote.reasons === undefined ? {} : { reasons: vote.reasons }),
-    },
-    at(VOTE_DAY),
-  )
+      kind: 'public_hearing',
+      status: 'held',
+      noticeSetId: notice?.id ?? '',
+      heldOn: VOTE_DAY,
+      createdBy: world.admin.userId,
+    })
+    .returning({ id: hearings.id })
+  return hearing?.id ?? ''
 }

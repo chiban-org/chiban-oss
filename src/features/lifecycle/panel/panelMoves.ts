@@ -67,6 +67,9 @@ function vocabularySelectOf(
   if (stepType === 'owner_consent' && f.key === 'document_id') {
     return selectOf(f, choices.caseDocuments, false)
   }
+  if (stepType === 'protest_petition' && f.key === 'document_id') {
+    return selectOf(f, choices.caseDocuments, true)
+  }
   if (stepType === 'area_election' && f.key === 'area') {
     return selectOf(f, choices.electableAreas, true)
   }

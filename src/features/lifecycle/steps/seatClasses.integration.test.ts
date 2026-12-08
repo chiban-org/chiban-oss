@@ -5,6 +5,7 @@ import { PROBLEM_COPY } from '@/features/lifecycle/vocabulary/votes/index'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { at } from '@/test/applicationMoveWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { postBoardVote } from '@/test/packs/xx/vocabulary/votesBoardVote'
 import {
   SEEK_USE_VARIANCE,
   XX_CLASS_ONE,
@@ -13,7 +14,6 @@ import {
   XX_SEATS_PACK,
 } from '@/test/packs/xx/vocabulary/votesSeats'
 import {
-  postBoardVote,
   SEVENTH_MEMBER,
   setupVotesWorld,
   type VotesWorld,

@@ -24,6 +24,7 @@ const row: MemberRow = {
   termText: 'April 1, 2025 to March 31, 2028',
   statusText: 'Active',
   active: true,
+  seat: { seatClass: null, extraterritorial: false },
 }
 
 const BOARD_OPTIONS = [

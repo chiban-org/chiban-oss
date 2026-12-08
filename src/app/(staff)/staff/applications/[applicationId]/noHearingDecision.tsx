@@ -35,6 +35,7 @@ export function NoHearingDecision({
         today={form.today}
         offerFinalApproval={form.offerFinalApproval}
         significance={form.significanceQuestion ?? null}
+        {...(form.vote === undefined ? {} : { vote: form.vote })}
       />
     </ActionForm>
   )

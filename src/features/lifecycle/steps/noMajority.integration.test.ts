@@ -9,12 +9,12 @@ import { setActivePackForTest } from '@/features/packs/registry'
 import type { LifecycleTransition } from '@/features/packs/schema'
 import { closureLockFirst } from '@/test/caseLockRace'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { postBoardVote } from '@/test/packs/xx/vocabulary/votesBoardVote'
 import { XX_BOARDS_ACT_3, xxVotesPack } from '@/test/packs/xx/vocabulary/votesPack'
 import {
   ballotLines,
   castBy,
   landBoardMeeting,
-  postBoardVote,
   seatMember,
   setupVotesWorld,
   type VotesWorld,

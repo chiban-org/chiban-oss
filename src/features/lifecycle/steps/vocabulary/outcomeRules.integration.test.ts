@@ -3,6 +3,7 @@ import { moveProblemCopy } from '@/features/lifecycle/moveProblemCopy'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { at } from '@/test/applicationMoveWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { postBoardVote } from '@/test/packs/xx/vocabulary/votesBoardVote'
 import {
   NOTE_DEEMED,
   type OutcomeRuleArm,
@@ -11,7 +12,6 @@ import {
 } from '@/test/packs/xx/vocabulary/votesDeemed'
 import {
   castBy,
-  postBoardVote,
   setupVotesWorld,
   type VotesWorld,
   votesCase,

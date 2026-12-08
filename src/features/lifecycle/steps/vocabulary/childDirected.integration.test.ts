@@ -7,6 +7,7 @@ import { at } from '@/test/applicationMoveWorld'
 import { boardTypeBody } from '@/test/boardFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { postBoardVote } from '@/test/packs/xx/vocabulary/votesBoardVote'
 import {
   AGENCY_DECIDE,
   XX_AGENCY_KEY,
@@ -16,7 +17,6 @@ import {
 } from '@/test/packs/xx/vocabulary/votesRegional'
 import {
   castBy,
-  postBoardVote,
   setupVotesWorld,
   type VotesWorld,
   votesCase,

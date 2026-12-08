@@ -23,6 +23,7 @@ import {
   loadSignificanceQuestion,
   type SignificanceQuestion,
 } from '@/features/decisions/significance'
+import { type BoardVoteChoices, boardVoteChoices } from '@/features/decisions/voteChoices'
 import { servesApplication } from '@/features/hearings/caseOwner'
 import { HEARING_KIND_LABELS } from '@/features/hearings/labels'
 import { hearingText, loadApplicationAppealNodes } from '@/features/hearings/views'
@@ -39,6 +40,7 @@ export interface NoHearingDecisionForm {
   today: string
   offerFinalApproval: boolean
   significanceQuestion?: SignificanceQuestion | null
+  vote?: BoardVoteChoices
 }
 
 export interface ApplicationHearingsPanel {
@@ -84,6 +86,7 @@ async function noHearingForm(
     today: ctx.today,
     offerFinalApproval: packWaitsForFinalApproval(),
     significanceQuestion: await loadSignificanceQuestion(db, app, ctx.signal),
+    vote: await boardVoteChoices(db, app.id, ctx.signal),
   }
 }
 

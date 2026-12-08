@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { loadCasePanel } from '@/features/lifecycle/panel/casePanelView'
 import { caseEventsFor } from '@/features/lifecycle/store/events'
 import { PROBLEM_COPY } from '@/features/lifecycle/vocabulary/votes/index'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { at } from '@/test/applicationMoveWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { applicationDocument } from '@/test/mapAmendmentSteps'
+import { postBoardVote } from '@/test/packs/xx/vocabulary/votesBoardVote'
 import {
   RECORD_PROTEST,
   XX_PROTEST_PACK,
@@ -12,7 +14,6 @@ import {
 } from '@/test/packs/xx/vocabulary/votesProtest'
 import {
   castBy,
-  postBoardVote,
   setupVotesWorld,
   type VotesWorld,
   votesCase,
@@ -100,5 +101,27 @@ describe('a protest petition', () => {
       error: PROBLEM_COPY.protest_outcome_mismatch,
     })
     expect(await events(applicationId)).not.toContain(XX_PROTEST_VALID)
+  })
+
+  it('offers the documents of the case for the petition', async () => {
+    handle = await makeTestDb()
+    world = await setupVotesWorld(handle.db, XX_PROTEST_PACK)
+    const applicationId = await votesCase(world)
+    const documentId = await applicationDocument(handle.db, applicationId, 'Protest petition')
+    const panel = await loadCasePanel(
+      handle.db,
+      { kind: 'application', id: applicationId },
+      world.staff,
+      new AbortController().signal,
+      at('2027-04-01'),
+    )
+    const field = panel?.moves
+      .find((m) => m.transitionKey === RECORD_PROTEST)
+      ?.fields.find((f) => f.key === 'document_id')
+    expect(field).toMatchObject({
+      type: 'select',
+      required: true,
+      options: [{ value: documentId, label: 'Protest petition' }],
+    })
   })
 })
