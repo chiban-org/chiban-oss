@@ -121,6 +121,7 @@ export async function recordAppealAction(formData: FormData): Promise<ActionResu
       filed_during_hold: 'filedOn',
       filed_late: 'filedOn',
       route_required: 'routeKey',
+      notice_after_filing: 'noticeReceivedOn',
     })
   })
 }

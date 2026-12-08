@@ -147,6 +147,10 @@ describe('the filing window on an issuance route', () => {
       { key: ISSUANCE.key, label: ISSUANCE.label, asksNoticeReceipt: true },
     ])
     expect(await record(permit, '2027-05-20')).toEqual({ ok: false, error: 'filed_late' })
+    expect(await record(permit, '2027-05-20', { noticeReceivedOn: '2027-05-21' })).toEqual({
+      ok: false,
+      error: 'notice_after_filing',
+    })
     expect(await record(permit, '2027-05-20', { noticeReceivedOn: '2027-04-25' })).toMatchObject({
       ok: true,
     })

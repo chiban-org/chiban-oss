@@ -28,6 +28,7 @@ export type FilingError =
   | 'filed_during_hold'
   | 'route_required'
   | 'filed_late'
+  | 'notice_after_filing'
 
 export type ResolveError =
   | 'forbidden'
@@ -120,6 +121,10 @@ export async function recordOnAppealCase(
   if (app === null || !(await acceptsAppealOnCases(tx, app))) return err('not_issued')
   const issue = await liveIssueMove(tx, app)
   if (issue === undefined) return err('not_issued')
+  const received = input.noticeReceivedOn
+  if (received !== undefined && compareCivil(received, input.filedOn) > 0) {
+    return err('notice_after_filing')
+  }
   const route = chosenRoute(await servingIssuanceRoutes(tx, app), input.routeKey)
   if (!route.ok) return route
   const fromReceipt = route.value.windowStartsFrom === 'appellant_notice_receipt'

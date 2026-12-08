@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { appeals, enforcementAppeals, violationNotices } from '@/db/schema'
 import { recordEnforcementAppeal } from '@/features/enforcement/appeals'
+import { loadCaseDetail } from '@/features/enforcement/caseDetail'
 import { stayBanner, stayFor } from '@/features/enforcement/stay'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -64,6 +65,18 @@ describe('a New Hampshire building code order appeal', () => {
     })
     const stay = await stayFor(handle.db, order.caseId, '2027-03-06' as CivilDate, signal)
     expect(stayBanner(stay, '2027-03-05' as CivilDate, null)).toBe(
+      'Enforcement stayed by appeal filed March 5, 2027 (RSA 155-A:3-d XXV).',
+    )
+  })
+
+  it('shows the RSA 155-A:3-d XXV stay on the case page', async () => {
+    const order = await issuedOrder(handle.db, store, world, { provisionKind: 'building_code' })
+    must(await appeal(order, 'order', '2027-03-05'), 'appeal')
+    const detail = must(
+      await loadCaseDetail(handle.db, world.staff, order.caseId, '2027-03-06' as CivilDate, signal),
+      'detail',
+    )
+    expect(detail.banner).toBe(
       'Enforcement stayed by appeal filed March 5, 2027 (RSA 155-A:3-d XXV).',
     )
   })
