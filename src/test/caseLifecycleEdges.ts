@@ -38,20 +38,23 @@ export function enforcementLifecycleOf(pack: StatePack): Lifecycle {
   return found
 }
 
-export function caseEdgesOf(lifecycle: Lifecycle): Record<string, string[]> {
-  const edges: Record<string, string[]> = Object.fromEntries(
-    lifecycle.states.map((s) => [s.key, [] as string[]]),
+function pairsOf(t: Lifecycle['transitions'][number]): [string, string][] {
+  if (ADDED_MOVES.has(t.key) || t.to === undefined) return []
+  const targets = typeof t.to === 'string' ? [t.to] : Object.values(t.to)
+  const sources = Array.isArray(t.from) ? t.from : [t.from]
+  return sources.flatMap((from) =>
+    targets.filter((to) => to !== from).map((to): [string, string] => [from, to]),
   )
-  for (const t of lifecycle.transitions) {
-    if (ADDED_MOVES.has(t.key) || t.to === undefined) continue
-    const targets = typeof t.to === 'string' ? [t.to] : Object.values(t.to)
-    for (const from of Array.isArray(t.from) ? t.from : [t.from]) {
-      for (const to of targets) {
-        if (to !== from && !edges[from]?.includes(to)) edges[from]?.push(to)
-      }
-    }
-  }
-  return Object.fromEntries(Object.entries(edges).map(([k, v]) => [k, v.sort()]))
+}
+
+export function caseEdgesOf(lifecycle: Lifecycle): Record<string, string[]> {
+  const pairs = lifecycle.transitions.flatMap(pairsOf)
+  return Object.fromEntries(
+    lifecycle.states.map((s) => [
+      s.key,
+      [...new Set(pairs.filter(([from]) => from === s.key).map(([, to]) => to))].sort(),
+    ]),
+  )
 }
 
 export function edgesWithoutOrders(): Record<string, readonly string[]> {
