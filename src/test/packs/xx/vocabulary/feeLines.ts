@@ -45,3 +45,30 @@ export const XX_FEE_LINES_SCHEDULE: FeeScheduleBody = {
     },
   ],
 }
+
+export const XX_COST_SHARE_SCHEDULE: FeeScheduleBody = {
+  key: 'bp-fees',
+  lines: [
+    {
+      code: 'road',
+      label: 'Road opening (Vellmora Fee Act 4)',
+      due: 'at_approval',
+      expr: { op: 'flat', cents: 30001 },
+      shares: [
+        { payer: 'town', basisPoints: 5000 },
+        { payer: 'owner', basisPoints: 5000 },
+      ],
+    },
+    {
+      code: 'plan',
+      label: 'Plan review',
+      due: 'at_approval',
+      expr: { op: 'flat', cents: 10000 },
+      shares: [
+        { payer: 'owner', basisPoints: 6000 },
+        { payer: 'agent', basisPoints: 4000 },
+      ],
+    },
+    { code: 'filing', label: 'Filing', due: 'at_approval', expr: { op: 'flat', cents: 500 } },
+  ],
+}

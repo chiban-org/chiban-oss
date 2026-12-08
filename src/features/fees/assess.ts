@@ -1,22 +1,28 @@
 import { and, asc, eq, isNull, sql } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx, Tx } from '@/db/client'
-import { applications, caseLinks, feeAssessments, feeOverrides } from '@/db/schema'
+import {
+  type AssessedPayerShares,
+  applications,
+  caseLinks,
+  feeAssessments,
+  feeOverrides,
+} from '@/db/schema'
 import { issuedRecipientCount } from '@/features/abutters/queries'
 import { type AnyActor, actorLabel, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { SettingChoice } from '@/features/config/resolveSetting'
-import type { FeeContext } from '@/features/fees/computeFees'
+import type { FeeComputation, FeeContext } from '@/features/fees/computeFees'
 import type { FeeStage } from '@/features/fees/feeSchema'
 import { restrictionFeeCaps } from '@/features/fees/restrictionFeeLines'
 import { feeScheduleChoice } from '@/features/fees/scheduleChoice'
+import { vestedFeesWithShares } from '@/features/fees/vestedShares'
 import type { FieldValue, ProjectFacts } from '@/features/forms/validateSubmission'
 import type { HonestValue } from '@/features/honest/honest'
 import { assessedLines } from '@/features/ledger/lineTotals'
 import { assessmentBar } from '@/features/money/assessBar'
 import { activePack } from '@/features/packs/registry'
 import { townToday } from '@/features/town/today'
-import { computeVestedFees } from '@/features/vesting/feeModes'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -91,6 +97,13 @@ export async function assessmentContext(
   }
 }
 
+function payerSharesOf(computation: FeeComputation): AssessedPayerShares | null {
+  const shared = computation.lines.flatMap((l) =>
+    l.payerShares === undefined ? [] : [[l.code, l.payerShares] as const],
+  )
+  return shared.length === 0 ? null : Object.fromEntries(shared)
+}
+
 export async function assessFees(
   tx: Tx,
   applicationId: string,
@@ -116,7 +129,7 @@ export async function assessFees(
     signal,
   )
   const ctx = await assessmentContext(tx, app, stage, signal)
-  const fees = computeVestedFees(
+  const fees = vestedFeesWithShares(
     versions.versions,
     counts === undefined ? ctx : { ...ctx, counts },
     versions.quantity,
@@ -135,6 +148,7 @@ export async function assessFees(
       sequence: seq?.next ?? 1,
       scheduleVersionId: fees.scheduleVersionId,
       computation,
+      payerShares: payerSharesOf(computation),
       totalCents: computation.totalCents,
       assessedBy: actorLabel(actor),
     })

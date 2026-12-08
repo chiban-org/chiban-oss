@@ -72,7 +72,7 @@ describe('fee lines computed from other lines', () => {
 
   it('reads a line due at another stage', () => {
     const body = schedule([
-      line('base', { op: 'flat', cents: 40000 }, 'at_intake'),
+      line('base', { op: 'flat', cents: 40000 }, undefined, 'at_intake'),
       line('surcharge', { op: 'percent_of', codes: ['base'], basisPoints: 250 }),
     ])
     expect(centsByCode(computeFees(body, ctx()))).toEqual([['surcharge', 1000]])

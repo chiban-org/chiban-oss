@@ -7,11 +7,18 @@ import {
 } from '@/features/fees/feeSchema'
 
 type FeeLine = FeeScheduleBody['lines'][number]
+type Shares = NonNullable<FeeLine['shares']>
 
 export const FLAT: FeeExpr = { op: 'flat', cents: 10000 }
 
-export function line(code: string, expr: FeeExpr, due?: FeeStage): FeeLine {
-  return { code, label: `Line ${code}`, expr, due: due ?? 'at_approval' }
+export function line(code: string, expr: FeeExpr, shares?: Shares, due?: FeeStage): FeeLine {
+  return {
+    code,
+    label: `Line ${code}`,
+    expr,
+    due: due ?? 'at_approval',
+    ...(shares === undefined ? {} : { shares }),
+  }
 }
 
 export function schedule(lines: FeeLine[]): FeeScheduleBody {

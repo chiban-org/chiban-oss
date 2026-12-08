@@ -87,6 +87,15 @@ export const FeeExprSchema: z.ZodType<FeeExpr> = z.lazy(() =>
   ]),
 )
 
+export const FEE_PAYERS = ['town', 'owner', 'agent', 'contractor', 'applicant'] as const
+export const SHARES_WHOLE = 10_000
+
+const FeeShareSchema = z.object({
+  payer: z.enum(FEE_PAYERS),
+  basisPoints: z.number().int().positive().max(SHARES_WHOLE),
+})
+export type FeeShare = z.infer<typeof FeeShareSchema>
+
 export const FEE_STAGES = ['at_intake', 'at_approval', 'at_renewal', 'at_notice'] as const
 export type FeeStage = (typeof FEE_STAGES)[number]
 
@@ -102,6 +111,7 @@ export const FeeScheduleBodySchema = z
           expr: FeeExprSchema,
           due: z.enum(FEE_STAGES),
           townSets: z.literal(true).optional(),
+          shares: z.array(FeeShareSchema).min(1).optional(),
         }),
       )
       .min(1),
@@ -113,6 +123,14 @@ export const FeeScheduleBodySchema = z
         ctx.addIssue({ code: 'custom', path: ['lines', i, 'code'], message: 'duplicate fee code' })
       }
       codes.add(line.code)
+      const shared = line.shares?.reduce((sum, share) => sum + share.basisPoints, 0)
+      if (shared !== undefined && shared !== SHARES_WHOLE) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['lines', i, 'shares'],
+          message: `Fee line ${line.code} shares add up to ${shared} basis points, not ${SHARES_WHOLE}.`,
+        })
+      }
     })
     const order = lineOrder(body.lines)
     if (!order.ok) {

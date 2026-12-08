@@ -1625,6 +1625,7 @@ File: `data/fee_assessments.ndjson`. Ordered by id.
 - `sequence`: integer
 - `schedule_version_id`: uuid
 - `computation`: jsonb
+- `payer_shares`: jsonb, nullable
 - `total_cents`: integer
 - `assessed_by`: text
 - `assessed_at`: timestamp with time zone

@@ -8,6 +8,7 @@ import {
   percentText,
   referencedLines,
 } from '@/features/fees/lineOrder'
+import { type PayerCents, sharedLine } from '@/features/fees/payerShares'
 import type { Sourced } from '@/features/fees/sourced'
 import { evaluateCondition } from '@/features/forms/condition'
 import type { FieldValue, ProjectFacts } from '@/features/forms/validateSubmission'
@@ -38,6 +39,7 @@ export interface FeeContext {
   overrides: FeeOverrideInput[]
   caps?: readonly FeeCap[]
   linkedLines?: Readonly<Record<string, Readonly<Record<string, number>>>>
+  deferPayerShares?: true
 }
 
 export interface FeeLineResult {
@@ -46,6 +48,7 @@ export interface FeeLineResult {
   due: FeeStage
   amount: Sourced<number> | { pending: string }
   explanation: string[]
+  payerShares?: PayerCents[]
 }
 
 export interface FeeComputation {
@@ -283,7 +286,11 @@ export function computeFees(schedule: FeeScheduleBody, ctx: FeeContext): FeeComp
   const priced = priceAll(schedule, ctx)
   const lines = schedule.lines
     .filter((l) => l.due === ctx.stage)
-    .flatMap((l) => priced.get(l.code) ?? [])
+    .flatMap((l) => {
+      const line = priced.get(l.code)
+      if (line === undefined) return []
+      return ctx.deferPayerShares === true ? [line] : [sharedLine(line, l.shares)]
+    })
   const complete = lines.every((l) => 'value' in l.amount)
   const totalCents = complete
     ? lines.reduce((acc, l) => acc + ('value' in l.amount ? l.amount.value : 0), 0)

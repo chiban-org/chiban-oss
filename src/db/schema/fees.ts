@@ -1,6 +1,8 @@
 import { index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
 import { applications } from './projects'
 
+export type AssessedPayerShares = Record<string, { payer: string; cents: number }[]>
+
 export const feeAssessments = pgTable(
   'fee_assessments',
   {
@@ -14,6 +16,7 @@ export const feeAssessments = pgTable(
     sequence: integer('sequence').notNull(),
     scheduleVersionId: uuid('schedule_version_id').notNull(),
     computation: jsonb('computation').notNull(),
+    payerShares: jsonb('payer_shares').$type<AssessedPayerShares>(),
     totalCents: integer('total_cents').notNull(),
     assessedBy: text('assessed_by').notNull(),
     assessedAt: timestamp('assessed_at', { withTimezone: true }).notNull().defaultNow(),
