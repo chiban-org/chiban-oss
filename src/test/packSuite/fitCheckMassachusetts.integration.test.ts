@@ -41,6 +41,7 @@ beforeEach(async () => {
   const board = await setupBoardWorld(db, {
     pack: XX_MA_PACK,
     classificationKey: XX_MA_CLASSIFICATION_KEY,
+    pbMeetings: ['2027-04-15'],
   })
   await saveAndPublish(db, board.admin, 'application_type', XX_MA_TYPE_KEY, XX_MA_TYPE)
   world = {
@@ -127,8 +128,7 @@ describe('a Massachusetts deemed grant with clerk notice and certificate', () =>
   it('meets the clock when the vote is filed in time', async () => {
     await openWithSlot('land_board', '2027-01-04')
     await move(db, world, ref, 'close_hearing', staff(), '2027-01-20')
-    const slotVote = vote('grant', { decider: { slot: XX_MA_GRANTING_AUTHORITY } })
-    expect(await move(db, world, ref, 'vote', slotVote, '2027-04-15')).toEqual({ error: null })
+    expect(await move(db, world, ref, 'vote', vote('grant'), '2027-04-15')).toEqual({ error: null })
     expect(await move(db, world, ref, 'file_grant', clerk(), '2027-04-19')).toEqual({ error: null })
     expect((await clockRows(db, ref))[0]?.[5]).toBe('met')
     expect(await loadCaseRow(db, ref)).toMatchObject({ state: 'granted' })

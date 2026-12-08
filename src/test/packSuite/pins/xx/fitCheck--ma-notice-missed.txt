@@ -1,10 +1,11 @@
 ## Transitions
 take_up | filed | before_board | none | staff_action | 2027-01-04 | person
 close_hearing | before_board | none | none | staff_action | 2027-01-20 | person
-vote | before_board | granted_unfiled | grant | body_vote | 2027-04-15 | slot
+vote | before_board | granted_unfiled | approved | body_vote | 2027-04-15 | slot
 deemed_grant | granted_unfiled | deemed_granted | grant | staff_action | 2027-04-20 | operation_of_law
 ## Events
 received | 2027-01-04 | reserved
+application_received | 2027-01-04 | reserved
 completed | 2027-01-04 | reserved
 xx.hearing_closed | 2027-01-20 | transition
 decided | 2027-04-15 | reserved

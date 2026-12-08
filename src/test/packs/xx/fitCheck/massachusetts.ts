@@ -107,9 +107,10 @@ const TRANSITIONS: LifecycleTransition[] = [
     key: 'vote',
     label: 'Vote on the special permit',
     from: 'before_board',
-    to: { grant: 'granted_unfiled', deny: 'denied_unfiled' },
-    action: { type: 'body_vote', outcomes: ['grant', 'deny'] },
+    to: { approved: 'granted_unfiled', denied: 'denied_unfiled' },
+    action: { type: 'body_vote', outcomes: ['approved', 'denied'] },
     actors: [XX_MA_GRANTING_AUTHORITY],
+    purpose: 'decide',
     citation: ZONING_ACT,
   },
   {
