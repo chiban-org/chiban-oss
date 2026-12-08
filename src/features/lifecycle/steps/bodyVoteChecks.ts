@@ -182,7 +182,7 @@ export async function bodyVoteProblem(
     params.denominator === 'eligible'
       ? await disqualifiedSeatedCountOn(tx, ctx.case, await votingBoardId(tx, ctx), ctx.effectiveOn)
       : 0
-  const problem = votingProblem(params, seated.payload, kind, holds, disqualified)
+  const problem = votingProblem(params, seated.payload, kind, holds, disqualified, prior)
   if (problem !== null) return problem
   const directed = await childDirectedVoteProblem(tx, ctx.case, params, payload)
   if (directed !== null) return directed
