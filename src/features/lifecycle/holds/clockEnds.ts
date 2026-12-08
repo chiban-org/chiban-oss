@@ -5,6 +5,7 @@ import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { evaluateCondition } from '@/features/lifecycle/facts/evaluate'
 import { loadFactContext } from '@/features/lifecycle/facts/loadContext'
 import type { FactEvent } from '@/features/lifecycle/facts/types'
+import { eventsForClock } from '@/features/lifecycle/runner/clockChange'
 import { satisfiedOn } from '@/features/lifecycle/runner/satisfiers'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
@@ -49,7 +50,11 @@ export async function endIfEventsEnd(
       .where(eq(clocks.id, clock.id))
     return true
   }
-  const metOn = satisfiedOn(rule.satisfiedBy, ctx.events, clock.startedByEventSeq)
+  const metOn = satisfiedOn(
+    rule.satisfiedBy,
+    eventsForClock(clock, ctx.events),
+    clock.startedByEventSeq,
+  )
   if (metOn === null) return false
   await tx.update(clocks).set({ status: 'met', metOn }).where(eq(clocks.id, clock.id))
   return true
