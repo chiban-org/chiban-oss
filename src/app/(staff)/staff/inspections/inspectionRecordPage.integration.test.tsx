@@ -131,6 +131,9 @@ describe('the inspection record page', () => {
     expect(rail).toContain(`href="/staff/inspections?request=${final.id}"`)
     expect(rail).toContain('Reschedule')
     expect(rail).toContain('Cancel this inspection')
+    const moves = sectionOf(rail, 'Case moves') ?? ''
+    expect(moves).toContain('Scheduled')
+    expect(moves).toContain('Record the result from the inspection page.')
   })
 
   it('gives the assigned inspector the checklist, the owed line and the closing sentence', async () => {

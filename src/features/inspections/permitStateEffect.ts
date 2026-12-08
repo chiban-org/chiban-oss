@@ -7,6 +7,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import { queueCalendarPush } from '@/features/calendar/queuePush'
 import { inspectionTypeLabel } from '@/features/inspections/siteInfo'
 import { INSPECTION_PARTY_ROLES, queueForParties } from '@/features/notifications/queue'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import type { CivilDate } from '@/types/civilDate'
 
 export type PermitStateReason = Extract<
@@ -56,6 +57,7 @@ export async function cancelOpenInspections(
   at: { effectiveOn: CivilDate; now: Date },
 ): Promise<{ cancelled: number; pushIds: string[] }> {
   signal.throwIfAborted()
+  await lockClosuresShared(tx)
   const open = await tx
     .select()
     .from(inspections)
