@@ -31,17 +31,30 @@ async function scheduleFromSeed(options: {
   const pool = new Pool({ connectionString: E2E_DATABASE_URL, max: 1 })
   try {
     const made = await pool.query<{ id: string; number: string }>(
-      `insert into inspections (application_id, checklist_version_id, inspection_type, is_final,
-         status, state, state_category, booking_status, channel, requested_by_user_id, contact_name, contact_phone, access_notes,
-         inspector_user_id, scheduled_date, start_minute, duration_minutes)
-       select i.application_id, i.checklist_version_id, i.inspection_type, false, 'scheduled',
-         'scheduled', 'open', 'held', i.channel, i.requested_by_user_id, i.contact_name, i.contact_phone, i.access_notes,
-         (select id from users where email = $1), $2::date, $3, i.duration_minutes
-       from inspections i join applications a on a.id = i.application_id
-       join projects p on p.id = a.project_id
-       where p.title = 'Demo permit: Deck renewed once' and i.inspection_type = 'framing'
-       order by i.requested_at limit 1
-       returning id, (select number from applications where id = application_id) as number`,
+      `with source as (
+         select i.* from inspections i join applications a on a.id = i.application_id
+         join projects p on p.id = a.project_id
+         where p.title = 'Demo permit: Deck renewed once' and i.inspection_type = 'framing'
+         order by i.requested_at limit 1
+       ), made as (
+         insert into inspections (application_id, checklist_version_id, inspection_type, is_final,
+           status, state, state_category, lifecycle_key, lifecycle_version, booking_status, channel,
+           requested_by_user_id, contact_name, contact_phone, access_notes,
+           inspector_user_id, scheduled_date, start_minute, duration_minutes)
+         select s.application_id, s.checklist_version_id, s.inspection_type, false, 'scheduled',
+           'scheduled', 'open', s.lifecycle_key, s.lifecycle_version, 'held', s.channel,
+           s.requested_by_user_id, s.contact_name, s.contact_phone, s.access_notes,
+           (select id from users where email = $1), $2::date, $3, s.duration_minutes
+         from source s
+         returning id, application_id
+       ), linked as (
+         insert into case_links (link_kind, from_kind, from_id, to_kind, to_id, created_on)
+         select l.link_kind, 'inspection', m.id, 'application', m.application_id, $2::date
+         from made m join source s on true
+         join case_links l on l.from_kind = 'inspection' and l.from_id = s.id
+       )
+       select id, (select number from applications where id = made.application_id) as number
+       from made`,
       [options.inspectorEmail, options.scheduledDate, options.startMinute],
     )
     const row = made.rows[0]
