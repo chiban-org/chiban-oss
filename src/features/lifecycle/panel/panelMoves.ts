@@ -15,6 +15,7 @@ import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack } from '@/features/packs/loadPack'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
+import { slotChoicesFor } from '@/features/slots/slotChoices'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
 import { withElectionOptions } from './electionFields'
@@ -182,11 +183,13 @@ function panelFormFor(t: LifecycleTransition, world: PanelMoveWorld): PanelForm 
 async function panelDeciders(
   db: DbOrTx,
   viewer: Actor,
-  world: PanelMoveWorld,
+  scope: { ref: CaseRef; world: PanelMoveWorld },
   t: LifecycleTransition,
   signal: AbortSignal,
 ): Promise<PanelDecider[]> {
-  if (viewer.kind !== 'staff' || world.app === null) return []
+  if (viewer.kind !== 'staff') return []
+  const { ref, world } = scope
+  if (world.app === null) return await slotChoicesFor(db, ref, t, null)
   return await decidersFor(db, world.app, t, null, signal)
 }
 
@@ -245,7 +248,7 @@ export async function loadPanelMoves(
       defaults: await defaultsOf(db, ref, move, t, world, choices),
       earliestOn: move.earliestOn,
       latestOn: move.latestOn,
-      deciders: await panelDeciders(db, viewer, world, t, signal),
+      deciders: await panelDeciders(db, viewer, { ref, world }, t, signal),
       hints: [
         ...(blocked.get(t.key)?.reasons ?? []),
         ...(needsHearing ? [NO_HEARING_HINT] : []),

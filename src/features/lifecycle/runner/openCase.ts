@@ -11,6 +11,7 @@ import { appendCaseEvents } from '@/features/lifecycle/store/events'
 import { notifyCaseOpened } from '@/features/lifecycle/vocabulary'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
+import { pinSlotsAtFiling } from '@/features/slots/pinSlots'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import { afterCaseEvents } from './afterEvents'
@@ -70,6 +71,7 @@ export async function openCase(
   if (hook === undefined) return err('invalid_transition')
   const opened = await hook.open?.(tx, input.case, { onDate: input.onDate, actor }, signal)
   if (opened !== undefined && !opened.ok) return opened
+  await pinSlotsAtFiling(tx, input.case, input.onDate, signal)
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
   const initial = stateOf(lifecycle, lifecycle.initial).category
   const rowVersion = row.rowVersion + 1
