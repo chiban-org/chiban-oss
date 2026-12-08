@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db, Tx } from '@/db/client'
 import { type EnforcementStatus, enforcementCases } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
@@ -91,7 +92,8 @@ async function statusOf(tx: Tx, caseId: string): Promise<EnforcementStatus> {
     .select({ status: enforcementCases.status })
     .from(enforcementCases)
     .where(eq(enforcementCases.id, caseId))
-  return row?.status ?? 'intake'
+  if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'The moved case is gone')
+  return row.status
 }
 
 export async function setCaseStatus(

@@ -132,3 +132,25 @@ export const XX_ENFORCEMENT_LIFECYCLES: Lifecycle[] = [
     transitions: TRANSITIONS,
   },
 ]
+
+export const XX_CASE_REOPEN: LifecycleTransition = {
+  key: 'reopen',
+  label: 'Reopen on a timely citation response',
+  from: ['resolved', 'closed'],
+  to: 'violation_found',
+  purpose: 'reopen',
+  reopens: true,
+  citation: {
+    label: 'Vellmora Code Board Act 5',
+    url: 'https://laws.example/vellmora/code-board-act',
+  },
+  ...BY_ENGINE,
+}
+
+export function withCaseReopen(lifecycles: readonly Lifecycle[]): Lifecycle[] {
+  return lifecycles.map((l) =>
+    l.caseKind === 'enforcement_case'
+      ? { ...l, transitions: [...l.transitions, XX_CASE_REOPEN] }
+      : l,
+  )
+}

@@ -141,7 +141,8 @@ async function statusOf(tx: Tx, caseId: string): Promise<string> {
     .select({ status: enforcementCases.status })
     .from(enforcementCases)
     .where(eq(enforcementCases.id, caseId))
-  return row?.status ?? ''
+  if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'The moved case is gone')
+  return row.status
 }
 
 async function movesIntoCourt(
