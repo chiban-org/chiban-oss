@@ -3,6 +3,7 @@ import type { CasePlanCitation } from '@/features/citations/citationPlan'
 import { EVERY_CASE_ABILITY } from '@/features/enforcement/caseNextStep'
 import { planCaseWork } from '@/features/enforcement/workPlan'
 import { OPEN_FINDING, planInput, planState } from '@/test/casePlan'
+import { stagedView } from '@/test/citationViews'
 import type { CivilDate } from '@/types/civilDate'
 
 const EVERY = { abilities: EVERY_CASE_ABILITY, responsible: 'Sam Clerk' }
@@ -36,7 +37,7 @@ function withCitation(
       citation: row,
       hearing,
       finalOrder,
-      citations: row === null ? [] : [{ citation: row, hearing, finalOrder }],
+      citations: row === null ? [] : [stagedView({ citation: row, hearing, finalOrder })],
       boardName: 'Vellmora Code Board',
       ...extra,
     },

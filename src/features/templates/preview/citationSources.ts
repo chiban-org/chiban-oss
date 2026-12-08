@@ -1,5 +1,6 @@
 import { desc, eq } from 'drizzle-orm'
 import { citationFinalOrders, citations, enforcementCases } from '@/db/schema'
+import { withResponseDue } from '@/features/citations/citationCase'
 import {
   citationBoardName,
   citationDocumentInput,
@@ -31,7 +32,7 @@ export const CITATION_SOURCE: PreviewSource = {
     const { citation } = row
     const designation = await designationOn(db, citation.officerId, citation.issuedOn as CivilDate)
     return citationDocumentInput({
-      citation,
+      citation: await withResponseDue(db, citation),
       rule: citationRuleAt(citation.ruleKey, citation.ruleVersion),
       property: row.property,
       officerTitle: designation?.title ?? 'Code enforcement officer',

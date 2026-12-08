@@ -1,9 +1,10 @@
-import { and, asc, desc, eq, gte, inArray, isNull, ne, notInArray } from 'drizzle-orm'
-import type { DbOrTx } from '@/db/client'
+import { and, asc, desc, eq, gte, inArray, isNull, notInArray } from 'drizzle-orm'
+import type { Db, DbOrTx } from '@/db/client'
 import {
   boardMeetings,
   type CitationHearingRow,
   type CitationRow,
+  caseLinks,
   citationFinalOrders,
   citationHearings,
   citations,
@@ -11,11 +12,20 @@ import {
   type FinalOrderRow,
   violationFindings,
 } from '@/db/schema'
+import type { Actor } from '@/features/auth/actor'
+import { withResponseDue } from '@/features/citations/citationCase'
 import { citationBoardName } from '@/features/citations/citationPdf'
 import { packCitationRule } from '@/features/citations/citationRule'
+import {
+  type CitationStage,
+  citationStageOf,
+  citationStateLabel,
+} from '@/features/citations/citationStage'
 import { activeEnforcementBoard } from '@/features/citations/enforcementBoard'
 import { entriesOfferedFor } from '@/features/citations/fineSchedule'
 import { noticeStale } from '@/features/citations/hearingMeeting'
+import type { CasePanelView } from '@/features/lifecycle/panel/casePanelView'
+import { viewableCasePanel } from '@/features/lifecycle/panel/viewableCasePanel'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -33,6 +43,9 @@ export interface CitationOfferChoice {
 
 export interface CaseCitationView {
   citation: CitationRow
+  stage: CitationStage
+  label: string
+  panel: CasePanelView | null
   hearing: CasePlanHearing | null
   finalOrder: FinalOrderRow | null
 }
@@ -47,8 +60,6 @@ export interface CasePlanCitation {
   citations: readonly CaseCitationView[]
   boardName: string | null
 }
-
-const OPEN_STATUSES = ['issued', 'hearing_requested'] as const
 
 async function offeredEntries(
   db: DbOrTx,
@@ -127,7 +138,27 @@ async function liveOrderOf(db: DbOrTx, citationId: string): Promise<FinalOrderRo
   return row ?? null
 }
 
-async function citationViews(db: DbOrTx, caseId: string): Promise<CaseCitationView[]> {
+export interface CitationPanelViewer {
+  db: Db
+  actor: Actor
+  signal: AbortSignal
+}
+
+async function panelOf(
+  viewer: CitationPanelViewer | undefined,
+  citationId: string,
+): Promise<CasePanelView | null> {
+  if (viewer === undefined) return null
+  const ref = { kind: 'citation' as const, id: citationId }
+  const panel = await viewableCasePanel(viewer.db, ref, viewer.actor, viewer.signal)
+  return panel === 'forbidden' ? null : panel
+}
+
+async function citationViews(
+  db: DbOrTx,
+  caseId: string,
+  viewer?: CitationPanelViewer,
+): Promise<CaseCitationView[]> {
   const rows = await db
     .select()
     .from(citations)
@@ -136,7 +167,10 @@ async function citationViews(db: DbOrTx, caseId: string): Promise<CaseCitationVi
   const views: CaseCitationView[] = []
   for (const citation of rows) {
     views.push({
-      citation,
+      citation: await withResponseDue(db, citation),
+      stage: await citationStageOf(db, citation),
+      label: citationStateLabel(citation),
+      panel: await panelOf(viewer, citation.id),
       hearing: await hearingOf(db, citation.id),
       finalOrder: await liveOrderOf(db, citation.id),
     })
@@ -149,6 +183,7 @@ export async function loadCasePlanCitations(
   cases: readonly { caseId: string; createdAt: Date }[],
   today: CivilDate,
   signal: AbortSignal,
+  viewer?: CitationPanelViewer,
 ): Promise<Map<string, CasePlanCitation>> {
   signal.throwIfAborted()
   const out = new Map<string, CasePlanCitation>()
@@ -156,8 +191,8 @@ export async function loadCasePlanCitations(
   const boardName = await citationBoardName(db, signal)
   const meetings = await boardMeetingChoices(db, today, signal)
   for (const kase of cases) {
-    const views = await citationViews(db, kase.caseId)
-    const latest = views.filter((v) => v.citation.status !== 'withdrawn').at(-1)
+    const views = await citationViews(db, kase.caseId, viewer)
+    const latest = views.filter((v) => v.stage !== 'withdrawn').at(-1)
     const entries = await offeredEntries(db, kase, today, signal)
     out.set(kase.caseId, {
       offered: entries.length > 0,
@@ -177,8 +212,16 @@ export async function citationOpenOn(db: DbOrTx, caseId: string): Promise<boolea
   if (packCitationRule() === null) return false
   const [open] = await db
     .select({ id: citations.id })
-    .from(citations)
-    .where(and(eq(citations.caseId, caseId), inArray(citations.status, OPEN_STATUSES)))
+    .from(caseLinks)
+    .innerJoin(citations, eq(citations.id, caseLinks.fromId))
+    .where(
+      and(
+        eq(caseLinks.fromKind, 'citation'),
+        eq(caseLinks.toKind, 'enforcement_case'),
+        eq(caseLinks.toId, caseId),
+        eq(citations.stateCategory, 'open'),
+      ),
+    )
     .limit(1)
   if (open !== undefined) return true
   const [unnoticed] = await db
@@ -201,11 +244,12 @@ export async function casePlanCitationsById(
   caseIds: readonly string[],
   today: CivilDate,
   signal: AbortSignal,
+  viewer?: CitationPanelViewer,
 ): Promise<Map<string, CasePlanCitation>> {
   if (packCitationRule() === null || caseIds.length === 0) return new Map()
   const rows = await db
     .select({ caseId: enforcementCases.id, createdAt: enforcementCases.createdAt })
     .from(enforcementCases)
     .where(inArray(enforcementCases.id, [...caseIds]))
-  return await loadCasePlanCitations(db, rows, today, signal)
+  return await loadCasePlanCitations(db, rows, today, signal, viewer)
 }

@@ -1,11 +1,15 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { citationFinalOrders, type FinalNoticeMethod } from '@/db/schema'
-import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
 import { liveFinalOrderOf, recordFinalOrderNotice } from '@/features/citations/finalOrders'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { ObjectStore } from '@/features/storage/objectStore'
-import { type CitationWorld, citationWorld, issuedCitation } from '@/test/citationFixtures'
+import {
+  type CitationWorld,
+  citationWorld,
+  enterDefaults,
+  issuedCitation,
+} from '@/test/citationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { downloadObject } from '@/test/objectBytes'
 import { makeTestStore } from '@/test/objectStore'
@@ -27,9 +31,7 @@ beforeEach(async () => {
   store = (await makeTestStore()).store
   w = await citationWorld(handle.db)
   const { citationId } = await issuedCitation(handle.db, store, w)
-  await handle.db.transaction((tx) =>
-    enterDefaultFinalOrders(tx, '2027-03-13' as CivilDate, signal),
-  )
+  await enterDefaults(handle.db, '2027-03-13')
   finalOrderId = (await liveFinalOrderOf(handle.db, citationId))?.id ?? ''
 })
 afterEach(async () => {

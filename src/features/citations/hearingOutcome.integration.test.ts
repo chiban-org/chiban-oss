@@ -1,7 +1,6 @@
 import { asc, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { citationHearings, citations, enforcementFines } from '@/db/schema'
-import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
 import {
   liveFinalOrderOf,
   recordCitationAppeal,
@@ -16,6 +15,7 @@ import {
   type CitationWorld,
   citationWorld,
   codeBoardMeeting,
+  enterDefaults,
   issuedCitation,
   requestedCitation,
 } from '@/test/citationFixtures'
@@ -235,7 +235,7 @@ describe('holding a citation hearing', () => {
     )
     expect(await appeal((await liveOrder()).id, '2027-05-14')).toEqual(err('already_recorded'))
     const silent = await issuedCitation(handle.db, store, w)
-    await handle.db.transaction((tx) => enterDefaultFinalOrders(tx, d('2027-03-13'), signal))
+    await enterDefaults(handle.db, '2027-03-13')
     expect(await appeal((await liveOrder(silent.citationId)).id, '2027-03-20')).toEqual(
       err('appeal_waived'),
     )
@@ -253,6 +253,7 @@ describe('holding a citation hearing', () => {
       w.staff,
       { citationId, reason: 'Issued in error.' },
       signal,
+      new Date('2027-04-05T16:00:00Z'),
     )
     expect(withdrawn.ok).toBe(true)
     expect(await hold(UPHELD)).toEqual(err('not_awaiting_hearing'))

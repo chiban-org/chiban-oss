@@ -1,7 +1,6 @@
 import { asc, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { citations, enforcementFines } from '@/db/schema'
-import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
 import { liveFinalOrderOf } from '@/features/citations/finalOrders'
 import { issueCitation } from '@/features/citations/issue'
 import { recordCitationResponse, withdrawCitation } from '@/features/citations/responses'
@@ -15,6 +14,7 @@ import {
   type CitationWorld,
   caseWithFinding,
   citationWorld,
+  enterDefaults,
   issuedCitation,
   validInput,
 } from '@/test/citationFixtures'
@@ -45,9 +45,7 @@ afterEach(async () => {
   await handle.drop()
 })
 
-async function sweep(today: string) {
-  return await handle.db.transaction((tx) => enterDefaultFinalOrders(tx, d(today), signal))
-}
+const sweep = (today: string) => enterDefaults(handle.db, today)
 
 async function citationRow(id: string) {
   const [row] = await handle.db.select().from(citations).where(eq(citations.id, id))
@@ -89,8 +87,8 @@ async function anotherCitation(): Promise<string> {
 
 describe('final orders by silence', () => {
   it('makes the citation a final order the day after the seventh day, with the appeal waived', async () => {
-    expect(await sweep('2027-03-12')).toEqual({ entered: [], failures: [] })
-    expect(await sweep('2027-03-13')).toEqual({ entered: [citationId], failures: [] })
+    expect(await sweep('2027-03-12')).toEqual([])
+    expect(await sweep('2027-03-13')).toEqual([citationId])
     const order = await liveFinalOrderOf(handle.db, citationId)
     expect(order).toMatchObject({
       kind: 'default_no_response',
@@ -104,7 +102,7 @@ describe('final orders by silence', () => {
     expect(
       (await finesOf(caseId)).map((f) => [f.citationId, f.amountCents, f.imposedOn, f.recordedBy]),
     ).toEqual([[citationId, 5000, '2027-03-13', null]])
-    expect(await sweep('2027-03-14')).toEqual({ entered: [], failures: [] })
+    expect(await sweep('2027-03-14')).toEqual([])
   })
 
   it('leaves paid, requested and withdrawn citations alone', async () => {
@@ -122,7 +120,7 @@ describe('final orders by silence', () => {
         signal,
       ),
     ).toEqual(ok(undefined))
-    expect(await sweep('2027-03-20')).toEqual({ entered: [], failures: [] })
+    expect(await sweep('2027-03-20')).toEqual([])
     for (const id of [citationId, requested, withdrawn]) {
       expect(await liveFinalOrderOf(handle.db, id)).toBeNull()
     }

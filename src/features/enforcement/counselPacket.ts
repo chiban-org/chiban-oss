@@ -1,12 +1,8 @@
 import { asc, eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
-import {
-  developmentHolds,
-  enforcementCases,
-  enforcementCivilActions,
-  enforcementOrders,
-} from '@/db/schema'
+import { developmentHolds, enforcementCases, enforcementOrders } from '@/db/schema'
 import { caseStateLabel } from '@/features/enforcement/caseStates'
+import { civilActionsOf } from '@/features/enforcement/civilActionMoves'
 import { orderBlocks } from '@/features/enforcement/counselOrderBlocks'
 import {
   appealBlocks,
@@ -57,11 +53,7 @@ async function remedyBlocks(db: DbOrTx, caseId: string): Promise<PdfBlock[]> {
       .from(developmentHolds)
       .where(eq(developmentHolds.caseId, caseId))
       .orderBy(asc(developmentHolds.placedOn)),
-    db
-      .select()
-      .from(enforcementCivilActions)
-      .where(eq(enforcementCivilActions.caseId, caseId))
-      .orderBy(asc(enforcementCivilActions.filedOn)),
+    civilActionsOf(db, caseId),
   ])
   if (holds.length === 0 && civil.length === 0) return []
   return [

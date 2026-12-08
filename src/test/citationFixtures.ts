@@ -11,6 +11,7 @@ import { recordCitationResponse } from '@/features/citations/responses'
 import { openCase, setCaseStatus } from '@/features/enforcement/cases'
 import { designateEnforcementOfficer } from '@/features/enforcement/designations'
 import { recordFinding } from '@/features/enforcement/findings'
+import { sweepLifecycleOutcomes } from '@/features/lifecycle/runner/sweep'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import {
   type EnforcementWorld,
@@ -204,4 +205,14 @@ export async function requestedCitation(
     'hearing request',
   )
   return issued
+}
+
+export async function enterDefaults(db: Db, today: string): Promise<string[]> {
+  const swept = await db.transaction((tx) => sweepLifecycleOutcomes(tx, today as CivilDate, signal))
+  if (swept.failures.length > 0) {
+    throw new AppError(ErrorIds.DB_INVARIANT, `default failed: ${swept.failures.join('; ')}`)
+  }
+  return swept.fired.flatMap((label) =>
+    label.startsWith('citation:') ? [label.slice('citation:'.length)] : [],
+  )
 }

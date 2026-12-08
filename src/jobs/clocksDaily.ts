@@ -2,7 +2,6 @@ import { and, eq, inArray, lt } from 'drizzle-orm'
 import { JOB_NAMES } from '@/constants/jobNames'
 import type { DbOrTx, Tx } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
-import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
 import { clockApplicationId } from '@/features/clocks/clockOwner'
 import { refreshDisclosuresForDay } from '@/features/disclosure/refresh'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
@@ -169,7 +168,6 @@ export const clocksDailyJob = defineJob<DailyPayload>({
     await markOverdue(ctx.root, today, clockFailures, ctx.signal)
     const failures = await expireLapsedPermits(ctx.root, today, ctx.signal)
     await lockClosuresShared(ctx.db)
-    const defaults = await enterDefaultFinalOrders(ctx.db, today, ctx.signal)
     await stepApart(
       ctx.db,
       'disclosures',
@@ -190,9 +188,6 @@ export const clocksDailyJob = defineJob<DailyPayload>({
     }
     if (lifecycle.failures.length > 0) {
       return failKeepingWrites(`lifecycle outcome failed: ${lifecycle.failures.join('; ')}`)
-    }
-    if (defaults.failures.length > 0) {
-      return failKeepingWrites(`citation default failed: ${defaults.failures.join('; ')}`)
     }
     if (failures.length > 0) return failKeepingWrites(`expiry failed: ${failures.join('; ')}`)
     if (clockFailures.length > 0) {

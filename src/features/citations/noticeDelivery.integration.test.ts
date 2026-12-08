@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
 import { liveFinalOrderOf, recordFinalOrderNotice } from '@/features/citations/finalOrders'
 import { recordCitationHearingNotice, scheduleCitationHearing } from '@/features/citations/hearings'
 import { FINAL_NOTICE_METHOD_LABELS } from '@/features/citations/labels'
@@ -9,6 +8,7 @@ import {
   type CitationWorld,
   citationWorld,
   codeBoardMeeting,
+  enterDefaults,
   issuedCitation,
   requestedCitation,
 } from '@/test/citationFixtures'
@@ -38,7 +38,7 @@ afterEach(async () => {
 describe('notice left at the home', () => {
   it('needs confirmation of an adult resident told what it says on a final order', async () => {
     const { citationId } = await issuedCitation(handle.db, store, w)
-    await handle.db.transaction((tx) => enterDefaultFinalOrders(tx, d('2027-03-13'), signal))
+    await enterDefaults(handle.db, '2027-03-13')
     const finalOrderId = (await liveFinalOrderOf(handle.db, citationId))?.id ?? ''
     const LATER = new Date('2027-03-20T17:00:00Z')
     const notice = (residentInformed?: boolean) =>

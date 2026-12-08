@@ -223,7 +223,12 @@ export function RemedySection({
         <HoldPart detail={detail} can={can} offer={offer && !hosted.has('place_hold')} />
       ) : null}
       {remedies.civilOffered ? (
-        <CivilPart detail={detail} offer={offer && !hosted.has('file_civil_action')} />
+        <CivilPart
+          detail={detail}
+          offer={
+            offer && detail.offers.includes('file_civil_action') && !hosted.has('file_civil_action')
+          }
+        />
       ) : null}
     </>
   )
