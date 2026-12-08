@@ -1,3 +1,9 @@
+import { z } from 'zod'
+import {
+  type TownFactCondition,
+  townFactIssues,
+  townFactText,
+} from '@/features/lifecycle/vocabulary/caseFacts/townFactIssues'
 import type { ClockLength, FactCondition } from '../factConditions'
 import type { Lifecycle } from '../lifecycle'
 import type { PackManifestData } from '../manifest'
@@ -13,12 +19,18 @@ export const STATE_FIELDS = {}
 export const EVENT_FIELDS = {}
 export const HOLD_KIND_FIELDS = {}
 export const LINK_KIND_FIELDS = {}
-export const FACTS = [] as const
-export type Fact = never
-export const FACT_NAMES = [] as const
+const TownFactConditionSchema = z.strictObject({
+  fact: z.literal('townFact'),
+  key: z.string().min(1),
+  in: z.array(z.string().min(1)).min(1),
+})
 
-export function issues(_m: PackManifestData): string[] {
-  return []
+export const FACTS = [TownFactConditionSchema] as const
+export type Fact = TownFactCondition
+export const FACT_NAMES = ['townFact'] as const
+
+export function issues(m: PackManifestData): string[] {
+  return townFactIssues(m)
 }
 
 export function transitionKeyRefs(_lifecycle: Lifecycle, _m: PackManifestData): TransitionKeyRef[] {
@@ -33,7 +45,8 @@ export function usedEvents(_m: PackManifestData): string[] {
   return []
 }
 
-export function factText(_cond: FactCondition): string | undefined {
+export function factText(cond: FactCondition): string | undefined {
+  if (cond.fact === 'townFact') return townFactText(cond)
   return undefined
 }
 

@@ -2,6 +2,7 @@ import type { DbOrTx, Tx } from '@/db/client'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { EffectDef } from '@/features/lifecycle/effects/types'
 import type { CaseFactContext } from '@/features/lifecycle/facts/caseFacts'
+import { loadTownFactAnswers, townFactHolds } from '@/features/lifecycle/facts/vocabulary/townFact'
 import type { StepTypeDef } from '@/features/lifecycle/steps/types'
 import type { FactCondition } from '@/features/packs/schema/factConditions'
 import type {
@@ -18,17 +19,18 @@ export const STEPS: { [K in StepKey]: StepTypeDef } = {}
 export const EFFECTS: { [K in EffectKey]: EffectDef } = {}
 export type EffectErrors = never
 
-export function evaluateFact(_ctx: CaseFactContext, _cond: FactCondition): boolean | undefined {
+export function evaluateFact(ctx: CaseFactContext, cond: FactCondition): boolean | undefined {
+  if (cond.fact === 'townFact') return townFactHolds(ctx, cond)
   return undefined
 }
 
-export function loadFacts(
-  _tx: DbOrTx,
+export async function loadFacts(
+  tx: DbOrTx,
   _ref: CaseRef,
   _ctx: CaseFactContext,
-  _signal: AbortSignal,
+  signal: AbortSignal,
 ): Promise<VocabularyAnswers> {
-  return Promise.resolve({})
+  return { ...(await loadTownFactAnswers(tx, signal)) }
 }
 
 export function moveProblems(
