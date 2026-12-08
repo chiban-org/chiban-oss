@@ -16,6 +16,7 @@ import type { FieldValue, ProjectFacts } from '@/features/forms/validateSubmissi
 import type { HonestValue } from '@/features/honest/honest'
 import { assessedLines } from '@/features/ledger/lineTotals'
 import { assessmentBar } from '@/features/money/assessBar'
+import { keepRefundCuts } from '@/features/money/refundCuts'
 import { activePack } from '@/features/packs/registry'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
@@ -122,8 +123,9 @@ export async function assessFees(
     counts === undefined ? ctx : { ...ctx, counts },
     versions.quantity,
   )
-  const computation = fees.computation
-  if (!computation.complete || computation.totalCents === null) return err('incomplete')
+  if (!fees.computation.complete || fees.computation.totalCents === null) return err('incomplete')
+  const computation = await keepRefundCuts(tx, applicationId, stage, fees.computation)
+  const totalCents = computation.totalCents ?? fees.computation.totalCents
   const [seq] = await tx
     .select({ next: sql<number>`coalesce(max(${feeAssessments.sequence}), 0) + 1` })
     .from(feeAssessments)
@@ -137,7 +139,7 @@ export async function assessFees(
       scheduleVersionId: fees.scheduleVersionId,
       computation,
       payerShares: payerSharesOf(computation),
-      totalCents: computation.totalCents,
+      totalCents,
       assessedBy: actorLabel(actor),
     })
     .returning({ id: feeAssessments.id })
@@ -149,9 +151,9 @@ export async function assessFees(
       action: 'fees.assess',
       entityType: 'application',
       entityId: applicationId,
-      after: { assessmentId, stage, totalCents: computation.totalCents },
+      after: { assessmentId, stage, totalCents },
     },
     signal,
   )
-  return ok({ assessmentId, totalCents: computation.totalCents })
+  return ok({ assessmentId, totalCents })
 }

@@ -1,6 +1,6 @@
 import { count, eq } from 'drizzle-orm'
 import type { Db } from '@/db/client'
-import { ledgerEntries, refundRequests } from '@/db/schema'
+import { type LedgerEntryRow, ledgerEntries, refundRequests } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
@@ -9,6 +9,7 @@ import { issueReceipt } from '@/features/ledger/receipts'
 import { allocateReversal } from '@/features/ledger/reversalAllocations'
 import { authorizeReversal, loadEntry, type ReversalDeps } from '@/features/ledger/reversalSupport'
 import type { AllocationInput } from '@/features/ledger/types'
+import { heldInEscrow } from '@/features/money/escrowReversal'
 import { openProcessor } from '@/features/payments/openProcessor'
 import type { ProcessorError } from '@/features/payments/processors/types'
 import { err, ok, type Result } from '@/types/result'
@@ -41,6 +42,7 @@ export type RefundError =
   | 'over_reversed'
   | 'not_a_payment'
   | 'amount_mismatch'
+  | 'escrow_deposit'
   | ProcessorError
 
 async function plannedAllocations(
@@ -56,6 +58,18 @@ async function plannedAllocations(
     return err('amount_mismatch')
   }
   return (await exceedsNetPaid(db, input.entryId, negated)) ? err('over_reversed') : ok(negated)
+}
+
+async function refundableEntry(
+  db: Db,
+  input: RefundInput,
+): Promise<Result<LedgerEntryRow, 'not_a_payment' | 'escrow_deposit'>> {
+  const entry = await loadEntry(db, input.entryId)
+  if (entry?.entryType !== 'payment' || input.amountCents <= 0) return err('not_a_payment')
+  if (input.allocations === undefined && (await heldInEscrow(db, entry.id))) {
+    return err('escrow_deposit')
+  }
+  return ok(entry)
 }
 
 async function refundKey(db: Db, entryId: string, amountCents: number): Promise<string> {
@@ -76,8 +90,9 @@ export async function refundEntry(
   signal.throwIfAborted()
   const authorized = await authorizeReversal(db, actor, input.reason, signal)
   if (!authorized.ok) return err(authorized.error)
-  const entry = await loadEntry(db, input.entryId)
-  if (entry?.entryType !== 'payment' || input.amountCents <= 0) return err('not_a_payment')
+  const checked = await refundableEntry(db, input)
+  if (!checked.ok) return checked
+  const entry = checked.value
   const planned = await plannedAllocations(db, input)
   if (!planned.ok) return err(planned.error)
   const now = deps.now ?? new Date()

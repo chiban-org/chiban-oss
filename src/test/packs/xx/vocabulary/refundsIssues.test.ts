@@ -4,7 +4,7 @@ import { BANDS_OUT_OF_ORDER } from '@/features/packs/schema/vocabulary/refunds'
 import { XX_REVIEW_PROCESS_KEY } from '@/test/packs/xx/lifecycle'
 import { issuesOf } from './helpers'
 import { lateReviewRefund, XX_LATE_REVIEW, xxRefundOnAbandonPack } from './refunds'
-import { XX_ESCROW, XX_ESCROW_LOW, XX_ESCROW_MOVES, XX_REVIEW_ESCROW } from './refundsEscrow'
+import { XX_ESCROW, XX_ESCROW_MOVES, XX_REVIEW_ESCROW } from './refundsEscrow'
 import { XX_PAYABLE_MOVES, XX_PAYABLES } from './refundsPayables'
 
 const AT = `Lifecycle ${XX_REVIEW_PROCESS_KEY}@1`
@@ -98,7 +98,17 @@ describe('what the town owes in a pack', () => {
 })
 
 describe('escrow in a pack', () => {
-  it('refuses an escrow kind with an undeclared hold, one declared twice, and a shared hold', () => {
+  it('accepts two escrow kinds that hold with the same hold kind', () => {
+    if (escrowKind === undefined) throw new Error('fixture has no escrow kind')
+    expect(
+      issuesOf({
+        ...escrow,
+        escrowKinds: [escrowKind, { ...escrowKind, key: 'xx.second_escrow' }],
+      }),
+    ).toEqual([])
+  })
+
+  it('refuses an escrow kind with an undeclared hold and one declared twice', () => {
     if (escrowKind === undefined) throw new Error('fixture has no escrow kind')
     expect(
       issuesOf({
@@ -113,7 +123,6 @@ describe('escrow in a pack', () => {
     ).toEqual([
       `Escrow kind ${XX_REVIEW_ESCROW} is declared twice.`,
       'Escrow kind xx.third_escrow holds with xx.nowhere, which the pack does not declare.',
-      `Escrow kinds ${XX_REVIEW_ESCROW}, xx.second_escrow hold with the same hold kind ${XX_ESCROW_LOW}.`,
     ])
   })
 

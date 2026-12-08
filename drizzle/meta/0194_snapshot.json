@@ -1,5 +1,5 @@
 {
-  "id": "786182a2-48a0-48fa-b4f1-6b135cf687ed",
+  "id": "fd9b4535-b9fd-41de-b72e-ff09277c472d",
   "prevId": "0c75d086-b9b5-4448-a43c-0ae763ab100e",
   "version": "7",
   "dialect": "postgresql",
@@ -1740,19 +1740,6 @@
           "type": "date",
           "primaryKey": false,
           "notNull": false
-        },
-        "seat_class": {
-          "name": "seat_class",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "extraterritorial": {
-          "name": "extraterritorial",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "created_by": {
           "name": "created_by",
@@ -21292,6 +21279,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "line_cuts": {
+          "name": "line_cuts",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -21556,6 +21550,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "line_cuts": {
+          "name": "line_cuts",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -21604,7 +21605,7 @@
       "checkConstraints": {
         "town_payables_amounts_check": {
           "name": "town_payables_amounts_check",
-          "value": "\"town_payables\".\"principal_cents\" > 0 and \"town_payables\".\"ledger_refundable_cents\" between 0 and \"town_payables\".\"principal_cents\""
+          "value": "\"town_payables\".\"principal_cents\" >= 0 and \"town_payables\".\"ledger_refundable_cents\" between 0 and \"town_payables\".\"principal_cents\""
         },
         "town_payables_accrual_check": {
           "name": "town_payables_accrual_check",

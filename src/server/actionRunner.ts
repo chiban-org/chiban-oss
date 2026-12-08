@@ -123,6 +123,7 @@ export const ERROR_COPY: Record<string, string> = {
   not_published: 'That permit type is not published.',
   attestation_mismatch: 'The attestation text changed. Reload the page and try again.',
   over_reversed: 'That is more than was paid.',
+  escrow_deposit: 'An escrow deposit is paid back when the escrow closes, not refunded here.',
   not_a_payment: 'Only a payment can be refunded.',
   not_a_check: 'That payment was not made by check.',
   already_returned: 'This check has already been recorded as returned.',
