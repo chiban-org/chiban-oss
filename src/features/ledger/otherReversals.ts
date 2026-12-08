@@ -12,7 +12,13 @@ import {
   type ReversalDeps,
 } from '@/features/ledger/reversalSupport'
 import type { AllocationInput } from '@/features/ledger/types'
+import {
+  escrowReversedCents,
+  lockDepositAccount,
+  recordReturnedDeposit,
+} from '@/features/money/escrowReversal'
 import { findProcessorEntry } from '@/features/payments/reconcileSupport'
+import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -29,6 +35,7 @@ async function postReversalEntry(
     allocations: AllocationInput[]
     processorKey?: { name: 'stripe' | 'clover' | 'simulated'; accountId: string; objectId: string }
     action: string
+    on?: CivilDate
   },
   signal: AbortSignal,
   now: Date,
@@ -36,6 +43,7 @@ async function postReversalEntry(
   const original = await loadEntry(db, input.entryId)
   if (original === undefined) return err('over_reversed')
   return await transactionResult(db, async (tx) => {
+    const escrow = await lockDepositAccount(tx, original.id)
     const posted = await postEntry(
       tx,
       {
@@ -56,6 +64,19 @@ async function postReversalEntry(
       signal,
     )
     if (!posted.ok) return err('over_reversed' as const)
+    if (escrow !== null) {
+      await recordReturnedDeposit(
+        tx,
+        escrow,
+        {
+          cents: escrowReversedCents(input.allocations),
+          on: input.on ?? (await townToday(tx, now, signal)),
+          ledgerEntryId: posted.value.entryId,
+          actor,
+        },
+        signal,
+      )
+    }
     await writeAudit(
       tx,
       {
@@ -103,6 +124,7 @@ export async function recordReturnedCheck(
       reason: returnedCheckReason(input.returnedOn, authorized.value),
       allocations: split.allocations,
       action: 'payment.returned_check',
+      on: input.returnedOn,
     },
     signal,
     deps.now ?? new Date(),

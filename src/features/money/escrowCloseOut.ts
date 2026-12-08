@@ -2,12 +2,13 @@ import { eq } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { escrowAccounts, escrowEntries } from '@/db/schema'
 import type { AnyActor } from '@/features/audit/actorRef'
+import type { Actor } from '@/features/auth/actor'
 import { refreshDisclosure } from '@/features/disclosure/refresh'
 import { releaseHold } from '@/features/lifecycle/holds/caseHolds'
 import { loadPack } from '@/features/packs/loadPack'
 import type { EscrowKind } from '@/features/packs/schema/vocabulary/refunds'
 import { type CivilDate, daysBetween } from '@/types/civilDate'
-import { ok, type Result } from '@/types/result'
+import { err, ok, type Result } from '@/types/result'
 import {
   activeHold,
   caseOf,
@@ -16,6 +17,7 @@ import {
   escrowBalance,
   escrowKindIn,
   lockAccount,
+  mayPayOut,
 } from './escrow'
 import { insertPayable } from './payables'
 
@@ -84,7 +86,7 @@ export async function closeLockedEscrow(
     .update(escrowAccounts)
     .set({ closedOn: input.on })
     .where(eq(escrowAccounts.id, account.id))
-  const held = await activeHold(tx, caseOf(account), kind.holdKind)
+  const held = await activeHold(tx, account, kind.holdKind)
   if (held === null) return
   await releaseHold(
     tx,
@@ -98,10 +100,11 @@ export async function closeLockedEscrow(
 export async function closeEscrow(
   tx: Tx,
   input: CloseInput,
-  actor: AnyActor,
+  actor: Actor,
   signal: AbortSignal,
-): Promise<Result<void, EscrowError>> {
+): Promise<Result<void, EscrowError | 'forbidden'>> {
   signal.throwIfAborted()
+  if (!(await mayPayOut(tx, actor, signal))) return err('forbidden')
   const locked = await lockAccount(tx, input.accountId)
   if (!locked.ok) return locked
   await closeLockedEscrow(tx, locked.value, input, { actor, signal })
