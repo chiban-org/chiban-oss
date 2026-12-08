@@ -3,6 +3,7 @@ import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { EffectDef } from '@/features/lifecycle/effects/types'
 import type { CaseFactContext } from '@/features/lifecycle/facts/caseFacts'
 import type { StepTypeDef } from '@/features/lifecycle/steps/types'
+import { OFFER, OFFER_RESPONSE } from '@/features/lifecycle/steps/vocabulary/offer'
 import type { FactCondition } from '@/features/packs/schema/factConditions'
 import type {
   ClockChange,
@@ -16,7 +17,10 @@ import { EMIT_IF_COVERED } from './coverEffect'
 import { ITEMISED_COPY, itemisedProblems } from './itemisedProblems'
 import type { EffectKey, StepKey } from './keys'
 
-export const STEPS: { [K in StepKey]: StepTypeDef } = {}
+export const STEPS: { [K in StepKey]: StepTypeDef } = {
+  offer: OFFER,
+  offer_response: OFFER_RESPONSE,
+}
 export const EFFECTS: { [K in EffectKey]: EffectDef } = { emit_if_covered: EMIT_IF_COVERED }
 export type EffectErrors = never
 
