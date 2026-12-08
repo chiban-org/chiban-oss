@@ -49,3 +49,12 @@ export function choiceField(key: string, label: string, values: readonly string[
 export function outcomeField(outcomes: readonly string[]): FormField {
   return choiceField('outcome', 'Outcome', outcomes)
 }
+
+export function refsOf(
+  payload: Record<string, unknown>,
+  key: keyof StepRefs,
+  field: string,
+): StepRefs {
+  const id = payload[field]
+  return { ...NO_REFS, [key]: typeof id === 'string' ? [id] : [] }
+}

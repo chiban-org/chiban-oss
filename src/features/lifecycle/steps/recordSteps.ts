@@ -5,38 +5,17 @@ import {
   countField,
   dateField,
   NO_REFS,
+  refsOf,
   textField,
   uuidSchema,
 } from './fields'
 import { STEP_PARAMS } from './params'
-import type { StepRefs, StepTypeDef } from './types'
+import type { StepTypeDef } from './types'
+
+export { HEARING } from './hearingStep'
+export { NOTICE } from './noticeStep'
 
 const none = () => null
-
-function refsOf(payload: Record<string, unknown>, key: keyof StepRefs, field: string): StepRefs {
-  const id = payload[field]
-  return { ...NO_REFS, [key]: typeof id === 'string' ? [id] : [] }
-}
-
-export const HEARING: StepTypeDef = {
-  paramsSchema: STEP_PARAMS.hearing,
-  payloadSchema: () => z.strictObject({ hearing_id: uuidSchema, held_on: civilDateField }),
-  outcomes: none,
-  capability: 'board.record',
-  fields: () => [dateField('held_on', 'Date held')],
-  dateKey: 'held_on',
-  refs: (payload) => refsOf(payload, 'hearingIds', 'hearing_id'),
-}
-
-export const NOTICE: StepTypeDef = {
-  paramsSchema: STEP_PARAMS.notice,
-  payloadSchema: () => z.strictObject({ notice_set_id: uuidSchema, given_on: civilDateField }),
-  outcomes: none,
-  capability: 'application.manage',
-  fields: () => [dateField('given_on', 'Date notice given')],
-  dateKey: 'given_on',
-  refs: (payload) => refsOf(payload, 'noticeSetIds', 'notice_set_id'),
-}
 
 export const TRANSMITTAL: StepTypeDef = {
   paramsSchema: STEP_PARAMS.transmittal,
