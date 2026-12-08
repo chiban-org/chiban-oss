@@ -25,7 +25,11 @@ export const EFFECTS: { [K in EffectKey]: EffectDef } = {
   open_escrow: OPEN_ESCROW,
   close_escrow: CLOSE_ESCROW,
 }
-export type EffectErrors = 'owed_amount_invalid' | 'escrow_already_open' | 'escrow_not_open'
+export type EffectErrors =
+  | 'owed_amount_invalid'
+  | 'escrow_already_open'
+  | 'escrow_not_open'
+  | 'escrow_hold_not_released'
 
 export function evaluateFact(_ctx: CaseFactContext, _cond: FactCondition): boolean | undefined {
   return undefined
@@ -52,6 +56,8 @@ export const PROBLEM_COPY: ProblemCopy = {
   owed_amount_invalid: 'Enter the amount the town owes, in dollars and cents.',
   escrow_already_open: 'This case already has an open escrow account of that kind.',
   escrow_not_open: 'This case has no open escrow account of that kind.',
+  escrow_hold_not_released:
+    'The hold this escrow placed could not be lifted, so the account was not closed.',
 }
 
 export async function onClockChange(
