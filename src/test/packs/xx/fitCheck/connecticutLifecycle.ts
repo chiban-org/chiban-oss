@@ -1,4 +1,10 @@
-import type { Lifecycle, LifecycleTransition, LinkKind, OnlyWhen } from '@/features/packs/schema'
+import type {
+  Lifecycle,
+  LifecycleState,
+  LifecycleTransition,
+  LinkKind,
+  OnlyWhen,
+} from '@/features/packs/schema'
 import {
   XX_CT_CLOCKS,
   XX_CT_EXTENSION_KIND,
@@ -80,7 +86,7 @@ function boardDecide(
   }
 }
 
-const DECIDED_STATES: Lifecycle['states'] = [
+const DECIDED_STATES: LifecycleState[] = [
   { key: 'approved', label: 'Approved', category: 'closed_approved', terminal: true },
   { key: 'denied', label: 'Denied', category: 'closed_denied', terminal: true },
 ]
