@@ -17,7 +17,7 @@ test('the shoreland case shows its cure notice to the owner and the occupant', a
   await expectNoNhTerms(page)
 
   await page.goto(`/staff/enforcement/${found.id}`)
-  await expect(page.getByRole('heading', { name: 'Cure notice' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Cure notice', exact: true })).toBeVisible()
   await expect(page.getByText('Shoreland cure notice')).toBeVisible()
   const notices = page.getByRole('listitem').filter({ hasText: 'Cure period ends' })
   await expect(notices).toHaveCount(2)
