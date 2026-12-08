@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { stepOutcomes } from '@/features/lifecycle/steps/params'
+import { conditionKey } from '@/features/lifecycle/vocabulary'
 import { VOCABULARY_EFFECT_KEYS, VOCABULARY_STEP_KEYS } from '@/features/lifecycle/vocabulary/keys'
 import { runVocabularySweeps } from '@/features/lifecycle/vocabulary/sweeps'
 import { packById } from '@/features/packs/registry'
@@ -42,4 +43,17 @@ describe('the phase 6 vocabulary seams', () => {
       'approved',
       'denied',
     ]))
+  it('keys a condition by its whole content, whatever the order of its fields', () => {
+    const within = (months: number) =>
+      ({
+        fact: 'linked',
+        link: 'xx.l',
+        quantifier: 'any',
+        match: { open: true, event: `e${String(months)}` },
+      }) as const
+    expect(conditionKey(within(12))).not.toBe(conditionKey(within(6)))
+    expect(conditionKey({ fact: 'switch', key: 'k', is: true })).toBe(
+      conditionKey({ is: true, key: 'k', fact: 'switch' }),
+    )
+  })
 })

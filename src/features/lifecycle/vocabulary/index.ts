@@ -80,8 +80,15 @@ export function withVocabulary<K extends string, V, C extends object>(
   return out as C & Record<K, V>
 }
 
+function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical)
+  if (typeof value !== 'object' || value === null) return value
+  const entries = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  return Object.fromEntries(entries.map(([key, inner]) => [key, canonical(inner)]))
+}
+
 export function conditionKey(cond: FactCondition): string {
-  return JSON.stringify(cond, Object.keys(cond).sort())
+  return JSON.stringify(canonical(cond))
 }
 
 export function vocabularyEvaluateFact(
