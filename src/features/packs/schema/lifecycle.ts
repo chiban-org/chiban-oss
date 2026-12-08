@@ -31,7 +31,7 @@ export const RESERVED_ACTORS = [
 ] as const
 export type ReservedActor = (typeof RESERVED_ACTORS)[number]
 
-export { RESERVED_EVENTS, ROUTE_OPENED_EVENT, type ReservedEvent } from './reservedEvents'
+export { RESERVED_EVENTS, type ReservedEvent, ROUTE_OPENED_EVENT } from './reservedEvents'
 
 export const LIFECYCLE_KEY = /^[a-z][a-z0-9]*\.[a-z0-9_]+$/
 export const LOCAL_KEY = /^[a-z][a-z0-9_]*$/
