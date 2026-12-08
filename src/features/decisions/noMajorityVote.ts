@@ -10,6 +10,7 @@ import { legislativeBoardOf } from '@/features/boards/legislativeBoard'
 import { ballotProblem } from '@/features/decisions/decisionInputProblems'
 import { decisionMovePayload } from '@/features/decisions/decisionMovePayload'
 import { resolveVenue } from '@/features/decisions/decisionVenue'
+import { meetingDecider } from '@/features/decisions/meetingDecider'
 import type { DecisionError, RecordDecisionInput } from '@/features/decisions/recordDecision'
 import { decideVote } from '@/features/decisions/voteParamChecks'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
@@ -49,7 +50,7 @@ export async function recordNoMajority(
       input,
     )
     if (problem !== null) return err(problem)
-    const decidedBy = boardId === null ? undefined : ({ kind: 'body', boardId } as const)
+    const decidedBy = await meetingDecider(tx, app, boardId, input.votedOn)
     const vote = await decideVote(
       tx,
       {
