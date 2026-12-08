@@ -13,10 +13,11 @@ import {
   MAX_ADJUSTMENT_DAYS,
 } from '@/features/clocks/adjustmentKinds'
 import { caseDocumentRecord } from '@/features/lifecycle/store/caseRow'
+import { poolProblem } from '@/features/lifecycle/vocabulary/clockExtensions/usage'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
-import { addDays, type CivilDate } from '@/types/civilDate'
+import { addDays, type CivilDate, daysBetween } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
 export type ClockRow = typeof clocks.$inferSelect
@@ -46,6 +47,7 @@ export type AdjustError =
   | 'due_required'
   | 'days_out_of_range'
   | 'no_due_date'
+  | 'extension_pool_exhausted'
 
 export interface RecordedAdjustment {
   kind: ClockAdjustmentKind
@@ -193,6 +195,17 @@ function capabilityFor(kind: AdjustInput['kind'], rule: ReturnType<typeof ruleBy
   return goodCause ? 'board.record' : 'clock.adjust'
 }
 
+async function poolRefusal(
+  tx: Tx,
+  clock: ClockRow,
+  extendedTo: CivilDate | null,
+): Promise<'extension_pool_exhausted' | null> {
+  if (extendedTo === null) return null
+  const days = daysBetween(clock.currentDue as CivilDate, extendedTo)
+  const owner = { kind: clock.caseKind, id: clock.caseId }
+  return await poolProblem(tx, owner, { ruleKeys: [clock.ruleKey], days })
+}
+
 export async function adjustClock(
   db: Db,
   actor: Actor,
@@ -234,6 +247,8 @@ export async function adjustClock(
     const newDue =
       input.newDue ??
       (input.days === undefined ? null : addDays(fresh.currentDue as CivilDate, input.days))
+    const pool = await poolRefusal(tx, fresh, input.kind === 'extension' ? newDue : null)
+    if (pool !== null) return err(pool)
     await recordAdjustment(
       tx,
       actor,
