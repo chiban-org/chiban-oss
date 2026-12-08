@@ -1,7 +1,9 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, isNull, ne } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
-import { boardMeetings, boards, hearings, legislativeHearings } from '@/db/schema'
+import { boardMeetings, boards, documents, hearings, legislativeHearings } from '@/db/schema'
 import { servesApplication } from '@/features/hearings/caseOwner'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { caseDocumentRecord } from '@/features/lifecycle/store/caseRow'
 import { formatCivilDate } from '@/lib/formatDate'
 
 export interface PanelChoice {
@@ -13,13 +15,37 @@ export interface PanelChoices {
   heldHearings: PanelChoice[]
   heldLegislativeHearings: PanelChoice[]
   meetings: PanelChoice[]
+  caseDocuments: PanelChoice[]
+}
+
+async function caseDocumentsOf(db: DbOrTx, ref: CaseRef): Promise<PanelChoice[]> {
+  const record =
+    ref.kind === 'application'
+      ? { kind: 'application', id: ref.id }
+      : await caseDocumentRecord(db, ref)
+  if (record === null) return []
+  const rows = await db
+    .select({ id: documents.id, title: documents.title })
+    .from(documents)
+    .where(
+      and(
+        eq(documents.recordKind, record.kind),
+        eq(documents.recordId, record.id),
+        isNull(documents.supersededBy),
+        isNull(documents.disposedAt),
+        ne(documents.docKind, 'application_snapshot'),
+      ),
+    )
+    .orderBy(asc(documents.seq))
+  return rows.map((d) => ({ value: d.id, label: d.title }))
 }
 
 export async function loadPanelChoices(
   db: DbOrTx,
-  applicationId: string,
+  ref: CaseRef,
   boardKind: string | null,
 ): Promise<PanelChoices> {
+  const applicationId = ref.id
   const held = await db
     .select()
     .from(hearings)
@@ -54,5 +80,6 @@ export async function loadPanelChoices(
       label: `Council hearing held ${formatCivilDate(h.heldOn ?? h.hearingOn)}`,
     })),
     meetings: meetings.map((m) => ({ value: m.id, label: formatCivilDate(m.date) })),
+    caseDocuments: await caseDocumentsOf(db, ref),
   }
 }
