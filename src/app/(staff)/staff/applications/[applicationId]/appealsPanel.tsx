@@ -30,6 +30,18 @@ function caseStatusText(a: AppealRow, stateLabel: string): string {
   return resolvedText(a.resolvedOn, a.outcome)
 }
 
+function RouteFields({ routes }: { routes: StaffApplicationView['appealRoutes'] }) {
+  const choice = routes.map((r) => [r.key, r.label] as const)
+  return (
+    <>
+      {routes.length > 1 ? <SelectField label="Appeal" name="routeKey" options={choice} /> : null}
+      {routes.some((r) => r.asksNoticeReceipt) ? (
+        <TextField label="Date notice received" name="noticeReceivedOn" type="date" />
+      ) : null}
+    </>
+  )
+}
+
 function RecordAppealForm({ view }: { view: StaffApplicationView }) {
   if (!view.acceptsAppeal || !view.permissions.canRecordAppeal) return null
   return (
@@ -39,6 +51,7 @@ function RecordAppealForm({ view }: { view: StaffApplicationView }) {
         <input type="hidden" name="applicationId" value={view.id} />
         <TextField label="Appellant" name="appellantName" required />
         <TextField label="Filed on" name="filedOn" type="date" defaultValue={view.today} required />
+        <RouteFields routes={view.appealRoutes} />
       </ActionForm>
     </details>
   )

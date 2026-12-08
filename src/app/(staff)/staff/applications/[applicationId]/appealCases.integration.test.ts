@@ -73,7 +73,7 @@ describeActionCases(h, 'recordAppealAction', {
   actor: () => h.actorFor('staff'),
   input: async () => ({
     applicationId: await issued(),
-    filedOn: '2026-05-01',
+    filedOn: '2026-04-10',
     appellantName: 'Abutter Smith',
   }),
   fields: {
@@ -117,7 +117,7 @@ async function appealed(): Promise<string> {
   await recordAppeal(
     h.db,
     await h.actorFor('staff'),
-    { applicationId, filedOn: '2026-05-01' as CivilDate, appellantName: 'Abutter Smith' },
+    { applicationId, filedOn: '2026-04-10' as CivilDate, appellantName: 'Abutter Smith' },
     signal,
   )
   return applicationId

@@ -67,9 +67,19 @@ export function kyAppealSteps(db: Db, world: SuiteWorld) {
     return id
   }
 
-  async function recordAppealForm(permit: string, filedOn: string): Promise<ActionResult> {
+  async function recordAppealForm(
+    permit: string,
+    filedOn: string,
+    extra: { routeKey?: string; noticeReceivedOn?: string } = {},
+  ): Promise<ActionResult> {
     const { recordAppealAction } = await buildingActions()
-    const entries = { applicationId: permit, filedOn, appellantName: 'A. Neighbour' }
+    const entries = {
+      applicationId: permit,
+      filedOn,
+      appellantName: 'A. Neighbour',
+      routeKey: 'ky.issuance_appeal',
+      ...extra,
+    }
     return await postAction(db, world.staff, recordAppealAction, entries, at(filedOn))
   }
 

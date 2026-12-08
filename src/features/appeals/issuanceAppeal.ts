@@ -15,9 +15,20 @@ import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import { type OpenAppealError, openAppeal } from './openAppeal'
 import { acceptsAppealOnCases } from './permitAcceptance'
-import { issuanceRoutes, openPermitAppeals, permitResolutionsOf } from './permitAppeals'
+import {
+  type IssuanceRoute,
+  issuanceRoutesFor,
+  openPermitAppeals,
+  permitResolutionsOf,
+} from './permitAppeals'
 
-export type FilingError = 'not_issued' | 'before_reinstatement' | 'filed_during_hold'
+export type FilingError =
+  | 'not_issued'
+  | 'before_reinstatement'
+  | 'filed_during_hold'
+  | 'route_required'
+  | 'filed_late'
+  | 'notice_after_filing'
 
 export type ResolveError =
   | 'forbidden'
@@ -31,6 +42,8 @@ export interface AppealInput {
   applicationId: string
   filedOn: CivilDate
   appellantName: string
+  routeKey?: string
+  noticeReceivedOn?: CivilDate
 }
 
 export interface ResolveInput {
@@ -41,7 +54,7 @@ export interface ResolveInput {
 
 const permitRef = (id: string): CaseRef => ({ kind: 'application', id })
 
-async function liveIssueMove(tx: Tx, app: ApplicationContext) {
+async function liveIssueMove(tx: DbOrTx, app: ApplicationContext) {
   if (app.lifecycleKey === null || app.lifecycleVersion === null) return undefined
   const lifecycle = pinnedLifecycle(loadPack(), app.lifecycleKey, app.lifecycleVersion)
   const issuing = new Set(
@@ -52,8 +65,29 @@ async function liveIssueMove(tx: Tx, app: ApplicationContext) {
     .at(-1)
 }
 
+export async function servingIssuanceRoutes(
+  db: DbOrTx,
+  app: ApplicationContext,
+): Promise<IssuanceRoute[]> {
+  const issue = await liveIssueMove(db, app)
+  if (issue === undefined) return []
+  const parent = { lifecycleKey: app.lifecycleKey, classification: app.typeBody.classification }
+  return issuanceRoutesFor(parent, issue.transitionKey)
+}
+
+function chosenRoute(
+  routes: readonly IssuanceRoute[],
+  routeKey: string | undefined,
+): Result<IssuanceRoute, FilingError> {
+  if (routes.length === 0) return err('not_issued')
+  const only = routes.length === 1 ? routes[0] : undefined
+  const chosen = routeKey === undefined ? only : routes.find((r) => r.key === routeKey)
+  return chosen === undefined ? err('route_required') : ok(chosen)
+}
+
 function filingErrorOf(error: OpenAppealError): FilingError {
   if (error === 'filed_during_hold' || error === 'before_reinstatement') return error
+  if (error === 'filed_late') return error
   return error === 'before_parent' ? 'before_reinstatement' : 'not_issued'
 }
 
@@ -86,19 +120,25 @@ export async function recordOnAppealCase(
   const app = await loadApplicationContext(tx, input.applicationId, run.signal)
   if (app === null || !(await acceptsAppealOnCases(tx, app))) return err('not_issued')
   const issue = await liveIssueMove(tx, app)
-  const route =
-    issue === undefined
-      ? undefined
-      : issuanceRoutes().find((r) => r.from.transitions.includes(issue.transitionKey))
-  if (issue === undefined || route === undefined) return err('not_issued')
+  if (issue === undefined) return err('not_issued')
+  const received = input.noticeReceivedOn
+  if (received !== undefined && compareCivil(received, input.filedOn) > 0) {
+    return err('notice_after_filing')
+  }
+  const route = chosenRoute(await servingIssuanceRoutes(tx, app), input.routeKey)
+  if (!route.ok) return route
+  const fromReceipt = route.value.windowStartsFrom === 'appellant_notice_receipt'
   const opened = await openAppeal(
     tx,
     actor,
     {
-      routeKey: route.key,
+      routeKey: route.value.key,
       parent: { moveId: issue.id },
       filedOn: input.filedOn,
       appellantName: input.appellantName,
+      ...(fromReceipt && input.noticeReceivedOn !== undefined
+        ? { noticeReceivedOn: input.noticeReceivedOn }
+        : {}),
     },
     run.signal,
     run.now,

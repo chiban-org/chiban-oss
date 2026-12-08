@@ -38,7 +38,7 @@ afterEach(async () => {
 const NOW = new Date('2027-12-31T17:00:00Z')
 
 async function issued() {
-  return await issuedByMove(handle.db, world, { issuedOn: '2027-03-15', now: NOW })
+  return await issuedByMove(handle.db, world, { issuedOn: '2027-04-20', now: NOW })
 }
 
 async function heldBy(applicationId: string): Promise<string[]> {
@@ -156,14 +156,14 @@ describe('resolveAppeal', () => {
 
   it('upheld appeal tolls expiration by suspended days', async () => {
     const app = await issued()
-    expect((await expirationClock(app.applicationId))?.currentDue).toBe('2028-03-15')
+    expect((await expirationClock(app.applicationId))?.currentDue).toBe('2028-04-20')
     await appeal(app.applicationId, '2027-05-01')
     expect((await resolve(app.applicationId, 'permit_upheld', '2027-06-10')).ok).toBe(true)
     const clock = await expirationClock(app.applicationId)
     expect(clock).toMatchObject({
       status: 'running',
-      currentDue: '2028-04-24',
-      computedDue: '2028-03-15',
+      currentDue: '2028-05-30',
+      computedDue: '2028-04-20',
     })
     expect((await appRow(app.applicationId))?.state).toBe('issued')
     expect(await heldBy(app.applicationId)).toEqual([])
@@ -252,7 +252,7 @@ describe('pack-driven suspension', () => {
       bindings: unbound(body.bindings),
     })
     const app = await issuedByMove(handle.db, world, {
-      issuedOn: '2027-03-15',
+      issuedOn: '2027-04-20',
       now: NOW,
       typeKey: 'NSA',
     })

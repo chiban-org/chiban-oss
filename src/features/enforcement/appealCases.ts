@@ -1,11 +1,13 @@
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Tx } from '@/db/client'
-import { caseTransitions, violationNotices } from '@/db/schema'
+import { caseTransitions, violationFindings, violationNotices } from '@/db/schema'
 import { openAppeal } from '@/features/appeals/openAppeal'
+import { routesForParent, type ServedParent } from '@/features/appeals/routeClassification'
 import type { CaseKind } from '@/features/lifecycle/caseRef'
 import { moveCase } from '@/features/lifecycle/kinds/moveCase'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
+import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import type { AppealRoute } from '@/features/packs/schema'
@@ -19,20 +21,45 @@ function parentKind(target: TargetKind): CaseKind {
   return target === 'order' ? 'enforcement_order' : 'enforcement_case'
 }
 
-function routeFor(target: TargetKind): AppealRoute | null {
+type Target = { kind: TargetKind; id: string; caseId: string }
+
+async function noticeFindingKinds(tx: Tx, noticeId: string): Promise<string[]> {
+  const [notice] = await tx
+    .select({ findingIds: violationNotices.findingIds })
+    .from(violationNotices)
+    .where(eq(violationNotices.id, noticeId))
+  const ids = notice?.findingIds ?? []
+  if (ids.length === 0) return []
+  const rows = await tx
+    .select({ kind: violationFindings.provisionKind })
+    .from(violationFindings)
+    .where(inArray(violationFindings.id, ids))
+  return rows.map((r) => r.kind)
+}
+
+async function servedParent(tx: Tx, target: Target): Promise<ServedParent> {
+  const id = target.kind === 'order' ? target.id : target.caseId
+  const row = await loadCaseRow(tx, { kind: parentKind(target.kind), id })
+  return {
+    classification: null,
+    lifecycleKey: row?.lifecycleKey ?? null,
+    findingKinds: target.kind === 'notice' ? await noticeFindingKinds(tx, target.id) : null,
+  }
+}
+
+async function routeFor(tx: Tx, target: Target): Promise<AppealRoute | null> {
   const links = loadPack().linkKinds ?? []
-  return (
-    activePack().appealRoutes.find((r) => {
-      const link = links.find((k) => k.key === r.linkKind)
-      return 'transitions' in r.from && link?.to === parentKind(target)
-    }) ?? null
-  )
+  const candidates = activePack().appealRoutes.filter((r) => {
+    const link = links.find((k) => k.key === r.linkKind)
+    return 'transitions' in r.from && link?.to === parentKind(target.kind)
+  })
+  return routesForParent(candidates, await servedParent(tx, target))[0] ?? null
 }
 
 async function parentMove(
   tx: Tx,
   route: AppealRoute,
-  target: { kind: TargetKind; id: string; caseId: string },
+  target: Target,
 ): Promise<{ id: string; effectiveOn: string } | null> {
   const keys = 'transitions' in route.from ? route.from.transitions : []
   const caseId = target.kind === 'order' ? target.id : target.caseId
@@ -71,8 +98,8 @@ export async function openAppealCase(
     appellantName: string
   },
   run: OrderRun,
-): Promise<Result<string | null, 'target_not_found'>> {
-  const route = routeFor(filing.target.kind)
+): Promise<Result<string | null, 'target_not_found' | 'filed_late'>> {
+  const route = await routeFor(tx, filing.target)
   if (route === null) return ok(null)
   const move = await parentMove(tx, route, filing.target)
   if (move === null) return err('target_not_found')
@@ -89,6 +116,7 @@ export async function openAppealCase(
     run.signal,
     nowCovering(run.now, filedOn),
   )
+  if (!opened.ok && opened.error === 'filed_late') return err('filed_late')
   if (!opened.ok) {
     throw new AppError(
       ErrorIds.DB_INVARIANT,

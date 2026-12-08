@@ -178,7 +178,8 @@ describe('Kentucky Board of Adjustment classifications', () => {
       KY_PACK.appealRoutes.map((r) => [routeFromNode(r), r.node, r.windowRuleKey, r.lifecycle]),
     ).toEqual([
       ['administrative_decision', 'board_appeal', 'ky.appeal.admin_to_boa', 'ky.board_appeal'],
-      [null, null, null, 'ky.board_appeal'],
+      [null, null, 'ky.appeal.admin_to_boa', 'ky.board_appeal'],
+      [null, null, null, 'ky.building_appeal'],
       ['appeals_decision', 'court_petition', 'ky.appeal.boa_court', 'ky.court_petition'],
       ['legislative_decision', 'court_petition', 'ky.appeal.court', 'ky.court_petition'],
       ['planning_decision', 'court_petition', 'ky.appeal.court', 'ky.court_petition'],

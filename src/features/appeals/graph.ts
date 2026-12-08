@@ -29,6 +29,7 @@ export type AppealError =
   | 'already_final'
   | 'before_reinstatement'
   | 'filed_during_hold'
+  | 'filed_late'
   | 'hold_refuses_appeal'
   | AppealVoteError
   | MoveError

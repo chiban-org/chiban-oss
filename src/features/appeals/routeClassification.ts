@@ -12,6 +12,40 @@ export function routeServesClassification(
   return !(route.excludedClassifications ?? []).includes(classification)
 }
 
+export interface ServedParent {
+  classification: string | null
+  lifecycleKey: string | null
+  findingKinds: readonly string[] | null
+}
+
+function servesLifecycle(route: AppealRoute, lifecycleKey: string | null): boolean {
+  if (route.parentLifecycles === undefined) return true
+  return lifecycleKey !== null && route.parentLifecycles.includes(lifecycleKey)
+}
+
+function coversFindings(route: AppealRoute, kinds: readonly string[] | null): boolean {
+  const covered: readonly string[] | undefined = route.findingKinds
+  if (covered === undefined) return true
+  return kinds !== null && kinds.length > 0 && kinds.every((k) => covered.includes(k))
+}
+
+export function routeServesParent(route: AppealRoute, parent: ServedParent): boolean {
+  return (
+    routeServesClassification(route, parent.classification) &&
+    servesLifecycle(route, parent.lifecycleKey) &&
+    coversFindings(route, parent.findingKinds)
+  )
+}
+
+export function routesForParent(
+  routes: readonly AppealRoute[],
+  parent: ServedParent,
+): AppealRoute[] {
+  const serving = routes.filter((r) => routeServesParent(r, parent))
+  const byFindings = serving.filter((r) => r.findingKinds !== undefined)
+  return byFindings.length > 0 ? byFindings : serving
+}
+
 export function routesServing(
   routes: readonly AppealRoute[],
   classification: string | null | undefined,

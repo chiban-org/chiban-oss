@@ -1,4 +1,5 @@
 import type { Lifecycle, LifecycleState, LifecycleTransition } from '@/features/packs/schema'
+import { NOTICE_RECEIVED_FIELD } from '@/features/packs/schema/appealRoutes'
 import { KY_APPEAL_OF } from '../lifecycleRoles'
 import { KY_STATUTE_IDS, krs } from '../urls'
 
@@ -25,7 +26,17 @@ const fileMove: LifecycleTransition = {
   label: 'File the appeal',
   from: 'lodged',
   to: 'filed',
-  action: STAFF,
+  action: {
+    ...STAFF,
+    extraFields: [
+      {
+        key: NOTICE_RECEIVED_FIELD,
+        label: "Date the appellant received notice of the official's action",
+        type: 'date',
+        required: false,
+      },
+    ],
+  },
   actors: ['official'],
 }
 
