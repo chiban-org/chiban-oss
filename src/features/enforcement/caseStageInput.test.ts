@@ -82,7 +82,7 @@ describe('the stage strip of a case whose only finding was withdrawn', () => {
     withPackForTest(NH_PACK, () => {
       expect(stripOf('no_violation', 'decided')).toEqual([
         'Received done',
-        'Investigating done',
+        'Under investigation done',
         'No violation found current',
       ])
     })
@@ -92,7 +92,7 @@ describe('the stage strip of a case whose only finding was withdrawn', () => {
     withPackForTest(NH_PACK, () => {
       expect(stripOf('closed', 'closed_other')).toEqual([
         'Received done',
-        'Investigating done',
+        'Under investigation done',
         'No violation found done',
         'Closed done',
       ])

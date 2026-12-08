@@ -1,7 +1,6 @@
 import type { Stage } from '@/components/layout/StageStrip'
 import { enforcementCaseLifecycle } from '@/features/enforcement/caseLifecycle'
-import { arrivingPurposes, isTerminalCategory, targetsOf } from '@/features/enforcement/caseStates'
-import type { MovePurpose } from '@/features/lifecycle/purposes'
+import { isTerminalCategory, targetsOf } from '@/features/enforcement/caseStates'
 import type { Lifecycle, LifecycleState } from '@/features/packs/schema'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
@@ -31,22 +30,13 @@ interface StagePaths {
   ended: PathEntry[]
 }
 
-const STAGE_NAMES_BY_ARRIVAL: ReadonlyMap<MovePurpose, string> = new Map<MovePurpose, string>([
-  ['investigate', 'Investigating'],
-])
-
-function nameOf(lifecycle: Lifecycle, state: LifecycleState): string {
-  const named = arrivingPurposes(lifecycle, state.key).find((p) => STAGE_NAMES_BY_ARRIVAL.has(p))
-  return named === undefined ? state.label : (STAGE_NAMES_BY_ARRIVAL.get(named) ?? state.label)
-}
-
 function pathsOf(lifecycle: Lifecycle): StagePaths {
   const clearedKeys = targetsOf(lifecycle, ['clear'])
   const orders = targetsOf(lifecycle, ['record_order'])
   const courts = targetsOf(lifecycle, ['court_by_order', 'enter_court'])
   const entry = (s: LifecycleState): PathEntry => ({
     key: s.key,
-    label: nameOf(lifecycle, s),
+    label: s.label,
     optional: orders.includes(s.key) ? 'order' : courts.includes(s.key) ? 'court' : null,
   })
   const path = lifecycle.states.filter((s) => !clearedKeys.includes(s.key)).map(entry)

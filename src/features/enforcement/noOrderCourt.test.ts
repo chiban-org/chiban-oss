@@ -141,7 +141,7 @@ describe('the stage strip when no order is possible', () => {
     }).map((s) => s.label)
     expect(labels).toEqual([
       'Received',
-      'Investigating',
+      'Under investigation',
       'Violation found',
       'In court',
       'Resolved',
@@ -158,7 +158,7 @@ describe('the stage strip when no order is possible', () => {
     })
     expect(stages.map((s) => `${s.label}:${s.status}`)).toEqual([
       'Received:done',
-      'Investigating:done',
+      'Under investigation:done',
       'Violation found:done',
       'In court:current',
       'Resolved:upcoming',
