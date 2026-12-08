@@ -45,6 +45,14 @@ describe('refunds in a pack', () => {
       `Refund ${XX_LATE_REVIEW} names clock xx.nowhere, which the pack does not declare.`,
     ]))
 
+  it('refuses a refund that names one fee line twice', () =>
+    expect(
+      issuesOf({
+        ...refunds,
+        refunds: [{ ...lateReviewRefund('met_late'), lines: ['base', 'base'] }],
+      }),
+    ).toEqual([`Refund ${XX_LATE_REVIEW} names fee line base twice in lines.`]))
+
   it('refuses a move that settles a refund the pack does not declare', () =>
     expect(
       issuesOf(

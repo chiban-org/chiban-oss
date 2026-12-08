@@ -123,9 +123,14 @@ function clockKeys(m: PackManifestData): ReadonlySet<string> {
 
 function refundRuleIssues(m: PackManifestData, refund: RefundRule): string[] {
   const clocks = clockKeys(m)
-  return refund.clocks
-    .filter((c) => !clocks.has(c))
-    .map((c) => `Refund ${refund.key} names clock ${c}, which the pack does not declare.`)
+  return [
+    ...refund.clocks
+      .filter((c) => !clocks.has(c))
+      .map((c) => `Refund ${refund.key} names clock ${c}, which the pack does not declare.`),
+    ...duplicates(refund.lines).map(
+      (line) => `Refund ${refund.key} names fee line ${line} twice in lines.`,
+    ),
+  ]
 }
 
 type Transition = Lifecycle['transitions'][number]
