@@ -1310,6 +1310,13 @@
       "when": 1796732107698,
       "tag": "0186_recorded_instruments",
       "breakpoints": true
+    },
+    {
+      "idx": 188,
+      "version": "7",
+      "when": 1796740655023,
+      "tag": "0188_case_participants",
+      "breakpoints": true
     }
   ]
 }

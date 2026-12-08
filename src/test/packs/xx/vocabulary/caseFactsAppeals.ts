@@ -40,6 +40,15 @@ const RETRACT_AMENDMENT: LifecycleTransition = {
   effects: [{ type: 'supersede', transitions: ['amend_text'] }],
 }
 
+const RECORD_COMMENTS: LifecycleTransition = {
+  key: 'record_comments',
+  label: 'Record the written comment period',
+  from: 'submitted',
+  action: { type: 'comment_period' },
+  actors: ['official'],
+  citation: cite('47'),
+}
+
 const CLASS_HEARING: Lifecycle = {
   ...XX_BOARD_HEARING_LIFECYCLE,
   key: XX_CLASS_HEARING_KEY,
@@ -56,6 +65,7 @@ const CLASS_HEARING: Lifecycle = {
     ),
     AMEND_TEXT,
     RETRACT_AMENDMENT,
+    RECORD_COMMENTS,
   ],
 }
 
@@ -164,3 +174,9 @@ export function classAppealsWith(acceptWhen: FactCondition | FactCondition[]): S
 }
 
 export const XX_CLASS_APPEALS = classAppealsWith(QUASI_JUDICIAL_PARENT)
+
+export const XX_STANDING_APPEALS = classAppealsWith({
+  fact: 'participated',
+  who: 'appellant',
+  in: 'parent',
+})

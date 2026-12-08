@@ -6,6 +6,10 @@ import {
   decisionClassText,
 } from '@/features/lifecycle/vocabulary/caseFacts/decisionClasses'
 import {
+  type ParticipatedCondition,
+  participatedText,
+} from '@/features/lifecycle/vocabulary/caseFacts/participatedFact'
+import {
   type TownFactCondition,
   townFactIssues,
   townFactText,
@@ -37,9 +41,19 @@ const DecisionClassConditionSchema = z.strictObject({
   in: z.array(z.enum(DECISION_CLASSES)).min(1),
 })
 
-export const FACTS = [TownFactConditionSchema, DecisionClassConditionSchema] as const
-export type Fact = TownFactCondition | DecisionClassCondition
-export const FACT_NAMES = ['townFact', 'decisionClass'] as const
+const ParticipatedConditionSchema = z.strictObject({
+  fact: z.literal('participated'),
+  who: z.literal('appellant'),
+  in: z.literal('parent'),
+})
+
+export const FACTS = [
+  TownFactConditionSchema,
+  DecisionClassConditionSchema,
+  ParticipatedConditionSchema,
+] as const
+export type Fact = TownFactCondition | DecisionClassCondition | ParticipatedCondition
+export const FACT_NAMES = ['townFact', 'decisionClass', 'participated'] as const
 
 export function issues(m: PackManifestData): string[] {
   return townFactIssues(m)
@@ -60,6 +74,7 @@ export function usedEvents(_m: PackManifestData): string[] {
 export function factText(cond: FactCondition): string | undefined {
   if (cond.fact === 'townFact') return townFactText(cond)
   if (cond.fact === 'decisionClass') return decisionClassText(cond)
+  if (cond.fact === 'participated') return participatedText(cond)
   return undefined
 }
 

@@ -1,8 +1,9 @@
 import { and, eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
-import { appealNodes, hearings } from '@/db/schema'
+import { appealNodes, hearings, noticeSets } from '@/db/schema'
 import { openAppeal } from '@/features/appeals/openAppeal'
+import { markProperlyNoticed } from '@/features/hearings/hearings'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { StatePack } from '@/features/packs/schema'
 import { type AppLifecycleWorld, setupAppLifecycleWorld } from '@/test/appLifecycleWorld'
@@ -32,12 +33,16 @@ export async function setupClassWorld(db: Db, pack: StatePack): Promise<AppLifec
   return world
 }
 
-export async function submittedReview(db: Db, world: AppLifecycleWorld): Promise<CaseRef> {
+export async function submittedReview(
+  db: Db,
+  world: AppLifecycleWorld,
+  receivedOn = '2027-03-02',
+): Promise<CaseRef> {
   const made = await makeApplication(
     db,
     world,
-    { state: 'submitted', receivedDate: '2027-03-02' },
-    at('2027-03-02'),
+    { state: 'submitted', receivedDate: receivedOn },
+    at(receivedOn),
     TYPE,
   )
   return { kind: 'application', id: made.applicationId }
@@ -75,6 +80,35 @@ export async function markHeldByHand(db: Db, hearingId: string): Promise<void> {
     .update(hearings)
     .set({ status: 'held', heldOn: MEETING_ON })
     .where(eq(hearings.id, hearingId))
+}
+
+export async function markHeldThroughForm(
+  db: Db,
+  world: AppLifecycleWorld,
+  held: { hearingId: string; participants: string },
+) {
+  const { hearingId, participants } = held
+  const [hearing] = await db.select().from(hearings).where(eq(hearings.id, hearingId))
+  if (hearing === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'no hearing')
+  const now = at(MEETING_ON)
+  await db
+    .update(noticeSets)
+    .set({ noApplicableRequirements: true })
+    .where(eq(noticeSets.id, hearing.noticeSetId))
+  const noticed = await markProperlyNoticed(db, world.staff, hearingId, signal, now)
+  if (!noticed.ok)
+    throw new AppError(
+      ErrorIds.DB_INVARIANT,
+      `not properly noticed: ${JSON.stringify(noticed.error)}`,
+    )
+  const { markHeldAction } = await import('@/app/(staff)/staff/boards/hearings/actions')
+  return await postAction(
+    db,
+    world.staff,
+    markHeldAction,
+    { hearingId, heldOn: MEETING_ON, participants },
+    at('2027-04-16'),
+  )
 }
 
 export async function decideAtHearing(

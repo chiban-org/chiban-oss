@@ -1,5 +1,5 @@
 import { ActionForm } from '@/components/ActionForm'
-import { TextField } from '@/components/staff/fields'
+import { AreaField, TextField } from '@/components/staff/fields'
 import { markHeldAction } from '../actions'
 
 export function HeldForm({
@@ -32,6 +32,11 @@ export function HeldForm({
         min={meetingDate}
         max={today}
         required
+      />
+      <AreaField
+        label="Participants"
+        name="participants"
+        hint='One per line, like "Pat Rowe | oral" or "Pat Rowe | 4 Elm Street | written".'
       />
     </ActionForm>
   )
