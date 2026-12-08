@@ -32,6 +32,8 @@ export const NOTIFICATION_EVENTS = [
   'clock_due_soon',
   'clock_overdue',
   'decision_filed',
+  'case_clock_due_soon',
+  'case_clock_overdue',
 ] as const
 
 export const notificationOutbox = pgTable(

@@ -4,12 +4,14 @@ import type { SystemClaimLink } from '@/features/contractors/systemClaim'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { wordingValues } from '@/features/notifications/messageValues'
 import type { NotificationPayload } from '@/features/notifications/queue'
+import { CASE_NOUNS } from '@/features/notifications/wording/caseNouns'
 import {
   type RenderedMessage,
   renderWording,
   type WordingLink,
 } from '@/features/notifications/wording/renderWording'
 import { wordingFor } from '@/features/notifications/wording/wordingEdits'
+import type { WordingValues } from '@/features/notifications/wording/wordingFields'
 import type { WordingKey } from '@/features/notifications/wording/wordingKeys'
 import type { WordingOverrides } from '@/features/notifications/wording/wordingSchema'
 
@@ -62,17 +64,29 @@ const boardLink = (): WordingLink => ({
   label: 'Open the board pages',
 })
 
-function render(key: WordingKey, link: (ctx: Context) => WordingLink) {
+function valuesOf(ctx: Context): WordingValues {
+  return wordingValues({
+    payload: ctx.payload,
+    townName: ctx.townName,
+    claimed: ctx.claim !== undefined,
+  })
+}
+
+function caseValuesOf(ctx: Context): WordingValues {
+  return {
+    ...valuesOf(ctx),
+    'case.noun': ctx.case === undefined ? '' : CASE_NOUNS[ctx.case.kind],
+    'case.number': ctx.payload.number,
+  }
+}
+
+function render(
+  key: WordingKey,
+  link: (ctx: Context) => WordingLink,
+  values: (ctx: Context) => WordingValues = valuesOf,
+) {
   return (ctx: Context): Rendered =>
-    renderWording(
-      wordingFor(key, ctx.wording),
-      wordingValues({
-        payload: ctx.payload,
-        townName: ctx.townName,
-        claimed: ctx.claim !== undefined,
-      }),
-      link(ctx),
-    )
+    renderWording(wordingFor(key, ctx.wording), values(ctx), link(ctx))
 }
 
 type Builder = (ctx: Context) => Rendered
@@ -97,4 +111,6 @@ export const MESSAGES: Record<NotificationEvent, Builder> = {
   clock_due_soon: render('clock_due_soon', staffRecordLink),
   clock_overdue: render('clock_overdue', staffRecordLink),
   decision_filed: render('decision_filed', applicationLink),
+  case_clock_due_soon: render('case_clock_due_soon', staffRecordLink, caseValuesOf),
+  case_clock_overdue: render('case_clock_overdue', staffRecordLink, caseValuesOf),
 }

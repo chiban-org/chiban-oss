@@ -41,5 +41,7 @@ export function sampleValues(townName: string): WordingValues {
     'records.releasedOn': 'November 12, 2026',
     'records.linkNote':
       ' The files were too large to attach to an email, so they are at this link instead.',
+    'case.noun': 'order',
+    'case.number': 'CD-2026-0031',
   }
 }

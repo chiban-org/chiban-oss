@@ -65,7 +65,7 @@ async function outbox() {
   return await handle.db
     .select()
     .from(notificationOutbox)
-    .where(eq(notificationOutbox.event, 'clock_overdue'))
+    .where(eq(notificationOutbox.event, 'case_clock_overdue'))
 }
 
 async function managersNow(userIds: readonly string[]): Promise<string[]> {

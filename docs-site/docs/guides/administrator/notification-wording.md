@@ -9,10 +9,12 @@ sidebar_position: 8
 Chiban sends email when an application is received, a fee is due, a permit is issued, an inspection is booked, a board packet is ready, a records request comes in and in other cases. Open **Settings**, then **Notification wording** to change what each message says. The messages are grouped by who gets them.
 
 - **To applicants and contractors**: Application received, Fees due, Payment received, Permit issued, Application denied, Inspection scheduled, Inspection cancelled, Inspection result, Permit corrected, Permit corrected with the contractor removed, Board decision filed, and Claim a project.
-- **To staff**: Deadline coming up and Deadline passed.
+- **To staff**: Deadline coming up, Deadline passed, Case deadline coming up, and Case deadline passed.
 - **To reviewers**: Review requested.
 - **To boards**: Board comments requested, Added to a board, Board packet ready, Board packet ready by link, Board packet updated, and Meeting cancelled.
 - **To records requesters**: Records request received, Letter about a records request, Records ready by link, and Records attached.
+
+Deadline coming up and Deadline passed are about an application's deadlines. Case deadline coming up and Case deadline passed are about the deadlines of every other kind of case: enforcement cases, orders, citations, inspections, records requests, appeals, projects and town cases. They name the kind of case and its number, as in "Response for citation CIT-2027-0003". An inspection carries the number of the application it belongs to. Changing the application messages does not change the case messages, so each pair is worded on its own.
 
 Sign-in links, password resets and new staff account emails keep fixed wording, and so do health alerts and scheduled report emails.
 

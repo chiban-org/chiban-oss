@@ -10,6 +10,8 @@ const NUMBER = '{{application.number}}'
 const INSPECTION_LABEL = '{{inspection.type}}'
 const DETAILS = 'Open the application for the details.'
 const REQUEST = '{{request.number}}'
+const CASE = '{{case.noun}}'
+const CASE_NUMBER = '{{case.number}}'
 const ACKNOWLEDGEMENT_NEXT =
   'may ask you to clarify which records you want, and will tell you in writing when it expects to respond.'
 const ANSWER_NEXT =
@@ -168,6 +170,14 @@ export function defaultWordingFor(words: StandardWords): Record<WordingKey, Word
     rtk_records_attached: {
       subject: `Records for request ${REQUEST}`,
       body: `${released(request)} The records and the town's letter are attached.`,
+    },
+    case_clock_due_soon: {
+      subject: `Deadline coming up: ${CASE_NUMBER}, {{clock.name}}, due {{clock.due}}`,
+      body: `{{clock.name}} for ${CASE} ${CASE_NUMBER}: due {{clock.due}}. Open the case to act before it passes.`,
+    },
+    case_clock_overdue: {
+      subject: `Deadline passed: ${CASE_NUMBER}, {{clock.name}}`,
+      body: `{{clock.name}} for ${CASE} ${CASE_NUMBER}: it was due {{clock.due}} and has passed. Open the case to act on it or record an extension.`,
     },
   }
 }

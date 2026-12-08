@@ -163,4 +163,25 @@ describe('notification messages', () => {
     expect(claimed.text).toContain('https://town.example/claim/abc')
     expect(claimed.text).not.toContain('your account')
   })
+
+  it('warn staff of a case deadline by the kind of case, linking the case page', () => {
+    const payload: NotificationPayload = {
+      number: 'CIT-2027-0003',
+      clockLabel: 'Response',
+      dueOn: '2027-02-01',
+    }
+    const ctx = { applicationId: 'c1', case: { kind: 'citation', id: 'c1' } as const, payload }
+    const soon = MESSAGES.case_clock_due_soon({ ...ctx, townName: TOWN })
+    expect(soon.subject).toBe('Deadline coming up: CIT-2027-0003, Response, due February 1, 2027')
+    expect(soon.text).toContain(
+      'Response for citation CIT-2027-0003: due February 1, 2027. Open the case to act before it passes.',
+    )
+    expect(soon.text).toContain('/staff/cases/citation/c1')
+    const overdue = MESSAGES.case_clock_overdue({ ...ctx, townName: TOWN })
+    expect(overdue.subject).toBe('Deadline passed: CIT-2027-0003, Response')
+    expect(overdue.text).toContain(
+      'Response for citation CIT-2027-0003: it was due February 1, 2027 and has passed.',
+    )
+    expect(findIsoDates(`${overdue.subject} ${overdue.text} ${overdue.html}`)).toEqual([])
+  })
 })

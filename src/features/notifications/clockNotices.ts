@@ -4,6 +4,7 @@ import type { Tx } from '@/db/client'
 import {
   applications,
   clocks,
+  type NotificationEvent,
   notificationOutbox,
   roleCapabilities,
   userRoles,
@@ -40,6 +41,11 @@ function clockLabel(clock: NoticeClock): string {
   return ruleByKey(loadPack(), clock.ruleKey, clock.ruleVersion).label
 }
 
+function noticeEventFor(event: ClockNoticeEvent, owner: CaseRef): NotificationEvent {
+  if (owner.kind === 'application') return event
+  return event === 'clock_due_soon' ? 'case_clock_due_soon' : 'case_clock_overdue'
+}
+
 function discriminatorOf(clock: NoticeClock): string {
   return `clock:${clock.id}:${clock.currentDue}`
 }
@@ -50,7 +56,7 @@ async function alreadyQueued(tx: Tx, event: ClockNoticeEvent, clock: NoticeClock
     .from(notificationOutbox)
     .where(
       and(
-        eq(notificationOutbox.event, event),
+        inArray(notificationOutbox.event, [event, noticeEventFor(event, clock.owner)]),
         eq(notificationOutbox.caseKind, clock.owner.kind),
         eq(notificationOutbox.caseId, clock.owner.id),
         sql`${notificationOutbox.payload}->>'discriminator' = ${discriminatorOf(clock)}`,
@@ -127,7 +133,7 @@ async function queueClockNotices(
     await queueCaseNotification(
       tx,
       {
-        event: input.event,
+        event: noticeEventFor(input.event, clock.owner),
         owner: clock.owner,
         recipientUserIds: await staffFor(clock.owner),
         discriminator: discriminatorOf(clock),

@@ -36,6 +36,8 @@ export const WORDING_FIELDS = [
   'request.due',
   'records.releasedOn',
   'records.linkNote',
+  'case.noun',
+  'case.number',
 ] as const
 
 export type WordingField = (typeof WORDING_FIELDS)[number]
@@ -80,6 +82,8 @@ export const FIELD_LABELS: Record<WordingField, string> = {
   'request.due': 'Date the town will answer by',
   'records.releasedOn': 'Date the records were released',
   'records.linkNote': 'Why a link was sent, filled in by Chiban',
+  'case.noun': 'Kind of case, such as "records request"',
+  'case.number': 'Case number',
 }
 
 export function wordingFieldLabels(recordsAcknowledgement: boolean): Record<WordingField, string> {

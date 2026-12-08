@@ -27,6 +27,8 @@ export const WORDING_KEYS = [
   'rtk_letter_sent',
   'rtk_records_link',
   'rtk_records_attached',
+  'case_clock_due_soon',
+  'case_clock_overdue',
 ] as const
 
 export type WordingKey = (typeof WORDING_KEYS)[number]
@@ -55,6 +57,8 @@ const INSPECTION: readonly WordingField[] = [
 const PACKET: readonly WordingField[] = ['board.name', 'packet.title', 'meeting.date']
 
 const REQUEST: readonly WordingField[] = ['request.number']
+
+const CASE_CLOCK: readonly WordingField[] = ['case.noun', 'case.number', 'clock.name', 'clock.due']
 
 export const WORDING_KEY_INFO: Record<WordingKey, WordingKeyInfo> = {
   application_submitted: {
@@ -221,5 +225,17 @@ export const WORDING_KEY_INFO: Record<WordingKey, WordingKeyInfo> = {
     audience: 'requesters',
     fields: [...REQUEST, 'records.releasedOn'],
     link: 'none',
+  },
+  case_clock_due_soon: {
+    label: 'Case deadline coming up',
+    audience: 'staff',
+    fields: [...CASE_CLOCK],
+    link: 'required',
+  },
+  case_clock_overdue: {
+    label: 'Case deadline passed',
+    audience: 'staff',
+    fields: [...CASE_CLOCK],
+    link: 'required',
   },
 }

@@ -74,7 +74,7 @@ describe('overdue clocks on other case kinds', () => {
     const queued = await handle.db
       .select()
       .from(notificationOutbox)
-      .where(eq(notificationOutbox.event, 'clock_overdue'))
+      .where(eq(notificationOutbox.event, 'case_clock_overdue'))
     expect(queued.length).toBeGreaterThan(0)
     expect(new Set(queued.map((r) => r.recipientUserId)).size).toBe(queued.length)
     const mail = createMemoryTransport()
