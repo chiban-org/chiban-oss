@@ -5,6 +5,7 @@ import { clocks } from '@/db/schema'
 import type { AnyActor } from '@/features/audit/actorRef'
 import type { ClockRow } from '@/features/clocks/adjustClock'
 import type { DecisionFacts } from '@/features/clocks/startFacts'
+import { refreshDisclosure } from '@/features/disclosure/refresh'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { EffectContext } from '@/features/lifecycle/effects/types'
 import { parentLinkOf } from '@/features/lifecycle/links/caseLinks'
@@ -65,6 +66,7 @@ async function emitOn(
     signal,
   )
   await afterCaseEvents(tx, target, emitted, null, signal, move.recordedAt)
+  await refreshDisclosure(tx, target, move.effectiveOn, signal)
 }
 
 async function lockedOpenClock(tx: Tx, ref: CaseRef, ruleKey: string): Promise<ClockRow | null> {
