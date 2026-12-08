@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import { hearings } from '@/db/schema'
+import { caseParticipants, hearings } from '@/db/schema'
 import { blockedMoves } from '@/features/lifecycle/blockedMoves'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { availableMoves } from '@/features/lifecycle/runner/availableMoves'
@@ -10,12 +10,14 @@ import { setActivePackForTest } from '@/features/packs/registry'
 import type { AppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { at } from '@/test/applicationMoveWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { move } from '@/test/lifecycleFixtures'
 import {
   XX_QUASI_JUDICIAL_ROUTE,
   XX_STANDING_APPEALS,
 } from '@/test/packs/xx/vocabulary/caseFactsAppeals'
 import {
   decideAtHearing,
+  markHeldByHand,
   markHeldThroughForm,
   openClassAppeal,
   scheduledHearing,
@@ -111,5 +113,35 @@ describe('standing read from participation in the parent case', () => {
     expect(held).toMatchObject({ ok: false, fieldErrors: { participants: PARTICIPANTS_COPY } })
     const [row] = await handle.db.select().from(hearings).where(eq(hearings.id, hearingId))
     expect(row?.status).toBe('scheduled')
+  })
+
+  it('keeps the participants a hearing move carries, tied to that move', async () => {
+    const target = await submittedReview(handle.db, world, '2027-01-04')
+    const hearingId = await scheduledHearing(handle.db, world, target)
+    await markHeldByHand(handle.db, hearingId)
+    const lifecycleWorld = { ...world, landBoardId: world.reviewPanelId }
+    const moved = await move(
+      handle.db,
+      lifecycleWorld,
+      target,
+      'record_hearing',
+      { hearing_id: hearingId, participants: 'Robin Vale | 4 Elm Street | oral' },
+      '2027-04-15',
+    )
+    if (!moved.ok) throw new AppError(ErrorIds.DB_INVARIANT, String(moved.error))
+    const rows = await handle.db
+      .select()
+      .from(caseParticipants)
+      .where(eq(caseParticipants.caseId, target.id))
+    expect(rows).toEqual([
+      expect.objectContaining({
+        name: 'Robin Vale',
+        address: '4 Elm Street',
+        mode: 'oral',
+        source: 'hearing',
+        sourceTransitionId: moved.value.transitionId,
+        participatedOn: '2027-04-15',
+      }),
+    ])
   })
 })

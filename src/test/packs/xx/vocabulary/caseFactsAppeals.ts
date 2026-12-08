@@ -49,6 +49,15 @@ const RECORD_COMMENTS: LifecycleTransition = {
   citation: cite('47'),
 }
 
+const RECORD_HEARING: LifecycleTransition = {
+  key: 'record_hearing',
+  label: 'Record a further hearing',
+  from: 'under_review',
+  action: { type: 'hearing' },
+  actors: ['official'],
+  citation: cite('47'),
+}
+
 const CLASS_HEARING: Lifecycle = {
   ...XX_BOARD_HEARING_LIFECYCLE,
   key: XX_CLASS_HEARING_KEY,
@@ -66,6 +75,7 @@ const CLASS_HEARING: Lifecycle = {
     AMEND_TEXT,
     RETRACT_AMENDMENT,
     RECORD_COMMENTS,
+    RECORD_HEARING,
   ],
 }
 
