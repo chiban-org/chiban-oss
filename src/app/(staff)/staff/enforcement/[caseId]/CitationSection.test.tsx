@@ -2,6 +2,7 @@
 import { cleanup, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { packById, withPackForTest } from '@/features/packs/registry'
+import { stagedView } from '@/test/citationViews'
 import { ALL_CAN, renderForm, stubDetail } from '@/test/enforcementRender'
 
 vi.mock('../citationActions', () => ({
@@ -70,7 +71,7 @@ function detailOf(views: { citation: Record<string, unknown>; finalOrder: unknow
       citation: latest?.citation ?? null,
       hearing: null,
       finalOrder: latest?.finalOrder ?? null,
-      citations: views.map((v) => ({ ...v, hearing: null })),
+      citations: views.map((v) => stagedView({ ...v, hearing: null })),
       boardName: 'Vellmora Code Board',
     },
   })

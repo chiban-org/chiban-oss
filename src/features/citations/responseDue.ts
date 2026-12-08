@@ -14,11 +14,11 @@ export function citationResponseDue(
   issuedOn: CivilDate,
   values: LocalOptionValues,
   ctx: { calendar: TownCalendar; packVersion: string },
-): SubjectDue {
+): { due: SubjectDue; unit: 'days' | 'business_days' } {
   const pack = loadPack()
   const { response } = citationClocks(pack, rule)
   const length = responseLength(rule, response, values, pack.localOptions)
-  return computeSubjectDue({ ...response, length }, issuedOn, ctx)
+  return { due: computeSubjectDue({ ...response, length }, issuedOn, ctx), unit: length.unit }
 }
 
 export async function optionValuesAtIssue(

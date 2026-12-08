@@ -1,3 +1,4 @@
+import { CasePanel } from '@/components/lifecycle/CasePanel'
 import type { CitationRow, FinalOrderRow } from '@/db/schema'
 import { citationFineLines } from '@/features/citations/citationPdf'
 import type {
@@ -7,7 +8,6 @@ import type {
 } from '@/features/citations/citationPlan'
 import {
   CITATION_SERVICE_METHOD_LABELS,
-  CITATION_STATUS_LABELS,
   FINAL_NOTICE_METHOD_LABELS,
   FINAL_ORDER_KIND_LABELS,
 } from '@/features/citations/labels'
@@ -15,6 +15,7 @@ import type { CaseDetail } from '@/features/enforcement/caseDetail'
 import { actionKey, type CaseAction } from '@/features/enforcement/workPlanTypes'
 import { formatCivilDate } from '@/lib/formatDate'
 import { formatCents } from '@/lib/money'
+import { recordCaseMoveAction } from '../../cases/caseMoveActions'
 import {
   CitationAppealForm,
   CitationResponseForm,
@@ -49,10 +50,10 @@ function serviceLine(c: CitationRow): string {
   return `Served: ${method}.`
 }
 
-function CitationFacts({ c }: { c: CitationRow }) {
+function CitationFacts({ c, label }: { c: CitationRow; label: string }) {
   return (
     <>
-      <p className="font-medium">{`Citation ${c.number}. ${CITATION_STATUS_LABELS[c.status]}.`}</p>
+      <p className="font-medium">{`Citation ${c.number}. ${label}.`}</p>
       <p>{`${c.ordinanceSection}, ${c.fineLabel}.`}</p>
       {citationFineLines(c).map((line) => (
         <p key={line}>{line}</p>
@@ -147,7 +148,7 @@ function CitationBlock({
   const forms = can.manage ? citationActionsFor(view).filter((a) => !hosted.has(actionKey(a))) : []
   return (
     <article className="record-item space-y-2">
-      <CitationFacts c={view.citation} />
+      <CitationFacts c={view.citation} label={view.label} />
       {view.hearing === null ? null : <p>{hearingLine(view.hearing, plan.boardName ?? 'board')}</p>}
       {view.finalOrder === null ? null : <FinalOrderFacts o={view.finalOrder} can={can} />}
       {forms.map((action) => (
@@ -185,22 +186,18 @@ export function CitationSection({
   return (
     <Section id="citations" title="Citations">
       {plan.citations.length === 0 ? <p>No citation has been issued on this case.</p> : null}
-      {plan.citations.map((view) =>
-        hasOpenStep(view, detail.today) ? (
-          <CitationBlock
-            key={view.citation.id}
-            view={view}
-            detail={detail}
-            plan={plan}
-            can={can}
-            hosted={hosted}
-          />
-        ) : (
-          <p key={view.citation.id}>
-            {`Citation ${view.citation.number}: ${CITATION_STATUS_LABELS[view.citation.status]}.`}
-          </p>
-        ),
-      )}
+      {plan.citations.map((view) => (
+        <div key={view.citation.id}>
+          {hasOpenStep(view, detail.today) ? (
+            <CitationBlock view={view} detail={detail} plan={plan} can={can} hosted={hosted} />
+          ) : (
+            <p>{`Citation ${view.citation.number}: ${view.label}.`}</p>
+          )}
+          {view.panel === null ? null : (
+            <CasePanel panel={view.panel} action={recordCaseMoveAction} />
+          )}
+        </div>
+      ))}
       {issuable ? (
         <details>
           <summary className="cursor-pointer font-medium">{FORM_TITLES.issue_citation}</summary>

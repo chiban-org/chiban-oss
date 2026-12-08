@@ -13,11 +13,12 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import { reopenCaseForResponse } from '@/features/citations/caseReopen'
+import { lockCaseOfCitation, moveCitation, responseDueOf } from '@/features/citations/citationCase'
 import { recordCitationFine } from '@/features/citations/citationFines'
+import { citationStageOf, isOpenStage } from '@/features/citations/citationStage'
 import { liveFinalOrderOf } from '@/features/citations/finalOrders'
 import { payableFineCents } from '@/features/citations/issueChecks'
-import { lockCaseOfCitation, reopenFinishedCase } from '@/features/citations/reopenCase'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -44,26 +45,31 @@ async function lockCitation(tx: Tx, id: string): Promise<CitationRow | null> {
   return row ?? null
 }
 
-async function supersedeDefaultOrder(
-  tx: Tx,
-  actor: Actor,
-  input: { citation: CitationRow; order: FinalOrderRow; receivedOn: CivilDate; now: Date },
-  signal: AbortSignal,
-): Promise<boolean> {
+async function lockedDefaultFines(tx: Tx, citationId: string): Promise<string[] | null> {
   const fines = await tx
     .select({ id: enforcementFines.id })
     .from(enforcementFines)
-    .where(eq(enforcementFines.citationId, input.citation.id))
+    .where(eq(enforcementFines.citationId, citationId))
     .orderBy(asc(enforcementFines.id))
     .for('update')
   const fineIds = fines.map((f) => f.id)
+  if (fineIds.length === 0) return fineIds
+  const [paid] = await tx
+    .select({ id: ledgerAllocations.id })
+    .from(ledgerAllocations)
+    .where(inArray(ledgerAllocations.fineId, fineIds))
+    .limit(1)
+  return paid === undefined ? fineIds : null
+}
+
+async function supersedeDefaultOrder(
+  tx: Tx,
+  actor: Actor,
+  input: { order: FinalOrderRow; fineIds: string[]; receivedOn: CivilDate; now: Date },
+  signal: AbortSignal,
+): Promise<void> {
+  const { fineIds } = input
   if (fineIds.length > 0) {
-    const [paid] = await tx
-      .select({ id: ledgerAllocations.id })
-      .from(ledgerAllocations)
-      .where(inArray(ledgerAllocations.fineId, fineIds))
-      .limit(1)
-    if (paid !== undefined) return false
     await tx.delete(enforcementFines).where(inArray(enforcementFines.id, fineIds))
   }
   const reason = `A timely response dated ${formatCivilDate(input.receivedOn)} was entered after the default order.`
@@ -82,7 +88,6 @@ async function supersedeDefaultOrder(
     },
     signal,
   )
-  return true
 }
 
 async function applyResponse(
@@ -94,12 +99,7 @@ async function applyResponse(
 ): Promise<void> {
   await tx
     .update(citations)
-    .set({
-      ...withStatus('citation', input.kind),
-      responseKind: input.kind,
-      responseReceivedOn: input.receivedOn,
-      rowVersion: citation.rowVersion + 1,
-    })
+    .set({ responseKind: input.kind, responseReceivedOn: input.receivedOn })
     .where(eq(citations.id, citation.id))
   if (input.kind === 'paid') {
     await recordCitationFine(
@@ -138,21 +138,28 @@ export async function recordCitationResponse(
     const kase = await lockCaseOfCitation(tx, input.citationId)
     const citation = await lockCitation(tx, input.citationId)
     if (citation === null || kase === null) return err('not_found')
-    const order = citation.status === 'final_order' ? await liveFinalOrderOf(tx, citation.id) : null
+    const stage = await citationStageOf(tx, citation)
+    const order = stage === 'final_order' ? await liveFinalOrderOf(tx, citation.id) : null
     const defaultOrder = order?.kind === 'default_no_response' ? order : null
-    if (citation.status !== 'issued' && defaultOrder === null) return err('not_open')
+    if (stage !== 'awaiting_response' && defaultOrder === null) return err('not_open')
     if (input.receivedOn < citation.issuedOn) return err('before_issue')
     if (input.receivedOn > (await townToday(tx, now, signal))) return err('future_date')
-    if (input.receivedOn > citation.responseDue.due) return err('late')
+    if (input.receivedOn > (await responseDueOf(tx, citation)).due) return err('late')
+    const fineIds = defaultOrder === null ? [] : await lockedDefaultFines(tx, citation.id)
+    if (fineIds === null) return err('default_fine_paid')
     if (defaultOrder !== null) {
-      const superseded = await supersedeDefaultOrder(
+      await reopenCaseForResponse(
         tx,
         actor,
-        { citation, order: defaultOrder, receivedOn: input.receivedOn, now },
-        signal,
+        { kase, receivedOn: input.receivedOn },
+        { signal, now },
       )
-      if (!superseded) return err('default_fine_paid')
-      await reopenFinishedCase(tx, actor, { kase, receivedOn: input.receivedOn }, signal)
+    }
+    const move = { citationId: citation.id, purpose: 'respond' as const, outcome: input.kind }
+    await moveCitation(tx, actor, { ...move, effectiveOn: input.receivedOn }, { signal, now })
+    if (defaultOrder !== null) {
+      const superseding = { order: defaultOrder, fineIds, receivedOn: input.receivedOn, now }
+      await supersedeDefaultOrder(tx, actor, superseding, signal)
     }
     await applyResponse(tx, actor, citation, input, signal)
     return ok({ supersededFinalOrderId: defaultOrder?.id ?? null })
@@ -183,24 +190,23 @@ export async function withdrawCitation(
     await lockClosuresShared(tx)
     const citation = await lockCitation(tx, input.citationId)
     if (citation === null) return err('not_found')
-    if (citation.status === 'final_order') return err('final_order')
-    if (citation.status !== 'issued' && citation.status !== 'hearing_requested') {
-      return err('not_open')
-    }
+    const stage = await citationStageOf(tx, citation)
+    if (stage === 'final_order') return err('final_order')
+    if (!isOpenStage(stage)) return err('not_open')
     if (
-      citation.status === 'issued' &&
-      citation.responseDue.due < (await townToday(tx, now, signal))
+      stage === 'awaiting_response' &&
+      (await responseDueOf(tx, citation)).due < (await townToday(tx, now, signal))
     ) {
       return err('final_order')
     }
-    await tx
-      .update(citations)
-      .set({
-        ...withStatus('citation', 'withdrawn'),
-        withdrawnReason: reason,
-        rowVersion: citation.rowVersion + 1,
-      })
-      .where(eq(citations.id, citation.id))
+    const today = await townToday(tx, now, signal)
+    await moveCitation(
+      tx,
+      actor,
+      { citationId: citation.id, purpose: 'withdraw', effectiveOn: today },
+      { signal, now },
+    )
+    await tx.update(citations).set({ withdrawnReason: reason }).where(eq(citations.id, citation.id))
     await tx
       .update(citationHearings)
       .set({ status: 'cancelled' })

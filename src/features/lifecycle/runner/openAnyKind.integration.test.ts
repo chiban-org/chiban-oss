@@ -66,7 +66,7 @@ describe('every tabled case kind on the runner', () => {
       expect.objectContaining({ key: 'received', effectiveOn: '2027-01-05' }),
     )
     const actorRole =
-      kind === 'enforcement_case'
+      kind === 'enforcement_case' || kind === 'citation'
         ? 'staff'
         : kind === 'records_request'
           ? 'records_custodian'

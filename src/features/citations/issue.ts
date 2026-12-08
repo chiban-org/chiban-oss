@@ -11,6 +11,11 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import {
+  citationLifecycleOf,
+  openIssuedCitation,
+  withResponseDue,
+} from '@/features/citations/citationCase'
 import { citationBoardName, storeCitationDocument } from '@/features/citations/citationPdf'
 import { packCitationRule } from '@/features/citations/citationRule'
 import { curePeriodOpen } from '@/features/citations/curePeriod'
@@ -19,7 +24,7 @@ import { type CitationService, serviceProblem } from '@/features/citations/issue
 import { citationResponseDue, optionValuesAtIssue } from '@/features/citations/responseDue'
 import { designationOn } from '@/features/enforcement/designations'
 import { nextEnforcementNumber } from '@/features/enforcement/numbering'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
@@ -63,7 +68,6 @@ export type IssueCitationError =
   | 'cure_period_open'
 
 const CLOSED_CASE_STATUSES: readonly string[] = ['resolved', 'closed']
-export const OPEN_CITATION_STATUSES = ['issued', 'hearing_requested'] as const
 
 function dateProblem(input: IssueCitationInput, today: CivilDate): IssueCitationError | null {
   const dates = [input.issuedOn, input.offenseOn, input.deliveredToOfficial.on]
@@ -130,9 +134,7 @@ export async function issueCitation(
     const [open] = await tx
       .select({ id: citations.id })
       .from(citations)
-      .where(
-        and(eq(citations.findingId, finding.id), inArray(citations.status, OPEN_CITATION_STATUSES)),
-      )
+      .where(and(eq(citations.findingId, finding.id), eq(citations.stateCategory, 'open')))
     if (open !== undefined) return err('citation_open')
     const curing = { caseId: kase.id, findingId: finding.id, on: input.issuedOn }
     if (await curePeriodOpen(tx, curing)) return err('cure_period_open')
@@ -151,7 +153,9 @@ export async function issueCitation(
     if (service !== null) return err(service)
     const { number } = await nextEnforcementNumber(tx, 'CT', now, signal)
     const [officer] = await tx.select().from(users).where(eq(users.id, actor.userId))
-    const [row] = await tx
+    const response = await responseDueFor(tx, rule, input, signal)
+    const lifecycle = citationLifecycleOf()
+    const [inserted] = await tx
       .insert(citations)
       .values({
         caseId: kase.id,
@@ -177,11 +181,24 @@ export async function issueCitation(
         ...serviceColumns(input.service),
         deliveredToOfficialName: input.deliveredToOfficial.name.trim(),
         deliveredToOfficialOn: input.deliveredToOfficial.on,
-        responseDue: await responseDueFor(tx, rule, input, signal),
-        ...withStatus('citation', 'issued'),
+        responseDue: response.due,
+        state: PRE_FILING_STATE,
+        stateCategory: 'intake',
+        lifecycleKey: lifecycle.key,
+        lifecycleVersion: lifecycle.version,
+        rowVersion: 0,
       })
       .returning()
-    if (row === undefined) return err('not_found')
+    if (inserted === undefined) return err('not_found')
+    await openIssuedCitation(
+      tx,
+      actor,
+      { citationId: inserted.id, caseId: kase.id, issuedOn: input.issuedOn, response },
+      { signal, now },
+    )
+    const [opened] = await tx.select().from(citations).where(eq(citations.id, inserted.id))
+    if (opened === undefined) return err('not_found')
+    const row = await withResponseDue(tx, opened)
     await attachCitationDocument(
       tx,
       store,

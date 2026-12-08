@@ -1,7 +1,8 @@
-import { and, eq, exists, inArray, isNotNull, ne, or } from 'drizzle-orm'
+import { and, eq, exists, inArray, isNotNull, notInArray, or } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { citations, enforcementCases } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
+import { citationStatesEnteredBy } from '@/features/citations/citationStage'
 import { enforcementCaseVisibleTo } from '@/features/enforcement/access'
 import { statesOffering } from '@/features/enforcement/caseLifecycle'
 import { loadCasePlanInputs } from '@/features/enforcement/casePlanInputs'
@@ -13,6 +14,11 @@ export interface CaseDueIndex {
   today: CivilDate
   inputs: ReadonlyMap<string, CasePlanInput>
   dues: ReadonlyMap<string, CaseDue>
+}
+
+function notWithdrawn() {
+  const withdrawn = citationStatesEnteredBy('withdraw')
+  return withdrawn.length === 0 ? undefined : notInArray(citations.state, withdrawn)
 }
 
 export async function loadCaseDueIndex(
@@ -38,12 +44,7 @@ export async function loadCaseDueIndex(
                 db
                   .select({ id: citations.id })
                   .from(citations)
-                  .where(
-                    and(
-                      eq(citations.caseId, enforcementCases.id),
-                      ne(citations.status, 'withdrawn'),
-                    ),
-                  ),
+                  .where(and(eq(citations.caseId, enforcementCases.id), notWithdrawn())),
               ),
             ),
           ),

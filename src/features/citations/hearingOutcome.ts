@@ -13,15 +13,16 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import { moveCitation } from '@/features/citations/citationCase'
 import { recordCitationFine } from '@/features/citations/citationFines'
 import { citationClocks, citationRuleAt } from '@/features/citations/citationRule'
+import { citationStageOf } from '@/features/citations/citationStage'
 import { storeFinalOrderDocument } from '@/features/citations/finalOrders'
 import { lockCitationThenHearing } from '@/features/citations/hearingLock'
 import { meetingStarted, noticeStale } from '@/features/citations/hearingMeeting'
 import { maximumFineCents, payableFineCents } from '@/features/citations/issueChecks'
 import { computeSubjectDue } from '@/features/clocks/subjectDue'
 import { townClock } from '@/features/hearings/publicMeetings'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
@@ -65,6 +66,13 @@ export type RecordHearingError =
   | 'not_awaiting_hearing'
 
 type OrderValues = typeof citationFinalOrders.$inferInsert
+
+const ORDER_OUTCOMES: Readonly<Record<OrderValues['kind'], string>> = {
+  hearing_upheld: 'upheld',
+  hearing_dismissed: 'dismissed',
+  default_no_appearance: 'no_appearance',
+  default_no_response: 'no_appearance',
+}
 
 function noticeDefect(
   hearing: CitationHearingRow,
@@ -149,12 +157,29 @@ async function enterOrder(
     citation: CitationRow
     values: OrderValues
     appeared: boolean
+    now: Date
   },
   signal: AbortSignal,
 ): Promise<FinalOrderRow | null> {
+  const moved = await moveCitation(
+    tx,
+    actor,
+    {
+      citationId: input.citation.id,
+      purpose: 'enter_order',
+      outcome: ORDER_OUTCOMES[input.values.kind],
+      effectiveOn: input.values.enteredOn as CivilDate,
+    },
+    { signal, now: input.now },
+  )
   const [order] = await tx
     .insert(citationFinalOrders)
-    .values({ ...input.values, hearingId: input.hearing.id, enteredBy: actor.userId })
+    .values({
+      ...input.values,
+      hearingId: input.hearing.id,
+      enteredBy: actor.userId,
+      caseTransitionId: moved.transitionId,
+    })
     .returning()
   if (order === undefined) return null
   if (order.fineCents !== null && order.fineCents > 0) {
@@ -174,10 +199,6 @@ async function enterOrder(
     .update(citationHearings)
     .set({ status: 'held', appeared: input.appeared })
     .where(eq(citationHearings.id, input.hearing.id))
-  await tx
-    .update(citations)
-    .set({ ...withStatus('citation', 'final_order'), rowVersion: input.citation.rowVersion + 1 })
-    .where(eq(citations.id, input.citation.id))
   await writeAudit(
     tx,
     {
@@ -209,7 +230,9 @@ export async function recordCitationHearing(
     const locked = await lockCitationThenHearing(tx, input.hearingId)
     if (locked === null) return err('not_found')
     const { hearing, citation } = locked
-    if (citation.status !== 'hearing_requested') return err('not_awaiting_hearing')
+    if ((await citationStageOf(tx, citation)) !== 'awaiting_hearing') {
+      return err('not_awaiting_hearing')
+    }
     if (hearing.status !== 'scheduled') return err('not_scheduled')
     const [meeting] = await tx
       .select()
@@ -232,7 +255,7 @@ export async function recordCitationHearing(
       tx,
       store,
       actor,
-      { hearing, citation, values, appeared: input.result.appeared },
+      { hearing, citation, values, appeared: input.result.appeared, now },
       signal,
     )
     return order === null ? err('not_found') : ok({ finalOrderId: order.id })

@@ -1,13 +1,5 @@
-import type { CitationStatus, FinalNoticeMethod, FinalOrderKind } from '@/db/schema'
+import type { FinalNoticeMethod, FinalOrderKind } from '@/db/schema'
 import type { CitationServiceMethod } from '@/features/packs/schema'
-
-export const CITATION_STATUS_LABELS: Readonly<Record<CitationStatus, string>> = {
-  issued: 'Issued, waiting for payment or a hearing request',
-  paid: 'Paid',
-  hearing_requested: 'Hearing requested',
-  final_order: 'Final order entered',
-  withdrawn: 'Withdrawn',
-}
 
 export const FINAL_ORDER_KIND_LABELS: Readonly<Record<FinalOrderKind, string>> = {
   default_no_response: 'Final by default: no payment or hearing request in time',

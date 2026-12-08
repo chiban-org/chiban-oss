@@ -1,5 +1,5 @@
 import { asc, eq, inArray } from 'drizzle-orm'
-import type { DbOrTx } from '@/db/client'
+import type { Db, DbOrTx } from '@/db/client'
 import {
   counselOutcomes,
   counselReferrals,
@@ -132,7 +132,7 @@ async function userNames(db: DbOrTx, ids: string[]): Promise<Record<string, stri
 }
 
 export async function loadCaseDetail(
-  db: DbOrTx,
+  db: Db,
   actor: Actor,
   caseId: string,
   today: CivilDate,
@@ -260,7 +260,10 @@ export async function loadCaseDetail(
     appeals,
     fines,
     citationNumbers: await citationNumbersFor(db, fineRows, signal),
-    citation: (await casePlanCitationsById(db, [caseId], today, signal)).get(caseId) ?? null,
+    citation:
+      (await casePlanCitationsById(db, [caseId], today, signal, { db, actor, signal })).get(
+        caseId,
+      ) ?? null,
     referrals: referralRows.map((row) => ({
       row,
       outcomes: outcomes.filter((o) => o.referralId === row.id),

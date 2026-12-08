@@ -155,6 +155,7 @@ describe('scheduling a citation hearing', () => {
         w.staff,
         { citationId, reason: 'Issued in error.' },
         signal,
+        new Date('2027-04-05T16:00:00Z'),
       ),
     )
     expect(await hearingRow(hearingId)).toMatchObject({ status: 'cancelled' })

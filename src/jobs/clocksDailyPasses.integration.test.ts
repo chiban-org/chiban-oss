@@ -19,7 +19,7 @@ import { blockedOrSettled, holdOpen } from '@/test/lockWait'
 import { XX_INTAKE_LIFECYCLES } from '@/test/packs/xx/intakeLifecycles'
 import type { CivilDate } from '@/types/civilDate'
 
-const failDefaults = vi.hoisted(() => ({ on: false }))
+const failLaterStep = vi.hoisted(() => ({ on: false }))
 const failNotice = vi.hoisted(() => ({ on: false }))
 
 vi.mock('@/features/notifications/clockNotices', async (original) => {
@@ -33,13 +33,16 @@ vi.mock('@/features/notifications/clockNotices', async (original) => {
   }
 })
 
-vi.mock('@/features/citations/defaultOrders', async (original) => ({
-  ...(await original<typeof import('@/features/citations/defaultOrders')>()),
-  enterDefaultFinalOrders: () =>
-    failDefaults.on
-      ? Promise.reject(new Error('defaults failed'))
-      : Promise.resolve({ entered: [], failures: [] }),
-}))
+vi.mock('@/features/disclosure/refresh', async (original) => {
+  const real = await original<typeof import('@/features/disclosure/refresh')>()
+  return {
+    ...real,
+    refreshDisclosuresForDay: (...args: Parameters<typeof real.refreshDisclosuresForDay>) =>
+      failLaterStep.on
+        ? Promise.reject(new Error('disclosures failed'))
+        : real.refreshDisclosuresForDay(...args),
+  }
+})
 
 const signal = new AbortController().signal
 const COMPLETENESS = 'xx.bp.completeness'
@@ -54,7 +57,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  failDefaults.on = false
+  failLaterStep.on = false
   failNotice.on = false
   setActivePackForTest(null)
   await handle.drop()
@@ -114,14 +117,17 @@ describe('the daily job and a case locked by another writer', () => {
   it('keeps the overdue notice with the overdue mark when a later step fails', async () => {
     const filed = await filedCase(handle.db, world, 'REV')
     await playTo(handle.db, world, filed, ['complete'])
-    failDefaults.on = true
+    failLaterStep.on = true
     const failed = await runJob(
       handle.db,
       clocksDailyJob,
       { today: '2027-04-05' as CivilDate },
       signal,
     )
-    expect(failed).toEqual({ ok: false, error: 'defaults failed' })
+    expect(failed).toMatchObject({
+      ok: false,
+      error: expect.stringContaining('disclosures failed'),
+    })
     expect(await completenessOf(filed)).toBe('overdue')
     expect((await overdueNotices(filed.id)).length).toBeGreaterThan(0)
   })

@@ -5,7 +5,6 @@ import { citations, type ProvisionKind } from '@/db/schema'
 import { createBoard } from '@/features/boards/boardAdmin'
 import { scheduleMeeting } from '@/features/boards/meetings'
 import { offerCovers, packCitationRule } from '@/features/citations/citationRule'
-import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
 import { liveFinalOrderOf, recordFinalOrderNotice } from '@/features/citations/finalOrders'
 import { addFineEntry } from '@/features/citations/fineSchedule'
 import { recordCitationHearing } from '@/features/citations/hearingOutcome'
@@ -13,6 +12,7 @@ import { recordCitationHearingNotice, scheduleCitationHearing } from '@/features
 import { issueCitation } from '@/features/citations/issue'
 import { recordCitationResponse } from '@/features/citations/responses'
 import { designateEnforcementOfficer } from '@/features/enforcement/designations'
+import { sweepLifecycleOutcomes } from '@/features/lifecycle/runner/sweep'
 import { activePack } from '@/features/packs/registry'
 import type { CitationOffer, LocalOptionValue } from '@/features/packs/schema'
 import type { EnforcementWorld } from '@/test/enforcementFixtures'
@@ -119,7 +119,7 @@ async function citeCase(drive: CitationDrive, caseId: string, findingId: string)
 async function defaultBranch(drive: CitationDrive, citationId: string): Promise<string | null> {
   const day = planDate(drive, 2)
   atSuiteTime(day)
-  await drive.db.transaction((tx) => enterDefaultFinalOrders(tx, day, signal))
+  await drive.db.transaction((tx) => sweepLifecycleOutcomes(tx, day, signal))
   const order = await liveFinalOrderOf(drive.db, citationId)
   if (order === null) throw new AppError(ErrorIds.DB_INVARIANT, 'no default order')
   must(

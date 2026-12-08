@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { enterDefaultFinalOrders } from '@/features/citations/defaultOrders'
 import { liveFinalOrderOf } from '@/features/citations/finalOrders'
 import { recordCitationHearing } from '@/features/citations/hearingOutcome'
 import { recordCitationHearingNotice, scheduleCitationHearing } from '@/features/citations/hearings'
@@ -14,6 +13,7 @@ import {
   caseWithFinding,
   citationWorld,
   codeBoardMeeting,
+  enterDefaults,
   FINDING_FACTS,
   HEARING_REQUEST_NOW,
   validInput,
@@ -101,9 +101,7 @@ describe('a town switches the code enforcement board off with citations open', (
     })
     const caseB = await caseWithFinding(handle.db, w)
 
-    expect(
-      await handle.db.transaction((tx) => enterDefaultFinalOrders(tx, d('2027-03-13'), signal)),
-    ).toEqual({ entered: [silent.citationId], failures: [] })
+    expect(await enterDefaults(handle.db, '2027-03-13')).toEqual([silent.citationId])
 
     const { hearingId } = must(
       await scheduleCitationHearing(
