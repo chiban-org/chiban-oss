@@ -20,12 +20,14 @@ import { citationNumbersFor } from '@/features/citations/citationFines'
 import { type CasePlanCitation, casePlanCitationsById } from '@/features/citations/citationPlan'
 import { loadPanelDocuments, type PanelDocument } from '@/features/documents/panelData'
 import { getCase, type StaffCaseView } from '@/features/enforcement/access'
+import { purposesOffered } from '@/features/enforcement/caseLifecycle'
 import {
   casePenaltyExposure,
   casePenaltyOf,
   earliestConviction,
 } from '@/features/enforcement/casePenalty'
 import { type CaseRemedies, factsOf, loadCaseRemedies } from '@/features/enforcement/caseRemedies'
+import { purposesArriving } from '@/features/enforcement/caseStates'
 import type { AttachableComplaint } from '@/features/enforcement/complaintCandidates'
 import { cureRuleByKey, cureRules, earliestReturnReceipt } from '@/features/enforcement/cureRules'
 import { fineBalance } from '@/features/enforcement/fines'
@@ -35,6 +37,7 @@ import { provisionKindEnforced } from '@/features/enforcement/provisionKindCutof
 import { enforcementRulesFor } from '@/features/enforcement/ruleLinks'
 import type { SuggestionsByKind } from '@/features/enforcement/sections/suggestions'
 import { type StayState, stayBanner, stayFor } from '@/features/enforcement/stay'
+import type { MovePurpose } from '@/features/lifecycle/purposes'
 import { loadPack } from '@/features/packs/loadPack'
 import type { CureNoticeRule } from '@/features/packs/schema'
 import type { CasePayments } from '@/features/payments/casePayments'
@@ -66,6 +69,8 @@ type Finding = typeof violationFindings.$inferSelect & { editionsInForce?: strin
 
 export interface CaseDetail {
   staff: StaffCaseView
+  offers: readonly MovePurpose[]
+  arrivals: readonly MovePurpose[]
   parcelOwner: ParcelOwner | null
   today: CivilDate
   stay: StayState
@@ -230,6 +235,8 @@ export async function loadCaseDetail(
     appeals.find((a) => a.certification !== null)?.certification?.certifiedOn ?? null
   return ok({
     staff: view.value,
+    offers: purposesOffered(view.value.row),
+    arrivals: purposesArriving(view.value.row),
     parcelOwner: await parcelOwnerOf(db, view.value.row.parcelId),
     today,
     stay,

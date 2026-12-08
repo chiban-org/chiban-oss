@@ -31,7 +31,7 @@ export async function caseJustOpenedBy(
     .where(
       and(
         eq(enforcementCases.assignedTo, actor.userId),
-        eq(enforcementCases.status, 'intake'),
+        eq(enforcementCases.stateCategory, 'intake'),
         eq(enforcementCases.locationText, request.locationText.trim()),
         request.parcelId === undefined
           ? isNull(enforcementCases.parcelId)

@@ -21,7 +21,7 @@ export async function untouchedShells(
     .where(
       and(
         inArray(enforcementCases.id, ids),
-        eq(enforcementCases.status, 'intake'),
+        eq(enforcementCases.stateCategory, 'intake'),
         sql`not ${disclosedSql('enforcement_case', enforcementCases.id)}`,
       ),
     )

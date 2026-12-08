@@ -5,12 +5,16 @@ import type { Actor } from '@/features/auth/actor'
 import { loadPanelDocuments, type PanelDocument } from '@/features/documents/panelData'
 import { documentVisibleTo } from '@/features/documents/visibility'
 import { publicChip, publicStateOf, publicViewHref } from '@/features/documents/whoCanSee'
-import { openCase } from '@/features/enforcement/cases'
+import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { setActivePackForTest } from '@/features/packs/registry'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { moveDisclosureCase } from '@/test/disclosureFixtures'
 import { uploadAs } from '@/test/documentFixtures'
-import { markCaseDisclosed } from '@/test/enforcementCaseFixtures'
+import { at, markCaseDisclosed } from '@/test/enforcementCaseFixtures'
 import { makeTestStore } from '@/test/objectStore'
+import { XX_DISCLOSURE_PACK } from '@/test/packs/xx/disclosure'
 import { makeParcel, seedParcelWorld, staffActor } from '@/test/parcels'
 import { approvePublic } from '@/test/renditionFixtures'
 import { textPdf } from '@/test/searchFixtures'
@@ -109,5 +113,40 @@ describe('the document panel agrees with public visibility', () => {
     const doc = await panelDoc('enforcement_case', opened.value.caseId)
     expect(doc.parcelId).toBeNull()
     expect(publicViewHref(doc)).toBeNull()
+  })
+})
+
+describe('a case disclosed by a pack rule', () => {
+  afterEach(() => {
+    setActivePackForTest(null)
+  })
+
+  it('shows its public document once the rule discloses the case', async () => {
+    setActivePackForTest(XX_DISCLOSURE_PACK)
+    const opened = await openCase(
+      handle.db,
+      staff,
+      { parcelId, locationText: '12 Birch Lane' },
+      signal,
+      at('2027-02-01'),
+    )
+    if (!opened.ok) throw new Error('case')
+    const ref: CaseRef = { kind: 'enforcement_case', id: opened.value.caseId }
+    const investigating = await setCaseStatus(
+      handle.db,
+      staff,
+      { caseId: ref.id, to: 'investigating', expectedRowVersion: 1 },
+      signal,
+      at('2027-02-01'),
+    )
+    if (!investigating.ok) throw new Error(investigating.error)
+    const documentId = await shownPublicDocument('enforcement_case', ref.id)
+    expect(await publiclyVisible(documentId)).toBe(false)
+    await moveDisclosureCase(handle.db, ref, {
+      transitionKey: 'close_not_pursued',
+      day: '2027-03-01',
+      expectedRowVersion: 2,
+    })
+    expect(await publiclyVisible(documentId)).toBe(true)
   })
 })

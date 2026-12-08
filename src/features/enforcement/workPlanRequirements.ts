@@ -17,6 +17,7 @@ import {
   runningAnswers,
   stepOf,
   unservedFor,
+  violationStanding,
 } from './workPlanInput'
 import { roleName } from './workPlanSteps'
 import type { CaseRequirement, CaseRequirementGroup } from './workPlanTypes'
@@ -192,18 +193,11 @@ function courtGroups(input: CasePlanInput): CaseRequirementGroup[] {
 }
 
 export function requirementGroups(input: CasePlanInput): CaseRequirementGroup[] {
-  switch (input.staff.row.status) {
-    case 'investigating':
-      return [{ key: 'finding', title: 'Before a violation is found', rows: [findingRow(input)] }]
-    case 'violation_found':
-      return [violationGroup(input)]
-    case 'order_issued':
-    case 'in_court':
-      return courtGroups(input)
-    case 'intake':
-    case 'no_violation':
-    case 'resolved':
-    case 'closed':
-      return []
+  const { stateCategory } = input.staff.row
+  if (violationStanding(input)) return [violationGroup(input)]
+  if (stateCategory === 'active') return courtGroups(input)
+  if (stateCategory === 'open') {
+    return [{ key: 'finding', title: 'Before a violation is found', rows: [findingRow(input)] }]
   }
+  return []
 }

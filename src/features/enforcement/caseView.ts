@@ -1,5 +1,4 @@
 import type { Role } from '@/constants/roles'
-import type { EnforcementStatus } from '@/db/schema'
 import type { CaseWorkPlan } from './workPlanTypes'
 
 export interface CaseViewInput {
@@ -18,8 +17,6 @@ export function caseViewFor(input: CaseViewInput): CaseView {
   return fieldOnly && input.recordsService && !input.assigned ? 'field' : 'office'
 }
 
-const IN_FORCE: readonly EnforcementStatus[] = ['order_issued', 'in_court']
-
-export function counselReferralApplies(plan: Pick<CaseWorkPlan, 'status' | 'stayed'>): boolean {
-  return IN_FORCE.includes(plan.status) && !plan.stayed
+export function counselReferralApplies(plan: Pick<CaseWorkPlan, 'category' | 'stayed'>): boolean {
+  return plan.category === 'active' && !plan.stayed
 }

@@ -1,17 +1,9 @@
-import type { EnforcementStatus } from '@/db/schema'
 import { tableHref } from '@/features/dataTable/params'
 import { caseListFacets } from '@/features/enforcement/caseList'
 import { CASES_PATH } from '@/features/enforcement/caseListParams'
+import { caseStageStates } from '@/features/enforcement/caseStates'
 import type { AssignedFilter, DueFilter } from '@/features/queue/queueParams'
 import type { HomeContext, HomeSection } from '@/features/staffHome/homeTypes'
-
-const OPEN_CASES: EnforcementStatus[] = [
-  'intake',
-  'investigating',
-  'violation_found',
-  'order_issued',
-  'in_court',
-]
 
 function openCasesHref(filter: { due: DueFilter } | { assigned: AssignedFilter }): string {
   return tableHref(CASES_PATH, new Map(), filter)
@@ -22,7 +14,7 @@ export async function loadEnforcementSection(ctx: HomeContext): Promise<HomeSect
   const facets = await caseListFacets(
     ctx.db,
     ctx.actor,
-    { filters: { statuses: OPEN_CASES } },
+    { filters: { statuses: caseStageStates('open') } },
     ctx.today,
     ctx.signal,
   )

@@ -31,6 +31,8 @@ async function caseIn(status: (typeof enforcementCases.$inferInsert)['status']) 
       number: `EC-2027-08${String(caseCounter).padStart(2, '0')}`,
       locationText: '1 Main St',
       ...withStatus('enforcement_case', status ?? 'intake'),
+      lifecycleKey: 'nh.enforcement',
+      lifecycleVersion: 1,
       openedOn: '2027-02-02',
     })
     .returning({ id: enforcementCases.id })

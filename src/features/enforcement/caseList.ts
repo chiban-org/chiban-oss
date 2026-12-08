@@ -10,6 +10,7 @@ import { enforcementCaseVisibleTo } from '@/features/enforcement/access'
 import { type CaseDueIndex, loadCaseDueIndex } from '@/features/enforcement/caseDueIndex'
 import type { CaseListFilters, CaseSortKey } from '@/features/enforcement/caseListParams'
 import { CASE_SORT } from '@/features/enforcement/caseListParams'
+import { caseStateKeys, caseStateLabel } from '@/features/enforcement/caseStates'
 import { caseChipStatus } from '@/features/enforcement/chipStatus'
 import { CASE_STATUS_LABELS } from '@/features/enforcement/labels'
 import { stayRuleActive } from '@/features/enforcement/stay'
@@ -80,10 +81,12 @@ function stayedOn(today: CivilDate): SQL {
 const ASSIGNEE_NAME = sql<string | null>`(select u.display_name from users u
   where u.id = ${enforcementCases.assignedTo})`
 
-const STATUS_ORDER = sql`array_position(array[${sql.join(
-  ENFORCEMENT_STATUSES.map((status) => sql`${status}`),
-  sql`, `,
-)}]::text[], ${enforcementCases.status})`
+function stateOrder(): SQL {
+  return sql`array_position(array[${sql.join(
+    caseStateKeys().map((key) => sql`${key}`),
+    sql`, `,
+  )}]::text[], ${enforcementCases.state})`
+}
 
 function sortColumns(
   today: CivilDate,
@@ -92,7 +95,7 @@ function sortColumns(
   return {
     number: enforcementCases.number,
     where: enforcementCases.locationText,
-    status: STATUS_ORDER,
+    status: stateOrder(),
     opened: enforcementCases.openedOn,
     next: dueDates(index),
     stay: stayedOn(today),
@@ -129,10 +132,7 @@ function groupClauses(
 ) {
   const statuses = filters.statuses ?? []
   return new Map<ListGroup, SQL | undefined>([
-    [
-      'statuses',
-      statuses.length === 0 ? undefined : sql`${enforcementCases.status} in ${statuses}`,
-    ],
+    ['statuses', statuses.length === 0 ? undefined : sql`${enforcementCases.state} in ${statuses}`],
     ['due', anyOf((filters.due ?? []).map((value) => dueClause(value, today, index)))],
     ['assigned', anyOf((filters.assigned ?? []).map((value) => assignedClause(value, actor)))],
   ])
@@ -178,6 +178,9 @@ export async function listCasePage(
       caseId: enforcementCases.id,
       number: enforcementCases.number,
       status: enforcementCases.status,
+      state: enforcementCases.state,
+      lifecycleKey: enforcementCases.lifecycleKey,
+      lifecycleVersion: enforcementCases.lifecycleVersion,
       locationText: enforcementCases.locationText,
       openedOn: enforcementCases.openedOn,
       assignedToName: ASSIGNEE_NAME,
@@ -188,11 +191,10 @@ export async function listCasePage(
     .limit(input.limit + 1)
     .offset(input.offset)
   return {
-    rows: rows.slice(0, input.limit).map(({ status, ...row }) => ({
+    rows: rows.slice(0, input.limit).map(({ state, lifecycleKey, lifecycleVersion, ...row }) => ({
       ...row,
-      status,
-      statusLabel: CASE_STATUS_LABELS[status],
-      statusChip: caseChipStatus(status),
+      statusLabel: caseStateLabel({ status: row.status, state, lifecycleKey, lifecycleVersion }),
+      statusChip: caseChipStatus(row.status),
       openedOn: row.openedOn as CivilDate,
     })),
     total: count?.n ?? 0,
@@ -217,11 +219,7 @@ export async function caseListFacets(
     scope: enforcementCaseVisibleTo(actor),
     others: (group: ListGroup) => listWhere(actor, input.filters, today, due, group),
     facets: [
-      facet(
-        'statuses',
-        ENFORCEMENT_STATUSES,
-        (status) => sql`${enforcementCases.status} = ${status}`,
-      ),
+      facet('statuses', caseStateKeys(), (key) => sql`${enforcementCases.state} = ${key}`),
       facet('due', DUE_FILTERS, (value) => dueClause(value, today, due)),
       facet('assigned', ASSIGNED_FILTERS, (value) => assignedClause(value, actor)),
     ],

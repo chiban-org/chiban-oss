@@ -8,7 +8,7 @@ import {
   type PublicCaseView,
   publicExtras,
 } from '@/features/enforcement/access'
-import { CASE_STATUS_LABELS } from '@/features/enforcement/labels'
+import { caseStateLabel } from '@/features/enforcement/caseStates'
 import { caseChip, caseOpenGroup } from '@/features/parcels/openGroups'
 import {
   type ParcelRecordSummary,
@@ -66,9 +66,9 @@ export async function summarizeCases(
     title: CASE_TITLE,
     type: { key: 'enforcement_case', label: CASE_TITLE },
     number: row.number,
-    status: { label: CASE_STATUS_LABELS[row.status], chip: caseChip(row.status) },
-    closed: caseOpenGroup(row.status) === null,
-    openAs: caseOpenGroup(row.status),
+    status: { label: caseStateLabel(row), chip: caseChip(row) },
+    closed: caseOpenGroup(row) === null,
+    openAs: caseOpenGroup(row),
     date: row.openedOn as CivilDate,
     dates: {
       filed: row.openedOn as CivilDate,

@@ -206,7 +206,10 @@ describe('offering finding and receipt forms only when they apply', () => {
     renderForm(
       <FindingsSection
         detail={stubDetail({
-          staff: { ...detail.staff, row: { ...detail.staff.row, status: 'intake' } },
+          staff: {
+            ...detail.staff,
+            row: { ...detail.staff.row, status: 'intake', stateCategory: 'intake' },
+          },
         })}
         can={ALL_CAN}
       />,

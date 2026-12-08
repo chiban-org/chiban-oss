@@ -168,3 +168,7 @@ export const MOTION_BLOCK_TEXT = {
   not_filed_with_clerk: 'The order has not been filed with the court clerk.',
   stayed: 'Enforcement is stayed by an appeal.',
 } as const
+
+export const CASE_STAGE_NAMES: Partial<Record<EnforcementStatus, string>> = {
+  investigating: 'Investigating',
+}

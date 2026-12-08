@@ -6,6 +6,7 @@ import {
   enforcementCivilActions,
   enforcementOrders,
 } from '@/db/schema'
+import { caseStateLabel } from '@/features/enforcement/caseStates'
 import { orderBlocks } from '@/features/enforcement/counselOrderBlocks'
 import {
   appealBlocks,
@@ -15,7 +16,6 @@ import {
   townWinOn,
 } from '@/features/enforcement/counselSectionBlocks'
 import { cureRules } from '@/features/enforcement/cureRules'
-import { CASE_STATUS_LABELS } from '@/features/enforcement/labels'
 import type { CivilPenaltyRule } from '@/features/packs/schema'
 import { documentFrame } from '@/features/pdf/documentFrame'
 import type { PdfBlock } from '@/features/pdf/renderPdf'
@@ -120,7 +120,7 @@ export async function counselPacketInput(
       values: {
         'case.number': caseRow?.number ?? '',
         'case.property': caseRow?.locationText ?? '',
-        'case.status': caseRow === undefined ? '' : CASE_STATUS_LABELS[caseRow.status],
+        'case.status': caseRow === undefined ? '' : caseStateLabel(caseRow),
         'case.openedOn': caseRow === undefined ? '' : formatCivilDate(caseRow.openedOn),
         'case.referredOn': formatCivilDate(referredOn),
       },
