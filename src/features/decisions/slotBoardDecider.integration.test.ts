@@ -1,6 +1,7 @@
 import '@/test/panelForm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { boardMeetings } from '@/db/schema'
+import { loadApplicationHearingsPanel } from '@/features/hearings/applicationPanel'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -229,5 +230,38 @@ describe('a decision at the meeting of the board a slot is bound to, not the cla
       outcome: vote.outcome,
       decidedBy: { kind: 'slot', slot: XX_DECIDING_SLOT, bindingId: binding?.id },
     })
+  })
+})
+
+describe('the no-hearing decision form of a case whose slot is bound to another board', () => {
+  beforeEach(() => setUp(XX_SLOT_BOARD_DECISION))
+
+  it('offers the meetings of the bound board', async () => {
+    const made = await makeApplication(
+      handle.db,
+      world,
+      { state: 'under_review', receivedDate: '2026-03-02', completedDate: '2026-03-24' },
+      at('2026-03-02'),
+      TYPE,
+    )
+    expect(
+      await bindSlot(handle.db, world, { [XX_DECIDING_SLOT]: 'review_panel' }, '2026-03-10'),
+    ).toEqual({ error: null })
+    const [meeting] = await handle.db
+      .insert(boardMeetings)
+      .values({
+        boardId: await boardIdOf(handle.db, 'review_panel'),
+        meetingDate: '2026-04-14',
+        kind: 'regular',
+        createdBy: world.admin.userId,
+      })
+      .returning({ id: boardMeetings.id })
+    const panel = await loadApplicationHearingsPanel(
+      handle.db,
+      world.staff,
+      made.applicationId,
+      new AbortController().signal,
+    )
+    expect(panel?.noHearing?.meetings.map((m) => m.id)).toContain(meeting?.id)
   })
 })

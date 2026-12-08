@@ -18,6 +18,7 @@ import {
   hearingIsOptional,
 } from '@/features/decisions/hearingOptional'
 import { OUTCOME_LABELS } from '@/features/decisions/labels'
+import { decidingSlotBoardId } from '@/features/decisions/meetingDecider'
 import { seatedMemberNames } from '@/features/decisions/seatedVoters'
 import {
   loadSignificanceQuestion,
@@ -116,6 +117,18 @@ async function hearingBoardOf(
   return { boardId: row?.id ?? '', meetings: await meetingsOf(db, row?.id ?? null) }
 }
 
+async function decidingBoardOf(
+  db: Db,
+  app: ApplicationContext,
+  classified: { row: { id: string } | null; meetings: Meeting[] },
+): Promise<{ boardId: string | null; meetings: Meeting[] }> {
+  const slotBoard = await decidingSlotBoardId(db, app)
+  if (slotBoard === null || slotBoard === classified.row?.id) {
+    return { boardId: classified.row?.id ?? null, meetings: classified.meetings }
+  }
+  return { boardId: slotBoard, meetings: await meetingsOf(db, slotBoard) }
+}
+
 export async function loadApplicationHearingsPanel(
   db: Db,
   actor: Actor,
@@ -163,9 +176,10 @@ export async function loadApplicationHearingsPanel(
           ['public_hearing', HEARING_KIND_LABELS.public_hearing],
           ['rehearing', HEARING_KIND_LABELS.rehearing],
         ]
+  const deciding = await decidingBoardOf(db, app, { row: boardRow, meetings })
   const noHearing = await noHearingForm(db, app, {
-    boardId: boardRow?.id ?? null,
-    meetings,
+    boardId: deciding.boardId,
+    meetings: deciding.meetings,
     today,
     decisions,
     signal,

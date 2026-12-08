@@ -4,7 +4,7 @@ import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { offersOutcome } from '@/features/lifecycle/runner/resolvePurpose'
 import type { DeciderRef } from '@/features/lifecycle/runner/types'
 import { loadPack } from '@/features/packs/loadPack'
-import { bindingInForce } from '@/features/slots/caseBindings'
+import { bindingInForce, currentBinding } from '@/features/slots/caseBindings'
 import { authoritySlotOf } from '@/features/slots/declaredSlots'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -34,6 +34,18 @@ export async function boardHoldsDecidingSlot(
     if ((await bindingInForce(db, ref, slot, votedOn))?.boardId === boardId) return true
   }
   return false
+}
+
+export async function decidingSlotBoardId(
+  db: DbOrTx,
+  app: ApplicationContext,
+): Promise<string | null> {
+  const ref = { kind: 'application', id: app.id } as const
+  for (const slot of decidingSlots(app)) {
+    const boardId = (await currentBinding(db, ref, slot))?.boardId
+    if (boardId !== null && boardId !== undefined) return boardId
+  }
+  return null
 }
 
 export async function meetingDecider(
