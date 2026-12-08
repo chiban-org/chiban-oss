@@ -51,11 +51,17 @@ async function foundCase(
   provisionKind: ProvisionKindOfCase,
 ): Promise<string> {
   const { caseId } = must(
-    await openCase(db, actor, { locationText: '14 Birch Lane' }, signal),
+    await openCase(db, actor, { locationText: '14 Birch Lane' }, signal, FIXTURE_NOW),
     'open case',
   )
   must(
-    await setCaseStatus(db, actor, { caseId, to: 'investigating', expectedRowVersion: 1 }, signal),
+    await setCaseStatus(
+      db,
+      actor,
+      { caseId, to: 'investigating', expectedRowVersion: 1 },
+      signal,
+      FIXTURE_NOW,
+    ),
     'investigate',
   )
   must(

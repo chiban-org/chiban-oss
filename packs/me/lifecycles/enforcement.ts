@@ -75,6 +75,7 @@ const TRANSITIONS: LifecycleTransition[] = [
     label: 'Send a cure notice',
     from: ['violation_found'],
     purpose: 'send_cure_notice',
+    emits: ['cure_notice_sent'],
     action: { type: 'letter' },
     actors: ['official'],
   },
