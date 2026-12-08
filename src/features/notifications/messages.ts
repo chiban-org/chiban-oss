@@ -4,7 +4,7 @@ import type { SystemClaimLink } from '@/features/contractors/systemClaim'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { wordingValues } from '@/features/notifications/messageValues'
 import type { NotificationPayload } from '@/features/notifications/queue'
-import { CASE_NOUNS } from '@/features/notifications/wording/caseNouns'
+import { caseNoun } from '@/features/notifications/wording/caseNouns'
 import {
   type RenderedMessage,
   renderWording,
@@ -75,7 +75,7 @@ function valuesOf(ctx: Context): WordingValues {
 function caseValuesOf(ctx: Context): WordingValues {
   return {
     ...valuesOf(ctx),
-    'case.noun': ctx.case === undefined ? '' : CASE_NOUNS[ctx.case.kind],
+    'case.noun': ctx.case === undefined ? '' : caseNoun(ctx.case.kind),
     'case.number': ctx.payload.number,
   }
 }
@@ -90,6 +90,25 @@ function render(
 }
 
 type Builder = (ctx: Context) => Rendered
+
+function withoutEmptyReference(source: string): string {
+  return source
+    .replace(/ {2,}/g, ' ')
+    .replace(/ +([:,.])/g, '$1')
+    .replace(/([:,]),/g, '$1')
+}
+
+function renderCase(key: WordingKey): Builder {
+  const rendered = render(key, staffRecordLink, caseValuesOf)
+  return (ctx) => {
+    const message = rendered(ctx)
+    return {
+      subject: withoutEmptyReference(message.subject),
+      text: withoutEmptyReference(message.text),
+      html: withoutEmptyReference(message.html),
+    }
+  }
+}
 
 const correctedForParty = render('permit_corrected', applicationLink)
 const correctedForRemoved = render('permit_corrected_contractor_removed', portalLink)
@@ -111,6 +130,6 @@ export const MESSAGES: Record<NotificationEvent, Builder> = {
   clock_due_soon: render('clock_due_soon', staffRecordLink),
   clock_overdue: render('clock_overdue', staffRecordLink),
   decision_filed: render('decision_filed', applicationLink),
-  case_clock_due_soon: render('case_clock_due_soon', staffRecordLink, caseValuesOf),
-  case_clock_overdue: render('case_clock_overdue', staffRecordLink, caseValuesOf),
+  case_clock_due_soon: renderCase('case_clock_due_soon'),
+  case_clock_overdue: renderCase('case_clock_overdue'),
 }

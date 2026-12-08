@@ -172,11 +172,11 @@ export function defaultWordingFor(words: StandardWords): Record<WordingKey, Word
       body: `${released(request)} The records and the town's letter are attached.`,
     },
     case_clock_due_soon: {
-      subject: `Deadline coming up: ${CASE_NUMBER}, {{clock.name}}, due {{clock.due}}`,
+      subject: `Deadline coming up: ${CASE} ${CASE_NUMBER}, {{clock.name}}, due {{clock.due}}`,
       body: `{{clock.name}} for ${CASE} ${CASE_NUMBER}: due {{clock.due}}. Open the case to act before it passes.`,
     },
     case_clock_overdue: {
-      subject: `Deadline passed: ${CASE_NUMBER}, {{clock.name}}`,
+      subject: `Deadline passed: ${CASE} ${CASE_NUMBER}, {{clock.name}}`,
       body: `{{clock.name}} for ${CASE} ${CASE_NUMBER}: it was due {{clock.due}} and has passed. Open the case to act on it or record an extension.`,
     },
   }

@@ -172,16 +172,35 @@ describe('notification messages', () => {
     }
     const ctx = { applicationId: 'c1', case: { kind: 'citation', id: 'c1' } as const, payload }
     const soon = MESSAGES.case_clock_due_soon({ ...ctx, townName: TOWN })
-    expect(soon.subject).toBe('Deadline coming up: CIT-2027-0003, Response, due February 1, 2027')
+    expect(soon.subject).toBe(
+      'Deadline coming up: citation CIT-2027-0003, Response, due February 1, 2027',
+    )
     expect(soon.text).toContain(
       'Response for citation CIT-2027-0003: due February 1, 2027. Open the case to act before it passes.',
     )
     expect(soon.text).toContain('/staff/cases/citation/c1')
     const overdue = MESSAGES.case_clock_overdue({ ...ctx, townName: TOWN })
-    expect(overdue.subject).toBe('Deadline passed: CIT-2027-0003, Response')
+    expect(overdue.subject).toBe('Deadline passed: citation CIT-2027-0003, Response')
     expect(overdue.text).toContain(
       'Response for citation CIT-2027-0003: it was due February 1, 2027 and has passed.',
     )
     expect(findIsoDates(`${overdue.subject} ${overdue.text} ${overdue.html}`)).toEqual([])
+  })
+
+  it('leave no stray comma or space where a town edit places an empty case reference', () => {
+    const rendered = MESSAGES.case_clock_overdue({
+      applicationId: 'p1',
+      case: { kind: 'appeal', id: 'p1' },
+      townName: TOWN,
+      payload: { number: '', clockLabel: 'Decision', dueOn: '2027-02-01' },
+      wording: {
+        case_clock_overdue: {
+          subject: 'Passed: {{case.number}}, {{clock.name}}',
+          body: 'The {{case.noun}} {{case.number}} , {{clock.name}} : due {{clock.due}}.',
+        },
+      },
+    })
+    expect(rendered.subject).toBe('Passed: Decision')
+    expect(rendered.text).toContain('The appeal, Decision: due February 1, 2027.')
   })
 })

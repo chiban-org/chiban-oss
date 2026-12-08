@@ -1,4 +1,5 @@
 import type { CaseKind } from '@/features/lifecycle/caseRef'
+import { recordsRequest } from '@/features/packs/vocabulary'
 
 export const CASE_NOUNS: Readonly<Record<CaseKind, string>> = {
   application: 'application',
@@ -10,4 +11,9 @@ export const CASE_NOUNS: Readonly<Record<CaseKind, string>> = {
   appeal: 'appeal',
   project_case: 'project',
   town_case: 'town case',
+}
+
+export function caseNoun(kind: CaseKind): string {
+  if (kind === 'records_request') return recordsRequest()
+  return new Map<string, string>(Object.entries(CASE_NOUNS)).get(kind) ?? ''
 }

@@ -95,7 +95,7 @@ async function openedCase(kind: CaseKind): Promise<CaseRef> {
 
 describe('clock notices worded for the kind of case', () => {
   it.each([
-    ['records_request', 'records request'],
+    ['records_request', 'Right-to-Know request'],
     ['enforcement_order', 'order'],
   ] as const)('names a %s by its noun and number', async (kind, noun) => {
     const ref = await openedCase(kind)
@@ -108,7 +108,7 @@ describe('clock notices worded for the kind of case', () => {
       `Probe clock for ${noun} ${number}: it was due January 15, 2027 and has passed.`,
     )
     expect(mail[0]?.text).not.toContain('application')
-    expect(mail[0]?.subject).toBe(`Deadline passed: ${number}, Probe clock`)
+    expect(mail[0]?.subject).toBe(`Deadline passed: ${noun} ${number}, Probe clock`)
     expect(new Set(queued.map((r) => r.event))).toEqual(new Set(['case_clock_overdue']))
   })
 
@@ -162,7 +162,7 @@ describe('due-soon notices on another kind of case', () => {
     expect(queued.length).toBeGreaterThan(0)
     expect(queued.map((r) => r.event)).toEqual(queued.map(() => 'case_clock_due_soon'))
     expect(new Set(queued.map((r) => r.recipientUserId)).size).toBe(queued.length)
-    expect(mail[0]?.text).toContain('Probe clock for records request')
+    expect(mail[0]?.text).toContain('Probe clock for Right-to-Know request')
   })
 
   it('does not warn again for a clock already warned under the application event', async () => {

@@ -1,11 +1,14 @@
 import { eq, sql } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import {
+  appeals,
   applications,
   inspections,
   type NotificationEvent,
   notificationOutbox,
+  projectCases,
   projectParties,
+  projects,
 } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { caseNumberOf } from '@/features/lifecycle/store/caseRow'
@@ -105,14 +108,38 @@ export async function queueNotification(
     .onConflictDoNothing()
 }
 
-async function noticeNumberOf(tx: Tx, owner: CaseRef): Promise<string> {
-  if (owner.kind !== 'inspection') return (await caseNumberOf(tx, owner)) ?? ''
+async function inspectionReference(tx: Tx, id: string): Promise<string | null> {
   const [row] = await tx
     .select({ number: applications.number })
     .from(inspections)
     .innerJoin(applications, eq(applications.id, inspections.applicationId))
-    .where(eq(inspections.id, owner.id))
-  return row?.number ?? ''
+    .where(eq(inspections.id, id))
+  return row?.number ?? null
+}
+
+async function appealReference(tx: Tx, id: string): Promise<string | null> {
+  const [row] = await tx
+    .select({ number: applications.number })
+    .from(appeals)
+    .innerJoin(applications, eq(applications.id, appeals.applicationId))
+    .where(eq(appeals.id, id))
+  return row?.number ?? null
+}
+
+async function projectReference(tx: Tx, id: string): Promise<string | null> {
+  const [row] = await tx
+    .select({ title: projects.title })
+    .from(projectCases)
+    .innerJoin(projects, eq(projects.id, projectCases.projectId))
+    .where(eq(projectCases.id, id))
+  return row?.title ?? null
+}
+
+async function noticeReferenceOf(tx: Tx, owner: CaseRef): Promise<string | null> {
+  if (owner.kind === 'inspection') return await inspectionReference(tx, owner.id)
+  if (owner.kind === 'appeal') return await appealReference(tx, owner.id)
+  if (owner.kind === 'project_case') return await projectReference(tx, owner.id)
+  return await caseNumberOf(tx, owner)
 }
 
 export async function queueCaseNotification(
@@ -129,7 +156,7 @@ export async function queueCaseNotification(
   const recipients = recipientRows(input)
   if (recipients.length === 0) return
   const payload: NotificationPayload = {
-    number: await noticeNumberOf(tx, owner),
+    number: (await noticeReferenceOf(tx, owner)) ?? '',
     ...(input.discriminator === undefined ? {} : { discriminator: input.discriminator }),
     ...input.extra,
   }
