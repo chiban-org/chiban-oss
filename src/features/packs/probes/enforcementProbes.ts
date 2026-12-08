@@ -191,7 +191,8 @@ const PROBE_CURE_RULES: PackRule[] = [
 
 function observeCure(rule: CureNoticeRule): unknown {
   const lapsed = {
-    staff: { row: { status: 'violation_found' as const } },
+    staff: { row: { status: 'violation_found' as const, stateCategory: 'open' as const } },
+    offers: ['resolve' as const],
     today: d('2027-03-20'),
     stay: { stayed: false, reason: null },
     banner: null,
