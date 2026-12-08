@@ -4,6 +4,7 @@ import { outcomeLabel } from '@/features/lifecycle/steps/fields'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { recordedTransition } from '@/features/lifecycle/versions/recordedMoves'
+import { decisionClassLabel } from '@/features/lifecycle/vocabulary/caseFacts/decisionClasses'
 import { loadPack } from '@/features/packs/loadPack'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
@@ -29,7 +30,10 @@ export async function loadPanelHistory(db: DbOrTx, ref: CaseRef): Promise<PanelH
         ? null
         : (transition?.outcomeLabels?.[r.outcome] ?? outcomeLabel(r.outcome))
     const superseded = r.supersededBy !== null || r.supersededAt !== null
-    const line = named === null ? `${label}, ${on}.` : `${label}: ${named}, ${on}.`
+    const said = named === null ? `${label}, ${on}.` : `${label}: ${named}, ${on}.`
+    const decisionClass = transition?.decisionClass
+    const line =
+      decisionClass === undefined ? said : `${said} ${decisionClassLabel(decisionClass)}.`
     return {
       id: r.id,
       text: superseded ? `${line} Superseded.` : line,

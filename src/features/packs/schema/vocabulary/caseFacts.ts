@@ -1,5 +1,11 @@
 import { z } from 'zod'
 import {
+  DECISION_CLASSES,
+  DECISION_OF,
+  type DecisionClassCondition,
+  decisionClassText,
+} from '@/features/lifecycle/vocabulary/caseFacts/decisionClasses'
+import {
   type TownFactCondition,
   townFactIssues,
   townFactText,
@@ -14,7 +20,7 @@ export const LENGTHS = [] as const
 export const LENGTH_UNITS = [] as const
 export const MANIFEST_FIELDS = {}
 export type Manifest = Record<never, never>
-export const TRANSITION_FIELDS = {}
+export const TRANSITION_FIELDS = { decisionClass: z.enum(DECISION_CLASSES).optional() }
 export const STATE_FIELDS = {}
 export const EVENT_FIELDS = {}
 export const HOLD_KIND_FIELDS = {}
@@ -25,9 +31,15 @@ const TownFactConditionSchema = z.strictObject({
   in: z.array(z.string().min(1)).min(1),
 })
 
-export const FACTS = [TownFactConditionSchema] as const
-export type Fact = TownFactCondition
-export const FACT_NAMES = ['townFact'] as const
+const DecisionClassConditionSchema = z.strictObject({
+  fact: z.literal('decisionClass'),
+  of: z.enum(DECISION_OF),
+  in: z.array(z.enum(DECISION_CLASSES)).min(1),
+})
+
+export const FACTS = [TownFactConditionSchema, DecisionClassConditionSchema] as const
+export type Fact = TownFactCondition | DecisionClassCondition
+export const FACT_NAMES = ['townFact', 'decisionClass'] as const
 
 export function issues(m: PackManifestData): string[] {
   return townFactIssues(m)
@@ -47,6 +59,7 @@ export function usedEvents(_m: PackManifestData): string[] {
 
 export function factText(cond: FactCondition): string | undefined {
   if (cond.fact === 'townFact') return townFactText(cond)
+  if (cond.fact === 'decisionClass') return decisionClassText(cond)
   return undefined
 }
 

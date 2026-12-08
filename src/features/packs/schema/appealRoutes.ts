@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { latestLifecycle } from '@/features/lifecycle/choose/lifecycleFor'
+import { DECISION_CLASSES } from '@/features/lifecycle/vocabulary/caseFacts/decisionClasses'
 import { APPEAL_NODE_KINDS, type AppealNodeKind } from './appeals'
 import { BoardKindSchema } from './boards'
 import { clockRulesOf } from './conditionReferences'
@@ -25,6 +26,7 @@ export const AppealRouteWhenSchema = z.object({
   finalReviewBoard: BoardKindSchema.optional(),
   significant: z.boolean().optional(),
   originalOutcome: z.enum(['granted', 'denied']).optional(),
+  decisionClass: z.array(z.enum(DECISION_CLASSES)).min(1).optional(),
   label: z.string().min(1),
 })
 

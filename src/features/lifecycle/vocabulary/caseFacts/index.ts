@@ -2,6 +2,10 @@ import type { DbOrTx, Tx } from '@/db/client'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { EffectDef } from '@/features/lifecycle/effects/types'
 import type { CaseFactContext } from '@/features/lifecycle/facts/caseFacts'
+import {
+  decisionClassHolds,
+  loadDecisionClassAnswers,
+} from '@/features/lifecycle/facts/vocabulary/decisionClass'
 import { loadTownFactAnswers, townFactHolds } from '@/features/lifecycle/facts/vocabulary/townFact'
 import type { StepTypeDef } from '@/features/lifecycle/steps/types'
 import type { FactCondition } from '@/features/packs/schema/factConditions'
@@ -21,16 +25,20 @@ export type EffectErrors = never
 
 export function evaluateFact(ctx: CaseFactContext, cond: FactCondition): boolean | undefined {
   if (cond.fact === 'townFact') return townFactHolds(ctx, cond)
+  if (cond.fact === 'decisionClass') return decisionClassHolds(ctx, cond)
   return undefined
 }
 
 export async function loadFacts(
   tx: DbOrTx,
-  _ref: CaseRef,
+  ref: CaseRef,
   _ctx: CaseFactContext,
   signal: AbortSignal,
 ): Promise<VocabularyAnswers> {
-  return { ...(await loadTownFactAnswers(tx, signal)) }
+  return {
+    ...(await loadTownFactAnswers(tx, signal)),
+    ...(await loadDecisionClassAnswers(tx, ref)),
+  }
 }
 
 export function moveProblems(
