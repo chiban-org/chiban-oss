@@ -9,8 +9,9 @@ import type { PanelDecider } from '@/features/lifecycle/panel/moveDeciders'
 import { moveRefusal } from '@/features/lifecycle/panel/moveRefusals'
 import { MOVE_ERRORS } from '@/features/lifecycle/runner/types'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
+import { bindingInForce } from '@/features/slots/caseBindings'
 import { slotChoiceValue } from '@/features/slots/slotChoices'
-import type { ActionResult } from '@/server/actionRunner'
+import { type ActionResult, errorCopy } from '@/server/actionRunner'
 import { boardIdOf } from '@/test/boardFixtures'
 import { at16, type LifecycleWorld } from '@/test/lifecycleFixtures'
 import { postAction, submitPanelForm } from '@/test/panelForm'
@@ -20,7 +21,7 @@ export { clockRows } from '@/test/lifecycleFixtures'
 
 const signal = new AbortController().signal
 
-export type DeciderPick = { name: string } | { value: string }
+export type DeciderPick = { name: string } | { value: string } | { slot: string }
 
 export interface PanelHow {
   entries?: Readonly<Record<string, string>>
@@ -68,11 +69,10 @@ function deciderValue(d: PanelDecider): string {
   return d.kind === 'slot' ? slotChoiceValue(d.bindingId) : d.userId
 }
 
-function chosenDecider(
+function offeredDecider(
   deciders: readonly PanelDecider[],
-  pick: DeciderPick | undefined,
+  pick: { name: string } | undefined,
 ): string | undefined {
-  if (pick !== undefined && 'value' in pick) return pick.value
   if (pick !== undefined) {
     const named = deciders.find((d) => d.name.includes(pick.name))
     return named === undefined ? `unoffered:${pick.name}` : deciderValue(named)
@@ -80,6 +80,19 @@ function chosenDecider(
   const first = deciders[0]
   const onlySlots = deciders.every((d) => d.kind === 'slot')
   return onlySlots && first !== undefined ? deciderValue(first) : undefined
+}
+
+async function chosenDecider(
+  db: Db,
+  at: { ref: CaseRef; on: string; deciders: readonly PanelDecider[] },
+  pick: DeciderPick | undefined,
+): Promise<string | undefined> {
+  if (pick !== undefined && 'value' in pick) return pick.value
+  if (pick !== undefined && 'slot' in pick) {
+    const binding = await bindingInForce(db, at.ref, pick.slot, at.on as CivilDate)
+    return binding === null ? `unbound:${pick.slot}` : slotChoiceValue(binding.id)
+  }
+  return offeredDecider(at.deciders, pick)
 }
 
 async function problemCodes(): Promise<string[]> {
@@ -115,7 +128,9 @@ async function codeOf(
   const { actor, ref, transitionKey, now } = attempt
   const blocked = await blockedMoves(db, ref, actor, signal, now)
   const hints = blocked.find((b) => b.transitionKey === transitionKey)
-  const moveError = MOVE_ERRORS.find((code) => moveRefusal(code, hints) === copy)
+  const moveError =
+    MOVE_ERRORS.find((code) => moveRefusal(code, hints) === copy) ??
+    MOVE_ERRORS.find((code) => errorCopy(code) === copy)
   if (moveError !== undefined) return moveError
   const problem = (await problemCodes()).find((code) => moveProblemCopy(code) === copy)
   return problem ?? copy
@@ -138,7 +153,7 @@ export async function move(
   if ('action' in how) {
     result = await postAction(db, actor, how.action, { ...how.entries }, now)
   } else {
-    const decidedBy = chosenDecider(offered.deciders, how.decider)
+    const decidedBy = await chosenDecider(db, { ref, on, deciders: offered.deciders }, how.decider)
     result = await submitPanelForm(
       db,
       actor,

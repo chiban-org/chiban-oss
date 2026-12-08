@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm'
+import { z } from 'zod'
 import type { Db } from '@/db/client'
 import { caseHolds } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
@@ -12,6 +13,13 @@ function deciderLabel(decidedBy: DeciderRef): string {
   return decidedBy.kind === 'reserved' ? decidedBy.actor : decidedBy.kind
 }
 
+function releaseSourceWithoutId(source: string | null): string | null {
+  if (source === null) return null
+  const split = source.indexOf(':')
+  const named = split === -1 ? '' : source.slice(split + 1)
+  return z.uuid().safeParse(named).success ? source.slice(0, split) : source
+}
+
 async function holdsSection(db: Db, ref: CaseRef): Promise<PinSection> {
   const holds = await db
     .select()
@@ -19,7 +27,13 @@ async function holdsSection(db: Db, ref: CaseRef): Promise<PinSection> {
     .where(and(eq(caseHolds.caseKind, ref.kind), eq(caseHolds.caseId, ref.id)))
   return {
     title: 'Holds',
-    rows: holds.map((h) => [h.holdKind, h.sourceKind, h.placedOn, h.releasedOn, h.releaseSource]),
+    rows: holds.map((h) => [
+      h.holdKind,
+      h.sourceKind,
+      h.placedOn,
+      h.releasedOn,
+      releaseSourceWithoutId(h.releaseSource),
+    ]),
   }
 }
 
