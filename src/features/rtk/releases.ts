@@ -208,7 +208,7 @@ export async function createRelease(
       )
       await tx
         .update(rtkRequests)
-        .set({ ...responseFieldsAfterRelease(request, value.releasedOn), openDueOn: null })
+        .set(responseFieldsAfterRelease(request, value.releasedOn))
         .where(eq(rtkRequests.id, request.id))
     }
     const letterDocumentId = await fileRequestLetter(

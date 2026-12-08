@@ -6,6 +6,7 @@ import { createMemoryTransport } from '@/features/mail/memoryTransport'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { denyRequest } from '@/features/rtk/denial'
 import { createRelease } from '@/features/rtk/releases'
+import { requestDues } from '@/features/rtk/requestDues'
 import { logRequest, rtkRequestView } from '@/features/rtk/requests'
 import { recordFirstResponse } from '@/features/rtk/responses'
 import { recordWithholding } from '@/features/rtk/withholdings'
@@ -103,7 +104,7 @@ describe('under a pack that accepts an acknowledgement', () => {
     expect(row?.firstResponseOn).toBe('2027-07-05')
     expect(row?.acknowledgedOn).toBe('2027-07-05')
     expect(row?.clarificationQuestion).toBe('Which years do you mean?')
-    expect(row?.openDueOn).toBeNull()
+    expect((await requestDues(handle.db, requestId)).runningDue).toBeNull()
     const view = await rtkRequestView(handle.db, staff, requestId, d('2027-07-05'), signal)
     if (!view.ok) throw new Error('view failed')
     expect(view.value.timeliness.kind).toBe('responded_on_time')
@@ -124,7 +125,7 @@ describe('under a pack that accepts an acknowledgement', () => {
     expect(row?.firstResponseKind).toBe('time_statement')
     expect(row?.firstResponseOn).toBe('2027-07-05')
     expect(row?.acknowledgedOn).toBe('2027-07-05')
-    expect(row?.openDueOn).toBe('2027-07-30')
+    expect((await requestDues(handle.db, requestId)).runningDue).toBe('2027-07-30')
   })
 
   it('refuses a follow-up dated before the acknowledgement and accepts one the same day', async () => {

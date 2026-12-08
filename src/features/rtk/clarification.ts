@@ -7,6 +7,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { civilDateSchema } from '@/features/packs/schema'
+import { requestEnded } from '@/features/rtk/requestStage'
 import { townToday } from '@/features/town/today'
 import { type CivilDate, daysBetween } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -49,7 +50,7 @@ export async function recordClarificationAnswer(
       .for('update')
     if (request === undefined) return err('not_found')
     if (request.rowVersion !== value.expectedRowVersion) return err('stale_version')
-    if (request.status === 'closed' || request.status === 'withdrawn') return err('already_closed')
+    if (requestEnded(request)) return err('already_closed')
     if (request.clarificationQuestion === null) return err('no_clarification_question')
     const acknowledgedOn = request.acknowledgedOn as CivilDate | null
     if (acknowledgedOn !== null && daysBetween(acknowledgedOn, value.answeredOn) < 0) {

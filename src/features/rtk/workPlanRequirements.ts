@@ -86,9 +86,9 @@ function releaseGroup(input: RequestPlanInput): RequirementGroup {
 }
 
 export function requirementGroups(input: RequestPlanInput): RequirementGroup[] {
-  const { status } = input.request
+  const { stage } = input.request
   const groups = [firstResponseGroup(input.request)]
-  if (status === 'open' || status === 'awaiting_decision') groups.push(denialGroup(input.request))
+  if (stage === 'unanswered' || stage === 'time_stated') groups.push(denialGroup(input.request))
   if (isRequestOpen(input.request)) groups.push(releaseGroup(input))
   return groups
 }

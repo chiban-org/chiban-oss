@@ -87,7 +87,7 @@ export async function denyRequest(
     )
     await tx
       .update(rtkRequests)
-      .set({ deniedOn: value.deniedOn, denialReason: value.denialReason ?? null, openDueOn: null })
+      .set({ deniedOn: value.deniedOn, denialReason: value.denialReason ?? null })
       .where(eq(rtkRequests.id, request.id))
     const letterDocumentId = await fileRequestLetter(
       tx,

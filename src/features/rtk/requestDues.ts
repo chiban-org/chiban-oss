@@ -12,7 +12,8 @@ import type { CivilDate } from '@/types/civilDate'
 export interface RequestDues {
   responseDue: SubjectDue
   statedDue: SubjectDue | null
-  openDueOn: CivilDate | null
+  runningDue: CivilDate | null
+  runningIsStated: boolean
 }
 
 const RUNNING: readonly string[] = ['running', 'overdue']
@@ -48,6 +49,7 @@ export async function requestDues(db: DbOrTx, requestId: string): Promise<Reques
   return {
     responseDue: dueOfClock(response),
     statedDue: stated === null ? null : dueOfClock(stated),
-    openDueOn: (running?.currentDue as CivilDate | null | undefined) ?? null,
+    runningDue: (running?.currentDue as CivilDate | null | undefined) ?? null,
+    runningIsStated: running !== undefined && running === stated,
   }
 }

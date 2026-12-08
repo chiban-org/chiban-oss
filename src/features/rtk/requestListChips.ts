@@ -1,18 +1,21 @@
 import type { TableParams } from '@/features/dataTable/params'
 import { type ChipGroupView, chipGroups, labeledOptions } from '@/features/dataTable/quickFilters'
 import { DUE_LABELS } from '@/features/queue/queueParams'
-import { RTK_STATUS_LABELS } from '@/features/rtk/labels'
-import { type RtkRequestFacets, requestStatusFilters } from '@/features/rtk/requestList'
-import { REQUESTS_PATH } from '@/features/rtk/requestListParams'
+import { recordsLifecycleOf } from '@/features/rtk/recordsMove'
+import type { RtkRequestFacets } from '@/features/rtk/requestList'
+import {
+  ACKNOWLEDGED_FILTER,
+  REQUESTS_PATH,
+  requestStatusFilters,
+} from '@/features/rtk/requestListParams'
 import { ACKNOWLEDGED_LABEL } from '@/features/rtk/requestStatus'
 
-const LABELS: ReadonlyMap<string, string> = new Map([
-  ...Object.entries(RTK_STATUS_LABELS),
-  ['acknowledged', ACKNOWLEDGED_LABEL],
-])
-
 function statusLabels(): ReadonlyMap<string, string> {
-  return new Map(requestStatusFilters().map((value) => [value, LABELS.get(value) ?? value]))
+  const labels = new Map<string, string>([
+    ...recordsLifecycleOf().states.map((s): [string, string] => [s.key, s.label]),
+    [ACKNOWLEDGED_FILTER, ACKNOWLEDGED_LABEL],
+  ])
+  return new Map(requestStatusFilters().map((value) => [value, labels.get(value) ?? value]))
 }
 
 export function requestChipGroups(params: TableParams, facets: RtkRequestFacets): ChipGroupView[] {

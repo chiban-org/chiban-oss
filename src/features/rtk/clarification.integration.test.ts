@@ -8,6 +8,7 @@ import { auditLog, rtkRequests } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { recordClarificationAnswer } from '@/features/rtk/clarification'
+import { requestDues } from '@/features/rtk/requestDues'
 import { closeRequest, logRequest, rtkRequestView } from '@/features/rtk/requests'
 import { buildResponseLetter } from '@/features/rtk/responseLetter'
 import { recordFirstResponse } from '@/features/rtk/responses'
@@ -126,7 +127,7 @@ async function pageText(requestId: string): Promise<string> {
       createElement(ResponseSection, { key: 'response', request: view.value }),
       createElement(RequestRail, {
         key: 'rail',
-        data: { request: view.value, plan, today, canManage: true },
+        data: { request: view.value, plan, today, canManage: true, panel: null },
       }),
     ]),
   )
@@ -140,13 +141,12 @@ describe('recording the requester answer to a clarifying question', () => {
   it('stores the answer and its date, audits it and leaves the due dates alone', async () => {
     const requestId = await acknowledged(QUESTION)
     const before = await rowOf(requestId)
+    const duesBefore = await requestDues(handle.db, requestId)
     expect(await answer(requestId, '2027-07-10')).toEqual({ ok: true, value: undefined })
     const after = await rowOf(requestId)
     expect(after?.clarificationAnswer).toBe('Only the 2025 and 2026 reports.')
     expect(after?.clarificationAnsweredOn).toBe('2027-07-10')
-    expect(after?.responseDue).toEqual(before?.responseDue)
-    expect(after?.openDueOn).toBe(before?.openDueOn)
-    expect(after?.statedDue).toEqual(before?.statedDue)
+    expect(await requestDues(handle.db, requestId)).toEqual(duesBefore)
     expect(after?.status).toBe(before?.status)
     const audits = await handle.db
       .select()

@@ -1,4 +1,3 @@
-import { RTK_STATUSES } from '@/db/schema'
 import {
   type RawSearchParams,
   readTableParams,
@@ -6,7 +5,9 @@ import {
 } from '@/features/dataTable/params'
 import { filterValues, singleValue, whenAny } from '@/features/dataTable/quickFilters'
 import { parseSort, type SortConfig, type SortState } from '@/features/dataTable/sort'
+import { acknowledgementEnabled } from '@/features/packs/vocabulary'
 import { DUE_FILTERS, type DueFilter } from '@/features/queue/queueParams'
+import { recordsLifecycleOf } from '@/features/rtk/recordsMove'
 
 export const REQUESTS_PATH = '/staff/records/requests'
 
@@ -21,9 +22,15 @@ export const REQUEST_FILTER_PARAMS = ['status', 'due'] as const
 
 export const ACKNOWLEDGED_FILTER = 'acknowledged'
 
-export const REQUEST_STATUS_FILTERS = [...RTK_STATUSES, ACKNOWLEDGED_FILTER] as const
+export type RequestStatusFilter = string
 
-export type RequestStatusFilter = (typeof REQUEST_STATUS_FILTERS)[number]
+export function requestStatusFilters(): RequestStatusFilter[] {
+  const lifecycle = recordsLifecycleOf()
+  const later = lifecycle.states.map((s) => s.key).filter((key) => key !== lifecycle.initial)
+  return acknowledgementEnabled()
+    ? [lifecycle.initial, ACKNOWLEDGED_FILTER, ...later]
+    : [lifecycle.initial, ...later]
+}
 
 export interface RequestListFilters {
   statuses?: RequestStatusFilter[]
@@ -42,7 +49,7 @@ export function readRequestsView(raw: RawSearchParams): RequestsView {
     params,
     sort: parseSort(REQUEST_SORT, params),
     filters: {
-      ...whenAny('statuses', filterValues(params, 'status', REQUEST_STATUS_FILTERS)),
+      ...whenAny('statuses', filterValues(params, 'status', requestStatusFilters())),
       ...whenAny('due', singleValue(params, 'due', DUE_FILTERS)),
     },
   }

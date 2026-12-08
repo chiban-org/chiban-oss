@@ -46,11 +46,7 @@ async function listShown() {
     .map((row) => [
       row.description,
       requestStatusLabel(row),
-      requestRowChipStatus(
-        row.status,
-        row.dueOn !== null && row.dueOn < TODAY,
-        row.firstResponseKind,
-      ),
+      requestRowChipStatus(row, row.dueOn !== null && row.dueOn < TODAY),
       row.dueOn,
     ])
 }

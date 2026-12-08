@@ -1,6 +1,5 @@
 import { count, eq } from 'drizzle-orm'
 import { z } from 'zod'
-import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db, Tx } from '@/db/client'
 import {
   RTK_DENIAL_REASONS,
@@ -14,22 +13,14 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
-import {
-  computeSubjectDue,
-  type SubjectDue,
-  type SubjectDueContext,
-} from '@/features/clocks/subjectDue'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
-import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
-import { packRoles } from '@/features/packs/roles'
 import { civilDateSchema } from '@/features/packs/schema'
 import { acknowledgementEnabled } from '@/features/packs/vocabulary'
-import { rtkDueContext } from '@/features/rtk/dueContext'
-import { moveRequest, offersMove } from '@/features/rtk/recordsMove'
+import { moveRequest, offersMove, requestCaseRow } from '@/features/rtk/recordsMove'
 import type { RecordsKindInput } from '@/features/rtk/recordsMoveEffects'
 import { fileRequestLetter } from '@/features/rtk/requestLetter'
-import { isAcknowledgedOnly } from '@/features/rtk/requestStatus'
+import { acknowledgedOnly } from '@/features/rtk/requestStage'
 import { residencyDenialAllowed } from '@/features/rtk/residency'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { townToday } from '@/features/town/today'
@@ -73,25 +64,6 @@ export type FirstResponseError =
   | 'release_required'
   | 'residency_denial_unavailable'
   | 'inspection_details_required'
-
-function statedTimeRule() {
-  const rule = ruleByKey(loadPack(), packRoles().rules.rtkStatedTime)
-  if (rule.kind !== 'clock')
-    throw new AppError(ErrorIds.RTK_INVARIANT, 'The stated time rule is not a clock', {
-      key: rule.key,
-    })
-  return rule
-}
-
-export function statedDueFor(
-  respondedOn: CivilDate,
-  statedDate: CivilDate,
-  ctx: SubjectDueContext,
-): SubjectDue {
-  return computeSubjectDue(statedTimeRule(), respondedOn, ctx, {
-    statedDue: statedDate,
-  })
-}
 
 async function countFor(
   tx: Tx,
@@ -160,7 +132,6 @@ function responseColumns(
   value: ResponseInput,
   request: typeof rtkRequests.$inferSelect,
   followUp: boolean,
-  statedDue: SubjectDue | null,
 ) {
   return {
     firstResponseOn: followUp ? request.firstResponseOn : value.respondedOn,
@@ -173,24 +144,13 @@ function responseColumns(
     ...(value.kind === 'acknowledged'
       ? { acknowledgedOn: value.respondedOn, clarificationQuestion: value.clarification ?? null }
       : {}),
-    statedDue,
-    openDueOn: statedDue === null ? null : statedDue.due,
   }
 }
 
-async function timeStatementOf(
-  tx: Tx,
-  value: ResponseInput,
-  signal: AbortSignal,
-): Promise<{ statedDue: SubjectDue; kindInput: RecordsKindInput } | null> {
+function timeStatementOf(value: ResponseInput): RecordsKindInput | null {
   const statement = value.timeStatement
   if (value.kind !== 'time_statement' || statement === undefined) return null
   const inspectionCovered = activePack().recordsRequests.delayInspection !== null
-  const statedDue = statedDueFor(
-    value.respondedOn,
-    statement.statedDate,
-    await rtkDueContext(tx, signal),
-  )
   const timeStatement = {
     statedDate: statement.statedDate,
     delayReason: statement.delayReason,
@@ -198,7 +158,7 @@ async function timeStatementOf(
     inspectionTime: inspectionCovered ? (statement.inspectionTime ?? null) : null,
     costEstimate: statement.costEstimate,
   }
-  return { statedDue, kindInput: { timeStatement } }
+  return { timeStatement }
 }
 
 export async function recordFirstResponse(
@@ -229,7 +189,10 @@ export async function recordFirstResponse(
         .where(eq(rtkRequests.id, value.requestId))
         .for('update')
       if (request === undefined) return err('not_found')
-      const followUp = isAcknowledgedOnly(request)
+      const followUp = acknowledgedOnly({
+        stateCategory: (await requestCaseRow(tx, request.id)).stateCategory,
+        firstResponseKind: request.firstResponseKind,
+      })
       const respond = { purpose: 'respond' as const, outcome: value.kind }
       const offered = await offersMove(tx, request.id, respond, signal)
       if (!offered || (request.firstResponseOn !== null && !followUp)) {
@@ -245,7 +208,7 @@ export async function recordFirstResponse(
       }
       const refused = await kindPrecondition(tx, request, value, signal)
       if (refused !== null) return err(refused)
-      const stated = await timeStatementOf(tx, value, signal)
+      const stated = timeStatementOf(value)
       await moveRequest(
         tx,
         actor,
@@ -253,13 +216,13 @@ export async function recordFirstResponse(
           requestId: request.id,
           ...respond,
           effectiveOn: value.respondedOn,
-          ...(stated === null ? {} : { kindInput: stated.kindInput }),
+          ...(stated === null ? {} : { kindInput: stated }),
         },
         { signal, now },
       )
       await tx
         .update(rtkRequests)
-        .set(responseColumns(value, request, followUp, stated?.statedDue ?? null))
+        .set(responseColumns(value, request, followUp))
         .where(eq(rtkRequests.id, request.id))
       const letterDocumentId = await fileRequestLetter(
         tx,

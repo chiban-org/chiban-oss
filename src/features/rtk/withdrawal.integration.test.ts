@@ -73,7 +73,7 @@ async function railText(requestId: string): Promise<string> {
   const plan = { now: null, due: null } as unknown as RequestWorkPlan
   const html = renderToStaticMarkup(
     createElement(RequestRail, {
-      data: { request: view.value, plan, today: TODAY, canManage: true },
+      data: { request: view.value, plan, today: TODAY, canManage: true, panel: null },
     }),
   )
   return html.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')

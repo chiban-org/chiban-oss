@@ -223,6 +223,7 @@ export async function seedClosedRequestWithReleases(ctx: RtkSeedContext): Promis
       ctx.custodian,
       { requestId, to: 'closed', expectedRowVersion: row?.rowVersion ?? 0 },
       ctx.signal,
+      ctx.now,
     ),
     'close the request',
   )

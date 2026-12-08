@@ -10,9 +10,17 @@ import {
 } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import type { SubjectDue } from '@/features/clocks/subjectDue'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { rtkRequestVisibleTo } from '@/features/rtk/access'
 import { requestCompletedOn } from '@/features/rtk/requestCompletion'
 import { requestDues } from '@/features/rtk/requestDues'
+import {
+  type RequestStage,
+  requestEnded,
+  requestStageOf,
+  requestStateLabel,
+  requestWithdrawn,
+} from '@/features/rtk/requestStage'
 import { residencyDenialAllowed } from '@/features/rtk/residency'
 import { firstResponseTimeliness, type RtkTimeliness } from '@/features/rtk/timeliness'
 import type { CivilDate } from '@/types/civilDate'
@@ -28,6 +36,10 @@ export interface RtkRequestView {
   residencyCategory: string | null
   description: string
   status: RtkStatus
+  state: string
+  stateLabel: string
+  stateCategory: StateCategory
+  stage: RequestStage
   responseDue: SubjectDue
   statedDue: SubjectDue | null
   firstResponseOn: CivilDate | null
@@ -77,7 +89,11 @@ export async function rtkRequestView(
   const dues = await requestDues(db, row.id)
   const timeliness = firstResponseTimeliness(dues.responseDue.due, firstResponseOn, today)
   const current =
-    dues.openDueOn === null ? null : firstResponseTimeliness(dues.openDueOn, null, today)
+    dues.runningDue === null ? null : firstResponseTimeliness(dues.runningDue, null, today)
+  const stage = requestStageOf(row, {
+    withdrawn: requestEnded(row) && (await requestWithdrawn(db, row.id)),
+    timeStated: dues.runningIsStated,
+  })
   return ok({
     id: row.id,
     number: row.number,
@@ -88,6 +104,10 @@ export async function rtkRequestView(
     residencyCategory: row.residencyCategory,
     description: row.description,
     status: row.status,
+    state: row.state,
+    stateLabel: requestStateLabel(row),
+    stateCategory: row.stateCategory,
+    stage,
     responseDue: dues.responseDue,
     statedDue: dues.statedDue,
     firstResponseOn,
@@ -98,7 +118,7 @@ export async function rtkRequestView(
     clarificationAnswer: row.clarificationAnswer,
     clarificationAnsweredOn: row.clarificationAnsweredOn as CivilDate | null,
     withdrawalNote: row.withdrawalNote,
-    completedOn: await requestCompletedOn(db, row, signal),
+    completedOn: await requestCompletedOn(db, { id: row.id, ended: requestEnded(row) }, signal),
     followUpOn: row.followUpOn as CivilDate | null,
     deniedOn: row.deniedOn as CivilDate | null,
     residencyDenialAllowed: residencyDenialAllowed(row),

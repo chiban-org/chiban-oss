@@ -19,15 +19,20 @@ import { computeSubjectDue, type SubjectDue } from '@/features/clocks/subjectDue
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { openCase } from '@/features/lifecycle/runner/openCase'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
-import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
-import { packRoles } from '@/features/packs/roles'
 import { civilDateSchema } from '@/features/packs/schema'
 import { recordSystemEvent } from '@/features/records/recordEvents'
 import { rtkRequestVisibleTo } from '@/features/rtk/access'
 import { rtkDueContext } from '@/features/rtk/dueContext'
-import { moveRequest, offersMove, recordsLifecycleOf, requestRef } from '@/features/rtk/recordsMove'
+import {
+  intakeResponseRule,
+  moveRequest,
+  offersMove,
+  recordsLifecycleOf,
+  requestRef,
+} from '@/features/rtk/recordsMove'
 import { requestCompletedOn } from '@/features/rtk/requestCompletion'
+import { requestDues } from '@/features/rtk/requestDues'
 import {
   residencyCategoryIssue,
   residencyDenialAllowed,
@@ -53,15 +58,6 @@ const LogSchema = z.object({
   description: z.string().trim().min(1).max(5000),
   residencyCategory: z.string().trim().min(1).max(100).optional(),
 })
-
-export function responseRule() {
-  const rule = ruleByKey(loadPack(), packRoles().rules.rtkResponse)
-  if (rule.kind !== 'clock')
-    throw new AppError(ErrorIds.RTK_INVARIANT, 'The records response rule is not a clock', {
-      key: rule.key,
-    })
-  return rule
-}
 
 export async function logRequest(
   db: Db,
@@ -119,7 +115,11 @@ export async function insertRequest(
   now: Date = new Date(),
 ): Promise<{ requestId: string; number: string; due: CivilDate }> {
   const lifecycle = recordsLifecycleOf()
-  const due = computeSubjectDue(responseRule(), value.receivedOn, await rtkDueContext(tx, signal))
+  const intakeDue = computeSubjectDue(
+    intakeResponseRule(lifecycle),
+    value.receivedOn,
+    await rtkDueContext(tx, signal),
+  )
   const number = await nextNumber(
     tx,
     activePack().labels.recordsRequestPrefix,
@@ -136,8 +136,7 @@ export async function insertRequest(
       description: value.description,
       residencyCategory: residencyToStore(value.residencyCategory),
       residencyStatementRequired: value.residencyStatementRequired,
-      responseDue: due,
-      openDueOn: due.due,
+      responseDue: intakeDue,
       createdBy: value.createdBy,
       lifecycleKey: lifecycle.key,
       lifecycleVersion: lifecycle.version,
@@ -164,6 +163,7 @@ export async function insertRequest(
       error: opened.error,
     })
   }
+  const due = (await requestDues(tx, requestId)).responseDue.due
   await writeAudit(
     tx,
     {
@@ -171,11 +171,11 @@ export async function insertRequest(
       action: 'rtk.request_logged',
       entityType: 'rtk_request',
       entityId: requestId,
-      after: { number, receivedOn: value.receivedOn, due: due.due },
+      after: { number, receivedOn: value.receivedOn, due },
     },
     signal,
   )
-  return { requestId, number, due: due.due }
+  return { requestId, number, due }
 }
 
 function noteOf(note: string | undefined): string | null {
@@ -217,10 +217,7 @@ export async function closeRequest(
       { requestId: row.id, purpose, effectiveOn: today },
       { signal, now },
     )
-    await tx
-      .update(rtkRequests)
-      .set({ openDueOn: null, withdrawalNote: note })
-      .where(eq(rtkRequests.id, row.id))
+    await tx.update(rtkRequests).set({ withdrawalNote: note }).where(eq(rtkRequests.id, row.id))
     await writeAudit(
       tx,
       {

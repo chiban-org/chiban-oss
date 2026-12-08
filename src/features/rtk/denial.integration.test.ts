@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { auditLog, documents, documentVersions, files, rtkRequests } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { denyRequest } from '@/features/rtk/denial'
+import { requestDues } from '@/features/rtk/requestDues'
 import { closeRequest, logRequest, rtkRequestView } from '@/features/rtk/requests'
 import { recordFirstResponse } from '@/features/rtk/responses'
 import { recordWithholding } from '@/features/rtk/withholdings'
@@ -118,9 +119,10 @@ describe('denying a request after a time statement', () => {
     const [row] = await handle.db.select().from(rtkRequests).where(eq(rtkRequests.id, requestId))
     expect(row?.status).toBe('responded')
     expect(row?.deniedOn).toBe('2027-07-14')
-    expect(row?.openDueOn).toBeNull()
+    const dues = await requestDues(handle.db, requestId)
+    expect(dues.runningDue).toBeNull()
     expect(row?.firstResponseKind).toBe('time_statement')
-    expect(row?.statedDue?.due).toBe('2027-07-30')
+    expect(dues.statedDue?.due).toBe('2027-07-30')
     const letters = await handle.db
       .select()
       .from(documents)

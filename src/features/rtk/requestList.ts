@@ -1,21 +1,22 @@
-import { getTableName, type SQL, type SQLWrapper, sql } from 'drizzle-orm'
+import { type SQL, type SQLWrapper, sql } from 'drizzle-orm'
 import type { Db } from '@/db/client'
-import { clocks, RTK_STATUSES, type RtkStatus, rtkRequests } from '@/db/schema'
+import { type RtkStatus, rtkRequests } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { anyOf, countFacets, facet, whereAll } from '@/features/dataTable/facets'
 import { defaultSort, type SortState } from '@/features/dataTable/sort'
 import { orderBySql } from '@/features/dataTable/sortSql'
-import { acknowledgementEnabled } from '@/features/packs/vocabulary'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { DUE_WEEK_DAYS } from '@/features/queue/queueFilterSql'
 import { DUE_FILTERS, type DueFilter } from '@/features/queue/queueParams'
 import { rtkRequestVisibleTo } from '@/features/rtk/access'
 import {
-  ACKNOWLEDGED_FILTER,
   REQUEST_SORT,
   type RequestListFilters,
   type RequestSortKey,
-  type RequestStatusFilter,
+  requestStatusFilters,
 } from '@/features/rtk/requestListParams'
+import { OPEN_DUE, stateOrder, statusClause } from '@/features/rtk/requestListSql'
+import { requestStateLabel } from '@/features/rtk/requestStage'
 import { townToday } from '@/features/town/today'
 import { addDays, type CivilDate } from '@/types/civilDate'
 
@@ -25,6 +26,9 @@ export interface RtkListRow {
   receivedOn: CivilDate
   description: string
   status: RtkStatus
+  state: string
+  stateLabel: string
+  stateCategory: StateCategory
   dueOn: CivilDate | null
   requesterName: string | null
   firstResponseKind: string | null
@@ -46,23 +50,15 @@ export interface RtkRequestFacets {
 type ListGroup = 'statuses' | 'due'
 
 const NO_DUE = '9999-12-31'
-const REQUEST_ID = sql`${sql.identifier(getTableName(rtkRequests))}.${sql.identifier('id')}`
-const OPEN_DUE = sql<
-  string | null
->`(select c.current_due from ${clocks} c where c.case_kind = 'records_request' and c.case_id = ${REQUEST_ID} and c.status in ('running', 'overdue') order by c.started_by_event_seq desc nulls last limit 1)`
-const AWAITING_RESPONSE = sql`${rtkRequests.status} in ('open', 'awaiting_decision')`
 
-const STATUS_ORDER = sql`array_position(array[${sql.join(
-  RTK_STATUSES.map((status) => sql`${status}`),
-  sql`, `,
-)}]::text[], ${rtkRequests.status})`
-
-const SORT_COLUMNS: Readonly<Record<RequestSortKey, SQLWrapper>> = {
-  number: rtkRequests.number,
-  asked: rtkRequests.description,
-  received: rtkRequests.receivedOn,
-  status: STATUS_ORDER,
-  due: OPEN_DUE,
+function sortColumns(): Readonly<Record<RequestSortKey, SQLWrapper>> {
+  return {
+    number: rtkRequests.number,
+    asked: rtkRequests.description,
+    received: rtkRequests.receivedOn,
+    status: stateOrder(),
+    due: OPEN_DUE,
+  }
 }
 
 const TIEBREAK: readonly SQL[] = [
@@ -73,30 +69,12 @@ const TIEBREAK: readonly SQL[] = [
 function dueClause(value: DueFilter, today: CivilDate): SQL {
   switch (value) {
     case 'overdue':
-      return sql`(${OPEN_DUE} < ${today}::date and ${AWAITING_RESPONSE})`
+      return sql`${OPEN_DUE} < ${today}::date`
     case 'week':
-      return sql`(${OPEN_DUE} >= ${today}::date and ${OPEN_DUE} <= ${addDays(today, DUE_WEEK_DAYS)}::date and ${AWAITING_RESPONSE})`
+      return sql`(${OPEN_DUE} >= ${today}::date and ${OPEN_DUE} <= ${addDays(today, DUE_WEEK_DAYS)}::date)`
     case 'none':
       return sql`${OPEN_DUE} is null`
   }
-}
-
-const ACKNOWLEDGED_ONLY = sql`${rtkRequests.firstResponseKind} = 'acknowledged'`
-
-function statusClause(value: RequestStatusFilter): SQL {
-  if (value === ACKNOWLEDGED_FILTER) {
-    return sql`(${rtkRequests.status} = 'responded' and ${ACKNOWLEDGED_ONLY})`
-  }
-  if (value === 'responded') {
-    return sql`(${rtkRequests.status} = 'responded' and ${rtkRequests.firstResponseKind} is distinct from 'acknowledged')`
-  }
-  return sql`${rtkRequests.status} = ${value}`
-}
-
-export function requestStatusFilters(): RequestStatusFilter[] {
-  return acknowledgementEnabled()
-    ? ['open', ACKNOWLEDGED_FILTER, ...RTK_STATUSES.filter((s) => s !== 'open')]
-    : [...RTK_STATUSES]
 }
 
 function groupClauses(filters: RequestListFilters, today: CivilDate) {
@@ -139,18 +117,23 @@ export async function listRtkRequestPage(
       receivedOn: rtkRequests.receivedOn,
       description: rtkRequests.description,
       status: rtkRequests.status,
+      state: rtkRequests.state,
+      stateCategory: rtkRequests.stateCategory,
+      lifecycleKey: rtkRequests.lifecycleKey,
+      lifecycleVersion: rtkRequests.lifecycleVersion,
       dueOn: OPEN_DUE,
       requesterName: rtkRequests.requesterName,
       firstResponseKind: rtkRequests.firstResponseKind,
     })
     .from(rtkRequests)
     .where(where)
-    .orderBy(...orderBySql(sort, SORT_COLUMNS, TIEBREAK))
+    .orderBy(...orderBySql(sort, sortColumns(), TIEBREAK))
     .limit(input.limit + 1)
     .offset(input.offset)
   return {
-    rows: rows.slice(0, input.limit).map((r) => ({
+    rows: rows.slice(0, input.limit).map(({ lifecycleKey, lifecycleVersion, ...r }) => ({
       ...r,
+      stateLabel: requestStateLabel({ lifecycleKey, lifecycleVersion, state: r.state }),
       receivedOn: r.receivedOn as CivilDate,
       dueOn: r.dueOn as CivilDate | null,
     })),

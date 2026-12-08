@@ -6,7 +6,7 @@ const ON = '2026-11-03' as CivilDate
 const STATED = { due: '2026-11-30' } as unknown as RequestStageInput['statedDue']
 
 function input(patch: Partial<RequestStageInput>): RequestStageInput {
-  return { status: 'open', statedDue: null, firstResponseOn: null, current: null, ...patch }
+  return { stage: 'unanswered', statedDue: null, firstResponseOn: null, current: null, ...patch }
 }
 
 function summary(patch: Partial<RequestStageInput>): string[] {
@@ -37,13 +37,16 @@ describe('request stage strip', () => {
   })
 
   it('a time statement inserts Time stated as the current stage', () => {
-    expect(
-      summary({ status: 'awaiting_decision', statedDue: STATED, firstResponseOn: ON }),
-    ).toEqual(['Received:done', 'Time stated:current', 'Responded:upcoming', 'Closed:upcoming'])
+    expect(summary({ stage: 'time_stated', statedDue: STATED, firstResponseOn: ON })).toEqual([
+      'Received:done',
+      'Time stated:current',
+      'Responded:upcoming',
+      'Closed:upcoming',
+    ])
   })
 
   it('a responded request after a time statement keeps Time stated as done', () => {
-    expect(summary({ status: 'responded', statedDue: STATED, firstResponseOn: ON })).toEqual([
+    expect(summary({ stage: 'answered', statedDue: STATED, firstResponseOn: ON })).toEqual([
       'Received:done',
       'Time stated:done',
       'Responded:current',
@@ -52,7 +55,7 @@ describe('request stage strip', () => {
   })
 
   it('a closed request is done throughout', () => {
-    expect(summary({ status: 'closed', firstResponseOn: ON })).toEqual([
+    expect(summary({ stage: 'town_closed', firstResponseOn: ON })).toEqual([
       'Received:done',
       'Responded:done',
       'Closed:done',
@@ -60,21 +63,18 @@ describe('request stage strip', () => {
   })
 
   it('a request closed without a response drops Responded', () => {
-    expect(summary({ status: 'closed' })).toEqual(['Received:done', 'Closed:done'])
+    expect(summary({ stage: 'town_closed' })).toEqual(['Received:done', 'Closed:done'])
   })
 
   it('withdrawn replaces the stages not reached', () => {
-    expect(summary({ status: 'withdrawn' })).toEqual(['Received:done', 'Withdrawn:current'])
-    expect(summary({ status: 'withdrawn', statedDue: STATED, firstResponseOn: ON })).toEqual([
-      'Received:done',
-      'Time stated:done',
-      'Responded:done',
-      'Withdrawn:current',
-    ])
+    expect(summary({ stage: 'requester_withdrew' })).toEqual(['Received:done', 'Withdrawn:current'])
+    expect(
+      summary({ stage: 'requester_withdrew', statedDue: STATED, firstResponseOn: ON }),
+    ).toEqual(['Received:done', 'Time stated:done', 'Responded:done', 'Withdrawn:current'])
   })
 
   it('a request answered and then withdrawn keeps Responded before Withdrawn', () => {
-    expect(summary({ status: 'withdrawn', firstResponseOn: ON })).toEqual([
+    expect(summary({ stage: 'requester_withdrew', firstResponseOn: ON })).toEqual([
       'Received:done',
       'Responded:done',
       'Withdrawn:current',
@@ -83,10 +83,10 @@ describe('request stage strip', () => {
 
   it('a request with only an acknowledgement is at Acknowledged until a substantive response', () => {
     expect(
-      summary({ status: 'responded', firstResponseOn: ON, firstResponseKind: 'acknowledged' }),
+      summary({ stage: 'acknowledged', firstResponseOn: ON, firstResponseKind: 'acknowledged' }),
     ).toEqual(['Received:done', 'Acknowledged:current', 'Responded:upcoming', 'Closed:upcoming'])
     expect(
-      summary({ status: 'responded', firstResponseOn: ON, firstResponseKind: 'made_available' }),
+      summary({ stage: 'answered', firstResponseOn: ON, firstResponseKind: 'made_available' }),
     ).toEqual(['Received:done', 'Responded:current', 'Closed:upcoming'])
   })
 
@@ -95,15 +95,13 @@ describe('request stage strip', () => {
     const LATER = '2026-11-10' as CivilDate
 
     it('a request acknowledged and then withdrawn ends at Acknowledged and Withdrawn', () => {
-      expect(summary({ ...ACK, status: 'withdrawn', firstResponseKind: 'acknowledged' })).toEqual([
-        'Received:done',
-        'Acknowledged:done',
-        'Withdrawn:current',
-      ])
+      expect(
+        summary({ ...ACK, stage: 'requester_withdrew', firstResponseKind: 'acknowledged' }),
+      ).toEqual(['Received:done', 'Acknowledged:done', 'Withdrawn:current'])
     })
 
     it('a request acknowledged and then closed ends at Acknowledged and Closed', () => {
-      expect(summary({ ...ACK, status: 'closed', firstResponseKind: 'acknowledged' })).toEqual([
+      expect(summary({ ...ACK, stage: 'town_closed', firstResponseKind: 'acknowledged' })).toEqual([
         'Received:done',
         'Acknowledged:done',
         'Closed:done',
@@ -114,7 +112,7 @@ describe('request stage strip', () => {
       expect(
         summary({
           ...ACK,
-          status: 'awaiting_decision',
+          stage: 'time_stated',
           statedDue: STATED,
           followUpOn: LATER,
           firstResponseKind: 'time_statement',
@@ -132,7 +130,7 @@ describe('request stage strip', () => {
       expect(
         summary({
           ...ACK,
-          status: 'responded',
+          stage: 'answered',
           statedDue: STATED,
           followUpOn: LATER,
           firstResponseKind: 'made_available',
@@ -148,7 +146,12 @@ describe('request stage strip', () => {
 
     it('a request answered after the acknowledgement and withdrawn shows every step', () => {
       expect(
-        summary({ ...ACK, status: 'withdrawn', followUpOn: LATER, firstResponseKind: 'denied' }),
+        summary({
+          ...ACK,
+          stage: 'requester_withdrew',
+          followUpOn: LATER,
+          firstResponseKind: 'denied',
+        }),
       ).toEqual(['Received:done', 'Acknowledged:done', 'Responded:done', 'Withdrawn:current'])
     })
   })

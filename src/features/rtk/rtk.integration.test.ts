@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { documents, documentVersions, files, rtkRequests } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
+import { requestDues } from '@/features/rtk/requestDues'
 import { logRequest, rtkRequestView } from '@/features/rtk/requests'
 import { recordFirstResponse as recordAt } from '@/features/rtk/responses'
 import type { ObjectStore } from '@/features/storage/objectStore'
@@ -79,9 +80,10 @@ describe('logging a request', () => {
     expect(r.ok && r.value.due).toBe('2027-07-12')
     expect(r.ok && r.value.number).toBe('RK-2027-0001')
     const [row] = await handle.db.select().from(rtkRequests)
-    expect(row?.responseDue.due).toBe('2027-07-12')
-    expect(row?.responseDue.ruleKey).toBe('nh.rtk.response')
-    expect(row?.responseDue.countingMethod).toContain('5 business days after 2027-07-02')
+    const { responseDue } = await requestDues(handle.db, row?.id ?? '')
+    expect(responseDue.due).toBe('2027-07-12')
+    expect(responseDue.ruleKey).toBe('nh.rtk.response')
+    expect(responseDue.countingMethod).toContain('5 business days after 2027-07-02')
     expect(row?.status).toBe('open')
   })
 
@@ -125,9 +127,10 @@ describe('first responses', () => {
     expect(r.ok).toBe(true)
     const [row] = await handle.db.select().from(rtkRequests)
     expect(row?.status).toBe('awaiting_decision')
-    expect(row?.statedDue?.due).toBe('2027-07-30')
-    expect(row?.statedDue?.ruleKey).toBe('nh.rtk.stated_time')
-    expect(row?.openDueOn).toBe('2027-07-30')
+    const dues = await requestDues(handle.db, row?.id ?? '')
+    expect(dues.statedDue?.due).toBe('2027-07-30')
+    expect(dues.statedDue?.ruleKey).toBe('nh.rtk.stated_time')
+    expect(dues.runningDue).toBe('2027-07-30')
     if (r.ok) {
       const text = await letterText(r.value.letterDocumentId)
       expect(text).toContain('July 30, 2027')
@@ -205,7 +208,7 @@ describe('first responses', () => {
     expect(r.ok).toBe(true)
     const [row] = await handle.db.select().from(rtkRequests)
     expect(row?.status).toBe('responded')
-    expect(row?.openDueOn).toBeNull()
+    expect((await requestDues(handle.db, row?.id ?? '')).runningDue).toBeNull()
     expect(row?.firstResponseKind).toBe('website_reference')
     const again = await recordFirstResponse(
       handle.db,

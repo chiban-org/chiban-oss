@@ -13,8 +13,9 @@ import { caseTypeSettings } from '@/features/lifecycle/runner/caseSwitches'
 import { resolvePurpose } from '@/features/lifecycle/runner/resolvePurpose'
 import { type CaseRow, loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
-import { loadPack, type Pack } from '@/features/packs/loadPack'
-import type { Lifecycle } from '@/features/packs/schema'
+import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
+import type { ClockRule, Lifecycle } from '@/features/packs/schema'
+import { TIME_STATEMENT_EVENT } from '@/features/rtk/recordsMoveEffects'
 import type { CivilDate } from '@/types/civilDate'
 
 export function requestRef(requestId: string): CaseRef {
@@ -34,6 +35,18 @@ export function recordsLifecycleOf(pack: Pack = loadPack()): Lifecycle {
     throw new AppError(ErrorIds.RTK_INVARIANT, 'The pack declares no records request lifecycle')
   }
   return latest
+}
+
+export function intakeResponseRule(lifecycle: Lifecycle, pack: Pack = loadPack()): ClockRule {
+  const rule = (lifecycle.clockRules ?? [])
+    .map((key) => ruleByKey(pack, key))
+    .find((r): r is ClockRule => r.kind === 'clock' && r.startEvent !== TIME_STATEMENT_EVENT)
+  if (rule === undefined) {
+    throw new AppError(ErrorIds.RTK_INVARIANT, 'The records lifecycle binds no response clock', {
+      lifecycle: lifecycle.key,
+    })
+  }
+  return rule
 }
 
 export async function requestCaseRow(db: DbOrTx, requestId: string): Promise<CaseRow> {

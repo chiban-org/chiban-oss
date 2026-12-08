@@ -23,6 +23,7 @@ import {
   releaseIn,
   tokenFromMail as tokenIn,
 } from '@/features/rtk/releaseWorld'
+import { requestDues } from '@/features/rtk/requestDues'
 import { closeRequest, logRequest } from '@/features/rtk/requests'
 import { recordWithholding } from '@/features/rtk/withholdings'
 import type { ObjectStore } from '@/features/storage/objectStore'
@@ -185,7 +186,7 @@ describe('creating a release', () => {
     expect(row?.status).toBe('responded')
     expect(row?.firstResponseKind).toBe('made_available')
     expect(row?.firstResponseOn).toBe('2027-07-09')
-    expect(row?.openDueOn).toBeNull()
+    expect((await requestDues(handle.db, requestId)).runningDue).toBeNull()
     const closed = await closeRequest(
       handle.db,
       custodian,
