@@ -8,6 +8,15 @@ import type { PackManifestData } from './manifest'
 
 const NodeKindSchema = z.enum(APPEAL_NODE_KINDS)
 
+export const APPEAL_FINDING_KINDS = [
+  'zoning_ordinance',
+  'building_code',
+  'permit_condition',
+  'approved_plan',
+  'board_decision',
+  'other_local_ordinance',
+] as const
+
 export const AppealRouteWhenSchema = z.object({
   outcome: z.enum(['granted', 'denied']).optional(),
   linkedComponent: z.boolean().optional(),
@@ -29,6 +38,8 @@ export const AppealRouteSchema = z.object({
   from: AppealRouteFromSchema,
   when: AppealRouteWhenSchema.optional(),
   excludedClassifications: z.array(z.string().min(1)).optional(),
+  parentLifecycles: z.array(z.string().min(1)).min(1).optional(),
+  findingKinds: z.array(z.enum(APPEAL_FINDING_KINDS)).min(1).optional(),
   lifecycle: z.string().min(1),
   linkKind: z.string().min(1),
   openWith: z.string().min(1),
@@ -71,6 +82,20 @@ function lifecycleIssues(r: AppealRouteData, lifecycles: Lifecycles, m: PackMani
   return issues
 }
 
+function parentIssues(r: AppealRouteData, lifecycles: Lifecycles, m: PackManifestData) {
+  const at = `appealRoute ${r.key}:`
+  const declared = new Set(lifecycles.map((l) => l.key))
+  const unknown = (r.parentLifecycles ?? [])
+    .filter((key) => !declared.has(key))
+    .map((key) => `${at} parentLifecycles names ${key}, which no lifecycle declares`)
+  const link = (m.linkKinds ?? []).find((k) => k.key === r.linkKind)
+  const findings =
+    r.findingKinds !== undefined && link?.to !== 'enforcement_case'
+      ? [`${at} findingKinds needs a link kind to an enforcement case`]
+      : []
+  return [...unknown, ...findings]
+}
+
 function nodeIssues(r: AppealRouteData): string[] {
   const at = `appealRoute ${r.key}:`
   if ('node' in r.from) {
@@ -110,6 +135,7 @@ export function appealRouteIssues(routes: readonly unknown[], m: PackManifestDat
         : []
     return [
       ...lifecycleIssues(r, lifecycles, m),
+      ...parentIssues(r, lifecycles, m),
       ...window,
       ...fromIssues(r, lifecycles, clocks),
       ...nodeIssues(r),
