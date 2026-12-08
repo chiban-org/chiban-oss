@@ -169,6 +169,8 @@ const PERIOD_UNITS = {
   days: ['day', 'days'],
   months: ['month', 'months'],
   business_days: ['business day', 'business days'],
+  hours: ['hour', 'hours'],
+  days_or_business_days: ['day', 'days'],
 } as const
 
 function recordingPeriod(): string | null {

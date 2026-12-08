@@ -6,6 +6,7 @@ import { listCaseQueue } from '@/features/enforcement/caseQueue'
 import { openEnforcementCase } from '@/features/enforcement/cases'
 import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { insertAnswerClock } from '@/test/packs/xx/vocabulary/clockStartsDues'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -47,13 +48,21 @@ async function liveCase(
       draftedBy: staff.userId,
     })
     .returning({ id: enforcementOrders.id })
-  await handle.db.insert(orderServiceRecipients).values({
+  const [recipient] = await handle.db
+    .insert(orderServiceRecipients)
+    .values({
+      orderId: order?.id ?? '',
+      role: 'record_owner',
+      name: 'Pat Owner',
+      address: '1 Main St',
+      source: 'CAMA owner',
+    })
+    .returning({ id: orderServiceRecipients.id })
+  await insertAnswerClock(handle.db, {
     orderId: order?.id ?? '',
-    role: 'record_owner',
-    name: 'Pat Owner',
-    address: '1 Main St',
-    source: 'CAMA owner',
-    answerDue: { due: answerDue },
+    recipientId: recipient?.id ?? '',
+    due: answerDue,
+    ruleKey: 'nh.enf.answer_zoning',
   })
   return caseId
 }

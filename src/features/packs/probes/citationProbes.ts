@@ -7,7 +7,6 @@ import {
   civilOffenseConfirmation,
   offeredServiceMethods,
   offersOpenUnder,
-  responseLength,
 } from '@/features/citations/citationRule'
 import type {
   CitationRule,
@@ -116,7 +115,6 @@ const PROBE_CITATION: CitationRule = {
     },
   ],
   responseRuleKey: 'probe.citation_response',
-  responseBusinessDaysWhen: { option: 'probe.days', is: true },
   hearingNoticeRuleKey: 'probe.citation_notice',
   appealRuleKey: 'probe.citation_appeal',
   serviceMethods: ['personal', 'first_class_mail'],
@@ -134,7 +132,6 @@ function observeCitation(rule: CitationRule): unknown {
       clocks === 'throws'
         ? clocks
         : [clocks.response.key, clocks.hearingNotice.key, clocks.appeal.key],
-    length: attempt(() => responseLength(rule, citationClocks(pack, rule).response, ON, DECL)),
     methods: offeredServiceMethods(rule),
     texts: citationTexts(rule),
     confirmation: civilOffenseConfirmation(rule),
@@ -179,18 +176,6 @@ export function citationProbes(): Record<string, FieldProbe> {
       ...r,
       responseRuleKey: 'probe.citation_appeal',
     })),
-    'citation.responseBusinessDaysWhen.option': citationProbe((r) => ({
-      ...r,
-      responseBusinessDaysWhen: { option: 'probe.off', is: true },
-    })),
-    'citation.responseBusinessDaysWhen.is': citationProbe((r) => ({
-      ...r,
-      responseBusinessDaysWhen: { option: 'probe.days', is: false },
-    })),
-    'citation.responseBusinessDaysWhen.in': citationProbe(
-      (r) => ({ ...r, responseBusinessDaysWhen: { option: REGIME, in: ['b'] } }),
-      (r) => ({ ...r, responseBusinessDaysWhen: { option: REGIME, in: ['a'] } }),
-    ),
     'citation.hearingNoticeRuleKey': citationProbe((r) => ({
       ...r,
       hearingNoticeRuleKey: 'probe.missing',

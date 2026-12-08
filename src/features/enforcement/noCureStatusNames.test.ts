@@ -19,19 +19,12 @@ const EC_FILES = new Set([
   `${STAFF_ENFORCEMENT}/cureForms.ts`,
   `${STAFF_ENFORCEMENT}/[caseId]/CureSection.tsx`,
   `${STAFF_ENFORCEMENT}/[caseId]/RemedySection.tsx`,
-  'src/features/officeClosures/moveSubjectDues/cure.ts',
   'src/features/demo/me/maineCases.ts',
   'src/test/packSuite/enforcementCurePath.ts',
   'src/test/cureFixtures.ts',
 ])
 
-const ROOTS = [
-  'src/features/enforcement',
-  STAFF_ENFORCEMENT,
-  'src/features/officeClosures/moveSubjectDues',
-  'src/features/demo/me',
-  'src/test',
-]
+const ROOTS = ['src/features/enforcement', STAFF_ENFORCEMENT, 'src/features/demo/me', 'src/test']
 
 const CATEGORY_WORDS: readonly string[] = STATE_CATEGORIES
 const KEYS_NOT_CATEGORIES = ENFORCEMENT_STATUSES.filter((key) => !CATEGORY_WORDS.includes(key))

@@ -19,6 +19,7 @@ import {
   uploadProof,
 } from '@/test/enforcementServiceFixtures'
 import { makeTestStore } from '@/test/objectStore'
+import { instanceDueOf } from '@/test/packs/xx/vocabulary/clockStartsDues'
 
 const signal = new AbortController().signal
 const LATER = new Date('2027-07-20T15:00:00Z')
@@ -94,11 +95,9 @@ describe('enforcement orders as they run today', () => {
     const order = await issuedOrder(handle.db, store, world)
     const served = await completeService(handle.db, store, world, order, '2027-03-01')
     expect((await orderOf(order.orderId))?.status).toBe('served')
-    const [recipient] = await handle.db
-      .select({ answerDue: orderServiceRecipients.answerDue })
-      .from(orderServiceRecipients)
-      .where(eq(orderServiceRecipients.id, served.ownerId))
-    expect(recipient?.answerDue).toMatchObject({ startDate: '2027-03-01' })
+    expect(await instanceDueOf(handle.db, served.ownerId)).toMatchObject({
+      startDate: '2027-03-01',
+    })
   })
 
   it('records an answer on a served order', async () => {

@@ -114,7 +114,6 @@ describe('pack field consumers', () => {
         'local_option.gates.classifications',
         'local_option_constraint.refusal',
         'citation.offers.provisionKinds',
-        'citation.responseBusinessDaysWhen.option',
         'citation.texts.waiver',
       ]),
     )
