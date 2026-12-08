@@ -1,7 +1,10 @@
 import type { Stage } from '@/components/layout/StageStrip'
 import type { EnforcementStatus } from '@/db/schema'
-import { CASE_STATUS_LABELS } from '@/features/enforcement/labels'
-import { type StateCategory, TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
+import { enforcementCaseLifecycle } from '@/features/enforcement/caseLifecycle'
+import { isTerminalCategory, targetsOf } from '@/features/enforcement/caseStates'
+import { CASE_STAGE_NAMES } from '@/features/enforcement/labels'
+import type { Lifecycle, LifecycleState } from '@/features/packs/schema'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
 export interface CaseStageInput {
   status: EnforcementStatus
@@ -16,48 +19,64 @@ export interface CaseStageInput {
 
 type Optional = 'order' | 'court' | null
 
-const PATH: readonly { key: EnforcementStatus; optional: Optional }[] = [
-  { key: 'intake', optional: null },
-  { key: 'investigating', optional: null },
-  { key: 'violation_found', optional: null },
-  { key: 'order_issued', optional: 'order' },
-  { key: 'in_court', optional: 'court' },
-  { key: 'resolved', optional: null },
-  { key: 'closed', optional: null },
-]
-
-const CLEARED_PATH: readonly EnforcementStatus[] = ['intake', 'investigating', 'no_violation']
-const ENDED: EnforcementStatus = 'closed'
-
-const NAMES = new Map<string, string>([
-  ...Object.entries(CASE_STATUS_LABELS),
-  ['investigating', 'Investigating'],
-])
-
-function stage(key: string, status: Stage['status'], overdue = false): Stage {
-  return { key, label: NAMES.get(key) ?? 'Stayed', status, overdue }
+interface PathEntry {
+  key: string
+  label: string
+  optional: Optional
 }
 
-function rank(key: string): number {
-  return PATH.findIndex((entry) => entry.key === key)
+interface StagePaths {
+  path: PathEntry[]
+  cleared: PathEntry[]
+  ended: PathEntry[]
 }
 
-function ended(input: CaseStageInput): boolean {
-  return (TERMINAL_CATEGORIES as readonly string[]).includes(input.category)
+function nameOf(state: LifecycleState): string {
+  const names: Readonly<Record<string, string | undefined>> = CASE_STAGE_NAMES
+  return names[state.key] ?? state.label
 }
 
-function noViolationStages(input: CaseStageInput): Stage[] {
-  const done = ended(input)
-  const stages = CLEARED_PATH.map((key, index) =>
-    stage(key, index < CLEARED_PATH.length - 1 || done ? 'done' : 'current'),
+function pathsOf(lifecycle: Lifecycle): StagePaths {
+  const clearedKeys = targetsOf(lifecycle, ['clear'])
+  const orders = targetsOf(lifecycle, ['record_order'])
+  const courts = targetsOf(lifecycle, ['court_by_order', 'enter_court'])
+  const entry = (s: LifecycleState): PathEntry => ({
+    key: s.key,
+    label: nameOf(s),
+    optional: orders.includes(s.key) ? 'order' : courts.includes(s.key) ? 'court' : null,
+  })
+  const path = lifecycle.states.filter((s) => !clearedKeys.includes(s.key)).map(entry)
+  const clearing = lifecycle.transitions
+    .filter((t) => t.purpose === 'clear')
+    .flatMap((t) => [t.from].flat())
+  const firstClear = path.findIndex((e) => clearing.includes(e.key))
+  const cleared = [
+    ...path.slice(0, firstClear + 1),
+    ...lifecycle.states.filter((s) => clearedKeys.includes(s.key)).map(entry),
+  ]
+  const ended = lifecycle.states.filter((s) => s.terminal === true).map(entry)
+  return { path, cleared, ended }
+}
+
+function stage(entry: PathEntry, status: Stage['status'], overdue = false): Stage {
+  return { key: entry.key, label: entry.label, status, overdue }
+}
+
+const STAYED: PathEntry = { key: 'stayed', label: 'Stayed', optional: null }
+
+function noViolationStages(input: CaseStageInput, paths: StagePaths): Stage[] {
+  const done = isTerminalCategory(input.category)
+  const stages = paths.cleared.map((entry, index) =>
+    stage(entry, index < paths.cleared.length - 1 || done ? 'done' : 'current'),
   )
-  return done ? [...stages, stage(ENDED, 'done')] : stages
+  return done ? [...stages, ...paths.ended.map((entry) => stage(entry, 'done'))] : stages
 }
 
-function skipped(input: CaseStageInput, entry: (typeof PATH)[number]): boolean {
+function skipped(input: CaseStageInput, entry: PathEntry, path: readonly PathEntry[]): boolean {
   if (entry.optional === null) return false
   if (entry.optional === 'order' && input.orderPossible === false) return true
   const reached = entry.optional === 'order' ? input.orderIssued : input.inCourt
+  const rank = (key: string) => path.findIndex((e) => e.key === key)
   return !reached && rank(input.status) > rank(entry.key)
 }
 
@@ -68,20 +87,21 @@ function withStay(stages: Stage[]): Stage[] {
   return [
     ...stages.slice(0, at),
     { ...reached, status: 'done', overdue: false },
-    stage('stayed', 'current'),
+    stage(STAYED, 'current'),
     ...stages.slice(at + 1),
   ]
 }
 
 export function caseStages(input: CaseStageInput): Stage[] {
-  const cleared = input.category === 'decided' || ended(input)
-  if (cleared && !input.violationFound) return noViolationStages(input)
-  const path = PATH.filter((entry) => !skipped(input, entry)).map((entry) => entry.key)
-  const at = path.indexOf(input.status)
-  const closed = ended(input)
-  const stages = path.map((s, index) => {
-    if (closed || index < at) return stage(s, 'done')
-    return index === at ? stage(s, 'current', input.overdue) : stage(s, 'upcoming')
+  const paths = pathsOf(enforcementCaseLifecycle())
+  const closed = isTerminalCategory(input.category)
+  const cleared = input.category === 'decided' || closed
+  if (cleared && !input.violationFound) return noViolationStages(input, paths)
+  const path = paths.path.filter((entry) => !skipped(input, entry, paths.path))
+  const at = path.findIndex((entry) => entry.key === input.status)
+  const stages = path.map((entry, index) => {
+    if (closed || index < at) return stage(entry, 'done')
+    return index === at ? stage(entry, 'current', input.overdue) : stage(entry, 'upcoming')
   })
   return input.stayed && !closed ? withStay(stages) : stages
 }

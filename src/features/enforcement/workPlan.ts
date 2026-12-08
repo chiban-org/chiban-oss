@@ -4,6 +4,8 @@ import { functionBoardLabel } from '@/features/packs/vocabulary'
 import { daysLeftPhrase } from '@/lib/dayCount'
 import { formatCivilDate } from '@/lib/formatDate'
 import { type CivilDate, daysBetween } from '@/types/civilDate'
+import { isTerminalCategory } from './caseStates'
+import { CASE_MOVE_OF_PURPOSE, CLOSE_MOVE } from './caseTransitions'
 import { citationDue, citationRemedies } from './workPlanCitation'
 import { cureDue, remedyActions } from './workPlanCure'
 import {
@@ -22,17 +24,12 @@ import type { CaseDue, CaseMove, CaseNowStep, CaseWorkPlan } from './workPlanTyp
 
 export type { CasePlanExtras, CasePlanInput, CasePlanOrder }
 
-const OUTCOMES: ReadonlyMap<EnforcementStatus, string> = new Map([
-  ['closed', 'This case is closed.'],
-  ['no_violation', 'No violation was found.'],
-])
+function outcomeOf(input: CasePlanInput): string | null {
+  if (isTerminalCategory(input.staff.row.stateCategory)) return 'This case is closed.'
+  return input.arrivals.includes('clear') ? 'No violation was found.' : null
+}
 
-const MOVE_OF: ReadonlyMap<MovePurpose, CaseMove> = new Map<MovePurpose, CaseMove>([
-  ['investigate', 'investigating'],
-  ['resolve', 'resolved'],
-  ['clear', 'no_violation'],
-  ['close', 'closed'],
-])
+const MOVE_OF = CASE_MOVE_OF_PURPOSE
 const ENDINGS: readonly MovePurpose[] = ['resolve', 'close']
 
 function dueAt(key: CaseDue['key'], label: string, date: string, today: CivilDate): CaseDue {
@@ -89,13 +86,13 @@ export function actorLabel(step: Step, responsible: string | null): string {
 }
 
 function sentenceOf(
-  status: EnforcementStatus,
+  input: CasePlanInput,
   step: Step | null,
   due: CaseDue | null,
   responsible: string | null,
 ): string {
-  const outcome = OUTCOMES.get(status)
-  if (outcome !== undefined) return outcome
+  const outcome = outcomeOf(input)
+  if (outcome !== null) return outcome
   const waiting =
     step === null
       ? 'Nothing is waiting on anyone.'
@@ -136,7 +133,7 @@ function heldNote(input: CasePlanInput, now: CaseNowStep | null, extras: CasePla
 
 function holdFirst(step: Step | null, input: CasePlanInput): Step | null {
   if (!holdActive(input)) return step
-  const closes = step === null || (step.action?.kind === 'move' && step.action.to === 'closed')
+  const closes = step === null || (step.action?.kind === 'move' && step.action.to === CLOSE_MOVE)
   return closes && input.offers.includes('close') ? holdReleaseStep('closing') : step
 }
 
@@ -149,7 +146,7 @@ export function planCaseWork(input: CasePlanInput, extras: CasePlanExtras): Case
     status,
     category: input.staff.row.stateCategory,
     stayed: input.stay.stayed,
-    sentence: sentenceOf(status, step, due, extras.responsible),
+    sentence: sentenceOf(input, step, due, extras.responsible),
     now,
     due,
     remedies: [...remedyActions(input), ...citationRemedies(input)].filter((a) =>

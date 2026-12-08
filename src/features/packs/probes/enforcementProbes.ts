@@ -193,6 +193,7 @@ function observeCure(rule: CureNoticeRule): unknown {
   const lapsed = {
     staff: { row: { status: 'violation_found' as const, stateCategory: 'open' as const } },
     offers: ['resolve' as const],
+    arrivals: ['find_violation' as const],
     today: d('2027-03-20'),
     stay: { stayed: false, reason: null },
     banner: null,

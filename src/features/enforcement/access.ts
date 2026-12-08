@@ -10,7 +10,8 @@ import {
 import { hasFullRecordAccess } from '@/features/access/roles'
 import type { Actor } from '@/features/auth/actor'
 import { disclosedSql } from '@/features/disclosure/disclosedSql'
-import { CASE_STATUS_LABELS, PROVISION_KIND_LABELS } from '@/features/enforcement/labels'
+import { caseStateLabel } from '@/features/enforcement/caseStates'
+import { PROVISION_KIND_LABELS } from '@/features/enforcement/labels'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -50,7 +51,7 @@ export function publicCaseView(
     kind: 'public',
     caseId: row.id,
     number: row.number,
-    statusLabel: CASE_STATUS_LABELS[row.status],
+    statusLabel: caseStateLabel(row),
     openedOn: row.openedOn as CivilDate,
     closedOn: row.closedOn as CivilDate | null,
     summary: row.publicSummary ?? '',

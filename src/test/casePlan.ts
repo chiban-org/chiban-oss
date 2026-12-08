@@ -1,5 +1,6 @@
 import type { EnforcementStatus } from '@/db/schema'
 import { enforcementCaseLifecycle, purposesOffered } from '@/features/enforcement/caseLifecycle'
+import { purposesArriving } from '@/features/enforcement/caseStates'
 import {
   type CasePlanExtras,
   type CasePlanInput,
@@ -40,14 +41,18 @@ export const ANSWER_DUE: CasePlanOrder['answerDues'] = [
   { name: 'Larkspur Family Trust', due: { due: '2026-11-20' as CivilDate }, answeredOn: null },
 ]
 
-export function planState(status: EnforcementStatus): Pick<CasePlanInput, 'staff' | 'offers'> {
+export function planState(
+  status: EnforcementStatus,
+): Pick<CasePlanInput, 'staff' | 'offers' | 'arrivals'> {
+  const pinned = {
+    state: status,
+    lifecycleKey: enforcementCaseLifecycle().key,
+    lifecycleVersion: enforcementCaseLifecycle().version,
+  }
   return {
     staff: { row: { status, stateCategory: legacyCategoryOf('enforcement_case', status) } },
-    offers: purposesOffered({
-      state: status,
-      lifecycleKey: enforcementCaseLifecycle().key,
-      lifecycleVersion: enforcementCaseLifecycle().version,
-    }),
+    offers: purposesOffered(pinned),
+    arrivals: purposesArriving(pinned),
   }
 }
 

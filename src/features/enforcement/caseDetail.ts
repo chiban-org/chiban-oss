@@ -27,6 +27,7 @@ import {
   earliestConviction,
 } from '@/features/enforcement/casePenalty'
 import { type CaseRemedies, factsOf, loadCaseRemedies } from '@/features/enforcement/caseRemedies'
+import { purposesArriving } from '@/features/enforcement/caseStates'
 import type { AttachableComplaint } from '@/features/enforcement/complaintCandidates'
 import { cureRuleByKey, cureRules, earliestReturnReceipt } from '@/features/enforcement/cureRules'
 import { fineBalance } from '@/features/enforcement/fines'
@@ -69,6 +70,7 @@ type Finding = typeof violationFindings.$inferSelect & { editionsInForce?: strin
 export interface CaseDetail {
   staff: StaffCaseView
   offers: readonly MovePurpose[]
+  arrivals: readonly MovePurpose[]
   parcelOwner: ParcelOwner | null
   today: CivilDate
   stay: StayState
@@ -234,6 +236,7 @@ export async function loadCaseDetail(
   return ok({
     staff: view.value,
     offers: purposesOffered(view.value.row),
+    arrivals: purposesArriving(view.value.row),
     parcelOwner: await parcelOwnerOf(db, view.value.row.parcelId),
     today,
     stay,

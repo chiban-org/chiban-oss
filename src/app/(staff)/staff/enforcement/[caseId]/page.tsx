@@ -7,14 +7,15 @@ import { StatusChip } from '@/components/StatusChip'
 import { NoPermission } from '@/components/staff/NoPermission'
 import { assigneeChoices, caseAssignee } from '@/features/enforcement/caseAssignment'
 import { loadCaseDetail } from '@/features/enforcement/caseDetail'
+import { caseStateLabel } from '@/features/enforcement/caseStates'
 import { type CaseView, caseViewFor } from '@/features/enforcement/caseView'
 import { caseChipStatus } from '@/features/enforcement/chipStatus'
 import { attachableComplaints } from '@/features/enforcement/complaintCandidates'
-import { CASE_STATUS_LABELS } from '@/features/enforcement/labels'
 import { provisionKindOpenFor } from '@/features/enforcement/provisionKindCutoff'
 import { loadFindingSuggestions } from '@/features/enforcement/sections/suggestionInputs'
 import { planCaseWork } from '@/features/enforcement/workPlan'
 import { hostedActions } from '@/features/enforcement/workPlanTypes'
+import { viewableCasePanel } from '@/features/lifecycle/panel/viewableCasePanel'
 import { loadCasePayments } from '@/features/payments/casePayments'
 import { casePublicHref } from '@/features/publicSite/publicHref'
 import { mayOpen } from '@/features/staffNav/navItems'
@@ -124,6 +125,13 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
     abilities: caseAbilities(can),
     responsible: assignee.current?.name ?? null,
   })
+  const viewable = await viewableCasePanel(
+    ctx.db,
+    { kind: 'enforcement_case', id: caseId },
+    ctx.actor,
+    ctx.signal,
+  )
+  const panel = viewable === 'forbidden' ? null : viewable
   const view = caseViewFor({
     roles: ctx.actor.roles,
     manages: can.manage,
@@ -136,14 +144,12 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
       <PageHeader
         kicker="Code enforcement case"
         title={row.number}
-        status={
-          <StatusChip status={caseChipStatus(row.status)} label={CASE_STATUS_LABELS[row.status]} />
-        }
+        status={<StatusChip status={caseChipStatus(row.status)} label={caseStateLabel(row)} />}
         lead={row.locationText}
         summary={<CaseSummary detail={detail} plan={plan} />}
         actions={<SeePublicLink href={casePublicHref(detail.staff.disclosed, row.parcelId)} />}
       />
-      <CaseBody view={view} props={{ detail, can, assignee, plan }} />
+      <CaseBody view={view} props={{ detail, can, assignee, plan, panel }} />
     </main>
   )
 }

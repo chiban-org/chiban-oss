@@ -1,4 +1,5 @@
 import type { EnforcementStatus } from '@/db/schema'
+import type { MovePurpose } from '@/features/lifecycle/purposes'
 
 export const CASE_TRANSITIONS: Record<EnforcementStatus, readonly EnforcementStatus[]> = {
   intake: ['investigating'],
@@ -30,3 +31,20 @@ export function noViolationAllowed(
 ): boolean {
   return from !== 'violation_found' || findingStatuses.every((s) => s === 'withdrawn')
 }
+
+export type CaseMove = 'investigating' | 'no_violation' | 'resolved' | 'closed'
+
+export const CASE_MOVE_OF_PURPOSE: ReadonlyMap<MovePurpose, CaseMove> = new Map<
+  MovePurpose,
+  CaseMove
+>([
+  ['investigate', 'investigating'],
+  ['resolve', 'resolved'],
+  ['clear', 'no_violation'],
+  ['close', 'closed'],
+])
+
+export const CLOSE_MOVE: CaseMove = 'closed'
+export const INVESTIGATE_MOVE: CaseMove = 'investigating'
+export const NO_VIOLATION_MOVE: CaseMove = 'no_violation'
+export const RESOLVE_MOVE: CaseMove = 'resolved'

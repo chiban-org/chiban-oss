@@ -19,6 +19,7 @@ import { casePlanCitationsById } from '@/features/citations/citationPlan'
 import { buildOrderDetail } from '@/features/enforcement/caseDetail'
 import { purposesOffered } from '@/features/enforcement/caseLifecycle'
 import { remedyFactsFor, withRemedyFacts } from '@/features/enforcement/caseRemedies'
+import { purposesArriving } from '@/features/enforcement/caseStates'
 import { casePlanCure, packHasCureRules } from '@/features/enforcement/cureRules'
 import { serviceStateOf } from '@/features/enforcement/service'
 import { staysFor } from '@/features/enforcement/stay'
@@ -161,6 +162,7 @@ export async function loadCasePlanInputs(
     inputs.set(caseId, {
       staff: { row: { status, stateCategory: pinned?.stateCategory ?? 'intake' } },
       offers: pinned === undefined ? [] : purposesOffered(pinned),
+      arrivals: pinned === undefined ? [] : purposesArriving(pinned),
       today,
       stay,
       banner: null,

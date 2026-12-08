@@ -2,10 +2,11 @@ import type { EnforcementStatus } from '@/db/schema'
 import type { RecipientRole } from '@/features/packs/schema'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
+import type { CaseMove } from './caseTransitions'
 
 export type CaseActor = 'town' | 'respondent' | 'appeals' | 'court' | 'counsel'
 
-export type CaseMove = 'investigating' | 'no_violation' | 'resolved' | 'closed'
+export type { CaseMove } from './caseTransitions'
 
 export type CourtStepKind = 'filed_with_clerk' | 'motion_to_enforce' | 'judgment'
 

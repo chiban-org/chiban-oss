@@ -8,6 +8,7 @@ import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { disclosureOf } from '@/features/disclosure/disclosureOf'
 import { nowAfterLastMove } from '@/features/enforcement/caseLifecycle'
+import { caseEnded } from '@/features/enforcement/caseStates'
 import { untouchedShells } from '@/features/enforcement/complaintShells'
 import { moveCase } from '@/features/lifecycle/kinds/moveCase'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -21,12 +22,6 @@ export type AttachComplaintError =
   | 'already_on_case'
   | 'complaint_case_in_progress'
   | 'public_text_required'
-
-export const ENDED_CASE_STATUSES: readonly EnforcementStatus[] = [
-  'no_violation',
-  'resolved',
-  'closed',
-]
 
 interface Moved {
   complaintNumber: string
@@ -91,7 +86,7 @@ export async function attachComplaint(
     await lockClosuresShared(tx)
     const target = await lockedCase(tx, input.caseId)
     if (target === undefined) return err('not_found')
-    if (ENDED_CASE_STATUSES.includes(target.status)) return err('case_not_open')
+    if (caseEnded(target.stateCategory)) return err('case_not_open')
     const [complaint] = await tx
       .select()
       .from(complaints)

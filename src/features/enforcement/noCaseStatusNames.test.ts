@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ENFORCEMENT_STATUSES } from '@/db/schema'
+import { STATE_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import { filesMatching, statusAccess } from '@/test/sourceScan'
 
 const E1_ENFORCEMENT_FILES = [
@@ -39,7 +40,10 @@ const E1_ENFORCEMENT_FILES = [
   'workPlan',
   'workPlanInput',
   'workPlanSteps',
+  'workPlanNoOrder',
+  'workPlanRequirements',
   'workPlanTypes',
+  'caseStates',
 ].map((name) => `src/features/enforcement/${name}.ts`)
 
 const E1_READER_FILES = new Set([
@@ -60,7 +64,21 @@ const ROOTS = [
   'src/features/search',
 ]
 
+const STAGE_CHIP_FILES = ['src/features/enforcement/caseListParams.ts']
+
+const CATEGORY_WORDS: readonly string[] = STATE_CATEGORIES
+const KEYS_NOT_CATEGORIES = ENFORCEMENT_STATUSES.filter((key) => !CATEGORY_WORDS.includes(key))
+const QUOTED_KEY = new RegExp(`['"\`](?:${KEYS_NOT_CATEGORIES.join('|')})['"\`]`)
+
 describe('enforcement case readers name no case status', () => {
+  it('quotes no case status anywhere outside the files Task 5.27 deletes', async () => {
+    const hits = await filesMatching(ROOTS, QUOTED_KEY)
+    expect(hits.filter((file) => E1_READER_FILES.has(file))).toEqual([
+      ...STAGE_CHIP_FILES,
+      'src/features/enforcement/caseTransitions.ts',
+    ])
+  })
+
   it('leaves status names only in the files Task 5.27 deletes', async () => {
     const hits = await filesMatching(ROOTS, statusAccess(ENFORCEMENT_STATUSES))
     expect(hits.filter((file) => E1_READER_FILES.has(file))).toEqual([

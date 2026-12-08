@@ -45,6 +45,7 @@ export interface CasePlanOrder {
 export interface CasePlanInput {
   staff: { row: { status: EnforcementStatus; stateCategory: StateCategory } }
   offers: readonly MovePurpose[]
+  arrivals: readonly MovePurpose[]
   today: CivilDate
   stay: Pick<StayState, 'stayed' | 'reason'>
   banner: string | null

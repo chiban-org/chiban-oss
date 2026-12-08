@@ -96,7 +96,7 @@ describe('a case in court with no order', () => {
   })
 
   it('leaves counsel referral open to town counsel', () => {
-    expect(counselReferralApplies({ status: 'in_court', stayed: false })).toBe(true)
+    expect(counselReferralApplies({ category: 'active', stayed: false })).toBe(true)
   })
 
   it('leads with the counsel and fines panels when the orders panel is empty', () => {

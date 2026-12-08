@@ -7,6 +7,7 @@ import {
 } from '@/features/dataTable/params'
 import { singleValue, whenAny } from '@/features/dataTable/quickFilters'
 import { parseSort, type SortConfig, type SortState } from '@/features/dataTable/sort'
+import { caseStageStates } from '@/features/enforcement/caseStates'
 import {
   ASSIGNED_FILTERS,
   type AssignedFilter,
@@ -46,14 +47,6 @@ export const CASE_STAGE_LABELS: ReadonlyMap<CaseStage, string> = new Map([
   ['all', 'All'],
 ])
 
-export const CASE_STAGE_STATUSES: Readonly<Record<CaseStage, readonly EnforcementStatus[]>> = {
-  open: ['intake', 'investigating', 'violation_found', 'order_issued', 'in_court'],
-  order: ['order_issued'],
-  court: ['in_court'],
-  closed: ['no_violation', 'resolved', 'closed'],
-  all: [],
-}
-
 export function readCaseStage(params: TableParams): CaseStage {
   const given = firstParam(params, CASE_STAGE_PARAM)
   return CASE_STAGES.find((stage) => stage === given) ?? DEFAULT_CASE_STAGE
@@ -62,7 +55,7 @@ export function readCaseStage(params: TableParams): CaseStage {
 export const CASE_FILTER_PARAMS = ['due', 'assigned'] as const
 
 export interface CaseListFilters {
-  statuses?: EnforcementStatus[]
+  statuses?: string[]
   due?: DueFilter[]
   assigned?: AssignedFilter[]
 }
@@ -79,7 +72,7 @@ export function readCasesView(raw: RawSearchParams): CasesView {
     params,
     sort: parseSort(CASE_SORT, params),
     filters: {
-      ...whenAny('statuses', [...CASE_STAGE_STATUSES[readCaseStage(params)]]),
+      ...whenAny('statuses', caseStageStates(readCaseStage(params))),
       ...whenAny('due', singleValue(params, 'due', DUE_FILTERS)),
       ...whenAny('assigned', singleValue(params, 'assigned', ASSIGNED_FILTERS)),
     },

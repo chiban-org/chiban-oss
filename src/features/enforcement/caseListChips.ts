@@ -10,16 +10,16 @@ import type { CaseListFacets } from '@/features/enforcement/caseList'
 import {
   CASE_STAGE_LABELS,
   CASE_STAGE_PARAM,
-  CASE_STAGE_STATUSES,
   CASE_STAGES,
   CASES_PATH,
   type CaseStage,
   DEFAULT_CASE_STAGE,
 } from '@/features/enforcement/caseListParams'
+import { caseStageStates } from '@/features/enforcement/caseStates'
 import { ASSIGNED_LABELS, DUE_LABELS } from '@/features/queue/queueParams'
 
 function stageCount(stage: CaseStage, facets: CaseListFacets): number {
-  const statuses = CASE_STAGE_STATUSES[stage]
+  const statuses = caseStageStates(stage)
   if (statuses.length === 0) return [...facets.statuses.values()].reduce((a, b) => a + b, 0)
   return statuses.reduce((total, status) => total + (facets.statuses.get(status) ?? 0), 0)
 }

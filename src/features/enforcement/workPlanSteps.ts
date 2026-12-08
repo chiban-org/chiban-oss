@@ -4,6 +4,7 @@ import { ROLE_LABELS } from '@/features/enforcement/labels'
 import type { RecipientRole } from '@/features/packs/schema'
 import { functionBoardAbbrev } from '@/features/packs/vocabulary'
 import { formatCivilDate } from '@/lib/formatDate'
+import { CLOSE_MOVE, INVESTIGATE_MOVE, NO_VIOLATION_MOVE } from './caseTransitions'
 import { noticeOfViolationSent } from './noticeRequirement'
 import { orderAvailableForFindings } from './orderAvailability'
 import { citationStep } from './workPlanCitation'
@@ -23,6 +24,7 @@ import {
   runningAnswers,
   stepOf,
   unservedFor,
+  violationStanding,
 } from './workPlanInput'
 import {
   correctionWaitStep,
@@ -54,7 +56,7 @@ function issueStep(draft: CasePlanOrder): Step {
 }
 
 function noViolationStep(): Step {
-  return town('move:no_violation', 'Record no violation', { kind: 'move', to: 'no_violation' })
+  return town('move:no_violation', 'Record no violation', { kind: 'move', to: NO_VIOLATION_MOVE })
 }
 
 function redraftStep(draft: CasePlanOrder): Step {
@@ -244,28 +246,22 @@ function stayStep(): Step {
   })
 }
 
-const STAYABLE: readonly EnforcementStatus[] = ['violation_found', 'order_issued', 'in_court']
-
 export function currentStep(input: CasePlanInput): Step | null {
-  const status = input.staff.row.status
-  if (input.stay.stayed && STAYABLE.includes(status)) return stayStep()
-  switch (status) {
-    case 'intake':
-      return town('move:investigating', 'Start the investigation', {
-        kind: 'move',
-        to: 'investigating',
-      })
-    case 'investigating':
-      return town('finding', 'Record a finding', { kind: 'record_finding' })
-    case 'violation_found':
-      return citationStep(input) ?? violationStep(input)
-    case 'order_issued':
-    case 'in_court':
-      return citationStep(input) ?? afterOrderStep(input)
-    case 'resolved':
-      return town('move:closed', 'Close the case', { kind: 'move', to: 'closed' })
-    case 'no_violation':
-    case 'closed':
-      return null
+  if (input.stay.stayed && input.offers.includes('resolve')) return stayStep()
+  if (input.offers.includes('investigate')) {
+    return town('move:investigating', 'Start the investigation', {
+      kind: 'move',
+      to: INVESTIGATE_MOVE,
+    })
   }
+  if (violationStanding(input)) return citationStep(input) ?? violationStep(input)
+  if (input.staff.row.stateCategory === 'active')
+    return citationStep(input) ?? afterOrderStep(input)
+  if (input.staff.row.stateCategory === 'open') {
+    return town('finding', 'Record a finding', { kind: 'record_finding' })
+  }
+  if (input.arrivals.includes('resolve')) {
+    return town('move:closed', 'Close the case', { kind: 'move', to: CLOSE_MOVE })
+  }
+  return null
 }
