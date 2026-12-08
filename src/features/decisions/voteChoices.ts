@@ -70,3 +70,35 @@ export async function boardVoteChoices(
     ),
   }
 }
+
+function agreed<T>(values: readonly T[], empty: T): T {
+  const [first] = values
+  if (first === undefined) return empty
+  const key = JSON.stringify(first)
+  return values.every((v) => JSON.stringify(v) === key) ? first : empty
+}
+
+export function mergedVoteChoices(choices: readonly BoardVoteChoices[]): BoardVoteChoices {
+  return {
+    noMajority: choices.some((c) => c.noMajority),
+    votesNeeded: agreed(
+      choices.map((c) => c.votesNeeded),
+      null,
+    ),
+    directedConditions: agreed(
+      choices.map((c) => c.directedConditions),
+      [],
+    ),
+  }
+}
+
+export async function hearingVoteChoices(
+  db: DbOrTx,
+  applicationIds: readonly string[],
+  signal: AbortSignal,
+): Promise<BoardVoteChoices | undefined> {
+  if (applicationIds.length === 0) return undefined
+  const choices: BoardVoteChoices[] = []
+  for (const id of applicationIds) choices.push(await boardVoteChoices(db, id, signal))
+  return mergedVoteChoices(choices)
+}

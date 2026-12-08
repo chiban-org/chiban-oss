@@ -114,7 +114,7 @@ export async function recordDecision(
     const seatingBoardId = boardOfApplication(app) === null ? null : boardId
     const problem = await inputProblem(tx, seatingBoardId, input, classification)
     if (problem !== null) return err(problem)
-    const decidedBy = await meetingDecider(tx, app, boardId, input.votedOn)
+    const decidedBy = await meetingDecider(tx, app, boardId, input)
     const [row] = await tx
       .insert(boardDecisions)
       .values({

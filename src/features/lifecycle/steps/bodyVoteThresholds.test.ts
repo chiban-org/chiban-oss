@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bodyVoteDenominator } from './bodyVoteDenominator'
-import { votingProblem } from './bodyVoteRules'
+import { classifyAgainst, type PriorVote, votingProblem } from './bodyVoteRules'
 import { requiredVotes } from './bodyVoteThresholds'
 import type { StepAction } from './params'
 
@@ -133,4 +133,67 @@ describe('no majority', () => {
         never,
       ),
     ).toBe('votes_carry'))
+
+  describe('against a recommendation', () => {
+    const OVERRIDABLE: StepAction = {
+      type: 'body_vote',
+      outcomes: ['approved', 'approved_with_conditions', 'denied'],
+      noMajority: true,
+      bodySize: true,
+      conditions: true,
+      overrideAgainst: ['recommend'],
+      thresholds: [
+        { override: false, votes: { count: 4 } },
+        { override: true, votes: { count: 5 } },
+      ],
+    }
+    const noMajorityKind = (prior: PriorVote) =>
+      classifyAgainst(prior, { outcome: 'no_majority', conditions: [] })
+
+    it('refuses no majority when four votes adopt a recommended denial', () => {
+      const prior: PriorVote = { outcome: 'denied', conditions: [], noneReason: null }
+      expect(
+        votingProblem(
+          OVERRIDABLE,
+          ballot({ for: 4, against: 3, abstain: 0 }, 'no_majority'),
+          noMajorityKind(prior),
+          never,
+          0,
+          prior,
+        ),
+      ).toBe('votes_carry')
+    })
+
+    it('refuses no majority when four votes adopt a recommended approval with its conditions', () => {
+      const prior: PriorVote = {
+        outcome: 'approved_with_conditions',
+        conditions: [{ code: 'C1', text: 'Screen the parking.', precedent: false }],
+        noneReason: null,
+      }
+      expect(
+        votingProblem(
+          OVERRIDABLE,
+          ballot({ for: 4, against: 3, abstain: 0 }, 'no_majority'),
+          noMajorityKind(prior),
+          never,
+          0,
+          prior,
+        ),
+      ).toBe('votes_carry')
+    })
+
+    it('records no majority when four votes fall short of an override', () => {
+      const prior: PriorVote = { outcome: 'approved', conditions: [], noneReason: null }
+      expect(
+        votingProblem(
+          { ...OVERRIDABLE, outcomes: ['approved', 'denied'], conditions: undefined },
+          ballot({ for: 3, against: 4, abstain: 0 }, 'no_majority'),
+          noMajorityKind(prior),
+          never,
+          0,
+          prior,
+        ),
+      ).toBeNull()
+    })
+  })
 })

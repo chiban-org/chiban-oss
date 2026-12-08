@@ -6,6 +6,7 @@ import {
   classificationOfApplication,
   hearingIsOptional,
 } from '@/features/decisions/hearingOptional'
+import { boardHoldsDecidingSlot } from '@/features/decisions/meetingDecider'
 import type { DecisionError, RecordDecisionInput } from '@/features/decisions/recordDecision'
 import { servesApplication } from '@/features/hearings/caseOwner'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
@@ -114,10 +115,10 @@ async function meetingVenue(
     .from(boardMeetings)
     .innerJoin(boards, eq(boards.id, boardMeetings.boardId))
     .where(eq(boardMeetings.id, input.meetingId))
+  if (meeting === undefined || meeting.status !== 'scheduled') return err('not_found')
   if (
-    meeting === undefined ||
-    meeting.status !== 'scheduled' ||
-    meeting.kind !== classification.boardKind
+    meeting.kind !== classification.boardKind &&
+    !(await boardHoldsDecidingSlot(tx, app, meeting.boardId, input.votedOn))
   )
     return err('not_found')
   if (compareCivil(input.votedOn, meeting.meetingDate as CivilDate) < 0)

@@ -125,17 +125,21 @@ function requiredFieldProblem(params: StepAction, payload: Record<string, unknow
   return null
 }
 
-function carriesAs(vote: CountedVote, outcome: string): boolean {
+function carriesAs(vote: CountedVote, outcome: string, prior: PriorVote | null | undefined) {
   const payload = { ...vote.payload, outcome }
   if (defeatedMotionRecords(vote.params, payload)) return true
-  return motionProblem(payload) === null && thresholdCarries({ ...vote, payload })
+  const kind =
+    prior === undefined
+      ? vote.kind
+      : classifyAgainst(prior, { outcome, conditions: prior?.conditions ?? [] })
+  return motionProblem(payload) === null && thresholdCarries({ ...vote, payload, kind })
 }
 
-function noMajorityProblem(vote: CountedVote): string | null {
+function noMajorityProblem(vote: CountedVote, prior: PriorVote | null | undefined) {
   const others = ((vote.params.outcomes as string[] | undefined) ?? []).filter(
     (o) => o !== NO_MAJORITY_OUTCOME,
   )
-  if (others.some((o) => carriesAs(vote, o))) return 'votes_carry'
+  if (others.some((o) => carriesAs(vote, o, prior))) return 'votes_carry'
   return requiredFieldProblem(vote.params, vote.payload)
 }
 
@@ -145,6 +149,7 @@ export function votingProblem(
   kind: VoteKind,
   factsHold: (when: OnlyWhen) => boolean,
   disqualified = 0,
+  prior?: PriorVote | null,
 ): string | null {
   const shape = shapeProblem(params, payload, disqualified)
   if (shape !== null) return shape
@@ -154,7 +159,7 @@ export function votingProblem(
     return requiredFieldProblem(params, payload)
   }
   if (payload.outcome === NO_MAJORITY_OUTCOME) {
-    return noMajorityProblem({ params, payload, kind, factsHold, disqualified })
+    return noMajorityProblem({ params, payload, kind, factsHold, disqualified }, prior)
   }
   const motion = motionProblem(payload)
   if (motion !== null) return motion

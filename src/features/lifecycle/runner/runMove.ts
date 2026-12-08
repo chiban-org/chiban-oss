@@ -9,6 +9,7 @@ import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/e
 import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
 import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
 import { pinnedLifecycle, stateOf, transitionOf } from '@/features/lifecycle/pinnedLifecycle'
+import { NO_MAJORITY_OUTCOME } from '@/features/lifecycle/steps/bodyVoteParams'
 import type { StepAction } from '@/features/lifecycle/steps/params'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
 import { type CaseRow, lockCaseRow, writeCaseState } from '@/features/lifecycle/store/caseRow'
@@ -190,6 +191,7 @@ async function applyEffects(
   record: MoveRecord,
   checked: CheckedPayload,
 ): Promise<boolean> {
+  if (checked.outcome === NO_MAJORITY_OUTCOME) return true
   const { tx, input, now, lifecycle, transition, signal } = scope
   const ctx = await effectContextFor(
     tx,

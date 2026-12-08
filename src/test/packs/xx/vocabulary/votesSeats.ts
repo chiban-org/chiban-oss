@@ -13,7 +13,7 @@ export const XX_BOARDS_ACT_4 = {
 
 const DECISIONS = ['approved', 'approved_with_conditions', 'denied']
 
-const SEEK: LifecycleTransition = {
+export const SEEK: LifecycleTransition = {
   key: SEEK_USE_VARIANCE,
   label: 'Record that a use variance is sought',
   from: 'under_review',

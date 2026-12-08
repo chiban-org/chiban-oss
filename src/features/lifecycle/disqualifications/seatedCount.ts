@@ -52,8 +52,11 @@ export async function disqualifiedSeatedCountOn(
   ref: CaseRef,
   boardId: string | null,
   on: CivilDate,
+  leftOutUsers: readonly string[] = [],
 ): Promise<number> {
-  const people = [...new Set((await disqualifiedOn(db, ref, on)).map((d) => d.userId))]
+  const people = [...new Set((await disqualifiedOn(db, ref, on)).map((d) => d.userId))].filter(
+    (userId) => !leftOutUsers.includes(userId),
+  )
   if (people.length === 0) return 0
   if (boardId === null || !(await keepsRoster(db, boardId))) return people.length
   const seated = await db
