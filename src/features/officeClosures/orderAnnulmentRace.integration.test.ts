@@ -32,7 +32,10 @@ afterEach(async () => {
 describe('an order annulled while a closure is being added', () => {
   it('keeps the annulled order recipient due and audits no move', async () => {
     const { store } = await makeTestStore()
-    const order = await issuedOrder(handle.db, store, world)
+    const order = await issuedOrder(handle.db, store, world, {
+      issuedOn: '2027-06-10',
+      correctiveDeadline: '2027-08-16',
+    })
     const served = await completeService(handle.db, store, world, order, '2027-06-17')
     const filed = await recordEnforcementAppeal(
       handle.db,

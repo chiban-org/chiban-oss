@@ -2,11 +2,22 @@ import type { Lifecycle, LifecycleState, LifecycleTransition } from '@/features/
 
 export const NH_ORDER_APPEAL_KEY = 'nh.order_appeal'
 export const NH_NOTICE_APPEAL_KEY = 'nh.notice_appeal'
+export const NH_BUILDING_ORDER_APPEAL_KEY = 'nh.building_order_appeal'
+export const NH_BUILDING_NOTICE_APPEAL_KEY = 'nh.building_notice_appeal'
 export const NH_ORDER_APPEAL_OF = 'nh.order_appeal_of'
 export const NH_NOTICE_APPEAL_OF = 'nh.notice_appeal_of'
 
 const STAFF = { action: { type: 'staff_action' as const }, actors: ['official'] }
-const ANNUL_CITATION = { label: 'RSA 676:6', url: 'https://gc.nh.gov/rsa/html/LXIV/676/676-6.htm' }
+type Citation = NonNullable<LifecycleTransition['citation']>
+
+const ZONING_ANNUL: Citation = {
+  label: 'RSA 676:6',
+  url: 'https://gc.nh.gov/rsa/html/LXIV/676/676-6.htm',
+}
+const BUILDING_ANNUL: Citation = {
+  label: 'RSA 155-A:3-d XXV',
+  url: 'https://gc.nh.gov/rsa/html/XII/155-A/155-A-3-d.htm',
+}
 
 const STATES: LifecycleState[] = [
   { key: 'lodged', label: 'Lodged', category: 'intake' },
@@ -44,7 +55,10 @@ const WITHDRAWAL: LifecycleTransition = {
   ...STAFF,
 }
 
-function annulling(effects: LifecycleTransition['effects']): LifecycleTransition {
+function annulling(
+  citation: Citation,
+  effects: LifecycleTransition['effects'],
+): LifecycleTransition {
   return {
     key: 'decide_annulled',
     label: 'Annul on appeal',
@@ -53,7 +67,7 @@ function annulling(effects: LifecycleTransition['effects']): LifecycleTransition
     action: { type: 'staff_action', outcomes: ['annulled'] },
     actors: ['official'],
     purpose: 'overturn',
-    citation: ANNUL_CITATION,
+    citation,
     ...(effects === undefined ? {} : { effects }),
   }
 }
@@ -70,19 +84,35 @@ function appealLifecycle(key: string, label: string, annul: LifecycleTransition)
   }
 }
 
+const ORDER_ANNULLED: LifecycleTransition['effects'] = [
+  { type: 'move_parent', link: NH_ORDER_APPEAL_OF, transition: 'annul', ifAvailable: true },
+  {
+    type: 'move_parent',
+    link: NH_ORDER_APPEAL_OF,
+    transition: 'annul_terminal',
+    ifAvailable: true,
+  },
+]
+
 export const NH_ENFORCEMENT_APPEAL_LIFECYCLES: Lifecycle[] = [
   appealLifecycle(
     NH_ORDER_APPEAL_KEY,
     'Appeal of a cease and desist order',
-    annulling([
-      { type: 'move_parent', link: NH_ORDER_APPEAL_OF, transition: 'annul', ifAvailable: true },
-      {
-        type: 'move_parent',
-        link: NH_ORDER_APPEAL_OF,
-        transition: 'annul_terminal',
-        ifAvailable: true,
-      },
-    ]),
+    annulling(ZONING_ANNUL, ORDER_ANNULLED),
   ),
-  appealLifecycle(NH_NOTICE_APPEAL_KEY, 'Appeal of a notice of violation', annulling(undefined)),
+  appealLifecycle(
+    NH_NOTICE_APPEAL_KEY,
+    'Appeal of a notice of violation',
+    annulling(ZONING_ANNUL, undefined),
+  ),
+  appealLifecycle(
+    NH_BUILDING_ORDER_APPEAL_KEY,
+    'Building code appeal of a cease and desist order',
+    annulling(BUILDING_ANNUL, ORDER_ANNULLED),
+  ),
+  appealLifecycle(
+    NH_BUILDING_NOTICE_APPEAL_KEY,
+    'Building code appeal of a notice of violation',
+    annulling(BUILDING_ANNUL, undefined),
+  ),
 ]

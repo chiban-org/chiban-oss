@@ -53,15 +53,15 @@ async function expirationDue(applicationId: string): Promise<string | null | und
 describe('a second appeal dated inside an appeal already resolved', () => {
   it('extends the expiration by its own suspended days only', async () => {
     const { applicationId } = await issuedByMove(handle.db, world, {
-      issuedOn: '2027-03-15',
+      issuedOn: '2027-04-20',
       now: NOW,
     })
-    expect(await expirationDue(applicationId)).toBe('2028-03-15')
+    expect(await expirationDue(applicationId)).toBe('2028-04-20')
     expect((await appeal(applicationId, '2027-05-01')).ok).toBe(true)
     expect((await uphold(applicationId, '2027-06-10')).ok).toBe(true)
-    expect(await expirationDue(applicationId)).toBe('2028-04-24')
+    expect(await expirationDue(applicationId)).toBe('2028-05-30')
     expect((await appeal(applicationId, '2027-05-15')).ok).toBe(true)
     expect((await uphold(applicationId, '2027-06-20')).ok).toBe(true)
-    expect(await expirationDue(applicationId)).toBe('2028-05-30')
+    expect(await expirationDue(applicationId)).toBe('2028-07-05')
   })
 })

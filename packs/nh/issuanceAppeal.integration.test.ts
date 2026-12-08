@@ -39,7 +39,7 @@ beforeEach(async () => {
   setActivePackForTest(null)
   world = await setupPermitWorld(handle.db)
   lifecycleWorld = world as unknown as AppLifecycleWorld
-  permit = await issuedNhBuildingPermit(handle.db, world)
+  permit = await issuedNhBuildingPermit(handle.db, world, '2027-03-02')
   steps = issuanceSteps(handle.db, lifecycleWorld)
 })
 afterEach(async () => {
