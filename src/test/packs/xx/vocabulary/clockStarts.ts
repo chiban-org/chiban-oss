@@ -264,3 +264,31 @@ export function withTimedClocks(pack: StatePack): StatePack {
     [HOURS_STARTED, NOTICE_SENT, FILED],
   )
 }
+
+export const XX_INSTANCE_WINDOW = 'xx.inst.window'
+const INSTANCE_OPENED = 'xx.inst.opened'
+
+export const INSTANCE_CLOCK: ClockRule = {
+  ...baseClock,
+  key: XX_INSTANCE_WINDOW,
+  label: 'Window per permit',
+  citation: ACT('20'),
+  startEvent: INSTANCE_OPENED,
+  length: { unit: 'days', value: 30 },
+}
+
+export const XX_INSTANCES_CASE = agreementLifecycle(
+  'xx.instances_case',
+  [
+    recordOnly('open_permit', 'Open a permit window', [field('permit', 'Permit', 'text')], {
+      instanceField: 'permit',
+      emits: [INSTANCE_OPENED],
+    }),
+    recordOnly('open_unkeyed', 'Open a window', [], { emits: [INSTANCE_OPENED] }),
+  ],
+  [XX_INSTANCE_WINDOW],
+)
+
+export function withInstanceClock(pack: StatePack): StatePack {
+  return withClockStartRules(pack, [INSTANCE_CLOCK], [INSTANCE_OPENED])
+}

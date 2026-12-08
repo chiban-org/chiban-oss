@@ -90,7 +90,13 @@ async function startRule(
   const open = await openClocks(tx, input.ref)
   if (
     !start.restarting &&
-    (await alreadyStarted(tx, { ref: input.ref, pack, open }, rule, startDate))
+    (await alreadyStarted(
+      tx,
+      { ref: input.ref, pack, open },
+      rule,
+      startDate,
+      event.instanceKey ?? undefined,
+    ))
   ) {
     return
   }
