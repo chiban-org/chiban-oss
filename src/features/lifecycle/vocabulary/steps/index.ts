@@ -12,10 +12,12 @@ import type {
   VocabularyProblem,
   VocabularySweep,
 } from '../types'
+import { EMIT_IF_COVERED } from './coverEffect'
+import { ITEMISED_COPY, itemisedProblems } from './itemisedProblems'
 import type { EffectKey, StepKey } from './keys'
 
 export const STEPS: { [K in StepKey]: StepTypeDef } = {}
-export const EFFECTS: { [K in EffectKey]: EffectDef } = {}
+export const EFFECTS: { [K in EffectKey]: EffectDef } = { emit_if_covered: EMIT_IF_COVERED }
 export type EffectErrors = never
 
 export function evaluateFact(_ctx: CaseFactContext, _cond: FactCondition): boolean | undefined {
@@ -31,15 +33,15 @@ export function loadFacts(
   return Promise.resolve({})
 }
 
-export function moveProblems(
-  _tx: DbOrTx,
-  _move: VocabularyMove,
+export async function moveProblems(
+  tx: DbOrTx,
+  move: VocabularyMove,
   _signal: AbortSignal,
 ): Promise<VocabularyProblem[]> {
-  return Promise.resolve([])
+  return await itemisedProblems(tx, move)
 }
 
-export const PROBLEM_COPY: ProblemCopy = {}
+export const PROBLEM_COPY: ProblemCopy = { ...ITEMISED_COPY }
 
 export function onClockChange(_tx: Tx, _change: ClockChange, _signal: AbortSignal): Promise<void> {
   return Promise.resolve()
