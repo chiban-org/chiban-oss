@@ -106,7 +106,7 @@ export async function denyRequest(
         action: 'rtk.denied',
         entityType: 'rtk_request',
         entityId: request.id,
-        before: { status: request.status },
+        before: { status: request.state },
         after: { status: moved.state, deniedOn: value.deniedOn },
       },
       signal,

@@ -54,7 +54,7 @@ test.describe('an inspector on a phone', () => {
     await expectConfirmation(page, 'Result recorded.')
 
     const saved = await db.one<{ status: string; result_notes: string }>(
-      'select status, result_notes from inspections where id = $1',
+      'select state as status, result_notes from inspections where id = $1',
       [stop.id],
     )
     expect(saved.status).toBe('failed')

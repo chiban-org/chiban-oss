@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ALL_CASE_ABILITIES, OPEN_FINDING, planFor, planInput, planOrder } from '@/test/casePlan'
+import { withState } from '@/test/caseStates'
 import type { CivilDate } from '@/types/civilDate'
 import { hostedActions } from './workPlanTypes'
 
@@ -9,7 +10,7 @@ describe('the case work plan before an order is issued', () => {
   it('asks the town to start the investigation at intake', () => {
     const p = planFor(planInput('intake'))
     expect(p.sentence).toBe('Waiting on: Town (Sam Clerk). Start the investigation.')
-    expect(p.now?.action).toEqual({ kind: 'move', to: 'investigating' })
+    expect(p.now?.action).toEqual({ kind: 'move', to: 'investigate' })
     expect(p.moves).toEqual([])
   })
 
@@ -22,7 +23,7 @@ describe('the case work plan before an order is issued', () => {
     const p = planFor(planInput('investigating'))
     expect(p.sentence).toBe('Waiting on: Town (Sam Clerk). Record a finding.')
     expect(p.now?.action).toEqual({ kind: 'record_finding' })
-    expect(p.moves).toEqual(['no_violation'])
+    expect(p.moves).toEqual(['clear'])
     expect(p.groups.map((g) => g.title)).toEqual(['Before a violation is found'])
   })
 
@@ -30,7 +31,7 @@ describe('the case work plan before an order is issued', () => {
     const p = planFor(planInput('violation_found', { findings: OPEN_FINDING }))
     expect(p.sentence).toBe('Waiting on: Town (Sam Clerk). Send a notice of violation.')
     expect(p.now?.action).toEqual({ kind: 'send_notice' })
-    expect(p.moves).toEqual(['resolved'])
+    expect(p.moves).toEqual(['resolve'])
   })
 
   it('asks for the receipt of a notice that was sent', () => {
@@ -65,7 +66,7 @@ describe('the case work plan before an order is issued', () => {
   })
 
   it('asks to issue a draft order', () => {
-    const draft = planOrder({}, { status: 'draft', issuedOn: null })
+    const draft = planOrder({}, { ...withState('enforcement_order', 'draft'), issuedOn: null })
     const p = planFor(
       planInput('violation_found', { findings: OPEN_FINDING, notices: SENT, orders: [draft] }),
     )
@@ -75,7 +76,10 @@ describe('the case work plan before an order is issued', () => {
   })
 
   it('notes a draft order with no corrective action written', () => {
-    const draft = planOrder({}, { status: 'draft', issuedOn: null, correctiveAction: '' })
+    const draft = planOrder(
+      {},
+      { ...withState('enforcement_order', 'draft'), issuedOn: null, correctiveAction: '' },
+    )
     const p = planFor(
       planInput('violation_found', { findings: OPEN_FINDING, notices: SENT, orders: [draft] }),
     )
@@ -83,7 +87,7 @@ describe('the case work plan before an order is issued', () => {
   })
 
   it('asks for the notice of violation before issuing a draft order', () => {
-    const draft = planOrder({}, { status: 'draft', issuedOn: null })
+    const draft = planOrder({}, { ...withState('enforcement_order', 'draft'), issuedOn: null })
     const p = planFor(planInput('violation_found', { findings: OPEN_FINDING, orders: [draft] }))
     expect(p.now?.action).toEqual({ kind: 'send_notice' })
   })
@@ -91,13 +95,13 @@ describe('the case work plan before an order is issued', () => {
   it('asks to close a resolved case and keeps the close move out of more actions', () => {
     const p = planFor(planInput('resolved', { findings: OPEN_FINDING }))
     expect(p.sentence).toBe('Waiting on: Town (Sam Clerk). Close the case.')
-    expect(p.now?.action).toEqual({ kind: 'move', to: 'closed' })
+    expect(p.now?.action).toEqual({ kind: 'move', to: 'close' })
     expect(p.moves).toEqual([])
   })
 
   it.each([
     ['closed', 'This case is closed.', []],
-    ['no_violation', 'No violation was found.', ['closed']],
+    ['no_violation', 'No violation was found.', ['close']],
   ] as const)('reads only the outcome when %s', (status, sentence, moves) => {
     const p = planFor(planInput(status))
     expect(p.sentence).toBe(sentence)

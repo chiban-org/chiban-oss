@@ -3,8 +3,8 @@ import { enforcementCases } from '@/db/schema'
 import { summarizeApplications } from '@/features/applications/recordSource'
 import { summarizeCases } from '@/features/enforcement/recordSource'
 import { summarizeInspections } from '@/features/inspections/recordSource'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { makeApplication, type PermitWorld } from '@/test/applicationFixtures'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { insertInspection, setupInspectionWorld } from '@/test/inspectionFixtures'
 
@@ -23,14 +23,14 @@ afterAll(async () => {
 const staff = () => ({ kind: 'actor' as const, actor: world.staff })
 let caseCounter = 0
 
-async function caseIn(status: (typeof enforcementCases.$inferInsert)['status']) {
+async function caseIn(status: string) {
   caseCounter += 1
   const [row] = await handle.db
     .insert(enforcementCases)
     .values({
       number: `EC-2027-08${String(caseCounter).padStart(2, '0')}`,
       locationText: '1 Main St',
-      ...withStatus('enforcement_case', status ?? 'intake'),
+      ...withState('enforcement_case', status),
       lifecycleKey: 'nh.enforcement',
       lifecycleVersion: 1,
       openedOn: '2027-02-02',
@@ -69,11 +69,11 @@ describe('how parcel records stand', () => {
   it('keeps a scheduled inspection open with its date and closes a cancelled one', async () => {
     const app = await makeApplication(handle.db, world, { state: 'issued' }, undefined, 'EL')
     const first = await insertInspection(handle.db, app.applicationId, 'rough', {
-      status: 'cancelled',
+      ...withState('inspection', 'cancelled'),
       cancelReason: 'staff',
     })
     const again = await insertInspection(handle.db, app.applicationId, 'rough', {
-      status: 'scheduled',
+      ...withState('inspection', 'scheduled'),
       scheduledDate: '2027-05-06',
       reinspectionOf: first,
     })

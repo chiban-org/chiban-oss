@@ -2,13 +2,13 @@ import { and, eq, sql } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { caseEvents, clocks, enforcementOrders } from '@/db/schema'
-import { openCase as openEnforcementCase } from '@/features/enforcement/cases'
+import { openEnforcementCase } from '@/features/enforcement/cases'
 import type { CaseKind, CaseRef } from '@/features/lifecycle/caseRef'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { caseTableOf } from '@/features/lifecycle/store/caseRow'
 import { activePack, setActivePackForTest } from '@/features/packs/registry'
 import type { ClockRule, Lifecycle, StatePack } from '@/features/packs/schema'
+import { withState } from '@/test/caseStates'
 import { citationWorld, issuedCitation } from '@/test/citationFixtures'
 import { setupEnforcementWorld } from '@/test/enforcementFixtures'
 import { insertInspection, setupInspectionWorld } from '@/test/inspectionFixtures'
@@ -118,7 +118,7 @@ async function legacyRow(db: Db, kind: CaseKind): Promise<string> {
         ruleVersion: 1,
         correctiveAction: 'Remove it',
         draftedBy: world.staff.userId,
-        ...withStatus('enforcement_order', 'draft'),
+        ...withState('enforcement_order', 'draft'),
       })
       .returning({ id: enforcementOrders.id })
     return order?.id ?? ''

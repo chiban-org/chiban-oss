@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { violationNotices } from '@/db/schema'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import { recordCivilAction } from '@/features/enforcement/civilActions'
 import { buildCounselPacket } from '@/features/enforcement/counselPacket'
 import {
@@ -46,7 +46,7 @@ async function shorelandCaseWithRemedies(): Promise<string> {
   const db = handle.db
   const parcelId = await makeParcel(db, [], { siteAddress: '12 Loon Cove Road' })
   const { caseId } = must(
-    await openCase(
+    await openEnforcementCase(
       db,
       world.staff,
       { locationText: '12 Loon Cove Road', parcelId },
@@ -55,10 +55,10 @@ async function shorelandCaseWithRemedies(): Promise<string> {
     ),
   )
   must(
-    await setCaseStatus(
+    await moveEnforcementCase(
       db,
       world.staff,
-      { caseId, to: 'investigating', expectedRowVersion: 1 },
+      { caseId, purpose: 'investigate', expectedRowVersion: 1 },
       signal,
       FOUND_NOW,
     ),

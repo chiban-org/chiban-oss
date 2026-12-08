@@ -1,11 +1,9 @@
-import type { EnforcementStatus } from '@/db/schema'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
 import { functionBoardLabel } from '@/features/packs/vocabulary'
 import { daysLeftPhrase } from '@/lib/dayCount'
 import { formatCivilDate } from '@/lib/formatDate'
 import { type CivilDate, daysBetween } from '@/types/civilDate'
 import { isTerminalCategory } from './caseStates'
-import { CASE_MOVE_OF_PURPOSE, CLOSE_MOVE } from './caseTransitions'
 import { citationDue, citationRemedies } from './workPlanCitation'
 import { cureDue, remedyActions } from './workPlanCure'
 import {
@@ -20,7 +18,7 @@ import {
 import { holdActive, holdReleaseStep } from './workPlanNoOrder'
 import { requirementGroups } from './workPlanRequirements'
 import { currentStep, type Step } from './workPlanSteps'
-import type { CaseDue, CaseMove, CaseNowStep, CaseWorkPlan } from './workPlanTypes'
+import { CASE_MOVES, type CaseDue, type CaseNowStep, type CaseWorkPlan } from './workPlanTypes'
 
 export type { CasePlanExtras, CasePlanInput, CasePlanOrder }
 
@@ -29,7 +27,6 @@ function outcomeOf(input: CasePlanInput): string | null {
   return input.arrivals.includes('clear') ? 'No violation was found.' : null
 }
 
-const MOVE_OF = CASE_MOVE_OF_PURPOSE
 const ENDINGS: readonly MovePurpose[] = ['resolve', 'close']
 
 function dueAt(key: CaseDue['key'], label: string, date: string, today: CivilDate): CaseDue {
@@ -115,10 +112,10 @@ function movesOf(input: CasePlanInput, now: CaseNowStep | null, extras: CasePlan
   if (!extras.abilities.has('move')) return []
   const inCard = now?.action?.kind === 'move' ? now.action.to : null
   const cleared = input.findings.every((f) => f.status === 'withdrawn')
-  return [...MOVE_OF].flatMap(([purpose, to]) => {
-    if (!input.offers.includes(purpose) || to === inCard) return []
+  return CASE_MOVES.flatMap((purpose) => {
+    if (!input.offers.includes(purpose) || purpose === inCard) return []
     if (holdActive(input) && ENDINGS.includes(purpose)) return []
-    return purpose === 'clear' && !cleared ? [] : [to]
+    return purpose === 'clear' && !cleared ? [] : [purpose]
   })
 }
 
@@ -133,17 +130,16 @@ function heldNote(input: CasePlanInput, now: CaseNowStep | null, extras: CasePla
 
 function holdFirst(step: Step | null, input: CasePlanInput): Step | null {
   if (!holdActive(input)) return step
-  const closes = step === null || (step.action?.kind === 'move' && step.action.to === CLOSE_MOVE)
+  const closes = step === null || (step.action?.kind === 'move' && step.action.to === 'close')
   return closes && input.offers.includes('close') ? holdReleaseStep('closing') : step
 }
 
 export function planCaseWork(input: CasePlanInput, extras: CasePlanExtras): CaseWorkPlan {
-  const status = input.staff.row.status
   const step = holdFirst(currentStep(input), input)
   const due = caseDue(input)
   const now = nowOf(allowed(step, extras), input)
   return {
-    status,
+    state: input.staff.row.state,
     category: input.staff.row.stateCategory,
     stayed: input.stay.stayed,
     sentence: sentenceOf(input, step, due, extras.responsible),

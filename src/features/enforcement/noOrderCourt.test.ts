@@ -4,6 +4,7 @@ import { arrangePanels } from '@/components/layout/splitPanels'
 import type { EnforcementStatus } from '@/db/schema'
 import { withPackForTest } from '@/features/packs/registry'
 import { OPEN_FINDING, planFor, planInput } from '@/test/casePlan'
+import { caseRowAt, withState } from '@/test/caseStates'
 import type { CivilDate } from '@/types/civilDate'
 import { counselReferralApplies } from './caseView'
 import { cureRules } from './cureRules'
@@ -106,7 +107,7 @@ describe('a case in court with no order', () => {
       node: key,
     }))
     const arranged = arrangePanels(panels, {
-      lead: casePanelPriority('in_court', false),
+      lead: casePanelPriority(caseRowAt('in_court'), false),
       history: [],
     })
     expect(arranged.filled).toEqual(['fines', 'counsel', 'findings'])
@@ -134,7 +135,7 @@ describe('the stage strip when no order is possible', () => {
   it('shows no Order issued stage', () => {
     const labels = caseStages({
       ...base,
-      status: 'violation_found',
+      ...withState('enforcement_case', 'violation_found'),
       category: 'open',
       orderPossible: false,
     }).map((s) => s.label)
@@ -151,7 +152,7 @@ describe('the stage strip when no order is possible', () => {
   it('marks In court current on a case with no order', () => {
     const stages = caseStages({
       ...base,
-      status: 'in_court',
+      ...withState('enforcement_case', 'in_court'),
       category: 'active',
       orderPossible: false,
     })
@@ -168,7 +169,7 @@ describe('the stage strip when no order is possible', () => {
   it('keeps Order issued when an order is possible', () => {
     const labels = caseStages({
       ...base,
-      status: 'violation_found',
+      ...withState('enforcement_case', 'violation_found'),
       category: 'open',
       orderPossible: true,
     }).map((s) => s.label)

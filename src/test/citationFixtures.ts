@@ -8,7 +8,7 @@ import { boardForKind } from '@/features/boards/townBoards'
 import { addFineEntry } from '@/features/citations/fineSchedule'
 import { type IssueCitationInput, issueCitation } from '@/features/citations/issue'
 import { recordCitationResponse } from '@/features/citations/responses'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import { designateEnforcementOfficer } from '@/features/enforcement/designations'
 import { recordFinding } from '@/features/enforcement/findings'
 import { sweepLifecycleOutcomes } from '@/features/lifecycle/runner/sweep'
@@ -85,14 +85,14 @@ export async function caseWithFinding(
   now: Date = FIXTURE_NOW,
 ): Promise<{ caseId: string; findingId: string }> {
   const opened = must(
-    await openCase(db, world.staff, { locationText: '14 Birch Lane' }, signal, now),
+    await openEnforcementCase(db, world.staff, { locationText: '14 Birch Lane' }, signal, now),
     'open case',
   )
   must(
-    await setCaseStatus(
+    await moveEnforcementCase(
       db,
       world.staff,
-      { caseId: opened.caseId, to: 'investigating', expectedRowVersion: 1 },
+      { caseId: opened.caseId, purpose: 'investigate', expectedRowVersion: 1 },
       signal,
       now,
     ),

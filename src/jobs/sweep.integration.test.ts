@@ -16,6 +16,7 @@ import { clearBoss, setBoss } from '@/jobs/boss'
 import { ensureQueue } from '@/jobs/queues'
 import { runSweep } from '@/jobs/sweep'
 import { SWEEP_TARGETS, type SweepTarget } from '@/jobs/sweepTargets'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { pdfBytes, uploadAs } from '@/test/documentFixtures'
 import {
@@ -91,7 +92,7 @@ let slotDay = 10
 async function queuedPush(createdAt: Date): Promise<string> {
   slotDay += 1
   const inspectionId = await insertInspection(handle.db, w.trade.applicationId, 'final', {
-    status: 'scheduled',
+    ...withState('inspection', 'scheduled'),
     inspectorUserId: w.inspector.userId,
     scheduledDate: `2027-11-${slotDay}`,
     startMinute: 570,

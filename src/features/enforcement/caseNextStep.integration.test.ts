@@ -45,7 +45,7 @@ describe('next step and due on the enforcement list', () => {
       signal,
     )
     expect(queue.rows.length).toBeGreaterThanOrEqual(7)
-    const statuses = new Set(queue.rows.map((r) => r.status))
+    const statuses = new Set(queue.rows.map((r) => r.state))
     for (const status of ['intake', 'violation_found', 'order_issued', 'in_court']) {
       expect(statuses.has(status as never)).toBe(true)
     }

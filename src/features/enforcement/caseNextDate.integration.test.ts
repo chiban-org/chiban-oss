@@ -3,8 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { enforcementCases, enforcementOrders, orderServiceRecipients } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { listCaseQueue } from '@/features/enforcement/caseQueue'
-import { openCase } from '@/features/enforcement/cases'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { openEnforcementCase } from '@/features/enforcement/cases'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
@@ -21,12 +21,18 @@ async function liveCase(
   answerDue: string,
   correctiveDeadline: string,
 ): Promise<string> {
-  const opened = await openCase(handle.db, staff, { locationText: location }, signal, NOW)
+  const opened = await openEnforcementCase(
+    handle.db,
+    staff,
+    { locationText: location },
+    signal,
+    NOW,
+  )
   if (!opened.ok) throw new Error('open failed')
   const caseId = opened.value.caseId
   await handle.db
     .update(enforcementCases)
-    .set({ ...withStatus('enforcement_case', 'order_issued') })
+    .set({ ...withState('enforcement_case', 'order_issued') })
     .where(eq(enforcementCases.id, caseId))
   const [order] = await handle.db
     .insert(enforcementOrders)
@@ -37,7 +43,7 @@ async function liveCase(
       ruleVersion: 1,
       correctiveAction: 'Remove it',
       correctiveDeadline,
-      ...withStatus('enforcement_order', 'served'),
+      ...withState('enforcement_order', 'served'),
       draftedBy: staff.userId,
     })
     .returning({ id: enforcementOrders.id })
@@ -96,7 +102,7 @@ describe('due date on the enforcement list', () => {
     const inCourt = await liveCase('5 Elm Lane', 'EO-E', '2027-03-18', '2027-04-20')
     await handle.db
       .update(enforcementCases)
-      .set({ ...withStatus('enforcement_case', 'in_court') })
+      .set({ ...withState('enforcement_case', 'in_court') })
       .where(eq(enforcementCases.id, inCourt))
     expect(await dueOf(inCourt)).toMatchObject({ date: '2027-03-18', label: 'Answer due' })
   })

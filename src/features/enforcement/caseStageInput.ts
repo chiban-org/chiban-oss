@@ -14,11 +14,11 @@ function courtStepRecorded(detail: StageDetail): boolean {
 
 export function caseStageInput(
   detail: StageDetail,
-  plan: Pick<CaseWorkPlan, 'status' | 'category' | 'stayed' | 'due'>,
+  plan: Pick<CaseWorkPlan, 'state' | 'category' | 'stayed' | 'due'>,
 ): CaseStageInput {
   const orderPossible = orderAvailableForFindings(detail.findings)
   return {
-    status: plan.status,
+    state: plan.state,
     category: plan.category,
     stayed: plan.stayed,
     violationFound: detail.findings.some((f) => f.status !== 'withdrawn'),

@@ -90,7 +90,7 @@ describe('issuing a citation', () => {
       .select()
       .from(enforcementCases)
       .where(eq(enforcementCases.id, caseId))
-    expect(kase?.status).toBe('violation_found')
+    expect(kase?.state).toBe('violation_found')
   })
 
   it('counts business days when the town turned that on', async () => {

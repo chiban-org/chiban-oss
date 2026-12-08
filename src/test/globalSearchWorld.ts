@@ -11,10 +11,10 @@ import {
   reviewAssignments,
 } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
-import { openCase } from '@/features/enforcement/cases'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { openEnforcementCase } from '@/features/enforcement/cases'
 import { logRequest } from '@/features/rtk/requests'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
+import { withState } from '@/test/caseStates'
 import { staffActor } from '@/test/parcels'
 
 const signal = new AbortController().signal
@@ -52,7 +52,7 @@ async function makeCases(db: Db, world: PermitWorld) {
   for (let n = 0; n < 7; n += 1) {
     opened.push(
       must(
-        await openCase(
+        await openEnforcementCase(
           db,
           world.staff,
           { locationText: `${n + 1} ${STREET}`, parcelId: world.parcelId },
@@ -76,7 +76,7 @@ async function makeOrderAndComplaint(db: Db, world: PermitWorld, caseId: string)
     ruleVersion: 1,
     correctiveAction: 'Remove the shed.',
     draftedBy: world.staff.userId,
-    ...withStatus('enforcement_order', 'draft'),
+    ...withState('enforcement_order', 'draft'),
   })
   await db.insert(complaints).values({
     number: 'CP-2027-0042',

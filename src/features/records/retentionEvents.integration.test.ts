@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { applications, enforcementCases, inspections, recordEvents } from '@/db/schema'
 import { issueCertificateOfOccupancy } from '@/features/certificates/issueCertificate'
 import { startClocksFor } from '@/features/clocks/startClocks'
-import { setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase } from '@/features/enforcement/cases'
 import { attachComplaint } from '@/features/enforcement/complaintAttach'
 import { recordComplaint } from '@/features/enforcement/complaints'
 import { recordInspectionResult } from '@/features/inspections/recordResult'
@@ -156,17 +156,23 @@ describe('the case closed event', () => {
     const { caseId } = await investigatingCase(handle.db, world)
     const now = new Date('2027-03-10T15:00:00Z')
     const moves = [
-      { to: 'no_violation' as const, expectedRowVersion: 2 },
-      { to: 'closed' as const, reason: 'No violation found.', expectedRowVersion: 3 },
+      { purpose: 'clear' as const, expectedRowVersion: 2 },
+      { purpose: 'close' as const, reason: 'No violation found.', expectedRowVersion: 3 },
     ]
     for (const move of moves) {
-      const moved = await setCaseStatus(handle.db, world.staff, { caseId, ...move }, signal, now)
-      if (!moved.ok) throw new Error(`move ${move.to} ${moved.error}`)
+      const moved = await moveEnforcementCase(
+        handle.db,
+        world.staff,
+        { caseId, ...move },
+        signal,
+        now,
+      )
+      if (!moved.ok) throw new Error(`move ${move.purpose} ${moved.error}`)
     }
-    const again = await setCaseStatus(
+    const again = await moveEnforcementCase(
       handle.db,
       world.staff,
-      { caseId, to: 'closed', reason: 'Again.', expectedRowVersion: 4 },
+      { caseId, purpose: 'close', reason: 'Again.', expectedRowVersion: 4 },
       signal,
       now,
     )
@@ -208,12 +214,12 @@ describe('the case closed event', () => {
       const world = await setupEnforcementWorld(handle.db)
       const { caseId } = await investigatingCase(handle.db, world)
       for (const move of [
-        { to: 'no_violation' as const, expectedRowVersion: 2 },
-        { to: 'closed' as const, reason: 'No violation found.', expectedRowVersion: 3 },
+        { purpose: 'clear' as const, expectedRowVersion: 2 },
+        { purpose: 'close' as const, reason: 'No violation found.', expectedRowVersion: 3 },
       ]) {
-        expect((await setCaseStatus(handle.db, world.staff, { caseId, ...move }, signal)).ok).toBe(
-          true,
-        )
+        expect(
+          (await moveEnforcementCase(handle.db, world.staff, { caseId, ...move }, signal)).ok,
+        ).toBe(true)
       }
       expect(await eventsOf(recordEvents.caseId, caseId)).toEqual([])
     } finally {

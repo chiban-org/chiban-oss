@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { inspections, users } from '@/db/schema'
 import { recordAppeal } from '@/features/appeals/appeals'
 import type { Actor } from '@/features/auth/actor'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   checklistIdFor,
@@ -100,7 +101,7 @@ describe('portal inspection requests', () => {
     state.actor = w.world.applicant
     const permit = await newIssuedPermit(handle.db, w, 'EL')
     await insertInspection(handle.db, permit.applicationId, 'rough', {
-      status: 'scheduled',
+      ...withState('inspection', 'scheduled'),
       scheduledDate: '2020-01-06',
       startMinute: 540,
     })
@@ -111,7 +112,9 @@ describe('portal inspection requests', () => {
   it('a type already requested or passed is not offered again', async () => {
     state.actor = w.world.applicant
     const permit = await newIssuedPermit(handle.db, w, 'EL')
-    await insertInspection(handle.db, permit.applicationId, 'rough', { status: 'passed' })
+    await insertInspection(handle.db, permit.applicationId, 'rough', {
+      ...withState('inspection', 'passed'),
+    })
     const html = await render(permit.applicationId)
     expect(html).toContain('Electrical final inspection')
     expect(html).not.toContain(
@@ -154,7 +157,7 @@ describe('portal inspection requests', () => {
     state.actor = w.world.applicant
     const permit = await newIssuedPermit(handle.db, w, 'EL')
     const failed = await insertInspection(handle.db, permit.applicationId, 'rough', {
-      status: 'failed',
+      ...withState('inspection', 'failed'),
       resultNotes: 'Secure the box',
     })
     const list = await render(permit.applicationId)
@@ -170,7 +173,7 @@ describe('portal inspection requests', () => {
     const permit = await newIssuedPermit(handle.db, w, 'EL')
     const other = await newIssuedPermit(handle.db, w, 'EL')
     const failed = await insertInspection(handle.db, other.applicationId, 'rough', {
-      status: 'failed',
+      ...withState('inspection', 'failed'),
     })
     const form = await render(permit.applicationId, failed)
     expect(form).not.toContain('name="reinspectionOf"')

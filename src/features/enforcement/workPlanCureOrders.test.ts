@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { OPEN_FINDING, planFor, planInput, planOrder } from '@/test/casePlan'
+import { withState } from '@/test/caseStates'
 import type { CivilDate } from '@/types/civilDate'
 import type { CureNoticeFact } from './cureStanding'
 
@@ -10,7 +11,7 @@ const NOTICE: CureNoticeFact = {
   returnReceiptOn: null,
 }
 const LAPSED = '2026-11-11' as CivilDate
-const DRAFT = planOrder({}, { status: 'draft', issuedOn: null })
+const DRAFT = planOrder({}, { ...withState('enforcement_order', 'draft'), issuedOn: null })
 
 function underCure(today: CivilDate, notices = [NOTICE], orders: (typeof DRAFT)[] = []) {
   return planInput('violation_found', {

@@ -51,7 +51,7 @@ async function resolveVt(appealId: string, outcome: 'permit_upheld', resolvedOn:
 
 async function inspectionCancellations(): Promise<number> {
   const rows = await handle.db
-    .select({ status: inspections.status })
+    .select({ status: inspections.state })
     .from(inspections)
     .where(eq(inspections.applicationId, permit))
   return rows.filter((r) => r.status === 'cancelled').length

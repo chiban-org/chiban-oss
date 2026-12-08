@@ -1,7 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { auditLog, enforcementCases, enforcementOrders, violationFindings } from '@/db/schema'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import { recordCounselOutcome, referToCounsel } from '@/features/enforcement/counsel'
 import { designateEnforcementOfficer } from '@/features/enforcement/designations'
 import {
@@ -12,8 +12,8 @@ import {
 import { recordFinding } from '@/features/enforcement/findings'
 import { sendViolationNotice } from '@/features/enforcement/notices'
 import { draftOrder, issueOrder } from '@/features/enforcement/orders'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import type { ObjectStore } from '@/features/storage/objectStore'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   type EnforcementWorld,
@@ -41,13 +41,18 @@ afterEach(async () => {
 })
 
 async function caseWithFindings(refs: string[]) {
-  const opened = await openCase(handle.db, world.staff, { locationText: '9 Loon Way' }, signal)
-  if (!opened.ok) throw new Error(opened.error)
-  const { caseId } = opened.value
-  await setCaseStatus(
+  const opened = await openEnforcementCase(
     handle.db,
     world.staff,
-    { caseId, to: 'investigating', expectedRowVersion: 1 },
+    { locationText: '9 Loon Way' },
+    signal,
+  )
+  if (!opened.ok) throw new Error(opened.error)
+  const { caseId } = opened.value
+  await moveEnforcementCase(
+    handle.db,
+    world.staff,
+    { caseId, purpose: 'investigate', expectedRowVersion: 1 },
     signal,
   )
   const findingIds: string[] = []
@@ -105,7 +110,7 @@ async function designate() {
 
 async function orderStatus(orderId: string) {
   const [row] = await handle.db
-    .select({ status: enforcementOrders.status })
+    .select({ status: enforcementOrders.state })
     .from(enforcementOrders)
     .where(eq(enforcementOrders.id, orderId))
   return row?.status
@@ -163,7 +168,7 @@ describe('automatic compliance', () => {
     const issued = await issuedOrder(handle.db, store, world)
     await handle.db
       .update(enforcementCases)
-      .set({ status: 'in_court' })
+      .set({ ...withState('enforcement_case', 'in_court') })
       .where(eq(enforcementCases.id, issued.caseId))
     const court = await holdOpen(handle.db, async (tx) => {
       await tx.execute(
@@ -171,7 +176,7 @@ describe('automatic compliance', () => {
       )
       await tx
         .update(enforcementOrders)
-        .set({ ...withStatus('enforcement_order', 'judgment'), rowVersion: 3 })
+        .set({ ...withState('enforcement_order', 'judgment'), rowVersion: 3 })
         .where(eq(enforcementOrders.id, issued.orderId))
     })
     const correcting = markFindingCorrected(

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { weekdayName } from '@/features/inspections/slotWeeks'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   type InspectionWorld,
@@ -53,7 +54,7 @@ beforeAll(async () => {
     scheduledDate: missingDate,
     startMinute: 600,
     durationMinutes: 30,
-    status: 'scheduled',
+    ...withState('inspection', 'scheduled'),
   })
 })
 afterAll(async () => {

@@ -1,13 +1,7 @@
 import { and, asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db/client'
-import {
-  type RTK_RECEIVED_VIA,
-  type RtkStatus,
-  rtkRequests,
-  rtkTimeStatements,
-  rtkWithholdings,
-} from '@/db/schema'
+import { type RTK_RECEIVED_VIA, rtkRequests, rtkTimeStatements, rtkWithholdings } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import type { SubjectDue } from '@/features/clocks/subjectDue'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
@@ -35,7 +29,6 @@ export interface RtkRequestView {
   requesterContact: string | null
   residencyCategory: string | null
   description: string
-  status: RtkStatus
   state: string
   stateLabel: string
   stateCategory: StateCategory
@@ -103,7 +96,6 @@ export async function rtkRequestView(
     requesterContact: row.requesterContact,
     residencyCategory: row.residencyCategory,
     description: row.description,
-    status: row.status,
     state: row.state,
     stateLabel: requestStateLabel(row),
     stateCategory: row.stateCategory,

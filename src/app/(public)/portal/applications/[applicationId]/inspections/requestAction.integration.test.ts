@@ -85,7 +85,7 @@ describeActionCases(h, 'portalRequestInspectionAction', {
     const rows = await db
       .select({
         channel: inspections.channel,
-        status: inspections.status,
+        status: inspections.state,
         contactName: inspections.contactName,
         contactPhone: inspections.contactPhone,
         accessNotes: inspections.accessNotes,

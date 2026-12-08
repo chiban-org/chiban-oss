@@ -5,8 +5,8 @@ import { summarizeDocuments } from '@/features/documents/recordSource'
 import { summarizeCases } from '@/features/enforcement/recordSource'
 import { summarizeHistoricalRecords } from '@/features/historical/recordSource'
 import { summarizeInspections } from '@/features/inspections/recordSource'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { makeApplication, type PermitWorld } from '@/test/applicationFixtures'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { insertInspection, setupInspectionWorld } from '@/test/inspectionFixtures'
 
@@ -117,7 +117,7 @@ describe('parcel record dates', () => {
       .values({
         number: 'EC-2027-0091',
         locationText: '1 Main St',
-        ...withStatus('enforcement_case', 'closed'),
+        ...withState('enforcement_case', 'closed'),
         openedOn: '2027-02-02',
         closedOn: '2027-04-04',
       })
@@ -137,7 +137,7 @@ describe('parcel record dates', () => {
     const id = await insertInspection(handle.db, app.applicationId, 'rough', {
       requestedAt: new Date('2027-05-03T15:00:00Z'),
       scheduledDate: '2027-05-06',
-      status: 'passed',
+      ...withState('inspection', 'passed'),
       resultRecordedAt: new Date('2027-05-06T18:00:00Z'),
     })
     const [s] = await summarizeInspections(handle.db, [id], staff(), signal)

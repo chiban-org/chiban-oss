@@ -13,7 +13,6 @@ import {
 } from '@/db/schema'
 import type { RecordRef } from '@/features/documents/types'
 import { bookingFor } from '@/features/inspections/booking'
-import { legacyStatusOf } from '@/features/lifecycle/kinds/legacyCategories'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
 export interface StateWrite {
@@ -82,36 +81,25 @@ export async function inspectionProjectId(db: DbOrTx, id: string): Promise<strin
 }
 
 export async function writeEnforcementCase(tx: Tx, id: string, next: StateWrite): Promise<void> {
-  const status = legacyStatusOf('enforcement_case', next.state)
   await tx
     .update(enforcementCases)
-    .set({ ...next, ...status, updatedAt: new Date() })
+    .set({ ...next, updatedAt: new Date() })
     .where(eq(enforcementCases.id, id))
 }
 
 export async function writeEnforcementOrder(tx: Tx, id: string, next: StateWrite): Promise<void> {
-  const status = legacyStatusOf('enforcement_order', next.state)
-  await tx
-    .update(enforcementOrders)
-    .set({ ...next, ...status })
-    .where(eq(enforcementOrders.id, id))
+  await tx.update(enforcementOrders).set(next).where(eq(enforcementOrders.id, id))
 }
 
 export async function writeCitation(tx: Tx, id: string, next: StateWrite): Promise<void> {
-  const status = legacyStatusOf('citation', next.state)
-  await tx
-    .update(citations)
-    .set({ ...next, ...status })
-    .where(eq(citations.id, id))
+  await tx.update(citations).set(next).where(eq(citations.id, id))
 }
 
 export async function writeInspection(tx: Tx, id: string, next: StateWrite): Promise<void> {
-  const status = legacyStatusOf('inspection', next.state)
   await tx
     .update(inspections)
     .set({
       ...next,
-      ...status,
       bookingStatus: bookingFor(next.stateCategory),
       updatedAt: new Date(),
     })
@@ -119,9 +107,5 @@ export async function writeInspection(tx: Tx, id: string, next: StateWrite): Pro
 }
 
 export async function writeRecordsRequest(tx: Tx, id: string, next: StateWrite): Promise<void> {
-  const status = legacyStatusOf('records_request', next.state)
-  await tx
-    .update(rtkRequests)
-    .set({ ...next, ...status })
-    .where(eq(rtkRequests.id, id))
+  await tx.update(rtkRequests).set(next).where(eq(rtkRequests.id, id))
 }

@@ -2,7 +2,7 @@ import { and, eq, sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { configVersions, enforcementCases, enforcementOrders, violationFindings } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import { designateEnforcementOfficer } from '@/features/enforcement/designations'
 import { editFinding } from '@/features/enforcement/findingChanges'
 import { recordFinding } from '@/features/enforcement/findings'
@@ -41,13 +41,19 @@ afterEach(async () => {
 })
 
 async function investigatingCase(): Promise<string> {
-  const opened = await openCase(handle.db, staff, { locationText: '14 Birch Lane' }, signal, NOW)
-  if (!opened.ok) throw new Error(opened.error)
-  const { caseId } = opened.value
-  await setCaseStatus(
+  const opened = await openEnforcementCase(
     handle.db,
     staff,
-    { caseId, to: 'investigating', expectedRowVersion: 1 },
+    { locationText: '14 Birch Lane' },
+    signal,
+    NOW,
+  )
+  if (!opened.ok) throw new Error(opened.error)
+  const { caseId } = opened.value
+  await moveEnforcementCase(
+    handle.db,
+    staff,
+    { caseId, purpose: 'investigate', expectedRowVersion: 1 },
     signal,
   )
   return caseId

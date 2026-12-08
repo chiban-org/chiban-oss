@@ -22,7 +22,7 @@ export async function withdrawFindingAction(formData: FormData): Promise<ActionR
     withdrawFindingForm,
     async ({ db, actor, signal }, input) => {
       const withdrawn = await withdrawFinding(db, actor, input, signal)
-      const back = withdrawn.ok && withdrawn.value.caseStatus === 'investigating'
+      const back = withdrawn.ok && withdrawn.value.returnedToInvestigation
       return settled(
         withdrawn,
         back

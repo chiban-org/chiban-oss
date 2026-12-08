@@ -1,7 +1,6 @@
 import { formatCivilDate } from '@/lib/formatDate'
 import { formatCents } from '@/lib/money'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
-import { RESOLVE_MOVE } from './caseTransitions'
 import { type CasePlanInput, counselState } from './workPlanInput'
 import type { CaseAction, CaseActor, CaseNowStep } from './workPlanTypes'
 
@@ -43,7 +42,7 @@ export function holdActive(input: Pick<CasePlanInput, 'cure'>): boolean {
 
 export function resolveStep(input: Pick<CasePlanInput, 'cure'>): Step {
   if (holdActive(input)) return holdReleaseStep('resolving')
-  return town('move:resolved', 'Resolve the case', { kind: 'move', to: RESOLVE_MOVE })
+  return town('move:resolved', 'Resolve the case', { kind: 'move', to: 'resolve' })
 }
 
 export function judgmentStep(input: CasePlanInput): Step {

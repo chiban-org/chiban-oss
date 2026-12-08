@@ -23,7 +23,7 @@ import { nowAfterLastMove, offersPurpose } from '@/features/enforcement/caseLife
 import { buildCounselPacket } from '@/features/enforcement/counselPacket'
 import { COURT_OUTCOMES, type CounselOutcomeKind } from '@/features/enforcement/courtOutcomes'
 import { orderAvailableForFindings } from '@/features/enforcement/orderAvailability'
-import { NOT_LIVE_ORDER } from '@/features/enforcement/workPlanInput'
+import { orderIsLive } from '@/features/enforcement/orderStanding'
 import { storeGeneratedBytes } from '@/features/files/ingest'
 import { moveCase } from '@/features/lifecycle/kinds/moveCase'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -140,13 +140,13 @@ interface CourtCandidate {
   lifecycleVersion: number | null
 }
 
-async function statusOf(tx: Tx, caseId: string): Promise<string> {
+async function stateOf(tx: Tx, caseId: string): Promise<string> {
   const [row] = await tx
-    .select({ status: enforcementCases.status })
+    .select({ state: enforcementCases.state })
     .from(enforcementCases)
     .where(eq(enforcementCases.id, caseId))
   if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'The moved case is gone')
-  return row.status
+  return row.state
 }
 
 async function movesIntoCourt(
@@ -162,11 +162,11 @@ async function movesIntoCourt(
       .from(violationFindings)
       .where(eq(violationFindings.caseId, caseId)),
     tx
-      .select({ status: enforcementOrders.status })
+      .select({ stateCategory: enforcementOrders.stateCategory })
       .from(enforcementOrders)
       .where(eq(enforcementOrders.caseId, caseId)),
   ])
-  if (orders.some((o) => !NOT_LIVE_ORDER.includes(o.status))) return false
+  if (orders.some(orderIsLive)) return false
   return !orderAvailableForFindings(findings)
 }
 
@@ -274,7 +274,7 @@ export async function recordCounselOutcome(
           outcomeId: row?.id,
           kind: value.kind,
           occurredOn: value.occurredOn,
-          ...(intoCourt ? { status: await statusOf(tx, referral.caseId) } : {}),
+          ...(intoCourt ? { status: await stateOf(tx, referral.caseId) } : {}),
         },
       },
       signal,

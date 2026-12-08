@@ -365,7 +365,7 @@ describe('stay on appeal', () => {
       .select()
       .from(enforcementOrders)
       .where(eq(enforcementOrders.id, order.orderId))
-    expect(row?.status).toBe('annulled')
+    expect(row?.state).toBe('annulled')
     expect(await step('filed_with_clerk', '2027-05-11')).toEqual({
       ok: false,
       error: 'order_not_active',

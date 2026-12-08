@@ -2,14 +2,14 @@ import { ActionForm } from '@/components/ActionForm'
 import { DateField, TextField } from '@/components/staff/fields'
 import type { CaseDetail } from '@/features/enforcement/caseDetail'
 import type { CaseMove } from '@/features/enforcement/workPlanTypes'
-import { closeCaseAction, setCaseStatusAction } from '../actions'
+import { caseMoveAction, closeCaseAction } from '../actions'
 import { Hidden } from './Section'
 
 export const MOVE_LABELS = {
-  investigating: 'Start the investigation',
-  no_violation: 'Record no violation',
-  resolved: 'Resolve the case',
-  closed: 'Close the case',
+  investigate: 'Start the investigation',
+  clear: 'Record no violation',
+  resolve: 'Resolve the case',
+  close: 'Close the case',
 } as const satisfies Record<CaseMove, string>
 
 const MOVE_LABEL_OF = new Map<CaseMove, string>(Object.entries(MOVE_LABELS) as [CaseMove, string][])
@@ -22,7 +22,7 @@ function CaseHidden({ detail, to }: { detail: CaseDetail; to: CaseMove }) {
     <>
       <Hidden name="caseId" value={row.id} />
       <Hidden name="expectedRowVersion" value={row.rowVersion} />
-      <Hidden name="to" value={to} />
+      <Hidden name="purpose" value={to} />
     </>
   )
 }
@@ -33,13 +33,13 @@ export function MoveForm({
   variant,
 }: {
   detail: CaseDetail
-  to: Exclude<CaseMove, 'closed'>
+  to: Exclude<CaseMove, 'close'>
   variant: Variant
 }) {
-  const ending = to === 'no_violation'
+  const ending = to === 'clear'
   return (
     <ActionForm
-      action={setCaseStatusAction}
+      action={caseMoveAction}
       submitLabel={MOVE_LABEL_OF.get(to) ?? to}
       variant={ending ? 'destructive' : variant}
       compact
@@ -48,7 +48,7 @@ export function MoveForm({
           ? {
               title: `Record no violation for ${detail.staff.row.number}?`,
               body: 'The case ends with no violation found. After this it can only be closed.',
-              confirmLabel: MOVE_LABELS.no_violation,
+              confirmLabel: MOVE_LABELS.clear,
             }
           : undefined
       }
@@ -63,12 +63,12 @@ export function CloseForm({ detail }: { detail: CaseDetail }) {
   return (
     <ActionForm
       action={closeCaseAction}
-      submitLabel={MOVE_LABELS.closed}
+      submitLabel={MOVE_LABELS.close}
       variant="destructive"
       confirm={{
         title: 'Close this case?',
         body: 'The case is closed with your reason. A closed case cannot be moved to another status.',
-        confirmLabel: MOVE_LABELS.closed,
+        confirmLabel: MOVE_LABELS.close,
       }}
     >
       <Hidden name="caseId" value={row.id} />
@@ -97,9 +97,9 @@ export function CaseMoreActions({
         <summary className="text-sm">More actions</summary>
         <div className="flex flex-col gap-3">
           {moves.map((to) =>
-            to === 'closed' ? (
+            to === 'close' ? (
               <details key={to}>
-                <summary className="text-sm">{MOVE_LABELS.closed}</summary>
+                <summary className="text-sm">{MOVE_LABELS.close}</summary>
                 <CloseForm detail={detail} />
               </details>
             ) : (

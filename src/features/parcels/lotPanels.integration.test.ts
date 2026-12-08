@@ -15,6 +15,7 @@ import { loadNoticeRecipients, noticeRecipientsText } from '@/features/rosters/n
 import { markUnrecordedVoid } from '@/jobs/clocksDaily'
 import { makeApplication, type PermitWorld } from '@/test/applicationFixtures'
 import { setupBoardWorld } from '@/test/boardFixtures'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { decideUnderXx, HEARING_DATE } from '@/test/deliveryFixtures'
 import { insertInspection, setupInspectionWorld } from '@/test/inspectionFixtures'
@@ -86,18 +87,20 @@ describe('the next inspection on a lot', () => {
       .from(users)
       .where(eq(users.id, world.staff.userId))
     await insertInspection(handle.db, app.applicationId, 'rough', {
-      status: 'scheduled',
+      ...withState('inspection', 'scheduled'),
       scheduledDate: '2027-05-09',
     })
     const soonest = await insertInspection(handle.db, app.applicationId, 'rough', {
-      status: 'scheduled',
+      ...withState('inspection', 'scheduled'),
       scheduledDate: '2027-05-06',
       startMinute: 9 * 60,
       inspectorUserId: inspector?.id ?? null,
       contactPhone: '603-555-0110',
       accessNotes: 'Dog in the yard.',
     })
-    await insertInspection(handle.db, app.applicationId, 'rough', { status: 'requested' })
+    await insertInspection(handle.db, app.applicationId, 'rough', {
+      ...withState('inspection', 'requested'),
+    })
 
     const next = await loadNextLotInspection(handle.db, world.parcelId, signal)
     expect(next).toMatchObject({

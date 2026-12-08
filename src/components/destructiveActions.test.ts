@@ -50,7 +50,7 @@ const DESTRUCTIVE_ACTIONS = [
   'actions.revoke',
   'props.actions.setPublic',
   'rollbackAction',
-  'setCaseStatusAction',
+  'caseMoveAction',
   'recordDecisionAction',
   'completenessVoteAction',
   'removeClosureAction',

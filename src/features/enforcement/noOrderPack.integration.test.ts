@@ -4,7 +4,7 @@ import { documentVersions, files, violationNotices } from '@/db/schema'
 import { loadCaseDetail } from '@/features/enforcement/caseDetail'
 import { EVERY_CASE_ABILITY } from '@/features/enforcement/caseNextStep'
 import { listCaseQueue } from '@/features/enforcement/caseQueue'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import { referToCounsel } from '@/features/enforcement/counsel'
 import { recordFinding } from '@/features/enforcement/findings'
 import { recordNoticeReceipt } from '@/features/enforcement/notices'
@@ -46,13 +46,18 @@ afterEach(async () => {
 })
 
 async function investigatingCase(): Promise<string> {
-  const opened = await openCase(handle.db, world.staff, { locationText: '14 Birch Lane' }, signal)
-  if (!opened.ok) throw new Error(opened.error)
-  const { caseId } = opened.value
-  await setCaseStatus(
+  const opened = await openEnforcementCase(
     handle.db,
     world.staff,
-    { caseId, to: 'investigating', expectedRowVersion: 1 },
+    { locationText: '14 Birch Lane' },
+    signal,
+  )
+  if (!opened.ok) throw new Error(opened.error)
+  const { caseId } = opened.value
+  await moveEnforcementCase(
+    handle.db,
+    world.staff,
+    { caseId, purpose: 'investigate', expectedRowVersion: 1 },
     signal,
   )
   return caseId
@@ -163,7 +168,7 @@ describe('a pack with no statutory order', () => {
   it('leaves the order step out of the work plan and the queue', async () => {
     const caseId = await noticedCase()
     const detail = await detailOf(caseId)
-    expect(detail.staff.row.status).toBe('violation_found')
+    expect(detail.staff.row.state).toBe('violation_found')
     const plan = planCaseWork(detail, { abilities: EVERY_CASE_ABILITY, responsible: null })
     expect(plan.now?.key).not.toMatch(/^order\./)
     expect(plan.now?.action?.kind).not.toBe('draft_order')

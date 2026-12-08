@@ -11,6 +11,7 @@ import { describeIntakeBlock, reinspectableFailureIds } from '@/features/inspect
 import { requestInspection } from '@/features/inspections/requestInspection'
 import { listVisibleInspections } from '@/features/inspections/visibility'
 import { makeApplication } from '@/test/applicationFixtures'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { makeUser } from '@/test/factories'
 import {
@@ -79,8 +80,12 @@ describe('inspection requests', () => {
 
   it('a type that is already requested, scheduled, or passed is not requested again', async () => {
     const permit = await newIssuedPermit(handle.db, w, 'EL')
-    await insertInspection(handle.db, permit.applicationId, 'rough', { status: 'passed' })
-    await insertInspection(handle.db, permit.applicationId, 'final', { status: 'scheduled' })
+    await insertInspection(handle.db, permit.applicationId, 'rough', {
+      ...withState('inspection', 'passed'),
+    })
+    await insertInspection(handle.db, permit.applicationId, 'final', {
+      ...withState('inspection', 'scheduled'),
+    })
     expect(await request(w.world.staff, permit.applicationId, 'rough')).toEqual({
       ok: false,
       error: 'inspection_already_passed',
@@ -96,7 +101,9 @@ describe('inspection requests', () => {
 
   it('a cancelled request does not stop a new one', async () => {
     const permit = await newIssuedPermit(handle.db, w, 'EL')
-    await insertInspection(handle.db, permit.applicationId, 'rough', { status: 'cancelled' })
+    await insertInspection(handle.db, permit.applicationId, 'rough', {
+      ...withState('inspection', 'cancelled'),
+    })
     expect((await request(w.world.staff, permit.applicationId, 'rough')).ok).toBe(true)
   })
 
@@ -199,7 +206,7 @@ describe('inspection requests', () => {
   it('reinspection of a passed inspection is reinspection_not_failed', async () => {
     const permit = await newIssuedPermit(handle.db, w, 'EL')
     const passed = await insertInspection(handle.db, permit.applicationId, 'rough', {
-      status: 'passed',
+      ...withState('inspection', 'passed'),
     })
     const r = await request(w.world.staff, permit.applicationId, 'rough', {
       reinspectionOf: passed,
@@ -210,7 +217,7 @@ describe('inspection requests', () => {
   it('a failed inspection allows one reinspection and a second open one is reinspection_open', async () => {
     const permit = await newIssuedPermit(handle.db, w, 'EL')
     const failed = await insertInspection(handle.db, permit.applicationId, 'rough', {
-      status: 'failed',
+      ...withState('inspection', 'failed'),
     })
     const first = await request(w.world.staff, permit.applicationId, 'rough', {
       reinspectionOf: failed,
@@ -225,10 +232,10 @@ describe('inspection requests', () => {
   it('a failure that already has a passed reinspection is reinspection_exists', async () => {
     const permit = await newIssuedPermit(handle.db, w, 'EL')
     const failed = await insertInspection(handle.db, permit.applicationId, 'rough', {
-      status: 'failed',
+      ...withState('inspection', 'failed'),
     })
     await insertInspection(handle.db, permit.applicationId, 'rough', {
-      status: 'passed',
+      ...withState('inspection', 'passed'),
       reinspectionOf: failed,
     })
     const r = await request(w.world.staff, permit.applicationId, 'rough', {
@@ -240,11 +247,11 @@ describe('inspection requests', () => {
   it('a reinspection of an older failure is reinspection_superseded when a newer failure exists', async () => {
     const permit = await newIssuedPermit(handle.db, w, 'EL')
     const older = await insertInspection(handle.db, permit.applicationId, 'rough', {
-      status: 'failed',
+      ...withState('inspection', 'failed'),
       requestedAt: new Date('2027-06-01T12:00:00Z'),
     })
     const newer = await insertInspection(handle.db, permit.applicationId, 'rough', {
-      status: 'failed',
+      ...withState('inspection', 'failed'),
       requestedAt: new Date('2027-06-20T12:00:00Z'),
     })
     const stale = await request(w.world.staff, permit.applicationId, 'rough', {
@@ -266,10 +273,10 @@ describe('inspection requests', () => {
   it('a cancelled reinspection does not block a new one', async () => {
     const permit = await newIssuedPermit(handle.db, w, 'EL')
     const failed = await insertInspection(handle.db, permit.applicationId, 'rough', {
-      status: 'failed',
+      ...withState('inspection', 'failed'),
     })
     await insertInspection(handle.db, permit.applicationId, 'rough', {
-      status: 'cancelled',
+      ...withState('inspection', 'cancelled'),
       reinspectionOf: failed,
     })
     const r = await request(w.world.staff, permit.applicationId, 'rough', {
@@ -281,16 +288,16 @@ describe('inspection requests', () => {
   it('the reinspectable failures are only the latest failure per type without a follow-up', async () => {
     const permit = await newIssuedPermit(handle.db, w, 'EL')
     const first = await insertInspection(handle.db, permit.applicationId, 'rough', {
-      status: 'failed',
+      ...withState('inspection', 'failed'),
       requestedAt: new Date('2027-06-01T12:00:00Z'),
     })
     await insertInspection(handle.db, permit.applicationId, 'rough', {
-      status: 'passed',
+      ...withState('inspection', 'passed'),
       reinspectionOf: first,
       requestedAt: new Date('2027-06-05T12:00:00Z'),
     })
     const second = await insertInspection(handle.db, permit.applicationId, 'rough', {
-      status: 'failed',
+      ...withState('inspection', 'failed'),
       requestedAt: new Date('2027-06-20T12:00:00Z'),
     })
     const ids = await reinspectableFailureIds(handle.db, permit.applicationId)

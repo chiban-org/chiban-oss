@@ -84,7 +84,7 @@ describe('logging a request', () => {
     expect(responseDue.due).toBe('2027-07-12')
     expect(responseDue.ruleKey).toBe('nh.rtk.response')
     expect(responseDue.countingMethod).toContain('5 business days after 2027-07-02')
-    expect(row?.status).toBe('open')
+    expect(row?.state).toBe('open')
   })
 
   it('a received date in the future is future_date', async () => {
@@ -126,7 +126,7 @@ describe('first responses', () => {
     )
     expect(r.ok).toBe(true)
     const [row] = await handle.db.select().from(rtkRequests)
-    expect(row?.status).toBe('awaiting_decision')
+    expect(row?.state).toBe('awaiting_decision')
     const dues = await requestDues(handle.db, row?.id ?? '')
     expect(dues.statedDue?.due).toBe('2027-07-30')
     expect(dues.statedDue?.ruleKey).toBe('nh.rtk.stated_time')
@@ -207,7 +207,7 @@ describe('first responses', () => {
     )
     expect(r.ok).toBe(true)
     const [row] = await handle.db.select().from(rtkRequests)
-    expect(row?.status).toBe('responded')
+    expect(row?.state).toBe('responded')
     expect((await requestDues(handle.db, row?.id ?? '')).runningDue).toBeNull()
     expect(row?.firstResponseKind).toBe('website_reference')
     const again = await recordFirstResponse(

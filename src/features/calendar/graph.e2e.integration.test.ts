@@ -11,6 +11,7 @@ import { createLazyGraphPublisher } from '@/features/calendar/lazyGraphPublisher
 import { queueCalendarPush } from '@/features/calendar/queuePush'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
 import { decryptSecret } from '@/server/secrets'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   FAKE_CLIENT_ID,
@@ -238,7 +239,7 @@ describe('graph targets through the outbox', () => {
       })
       .onConflictDoUpdate({ target: inspectorCalendars.userId, set: { kind: 'graph' } })
     const inspectionId = await insertInspection(handle.db, w.trade.applicationId, 'final', {
-      status: 'scheduled',
+      ...withState('inspection', 'scheduled'),
       inspectorUserId: w.inspector.userId,
       scheduledDate: '2027-11-08',
       startMinute: 100 + slotCounter,

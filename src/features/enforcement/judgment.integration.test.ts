@@ -39,7 +39,7 @@ async function orderStatus() {
     .select()
     .from(enforcementOrders)
     .where(eq(enforcementOrders.id, order.orderId))
-  return row?.status
+  return row?.state
 }
 
 describe('court judgment', () => {
@@ -56,7 +56,7 @@ describe('court judgment', () => {
       .select()
       .from(enforcementCases)
       .where(eq(enforcementCases.id, order.caseId))
-    expect(kase?.status).toBe('in_court')
+    expect(kase?.state).toBe('in_court')
   })
 
   it('a judgment that annuls the order marks it annulled', async () => {

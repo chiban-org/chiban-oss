@@ -6,7 +6,7 @@ import { listCasePage } from '@/features/enforcement/caseList'
 import { EVERY_CASE_ABILITY, nextStepText } from '@/features/enforcement/caseNextStep'
 import { listCaseQueue } from '@/features/enforcement/caseQueue'
 import { caseStageInput } from '@/features/enforcement/caseStageInput'
-import { setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase } from '@/features/enforcement/cases'
 import { caseStages } from '@/features/enforcement/stageStrip'
 import { planCaseWork } from '@/features/enforcement/workPlan'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
@@ -197,10 +197,10 @@ describe('enforcement case readers', () => {
       }
     `)
     const { rowVersion } = await caseRowOf(handle.db, ref)
-    const resolved = await setCaseStatus(
+    const resolved = await moveEnforcementCase(
       handle.db,
       officer,
-      { caseId: ref.id, to: 'resolved', expectedRowVersion: rowVersion },
+      { caseId: ref.id, purpose: 'resolve', expectedRowVersion: rowVersion },
       signal,
       at(TODAY),
     )

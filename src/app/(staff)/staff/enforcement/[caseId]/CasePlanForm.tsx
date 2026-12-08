@@ -49,7 +49,7 @@ function OrderActionForm({
 export function CasePlanForm({ action, detail }: { action: CaseAction; detail: CaseDetail }) {
   switch (action.kind) {
     case 'move':
-      return action.to === 'closed' ? (
+      return action.to === 'close' ? (
         <CloseForm detail={detail} />
       ) : (
         <MoveForm detail={detail} to={action.to} variant={variant} />

@@ -5,8 +5,8 @@ import { downloadDocument } from '@/features/documents/download'
 import { listDocuments } from '@/features/documents/listDocuments'
 import { searchDocuments, searchPublicDocuments } from '@/features/documents/search'
 import { createUploadIntent } from '@/features/documents/uploads'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import type { ObjectStore } from '@/features/storage/objectStore'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { uploadAs } from '@/test/documentFixtures'
 import {
@@ -90,7 +90,7 @@ describe('inspection photos', () => {
     await handle.db
       .update(inspections)
       .set({
-        ...withStatus('inspection', 'passed'),
+        ...withState('inspection', 'passed'),
         bookingStatus: 'none',
         resultRecordedAt: RESULT_NOW,
       })
@@ -127,7 +127,7 @@ describe('inspection photos', () => {
     await handle.db
       .update(inspections)
       .set({
-        ...withStatus('inspection', 'cancelled'),
+        ...withState('inspection', 'cancelled'),
         bookingStatus: 'none',
         cancelReason: 'staff',
       })

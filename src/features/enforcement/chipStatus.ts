@@ -1,17 +1,21 @@
-import type { EnforcementStatus } from '@/db/schema'
 import type { Status } from '@/features/design/tokens'
+import { caseLifecycleOf, type LabelledRow, targetsOf } from '@/features/enforcement/caseStates'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
-const CHIP: Record<EnforcementStatus, Status> = {
-  intake: 'neutral',
-  investigating: 'neutral',
-  violation_found: 'failed',
-  no_violation: 'passed',
-  order_issued: 'overdue',
-  in_court: 'overdue',
-  resolved: 'passed',
-  closed: 'neutral',
+export interface ChipRow extends LabelledRow {
+  stateCategory: StateCategory
 }
 
-export function caseChipStatus(status: EnforcementStatus): Status {
-  return CHIP[status]
+const CHIP_OF_CATEGORY: Partial<Record<StateCategory, Status>> = {
+  active: 'overdue',
+  decided: 'passed',
+}
+
+export function caseChipStatus(row: ChipRow): Status {
+  const byCategory = CHIP_OF_CATEGORY[row.stateCategory]
+  if (byCategory !== undefined) return byCategory
+  if (row.stateCategory !== 'open') return 'neutral'
+  return targetsOf(caseLifecycleOf(row), ['find_violation']).includes(row.state)
+    ? 'failed'
+    : 'neutral'
 }

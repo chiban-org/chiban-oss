@@ -105,7 +105,7 @@ describe('the inspector view of an issued permit', () => {
       .where(
         and(
           eq(inspections.applicationId, ids.get('BP-2025-0001') ?? ''),
-          eq(inspections.status, 'scheduled'),
+          eq(inspections.state, 'scheduled'),
           isNotNull(inspections.reinspectionOf),
         ),
       )

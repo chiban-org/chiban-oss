@@ -12,12 +12,12 @@ import { answerDueOf } from '@/features/enforcement/answers'
 import {
   COURT_STEP_LABELS,
   JUDGMENT_OUTCOME_LABELS,
-  ORDER_STATUS_LABELS,
   ROLE_CHECK_LABELS,
   ROLE_LABELS,
   SERVER_ROLE_LABELS,
   SERVICE_METHOD_LABELS,
 } from '@/features/enforcement/labels'
+import { orderStateLabel } from '@/features/enforcement/orderLifecycle'
 import { enforcementRulesFor } from '@/features/enforcement/ruleLinks'
 import { orderRule } from '@/features/enforcement/service'
 import type { CivilPenaltyRule } from '@/features/packs/schema'
@@ -93,7 +93,7 @@ export async function orderBlocks(
     {
       kind: 'fields',
       rows: [
-        { label: 'Status', value: ORDER_STATUS_LABELS[order.status] },
+        { label: 'Status', value: orderStateLabel(order) },
         { label: 'Authority', value: rule.citation.label },
         { label: 'Issued', value: order.issuedOn === null ? '' : formatCivilDate(order.issuedOn) },
         {

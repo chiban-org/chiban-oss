@@ -137,7 +137,7 @@ describe('the citation hook', () => {
       }),
     ])
     const [row] = await handle.db.select().from(citations).where(eq(citations.id, citation.id))
-    expect(row?.status).toBe('final_order')
+    expect(row?.state).toBe('final_order')
   })
 
   it('prints the same due snapshot from the clock row', async () => {

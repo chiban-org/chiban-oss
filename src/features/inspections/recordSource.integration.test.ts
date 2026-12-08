@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { inspections as inspectionTable } from '@/db/schema'
 import { bookingFor } from '@/features/inspections/booking'
 import { requestInspection } from '@/features/inspections/requestInspection'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { getParcelHistory } from '@/features/parcels/parcelHistory'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   checklistIdFor,
@@ -57,15 +57,15 @@ async function linked(patch: Parameters<typeof insertInspection>[3]) {
 }
 
 function withStatusOf(patch: Partial<typeof inspectionTable.$inferInsert>) {
-  if (patch.status === undefined) return patch
-  const columns = withStatus('inspection', patch.status)
+  if (patch.state === undefined) return patch
+  const columns = withState('inspection', patch.state)
   return { ...patch, ...columns, bookingStatus: bookingFor(columns.stateCategory) }
 }
 
 describe('inspections in parcel history', () => {
   it('public parcel history lists inspections without notes or contact', async () => {
     await linked({
-      status: 'failed',
+      ...withState('inspection', 'failed'),
       resultNotes: 'Private failure notes',
       resultRecordedAt: new Date('2027-07-07T15:00:00Z'),
       scheduledDate: '2027-07-07',
@@ -84,10 +84,10 @@ describe('inspections in parcel history', () => {
 
   it('public sees a scheduled inspection as Scheduled but never a bare request', async () => {
     const before = (await history({ kind: 'public' })).length
-    await linked({ status: 'requested' })
+    await linked({ ...withState('inspection', 'requested') })
     expect((await history({ kind: 'public' })).length).toBe(before)
     await linked({
-      status: 'scheduled',
+      ...withState('inspection', 'scheduled'),
       scheduledDate: '2027-07-12',
       startMinute: 630,
       inspectorUserId: w.inspector.userId,
@@ -98,7 +98,7 @@ describe('inspections in parcel history', () => {
 
   it('staff see notes and every status, with a link to the inspection', async () => {
     const { id } = await linked({
-      status: 'failed',
+      ...withState('inspection', 'failed'),
       resultNotes: 'Staff-visible failure notes',
       scheduledDate: '2027-07-07',
       startMinute: 690,
@@ -112,7 +112,10 @@ describe('inspections in parcel history', () => {
   })
 
   it('a party or a reviewer does not get notes in the parcel history', async () => {
-    const { id } = await linked({ status: 'failed', resultNotes: 'Notes again' })
+    const { id } = await linked({
+      ...withState('inspection', 'failed'),
+      resultNotes: 'Notes again',
+    })
     for (const actor of [w.world.applicant, w.world.reviewer]) {
       const row = (await history({ kind: 'actor', actor })).find((r) => r.recordId === id)
       expect(row?.note ?? null).toBeNull()

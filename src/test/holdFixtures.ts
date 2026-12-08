@@ -2,7 +2,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import type { Actor } from '@/features/auth/actor'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import { recordCounselOutcome, referToCounsel } from '@/features/enforcement/counsel'
 import { placeDevelopmentHold } from '@/features/enforcement/developmentHolds'
 import { recordFine } from '@/features/enforcement/fines'
@@ -99,7 +99,7 @@ export function holdHelpers(db: Db, world: HoldWorld) {
     parcelId: string | null = world.permit.parcelId,
   ): Promise<{ caseId: string; findingId: string }> {
     const opened = must(
-      await openCase(
+      await openEnforcementCase(
         db,
         staff,
         { ...(parcelId === null ? {} : { parcelId }), locationText: '14 Birch Lane' },
@@ -109,10 +109,10 @@ export function holdHelpers(db: Db, world: HoldWorld) {
       'open case',
     )
     must(
-      await setCaseStatus(
+      await moveEnforcementCase(
         db,
         staff,
-        { caseId: opened.caseId, to: 'investigating', expectedRowVersion: 1 },
+        { caseId: opened.caseId, purpose: 'investigate', expectedRowVersion: 1 },
         signal,
         FIXTURE_NOW,
       ),

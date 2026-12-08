@@ -18,7 +18,6 @@ const E1_ENFORCEMENT_FILES = [
   'caseQueue',
   'cases',
   'caseStageInput',
-  'caseTransitions',
   'caseView',
   'chipStatus',
   'complaintAttach',
@@ -43,6 +42,7 @@ const E1_ENFORCEMENT_FILES = [
   'workPlanNoOrder',
   'workPlanRequirements',
   'workPlanTypes',
+  'orderStanding',
   'caseStates',
 ].map((name) => `src/features/enforcement/${name}.ts`)
 
@@ -71,18 +71,13 @@ const KEYS_NOT_CATEGORIES = ENFORCEMENT_STATUSES.filter((key) => !CATEGORY_WORDS
 const QUOTED_KEY = new RegExp(`['"\`](?:${KEYS_NOT_CATEGORIES.join('|')})['"\`]`)
 
 describe('enforcement case readers name no case status', () => {
-  it('quotes no case status anywhere outside the files Task 5.27 deletes', async () => {
+  it('quotes no case status anywhere but the stage chip keys', async () => {
     const hits = await filesMatching(ROOTS, QUOTED_KEY)
-    expect(hits.filter((file) => E1_READER_FILES.has(file))).toEqual([
-      ...STAGE_CHIP_FILES,
-      'src/features/enforcement/caseTransitions.ts',
-    ])
+    expect(hits.filter((file) => E1_READER_FILES.has(file))).toEqual(STAGE_CHIP_FILES)
   })
 
-  it('leaves status names only in the files Task 5.27 deletes', async () => {
+  it('leaves no status name beside a status or state', async () => {
     const hits = await filesMatching(ROOTS, statusAccess(ENFORCEMENT_STATUSES))
-    expect(hits.filter((file) => E1_READER_FILES.has(file))).toEqual([
-      'src/features/enforcement/caseTransitions.ts',
-    ])
+    expect(hits.filter((file) => E1_READER_FILES.has(file))).toEqual([])
   })
 })

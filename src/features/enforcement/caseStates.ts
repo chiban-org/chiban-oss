@@ -1,7 +1,5 @@
-import type { EnforcementStatus } from '@/db/schema'
 import { enforcementCaseLifecycle } from '@/features/enforcement/caseLifecycle'
 import type { CaseStage } from '@/features/enforcement/caseListParams'
-import { CASE_STATUS_LABELS } from '@/features/enforcement/labels'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
 import { loadPack } from '@/features/packs/loadPack'
@@ -9,18 +7,19 @@ import type { Lifecycle, LifecycleState } from '@/features/packs/schema'
 import { type StateCategory, TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 
 export interface LabelledRow {
-  status: EnforcementStatus
   state: string
   lifecycleKey: string | null
   lifecycleVersion: number | null
 }
 
+export function caseLifecycleOf(row: LabelledRow): Lifecycle {
+  return row.lifecycleKey === null || row.lifecycleVersion === null
+    ? enforcementCaseLifecycle()
+    : pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
+}
+
 export function caseStateLabel(row: LabelledRow): string {
-  if (row.lifecycleKey === null || row.lifecycleVersion === null) {
-    return CASE_STATUS_LABELS[row.status]
-  }
-  const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
-  return lifecycle.states.find((s) => s.key === row.state)?.label ?? CASE_STATUS_LABELS[row.status]
+  return caseLifecycleOf(row).states.find((s) => s.key === row.state)?.label ?? row.state
 }
 
 export function isTerminalCategory(category: StateCategory): boolean {
@@ -86,7 +85,7 @@ export function caseStageStates(
   return lifecycle.states.filter((s) => STAGE_TEST[stage](s, roles)).map((s) => s.key)
 }
 
-export function purposesArriving(row: Omit<LabelledRow, 'status'>): MovePurpose[] {
+export function purposesArriving(row: LabelledRow): MovePurpose[] {
   if (row.lifecycleKey === null || row.lifecycleVersion === null) return []
   return arrivingPurposes(
     pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion),

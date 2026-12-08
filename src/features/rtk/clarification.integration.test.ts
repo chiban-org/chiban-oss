@@ -148,7 +148,7 @@ describe('recording the requester answer to a clarifying question', () => {
     expect(after?.clarificationAnswer).toBe('Only the 2025 and 2026 reports.')
     expect(after?.clarificationAnsweredOn).toBe('2027-07-10')
     expect(await requestDues(handle.db, requestId)).toEqual(duesBefore)
-    expect(after?.status).toBe(before?.status)
+    expect(after?.state).toBe(before?.state)
     const audits = await handle.db
       .select()
       .from(auditLog)

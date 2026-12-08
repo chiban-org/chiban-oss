@@ -4,7 +4,6 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { applications, inspections } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { type CasePanelView, loadCasePanel } from '@/features/lifecycle/panel/casePanelView'
 import type { PanelMove } from '@/features/lifecycle/panel/panelMoves'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -13,6 +12,7 @@ import { type AppLifecycleWorld, setupAppLifecycleWorld } from '@/test/appLifecy
 import { makeApplication } from '@/test/applicationFixtures'
 import { at } from '@/test/applicationMoveWorld'
 import { boardIdOf, boardTypeBody, scheduleMeetings } from '@/test/boardFixtures'
+import { withState } from '@/test/caseStates'
 import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { sectionOf } from '@/test/htmlSections'
@@ -253,7 +253,7 @@ describe('the staff page of a pinned permit', () => {
       isFinal: true,
       channel: 'phone',
       contactName: 'Pat Contact',
-      ...withStatus('inspection', 'passed'),
+      ...withState('inspection', 'passed'),
       bookingStatus: 'none',
       scheduledDate: '2027-04-10',
       resultRecordedBy: world.staff.userId,

@@ -25,7 +25,7 @@ test.describe
       caseId = await startCase(page, `31 Finch Hollow ${suffix}`)
       await moveCaseTo(page, 'Under investigation')
       const row = await db.one<{ status: string }>(
-        'select status from enforcement_cases where id = $1',
+        'select state as status from enforcement_cases where id = $1',
         [caseId],
       )
       expect(row.status).toBe('investigating')
@@ -101,7 +101,7 @@ test.describe
       )
       expect(rows.map((r) => r.status)).toEqual(['open', 'open'])
       const row = await db.one<{ status: string }>(
-        'select status from enforcement_cases where id = $1',
+        'select state as status from enforcement_cases where id = $1',
         [caseId],
       )
       expect(row.status).toBe('violation_found')

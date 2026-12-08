@@ -12,9 +12,9 @@ import {
   inspectionLifecycleOf,
   inspectionLinkKindOf,
 } from '@/features/inspections/inspectionLifecycle'
-import { legacyCategoryOf, withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { linkCases } from '@/features/lifecycle/links/caseLinks'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
+import { categoryOfState, withState } from '@/test/caseStates'
 import { makeUser } from '@/test/factories'
 import { issuedByMove } from '@/test/issuedByMove'
 import { staffActor } from '@/test/parcels'
@@ -86,7 +86,7 @@ export async function checklistIdFor(
 function cancelledWithReason(
   patch: Partial<typeof inspections.$inferInsert>,
 ): Partial<typeof inspections.$inferInsert> {
-  return patch.status === 'cancelled' ? { cancelReason: 'staff', ...patch } : patch
+  return patch.state === 'cancelled' ? { cancelReason: 'staff', ...patch } : patch
 }
 
 export async function insertInspection(
@@ -101,13 +101,13 @@ export async function insertInspection(
     .values({
       applicationId,
       checklistVersionId,
-      bookingStatus: bookingFor(legacyCategoryOf('inspection', patch.status ?? 'requested')),
+      bookingStatus: bookingFor(categoryOfState('inspection', patch.state ?? 'requested')),
       inspectionType,
       isFinal: inspectionType === 'final',
       channel: 'phone',
       contactName: 'Pat Contact',
       ...cancelledWithReason(patch),
-      ...withStatus('inspection', patch.status ?? 'requested'),
+      ...withState('inspection', patch.state ?? 'requested'),
     })
     .returning({ id: inspections.id })
   return await pinnedAndLinked(db, row?.id ?? '', applicationId)
@@ -162,7 +162,7 @@ export async function scheduledInspection(
   patch: Partial<typeof inspections.$inferInsert> = {},
 ): Promise<string> {
   return await insertInspection(db, applicationId, inspectionType, {
-    status: 'scheduled',
+    ...withState('inspection', 'scheduled'),
     inspectorUserId: inspector.userId,
     scheduledDate: '2027-07-07',
     startMinute: nextSlotOffset(),
@@ -183,7 +183,7 @@ export async function bareInspection(
   patch: Partial<typeof inspections.$inferInsert> = {},
 ): Promise<string> {
   const [app] = await db.select().from(applications).where(eq(applications.id, applicationId))
-  const status = patch.status ?? 'requested'
+  const status = patch.state ?? 'requested'
   const [row] = await db
     .insert(inspections)
     .values({
@@ -193,9 +193,9 @@ export async function bareInspection(
       isFinal: false,
       channel: 'phone',
       contactName: 'Pat Contact',
-      bookingStatus: bookingFor(legacyCategoryOf('inspection', status)),
+      bookingStatus: bookingFor(categoryOfState('inspection', status)),
       ...cancelledWithReason(patch),
-      ...withStatus('inspection', status),
+      ...withState('inspection', status),
     })
     .returning({ id: inspections.id })
   if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'inspection not inserted')
@@ -209,7 +209,7 @@ export async function slotInspection(
   slot: { date: string; startMinute: number },
 ): Promise<string> {
   return await bareInspection(db, applicationId, {
-    status: 'scheduled',
+    ...withState('inspection', 'scheduled'),
     inspectorUserId,
     scheduledDate: slot.date,
     startMinute: slot.startMinute,

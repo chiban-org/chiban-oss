@@ -4,7 +4,7 @@ import { auditLog, enforcementCases, users } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { assigneeChoices, caseAssignee, reassignCase } from '@/features/enforcement/caseAssignment'
 import { caseListFacets, listCasePage } from '@/features/enforcement/caseList'
-import { openCase } from '@/features/enforcement/cases'
+import { openEnforcementCase } from '@/features/enforcement/cases'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { type EnforcementWorld, setupEnforcementWorld } from '@/test/enforcementFixtures'
 import type { CivilDate } from '@/types/civilDate'
@@ -27,7 +27,12 @@ afterAll(async () => {
 })
 
 async function newCase(): Promise<string> {
-  const opened = await openCase(handle.db, world.staff, { locationText: '12 Heron Way' }, signal)
+  const opened = await openEnforcementCase(
+    handle.db,
+    world.staff,
+    { locationText: '12 Heron Way' },
+    signal,
+  )
   if (!opened.ok) throw new Error('open failed')
   return opened.value.caseId
 }

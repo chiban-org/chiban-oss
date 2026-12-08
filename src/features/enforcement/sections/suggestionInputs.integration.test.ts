@@ -10,7 +10,7 @@ import {
   violationFindings,
 } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
-import { openCase } from '@/features/enforcement/cases'
+import { openEnforcementCase } from '@/features/enforcement/cases'
 import { loadSectionListView } from '@/features/enforcement/sections/sectionListView'
 import { loadFindingSuggestions } from '@/features/enforcement/sections/suggestionInputs'
 import { addTownSection } from '@/features/enforcement/sections/townSections'
@@ -46,7 +46,12 @@ async function basicWorld() {
 }
 
 async function caseOn(parcelId: string | null): Promise<string> {
-  const opened = await openCase(handle.db, staff, { locationText: '14 Birch Lane' }, signal)
+  const opened = await openEnforcementCase(
+    handle.db,
+    staff,
+    { locationText: '14 Birch Lane' },
+    signal,
+  )
   if (!opened.ok) throw new Error(opened.error)
   await handle.db
     .update(enforcementCases)

@@ -29,7 +29,7 @@ export async function lockCase(tx: Tx, caseId: string): Promise<void> {
     .for('update')
 }
 
-export async function openCase(
+export async function openEnforcementCase(
   db: Db,
   actor: Actor,
   input: OpenCaseInput,
@@ -95,6 +95,6 @@ export async function openCase(
 export {
   type CloseCaseInput,
   closeCase,
+  moveEnforcementCase,
   type SetStatusError,
-  setCaseStatus,
 } from '@/features/enforcement/caseMoves'

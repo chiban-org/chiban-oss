@@ -10,13 +10,13 @@ import {
   rtkRequests,
 } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { moveOpenClocks } from '@/features/officeClosures/moveOpenClocks'
 import { moveOpenSubjectDues } from '@/features/officeClosures/moveSubjectDues'
 import { insertRequest } from '@/features/rtk/requests'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeApplication, setupPermitWorld } from '@/test/applicationFixtures'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   completeService,
@@ -170,7 +170,7 @@ describe('moveOpenSubjectDues', () => {
     )
     await handle.db
       .update(enforcementOrders)
-      .set(withStatus('enforcement_order', 'annulled'))
+      .set(withState('enforcement_order', 'annulled'))
       .where(eq(enforcementOrders.id, served.orderId))
     await closureRow({ closedOn: '2027-07-07', removedOn: null })
     expect(await runMove()).toBe(0)

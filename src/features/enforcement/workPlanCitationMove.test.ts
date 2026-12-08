@@ -12,7 +12,7 @@ function lateNoticed(today: string) {
   const citation = {
     id: 'ct1',
     number: 'CT-2027-0001',
-    status: 'hearing_requested',
+    state: 'hearing_requested',
     responseDue: { due: '2027-03-12' },
   } as unknown as NonNullable<CasePlanCitation['citation']>
   const hearing = {

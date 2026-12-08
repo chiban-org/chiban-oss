@@ -3,14 +3,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { auditLog, complaints, documents, enforcementCases } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { loadCaseDetail } from '@/features/enforcement/caseDetail'
-import { setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase } from '@/features/enforcement/cases'
 import { attachComplaint } from '@/features/enforcement/complaintAttach'
 import { attachableComplaints } from '@/features/enforcement/complaintCandidates'
 import { recordComplaint } from '@/features/enforcement/complaints'
 import { addNote } from '@/features/enforcement/notes'
 import { publishCase } from '@/features/enforcement/publicText'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import type { ObjectStore } from '@/features/storage/objectStore'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { markCaseDisclosed } from '@/test/enforcementCaseFixtures'
 import { makeTestStore } from '@/test/objectStore'
@@ -61,10 +61,10 @@ async function complaint(
 
 async function workedCase() {
   const first = await complaint('9 Loon Point Road', { parcel: true })
-  const moved = await setCaseStatus(
+  const moved = await moveEnforcementCase(
     handle.db,
     staff,
-    { caseId: first.caseId, to: 'investigating', expectedRowVersion: 1 },
+    { caseId: first.caseId, purpose: 'investigate', expectedRowVersion: 1 },
     signal,
   )
   if (!moved.ok) throw new Error(moved.error)
@@ -100,7 +100,7 @@ describe('attaching a complaint to an existing case', () => {
       .from(complaints)
       .where(eq(complaints.id, second.complaintId))
     expect(moved?.caseId).toBe(caseId)
-    expect(shell?.status).toBe('closed')
+    expect(shell?.state).toBe('closed')
     expect(shell?.closureReason).toBe(
       `Complaint ${second.number} was moved to case ${target?.number}.`,
     )
@@ -164,7 +164,7 @@ describe('attaching a complaint to an existing case', () => {
     const other = await complaint('3 Mill Brook Lane')
     await handle.db
       .update(enforcementCases)
-      .set({ ...withStatus('enforcement_case', 'closed'), closureReason: 'Done' })
+      .set({ ...withState('enforcement_case', 'closed'), closureReason: 'Done' })
       .where(eq(enforcementCases.id, caseId))
     expect(
       await attachComplaint(handle.db, staff, { caseId, complaintId: other.complaintId }, signal),

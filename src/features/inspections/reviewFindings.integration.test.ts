@@ -10,8 +10,8 @@ import { queueCalendarPush } from '@/features/calendar/queuePush'
 import { availability } from '@/features/inspections/availability'
 import { loadInspectionView } from '@/features/inspections/inspectionView'
 import { cancelInspection, scheduleInspection } from '@/features/inspections/schedule'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   civil,
@@ -184,7 +184,7 @@ describe('review finding: photos after a result and certificate readiness', () =
     await handle.db
       .update(inspections)
       .set({
-        ...withStatus('inspection', 'failed'),
+        ...withState('inspection', 'failed'),
         bookingStatus: 'none',
         resultRecordedAt: new Date(RESULT_NOW.getTime() - 86_400_000),
         resultNotes: 'Needs work here',
@@ -198,11 +198,11 @@ describe('review finding: photos after a result and certificate readiness', () =
   it('certificate readiness follows result order, not request order', async () => {
     const permit = await newIssuedPermit(handle.db, w, 'BP')
     const first = await insertInspection(handle.db, permit.applicationId, 'final', {
-      status: 'passed',
+      ...withState('inspection', 'passed'),
       resultRecordedAt: new Date('2027-07-08T12:00:00Z'),
     })
     await insertInspection(handle.db, permit.applicationId, 'final', {
-      status: 'failed',
+      ...withState('inspection', 'failed'),
       resultRecordedAt: new Date('2027-07-06T12:00:00Z'),
     })
     const data = await loadInspectionsPanelData(

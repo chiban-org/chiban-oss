@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { caseRowAt } from '@/test/caseStates'
 import { caseHistoryPanels, casePanelPriority } from './panelPriority'
 
 describe('the case panel priority for each stage', () => {
@@ -12,18 +13,22 @@ describe('the case panel priority for each stage', () => {
     ['closed', ['orders', 'documents']],
     ['no_violation', ['findings', 'notes', 'complaints']],
   ] as const)('leads a case in %s with %j', (status, order) => {
-    expect(casePanelPriority(status, false)).toEqual(order)
+    expect(casePanelPriority(caseRowAt(status), false)).toEqual(order)
   })
 
   it('leads a stayed case with its appeals, then the stage order', () => {
-    expect(casePanelPriority('order_issued', true)).toEqual(['appeals', 'orders', 'documents'])
+    expect(casePanelPriority(caseRowAt('order_issued'), true)).toEqual([
+      'appeals',
+      'orders',
+      'documents',
+    ])
   })
 
   it('folds complaints and notes into the history group only after the order', () => {
-    expect(caseHistoryPanels('investigating', false)).toEqual([])
-    expect(caseHistoryPanels('violation_found', false)).toEqual([])
-    expect(caseHistoryPanels('order_issued', false)).toEqual(['complaints', 'notes'])
-    expect(caseHistoryPanels('in_court', false)).toEqual(['complaints', 'notes'])
-    expect(caseHistoryPanels('closed', false)).toEqual(['complaints', 'notes'])
+    expect(caseHistoryPanels(caseRowAt('investigating'), false)).toEqual([])
+    expect(caseHistoryPanels(caseRowAt('violation_found'), false)).toEqual([])
+    expect(caseHistoryPanels(caseRowAt('order_issued'), false)).toEqual(['complaints', 'notes'])
+    expect(caseHistoryPanels(caseRowAt('in_court'), false)).toEqual(['complaints', 'notes'])
+    expect(caseHistoryPanels(caseRowAt('closed'), false)).toEqual(['complaints', 'notes'])
   })
 })

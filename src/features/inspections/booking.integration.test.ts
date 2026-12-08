@@ -4,6 +4,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import { inspections } from '@/db/schema'
 import { recordInspectionResult } from '@/features/inspections/recordResult'
 import { cancelInspection, scheduleInspection } from '@/features/inspections/schedule'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   civil,
@@ -106,7 +107,7 @@ describe('inspection booking column', () => {
   it('allows one open reinspection of a failed inspection', async () => {
     const permit = await newIssuedPermit(handle.db, w, 'EL')
     const failed = await insertInspection(handle.db, permit.applicationId, 'rough', {
-      status: 'failed',
+      ...withState('inspection', 'failed'),
     })
     await insertInspection(handle.db, permit.applicationId, 'rough', { reinspectionOf: failed })
     expect(

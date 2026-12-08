@@ -5,7 +5,7 @@ import {
   must,
   photoBytes,
 } from '@/features/demo/seedEnforcementSupport'
-import { setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase } from '@/features/enforcement/cases'
 import { attachComplaintPhotos } from '@/features/enforcement/complaintPhotos'
 import { insertComplaintWithCase } from '@/features/enforcement/complaints'
 import { recordFinding } from '@/features/enforcement/findings'
@@ -47,10 +47,10 @@ export async function seedPublicCase(ctx: EnforcementSeedContext): Promise<void>
     .set({ parcelId: parcel.parcelId })
     .where(eq(enforcementCases.id, created.caseId))
   must(
-    await setCaseStatus(
+    await moveEnforcementCase(
       db,
       staff,
-      { caseId: created.caseId, to: 'investigating', expectedRowVersion: 1 },
+      { caseId: created.caseId, purpose: 'investigate', expectedRowVersion: 1 },
       signal,
       ctx.now,
     ),

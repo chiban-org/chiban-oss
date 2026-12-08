@@ -13,7 +13,7 @@ function citationOf(fields: Record<string, unknown>): CasePlanCitation['citation
   return {
     id: CITATION_ID,
     number: 'CT-2027-0001',
-    status: 'issued',
+    state: 'issued',
     responseDue: { due: '2027-03-12' },
     ...fields,
   } as unknown as CasePlanCitation['citation']
@@ -74,7 +74,7 @@ const PAY = { kind: 'record_fine_payment', fineId: 'fine1' }
 
 describe('the fine of a citation final order', () => {
   it('asks to record the payment of a default order fine', () => {
-    const input = withCitation({ status: 'final_order' }, '2027-03-20', {
+    const input = withCitation({ state: 'final_order' }, '2027-03-20', {
       finalOrder: finalOrder({
         kind: 'default_no_response',
         noticeSentOn: '2027-03-15',
@@ -86,7 +86,7 @@ describe('the fine of a citation final order', () => {
   })
 
   it('asks to record the payment of an upheld hearing order fine, also once an order was issued', () => {
-    const input = withCitation({ status: 'final_order' }, '2027-04-20', {
+    const input = withCitation({ state: 'final_order' }, '2027-04-20', {
       finalOrder: finalOrder({ noticeSentOn: '2027-04-15', fineCents: 20000 }),
     })
     expect(planCaseWork({ ...input, fines: UNPAID }, EVERY).now?.action).toEqual(PAY)
@@ -95,20 +95,20 @@ describe('the fine of a citation final order', () => {
   })
 
   it('moves on once the fine is paid', () => {
-    const input = withCitation({ status: 'final_order' }, '2027-04-20', {
+    const input = withCitation({ state: 'final_order' }, '2027-04-20', {
       finalOrder: finalOrder({ noticeSentOn: '2027-04-15', fineCents: 20000 }),
     })
     const paid = [{ row: { id: 'fine1', citationId: CITATION_ID }, dueCents: 0 }]
     expect(planCaseWork({ ...input, fines: paid }, EVERY).now?.action).toEqual({
       kind: 'move',
-      to: 'resolved',
+      to: 'resolve',
     })
   })
 })
 
 describe('the case work plan for a citation', () => {
   it('waits on the respondent while the response runs', () => {
-    const plan = planCaseWork(withCitation({ status: 'issued' }, '2027-03-08'), EVERY)
+    const plan = planCaseWork(withCitation({ state: 'issued' }, '2027-03-08'), EVERY)
     expect(plan.now).toMatchObject({
       key: 'citation.response',
       actor: 'respondent',
@@ -123,7 +123,7 @@ describe('the case work plan for a citation', () => {
   })
 
   it('asks to schedule a requested hearing and to move a hearing whose meeting was cancelled', () => {
-    const requested = { status: 'hearing_requested' }
+    const requested = { state: 'hearing_requested' }
     const action = { kind: 'schedule_citation_hearing', citationId: CITATION_ID }
     expect(planCaseWork(withCitation(requested, '2027-03-20'), EVERY).now?.action).toEqual(action)
     const cancelled = withCitation(requested, '2027-04-01', {
@@ -133,7 +133,7 @@ describe('the case work plan for a citation', () => {
   })
 
   it('asks for the hearing notice by its due date, then waits for the meeting, then records it', () => {
-    const requested = { status: 'hearing_requested' }
+    const requested = { state: 'hearing_requested' }
     const unnoticed = planCaseWork(
       withCitation(requested, '2027-04-01', { hearing: hearing({}) }),
       EVERY,
@@ -159,7 +159,7 @@ describe('the case work plan for a citation', () => {
 
   it('asks for the final order notice before anything else', () => {
     const plan = planCaseWork(
-      withCitation({ status: 'final_order' }, '2027-04-14', { finalOrder: finalOrder({}) }),
+      withCitation({ state: 'final_order' }, '2027-04-14', { finalOrder: finalOrder({}) }),
       EVERY,
     )
     expect(plan.now?.action).toEqual({ kind: 'record_final_order_notice', finalOrderId: 'fo1' })
@@ -169,15 +169,15 @@ describe('the case work plan for a citation', () => {
     const noticed = { noticeSentOn: '2027-04-15' }
     const remedied = finalOrder({ ...noticed, remedyDueOn: '2027-05-01' })
     const late = planCaseWork(
-      withCitation({ status: 'final_order' }, '2027-05-02', { finalOrder: remedied }),
+      withCitation({ state: 'final_order' }, '2027-05-02', { finalOrder: remedied }),
       EVERY,
     )
     expect(late.now?.action).toEqual({ kind: 'record_remedy_result', finalOrderId: 'fo1' })
     const open = planCaseWork(
-      withCitation({ status: 'final_order' }, '2027-04-20', { finalOrder: finalOrder(noticed) }),
+      withCitation({ state: 'final_order' }, '2027-04-20', { finalOrder: finalOrder(noticed) }),
       EVERY,
     )
-    expect(open.now?.action).toEqual({ kind: 'move', to: 'resolved' })
+    expect(open.now?.action).toEqual({ kind: 'move', to: 'resolve' })
     expect(open.due).toMatchObject({
       key: 'citation_appeal',
       label: 'Court appeal window ends',
@@ -186,7 +186,7 @@ describe('the case work plan for a citation', () => {
   })
 
   it('shows nothing from the citation once it is paid', () => {
-    const plan = planCaseWork(withCitation({ status: 'paid' }, '2027-03-10'), EVERY)
+    const plan = planCaseWork(withCitation({ state: 'paid' }, '2027-03-10'), EVERY)
     expect(plan.now?.key.startsWith('citation.')).not.toBe(true)
   })
 
@@ -196,7 +196,7 @@ describe('the case work plan for a citation', () => {
     const closed = planCaseWork(withCitation(null, '2027-03-05', { offered: false }), EVERY)
     expect(closed.remedies).not.toContainEqual({ kind: 'issue_citation' })
     const open = planCaseWork(
-      withCitation({ status: 'issued' }, '2027-03-05', { offered: true }),
+      withCitation({ state: 'issued' }, '2027-03-05', { offered: true }),
       EVERY,
     )
     expect(open.remedies).not.toContainEqual({ kind: 'issue_citation' })

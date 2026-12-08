@@ -3,7 +3,7 @@ import { ME_PACK } from '@packs/me'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { enforcementCases, violationNotices } from '@/db/schema'
-import { setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase } from '@/features/enforcement/cases'
 import { sendViolationNotice } from '@/features/enforcement/notices'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -42,11 +42,11 @@ async function versionOf(caseId: string): Promise<number> {
   return row?.rowVersion ?? 0
 }
 
-async function moveTo(caseId: string, to: 'resolved' | 'closed') {
-  const moved = await setCaseStatus(
+async function moveTo(caseId: string, purpose: 'resolve' | 'close' | 'clear') {
+  const moved = await moveEnforcementCase(
     handle.db,
     world.staff,
-    { caseId, to, reason: 'Work restored.', expectedRowVersion: await versionOf(caseId) },
+    { caseId, purpose, reason: 'Work restored.', expectedRowVersion: await versionOf(caseId) },
     signal,
     FIXTURE_NOW,
   )
@@ -83,15 +83,15 @@ describe.each([
 
   it('is refused on a closed case that keeps an open finding', async () => {
     const { caseId, findingId } = await caseWithFinding(handle.db, world)
-    await moveTo(caseId, 'resolved')
-    await moveTo(caseId, 'closed')
+    await moveTo(caseId, 'resolve')
+    await moveTo(caseId, 'close')
     expect(await send(caseId, findingId)).toEqual({ ok: false, error: 'case_closed' })
     expect(await noticesOn(caseId)).toBe(0)
   })
 
   it('is still sent on a resolved case, as a case move', async () => {
     const { caseId, findingId } = await caseWithFinding(handle.db, world)
-    await moveTo(caseId, 'resolved')
+    await moveTo(caseId, 'resolve')
     expect(await send(caseId, findingId)).toMatchObject({ ok: true })
     expect(await noticesOn(caseId)).toBe(1)
     const moves = await caseTransitionsFor(handle.db, { kind: 'enforcement_case', id: caseId })
@@ -125,15 +125,15 @@ describe('a notice of violation where the pack declares no notice move', () => {
 
   it('is refused on a closed case that keeps an open finding', async () => {
     const { caseId, findingId } = await caseWithFinding(handle.db, world)
-    await moveTo(caseId, 'resolved')
-    await moveTo(caseId, 'closed')
+    await moveTo(caseId, 'resolve')
+    await moveTo(caseId, 'close')
     expect(await send(caseId, findingId)).toEqual({ ok: false, error: 'case_closed' })
     expect(await noticesOn(caseId)).toBe(0)
   })
 
   it('is still sent on a resolved case, with no case move', async () => {
     const { caseId, findingId } = await caseWithFinding(handle.db, world)
-    await moveTo(caseId, 'resolved')
+    await moveTo(caseId, 'resolve')
     expect(await send(caseId, findingId)).toMatchObject({ ok: true })
     const moves = await caseTransitionsFor(handle.db, { kind: 'enforcement_case', id: caseId })
     expect(moves.at(-1)).toMatchObject({ transitionKey: 'resolve' })

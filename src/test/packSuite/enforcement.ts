@@ -6,7 +6,7 @@ import type { Actor } from '@/features/auth/actor'
 import { type CaseDetail, loadCaseDetail } from '@/features/enforcement/caseDetail'
 import { EVERY_CASE_ABILITY, nextStepText } from '@/features/enforcement/caseNextStep'
 import { listCaseQueue } from '@/features/enforcement/caseQueue'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import { recordFinding } from '@/features/enforcement/findings'
 import { planCaseWork } from '@/features/enforcement/workPlan'
 import type {
@@ -51,14 +51,14 @@ async function foundCase(
   provisionKind: ProvisionKindOfCase,
 ): Promise<string> {
   const { caseId } = must(
-    await openCase(db, actor, { locationText: '14 Birch Lane' }, signal, FIXTURE_NOW),
+    await openEnforcementCase(db, actor, { locationText: '14 Birch Lane' }, signal, FIXTURE_NOW),
     'open case',
   )
   must(
-    await setCaseStatus(
+    await moveEnforcementCase(
       db,
       actor,
-      { caseId, to: 'investigating', expectedRowVersion: 1 },
+      { caseId, purpose: 'investigate', expectedRowVersion: 1 },
       signal,
       FIXTURE_NOW,
     ),

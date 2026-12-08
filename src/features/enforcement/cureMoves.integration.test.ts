@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { caseEvents, cureNotices, enforcementCivilActions } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
-import { setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase } from '@/features/enforcement/cases'
 import { civilActionsOf, recordCivilAction } from '@/features/enforcement/civilActions'
 import { applyCureProcedure } from '@/features/enforcement/cureNotices'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
@@ -132,10 +132,10 @@ describe('the cure notice as a case move', () => {
 
   it('refuses a cure notice where the case offers none', async () => {
     const { ref, findingId } = await meCase()
-    const resolved = await setCaseStatus(
+    const resolved = await moveEnforcementCase(
       handle.db,
       officer,
-      { caseId: ref.id, to: 'resolved', expectedRowVersion: 3 },
+      { caseId: ref.id, purpose: 'resolve', expectedRowVersion: 3 },
       signal,
       at('2027-02-27'),
     )

@@ -239,7 +239,7 @@ describe('the Larkhaven stories', () => {
     const request = rows.find((r) => r.description === LARKHAVEN_STORIES.recordsRequest)
     expect(request?.residencyCategory).toBe('individual')
     expect(request?.number.startsWith('ORR-')).toBe(true)
-    expect(request?.status).toBe('open')
+    expect(request?.state).toBe('open')
     expect(request?.responseDue.startDate).toBe(request?.receivedOn)
     expect(
       daysBetween(request?.receivedOn as CivilDate, request?.responseDue.due as CivilDate),
@@ -257,7 +257,7 @@ describe('the Larkhaven stories', () => {
       .select()
       .from(citations)
       .where(eq(citations.caseId, found.id))
-    expect(citation?.status).toBe('final_order')
+    expect(citation?.state).toBe('final_order')
     const [order] = await handle.db
       .select()
       .from(citationFinalOrders)

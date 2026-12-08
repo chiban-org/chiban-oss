@@ -4,13 +4,13 @@ import type { Db } from '@/db/client'
 import { enforcementOrders } from '@/db/schema'
 import type { AnyActor } from '@/features/audit/actorRef'
 import type { CaseKind, CaseRef } from '@/features/lifecycle/caseRef'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { CASE_KIND_HOOKS, type CaseKindHook } from '@/features/lifecycle/kinds/registry'
 import { linkCases } from '@/features/lifecycle/links/caseLinks'
 import { openCase } from '@/features/lifecycle/runner/openCase'
 import { caseTableOf } from '@/features/lifecycle/store/caseRow'
 import { activePack, setActivePackForTest } from '@/features/packs/registry'
 import type { Lifecycle } from '@/features/packs/schema'
+import { withState } from '@/test/caseStates'
 import { insertFixtureCase } from '@/test/lifecycleKindFixtures'
 import { XX_PACK } from '@/test/packs/xx'
 import { staffActor } from '@/test/parcels'
@@ -201,7 +201,7 @@ async function draftOrderRow(db: Db, caseId: string, draftedBy: string): Promise
       ruleVersion: 1,
       correctiveAction: 'Remove it',
       draftedBy,
-      ...withStatus('enforcement_order', 'draft'),
+      ...withState('enforcement_order', 'draft'),
     })
     .returning({ id: enforcementOrders.id })
   if (order === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'order not inserted')

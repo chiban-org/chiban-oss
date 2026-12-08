@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { EnforcementStatus } from '@/db/schema'
-import { legacyCategoryOf } from '@/features/lifecycle/kinds/legacyCategories'
+import { categoryOfState } from '@/test/caseStates'
 import { type CaseStageInput, caseStages } from './stageStrip'
 
 function strip(status: EnforcementStatus, o: Partial<CaseStageInput> = {}): string {
   return caseStages({
-    status,
-    category: legacyCategoryOf('enforcement_case', status),
+    state: status,
+    category: categoryOfState('enforcement_case', status),
     stayed: false,
     violationFound: true,
     orderIssued: true,

@@ -1,6 +1,5 @@
 import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
-import { ORDER_STATUS_LABELS } from '@/features/enforcement/labels'
 import type { Lifecycle } from '@/features/packs/schema'
 import { manifestIssues } from '@/test/caseLifecycleEdges'
 
@@ -30,6 +29,18 @@ const ORDER_LIFECYCLES = (NH_PACK.manifest.lifecycles ?? []).filter(
   (l) => l.caseKind === 'enforcement_order',
 )
 
+const ISSUED_ORDER_LABELS = {
+  issued: 'Issued, not yet served',
+  served: 'Served',
+  answered: 'Answered',
+  filed_with_court: 'Filed with the court clerk',
+  motion_filed: 'Motion to enforce filed',
+  judgment: 'Judgment entered',
+  annulled: 'Annulled',
+  withdrawn: 'Withdrawn',
+  complied: 'Complied with',
+}
+
 describe('the nh order lifecycles', () => {
   it('splits the zoning and building orders', () =>
     expect(ORDER_LIFECYCLES.map((l) => l.key)).toEqual(['nh.zoning_order', 'nh.building_order']))
@@ -37,10 +48,9 @@ describe('the nh order lifecycles', () => {
   it.each(
     ORDER_LIFECYCLES.map((l) => [l.key, l] as const),
   )("keeps today's order labels in %s, with ready in place of draft", (_key, lifecycle) => {
-    const { draft: _draft, ...issued } = ORDER_STATUS_LABELS
     expect(Object.fromEntries(lifecycle.states.map((s) => [s.key, s.label]))).toEqual({
       ready: 'Ready to issue',
-      ...issued,
+      ...ISSUED_ORDER_LABELS,
     })
   })
 

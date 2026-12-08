@@ -3,7 +3,7 @@ import {
   must,
   photoBytes,
 } from '@/features/demo/seedEnforcementSupport'
-import { setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase } from '@/features/enforcement/cases'
 import { recordComplaint } from '@/features/enforcement/complaints'
 import { recordFinding } from '@/features/enforcement/findings'
 import { addNote } from '@/features/enforcement/notes'
@@ -34,10 +34,10 @@ export async function seedNamedComplaintCase(ctx: EnforcementSeedContext): Promi
   )
   const caseId = complaint.caseId
   must(
-    await setCaseStatus(
+    await moveEnforcementCase(
       db,
       staff,
-      { caseId, to: 'investigating', expectedRowVersion: 1 },
+      { caseId, purpose: 'investigate', expectedRowVersion: 1 },
       signal,
       ctx.now,
     ),

@@ -85,7 +85,7 @@ function finalOrderStep(input: CasePlanInput, view: CaseCitationView): Step | nu
       finalOrderId: order.id,
     })
   }
-  return town(RESOLVE_KEY, 'Resolve the case', { kind: 'move', to: 'resolved' })
+  return town(RESOLVE_KEY, 'Resolve the case', { kind: 'move', to: 'resolve' })
 }
 
 function stepFor(input: CasePlanInput, view: CaseCitationView, boardName: string): Step | null {

@@ -32,6 +32,7 @@ import type { AttachableComplaint } from '@/features/enforcement/complaintCandid
 import { cureRuleByKey, cureRules, earliestReturnReceipt } from '@/features/enforcement/cureRules'
 import { fineBalance } from '@/features/enforcement/fines'
 import { loadOrderDetail, type OrderDetail } from '@/features/enforcement/orderDetail'
+import { orderIsDraft } from '@/features/enforcement/orderStanding'
 import type { PenaltyExposure } from '@/features/enforcement/penaltyExposure'
 import { provisionKindEnforced } from '@/features/enforcement/provisionKindCutoff'
 import { enforcementRulesFor } from '@/features/enforcement/ruleLinks'
@@ -218,7 +219,7 @@ export async function loadCaseDetail(
           )
           .orderBy(asc(counselOutcomes.occurredOn))
   const remedies = await loadCaseRemedies(db, view.value.row, signal)
-  const first = orders.find((o) => o.row.status !== 'draft')
+  const first = orders.find((o) => !orderIsDraft(o.row))
   const notice =
     notices
       .map((n) => n.receivedOn)

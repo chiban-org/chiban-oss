@@ -98,7 +98,7 @@ describe('final orders by silence', () => {
       noticeSentOn: null,
       enteredBy: null,
     })
-    expect((await citationRow(citationId)).status).toBe('final_order')
+    expect((await citationRow(citationId)).state).toBe('final_order')
     expect(
       (await finesOf(caseId)).map((f) => [f.citationId, f.amountCents, f.imposedOn, f.recordedBy]),
     ).toEqual([[citationId, 5000, '2027-03-13', null]])
@@ -129,7 +129,7 @@ describe('final orders by silence', () => {
   it('fires through the daily job', async () => {
     const run = await runJob(handle.db, clocksDailyJob, { today: d('2027-03-13') }, signal)
     expect(run.ok).toBe(true)
-    expect((await citationRow(citationId)).status).toBe('final_order')
+    expect((await citationRow(citationId)).state).toBe('final_order')
   })
 
   it('lets a timely response entered late supersede the default order', async () => {
@@ -140,7 +140,7 @@ describe('final orders by silence', () => {
     )
     expect(await liveFinalOrderOf(handle.db, citationId)).toBeNull()
     expect(await finesOf(caseId)).toEqual([])
-    expect((await citationRow(citationId)).status).toBe('hearing_requested')
+    expect((await citationRow(citationId)).state).toBe('hearing_requested')
   })
 
   it('refuses a late response after the default order', async () => {

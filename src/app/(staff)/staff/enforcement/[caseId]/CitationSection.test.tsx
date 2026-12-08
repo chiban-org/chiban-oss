@@ -27,7 +27,7 @@ afterEach(cleanup)
 const CITATION = {
   id: 'ct1',
   number: 'CT-2027-0001',
-  status: 'final_order',
+  state: 'final_order',
   ordinanceSection: 'Vellmora Zoning Code 7.2',
   fineLabel: 'Parking in a front yard',
   fineCents: null,
@@ -113,7 +113,7 @@ describe('the citation panel', () => {
     const detail = detailOf([
       { citation: CITATION, finalOrder: orderOf({}) },
       {
-        citation: { ...CITATION, id: 'ct2', number: 'CT-2027-0002', status: 'issued' },
+        citation: { ...CITATION, id: 'ct2', number: 'CT-2027-0002', state: 'issued' },
         finalOrder: null,
       },
     ])
@@ -127,11 +127,11 @@ describe('the citation panel', () => {
   it('collapses a closed citation to one line', () => {
     const detail = detailOf([
       {
-        citation: { ...CITATION, id: 'ct0', number: 'CT-2027-0000', status: 'paid' },
+        citation: { ...CITATION, id: 'ct0', number: 'CT-2027-0000', state: 'paid' },
         finalOrder: null,
       },
       {
-        citation: { ...CITATION, id: 'ct2', number: 'CT-2027-0002', status: 'issued' },
+        citation: { ...CITATION, id: 'ct2', number: 'CT-2027-0002', state: 'issued' },
         finalOrder: null,
       },
     ])

@@ -30,21 +30,21 @@ describe('the case moves while a development hold is active', () => {
   it('offers no resolve on a case in court with the hold in place', () => {
     withPackForTest(ME_PACK, () => {
       const plan = planFor(heldCase('in_court', true, { referrals: SETTLED }))
-      expect(plan.moves).not.toContain('resolved')
+      expect(plan.moves).not.toContain('resolve')
       expect(plan.now).toMatchObject({ key: 'hold.release', task: 'Release the hold' })
     })
   })
 
   it('offers no close on a no violation case that would offer it without the hold', () => {
     withPackForTest(ME_PACK, () => {
-      expect(planFor(heldCase('no_violation', false)).moves).toContain('closed')
-      expect(planFor(heldCase('no_violation', true)).moves).not.toContain('closed')
+      expect(planFor(heldCase('no_violation', false)).moves).toContain('close')
+      expect(planFor(heldCase('no_violation', true)).moves).not.toContain('close')
     })
   })
 
   it('offers no resolve on a violation found case with the hold in place', () => {
     withPackForTest(ME_PACK, () => {
-      expect(planFor(heldCase('violation_found', true)).moves).not.toContain('resolved')
+      expect(planFor(heldCase('violation_found', true)).moves).not.toContain('resolve')
     })
   })
 
@@ -72,7 +72,7 @@ describe('the case moves while a development hold is active', () => {
   it('offers close again once the hold is released', () => {
     withPackForTest(ME_PACK, () => {
       const plan = planFor(heldCase('no_violation', false))
-      expect(plan.moves).toEqual(['closed'])
+      expect(plan.moves).toEqual(['close'])
       expect(plan.now).toBeNull()
     })
   })

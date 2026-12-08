@@ -10,7 +10,7 @@ import {
   parcelForLocation,
   setCaseParcel,
 } from '@/features/enforcement/caseParcel'
-import { closeCase, openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { closeCase, moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import { recordComplaint } from '@/features/enforcement/complaints'
 import { REPEAT_SUBMIT_WINDOW_SECONDS } from '@/features/enforcement/openCaseReuse'
 import { displayIdsFor } from '@/features/parcels/displayId'
@@ -19,10 +19,10 @@ import { refuseField, runStaffForm } from '@/server/formInput'
 import { runStaffFormToday } from '@/server/formInputToday'
 import { err, ok, type Result } from '@/types/result'
 import {
+  CASE_MOVE_FORM,
   closeCaseForm,
   OPEN_CASE_FORM,
   SET_CASE_PARCEL_FORM,
-  SET_CASE_STATUS_FORM,
   STAFF_COMPLAINT_FORM,
 } from './caseForms'
 import { settled } from './enforcementResult'
@@ -86,7 +86,7 @@ export async function openCaseAction(formData: FormData): Promise<ActionResult> 
       const place = await placeFor(db, input, signal)
       if (!place.ok) return placeRefusal(place.error)
       const { locationText, parcelId } = place.value
-      const opened = await openCase(
+      const opened = await openEnforcementCase(
         db,
         actor,
         { locationText, ...(parcelId === undefined ? {} : { parcelId }) },
@@ -139,29 +139,25 @@ export async function staffComplaintAction(formData: FormData): Promise<ActionRe
   return result
 }
 
-export async function setCaseStatusAction(formData: FormData): Promise<ActionResult> {
-  return await runStaffForm(
-    formData,
-    SET_CASE_STATUS_FORM,
-    async ({ db, actor, signal }, input) => {
-      const changed = await setCaseStatus(
-        db,
-        actor,
-        {
-          caseId: input.caseId,
-          to: input.to,
-          expectedRowVersion: input.expectedRowVersion,
-          ...(input.reason === null ? {} : { reason: input.reason }),
-        },
-        signal,
-      )
-      return settled(changed, 'Status changed.', {
-        reason_required: 'reason',
-        invalid_transition: 'to',
-        finding_required: 'to',
-      })
-    },
-  )
+export async function caseMoveAction(formData: FormData): Promise<ActionResult> {
+  return await runStaffForm(formData, CASE_MOVE_FORM, async ({ db, actor, signal }, input) => {
+    const changed = await moveEnforcementCase(
+      db,
+      actor,
+      {
+        caseId: input.caseId,
+        purpose: input.purpose,
+        expectedRowVersion: input.expectedRowVersion,
+        ...(input.reason === null ? {} : { reason: input.reason }),
+      },
+      signal,
+    )
+    return settled(changed, 'Status changed.', {
+      reason_required: 'reason',
+      invalid_transition: 'purpose',
+      finding_required: 'purpose',
+    })
+  })
 }
 
 export async function closeCaseAction(formData: FormData): Promise<ActionResult> {

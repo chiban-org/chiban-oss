@@ -84,7 +84,7 @@ describe('citation responses', () => {
     expect(await respond('hearing_requested', '2027-03-12')).toEqual(
       ok({ supersededFinalOrderId: null }),
     )
-    expect((await citationRow(citationId)).status).toBe('hearing_requested')
+    expect((await citationRow(citationId)).state).toBe('hearing_requested')
     expect(await finesOf(caseId)).toEqual([])
   })
 

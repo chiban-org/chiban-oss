@@ -81,7 +81,6 @@ export const citations = pgTable(
     number: text('number').notNull().unique(),
     ruleKey: text('rule_key').notNull(),
     ruleVersion: integer('rule_version').notNull(),
-    status: text('status', { enum: CITATION_STATUSES }).notNull().default('issued'),
     ...caseLifecycleColumns(),
     issuedOn: date('issued_on', { mode: 'string' }).notNull(),
     issuedAtMinute: integer('issued_at_minute').notNull(),

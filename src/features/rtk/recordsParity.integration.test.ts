@@ -90,7 +90,7 @@ async function viewOn(requestId: string, on: string) {
 
 function parityOf(view: RtkRequestView) {
   return {
-    status: view.status,
+    status: view.state,
     responseDue: view.responseDue,
     statedDue: view.statedDue,
     firstResponseKind: view.firstResponseKind,
@@ -110,7 +110,7 @@ async function listOn(on: string) {
     { filters: {}, limit: 50, offset: 0, today: d(on) },
     signal,
   )
-  return page.rows.map((row) => ({ id: row.id, status: row.status, dueOn: row.dueOn }))
+  return page.rows.map((row) => ({ id: row.id, status: row.state, dueOn: row.dueOn }))
 }
 
 function responseDue(start: string, due: string, rolledFrom: string | null = null) {

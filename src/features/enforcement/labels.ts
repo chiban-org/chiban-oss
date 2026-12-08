@@ -1,19 +1,8 @@
-import type { CureRecipientRole, EnforcementStatus } from '@/db/schema'
+import type { CureRecipientRole } from '@/db/schema'
 
 export const CURE_RECIPIENT_LABELS: Record<CureRecipientRole, string> = {
   owner: 'Owner',
   occupant: 'Occupant',
-}
-
-export const CASE_STATUS_LABELS: Record<EnforcementStatus, string> = {
-  intake: 'Received',
-  investigating: 'Under investigation',
-  violation_found: 'Violation found',
-  no_violation: 'No violation found',
-  order_issued: 'Order issued',
-  in_court: 'In court',
-  resolved: 'Resolved',
-  closed: 'Closed',
 }
 
 export const CHANNEL_LABELS = {
@@ -61,19 +50,6 @@ export const SERVER_ROLE_LABELS = {
   local_police_officer: 'Local police officer',
   constable: 'Constable',
   other: 'Other',
-} as const
-
-export const ORDER_STATUS_LABELS = {
-  draft: 'Draft',
-  issued: 'Issued, not yet served',
-  served: 'Served',
-  answered: 'Answered',
-  filed_with_court: 'Filed with the court clerk',
-  motion_filed: 'Motion to enforce filed',
-  judgment: 'Judgment entered',
-  annulled: 'Annulled',
-  withdrawn: 'Withdrawn',
-  complied: 'Complied with',
 } as const
 
 export const COURT_STEP_LABELS = {
@@ -168,7 +144,3 @@ export const MOTION_BLOCK_TEXT = {
   not_filed_with_clerk: 'The order has not been filed with the court clerk.',
   stayed: 'Enforcement is stayed by an appeal.',
 } as const
-
-export const CASE_STAGE_NAMES: Partial<Record<EnforcementStatus, string>> = {
-  investigating: 'Investigating',
-}

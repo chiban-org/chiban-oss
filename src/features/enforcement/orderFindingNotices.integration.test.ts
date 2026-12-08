@@ -12,7 +12,7 @@ import {
   violationNotices,
 } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import {
   designateEnforcementOfficer,
   endEnforcementDesignation,
@@ -53,13 +53,19 @@ afterEach(async () => {
 })
 
 async function caseWithFinding(kind: 'zoning_ordinance' | 'building_code' = 'zoning_ordinance') {
-  const opened = await openCase(handle.db, staff, { locationText: '14 Birch Lane' }, signal, NOW)
-  if (!opened.ok) throw new Error(opened.error)
-  const { caseId } = opened.value
-  await setCaseStatus(
+  const opened = await openEnforcementCase(
     handle.db,
     staff,
-    { caseId, to: 'investigating', expectedRowVersion: 1 },
+    { locationText: '14 Birch Lane' },
+    signal,
+    NOW,
+  )
+  if (!opened.ok) throw new Error(opened.error)
+  const { caseId } = opened.value
+  await moveEnforcementCase(
+    handle.db,
+    staff,
+    { caseId, purpose: 'investigate', expectedRowVersion: 1 },
     signal,
   )
   const finding = await recordFinding(
@@ -142,11 +148,11 @@ describe('findings and notices of violation', () => {
       .select()
       .from(enforcementCases)
       .where(eq(enforcementCases.id, caseId))
-    expect(row?.status).toBe('violation_found')
+    expect(row?.state).toBe('violation_found')
   })
 
   it('a finding on a case that is only received is case_not_investigating', async () => {
-    const opened = await openCase(handle.db, staff, { locationText: 'x' }, signal, NOW)
+    const opened = await openEnforcementCase(handle.db, staff, { locationText: 'x' }, signal, NOW)
     if (!opened.ok) throw new Error('open')
     const result = await recordFinding(
       handle.db,

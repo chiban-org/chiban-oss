@@ -123,7 +123,7 @@ describe('holding a citation hearing', () => {
       [20000, '2027-04-13'],
     ])
     const [cited] = await handle.db.select().from(citations).where(eq(citations.id, citationId))
-    expect(cited?.status).toBe('final_order')
+    expect(cited?.state).toBe('final_order')
     const [heard] = await handle.db
       .select()
       .from(citationHearings)

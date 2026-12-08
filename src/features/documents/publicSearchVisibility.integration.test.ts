@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { documents } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { searchPublicDocuments } from '@/features/documents/search'
-import { openCase } from '@/features/enforcement/cases'
+import { openEnforcementCase } from '@/features/enforcement/cases'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { uploadAs } from '@/test/documentFixtures'
@@ -29,7 +29,12 @@ afterEach(async () => {
 
 describe('public search follows the same visibility as the public download', () => {
   it('a document on a private enforcement case never appears in public search', async () => {
-    const opened = await openCase(handle.db, staff, { locationText: '14 Birch Lane' }, signal)
+    const opened = await openEnforcementCase(
+      handle.db,
+      staff,
+      { locationText: '14 Birch Lane' },
+      signal,
+    )
     if (!opened.ok) throw new Error('case')
     const doc = await uploadAs(
       handle.db,
@@ -52,7 +57,12 @@ describe('public search follows the same visibility as the public download', () 
   })
 
   it('a disposed or Right-to-Know letter document never appears in public search', async () => {
-    const opened = await openCase(handle.db, staff, { locationText: 'Elm Street' }, signal)
+    const opened = await openEnforcementCase(
+      handle.db,
+      staff,
+      { locationText: 'Elm Street' },
+      signal,
+    )
     if (!opened.ok) throw new Error('case')
     const doc = await uploadAs(
       handle.db,

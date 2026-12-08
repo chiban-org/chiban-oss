@@ -37,16 +37,14 @@ const CATEGORY_WORDS: readonly string[] = STATE_CATEGORIES
 const KEYS_NOT_CATEGORIES = ENFORCEMENT_STATUSES.filter((key) => !CATEGORY_WORDS.includes(key))
 const QUOTED_KEY = new RegExp(`['"\`](?:${KEYS_NOT_CATEGORIES.join('|')})['"\`]`)
 
-const SET_CASE_STATUS_CALLERS = ['src/features/demo/me/maineCases.ts', 'src/test/cureFixtures.ts']
-
 describe('cure notice and civil action files name no case status', () => {
   it('reads no case status', async () => {
     const hits = await filesMatching(ROOTS, statusAccess(ENFORCEMENT_STATUSES))
     expect(hits.filter((file) => EC_FILES.has(file))).toEqual([])
   })
 
-  it('quotes a case status only where setCaseStatus is called until Task 5.27', async () => {
+  it('quotes no case status', async () => {
     const hits = await filesMatching(ROOTS, QUOTED_KEY)
-    expect(hits.filter((file) => EC_FILES.has(file))).toEqual(SET_CASE_STATUS_CALLERS)
+    expect(hits.filter((file) => EC_FILES.has(file))).toEqual([])
   })
 })

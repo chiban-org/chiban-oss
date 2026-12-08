@@ -98,7 +98,7 @@ describeActionCases(h, 'recordResultAction', {
       'notification_outbox',
     ])
     const [row] = await db
-      .select({ status: inspections.status })
+      .select({ status: inspections.state })
       .from(inspections)
       .where(eq(inspections.id, String(input.inspectionId)))
     expect(row?.status).toBe('passed')

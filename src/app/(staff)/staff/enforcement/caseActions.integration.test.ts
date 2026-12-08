@@ -231,26 +231,26 @@ function statusRefusal(variant: InvalidVariant) {
         'expectedRowVersion',
         wholeNumberMessage('the version of this record', STATUS_VERSION, variant),
       )
-    case 'to':
-      return refuseField('to', 'Choose a status.')
+    case 'purpose':
+      return refuseField('purpose', 'Choose a move.')
     default:
       return refuseField('reason', textMessage('a reason', 1000, variant))
   }
 }
 
-describeActionCases(h, 'setCaseStatusAction', {
-  invoke: actions.setCaseStatusAction,
+describeActionCases(h, 'caseMoveAction', {
+  invoke: actions.caseMoveAction,
   actor: () => world.staff,
   input: async () => ({
     caseId: (await forStatus()).caseId,
     expectedRowVersion: '2',
-    to: 'no_violation',
+    purpose: 'clear',
     reason: '',
   }),
   fields: {
     caseId: uuid({ required: true }),
     expectedRowVersion: int({ required: true, ...STATUS_VERSION }),
-    to: choice({ required: true }),
+    purpose: choice({ required: true }),
     reason: text({ max: 1000 }),
   },
   capability: 'enforcement.manage',
@@ -261,20 +261,20 @@ describeActionCases(h, 'setCaseStatusAction', {
       .select()
       .from(enforcementCases)
       .where(eq(enforcementCases.id, (await forStatus()).caseId))
-    expect(row?.status).toBe('no_violation')
+    expect(row?.state).toBe('no_violation')
   },
 })
 
-describe('setCaseStatusAction refusals the feature owns', () => {
+describe('caseMoveAction refusals the feature owns', () => {
   it('names the reason field when a case is closed without one', async () => {
     h.signIn(world.staff)
     const { caseId } = await investigatingCase(h.db, world, '14 Heron Lane')
-    await actions.setCaseStatusAction(
-      h.form({ caseId, expectedRowVersion: '2', to: 'no_violation', reason: '' }),
+    await actions.caseMoveAction(
+      h.form({ caseId, expectedRowVersion: '2', purpose: 'clear', reason: '' }),
     )
     const { value, written } = await h.recordWrites(() =>
-      actions.setCaseStatusAction(
-        h.form({ caseId, expectedRowVersion: '3', to: 'closed', reason: '   ' }),
+      actions.caseMoveAction(
+        h.form({ caseId, expectedRowVersion: '3', purpose: 'close', reason: '   ' }),
       ),
     )
     expect({ value, written }).toEqual({
@@ -283,12 +283,14 @@ describe('setCaseStatusAction refusals the feature owns', () => {
     })
   })
 
-  it('names the status field for a step the case cannot take', async () => {
+  it('names the move field for a step the case cannot take', async () => {
     h.signIn(world.staff)
     const { caseId } = await investigatingCase(h.db, world, '15 Heron Lane')
-    const result = await actions.setCaseStatusAction(
-      h.form({ caseId, expectedRowVersion: '2', to: 'closed', reason: 'No longer needed' }),
+    const result = await actions.caseMoveAction(
+      h.form({ caseId, expectedRowVersion: '2', purpose: 'close', reason: 'No longer needed' }),
     )
-    expect(result).toEqual(refuseField('to', 'That step is not available from the current status.'))
+    expect(result).toEqual(
+      refuseField('purpose', 'That step is not available from the current status.'),
+    )
   })
 })

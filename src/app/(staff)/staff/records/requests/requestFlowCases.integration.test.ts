@@ -157,7 +157,7 @@ describeActionCases(h, 'closeRequestAction', {
     expect(result).toEqual({ ok: true, message: 'Request updated.' })
     expect(written).toEqual(['audit_log', 'case_transitions', 'clocks', 'rtk_requests'])
     const rows = await db.select().from(rtkRequests)
-    expect(rows.find((r) => r.id === input.requestId)?.status).toBe('closed')
+    expect(rows.find((r) => r.id === input.requestId)?.state).toBe('closed')
   },
 })
 

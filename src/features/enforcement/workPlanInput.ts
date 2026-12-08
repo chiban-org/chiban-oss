@@ -1,5 +1,4 @@
 import type {
-  EnforcementStatus,
   enforcementFines,
   enforcementOrders,
   orderCourtSteps,
@@ -17,6 +16,7 @@ import type { CeaseAndDesistRule, RecipientRole } from '@/features/packs/schema'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { orderAvailableForFindings } from './orderAvailability'
+import { orderIsDraft, orderIsLive } from './orderStanding'
 import type { CaseActionKind } from './workPlanTypes'
 
 type OrderRow = typeof enforcementOrders.$inferSelect
@@ -27,7 +27,8 @@ export interface CasePlanOrder {
     OrderRow,
     | 'id'
     | 'number'
-    | 'status'
+    | 'state'
+    | 'stateCategory'
     | 'issuedOn'
     | 'correctiveAction'
     | 'correctiveDeadline'
@@ -43,7 +44,7 @@ export interface CasePlanOrder {
 }
 
 export interface CasePlanInput {
-  staff: { row: { status: EnforcementStatus; stateCategory: StateCategory } }
+  staff: { row: { state: string; stateCategory: StateCategory } }
   offers: readonly MovePurpose[]
   arrivals: readonly MovePurpose[]
   today: CivilDate
@@ -69,15 +70,8 @@ export interface CasePlanExtras {
   responsible: string | null
 }
 
-export const NOT_LIVE_ORDER: readonly OrderRow['status'][] = [
-  'draft',
-  'annulled',
-  'withdrawn',
-  'complied',
-]
-
 export function liveOrders(input: CasePlanInput): CasePlanOrder[] {
-  return input.orders.filter((o) => !NOT_LIVE_ORDER.includes(o.row.status))
+  return input.orders.filter((o) => orderIsLive(o.row))
 }
 
 export function liveOrder(input: CasePlanInput): CasePlanOrder | null {
@@ -133,7 +127,7 @@ export function draftIsStale(
 }
 
 export function draftOrderOf(input: CasePlanInput): CasePlanOrder | null {
-  return input.orders.find((o) => o.row.status === 'draft') ?? null
+  return input.orders.find((o) => orderIsDraft(o.row)) ?? null
 }
 
 export function stepOf(order: CasePlanOrder, kind: StepRow['kind']) {

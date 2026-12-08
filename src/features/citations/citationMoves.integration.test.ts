@@ -5,7 +5,7 @@ import { liveFinalOrderOf, recordFinalOrderNotice } from '@/features/citations/f
 import { scheduleCitationHearing } from '@/features/citations/hearings'
 import { recordCitationResponse } from '@/features/citations/responses'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
-import { setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase } from '@/features/enforcement/cases'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
@@ -58,11 +58,11 @@ async function caseVersion(): Promise<number> {
 }
 
 async function closeTheCase() {
-  for (const to of ['resolved', 'closed'] as const) {
-    const moved = await setCaseStatus(
+  for (const purpose of ['resolve', 'close'] as const) {
+    const moved = await moveEnforcementCase(
       handle.db,
       w.staff,
-      { caseId: caseRef.id, to, reason: 'Done.', expectedRowVersion: await caseVersion() },
+      { caseId: caseRef.id, purpose, reason: 'Done.', expectedRowVersion: await caseVersion() },
       signal,
       at('2027-03-20'),
     )

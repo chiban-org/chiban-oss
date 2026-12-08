@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { enforcementCases } from '@/db/schema'
-import { openCase as openEnforcementCase } from '@/features/enforcement/cases'
+import { openEnforcementCase } from '@/features/enforcement/cases'
 import type { CaseKind, CaseRef } from '@/features/lifecycle/caseRef'
 import { loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { switchDefaults } from '@/features/lifecycle/facts/loadContext'

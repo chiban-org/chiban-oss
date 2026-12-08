@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { auditLog, enforcementCases } from '@/db/schema'
 import { liveFinalOrderOf, recordFinalOrderNotice } from '@/features/citations/finalOrders'
 import { recordCitationResponse } from '@/features/citations/responses'
-import { setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase } from '@/features/enforcement/cases'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import {
@@ -58,11 +58,11 @@ async function caseRow() {
   return row
 }
 
-async function moveTo(to: 'resolved' | 'closed') {
-  const moved = await setCaseStatus(
+async function moveTo(purpose: 'resolve' | 'close' | 'clear') {
+  const moved = await moveEnforcementCase(
     handle.db,
     w.staff,
-    { caseId, to, reason: 'Done.', expectedRowVersion: (await caseRow()).rowVersion },
+    { caseId, purpose, reason: 'Done.', expectedRowVersion: (await caseRow()).rowVersion },
     signal,
     LATER,
   )
@@ -74,8 +74,8 @@ describe('a timely response that supersedes a default order on a finished case',
     ['resolved'],
     ['closed'],
   ] as const)('reopens a %s case to violation_found and audits it', async (finished) => {
-    await moveTo('resolved')
-    if (finished === 'closed') await moveTo('closed')
+    await moveTo('resolve')
+    if (finished === 'closed') await moveTo('close')
     const response = await recordCitationResponse(
       handle.db,
       w.staff,

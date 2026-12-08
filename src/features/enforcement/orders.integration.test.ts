@@ -12,7 +12,7 @@ import {
   violationNotices,
 } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import {
   designateEnforcementOfficer,
   endEnforcementDesignation,
@@ -25,8 +25,8 @@ import {
   issueOrder,
   reviseDraftOrder,
 } from '@/features/enforcement/orders'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import type { ObjectStore } from '@/features/storage/objectStore'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { sendFixtureNotice } from '@/test/enforcementNoticeFixture'
 import { makeTestStore } from '@/test/objectStore'
@@ -54,13 +54,19 @@ afterEach(async () => {
 })
 
 async function caseWithFinding(kind: 'zoning_ordinance' | 'building_code' = 'zoning_ordinance') {
-  const opened = await openCase(handle.db, staff, { locationText: '14 Birch Lane' }, signal, NOW)
-  if (!opened.ok) throw new Error(opened.error)
-  const { caseId } = opened.value
-  await setCaseStatus(
+  const opened = await openEnforcementCase(
     handle.db,
     staff,
-    { caseId, to: 'investigating', expectedRowVersion: 1 },
+    { locationText: '14 Birch Lane' },
+    signal,
+    NOW,
+  )
+  if (!opened.ok) throw new Error(opened.error)
+  const { caseId } = opened.value
+  await moveEnforcementCase(
+    handle.db,
+    staff,
+    { caseId, purpose: 'investigate', expectedRowVersion: 1 },
     signal,
   )
   const finding = await recordFinding(
@@ -213,7 +219,7 @@ describe('cease and desist orders', () => {
       .select()
       .from(enforcementCases)
       .where(eq(enforcementCases.id, caseId))
-    expect(kase?.status).toBe('order_issued')
+    expect(kase?.state).toBe('order_issued')
   })
 
   it('issue without a designation covering the issue date is not_designated', async () => {
@@ -239,7 +245,7 @@ describe('cease and desist orders', () => {
     if (!drafted.ok) throw new Error('draft')
     await handle.db
       .update(enforcementCases)
-      .set(withStatus('enforcement_case', 'in_court'))
+      .set(withState('enforcement_case', 'in_court'))
       .where(eq(enforcementCases.id, caseId))
     const result = await issueOrder(
       handle.db,

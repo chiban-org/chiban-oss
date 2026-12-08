@@ -107,7 +107,6 @@ export const enforcementOrders = pgTable(
     correctiveAction: text('corrective_action').notNull(),
     correctiveDeadline: date('corrective_deadline', { mode: 'string' }),
     ceaseImmediately: boolean('cease_immediately').notNull().default(false),
-    status: text('status', { enum: ORDER_STATUSES }).notNull().default('draft'),
     ...caseLifecycleColumns(),
     draftedBy: uuid('drafted_by').notNull(),
     issuedOn: date('issued_on', { mode: 'string' }),

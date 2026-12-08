@@ -12,9 +12,9 @@ import type { Actor } from '@/features/auth/actor'
 import { caseListFacets, listCasePage } from '@/features/enforcement/caseList'
 import type { CaseListFilters, CaseSortKey } from '@/features/enforcement/caseListParams'
 import { listCaseQueue } from '@/features/enforcement/caseQueue'
-import { openCase } from '@/features/enforcement/cases'
+import { openEnforcementCase } from '@/features/enforcement/cases'
 import { stayFor } from '@/features/enforcement/stay'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
@@ -33,7 +33,13 @@ let elm = ''
 let ivy = ''
 
 async function open(location: string): Promise<string> {
-  const result = await openCase(handle.db, staff, { locationText: location }, signal, NOW)
+  const result = await openEnforcementCase(
+    handle.db,
+    staff,
+    { locationText: location },
+    signal,
+    NOW,
+  )
   if (!result.ok) throw new Error('open failed')
   return result.value.caseId
 }
@@ -45,7 +51,7 @@ async function setCase(
 ) {
   await handle.db
     .update(enforcementCases)
-    .set({ ...withStatus('enforcement_case', status), ...extra })
+    .set({ ...withState('enforcement_case', status), ...extra })
     .where(eq(enforcementCases.id, id))
 }
 
@@ -66,7 +72,7 @@ async function answerDue(
       ...(options.correctiveDeadline === undefined
         ? {}
         : { correctiveDeadline: options.correctiveDeadline }),
-      ...withStatus('enforcement_order', options.orderStatus ?? 'issued'),
+      ...withState('enforcement_order', options.orderStatus ?? 'issued'),
       draftedBy: staff.userId,
     })
     .returning({ id: enforcementOrders.id })

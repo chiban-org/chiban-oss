@@ -9,6 +9,7 @@ import { draftOrder, issueOrder, reviseDraftOrder } from '@/features/enforcement
 import { stayFor } from '@/features/enforcement/stay'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { closureLockFirst } from '@/test/caseLockRace'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { at } from '@/test/enforcementCaseFixtures'
 import {
@@ -262,7 +263,7 @@ describe('order writers after the review', () => {
     await designate()
     await handle.db
       .update(enforcementCases)
-      .set({ status: 'investigating' })
+      .set({ ...withState('enforcement_case', 'investigating') })
       .where(eq(enforcementCases.id, draft.caseId))
     expect(
       asResult(

@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db, Tx } from '@/db/client'
-import { type EnforcementStatus, PROVISION_KINDS, violationFindings } from '@/db/schema'
+import { PROVISION_KINDS, violationFindings } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
@@ -121,7 +121,7 @@ export async function withdrawFinding(
   input: z.input<typeof WithdrawSchema>,
   signal: AbortSignal,
   now: Date = new Date(),
-): Promise<Result<{ caseStatus: EnforcementStatus }, ChangeError>> {
+): Promise<Result<{ returnedToInvestigation: boolean }, ChangeError>> {
   if (!(await mayManage(db, actor, signal))) return err('forbidden')
   const parsed = WithdrawSchema.safeParse(input)
   if (!parsed.success) return err('invalid')
@@ -152,7 +152,11 @@ export async function withdrawFinding(
       signal,
     )
     await settleCompliedOrders(tx, actor, finding.caseId, signal)
-    return ok({ caseStatus: await returnCaseIfAllWithdrawn(tx, actor, caseRow, { signal, now }) })
+    const returnedToInvestigation = await returnCaseIfAllWithdrawn(tx, actor, caseRow, {
+      signal,
+      now,
+    })
+    return ok({ returnedToInvestigation })
   })
 }
 

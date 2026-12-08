@@ -5,7 +5,7 @@ import { applications, inspections } from '@/db/schema'
 import { loadActor } from '@/features/auth/actor'
 import { seedDemo } from '@/features/demo/seedDemo'
 import { bookingFor } from '@/features/inspections/booking'
-import { legacyCategoryOf, withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { categoryOfState, withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { demoSeedDeps, useDemoStoryClock } from '@/test/demoSeedDeps'
 import { sectionOf } from '@/test/htmlSections'
@@ -60,9 +60,9 @@ async function addFinal(status: 'requested' | 'passed' | 'failed'): Promise<stri
       applicationId,
       inspectionType: 'final',
       isFinal: true,
-      ...withStatus('inspection', status),
+      ...withState('inspection', status),
       cancelReason: null,
-      bookingStatus: bookingFor(legacyCategoryOf('inspection', status)),
+      bookingStatus: bookingFor(categoryOfState('inspection', status)),
       reinspectionOf: null,
       inspectorUserId: null,
       scheduledDate: null,
@@ -132,8 +132,8 @@ describe('the same permit after the final inspection passes', () => {
     await handle.db
       .update(inspections)
       .set({
-        ...withStatus('inspection', 'passed'),
-        bookingStatus: bookingFor(legacyCategoryOf('inspection', 'passed')),
+        ...withState('inspection', 'passed'),
+        bookingStatus: bookingFor(categoryOfState('inspection', 'passed')),
         resultRecordedAt: new Date(),
       })
       .where(eq(inspections.applicationId, applicationId))

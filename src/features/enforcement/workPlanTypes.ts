@@ -1,12 +1,13 @@
-import type { EnforcementStatus } from '@/db/schema'
+import type { MovePurpose } from '@/features/lifecycle/purposes'
 import type { RecipientRole } from '@/features/packs/schema'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
-import type { CaseMove } from './caseTransitions'
 
 export type CaseActor = 'town' | 'respondent' | 'appeals' | 'court' | 'counsel'
 
-export type { CaseMove } from './caseTransitions'
+export type CaseMove = Extract<MovePurpose, 'investigate' | 'resolve' | 'clear' | 'close'>
+
+export const CASE_MOVES: readonly CaseMove[] = ['investigate', 'resolve', 'clear', 'close']
 
 export type CourtStepKind = 'filed_with_clerk' | 'motion_to_enforce' | 'judgment'
 
@@ -81,7 +82,7 @@ export interface CaseDue {
 }
 
 export interface CaseWorkPlan {
-  status: EnforcementStatus
+  state: string
   category: StateCategory
   stayed: boolean
   sentence: string

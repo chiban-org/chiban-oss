@@ -28,7 +28,7 @@ export async function loadCaseDueIndex(
   signal: AbortSignal,
 ): Promise<CaseDueIndex> {
   const cases = await db
-    .select({ caseId: enforcementCases.id, status: enforcementCases.status })
+    .select({ caseId: enforcementCases.id })
     .from(enforcementCases)
     .where(
       and(

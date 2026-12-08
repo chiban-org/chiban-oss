@@ -4,7 +4,7 @@ import { approveDisposition } from '@/features/disposition/approve'
 import { executeDisposition } from '@/features/disposition/execute'
 import { proposeDisposition } from '@/features/disposition/propose'
 import { attachDocument } from '@/features/documents/attach'
-import { openCase } from '@/features/enforcement/cases'
+import { openEnforcementCase } from '@/features/enforcement/cases'
 import { storeGeneratedBytes } from '@/features/files/ingest'
 import { finishDisposition } from '@/features/files/releaseFile'
 import { plainFrame } from '@/features/pdf/frame'
@@ -14,7 +14,7 @@ import { addDays } from '@/types/civilDate'
 
 export async function caseWithPhoto(ctx: RtkSeedContext, location: string, title: string) {
   const opened = must(
-    await openCase(ctx.db, ctx.staff, { locationText: location }, ctx.signal, ctx.now),
+    await openEnforcementCase(ctx.db, ctx.staff, { locationText: location }, ctx.signal, ctx.now),
     'open a demo case',
   )
   const bytes = await renderPdf({

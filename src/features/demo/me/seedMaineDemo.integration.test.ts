@@ -187,7 +187,7 @@ describe('the Fernhollow stories', () => {
   it('has a subsurface wastewater permit with both inspections passed', async () => {
     const app = await story(FERNHOLLOW_STORIES.wastewater)
     const rows = await handle.db
-      .select({ type: inspections.inspectionType, result: inspections.status })
+      .select({ type: inspections.inspectionType, result: inspections.state })
       .from(inspections)
       .where(eq(inspections.applicationId, app.id))
     expect(rows.map((r) => `${r.type}:${r.result}`).sort()).toEqual([

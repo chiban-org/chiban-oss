@@ -3,14 +3,14 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { enforcementOrders } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
-import { openCase as openEnforcementCase } from '@/features/enforcement/cases'
+import { openEnforcementCase } from '@/features/enforcement/cases'
 import { type CaseRef, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { linkCases } from '@/features/lifecycle/links/caseLinks'
 import { openCase } from '@/features/lifecycle/runner/openCase'
 import { caseTableOf } from '@/features/lifecycle/store/caseRow'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { Lifecycle } from '@/features/packs/schema'
+import { withState } from '@/test/caseStates'
 import { setupEnforcementWorld } from '@/test/enforcementFixtures'
 import { PROBE_CLOCK, probeClockRule } from '@/test/lifecycleKindFixtures'
 import { PARENT_CASE_FIXTURE } from '@/test/lifecycleKindPurposeFixtures'
@@ -166,7 +166,7 @@ async function orderRow(db: Db, caseId: string, staff: Actor): Promise<string> {
       ruleVersion: 1,
       correctiveAction: 'Remove it',
       draftedBy: staff.userId,
-      ...withStatus('enforcement_order', 'draft'),
+      ...withState('enforcement_order', 'draft'),
     })
     .returning({ id: enforcementOrders.id })
   if (order === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'order not inserted')

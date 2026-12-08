@@ -121,7 +121,7 @@ export async function adjustmentsOf(db: Db, permit: string, ruleKey: string) {
 
 export async function inspectionStatuses(db: Db, permit: string): Promise<string[]> {
   const rows = await db
-    .select({ status: inspections.status })
+    .select({ status: inspections.state })
     .from(inspections)
     .where(eq(inspections.applicationId, permit))
   return rows.map((r) => r.status)

@@ -12,7 +12,7 @@ import {
   violationNotices,
 } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import {
   designateEnforcementOfficer,
   endEnforcementDesignation,
@@ -53,13 +53,19 @@ afterEach(async () => {
 })
 
 async function caseWithFinding(kind: 'zoning_ordinance' | 'building_code' = 'zoning_ordinance') {
-  const opened = await openCase(handle.db, staff, { locationText: '14 Birch Lane' }, signal, NOW)
-  if (!opened.ok) throw new Error(opened.error)
-  const { caseId } = opened.value
-  await setCaseStatus(
+  const opened = await openEnforcementCase(
     handle.db,
     staff,
-    { caseId, to: 'investigating', expectedRowVersion: 1 },
+    { locationText: '14 Birch Lane' },
+    signal,
+    NOW,
+  )
+  if (!opened.ok) throw new Error(opened.error)
+  const { caseId } = opened.value
+  await moveEnforcementCase(
+    handle.db,
+    staff,
+    { caseId, purpose: 'investigate', expectedRowVersion: 1 },
     signal,
   )
   const finding = await recordFinding(
@@ -197,7 +203,7 @@ describe('cease and desist order drafts and issuing', () => {
       .select()
       .from(enforcementOrders)
       .where(eq(enforcementOrders.id, drafted.value.orderId))
-    expect(row?.status).toBe('withdrawn')
+    expect(row?.state).toBe('withdrawn')
     expect(
       await discardDraftOrder(handle.db, staff, { ...input, expectedRowVersion: 2 }, signal),
     ).toEqual({
@@ -284,6 +290,6 @@ describe('cease and desist order drafts and issuing', () => {
       .select()
       .from(enforcementCases)
       .where(eq(enforcementCases.id, caseId))
-    expect(row?.status).toBe('order_issued')
+    expect(row?.state).toBe('order_issued')
   })
 })

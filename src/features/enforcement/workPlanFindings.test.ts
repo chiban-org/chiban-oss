@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { OPEN_FINDING, planFor, planInput, planOrder } from '@/test/casePlan'
+import { withState } from '@/test/caseStates'
 
 const WITHDRAWN = [
   { id: 'f1', status: 'withdrawn' as const },
@@ -15,8 +16,8 @@ describe('the case work plan once findings are withdrawn or corrected', () => {
   it('asks to record no violation when every finding was withdrawn after a notice went out', () => {
     const p = planFor(planInput('violation_found', { findings: WITHDRAWN, notices: SENT }))
     expect(p.sentence).toBe('Waiting on: Town (Sam Clerk). Record no violation.')
-    expect(p.now?.action).toEqual({ kind: 'move', to: 'no_violation' })
-    expect(p.moves).toEqual(['resolved'])
+    expect(p.now?.action).toEqual({ kind: 'move', to: 'clear' })
+    expect(p.moves).toEqual(['resolve'])
   })
 
   it('does not offer no violation while a finding is open', () => {
@@ -27,11 +28,11 @@ describe('the case work plan once findings are withdrawn or corrected', () => {
   it('asks to resolve the case once the remaining findings are corrected', () => {
     const p = planFor(planInput('violation_found', { findings: CORRECTED, notices: SENT }))
     expect(p.sentence).toBe('Waiting on: Town (Sam Clerk). Resolve the case.')
-    expect(p.now?.action).toEqual({ kind: 'move', to: 'resolved' })
+    expect(p.now?.action).toEqual({ kind: 'move', to: 'resolve' })
   })
 
   it('asks to resolve the case when its only order was complied with', () => {
-    const complied = planOrder({}, { status: 'complied' })
+    const complied = planOrder({}, { ...withState('enforcement_order', 'complied') })
     const p = planFor(planInput('order_issued', { findings: CORRECTED, orders: [complied] }))
     expect(p.sentence).toBe('Waiting on: Town (Sam Clerk). Resolve the case.')
     expect(p.due).toBeNull()
@@ -39,7 +40,7 @@ describe('the case work plan once findings are withdrawn or corrected', () => {
 
   it('asks to resolve an ordered case whose findings were all withdrawn', () => {
     const p = planFor(planInput('order_issued', { findings: WITHDRAWN, orders: [planOrder()] }))
-    expect(p.now?.action).toEqual({ kind: 'move', to: 'resolved' })
+    expect(p.now?.action).toEqual({ kind: 'move', to: 'resolve' })
   })
 
   it('counts only findings that still stand as recorded', () => {
@@ -52,7 +53,7 @@ describe('the case work plan around judgments and stale drafts', () => {
   it('still collects an owed fine after a judgment when every finding is withdrawn', () => {
     const judged = planOrder(
       { steps: [{ kind: 'judgment', occurredOn: '2026-10-30', judgmentOutcome: 'affirmed' }] },
-      { status: 'judgment' },
+      { ...withState('enforcement_order', 'judgment') },
     )
     const p = planFor(
       planInput('in_court', {
@@ -65,7 +66,10 @@ describe('the case work plan around judgments and stale drafts', () => {
   })
 
   it('asks for a new draft when the draft includes a withdrawn finding', () => {
-    const draft = planOrder({}, { status: 'draft', issuedOn: null, findingIds: ['f1', 'f3'] })
+    const draft = planOrder(
+      {},
+      { ...withState('enforcement_order', 'draft'), issuedOn: null, findingIds: ['f1', 'f3'] },
+    )
     const p = planFor(
       planInput('violation_found', {
         findings: [

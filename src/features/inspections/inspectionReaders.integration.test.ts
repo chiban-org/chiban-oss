@@ -14,6 +14,7 @@ import { setActivePackForTest } from '@/features/packs/registry'
 import { portalInspectionLabel } from '@/features/portal/inspectionLabel'
 import { setupAppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { publishParityType } from '@/test/applicationParity'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   bareInspection,
@@ -48,19 +49,19 @@ describe('inspection readers at every lifecycle state', () => {
     })
     ids.requested = await insertInspection(handle.db, applicationId, 'rough')
     ids.scheduled = await insertInspection(handle.db, applicationId, 'rough', {
-      status: 'scheduled',
+      ...withState('inspection', 'scheduled'),
       ...booked(540),
     })
     ids.passed = await insertInspection(handle.db, applicationId, 'final', {
-      status: 'passed',
+      ...withState('inspection', 'passed'),
       ...booked(600),
     })
     ids.failed = await insertInspection(handle.db, applicationId, 'rough', {
-      status: 'failed',
+      ...withState('inspection', 'failed'),
       ...booked(660),
     })
     ids.cancelled = await insertInspection(handle.db, applicationId, 'rough', {
-      status: 'cancelled',
+      ...withState('inspection', 'cancelled'),
       ...booked(720),
     })
   })

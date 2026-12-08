@@ -5,7 +5,7 @@ import { ME_2015_EDITION_KEY, ME_2021_EDITION_KEY } from '@packs/me/codeEditions
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Actor } from '@/features/auth/actor'
 import { loadCaseDetail } from '@/features/enforcement/caseDetail'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import { recordFinding } from '@/features/enforcement/findings'
 import { suggestedEditions } from '@/features/enforcement/sections/suggestionInputs'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -41,13 +41,18 @@ async function caseWith(
   kind: 'building_code' | 'zoning_ordinance',
   inspectionDate: string,
 ): Promise<string> {
-  const opened = await openCase(handle.db, staff, { locationText: '6 Alder Pond Road' }, signal)
-  if (!opened.ok) throw new Error(opened.error)
-  const { caseId } = opened.value
-  await setCaseStatus(
+  const opened = await openEnforcementCase(
     handle.db,
     staff,
-    { caseId, to: 'investigating', expectedRowVersion: 1 },
+    { locationText: '6 Alder Pond Road' },
+    signal,
+  )
+  if (!opened.ok) throw new Error(opened.error)
+  const { caseId } = opened.value
+  await moveEnforcementCase(
+    handle.db,
+    staff,
+    { caseId, purpose: 'investigate', expectedRowVersion: 1 },
     signal,
   )
   const found = await recordFinding(

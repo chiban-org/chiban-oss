@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { OPEN_FINDING, planFor, planInput, planOrder } from '@/test/casePlan'
+import { withState } from '@/test/caseStates'
 import type { CivilDate } from '@/types/civilDate'
 
 const FILED = { kind: 'filed_with_clerk' as const, occurredOn: '2026-09-20', judgmentOutcome: null }
@@ -20,7 +21,7 @@ describe('the case work plan across orders, owners and counsel', () => {
         ],
         gate: { open: true },
       },
-      { status: 'judgment' },
+      { ...withState('enforcement_order', 'judgment') },
     )
     const unserved = planOrder(
       {
@@ -57,7 +58,7 @@ describe('the case work plan across orders, owners and counsel', () => {
         ],
         appealDue: { due: '2026-11-21' as CivilDate },
       },
-      { status: 'annulled' },
+      { ...withState('enforcement_order', 'annulled') },
     )
     const p = planFor(planInput('in_court', { orders: [annulled] }))
     expect(p.due).toMatchObject({ key: 'judgment_appeal', date: '2026-11-21', daysLeft: 14 })
@@ -83,7 +84,7 @@ describe('the case work plan across orders, owners and counsel', () => {
         referrals: [{ outcomes: [{ kind: 'motion_filed' }, { kind: 'dismissed' }] }],
       }),
     )
-    expect(p.now?.action).toEqual({ kind: 'move', to: 'resolved' })
+    expect(p.now?.action).toEqual({ kind: 'move', to: 'resolve' })
   })
 
   it('keeps waiting on counsel while proceedings are open', () => {
@@ -100,7 +101,12 @@ describe('the case work plan across orders, owners and counsel', () => {
     const issued = planOrder()
     const draft = planOrder(
       {},
-      { id: 'o2', number: 'CD-2026-0002', status: 'draft', issuedOn: null },
+      {
+        id: 'o2',
+        number: 'CD-2026-0002',
+        ...withState('enforcement_order', 'draft'),
+        issuedOn: null,
+      },
     )
     const p = planFor(
       planInput('order_issued', { findings: OPEN_FINDING, orders: [issued, draft] }),

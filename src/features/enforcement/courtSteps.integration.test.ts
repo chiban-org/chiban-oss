@@ -71,7 +71,7 @@ async function orderStatus() {
     .select()
     .from(enforcementOrders)
     .where(eq(enforcementOrders.id, order.orderId))
-  return row?.status
+  return row?.state
 }
 
 describe('answer periods and the motion gate', () => {

@@ -4,6 +4,7 @@ import { formatCivilDate } from '@/lib/formatDate'
 import { formatCents } from '@/lib/money'
 import { noticeOfViolationSent } from './noticeRequirement'
 import { orderAvailableForFindings } from './orderAvailability'
+import { orderDiscarded } from './orderStanding'
 import { rolesToServe } from './serviceStatus'
 import { cureNoticeSent, cureReceiptRecorded } from './workPlanCure'
 import {
@@ -70,7 +71,7 @@ function violationGroup(input: CasePlanInput): CaseRequirementGroup {
 }
 
 function orderGroup(input: CasePlanInput): CaseRequirementGroup {
-  const drafted = input.orders.some((o) => o.row.status !== 'withdrawn')
+  const drafted = input.orders.some((o) => !orderDiscarded(o.row))
   return {
     key: 'order',
     title: 'Before the order is issued',

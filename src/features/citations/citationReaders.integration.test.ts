@@ -41,8 +41,8 @@ async function planOf(caseId: string, today: string) {
   const citation = detail.citation
   return {
     rows: planRows(workPlanOf(detail)),
-    statuses: (citation?.citations ?? []).map((v) => v.citation.status),
-    latest: citation?.citation?.status ?? null,
+    statuses: (citation?.citations ?? []).map((v) => v.citation.state),
+    latest: citation?.citation?.state ?? null,
   }
 }
 

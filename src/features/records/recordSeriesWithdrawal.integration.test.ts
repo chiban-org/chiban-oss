@@ -4,6 +4,7 @@ import { retentionAssignments } from '@/db/schema'
 import { retentionFor } from '@/features/records/disposition'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { pdfBytes, uploadAs } from '@/test/documentFixtures'
 import { insertInspection } from '@/test/inspectionFixtures'
@@ -75,7 +76,7 @@ describe('record series on withdrawal', () => {
   it('withdrawal also moves inspection photos to the outcome series', async () => {
     const app = await makeApplication(handle.db, world, { state: 'submitted' }, undefined, 'BP')
     const inspectionId = await insertInspection(handle.db, app.applicationId, 'final', {
-      status: 'scheduled',
+      ...withState('inspection', 'scheduled'),
       inspectorUserId: world.staff.userId,
     })
     const up = await uploadAs(

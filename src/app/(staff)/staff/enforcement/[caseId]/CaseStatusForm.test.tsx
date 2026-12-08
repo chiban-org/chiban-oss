@@ -4,10 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { expectRefusalBeside, refusal } from '@/test/besideField'
 import { fillField, labelled, renderForm, stubDetail } from '@/test/enforcementRender'
 
-vi.mock('../actions', () => ({ closeCaseAction: vi.fn(), setCaseStatusAction: vi.fn() }))
+vi.mock('../actions', () => ({ closeCaseAction: vi.fn(), caseMoveAction: vi.fn() }))
 
 const { CaseMoreActions, CloseForm, MoveForm } = await import('./CaseStatusForm')
-const { closeCaseAction, setCaseStatusAction } = await import('../actions')
+const { closeCaseAction, caseMoveAction } = await import('../actions')
 
 afterEach(cleanup)
 
@@ -26,10 +26,10 @@ describe('changing the case status', () => {
   })
 
   it('shows a refused move in the form', async () => {
-    vi.mocked(setCaseStatusAction).mockResolvedValue(
-      refusal('to', 'That step is not available from the current status.'),
+    vi.mocked(caseMoveAction).mockResolvedValue(
+      refusal('purpose', 'That step is not available from the current status.'),
     )
-    renderForm(<MoveForm detail={stubDetail()} to="resolved" variant="outline" />)
+    renderForm(<MoveForm detail={stubDetail()} to="resolve" variant="outline" />)
     fireEvent.click(screen.getByRole('button', { name: 'Resolve the case' }))
     await waitFor(() =>
       expect(screen.getByRole('status').textContent).toContain(
@@ -39,7 +39,7 @@ describe('changing the case status', () => {
   })
 
   it('asks for a reason only once Close is chosen', () => {
-    renderForm(<CaseMoreActions detail={stubDetail()} moves={['resolved', 'closed']} />)
+    renderForm(<CaseMoreActions detail={stubDetail()} moves={['resolve', 'close']} />)
     const close = screen.getByText('Close the case', { selector: 'summary' })
     expect(close.closest('details')?.hasAttribute('open')).toBe(false)
     expect(close.closest('details')?.querySelector('[name="reason"]')).not.toBeNull()
@@ -56,7 +56,7 @@ describe('changing the case status', () => {
 
   it('shows the hold note outside the collapsed panel beside other moves', () => {
     const note = 'Release the development hold before resolving or closing the case.'
-    renderForm(<CaseMoreActions detail={stubDetail()} moves={['no_violation']} note={note} />)
+    renderForm(<CaseMoreActions detail={stubDetail()} moves={['clear']} note={note} />)
     expect(screen.getByText(note).closest('details')).toBeNull()
     expect(screen.getByText('More actions', { selector: 'summary' })).toBeTruthy()
   })

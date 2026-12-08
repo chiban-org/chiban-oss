@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { enforcementCases } from '@/db/schema'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import { recordCounselOutcome, referToCounsel } from '@/features/enforcement/counsel'
 import { applyCureProcedure } from '@/features/enforcement/cureNotices'
 import { markFindingCorrected } from '@/features/enforcement/findingChanges'
@@ -45,11 +45,11 @@ async function versionOf(caseId: string): Promise<number> {
   return row?.rowVersion ?? 0
 }
 
-async function moveTo(caseId: string, to: 'resolved' | 'closed' | 'no_violation') {
-  const moved = await setCaseStatus(
+async function moveTo(caseId: string, purpose: 'resolve' | 'close' | 'clear') {
+  const moved = await moveEnforcementCase(
     handle.db,
     world.staff,
-    { caseId, to, reason: 'Work restored.', expectedRowVersion: await versionOf(caseId) },
+    { caseId, purpose, reason: 'Work restored.', expectedRowVersion: await versionOf(caseId) },
     signal,
   )
   if (!moved.ok) throw new Error(moved.error)
@@ -79,8 +79,8 @@ describe('a closed case under a pack with a cure procedure', () => {
       signal,
     )
     if (!corrected.ok) throw new Error(corrected.error)
-    await moveTo(caseId, 'resolved')
-    await moveTo(caseId, 'closed')
+    await moveTo(caseId, 'resolve')
+    await moveTo(caseId, 'close')
     return caseId
   }
 
@@ -111,18 +111,23 @@ describe('a closed case under a pack with a cure procedure', () => {
 
 describe('a closed case under the default pack', () => {
   it('refuses a referral to counsel', async () => {
-    const opened = await openCase(handle.db, world.staff, { locationText: '9 Fern Road' }, signal)
-    if (!opened.ok) throw new Error(opened.error)
-    const { caseId } = opened.value
-    const started = await setCaseStatus(
+    const opened = await openEnforcementCase(
       handle.db,
       world.staff,
-      { caseId, to: 'investigating', expectedRowVersion: 1 },
+      { locationText: '9 Fern Road' },
+      signal,
+    )
+    if (!opened.ok) throw new Error(opened.error)
+    const { caseId } = opened.value
+    const started = await moveEnforcementCase(
+      handle.db,
+      world.staff,
+      { caseId, purpose: 'investigate', expectedRowVersion: 1 },
       signal,
     )
     if (!started.ok) throw new Error(started.error)
-    await moveTo(caseId, 'no_violation')
-    await moveTo(caseId, 'closed')
+    await moveTo(caseId, 'clear')
+    await moveTo(caseId, 'close')
     expect(await refer(caseId)).toEqual({ ok: false, error: 'case_closed' })
   })
 })
@@ -148,8 +153,8 @@ describe('a counsel outcome on a case closed after its referral', () => {
       FIXTURE_NOW,
     )
     if (!referred.ok) expect.unreachable(referred.error)
-    await moveTo(caseId, 'resolved')
-    await moveTo(caseId, 'closed')
+    await moveTo(caseId, 'resolve')
+    await moveTo(caseId, 'close')
     expect(
       await recordCounselOutcome(
         handle.db,

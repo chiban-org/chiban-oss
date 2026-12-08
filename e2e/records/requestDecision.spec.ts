@@ -38,9 +38,10 @@ test.describe('deciding a request after a time statement', () => {
     await expectToast(page, 'Records released and the letter filed.')
     await expect(page.getByText('Waiting on: Town. Close the request.')).toBeVisible()
     await expect(section(page, 'Releases').getByText(/^Release 1, /)).toBeVisible()
-    const row = await db.one<{ status: string }>('select status from rtk_requests where id = $1', [
-      id,
-    ])
+    const row = await db.one<{ status: string }>(
+      'select state as status from rtk_requests where id = $1',
+      [id],
+    )
     expect(row.status).toBe('responded')
   })
 
@@ -73,7 +74,7 @@ test.describe('deciding a request after a time statement', () => {
     await expectToast(page, 'Denial recorded and the letter filed.')
     await expect(page.getByText('Waiting on: Town. Close the request.')).toBeVisible()
     const row = await db.one<{ status: string; denied_on: string | null; letters: string }>(
-      `select r.status, r.denied_on::text as denied_on,
+      `select r.state as status, r.denied_on::text as denied_on,
          (select count(*)::text from documents d where d.record_id = r.id and d.title like 'Denial of request%') as letters
        from rtk_requests r where r.id = $1`,
       [id],

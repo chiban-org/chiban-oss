@@ -11,8 +11,8 @@ export async function caseMatches(db: DbOrTx, query: string): Promise<SearchGrou
     .select({
       id: enforcementCases.id,
       number: enforcementCases.number,
-      status: enforcementCases.status,
       state: enforcementCases.state,
+      stateCategory: enforcementCases.stateCategory,
       lifecycleKey: enforcementCases.lifecycleKey,
       lifecycleVersion: enforcementCases.lifecycleVersion,
       locationText: enforcementCases.locationText,
@@ -38,7 +38,7 @@ export async function caseMatches(db: DbOrTx, query: string): Promise<SearchGrou
       href: `/staff/enforcement/${r.id}`,
       title: r.number,
       detail: r.locationText,
-      chip: { status: caseChipStatus(r.status), label: caseStateLabel(r) },
+      chip: { status: caseChipStatus(r), label: caseStateLabel(r) },
       newTab: false,
     })),
   }

@@ -3,7 +3,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { caseDisclosures, enforcementCases, recordEvents } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import { withdrawFinding } from '@/features/enforcement/findingChanges'
 import { type FindingInput, recordFinding } from '@/features/enforcement/findings'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
@@ -30,7 +30,7 @@ function must<T>(result: { ok: true; value: T } | { ok: false; error: unknown },
 export async function caseRowOf(db: Db, ref: CaseRef) {
   const [row] = await db
     .select({
-      status: enforcementCases.status,
+      status: enforcementCases.state,
       state: enforcementCases.state,
       stateCategory: enforcementCases.stateCategory,
       lifecycleKey: enforcementCases.lifecycleKey,
@@ -60,7 +60,7 @@ export async function lastMoveOf(db: Db, ref: CaseRef) {
 
 export async function openedCase(db: Db, officer: Actor, day: string): Promise<CaseRef> {
   const made = must(
-    await openCase(db, officer, { locationText: '14 Birch Lane' }, signal, at(day)),
+    await openEnforcementCase(db, officer, { locationText: '14 Birch Lane' }, signal, at(day)),
     'open case',
   )
   return { kind: 'enforcement_case', id: made.caseId }
@@ -69,10 +69,10 @@ export async function openedCase(db: Db, officer: Actor, day: string): Promise<C
 export async function investigatingCase(db: Db, officer: Actor, day: string): Promise<CaseRef> {
   const ref = await openedCase(db, officer, day)
   must(
-    await setCaseStatus(
+    await moveEnforcementCase(
       db,
       officer,
-      { caseId: ref.id, to: 'investigating', expectedRowVersion: 1 },
+      { caseId: ref.id, purpose: 'investigate', expectedRowVersion: 1 },
       signal,
       at(day),
     ),
@@ -107,10 +107,10 @@ export async function caseWithFinding(
 export async function resolvedCase(db: Db, officer: Actor, day: string): Promise<CaseRef> {
   const { ref } = await caseWithFinding(db, officer, day)
   must(
-    await setCaseStatus(
+    await moveEnforcementCase(
       db,
       officer,
-      { caseId: ref.id, to: 'resolved', expectedRowVersion: 3 },
+      { caseId: ref.id, purpose: 'resolve', expectedRowVersion: 3 },
       signal,
       at(day),
     ),

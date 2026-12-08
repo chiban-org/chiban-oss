@@ -30,7 +30,7 @@ vi.mock('../moneyActions', () => ({
   outcomeAction: vi.fn(),
   referAction: vi.fn(),
 }))
-vi.mock('../actions', () => ({ setCaseStatusAction: vi.fn() }))
+vi.mock('../actions', () => ({ caseMoveAction: vi.fn() }))
 vi.mock('./CaseFileUpload', () => ({ CaseFileUpload: () => null }))
 
 const { CaseDoThisNow } = await import('./CaseWork')
@@ -53,7 +53,7 @@ const detail = stubDetail({
 
 function planWith(now: Partial<NonNullable<CaseWorkPlan['now']>>): CaseWorkPlan {
   return {
-    status: 'order_issued',
+    state: 'order_issued',
     category: 'active',
     stayed: false,
     sentence: '',

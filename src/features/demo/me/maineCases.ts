@@ -1,7 +1,7 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { day, type MaineContext, noonOf } from '@/features/demo/me/maineContext'
 import { actorFor, must } from '@/features/demo/seedPermitSupport'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import {
   applyCureProcedure,
   recordCureReturnReceipt,
@@ -41,7 +41,7 @@ export async function seedMaineShorelandCase(ctx: MaineContext): Promise<void> {
   )
   const foundOn = day(ctx, -9)
   const opened = must(
-    await openCase(
+    await openEnforcementCase(
       ctx.db,
       officer,
       { parcelId: parcel.parcelId, locationText: SHORELAND_ADDRESS },
@@ -51,14 +51,14 @@ export async function seedMaineShorelandCase(ctx: MaineContext): Promise<void> {
     'open case',
   )
   must(
-    await setCaseStatus(
+    await moveEnforcementCase(
       ctx.db,
       officer,
-      { caseId: opened.caseId, to: 'investigating', expectedRowVersion: 1 },
+      { caseId: opened.caseId, purpose: 'investigate', expectedRowVersion: 1 },
       ctx.signal,
       noonOf(foundOn),
     ),
-    'investigating',
+    'investigate',
   )
   const finding = must(
     await recordFinding(

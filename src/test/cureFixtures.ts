@@ -2,7 +2,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { loadCaseDetail } from '@/features/enforcement/caseDetail'
 import { EVERY_CASE_ABILITY } from '@/features/enforcement/caseNextStep'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import { applyCureProcedure, sendCureNotice } from '@/features/enforcement/cureNotices'
 import { recordFinding } from '@/features/enforcement/findings'
 import { planCaseWork } from '@/features/enforcement/workPlan'
@@ -44,7 +44,7 @@ export function cureHelpers(db: Db, world: EnforcementWorld, store?: ObjectStore
   }
 
   async function foundCase(count = 1): Promise<{ caseId: string; findingIds: string[] }> {
-    const opened = await openCase(
+    const opened = await openEnforcementCase(
       db,
       world.staff,
       { locationText: '14 Birch Lane' },
@@ -53,10 +53,10 @@ export function cureHelpers(db: Db, world: EnforcementWorld, store?: ObjectStore
     )
     if (!opened.ok) fail('open case', opened.error)
     const { caseId } = opened.value
-    await setCaseStatus(
+    await moveEnforcementCase(
       db,
       world.staff,
-      { caseId, to: 'investigating', expectedRowVersion: 1 },
+      { caseId, purpose: 'investigate', expectedRowVersion: 1 },
       signal,
       FIXTURE_NOW,
     )

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { enforcementCases } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { heldByPrivateCase } from '@/features/documents/publicSettingMessage'
-import { openCase } from '@/features/enforcement/cases'
+import { openEnforcementCase } from '@/features/enforcement/cases'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { pdfBytes, uploadAs } from '@/test/documentFixtures'
@@ -28,7 +28,12 @@ afterEach(async () => {
 
 describe('heldByPrivateCase', () => {
   it('is true for an enforcement case document until the case is public', async () => {
-    const opened = await openCase(handle.db, staff, { locationText: '14 Birch Lane' }, signal)
+    const opened = await openEnforcementCase(
+      handle.db,
+      staff,
+      { locationText: '14 Birch Lane' },
+      signal,
+    )
     if (!opened.ok) throw new Error('case')
     const doc = await uploadAs(
       handle.db,

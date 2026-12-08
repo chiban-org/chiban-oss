@@ -1,7 +1,7 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import type { Actor } from '@/features/auth/actor'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import { designateEnforcementOfficer } from '@/features/enforcement/designations'
 import { recordFinding } from '@/features/enforcement/findings'
 import { draftOrder, issueOrder } from '@/features/enforcement/orders'
@@ -64,7 +64,7 @@ export async function issuedOrder(
   const issuer = options.issuer ?? world.staff
   const issuedOn = options.issuedOn ?? '2027-02-26'
   const opened = must(
-    await openCase(
+    await openEnforcementCase(
       db,
       world.staff,
       { locationText: options.location ?? '14 Birch Lane' },
@@ -74,10 +74,10 @@ export async function issuedOrder(
     'open case',
   )
   must(
-    await setCaseStatus(
+    await moveEnforcementCase(
       db,
       world.staff,
-      { caseId: opened.caseId, to: 'investigating', expectedRowVersion: 1 },
+      { caseId: opened.caseId, purpose: 'investigate', expectedRowVersion: 1 },
       signal,
       FIXTURE_NOW,
     ),

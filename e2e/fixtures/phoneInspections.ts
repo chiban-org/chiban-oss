@@ -38,10 +38,10 @@ async function scheduleFromSeed(options: {
          order by i.requested_at limit 1
        ), made as (
          insert into inspections (application_id, checklist_version_id, inspection_type, is_final,
-           status, state, state_category, lifecycle_key, lifecycle_version, booking_status, channel,
+           state, state_category, lifecycle_key, lifecycle_version, booking_status, channel,
            requested_by_user_id, contact_name, contact_phone, access_notes,
            inspector_user_id, scheduled_date, start_minute, duration_minutes)
-         select s.application_id, s.checklist_version_id, s.inspection_type, false, 'scheduled',
+         select s.application_id, s.checklist_version_id, s.inspection_type, false,
            'scheduled', 'open', s.lifecycle_key, s.lifecycle_version, 'held', s.channel,
            s.requested_by_user_id, s.contact_name, s.contact_phone, s.access_notes,
            (select id from users where email = $1), $2::date, $3, s.duration_minutes

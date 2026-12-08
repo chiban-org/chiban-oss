@@ -12,7 +12,7 @@ import {
 } from '@/features/demo/ky/larkhavenContext'
 import { LARKHAVEN_STORIES } from '@/features/demo/ky/larkhavenStories'
 import { must } from '@/features/demo/seedPermitSupport'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import { designateEnforcementOfficer } from '@/features/enforcement/designations'
 import { recordFinding } from '@/features/enforcement/findings'
 import { resolveParcelId } from '@/features/parcels/resolveParcelId'
@@ -61,7 +61,7 @@ export async function seedLarkhavenTallGrass(ctx: LarkhavenContext): Promise<voi
   )
   const foundOn = weekdayOnOrBefore(day(ctx, -14))
   const opened = must(
-    await openCase(
+    await openEnforcementCase(
       ctx.db,
       officer,
       { parcelId: parcel.parcelId, locationText: TALL_GRASS_ADDRESS },
@@ -71,14 +71,14 @@ export async function seedLarkhavenTallGrass(ctx: LarkhavenContext): Promise<voi
     'open case',
   )
   must(
-    await setCaseStatus(
+    await moveEnforcementCase(
       ctx.db,
       officer,
-      { caseId: opened.caseId, to: 'investigating', expectedRowVersion: 1 },
+      { caseId: opened.caseId, purpose: 'investigate', expectedRowVersion: 1 },
       ctx.signal,
       noonOf(foundOn),
     ),
-    'investigating',
+    'investigate',
   )
   const finding = must(
     await recordFinding(

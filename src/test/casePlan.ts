@@ -8,7 +8,7 @@ import {
   planCaseWork,
 } from '@/features/enforcement/workPlan'
 import type { CaseActionKind } from '@/features/enforcement/workPlanTypes'
-import { legacyCategoryOf } from '@/features/lifecycle/kinds/legacyCategories'
+import { categoryOfState, withState } from '@/test/caseStates'
 import type { CivilDate } from '@/types/civilDate'
 
 export const PLAN_TODAY = '2026-11-07' as CivilDate
@@ -50,7 +50,7 @@ export function planState(
     lifecycleVersion: enforcementCaseLifecycle().version,
   }
   return {
-    staff: { row: { status, stateCategory: legacyCategoryOf('enforcement_case', status) } },
+    staff: { row: { state: status, stateCategory: categoryOfState('enforcement_case', status) } },
     offers: purposesOffered(pinned),
     arrivals: purposesArriving(pinned),
   }
@@ -82,7 +82,7 @@ export function planOrder(
     row: {
       id: 'o1',
       number: 'CD-2026-0001',
-      status: 'issued',
+      ...withState('enforcement_order', 'issued'),
       issuedOn: '2026-10-29',
       correctiveAction: 'Stop renting the second dwelling.',
       correctiveDeadline: '2026-12-13',

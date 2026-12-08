@@ -5,7 +5,7 @@ import {
   must,
 } from '@/features/demo/seedEnforcementSupport'
 import { recordEnforcementAppeal } from '@/features/enforcement/appeals'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import { recordCounselOutcome, referToCounsel } from '@/features/enforcement/counsel'
 import { recordCourtStep } from '@/features/enforcement/courtSteps'
 import { recordFinding } from '@/features/enforcement/findings'
@@ -33,7 +33,7 @@ async function issuedOrderCase(
       ? undefined
       : must(await resolveParcelId(db, { value: input.parcel }, signal), 'parcel').parcelId
   const opened = must(
-    await openCase(
+    await openEnforcementCase(
       db,
       staff,
       { locationText: input.location, ...(parcelId === undefined ? {} : { parcelId }) },
@@ -44,10 +44,10 @@ async function issuedOrderCase(
   )
   const { caseId } = opened
   must(
-    await setCaseStatus(
+    await moveEnforcementCase(
       db,
       staff,
-      { caseId, to: 'investigating', expectedRowVersion: 1 },
+      { caseId, purpose: 'investigate', expectedRowVersion: 1 },
       signal,
       ctx.now,
     ),

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { rtkRequests } from '@/db/schema'
 import { type Actor, loadActor } from '@/features/auth/actor'
 import { seedDemo } from '@/features/demo/seedDemo'
-import { openCase } from '@/features/enforcement/cases'
+import { openEnforcementCase } from '@/features/enforcement/cases'
 import { recordComplaint } from '@/features/enforcement/complaints'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -62,7 +62,7 @@ const html = async (element: Promise<unknown>) => renderToStaticMarkup((await el
 const search = (params: Record<string, string> = {}) => ({ searchParams: Promise.resolve(params) })
 
 async function openRequest() {
-  const [request] = await handle.db.select().from(rtkRequests).where(eq(rtkRequests.status, 'open'))
+  const [request] = await handle.db.select().from(rtkRequests).where(eq(rtkRequests.state, 'open'))
   if (request === undefined) throw new Error('no open request in the demo seed')
   return request
 }

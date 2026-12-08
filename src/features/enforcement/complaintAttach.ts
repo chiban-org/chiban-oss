@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db, Tx } from '@/db/client'
-import { complaints, documents, type EnforcementStatus, enforcementCases } from '@/db/schema'
+import { complaints, documents, enforcementCases } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'

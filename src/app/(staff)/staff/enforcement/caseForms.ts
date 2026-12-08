@@ -1,6 +1,7 @@
 import { z } from 'zod'
-import { ENFORCEMENT_STATUSES, NOTICE_METHODS, PROVISION_KINDS } from '@/db/schema'
+import { NOTICE_METHODS, PROVISION_KINDS } from '@/db/schema'
 import { MAX_COMPLAINT_CHARS } from '@/features/enforcement/complaints'
+import { CASE_MOVES } from '@/features/enforcement/workPlanTypes'
 import { optionalEmail } from '@/features/input/optionalEmail'
 import {
   choice,
@@ -40,10 +41,10 @@ export const STAFF_COMPLAINT_FORM = z.object({
   email: optionalEmail('the complainant email'),
 })
 
-export const SET_CASE_STATUS_FORM = z.object({
+export const CASE_MOVE_FORM = z.object({
   caseId: recordId('a case'),
   expectedRowVersion: rowVersion(),
-  to: choice('a status', ENFORCEMENT_STATUSES),
+  purpose: choice('a move', CASE_MOVES),
   reason: optionalText('a reason', { max: 1000 }),
 })
 

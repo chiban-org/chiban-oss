@@ -37,7 +37,7 @@ afterEach(async () => {
 
 async function orderOf(orderId: string) {
   const [row] = await handle.db
-    .select({ status: enforcementOrders.status, issuedOn: enforcementOrders.issuedOn })
+    .select({ status: enforcementOrders.state, issuedOn: enforcementOrders.issuedOn })
     .from(enforcementOrders)
     .where(eq(enforcementOrders.id, orderId))
   return row
@@ -45,7 +45,7 @@ async function orderOf(orderId: string) {
 
 async function caseStatusOf(caseId: string) {
   const [row] = await handle.db
-    .select({ status: enforcementCases.status })
+    .select({ status: enforcementCases.state })
     .from(enforcementCases)
     .where(eq(enforcementCases.id, caseId))
   return row?.status

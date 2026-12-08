@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { recordEvents } from '@/db/schema'
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
 import type { Actor } from '@/features/auth/actor'
-import { openCase } from '@/features/enforcement/cases'
+import { openEnforcementCase } from '@/features/enforcement/cases'
 import { setDocumentSeries } from '@/features/records/assignments'
 import { checkDisposition } from '@/features/records/disposition'
 import { placeHold } from '@/features/records/holds'
@@ -85,7 +85,7 @@ async function withdrawnSnapshot(onDate: string): Promise<string> {
 }
 
 async function caseDocument(): Promise<{ caseId: string; documentId: string }> {
-  const opened = await openCase(
+  const opened = await openEnforcementCase(
     handle.db,
     world.staff,
     { locationText: '14 Birch Lane' },
@@ -318,7 +318,7 @@ describe('retention worklist', () => {
   })
 
   it('worklist under a cap of 25 with 40 eligible returns 25, a count of 40, and a next page', async () => {
-    const opened = await openCase(
+    const opened = await openEnforcementCase(
       handle.db,
       world.staff,
       { locationText: 'Many Lane' },

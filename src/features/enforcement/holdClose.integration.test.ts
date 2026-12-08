@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { enforcementCases } from '@/db/schema'
 import { listCaseQueue } from '@/features/enforcement/caseQueue'
-import { setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase } from '@/features/enforcement/cases'
 import { recordCounselOutcome, referToCounsel } from '@/features/enforcement/counsel'
 import { releaseDevelopmentHold } from '@/features/enforcement/developmentHolds'
 import { markFindingCorrected, withdrawFinding } from '@/features/enforcement/findingChanges'
@@ -58,7 +58,7 @@ afterEach(async () => {
 
 async function statusOf(caseId: string) {
   const [row] = await handle.db
-    .select({ status: enforcementCases.status, rowVersion: enforcementCases.rowVersion })
+    .select({ status: enforcementCases.state, rowVersion: enforcementCases.rowVersion })
     .from(enforcementCases)
     .where(eq(enforcementCases.id, caseId))
   if (row === undefined) throw new Error('case not found')
@@ -126,10 +126,10 @@ describe('a counsel motion on a case with an order path', () => {
     const { caseId } = await hold.noticedCase()
     await referAndMove(caseId, 'motion_filed')
     expect((await statusOf(caseId)).status).toBe('violation_found')
-    const moved = await setCaseStatus(
+    const moved = await moveEnforcementCase(
       handle.db,
       world.permit.staff,
-      { caseId, to: 'in_court', expectedRowVersion: (await statusOf(caseId)).rowVersion },
+      { caseId, purpose: 'enter_court', expectedRowVersion: (await statusOf(caseId)).rowVersion },
       signal,
     )
     expect(moved).toEqual({ ok: false, error: 'invalid_transition' })
@@ -141,12 +141,12 @@ describe('closing a case that still has a hold', () => {
     await start(XX_CURE)
   })
 
-  async function move(caseId: string, to: 'resolved' | 'closed' | 'no_violation') {
+  async function move(caseId: string, purpose: 'resolve' | 'close' | 'clear') {
     const { rowVersion } = await statusOf(caseId)
-    return await setCaseStatus(
+    return await moveEnforcementCase(
       handle.db,
       world.permit.staff,
-      { caseId, to, reason: 'Work restored.', expectedRowVersion: rowVersion },
+      { caseId, purpose, reason: 'Work restored.', expectedRowVersion: rowVersion },
       signal,
     )
   }
@@ -165,7 +165,7 @@ describe('closing a case that still has a hold', () => {
 
   it('cannot be resolved while the hold is active, and can be once it is released', async () => {
     const { caseId, holdId } = await correctedHeldCase()
-    expect(await move(caseId, 'resolved')).toEqual({ ok: false, error: 'hold_active' })
+    expect(await move(caseId, 'resolve')).toEqual({ ok: false, error: 'hold_active' })
     const released = await releaseDevelopmentHold(
       handle.db,
       world.permit.staff,
@@ -173,8 +173,8 @@ describe('closing a case that still has a hold', () => {
       signal,
     )
     if (!released.ok) throw new Error(released.error)
-    expect((await move(caseId, 'resolved')).ok).toBe(true)
-    expect((await move(caseId, 'closed')).ok).toBe(true)
+    expect((await move(caseId, 'resolve')).ok).toBe(true)
+    expect((await move(caseId, 'close')).ok).toBe(true)
   })
 
   it('cannot be closed while the hold is active', async () => {
@@ -186,8 +186,8 @@ describe('closing a case that still has a hold', () => {
       signal,
     )
     if (!withdrawn.ok) throw new Error(withdrawn.error)
-    expect((await move(caseId, 'no_violation')).ok).toBe(true)
-    expect(await move(caseId, 'closed')).toEqual({ ok: false, error: 'hold_active' })
+    expect((await move(caseId, 'clear')).ok).toBe(true)
+    expect(await move(caseId, 'close')).toEqual({ ok: false, error: 'hold_active' })
   })
 
   it('asks for the hold to be released before resolving, on the case page and in the queue', async () => {

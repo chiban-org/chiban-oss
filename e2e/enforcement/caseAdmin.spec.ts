@@ -8,7 +8,7 @@ import {
   startCase,
 } from './support'
 
-const CASE_STATUS = 'select status from enforcement_cases where id = $1'
+const CASE_STATUS = 'select state as status from enforcement_cases where id = $1'
 
 test.describe('moving, assigning and locating a case', () => {
   test.use({ role: 'staff' })
@@ -31,7 +31,7 @@ test.describe('moving, assigning and locating a case', () => {
     await dialog.getByRole('button', { name: 'Cancel' }).click()
     await expect(dialog).toHaveCount(0)
     const open = await db.one<{ status: string }>(
-      'select status from enforcement_cases where id = $1',
+      'select state as status from enforcement_cases where id = $1',
       [caseId],
     )
     expect(open.status).toBe('no_violation')
@@ -43,7 +43,7 @@ test.describe('moving, assigning and locating a case', () => {
       .poll(async () => (await db.one<{ status: string }>(CASE_STATUS, [caseId])).status)
       .toBe('closed')
     const closed = await db.one<{ status: string; closure_reason: string }>(
-      'select status, closure_reason from enforcement_cases where id = $1',
+      'select state as status, closure_reason from enforcement_cases where id = $1',
       [caseId],
     )
     expect(closed).toEqual({ status: 'closed', closure_reason: reason })

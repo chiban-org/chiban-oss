@@ -9,10 +9,10 @@ const STAGE_OF_STATE: Readonly<Record<string, CitationStage>> = {
   withdrawn: 'withdrawn',
 }
 
-export function stagedView<T extends { citation: { status?: unknown } }>(
+export function stagedView<T extends { citation: { state?: unknown } }>(
   view: T,
 ): T & { stage: CitationStage; label: string; panel: null } {
-  const state = String(view.citation.status)
+  const state = String(view.citation.state)
   const stage = STAGE_OF_STATE[state] ?? 'awaiting_response'
   const label = XX_CITATION_LIFECYCLES[0]?.states.find((s) => s.key === state)?.label ?? state
   return { ...view, stage, label, panel: null }

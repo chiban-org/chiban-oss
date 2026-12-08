@@ -1,4 +1,4 @@
-import { and, eq, ne } from 'drizzle-orm'
+import { and, eq, isNotNull, notInArray, or } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
 import { cureNotices, enforcementCases, enforcementOrders, violationNotices } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
@@ -69,7 +69,15 @@ async function noticeOrOrderExists(tx: Tx, caseId: string): Promise<boolean> {
     tx
       .select({ id: enforcementOrders.id })
       .from(enforcementOrders)
-      .where(and(eq(enforcementOrders.caseId, caseId), ne(enforcementOrders.status, 'withdrawn')))
+      .where(
+        and(
+          eq(enforcementOrders.caseId, caseId),
+          or(
+            isNotNull(enforcementOrders.issuedOn),
+            notInArray(enforcementOrders.stateCategory, [...TERMINAL_CATEGORIES]),
+          ),
+        ),
+      )
       .limit(1),
   ])
   return cure !== undefined || violation !== undefined || order !== undefined

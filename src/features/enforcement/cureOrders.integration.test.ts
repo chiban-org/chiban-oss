@@ -127,7 +127,7 @@ describe('an order under a cure procedure', () => {
     )
     expect(issued.ok).toBe(true)
     const [row] = await handle.db
-      .select({ status: enforcementCases.status })
+      .select({ status: enforcementCases.state })
       .from(enforcementCases)
       .where(eq(enforcementCases.id, caseId))
     expect(row?.status).toBe('order_issued')
@@ -160,7 +160,7 @@ describe('withdrawing a cure-noticed finding', () => {
     )
     expect(withdrawn).toEqual({ ok: true, value: { caseStatus: 'violation_found' } })
     const [row] = await handle.db
-      .select({ status: enforcementCases.status })
+      .select({ status: enforcementCases.state })
       .from(enforcementCases)
       .where(eq(enforcementCases.id, caseId))
     expect(row?.status).toBe('violation_found')

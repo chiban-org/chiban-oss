@@ -5,7 +5,7 @@ import { citationActionsFor } from './citationPanelActions'
 
 function view(hearing: Record<string, unknown> | null): CaseCitationView {
   return stagedView({
-    citation: { id: 'ct1', status: 'hearing_requested' },
+    citation: { id: 'ct1', state: 'hearing_requested' },
     hearing:
       hearing === null
         ? null

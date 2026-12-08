@@ -7,9 +7,9 @@ import { caseStageInput } from './caseStageInput'
 import { caseStages } from './stageStrip'
 import type { CaseWorkPlan } from './workPlanTypes'
 
-const PLAN = { status: 'resolved', category: 'decided', stayed: false, due: null } as Pick<
+const PLAN = { state: 'resolved', category: 'decided', stayed: false, due: null } as Pick<
   CaseWorkPlan,
-  'status' | 'category' | 'stayed' | 'due'
+  'state' | 'category' | 'stayed' | 'due'
 >
 
 function detailWith(court: {
@@ -70,9 +70,9 @@ function withdrawnOnly(): Pick<CaseDetail, 'findings' | 'orders' | 'referrals' |
 }
 
 function stripOf(status: string, category: string): string[] {
-  const plan = { status, category, stayed: false, due: null } as Pick<
+  const plan = { state: status, category, stayed: false, due: null } as Pick<
     CaseWorkPlan,
-    'status' | 'category' | 'stayed' | 'due'
+    'state' | 'category' | 'stayed' | 'due'
   >
   return caseStages(caseStageInput(withdrawnOnly(), plan)).map((s) => `${s.label} ${s.status}`)
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ANSWER_DUE, OPEN_FINDING, planFor, planInput, planOrder } from '@/test/casePlan'
+import { withState } from '@/test/caseStates'
 import type { CivilDate } from '@/types/civilDate'
 
 const FILED = { kind: 'filed_with_clerk' as const, occurredOn: '2026-10-20', judgmentOutcome: null }
@@ -155,7 +156,7 @@ describe('the case work plan in court', () => {
         ],
         gate: { open: true },
       },
-      { status: 'motion_filed' },
+      { ...withState('enforcement_order', 'motion_filed') },
     )
     const p = planFor(planInput('in_court', { orders: [motion] }))
     expect(p.sentence).toBe(
@@ -176,7 +177,7 @@ describe('the case work plan in court', () => {
       gate: { open: true },
       appealDue: { due: '2026-11-29' as CivilDate },
     },
-    { status: 'judgment' },
+    { ...withState('enforcement_order', 'judgment') },
   )
 
   it('asks to collect a fine balance after judgment', () => {
@@ -194,7 +195,7 @@ describe('the case work plan in court', () => {
       planInput('in_court', { orders: [judged], fines: [{ row: { id: 'f1' }, dueCents: 0 }] }),
     )
     expect(p.now?.task).toBe('Resolve the case')
-    expect(p.now?.action).toEqual({ kind: 'move', to: 'resolved' })
+    expect(p.now?.action).toEqual({ kind: 'move', to: 'resolve' })
     expect(p.moves).toEqual([])
   })
 })

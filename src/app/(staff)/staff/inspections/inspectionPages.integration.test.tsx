@@ -201,7 +201,7 @@ describe('an inspection', () => {
   it('says the public parcel page lists a scheduled, passed or failed inspection and no other', async () => {
     await actAs('staff')
     const rows = await handle.db
-      .select({ id: inspections.id, status: inspections.status })
+      .select({ id: inspections.id, status: inspections.state })
       .from(inspections)
     const line =
       'The public parcel page lists this inspection with its number, type, status and dates.'
@@ -228,7 +228,7 @@ describe('results owed', () => {
     const [row] = await handle.db
       .select({ id: inspections.id, applicationId: inspections.applicationId })
       .from(inspections)
-      .where(and(eq(inspections.status, 'scheduled'), eq(inspections.inspectorUserId, inspectorId)))
+      .where(and(eq(inspections.state, 'scheduled'), eq(inspections.inspectorUserId, inspectorId)))
     owedId = row?.id ?? ''
     await handle.db
       .update(inspections)
@@ -247,7 +247,7 @@ describe('results owed', () => {
     const owed = await handle.db
       .select({ id: inspections.id })
       .from(inspections)
-      .where(and(eq(inspections.status, 'scheduled'), lt(inspections.scheduledDate, today)))
+      .where(and(eq(inspections.state, 'scheduled'), lt(inspections.scheduledDate, today)))
     const body = await html(InspectionsPage({ searchParams: Promise.resolve({}) }))
     const header = body.slice(body.indexOf('<header'), body.indexOf('</header>'))
     expect(owed.length).toBeGreaterThan(0)

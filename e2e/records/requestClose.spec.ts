@@ -19,9 +19,10 @@ test.describe('closing a Right-to-Know request', () => {
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: 'Keep it open' }).click()
     await expect(dialog).toHaveCount(0)
-    const kept = await db.one<{ status: string }>('select status from rtk_requests where id = $1', [
-      id,
-    ])
+    const kept = await db.one<{ status: string }>(
+      'select state as status from rtk_requests where id = $1',
+      [id],
+    )
     expect(kept.status).toBe('open')
 
     await rail.getByRole('button', { name: 'Mark withdrawn' }).click()
@@ -30,7 +31,7 @@ test.describe('closing a Right-to-Know request', () => {
     await expect(page.getByText('The requester withdrew this request.')).toBeVisible()
     await expect(rail.getByText('More actions')).toHaveCount(0)
     const closed = await db.one<{ status: string }>(
-      'select status from rtk_requests where id = $1',
+      'select state as status from rtk_requests where id = $1',
       [id],
     )
     expect(closed.status).toBe('withdrawn')

@@ -2,9 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { eq, sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { caseDisclosures, enforcementOrders, rtkRequests } from '@/db/schema'
-import { legacyCategoryOf } from '@/features/lifecycle/kinds/legacyCategories'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { closeRequest } from '@/features/rtk/requests'
+import { categoryOfState } from '@/test/caseStates'
 import { citationWorld, requestedCitation } from '@/test/citationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { expectDbError } from '@/test/dbErrors'
@@ -71,7 +71,7 @@ async function stateMismatches(): Promise<string[]> {
       cat: string
     }>(sql.raw(`SELECT id, status, state, state_category AS cat FROM ${table}`))
     for (const r of rows.rows) {
-      if (r.state !== r.status || r.cat !== legacyCategoryOf(kind, r.status)) {
+      if (r.state !== r.status || r.cat !== categoryOfState(kind, r.status)) {
         found.push(`${table} ${r.status}: ${r.state} ${r.cat}`)
       }
     }

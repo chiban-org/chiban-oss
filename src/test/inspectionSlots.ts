@@ -3,7 +3,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { applications, inspections } from '@/db/schema'
 import type { ConfigPins } from '@/features/config/bindings'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { withState } from '@/test/caseStates'
 import { pinnedAndLinked } from '@/test/inspectionFixtures'
 
 const SLOT_DAY = '2027-08-02'
@@ -25,7 +25,7 @@ export async function bookScheduledSlot(
       isFinal: false,
       channel: 'phone',
       contactName: 'Pat Contact',
-      ...withStatus('inspection', 'scheduled'),
+      ...withState('inspection', 'scheduled'),
       bookingStatus: 'held',
       inspectorUserId,
       scheduledDate: SLOT_DAY,
@@ -45,7 +45,7 @@ export async function slotFreed(db: Db, inspectionId: string): Promise<boolean> 
     await db.transaction(async (tx) => {
       await tx.insert(inspections).values({
         ...copy,
-        ...withStatus('inspection', 'scheduled'),
+        ...withState('inspection', 'scheduled'),
         bookingStatus: 'held',
         cancelReason: null,
       })

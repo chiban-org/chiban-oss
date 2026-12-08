@@ -39,7 +39,7 @@ test.describe('requesting and cancelling an inspection from the portal', () => {
       .filter({ hasText: 'Requested' })
     await expect(mine).toHaveCount(1)
     const row = await db.one<{ status: string; channel: string; contact_name: string }>(
-      'select status, channel, contact_name from inspections where application_id = $1',
+      'select state as status, channel, contact_name from inspections where application_id = $1',
       [permit.application_id],
     )
     expect(row).toEqual({
@@ -62,7 +62,7 @@ test.describe('requesting and cancelling an inspection from the portal', () => {
         .filter({ hasText: 'Cancelled' }),
     ).toHaveCount(1)
     const done = await db.one<{ status: string }>(
-      'select status from inspections where application_id = $1',
+      'select state as status from inspections where application_id = $1',
       [permit.application_id],
     )
     expect(done.status).toBe('cancelled')

@@ -3,6 +3,7 @@ import type { Actor } from '@/features/auth/actor'
 import { loadScheduleBoard } from '@/features/inspections/boardData'
 import { listOwedResults } from '@/features/inspections/owedResults'
 import { townToday } from '@/features/town/today'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   INSPECTION_NOW,
@@ -57,10 +58,10 @@ beforeAll(async () => {
   await insertInspection(handle.db, app, 'rough', booked(w.inspector.userId, addDays(today, 2)))
   await insertInspection(handle.db, app, 'rough', {
     ...booked(w.inspector.userId, addDays(today, -2)),
-    status: 'passed',
+    ...withState('inspection', 'passed'),
     resultRecordedAt: new Date('2027-06-29T15:00:00Z'),
   })
-  await insertInspection(handle.db, app, 'rough', { status: 'requested' })
+  await insertInspection(handle.db, app, 'rough', { ...withState('inspection', 'requested') })
 })
 afterAll(async () => {
   await handle.drop()

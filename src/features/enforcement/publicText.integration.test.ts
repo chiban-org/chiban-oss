@@ -7,7 +7,7 @@ import { env } from '@/config/env'
 import { auditLog, complaints, documents, enforcementCases } from '@/db/schema'
 import { handleAnonymousIntake } from '@/features/anonymousIntake/handler'
 import { getCase } from '@/features/enforcement/access'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import { recordFinding } from '@/features/enforcement/findings'
 import {
   publishCase,
@@ -139,7 +139,7 @@ describe('complaint redaction and the public case record', () => {
   it('unpublishing a case hides it from the parcel page immediately', async () => {
     const staff = await staffActor(handle.db, 'staff')
     const parcelId = await makeParcel(handle.db, [{ format: 'gis12', value: '007001000000' }])
-    const opened = await openCase(
+    const opened = await openEnforcementCase(
       handle.db,
       staff,
       { locationText: '14 Birch Lane', parcelId },
@@ -162,13 +162,19 @@ describe('complaint redaction and the public case record', () => {
 
   it('the public view carries provisions and issued order numbers but no facts', async () => {
     const staff = await staffActor(handle.db, 'staff')
-    const opened = await openCase(handle.db, staff, { locationText: '14 Birch Lane' }, signal, NOW)
-    if (!opened.ok) throw new Error('open')
-    const { caseId } = opened.value
-    await setCaseStatus(
+    const opened = await openEnforcementCase(
       handle.db,
       staff,
-      { caseId, to: 'investigating', expectedRowVersion: 1 },
+      { locationText: '14 Birch Lane' },
+      signal,
+      NOW,
+    )
+    if (!opened.ok) throw new Error('open')
+    const { caseId } = opened.value
+    await moveEnforcementCase(
+      handle.db,
+      staff,
+      { caseId, purpose: 'investigate', expectedRowVersion: 1 },
       signal,
     )
     await recordFinding(

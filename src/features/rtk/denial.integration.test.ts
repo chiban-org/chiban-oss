@@ -117,7 +117,7 @@ describe('denying a request after a time statement', () => {
     const r = await deny(custodian, requestId, '2027-07-14')
     expect(r.ok).toBe(true)
     const [row] = await handle.db.select().from(rtkRequests).where(eq(rtkRequests.id, requestId))
-    expect(row?.status).toBe('responded')
+    expect(row?.state).toBe('responded')
     expect(row?.deniedOn).toBe('2027-07-14')
     const dues = await requestDues(handle.db, requestId)
     expect(dues.runningDue).toBeNull()
@@ -154,7 +154,7 @@ describe('denying a request after a time statement', () => {
       error: 'withholding_required',
     })
     const [row] = await handle.db.select().from(rtkRequests).where(eq(rtkRequests.id, requestId))
-    expect(row?.status).toBe('awaiting_decision')
+    expect(row?.state).toBe('awaiting_decision')
     expect(row?.deniedOn).toBeNull()
   })
 

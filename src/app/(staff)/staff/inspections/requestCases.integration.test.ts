@@ -141,7 +141,7 @@ describe('inspection request sweep findings', () => {
     const createdId = result.ok ? result.createdId : undefined
     expect(createdId).toBeDefined()
     const [row] = await h.db
-      .select({ status: inspections.status, contactName: inspections.contactName })
+      .select({ status: inspections.state, contactName: inspections.contactName })
       .from(inspections)
       .where(eq(inspections.id, createdId ?? ''))
     expect(row).toEqual({ status: 'requested', contactName: 'Pat Contact' })

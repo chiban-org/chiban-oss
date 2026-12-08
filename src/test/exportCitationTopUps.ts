@@ -8,12 +8,12 @@ export const CITATION_TOP_UPS: { table: string; statement: ReturnType<typeof sql
   },
   {
     table: 'citations',
-    statement: sql`insert into citations (case_id, finding_id, fine_entry_id, number, rule_key, rule_version, issued_on, issued_at_minute, violator_name, violator_address, offense_on, offense_at_minute, facts, ordinance_section, fine_label, fine_cents, officer_id, officer_name, service_method, delivered_to_official_name, delivered_to_official_on, response_due, status, state, state_category)
+    statement: sql`insert into citations (case_id, finding_id, fine_entry_id, number, rule_key, rule_version, issued_on, issued_at_minute, violator_name, violator_address, offense_on, offense_at_minute, facts, ordinance_section, fine_label, fine_cents, officer_id, officer_name, service_method, delivered_to_official_name, delivered_to_official_on, response_due, state, state_category)
       select f.case_id, f.id, (select id from citation_fine_schedule limit 1), 'CT-2027-9999', 'coverage.citation', 1,
         '2027-03-05', 600, 'Coverage Person', '1 Coverage Way', '2027-03-04', 540, 'Coverage facts',
         'Coverage Ordinance 1', 'Coverage fine', 10000, gen_random_uuid(), 'Coverage Officer', 'personal',
         'Coverage Clerk', '2027-03-05', '{"ruleKey":"coverage.response","due":"2027-03-12"}'::jsonb,
-        'issued', 'issued', 'open'
+        'issued', 'open'
       from violation_findings f limit 1`,
   },
   {

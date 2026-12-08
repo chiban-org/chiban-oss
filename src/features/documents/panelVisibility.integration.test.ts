@@ -5,7 +5,7 @@ import type { Actor } from '@/features/auth/actor'
 import { loadPanelDocuments, type PanelDocument } from '@/features/documents/panelData'
 import { documentVisibleTo } from '@/features/documents/visibility'
 import { publicChip, publicStateOf, publicViewHref } from '@/features/documents/whoCanSee'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { ObjectStore } from '@/features/storage/objectStore'
@@ -68,7 +68,7 @@ async function panelDoc(kind: PanelDocument['recordKind'], id: string): Promise<
 
 describe('the document panel agrees with public visibility', () => {
   it('keeps a document on a private case off the public site, then shows it once the case is public', async () => {
-    const opened = await openCase(
+    const opened = await openEnforcementCase(
       handle.db,
       staff,
       { parcelId, locationText: '12 Birch Lane' },
@@ -107,7 +107,12 @@ describe('the document panel agrees with public visibility', () => {
   })
 
   it('has no parcel for a document on a case without one', async () => {
-    const opened = await openCase(handle.db, staff, { locationText: 'Elm Street' }, signal)
+    const opened = await openEnforcementCase(
+      handle.db,
+      staff,
+      { locationText: 'Elm Street' },
+      signal,
+    )
     if (!opened.ok) throw new Error('case')
     await shownPublicDocument('enforcement_case', opened.value.caseId)
     const doc = await panelDoc('enforcement_case', opened.value.caseId)
@@ -123,7 +128,7 @@ describe('a case disclosed by a pack rule', () => {
 
   it('shows its public document once the rule discloses the case', async () => {
     setActivePackForTest(XX_DISCLOSURE_PACK)
-    const opened = await openCase(
+    const opened = await openEnforcementCase(
       handle.db,
       staff,
       { parcelId, locationText: '12 Birch Lane' },
@@ -132,10 +137,10 @@ describe('a case disclosed by a pack rule', () => {
     )
     if (!opened.ok) throw new Error('case')
     const ref: CaseRef = { kind: 'enforcement_case', id: opened.value.caseId }
-    const investigating = await setCaseStatus(
+    const investigating = await moveEnforcementCase(
       handle.db,
       staff,
-      { caseId: ref.id, to: 'investigating', expectedRowVersion: 1 },
+      { caseId: ref.id, purpose: 'investigate', expectedRowVersion: 1 },
       signal,
       at('2027-02-01'),
     )

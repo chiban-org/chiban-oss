@@ -19,7 +19,7 @@ test.describe('the building official on a permit with their own inspection due',
     const due = await db.one<DueInspection>(
       `select i.id, i.scheduled_date::text
          from inspections i join users u on u.id = i.inspector_user_id
-        where u.email = $1 and i.status = 'scheduled'`,
+        where u.email = $1 and i.state = 'scheduled'`,
       [OFFICIAL_EMAIL],
     )
     const today = await townToday(db)
@@ -53,7 +53,7 @@ test.describe('the building official on a permit with their own inspection due',
       page.locator('[data-sonner-toast]').filter({ hasText: 'Result recorded.' }),
     ).toBeVisible()
     const row = await db.one<{ status: string; result_notes: string }>(
-      'select status, result_notes from inspections where id = $1',
+      'select state as status, result_notes from inspections where id = $1',
       [due.id],
     )
     expect(row).toEqual({ status: 'passed', result_notes: 'Framing is square and blocked.' })

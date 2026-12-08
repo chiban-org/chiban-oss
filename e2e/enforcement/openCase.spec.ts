@@ -17,7 +17,7 @@ test.describe('opening a case', () => {
       await expect(page.getByText(location, { exact: true })).toBeVisible()
       await expect(page.getByText('Received', { exact: true }).first()).toBeVisible()
       const row = await db.one<{ assigned_to: string; status: string }>(
-        'select assigned_to, status from enforcement_cases where id = $1',
+        'select assigned_to, state as status from enforcement_cases where id = $1',
         [caseId],
       )
       expect(row.status).toBe('intake')

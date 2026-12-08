@@ -1,7 +1,7 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import type { Actor } from '@/features/auth/actor'
-import { openCase } from '@/features/enforcement/cases'
+import { openEnforcementCase } from '@/features/enforcement/cases'
 import { recordRetentionEvent } from '@/features/records/recordEvents'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { pdfBytes, uploadAs } from '@/test/documentFixtures'
@@ -24,7 +24,7 @@ export async function eligibleCase(
   marker = 'complaint',
   eventOn = '2027-01-15',
 ): Promise<EligibleCase> {
-  const opened = await openCase(
+  const opened = await openEnforcementCase(
     db,
     staff,
     { locationText: `${marker} lane` },

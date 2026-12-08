@@ -66,7 +66,7 @@ describe('inspection scheduling takes the application lock before the inspection
     )
     expect(outcome).toMatchObject({ finishedWhileLocked: false, rowFreeToHolder: true })
     expect(outcome.result.ok).toBe(true)
-    expect((await rowOf(id)).status).toBe('scheduled')
+    expect((await rowOf(id)).state).toBe('scheduled')
   })
 
   it('cancelling leaves the inspection free to a holder of the application lock', async () => {
@@ -87,6 +87,6 @@ describe('inspection scheduling takes the application lock before the inspection
     )
     expect(outcome).toMatchObject({ finishedWhileLocked: false, rowFreeToHolder: true })
     expect(outcome.result.ok).toBe(true)
-    expect((await rowOf(id)).status).toBe('cancelled')
+    expect((await rowOf(id)).state).toBe('cancelled')
   })
 })

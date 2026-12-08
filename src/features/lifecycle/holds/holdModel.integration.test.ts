@@ -4,11 +4,11 @@ import type { Tx } from '@/db/client'
 import { caseHolds, clocks, inspections } from '@/db/schema'
 import type { ConfigPins } from '@/features/config/bindings'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { sweepLifecycleOutcomes } from '@/features/lifecycle/runner/sweep'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
 import { lockClosuresExclusive } from '@/features/officeClosures/closureLock'
 import { setActivePackForTest } from '@/features/packs/registry'
+import { withState } from '@/test/caseStates'
 import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { hookSteps } from '@/test/hookCaseSteps'
@@ -90,7 +90,7 @@ async function scheduleInspection(date: string) {
       inspectionType: 'framing',
       channel: 'phone',
       contactName: 'Pat Contact',
-      ...withStatus('inspection', 'requested'),
+      ...withState('inspection', 'requested'),
       bookingStatus: 'pending',
       preferredDate: date,
     })
@@ -100,7 +100,7 @@ async function scheduleInspection(date: string) {
 
 async function inspectionStatuses() {
   const rows = await handle.db
-    .select({ status: inspections.status, reason: inspections.cancelReason })
+    .select({ status: inspections.state, reason: inspections.cancelReason })
     .from(inspections)
     .where(eq(inspections.applicationId, app))
   return rows.map((r) => [r.status, r.reason])

@@ -1,6 +1,7 @@
 import { arrangePanels, type Panel } from '@/components/layout/splitPanels'
 import { packCitationRule } from '@/features/citations/citationRule'
 import type { CaseDetail } from '@/features/enforcement/caseDetail'
+import { orderIsDraft } from '@/features/enforcement/orderStanding'
 import {
   type CasePanelKey,
   caseHistoryPanels,
@@ -97,7 +98,7 @@ export function casePanels({ detail, can, hosted }: PanelInput): CasePanel[] {
 const NO_NEW_DRAFT: ReadonlySet<string> = new Set(['draft_order'])
 
 function hasDraft(detail: CaseDetail): boolean {
-  return detail.orders.some((o) => o.row.status === 'draft')
+  return detail.orders.some((o) => orderIsDraft(o.row))
 }
 
 export function readOnlyPanels(
@@ -131,10 +132,10 @@ export function readOnlyPanels(
 }
 
 export function arrangeCasePanels(detail: CaseDetail, panels: readonly Panel[]) {
-  const { status } = detail.staff.row
+  const { row } = detail.staff
   const stayed = detail.stay.stayed
   return arrangePanels(panels, {
-    lead: casePanelPriority(status, stayed),
-    history: caseHistoryPanels(status, stayed),
+    lead: casePanelPriority(row, stayed),
+    history: caseHistoryPanels(row, stayed),
   })
 }

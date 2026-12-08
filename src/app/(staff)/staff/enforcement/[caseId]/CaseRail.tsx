@@ -2,7 +2,6 @@ import Link from 'next/link'
 import { FactList } from '@/components/layout/PageHeader'
 import { CasePanel } from '@/components/lifecycle/CasePanel'
 import type { CaseDetail } from '@/features/enforcement/caseDetail'
-import { CLOSE_MOVE } from '@/features/enforcement/caseTransitions'
 import { duePhrase } from '@/features/enforcement/workPlan'
 import type { CaseWorkPlan } from '@/features/enforcement/workPlanTypes'
 import type { CasePanelView } from '@/features/lifecycle/panel/casePanelView'
@@ -23,7 +22,7 @@ export interface CaseRailProps {
 }
 
 function closeMoves(plan: CaseWorkPlan) {
-  return plan.moves.filter((move) => move === CLOSE_MOVE)
+  return plan.moves.filter((move) => move === 'close')
 }
 
 function CaseMoves({ panel }: { panel: CasePanelView | null | undefined }) {

@@ -82,7 +82,7 @@ beforeAll(async () => {
     id: c.id,
     number: c.number,
     locationText: c.locationText,
-    status: c.status,
+    status: c.state,
   }))
 })
 afterAll(async () => {

@@ -5,7 +5,7 @@ import type { Actor } from '@/features/auth/actor'
 import { clearedFieldsOf } from '@/features/disclosure/clearedFields'
 import { disclosureOf } from '@/features/disclosure/disclosureOf'
 import { heldByPrivateCase, publicSettingMessage } from '@/features/documents/publicSettingMessage'
-import { setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase } from '@/features/enforcement/cases'
 import { recordComplaint } from '@/features/enforcement/complaints'
 import { setComplaintPublicText } from '@/features/enforcement/publicText'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
@@ -57,10 +57,10 @@ async function complaintCase(day: string): Promise<CaseRef> {
 
 async function investigating(day: string): Promise<CaseRef> {
   const ref = await complaintCase(day)
-  const moved = await setCaseStatus(
+  const moved = await moveEnforcementCase(
     handle.db,
     officer,
-    { caseId: ref.id, to: 'investigating', expectedRowVersion: 1 },
+    { caseId: ref.id, purpose: 'investigate', expectedRowVersion: 1 },
     signal,
     at(day),
   )

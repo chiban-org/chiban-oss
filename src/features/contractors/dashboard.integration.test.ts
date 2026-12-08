@@ -4,6 +4,7 @@ import { type Actor, loadActor } from '@/features/auth/actor'
 import { listContractorProjects } from '@/features/contractors/dashboard'
 import { createProject } from '@/features/projects/projects'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { makeUser } from '@/test/factories'
 import { insertInspection } from '@/test/inspectionFixtures'
@@ -46,17 +47,17 @@ beforeAll(async () => {
   const review = await makeApplication(handle.db, world, { state: 'under_review' }, NOW, 'BP')
   reviewApplicationId = review.applicationId
   await insertInspection(handle.db, trade.applicationId, 'rough', {
-    status: 'scheduled',
+    ...withState('inspection', 'scheduled'),
     scheduledDate: '2027-03-12',
     startMinute: 540,
   })
   await insertInspection(handle.db, trade.applicationId, 'final', {
-    status: 'scheduled',
+    ...withState('inspection', 'scheduled'),
     scheduledDate: '2027-03-08',
     startMinute: 540,
   })
   await insertInspection(handle.db, trade.applicationId, 'rough', {
-    status: 'scheduled',
+    ...withState('inspection', 'scheduled'),
     scheduledDate: '2027-04-20',
     startMinute: 540,
   })

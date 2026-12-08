@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Actor } from '@/features/auth/actor'
 import { getDayList } from '@/features/inspections/dayList'
 import { loadInspectorSection } from '@/features/staffHome/inspectorHome'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { homeContextFor, rowCount, searchOf } from '@/test/homeFixtures'
 import {
@@ -38,15 +39,15 @@ beforeAll(async () => {
   await insertInspection(handle.db, app, 'rough', booked(w.inspector, TODAY))
   await insertInspection(handle.db, app, 'rough', {
     ...booked(w.inspector, TODAY),
-    status: 'passed',
+    ...withState('inspection', 'passed'),
   })
   await insertInspection(handle.db, app, 'rough', {
     ...booked(w.inspector, TODAY),
-    status: 'cancelled',
+    ...withState('inspection', 'cancelled'),
   })
   await insertInspection(handle.db, app, 'rough', booked(w.inspector, '2027-07-02'))
   await insertInspection(handle.db, app, 'rough', booked(w.otherInspector, TODAY))
-  await insertInspection(handle.db, app, 'rough', { status: 'requested' })
+  await insertInspection(handle.db, app, 'rough', { ...withState('inspection', 'requested') })
 })
 afterAll(async () => {
   await handle.drop()

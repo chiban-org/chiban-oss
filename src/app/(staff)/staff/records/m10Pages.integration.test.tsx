@@ -243,7 +243,7 @@ describe('records screens with the demo seed', () => {
     const [request] = await handle.db
       .select()
       .from(rtkRequests)
-      .where(eq(rtkRequests.status, 'open'))
+      .where(eq(rtkRequests.state, 'open'))
     const page = await html(
       RequestPage({ params: Promise.resolve({ requestId: request?.id ?? '' }) }),
     )

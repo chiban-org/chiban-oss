@@ -66,7 +66,7 @@ describeActionCases(h, 'portalCancelInspectionAction', {
   accepted: async (result, { db, input }) => {
     expect(result).toEqual({ ok: true, message: 'Request cancelled.' })
     const [row] = await db
-      .select({ status: inspections.status, reason: inspections.cancelReason })
+      .select({ status: inspections.state, reason: inspections.cancelReason })
       .from(inspections)
       .where(eq(inspections.id, input.inspectionId))
     expect(row).toEqual({ status: 'cancelled', reason: 'requester' })

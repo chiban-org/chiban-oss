@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { auditLog, enforcementCases, enforcementOrders, violationFindings } from '@/db/schema'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import {
   editFinding,
   markFindingCorrected,
@@ -35,13 +35,18 @@ afterEach(async () => {
 })
 
 async function caseWithFindings(count = 1): Promise<{ caseId: string; findingIds: string[] }> {
-  const opened = await openCase(handle.db, world.staff, { locationText: '14 Birch Lane' }, signal)
-  if (!opened.ok) throw new Error(opened.error)
-  const { caseId } = opened.value
-  await setCaseStatus(
+  const opened = await openEnforcementCase(
     handle.db,
     world.staff,
-    { caseId, to: 'investigating', expectedRowVersion: 1 },
+    { locationText: '14 Birch Lane' },
+    signal,
+  )
+  if (!opened.ok) throw new Error(opened.error)
+  const { caseId } = opened.value
+  await moveEnforcementCase(
+    handle.db,
+    world.staff,
+    { caseId, purpose: 'investigate', expectedRowVersion: 1 },
     signal,
   )
   const findingIds: string[] = []
@@ -75,7 +80,7 @@ async function findingRow(findingId: string) {
 
 async function caseStatus(caseId: string) {
   const [row] = await handle.db
-    .select({ status: enforcementCases.status })
+    .select({ status: enforcementCases.state })
     .from(enforcementCases)
     .where(eq(enforcementCases.id, caseId))
   return row?.status
@@ -261,7 +266,7 @@ describe('marking a finding corrected', () => {
     )
     expect(marked.ok).toBe(true)
     const [order] = await handle.db
-      .select({ status: enforcementOrders.status })
+      .select({ status: enforcementOrders.state })
       .from(enforcementOrders)
       .where(eq(enforcementOrders.id, issued.orderId))
     expect(order?.status).toBe('complied')
@@ -303,10 +308,10 @@ describe('recording no violation after findings were withdrawn', () => {
 
   it('is refused while a finding stands', async () => {
     const { caseId } = await noticedCase()
-    const moved = await setCaseStatus(
+    const moved = await moveEnforcementCase(
       handle.db,
       world.staff,
-      { caseId, to: 'no_violation', expectedRowVersion: await rowVersion(caseId) },
+      { caseId, purpose: 'clear', expectedRowVersion: await rowVersion(caseId) },
       signal,
     )
     expect(moved).toEqual({ ok: false, error: 'invalid_transition' })
@@ -315,10 +320,10 @@ describe('recording no violation after findings were withdrawn', () => {
   it('is allowed once every finding is withdrawn', async () => {
     const { caseId, findingId } = await noticedCase()
     await withdrawFinding(handle.db, world.staff, { findingId, reason: 'Mistake.' }, signal)
-    const moved = await setCaseStatus(
+    const moved = await moveEnforcementCase(
       handle.db,
       world.staff,
-      { caseId, to: 'no_violation', expectedRowVersion: await rowVersion(caseId) },
+      { caseId, purpose: 'clear', expectedRowVersion: await rowVersion(caseId) },
       signal,
     )
     expect(moved.ok).toBe(true)

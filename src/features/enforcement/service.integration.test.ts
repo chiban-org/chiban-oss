@@ -254,7 +254,7 @@ describe('service of an order', () => {
       .select()
       .from(enforcementOrders)
       .where(eq(enforcementOrders.id, order.orderId))
-    expect(row?.status).toBe('served')
+    expect(row?.state).toBe('served')
     expect(await handle.db.select().from(orderServiceEvents)).toHaveLength(1)
     const state = await loadServiceState(handle.db, order.orderId, signal)
     expect(state.events).toHaveLength(1)

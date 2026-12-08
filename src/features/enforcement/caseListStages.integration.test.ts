@@ -5,7 +5,7 @@ import type { Actor } from '@/features/auth/actor'
 import { caseListFacets, listCasePage } from '@/features/enforcement/caseList'
 import { caseStageTabs } from '@/features/enforcement/caseListChips'
 import { readCasesView } from '@/features/enforcement/caseListParams'
-import { openCase } from '@/features/enforcement/cases'
+import { openEnforcementCase } from '@/features/enforcement/cases'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { StatePack } from '@/features/packs/schema'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -51,7 +51,13 @@ describe.each([
   })
 
   it('lists no newly received complaint and counts zero', async () => {
-    const opened = await openCase(handle.db, staff, { locationText: '14 Birch Lane' }, signal, NOW)
+    const opened = await openEnforcementCase(
+      handle.db,
+      staff,
+      { locationText: '14 Birch Lane' },
+      signal,
+      NOW,
+    )
     expect(opened).toMatchObject({ ok: true })
     expect(await listed('order')).toEqual({ total: 0, orderCount: 0 })
     expect((await listed('all')).total).toBe(1)

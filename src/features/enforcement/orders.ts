@@ -17,7 +17,6 @@ import {
 } from '@/features/enforcement/orderLifecycle'
 import { provisionKindOpenFor } from '@/features/enforcement/provisionKindCutoff'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { linkCases } from '@/features/lifecycle/links/caseLinks'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
@@ -121,7 +120,8 @@ export async function draftOrder(
         correctiveDeadline: value.correctiveDeadline,
         ceaseImmediately: value.ceaseImmediately,
         draftedBy: actor.userId,
-        ...withStatus('enforcement_order', 'draft'),
+        state: PRE_FILING_STATE,
+        stateCategory: 'intake',
         lifecycleKey: lifecycle.key,
         lifecycleVersion: lifecycle.version,
       })

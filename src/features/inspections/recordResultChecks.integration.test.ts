@@ -5,7 +5,7 @@ import { recordAppeal } from '@/features/appeals/appeals'
 import { listInspectionHistory } from '@/features/inspections/history'
 import { recordInspectionResult } from '@/features/inspections/recordResult'
 import { requestInspection } from '@/features/inspections/requestInspection'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   civil,
@@ -65,7 +65,7 @@ describe('refusing a result', () => {
   it('result on a requested inspection is not_scheduled', async () => {
     const permit = await newIssuedPermit(handle.db, w, 'EL')
     const id = await scheduledInspection(handle.db, w.inspector, permit.applicationId, 'rough', {
-      status: 'requested',
+      ...withState('inspection', 'requested'),
       inspectorUserId: null,
       scheduledDate: null,
       startMinute: null,
@@ -107,7 +107,7 @@ describe('refusing a result', () => {
     await handle.db
       .update(inspections)
       .set({
-        ...withStatus('inspection', 'scheduled'),
+        ...withState('inspection', 'scheduled'),
         bookingStatus: 'held',
         cancelReason: null,
       })
@@ -127,7 +127,7 @@ describe('refusing a result', () => {
       ok: false,
       error: 'stale_version',
     })
-    expect((await row(id)).status).toBe('scheduled')
+    expect((await row(id)).state).toBe('scheduled')
   })
 
   it('refuses an inspector who is not assigned, a clerk and an administrator, and lets the building official record', async () => {
@@ -144,7 +144,7 @@ describe('refusing a result', () => {
       ok: false,
       error: 'forbidden',
     })
-    expect((await row(id)).status).toBe('scheduled')
+    expect((await row(id)).state).toBe('scheduled')
     expect((await record(id, { result: 'passed', items }, w.official)).ok).toBe(true)
   })
 

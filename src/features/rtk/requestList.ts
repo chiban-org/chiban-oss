@@ -1,6 +1,6 @@
 import { type SQL, type SQLWrapper, sql } from 'drizzle-orm'
 import type { Db } from '@/db/client'
-import { type RtkStatus, rtkRequests } from '@/db/schema'
+import { rtkRequests } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { anyOf, countFacets, facet, whereAll } from '@/features/dataTable/facets'
 import { defaultSort, type SortState } from '@/features/dataTable/sort'
@@ -25,7 +25,6 @@ export interface RtkListRow {
   number: string
   receivedOn: CivilDate
   description: string
-  status: RtkStatus
   state: string
   stateLabel: string
   stateCategory: StateCategory
@@ -116,7 +115,6 @@ export async function listRtkRequestPage(
       number: rtkRequests.number,
       receivedOn: rtkRequests.receivedOn,
       description: rtkRequests.description,
-      status: rtkRequests.status,
       state: rtkRequests.state,
       stateCategory: rtkRequests.stateCategory,
       lifecycleKey: rtkRequests.lifecycleKey,

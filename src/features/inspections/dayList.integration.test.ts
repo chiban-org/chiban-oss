@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { inspections } from '@/db/schema'
 import { getDayList } from '@/features/inspections/dayList'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   civil,
@@ -30,7 +31,7 @@ beforeAll(async () => {
     patch: Partial<typeof inspections.$inferInsert> = {},
   ) =>
     insertInspection(handle.db, permit.applicationId, 'rough', {
-      status: 'scheduled',
+      ...withState('inspection', 'scheduled'),
       inspectorUserId: inspector.userId,
       scheduledDate: '2027-07-07',
       startMinute: start,
@@ -91,11 +92,11 @@ describe('inspector day list', () => {
   it('a reinspection stop carries the previous failure notes', async () => {
     const permit = await newIssuedPermit(handle.db, w, 'EL')
     const failed = await insertInspection(handle.db, permit.applicationId, 'rough', {
-      status: 'failed',
+      ...withState('inspection', 'failed'),
       resultNotes: 'Secure the panel box',
     })
     await insertInspection(handle.db, permit.applicationId, 'rough', {
-      status: 'scheduled',
+      ...withState('inspection', 'scheduled'),
       inspectorUserId: mine.userId,
       scheduledDate: '2027-07-14',
       startMinute: 570,
@@ -114,7 +115,7 @@ describe('inspector day list', () => {
   it('cancelled inspections do not appear', async () => {
     const permit = await newIssuedPermit(handle.db, w, 'EL')
     await insertInspection(handle.db, permit.applicationId, 'rough', {
-      status: 'cancelled',
+      ...withState('inspection', 'cancelled'),
       inspectorUserId: mine.userId,
       scheduledDate: '2027-07-21',
       startMinute: 570,

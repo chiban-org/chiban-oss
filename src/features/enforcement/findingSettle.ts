@@ -5,8 +5,7 @@ import {
   counselOutcomes,
   counselReferrals,
   cureNotices,
-  type EnforcementStatus,
-  enforcementCases,
+  type enforcementCases,
   enforcementOrders,
   type FindingStatus,
   orderCourtSteps,
@@ -78,8 +77,8 @@ export async function returnCaseIfAllWithdrawn(
   actor: Actor,
   caseRow: CaseRow,
   scope: { signal: AbortSignal; now: Date },
-): Promise<EnforcementStatus> {
-  if (!offersPurpose(caseRow, 'return_to_investigation')) return caseRow.status
+): Promise<boolean> {
+  if (!offersPurpose(caseRow, 'return_to_investigation')) return false
   const [standing] = await tx
     .select({ id: violationFindings.id })
     .from(violationFindings)
@@ -90,7 +89,7 @@ export async function returnCaseIfAllWithdrawn(
       ),
     )
     .limit(1)
-  if (standing !== undefined || (await somethingWentOut(tx, caseRow.id))) return caseRow.status
+  if (standing !== undefined || (await somethingWentOut(tx, caseRow.id))) return false
   await discardDrafts(tx, actor, caseRow.id, scope.signal)
   const moved = await moveCase(
     tx,
@@ -108,11 +107,7 @@ export async function returnCaseIfAllWithdrawn(
       error: moved.error,
     })
   }
-  const [row] = await tx
-    .select({ status: enforcementCases.status })
-    .from(enforcementCases)
-    .where(eq(enforcementCases.id, caseRow.id))
-  return row?.status ?? caseRow.status
+  return true
 }
 
 function allSettled(findingIds: readonly string[], statusOf: Map<string, string>): boolean {

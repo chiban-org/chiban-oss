@@ -7,7 +7,7 @@ import { ALL_CAN, renderForm, stubDetail } from '@/test/enforcementRender'
 vi.mock('./CaseAssignee', () => ({ CaseAssignee: () => null }))
 vi.mock('./CaseParcel', () => ({ CaseParcel: () => null }))
 vi.mock('./CaseVisibility', () => ({ CaseVisibility: () => null }))
-vi.mock('../actions', () => ({ setCaseStatusAction: vi.fn() }))
+vi.mock('../actions', () => ({ caseMoveAction: vi.fn() }))
 
 const { CaseRail, CaseStrip } = await import('./CaseRail')
 

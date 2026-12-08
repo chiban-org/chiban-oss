@@ -2,7 +2,7 @@ import { and, asc, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { auditLog, enforcementCases, recordEvents } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import { attachComplaint } from '@/features/enforcement/complaintAttach'
 import { recordComplaint } from '@/features/enforcement/complaints'
 import { withdrawFinding } from '@/features/enforcement/findingChanges'
@@ -31,7 +31,7 @@ afterEach(async () => {
 async function rowOf(caseId: string) {
   const [row] = await handle.db
     .select({
-      status: enforcementCases.status,
+      status: enforcementCases.state,
       state: enforcementCases.state,
       stateCategory: enforcementCases.stateCategory,
       rowVersion: enforcementCases.rowVersion,
@@ -68,21 +68,21 @@ async function closedEvents(caseId: string) {
 }
 
 async function opened(location = '14 Birch Lane'): Promise<string> {
-  const made = await openCase(handle.db, staff, { locationText: location }, signal, NOW)
+  const made = await openEnforcementCase(handle.db, staff, { locationText: location }, signal, NOW)
   if (!made.ok) throw new Error(made.error)
   return made.value.caseId
 }
 
 function move(
   caseId: string,
-  to: Parameters<typeof setCaseStatus>[2]['to'],
+  purpose: Parameters<typeof moveEnforcementCase>[2]['purpose'],
   expectedRowVersion: number,
   reason?: string,
 ) {
-  return setCaseStatus(
+  return moveEnforcementCase(
     handle.db,
     staff,
-    { caseId, to, expectedRowVersion, ...(reason === undefined ? {} : { reason }) },
+    { caseId, purpose, expectedRowVersion, ...(reason === undefined ? {} : { reason }) },
     signal,
     NOW,
   )
@@ -123,37 +123,37 @@ describe('enforcement case parity', () => {
 
   it('walks a case to closed with the same refusals, rows, audit and closing event', async () => {
     const caseId = await opened()
-    expect(await move(caseId, 'investigating', 1)).toEqual({
+    expect(await move(caseId, 'investigate', 1)).toEqual({
       ok: true,
-      value: { status: 'investigating', rowVersion: 2 },
+      value: { state: 'investigating', rowVersion: 2 },
     })
-    expect(await move(caseId, 'violation_found', 2)).toEqual({
+    expect(await move(caseId, 'find_violation', 2)).toEqual({
       ok: false,
       error: 'finding_required',
     })
     await found(caseId)
     expect(await rowOf(caseId)).toMatchObject({ status: 'violation_found', rowVersion: 3 })
-    expect(await move(caseId, 'order_issued', 3)).toEqual({
+    expect(await move(caseId, 'record_order', 3)).toEqual({
       ok: false,
       error: 'invalid_transition',
     })
-    expect(await move(caseId, 'in_court', 3)).toEqual({ ok: false, error: 'invalid_transition' })
-    expect(await move(caseId, 'no_violation', 3)).toEqual({
+    expect(await move(caseId, 'enter_court', 3)).toEqual({ ok: false, error: 'invalid_transition' })
+    expect(await move(caseId, 'clear', 3)).toEqual({
       ok: false,
       error: 'invalid_transition',
     })
-    expect(await move(caseId, 'resolved', 2)).toEqual({ ok: false, error: 'stale_version' })
-    expect(await move(caseId, 'resolved', 3)).toEqual({
+    expect(await move(caseId, 'resolve', 2)).toEqual({ ok: false, error: 'stale_version' })
+    expect(await move(caseId, 'resolve', 3)).toEqual({
       ok: true,
-      value: { status: 'resolved', rowVersion: 4 },
+      value: { state: 'resolved', rowVersion: 4 },
     })
-    expect(await move(caseId, 'closed', 4, '   ')).toEqual({
+    expect(await move(caseId, 'close', 4, '   ')).toEqual({
       ok: false,
       error: 'reason_required',
     })
-    expect(await move(caseId, 'closed', 4, ' Corrected ')).toEqual({
+    expect(await move(caseId, 'close', 4, ' Corrected ')).toEqual({
       ok: true,
-      value: { status: 'closed', rowVersion: 5 },
+      value: { state: 'closed', rowVersion: 5 },
     })
     expect(await rowOf(caseId)).toMatchObject({
       status: 'closed',
@@ -170,7 +170,7 @@ describe('enforcement case parity', () => {
         { before: { status: 'resolved' }, after: { status: 'closed', reason: 'Corrected' } },
       ]),
     )
-    expect(await move(caseId, 'investigating', 5)).toEqual({
+    expect(await move(caseId, 'investigate', 5)).toEqual({
       ok: false,
       error: 'invalid_transition',
     })
@@ -178,19 +178,19 @@ describe('enforcement case parity', () => {
 
   it('clears an investigating case and closes it from no violation', async () => {
     const caseId = await opened()
-    await move(caseId, 'investigating', 1)
-    expect(await move(caseId, 'no_violation', 2)).toEqual({
+    await move(caseId, 'investigate', 1)
+    expect(await move(caseId, 'clear', 2)).toEqual({
       ok: true,
-      value: { status: 'no_violation', rowVersion: 3 },
+      value: { state: 'no_violation', rowVersion: 3 },
     })
     expect(await rowOf(caseId)).toMatchObject({ state: 'no_violation', stateCategory: 'decided' })
-    expect(await move(caseId, 'closed', 3, 'Nothing found.')).toMatchObject({ ok: true })
+    expect(await move(caseId, 'close', 3, 'Nothing found.')).toMatchObject({ ok: true })
     expect(await rowOf(caseId)).toMatchObject({ closureReason: 'Nothing found.' })
   })
 
   it('returns a case to investigation once its only finding is withdrawn', async () => {
     const caseId = await opened()
-    await move(caseId, 'investigating', 1)
+    await move(caseId, 'investigate', 1)
     const findingId = await found(caseId)
     const withdrawn = await withdrawFinding(
       handle.db,
@@ -220,10 +220,10 @@ describe('enforcement case parity', () => {
     const caseId = await opened()
     const finance = await staffActor(handle.db, 'finance')
     expect(
-      await setCaseStatus(
+      await moveEnforcementCase(
         handle.db,
         finance,
-        { caseId, to: 'investigating', expectedRowVersion: 1 },
+        { caseId, purpose: 'investigate', expectedRowVersion: 1 },
         signal,
         NOW,
       ),

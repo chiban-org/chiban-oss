@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { files } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { createUploadIntent, finalizeUpload } from '@/features/documents/uploads'
-import { openCase } from '@/features/enforcement/cases'
+import { openEnforcementCase } from '@/features/enforcement/cases'
 import { storeGeneratedBytes } from '@/features/files/ingest'
 import { releaseFileIfUnreferenced } from '@/features/files/releaseFile'
 import type { ObjectStore } from '@/features/storage/objectStore'
@@ -31,7 +31,7 @@ afterEach(async () => {
 })
 
 async function uploadedIntent(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
-  const opened = await openCase(
+  const opened = await openEnforcementCase(
     handle.db,
     staff,
     { locationText: '9 Elm' },

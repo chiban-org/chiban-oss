@@ -4,7 +4,7 @@ import type { Db } from '@/db/client'
 import { applications } from '@/db/schema'
 import { recordAdministrativeDecision } from '@/features/appeals/adminAppeals'
 import { openAppeal } from '@/features/appeals/openAppeal'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import {
   applyCureProcedure,
   recordCureReturnReceipt,
@@ -42,7 +42,7 @@ export async function heldShorelandCase(
   db: Db,
   world: PermitWorld,
 ): Promise<{ holdId: string; findingId: string }> {
-  const opened = await openCase(
+  const opened = await openEnforcementCase(
     db,
     world.staff,
     { locationText: '12 Loon Cove Road', parcelId: world.parcelId },
@@ -50,8 +50,8 @@ export async function heldShorelandCase(
     FOUND_NOW,
   )
   const { caseId } = must(opened, 'open case')
-  const status = { caseId, to: 'investigating' as const, expectedRowVersion: 1 }
-  must(await setCaseStatus(db, world.staff, status, signal, FOUND_NOW), 'investigate')
+  const status = { caseId, purpose: 'investigate' as const, expectedRowVersion: 1 }
+  must(await moveEnforcementCase(db, world.staff, status, signal, FOUND_NOW), 'investigate')
   const finding = {
     caseId,
     provisionKind: 'zoning_ordinance' as const,

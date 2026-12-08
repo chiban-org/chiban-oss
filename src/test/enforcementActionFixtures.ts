@@ -1,6 +1,6 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import { designateEnforcementOfficer } from '@/features/enforcement/designations'
 import { recordFinding } from '@/features/enforcement/findings'
 import { type EnforcementWorld, FIXTURE_NOW } from '@/test/enforcementFixtures'
@@ -20,7 +20,7 @@ export async function intakeCase(
   location = '14 Birch Lane',
 ): Promise<{ caseId: string; number: string }> {
   return must(
-    await openCase(db, world.staff, { locationText: location }, signal, FIXTURE_NOW),
+    await openEnforcementCase(db, world.staff, { locationText: location }, signal, FIXTURE_NOW),
     'open case',
   )
 }
@@ -32,10 +32,10 @@ export async function investigatingCase(
 ): Promise<{ caseId: string }> {
   const { caseId } = await intakeCase(db, world, location)
   must(
-    await setCaseStatus(
+    await moveEnforcementCase(
       db,
       world.staff,
-      { caseId, to: 'investigating', expectedRowVersion: 1 },
+      { caseId, purpose: 'investigate', expectedRowVersion: 1 },
       signal,
       FIXTURE_NOW,
     ),

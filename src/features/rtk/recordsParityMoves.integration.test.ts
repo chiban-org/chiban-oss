@@ -102,7 +102,7 @@ async function viewOn(requestId: string, on: string) {
 
 function parityOf(view: RtkRequestView) {
   return {
-    status: view.status,
+    status: view.state,
     responseDue: view.responseDue,
     statedDue: view.statedDue,
     firstResponseKind: view.firstResponseKind,

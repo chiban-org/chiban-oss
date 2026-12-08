@@ -107,7 +107,7 @@ describeActionCases(h, 'draftOrderAction', {
     expect(result).toEqual({ ok: true, message: 'Order drafted.' })
     const rows = await db
       .select({
-        status: enforcementOrders.status,
+        status: enforcementOrders.state,
         action: enforcementOrders.correctiveAction,
         deadline: enforcementOrders.correctiveDeadline,
         cease: enforcementOrders.ceaseImmediately,
@@ -276,7 +276,7 @@ describeActionCases(h, 'discardDraftOrderAction', {
   },
   accepted: async (result) => {
     expect(result).toEqual({ ok: true, message: 'Draft discarded.' })
-    expect((await orderOf((await forDiscard()).orderId))?.status).toBe('withdrawn')
+    expect((await orderOf((await forDiscard()).orderId))?.state).toBe('withdrawn')
   },
 })
 

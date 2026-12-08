@@ -1,6 +1,7 @@
 import { RecordLayout } from '@/components/layout/RecordLayout'
 import type { CaseDetail } from '@/features/enforcement/caseDetail'
-import { ORDER_STATUS_LABELS } from '@/features/enforcement/labels'
+import { orderHeading } from '@/features/enforcement/orderLifecycle'
+import { orderDiscarded } from '@/features/enforcement/orderStanding'
 import { hostedActions } from '@/features/enforcement/workPlanTypes'
 import { CaseFileUpload } from './CaseFileUpload'
 import { CaseHeldNote, type CaseRailProps, FactsAndActions } from './CaseRail'
@@ -36,15 +37,13 @@ function QuickActions({ detail, can }: { detail: CaseDetail; can: Can }) {
 
 function FieldService({ props, hosted }: { props: CaseRailProps; hosted: ReadonlySet<string> }) {
   const { detail, can } = props
-  const issued = detail.orders.filter(
-    (o) => o.row.issuedOn !== null && o.row.status !== 'withdrawn',
-  )
+  const issued = detail.orders.filter((o) => o.row.issuedOn !== null && !orderDiscarded(o.row))
   if (issued.length === 0) return null
   return (
     <Section id="service" title="Service">
       {issued.map((order) => (
         <article key={order.row.id} className="record-item space-y-3">
-          <h3>{`${order.row.number}, ${ORDER_STATUS_LABELS[order.row.status]}`}</h3>
+          <h3>{orderHeading(order.row)}</h3>
           <OrderService order={order} detail={detail} can={can} hosted={hosted} />
         </article>
       ))}

@@ -12,6 +12,7 @@ import {
   townWinOn,
 } from '@/features/enforcement/counselSectionBlocks'
 import { cureRules } from '@/features/enforcement/cureRules'
+import { orderIsDraft } from '@/features/enforcement/orderStanding'
 import type { CivilPenaltyRule } from '@/features/packs/schema'
 import { documentFrame } from '@/features/pdf/documentFrame'
 import type { PdfBlock } from '@/features/pdf/renderPdf'
@@ -36,7 +37,7 @@ async function orderSection(
   const blocks: PdfBlock[] = []
   let convictedOn: CivilDate | null = null
   let penaltyRule: CivilPenaltyRule | null = null
-  for (const order of orders.filter((o) => o.status !== 'draft')) {
+  for (const order of orders.filter((o) => !orderIsDraft(o))) {
     const built = await orderBlocks(db, order)
     blocks.push(...built.blocks)
     convictedOn ??= built.judgmentOn

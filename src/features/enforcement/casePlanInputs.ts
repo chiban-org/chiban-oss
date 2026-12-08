@@ -4,7 +4,6 @@ import {
   counselOutcomes,
   counselReferrals,
   cureNotices,
-  type EnforcementStatus,
   enforcementCases,
   enforcementFines,
   enforcementOrders,
@@ -65,7 +64,7 @@ async function caseStateRows(db: DbOrTx, caseIds: string[]) {
 
 export async function loadCasePlanInputs(
   db: DbOrTx,
-  cases: readonly { caseId: string; status: EnforcementStatus }[],
+  cases: readonly { caseId: string }[],
   today: CivilDate,
   signal: AbortSignal,
 ): Promise<Map<string, CasePlanInput>> {
@@ -156,11 +155,13 @@ export async function loadCasePlanInputs(
   const recipientsBy = groupBy(recipients, (r) => r.orderId)
   const eventsBy = groupBy(events, (e) => e.orderId)
   const outcomesBy = groupBy(outcomes, (o) => o.referralId)
-  for (const { caseId, status } of cases) {
+  for (const { caseId } of cases) {
     const stay = stays.get(caseId) ?? { stayed: false, reason: null, appealId: null }
     const pinned = stateBy.get(caseId)
     inputs.set(caseId, {
-      staff: { row: { status, stateCategory: pinned?.stateCategory ?? 'intake' } },
+      staff: {
+        row: { state: pinned?.state ?? '', stateCategory: pinned?.stateCategory ?? 'intake' },
+      },
       offers: pinned === undefined ? [] : purposesOffered(pinned),
       arrivals: pinned === undefined ? [] : purposesArriving(pinned),
       today,

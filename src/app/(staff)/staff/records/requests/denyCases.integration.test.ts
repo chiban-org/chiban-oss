@@ -104,7 +104,7 @@ describeActionCases(h, 'denyRequestAction', {
       .select()
       .from(rtkRequests)
       .where(eq(rtkRequests.id, String(input.requestId)))
-    expect(row?.status).toBe('responded')
+    expect(row?.state).toBe('responded')
     expect(row?.deniedOn).toBe(today)
   },
 })

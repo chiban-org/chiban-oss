@@ -12,7 +12,7 @@ import {
 } from './support'
 
 const ORDERS = 'Cease and desist orders'
-const ORDERS_FOR_CASE = 'select count(*) from enforcement_orders where case_id = $1 and status = $2'
+const ORDERS_FOR_CASE = 'select count(*) from enforcement_orders where case_id = $1 and state = $2'
 
 test.describe
   .serial('drafting, revising, discarding and issuing an order', () => {
@@ -45,7 +45,7 @@ test.describe
         orders.getByText(`Corrective action: Remove the second kitchen, ref ${suffix}`),
       ).toBeVisible()
       const row = await db.one<{ number: string; corrective_deadline: string }>(
-        "select number, to_char(corrective_deadline, 'YYYY-MM-DD') as corrective_deadline from enforcement_orders where case_id = $1 and status = 'draft'",
+        "select number, to_char(corrective_deadline, 'YYYY-MM-DD') as corrective_deadline from enforcement_orders where case_id = $1 and state = 'draft'",
         [caseId],
       )
       expect(row.corrective_deadline).toBe(DEADLINE)
@@ -60,7 +60,7 @@ test.describe
       await orders.getByRole('button', { name: 'Save the draft' }).click()
       await expectConfirmation(page, 'Draft saved.')
       const row = await db.one<{ corrective_action: string }>(
-        "select corrective_action from enforcement_orders where case_id = $1 and status = 'draft'",
+        "select corrective_action from enforcement_orders where case_id = $1 and state = 'draft'",
         [caseId],
       )
       expect(row.corrective_action).toBe(revised)
@@ -135,7 +135,7 @@ test.describe
         document_id: string | null
         issued_on: string | null
       }>(
-        "select status, document_id, issued_on from enforcement_orders where case_id = $1 and status <> 'withdrawn'",
+        "select state as status, document_id, issued_on from enforcement_orders where case_id = $1 and state <> 'withdrawn'",
         [caseId],
       )
       expect(row.status).toBe('issued')

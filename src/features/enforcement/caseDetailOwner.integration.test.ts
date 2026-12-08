@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { loadCaseDetail } from '@/features/enforcement/caseDetail'
-import { openCase } from '@/features/enforcement/cases'
+import { openEnforcementCase } from '@/features/enforcement/cases'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   type EnforcementWorld,
@@ -24,7 +24,7 @@ afterEach(async () => {
 })
 
 async function detailFor(input: { parcelId?: string; locationText: string }) {
-  const opened = await openCase(handle.db, world.staff, input, signal, FIXTURE_NOW)
+  const opened = await openEnforcementCase(handle.db, world.staff, input, signal, FIXTURE_NOW)
   if (!opened.ok) throw new Error(`open failed: ${opened.error}`)
   const detail = await loadCaseDetail(handle.db, world.staff, opened.value.caseId, TODAY, signal)
   if (!detail.ok) throw new Error('no detail')

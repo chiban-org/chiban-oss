@@ -6,9 +6,9 @@ import { inspections, users } from '@/db/schema'
 import { loadActor } from '@/features/auth/actor'
 import { seedDemo } from '@/features/demo/seedDemo'
 import { bookingFor } from '@/features/inspections/booking'
-import { legacyCategoryOf, withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
 import { townToday } from '@/features/town/today'
+import { categoryOfState, withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { useDemoStoryClock } from '@/test/demoSeedDeps'
 import { makeUser } from '@/test/factories'
@@ -82,8 +82,8 @@ async function owePastResult(): Promise<void> {
     isFinal: model.isFinal,
     channel: 'phone',
     contactName: 'Pat Contractor',
-    ...withStatus('inspection', 'scheduled'),
-    bookingStatus: bookingFor(legacyCategoryOf('inspection', 'scheduled')),
+    ...withState('inspection', 'scheduled'),
+    bookingStatus: bookingFor(categoryOfState('inspection', 'scheduled')),
     inspectorUserId: inspector.id,
     scheduledDate: addDays(today, -2),
     startMinute: 1,

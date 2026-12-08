@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Actor } from '@/features/auth/actor'
 import { loadCaseDetail } from '@/features/enforcement/caseDetail'
 import { EVERY_CASE_ABILITY } from '@/features/enforcement/caseNextStep'
-import { openCase, setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import { designateEnforcementOfficer } from '@/features/enforcement/designations'
 import { recordFinding } from '@/features/enforcement/findings'
 import { sendViolationNotice } from '@/features/enforcement/notices'
@@ -45,13 +45,19 @@ afterEach(async () => {
 })
 
 async function draftedCase() {
-  const opened = await openCase(handle.db, staff, { locationText: '14 Birch Lane' }, signal, NOW)
-  if (!opened.ok) throw new Error(opened.error)
-  const { caseId } = opened.value
-  await setCaseStatus(
+  const opened = await openEnforcementCase(
     handle.db,
     staff,
-    { caseId, to: 'investigating', expectedRowVersion: 1 },
+    { locationText: '14 Birch Lane' },
+    signal,
+    NOW,
+  )
+  if (!opened.ok) throw new Error(opened.error)
+  const { caseId } = opened.value
+  await moveEnforcementCase(
+    handle.db,
+    staff,
+    { caseId, purpose: 'investigate', expectedRowVersion: 1 },
     signal,
   )
   const finding = await recordFinding(

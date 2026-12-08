@@ -3,7 +3,7 @@ import { asc, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cureNotices } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
-import { setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase } from '@/features/enforcement/cases'
 import { recordCivilAction } from '@/features/enforcement/civilActions'
 import { sendCureNotice } from '@/features/enforcement/cureNotices'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
@@ -65,10 +65,10 @@ async function storedObjects(): Promise<string[]> {
 
 async function resolve(ref: CaseRef): Promise<void> {
   const { rowVersion } = await caseRowOf(handle.db, ref)
-  const moved = await setCaseStatus(
+  const moved = await moveEnforcementCase(
     handle.db,
     officer,
-    { caseId: ref.id, to: 'resolved', expectedRowVersion: rowVersion },
+    { caseId: ref.id, purpose: 'resolve', expectedRowVersion: rowVersion },
     signal,
     at('2027-04-02'),
   )

@@ -144,7 +144,7 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
       <PageHeader
         kicker="Code enforcement case"
         title={row.number}
-        status={<StatusChip status={caseChipStatus(row.status)} label={caseStateLabel(row)} />}
+        status={<StatusChip status={caseChipStatus(row)} label={caseStateLabel(row)} />}
         lead={row.locationText}
         summary={<CaseSummary detail={detail} plan={plan} />}
         actions={<SeePublicLink href={casePublicHref(detail.staff.disclosed, row.parcelId)} />}

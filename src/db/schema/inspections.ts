@@ -49,7 +49,6 @@ export const inspections = pgTable(
       .references(() => configVersions.id),
     inspectionType: text('inspection_type').notNull(),
     isFinal: boolean('is_final').notNull().default(false),
-    status: text('status', { enum: INSPECTION_STATUSES }).notNull().default('requested'),
     ...caseLifecycleColumns(),
     bookingStatus: text('booking_status', { enum: INSPECTION_BOOKINGS }).notNull(),
     channel: text('channel', { enum: INSPECTION_CHANNELS }).notNull(),

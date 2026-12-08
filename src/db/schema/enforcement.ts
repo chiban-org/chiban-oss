@@ -36,7 +36,6 @@ export const enforcementCases = pgTable(
     number: text('number').notNull().unique(),
     parcelId: uuid('parcel_id').references(() => parcels.id),
     locationText: text('location_text').notNull(),
-    status: text('status', { enum: ENFORCEMENT_STATUSES }).notNull().default('intake'),
     ...caseLifecycleColumns(),
     openedOn: date('opened_on', { mode: 'string' }).notNull(),
     closedOn: date('closed_on', { mode: 'string' }),
@@ -50,7 +49,6 @@ export const enforcementCases = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    index('enforcement_cases_status_idx').on(t.status),
     index('enforcement_cases_parcel_idx').on(t.parcelId),
     check(
       'enforcement_cases_public_summary_check',

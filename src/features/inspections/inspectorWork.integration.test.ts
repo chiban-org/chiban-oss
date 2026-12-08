@@ -5,6 +5,7 @@ import {
   listMissingResults,
   upcomingInspectionDays,
 } from '@/features/inspections/inspectorWork'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   type InspectionWorld,
@@ -36,7 +37,7 @@ beforeAll(async () => {
   missingRecent = await insertInspection(handle.db, app, 'rough', booked(me, '2027-06-30'))
   await insertInspection(handle.db, app, 'rough', {
     ...booked(me, '2027-06-29'),
-    status: 'passed',
+    ...withState('inspection', 'passed'),
     resultRecordedAt: new Date('2027-06-29T15:00:00Z'),
   })
   await insertInspection(handle.db, app, 'rough', booked(w.otherInspector.userId, '2027-06-25'))
@@ -45,7 +46,7 @@ beforeAll(async () => {
   await insertInspection(handle.db, app, 'rough', booked(me, '2027-07-03'))
   await insertInspection(handle.db, app, 'rough', booked(me, '2027-07-06'))
   await insertInspection(handle.db, app, 'rough', booked(me, '2027-07-06'))
-  await insertInspection(handle.db, app, 'rough', { status: 'requested' })
+  await insertInspection(handle.db, app, 'rough', { ...withState('inspection', 'requested') })
 })
 afterAll(async () => {
   await handle.drop()

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import type { EnforcementStatus } from '@/db/schema'
-import { legacyCategoryOf } from '@/features/lifecycle/kinds/legacyCategories'
 import { packById, withPackForTest } from '@/features/packs/registry'
 import {
   applicationOpenGroup,
@@ -11,6 +10,7 @@ import {
   isInForce,
   parcelViewFor,
 } from '@/features/parcels/openGroups'
+import { categoryOfState } from '@/test/caseStates'
 import { XX_PACK } from '@/test/packs/xx'
 
 const permit = { board: false, approved: false, suspended: false }
@@ -21,7 +21,7 @@ const decided = { state: 'decided', stateCategory: 'decided' as const }
 function nhRow(status: EnforcementStatus) {
   return {
     state: status,
-    stateCategory: legacyCategoryOf('enforcement_case', status),
+    stateCategory: categoryOfState('enforcement_case', status),
     lifecycleKey: 'nh.enforcement',
     lifecycleVersion: 1,
   }

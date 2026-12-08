@@ -1,6 +1,6 @@
 import { type SQL, type SQLWrapper, sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
-import { ENFORCEMENT_STATUSES, type EnforcementStatus, enforcementCases } from '@/db/schema'
+import { enforcementCases } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { anyOf, countFacets, facet, whereAll } from '@/features/dataTable/facets'
 import { defaultSort, type SortState } from '@/features/dataTable/sort'
@@ -12,7 +12,6 @@ import type { CaseListFilters, CaseSortKey } from '@/features/enforcement/caseLi
 import { CASE_SORT } from '@/features/enforcement/caseListParams'
 import { caseStateKeys, caseStateLabel } from '@/features/enforcement/caseStates'
 import { caseChipStatus } from '@/features/enforcement/chipStatus'
-import { CASE_STATUS_LABELS } from '@/features/enforcement/labels'
 import { stayRuleActive } from '@/features/enforcement/stay'
 import type { CaseDue } from '@/features/enforcement/workPlanTypes'
 import { DUE_WEEK_DAYS } from '@/features/queue/queueFilterSql'
@@ -27,7 +26,7 @@ import { addDays, type CivilDate } from '@/types/civilDate'
 export interface CaseListRow {
   caseId: string
   number: string
-  status: EnforcementStatus
+  state: string
   statusLabel: string
   statusChip: Status
   locationText: string
@@ -181,8 +180,8 @@ export async function listCasePage(
     .select({
       caseId: enforcementCases.id,
       number: enforcementCases.number,
-      status: enforcementCases.status,
       state: enforcementCases.state,
+      stateCategory: enforcementCases.stateCategory,
       lifecycleKey: enforcementCases.lifecycleKey,
       lifecycleVersion: enforcementCases.lifecycleVersion,
       locationText: enforcementCases.locationText,
@@ -195,12 +194,19 @@ export async function listCasePage(
     .limit(input.limit + 1)
     .offset(input.offset)
   return {
-    rows: rows.slice(0, input.limit).map(({ state, lifecycleKey, lifecycleVersion, ...row }) => ({
-      ...row,
-      statusLabel: caseStateLabel({ status: row.status, state, lifecycleKey, lifecycleVersion }),
-      statusChip: caseChipStatus(row.status),
-      openedOn: row.openedOn as CivilDate,
-    })),
+    rows: rows
+      .slice(0, input.limit)
+      .map(({ stateCategory, lifecycleKey, lifecycleVersion, ...row }) => ({
+        ...row,
+        statusLabel: caseStateLabel({ state: row.state, lifecycleKey, lifecycleVersion }),
+        statusChip: caseChipStatus({
+          state: row.state,
+          stateCategory,
+          lifecycleKey,
+          lifecycleVersion,
+        }),
+        openedOn: row.openedOn as CivilDate,
+      })),
     total: count?.n ?? 0,
     offset: input.offset,
     prevOffset: input.offset === 0 ? null : Math.max(0, input.offset - input.limit),

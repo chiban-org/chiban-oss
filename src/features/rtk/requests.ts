@@ -2,13 +2,7 @@ import { and, asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db, Tx } from '@/db/client'
-import {
-  RTK_RECEIVED_VIA,
-  type RtkStatus,
-  rtkRequests,
-  rtkTimeStatements,
-  rtkWithholdings,
-} from '@/db/schema'
+import { RTK_RECEIVED_VIA, rtkRequests, rtkTimeStatements, rtkWithholdings } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { nextNumber } from '@/features/applications/createApplication'
 import type { SystemActor } from '@/features/audit/actorRef'
@@ -225,7 +219,7 @@ export async function closeRequest(
         action: `rtk.request_${input.to}`,
         entityType: 'rtk_request',
         entityId: row.id,
-        before: { status: row.status },
+        before: { status: row.state },
         after: { status: input.to, on: today, ...(note === null ? {} : { withdrawalNote: note }) },
       },
       signal,

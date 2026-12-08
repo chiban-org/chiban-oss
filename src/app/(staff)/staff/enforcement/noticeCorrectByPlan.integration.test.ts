@@ -90,16 +90,7 @@ describe('a notice of violation recorded with a correct by date through the form
 })
 
 async function listStep(caseId: string) {
-  const [row] = await h.db
-    .select({ status: enforcementCases.status })
-    .from(enforcementCases)
-    .where(eq(enforcementCases.id, caseId))
-  const inputs = await loadCasePlanInputs(
-    h.db,
-    [{ caseId, status: row?.status ?? 'intake' }],
-    TODAY,
-    signal,
-  )
+  const inputs = await loadCasePlanInputs(h.db, [{ caseId }], TODAY, signal)
   const input = inputs.get(caseId)
   if (input === undefined) throw new Error('no plan input')
   return planCaseWork(input, { abilities: ALL_CASE_ABILITIES, responsible: null }).now

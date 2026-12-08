@@ -14,7 +14,7 @@ function view(
   more: { hearing?: Record<string, unknown>; finalOrder?: Record<string, unknown> } = {},
 ): CaseCitationView {
   return stagedView({
-    citation: { id, number: `CT-${id}`, status, responseDue: { due: '2027-03-12' } },
+    citation: { id, number: `CT-${id}`, state: status, responseDue: { due: '2027-03-12' } },
     hearing:
       more.hearing === undefined
         ? null

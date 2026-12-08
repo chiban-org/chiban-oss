@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { enforcementCases } from '@/db/schema'
 import { recordCitationResponse } from '@/features/citations/responses'
-import { setCaseStatus } from '@/features/enforcement/cases'
+import { moveEnforcementCase } from '@/features/enforcement/cases'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { type CitationWorld, citationWorld, issuedCitation } from '@/test/citationFixtures'
@@ -34,10 +34,10 @@ async function resolve(caseId: string) {
     .select()
     .from(enforcementCases)
     .where(eq(enforcementCases.id, caseId))
-  return await setCaseStatus(
+  return await moveEnforcementCase(
     handle.db,
     w.staff,
-    { caseId, to: 'resolved', expectedRowVersion: row?.rowVersion ?? 0 },
+    { caseId, purpose: 'resolve', expectedRowVersion: row?.rowVersion ?? 0 },
     signal,
     LATER,
   )

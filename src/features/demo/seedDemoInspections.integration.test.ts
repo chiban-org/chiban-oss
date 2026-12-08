@@ -46,7 +46,7 @@ describe('seeded inspections', () => {
       .select({
         number: applications.number,
         state: applications.state,
-        status: inspections.status,
+        status: inspections.state,
         date: inspections.scheduledDate,
         minute: inspections.startMinute,
       })
@@ -88,7 +88,7 @@ describe('seeded inspections', () => {
   })
 
   it('seeds a failed framing inspection with notes and one photo, and a passed final with a certificate', async () => {
-    const failed = (await handle.db.select().from(inspections)).filter((i) => i.status === 'failed')
+    const failed = (await handle.db.select().from(inspections)).filter((i) => i.state === 'failed')
     expect(failed).toHaveLength(1)
     expect(failed[0]).toMatchObject({ inspectionType: 'framing' })
     expect(failed[0]?.resultNotes).toContain('blocking')
@@ -103,7 +103,7 @@ describe('seeded inspections', () => {
 
   it('the permit under appeal shows its cancelled inspection', async () => {
     const cancelled = (await handle.db.select().from(inspections)).filter(
-      (i) => i.status === 'cancelled',
+      (i) => i.state === 'cancelled',
     )
     expect(cancelled).toHaveLength(1)
     expect(cancelled[0]?.cancelReason).toBe('permit_suspended')

@@ -9,6 +9,7 @@ import { overdueCalendarPushes, queueCalendarPush } from '@/features/calendar/qu
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
 import { makeCalendarPushJob } from '@/jobs/calendarPush'
 import { runJob } from '@/jobs/defineJob'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   INSPECTION_NOW,
@@ -32,7 +33,7 @@ afterAll(async () => {
 
 async function scheduled(date = '2027-11-08', start = 570): Promise<string> {
   return await insertInspection(handle.db, w.trade.applicationId, 'final', {
-    status: 'scheduled',
+    ...withState('inspection', 'scheduled'),
     inspectorUserId: w.inspector.userId,
     scheduledDate: date,
     startMinute: start,

@@ -5,7 +5,7 @@ import { listDocuments } from '@/features/documents/listDocuments'
 import { createUploadIntent } from '@/features/documents/uploads'
 import { getCase } from '@/features/enforcement/access'
 import { listCasePage } from '@/features/enforcement/caseList'
-import { openCase } from '@/features/enforcement/cases'
+import { openEnforcementCase } from '@/features/enforcement/cases'
 import { recordComplaint } from '@/features/enforcement/complaints'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { pdfBytes, uploadAs } from '@/test/documentFixtures'
@@ -30,7 +30,13 @@ afterEach(async () => {
 
 async function openOne(location: string) {
   const staff = await staffActor(handle.db, 'staff')
-  const opened = await openCase(handle.db, staff, { locationText: location }, signal, NOW)
+  const opened = await openEnforcementCase(
+    handle.db,
+    staff,
+    { locationText: location },
+    signal,
+    NOW,
+  )
   if (!opened.ok) throw new Error(opened.error)
   return opened.value.caseId
 }

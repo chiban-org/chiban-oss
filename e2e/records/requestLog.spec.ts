@@ -13,7 +13,7 @@ test.describe('logging a Right-to-Know request', () => {
     const description = `Budget workpapers for the highway garage, ref ${suffix}`
     const id = await logRequestViaForm(page, db, description)
     const row = await db.one<{ number: string; status: string; received_via: string }>(
-      'select number, status, received_via from rtk_requests where id = $1',
+      'select number, state as status, received_via from rtk_requests where id = $1',
       [id],
     )
     expect(row.status).toBe('open')

@@ -53,7 +53,6 @@ export const rtkRequests = pgTable(
     residencyCategory: text('residency_category'),
     residencyStatementRequired: boolean('residency_statement_required').notNull().default(false),
     description: text('description').notNull(),
-    status: text('status', { enum: RTK_STATUSES }).notNull().default('open'),
     ...caseLifecycleColumns(),
     responseDue: jsonb('response_due').$type<SubjectDue>().notNull(),
     statedDue: jsonb('stated_due').$type<SubjectDue>(),
@@ -73,10 +72,7 @@ export const rtkRequests = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     rowVersion: integer('row_version').notNull().default(1),
   },
-  (t) => [
-    index('rtk_requests_status_due_idx').on(t.status, t.openDueOn),
-    index('rtk_requests_due_idx').on(t.openDueOn, t.id),
-  ],
+  (t) => [index('rtk_requests_due_idx').on(t.openDueOn, t.id)],
 )
 
 export const rtkTimeStatements = pgTable('rtk_time_statements', {

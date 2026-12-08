@@ -67,7 +67,7 @@ describe('recording results', () => {
       state: 'closed',
       closureReason: 'final_inspection_passed',
     })
-    expect((await row(id)).status).toBe('passed')
+    expect((await row(id)).state).toBe('passed')
   })
 
   it('passing the rough inspection leaves the permit issued', async () => {
@@ -104,7 +104,7 @@ describe('recording results', () => {
       ok: false,
       error: 'result_conflicts_items',
     })
-    expect((await row(id)).status).toBe('scheduled')
+    expect((await row(id)).state).toBe('scheduled')
   })
 
   it('required item marked na fails a pass', async () => {

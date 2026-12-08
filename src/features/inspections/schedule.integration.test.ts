@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { auditLog, calendarPushes, inspections } from '@/db/schema'
 import { cancelInspection, scheduleInspection } from '@/features/inspections/schedule'
+import { withState } from '@/test/caseStates'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
   civil,
@@ -222,7 +223,7 @@ describe('scheduling', () => {
 
   it('a passed inspection is not_schedulable', async () => {
     const id = await insertInspection(handle.db, w.trade.applicationId, 'rough', {
-      status: 'passed',
+      ...withState('inspection', 'passed'),
     })
     expect(await book(id)).toEqual({ ok: false, error: 'not_schedulable' })
   })

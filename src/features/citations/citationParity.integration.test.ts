@@ -40,9 +40,9 @@ async function viewOf(caseId: string) {
   )
   const view = plan?.citations[0]
   if (view === undefined) throw new Error('no citation view')
-  const { status, responseDue, responseKind, responseReceivedOn, withdrawnReason } = view.citation
+  const { state, responseDue, responseKind, responseReceivedOn, withdrawnReason } = view.citation
   return {
-    status,
+    status: state,
     responseKind,
     responseReceivedOn,
     withdrawnReason,

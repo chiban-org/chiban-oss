@@ -1,11 +1,9 @@
 import { RecordLayout } from '@/components/layout/RecordLayout'
 import type { CaseDetail, OrderDetail } from '@/features/enforcement/caseDetail'
 import { counselReferralApplies } from '@/features/enforcement/caseView'
-import {
-  FINDING_STATUS_LABELS,
-  ORDER_STATUS_LABELS,
-  PROVISION_KIND_LABELS,
-} from '@/features/enforcement/labels'
+import { FINDING_STATUS_LABELS, PROVISION_KIND_LABELS } from '@/features/enforcement/labels'
+import { orderStateLabel } from '@/features/enforcement/orderLifecycle'
+import { orderDiscarded } from '@/features/enforcement/orderStanding'
 import type { CasePanelKey } from '@/features/enforcement/panelPriority'
 import { formatCivilDate } from '@/lib/formatDate'
 import { CaseFacts, type CaseRailProps, CaseStrip } from './CaseRail'
@@ -21,11 +19,11 @@ function orderLine(order: OrderDetail): string {
   const action = row.correctiveAction === '' ? 'not written yet' : row.correctiveAction
   const due =
     row.correctiveDeadline === null ? '' : `, due ${formatCivilDate(row.correctiveDeadline)}`
-  return `${row.number}, ${ORDER_STATUS_LABELS[row.status]}. Corrective action: ${action.replace(/\.$/, '')}${due}.`
+  return `${row.number}, ${orderStateLabel(row)}. Corrective action: ${action.replace(/\.$/, '')}${due}.`
 }
 
 function CaseSummaryPanel({ detail }: { detail: CaseDetail }) {
-  const orders = detail.orders.filter((o) => o.row.status !== 'withdrawn')
+  const orders = detail.orders.filter((o) => !orderDiscarded(o.row))
   return (
     <Section id="summary" title="Case summary">
       {detail.findings.length === 0 ? <p>No violation has been found yet.</p> : null}

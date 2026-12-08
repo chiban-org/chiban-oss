@@ -88,7 +88,7 @@ test.describe('choosing a section and fixing a mistaken finding', () => {
     )
     expect(finding).toEqual({ status: 'withdrawn', withdrawn_reason: 'Recorded on the wrong lot.' })
     const caseRow = await db.one<{ status: string }>(
-      'select status from enforcement_cases where id = $1',
+      'select state as status from enforcement_cases where id = $1',
       [caseId],
     )
     expect(caseRow.status).toBe('investigating')

@@ -183,7 +183,7 @@ describe('creating a release', () => {
     const doc = await releasable()
     await release([{ documentId: doc.documentId, approvalId: doc.approvalId }])
     const [row] = await handle.db.select().from(rtkRequests)
-    expect(row?.status).toBe('responded')
+    expect(row?.state).toBe('responded')
     expect(row?.firstResponseKind).toBe('made_available')
     expect(row?.firstResponseOn).toBe('2027-07-09')
     expect((await requestDues(handle.db, requestId)).runningDue).toBeNull()
