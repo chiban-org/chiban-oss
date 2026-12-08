@@ -34,6 +34,7 @@ export type PayoutError =
   | 'entry_required'
   | 'over_reversed'
   | 'not_a_payment'
+  | 'not_this_account'
 
 type PayableRow = typeof townPayables.$inferSelect
 

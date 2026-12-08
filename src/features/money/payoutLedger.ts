@@ -1,6 +1,6 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
-import { townPayables } from '@/db/schema'
+import { escrowEntries, townPayables } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { assessedLines, lineKey } from '@/features/ledger/lineTotals'
 import { netAllocations } from '@/features/ledger/reversalAllocations'
@@ -13,7 +13,12 @@ import { type Cut, insertLowered, lineCutsOf, refundRuleIn } from './settleRefun
 
 type PayableRow = typeof townPayables.$inferSelect
 
-export type LedgerPartError = 'entry_required' | 'over_reversed' | 'not_a_payment' | 'forbidden'
+export type LedgerPartError =
+  | 'entry_required'
+  | 'over_reversed'
+  | 'not_a_payment'
+  | 'forbidden'
+  | 'not_this_account'
 
 interface Plan {
   allocations: AllocationInput[]
@@ -53,13 +58,30 @@ function escrowReversal(payable: PayableRow): AllocationInput {
   }
 }
 
+async function depositOfAccount(tx: Tx, payable: PayableRow, entryId: string): Promise<boolean> {
+  const [deposit] = await tx
+    .select({ id: escrowEntries.id })
+    .from(escrowEntries)
+    .where(
+      and(
+        eq(escrowEntries.accountId, payable.sourceKey),
+        eq(escrowEntries.ledgerEntryId, entryId),
+        eq(escrowEntries.kind, 'deposit'),
+      ),
+    )
+  return deposit !== undefined
+}
+
 async function planFor(
   tx: Tx,
   payable: PayableRow,
   entryId: string,
-): Promise<Result<Plan, 'over_reversed'>> {
-  if (payable.kind === 'escrow_refund')
-    return ok({ rule: null, allocations: [escrowReversal(payable)] })
+): Promise<Result<Plan, 'over_reversed' | 'not_this_account'>> {
+  if (payable.kind === 'escrow_refund') {
+    return (await depositOfAccount(tx, payable, entryId))
+      ? ok({ rule: null, allocations: [escrowReversal(payable)] })
+      : err('not_this_account')
+  }
   const rule =
     payable.kind === 'refund' ? refundRuleIn(loadPack().refunds, payable.sourceKey) : undefined
   if (rule === undefined || payable.caseKind !== 'application') return err('over_reversed')

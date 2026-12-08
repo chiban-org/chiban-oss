@@ -11,6 +11,7 @@ const PAYOUT_COPY = new Map<PayoutError, string>([
   ['already_closed', 'This has already been paid out.'],
   ['payee_not_party', 'Pay a party of this case.'],
   ['entry_required', 'Choose the payment to refund from.'],
+  ['not_this_account', 'Choose a deposit made to this escrow account.'],
 ])
 
 function payoutCopy(error: PayoutError): string {
