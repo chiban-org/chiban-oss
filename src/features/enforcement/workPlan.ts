@@ -29,8 +29,8 @@ const OUTCOMES: ReadonlyMap<EnforcementStatus, string> = new Map([
 
 const MOVE_OF: ReadonlyMap<MovePurpose, CaseMove> = new Map<MovePurpose, CaseMove>([
   ['investigate', 'investigating'],
-  ['clear', 'no_violation'],
   ['resolve', 'resolved'],
+  ['clear', 'no_violation'],
   ['close', 'closed'],
 ])
 const ENDINGS: readonly MovePurpose[] = ['resolve', 'close']
@@ -118,9 +118,8 @@ function movesOf(input: CasePlanInput, now: CaseNowStep | null, extras: CasePlan
   if (!extras.abilities.has('move')) return []
   const inCard = now?.action?.kind === 'move' ? now.action.to : null
   const cleared = input.findings.every((f) => f.status === 'withdrawn')
-  return input.offers.flatMap((purpose) => {
-    const to = MOVE_OF.get(purpose)
-    if (to === undefined || to === inCard) return []
+  return [...MOVE_OF].flatMap(([purpose, to]) => {
+    if (!input.offers.includes(purpose) || to === inCard) return []
     if (holdActive(input) && ENDINGS.includes(purpose)) return []
     return purpose === 'clear' && !cleared ? [] : [to]
   })
