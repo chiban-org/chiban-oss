@@ -116,7 +116,12 @@ export async function loadHistory(
   signal: AbortSignal,
 ): Promise<HistoryData> {
   const toleranceFt = fact.fact === 'history' ? (fact.toleranceFt ?? 0) : 0
-  const found = await matcherFor(fact.match)(db, { ref, kinds: fact.kinds, toleranceFt }, signal)
+  const role = fact.fact === 'history' ? (fact.role ?? null) : null
+  const found = await matcherFor(fact.match)(
+    db,
+    { ref, kinds: fact.kinds, toleranceFt, role },
+    signal,
+  )
   const candidates: Candidate[] = []
   for (const other of othersThan(ref, found)) {
     const candidate = await candidateOf(db, other, fact)

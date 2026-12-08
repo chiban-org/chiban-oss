@@ -12,6 +12,7 @@ import {
 import type { StepTypeDef } from '@/features/lifecycle/steps/types'
 import { loadPack } from '@/features/packs/loadPack'
 import type { FactCondition } from '@/features/packs/schema/factConditions'
+import { subjectPartiesOf } from '@/features/parties/subjectParties'
 import type {
   ClockChange,
   ProblemCopy,
@@ -25,6 +26,7 @@ import { cachedOtherCaseConditions, type NamedFact } from './conditions'
 import type { EffectKey, StepKey } from './keys'
 import { type CountData, loadCount } from './loadCount'
 import { type HistoryData, loadHistory } from './loadHistory'
+import { partyHolds, type RegisteredPartyFact, type SubjectParty } from './partyFact'
 
 export const STEPS: { [K in StepKey]: StepTypeDef } = {}
 export const EFFECTS: { [K in EffectKey]: EffectDef } = {}
@@ -39,6 +41,10 @@ export function evaluateFact(ctx: CaseFactContext, cond: FactCondition): boolean
   if (cond.fact === 'count') return withinBounds(decodeAnswer<CountData>(ctx, cond).n, cond)
   if (cond.fact === 'history') return withinBounds(kept(ctx, cond).length, cond.count)
   if (cond.fact === 'sum') return withinBounds(totalOf(kept(ctx, cond)), cond)
+  if (cond.fact === 'registeredParty') {
+    const parties = decodeAnswer<SubjectParty[]>(ctx, cond)
+    return partyHolds(parties, cond, ctx.moveOn ?? ctx.today)
+  }
   return undefined
 }
 
@@ -52,7 +58,7 @@ async function loadOne(
   if (cond.fact === 'history' || cond.fact === 'sum') {
     return await loadHistory(db, ref, cond as HistoryFact | SumFact, signal)
   }
-  return null
+  return await subjectPartiesOf(db, ref, (cond as RegisteredPartyFact).role)
 }
 
 export async function loadFacts(

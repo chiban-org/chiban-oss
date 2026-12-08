@@ -36,7 +36,7 @@ describe('history and sum facts in a pack', () => {
     ]
     expect(issuesOf(withStartWhen(when))).toEqual(
       expect.arrayContaining([
-        'a window names exactly one of days and months',
+        'a window names exactly one of days, months and calendarYear',
         'a history names toleranceFt only when it matches an adjacent parcel',
       ]),
     )

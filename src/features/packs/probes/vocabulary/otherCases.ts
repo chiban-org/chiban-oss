@@ -1,6 +1,7 @@
 import type { CaseFactContext } from '@/features/lifecycle/facts/caseFacts'
 import { evaluateCondition } from '@/features/lifecycle/facts/evaluate'
 import { encodeAnswer } from '@/features/lifecycle/vocabulary/otherCases/answers'
+import { PartyKindSchema } from '@/features/lifecycle/vocabulary/otherCases/partyFact'
 import type { FactCondition } from '@/features/packs/schema'
 import { PROBE_CONTEXT } from '../factProbes'
 import { type FieldProbe, probe } from '../probe'
@@ -27,6 +28,7 @@ const LOADED_ONLY = [
   'where.event',
   'toleranceFt',
   'quantity',
+  'role',
 ]
 
 interface OtherCaseProbe {
@@ -44,7 +46,15 @@ const AT_LEAST: FactCondition = {
 }
 const AT_MOST: FactCondition = { fact: 'count', of: { stepType: 'hearing' }, scope: 'case', lte: 2 }
 
-const RECENT = (within: { days: number } | { months: number }): FactCondition => ({
+const IN_STANDING: FactCondition = {
+  fact: 'registeredParty',
+  role: 'xx.reviewing_provider',
+  status: ['active'],
+}
+
+const RECENT = (
+  within: { days: number } | { months: number } | { calendarYear: true },
+): FactCondition => ({
   fact: 'history',
   match: 'parcel',
   kinds: ['application'],
@@ -67,6 +77,18 @@ const CASES: OtherCaseProbe[] = [
     changed: RECENT({ months: 1 }),
     loaded: { candidates: [{ on: '2026-11-20' }] },
   },
+  {
+    path: 'within.calendarYear',
+    base: RECENT({ calendarYear: true }),
+    changed: RECENT({ days: 30 }),
+    loaded: { candidates: [{ on: '2026-12-20' }] },
+  },
+  {
+    path: 'credentialValid',
+    base: { ...IN_STANDING, credentialValid: true },
+    changed: IN_STANDING,
+    loaded: [{ id: 'p', status: 'active', credential: true, expiresOn: '2027-01-01' }],
+  },
 ]
 
 function contextFor(cond: FactCondition, loaded: unknown): CaseFactContext {
@@ -87,8 +109,14 @@ export function probes(): Record<string, FieldProbe> {
   )
 }
 
-export const KIND_SCHEMAS = {}
-export const FIELDS_WITHOUT_CONSUMER: readonly string[] = []
-export const FIELDS_WITHOUT_A_SYNCHRONOUS_READER: readonly string[] = CONDITION_SITES.flatMap(
-  (site) => LOADED_ONLY.map((path) => `${site}.${path}`),
-)
+export const KIND_SCHEMAS = { party_kind: PartyKindSchema }
+export const FIELDS_WITHOUT_CONSUMER: readonly string[] = [
+  'party_kind.label',
+  'party_kind.credentialLabel',
+  'party_kind.citation.label',
+  'party_kind.citation.url',
+]
+export const FIELDS_WITHOUT_A_SYNCHRONOUS_READER: readonly string[] = [
+  'party_kind.key',
+  ...CONDITION_SITES.flatMap((site) => LOADED_ONLY.map((path) => `${site}.${path}`)),
+]

@@ -12,7 +12,7 @@ import type { AppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { applicationMover, at } from '@/test/applicationMoveWorld'
 import { submitPanelForm } from '@/test/panelForm'
 import { makeParcel } from '@/test/parcels'
-import type { CivilDate } from '@/types/civilDate'
+import { addDays, type CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
 const SIDE = 0.001
@@ -55,7 +55,7 @@ export function applicationsOn(db: Db, world: AppLifecycleWorld) {
     }
   }
 
-  async function draft(parcelId: string): Promise<CaseRef> {
+  async function draft(parcelId: string, on = '2027-01-04'): Promise<CaseRef> {
     const project = await createProject(db, world.applicant, { parcelId, title: 'Lot' }, signal)
     if (!project.ok) throw new AppError(ErrorIds.DB_INVARIANT, 'project failed')
     const made = await createApplication(
@@ -63,17 +63,18 @@ export function applicationsOn(db: Db, world: AppLifecycleWorld) {
       world.applicant,
       { projectId: project.value.projectId, applicationTypeKey: 'BP' },
       signal,
-      at('2027-01-04'),
+      at(on),
     )
     if (!made.ok) throw new AppError(ErrorIds.DB_INVARIANT, `application failed: ${made.error}`)
     return { kind: 'application', id: made.value.applicationId }
   }
 
   async function reviewed(parcelId: string, day = '2027-01-11'): Promise<CaseRef> {
-    const ref = await draft(parcelId)
+    const received = addDays(day as CivilDate, -7)
+    const ref = await draft(parcelId, received)
     await db
       .update(applications)
-      .set({ state: 'submitted', stateCategory: 'intake', receivedDate: '2027-01-04' })
+      .set({ state: 'submitted', stateCategory: 'intake', receivedDate: received })
       .where(eq(applications.id, ref.id))
     await move(ref, { purpose: 'complete' }, day)
     return ref

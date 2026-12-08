@@ -12,12 +12,14 @@ import {
 } from '@/db/schema'
 import { adjacentParcels } from '@/features/abutters/adjacency'
 import type { CaseKind, CaseRef } from '@/features/lifecycle/caseRef'
+import { casesWithSubjectParties, subjectPartiesOf } from '@/features/parties/subjectParties'
 import type { HistoryMatch } from './history'
 
 export interface MatchInput {
   ref: CaseRef
   kinds: readonly CaseKind[]
   toleranceFt: number
+  role: string | null
 }
 
 export type Matcher = (db: DbOrTx, input: MatchInput, signal: AbortSignal) => Promise<CaseRef[]>
@@ -213,7 +215,19 @@ const byRequester: Matcher = async (db, input) => {
   return refs('records_request', rows)
 }
 
+const byRegisteredParty: Matcher = async (db, input) => {
+  if (input.role === null) return []
+  const parties = await subjectPartiesOf(db, input.ref, input.role)
+  const found = await casesWithSubjectParties(
+    db,
+    parties.map((p) => p.id),
+    input.role,
+  )
+  return found.filter((c) => input.kinds.includes(c.kind))
+}
+
 const MATCHERS = new Map<HistoryMatch, Matcher>([
+  ['registered_party', byRegisteredParty],
   ['parcel', byParcel],
   ['adjacent_parcel', byAdjacentParcel],
   ['respondent', byRespondent],

@@ -5,7 +5,13 @@ import { STATE_CATEGORIES, type StateCategory } from '@/features/packs/schema/st
 import { addDays, addMonthsClamped, type CivilDate, compareCivil } from '@/types/civilDate'
 import { BOUND_FIELDS, boundsText, type CountBounds, hasBound, NO_BOUND } from './count'
 
-export const HISTORY_MATCHES = ['parcel', 'adjacent_parcel', 'respondent', 'requester'] as const
+export const HISTORY_MATCHES = [
+  'parcel',
+  'adjacent_parcel',
+  'respondent',
+  'requester',
+  'registered_party',
+] as const
 export type HistoryMatch = (typeof HISTORY_MATCHES)[number]
 
 export interface HistoryWhere {
@@ -16,6 +22,7 @@ export interface HistoryWhere {
 export interface HistoryWithin {
   days?: number
   months?: number
+  calendarYear?: true
 }
 
 interface OverOtherCases {
@@ -27,6 +34,7 @@ interface OverOtherCases {
 export interface HistoryFact extends OverOtherCases {
   fact: 'history'
   match: HistoryMatch
+  role?: string
   toleranceFt?: number
   count: CountBounds
 }
@@ -52,9 +60,10 @@ const WithinSchema = z
   .strictObject({
     days: z.number().int().positive().optional(),
     months: z.number().int().positive().optional(),
+    calendarYear: z.literal(true).optional(),
   })
-  .refine((w) => (w.days === undefined) !== (w.months === undefined), {
-    message: 'a window names exactly one of days and months',
+  .refine((w) => [w.days, w.months, w.calendarYear].filter((v) => v !== undefined).length === 1, {
+    message: 'a window names exactly one of days, months and calendarYear',
   })
 
 const OTHER_CASE_FIELDS = {
@@ -67,12 +76,16 @@ export const HistoryFactSchema = z
   .strictObject({
     fact: z.literal('history'),
     match: z.enum(HISTORY_MATCHES),
+    role: z.string().min(1).optional(),
     toleranceFt: z.number().min(0).optional(),
     count: z.strictObject(BOUND_FIELDS).refine(hasBound, NO_BOUND),
     ...OTHER_CASE_FIELDS,
   })
   .refine((h) => h.toleranceFt === undefined || h.match === 'adjacent_parcel', {
     message: 'a history names toleranceFt only when it matches an adjacent parcel',
+  })
+  .refine((h) => (h.role !== undefined) === (h.match === 'registered_party'), {
+    message: 'a history names a role exactly when it matches a registered party',
   })
 
 export const SumFactSchema = z
@@ -91,6 +104,7 @@ export interface Candidate {
 }
 
 function windowStart(reference: CivilDate, within: HistoryWithin): CivilDate {
+  if (within.calendarYear === true) return `${reference.slice(0, 4)}-01-01` as CivilDate
   if (within.days !== undefined) return addDays(reference, -within.days)
   return addMonthsClamped(reference, -(within.months ?? 0))
 }
@@ -117,6 +131,7 @@ const MATCH_TEXT: Record<HistoryMatch, string> = {
   adjacent_parcel: 'on an adjacent parcel',
   respondent: 'against the same respondent',
   requester: 'from the same requester',
+  registered_party: 'with the same registered party',
 }
 
 function kindsText(kinds: readonly CaseKind[]): string {
@@ -136,12 +151,16 @@ function whereText(where: HistoryWhere | undefined): string {
 
 function withinText(within: HistoryWithin | undefined): string {
   if (within === undefined) return ''
+  if (within.calendarYear === true) return ' in the calendar year of the move'
   const n = within.days ?? within.months ?? 0
   const unit = within.days !== undefined ? 'day' : 'month'
   return ` in the ${n} ${unit}${n === 1 ? '' : 's'} before the move`
 }
 
 function matchText(fact: HistoryFact): string {
+  if (fact.match === 'registered_party') {
+    return `with the same registered party as ${fact.role ?? 'the case'}`
+  }
   if (fact.match !== 'adjacent_parcel' || fact.toleranceFt === undefined) {
     return MATCH_TEXT[fact.match]
   }
