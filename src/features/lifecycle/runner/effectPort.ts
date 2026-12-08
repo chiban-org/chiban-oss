@@ -66,7 +66,7 @@ async function emitOn(
     signal,
   )
   await afterCaseEvents(tx, target, emitted, null, signal, move.recordedAt)
-  await refreshDisclosure(tx, target, move.effectiveOn, signal)
+  await refreshDisclosure(tx, target, move.recordedAt, signal)
 }
 
 async function lockedOpenClock(tx: Tx, ref: CaseRef, ruleKey: string): Promise<ClockRow | null> {

@@ -5,6 +5,7 @@ import type { CaseKind, CaseRef } from '@/features/lifecycle/caseRef'
 import { loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack } from '@/features/packs/loadPack'
+import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { dependsOnDeadline, disclosureHolds, disclosureRuleOf, noonOf } from './rules'
 import { liveDisclosure, replaceDisclosure, supersedeDisclosure } from './store'
@@ -18,9 +19,13 @@ async function dropRuleRow(tx: Tx, ref: CaseRef): Promise<void> {
 export async function refreshDisclosure(
   tx: Tx,
   ref: CaseRef,
-  onDate: CivilDate,
+  now: Date,
   signal: AbortSignal,
 ): Promise<void> {
+  await refreshAsOf(tx, ref, now, signal)
+}
+
+async function refreshAsOf(tx: Tx, ref: CaseRef, now: Date, signal: AbortSignal): Promise<void> {
   signal.throwIfAborted()
   const rule = disclosureRuleOf(loadPack(), ref.kind)
   if (rule === null) {
@@ -28,7 +33,7 @@ export async function refreshDisclosure(
     return
   }
   if ((await lockCaseRow(tx, ref)) === null) return
-  const now = noonOf(onDate)
+  const onDate = await townToday(tx, now, signal)
   const holds = disclosureHolds(rule, await loadFactContext(tx, ref, signal, {}, now))
   const live = await liveDisclosure(tx, ref, 'rule')
   if ((live?.disclosed ?? false) === holds) return
@@ -89,6 +94,6 @@ export async function refreshDisclosuresForDay(
     )
     .orderBy(asc(clocks.caseKind), asc(clocks.caseId))
   for (const candidate of candidates) {
-    await refreshDisclosure(tx, { kind: candidate.kind, id: candidate.id }, today, signal)
+    await refreshAsOf(tx, { kind: candidate.kind, id: candidate.id }, noonOf(today), signal)
   }
 }

@@ -45,7 +45,7 @@ export async function openDisclosureCase(
 export async function moveDisclosureCase(
   db: Db,
   ref: CaseRef,
-  move: { transitionKey: string; day: string; expectedRowVersion: number },
+  move: { transitionKey: string; day: string; expectedRowVersion: number; recordedOn?: string },
 ) {
   const { transitionKey, day, expectedRowVersion } = move
   const staff = await staffActor(db, 'staff')
@@ -62,7 +62,7 @@ export async function moveDisclosureCase(
         recordedBy: staff,
       },
       signal,
-      at(day),
+      at(move.recordedOn ?? day),
     ),
   )
 }

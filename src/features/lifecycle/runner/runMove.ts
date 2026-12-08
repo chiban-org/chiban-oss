@@ -255,7 +255,7 @@ async function perform(
     signal,
   )
   await afterCaseEvents(tx, input.case, emitted, entered, signal, now)
-  await refreshDisclosure(tx, input.case, input.effectiveOn, signal)
+  await refreshDisclosure(tx, input.case, now, signal)
   return ok(record)
 }
 
