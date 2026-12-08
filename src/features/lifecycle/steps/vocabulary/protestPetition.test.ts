@@ -17,4 +17,10 @@ describe('protest petition', () => {
     expect(signersProblem(`${P1} | 6000\n${P2} | 5000`)).toBe('signer_shares_exceed_whole')
     expect(signersProblem(`${P1} | 1200\n\n${P2} | 800`)).toBeNull()
   })
+
+  it('refuses the same parcel written in another case', () => {
+    expect(signersProblem(`${P1.toUpperCase()} | 1000\n${P1} | 1000`)).toBe(
+      `duplicate_signer:${P1}`,
+    )
+  })
 })

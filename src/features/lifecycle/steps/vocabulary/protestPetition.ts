@@ -42,7 +42,8 @@ export function signerLines(text: string): Signer[] | null {
 export function signersProblem(text: string): string | null {
   const signers = signerLines(text)
   if (signers === null || signers.length === 0) return 'signer_line_malformed'
-  const repeated = signers.find((s, i) => signers.findIndex((o) => o.parcel === s.parcel) !== i)
+  const parcels = signers.map((s) => s.parcel.toLowerCase())
+  const repeated = signers.find((s, i) => parcels.indexOf(s.parcel.toLowerCase()) !== i)
   if (repeated !== undefined) return `duplicate_signer:${repeated.parcel}`
   const total = signers.reduce((sum, s) => sum + s.bps, 0)
   return total > WHOLE_BPS ? 'signer_shares_exceed_whole' : null
