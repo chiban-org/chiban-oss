@@ -124,15 +124,19 @@ function assignedClause(value: AssignedFilter, actor: Actor | null): SQL {
   return actor === null ? sql`false` : sql`${enforcementCases.assignedTo} = ${actor.userId}`
 }
 
+function statusClause(statuses: string[] | undefined): SQL | undefined {
+  if (statuses === undefined) return undefined
+  return statuses.length === 0 ? sql`false` : sql`${enforcementCases.state} in ${statuses}`
+}
+
 function groupClauses(
   actor: Actor | null,
   filters: CaseListFilters,
   today: CivilDate,
   index: CaseDueIndex,
 ) {
-  const statuses = filters.statuses ?? []
   return new Map<ListGroup, SQL | undefined>([
-    ['statuses', statuses.length === 0 ? undefined : sql`${enforcementCases.state} in ${statuses}`],
+    ['statuses', statusClause(filters.statuses)],
     ['due', anyOf((filters.due ?? []).map((value) => dueClause(value, today, index)))],
     ['assigned', anyOf((filters.assigned ?? []).map((value) => assignedClause(value, actor)))],
   ])

@@ -3,6 +3,7 @@ import type { Actor } from '@/features/auth/actor'
 import { attachComplaint } from '@/features/enforcement/complaintAttach'
 import { recordComplaint } from '@/features/enforcement/complaints'
 import { recordCounselOutcome, referToCounsel } from '@/features/enforcement/counsel'
+import { applyCureProcedure } from '@/features/enforcement/cureProcedure'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { closureLockFirst } from '@/test/caseLockRace'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -90,6 +91,39 @@ describe('enforcement case entry points and the office closure lock', () => {
         signal,
         at('2027-02-02'),
       ),
+    )
+    expect(result).toMatchObject({ ok: true })
+    expect({ waited, free }).toEqual({ waited: 'blocked', free: true })
+  })
+
+  it('waits for an office closure edit before a referral to counsel locks the case', async () => {
+    const { store } = await makeTestStore()
+    const order = await issuedOrder(handle.db, store, world)
+    const ref: CaseRef = { kind: 'enforcement_case', id: order.caseId }
+    const { waited, free, result } = await closureLockFirst(handle.db, ref, () =>
+      referToCounsel(
+        handle.db,
+        store,
+        officer,
+        {
+          caseId: order.caseId,
+          counselName: 'Attorney Rivera',
+          purpose: 'motion_to_enforce',
+          referredOn: '2027-07-20',
+        },
+        signal,
+        at('2027-07-20'),
+      ),
+    )
+    expect(result).toMatchObject({ ok: true })
+    expect({ waited, free }).toEqual({ waited: 'blocked', free: true })
+  })
+
+  it('waits for an office closure edit before a cure procedure choice locks the case', async () => {
+    const target = await complaint('14 Birch Lane')
+    const ref: CaseRef = { kind: 'enforcement_case', id: target.caseId }
+    const { waited, free, result } = await closureLockFirst(handle.db, ref, () =>
+      applyCureProcedure(handle.db, officer, { caseId: target.caseId, ruleKey: null }, signal),
     )
     expect(result).toMatchObject({ ok: true })
     expect({ waited, free }).toEqual({ waited: 'blocked', free: true })

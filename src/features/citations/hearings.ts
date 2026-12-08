@@ -145,6 +145,7 @@ export async function recordCitationHearingNotice(
     return err('forbidden')
   }
   return await transactionResult(db, async (tx: Tx) => {
+    await lockClosuresShared(tx)
     const locked = await lockCitationThenHearing(tx, input.hearingId)
     if (locked === null) return err('not_found')
     const { hearing, citation } = locked

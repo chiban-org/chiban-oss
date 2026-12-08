@@ -22,6 +22,7 @@ import { curePeriodOpen } from '@/features/citations/curePeriod'
 import { entriesOfferedFor } from '@/features/citations/fineSchedule'
 import { type CitationService, serviceProblem } from '@/features/citations/issueChecks'
 import { citationResponseDue, optionValuesAtIssue } from '@/features/citations/responseDue'
+import { caseEnded } from '@/features/enforcement/caseStates'
 import { designationOn } from '@/features/enforcement/designations'
 import { nextEnforcementNumber } from '@/features/enforcement/numbering'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
@@ -66,8 +67,6 @@ export type IssueCitationError =
   | 'delivery_before_issue'
   | 'citation_open'
   | 'cure_period_open'
-
-const CLOSED_CASE_STATUSES: readonly string[] = ['resolved', 'closed']
 
 function dateProblem(input: IssueCitationInput, today: CivilDate): IssueCitationError | null {
   const dates = [input.issuedOn, input.offenseOn, input.deliveredToOfficial.on]
@@ -124,7 +123,7 @@ export async function issueCitation(
       .where(eq(enforcementCases.id, input.caseId))
       .for('update')
     if (kase === undefined) return err('not_found')
-    if (CLOSED_CASE_STATUSES.includes(kase.status)) return err('case_closed')
+    if (caseEnded(kase.stateCategory)) return err('case_closed')
     const [finding] = await tx
       .select()
       .from(violationFindings)

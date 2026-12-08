@@ -66,13 +66,17 @@ export interface CasesView {
   filters: CaseListFilters
 }
 
+function stageFilter(stage: CaseStage): CaseListFilters {
+  return stage === 'all' ? {} : { statuses: caseStageStates(stage) }
+}
+
 export function readCasesView(raw: RawSearchParams): CasesView {
   const params = readTableParams(raw)
   return {
     params,
     sort: parseSort(CASE_SORT, params),
     filters: {
-      ...whenAny('statuses', caseStageStates(readCaseStage(params))),
+      ...stageFilter(readCaseStage(params)),
       ...whenAny('due', singleValue(params, 'due', DUE_FILTERS)),
       ...whenAny('assigned', singleValue(params, 'assigned', ASSIGNED_FILTERS)),
     },
