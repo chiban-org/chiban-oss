@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import type { Lifecycle, LifecycleTransition, PackManifest } from '@/features/packs/schema'
 import { BANDS_OUT_OF_ORDER } from '@/features/packs/schema/vocabulary/refunds'
 import { XX_REVIEW_PROCESS_KEY } from '@/test/packs/xx/lifecycle'
+import { XX_SR_DECISION_KEY } from '@/test/packs/xx/lifecycleRules'
 import { issuesOf } from './helpers'
 import { lateReviewRefund, XX_LATE_REVIEW, xxRefundOnAbandonPack } from './refunds'
-import { XX_ESCROW, XX_ESCROW_MOVES, XX_REVIEW_ESCROW } from './refundsEscrow'
+import { XX_ESCROW, XX_ESCROW_LOW, XX_ESCROW_MOVES, XX_REVIEW_ESCROW } from './refundsEscrow'
 import { XX_PAYABLE_MOVES, XX_PAYABLES } from './refundsPayables'
 
 const AT = `Lifecycle ${XX_REVIEW_PROCESS_KEY}@1`
@@ -156,4 +157,26 @@ describe('escrow in a pack', () => {
       `${AT} move ${XX_ESCROW_MOVES.open} names escrow kind xx.none, which the pack does not declare.`,
       `${AT} move ${XX_ESCROW_MOVES.open} reads the initial deposit from acted_on, which is not a money field of the move.`,
     ]))
+
+  it('refuses an escrow hold whose release adjusts a clock without ifOpen', () => {
+    const adjust = {
+      type: 'adjust_clock' as const,
+      clock: XX_SR_DECISION_KEY,
+      kind: 'tolling',
+      days: 5,
+      reason: 'The escrow was refilled.',
+    }
+    const releasing = (ifOpen: boolean) => ({
+      ...escrow,
+      holdKinds: (escrow.holdKinds ?? []).map((h) =>
+        h.key === XX_ESCROW_LOW
+          ? { ...h, onRelease: [ifOpen ? { ...adjust, ifOpen: true as const } : adjust] }
+          : h,
+      ),
+    })
+    expect(issuesOf(releasing(true))).toEqual([])
+    expect(issuesOf(releasing(false))).toEqual([
+      `Escrow kind ${XX_REVIEW_ESCROW} holds with ${XX_ESCROW_LOW}, whose release adjusts clock ${XX_SR_DECISION_KEY} without holdKinds.onRelease.ifOpen, so the escrow could not close once that clock stops.`,
+    ])
+  })
 })

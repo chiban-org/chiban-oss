@@ -7,7 +7,7 @@ import type { StatePack } from '@/features/packs/schema'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { at16, type LifecycleWorld, move, openSiteReview } from '@/test/lifecycleFixtures'
 import { applicationDocument } from '@/test/mapAmendmentSteps'
-import { XX_SR_RECORD_GRANT_KEY } from '@/test/packs/xx/lifecycleRules'
+import { XX_SR_DECISION_KEY } from '@/test/packs/xx/lifecycleRules'
 import { setupExtensionWorld } from '@/test/packs/xx/vocabulary/clockExtensionsWorld'
 import {
   ESCROW_INITIAL_FIELD,
@@ -18,10 +18,15 @@ import {
 import { postAction, submitPanelForm } from '@/test/panelForm'
 import { staffActor } from '@/test/parcels'
 
-const RELEASE_ADJUSTS_UNOPENED_CLOCK: StatePack = {
+const RELEASE_TOLLS_UNTOLLABLE_CLOCK: StatePack = {
   ...XX_ESCROW,
   manifest: {
     ...XX_ESCROW.manifest,
+    rules: XX_ESCROW.manifest.rules.map((r) =>
+      r.kind === 'clock' && r.key === XX_SR_DECISION_KEY
+        ? { ...r, allowedAdjustments: ['extension' as const] }
+        : r,
+    ),
     holdKinds: (XX_ESCROW.manifest.holdKinds ?? []).map((k) =>
       k.key === XX_ESCROW_LOW
         ? {
@@ -30,10 +35,11 @@ const RELEASE_ADJUSTS_UNOPENED_CLOCK: StatePack = {
             onRelease: [
               {
                 type: 'adjust_clock',
-                clock: XX_SR_RECORD_GRANT_KEY,
+                clock: XX_SR_DECISION_KEY,
                 kind: 'tolling',
                 days: 5,
                 reason: 'The escrow was refilled.',
+                ifOpen: true as const,
               },
             ],
           }
@@ -48,7 +54,7 @@ let ref: CaseRef
 
 beforeEach(async () => {
   handle = await makeTestDb()
-  world = await setupExtensionWorld(handle.db, RELEASE_ADJUSTS_UNOPENED_CLOCK)
+  world = await setupExtensionWorld(handle.db, RELEASE_TOLLS_UNTOLLABLE_CLOCK)
   ref = await openSiteReview(handle.db, world, '2027-01-04')
 })
 afterEach(async () => {
@@ -80,6 +86,9 @@ async function lowEscrow(): Promise<string> {
     at16('2027-01-04'),
   )
   expect(opened).toMatchObject({ ok: true })
+  expect(await move(handle.db, world, ref, 'take_up', {}, '2027-01-15')).toMatchObject({
+    ok: true,
+  })
   const [account] = await handle.db.select().from(escrowAccounts)
   const accountId = account?.id ?? ''
   const { escrowDepositAction, escrowVoucherAction } = await import(
@@ -136,9 +145,6 @@ describe('closing an escrow whose low-balance hold cannot be released', () => {
 
   it('refuses the move that closes the account', async () => {
     const accountId = await lowEscrow()
-    expect(await move(handle.db, world, ref, 'take_up', {}, '2027-02-15')).toMatchObject({
-      ok: true,
-    })
     const closed = await submitPanelForm(
       handle.db,
       world.staff,

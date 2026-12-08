@@ -206,6 +206,16 @@ function effectIssues(m: PackManifestData, refunds: ReadonlySet<string>): string
   )
 }
 
+function unguardedReleaseIssues(m: PackManifestData, kind: EscrowKind): string[] {
+  const hold = (m.holdKinds ?? []).find((h) => h.key === kind.holdKind)
+  return (hold?.onRelease ?? [])
+    .filter((e) => e.type === 'adjust_clock' && e.ifOpen !== true)
+    .map(
+      (e) =>
+        `Escrow kind ${kind.key} holds with ${kind.holdKind}, whose release adjusts clock ${String(e.clock)} without holdKinds.onRelease.ifOpen, so the escrow could not close once that clock stops.`,
+    )
+}
+
 function escrowKindIssues(m: PackManifestData): string[] {
   const kinds = m.escrowKinds ?? []
   const holds = new Set((m.holdKinds ?? []).map((h) => h.key))
@@ -216,6 +226,7 @@ function escrowKindIssues(m: PackManifestData): string[] {
       .map(
         (k) => `Escrow kind ${k.key} holds with ${k.holdKind}, which the pack does not declare.`,
       ),
+    ...kinds.flatMap((k) => unguardedReleaseIssues(m, k)),
   ]
 }
 
