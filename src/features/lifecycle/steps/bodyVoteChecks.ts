@@ -102,18 +102,26 @@ async function votingBoardId(tx: Tx, ctx: StepCtx): Promise<string | null> {
   return await decidingBoardId(tx, ctx.transition, ctx.signal, ctx.decidedBy)
 }
 
+interface SeatedRoll {
+  excluded: Map<string, string>
+  seats: number
+  leftOutUsers: string[]
+  roster: Set<string> | null
+}
+
 async function excludedSeats(
   tx: Tx,
   ctx: StepCtx,
   holds: (when: OnlyWhen) => boolean,
-): Promise<{ excluded: Map<string, string>; seats: number }> {
+): Promise<SeatedRoll> {
   const params = ctx.transition.action as StepAction
   const boardId = await votingBoardId(tx, ctx)
-  if (boardId === null) return { excluded: new Map(), seats: 0 }
+  if (boardId === null) return { excluded: new Map(), seats: 0, leftOutUsers: [], roster: null }
   const on = ctx.effectiveOn
   const seated = await tx
     .select({
       id: boardMemberships.id,
+      userId: boardMemberships.userId,
       title: boardMemberships.title,
       seatClass: boardMemberships.seatClass,
       extraterritorial: boardMemberships.extraterritorial,
@@ -140,7 +148,12 @@ async function excludedSeats(
     }
   }
   const seats = seated.filter((m) => excluded.has(m.id) && !NON_SEAT_TITLES.includes(m.title))
-  return { excluded, seats: seats.length }
+  return {
+    excluded,
+    seats: seats.length,
+    leftOutUsers: seats.map((m) => m.userId),
+    roster: new Set(seated.map((m) => m.id)),
+  }
 }
 
 async function seatedPayload(
@@ -148,16 +161,16 @@ async function seatedPayload(
   ctx: StepCtx,
   payload: Record<string, unknown>,
   holds: (when: OnlyWhen) => boolean,
-): Promise<{ problem: string } | { payload: Record<string, unknown> }> {
-  if (!takesMemberVotes(ctx.transition.action)) return { payload }
-  const { excluded, seats } = await excludedSeats(tx, ctx, holds)
+): Promise<{ problem: string } | { payload: Record<string, unknown>; leftOutUsers: string[] }> {
+  if (!takesMemberVotes(ctx.transition.action)) return { payload, leftOutUsers: [] }
+  const { excluded, seats, leftOutUsers, roster } = await excludedSeats(tx, ctx, holds)
   const text = typeof payload.member_votes === 'string' ? payload.member_votes : ''
-  const problem = seatedVoteProblem(text, payload, excluded)
+  const problem = seatedVoteProblem(text, payload, excluded, roster)
   if (problem !== null) return { problem }
   const recusals = (memberVoteLines(text) ?? []).filter(
     (l) => l.vote === 'recused' && excluded.has(l.membershipId),
   ).length
-  return { payload: withoutExcludedSeats(payload, seats, recusals) }
+  return { payload: withoutExcludedSeats(payload, seats, recusals), leftOutUsers }
 }
 
 export async function bodyVoteProblem(
@@ -180,7 +193,13 @@ export async function bodyVoteProblem(
   if ('problem' in seated) return seated.problem
   const disqualified =
     params.denominator === 'eligible'
-      ? await disqualifiedSeatedCountOn(tx, ctx.case, await votingBoardId(tx, ctx), ctx.effectiveOn)
+      ? await disqualifiedSeatedCountOn(
+          tx,
+          ctx.case,
+          await votingBoardId(tx, ctx),
+          ctx.effectiveOn,
+          seated.leftOutUsers,
+        )
       : 0
   const problem = votingProblem(params, seated.payload, kind, holds, disqualified, prior)
   if (problem !== null) return problem

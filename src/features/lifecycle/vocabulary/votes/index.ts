@@ -47,6 +47,8 @@ export const PROBLEM_COPY: ProblemCopy = {
     `A member in the ${seatClassLabel(loadPack().seatClasses, seatClass)} seat cannot vote on this case.`,
   extraterritorial_member_voted:
     'A member from the extraterritorial area can vote only on land in that area.',
+  member_not_seated:
+    'Every member listed must sit on the deciding board on the date of the vote. Remove the members who do not.',
   member_votes_malformed:
     'Enter one line per member: the membership ID, a bar, then for, against, abstain or recused.',
   threshold_not_met: 'The motion did not get the number of votes this decision needs.',
