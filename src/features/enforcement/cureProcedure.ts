@@ -6,6 +6,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { cureRuleByKey } from '@/features/enforcement/cureRules'
+import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import { err, ok, type Result } from '@/types/result'
 
 export async function applyCureProcedure(
@@ -27,7 +28,9 @@ export async function applyCureProcedure(
       .where(eq(enforcementCases.id, input.caseId))
       .for('update')
     if (row === undefined) return err('not_found')
-    if (row.status === 'closed') return err('case_closed')
+    if ((TERMINAL_CATEGORIES as readonly string[]).includes(row.stateCategory)) {
+      return err('case_closed')
+    }
     if (await noticeOrOrderExists(tx, input.caseId)) return err('notice_sent')
     await tx
       .update(enforcementCases)

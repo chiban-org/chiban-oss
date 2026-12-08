@@ -34,16 +34,25 @@ function cureDetail(overrides: Record<string, unknown> = {}): CaseDetail {
     findings: [FINDING],
     parcelOwner: { name: 'Larkspur Family Trust', mailingAddress: '9 Fern Road, Vellmora' },
     cure: { choices: [{ key: RULE.key, label: RULE.label }], rule: RULE, notices: [] },
+    offers: ['send_cure_notice'],
     ...overrides,
   })
 }
 
-function staffRow(status: string) {
+const CATEGORY_OF: Record<string, string> = {
+  violation_found: 'open',
+  in_court: 'active',
+  closed: 'closed_other',
+}
+
+function staffRow(state: string) {
   return {
     row: {
       id: 'c1',
       rowVersion: 3,
-      status,
+      status: state,
+      state,
+      stateCategory: CATEGORY_OF[state],
       parcelId: 'p1',
       isPublic: false,
       publicSummary: null,
@@ -102,6 +111,12 @@ describe('the cure section on a case', () => {
     renderForm(<CureSection detail={detail} can={ALL_CAN} hosted={new Set()} />)
     openSection('Send a cure notice')
     expect(screen.getByText('Choose the procedure', { selector: 'summary' })).not.toBeNull()
+  })
+
+  it('hides the notice form where the case offers no cure notice', () => {
+    const detail = cureDetail({ staff: staffRow('in_court'), offers: ['resolve'] })
+    renderForm(<CureSection detail={detail} can={ALL_CAN} hosted={new Set()} />)
+    expect(screen.queryByText('Send a cure notice', { selector: 'summary' })).toBeNull()
   })
 
   it('hides every control on a closed case', () => {

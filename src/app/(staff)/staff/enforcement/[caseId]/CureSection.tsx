@@ -6,6 +6,7 @@ import { cureMethodPhrase } from '@/features/enforcement/cureRules'
 import { uncoveredOpenFindings } from '@/features/enforcement/cureStanding'
 import { openFindingChoices } from '@/features/enforcement/findingChoices'
 import { CURE_RECIPIENT_LABELS } from '@/features/enforcement/labels'
+import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import { formatCivilDate } from '@/lib/formatDate'
 import {
   applyCureProcedureAction,
@@ -120,8 +121,12 @@ export function CureSection({
 }) {
   const { cure } = detail
   if (cure.choices.length === 0 && cure.rule === null) return null
-  const uncovered = uncoveredOpenFindings(detail.findings, cure.notices).length > 0
-  const manage = can.manage && detail.staff.row.status !== 'closed'
+  const uncovered =
+    uncoveredOpenFindings(detail.findings, cure.notices).length > 0 &&
+    detail.offers.includes('send_cure_notice')
+  const manage =
+    can.manage &&
+    !(TERMINAL_CATEGORIES as readonly string[]).includes(detail.staff.row.stateCategory)
   return (
     <>
       <h3>Cure notice</h3>
