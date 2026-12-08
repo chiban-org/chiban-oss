@@ -1,6 +1,7 @@
 import { routesForParent, routesServing } from '@/features/appeals/routeClassification'
 import { type RouteFacts, type RouteParent, selectRoute } from '@/features/appeals/routes'
 import { appealRightsFromRoutes } from '@/features/decisions/appealRights'
+import { routeBody } from '@/features/enforcement/stay'
 import { withPackForTest } from '@/features/packs/registry'
 import type { AppealRoute } from '@/features/packs/schema'
 import { appealRouteIssues } from '@/features/packs/schema/appealRoutes'
@@ -70,6 +71,9 @@ const sentence: Observe = (route) =>
 
 const issues: Observe = (route) => appealRouteIssues([route], MANIFEST)
 
+const body: Observe = (route) =>
+  withPackForTest({ ...XX_LIFECYCLE, appealRoutes: [route] }, () => routeBody(route.key))
+
 function routeProbe(
   mutate: (route: AppealRoute) => AppealRoute,
   observe: Observe,
@@ -133,6 +137,7 @@ export function appealRouteProbes(): Record<string, FieldProbe> {
       servedParent,
       { ...byMove, findingKinds: ['building_code'] },
     ),
+    'appeal_route.body': routeProbe((r) => ({ ...r, body: 'Building code board' }), body),
     'appeal_route.windowRuleKey': routeProbe(
       (r) => ({ ...r, windowRuleKey: 'xx.not_a_clock' }),
       issues,

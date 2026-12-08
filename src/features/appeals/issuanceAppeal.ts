@@ -4,6 +4,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { holdActedOnOrAfter } from '@/features/enforcement/holdReads'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { moveDecisionClass } from '@/features/lifecycle/facts/vocabulary/decisionClass'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { runMove } from '@/features/lifecycle/runner/runMove'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
@@ -72,7 +73,11 @@ export async function servingIssuanceRoutes(
   const issue = await liveIssueMove(db, app)
   if (issue === undefined) return []
   const parent = { lifecycleKey: app.lifecycleKey, classification: app.typeBody.classification }
-  return issuanceRoutesFor(parent, issue.transitionKey)
+  const decisionClass = moveDecisionClass(issue)
+  return issuanceRoutesFor(parent, issue.transitionKey).filter((r) => {
+    const listed = r.when?.decisionClass
+    return listed === undefined || (decisionClass !== null && listed.includes(decisionClass))
+  })
 }
 
 function chosenRoute(

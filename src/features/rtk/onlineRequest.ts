@@ -7,6 +7,7 @@ import { requestReceiptValues, wordingLink } from '@/features/notifications/word
 import { renderWording } from '@/features/notifications/wording/renderWording'
 import { wordingFor } from '@/features/notifications/wording/wordingEdits'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
+import { requesterLimitReached } from '@/features/parties/requesterLimits'
 import { insertRequest } from '@/features/rtk/requests'
 import {
   type ResidencyIssue,
@@ -88,7 +89,12 @@ export interface OnlineRequestContext {
 export async function submitOnlineRequest(
   context: OnlineRequestContext,
   input: OnlineRequestInput,
-): Promise<Result<OnlineRequestReceipt, 'invalid' | 'rate_limited' | ResidencyIssue>> {
+): Promise<
+  Result<
+    OnlineRequestReceipt,
+    'invalid' | 'rate_limited' | 'requester_limit_reached' | ResidencyIssue
+  >
+> {
   const { db, mail, signal, now = new Date() } = context
   signal.throwIfAborted()
   const parsed = OnlineSchema.safeParse(input)
@@ -99,15 +105,17 @@ export async function submitOnlineRequest(
   if (issue !== null) return err(issue)
   if (!takeAllowance(value.email, value.clientKey)) return err('rate_limited')
   const receivedOn = await townToday(db, now, signal)
+  const requesterContact = [value.email, value.phone].filter((v) => v !== undefined).join(', ')
   const created = await db.transaction(async (tx) => {
     await lockClosuresShared(tx)
+    if (await requesterLimitReached(tx, requesterContact, receivedOn)) return null
     return await insertRequest(
       tx,
       {
         receivedOn,
         receivedVia: 'portal',
         requesterName: value.requesterName,
-        requesterContact: [value.email, value.phone].filter((v) => v !== undefined).join(', '),
+        requesterContact,
         description: value.description,
         residencyCategory: value.residencyCategory,
         residencyStatementRequired: required,
@@ -118,6 +126,7 @@ export async function submitOnlineRequest(
       now,
     )
   })
+  if (created === null) return err('requester_limit_reached')
   const receipt = { number: created.number, receivedOn, due: created.due }
   const emailed = await sendReceipt(db, mail, value.email, receipt, signal)
   return ok({ requestId: created.requestId, ...receipt, emailed })

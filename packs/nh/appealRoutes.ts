@@ -144,6 +144,7 @@ export const NH_APPEAL_ROUTES: AppealRoute[] = [
   {
     key: 'nh.building_order_appeal',
     label: BUILDING_CODE_BOARD,
+    body: BUILDING_CODE_BOARD,
     ...orderAppeal,
     parentLifecycles: ['nh.building_order'],
     lifecycle: NH_BUILDING_ORDER_APPEAL_KEY,
@@ -161,6 +162,7 @@ export const NH_APPEAL_ROUTES: AppealRoute[] = [
   {
     key: 'nh.building_notice_appeal',
     label: BUILDING_CODE_BOARD,
+    body: BUILDING_CODE_BOARD,
     ...noticeAppeal,
     findingKinds: ['building_code'],
     lifecycle: NH_BUILDING_NOTICE_APPEAL_KEY,

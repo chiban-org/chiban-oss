@@ -798,6 +798,26 @@ Typed references:
 - `from_id` by `from_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 - `to_id` by `to_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 
+### case_participants
+
+File: `data/case_participants.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_kind`: text
+- `case_id`: uuid
+- `name`: text
+- `address`: text, nullable
+- `mode`: text
+- `source`: text
+- `source_transition_id`: uuid, nullable
+- `participated_on`: date
+
+References:
+- `source_transition_id` refers to `case_transitions`
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
+
 ### case_subject_parties
 
 File: `data/case_subject_parties.ndjson`. Ordered by id.
@@ -2407,6 +2427,7 @@ File: `data/parcel_areas.ndjson`. Ordered by id.
 - `id`: uuid
 - `parcel_id`: uuid
 - `area_kind`: text
+- `split_areas`: jsonb, nullable
 - `valid_from`: date
 - `valid_to`: date, nullable
 - `set_by_transition_id`: uuid, nullable
@@ -2983,6 +3004,20 @@ File: `data/report_schedules.ndjson`. Ordered by id.
 
 References:
 - `created_by` refers to `users`
+
+### requester_limits
+
+File: `data/requester_limits.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `requester_key`: text
+- `max_open`: integer
+- `ordered_on`: date
+- `expires_on`: date, nullable
+- `court`: text
+- `docket`: text
+- `document_id`: uuid, nullable
+- `recorded_by`: uuid, nullable
 
 ### restraining_orders
 

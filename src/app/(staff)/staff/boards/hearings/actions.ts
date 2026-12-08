@@ -29,7 +29,6 @@ import {
   CASE_HEARING_FORM,
   CONTINUE_HEARING_FORM,
   HEARING_ONLY_FORM,
-  MARK_HELD_FORM,
   MEETING_ONLY_FORM,
   MOVE_AGENDA_ITEM_FORM,
   RECORD_PROOF_FORM,
@@ -37,6 +36,7 @@ import {
   ROUTE_TO_TRC_FORM,
   SCHEDULE_HEARING_FORM,
 } from './forms'
+import { HELD_FORM } from './heldFormSchema'
 
 const SCHEDULED_MESSAGE = 'Hearing scheduled. The notice checklist is ready.'
 const POSTED_NOTE =
@@ -152,7 +152,7 @@ export async function continueHearingAction(formData: FormData): Promise<ActionR
 }
 
 export async function markHeldAction(formData: FormData): Promise<ActionResult> {
-  return await runStaffForm(formData, MARK_HELD_FORM, async ({ db, actor, signal }, input) =>
+  return await runStaffForm(formData, HELD_FORM, async ({ db, actor, signal }, input) =>
     errorOrField(await markHearingHeld(db, actor, input, signal), 'Hearing marked as held.', {
       future_date: 'heldOn',
       before_meeting: 'heldOn',

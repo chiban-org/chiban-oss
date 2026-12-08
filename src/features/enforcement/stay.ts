@@ -19,8 +19,8 @@ export interface StayState {
 }
 
 interface AppealElsewhere {
-  citation: string
-  body: string
+  citation?: string
+  body?: string
 }
 
 export const NOT_STAYED: StayState = { stayed: false, reason: null, appealId: null }
@@ -51,6 +51,10 @@ async function openOn<T extends { appealId: string | null; resolvedOn: string | 
   return open
 }
 
+export function routeBody(routeKey: string | null): string | undefined {
+  return activePack().appealRoutes.find((r) => r.key === routeKey)?.body
+}
+
 async function appealStayCitations(
   db: DbOrTx,
   appealIds: readonly (string | null)[],
@@ -74,9 +78,13 @@ async function appealStayCitations(
       (t) => t.purpose === 'overturn',
     )
     const label = annul?.citation?.label
-    const route = activePack().appealRoutes.find((r) => r.key === row.routeKey)
-    if (label === undefined || label === ruleCitation || route === undefined) continue
-    cited.set(row.id, { citation: label, body: route.label })
+    const body = routeBody(row.routeKey)
+    const citation = label === undefined || label === ruleCitation ? undefined : label
+    if (citation === undefined && body === undefined) continue
+    cited.set(row.id, {
+      ...(citation === undefined ? {} : { citation }),
+      ...(body === undefined ? {} : { body }),
+    })
   }
   return cited
 }

@@ -8,7 +8,12 @@ import {
 } from '@/features/appeals/projectFinality'
 import { classificationForRoutes, routesServing } from '@/features/appeals/routeClassification'
 import { significanceForRoutes, usesSignificance } from '@/features/appeals/routeSignificance'
-import { mostSpecificRoute, originalOutcomeFact, routeFacts } from '@/features/appeals/routes'
+import {
+  decisionClassFact,
+  mostSpecificRoute,
+  originalOutcomeFact,
+  routeFacts,
+} from '@/features/appeals/routes'
 import {
   clockedWindowDue,
   finalityForRoutes,
@@ -86,6 +91,7 @@ export async function nodeWindow(
     ? mostSpecificRoute(routes, {
         ...routeFacts(node, false, finality, significant),
         ...(await originalOutcomeFact(db, node, routes)),
+        ...(await decisionClassFact(db, node.caseTransitionId, routes)),
       })
     : routes[0]
   if (route === undefined || route.windowRuleKey === null) return null

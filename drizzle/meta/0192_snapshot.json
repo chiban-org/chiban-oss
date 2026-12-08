@@ -1,5 +1,5 @@
 {
-  "id": "b541359c-4631-449d-b879-d046bf44acdb",
+  "id": "b0dfa2cc-c9b3-487f-a2e0-79b5b1144e45",
   "prevId": "f9fa75db-1ab9-45c1-ad31-6905491e34e9",
   "version": "7",
   "dialect": "postgresql",
@@ -20582,6 +20582,106 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.case_participants": {
+      "name": "case_participants",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "case_kind": {
+          "name": "case_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "case_id": {
+          "name": "case_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "address": {
+          "name": "address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mode": {
+          "name": "mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_transition_id": {
+          "name": "source_transition_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "participated_on": {
+          "name": "participated_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "case_participants_case_idx": {
+          "name": "case_participants_case_idx",
+          "columns": [
+            {
+              "expression": "case_kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "case_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "case_participants_source_transition_id_case_transitions_id_fk": {
+          "name": "case_participants_source_transition_id_case_transitions_id_fk",
+          "tableFrom": "case_participants",
+          "tableTo": "case_transitions",
+          "columnsFrom": ["source_transition_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.case_subject_parties": {
       "name": "case_subject_parties",
       "schema": "",
@@ -21089,13 +21189,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "line_cuts": {
-          "name": "line_cuts",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -21359,13 +21452,6 @@
           "type": "date",
           "primaryKey": false,
           "notNull": false
-        },
-        "line_cuts": {
-          "name": "line_cuts",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "created_at": {
           "name": "created_at",
