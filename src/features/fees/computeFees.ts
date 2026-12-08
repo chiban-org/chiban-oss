@@ -1,4 +1,13 @@
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { FeeExpr, FeeScheduleBody, FeeSource, FeeStage } from '@/features/fees/feeSchema'
+import {
+  lineOrder,
+  lineOrderIssue,
+  linkedCents,
+  type Priced,
+  percentText,
+  referencedLines,
+} from '@/features/fees/lineOrder'
 import type { Sourced } from '@/features/fees/sourced'
 import { evaluateCondition } from '@/features/forms/condition'
 import type { FieldValue, ProjectFacts } from '@/features/forms/validateSubmission'
@@ -28,6 +37,7 @@ export interface FeeContext {
   stage: FeeStage
   overrides: FeeOverrideInput[]
   caps?: readonly FeeCap[]
+  linkedLines?: Readonly<Record<string, Readonly<Record<string, number>>>>
 }
 
 export interface FeeLineResult {
@@ -113,8 +123,49 @@ function evalTiered(expr: Extract<FeeExpr, { op: 'tiered' }>, ctx: FeeContext): 
   }
 }
 
-function evalExpr(expr: FeeExpr, ctx: FeeContext): Node {
+function referenced(codes: readonly string[], priced: Priced) {
+  const ref = referencedLines(codes, priced)
+  if (!ref.ok) throw new Pending(ref.error)
+  return ref.value
+}
+
+function evalLinkedCap(
+  expr: Extract<FeeExpr, { op: 'cap_by_linked' }>,
+  ctx: FeeContext,
+  priced: Priced,
+): Node {
+  const inner = evalExpr(expr.of, ctx, priced)
+  const linked = linkedCents(expr, ctx)
+  if (linked === undefined) return inner
+  const cap = roundHalfUp(BigInt(linked) * BigInt(expr.basisPoints))
+  const applied = inner.scaledCents > cap * SCALE
+  return {
+    scaledCents: applied ? cap * SCALE : inner.scaledCents,
+    steps: [
+      ...inner.steps,
+      `At most ${percentText(expr.basisPoints)} of the linked case's ${words(expr.line)}, ${formatCents(Number(cap))}${applied ? ' applied' : ''}`,
+    ],
+  }
+}
+
+function evalExpr(expr: FeeExpr, ctx: FeeContext, priced: Priced): Node {
   switch (expr.op) {
+    case 'line': {
+      const ref = referenced([expr.code], priced)
+      return {
+        scaledCents: ref.cents * SCALE,
+        steps: [`${ref.labels.join('')} ${formatCents(Number(ref.cents))}`],
+      }
+    }
+    case 'percent_of': {
+      const ref = referenced(expr.codes, priced)
+      return {
+        scaledCents: roundHalfUp(ref.cents * BigInt(expr.basisPoints)) * SCALE,
+        steps: [`${percentText(expr.basisPoints)} of ${ref.labels.join(' and ')}`],
+      }
+    }
+    case 'cap_by_linked':
+      return evalLinkedCap(expr, ctx, priced)
     case 'flat':
       return {
         scaledCents: BigInt(expr.cents) * SCALE,
@@ -133,7 +184,7 @@ function evalExpr(expr: FeeExpr, ctx: FeeContext): Node {
       return { scaledCents: roundHalfUp(node.scaledCents) * SCALE, steps: node.steps }
     }
     case 'minimum': {
-      const inner = evalExpr(expr.of, ctx)
+      const inner = evalExpr(expr.of, ctx, priced)
       const floor = BigInt(expr.cents) * SCALE
       const applied = inner.scaledCents < floor
       return {
@@ -142,14 +193,14 @@ function evalExpr(expr: FeeExpr, ctx: FeeContext): Node {
       }
     }
     case 'sum': {
-      const parts = expr.of.map((e) => evalExpr(e, ctx))
+      const parts = expr.of.map((e) => evalExpr(e, ctx, priced))
       return {
         scaledCents: parts.reduce((acc, p) => acc + p.scaledCents, 0n),
         steps: parts.flatMap((p) => p.steps),
       }
     }
     case 'conditional_multiplier': {
-      const inner = evalExpr(expr.of, ctx)
+      const inner = evalExpr(expr.of, ctx, priced)
       const applies = evaluateCondition(expr.when, { ...ctx.values, ...ctx.facts })
       if (!applies) return inner
       const product = (inner.scaledCents * scaledFromNumber(expr.factor)) / SCALE
@@ -176,10 +227,14 @@ function heldToCap(line: FeeLineResult, ctx: FeeContext): FeeLineResult {
   }
 }
 
-function priceLine(line: FeeScheduleBody['lines'][number], ctx: FeeContext): FeeLineResult {
+function priceLine(
+  line: FeeScheduleBody['lines'][number],
+  ctx: FeeContext,
+  priced: Priced,
+): FeeLineResult {
   const head = { code: line.code, label: line.label, due: line.due }
   try {
-    const node = evalExpr(line.expr, ctx)
+    const node = evalExpr(line.expr, ctx, priced)
     const computed = Number(node.scaledCents / SCALE)
     const override = ctx.overrides.find((o) => o.feeCode === line.code)
     if (override === undefined) {
@@ -208,10 +263,27 @@ function priceLine(line: FeeScheduleBody['lines'][number], ctx: FeeContext): Fee
   }
 }
 
+function priceAll(schedule: FeeScheduleBody, ctx: FeeContext): Priced {
+  const order = lineOrder(schedule.lines)
+  if (!order.ok) {
+    throw new AppError(ErrorIds.CFG_SCHEMA_FAIL, lineOrderIssue(order.error).message, {
+      schedule: schedule.key,
+    })
+  }
+  const byCode = new Map(schedule.lines.map((l) => [l.code, l]))
+  const priced = new Map<string, FeeLineResult>()
+  for (const code of order.value) {
+    const line = byCode.get(code)
+    if (line !== undefined) priced.set(code, heldToCap(priceLine(line, ctx, priced), ctx))
+  }
+  return priced
+}
+
 export function computeFees(schedule: FeeScheduleBody, ctx: FeeContext): FeeComputation {
+  const priced = priceAll(schedule, ctx)
   const lines = schedule.lines
     .filter((l) => l.due === ctx.stage)
-    .map((l) => heldToCap(priceLine(l, ctx), ctx))
+    .flatMap((l) => priced.get(l.code) ?? [])
   const complete = lines.every((l) => 'value' in l.amount)
   const totalCents = complete
     ? lines.reduce((acc, l) => acc + ('value' in l.amount ? l.amount.value : 0), 0)

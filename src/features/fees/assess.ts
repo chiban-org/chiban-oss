@@ -1,7 +1,7 @@
-import { and, eq, isNull, sql } from 'drizzle-orm'
+import { and, asc, eq, isNull, sql } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx, Tx } from '@/db/client'
-import { applications, feeAssessments, feeOverrides } from '@/db/schema'
+import { applications, caseLinks, feeAssessments, feeOverrides } from '@/db/schema'
 import { issuedRecipientCount } from '@/features/abutters/queries'
 import { type AnyActor, actorLabel, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
@@ -12,6 +12,7 @@ import { restrictionFeeCaps } from '@/features/fees/restrictionFeeLines'
 import { feeScheduleChoice } from '@/features/fees/scheduleChoice'
 import type { FieldValue, ProjectFacts } from '@/features/forms/validateSubmission'
 import type { HonestValue } from '@/features/honest/honest'
+import { assessedLines } from '@/features/ledger/lineTotals'
 import { assessmentBar } from '@/features/money/assessBar'
 import { activePack } from '@/features/packs/registry'
 import { townToday } from '@/features/town/today'
@@ -37,6 +38,33 @@ async function scheduleVersions(
 
 type ApplicationRow = typeof applications.$inferSelect
 
+async function linkedLinesOf(
+  db: DbOrTx,
+  applicationId: string,
+): Promise<Record<string, Record<string, number>>> {
+  const links = await db
+    .select({ linkKind: caseLinks.linkKind, toId: caseLinks.toId })
+    .from(caseLinks)
+    .where(
+      and(
+        eq(caseLinks.fromKind, 'application'),
+        eq(caseLinks.fromId, applicationId),
+        eq(caseLinks.toKind, 'application'),
+        isNull(caseLinks.endedOn),
+      ),
+    )
+    .orderBy(asc(caseLinks.createdAt), asc(caseLinks.id))
+  const byKind = new Map<string, Record<string, number>>()
+  for (const link of links) {
+    const cents = new Map<string, number>()
+    for (const line of await assessedLines(db, link.toId)) {
+      cents.set(line.feeCode, (cents.get(line.feeCode) ?? 0) + line.assessedCents)
+    }
+    byKind.set(link.linkKind, Object.fromEntries(cents))
+  }
+  return Object.fromEntries(byKind)
+}
+
 export async function assessmentContext(
   db: DbOrTx,
   app: ApplicationRow,
@@ -47,6 +75,7 @@ export async function assessmentContext(
     .select()
     .from(feeOverrides)
     .where(and(eq(feeOverrides.applicationId, app.id), isNull(feeOverrides.supersededBy)))
+  const linkedLines = await linkedLinesOf(db, app.id)
   return {
     values: app.values as Record<string, FieldValue>,
     facts: app.facts as ProjectFacts,
@@ -58,6 +87,7 @@ export async function assessmentContext(
       amountCents: o.amountCents,
     })),
     caps: restrictionFeeCaps(activePack().restrictionFee),
+    ...(Object.keys(linkedLines).length === 0 ? {} : { linkedLines }),
   }
 }
 
