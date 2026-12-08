@@ -11,6 +11,7 @@ import * as certificationWords from '@/features/boards/certificationWords'
 import { START_EVENT_LABELS } from '@/features/clocks/explainClock'
 import { OUTCOME_LABELS } from '@/features/decisions/labels'
 import { demoPersonas } from '@/features/demo/personas'
+import { ENGINE_EVENT_LABELS, ENGINE_EVENTS } from '@/features/lifecycle/events/engineEvents'
 import { withPackForTest } from '@/features/packs/registry'
 import type { StatePack } from '@/features/packs/schema'
 import {
@@ -53,39 +54,26 @@ const ONE_REQUEST: PortalRecordsRequest = {
 
 const CERTIFICATION_OUTCOMES = ['pending', 'certified', 'refused'] as const
 
-export const LABEL_PIN_STATE_KEYS = [
-  'draft',
-  'submitted',
-  'under_review',
-  'decided',
-  'issued',
-  'closed',
-  'denied',
-  'withdrawn',
-  'expired',
-  'suspended',
-] as const
-
 const DRAFT_LABEL = 'Draft'
 
-function stateRowLabel(pack: StatePack, key: string): string {
-  if (key === 'draft') return DRAFT_LABEL
-  const declared = (pack.manifest.lifecycles ?? [])
-    .filter((l) => l.caseKind === 'application')
-    .flatMap((l) => l.states)
-    .find((s) => s.key === key)
-  if (declared !== undefined) return declared.label
-  return key === SUSPENDED_KEY ? suspensionHoldLabel(pack) : key
+export function stateRows(pack: StatePack): string[][] {
+  const states = (pack.manifest.lifecycles ?? []).flatMap((l) => l.states.map((s) => s.label))
+  const holds = (pack.manifest.holdKinds ?? []).flatMap((k) =>
+    k.statusLabel === undefined ? [] : [k.statusLabel],
+  )
+  return [...new Set([DRAFT_LABEL, ...states, ...holds])].map((label) => ['state', label])
 }
 
-const SUSPENDED_KEY = 'suspended'
-const SUSPENDED_FALLBACK = 'Suspended'
-
-function suspensionHoldLabel(pack: StatePack): string {
-  const { appealSuspension, enforcementSuspension } = pack.manifest.roles.holds
-  const labelOf = (key: string | null) =>
-    (pack.manifest.holdKinds ?? []).find((k) => k.key === key)?.statusLabel
-  return labelOf(appealSuspension) ?? labelOf(enforcementSuspension) ?? SUSPENDED_FALLBACK
+function startEventRows(pack: StatePack): string[][] {
+  const keys = [
+    ...new Set([...Object.values(ENGINE_EVENTS).flat(), ...Object.keys(START_EVENT_LABELS)]),
+  ]
+  const engine = keys.flatMap((key) => {
+    const label = ENGINE_EVENT_LABELS[key] ?? START_EVENT_LABELS[key]
+    return label === undefined ? [] : [label]
+  })
+  const declared = (pack.manifest.events ?? []).map((e) => e.label)
+  return [...new Set([...engine, ...declared])].map((label) => ['start event', label])
 }
 
 function appealWordTexts(): string[] {
@@ -148,14 +136,10 @@ function recordsCopy(): string[][] {
   ]
 }
 
-export function stateRows(pack: StatePack): string[][] {
-  return LABEL_PIN_STATE_KEYS.map((key) => ['state', stateRowLabel(pack, key)])
-}
-
 function engineLabels(pack: StatePack): string[][] {
   return [
     ...stateRows(pack),
-    ...Object.values(START_EVENT_LABELS).map((label) => ['start event', label]),
+    ...startEventRows(pack),
     ...Object.values(OUTCOME_LABELS).map((label) => ['outcome', label]),
     ...[...ENGINE_RECIPIENT_ROLES, ...packAgencies().map((a) => a.key)].map((role) => [
       'recipient role',

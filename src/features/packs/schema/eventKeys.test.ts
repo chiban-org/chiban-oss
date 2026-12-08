@@ -49,5 +49,6 @@ describe('event keys', () => {
     expect(parsed.success ? [] : parsed.error.issues.map((i) => i.message)).toEqual([])
   })
 
-  it('keeps every legacy label', () => expect(Object.keys(START_EVENT_LABELS)).toHaveLength(27))
+  it('labels the engine events and the route opening', () =>
+    expect(Object.keys(START_EVENT_LABELS)).toHaveLength(25))
 })

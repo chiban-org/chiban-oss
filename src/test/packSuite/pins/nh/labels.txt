@@ -74,42 +74,81 @@ recipient role | Public water supplier
 recipient role | Regional planning commission
 recipient role | Selectmen
 start event | Administrative decision
+start event | Appeal route opened
 start event | Application accepted as complete
 start event | Application completed
 start event | Application received
 start event | Board vote
 start event | Citation hearing scheduled
 start event | Citation issued
-start event | Commission tie vote
+start event | Citation response recorded
 start event | Cure notice sent
 start event | Decision filed
+start event | Decision notice sent
 start event | Final action taken
 start event | Final approval
 start event | Final municipal approval of the project
 start event | Final order entered
 start event | Final written approval
 start event | Hearing held
+start event | Inspection passed
+start event | Inspection result recorded
 start event | Judgment entered
 start event | Meeting set
+start event | Notice of incompleteness sent
 start event | Order served
 start event | Permit issued
-start event | Recommendation made
 start event | Regional impact notice mailed
 start event | Rehearing vote
 start event | Request received
-start event | Review by the legislative body requested
 start event | Review hearing scheduled
 start event | Time statement made
+state | Annulled
+state | Answered
+state | Cancelled
 state | Closed
+state | Complied with
 state | Decided
+state | Decided after rehearing
+state | Decided by the board
 state | Denied
 state | Draft
 state | Expired
+state | Failed
+state | Filed
+state | Filed with the court clerk
+state | In court
 state | Issued
+state | Issued, not yet served
+state | Judgment entered
+state | Lodged
+state | Modified
+state | Motion to enforce filed
+state | No violation found
+state | Open
+state | Order issued
+state | Passed
+state | Permit revoked
+state | Permit upheld
+state | Ready to issue
+state | Received
+state | Rehearing denied
+state | Rehearing granted
+state | Requested
+state | Resolved
+state | Responded
+state | Ruled
+state | Scheduled
+state | Served
 state | Submitted
 state | Suspended by appeal (RSA 676:6)
+state | Under investigation
 state | Under review
+state | Upheld
+state | Violation found
+state | Waiting for the town's estimated date
 state | Withdrawn
+state | Withdrawn by the requester
 ## Exemptions
 exemption | Made confidential by another law
 exemption | RSA 91-A:5 I-a: The master jury list
