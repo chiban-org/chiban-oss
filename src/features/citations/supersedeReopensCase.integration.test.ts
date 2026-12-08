@@ -85,7 +85,7 @@ describe('a timely response that supersedes a default order on a finished case',
     )
     expect(response.ok).toBe(true)
     expect(await caseRow()).toMatchObject({
-      status: 'violation_found',
+      state: 'violation_found',
       closedOn: null,
       closureReason: null,
     })

@@ -150,7 +150,7 @@ describe('recording results', () => {
     })
     expect(r).toEqual({ ok: true, value: { applicationState: 'issued', closed: false } })
     expect(await row(id)).toMatchObject({
-      status: 'failed',
+      state: 'failed',
       resultNotes: 'Secure the panel box and call again',
       resultRecordedBy: w.inspector.userId,
     })

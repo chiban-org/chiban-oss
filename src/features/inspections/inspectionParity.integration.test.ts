@@ -142,7 +142,7 @@ describe('inspection writers on an NH permit', () => {
     const permit = await newIssuedPermit(handle.db, w, 'EL')
     const id = await requested(permit.applicationId)
     expect(await rowOf(handle.db, id)).toMatchObject({
-      status: 'requested',
+      state: 'requested',
       bookingStatus: 'pending',
       channel: 'phone',
     })
@@ -154,7 +154,7 @@ describe('inspection writers on an NH permit', () => {
     const id = await requested(permit.applicationId)
     expect(await book(id)).toMatchObject({ ok: true, value: { calendarSequence: 0 } })
     expect(await rowOf(handle.db, id)).toMatchObject({
-      status: 'scheduled',
+      state: 'scheduled',
       bookingStatus: 'held',
       scheduledDate: BOOK_DAY,
     })
@@ -170,7 +170,7 @@ describe('inspection writers on an NH permit', () => {
     await book(id)
     expect(await cancel(id)).toMatchObject({ ok: true })
     expect(await rowOf(handle.db, id)).toMatchObject({
-      status: 'cancelled',
+      state: 'cancelled',
       bookingStatus: 'none',
       cancelReason: 'staff',
     })
@@ -184,7 +184,7 @@ describe('inspection writers on an NH permit', () => {
     expect(await result(id, 'passed')).toEqual({ ok: false, error: 'not_scheduled' })
     await book(id)
     expect(await result(id, 'passed')).toMatchObject({ ok: true })
-    expect(await rowOf(handle.db, id)).toMatchObject({ status: 'passed', bookingStatus: 'none' })
+    expect(await rowOf(handle.db, id)).toMatchObject({ state: 'passed', bookingStatus: 'none' })
     expect(await permitEvents(permit.applicationId)).toEqual([
       'inspection_recorded',
       'inspection_passed',
@@ -201,7 +201,7 @@ describe('inspection writers on an NH permit', () => {
     const id = await requested(permit.applicationId)
     await book(id)
     expect(await result(id, 'failed')).toMatchObject({ ok: true })
-    expect(await rowOf(handle.db, id)).toMatchObject({ status: 'failed', bookingStatus: 'none' })
+    expect(await rowOf(handle.db, id)).toMatchObject({ state: 'failed', bookingStatus: 'none' })
     expect(await permitEvents(permit.applicationId)).toEqual(['inspection_recorded'])
     const again = await request(permit.applicationId, id)
     expect(again).toMatchObject({ ok: true })
@@ -239,7 +239,7 @@ describe('inspections on a permit that leaves issued standing', () => {
 
   async function cancelledAs(permitId: string, inspectionId: string, reason: string) {
     expect(await rowOf(handle.db, inspectionId)).toMatchObject({
-      status: 'cancelled',
+      state: 'cancelled',
       bookingStatus: 'none',
       cancelReason: reason,
     })

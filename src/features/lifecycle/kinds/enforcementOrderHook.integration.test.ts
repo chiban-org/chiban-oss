@@ -71,7 +71,6 @@ describe('the enforcement order hook on xx', () => {
     expect(await orderRowOf(handle.db, order)).toMatchObject({
       state: 'issued',
       stateCategory: 'active',
-      status: 'issued',
       lifecycleKey: 'xx.order',
       issuedOn: '2027-02-26',
     })

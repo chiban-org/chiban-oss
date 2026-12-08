@@ -317,7 +317,7 @@ describeActionCases(h, 'issueOrderAction', {
   accepted: async (result, { written }) => {
     expect(result).toEqual({ ok: true, message: 'Order issued.' })
     expect(await orderOf((await forIssue()).orderId)).toMatchObject({
-      status: 'issued',
+      state: 'issued',
       issuedOn: '2027-03-02',
       issuedBy: world.staff.userId,
     })

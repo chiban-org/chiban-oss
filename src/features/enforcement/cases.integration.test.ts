@@ -97,7 +97,7 @@ describe('enforcement cases', () => {
       .select()
       .from(enforcementCases)
       .where(eq(enforcementCases.id, caseId))
-    expect(row).toMatchObject({ status: 'closed', closedOn: '2027-03-02' })
+    expect(row).toMatchObject({ state: 'closed', closedOn: '2027-03-02' })
   })
 
   it('closing a case with a blank reason is reason_required and leaves it open', async () => {
@@ -146,7 +146,7 @@ describe('enforcement cases', () => {
       .select()
       .from(enforcementCases)
       .where(eq(enforcementCases.id, caseId))
-    expect(row).toMatchObject({ status: 'closed', closureReason: 'No violation on inspection' })
+    expect(row).toMatchObject({ state: 'closed', closureReason: 'No violation on inspection' })
   })
 
   it('a case cannot be marked violation found without a recorded finding', async () => {

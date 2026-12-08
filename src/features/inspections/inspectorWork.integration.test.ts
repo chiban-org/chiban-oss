@@ -23,9 +23,15 @@ let missingRecent = ''
 
 let slot = 480
 
-function booked(inspectorUserId: string, scheduledDate: string, status = 'scheduled' as const) {
+function booked(inspectorUserId: string, scheduledDate: string) {
   slot += 30
-  return { inspectorUserId, scheduledDate, startMinute: slot, durationMinutes: 30, status }
+  return {
+    inspectorUserId,
+    scheduledDate,
+    startMinute: slot,
+    durationMinutes: 30,
+    ...withState('inspection', 'scheduled'),
+  }
 }
 
 beforeAll(async () => {

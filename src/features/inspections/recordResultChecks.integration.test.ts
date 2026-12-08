@@ -154,7 +154,7 @@ describe('refusing a result', () => {
     const id = await scheduledInspection(handle.db, w.inspector, permit.applicationId, 'final')
     const items = await passingItems(handle.db, permit.applicationId, 'final')
     expect((await record(id, { result: 'passed', items })).ok).toBe(true)
-    expect(await row(other)).toMatchObject({ status: 'cancelled', cancelReason: 'permit_closed' })
+    expect(await row(other)).toMatchObject({ state: 'cancelled', cancelReason: 'permit_closed' })
   })
 })
 
@@ -176,7 +176,7 @@ describe('inspection history', () => {
     expect(asParty).toHaveLength(1)
     expect(asParty[0]).toMatchObject({
       id,
-      status: 'failed',
+      state: 'failed',
       resultNotes: 'Secure the panel box and call again',
       photoCount: 0,
       items: [expect.objectContaining({ itemKey: 'rough-1', outcome: 'fail' })],

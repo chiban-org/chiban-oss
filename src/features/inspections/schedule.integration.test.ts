@@ -71,7 +71,7 @@ describe('scheduling', () => {
     const r = await book(id)
     expect(r).toMatchObject({ ok: true, value: { calendarSequence: 0 } })
     expect(await row(id)).toMatchObject({
-      status: 'scheduled',
+      state: 'scheduled',
       scheduledDate: '2027-07-07',
       startMinute: 570,
       durationMinutes: 60,

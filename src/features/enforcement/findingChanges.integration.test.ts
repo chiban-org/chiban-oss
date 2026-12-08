@@ -171,7 +171,7 @@ describe('withdrawing a finding', () => {
       { findingId, reason: 'Recorded on the wrong lot.' },
       signal,
     )
-    expect(withdrawn).toEqual({ ok: true, value: { caseStatus: 'violation_found' } })
+    expect(withdrawn).toEqual({ ok: true, value: { returnedToInvestigation: false } })
     expect(await findingRow(findingId)).toMatchObject({
       status: 'withdrawn',
       withdrawnReason: 'Recorded on the wrong lot.',
@@ -210,7 +210,7 @@ describe('withdrawing a finding', () => {
       { findingId, reason: 'Mistake.' },
       signal,
     )
-    expect(withdrawn).toEqual({ ok: true, value: { caseStatus: 'violation_found' } })
+    expect(withdrawn).toEqual({ ok: true, value: { returnedToInvestigation: false } })
     expect(await caseStatus(caseId)).toBe('violation_found')
   })
 

@@ -76,7 +76,7 @@ describe('a release delivered before a recorded time statement', () => {
     expect(move?.seq).toBeGreaterThan(statement?.seq ?? Number.MAX_SAFE_INTEGER)
     expect(move?.effectiveOn).toBe('2027-07-06')
     const view = await rtkRequestView(handle.db, w.custodian, w.requestId, d('2027-07-14'), signal)
-    expect(view).toMatchObject({ ok: true, value: { status: 'responded', current: null } })
+    expect(view).toMatchObject({ ok: true, value: { state: 'responded', current: null } })
     expect((await requestDues(handle.db, w.requestId)).runningDue).toBeNull()
   })
 })

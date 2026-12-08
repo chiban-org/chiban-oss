@@ -70,7 +70,7 @@ describe('inspection requests', () => {
       .from(inspections)
       .where(eq(inspections.applicationId, w.trade.applicationId))
     expect(row).toMatchObject({
-      status: 'requested',
+      state: 'requested',
       channel: 'phone',
       inspectionType: 'rough',
       contactName: 'Pat Contact',

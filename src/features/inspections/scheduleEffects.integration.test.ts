@@ -107,7 +107,7 @@ describe('cancelling', () => {
       deps,
     )
     expect(mine.ok).toBe(true)
-    expect(await row(id)).toMatchObject({ status: 'cancelled', cancelReason: 'requester' })
+    expect(await row(id)).toMatchObject({ state: 'cancelled', cancelReason: 'requester' })
   })
 
   it('a party cannot cancel a phone request made by staff', async () => {
@@ -142,7 +142,7 @@ describe('permit state effects', () => {
     )
     expect(appeal.ok).toBe(true)
     for (const id of [a, b]) {
-      expect(await row(id)).toMatchObject({ status: 'cancelled', cancelReason: 'permit_suspended' })
+      expect(await row(id)).toMatchObject({ state: 'cancelled', cancelReason: 'permit_suspended' })
       expect((await pushesFor(id)).filter((p) => p.op === 'cancel')).toHaveLength(1)
     }
     const notices = await handle.db
@@ -191,7 +191,7 @@ describe('permit state effects', () => {
       ),
     )
     expect(result).toMatchObject({ ok: true })
-    expect(await row(id)).toMatchObject({ status: 'cancelled', cancelReason: 'permit_expired' })
+    expect(await row(id)).toMatchObject({ state: 'cancelled', cancelReason: 'permit_expired' })
   })
 
   it('closing a permit cancels its open requests with permit_closed', async () => {
@@ -222,7 +222,7 @@ describe('permit state effects', () => {
       ),
     )
     expect(result).toMatchObject({ ok: true })
-    expect(await row(id)).toMatchObject({ status: 'cancelled', cancelReason: 'permit_closed' })
+    expect(await row(id)).toMatchObject({ state: 'cancelled', cancelReason: 'permit_closed' })
   })
 })
 

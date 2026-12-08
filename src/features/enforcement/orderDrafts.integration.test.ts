@@ -282,7 +282,7 @@ describe('cease and desist order drafts and issuing', () => {
       .from(enforcementOrders)
       .where(eq(enforcementOrders.id, drafted.value.orderId))
     expect(order).toMatchObject({
-      status: 'issued',
+      state: 'issued',
       issuedOn: '2027-03-02',
       issuedBy: staff.userId,
     })

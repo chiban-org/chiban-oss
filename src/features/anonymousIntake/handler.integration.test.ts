@@ -102,7 +102,7 @@ describe('anonymous intake handler', () => {
       isProbe: false,
     })
     const [kase] = await handle.db.select().from(enforcementCases)
-    expect(kase).toMatchObject({ isPublic: false, status: 'intake' })
+    expect(kase).toMatchObject({ isPublic: false, state: 'intake' })
     const [doc] = await handle.db.select().from(documents)
     expect(doc).toMatchObject({
       recordKind: 'enforcement_case',

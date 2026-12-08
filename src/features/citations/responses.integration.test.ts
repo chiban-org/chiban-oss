@@ -61,7 +61,7 @@ describe('citation responses', () => {
   it('records a payment as a citation fine of the uncontested amount', async () => {
     expect(await respond('paid', '2027-03-09')).toEqual(ok({ supersededFinalOrderId: null }))
     expect(await citationRow(citationId)).toMatchObject({
-      status: 'paid',
+      state: 'paid',
       responseKind: 'paid',
       responseReceivedOn: '2027-03-09',
     })
@@ -106,7 +106,7 @@ describe('citation responses', () => {
     const input = { citationId, reason: 'Issued to the wrong person.' }
     expect(await withdrawCitation(handle.db, w.staff, input, signal)).toEqual(ok(undefined))
     expect(await citationRow(citationId)).toMatchObject({
-      status: 'withdrawn',
+      state: 'withdrawn',
       withdrawnReason: 'Issued to the wrong person.',
     })
     expect(await withdrawCitation(handle.db, w.staff, input, signal)).toEqual(err('not_open'))

@@ -158,7 +158,7 @@ describe('withdrawing a cure-noticed finding', () => {
       { findingId: findingIds[0] ?? '', reason: 'Measured again; within the strip.' },
       signal,
     )
-    expect(withdrawn).toEqual({ ok: true, value: { caseStatus: 'violation_found' } })
+    expect(withdrawn).toEqual({ ok: true, value: { returnedToInvestigation: false } })
     const [row] = await handle.db
       .select({ status: enforcementCases.state })
       .from(enforcementCases)

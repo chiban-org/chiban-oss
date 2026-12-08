@@ -148,7 +148,7 @@ describe('issuing a draft whose findings changed', () => {
       { findingId: findingIds[0] ?? '', reason: 'Wrong lot.' },
       signal,
     )
-    expect(withdrawn).toEqual({ ok: true, value: { caseStatus: 'investigating' } })
+    expect(withdrawn).toEqual({ ok: true, value: { returnedToInvestigation: true } })
     expect(await orderStatus(orderId)).toBe('withdrawn')
     const audits = await handle.db
       .select({ action: auditLog.action })

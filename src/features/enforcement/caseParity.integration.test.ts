@@ -199,7 +199,7 @@ describe('enforcement case parity', () => {
       signal,
       NOW,
     )
-    expect(withdrawn).toEqual({ ok: true, value: { caseStatus: 'investigating' } })
+    expect(withdrawn).toEqual({ ok: true, value: { returnedToInvestigation: true } })
     expect(await rowOf(caseId)).toMatchObject({
       status: 'investigating',
       state: 'investigating',

@@ -24,7 +24,7 @@ let slot = 480
 function booked(inspector: Actor, scheduledDate: string) {
   slot += 60
   return {
-    status: 'scheduled' as const,
+    ...withState('inspection', 'scheduled'),
     inspectorUserId: inspector.userId,
     scheduledDate,
     startMinute: slot,

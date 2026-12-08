@@ -68,7 +68,7 @@ describe('issuing a citation', () => {
   it('issues a citation, freezes the entry and counts seven calendar days', async () => {
     const row = await citationRow(must(await issue()).citationId)
     expect(row).toMatchObject({
-      status: 'issued',
+      state: 'issued',
       number: 'CT-2027-0001',
       ordinanceSection: 'Vellmora Zoning Code 7.2',
       fineLabel: 'Parking in a front yard',

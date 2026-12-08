@@ -183,7 +183,7 @@ describe('first responses', () => {
     )
     expect(r).toEqual({ ok: false, error: 'release_required' })
     const [row] = await handle.db.select().from(rtkRequests)
-    expect(row).toMatchObject({ status: 'open', firstResponseKind: null, firstResponseOn: null })
+    expect(row).toMatchObject({ state: 'open', firstResponseKind: null, firstResponseOn: null })
     const letters = await handle.db
       .select({ id: documents.id })
       .from(documents)

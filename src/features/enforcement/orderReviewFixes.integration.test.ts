@@ -257,25 +257,4 @@ describe('order writers after the review', () => {
       .where(eq(enforcementAppeals.id, appealId))
     expect(side).toEqual({ filedOn: '2027-02-15', resolvedOn: '2027-02-20' })
   })
-
-  it('issues on the case state when the legacy status lags behind it', async () => {
-    const draft = await issuedOrder(handle.db, store, world, { skipDesignation: true })
-    await designate()
-    await handle.db
-      .update(enforcementCases)
-      .set({ ...withState('enforcement_case', 'investigating') })
-      .where(eq(enforcementCases.id, draft.caseId))
-    expect(
-      asResult(
-        await issueOrder(
-          handle.db,
-          store,
-          world.staff,
-          { orderId: draft.orderId, issuedOn: '2027-02-26', expectedRowVersion: 1 },
-          signal,
-          at('2027-02-26'),
-        ),
-      ),
-    ).toMatchObject({ ok: true })
-  })
 })

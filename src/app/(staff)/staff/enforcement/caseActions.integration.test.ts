@@ -72,7 +72,7 @@ describeActionCases(h, 'openCaseAction', {
       .from(enforcementCases)
       .where(eq(enforcementCases.locationText, '14 Birch Lane'))
     expect(result).toEqual(redirectsTo(`/staff/enforcement/${row?.id}`))
-    expect(row).toMatchObject({ status: 'intake', assignedTo: world.staff.userId })
+    expect(row).toMatchObject({ state: 'intake', assignedTo: world.staff.userId })
   },
 })
 

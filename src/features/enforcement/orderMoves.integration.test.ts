@@ -91,7 +91,7 @@ describe('order service, answers and court steps as order moves', () => {
     expect(await serve(world.officer, owner, '2027-03-01')).toMatchObject({ ok: true })
     expect(await orderRowOf(handle.db, order)).toMatchObject({ state: 'issued' })
     expect(await serve(world.officer, tenant, '2027-03-03')).toMatchObject({ ok: true })
-    expect(await orderRowOf(handle.db, order)).toMatchObject({ state: 'served', status: 'served' })
+    expect(await orderRowOf(handle.db, order)).toMatchObject({ state: 'served' })
     expect(await eventKeysOf(order)).toContain('order_served')
     expect(await clocksForCase(handle.db, order)).toEqual([])
   })

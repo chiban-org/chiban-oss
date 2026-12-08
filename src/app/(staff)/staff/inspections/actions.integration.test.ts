@@ -105,7 +105,7 @@ describe('staff inspection actions', () => {
       .where(eq(inspections.applicationId, permit.applicationId))
     expect(row).toMatchObject({
       channel: 'phone',
-      status: 'requested',
+      state: 'requested',
       contactPhone: '603-555-0100',
     })
     const scheduled = await actions.scheduleInspectionAction(
