@@ -78,6 +78,21 @@ describe('fee lines computed from other lines', () => {
     expect(centsByCode(computeFees(body, ctx()))).toEqual([['surcharge', 1000]])
   })
 
+  it('prices no line of another stage that the stage does not read', () => {
+    const body = schedule([
+      line('base', { op: 'flat', cents: 1000 }, undefined, 'at_intake'),
+      line(
+        'area',
+        { op: 'per_unit', source: { kind: 'field', field: 'area' }, centsPerUnit: 10 },
+        undefined,
+        'at_renewal',
+      ),
+    ])
+    expect(
+      centsByCode(computeFees(body, ctx({ stage: 'at_intake', values: { area: '1,200' } }))),
+    ).toEqual([['base', 1000]])
+  })
+
   it('reads the referenced line after its override and cap', () => {
     const body = schedule([
       line('base', { op: 'flat', cents: 20000 }),

@@ -1,11 +1,9 @@
-import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { FeeExpr, FeeScheduleBody, FeeSource, FeeStage } from '@/features/fees/feeSchema'
 import {
-  lineOrder,
-  lineOrderIssue,
   linkedCents,
   type Priced,
   percentText,
+  pricingOrder,
   referencedLines,
 } from '@/features/fees/lineOrder'
 import { type PayerCents, sharedLine } from '@/features/fees/payerShares'
@@ -267,15 +265,9 @@ function priceLine(
 }
 
 function priceAll(schedule: FeeScheduleBody, ctx: FeeContext): Priced {
-  const order = lineOrder(schedule.lines)
-  if (!order.ok) {
-    throw new AppError(ErrorIds.CFG_SCHEMA_FAIL, lineOrderIssue(order.error).message, {
-      schedule: schedule.key,
-    })
-  }
   const byCode = new Map(schedule.lines.map((l) => [l.code, l]))
   const priced = new Map<string, FeeLineResult>()
-  for (const code of order.value) {
+  for (const code of pricingOrder(schedule, ctx.stage)) {
     const line = byCode.get(code)
     if (line !== undefined) priced.set(code, heldToCap(priceLine(line, ctx, priced), ctx))
   }

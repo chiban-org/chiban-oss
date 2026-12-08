@@ -1,6 +1,6 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { FeeContext, FeeLineResult } from '@/features/fees/computeFees'
-import type { FeeExpr } from '@/features/fees/feeSchema'
+import type { FeeExpr, FeeScheduleBody, FeeStage } from '@/features/fees/feeSchema'
 import { err, ok, type Result } from '@/types/result'
 
 export type Priced = ReadonlyMap<string, FeeLineResult>
@@ -56,6 +56,31 @@ export function lineOrder(lines: readonly OrderedLine[]): Result<string[], LineO
     if (cycle !== null) return err({ cycle })
   }
   return ok(order)
+}
+
+export function linesRead(lines: readonly OrderedLine[], codes: readonly string[]): Set<string> {
+  const exprs = new Map(lines.map((l) => [l.code, l.expr]))
+  const read = new Set<string>()
+  const pending = [...codes]
+  for (let code = pending.pop(); code !== undefined; code = pending.pop()) {
+    if (read.has(code)) continue
+    read.add(code)
+    const expr = exprs.get(code)
+    if (expr !== undefined) pending.push(...lineRefs(expr))
+  }
+  return read
+}
+
+export function pricingOrder(schedule: FeeScheduleBody, stage: FeeStage): string[] {
+  const order = lineOrder(schedule.lines)
+  if (!order.ok) {
+    throw new AppError(ErrorIds.CFG_SCHEMA_FAIL, lineOrderIssue(order.error).message, {
+      schedule: schedule.key,
+    })
+  }
+  const stageCodes = schedule.lines.filter((l) => l.due === stage).map((l) => l.code)
+  const read = linesRead(schedule.lines, stageCodes)
+  return order.value.filter((code) => read.has(code))
 }
 
 export function lineOrderIssue(error: LineOrderError): { line: string; message: string } {

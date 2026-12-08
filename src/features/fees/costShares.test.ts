@@ -13,6 +13,11 @@ import {
   schedule,
 } from '@/test/packs/xx/vocabulary/feeLinesKit'
 
+const HALF_TOWN_OF_10000 = [
+  { payer: 'town', cents: 5000 },
+  { payer: 'owner', cents: 5000 },
+]
+
 const HALF_TOWN = [
   { payer: 'town' as const, basisPoints: 5000 },
   { payer: 'owner' as const, basisPoints: 5000 },
@@ -114,5 +119,20 @@ describe('cost shares with a party', () => {
       { payer: 'owner', cents: 6500 },
     ])
     expect(fees.computation.totalCents).toBe(6500)
+  })
+
+  it('bills the lower of two versions by what the case pays, each with its own shares', () => {
+    const fees = vestedFeesWithShares(
+      {
+        lowerOf: [
+          version('v', schedule([line('road', { op: 'flat', cents: 10000 }, HALF_TOWN)])),
+          version('c', schedule([line('road', { op: 'flat', cents: 9000 })])),
+        ],
+      },
+      ctx(),
+      null,
+    )
+    expect(centsOf(fees.computation.lines[0])).toBe(5000)
+    expect(fees.computation.lines[0]?.payerShares).toEqual(HALF_TOWN_OF_10000)
   })
 })
