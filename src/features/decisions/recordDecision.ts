@@ -144,6 +144,7 @@ export async function recordDecision(
         boardId,
         decidedBy: meetingDecider(boardId).decidedBy,
         payload: decisionMovePayload(input, { hearingId, meetingId }),
+        members: input.votes.members,
         now,
       },
       signal,

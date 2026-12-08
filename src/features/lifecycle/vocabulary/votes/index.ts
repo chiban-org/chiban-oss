@@ -4,6 +4,7 @@ import type { EffectDef } from '@/features/lifecycle/effects/types'
 import type { CaseFactContext } from '@/features/lifecycle/facts/caseFacts'
 import type { StepTypeDef } from '@/features/lifecycle/steps/types'
 import { PROTEST_PETITION } from '@/features/lifecycle/steps/vocabulary/protestPetition'
+import { loadPack } from '@/features/packs/loadPack'
 import type { FactCondition } from '@/features/packs/schema/factConditions'
 import type {
   ClockChange,
@@ -40,7 +41,17 @@ export function moveProblems(
   return Promise.resolve([])
 }
 
+function seatClassLabel(key: string): string {
+  return (loadPack().seatClasses ?? []).find((c) => c.key === key)?.label ?? key
+}
+
 export const PROBLEM_COPY: ProblemCopy = {
+  seat_excluded: (seatClass) =>
+    `A member in the ${seatClassLabel(seatClass)} seat cannot vote on this case.`,
+  extraterritorial_member_voted:
+    'A member from the extraterritorial area can vote only on land in that area.',
+  member_votes_malformed:
+    'Enter one line per member: the membership ID, a bar, then for, against, abstain or recused.',
   threshold_not_met: 'The motion did not get the number of votes this decision needs.',
   unanimity_required: 'This decision needs every member present to vote for it.',
   board_size_not_listed:

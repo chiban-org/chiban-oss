@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import type { ClockLength, FactCondition, OnlyWhen } from '../factConditions'
 import type { Lifecycle, LifecycleTransition } from '../lifecycle'
 import type { PackManifestData } from '../manifest'
@@ -6,8 +7,18 @@ import type { TransitionKeyRef } from './types'
 export const CLOCK_RULE_FIELDS = {}
 export const LENGTHS = [] as const
 export const LENGTH_UNITS = [] as const
-export const MANIFEST_FIELDS = {}
-export type Manifest = Record<never, never>
+export interface SeatClass {
+  key: string
+  label: string
+}
+
+export const MANIFEST_FIELDS = {
+  seatClasses: z
+    .array(z.strictObject({ key: z.string().min(1), label: z.string().min(1) }))
+    .min(1)
+    .optional(),
+}
+export type Manifest = { seatClasses?: SeatClass[] }
 export const TRANSITION_FIELDS = {}
 export const STATE_FIELDS = {}
 export const EVENT_FIELDS = {}
@@ -63,8 +74,32 @@ function directedIssues(m: PackManifestData, move: VoteMove): string[] {
   })
 }
 
+function seatIssues(m: PackManifestData, move: VoteMove): string[] {
+  const declared = new Set(((m as Manifest).seatClasses ?? []).map((c) => c.key))
+  const excluded = (move.action.excludeSeats as { seatClass: string }[] | undefined) ?? []
+  return excluded
+    .filter((e) => !declared.has(e.seatClass))
+    .map(
+      (e) => `${move.where} excludes seat class ${e.seatClass}, which the pack does not declare.`,
+    )
+}
+
+function duplicateSeatClasses(m: PackManifestData): string[] {
+  const keys = ((m as Manifest).seatClasses ?? []).map((c) => c.key)
+  return keys
+    .filter((key, i) => keys.indexOf(key) !== i)
+    .map((key) => `duplicate seat class ${key}`)
+}
+
 export function issues(m: PackManifestData): string[] {
-  return voteMoves(m).flatMap((move) => [...noMajorityIssues(move), ...directedIssues(m, move)])
+  return [
+    ...duplicateSeatClasses(m),
+    ...voteMoves(m).flatMap((move) => [
+      ...noMajorityIssues(move),
+      ...directedIssues(m, move),
+      ...seatIssues(m, move),
+    ]),
+  ]
 }
 
 export function transitionKeyRefs(_lifecycle: Lifecycle, _m: PackManifestData): TransitionKeyRef[] {
@@ -84,9 +119,13 @@ function conditionsOf(when: OnlyWhen | undefined): FactCondition[] {
 
 function voteConditions(action: Action): FactCondition[] {
   const listed = (key: string) => (action[key] as { when?: OnlyWhen }[] | undefined) ?? []
-  return [...listed('thresholds'), ...listed('outcomeRules')].flatMap((entry) =>
-    conditionsOf(entry.when),
-  )
+  const extraterritorial = action.extraterritorialVotes as { when?: OnlyWhen } | undefined
+  return [
+    ...listed('thresholds'),
+    ...listed('outcomeRules'),
+    ...listed('excludeSeats'),
+    ...(extraterritorial === undefined ? [] : [extraterritorial]),
+  ].flatMap((entry) => conditionsOf(entry.when))
 }
 
 export function usedEvents(m: PackManifestData): string[] {

@@ -3,6 +3,7 @@ import type { PackManifest } from '@/features/packs/schema'
 import { issuesOf } from './helpers'
 import { xxVotesPack } from './votesPack'
 import { XX_REGIONAL_PACK } from './votesRegional'
+import { XX_SEATS_PACK } from './votesSeats'
 
 const DECISIONS = ['approved', 'approved_with_conditions', 'denied']
 const AT = 'Lifecycle xx.votes_board@1 move decide'
@@ -90,4 +91,17 @@ describe('votes in a pack', () => {
       `${AT} takes its outcome from link xx.votes_unknown_link, which is not a link kind into this case.`,
     ])
   })
+
+  it('accepts excluded seats of a declared seat class', () =>
+    expect(issuesOf(XX_SEATS_PACK.manifest)).toEqual([]))
+
+  it('refuses an excluded seat class the pack does not declare', () =>
+    expect(
+      issuesOf({
+        ...XX_SEATS_PACK.manifest,
+        seatClasses: [{ key: 'xx.class_two', label: 'Class II' }],
+      }),
+    ).toEqual([
+      'Lifecycle xx.votes_board@1 move decide excludes seat class xx.class_one, which the pack does not declare.',
+    ]))
 })

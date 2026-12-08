@@ -59,6 +59,7 @@ export async function recordNoMajority(
         boardId,
         decidedBy,
         payload: decisionMovePayload(input, { hearingId, meetingId }),
+        members: input.votes.members,
         now,
       },
       signal,

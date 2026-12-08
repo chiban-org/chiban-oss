@@ -1,6 +1,6 @@
 import { and, eq, gte, isNull, lte, or } from 'drizzle-orm'
 import type { DbOrTx, Tx } from '@/db/client'
-import { boardMemberships } from '@/db/schema'
+import { boardMemberships, type DecisionVotes, users } from '@/db/schema'
 import type { DecisionError } from '@/features/decisions/recordDecision'
 import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
 import type { ApplicationMoveError } from '@/features/lifecycle/kinds/applicationMoves'
@@ -9,6 +9,8 @@ import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { caseTypeSettings } from '@/features/lifecycle/runner/caseSwitches'
 import { resolvePurpose } from '@/features/lifecycle/runner/resolvePurpose'
 import type { DeciderRef } from '@/features/lifecycle/runner/types'
+import { takesMemberVotes } from '@/features/lifecycle/steps/bodyVoteParams'
+import { memberVoteText } from '@/features/lifecycle/steps/memberVoteLines'
 import type { StepAction } from '@/features/lifecycle/steps/params'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
@@ -24,6 +26,7 @@ export interface DecideVoteInput {
   boardId: string | null
   decidedBy: DeciderRef | undefined
   payload: Record<string, unknown>
+  members: DecisionVotes['members']
   now: Date
 }
 
@@ -58,10 +61,17 @@ export async function decideTransitionOf(
   return second.ok ? second.value : null
 }
 
-async function seatedCount(tx: Tx, boardId: string, on: CivilDate): Promise<number> {
-  const rows = await tx
-    .selectDistinct({ userId: boardMemberships.userId })
+interface SeatedMember {
+  id: string
+  userId: string
+  name: string
+}
+
+async function seatedRoster(tx: Tx, boardId: string, on: CivilDate): Promise<SeatedMember[]> {
+  return await tx
+    .select({ id: boardMemberships.id, userId: boardMemberships.userId, name: users.displayName })
     .from(boardMemberships)
+    .innerJoin(users, eq(users.id, boardMemberships.userId))
     .where(
       and(
         eq(boardMemberships.boardId, boardId),
@@ -69,7 +79,20 @@ async function seatedCount(tx: Tx, boardId: string, on: CivilDate): Promise<numb
         or(isNull(boardMemberships.termEnd), gte(boardMemberships.termEnd, on)),
       ),
     )
-  return rows.length
+}
+
+function nameKey(name: string): string {
+  return name.trim().replaceAll(/\s+/g, ' ').toLowerCase()
+}
+
+function memberVotesOf(roster: readonly SeatedMember[], members: DecideVoteInput['members']) {
+  const ids = new Map(roster.map((m) => [nameKey(m.name), m.id]))
+  return memberVoteText(
+    members.flatMap((m) => {
+      const membershipId = ids.get(nameKey(m.name))
+      return membershipId === undefined ? [] : [{ membershipId, vote: m.vote }]
+    }),
+  )
 }
 
 async function rosterFields(
@@ -77,8 +100,14 @@ async function rosterFields(
   params: StepAction,
   input: DecideVoteInput,
 ): Promise<Record<string, unknown>> {
-  if (params.bodySize !== true || input.boardId === null) return {}
-  return { body_size: await seatedCount(tx, input.boardId, input.votedOn) }
+  if (input.boardId === null) return {}
+  const memberVotes = takesMemberVotes(params)
+  if (params.bodySize !== true && !memberVotes) return {}
+  const roster = await seatedRoster(tx, input.boardId, input.votedOn)
+  return {
+    ...(params.bodySize === true ? { body_size: new Set(roster.map((m) => m.userId)).size } : {}),
+    ...(memberVotes ? { member_votes: memberVotesOf(roster, input.members) } : {}),
+  }
 }
 
 async function problemOf(

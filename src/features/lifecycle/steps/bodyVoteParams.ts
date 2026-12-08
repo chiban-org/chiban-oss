@@ -88,6 +88,11 @@ export const BODY_VOTE_PARAMS = z
     thresholds: z.array(ThresholdSchema).optional(),
     noMajority: z.literal(true).optional(),
     outcomeRules: z.array(OutcomeRuleSchema).min(1).optional(),
+    excludeSeats: z
+      .array(z.strictObject({ seatClass: z.string().min(1), when: OnlyWhenSchema.optional() }))
+      .min(1)
+      .optional(),
+    extraterritorialVotes: z.strictObject({ when: OnlyWhenSchema }).optional(),
     conditionsFrom: z.strictObject({ link: z.string().min(1) }).optional(),
     outcomeFrom: z
       .strictObject({
@@ -128,6 +133,15 @@ export const BODY_VOTE_PARAMS = z
     {
       message: 'A threshold counted over the body needs the body size.',
       path: ['thresholds'],
+    },
+  )
+  .refine(
+    (params) =>
+      params.uncounted !== true ||
+      (params.excludeSeats === undefined && params.extraterritorialVotes === undefined),
+    {
+      message: 'An uncounted vote has no member votes to exclude.',
+      path: ['excludeSeats'],
     },
   )
   .refine((params) => params.conditionsFrom === undefined || params.conditions === true, {
@@ -172,6 +186,15 @@ export const BODY_VOTE_PAYLOAD_KEYS: readonly string[] = [
   'vote_tie_adoption',
   'vote_late',
 ]
+
+export interface SeatExclusion {
+  seatClass: string
+  when?: OnlyWhen
+}
+
+export function takesMemberVotes(params: StepAction): boolean {
+  return params.excludeSeats !== undefined || params.extraterritorialVotes !== undefined
+}
 
 export interface OutcomeRule {
   outcomes: string[]

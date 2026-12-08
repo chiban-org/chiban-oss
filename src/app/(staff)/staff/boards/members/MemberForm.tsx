@@ -12,10 +12,49 @@ const ROLES = [
   ['clerk', 'Clerk'],
 ] as const
 
+export interface MemberSeat {
+  seatClass: string | null
+  extraterritorial: boolean
+}
+
+type SeatClassOption = readonly [string, string]
+
 interface MemberFieldsProps {
   current?: MemberRow
   today: string
   boards: readonly BoardOption[]
+}
+
+const EXTRATERRITORIAL = [
+  ['no', 'No'],
+  ['yes', 'Yes'],
+] as const
+
+function SeatFields({
+  seatClasses,
+  seat,
+}: {
+  seatClasses: readonly SeatClassOption[]
+  seat: MemberSeat | undefined
+}) {
+  if (seatClasses.length === 0) return null
+  return (
+    <>
+      <SelectField
+        label="Seat class"
+        name="seatClass"
+        options={[['', 'No seat class'], ...seatClasses]}
+        defaultValue={seat?.seatClass ?? ''}
+      />
+      <SelectField
+        label="Extraterritorial member"
+        name="extraterritorial"
+        options={EXTRATERRITORIAL}
+        defaultValue={seat?.extraterritorial === true ? 'yes' : 'no'}
+        hint="An extraterritorial member votes only on land in the extraterritorial area."
+      />
+    </>
+  )
 }
 
 function withCurrentBoard(boards: readonly BoardOption[], row: MemberRow): readonly BoardOption[] {
@@ -79,10 +118,14 @@ export function EditMember({
   row,
   today,
   boards,
+  seatClasses = [],
+  seat,
 }: {
   row: MemberRow
   today: string
   boards: readonly BoardOption[]
+  seatClasses?: readonly SeatClassOption[]
+  seat?: MemberSeat
 }) {
   return (
     <RowEditDialog
@@ -93,6 +136,7 @@ export function EditMember({
       <ActionForm action={updateMemberAction} submitLabel="Save changes" className="max-w-md">
         <input type="hidden" name="membershipId" value={row.membershipId} />
         <MemberFields current={row} today={today} boards={withCurrentBoard(boards, row)} />
+        <SeatFields seatClasses={seatClasses} seat={seat} />
       </ActionForm>
     </RowEditDialog>
   )

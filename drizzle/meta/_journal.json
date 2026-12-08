@@ -1324,6 +1324,13 @@
       "when": 1796740289224,
       "tag": "0189_fine_accrual",
       "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1796746015576,
+      "tag": "0190_board_seat_classes",
+      "breakpoints": true
     }
   ]
 }
