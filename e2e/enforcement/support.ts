@@ -76,6 +76,10 @@ export async function formFor(
   return summary === null ? scope : await openSummary(scope, summary)
 }
 
+function caseStatusChip(page: Page): Locator {
+  return page.getByRole('heading', { level: 1 }).locator('xpath=following-sibling::*[1]')
+}
+
 export async function moveCaseTo(page: Page, label: string) {
   const name = MOVE_BUTTONS.get(label) ?? label
   const inCard = doThisNow(page).getByRole('button', { name, exact: true })
@@ -86,8 +90,7 @@ export async function moveCaseTo(page: Page, label: string) {
       exact: true,
     })
     await panelButton.click()
-    await expect(panelButton).toHaveCount(0)
-    await expect(page.getByRole('main').getByText(label, { exact: true }).first()).toBeVisible()
+    await expect(caseStatusChip(page)).toHaveText(label)
     return
   }
   await inCard.click()
@@ -97,8 +100,7 @@ export async function moveCaseTo(page: Page, label: string) {
       .getByRole('button', { name: 'Record no violation' })
       .click()
   }
-  await expect(inCard).toHaveCount(0)
-  await expect(page.getByRole('main').getByText(label, { exact: true }).first()).toBeVisible()
+  await expect(caseStatusChip(page)).toHaveText(label)
 }
 
 export async function recordZoningFinding(page: Page, ref: string, facts: string): Promise<void> {
