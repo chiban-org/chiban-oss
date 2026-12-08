@@ -32,7 +32,7 @@ export async function attachableComplaints(
     .innerJoin(enforcementCases, eq(complaints.caseId, enforcementCases.id))
     .where(
       and(
-        eq(enforcementCases.status, 'intake'),
+        eq(enforcementCases.stateCategory, 'intake'),
         ne(enforcementCases.id, target.caseId),
         eq(complaints.isProbe, false),
       ),

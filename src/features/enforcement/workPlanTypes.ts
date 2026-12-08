@@ -1,5 +1,6 @@
 import type { EnforcementStatus } from '@/db/schema'
 import type { RecipientRole } from '@/features/packs/schema'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
 
 export type CaseActor = 'town' | 'respondent' | 'appeals' | 'court' | 'counsel'
@@ -80,6 +81,7 @@ export interface CaseDue {
 
 export interface CaseWorkPlan {
   status: EnforcementStatus
+  category: StateCategory
   stayed: boolean
   sentence: string
   now: CaseNowStep | null

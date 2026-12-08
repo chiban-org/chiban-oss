@@ -7,9 +7,9 @@ import { caseStageInput } from './caseStageInput'
 import { caseStages } from './stageStrip'
 import type { CaseWorkPlan } from './workPlanTypes'
 
-const PLAN = { status: 'resolved', stayed: false, due: null } as Pick<
+const PLAN = { status: 'resolved', category: 'decided', stayed: false, due: null } as Pick<
   CaseWorkPlan,
-  'status' | 'stayed' | 'due'
+  'status' | 'category' | 'stayed' | 'due'
 >
 
 function detailWith(court: {

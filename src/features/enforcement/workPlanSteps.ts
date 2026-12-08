@@ -19,6 +19,7 @@ import {
   findingStanding,
   gateBlocks,
   liveOrder,
+  orderStanding,
   runningAnswers,
   stepOf,
   unservedFor,
@@ -224,7 +225,7 @@ function orderStep(input: CasePlanInput, order: CasePlanOrder): Step {
 function afterOrderStep(input: CasePlanInput): Step {
   if (findingStanding(input) === 'withdrawn') return judgmentStep(input)
   const draft = draftOrderOf(input)
-  if (draft !== null && input.staff.row.status === 'order_issued') return draftStep(input, draft)
+  if (draft !== null && orderStanding(input)) return draftStep(input, draft)
   const live = liveOrder(input)
   if (live !== null) return orderStep(input, live)
   return courtWithoutOrder(input) ? noOrderCounselStep(input) : resolveStep(input)

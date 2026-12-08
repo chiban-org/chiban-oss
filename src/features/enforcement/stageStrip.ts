@@ -1,9 +1,11 @@
 import type { Stage } from '@/components/layout/StageStrip'
 import type { EnforcementStatus } from '@/db/schema'
 import { CASE_STATUS_LABELS } from '@/features/enforcement/labels'
+import { type StateCategory, TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 
 export interface CaseStageInput {
   status: EnforcementStatus
+  category: StateCategory
   stayed: boolean
   violationFound: boolean
   orderIssued: boolean
@@ -12,44 +14,51 @@ export interface CaseStageInput {
   orderPossible?: boolean
 }
 
-const PATH: readonly EnforcementStatus[] = [
-  'intake',
-  'investigating',
-  'violation_found',
-  'order_issued',
-  'in_court',
-  'resolved',
-  'closed',
+type Optional = 'order' | 'court' | null
+
+const PATH: readonly { key: EnforcementStatus; optional: Optional }[] = [
+  { key: 'intake', optional: null },
+  { key: 'investigating', optional: null },
+  { key: 'violation_found', optional: null },
+  { key: 'order_issued', optional: 'order' },
+  { key: 'in_court', optional: 'court' },
+  { key: 'resolved', optional: null },
+  { key: 'closed', optional: null },
 ]
+
+const CLEARED_PATH: readonly EnforcementStatus[] = ['intake', 'investigating', 'no_violation']
+const ENDED: EnforcementStatus = 'closed'
 
 const NAMES = new Map<string, string>([
   ...Object.entries(CASE_STATUS_LABELS),
   ['investigating', 'Investigating'],
 ])
 
-function stage(key: EnforcementStatus | 'stayed', status: Stage['status'], overdue = false): Stage {
+function stage(key: string, status: Stage['status'], overdue = false): Stage {
   return { key, label: NAMES.get(key) ?? 'Stayed', status, overdue }
 }
 
-function rank(status: EnforcementStatus): number {
-  return PATH.indexOf(status)
+function rank(key: string): number {
+  return PATH.findIndex((entry) => entry.key === key)
+}
+
+function ended(input: CaseStageInput): boolean {
+  return (TERMINAL_CATEGORIES as readonly string[]).includes(input.category)
 }
 
 function noViolationStages(input: CaseStageInput): Stage[] {
-  const ended = input.status === 'closed'
-  return [
-    stage('intake', 'done'),
-    stage('investigating', 'done'),
-    stage('no_violation', ended ? 'done' : 'current'),
-    ...(ended ? [stage('closed', 'done')] : []),
-  ]
+  const done = ended(input)
+  const stages = CLEARED_PATH.map((key, index) =>
+    stage(key, index < CLEARED_PATH.length - 1 || done ? 'done' : 'current'),
+  )
+  return done ? [...stages, stage(ENDED, 'done')] : stages
 }
 
-function skipped(input: CaseStageInput, status: EnforcementStatus): boolean {
-  if (status === 'order_issued' && input.orderPossible === false) return true
-  const reached = status === 'order_issued' ? input.orderIssued : input.inCourt
-  const optional = status === 'order_issued' || status === 'in_court'
-  return optional && !reached && rank(input.status) > rank(status)
+function skipped(input: CaseStageInput, entry: (typeof PATH)[number]): boolean {
+  if (entry.optional === null) return false
+  if (entry.optional === 'order' && input.orderPossible === false) return true
+  const reached = entry.optional === 'order' ? input.orderIssued : input.inCourt
+  return !reached && rank(input.status) > rank(entry.key)
 }
 
 function withStay(stages: Stage[]): Stage[] {
@@ -65,12 +74,11 @@ function withStay(stages: Stage[]): Stage[] {
 }
 
 export function caseStages(input: CaseStageInput): Stage[] {
-  const noViolation =
-    input.status === 'no_violation' || (input.status === 'closed' && !input.violationFound)
-  if (noViolation) return noViolationStages(input)
-  const path = PATH.filter((s) => !skipped(input, s))
+  const cleared = input.category === 'decided' || ended(input)
+  if (cleared && !input.violationFound) return noViolationStages(input)
+  const path = PATH.filter((entry) => !skipped(input, entry)).map((entry) => entry.key)
   const at = path.indexOf(input.status)
-  const closed = input.status === 'closed'
+  const closed = ended(input)
   const stages = path.map((s, index) => {
     if (closed || index < at) return stage(s, 'done')
     return index === at ? stage(s, 'current', input.overdue) : stage(s, 'upcoming')

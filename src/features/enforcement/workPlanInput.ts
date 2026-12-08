@@ -12,7 +12,9 @@ import type { CasePlanCure } from '@/features/enforcement/cureRules'
 import type { MotionBlock } from '@/features/enforcement/motionGate'
 import type { ServiceStatus } from '@/features/enforcement/serviceStatus'
 import type { StayState } from '@/features/enforcement/stay'
+import type { MovePurpose } from '@/features/lifecycle/purposes'
 import type { CeaseAndDesistRule, RecipientRole } from '@/features/packs/schema'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { orderAvailableForFindings } from './orderAvailability'
 import type { CaseActionKind } from './workPlanTypes'
@@ -41,7 +43,8 @@ export interface CasePlanOrder {
 }
 
 export interface CasePlanInput {
-  staff: { row: { status: EnforcementStatus } }
+  staff: { row: { status: EnforcementStatus; stateCategory: StateCategory } }
+  offers: readonly MovePurpose[]
   today: CivilDate
   stay: Pick<StayState, 'stayed' | 'reason'>
   banner: string | null
@@ -83,9 +86,7 @@ export function liveOrder(input: CasePlanInput): CasePlanOrder | null {
 
 export function courtWithoutOrder(input: CasePlanInput): boolean {
   return (
-    input.staff.row.status === 'in_court' &&
-    liveOrder(input) === null &&
-    !orderAvailableForFindings(input.findings)
+    courtStanding(input) && liveOrder(input) === null && !orderAvailableForFindings(input.findings)
   )
 }
 
@@ -157,4 +158,16 @@ export function soonestAnswer(input: CasePlanInput) {
   return liveOrders(input)
     .flatMap((o) => runningAnswers(o, input.today))
     .sort((a, b) => compareCivil(a.due.due, b.due.due))[0]
+}
+
+export function violationStanding(input: CasePlanInput): boolean {
+  return input.staff.row.stateCategory === 'open' && input.offers.includes('resolve')
+}
+
+export function orderStanding(input: CasePlanInput): boolean {
+  return input.offers.includes('court_by_order')
+}
+
+export function courtStanding(input: CasePlanInput): boolean {
+  return input.staff.row.stateCategory === 'active' && !input.offers.includes('record_order')
 }

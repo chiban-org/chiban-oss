@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { CasePlanCitation } from '@/features/citations/citationPlan'
 import { EVERY_CASE_ABILITY } from '@/features/enforcement/caseNextStep'
 import { planCaseWork } from '@/features/enforcement/workPlan'
-import { OPEN_FINDING, planInput } from '@/test/casePlan'
+import { OPEN_FINDING, planInput, planState } from '@/test/casePlan'
 import type { CivilDate } from '@/types/civilDate'
 
 const EVERY = { abilities: EVERY_CASE_ABILITY, responsible: 'Sam Clerk' }
@@ -89,7 +89,7 @@ describe('the fine of a citation final order', () => {
       finalOrder: finalOrder({ noticeSentOn: '2027-04-15', fineCents: 20000 }),
     })
     expect(planCaseWork({ ...input, fines: UNPAID }, EVERY).now?.action).toEqual(PAY)
-    const ordered = { ...input, staff: { row: { status: 'order_issued' as const } } }
+    const ordered = { ...input, ...planState('order_issued') }
     expect(planCaseWork({ ...ordered, fines: UNPAID }, EVERY).now?.action).toEqual(PAY)
   })
 

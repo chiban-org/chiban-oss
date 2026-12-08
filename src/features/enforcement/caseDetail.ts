@@ -20,6 +20,7 @@ import { citationNumbersFor } from '@/features/citations/citationFines'
 import { type CasePlanCitation, casePlanCitationsById } from '@/features/citations/citationPlan'
 import { loadPanelDocuments, type PanelDocument } from '@/features/documents/panelData'
 import { getCase, type StaffCaseView } from '@/features/enforcement/access'
+import { purposesOffered } from '@/features/enforcement/caseLifecycle'
 import {
   casePenaltyExposure,
   casePenaltyOf,
@@ -35,6 +36,7 @@ import { provisionKindEnforced } from '@/features/enforcement/provisionKindCutof
 import { enforcementRulesFor } from '@/features/enforcement/ruleLinks'
 import type { SuggestionsByKind } from '@/features/enforcement/sections/suggestions'
 import { type StayState, stayBanner, stayFor } from '@/features/enforcement/stay'
+import type { MovePurpose } from '@/features/lifecycle/purposes'
 import { loadPack } from '@/features/packs/loadPack'
 import type { CureNoticeRule } from '@/features/packs/schema'
 import type { CasePayments } from '@/features/payments/casePayments'
@@ -66,6 +68,7 @@ type Finding = typeof violationFindings.$inferSelect & { editionsInForce?: strin
 
 export interface CaseDetail {
   staff: StaffCaseView
+  offers: readonly MovePurpose[]
   parcelOwner: ParcelOwner | null
   today: CivilDate
   stay: StayState
@@ -230,6 +233,7 @@ export async function loadCaseDetail(
     appeals.find((a) => a.certification !== null)?.certification?.certifiedOn ?? null
   return ok({
     staff: view.value,
+    offers: purposesOffered(view.value.row),
     parcelOwner: await parcelOwnerOf(db, view.value.row.parcelId),
     today,
     stay,
