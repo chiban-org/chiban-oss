@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { ClockLength, FactCondition } from '../factConditions'
 import type { Lifecycle, LifecycleTransition } from '../lifecycle'
 import type { PackManifestData } from '../manifest'
+import { LazyOnlyWhenSchema } from './conditionRef'
 import type { TransitionKeyRef } from './types'
 
 export const CLOCK_RULE_FIELDS = {}
@@ -10,7 +11,16 @@ export const LENGTH_UNITS = [] as const
 export const MANIFEST_FIELDS = {}
 export type Manifest = Record<never, never>
 export const TRANSITION_FIELDS = {}
-export const STATE_FIELDS = {}
+export const STATE_FIELDS = {
+  authorityBy: z
+    .strictObject({
+      cases: z
+        .array(z.strictObject({ when: LazyOnlyWhenSchema, authority: z.string().min(1) }))
+        .min(1),
+      otherwise: z.string().min(1),
+    })
+    .optional(),
+}
 export const EVENT_FIELDS = {}
 export const HOLD_KIND_FIELDS = {}
 export const LINK_KIND_FIELDS = {
@@ -177,8 +187,72 @@ function ownIssues(m: PackManifestData, l: Lifecycle, t: LifecycleTransition): s
   })
 }
 
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
+  if (value === null || typeof value !== 'object') return JSON.stringify(value)
+  const entries = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`).join(',')}}`
+}
+
+function conjuncts(when: unknown): string[] {
+  return (Array.isArray(when) ? when : [when]).map(canonical)
+}
+
+function impliedBy(t: LifecycleTransition, when: unknown): boolean {
+  if (t.when === undefined) return true
+  const held = new Set(conjuncts(when))
+  return conjuncts(t.when).every((c) => held.has(c))
+}
+
+interface AuthorityBy {
+  cases: { when: unknown; authority: string }[]
+  otherwise: string
+}
+
+function authorityByIssues(m: PackManifestData, l: Lifecycle): string[] {
+  const declared = new Set([
+    ...m.boardTypes.map((b) => b.key),
+    ...(m.lifecycleRoles ?? []).map((r) => r.key),
+    ...(m.authoritySlots ?? []).map((a) => a.key),
+  ])
+  return l.states.flatMap((state) => {
+    const by = state.authorityBy as AuthorityBy | undefined
+    if (by === undefined) return []
+    const at = `lifecycle ${l.key}@${l.version}: state ${state.key}`
+    const leaving = l.transitions.filter((t) => [t.from].flat().includes(state.key))
+    const caseAuthorities = by.cases.map((c) => c.authority)
+    const named = [...new Set([...caseAuthorities, by.otherwise])]
+    return [
+      ...(state.authority === undefined ? [] : [`${at} declares both authority and authorityBy`]),
+      ...named
+        .filter((a) => !declared.has(a))
+        .map((a) => `${at} authorityBy names undeclared authority ${a}`),
+      ...by.cases.flatMap((c) =>
+        leaving.some((t) => t.actors.includes(c.authority) && impliedBy(t, c.when))
+          ? []
+          : [`${at} authorityBy gives ${c.authority} no move it may take when its case holds`],
+      ),
+      ...(leaving.some((t) => t.actors.includes(by.otherwise))
+        ? []
+        : [`${at} authorityBy gives ${by.otherwise} no move`]),
+      ...leaving
+        .filter(
+          (t) =>
+            t.actors.includes(by.otherwise) &&
+            !t.actors.some((a) => caseAuthorities.includes(a)) &&
+            t.when === undefined,
+        )
+        .map(
+          (t) =>
+            `${at}: transition ${t.key} lets ${by.otherwise} act with no when, so it is offered when a case holds`,
+        ),
+    ]
+  })
+}
+
 export function issues(m: PackManifestData): string[] {
   return [
+    ...(m.lifecycles ?? []).flatMap((l) => authorityByIssues(m, l)),
     ...parentMoves(m).flatMap((move) => moveIssues(m, move)),
     ...(m.lifecycles ?? []).flatMap((l) => l.transitions.flatMap((t) => ownIssues(m, l, t))),
   ]

@@ -4,6 +4,7 @@ import type { Lifecycle, LifecycleTransition, PackManifest } from '@/features/pa
 import { lifecycleVersionKeyIssues } from '@/features/packs/schema/lifecycleVersionKeyIssues'
 import { XX_HOOK_KEY } from '../hookKeys'
 import { issuesOf } from './helpers'
+import { XX_COMBINED_KEY, XX_COMBINED_PACK } from './linksAuthority'
 import { XX_CHILDREN_PACK } from './linksChildren'
 import { XX_SALE_PACK } from './linksParties'
 import { WRIT_DECIDES, writPack, XX_WRIT_PACK } from './linksWrit'
@@ -122,4 +123,63 @@ describe('child effects and party substitution in a pack', () => {
       'lifecycle xx.citation@1: transition record_sale effect substitute_party needs required fields new_party_name (text) and transferred_on (date)',
     )
   })
+})
+
+const combined = XX_COMBINED_PACK.manifest
+
+function withCombinedState(patch: Record<string, unknown>): PackManifest {
+  return {
+    ...combined,
+    lifecycles: (combined.lifecycles ?? []).map((l) =>
+      l.key === XX_COMBINED_KEY
+        ? { ...l, states: l.states.map((s) => (s.key === 'under_review' ? { ...s, ...patch } : s)) }
+        : l,
+    ),
+  }
+}
+
+const VARIANCE = { fact: 'determination', key: 'xx.use_variance', is: true }
+
+function whenless(t: LifecycleTransition): LifecycleTransition {
+  if (t.key !== 'decide') return t
+  const { when: _dropped, ...rest } = t
+  return rest
+}
+
+describe('authority set by a case fact in a pack', () => {
+  it('accepts the combined board pack', () => expect(issuesOf(combined)).toEqual([]))
+
+  it('refuses a state that declares both authority and authorityBy', () =>
+    expect(issuesOf(withCombinedState({ authority: 'land_board' }))).toContain(
+      'lifecycle xx.board_combined@1: state under_review declares both authority and authorityBy',
+    ))
+
+  it('refuses an undeclared authority and a case authority with no move it may take', () =>
+    expect(
+      issuesOf(
+        withCombinedState({
+          authorityBy: {
+            cases: [{ when: VARIANCE, authority: 'tree_council' }],
+            otherwise: 'harbour_board',
+          },
+        }),
+      ),
+    ).toEqual(
+      expect.arrayContaining([
+        'lifecycle xx.board_combined@1: state under_review authorityBy names undeclared authority harbour_board',
+        'lifecycle xx.board_combined@1: state under_review authorityBy gives tree_council no move it may take when its case holds',
+      ]),
+    ))
+
+  it('refuses an otherwise authority whose move has no when', () =>
+    expect(
+      issuesOf({
+        ...combined,
+        lifecycles: (combined.lifecycles ?? []).map((l) =>
+          l.key === XX_COMBINED_KEY ? { ...l, transitions: l.transitions.map(whenless) } : l,
+        ),
+      }),
+    ).toContain(
+      'lifecycle xx.board_combined@1: state under_review: transition decide lets land_board act with no when, so it is offered when a case holds',
+    ))
 })

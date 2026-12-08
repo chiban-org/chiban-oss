@@ -2,6 +2,7 @@ import type { Tx } from '@/db/client'
 import { withoutDeadlines } from '@/features/lifecycle/facts/deadlineConditions'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
+import { resolveAuthority } from '@/features/lifecycle/steps/vocabulary/authority'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { recordedTransition } from '@/features/lifecycle/versions/recordedMoves'
@@ -43,9 +44,10 @@ export async function runnerHearingGate(
   const row = await loadCaseRow(tx, ref)
   if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) return null
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
-  if (stateOf(lifecycle, row.state).authority !== board) return err('not_transmitted')
-  const votes = votesOf(lifecycle, row.state, board)
+  const state = stateOf(lifecycle, row.state)
   const facts = await loadFactContext(tx, ref, NEVER_ABORTED, {}, today)
+  if (resolveAuthority(state, facts) !== board) return err('not_transmitted')
+  const votes = votesOf(lifecycle, row.state, board)
   const transmitted = emittedByStep(lifecycle, 'transmittal')
   const requested = emittedByStep(lifecycle, 'review_request')
   for (const vote of votes) {

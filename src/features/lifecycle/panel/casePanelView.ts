@@ -8,7 +8,10 @@ import { boardForKind } from '@/features/boards/townBoards'
 import { dueOf } from '@/features/clocks/clockDue'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { applicationStatusOf, caseStatusOf } from '@/features/lifecycle/caseStatus'
+import { loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { activeHolds } from '@/features/lifecycle/holds/caseHolds'
+import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
+import { authorityLabel, resolveAuthority } from '@/features/lifecycle/steps/vocabulary/authority'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
 import { type CaseRow, hasCaseTable, loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
@@ -37,6 +40,7 @@ export interface CasePanelView {
   moves: PanelMove[]
   history: PanelHistoryLine[]
   today: CivilDate
+  authority?: { key: string; label: string }
 }
 
 const OPEN_CLOCKS = ['running', 'overdue']
@@ -82,6 +86,20 @@ async function kindViewOf(db: Db, row: CaseRow, signal: AbortSignal): Promise<Ki
   }
 }
 
+async function resolvedAuthority(
+  db: Db,
+  row: CaseRow,
+  signal: AbortSignal,
+  now: Date,
+): Promise<{ authority?: { key: string; label: string } }> {
+  if (row.lifecycleKey === null || row.lifecycleVersion === null) return {}
+  const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
+  const state = lifecycle.states.find((s) => s.key === row.state)
+  if (state?.authorityBy === undefined) return {}
+  const key = resolveAuthority(state, await loadFactContext(db, row.ref, signal, {}, now))
+  return key === null ? {} : { authority: { key, label: authorityLabel(key) } }
+}
+
 export async function loadCasePanel(
   db: Db,
   ref: CaseRef,
@@ -122,5 +140,6 @@ export async function loadCasePanel(
     moves: await loadPanelMoves(db, ref, viewer, signal, now, { ...kind.world, today }),
     history: await loadPanelHistory(db, ref),
     today,
+    ...(await resolvedAuthority(db, row, signal, now)),
   }
 }
