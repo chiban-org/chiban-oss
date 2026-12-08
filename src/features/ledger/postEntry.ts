@@ -68,7 +68,8 @@ export async function exceedsNetPaid(
   reversesEntryId: string,
   allocations: AllocationInput[],
 ): Promise<boolean> {
-  const negatives = [...netByKey(allocations).entries()].filter(([, cents]) => cents < 0)
+  const reversing = allocations.filter((a) => a.targetKind !== 'escrow_shortfall')
+  const negatives = [...netByKey(reversing).entries()].filter(([, cents]) => cents < 0)
   if (negatives.length === 0) return false
   const available = new Map(
     (await netAllocations(tx, reversesEntryId)).map((n) => [n.key, n.cents]),

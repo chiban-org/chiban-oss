@@ -104,7 +104,7 @@ export const ledgerAllocations = pgTable(
     ),
     check(
       'ledger_allocations_escrow_fields',
-      sql`${t.targetKind} <> 'escrow_deposit'
+      sql`${t.targetKind} not in ('escrow_deposit', 'escrow_shortfall')
         or (${t.feeAssessmentId} is null and ${t.feeCode} is null and ${t.fineId} is null)`,
     ),
     check('ledger_allocations_nonzero', sql`${t.amountCents} <> 0`),

@@ -76,15 +76,18 @@ async function returnedCheckDates(db: DbOrTx, entryIds: string[]): Promise<Map<s
 
 const FINE_CODE = '\u0000court-imposed-fine'
 const ESCROW_CODE = '\u0000escrow-deposit'
+const SHORTFALL_CODE = '\u0000escrow-shortfall'
 
 const CODE_LABELS = new Map([
   [FINE_CODE, 'Court-imposed fine'],
   [ESCROW_CODE, 'Escrow deposit (held, not town revenue)'],
+  [SHORTFALL_CODE, 'Escrow paid back against a returned check (owed to the town)'],
 ])
 
 const TARGET_CODES = new Map<string, string>([
   ['fine', FINE_CODE],
   ['escrow_deposit', ESCROW_CODE],
+  ['escrow_shortfall', SHORTFALL_CODE],
 ])
 
 export async function cashReceiptsReport(
