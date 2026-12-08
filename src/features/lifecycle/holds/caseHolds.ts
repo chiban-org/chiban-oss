@@ -1,4 +1,5 @@
 import { and, asc, eq, isNull } from 'drizzle-orm'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx, Tx } from '@/db/client'
 import { caseHolds, clockPauses, clocks } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
@@ -14,6 +15,7 @@ import { runHoldEffects } from './holdEffectRun'
 import { holdKindOf, pausedRuleKeys } from './holdKindRules'
 import type { HoldEffectError } from './holdPlacement'
 import { endEpisodeLimitClocks } from './limitClocks'
+import { releaseReachedHolds } from './parcelReach'
 
 export type HoldRow = typeof caseHolds.$inferSelect
 
@@ -144,7 +146,38 @@ async function releaseIn(
     },
     signal,
   )
-  return released ? ok(undefined) : err('hold_effect_failed')
+  if (!released) return err('hold_effect_failed')
+  const reached = await releaseLaterCases(
+    tx,
+    hold,
+    { releasedOn: input.releasedOn, byTransitionId: input.byTransitionId, actor },
+    signal,
+  )
+  return reached ? ok(undefined) : err('hold_effect_failed')
+}
+
+function reachesLaterCases(hold: HoldRow): boolean {
+  if (hold.sourceKind !== hold.caseKind || hold.sourceId !== hold.caseId) return false
+  return holdKindOf(loadPack(), hold.holdKind)?.reachesLaterCasesAtParcel !== undefined
+}
+
+async function releaseLaterCases(
+  tx: Tx,
+  hold: HoldRow,
+  release: { releasedOn: CivilDate; byTransitionId: string | null; actor: AnyActor },
+  signal: AbortSignal,
+): Promise<boolean> {
+  if (!reachesLaterCases(hold)) return true
+  return await releaseReachedHolds(
+    tx,
+    {
+      source: { kind: hold.caseKind, id: hold.caseId },
+      holdKind: hold.holdKind,
+      ...release,
+      now: new Date(),
+    },
+    signal,
+  )
 }
 
 export async function endHoldsOnClosure(tx: Tx, ref: CaseRef, signal: AbortSignal): Promise<void> {
@@ -165,6 +198,21 @@ export async function endHoldsOnClosure(tx: Tx, ref: CaseRef, signal: AbortSigna
       .update(clockPauses)
       .set({ resumedOn: closing.effectiveOn })
       .where(and(eq(clockPauses.holdId, hold.id), isNull(clockPauses.resumedOn)))
+    const reached = await releaseLaterCases(
+      tx,
+      hold,
+      {
+        releasedOn: closing.effectiveOn as CivilDate,
+        byTransitionId: closing.id,
+        actor: { kind: 'system', job: 'case-holds' },
+      },
+      signal,
+    )
+    if (!reached) {
+      throw new AppError(ErrorIds.DB_INVARIANT, 'A hold reaching a later case could not end', {
+        holdId: hold.id,
+      })
+    }
   }
 }
 

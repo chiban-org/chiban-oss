@@ -1,0 +1,2 @@
+ALTER TABLE "refund_settlements" ADD COLUMN "line_cuts" jsonb DEFAULT '[]'::jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "town_payables" ADD COLUMN "line_cuts" jsonb DEFAULT '[]'::jsonb NOT NULL;

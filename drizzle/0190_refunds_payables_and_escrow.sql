@@ -34,7 +34,6 @@ CREATE TABLE "refund_settlements" (
 	"reduced_cents" integer NOT NULL,
 	"payable_cents" integer NOT NULL,
 	"payable_id" uuid,
-	"line_cuts" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "refund_settlements_amounts_check" CHECK ("refund_settlements"."reduced_cents" >= 0 and "refund_settlements"."payable_cents" >= 0 and "refund_settlements"."reduced_cents" + "refund_settlements"."payable_cents" > 0),
 	CONSTRAINT "refund_settlements_payable_check" CHECK (("refund_settlements"."payable_id" is null) = ("refund_settlements"."payable_cents" = 0))
@@ -67,7 +66,6 @@ CREATE TABLE "town_payables" (
 	"accrues_from" date,
 	"created_by_transition_id" uuid,
 	"closed_on" date,
-	"line_cuts" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "town_payables_amounts_check" CHECK ("town_payables"."principal_cents" > 0 and "town_payables"."ledger_refundable_cents" between 0 and "town_payables"."principal_cents"),
 	CONSTRAINT "town_payables_accrual_check" CHECK (("town_payables"."accrual" is null) = ("town_payables"."accrues_from" is null))
