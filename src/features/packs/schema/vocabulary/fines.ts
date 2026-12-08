@@ -21,6 +21,7 @@ export type Fact = never
 export const FACT_NAMES = [] as const
 
 const FINED_KIND = 'enforcement_case'
+const INSTRUMENT_KIND = 'recorded_instrument'
 
 function moneyFieldOf(t: LifecycleTransition, key: string): boolean {
   const fields = (t.action.extraFields as { key: string; type: string }[] | undefined) ?? []
@@ -39,6 +40,45 @@ function reduceIssues(where: string, lifecycle: Lifecycle, t: LifecycleTransitio
   return out
 }
 
+function amountIssues(
+  where: string,
+  lifecycle: Lifecycle,
+  t: LifecycleTransition,
+  amount: unknown,
+): string[] {
+  if (amount === 'fine_due') {
+    return lifecycle.caseKind === FINED_KIND
+      ? []
+      : [`${where} records the fine due off an enforcement case.`]
+  }
+  const field = (amount as { field: string }).field
+  return moneyFieldOf(t, field)
+    ? []
+    : [`${where} reads the amount from ${field}, which is not a money field of the move.`]
+}
+
+function instrumentIssues(
+  m: PackManifestData,
+  where: string,
+  lifecycle: Lifecycle,
+  effect: Readonly<Record<string, unknown>>,
+): string[] {
+  const out: string[] = []
+  const target = (m.lifecycles ?? []).find((l) => l.key === effect.lifecycle)
+  if (target?.caseKind !== INSTRUMENT_KIND) {
+    out.push(
+      `${where} records on lifecycle ${String(effect.lifecycle)}, which is not a recorded instrument lifecycle of the pack.`,
+    )
+  }
+  const link = (m.linkKinds ?? []).find((k) => k.key === effect.link)
+  if (link?.from !== INSTRUMENT_KIND || link.to !== lifecycle.caseKind) {
+    out.push(
+      `${where} links by ${String(effect.link)}, which is not a link kind from a recorded instrument to this case.`,
+    )
+  }
+  return out
+}
+
 function transitionIssues(
   m: PackManifestData,
   lifecycle: Lifecycle,
@@ -48,6 +88,12 @@ function transitionIssues(
   return (t.effects ?? []).flatMap((effect) => {
     if (effect.type === 'reduce_fine') {
       return reduceIssues(where, lifecycle, t, effect.toField as string)
+    }
+    if (effect.type === 'record_instrument') {
+      return [
+        ...instrumentIssues(m, where, lifecycle, effect),
+        ...amountIssues(where, lifecycle, t, effect.amount),
+      ]
     }
     return []
   })

@@ -52,6 +52,19 @@ export async function fineDueByIds(
   return await dueOf(db, fines, asOf)
 }
 
+export async function caseFineDueCents(
+  db: DbOrTx,
+  caseId: string,
+  asOf: CivilDate,
+): Promise<number> {
+  const fines = await db
+    .select(FINE_ACCRUAL_COLUMNS)
+    .from(enforcementFines)
+    .where(eq(enforcementFines.caseId, caseId))
+  const due = await dueOf(db, fines, asOf)
+  return [...due.values()].reduce((sum, cents) => sum + Math.max(cents, 0), 0)
+}
+
 function fineDeltas(allocations: AllocationInput[]): Map<string, number> {
   const deltas = new Map<string, number>()
   for (const a of allocations) {
