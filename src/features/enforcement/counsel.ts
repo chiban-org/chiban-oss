@@ -187,7 +187,10 @@ export async function recordCounselOutcome(
   signal: AbortSignal,
   now: Date = new Date(),
 ): Promise<
-  Result<{ outcomeId: string }, 'forbidden' | 'invalid' | 'not_found' | 'document_invalid'>
+  Result<
+    { outcomeId: string },
+    'forbidden' | 'invalid' | 'not_found' | 'document_invalid' | 'case_closed'
+  >
 > {
   signal.throwIfAborted()
   const allowed = await requireCapability(db, actor.userId, 'enforcement.refer_counsel', signal)
@@ -205,12 +208,16 @@ export async function recordCounselOutcome(
     const [caseRow] = await tx
       .select({
         state: enforcementCases.state,
+        stateCategory: enforcementCases.stateCategory,
         lifecycleKey: enforcementCases.lifecycleKey,
         lifecycleVersion: enforcementCases.lifecycleVersion,
       })
       .from(enforcementCases)
       .where(eq(enforcementCases.id, referral.caseId))
       .for('update')
+    if ((TERMINAL_CATEGORIES as readonly string[]).includes(caseRow?.stateCategory ?? '')) {
+      return err('case_closed')
+    }
     if (value.documentId !== undefined) {
       const [doc] = await tx
         .select({ id: documents.id })
