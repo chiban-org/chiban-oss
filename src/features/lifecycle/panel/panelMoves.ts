@@ -84,6 +84,10 @@ function vocabularySelectOf(
   return null
 }
 
+function substitutesParty(t: LifecycleTransition): boolean {
+  return t.effects?.some((e) => e.type === 'substitute_party') ?? false
+}
+
 function fieldsOf(move: AvailableMove, t: LifecycleTransition, choices: PanelChoices): FormField[] {
   const shaped = move.fields.map((f) => {
     if (f.key === 'outcome' && f.options !== undefined) {
@@ -99,6 +103,9 @@ function fieldsOf(move: AvailableMove, t: LifecycleTransition, choices: PanelCho
     if (f.key.startsWith(CONSENT_DOCUMENT_FIELD)) return selectOf(f, choices.caseDocuments, false)
     const owned = vocabularySelectOf(move.stepType, f, choices)
     if (owned !== null) return owned
+    if (f.key === 'document_id' && substitutesParty(t)) {
+      return selectOf(f, choices.caseDocuments, f.required)
+    }
     if (f.key === 'legislative_hearing_id') {
       return selectOf(f, choices.heldLegislativeHearings, false)
     }

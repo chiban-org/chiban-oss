@@ -16,6 +16,7 @@ export const RECORD_SALE: LifecycleTransition = {
       { key: 'new_party_name', label: 'New owner', type: 'text', required: true },
       { key: 'new_party_address', label: 'New owner address', type: 'text', required: false },
       { key: 'transferred_on', label: 'Transferred on', type: 'date', required: true },
+      { key: 'document_id', label: 'Deed', type: 'text', required: false },
     ],
   },
   actors: ['official'],

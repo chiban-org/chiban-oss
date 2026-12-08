@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type CitationRow, citations, type FinalOrderRow } from '@/db/schema'
 import { finalOrderDocumentFor } from '@/features/citations/finalOrders'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { loadCasePanel } from '@/features/lifecycle/panel/casePanelView'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { currentParty } from '@/features/parties/currentParty'
 import { CITATION_SOURCE } from '@/features/templates/preview/citationSources'
@@ -103,6 +104,14 @@ async function previewAddressee(): Promise<string[]> {
 }
 
 describe('substitute_party', () => {
+  it('offers the case documents as the deed of a sale', async () => {
+    const panel = await loadCasePanel(handle.db, citation, world.staff, signal, at('2027-04-12'))
+    const field = panel?.moves
+      .find((m) => m.transitionKey === 'record_sale')
+      ?.fields.find((f) => f.key === 'document_id')
+    expect(field).toMatchObject({ type: 'select', required: false })
+  })
+
   it('names the new owner as respondent from the sale and keeps the old one before it', async () => {
     expect(await respondentOn('2027-04-12')).toBe('Robin Renter')
     expect(await recordSale()).toMatchObject({ ok: true })
