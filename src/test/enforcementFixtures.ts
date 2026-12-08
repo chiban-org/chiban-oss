@@ -53,6 +53,7 @@ export interface IssueOptions {
   location?: string
   provisionKind?: 'zoning_ordinance' | 'building_code'
   skipDesignation?: boolean
+  correctiveDeadline?: string
 }
 
 export async function issuedOrder(
@@ -123,7 +124,7 @@ export async function issuedOrder(
         caseId: opened.caseId,
         findingIds: [finding.findingId],
         correctiveAction: 'Remove the garage or apply for a permit.',
-        correctiveDeadline: '2027-04-15',
+        correctiveDeadline: options.correctiveDeadline ?? '2027-04-15',
         ceaseImmediately: false,
       },
       signal,

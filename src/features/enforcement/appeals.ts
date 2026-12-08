@@ -39,7 +39,10 @@ export async function recordEnforcementAppeal(
   signal: AbortSignal,
   now: Date = new Date(),
 ): Promise<
-  Result<{ appealId: string }, 'forbidden' | 'invalid' | 'target_not_found' | 'date_in_future'>
+  Result<
+    { appealId: string },
+    'forbidden' | 'invalid' | 'target_not_found' | 'date_in_future' | 'filed_late'
+  >
 > {
   signal.throwIfAborted()
   const allowed = await requireCapability(db, actor.userId, 'enforcement.record_service', signal)
@@ -47,49 +50,49 @@ export async function recordEnforcementAppeal(
   const parsed = AppealSchema.safeParse(input)
   if (!parsed.success) return err('invalid')
   const value = parsed.data
-  return await transactionResult<{ appealId: string }, 'target_not_found' | 'date_in_future'>(
-    db,
-    async (tx) => {
-      await lockClosuresShared(tx)
-      if (value.filedOn > (await townToday(tx, now, signal))) return err('date_in_future')
-      const issuer = await targetIssuer(tx, value.caseId, value.targetKind, value.targetId)
-      if (issuer === undefined) return err('target_not_found')
-      const opened = await openAppealCase(
-        tx,
-        {
-          target: { kind: value.targetKind, id: value.targetId, caseId: value.caseId },
-          filedOn: value.filedOn,
-          appellantName: value.appellantName,
-        },
-        { actor, signal, now },
-      )
-      if (!opened.ok) return opened
-      const [row] = await tx
-        .insert(enforcementAppeals)
-        .values({
-          appealId: opened.value,
-          caseId: value.caseId,
-          targetKind: value.targetKind,
-          targetId: value.targetId,
-          filedOn: value.filedOn,
-          appellantName: value.appellantName,
-          recordedBy: actor.userId,
-        })
-        .returning({ id: enforcementAppeals.id })
-      await writeAudit(
-        tx,
-        {
-          actor: { kind: 'user', userId: actor.userId },
-          action: 'enforcement.appeal_filed',
-          entityType: 'enforcement_case',
-          entityId: value.caseId,
-          after: { appealId: row?.id, targetKind: value.targetKind, filedOn: value.filedOn },
-        },
-        signal,
-      )
-      return ok({ appealId: row?.id ?? '' })
-    },
-  )
+  return await transactionResult<
+    { appealId: string },
+    'target_not_found' | 'date_in_future' | 'filed_late'
+  >(db, async (tx) => {
+    await lockClosuresShared(tx)
+    if (value.filedOn > (await townToday(tx, now, signal))) return err('date_in_future')
+    const issuer = await targetIssuer(tx, value.caseId, value.targetKind, value.targetId)
+    if (issuer === undefined) return err('target_not_found')
+    const opened = await openAppealCase(
+      tx,
+      {
+        target: { kind: value.targetKind, id: value.targetId, caseId: value.caseId },
+        filedOn: value.filedOn,
+        appellantName: value.appellantName,
+      },
+      { actor, signal, now },
+    )
+    if (!opened.ok) return opened
+    const [row] = await tx
+      .insert(enforcementAppeals)
+      .values({
+        appealId: opened.value,
+        caseId: value.caseId,
+        targetKind: value.targetKind,
+        targetId: value.targetId,
+        filedOn: value.filedOn,
+        appellantName: value.appellantName,
+        recordedBy: actor.userId,
+      })
+      .returning({ id: enforcementAppeals.id })
+    await writeAudit(
+      tx,
+      {
+        actor: { kind: 'user', userId: actor.userId },
+        action: 'enforcement.appeal_filed',
+        entityType: 'enforcement_case',
+        entityId: value.caseId,
+        after: { appealId: row?.id, targetKind: value.targetKind, filedOn: value.filedOn },
+      },
+      signal,
+    )
+    return ok({ appealId: row?.id ?? '' })
+  })
 }
 
 const ResolveSchema = z.object({

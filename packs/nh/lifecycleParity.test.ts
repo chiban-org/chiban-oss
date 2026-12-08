@@ -20,6 +20,8 @@ const EXPECTED_BY_LAW_EDGES: Record<string, [string, string][]> = {
   'nh.building_order': [],
   'nh.order_appeal': [],
   'nh.notice_appeal': [],
+  'nh.building_order_appeal': [],
+  'nh.building_notice_appeal': [],
   'nh.records_request': [],
 }
 

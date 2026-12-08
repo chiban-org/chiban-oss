@@ -32,7 +32,10 @@ beforeEach(async () => {
   handle = await makeTestDb()
   store = (await makeTestStore()).store
   world = await setupEnforcementWorld(handle.db)
-  order = await issuedOrder(handle.db, store, world)
+  order = await issuedOrder(handle.db, store, world, {
+    issuedOn: '2027-06-10',
+    correctiveDeadline: '2027-08-16',
+  })
 })
 afterEach(async () => {
   await handle.drop()

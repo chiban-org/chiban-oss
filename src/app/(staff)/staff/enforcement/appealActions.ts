@@ -24,7 +24,7 @@ export async function appealAction(formData: FormData): Promise<ActionResult> {
     settled(
       await recordEnforcementAppeal(db, actor, input, signal, new Date()),
       'Appeal recorded.',
-      { date_in_future: 'filedOn', target_not_found: 'target' },
+      { date_in_future: 'filedOn', target_not_found: 'target', filed_late: 'filedOn' },
     ),
   )
 }

@@ -316,8 +316,8 @@ export async function seedNotFoundCase(ctx: EnforcementSeedContext): Promise<voi
 }
 
 export async function seedStayedCase(ctx: EnforcementSeedContext): Promise<void> {
-  const issued = await issuedOrderCase(ctx, { location: '5 Cedar Hill Road', issuedOffset: -60 })
-  const on = ctx.day(-55)
+  const issued = await issuedOrderCase(ctx, { location: '5 Cedar Hill Road', issuedOffset: -25 })
+  const on = ctx.day(-22)
   const ownerId = await owner(
     ctx,
     issued.orderId,

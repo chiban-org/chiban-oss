@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { Tx } from '@/db/client'
 import type { FormField } from '@/features/forms/formSchema'
+import { recomputeClockLengths } from '@/features/lifecycle/clocks/clockLengthRecompute'
 import type { SettingKind } from '@/features/packs/schema/vesting'
 import { classifyChoice, electionProblem } from '@/features/vesting/electionChoices'
 import { electionFeesProblem, recomputeUnpaidFees } from '@/features/vesting/electionRecompute'
@@ -47,8 +48,12 @@ async function electedChoices(
   return out
 }
 
+function recomputes(params: StepAction, what: 'fee_schedule' | 'clock_lengths'): boolean {
+  return ((params.recompute as string[] | undefined) ?? []).includes(what)
+}
+
 function recomputesFees(params: StepAction): boolean {
-  return ((params.recompute as string[] | undefined) ?? []).includes('fee_schedule')
+  return recomputes(params, 'fee_schedule')
 }
 
 export const ELECT_VERSION: StepTypeDef = {
@@ -86,12 +91,13 @@ export const ELECT_VERSION: StepTypeDef = {
     return { elected_on: payload.elected_on, choices: await electedChoices(tx, ctx, payload) }
   },
   async afterWrite(tx, ctx, payload) {
-    const electsFees = choicesOf(payload).some((c) => c.setting_kind === 'fee_schedule')
-    if (!recomputesFees(ctx.transition.action) || !electsFees) return
-    await recomputeUnpaidFees(
-      tx,
-      { ref: ctx.case, on: ctx.effectiveOn, recordedBy: ctx.recordedBy },
-      ctx.signal,
-    )
+    const elected = choicesOf(payload).map((c) => c.setting_kind)
+    const scope = { ref: ctx.case, on: ctx.effectiveOn, recordedBy: ctx.recordedBy }
+    if (recomputesFees(ctx.transition.action) && elected.includes('fee_schedule')) {
+      await recomputeUnpaidFees(tx, scope, ctx.signal)
+    }
+    if (recomputes(ctx.transition.action, 'clock_lengths') && elected.includes('clock_setting')) {
+      await recomputeClockLengths(tx, scope, ctx.signal)
+    }
   },
 }

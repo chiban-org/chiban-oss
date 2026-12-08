@@ -8,6 +8,7 @@ import {
 } from '@/app/(staff)/staff/enforcement/holdActions'
 import type { Tx } from '@/db/client'
 import { acceptsIssuanceAppeal } from '@/features/appeals/appeals'
+import { loadApplicationContext } from '@/features/applications/context'
 import { markFindingCorrected } from '@/features/enforcement/findingChanges'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { lockClosuresExclusive } from '@/features/officeClosures/closureLock'
@@ -95,8 +96,8 @@ describe('a development hold on a pack that suspends by case holds', () => {
   it('suspends a permit under a development hold by a case hold that admits appeals', async () => {
     expect(await suspendUnderHoldForm(permit, '2027-04-01')).toMatchObject({ ok: true })
     expect(await activeHoldKinds(handle.db, permit)).toEqual([XX_DEVELOPMENT_HOLD])
-    const app = { id: permit, stateCategory: 'active' as const }
-    expect(await acceptsIssuanceAppeal(handle.db, app, signal)).toBe(true)
+    const app = await loadApplicationContext(handle.db, permit, signal)
+    expect(app !== null && (await acceptsIssuanceAppeal(handle.db, app, signal))).toBe(true)
   })
 
   it('reinstating releases the hold and tolls the exercise clock', async () => {

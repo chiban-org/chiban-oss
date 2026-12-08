@@ -1,4 +1,4 @@
-import { routesServing } from '@/features/appeals/routeClassification'
+import { routesForParent, routesServing } from '@/features/appeals/routeClassification'
 import { type RouteFacts, type RouteParent, selectRoute } from '@/features/appeals/routes'
 import { appealRightsFromRoutes } from '@/features/decisions/appealRights'
 import { withPackForTest } from '@/features/packs/registry'
@@ -55,6 +55,13 @@ const selected =
     selectRoute({ appealRoutes: [route] }, parent, FACTS).ok
 
 const served: Observe = (route) => routesServing([route], 'xx.excluded').length
+
+const servedParent: Observe = (route) =>
+  routesForParent([route], {
+    classification: null,
+    lifecycleKey: 'xx.permit',
+    findingKinds: ['building_code'],
+  }).length
 
 const sentence: Observe = (route) =>
   withPackForTest({ ...XX_LIFECYCLE, appealRoutes: [route] }, () =>
@@ -115,6 +122,16 @@ export function appealRouteProbes(): Record<string, FieldProbe> {
     'appeal_route.excludedClassifications': routeProbe(
       (r) => ({ ...r, excludedClassifications: ['xx.other'] }),
       served,
+    ),
+    'appeal_route.parentLifecycles': routeProbe(
+      (r) => ({ ...r, parentLifecycles: ['xx.board'] }),
+      servedParent,
+      { ...byMove, parentLifecycles: ['xx.permit'] },
+    ),
+    'appeal_route.findingKinds': routeProbe(
+      (r) => ({ ...r, findingKinds: ['zoning_ordinance'] }),
+      servedParent,
+      { ...byMove, findingKinds: ['building_code'] },
     ),
     'appeal_route.windowRuleKey': routeProbe(
       (r) => ({ ...r, windowRuleKey: 'xx.not_a_clock' }),

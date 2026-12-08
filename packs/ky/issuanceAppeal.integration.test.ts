@@ -27,13 +27,13 @@ afterEach(async () => {
 describe('an appeal of an issued Kentucky permit', () => {
   it('leaves the permit issued while the appeal is open', async () => {
     const permit = await steps.issuedPermit()
-    expect(await steps.recordAppealForm(permit, '2027-04-01')).toMatchObject({ ok: true })
+    expect(await steps.recordAppealForm(permit, '2027-03-25')).toMatchObject({ ok: true })
     expect(await permitRow(handle.db, permit)).toMatchObject({ state: 'issued' })
   })
 
   it('revokes the permit when the appeal succeeds', async () => {
     const permit = await steps.issuedPermit()
-    await steps.recordAppealForm(permit, '2027-04-01')
+    await steps.recordAppealForm(permit, '2027-03-25')
     const resolved = await steps.resolveAppealForm(permit, {
       resolvedOn: '2027-05-01',
       outcome: 'permit_revoked',
@@ -52,7 +52,7 @@ describe('an appeal of an issued Kentucky permit', () => {
 
   it('keeps the permit issued when the appeal fails', async () => {
     const permit = await steps.issuedPermit()
-    await steps.recordAppealForm(permit, '2027-04-01')
+    await steps.recordAppealForm(permit, '2027-03-25')
     const resolved = await steps.resolveAppealForm(permit, {
       resolvedOn: '2027-05-01',
       outcome: 'permit_upheld',
@@ -64,7 +64,7 @@ describe('an appeal of an issued Kentucky permit', () => {
 
   it('records the appeal as a Kentucky board appeal case on the issuing move', async () => {
     const permit = await steps.issuedPermit()
-    await steps.recordAppealForm(permit, '2027-04-01')
+    await steps.recordAppealForm(permit, '2027-03-25')
     expect(await appealsOn(handle.db, permit)).toEqual([
       expect.objectContaining({
         lifecycleKey: 'ky.board_appeal',
@@ -80,7 +80,7 @@ describe('an appeal of an issued Kentucky permit', () => {
 
   it('records a successful appeal on a permit that has expired without revoking it', async () => {
     const permit = await steps.issuedPermit()
-    await steps.recordAppealForm(permit, '2027-04-01')
+    await steps.recordAppealForm(permit, '2027-03-25')
     await steps.moveBy(permit, { purpose: 'expire', on: '2027-04-10' }, DAILY_JOB)
     const resolved = await steps.resolveAppealForm(permit, {
       resolvedOn: '2027-05-01',

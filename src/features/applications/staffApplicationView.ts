@@ -10,7 +10,7 @@ import {
   projects,
   regionalImpactNotices,
 } from '@/db/schema'
-import { acceptsIssuanceAppeal } from '@/features/appeals/appeals'
+import { issuanceAppealOffer, type OfferedRoute } from '@/features/appeals/appeals'
 import { type PermitAppealLine, permitAppealLines } from '@/features/appeals/permitAppeals'
 import { type ApplicationStage, stageOf } from '@/features/applications/applicationStage'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
@@ -104,6 +104,7 @@ export interface StaffApplicationView {
   }
   appeals: PermitAppealLine[]
   acceptsAppeal: boolean
+  appealRoutes: OfferedRoute[]
   varianceValidity: VarianceValidity
   reliance: RelianceView | null
   decisionNotice: DecisionNoticeView | null
@@ -160,6 +161,7 @@ export async function getStaffApplicationView(
   const roles = packRoles()
   const recordRule = pack.rules.find((r) => r.key === roles.rules.codeEditionRecord)
   const regionalAnswer = await answerOf(db, applicationId, regionalImpactDetermination())
+  const offer = await issuanceAppealOffer(db, app, signal)
   return {
     id: app.id,
     number: app.number,
@@ -221,7 +223,8 @@ export async function getStaffApplicationView(
         .orderBy(desc(regionalImpactNotices.mailedOn)),
     },
     appeals: await permitAppealLines(db, applicationId),
-    acceptsAppeal: await acceptsIssuanceAppeal(db, app, signal),
+    acceptsAppeal: offer.accepts,
+    appealRoutes: offer.routes,
     varianceValidity: await varianceValidity(db, app.id, signal),
     reliance: await loadRelianceView(db, app.id, project.parcelId, signal),
     decisionNotice: await loadDecisionNotice(db, app),

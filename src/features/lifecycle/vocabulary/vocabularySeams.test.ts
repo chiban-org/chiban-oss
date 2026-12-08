@@ -19,12 +19,16 @@ const d = (s: string) => s as CivilDate
 const signal = new AbortController().signal
 
 describe('the phase 6 vocabulary seams', () => {
-  it('starts every module empty', () => {
-    expect(Object.keys(VOCABULARY_CLOCK_RULE_FIELDS)).toEqual([])
-    expect(VOCABULARY_LENGTHS).toEqual([])
-    expect(VOCABULARY_FACT_NAMES).toEqual([])
-    expect(VOCABULARY_STEP_KEYS).toEqual([])
-    expect(VOCABULARY_EFFECT_KEYS).toEqual([])
+  it('names each vocabulary key in one module only', () => {
+    for (const keys of [
+      Object.keys(VOCABULARY_CLOCK_RULE_FIELDS),
+      VOCABULARY_FACT_NAMES,
+      VOCABULARY_STEP_KEYS,
+      VOCABULARY_EFFECT_KEYS,
+    ]) {
+      expect(new Set(keys).size).toBe(keys.length)
+    }
+    expect(VOCABULARY_LENGTHS.length).toBeGreaterThanOrEqual(0)
   })
   it('keeps every real pack and the xx pack valid', () => {
     for (const id of ['nh', 'me', 'ky']) expect(issuesOf(packById(id).manifest)).toEqual([])

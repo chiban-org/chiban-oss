@@ -13,6 +13,7 @@ import {
 import { appealNodes, appeals } from '@/db/schema'
 import { acceptsIssuanceAppeal } from '@/features/appeals/appeals'
 import { openAppeal } from '@/features/appeals/openAppeal'
+import { loadApplicationContext } from '@/features/applications/context'
 import { markFindingCorrected } from '@/features/enforcement/findingChanges'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { errorCopy } from '@/server/actionRunner'
@@ -106,8 +107,8 @@ describe('a Maine permit under a development hold', () => {
     expect(await suspendUnderHoldForm(permit, '2027-04-01')).toMatchObject({ ok: true })
     expect(await activeHoldKinds(handle.db, permit)).toEqual(['me.development_hold'])
     expect(await permitRow(handle.db, permit)).toMatchObject({ state: 'issued' })
-    const app = { id: permit, stateCategory: 'active' as const }
-    expect(await acceptsIssuanceAppeal(handle.db, app, signal)).toBe(true)
+    const app = await loadApplicationContext(handle.db, permit, signal)
+    expect(app !== null && (await acceptsIssuanceAppeal(handle.db, app, signal))).toBe(true)
   })
 
   it('reinstating releases the hold and tolls the exercise clock', async () => {

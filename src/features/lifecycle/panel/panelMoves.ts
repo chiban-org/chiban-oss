@@ -50,6 +50,7 @@ export interface PanelMoveWorld {
 }
 
 const NO_HEARING_HINT = 'Record the hearing as held before recording this vote.'
+const CONSENT_DOCUMENT_FIELD = 'consent_document_'
 
 function selectOf(field: FormField, choices: readonly PanelChoice[], required: boolean): FormField {
   return { ...field, type: 'select', required, options: [...choices] }
@@ -67,6 +68,7 @@ function fieldsOf(move: AvailableMove, t: LifecycleTransition, choices: PanelCho
       }
     }
     if (f.key === 'hearing_id') return selectOf(f, choices.heldHearings, true)
+    if (f.key.startsWith(CONSENT_DOCUMENT_FIELD)) return selectOf(f, choices.caseDocuments, false)
     if (f.key === 'legislative_hearing_id') {
       return selectOf(f, choices.heldLegislativeHearings, false)
     }
@@ -175,7 +177,7 @@ export async function loadPanelMoves(
   const blocked = new Map<string, BlockedMove>(
     (await blockedMoves(db, ref, viewer, signal, now)).map((b) => [b.transitionKey, b]),
   )
-  const choices = await loadPanelChoices(db, ref.id, world.boardKind)
+  const choices = await loadPanelChoices(db, ref, world.boardKind)
   const out: PanelMove[] = []
   const listed = [
     ...(await availableMoves(db, ref, viewer, signal, now)),
