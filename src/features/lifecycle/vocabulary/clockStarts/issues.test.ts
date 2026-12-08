@@ -126,4 +126,23 @@ describe('clock start vocabulary checks', () => {
       'transition meet_milestone: instanceField milestone is not a required field of the move',
     )
   })
+
+  it('refuses an hours length that moves its start or counts backwards', () => {
+    const m = variant(withTimedClocks, XX_TIMED_CASE)
+    const cutoff = { ...HOURS_CLOCK, cutoff: { minute: 17 * 60 } }
+    const offset = {
+      ...HOURS_CLOCK,
+      deliveryOffset: { field: 'sent_by', unit: 'days', days: { mail: 3, hand: 0 } },
+    } as const
+    const before = { ...HOURS_CLOCK, clockType: 'notice_lead', direction: 'before' } as const
+    expect(issuesOf(swapRule(m, cutoff))).toContain(
+      'clock xx.timed.hours: an hours length cannot take a cutoff',
+    )
+    expect(issuesOf(swapRule(m, offset))).toContain(
+      'clock xx.timed.hours: an hours length cannot take a deliveryOffset',
+    )
+    expect(issuesOf(swapRule(m, before))).toContain(
+      'clock xx.timed.hours: an hours length cannot take direction before',
+    )
+  })
 })

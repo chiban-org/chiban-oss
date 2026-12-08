@@ -94,6 +94,16 @@ function startFieldIssues(rule: ClockRule, m: PackManifestData): string[] {
   return out
 }
 
+function hoursIssues(rule: ClockRule): string[] {
+  if (rule.length.unit !== 'hours') return []
+  const refused = [
+    ...(rule.cutoff === undefined ? [] : ['a cutoff']),
+    ...(rule.deliveryOffset === undefined ? [] : ['a deliveryOffset']),
+    ...(rule.direction === 'before' ? ['direction before'] : []),
+  ]
+  return refused.map((what) => `clock ${rule.key}: an hours length cannot take ${what}`)
+}
+
 function deliveryIssues(rule: ClockRule, m: PackManifestData): string[] {
   const offset = rule.deliveryOffset
   if (offset === undefined) return []
@@ -172,6 +182,7 @@ export function clockStartIssues(m: PackManifestData): string[] {
     ...clockRules(m).flatMap((r) => [
       ...payloadLengthIssues(r, m),
       ...startFieldIssues(r, m),
+      ...hoursIssues(r),
       ...deliveryIssues(r, m),
       ...barIssues(r, m),
       ...optionUnitIssues(r, m),
