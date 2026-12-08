@@ -3,7 +3,7 @@ import { ok } from '@/types/result'
 import { ownedByPurpose } from './ownedByPurpose'
 import type { CaseKindHook } from './registry'
 
-export const RECORDS_REQUEST_OWNERS = new Map<MovePurpose, string>([
+const RECORDS_REQUEST_OWNERS = new Map<MovePurpose, string>([
   ['respond', 'Record the response from the request page.'],
   ['release', 'Record the release from the request page.'],
   ['deny', 'Record the denial from the request page.'],

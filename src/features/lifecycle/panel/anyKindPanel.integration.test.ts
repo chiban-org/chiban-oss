@@ -34,6 +34,15 @@ const RECORDS: Lifecycle = {
       actors: ['official'],
       purpose: 'respond',
     },
+    {
+      key: 'shut',
+      label: 'Shut',
+      from: 'a',
+      to: 'b',
+      action: { type: 'staff_action' },
+      actors: ['official'],
+      purpose: 'close_shell',
+    },
   ],
 }
 
@@ -111,6 +120,20 @@ describe('the panel of a records request', () => {
         now: at('2027-01-06'),
       }),
     ).toMatchObject({ ok: false, error: RESPONSE_COPY })
+    expect(await caseRowOf(recordsRef)).toMatchObject({ state: 'a', rowVersion: 2 })
+  })
+
+  it('refuses an engine-only move on the generic action and records nothing', async () => {
+    const { errorCopy } = await import('@/server/actionRunner')
+    expect(
+      await postMoveForm(handle.db, staff, {
+        ref: recordsRef,
+        transitionKey: 'shut',
+        rowVersion: 2,
+        values: { acted_on: '2027-01-06' },
+        now: at('2027-01-06'),
+      }),
+    ).toMatchObject({ ok: false, error: errorCopy('invalid_transition') })
     expect(await caseRowOf(recordsRef)).toMatchObject({ state: 'a', rowVersion: 2 })
   })
 })

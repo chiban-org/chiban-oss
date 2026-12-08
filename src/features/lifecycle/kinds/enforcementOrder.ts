@@ -3,7 +3,7 @@ import { ok } from '@/types/result'
 import { ownedByPurpose } from './ownedByPurpose'
 import type { CaseKindHook } from './registry'
 
-export const ENFORCEMENT_ORDER_OWNERS = new Map<MovePurpose, string>([
+const ENFORCEMENT_ORDER_OWNERS = new Map<MovePurpose, string>([
   ['issue_order', "Issue the order from the case's orders section."],
   ['discard', "Discard the draft order from the case's orders section."],
   ['record_service', "Record service from the order's service form."],

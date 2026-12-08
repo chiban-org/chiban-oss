@@ -5,7 +5,7 @@ import type { CaseKindHook } from './registry'
 
 const SECTION = "from the case's citation section"
 
-export const CITATION_OWNERS = new Map<MovePurpose, string>([
+const CITATION_OWNERS = new Map<MovePurpose, string>([
   ['respond', `Record the response ${SECTION}.`],
   ['schedule_hearing', `Schedule the hearing ${SECTION}.`],
   ['enter_order', `Record the hearing outcome ${SECTION}.`],

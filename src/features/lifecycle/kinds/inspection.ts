@@ -3,7 +3,7 @@ import { ok } from '@/types/result'
 import { ownedByPurpose } from './ownedByPurpose'
 import type { CaseKindHook } from './registry'
 
-export const INSPECTION_OWNERS = new Map<MovePurpose, string>([
+const INSPECTION_OWNERS = new Map<MovePurpose, string>([
   ['book', 'Schedule the inspection from the inspection page.'],
   ['cancel', 'Cancel the inspection from the inspection page.'],
   ['record_result', 'Record the result from the inspection page.'],

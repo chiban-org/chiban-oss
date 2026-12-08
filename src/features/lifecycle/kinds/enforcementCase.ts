@@ -5,7 +5,7 @@ import type { CaseKindHook } from './registry'
 
 const CASE_PAGE = 'from the enforcement case page'
 
-export const ENFORCEMENT_CASE_OWNERS = new Map<MovePurpose, string>([
+const ENFORCEMENT_CASE_OWNERS = new Map<MovePurpose, string>([
   ['enter_court', `Record the court referral with the counsel outcome ${CASE_PAGE}.`],
   ['close', `Close the case with its reason ${CASE_PAGE}.`],
   ['send_notice', `Send the notice of violation ${CASE_PAGE}.`],
