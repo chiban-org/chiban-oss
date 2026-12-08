@@ -17,25 +17,27 @@ import type { AppealRoute } from '@/features/packs/schema'
 
 const opens = (lifecycle: string) => ({ lifecycle, linkKind: NH_APPEAL_OF, openWith: 'file' })
 
+const RSA_676_5_I = 'RSA 676:5 I'
+
 export const NH_APPEAL_ROUTES: AppealRoute[] = [
   {
     key: 'nh.admin_to_zba',
-    label: 'RSA 676:5 I',
+    label: RSA_676_5_I,
     from: { node: 'administrative_decision' },
     ...opens(NH_BOARD_APPEAL_KEY),
     admittedWhileHeld: true,
     node: 'board_appeal',
     windowRuleKey: 'nh.appeal.admin_to_zba',
-    citation: { label: 'RSA 676:5 I', url: RSA_676_5 },
+    citation: { label: RSA_676_5_I, url: RSA_676_5 },
   },
   {
     key: 'nh.issuance_appeal',
-    label: 'RSA 676:5 I',
+    label: RSA_676_5_I,
     from: { transitions: ['issue', 'issue_at_counter'] },
     ...opens(NH_BOARD_APPEAL_KEY),
     node: null,
     windowRuleKey: null,
-    citation: { label: 'RSA 676:5 I', url: RSA_676_5 },
+    citation: { label: RSA_676_5_I, url: RSA_676_5 },
   },
   {
     key: 'nh.zba_rehearing',
@@ -98,24 +100,24 @@ export const NH_APPEAL_ROUTES: AppealRoute[] = [
   },
   {
     key: 'nh.order_appeal',
-    label: 'RSA 676:5 I',
+    label: RSA_676_5_I,
     from: { transitions: ['issue_order'] },
     lifecycle: NH_ORDER_APPEAL_KEY,
     linkKind: NH_ORDER_APPEAL_OF,
     openWith: 'file',
     node: null,
     windowRuleKey: null,
-    citation: { label: 'RSA 676:5 I', url: RSA_676_5 },
+    citation: { label: RSA_676_5_I, url: RSA_676_5 },
   },
   {
     key: 'nh.notice_appeal',
-    label: 'RSA 676:5 I',
+    label: RSA_676_5_I,
     from: { transitions: ['send_notice'] },
     lifecycle: NH_NOTICE_APPEAL_KEY,
     linkKind: NH_NOTICE_APPEAL_OF,
     openWith: 'file',
     node: null,
     windowRuleKey: null,
-    citation: { label: 'RSA 676:5 I', url: RSA_676_5 },
+    citation: { label: RSA_676_5_I, url: RSA_676_5 },
   },
 ]
