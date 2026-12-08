@@ -1,11 +1,13 @@
 import type { DbOrTx } from '@/db/client'
 import type { VotesRule } from '@/features/lifecycle/steps/bodyVoteParams'
 import type { StepAction } from '@/features/lifecycle/steps/params'
+import { childDecisionOf } from '@/features/lifecycle/steps/vocabulary/childDirected'
 import { decideTransitionOf } from './voteParamChecks'
 
 export interface BoardVoteChoices {
   noMajority: boolean
   votesNeeded: string | null
+  directedConditions: string[]
 }
 
 const NAMED: Readonly<Record<string, string>> = {
@@ -42,6 +44,7 @@ export function boardVoteChoicesOf(params: StepAction): BoardVoteChoices {
   return {
     noMajority: params.noMajority === true,
     votesNeeded: base === undefined ? null : votesNeededText(base.votes),
+    directedConditions: [],
   }
 }
 
@@ -52,7 +55,18 @@ export async function boardVoteChoices(
 ): Promise<BoardVoteChoices> {
   const transition = await decideTransitionOf(db, { applicationId }, signal)
   if (transition === null || transition.action.type !== 'body_vote') {
-    return { noMajority: false, votesNeeded: null }
+    return { noMajority: false, votesNeeded: null, directedConditions: [] }
   }
-  return boardVoteChoicesOf(transition.action)
+  const params = transition.action
+  const link = (params.conditionsFrom as { link?: string } | undefined)?.link
+  const child =
+    link === undefined
+      ? null
+      : await childDecisionOf(db, { kind: 'application', id: applicationId }, link)
+  return {
+    ...boardVoteChoicesOf(params),
+    directedConditions: (child?.conditions ?? []).map(
+      (c) => `${c.precedent ? 'Before issuance: ' : ''}${c.text}`,
+    ),
+  }
 }

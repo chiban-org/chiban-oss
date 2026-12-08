@@ -23,6 +23,8 @@ export interface VotesVariant {
   transitions?: LifecycleTransition[]
   events?: PackEvent[]
   manifest?: Partial<PackManifest>
+  classifications?: ProceedingClassification[]
+  lifecycles?: Lifecycle[]
 }
 
 function votesLifecycle(variant: VotesVariant): Lifecycle {
@@ -38,7 +40,7 @@ function votesLifecycle(variant: VotesVariant): Lifecycle {
   }
 }
 
-function votesClassification(): ProceedingClassification {
+export function votesClassification(): ProceedingClassification {
   const base = XX_INTAKE_LIFECYCLES.manifest.classifications.find(
     (c) => c.lifecycleKey === XX_LAND_BOARD_LIFECYCLE.key,
   )
@@ -56,8 +58,16 @@ export function xxVotesPack(variant: VotesVariant): StatePack {
     manifest: {
       ...base,
       ...variant.manifest,
-      classifications: [...base.classifications, votesClassification()],
-      lifecycles: [...(base.lifecycles ?? []), votesLifecycle(variant)],
+      classifications: [
+        ...base.classifications,
+        votesClassification(),
+        ...(variant.classifications ?? []),
+      ],
+      lifecycles: [
+        ...(base.lifecycles ?? []),
+        votesLifecycle(variant),
+        ...(variant.lifecycles ?? []),
+      ],
       events: [...(base.events ?? []), ...(variant.events ?? [])],
     },
     pack: { ruleAreas: XX_INTAKE_LIFECYCLES.ruleAreas },

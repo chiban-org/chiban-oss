@@ -25,6 +25,7 @@ import {
 import { checkVenue } from './bodyVoteVenue'
 import type { StepAction } from './params'
 import type { StepCtx } from './types'
+import { childDirectedVoteProblem } from './vocabulary/childDirected'
 
 const TIE_OUTCOME = 'tie'
 
@@ -121,6 +122,8 @@ export async function bodyVoteProblem(
     disqualified,
   )
   if (problem !== null) return problem
+  const directed = await childDirectedVoteProblem(tx, ctx.case, params, payload)
+  if (directed !== null) return directed
   if (params.venue === 'held_hearing') {
     const app = await loadApplicationContext(tx, ctx.case.id, ctx.signal)
     if (app === null) return 'not_found'

@@ -14,11 +14,16 @@ describe('board vote choices', () => {
           { votes: { fraction: [3, 4] } },
         ],
       }),
-    ).toEqual({ noMajority: true, votesNeeded: '3 of every 4 members' }))
+    ).toEqual({
+      noMajority: true,
+      votesNeeded: '3 of every 4 members',
+      directedConditions: [],
+    }))
 
   it('names nothing for a plain vote', () =>
     expect(boardVoteChoicesOf({ type: 'body_vote', outcomes: ['approved'] })).toEqual({
       noMajority: false,
       votesNeeded: null,
+      directedConditions: [],
     }))
 })

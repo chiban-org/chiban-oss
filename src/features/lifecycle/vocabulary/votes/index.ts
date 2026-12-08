@@ -49,6 +49,10 @@ export const PROBLEM_COPY: ProblemCopy = {
     'The votes carry one of the outcomes, so record that outcome instead of no majority.',
   outcome_blocked: (outcome) =>
     `The law does not allow this vote to record ${outcome.replaceAll('_', ' ')} now.`,
+  child_conditions_missing:
+    'The vote must adopt every condition of the linked decision. Add the ones that are missing.',
+  outcome_directed: (outcome) =>
+    `The regional decision directs this vote to record ${outcome.replaceAll('_', ' ')}.`,
   signer_line_malformed:
     'Enter one signer per line: the parcel ID, a bar, then its share in basis points, like "P-12 | 1200".',
   duplicate_signer: (parcel) => `Parcel ${parcel} is listed more than once. List each parcel once.`,

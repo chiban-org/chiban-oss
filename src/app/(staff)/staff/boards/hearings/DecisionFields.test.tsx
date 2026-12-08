@@ -22,10 +22,33 @@ describe('the decision outcome', () => {
       <DecisionFields
         seated={[]}
         today="2027-04-14"
-        vote={{ noMajority: true, votesNeeded: 'three quarters of the body' }}
+        vote={{
+          noMajority: true,
+          votesNeeded: 'three quarters of the body',
+          directedConditions: [],
+        }}
       />,
     )
     expect(outcomes()).toEqual(['Approved', 'Approved with conditions', 'Denied', 'No majority'])
     expect(screen.getByText(/This vote needs three quarters of the body\./)).toBeTruthy()
+  })
+
+  it('lists the conditions a linked decision directs the vote to adopt', () => {
+    render(
+      <DecisionFields
+        seated={[]}
+        today="2027-04-14"
+        vote={{
+          noMajority: false,
+          votesNeeded: null,
+          directedConditions: ['Submit a drainage plan.', 'Keep a buffer.'],
+        }}
+      />,
+    )
+    expect(
+      screen.getByText(
+        /The linked decision sets these conditions, which this vote must adopt: Submit a drainage plan\. Keep a buffer\./,
+      ),
+    ).toBeTruthy()
   })
 })

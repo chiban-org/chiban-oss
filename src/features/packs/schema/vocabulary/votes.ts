@@ -21,6 +21,7 @@ type Action = Readonly<Record<string, unknown>>
 
 interface VoteMove {
   where: string
+  caseKind: string
   transition: LifecycleTransition
   action: Action
 }
@@ -31,6 +32,7 @@ function voteMoves(m: PackManifestData): VoteMove[] {
       .filter((t) => t.action.type === 'body_vote')
       .map((t) => ({
         where: `Lifecycle ${l.key}@${String(l.version)} move ${t.key}`,
+        caseKind: l.caseKind,
         transition: t,
         action: t.action,
       })),
@@ -44,8 +46,25 @@ function noMajorityIssues(move: VoteMove): string[] {
   ]
 }
 
+const DIRECTED = [
+  ['conditionsFrom', 'conditions'],
+  ['outcomeFrom', 'outcome'],
+] as const
+
+function directedIssues(m: PackManifestData, move: VoteMove): string[] {
+  return DIRECTED.flatMap(([param, noun]) => {
+    const link = (move.action[param] as { link?: string } | undefined)?.link
+    if (link === undefined) return []
+    const kind = (m.linkKinds ?? []).find((k) => k.key === link)
+    if (kind?.to === move.caseKind) return []
+    return [
+      `${move.where} takes its ${noun} from link ${link}, which is not a link kind into this case.`,
+    ]
+  })
+}
+
 export function issues(m: PackManifestData): string[] {
-  return voteMoves(m).flatMap((move) => noMajorityIssues(move))
+  return voteMoves(m).flatMap((move) => [...noMajorityIssues(move), ...directedIssues(m, move)])
 }
 
 export function transitionKeyRefs(_lifecycle: Lifecycle, _m: PackManifestData): TransitionKeyRef[] {

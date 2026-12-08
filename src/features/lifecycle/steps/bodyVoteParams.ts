@@ -88,6 +88,13 @@ export const BODY_VOTE_PARAMS = z
     thresholds: z.array(ThresholdSchema).optional(),
     noMajority: z.literal(true).optional(),
     outcomeRules: z.array(OutcomeRuleSchema).min(1).optional(),
+    conditionsFrom: z.strictObject({ link: z.string().min(1) }).optional(),
+    outcomeFrom: z
+      .strictObject({
+        link: z.string().min(1),
+        map: z.record(z.string().min(1), z.string().regex(OUTCOME_KEY)),
+      })
+      .optional(),
   })
   .refine(
     (params) =>
@@ -121,6 +128,19 @@ export const BODY_VOTE_PARAMS = z
     {
       message: 'A threshold counted over the body needs the body size.',
       path: ['thresholds'],
+    },
+  )
+  .refine((params) => params.conditionsFrom === undefined || params.conditions === true, {
+    message: 'Conditions taken from a linked case need the conditions field.',
+    path: ['conditionsFrom'],
+  })
+  .refine(
+    (params) =>
+      params.outcomeFrom === undefined ||
+      Object.values(params.outcomeFrom.map).every((o) => params.outcomes.includes(o)),
+    {
+      message: 'A directed outcome must be one of the vote outcomes.',
+      path: ['outcomeFrom'],
     },
   )
   .refine(

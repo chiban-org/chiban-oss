@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { PackManifest } from '@/features/packs/schema'
 import { issuesOf } from './helpers'
 import { xxVotesPack } from './votesPack'
+import { XX_REGIONAL_PACK } from './votesRegional'
 
 const DECISIONS = ['approved', 'approved_with_conditions', 'denied']
 const AT = 'Lifecycle xx.votes_board@1 move decide'
@@ -66,5 +67,27 @@ describe('votes in a pack', () => {
       events: [{ key: PROTEST, label: 'Protest seen' }],
     }).manifest
     expect(issuesOf(manifest)).toEqual([])
+  })
+
+  it('accepts a vote directed through a declared link kind', () =>
+    expect(issuesOf(XX_REGIONAL_PACK.manifest)).toEqual([]))
+
+  it('refuses a vote directed through a link kind the pack does not declare', () => {
+    const manifest = xxVotesPack({
+      decide: (t) => ({
+        ...t,
+        action: {
+          type: 'body_vote',
+          outcomes: DECISIONS,
+          conditions: true,
+          conditionsFrom: { link: 'xx.votes_unknown_link' },
+          outcomeFrom: { link: 'xx.votes_unknown_link', map: { disapprove: 'denied' } },
+        },
+      }),
+    }).manifest
+    expect(issuesOf(manifest)).toEqual([
+      `${AT} takes its conditions from link xx.votes_unknown_link, which is not a link kind into this case.`,
+      `${AT} takes its outcome from link xx.votes_unknown_link, which is not a link kind into this case.`,
+    ])
   })
 })
