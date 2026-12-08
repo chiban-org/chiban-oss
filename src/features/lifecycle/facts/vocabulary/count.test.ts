@@ -48,7 +48,7 @@ describe('count facts in a pack', () => {
     ]
     expect(issuesOf(withHoldWhen(when))).toEqual(
       expect.arrayContaining([
-        'count names event xx.never_declared, which the pack does not declare',
+        'a fact over other cases names event xx.never_declared, which the pack does not declare',
         'count names step type referral, which no lifecycle move uses',
         'count names link xx.no_such_link, which the pack does not declare',
       ]),

@@ -16,7 +16,18 @@ const CONDITION_SITES = [
   'disclosure.disclosable',
 ]
 
-const LOADED_ONLY = ['of.event', 'of.stepType', 'scope', 'links']
+const LOADED_ONLY = [
+  'of.event',
+  'of.stepType',
+  'scope',
+  'links',
+  'match',
+  'kinds',
+  'where.inCategory',
+  'where.event',
+  'toleranceFt',
+  'quantity',
+]
 
 interface OtherCaseProbe {
   path: string
@@ -33,9 +44,29 @@ const AT_LEAST: FactCondition = {
 }
 const AT_MOST: FactCondition = { fact: 'count', of: { stepType: 'hearing' }, scope: 'case', lte: 2 }
 
+const RECENT = (within: { days: number } | { months: number }): FactCondition => ({
+  fact: 'history',
+  match: 'parcel',
+  kinds: ['application'],
+  within,
+  count: { gte: 1 },
+})
+
 const CASES: OtherCaseProbe[] = [
   { path: 'gte', base: AT_LEAST, changed: { ...AT_LEAST, gte: 3 }, loaded: { n: 2 } },
   { path: 'lte', base: AT_MOST, changed: { ...AT_MOST, lte: 1 }, loaded: { n: 2 } },
+  {
+    path: 'within.days',
+    base: RECENT({ days: 30 }),
+    changed: RECENT({ days: 10 }),
+    loaded: { candidates: [{ on: '2027-01-01' }] },
+  },
+  {
+    path: 'within.months',
+    base: RECENT({ months: 2 }),
+    changed: RECENT({ months: 1 }),
+    loaded: { candidates: [{ on: '2026-11-20' }] },
+  },
 ]
 
 function contextFor(cond: FactCondition, loaded: unknown): CaseFactContext {

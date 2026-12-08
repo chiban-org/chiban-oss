@@ -53,7 +53,7 @@ export function boundsText(bounds: CountBounds): string {
       : `between ${bounds.gte} and ${bounds.lte}`
   }
   if (bounds.gte !== undefined) return `at least ${bounds.gte}`
-  return `no more than ${bounds.lte ?? 0}`
+  return bounds.lte === 0 || bounds.lte === undefined ? 'no' : `no more than ${bounds.lte}`
 }
 
 function countedText(of: CountOf): string {

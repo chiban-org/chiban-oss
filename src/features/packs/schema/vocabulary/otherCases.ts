@@ -6,6 +6,14 @@ import {
   eventOf,
   stepTypeOf,
 } from '@/features/lifecycle/facts/vocabulary/count'
+import {
+  type HistoryFact,
+  HistoryFactSchema,
+  historyText,
+  type SumFact,
+  SumFactSchema,
+  sumText,
+} from '@/features/lifecycle/facts/vocabulary/history'
 import { otherCaseConditionsIn } from '@/features/lifecycle/vocabulary/otherCases/conditions'
 import type { ClockLength, FactCondition } from '../factConditions'
 import type { Lifecycle } from '../lifecycle'
@@ -22,12 +30,25 @@ export const STATE_FIELDS = {}
 export const EVENT_FIELDS = {}
 export const HOLD_KIND_FIELDS = {}
 export const LINK_KIND_FIELDS = {}
-export const FACTS = [CountFactSchema] as const
-export type Fact = CountFact
-export const FACT_NAMES = ['count'] as const
+export const FACTS = [CountFactSchema, HistoryFactSchema, SumFactSchema] as const
+export type Fact = CountFact | HistoryFact | SumFact
+export const FACT_NAMES = ['count', 'history', 'sum'] as const
 
 function countsIn(m: PackManifestData): CountFact[] {
   return otherCaseConditionsIn(m).filter((c): c is CountFact => c.fact === 'count')
+}
+
+function overOtherCasesIn(m: PackManifestData): (HistoryFact | SumFact)[] {
+  return otherCaseConditionsIn(m).filter(
+    (c): c is HistoryFact | SumFact => c.fact === 'history' || c.fact === 'sum',
+  )
+}
+
+function eventsRead(m: PackManifestData): string[] {
+  return [
+    ...countsIn(m).flatMap((fact) => eventOf(fact) ?? []),
+    ...overOtherCasesIn(m).flatMap((fact) => fact.where?.event ?? []),
+  ]
 }
 
 function stepTypesUsed(m: PackManifestData): ReadonlySet<string> {
@@ -36,10 +57,6 @@ function stepTypesUsed(m: PackManifestData): ReadonlySet<string> {
 
 function countIssues(m: PackManifestData, fact: CountFact): string[] {
   const out: string[] = []
-  const event = eventOf(fact)
-  if (event !== null && !knownEventKeys(m).has(event)) {
-    out.push(`count names event ${event}, which the pack does not declare`)
-  }
   const step = stepTypeOf(fact)
   if (step !== null && !stepTypesUsed(m).has(step)) {
     out.push(`count names step type ${step}, which no lifecycle move uses`)
@@ -51,8 +68,15 @@ function countIssues(m: PackManifestData, fact: CountFact): string[] {
   return out
 }
 
+function eventIssues(m: PackManifestData): string[] {
+  const known = knownEventKeys(m)
+  return eventsRead(m)
+    .filter((event) => !known.has(event))
+    .map((event) => `a fact over other cases names event ${event}, which the pack does not declare`)
+}
+
 export function issues(m: PackManifestData): string[] {
-  return [...new Set(countsIn(m).flatMap((fact) => countIssues(m, fact)))]
+  return [...new Set([...eventIssues(m), ...countsIn(m).flatMap((fact) => countIssues(m, fact))])]
 }
 
 export function transitionKeyRefs(_lifecycle: Lifecycle, _m: PackManifestData): TransitionKeyRef[] {
@@ -64,11 +88,13 @@ export function emittedEvents(_m: PackManifestData): string[] {
 }
 
 export function usedEvents(m: PackManifestData): string[] {
-  return countsIn(m).flatMap((fact) => eventOf(fact) ?? [])
+  return eventsRead(m)
 }
 
 export function factText(cond: FactCondition): string | undefined {
   if (cond.fact === 'count') return countText(cond)
+  if (cond.fact === 'history') return historyText(cond)
+  if (cond.fact === 'sum') return sumText(cond)
   return undefined
 }
 

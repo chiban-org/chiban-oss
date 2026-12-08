@@ -3,6 +3,12 @@ import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { EffectDef } from '@/features/lifecycle/effects/types'
 import type { CaseFactContext } from '@/features/lifecycle/facts/caseFacts'
 import { type CountFact, withinBounds } from '@/features/lifecycle/facts/vocabulary/count'
+import {
+  type HistoryFact,
+  keptCandidates,
+  type SumFact,
+  totalOf,
+} from '@/features/lifecycle/facts/vocabulary/history'
 import type { StepTypeDef } from '@/features/lifecycle/steps/types'
 import { loadPack } from '@/features/packs/loadPack'
 import type { FactCondition } from '@/features/packs/schema/factConditions'
@@ -18,18 +24,34 @@ import { decodeAnswer, encodeAnswer } from './answers'
 import { cachedOtherCaseConditions, type NamedFact } from './conditions'
 import type { EffectKey, StepKey } from './keys'
 import { type CountData, loadCount } from './loadCount'
+import { type HistoryData, loadHistory } from './loadHistory'
 
 export const STEPS: { [K in StepKey]: StepTypeDef } = {}
 export const EFFECTS: { [K in EffectKey]: EffectDef } = {}
 export type EffectErrors = never
 
+function kept(ctx: CaseFactContext, cond: HistoryFact | SumFact) {
+  const loaded = decodeAnswer<HistoryData>(ctx, cond).candidates
+  return keptCandidates(loaded, cond.within, ctx.moveOn ?? ctx.today)
+}
+
 export function evaluateFact(ctx: CaseFactContext, cond: FactCondition): boolean | undefined {
   if (cond.fact === 'count') return withinBounds(decodeAnswer<CountData>(ctx, cond).n, cond)
+  if (cond.fact === 'history') return withinBounds(kept(ctx, cond).length, cond.count)
+  if (cond.fact === 'sum') return withinBounds(totalOf(kept(ctx, cond)), cond)
   return undefined
 }
 
-async function loadOne(db: DbOrTx, ref: CaseRef, cond: NamedFact): Promise<unknown> {
+async function loadOne(
+  db: DbOrTx,
+  ref: CaseRef,
+  cond: NamedFact,
+  signal: AbortSignal,
+): Promise<unknown> {
   if (cond.fact === 'count') return await loadCount(db, ref, cond as CountFact)
+  if (cond.fact === 'history' || cond.fact === 'sum') {
+    return await loadHistory(db, ref, cond as HistoryFact | SumFact, signal)
+  }
   return null
 }
 
@@ -43,7 +65,7 @@ export async function loadFacts(
   const answers: Record<string, boolean> = {}
   for (const cond of conditions) {
     signal.throwIfAborted()
-    const data = await loadOne(tx, ref, cond)
+    const data = await loadOne(tx, ref, cond, signal)
     Object.assign(answers, encodeAnswer(cond as FactCondition, data))
   }
   return answers
