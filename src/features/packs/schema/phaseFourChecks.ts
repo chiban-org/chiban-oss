@@ -128,6 +128,22 @@ function areaIssues(m: Manifest): string[] {
     : [...caseKinds, `defaultArea ${fallback} is not an area kind`]
 }
 
+const AREA_CASE_KINDS: readonly string[] = ['application']
+
+function perAreaIssues(m: Manifest): string[] {
+  const perArea = new Set((m.authoritySlots ?? []).filter((s) => s.perArea).map((s) => s.key))
+  return (m.lifecycles ?? [])
+    .filter((l) => !AREA_CASE_KINDS.includes(l.caseKind))
+    .flatMap((l) =>
+      [...new Set(l.transitions.flatMap((t) => t.actors))]
+        .filter((actor) => perArea.has(actor))
+        .map(
+          (slot) =>
+            `authoritySlot ${slot}: perArea is set, but lifecycle ${l.key} names it on ${l.caseKind} cases, which carry no area`,
+        ),
+    )
+}
+
 function slotIssues(m: Manifest): string[] {
   const boards = new Set(m.boardTypes.map((b) => b.key))
   const lifecycles = new Set((m.lifecycles ?? []).map((l) => l.key))
@@ -156,7 +172,7 @@ function slotIssues(m: Manifest): string[] {
       ? []
       : [`orderingSlot ${s.key}: linkKind ${s.linkKind} is not a prerequisite link kind`]),
   ])
-  return [...authority, ...ordering]
+  return [...authority, ...perAreaIssues(m), ...ordering]
 }
 
 function modeIssues(v: VestingKindData): string[] {
