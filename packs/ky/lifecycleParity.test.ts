@@ -19,6 +19,7 @@ const EXPECTED_BY_LAW_EDGES: Record<string, [string, string][]> = {
     ['with_legislative_body', 'final_by_law'],
   ],
   'ky.board_appeal': [],
+  'ky.building_appeal': [],
   'ky.court_petition': [],
   'ky.enforcement': [],
   'ky.citation': [['issued', 'final_order']],

@@ -12,6 +12,7 @@ import {
   KY_COURT_PETITION_LIFECYCLE,
 } from '@packs/ky/lifecycles/appeals'
 import { KY_BOARD_OF_ADJUSTMENT_LIFECYCLE } from '@packs/ky/lifecycles/boards'
+import { KY_BUILDING_APPEAL_LIFECYCLE } from '@packs/ky/lifecycles/buildingAppeals'
 import { KY_CITATION_LIFECYCLES } from '@packs/ky/lifecycles/citations'
 import { KY_ENFORCEMENT_LIFECYCLES } from '@packs/ky/lifecycles/enforcement'
 import { KY_INSPECTION_LIFECYCLES } from '@packs/ky/lifecycles/inspections'
@@ -70,6 +71,7 @@ export const KY_PACK_MANIFEST: PackManifest = {
     KY_PLAT_LIFECYCLE,
     KY_MAP_AMENDMENT_LIFECYCLE,
     KY_BOARD_APPEAL_LIFECYCLE,
+    KY_BUILDING_APPEAL_LIFECYCLE,
     KY_COURT_PETITION_LIFECYCLE,
     ...KY_ENFORCEMENT_LIFECYCLES,
     ...KY_CITATION_LIFECYCLES,
