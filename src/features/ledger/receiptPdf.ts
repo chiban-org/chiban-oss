@@ -33,6 +33,7 @@ type LabelCache = Map<string, Map<string, string>>
 function kindLabel(a: Allocation): string | null {
   if (a.targetKind === 'convenience_fee') return 'Convenience fee'
   if (a.targetKind === 'fine') return 'Court-imposed fine'
+  if (a.targetKind === 'escrow_deposit') return 'Escrow deposit'
   return a.targetKind === 'overpayment' ? 'Overpayment held' : null
 }
 

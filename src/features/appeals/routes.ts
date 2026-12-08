@@ -8,6 +8,8 @@ import {
 } from '@/features/appeals/routeClassification'
 import { significanceForRoutes } from '@/features/appeals/routeSignificance'
 import { originalDecision } from '@/features/appeals/windowAnchor'
+import { decisionClassOfMove } from '@/features/lifecycle/facts/vocabulary/decisionClass'
+import type { DecisionClass } from '@/features/lifecycle/vocabulary/caseFacts/decisionClasses'
 import { activePack } from '@/features/packs/registry'
 import type { AppealNodeKind, AppealRoute } from '@/features/packs/schema'
 import type { BoardKind } from '@/features/packs/schema/boards'
@@ -21,6 +23,7 @@ export interface RouteFacts {
   finalReviewBoard: BoardKind | null
   significant: boolean | null
   originalOutcome?: 'granted' | 'denied' | null
+  decisionClass?: DecisionClass | null
 }
 
 export type RouteParent =
@@ -41,8 +44,13 @@ function routeSpecificity(when: AppealRoute['when']): number {
     (when.linkedComponent === undefined ? 0 : 1) +
     (when.finalReviewBoard === undefined ? 0 : 1) +
     (when.significant === undefined ? 0 : 1) +
-    (when.originalOutcome === undefined ? 0 : 1)
+    (when.originalOutcome === undefined ? 0 : 1) +
+    (when.decisionClass === undefined ? 0 : 1)
   )
+}
+
+function classListed(listed: readonly DecisionClass[], found: DecisionClass | null | undefined) {
+  return found !== undefined && found !== null && listed.includes(found)
 }
 
 function routeApplies(when: NonNullable<AppealRoute['when']>, facts: RouteFacts): boolean {
@@ -51,6 +59,8 @@ function routeApplies(when: NonNullable<AppealRoute['when']>, facts: RouteFacts)
     return false
   if (when.significant !== undefined && when.significant !== facts.significant) return false
   if (when.originalOutcome !== undefined && when.originalOutcome !== facts.originalOutcome)
+    return false
+  if (when.decisionClass !== undefined && !classListed(when.decisionClass, facts.decisionClass))
     return false
   return when.linkedComponent === undefined || when.linkedComponent === facts.linkedComponent
 }
@@ -129,6 +139,19 @@ export async function originalOutcomeFact(
   return { originalOutcome: original === null ? null : outcomeFact(original) }
 }
 
+export function usesDecisionClass(routes: readonly AppealRoute[]): boolean {
+  return routes.some((r) => r.when?.decisionClass !== undefined)
+}
+
+export async function decisionClassFact(
+  db: DbOrTx,
+  transitionId: string | null,
+  routes: readonly AppealRoute[],
+): Promise<Pick<RouteFacts, 'decisionClass'>> {
+  if (!usesDecisionClass(routes)) return {}
+  return { decisionClass: await decisionClassOfMove(db, transitionId) }
+}
+
 export function routeFacts(
   parent: NodeRow,
   linkedComponent: boolean | undefined,
@@ -184,6 +207,7 @@ export async function factsFor(
   return {
     ...routeFacts(row, input.linkedComponent, input.finality, significant),
     ...(await originalOutcomeFact(db, row, routes)),
+    ...(await decisionClassFact(db, row.caseTransitionId, routes)),
   }
 }
 

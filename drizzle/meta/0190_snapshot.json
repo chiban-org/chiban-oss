@@ -1,5 +1,5 @@
 {
-  "id": "93e9756b-3b87-467e-b764-0390c9fbf534",
+  "id": "a0fe12a6-91bb-43cd-9792-7e23e3162081",
   "prevId": "b9fc1d68-c418-4f58-b160-66cf768cc1c3",
   "version": "7",
   "dialect": "postgresql",
@@ -1740,19 +1740,6 @@
           "type": "date",
           "primaryKey": false,
           "notNull": false
-        },
-        "seat_class": {
-          "name": "seat_class",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "extraterritorial": {
-          "name": "extraterritorial",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "created_by": {
           "name": "created_by",
@@ -11749,6 +11736,10 @@
           "name": "ledger_allocations_fine_fields",
           "value": "\"ledger_allocations\".\"target_kind\" <> 'fine' or (\"ledger_allocations\".\"fine_id\" is not null and \"ledger_allocations\".\"application_id\" is null)"
         },
+        "ledger_allocations_escrow_fields": {
+          "name": "ledger_allocations_escrow_fields",
+          "value": "\"ledger_allocations\".\"target_kind\" <> 'escrow_deposit'\n        or (\"ledger_allocations\".\"fee_assessment_id\" is null and \"ledger_allocations\".\"fee_code\" is null and \"ledger_allocations\".\"fine_id\" is null)"
+        },
         "ledger_allocations_nonzero": {
           "name": "ledger_allocations_nonzero",
           "value": "\"ledger_allocations\".\"amount_cents\" <> 0"
@@ -20589,6 +20580,626 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.escrow_accounts": {
+      "name": "escrow_accounts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "case_kind": {
+          "name": "case_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "case_id": {
+          "name": "case_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "escrow_kind": {
+          "name": "escrow_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "initial_cents": {
+          "name": "initial_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "opened_on": {
+          "name": "opened_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "closed_on": {
+          "name": "closed_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "escrow_accounts_case_idx": {
+          "name": "escrow_accounts_case_idx",
+          "columns": [
+            {
+              "expression": "case_kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "case_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "escrow_accounts_open_kind_uq": {
+          "name": "escrow_accounts_open_kind_uq",
+          "columns": [
+            {
+              "expression": "case_kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "case_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "escrow_kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"escrow_accounts\".\"closed_on\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "escrow_accounts_initial_check": {
+          "name": "escrow_accounts_initial_check",
+          "value": "\"escrow_accounts\".\"initial_cents\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.escrow_entries": {
+      "name": "escrow_entries",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cents": {
+          "name": "cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "on": {
+          "name": "on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ledger_entry_id": {
+          "name": "ledger_entry_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "professional": {
+          "name": "professional",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "document_id": {
+          "name": "document_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "recorded_by": {
+          "name": "recorded_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "escrow_entries_account_idx": {
+          "name": "escrow_entries_account_idx",
+          "columns": [
+            {
+              "expression": "account_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "escrow_entries_account_id_escrow_accounts_id_fk": {
+          "name": "escrow_entries_account_id_escrow_accounts_id_fk",
+          "tableFrom": "escrow_entries",
+          "tableTo": "escrow_accounts",
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "escrow_entries_ledger_entry_id_ledger_entries_id_fk": {
+          "name": "escrow_entries_ledger_entry_id_ledger_entries_id_fk",
+          "tableFrom": "escrow_entries",
+          "tableTo": "ledger_entries",
+          "columnsFrom": ["ledger_entry_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "escrow_entries_document_id_documents_id_fk": {
+          "name": "escrow_entries_document_id_documents_id_fk",
+          "tableFrom": "escrow_entries",
+          "tableTo": "documents",
+          "columnsFrom": ["document_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "escrow_entries_cents_check": {
+          "name": "escrow_entries_cents_check",
+          "value": "\"escrow_entries\".\"cents\" > 0"
+        },
+        "escrow_entries_voucher_check": {
+          "name": "escrow_entries_voucher_check",
+          "value": "(\"escrow_entries\".\"kind\" = 'voucher') = (\"escrow_entries\".\"professional\" is not null and \"escrow_entries\".\"document_id\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.refund_settlements": {
+      "name": "refund_settlements",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "case_kind": {
+          "name": "case_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "case_id": {
+          "name": "case_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "refund_key": {
+          "name": "refund_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "settled_on": {
+          "name": "settled_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reduced_cents": {
+          "name": "reduced_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payable_cents": {
+          "name": "payable_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payable_id": {
+          "name": "payable_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "refund_settlements_case_idx": {
+          "name": "refund_settlements_case_idx",
+          "columns": [
+            {
+              "expression": "case_kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "case_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "refund_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "refund_settlements_payable_id_town_payables_id_fk": {
+          "name": "refund_settlements_payable_id_town_payables_id_fk",
+          "tableFrom": "refund_settlements",
+          "tableTo": "town_payables",
+          "columnsFrom": ["payable_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "refund_settlements_amounts_check": {
+          "name": "refund_settlements_amounts_check",
+          "value": "\"refund_settlements\".\"reduced_cents\" >= 0 and \"refund_settlements\".\"payable_cents\" >= 0 and \"refund_settlements\".\"reduced_cents\" + \"refund_settlements\".\"payable_cents\" > 0"
+        },
+        "refund_settlements_payable_check": {
+          "name": "refund_settlements_payable_check",
+          "value": "(\"refund_settlements\".\"payable_id\" is null) = (\"refund_settlements\".\"payable_cents\" = 0)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.town_payable_payouts": {
+      "name": "town_payable_payouts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "payable_id": {
+          "name": "payable_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "paid_on": {
+          "name": "paid_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cents": {
+          "name": "cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payee_party_id": {
+          "name": "payee_party_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "payee_name": {
+          "name": "payee_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "method": {
+          "name": "method",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ledger_entry_id": {
+          "name": "ledger_entry_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "recorded_by": {
+          "name": "recorded_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "town_payable_payouts_payable_idx": {
+          "name": "town_payable_payouts_payable_idx",
+          "columns": [
+            {
+              "expression": "payable_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "town_payable_payouts_payable_id_town_payables_id_fk": {
+          "name": "town_payable_payouts_payable_id_town_payables_id_fk",
+          "tableFrom": "town_payable_payouts",
+          "tableTo": "town_payables",
+          "columnsFrom": ["payable_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "town_payable_payouts_payee_party_id_project_parties_id_fk": {
+          "name": "town_payable_payouts_payee_party_id_project_parties_id_fk",
+          "tableFrom": "town_payable_payouts",
+          "tableTo": "project_parties",
+          "columnsFrom": ["payee_party_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "town_payable_payouts_ledger_entry_id_ledger_entries_id_fk": {
+          "name": "town_payable_payouts_ledger_entry_id_ledger_entries_id_fk",
+          "tableFrom": "town_payable_payouts",
+          "tableTo": "ledger_entries",
+          "columnsFrom": ["ledger_entry_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "town_payable_payouts_cents_check": {
+          "name": "town_payable_payouts_cents_check",
+          "value": "\"town_payable_payouts\".\"cents\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.town_payables": {
+      "name": "town_payables",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "case_kind": {
+          "name": "case_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "case_id": {
+          "name": "case_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_key": {
+          "name": "source_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "principal_cents": {
+          "name": "principal_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ledger_refundable_cents": {
+          "name": "ledger_refundable_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "accrual": {
+          "name": "accrual",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "accrues_from": {
+          "name": "accrues_from",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by_transition_id": {
+          "name": "created_by_transition_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "closed_on": {
+          "name": "closed_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "town_payables_case_idx": {
+          "name": "town_payables_case_idx",
+          "columns": [
+            {
+              "expression": "case_kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "case_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "town_payables_created_by_transition_id_case_transitions_id_fk": {
+          "name": "town_payables_created_by_transition_id_case_transitions_id_fk",
+          "tableFrom": "town_payables",
+          "tableTo": "case_transitions",
+          "columnsFrom": ["created_by_transition_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "town_payables_amounts_check": {
+          "name": "town_payables_amounts_check",
+          "value": "\"town_payables\".\"principal_cents\" > 0 and \"town_payables\".\"ledger_refundable_cents\" between 0 and \"town_payables\".\"principal_cents\""
+        },
+        "town_payables_accrual_check": {
+          "name": "town_payables_accrual_check",
+          "value": "(\"town_payables\".\"accrual\" is null) = (\"town_payables\".\"accrues_from\" is null)"
+        }
+      },
       "isRLSEnabled": false
     }
   },

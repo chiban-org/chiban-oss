@@ -18,6 +18,8 @@ import { hearingApplicationId } from '@/features/hearings/hearingApplication'
 import { heldOnDateError } from '@/features/hearings/heldOnDate'
 import { lockHearingAfterOwner } from '@/features/hearings/lockHearing'
 import { deliverHearingHeld } from '@/features/hearings/projectHearingHeld'
+import type { ParticipantLine } from '@/features/lifecycle/facts/vocabulary/participantLines'
+import { writeParticipants } from '@/features/lifecycle/facts/vocabulary/participants'
 import { type NoticeStatusItem, noticeStatus } from '@/features/notices/noticeStatus'
 import { rolesMissingFromNotices } from '@/features/notices/requiredRecipients'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -120,7 +122,7 @@ export type HeldError =
 export async function markHearingHeld(
   db: Db,
   actor: Actor,
-  input: { hearingId: string; heldOn: CivilDate },
+  input: { hearingId: string; heldOn: CivilDate; participants?: readonly ParticipantLine[] },
   signal: AbortSignal,
   now: Date = new Date(),
 ): Promise<Result<void, HeldError>> {
@@ -154,6 +156,12 @@ export async function markHearingHeld(
       .update(hearings)
       .set({ status: 'held', heldOn: input.heldOn })
       .where(eq(hearings.id, hearing.id))
+    await writeParticipants(
+      tx,
+      { kind: hearing.caseKind, id: hearing.caseId },
+      input.participants ?? [],
+      { source: 'hearing', transitionId: null, on: input.heldOn },
+    )
     if (hearing.caseKind === 'application') {
       await applicationHearingHeld(tx, { hearing, app, heldOn: input.heldOn }, signal)
     } else {

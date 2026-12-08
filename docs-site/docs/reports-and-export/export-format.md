@@ -800,6 +800,44 @@ Typed references:
 - `from_id` by `from_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 - `to_id` by `to_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 
+### case_participants
+
+File: `data/case_participants.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_kind`: text
+- `case_id`: uuid
+- `name`: text
+- `address`: text, nullable
+- `mode`: text
+- `source`: text
+- `source_transition_id`: uuid, nullable
+- `participated_on`: date
+
+References:
+- `source_transition_id` refers to `case_transitions`
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
+
+### case_subject_parties
+
+File: `data/case_subject_parties.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_kind`: text
+- `case_id`: uuid
+- `party_id`: uuid
+- `role`: text
+- `linked_by`: uuid
+- `created_at`: timestamp with time zone
+
+References:
+- `party_id` refers to `registered_parties`
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
+
 ### case_transitions
 
 File: `data/case_transitions.ndjson`. Ordered by id.
@@ -1610,6 +1648,42 @@ References:
 - `case_id` refers to `enforcement_cases`
 - `document_id` refers to `documents`
 
+### escrow_accounts
+
+File: `data/escrow_accounts.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_kind`: text
+- `case_id`: uuid
+- `escrow_kind`: text
+- `initial_cents`: integer
+- `opened_on`: date
+- `closed_on`: date, nullable
+- `created_at`: timestamp with time zone
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
+
+### escrow_entries
+
+File: `data/escrow_entries.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `account_id`: uuid
+- `kind`: text
+- `cents`: integer
+- `on`: date
+- `ledger_entry_id`: uuid, nullable
+- `professional`: text, nullable
+- `document_id`: uuid, nullable
+- `recorded_by`: uuid, nullable
+- `created_at`: timestamp with time zone
+
+References:
+- `account_id` refers to `escrow_accounts`
+- `ledger_entry_id` refers to `ledger_entries`
+- `document_id` refers to `documents`
+
 ### export_targets
 
 File: `data/export_targets.ndjson`. Ordered by id.
@@ -2355,6 +2429,7 @@ File: `data/parcel_areas.ndjson`. Ordered by id.
 - `id`: uuid
 - `parcel_id`: uuid
 - `area_kind`: text
+- `split_areas`: jsonb, nullable
 - `valid_from`: date
 - `valid_to`: date, nullable
 - `set_by_transition_id`: uuid, nullable
@@ -2786,6 +2861,26 @@ File: `data/refund_requests.ndjson`. Ordered by refund_object_id.
 References:
 - `entry_id` refers to `ledger_entries`
 
+### refund_settlements
+
+File: `data/refund_settlements.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_kind`: text
+- `case_id`: uuid
+- `refund_key`: text
+- `settled_on`: date
+- `reduced_cents`: integer
+- `payable_cents`: integer
+- `payable_id`: uuid, nullable
+- `created_at`: timestamp with time zone
+
+References:
+- `payable_id` refers to `town_payables`
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
+
 ### regional_impact_notices
 
 File: `data/regional_impact_notices.ndjson`. Ordered by id.
@@ -2812,6 +2907,20 @@ File: `data/regional_impact_parties.ndjson`. Ordered by application_id, municipa
 
 References:
 - `application_id` refers to `applications`
+
+### registered_parties
+
+File: `data/registered_parties.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `party_kind`: text
+- `name`: text
+- `credential`: text, nullable
+- `credential_expires_on`: date, nullable
+- `status`: text
+- `registered_on`: date
+- `recorded_by`: uuid
+- `created_at`: timestamp with time zone
 
 ### remediation_tasks
 
@@ -2896,6 +3005,20 @@ File: `data/report_schedules.ndjson`. Ordered by id.
 
 References:
 - `created_by` refers to `users`
+
+### requester_limits
+
+File: `data/requester_limits.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `requester_key`: text
+- `max_open`: integer
+- `ordered_on`: date
+- `expires_on`: date, nullable
+- `court`: text
+- `docket`: text
+- `document_id`: uuid, nullable
+- `recorded_by`: uuid, nullable
 
 ### restraining_orders
 
@@ -3207,6 +3330,50 @@ File: `data/town_cases.ndjson`. Ordered by id.
 - `row_version`: integer
 - `created_by`: uuid
 - `created_at`: timestamp with time zone
+
+### town_payable_payouts
+
+File: `data/town_payable_payouts.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `payable_id`: uuid
+- `paid_on`: date
+- `cents`: integer
+- `payee_party_id`: uuid, nullable
+- `payee_name`: text
+- `method`: text
+- `reference`: text
+- `ledger_entry_id`: uuid, nullable
+- `recorded_by`: uuid
+- `created_at`: timestamp with time zone
+
+References:
+- `payable_id` refers to `town_payables`
+- `payee_party_id` refers to `project_parties`
+- `ledger_entry_id` refers to `ledger_entries`
+
+### town_payables
+
+File: `data/town_payables.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_kind`: text
+- `case_id`: uuid
+- `kind`: text
+- `source_key`: text
+- `principal_cents`: integer
+- `ledger_refundable_cents`: integer
+- `accrual`: jsonb, nullable
+- `accrues_from`: date, nullable
+- `created_by_transition_id`: uuid, nullable
+- `closed_on`: date, nullable
+- `created_at`: timestamp with time zone
+
+References:
+- `created_by_transition_id` refers to `case_transitions`
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 
 ### town_sections
 

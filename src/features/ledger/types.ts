@@ -20,6 +20,7 @@ export const ALLOCATION_TARGETS = [
   'convenience_fee',
   'overpayment',
   'fine',
+  'escrow_deposit',
 ] as const
 export type AllocationTarget = (typeof ALLOCATION_TARGETS)[number]
 

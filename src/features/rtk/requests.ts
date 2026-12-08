@@ -15,6 +15,7 @@ import { openCase } from '@/features/lifecycle/runner/openCase'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { activePack } from '@/features/packs/registry'
 import { civilDateSchema } from '@/features/packs/schema'
+import { requesterLimitReached } from '@/features/parties/requesterLimits'
 import { recordSystemEvent } from '@/features/records/recordEvents'
 import { rtkRequestVisibleTo } from '@/features/rtk/access'
 import { moveRequest, offersMove, recordsLifecycleOf, requestRef } from '@/features/rtk/recordsMove'
@@ -55,7 +56,7 @@ export async function logRequest(
 ): Promise<
   Result<
     { requestId: string; number: string; due: CivilDate },
-    'forbidden' | 'invalid' | 'future_date' | 'unknown_residency'
+    'forbidden' | 'invalid' | 'future_date' | 'unknown_residency' | 'requester_limit_reached'
   >
 > {
   signal.throwIfAborted()
@@ -70,6 +71,9 @@ export async function logRequest(
     await lockClosuresShared(tx)
     const today = await townToday(tx, now, signal)
     if (daysBetween(today, value.receivedOn) > 0) return err('future_date')
+    if (await requesterLimitReached(tx, value.requesterContact, value.receivedOn)) {
+      return err('requester_limit_reached')
+    }
     const statementRequired = await residencyStatementRequired(tx, signal)
     return ok(
       await insertRequest(

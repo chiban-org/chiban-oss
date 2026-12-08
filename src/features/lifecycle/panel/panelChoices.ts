@@ -1,10 +1,22 @@
-import { and, asc, eq, isNull, ne } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, ne } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
-import { boardMeetings, boards, documents, hearings, legislativeHearings } from '@/db/schema'
+import {
+  boardMeetings,
+  boards,
+  documents,
+  hearings,
+  legislativeHearings,
+  parcels,
+} from '@/db/schema'
+import { areaKindOf } from '@/features/areas/parcelAreas'
 import { servesApplication } from '@/features/hearings/caseOwner'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { caseParcels } from '@/features/lifecycle/facts/vocabulary/ownerConsent'
 import { caseDocumentRecord } from '@/features/lifecycle/store/caseRow'
+import { electableAreas } from '@/features/lifecycle/vocabulary/caseFacts/areaElectionStep'
+import { displayIdsFor } from '@/features/parcels/displayId'
 import { formatCivilDate } from '@/lib/formatDate'
+import type { CivilDate } from '@/types/civilDate'
 
 export interface PanelChoice {
   value: string
@@ -16,6 +28,36 @@ export interface PanelChoices {
   heldLegislativeHearings: PanelChoice[]
   meetings: PanelChoice[]
   caseDocuments: PanelChoice[]
+  caseParcels: PanelChoice[]
+  electableAreas: PanelChoice[]
+}
+
+export interface ChoiceScope {
+  on: CivilDate
+  signal: AbortSignal
+  stepTypes: ReadonlySet<string>
+}
+
+async function caseParcelsOf(db: DbOrTx, ref: CaseRef, signal: AbortSignal) {
+  const ids = await caseParcels(db, ref, signal)
+  if (ids.length === 0) return []
+  const rows = await db
+    .select({ id: parcels.id, address: parcels.siteAddress })
+    .from(parcels)
+    .where(inArray(parcels.id, ids))
+  const display = await displayIdsFor(db, ids)
+  return ids.map((id) => {
+    const address = rows.find((r) => r.id === id)?.address ?? 'Address not on file'
+    const shown = display.get(id) ?? ''
+    return { value: id, label: shown === '' ? address : `${address}, parcel ${shown}` }
+  })
+}
+
+async function electableAreasOf(db: DbOrTx, ref: CaseRef, on: CivilDate) {
+  return (await electableAreas(db, ref, on)).map((key) => ({
+    value: key,
+    label: areaKindOf(key)?.label ?? key,
+  }))
 }
 
 async function caseDocumentsOf(db: DbOrTx, ref: CaseRef): Promise<PanelChoice[]> {
@@ -44,6 +86,7 @@ export async function loadPanelChoices(
   db: DbOrTx,
   ref: CaseRef,
   boardKind: string | null,
+  scope: ChoiceScope,
 ): Promise<PanelChoices> {
   const applicationId = ref.id
   const held = await db
@@ -81,5 +124,11 @@ export async function loadPanelChoices(
     })),
     meetings: meetings.map((m) => ({ value: m.id, label: formatCivilDate(m.date) })),
     caseDocuments: await caseDocumentsOf(db, ref),
+    caseParcels: scope.stepTypes.has('owner_consent')
+      ? await caseParcelsOf(db, ref, scope.signal)
+      : [],
+    electableAreas: scope.stepTypes.has('area_election')
+      ? await electableAreasOf(db, ref, scope.on)
+      : [],
   }
 }

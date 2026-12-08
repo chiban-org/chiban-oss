@@ -75,6 +75,17 @@ async function returnedCheckDates(db: DbOrTx, entryIds: string[]): Promise<Map<s
 }
 
 const FINE_CODE = '\u0000court-imposed-fine'
+const ESCROW_CODE = '\u0000escrow-deposit'
+
+const CODE_LABELS = new Map([
+  [FINE_CODE, 'Court-imposed fine'],
+  [ESCROW_CODE, 'Escrow deposit (held, not town revenue)'],
+])
+
+const TARGET_CODES = new Map<string, string>([
+  ['fine', FINE_CODE],
+  ['escrow_deposit', ESCROW_CODE],
+])
 
 export async function cashReceiptsReport(
   db: DbOrTx,
@@ -118,7 +129,7 @@ export async function cashReceiptsReport(
     if (a.targetKind === 'convenience_fee') convenienceFees[method] += a.amountCents
     else if (a.targetKind === 'overpayment') overpayments[method] += a.amountCents
     else {
-      const code = a.targetKind === 'fine' ? FINE_CODE : (a.feeCode ?? '')
+      const code = TARGET_CODES.get(a.targetKind) ?? a.feeCode ?? ''
       const row = byCode.get(code) ?? zeroes()
       row[method] += a.amountCents
       byCode.set(code, row)
@@ -136,7 +147,7 @@ export async function cashReceiptsReport(
     rows: [...byCode.entries()]
       .map(([feeCode, byMethod]) => ({
         feeCode,
-        label: feeCode === FINE_CODE ? 'Court-imposed fine' : (labels.get(feeCode) ?? feeCode),
+        label: CODE_LABELS.get(feeCode) ?? labels.get(feeCode) ?? feeCode,
         byMethod,
         totalCents: Object.values(byMethod).reduce((sum, n) => sum + n, 0),
       }))

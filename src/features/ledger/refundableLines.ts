@@ -10,13 +10,21 @@ export interface RefundableLine {
 
 const CONVENIENCE_FEE_LABEL = 'Card convenience fee'
 
+const TARGET_LABELS = new Map<string, string>([
+  ['convenience_fee', CONVENIENCE_FEE_LABEL],
+  ['overpayment', 'Overpayment'],
+])
+
 export async function refundableLines(
   db: Db,
   entryId: string,
   applicationId: string,
 ): Promise<RefundableLine[]> {
   const net = (await netAllocations(db, entryId)).filter(
-    (n) => n.cents > 0 && n.allocation.applicationId === applicationId,
+    (n) =>
+      n.cents > 0 &&
+      n.allocation.applicationId === applicationId &&
+      n.allocation.targetKind !== 'escrow_deposit',
   )
   if (net.length === 0) return []
   const balance = await feeBalance(db, applicationId, new AbortController().signal)
@@ -24,14 +32,11 @@ export async function refundableLines(
     applicationId,
     cents: n.cents,
     label:
-      n.allocation.targetKind === 'convenience_fee'
-        ? CONVENIENCE_FEE_LABEL
-        : n.allocation.targetKind === 'overpayment'
-          ? 'Overpayment'
-          : (balance.lines.find(
-              (l) => l.feeCode === n.allocation.feeCode && l.stage === n.allocation.stage,
-            )?.label ??
-            n.allocation.feeCode ??
-            'Fee'),
+      TARGET_LABELS.get(n.allocation.targetKind) ??
+      balance.lines.find(
+        (l) => l.feeCode === n.allocation.feeCode && l.stage === n.allocation.stage,
+      )?.label ??
+      n.allocation.feeCode ??
+      'Fee',
   }))
 }

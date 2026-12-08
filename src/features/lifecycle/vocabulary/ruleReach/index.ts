@@ -2,6 +2,7 @@ import type { DbOrTx, Tx } from '@/db/client'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { EffectDef } from '@/features/lifecycle/effects/types'
 import type { CaseFactContext } from '@/features/lifecycle/facts/caseFacts'
+import { placeParcelReach } from '@/features/lifecycle/holds/parcelReach'
 import type { StepTypeDef } from '@/features/lifecycle/steps/types'
 import type { FactCondition } from '@/features/packs/schema/factConditions'
 import type {
@@ -45,8 +46,8 @@ export function onClockChange(_tx: Tx, _change: ClockChange, _signal: AbortSigna
   return Promise.resolve()
 }
 
-export function onCaseOpened(_tx: Tx, _ref: CaseRef, _signal: AbortSignal): Promise<void> {
-  return Promise.resolve()
+export async function onCaseOpened(tx: Tx, ref: CaseRef, signal: AbortSignal): Promise<void> {
+  await placeParcelReach(tx, ref, signal)
 }
 
 export const SWEEP: VocabularySweep | null = null

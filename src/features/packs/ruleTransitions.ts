@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, gte, inArray, lte, type SQL } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db, DbOrTx, Tx } from '@/db/client'
 import { clockAdjustments, clocks, remediationTasks, ruleTransitionsApplied } from '@/db/schema'
@@ -16,6 +16,7 @@ import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { hasNoCountedLength } from '@/features/clocks/undatedClock'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
@@ -31,6 +32,15 @@ export interface RuleTransition {
   policy: 'keep_old' | 'switch'
   reason: string
   remediation?: (app: ApplicationContext) => { kind: string; description: string }[]
+  onlyClocks?: ClockWindow
+}
+
+export type SwitchableClockStatus = 'running' | 'overdue'
+
+export interface ClockWindow {
+  startedOnOrAfter?: CivilDate
+  startedOnOrBefore?: CivilDate
+  statuses?: SwitchableClockStatus[]
 }
 
 export interface TransitionPreviewRow {
@@ -44,6 +54,19 @@ export interface TransitionPreviewRow {
 
 type ClockRow = typeof clocks.$inferSelect
 
+function windowWhere(window: ClockWindow | undefined): SQL[] {
+  const statuses = window?.statuses ?? ['running']
+  return [
+    inArray(clocks.status, statuses),
+    ...(window?.startedOnOrAfter === undefined
+      ? []
+      : [gte(clocks.startDate, window.startedOnOrAfter)]),
+    ...(window?.startedOnOrBefore === undefined
+      ? []
+      : [lte(clocks.startDate, window.startedOnOrBefore)]),
+  ]
+}
+
 async function affectedClocks(db: DbOrTx, t: RuleTransition): Promise<ClockRow[]> {
   return await db
     .select()
@@ -52,9 +75,23 @@ async function affectedClocks(db: DbOrTx, t: RuleTransition): Promise<ClockRow[]
       and(
         eq(clocks.ruleKey, t.ruleKey),
         eq(clocks.ruleVersion, t.fromVersion),
-        eq(clocks.status, 'running'),
+        ...windowWhere(t.onlyClocks),
       ),
     )
+    .orderBy(clocks.caseKind, clocks.caseId, clocks.id)
+}
+
+function ownerKey(clock: ClockRow): string {
+  return `${clock.caseKind}:${clock.caseId}`
+}
+
+async function lockedAffectedClocks(tx: Tx, t: RuleTransition): Promise<ClockRow[]> {
+  const owners = new Map<string, CaseRef>()
+  for (const clock of await affectedClocks(tx, t)) {
+    owners.set(ownerKey(clock), { kind: clock.caseKind, id: clock.caseId })
+  }
+  for (const owner of owners.values()) await lockCaseRow(tx, owner)
+  return (await affectedClocks(tx, t)).filter((clock) => owners.has(ownerKey(clock)))
 }
 
 async function applicationOf(
@@ -145,7 +182,7 @@ export async function applyRuleTransition(
         .onConflictDoNothing()
         .returning({ id: ruleTransitionsApplied.id })
       if (claimed.length === 0) return err('already_applied')
-      const targets = await affectedClocks(tx, t)
+      const targets = await lockedAffectedClocks(tx, t)
       const calendar = await loadTownCalendar(tx, signal)
       for (const clock of targets) {
         const owned = await clockOwnerFacts(tx, clock, signal)
