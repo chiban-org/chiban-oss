@@ -8,13 +8,14 @@ import { type AnyActor, actorLabel, toAuditActor } from '@/features/audit/actorR
 import { writeAudit } from '@/features/audit/writeAudit'
 import { hasCapability } from '@/features/authz/capabilities'
 import { dueOf } from '@/features/clocks/clockDue'
-import { clockApplicationId } from '@/features/clocks/clockOwner'
-import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
+import { type ClockOwnerFacts, clockOwnerFacts } from '@/features/clocks/ownerFacts'
 import { replacementStart } from '@/features/clocks/replacementStart'
 import { computeRuleDue } from '@/features/clocks/ruleEngine'
 import { createClock, resolveClockLength } from '@/features/clocks/startClocks'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { hasNoCountedLength } from '@/features/clocks/undatedClock'
+import type { ProjectFacts } from '@/features/forms/validateSubmission'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
@@ -33,7 +34,8 @@ export interface RuleTransition {
 }
 
 export interface TransitionPreviewRow {
-  applicationId: string
+  applicationId: string | null
+  owner: CaseRef
   clockId: string
   oldDue: CivilDate | null
   newDue: CivilDate | null
@@ -55,6 +57,16 @@ async function affectedClocks(db: DbOrTx, t: RuleTransition): Promise<ClockRow[]
     )
 }
 
+async function applicationOf(
+  db: DbOrTx,
+  owned: ClockOwnerFacts,
+  signal: AbortSignal,
+): Promise<ApplicationContext | null> {
+  return owned.applicationId === undefined
+    ? null
+    : await loadApplicationContext(db, owned.applicationId, signal)
+}
+
 function clockRuleOf(pack: Pack, key: string, version: number): ClockRule {
   const rule = ruleByKey(pack, key, version)
   if (rule.kind !== 'clock')
@@ -66,7 +78,7 @@ async function recomputedDue(
   tx: DbOrTx,
   clock: ClockRow,
   rule: ClockRule,
-  facts: ApplicationContext['facts'],
+  facts: ProjectFacts,
   pack: Pack,
   calendar: TownCalendar,
   signal: AbortSignal,
@@ -93,25 +105,19 @@ export async function previewRuleTransition(
   const affected: TransitionPreviewRow[] = []
   const calendar = await loadTownCalendar(db, signal)
   for (const clock of await affectedClocks(db, t)) {
-    const app = await loadApplicationContext(db, clockApplicationId(clock), signal)
-    if (app === null) continue
+    const owned = await clockOwnerFacts(db, clock, signal)
+    if (owned === null) continue
+    const app = await applicationOf(db, owned, signal)
     affected.push({
-      applicationId: clockApplicationId(clock),
+      applicationId: owned.applicationId ?? null,
+      owner: owned.owner,
       clockId: clock.id,
       oldDue: dueOf(clock),
       newDue:
         t.policy === 'switch' && !hasNoCountedLength(toRule)
-          ? await recomputedDue(
-              db,
-              clock,
-              toRule,
-              await factsWithDeterminations(db, app.id, app.facts),
-              pack,
-              calendar,
-              signal,
-            )
+          ? await recomputedDue(db, clock, toRule, owned.facts, pack, calendar, signal)
           : null,
-      remediation: (t.remediation?.(app) ?? []).map((r) => r.description),
+      remediation: (app === null ? [] : (t.remediation?.(app) ?? [])).map((r) => r.description),
     })
   }
   return { affected }
@@ -142,11 +148,13 @@ export async function applyRuleTransition(
       const targets = await affectedClocks(tx, t)
       const calendar = await loadTownCalendar(tx, signal)
       for (const clock of targets) {
-        const app = await loadApplicationContext(tx, clockApplicationId(clock), signal)
-        if (app === null) continue
+        const owned = await clockOwnerFacts(tx, clock, signal)
+        if (owned === null) continue
         if (t.policy === 'switch') {
-          await switchClock(tx, t, clock, toRule, app, { pack, calendar }, signal)
+          await switchClock(tx, t, clock, toRule, owned, { pack, calendar }, signal)
         }
+        const app = await applicationOf(tx, owned, signal)
+        if (app === null) continue
         const declared = t.remediation?.(app) ?? []
         if (declared.length > 0) {
           await tx
@@ -179,16 +187,16 @@ async function switchClock(
   t: RuleTransition,
   clock: ClockRow,
   toRule: ClockRule,
-  app: ApplicationContext,
+  owned: ClockOwnerFacts,
   scope: { pack: Pack; calendar: TownCalendar },
   signal: AbortSignal,
 ): Promise<void> {
   const freshId = await createClock(
     tx,
     {
-      owner: { kind: 'application', id: clockApplicationId(clock) },
+      owner: owned.owner,
       rule: toRule,
-      facts: await factsWithDeterminations(tx, app.id, app.facts),
+      facts: owned.facts,
       event: clock.startEvent,
       onDate: clock.startDate as CivilDate,
       pack: scope.pack,
@@ -205,10 +213,11 @@ async function switchClock(
     .select({ id: clockAdjustments.id })
     .from(clockAdjustments)
     .where(eq(clockAdjustments.clockId, clock.id))
-  if (adjustments.length > 0) {
+  const { applicationId } = owned
+  if (adjustments.length > 0 && applicationId !== undefined) {
     await tx.insert(remediationTasks).values(
       adjustments.map(() => ({
-        applicationId: clockApplicationId(clock),
+        applicationId,
         kind: 'review_adjustment',
         description: 'Review adjustment after rule change',
         transitionId: t.id,

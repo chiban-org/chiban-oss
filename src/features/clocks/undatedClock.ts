@@ -8,7 +8,7 @@ import { type TownTarget, townTargetOf } from '@/features/clocks/townTarget'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { Pack } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
-import { type CivilDate, daysBetween } from '@/types/civilDate'
+import { type CivilDate, daysBetween, parseCivilDate } from '@/types/civilDate'
 
 export interface UndatedClockInput {
   owner: CaseRef
@@ -33,7 +33,8 @@ function targetCounting(target: TownTarget | null): string {
 }
 
 function statedDueOf(input: UndatedClockInput): CivilDate {
-  const stated = input.statedDue
+  const parsed = input.statedDue === undefined ? null : parseCivilDate(input.statedDue)
+  const stated = parsed?.ok === true ? parsed.value : undefined
   if (stated === undefined || daysBetween(input.onDate, stated) < 0) {
     throw new AppError(
       ErrorIds.DB_INVARIANT,

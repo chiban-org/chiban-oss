@@ -95,6 +95,7 @@ describe('rule transitions', () => {
     expect(preview.affected).toEqual([
       {
         applicationId: app.applicationId,
+        owner: { kind: 'application', id: app.applicationId },
         clockId: clock.id,
         oldDue: '2027-03-31',
         newDue: '2027-03-21',

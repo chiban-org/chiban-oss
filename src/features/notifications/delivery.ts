@@ -4,7 +4,7 @@ import { notificationOutbox, projectParties, users } from '@/db/schema'
 import { canViewApplication } from '@/features/access/queries'
 import { type Actor, loadActor } from '@/features/auth/actor'
 import { mintSystemClaim, type SystemClaimLink } from '@/features/contractors/systemClaim'
-import { caseVisibility } from '@/features/lifecycle/panel/viewableCasePanel'
+import { managesCase } from '@/features/notifications/caseManagers'
 import type { NotificationPayload } from '@/features/notifications/queue'
 import { isRemovalNoticeToFormerContractor } from '@/features/notifications/removedContractor'
 
@@ -26,8 +26,7 @@ async function mayViewOwner(
 ): Promise<boolean> {
   if (row.applicationId !== null)
     return await canViewApplication(db, actor, row.applicationId, signal)
-  const ref = { kind: row.caseKind, id: row.caseId }
-  return (await caseVisibility(db, ref, actor, signal)) === 'visible'
+  return await managesCase(db, actor, { kind: row.caseKind, id: row.caseId }, signal)
 }
 
 export async function accountDelivery(

@@ -17,12 +17,31 @@ let handle: TestDb
 let largestStatementRows = 0
 let ids: string[] = []
 
+const REQUEST_ID = '00000000-0000-4000-8000-000000000010'
+
+function requestLine(): string {
+  return JSON.stringify({
+    id: REQUEST_ID,
+    number: 'RTK-2027-0001',
+    received_on: '2027-04-01',
+    received_via: 'in_person',
+    residency_statement_required: false,
+    description: 'Minutes of the March meeting',
+    status: 'open',
+    state: 'open',
+    state_category: 'open',
+    response_due: { due: '2027-04-08', ruleKey: 'xx.rtk.response' },
+    created_at: '2027-04-01T16:00:00Z',
+    row_version: 1,
+  })
+}
+
 function eventLine(id: string, deliveredFrom: string | null): string {
   return JSON.stringify({
     id,
     seq: ids.indexOf(id) + 1,
     case_kind: 'records_request',
-    case_id: '00000000-0000-4000-8000-000000000010',
+    case_id: REQUEST_ID,
     event_key: 'received',
     effective_on: '2027-04-01',
     source: 'reserved',
@@ -64,6 +83,7 @@ beforeAll(async () => {
   ids = Array.from({ length: ROWS }, () => randomUUID()).sort()
   const lines = ids.map((id, i) => eventLine(id, i === 0 ? (ids.at(-1) ?? null) : null))
   await writeFile(join(dir, 'case_events.ndjson'), `${lines.join('\n')}\n`)
+  await writeFile(join(dir, 'rtk_requests.ndjson'), `${requestLine()}\n`)
   await handle.db.transaction((tx) => insertAllEntities(counting(tx), dir, signal))
 }, 120_000)
 afterAll(async () => {

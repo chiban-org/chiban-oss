@@ -12,7 +12,7 @@ import {
   type ClockAdjustmentKind,
   MAX_ADJUSTMENT_DAYS,
 } from '@/features/clocks/adjustmentKinds'
-import { clockApplicationId } from '@/features/clocks/clockOwner'
+import { caseDocumentRecord } from '@/features/lifecycle/store/caseRow'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
@@ -122,12 +122,17 @@ async function evidenceBelongs(
   clock: ClockRow,
 ): Promise<boolean> {
   if (documentId === undefined) return true
-  const applicationId = clockApplicationId(clock)
+  const owner = { kind: clock.caseKind, id: clock.caseId }
+  const record =
+    owner.kind === 'application'
+      ? { kind: 'application', id: owner.id }
+      : await caseDocumentRecord(tx, owner)
+  if (record === null) return false
   const [doc] = await tx
     .select({ recordKind: documents.recordKind, recordId: documents.recordId })
     .from(documents)
     .where(eq(documents.id, documentId))
-  return doc?.recordKind === 'application' && doc.recordId === applicationId
+  return doc?.recordKind === record.kind && doc.recordId === record.id
 }
 
 function daysInRange(days: number): boolean {
