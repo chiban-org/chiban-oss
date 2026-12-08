@@ -1,4 +1,4 @@
-import type { ClockRule, PackManifest, StatePack } from '@/features/packs/schema'
+import type { ClockRule, Lifecycle, PackManifest, StatePack } from '@/features/packs/schema'
 import type { RefundRule } from '@/features/packs/schema/vocabulary/refunds'
 import { XX_LIFECYCLE, XX_SITE_REVIEW, XX_SR_CLASSIFICATION_KEY } from '@/test/packs/xx/lifecycle'
 import { XX_SR_DECISION_KEY } from '@/test/packs/xx/lifecycleRules'
@@ -110,5 +110,37 @@ export function xxRateRefundPack(): StatePack {
         amount: { perLateUnit: { unit: 'days', bps: 1000 } },
       },
     ],
+  })
+}
+
+const GRANTED_OPEN = 'granted_record_pending'
+
+function grantLeavesCaseOpen(l: Lifecycle): Lifecycle {
+  const decide = mapTransition('decide', { to: { grant: GRANTED_OPEN, deny: 'turned_down' } })(l)
+  return {
+    ...decide,
+    states: [
+      ...decide.states,
+      { key: GRANTED_OPEN, label: 'Granted, record pending', category: 'decided' },
+    ],
+    transitions: [
+      ...decide.transitions,
+      {
+        key: 'record_grant',
+        label: 'Record the grant',
+        from: GRANTED_OPEN,
+        to: 'land_board_granted',
+        action: { type: 'staff_action' },
+        actors: ['land_board'],
+        citation: XX_REFUND_CITATION,
+      },
+    ],
+  }
+}
+
+export function xxElapsedRefundDecidedOpenPack(): StatePack {
+  return xxLifecycleWith(grantLeavesCaseOpen, {
+    ...SILENCE_OFF,
+    refunds: [lateReviewRefund('elapsed_while_open')],
   })
 }

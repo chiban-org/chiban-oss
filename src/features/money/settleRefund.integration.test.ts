@@ -13,6 +13,7 @@ import { setupExtensionWorld } from '@/test/packs/xx/vocabulary/clockExtensionsW
 import {
   XX_INTAKE_LINE,
   XX_LATE_REVIEW,
+  xxElapsedRefundDecidedOpenPack,
   xxFeesBarredPack,
   xxRefundOnAbandonPack,
   xxRefundPack,
@@ -181,6 +182,15 @@ describe('a refund settled while the case stays open past the clock', () => {
   it('settles nothing on the due date itself', async () => {
     await runVocabularySweeps(handle.db, '2027-02-15' as CivilDate, signal)
     expect(await settlements()).toEqual([])
+  })
+})
+
+describe('an elapsed refund on a case a late decision leaves open', () => {
+  it('settles when the late move meets the clock before the next sweep', async () => {
+    await openCase(xxElapsedRefundDecidedOpenPack())
+    await decide('2027-02-18')
+    await runVocabularySweeps(handle.db, '2027-02-19' as CivilDate, signal)
+    expect(await settlements()).toEqual([[XX_LATE_REVIEW, '2027-02-18', 5000, 0]])
   })
 })
 
