@@ -65,3 +65,22 @@ export async function replaceDisclosure(
     recordedAt: now,
   })
 }
+
+export async function supersedeDisclosure(
+  db: DbOrTx,
+  ref: CaseRef,
+  source: DisclosureSource,
+  now: Date,
+): Promise<void> {
+  await db
+    .update(caseDisclosures)
+    .set({ supersededAt: now })
+    .where(
+      and(
+        eq(caseDisclosures.caseKind, ref.kind),
+        eq(caseDisclosures.caseId, ref.id),
+        eq(caseDisclosures.source, source),
+        isNull(caseDisclosures.supersededAt),
+      ),
+    )
+}

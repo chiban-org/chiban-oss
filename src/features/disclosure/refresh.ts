@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, lt, notExists, or, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, lt, notExists, notInArray, or, sql } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { caseDisclosures, clocks } from '@/db/schema'
 import type { CaseKind, CaseRef } from '@/features/lifecycle/caseRef'
@@ -7,7 +7,13 @@ import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { loadPack } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
 import { dependsOnDeadline, disclosureHolds, disclosureRuleOf, noonOf } from './rules'
-import { liveDisclosure, replaceDisclosure } from './store'
+import { liveDisclosure, replaceDisclosure, supersedeDisclosure } from './store'
+
+async function dropRuleRow(tx: Tx, ref: CaseRef): Promise<void> {
+  if ((await liveDisclosure(tx, ref, 'rule')) === null) return
+  if ((await lockCaseRow(tx, ref)) === null) return
+  await supersedeDisclosure(tx, ref, 'rule', new Date())
+}
 
 export async function refreshDisclosure(
   tx: Tx,
@@ -17,7 +23,10 @@ export async function refreshDisclosure(
 ): Promise<void> {
   signal.throwIfAborted()
   const rule = disclosureRuleOf(loadPack(), ref.kind)
-  if (rule === null) return
+  if (rule === null) {
+    await dropRuleRow(tx, ref)
+    return
+  }
   if ((await lockCaseRow(tx, ref)) === null) return
   const now = noonOf(onDate)
   const holds = disclosureHolds(rule, await loadFactContext(tx, ref, signal, {}, now))
@@ -40,6 +49,16 @@ export async function refreshDisclosuresForDay(
   const rules = loadPack().disclosure ?? []
   const kinds: CaseKind[] = rules.map((rule) => rule.caseKind)
   const watched: CaseKind[] = rules.filter(dependsOnDeadline).map((rule) => rule.caseKind)
+  await tx
+    .update(caseDisclosures)
+    .set({ supersededAt: new Date() })
+    .where(
+      and(
+        eq(caseDisclosures.source, 'rule'),
+        isNull(caseDisclosures.supersededAt),
+        kinds.length === 0 ? sql`true` : notInArray(caseDisclosures.caseKind, kinds),
+      ),
+    )
   if (kinds.length === 0) return
   const candidates = await tx
     .selectDistinct({ kind: clocks.caseKind, id: clocks.caseId })

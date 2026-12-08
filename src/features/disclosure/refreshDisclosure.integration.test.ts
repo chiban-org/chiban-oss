@@ -5,9 +5,11 @@ import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { moveDisclosureCase, openDisclosureCase } from '@/test/disclosureFixtures'
 import { runClocksDaily } from '@/test/lifecycleFixtures'
-import { XX_DEADLINE_DISCLOSURE_PACK } from '@/test/packs/xx/disclosure'
+import { XX_DEADLINE_DISCLOSURE_PACK, XX_NO_DISCLOSURE_PACK } from '@/test/packs/xx/disclosure'
 import { disclosedSql } from './disclosedSql'
+import { disclosureOf } from './disclosureOf'
 
+const signal = new AbortController().signal
 const logNote = (day: string, expectedRowVersion: number) => ({
   transitionKey: 'log_note',
   day,
@@ -38,6 +40,28 @@ describe('keeping the stored disclosure in step with the rule', () => {
     await moveDisclosureCase(handle.db, ref, logNote('2027-02-01', 2))
     expect(await listed()).toEqual([ref.id])
     await runClocksDaily(handle.db, '2027-07-16')
+    expect(await listed()).toEqual([])
+  })
+
+  it('takes a case off the list when its pack drops the rule', async () => {
+    await moveDisclosureCase(handle.db, ref, logNote('2027-02-01', 2))
+    expect(await listed()).toEqual([ref.id])
+    setActivePackForTest({
+      ...XX_NO_DISCLOSURE_PACK,
+      manifest: {
+        ...XX_NO_DISCLOSURE_PACK.manifest,
+        lifecycles: XX_DEADLINE_DISCLOSURE_PACK.manifest.lifecycles,
+      },
+    })
+    await moveDisclosureCase(handle.db, ref, logNote('2027-02-02', 3))
+    expect(await listed()).toEqual([])
+    expect(await disclosureOf(handle.db, ref, signal)).toMatchObject({ source: 'none' })
+  })
+
+  it('drops the stored result of a removed rule in the daily pass', async () => {
+    await moveDisclosureCase(handle.db, ref, logNote('2027-02-01', 2))
+    setActivePackForTest(XX_NO_DISCLOSURE_PACK)
+    await runClocksDaily(handle.db, '2027-02-03')
     expect(await listed()).toEqual([])
   })
 })
