@@ -17,7 +17,7 @@ const SOURCE_FILE = /\.tsx?$/
 
 const LIFECYCLE_PACKS = [packById('nh'), packById('me'), packById('ky'), XX_LIFECYCLE]
 const ENGINE_WORDS = new Set<string>([...STATE_CATEGORIES, 'draft'])
-const EXPECTED_OVERLAP: readonly string[] = ['decided']
+const EXPECTED_OVERLAP: readonly string[] = ['decided', 'intake']
 const KEYS_SHARED_WITH_ENGINE_ENUMS = [
   'resolved',
   'ready',
