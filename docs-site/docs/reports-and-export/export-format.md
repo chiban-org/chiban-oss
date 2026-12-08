@@ -2776,6 +2776,26 @@ File: `data/refund_requests.ndjson`. Ordered by refund_object_id.
 References:
 - `entry_id` refers to `ledger_entries`
 
+### refund_settlements
+
+File: `data/refund_settlements.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_kind`: text
+- `case_id`: uuid
+- `refund_key`: text
+- `settled_on`: date
+- `reduced_cents`: integer
+- `payable_cents`: integer
+- `payable_id`: uuid, nullable
+- `created_at`: timestamp with time zone
+
+References:
+- `payable_id` refers to `town_payables`
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
+
 ### regional_impact_notices
 
 File: `data/regional_impact_notices.ndjson`. Ordered by id.
@@ -3197,6 +3217,29 @@ File: `data/town_cases.ndjson`. Ordered by id.
 - `row_version`: integer
 - `created_by`: uuid
 - `created_at`: timestamp with time zone
+
+### town_payables
+
+File: `data/town_payables.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_kind`: text
+- `case_id`: uuid
+- `kind`: text
+- `source_key`: text
+- `principal_cents`: integer
+- `ledger_refundable_cents`: integer
+- `accrual`: jsonb, nullable
+- `accrues_from`: date, nullable
+- `created_by_transition_id`: uuid, nullable
+- `closed_on`: date, nullable
+- `created_at`: timestamp with time zone
+
+References:
+- `created_by_transition_id` refers to `case_transitions`
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 
 ### town_sections
 

@@ -1,0 +1,35 @@
+CREATE TABLE "refund_settlements" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"case_kind" text NOT NULL,
+	"case_id" uuid NOT NULL,
+	"refund_key" text NOT NULL,
+	"settled_on" date NOT NULL,
+	"reduced_cents" integer NOT NULL,
+	"payable_cents" integer NOT NULL,
+	"payable_id" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "refund_settlements_amounts_check" CHECK ("refund_settlements"."reduced_cents" >= 0 and "refund_settlements"."payable_cents" >= 0 and "refund_settlements"."reduced_cents" + "refund_settlements"."payable_cents" > 0),
+	CONSTRAINT "refund_settlements_payable_check" CHECK (("refund_settlements"."payable_id" is null) = ("refund_settlements"."payable_cents" = 0))
+);
+--> statement-breakpoint
+CREATE TABLE "town_payables" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"case_kind" text NOT NULL,
+	"case_id" uuid NOT NULL,
+	"kind" text NOT NULL,
+	"source_key" text NOT NULL,
+	"principal_cents" integer NOT NULL,
+	"ledger_refundable_cents" integer NOT NULL,
+	"accrual" jsonb,
+	"accrues_from" date,
+	"created_by_transition_id" uuid,
+	"closed_on" date,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "town_payables_amounts_check" CHECK ("town_payables"."principal_cents" > 0 and "town_payables"."ledger_refundable_cents" between 0 and "town_payables"."principal_cents"),
+	CONSTRAINT "town_payables_accrual_check" CHECK (("town_payables"."accrual" is null) = ("town_payables"."accrues_from" is null))
+);
+--> statement-breakpoint
+ALTER TABLE "refund_settlements" ADD CONSTRAINT "refund_settlements_payable_id_town_payables_id_fk" FOREIGN KEY ("payable_id") REFERENCES "public"."town_payables"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "town_payables" ADD CONSTRAINT "town_payables_created_by_transition_id_case_transitions_id_fk" FOREIGN KEY ("created_by_transition_id") REFERENCES "public"."case_transitions"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "refund_settlements_case_idx" ON "refund_settlements" USING btree ("case_kind","case_id","refund_key");--> statement-breakpoint
+CREATE INDEX "town_payables_case_idx" ON "town_payables" USING btree ("case_kind","case_id");

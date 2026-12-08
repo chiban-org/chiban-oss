@@ -1,8 +1,10 @@
 import type { DbOrTx, Tx } from '@/db/client'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { REFUND_FEE } from '@/features/lifecycle/effects/money/refundFee'
 import type { EffectDef } from '@/features/lifecycle/effects/types'
 import type { CaseFactContext } from '@/features/lifecycle/facts/caseFacts'
 import type { StepTypeDef } from '@/features/lifecycle/steps/types'
+import { REFUND_SWEEP, settleMetLate } from '@/features/money/refundTriggers'
 import type { FactCondition } from '@/features/packs/schema/factConditions'
 import type {
   ClockChange,
@@ -15,7 +17,7 @@ import type {
 import type { EffectKey, StepKey } from './keys'
 
 export const STEPS: { [K in StepKey]: StepTypeDef } = {}
-export const EFFECTS: { [K in EffectKey]: EffectDef } = {}
+export const EFFECTS: { [K in EffectKey]: EffectDef } = { refund_fee: REFUND_FEE }
 export type EffectErrors = never
 
 export function evaluateFact(_ctx: CaseFactContext, _cond: FactCondition): boolean | undefined {
@@ -41,12 +43,16 @@ export function moveProblems(
 
 export const PROBLEM_COPY: ProblemCopy = {}
 
-export function onClockChange(_tx: Tx, _change: ClockChange, _signal: AbortSignal): Promise<void> {
-  return Promise.resolve()
+export async function onClockChange(
+  tx: Tx,
+  change: ClockChange,
+  signal: AbortSignal,
+): Promise<void> {
+  await settleMetLate(tx, change, signal)
 }
 
 export function onCaseOpened(_tx: Tx, _ref: CaseRef, _signal: AbortSignal): Promise<void> {
   return Promise.resolve()
 }
 
-export const SWEEP: VocabularySweep | null = null
+export const SWEEP: VocabularySweep | null = REFUND_SWEEP
