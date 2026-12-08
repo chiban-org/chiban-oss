@@ -1,7 +1,7 @@
 import { eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { AppError, ErrorIds } from '@/constants/errorIds'
-import type { Db } from '@/db/client'
+import type { Db, Tx } from '@/db/client'
 import {
   type EnforcementStatus,
   enforcementCases,
@@ -14,13 +14,15 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { attachDocument } from '@/features/documents/attach'
+import { lockCase } from '@/features/enforcement/cases'
 import { designationOn } from '@/features/enforcement/designations'
 import { contentProblem, issueBlock } from '@/features/enforcement/orderIssueChecks'
+import { mustMoveOrder, openOrder } from '@/features/enforcement/orderLifecycle'
 import { renderOrderPdf } from '@/features/enforcement/orderPdf'
 import { provisionKindOpenFor } from '@/features/enforcement/provisionKindCutoff'
 import { stayFor } from '@/features/enforcement/stay'
 import { storeGeneratedBytes } from '@/features/files/ingest'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packRoles } from '@/features/packs/roles'
 import {
@@ -62,13 +64,35 @@ const IssueSchema = z.object({
   expectedRowVersion: z.number().int(),
 })
 
+async function lockedDraft(
+  tx: Tx,
+  value: { orderId: string; expectedRowVersion: number },
+): Promise<Result<typeof enforcementOrders.$inferSelect, IssueOrderError>> {
+  await lockClosuresShared(tx)
+  const [seen] = await tx
+    .select({ caseId: enforcementOrders.caseId })
+    .from(enforcementOrders)
+    .where(eq(enforcementOrders.id, value.orderId))
+  if (seen === undefined) return err('not_found')
+  await lockCase(tx, seen.caseId)
+  const [order] = await tx
+    .select()
+    .from(enforcementOrders)
+    .where(eq(enforcementOrders.id, value.orderId))
+    .for('update')
+  if (order === undefined) return err('not_found')
+  if (order.status !== 'draft') return err('not_a_draft')
+  if (order.rowVersion !== value.expectedRowVersion) return err('stale_version')
+  return ok(order)
+}
+
 export async function issueOrder(
   db: Db,
   store: ObjectStore,
   actor: Actor,
   input: z.input<typeof IssueSchema>,
   signal: AbortSignal,
-  _now: Date = new Date(),
+  now: Date = new Date(),
 ): Promise<Result<{ documentId: string }, IssueOrderError>> {
   signal.throwIfAborted()
   const allowed = await requireCapability(db, actor.userId, 'enforcement.issue_order', signal)
@@ -77,19 +101,13 @@ export async function issueOrder(
   if (!parsed.success) return err('invalid')
   const value = parsed.data
   return await transactionResult<{ documentId: string }, IssueOrderError>(db, async (tx) => {
-    const [order] = await tx
-      .select()
-      .from(enforcementOrders)
-      .where(eq(enforcementOrders.id, value.orderId))
-      .for('update')
-    if (order === undefined) return err('not_found')
-    if (order.status !== 'draft') return err('not_a_draft')
-    if (order.rowVersion !== value.expectedRowVersion) return err('stale_version')
+    const locked = await lockedDraft(tx, value)
+    if (!locked.ok) return locked
+    const order = locked.value
     const [caseRow] = await tx
       .select()
       .from(enforcementCases)
       .where(eq(enforcementCases.id, order.caseId))
-      .for('update')
     if (caseRow === undefined) return err('not_found')
     if ((await stayFor(tx, caseRow.id, value.issuedOn, signal)).stayed) return err('stayed')
     if (PAST_ORDER_STATUSES.includes(caseRow.status)) return err('case_past_orders')
@@ -150,24 +168,13 @@ export async function issueOrder(
       },
       signal,
     )
+    const run = { actor, signal, now }
+    await openOrder(tx, order, value.issuedOn, run)
+    await mustMoveOrder(tx, order.id, { purpose: 'issue_order', on: value.issuedOn }, run)
     await tx
       .update(enforcementOrders)
-      .set({
-        ...withStatus('enforcement_order', 'issued'),
-        issuedOn: value.issuedOn,
-        issuedBy: actor.userId,
-        documentId: attached.documentId,
-        rowVersion: order.rowVersion + 1,
-      })
+      .set({ issuedOn: value.issuedOn, issuedBy: actor.userId, documentId: attached.documentId })
       .where(eq(enforcementOrders.id, order.id))
-    await tx
-      .update(enforcementCases)
-      .set({
-        ...withStatus('enforcement_case', 'order_issued'),
-        rowVersion: caseRow.rowVersion + 1,
-        updatedAt: new Date(),
-      })
-      .where(eq(enforcementCases.id, caseRow.id))
     await writeAudit(
       tx,
       {

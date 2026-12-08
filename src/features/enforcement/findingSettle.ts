@@ -16,8 +16,9 @@ import {
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { nowAfterLastMove, offersPurpose } from '@/features/enforcement/caseLifecycle'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { mustMoveOrder, openOrder } from '@/features/enforcement/orderLifecycle'
 import { moveCase } from '@/features/lifecycle/kinds/moveCase'
+import { townToday } from '@/features/town/today'
 
 type CaseRow = typeof enforcementCases.$inferSelect
 
@@ -52,11 +53,11 @@ async function discardDrafts(tx: Tx, actor: Actor, caseId: string, signal: Abort
     .select()
     .from(enforcementOrders)
     .where(and(eq(enforcementOrders.caseId, caseId), eq(enforcementOrders.status, 'draft')))
+  const run = { actor, signal, now: new Date() }
   for (const draft of drafts) {
-    await tx
-      .update(enforcementOrders)
-      .set({ ...withStatus('enforcement_order', 'withdrawn'), rowVersion: draft.rowVersion + 1 })
-      .where(eq(enforcementOrders.id, draft.id))
+    const today = await townToday(tx, run.now, signal)
+    await openOrder(tx, draft, today, run)
+    await mustMoveOrder(tx, draft.id, { purpose: 'discard', on: today }, run)
     await writeAudit(
       tx,
       {
@@ -169,12 +170,11 @@ export async function settleCompliedOrders(
     )
   if (await counselJudged(tx, caseId)) return
   const judgedIds = new Set(judged.map((j) => j.orderId))
+  const run = { actor, signal, now: new Date() }
   for (const order of orders) {
     if (judgedIds.has(order.id) || !allSettled(order.findingIds, statusOf)) continue
-    await tx
-      .update(enforcementOrders)
-      .set({ ...withStatus('enforcement_order', 'complied'), rowVersion: order.rowVersion + 1 })
-      .where(eq(enforcementOrders.id, order.id))
+    const today = await townToday(tx, run.now, signal)
+    await mustMoveOrder(tx, order.id, { purpose: 'comply', on: today }, run)
     await writeAudit(
       tx,
       {

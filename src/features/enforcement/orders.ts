@@ -8,10 +8,20 @@ import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { nextEnforcementNumber } from '@/features/enforcement/numbering'
 import { orderRuleKeyForKind } from '@/features/enforcement/orderAvailability'
+import {
+  mustMoveOrder,
+  openOrder,
+  orderLifecycleFor,
+  orderLinkKind,
+  orderRef,
+} from '@/features/enforcement/orderLifecycle'
 import { provisionKindOpenFor } from '@/features/enforcement/provisionKindCutoff'
 import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { linkCases } from '@/features/lifecycle/links/caseLinks'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { civilDateSchema } from '@/features/packs/schema'
+import { townToday } from '@/features/town/today'
 import { err, ok, type Result } from '@/types/result'
 
 export {
@@ -94,6 +104,8 @@ export async function draftOrder(
     if (resolved.kind === 'not_available') return err('order_not_available')
     const ruleKey = resolved.key
     const rule = ruleByKey(loadPack(), ruleKey)
+    if (rule.kind !== 'cease_and_desist') return err('order_not_available')
+    const lifecycle = orderLifecycleFor(rule)
     const { number } = await nextEnforcementNumber(tx, 'CD', now, signal)
     const [row] = await tx
       .insert(enforcementOrders)
@@ -108,8 +120,17 @@ export async function draftOrder(
         ceaseImmediately: value.ceaseImmediately,
         draftedBy: actor.userId,
         ...withStatus('enforcement_order', 'draft'),
+        lifecycleKey: lifecycle.key,
+        lifecycleVersion: lifecycle.version,
       })
       .returning({ id: enforcementOrders.id })
+    await linkCases(tx, {
+      linkKind: orderLinkKind().key,
+      from: orderRef(row?.id ?? ''),
+      to: { kind: 'enforcement_case', id: value.caseId },
+      targetTransitionId: null,
+      createdOn: await townToday(tx, now, signal),
+    })
     await writeAudit(
       tx,
       {
@@ -198,14 +219,36 @@ export async function discardDraftOrder(
   actor: Actor,
   input: { orderId: string; expectedRowVersion: number },
   signal: AbortSignal,
+  now: Date = new Date(),
 ): Promise<Result<void, DraftChangeError>> {
   signal.throwIfAborted()
-  return await changeDraft(
-    db,
-    actor,
-    input,
-    signal,
-    { status: 'withdrawn' },
-    'enforcement.order_draft_discarded',
-  )
+  const allowed = await requireCapability(db, actor.userId, 'enforcement.manage', signal)
+  if (!allowed.ok) return err('forbidden')
+  return await transactionResult<void, DraftChangeError>(db, async (tx) => {
+    await lockClosuresShared(tx)
+    const [order] = await tx
+      .select()
+      .from(enforcementOrders)
+      .where(eq(enforcementOrders.id, input.orderId))
+      .for('update')
+    if (order === undefined) return err('not_found')
+    if (order.status !== 'draft') return err('not_a_draft')
+    if (order.rowVersion !== input.expectedRowVersion) return err('stale_version')
+    const run = { actor, signal, now }
+    const today = await townToday(tx, now, signal)
+    await openOrder(tx, order, today, run)
+    await mustMoveOrder(tx, order.id, { purpose: 'discard', on: today }, run)
+    await writeAudit(
+      tx,
+      {
+        actor: { kind: 'user', userId: actor.userId },
+        action: 'enforcement.order_draft_discarded',
+        entityType: 'enforcement_order',
+        entityId: order.id,
+        after: { number: order.number },
+      },
+      signal,
+    )
+    return ok(undefined)
+  })
 }
