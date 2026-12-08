@@ -12,6 +12,7 @@ import {
   type townCases,
 } from '@/db/schema'
 import type { RecordRef } from '@/features/documents/types'
+import { bookingFor } from '@/features/inspections/booking'
 import { legacyStatusOf } from '@/features/lifecycle/kinds/legacyCategories'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
@@ -108,7 +109,12 @@ export async function writeInspection(tx: Tx, id: string, next: StateWrite): Pro
   const status = legacyStatusOf('inspection', next.state)
   await tx
     .update(inspections)
-    .set({ ...next, ...status, updatedAt: new Date() })
+    .set({
+      ...next,
+      ...status,
+      bookingStatus: bookingFor(next.stateCategory),
+      updatedAt: new Date(),
+    })
     .where(eq(inspections.id, id))
 }
 

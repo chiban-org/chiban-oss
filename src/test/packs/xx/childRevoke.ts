@@ -7,6 +7,7 @@ import type {
 } from '@/features/packs/schema'
 import { XX_PACK } from './index'
 import { XX_SR_CITATION } from './lifecycleRules'
+import { withPhaseFiveLinks } from './phaseFive'
 
 export const XX_REVOCATION_LINK = 'xx.revocation_of'
 export const XX_REVOKING_TYPE_KEY = 'RC'
@@ -83,7 +84,7 @@ function packWith(kindInput: Record<string, string> | null, parentWhen?: OnlyWhe
       ...m,
       classifications: [...m.classifications, CLASSIFICATION],
       lifecycles: [...(m.lifecycles ?? []), challenge(kindInput, parentWhen)],
-      linkKinds: [LINK],
+      linkKinds: withPhaseFiveLinks([LINK]),
     },
     classificationKeys: [...XX_PACK.classificationKeys, CLASSIFICATION_KEY],
   }

@@ -12,4 +12,6 @@ const INSPECTION_OWNERS = new Map<MovePurpose, string>([
 export const INSPECTION_HOOK: CaseKindHook = {
   afterMove: () => Promise.resolve(ok(undefined)),
   ownedMoveCopy: ownedByPurpose(INSPECTION_OWNERS),
+  recorderCapability: (t) =>
+    t.action.type === 'inspection_result' ? 'inspection.record' : 'inspection.schedule',
 }

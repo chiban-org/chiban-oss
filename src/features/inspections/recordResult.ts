@@ -15,7 +15,7 @@ import { lockInspectionAfterApplication } from '@/features/inspections/lockInspe
 import { permitIsSuspended } from '@/features/inspections/permitSuspension'
 import { inspectionTypeLabel } from '@/features/inspections/siteInfo'
 import { recordsInspection } from '@/features/inspections/visibility'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { legacyCategoryOf, withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { INSPECTION_PARTY_ROLES, queueForParties } from '@/features/notifications/queue'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { recordSystemEvent } from '@/features/records/recordEvents'
@@ -147,7 +147,7 @@ async function recordInTransaction(
     .update(inspections)
     .set({
       ...withStatus('inspection', input.result),
-      bookingStatus: bookingFor(input.result),
+      bookingStatus: bookingFor(legacyCategoryOf('inspection', input.result)),
       resultNotes: notes === '' ? null : notes,
       resultRecordedBy: actor.userId,
       resultRecordedAt: new Date(),

@@ -5,6 +5,7 @@ import { applications, inspections } from '@/db/schema'
 import { loadActor } from '@/features/auth/actor'
 import { seedDemo } from '@/features/demo/seedDemo'
 import { bookingFor } from '@/features/inspections/booking'
+import { legacyCategoryOf } from '@/features/lifecycle/kinds/legacyCategories'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { demoSeedDeps, useDemoStoryClock } from '@/test/demoSeedDeps'
 import { sectionOf } from '@/test/htmlSections'
@@ -60,7 +61,7 @@ async function addFinal(status: 'requested' | 'passed' | 'failed'): Promise<stri
       inspectionType: 'final',
       isFinal: true,
       status,
-      bookingStatus: bookingFor(status),
+      bookingStatus: bookingFor(legacyCategoryOf('inspection', status)),
       reinspectionOf: null,
       inspectorUserId: null,
       scheduledDate: null,
@@ -131,7 +132,7 @@ describe('the same permit after the final inspection passes', () => {
       .update(inspections)
       .set({
         status: 'passed',
-        bookingStatus: bookingFor('passed'),
+        bookingStatus: bookingFor(legacyCategoryOf('inspection', 'passed')),
         resultRecordedAt: new Date(),
       })
       .where(eq(inspections.applicationId, applicationId))

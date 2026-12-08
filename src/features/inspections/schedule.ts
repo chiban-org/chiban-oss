@@ -20,7 +20,7 @@ import {
   slotError,
 } from '@/features/inspections/scheduleRules'
 import { PORTAL_PARTY_ROLES } from '@/features/inspections/types'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { legacyCategoryOf, withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { err, ok, type Result } from '@/types/result'
 
@@ -87,7 +87,7 @@ async function bookInTransaction(
       .update(inspections)
       .set({
         ...withStatus('inspection', 'scheduled'),
-        bookingStatus: bookingFor('scheduled'),
+        bookingStatus: bookingFor(legacyCategoryOf('inspection', 'scheduled')),
         inspectorUserId: input.inspectorUserId,
         scheduledDate: input.date,
         startMinute: input.startMinute,
@@ -225,7 +225,7 @@ export async function cancelInspection(
       .update(inspections)
       .set({
         ...withStatus('inspection', 'cancelled'),
-        bookingStatus: bookingFor('cancelled'),
+        bookingStatus: bookingFor(legacyCategoryOf('inspection', 'cancelled')),
         cancelReason: reason,
         rowVersion: locked.rowVersion + 1,
         updatedAt: new Date(),

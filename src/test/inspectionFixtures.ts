@@ -8,7 +8,9 @@ import type { ConfigPins } from '@/features/config/bindings'
 import { getVersion } from '@/features/config/store'
 import { bookingFor } from '@/features/inspections/booking'
 import type { ChecklistBody } from '@/features/inspections/checklistSchema'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { inspectionLifecycleOf, inspectionLinkKindOf } from '@/features/inspections/inspectionCase'
+import { legacyCategoryOf, withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { linkCases } from '@/features/lifecycle/links/caseLinks'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeUser } from '@/test/factories'
 import { issuedByMove } from '@/test/issuedByMove'
@@ -90,7 +92,7 @@ export async function insertInspection(
     .values({
       applicationId,
       checklistVersionId,
-      bookingStatus: bookingFor(patch.status ?? 'requested'),
+      bookingStatus: bookingFor(legacyCategoryOf('inspection', patch.status ?? 'requested')),
       inspectionType,
       isFinal: inspectionType === 'final',
       channel: 'phone',
@@ -99,7 +101,29 @@ export async function insertInspection(
       ...withStatus('inspection', patch.status ?? 'requested'),
     })
     .returning({ id: inspections.id })
-  return row?.id ?? ''
+  return await pinnedAndLinked(db, row?.id ?? '', applicationId)
+}
+
+export async function pinnedAndLinked(
+  db: Db,
+  inspectionId: string,
+  applicationId: string,
+): Promise<string> {
+  const lifecycle = inspectionLifecycleOf()
+  await db.transaction(async (tx) => {
+    await tx
+      .update(inspections)
+      .set({ lifecycleKey: lifecycle.key, lifecycleVersion: lifecycle.version })
+      .where(eq(inspections.id, inspectionId))
+    await linkCases(tx, {
+      linkKind: inspectionLinkKindOf().key,
+      from: { kind: 'inspection', id: inspectionId },
+      to: { kind: 'application', id: applicationId },
+      targetTransitionId: null,
+      createdOn: '2027-06-20' as CivilDate,
+    })
+  })
+  return inspectionId
 }
 
 export async function addUnclaimedContractor(
@@ -144,13 +168,13 @@ function nextSlotOffset(): number {
   return 1000 + slotOffset
 }
 
-export async function slotInspection(
+export async function bareInspection(
   db: Db,
   applicationId: string,
-  inspectorUserId: string,
-  slot: { date: string; startMinute: number },
+  patch: Partial<typeof inspections.$inferInsert> = {},
 ): Promise<string> {
   const [app] = await db.select().from(applications).where(eq(applications.id, applicationId))
+  const status = patch.status ?? 'requested'
   const [row] = await db
     .insert(inspections)
     .values({
@@ -160,16 +184,28 @@ export async function slotInspection(
       isFinal: false,
       channel: 'phone',
       contactName: 'Pat Contact',
-      bookingStatus: bookingFor('scheduled'),
-      inspectorUserId,
-      scheduledDate: slot.date,
-      startMinute: slot.startMinute,
-      durationMinutes: 60,
-      ...withStatus('inspection', 'scheduled'),
+      bookingStatus: bookingFor(legacyCategoryOf('inspection', status)),
+      ...patch,
+      ...withStatus('inspection', status),
     })
     .returning({ id: inspections.id })
-  if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'inspection not booked')
-  return row.id
+  if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'inspection not inserted')
+  return await pinnedAndLinked(db, row.id, applicationId)
+}
+
+export async function slotInspection(
+  db: Db,
+  applicationId: string,
+  inspectorUserId: string,
+  slot: { date: string; startMinute: number },
+): Promise<string> {
+  return await bareInspection(db, applicationId, {
+    status: 'scheduled',
+    inspectorUserId,
+    scheduledDate: slot.date,
+    startMinute: slot.startMinute,
+    durationMinutes: 60,
+  })
 }
 
 export async function passingItems(

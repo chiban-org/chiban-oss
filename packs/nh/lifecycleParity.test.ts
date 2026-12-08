@@ -12,6 +12,7 @@ const EXPECTED_BY_LAW_EDGES: Record<string, [string, string][]> = {
   'nh.board_appeal': [],
   'nh.component_appeal': [],
   'nh.rehearing': [],
+  'nh.inspection': [],
   'nh.component_rehearing': [],
   'nh.court_petition': [],
 }
