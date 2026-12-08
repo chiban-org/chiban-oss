@@ -1317,6 +1317,13 @@
       "when": 1796739143711,
       "tag": "0188_fee_assessment_payer_shares",
       "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1796740289224,
+      "tag": "0189_fine_accrual",
+      "breakpoints": true
     }
   ]
 }

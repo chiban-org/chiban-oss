@@ -207,3 +207,45 @@ describe('the fine line', () => {
     ).toBeTruthy()
   })
 })
+
+describe('the line of a fine that accrues by day', () => {
+  const daily = (reducedToCents: number | null) =>
+    stubDetail({
+      fines: [
+        {
+          row: {
+            id: 'fine3',
+            kind: 'civil_penalty',
+            amountCents: 0,
+            perDayCents: 2500,
+            accruesFrom: '2027-02-01',
+            reducedToCents,
+            imposedOn: '2027-01-29',
+            court: 'District Court',
+            docket: '2027-CV-2',
+            citationId: null,
+          },
+          dueCents: 15000,
+          paidCents: 10000,
+        },
+      ],
+    })
+
+  it('shows the daily rate and what has accrued, not the zero amount', () => {
+    renderForm(<MoneySection detail={daily(null)} can={ALL_CAN} />)
+    expect(
+      screen.getByText(
+        'Civil penalty, $25.00 a day from February 1, 2027, $250.00 accrued, imposed January 29, 2027 by District Court, docket 2027-CV-2',
+      ),
+    ).toBeTruthy()
+  })
+
+  it('shows the reduced amount once a vote reduced it', () => {
+    renderForm(<MoneySection detail={daily(25000)} can={ALL_CAN} />)
+    expect(
+      screen.getByText(
+        'Civil penalty, $25.00 a day from February 1, 2027, reduced to $250.00, imposed January 29, 2027 by District Court, docket 2027-CV-2',
+      ),
+    ).toBeTruthy()
+  })
+})
