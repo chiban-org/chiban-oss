@@ -88,7 +88,8 @@ async function startRule(
 ): Promise<void> {
   const { input, pack, ctx, hearing } = pass
   const { rule, event } = start
-  const { startDate, startAt } = await clockStartFor(tx, rule, event, ctx, signal)
+  const timing = start.restarting ? { ...rule, anchorEvent: undefined } : rule
+  const { startDate, startAt } = await clockStartFor(tx, timing, event, ctx, signal)
   const open = await openClocks(tx, input.ref)
   if (
     !start.restarting &&

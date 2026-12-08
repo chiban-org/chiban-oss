@@ -83,4 +83,26 @@ describe('an inactivity clock (Vellmora Permit Act 24)', () => {
     )
     expect(await activityClocks()).toEqual([['2027-01-15', '2028-01-17', 'running', null]])
   })
+
+  it('restarts an anchored clock from the qualifying event, not its anchor', async () => {
+    const m = XX_ACTIVITY_RESTART.manifest
+    const rules = m.rules.map((r) =>
+      r.key === XX_ACTIVITY_KEY ? { ...r, anchorEvent: 'issued' } : r,
+    )
+    setActivePackForTest({ ...XX_ACTIVITY_RESTART, manifest: { ...m, rules } })
+    expect(
+      await submitPanelForm(
+        handle.db,
+        world.staff,
+        ref,
+        'record_work_inspected',
+        { acted_on: '2027-06-01' },
+        at('2027-06-01'),
+      ),
+    ).toMatchObject({ ok: true })
+    expect(await activityClocks()).toEqual([
+      ['2027-01-15', '2028-01-17', 'superseded', 'restarted'],
+      ['2027-06-01', '2028-06-01', 'running', null],
+    ])
+  })
 })
