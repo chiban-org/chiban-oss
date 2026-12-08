@@ -26,7 +26,8 @@ export async function refundPayableTotals(
         as unpaid
     from town_payables p
     left join (
-      select payable_id, sum(cents) as paid from town_payable_payouts group by payable_id
+      select payable_id, sum(cents) as paid from town_payable_payouts
+      where status = 'paid' group by payable_id
     ) o on o.payable_id = p.id
     where p.case_kind = ${ref.kind} and p.case_id = ${ref.id} and p.kind = 'refund'
       and p.source_key in (${sql.join(

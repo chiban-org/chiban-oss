@@ -12,6 +12,8 @@ const PAYOUT_COPY = new Map<PayoutError, string>([
   ['payee_not_party', 'Pay a party of this case.'],
   ['entry_required', 'Choose the payment to refund from.'],
   ['not_this_account', 'Choose a deposit made to this escrow account.'],
+  ['payee_not_payer', 'A card payment is refunded only to the person who paid it.'],
+  ['refund_pending', 'A card refund for this is still pending at the processor.'],
 ])
 
 function payoutCopy(error: PayoutError): string {

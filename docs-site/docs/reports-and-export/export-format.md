@@ -3388,6 +3388,8 @@ File: `data/town_payable_payouts.ndjson`. Ordered by id.
 - `method`: text
 - `reference`: text
 - `ledger_entry_id`: uuid, nullable
+- `status`: text
+- `refund_object_id`: text, nullable
 - `recorded_by`: uuid
 - `created_at`: timestamp with time zone
 

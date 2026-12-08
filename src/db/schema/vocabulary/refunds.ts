@@ -78,6 +78,8 @@ export const refundSettlements = pgTable(
   ],
 )
 
+export const PAYOUT_STATUSES = ['paid', 'pending', 'failed'] as const
+
 export const townPayablePayouts = pgTable(
   'town_payable_payouts',
   {
@@ -92,12 +94,20 @@ export const townPayablePayouts = pgTable(
     method: text('method').notNull(),
     reference: text('reference').notNull(),
     ledgerEntryId: uuid('ledger_entry_id').references(() => ledgerEntries.id),
+    status: text('status', { enum: PAYOUT_STATUSES }).notNull().default('paid'),
+    refundObjectId: text('refund_object_id'),
     recordedBy: uuid('recorded_by').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index('town_payable_payouts_payable_idx').on(t.payableId),
+    uniqueIndex('town_payable_payouts_refund_object_uq').on(t.refundObjectId),
     check('town_payable_payouts_cents_check', sql`${t.cents} > 0`),
+    check(
+      'town_payable_payouts_status_check',
+      sql`${t.status} in ('paid', 'pending', 'failed')
+        and (${t.status} = 'paid' or ${t.refundObjectId} is not null)`,
+    ),
   ],
 )
 

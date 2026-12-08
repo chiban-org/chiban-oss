@@ -3,6 +3,7 @@ import type { Tx } from '@/db/client'
 import { projectParties, townPayablePayouts, townPayables } from '@/db/schema'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
+import type { ReversalDeps } from '@/features/ledger/reversalSupport'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -13,7 +14,7 @@ import { err, ok, type Result } from '@/types/result'
 import { mayPayOut } from './escrow'
 import { accruedCents } from './payableAccrual'
 import { payeeAnyoneFor } from './payables'
-import { reverseLedgerPart } from './payoutLedger'
+import { type LedgerPart, reverseLedgerPart } from './payoutLedger'
 
 export type Payee = { partyId: string } | { name: string }
 
@@ -24,6 +25,7 @@ export interface PayoutInput {
   method: string
   reference: string
   reversesEntryId?: string
+  processorDeps?: ReversalDeps
 }
 
 export type PayoutError =
@@ -35,6 +37,8 @@ export type PayoutError =
   | 'over_reversed'
   | 'not_a_payment'
   | 'not_this_account'
+  | 'payee_not_payer'
+  | 'refund_pending'
 
 type PayableRow = typeof townPayables.$inferSelect
 
@@ -47,29 +51,33 @@ async function lockPayable(tx: Tx, payableId: string): Promise<PayableRow | unde
   return row
 }
 
-async function paidSoFar(tx: Tx, payableId: string): Promise<number> {
+async function paidSoFar(tx: Tx, payableId: string): Promise<{ paid: number; pending: number }> {
+  const sum = (status: 'paid' | 'pending') =>
+    sql<number>`coalesce(sum(${townPayablePayouts.cents}) filter (where ${townPayablePayouts.status} = ${status}), 0)::int`
   const [row] = await tx
-    .select({ cents: sql<number>`coalesce(sum(${townPayablePayouts.cents}), 0)::int` })
+    .select({ paid: sum('paid'), pending: sum('pending') })
     .from(townPayablePayouts)
     .where(eq(townPayablePayouts.payableId, payableId))
-  return row?.cents ?? 0
+  return { paid: row?.paid ?? 0, pending: row?.pending ?? 0 }
 }
 
 async function payeeName(
   tx: Tx,
   payable: PayableRow,
   payee: Payee,
-): Promise<Result<{ name: string; partyId: string | null }, 'payee_not_party'>> {
+): Promise<
+  Result<{ name: string; partyId: string | null; userId: string | null }, 'payee_not_party'>
+> {
   if ('name' in payee) {
     return payeeAnyoneFor(loadPack().payableKinds, payable.kind) && payee.name.trim() !== ''
-      ? ok({ name: payee.name.trim(), partyId: null })
+      ? ok({ name: payee.name.trim(), partyId: null, userId: null })
       : err('payee_not_party')
   }
   const ref: CaseRef = { kind: payable.caseKind, id: payable.caseId }
   const row = await lockCaseRow(tx, ref)
   if (row?.projectId === null || row?.projectId === undefined) return err('payee_not_party')
   const [party] = await tx
-    .select({ name: projectParties.name })
+    .select({ name: projectParties.name, userId: projectParties.userId })
     .from(projectParties)
     .where(
       and(
@@ -80,7 +88,32 @@ async function payeeName(
     )
   return party === undefined
     ? err('payee_not_party')
-    : ok({ name: party.name, partyId: payee.partyId })
+    : ok({ name: party.name, partyId: payee.partyId, userId: party.userId })
+}
+
+function accruedTo(payable: PayableRow, paidOn: CivilDate): number {
+  return payable.accruesFrom === null
+    ? 0
+    : accruedCents(
+        payable.principalCents,
+        payable.accrual as Accrual | null,
+        payable.accruesFrom as CivilDate,
+        paidOn,
+      )
+}
+
+function payoutAmount(
+  payable: PayableRow,
+  before: { paid: number; pending: number },
+  ledger: LedgerPart,
+  paidOn: CivilDate,
+): { settles: boolean; cents: number } {
+  const settles =
+    !ledger.pending &&
+    before.pending === 0 &&
+    before.paid + ledger.cents >= payable.ledgerRefundableCents
+  const rest = payable.principalCents - payable.ledgerRefundableCents + accruedTo(payable, paidOn)
+  return { settles, cents: ledger.cents + (settles ? rest : 0) }
 }
 
 export async function payOut(
@@ -98,27 +131,19 @@ export async function payOut(
   await lockCaseRow(tx, { kind: payable.caseKind, id: payable.caseId })
   const payee = await payeeName(tx, payable, input.payee)
   if (!payee.ok) return payee
-  const accrued =
-    payable.accruesFrom === null
-      ? 0
-      : accruedCents(
-          payable.principalCents,
-          payable.accrual as Accrual | null,
-          payable.accruesFrom as CivilDate,
-          input.paidOn,
-        )
-  const paidBefore = await paidSoFar(tx, payable.id)
+  const before = await paidSoFar(tx, payable.id)
+  const wanted = payable.ledgerRefundableCents - before.paid - before.pending
+  if (payable.ledgerRefundableCents > 0 && wanted <= 0) return err('refund_pending')
   const ledger = await reverseLedgerPart(tx, payable, {
     entryId: input.reversesEntryId,
-    wanted: payable.ledgerRefundableCents - paidBefore,
+    wanted,
+    payee: payee.value,
     actor,
     signal,
+    ...(input.processorDeps === undefined ? {} : { deps: input.processorDeps }),
   })
   if (!ledger.ok) return ledger
-  const settles = paidBefore + ledger.value.cents >= payable.ledgerRefundableCents
-  const cents =
-    ledger.value.cents +
-    (settles ? payable.principalCents - payable.ledgerRefundableCents + accrued : 0)
+  const { settles, cents } = payoutAmount(payable, before, ledger.value, input.paidOn)
   const [payout] = await tx
     .insert(townPayablePayouts)
     .values({
@@ -130,6 +155,8 @@ export async function payOut(
       method: input.method,
       reference: input.reference,
       ledgerEntryId: ledger.value.entryId,
+      status: ledger.value.pending ? 'pending' : 'paid',
+      refundObjectId: ledger.value.refundObjectId,
       recordedBy: actor.userId,
     })
     .returning({ id: townPayablePayouts.id })
