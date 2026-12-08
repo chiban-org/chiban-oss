@@ -26,6 +26,7 @@ interface PathEntry {
 }
 
 interface StagePaths {
+  clearedKeys: string[]
   path: PathEntry[]
   cleared: PathEntry[]
   ended: PathEntry[]
@@ -55,7 +56,7 @@ function pathsOf(lifecycle: Lifecycle): StagePaths {
     ...lifecycle.states.filter((s) => clearedKeys.includes(s.key)).map(entry),
   ]
   const ended = lifecycle.states.filter((s) => s.terminal === true).map(entry)
-  return { path, cleared, ended }
+  return { clearedKeys, path, cleared, ended }
 }
 
 function stage(entry: PathEntry, status: Stage['status'], overdue = false): Stage {
@@ -95,7 +96,7 @@ function withStay(stages: Stage[]): Stage[] {
 export function caseStages(input: CaseStageInput): Stage[] {
   const paths = pathsOf(enforcementCaseLifecycle())
   const closed = isTerminalCategory(input.category)
-  const cleared = input.category === 'decided' || closed
+  const cleared = paths.clearedKeys.includes(input.status) || closed
   if (cleared && !input.violationFound) return noViolationStages(input, paths)
   const path = paths.path.filter((entry) => !skipped(input, entry, paths.path))
   const at = path.findIndex((entry) => entry.key === input.status)

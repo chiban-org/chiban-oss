@@ -59,3 +59,49 @@ describe('the stage strip of a resolved case with no order', () => {
     })
   })
 })
+
+function withdrawnOnly(): Pick<CaseDetail, 'findings' | 'orders' | 'referrals' | 'remedies'> {
+  return {
+    findings: [{ id: 'f1', status: 'withdrawn' }],
+    orders: [],
+    referrals: [],
+    remedies: null,
+  } as unknown as Pick<CaseDetail, 'findings' | 'orders' | 'referrals' | 'remedies'>
+}
+
+function stripOf(status: string, category: string): string[] {
+  const plan = { status, category, stayed: false, due: null } as Pick<
+    CaseWorkPlan,
+    'status' | 'category' | 'stayed' | 'due'
+  >
+  return caseStages(caseStageInput(withdrawnOnly(), plan)).map((s) => `${s.label} ${s.status}`)
+}
+
+describe('the stage strip of a case whose only finding was withdrawn', () => {
+  it('shows No violation found as current once the case is cleared', () => {
+    withPackForTest(NH_PACK, () => {
+      expect(stripOf('no_violation', 'decided')).toEqual([
+        'Received done',
+        'Investigating done',
+        'No violation found current',
+      ])
+    })
+  })
+
+  it('closes after no violation with every stage done', () => {
+    withPackForTest(NH_PACK, () => {
+      expect(stripOf('closed', 'closed_other')).toEqual([
+        'Received done',
+        'Investigating done',
+        'No violation found done',
+        'Closed done',
+      ])
+    })
+  })
+
+  it('keeps Resolved as current when the case was resolved after the notice went out', () => {
+    withPackForTest(NH_PACK, () => {
+      expect(stripOf('resolved', 'decided')).toContain('Resolved current')
+    })
+  })
+})

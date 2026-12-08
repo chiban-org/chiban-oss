@@ -21,7 +21,7 @@ export function caseStageInput(
     status: plan.status,
     category: plan.category,
     stayed: plan.stayed,
-    violationFound: detail.findings.length > 0,
+    violationFound: detail.findings.some((f) => f.status !== 'withdrawn'),
     orderIssued: detail.orders.some((o) => o.row.issuedOn !== null),
     inCourt: orderPossible
       ? detail.orders.some((o) => o.steps.length > 0)
