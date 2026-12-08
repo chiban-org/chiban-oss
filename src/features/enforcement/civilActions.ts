@@ -20,7 +20,7 @@ import { err, ok, type Result } from '@/types/result'
 
 type Remedy = 'developmentHold' | 'civilAction'
 
-export { casesWithCivilAction, civilActionsOf } from '@/features/enforcement/civilActionMoves'
+export { civilActionsOf } from '@/features/enforcement/civilActionMoves'
 export type RemedyError = 'not_found' | 'remedy_not_available' | 'cure_not_lapsed' | 'stayed'
 
 export async function lockedRemedyOpen(

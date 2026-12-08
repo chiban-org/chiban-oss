@@ -65,13 +65,8 @@ export function cureHelpers(db: Db, world: EnforcementWorld, store?: ObjectStore
     return { caseId, findingIds }
   }
 
-  async function chooseCure(caseId: string): Promise<void> {
-    const applied = await applyCureProcedure(
-      db,
-      world.staff,
-      { caseId, ruleKey: XX_CURE_RULE_KEY },
-      signal,
-    )
+  async function chooseCure(caseId: string, ruleKey: string = XX_CURE_RULE_KEY): Promise<void> {
+    const applied = await applyCureProcedure(db, world.staff, { caseId, ruleKey }, signal)
     if (!applied.ok) fail('cure procedure', applied.error)
   }
 

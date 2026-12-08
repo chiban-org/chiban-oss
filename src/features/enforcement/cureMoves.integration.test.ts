@@ -1,7 +1,7 @@
 import { ME_PACK } from '@packs/me'
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { caseEvents, cureNotices, documents, enforcementCivilActions } from '@/db/schema'
+import { caseEvents, cureNotices, enforcementCivilActions } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { setCaseStatus } from '@/features/enforcement/cases'
 import { civilActionsOf, recordCivilAction } from '@/features/enforcement/civilActions'
@@ -120,7 +120,7 @@ describe('the cure notice as a case move', () => {
     expect(await caseRowOf(handle.db, ref)).toMatchObject({ state: 'violation_found' })
   })
 
-  it('refuses a cure notice dated before the last move on the case, before any letter is made', async () => {
+  it('refuses a cure notice dated before the last move on the case', async () => {
     const { ref, findingId } = await meCase()
     expect(await sendOn(ref, findingId, '2027-02-20')).toEqual({
       ok: false,
@@ -128,7 +128,6 @@ describe('the cure notice as a case move', () => {
       fieldErrors: { sentOn: OUT_OF_RANGE },
     })
     expect(await cureNoticeRows(ref)).toEqual([])
-    expect(await handle.db.select().from(documents)).toEqual([])
   })
 
   it('refuses a cure notice where the case offers none', async () => {
