@@ -7,12 +7,14 @@ import { type ApplicationContext, loadApplicationContext } from '@/features/appl
 import { type AnyActor, actorLabel, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import { hasCapability } from '@/features/authz/capabilities'
+import { dueOf } from '@/features/clocks/clockDue'
 import { clockApplicationId } from '@/features/clocks/clockOwner'
 import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
 import { replacementStart } from '@/features/clocks/replacementStart'
 import { computeRuleDue } from '@/features/clocks/ruleEngine'
 import { createClock, resolveClockLength } from '@/features/clocks/startClocks'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
+import { hasNoCountedLength } from '@/features/clocks/undatedClock'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
@@ -33,7 +35,7 @@ export interface RuleTransition {
 export interface TransitionPreviewRow {
   applicationId: string
   clockId: string
-  oldDue: CivilDate
+  oldDue: CivilDate | null
   newDue: CivilDate | null
   remediation: string[]
 }
@@ -96,9 +98,9 @@ export async function previewRuleTransition(
     affected.push({
       applicationId: clockApplicationId(clock),
       clockId: clock.id,
-      oldDue: clock.currentDue as CivilDate,
+      oldDue: dueOf(clock),
       newDue:
-        t.policy === 'switch'
+        t.policy === 'switch' && !hasNoCountedLength(toRule)
           ? await recomputedDue(
               db,
               clock,

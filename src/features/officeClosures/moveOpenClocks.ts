@@ -4,7 +4,6 @@ import type { Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
 import { type AnyActor, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
-import { clockApplicationId } from '@/features/clocks/clockOwner'
 import { meetingBoundSpec } from '@/features/clocks/meetingBound'
 import { type ClosureCalendars, movedClock } from '@/features/officeClosures/movedClock'
 import { moveReceiptNoticeItems } from '@/features/officeClosures/moveNoticeItems'
@@ -38,7 +37,7 @@ export async function moveOpenClocks(
         },
       )
     }
-    if (meetingBoundSpec(rule, pack) !== null) continue
+    if (clock.currentDue === null || meetingBoundSpec(rule, pack) !== null) continue
     const move = movedClock(clock, rule, calendars, today)
     if (move === null) continue
     await tx.update(clocks).set(move).where(eq(clocks.id, clock.id))
@@ -47,8 +46,8 @@ export async function moveOpenClocks(
       {
         actor: toAuditActor(actor),
         action: 'clock.office_closure',
-        entityType: 'application',
-        entityId: clockApplicationId(clock),
+        entityType: clock.caseKind,
+        entityId: clock.caseId,
         before: {
           computedDue: clock.computedDue,
           currentDue: clock.currentDue,
@@ -65,18 +64,20 @@ export async function moveOpenClocks(
       },
       signal,
     )
-    await moveReceiptNoticeItems(
-      tx,
-      actor,
-      {
-        applicationId: clockApplicationId(clock),
-        leadRuleKey: clock.ruleKey,
-        from: clock.computedDue as CivilDate,
-        to: move.computedDue,
-        closedOn,
-      },
-      signal,
-    )
+    if (clock.caseKind === 'application') {
+      await moveReceiptNoticeItems(
+        tx,
+        actor,
+        {
+          applicationId: clock.caseId,
+          leadRuleKey: clock.ruleKey,
+          from: clock.computedDue as CivilDate,
+          to: move.computedDue,
+          closedOn,
+        },
+        signal,
+      )
+    }
     movedIds.push(clock.id)
   }
   return movedIds

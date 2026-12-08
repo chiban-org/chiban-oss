@@ -17,6 +17,14 @@ import { caseHolds } from './caseHolds'
 import { documents } from './documents'
 import { applications } from './projects'
 
+export const CLOCK_LENGTH_UNITS = [
+  'days',
+  'months',
+  'business_days',
+  'none',
+  'stated_date',
+] as const
+
 export const clocks = pgTable(
   'clocks',
   {
@@ -30,11 +38,12 @@ export const clocks = pgTable(
     packVersion: text('pack_version').notNull(),
     startEvent: text('start_event').notNull(),
     startDate: date('start_date', { mode: 'string' }).notNull(),
-    lengthValue: integer('length_value').notNull(),
-    lengthUnit: text('length_unit', { enum: ['days', 'months', 'business_days'] }).notNull(),
+    lengthValue: integer('length_value'),
+    lengthUnit: text('length_unit', { enum: CLOCK_LENGTH_UNITS }).notNull(),
     countingMethod: text('counting_method').notNull(),
-    computedDue: date('computed_due', { mode: 'string' }).notNull(),
-    currentDue: date('current_due', { mode: 'string' }).notNull(),
+    computedDue: date('computed_due', { mode: 'string' }),
+    currentDue: date('current_due', { mode: 'string' }),
+    targetDue: date('target_due', { mode: 'string' }),
     rolledFrom: date('rolled_from', { mode: 'string' }),
     status: text('status', {
       enum: ['running', 'met', 'overdue', 'stopped', 'superseded', 'lapsed'],
@@ -55,6 +64,10 @@ export const clocks = pgTable(
     check(
       'clocks_application_owner_check',
       sql`${t.caseKind} <> 'application' or (${t.applicationId} is not null and ${t.applicationId} = ${t.caseId})`,
+    ),
+    check(
+      'clocks_due_shape_check',
+      sql`(${t.computedDue} is null) = (${t.currentDue} is null) and ((${t.lengthUnit} = 'none') = (${t.currentDue} is null)) and (${t.lengthValue} is null) = (${t.lengthUnit} in ('none', 'stated_date'))`,
     ),
   ],
 )

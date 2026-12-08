@@ -51,6 +51,7 @@ export function clockRow(overrides: Partial<ClockRow>): ClockRow {
     countingMethod: 'stored',
     computedDue: '2027-07-09',
     currentDue: '2027-07-09',
+    targetDue: null,
     rolledFrom: null,
     status: 'running',
     metOn: null,

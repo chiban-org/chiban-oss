@@ -5,6 +5,7 @@ import { CLOSURES_REVOKING_APPROVAL } from '@/features/applications/closureReaso
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
+import { isPastDue } from '@/features/clocks/clockDue'
 import { supersedeHearingDependentClocks } from '@/features/clocks/triggeredClocks'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
@@ -37,7 +38,7 @@ async function restartStoppedClocks(tx: Tx, applicationId: string, today: CivilD
     if (waived.length > 0 || pauses.some((p) => p.resumedOn === null)) continue
     await tx
       .update(clocks)
-      .set({ status: clock.currentDue < today ? 'overdue' : 'running' })
+      .set({ status: isPastDue(clock.currentDue, today) ? 'overdue' : 'running' })
       .where(eq(clocks.id, clock.id))
   }
 }

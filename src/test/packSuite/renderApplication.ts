@@ -2,6 +2,7 @@ import type { CompletenessCopy } from '@/features/applications/completenessStep'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
 import { determinationVisibility } from '@/features/boards/determinationVisibility'
 import type { BoardPanelData } from '@/features/boards/panelData'
+import { NO_FIXED_DATE } from '@/features/clocks/clockDue'
 import type { PortalApplicationView } from '@/features/portal/portalView'
 
 export function clockRows(clocks: StaffApplicationView['clocks']): string[][] {
@@ -10,8 +11,8 @@ export function clockRows(clocks: StaffApplicationView['clocks']): string[][] {
     clock.citation.label,
     clock.startEvent,
     clock.startDate,
-    clock.computedDue,
-    clock.currentDue.value,
+    clock.computedDue ?? NO_FIXED_DATE,
+    clock.currentDue?.value ?? NO_FIXED_DATE,
     clock.rolledFrom ?? 'none',
     clock.countingMethod,
     clock.consequence,

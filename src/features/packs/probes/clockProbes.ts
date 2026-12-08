@@ -54,6 +54,7 @@ function syntheticClock(rule: ClockRule): typeof clocks.$inferSelect {
     countingMethod: 'm',
     computedDue: '2027-03-31',
     currentDue: '2027-03-31',
+    targetDue: null,
     rolledFrom: null,
     status: 'running',
     metOn: null,

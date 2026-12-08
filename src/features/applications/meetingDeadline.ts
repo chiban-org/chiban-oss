@@ -44,7 +44,8 @@ export function meetingDeadline(
   board: DeadlineBoard,
 ): MeetingDeadline | null {
   const clock = dueNext(clocks.filter((c) => c.ruleKey === voteClock(board)))
-  return clock === null ? null : { label: clock.ruleLabel, due: clock.currentDue.value }
+  if (clock === null || clock.currentDue === null) return null
+  return { label: clock.ruleLabel, due: clock.currentDue.value }
 }
 
 function meets(date: string, deadline: MeetingDeadline): boolean {

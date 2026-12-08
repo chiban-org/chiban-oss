@@ -6,6 +6,7 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { requireDue } from '@/features/clocks/clockDue'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
 import { computeRuleDue } from '@/features/clocks/ruleEngine'
@@ -50,7 +51,7 @@ async function filingDue(
     .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, filingKey)))
     .orderBy(desc(clocks.createdAt))
     .limit(1)
-  if (clock !== undefined) return clock.currentDue as CivilDate
+  if (clock !== undefined) return requireDue(clock)
   const pack = loadPack()
   const rule = ruleByKey(pack, filingKey)
   if (rule.kind !== 'clock') return votedOn

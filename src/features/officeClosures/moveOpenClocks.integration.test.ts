@@ -49,7 +49,7 @@ async function insertClock(
   return row?.id ?? ''
 }
 
-async function currentDueOf(id: string): Promise<string | undefined> {
+async function currentDueOf(id: string): Promise<string | null | undefined> {
   const [row] = await handle.db.select().from(clocks).where(eq(clocks.id, id))
   return row?.currentDue
 }

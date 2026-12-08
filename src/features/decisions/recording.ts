@@ -6,6 +6,7 @@ import { loadApplicationContext } from '@/features/applications/context'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { requireDue } from '@/features/clocks/clockDue'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { classificationOfApplication } from '@/features/decisions/hearingOptional'
@@ -156,7 +157,7 @@ export async function recordDecisionRecording(
       )
     if (doc === undefined) return err('document_not_found')
     const clock = await voidClockOf(tx, decision.applicationId, approvedOn)
-    if (clock !== null && compareCivil(input.recordedOn, clock.currentDue as CivilDate) > 0) {
+    if (clock !== null && compareCivil(input.recordedOn, requireDue(clock)) > 0) {
       return err('after_period')
     }
     await tx.insert(decisionRecordings).values({

@@ -135,7 +135,7 @@ async function completeOn(applicationId: string, day: string): Promise<void> {
   )
 }
 
-async function dueOf(applicationId: string, ruleKey: string): Promise<string | undefined> {
+async function dueOf(applicationId: string, ruleKey: string): Promise<string | null | undefined> {
   const [row] = await handle.db
     .select({ due: clocks.currentDue })
     .from(clocks)

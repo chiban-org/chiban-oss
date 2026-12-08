@@ -1,5 +1,8 @@
+import { townTargetDue } from '@/features/clocks/townTarget'
+import { packTownCalendar } from '@/features/packs/holidays'
 import type { ClockRule, PackRule } from '@/features/packs/schema'
 import { townTargetIssues } from '@/features/packs/schema/townTargetIssues'
+import type { CivilDate } from '@/types/civilDate'
 import { type FieldProbe, probe } from './probe'
 
 const CITATION = {
@@ -34,6 +37,12 @@ const PROMPTLY: ClockRule = {
   overridePolicy: { policy: 'fixed' },
 }
 
+function withTargetUnit(rule: ClockRule, unit: 'days' | 'business_days'): ClockRule {
+  return rule.length.unit === 'none' && rule.length.townTarget !== undefined
+    ? { ...rule, length: { unit: 'none', townTarget: { ...rule.length.townTarget, unit } } }
+    : rule
+}
+
 function withTargetSetting(rule: ClockRule, setting: string): ClockRule {
   return rule.length.unit === 'none'
     ? { ...rule, length: { unit: 'none', townTarget: { setting, unit: 'business_days' } } }
@@ -46,6 +55,11 @@ export function noDueClockProbes(): Record<string, FieldProbe> {
       base: () => PROMPTLY,
       mutate: (r) => withTargetSetting(r, 'xx.rtk.undeclared'),
       observe: (r) => townTargetIssues([TARGET_DAYS, r]),
+    }),
+    'clock.length.townTarget.unit': probe<ClockRule>({
+      base: () => PROMPTLY,
+      mutate: (r) => withTargetUnit(r, 'days'),
+      observe: (r) => townTargetDue(r, 10, '2027-01-05' as CivilDate, packTownCalendar()),
     }),
   }
 }

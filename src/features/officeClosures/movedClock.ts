@@ -1,4 +1,5 @@
 import type { ClockRow } from '@/features/clocks/adjustClock'
+import { type CountedLength, countedLengthOf } from '@/features/clocks/clockDue'
 import { landingHolidays } from '@/features/clocks/closureCounting'
 import { computeDue, isNonBusinessDay, rollToOpenDay } from '@/features/clocks/computeDue'
 import { closedDayMove } from '@/features/clocks/countingRules'
@@ -21,6 +22,12 @@ export interface ClosureCalendars {
   after: TownCalendar
 }
 
+function movableLength(clock: ClockRow): CountedLength | null {
+  const open = clock.status === 'running' || clock.status === 'overdue'
+  if (!open || clock.currentDue === null || clock.computedDue === null) return null
+  return countedLengthOf(clock)
+}
+
 export function movedClock(
   clock: ClockRow,
   rule: ClockRule,
@@ -29,8 +36,8 @@ export function movedClock(
 ): ClockMove | null {
   const calendar = calendars.after
   if (rule.direction !== 'after') return null
-  if (clock.status !== 'running' && clock.status !== 'overdue') return null
-  const length = { unit: clock.lengthUnit, value: clock.lengthValue }
+  const length = movableLength(clock)
+  if (length === null) return null
   const input = dueInputFor(rule, length, clock.startDate as CivilDate, calendar)
   const recomputed = computeDue(input)
   const storedComputed = clock.computedDue as CivilDate

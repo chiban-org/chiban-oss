@@ -3,6 +3,7 @@ import type { Db } from '@/db/client'
 import { clocks, decisionNotices } from '@/db/schema'
 import type { ApplicationContext } from '@/features/applications/context'
 import { type ShownOutcome, shownOutcomeOf } from '@/features/applications/firedOutcomes'
+import { dueOf } from '@/features/clocks/clockDue'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { effectiveBindings } from '@/features/config/bindings'
 import { noticeClockKeys } from '@/features/lifecycle/readers/byLawClocks'
@@ -63,7 +64,7 @@ export async function loadDecisionNotice(
     .limit(1)
   return {
     required: true,
-    dueOn: (clock?.currentDue as CivilDate | undefined) ?? null,
+    dueOn: clock === undefined ? null : dueOf(clock),
     mailedOn: await mailedOnOf(db, app.id),
     refusedOn: refusedOn(shown),
     finalOn: finalOn(shown),

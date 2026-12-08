@@ -7,6 +7,7 @@ import type { Actor } from '@/features/auth/actor'
 import { mayActOnApplication } from '@/features/authz/classificationScope'
 import { recordAdjustment } from '@/features/clocks/adjustClock'
 import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
+import { requireDue } from '@/features/clocks/clockDue'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { resolveClockLength } from '@/features/clocks/startClocks'
 import { assessFees } from '@/features/fees/assess'
@@ -62,7 +63,7 @@ export async function renewPermit(
       .orderBy(desc(clocks.createdAt))
       .limit(1)
     if (clock === undefined) return err('not_issued')
-    if (input.renewedOn > clock.currentDue) return err('already_lapsed')
+    if (input.renewedOn > requireDue(clock)) return err('already_lapsed')
     const balance = await feeBalance(tx, input.applicationId, signal)
     if (balance.lines.some((l) => l.stage === 'at_renewal' && l.dueCents > 0)) {
       return err('renewal_fee_due')

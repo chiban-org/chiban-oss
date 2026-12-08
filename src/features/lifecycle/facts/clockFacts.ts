@@ -13,6 +13,7 @@ export function clockDeadlineHolds(
   const passed =
     reference !== null &&
     latest !== undefined &&
+    latest.currentDue !== null &&
     DEADLINE_STATUSES.includes(latest.status) &&
     compareCivil(latest.currentDue, reference) === -1
   return passed === when.passed

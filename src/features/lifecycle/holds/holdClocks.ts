@@ -65,6 +65,10 @@ export async function resumeClock(
     )
     return
   }
+  if (clock.currentDue === null) {
+    await tx.update(clocks).set({ status: 'running' }).where(eq(clocks.id, clockId))
+    return
+  }
   const { days, newDue } = resumedDue(
     clock.currentDue as CivilDate,
     pauses.map((p) => ({ pausedOn: p.pausedOn as CivilDate, resumedOn: p.resumedOn as CivilDate })),

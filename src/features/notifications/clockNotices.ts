@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, lte, ne, notInArray, type SQL, sql } from 'drizzle-orm'
+import { and, eq, gte, inArray, isNotNull, lte, ne, notInArray, type SQL, sql } from 'drizzle-orm'
 import type { Capability } from '@/constants/capabilities'
 import type { Tx } from '@/db/client'
 import {
@@ -10,6 +10,7 @@ import {
   users,
 } from '@/db/schema'
 import { FULL_RECORD_ROLES } from '@/features/access/roles'
+import { requireDue } from '@/features/clocks/clockDue'
 import type { CaseKind, CaseRef } from '@/features/lifecycle/caseRef'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { queueCaseNotification } from '@/features/notifications/queue'
@@ -147,7 +148,14 @@ const NOTICE_COLUMNS = {
   currentDue: clocks.currentDue,
 }
 
-type NoticeRow = { [K in keyof typeof NOTICE_COLUMNS]: (typeof NOTICE_COLUMNS)[K]['_']['data'] }
+interface NoticeRow {
+  id: string
+  caseKind: CaseKind
+  caseId: string
+  ruleKey: string
+  ruleVersion: number
+  currentDue: string | null
+}
 
 function noticeClockOf(row: NoticeRow): NoticeClock {
   return {
@@ -155,7 +163,7 @@ function noticeClockOf(row: NoticeRow): NoticeClock {
     owner: { kind: row.caseKind, id: row.caseId },
     ruleKey: row.ruleKey,
     ruleVersion: row.ruleVersion,
-    currentDue: row.currentDue,
+    currentDue: requireDue(row),
   }
 }
 
@@ -164,7 +172,8 @@ async function caseStillOpen(tx: Tx, owner: CaseRef): Promise<boolean> {
   return row !== null && !FINISHED_CATEGORIES.includes(row.stateCategory)
 }
 
-async function noticeClocks(tx: Tx, where: SQL | undefined): Promise<NoticeClock[]> {
+async function noticeClocks(tx: Tx, condition: SQL | undefined): Promise<NoticeClock[]> {
+  const where = and(condition, isNotNull(clocks.currentDue))
   const ofApplications = await tx
     .select(NOTICE_COLUMNS)
     .from(clocks)

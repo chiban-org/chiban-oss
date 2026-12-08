@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ClockRow } from '@/features/clocks/adjustClock'
+import { requireDue } from '@/features/clocks/clockDue'
 import { buildTownCalendar } from '@/features/clocks/townCalendar'
 import { movedClock } from '@/features/officeClosures/movedClock'
 import { nhClockRule, nhClosing, zbaRehearingRow } from '@/test/clockRow'
@@ -17,7 +18,7 @@ function dueAfterClosures(start: ClockRow, days: string[]): string {
     if (move !== null) clock = { ...clock, ...move }
     closed.push(day)
   }
-  return clock.currentDue
+  return requireDue(clock)
 }
 
 function inBothOrders(start: ClockRow, first: string, second: string): string[] {

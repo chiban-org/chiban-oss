@@ -3,6 +3,7 @@ import type { Tx } from '@/db/client'
 import { clockAdjustments, clocks } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import type { AnyActor } from '@/features/audit/actorRef'
+import { requireDue } from '@/features/clocks/clockDue'
 import { clockApplicationId, clocksOfApplication } from '@/features/clocks/clockOwner'
 import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
 import { replacementStart } from '@/features/clocks/replacementStart'
@@ -41,7 +42,12 @@ export async function recomputeClockLength(
     signal,
   )
   const [fresh] = await tx.select().from(clocks).where(eq(clocks.id, freshId))
-  if (fresh === undefined || fresh.computedDue === running.computedDue) {
+  if (
+    fresh === undefined ||
+    fresh.computedDue === null ||
+    running.computedDue === null ||
+    fresh.computedDue === running.computedDue
+  ) {
     await tx.delete(clocks).where(eq(clocks.id, freshId))
     return null
   }
@@ -57,7 +63,7 @@ export async function recomputeClockLength(
     const shift = daysBetween(running.computedDue as CivilDate, fresh.computedDue as CivilDate)
     await tx
       .update(clocks)
-      .set({ currentDue: addDays(running.currentDue as CivilDate, shift) })
+      .set({ currentDue: addDays(requireDue(running), shift) })
       .where(eq(clocks.id, freshId))
   }
   return { from: running.computedDue as CivilDate, to: fresh.computedDue as CivilDate }

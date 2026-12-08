@@ -103,7 +103,7 @@ export async function loadCasePanel(
       placedOn: h.placedOn as CivilDate,
     })),
     clocks: (await clocksForCase(db, ref))
-      .filter((c) => OPEN_CLOCKS.includes(c.status))
+      .filter((c) => OPEN_CLOCKS.includes(c.status) && c.currentDue !== null)
       .map((c) => ({
         label: ruleByKey(loadPack(), c.ruleKey, c.ruleVersion).label,
         due: c.currentDue as CivilDate,

@@ -3,6 +3,7 @@ import type { Tx } from '@/db/client'
 import { clockAdjustments, clocks } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { boardMeetingCalendar } from '@/features/boards/calendar'
+import { countedLengthOf } from '@/features/clocks/clockDue'
 import { clockApplicationId } from '@/features/clocks/clockOwner'
 import { factsWithDeterminations } from '@/features/clocks/derivedFacts'
 import { meetingBoundSpec } from '@/features/clocks/meetingBound'
@@ -51,19 +52,15 @@ export async function recomputeMeetingBoundClocks(
     const rule = ruleByKey(pack, clock.ruleKey, clock.ruleVersion)
     if (rule.kind !== 'clock') continue
     const spec = meetingBoundSpec(rule, pack)
-    if (spec === null || spec.boardKind !== boardKind) continue
+    const counted = countedLengthOf(clock)
+    if (spec === null || spec.boardKind !== boardKind || counted === null) continue
     const app = await loadApplicationContext(tx, clockApplicationId(clock), signal)
     if (app === null) continue
     const facts = await factsWithDeterminations(tx, clockApplicationId(clock), app.facts)
     const timing = await meetingBoundTiming(
       {
         rule,
-        length: {
-          unit: clock.lengthUnit,
-          value: clock.lengthValue,
-          source: clock.source,
-          packDefault: clock.lengthValue,
-        },
+        length: { ...counted, source: clock.source, packDefault: counted.value },
         onDate: clock.startDate as CivilDate,
         pack,
         calendar,

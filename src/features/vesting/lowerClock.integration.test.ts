@@ -55,7 +55,7 @@ async function retireReviewDays(v: World, day: string) {
   expect(retired).toMatchObject({ ok: true })
 }
 
-async function reviewLength(v: World, app: string): Promise<number | undefined> {
+async function reviewLength(v: World, app: string): Promise<number | null | undefined> {
   const [clock] = await v.clocksOf(app, XX_VESTING_KEYS.review)
   return clock?.lengthValue
 }

@@ -2,6 +2,7 @@ import type { Tx } from '@/db/client'
 import { type ApplicationContext, loadApplicationContext } from '@/features/applications/context'
 import { setSubstep } from '@/features/applications/substep'
 import type { Actor } from '@/features/auth/actor'
+import { requireDue } from '@/features/clocks/clockDue'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { requestMoveFrom } from '@/features/lifecycle/readers/byLawClocks'
@@ -32,7 +33,7 @@ async function requestClockIsOverdue(
     (c) =>
       c.ruleKey === clockKey &&
       (c.status === 'running' || c.status === 'overdue') &&
-      compareCivil(c.currentDue as CivilDate, requestedOn) === -1,
+      compareCivil(requireDue(c), requestedOn) === -1,
   )
 }
 

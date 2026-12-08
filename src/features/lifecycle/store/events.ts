@@ -19,6 +19,7 @@ export interface CaseEventRow extends FactEvent {
   id: string
   source: CaseEventSource
   sourceId: string | null
+  payload?: Record<string, unknown>
 }
 
 function toRow(row: typeof caseEvents.$inferSelect): CaseEventRow {
@@ -29,6 +30,7 @@ function toRow(row: typeof caseEvents.$inferSelect): CaseEventRow {
     effectiveOn: row.effectiveOn as CivilDate,
     source: row.source,
     sourceId: row.sourceId,
+    payload: (row.payload ?? {}) as Record<string, unknown>,
   }
 }
 

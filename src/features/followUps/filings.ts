@@ -6,6 +6,7 @@ import { lockApplication } from '@/features/applications/lockApplication'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { requireDue } from '@/features/clocks/clockDue'
 import { followUpEvidenceRefusal } from '@/features/followUps/evidence'
 import {
   openFollowUpClock,
@@ -133,7 +134,7 @@ async function recordInTransaction(
   const release = await releaseOf(tx, input, today)
   if (!release.ok) return release
   const filingId = await insertFiling(tx, recording, clock, release.value)
-  const late = compareCivil(input.filedOn, clock.currentDue as CivilDate) > 0
+  const late = compareCivil(input.filedOn, requireDue(clock)) > 0
   await writeAudit(
     tx,
     {

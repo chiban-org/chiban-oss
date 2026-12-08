@@ -13,6 +13,7 @@ import { formApplicantName, namedParty } from '@/features/applications/applicant
 import type { ApplicationContext } from '@/features/applications/context'
 import { loadApplicationContext } from '@/features/applications/context'
 import { lapseRuleKeys } from '@/features/applications/expiryDates'
+import { requireDue } from '@/features/clocks/clockDue'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { getVersion } from '@/features/config/store'
 import { feeBalance } from '@/features/ledger/feeBalance'
@@ -89,7 +90,7 @@ async function expiresOn(db: DbOrTx, applicationId: string): Promise<string> {
     )
     .orderBy(desc(clocks.createdAt), desc(clocks.id))
     .limit(1)
-  return clock === undefined ? NOT_APPLICABLE : formatCivilDate(clock.currentDue)
+  return clock === undefined ? NOT_APPLICABLE : formatCivilDate(requireDue(clock))
 }
 
 async function permitTemplate(

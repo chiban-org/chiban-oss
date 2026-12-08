@@ -1,7 +1,8 @@
-import { and, asc, eq, gte, inArray, isNull, lt } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { caseHolds, clocks } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
+import { isPastDue, requireDue } from '@/features/clocks/clockDue'
 import { type CaseRef, caseLabel } from '@/features/lifecycle/caseRef'
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -60,7 +61,7 @@ async function elapsedClockIds(tx: Tx, ref: CaseRef, rules: readonly string[]) {
         inArray(clocks.status, [...OPEN]),
       ),
     )
-    .orderBy(asc(clocks.currentDue), asc(clocks.createdAt), asc(clocks.id))
+    .orderBy(sql`${clocks.currentDue} asc nulls last`, asc(clocks.createdAt), asc(clocks.id))
     .for('update')
   return rows.map((r) => r.id)
 }
@@ -72,7 +73,7 @@ async function releaseByClock(
   signal: AbortSignal,
 ): Promise<Result<void, string>> {
   const pack = loadPack()
-  const due = clock.currentDue as CivilDate
+  const due = requireDue(clock)
   const held = (await activeHolds(tx, ref)).filter(
     (h) =>
       holdKindOf(pack, h.holdKind)?.releaseOn?.clockElapses?.includes(clock.ruleKey) === true &&
@@ -107,7 +108,7 @@ async function releaseOnCase(
     const [clock] = await tx.select().from(clocks).where(eq(clocks.id, id))
     const open = clock?.status === 'running' || clock?.status === 'overdue'
     if (clock === undefined || !open) continue
-    if (compareCivil(clock.currentDue as CivilDate, scope.today) !== -1) continue
+    if (!isPastDue(clock.currentDue, scope.today)) continue
     const released = await releaseByClock(tx, ref, clock, signal)
     if (!released.ok) return released
   }

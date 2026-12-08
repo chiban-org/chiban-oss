@@ -1,6 +1,7 @@
 import { asc, eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { clocks } from '@/db/schema'
+import { dueOf, dueText } from '@/features/clocks/clockDue'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { clockLetterLine } from '@/features/lifecycle/clockAnchor'
 import {
@@ -24,7 +25,7 @@ export interface CaseLetterWords {
 interface LetterClock {
   rule: ClockRule
   status: string
-  currentDue: CivilDate
+  currentDue: CivilDate | null
 }
 
 async function letterClocks(db: DbOrTx, applicationId: string): Promise<LetterClock[]> {
@@ -39,7 +40,7 @@ async function letterClocks(db: DbOrTx, applicationId: string): Promise<LetterCl
     .flatMap((row) => {
       const rule = ruleByKey(pack, row.ruleKey, row.ruleVersion)
       return rule.kind === 'clock' && rule.letterText !== undefined
-        ? [{ rule, status: row.status, currentDue: row.currentDue as CivilDate }]
+        ? [{ rule, status: row.status, currentDue: dueOf(row) }]
         : []
     })
     .sort((a, b) => order.indexOf(a.rule.key) - order.indexOf(b.rule.key))
@@ -89,7 +90,7 @@ function requestLineOf(live: LiveMoves): string | null {
 function clockLine(clock: LetterClock): string | null {
   const which = clock.status === 'lapsed' ? 'lapsed' : 'open'
   const live = clock.status === 'running' || clock.status === 'overdue' || clock.status === 'lapsed'
-  return live ? clockLetterLine(clock.rule, which, formatCivilDate(clock.currentDue)) : null
+  return live ? clockLetterLine(clock.rule, which, dueText(clock, formatCivilDate)) : null
 }
 
 export async function caseLetterWords(db: DbOrTx, applicationId: string): Promise<CaseLetterWords> {

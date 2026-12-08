@@ -2,6 +2,7 @@ import { and, desc, eq, inArray } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import { type boardDecisions, clocks, decisionRecordings } from '@/db/schema'
 import type { ApplicationContext } from '@/features/applications/context'
+import { requireDue } from '@/features/clocks/clockDue'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { classificationOfApplication } from '@/features/decisions/hearingOptional'
 import { voidRuleKeys } from '@/features/decisions/recording'
@@ -62,7 +63,7 @@ export async function loadRecordingView(
       recording === undefined
         ? null
         : `${recording.registry}, book ${recording.book}, page ${recording.page}, recorded ${formatCivilDate(recording.recordedOn)}`,
-    voidDueText: clock === null ? null : formatCivilDate(clock.currentDue),
+    voidDueText: clock === null ? null : formatCivilDate(requireDue(clock)),
     voidLapsed: clock?.status === 'lapsed',
     certificateChoices: documents.map((d) => ({ id: d.id, label: d.title })),
   }

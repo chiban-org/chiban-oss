@@ -16,6 +16,7 @@ import {
 } from '@/features/clocks/ruleEngine'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { settingValueForCase } from '@/features/clocks/typeScopedSetting'
+import { createUndatedClock, hasNoCountedLength } from '@/features/clocks/undatedClock'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { CaseFactContext } from '@/features/lifecycle/facts/caseFacts'
@@ -83,6 +84,7 @@ export interface NewClockInput {
   recordedEvent?: RecordedStartEvent
   startedByEventSeq?: number
   factContext?: FactContext
+  statedDue?: CivilDate
 }
 
 export async function createClock(
@@ -94,6 +96,22 @@ export async function createClock(
   const { owner } = input
   const applicationId = owner.kind === 'application' ? owner.id : undefined
   const rule = timedRule(input.rule, input.recordedEvent ?? event)
+  if (hasNoCountedLength(rule)) {
+    return await createUndatedClock(
+      tx,
+      {
+        owner,
+        rule,
+        startEvent: input.recordedEvent ?? event,
+        onDate,
+        pack,
+        townCalendar: input.townCalendar ?? (await loadTownCalendar(tx, signal)),
+        startedByEventSeq: input.startedByEventSeq,
+        statedDue: input.statedDue,
+      },
+      signal,
+    )
+  }
   const resolved = await resolveClockLength(
     tx,
     rule,

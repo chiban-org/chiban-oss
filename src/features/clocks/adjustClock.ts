@@ -45,6 +45,7 @@ export type AdjustError =
   | 'reason_required'
   | 'due_required'
   | 'days_out_of_range'
+  | 'no_due_date'
 
 export interface RecordedAdjustment {
   kind: ClockAdjustmentKind
@@ -69,6 +70,11 @@ export async function recordAdjustment(
   adj: RecordedAdjustment,
   signal: AbortSignal,
 ): Promise<void> {
+  if (clock.currentDue === null && adj.newDue !== null) {
+    throw new AppError(ErrorIds.DB_INVARIANT, 'A clock with no due date cannot take a new due', {
+      clockId: clock.id,
+    })
+  }
   const rule = loadPack().rules.find(
     (r) => r.key === clock.ruleKey && r.version === clock.ruleVersion,
   )
@@ -101,8 +107,8 @@ export async function recordAdjustment(
     {
       actor: toAuditActor(actor),
       action: `clock.${adj.kind}`,
-      entityType: 'application',
-      entityId: clockApplicationId(clock),
+      entityType: clock.caseKind,
+      entityId: clock.caseId,
       before: { currentDue: clock.currentDue },
       after: { clockId: clock.id, ruleKey: clock.ruleKey, newDue: adj.newDue, reason: adj.reason },
     },
@@ -113,9 +119,10 @@ export async function recordAdjustment(
 async function evidenceBelongs(
   tx: Tx,
   documentId: string | undefined,
-  applicationId: string,
+  clock: ClockRow,
 ): Promise<boolean> {
   if (documentId === undefined) return true
+  const applicationId = clockApplicationId(clock)
   const [doc] = await tx
     .select({ recordKind: documents.recordKind, recordId: documents.recordId })
     .from(documents)
@@ -172,6 +179,7 @@ export async function adjustClock(
   if (reason === '') return err('reason_required')
   if (clock === undefined || rule?.kind !== 'clock') return err('not_found')
   if (clock.status !== 'running' && clock.status !== 'overdue') return err('clock_not_open')
+  if (clock.currentDue === null && input.kind !== 'waiver') return err('no_due_date')
   const ruleError = checkAdjustment(rule, input)
   if (ruleError !== null) return err(ruleError)
   const citation = input.legalAuthority?.citation.trim() ?? ''
@@ -188,7 +196,8 @@ export async function adjustClock(
     await lockClosuresShared(tx)
     const [fresh] = await tx.select().from(clocks).where(eq(clocks.id, input.clockId)).for('update')
     if (fresh === undefined) return err('not_found')
-    if (!(await evidenceBelongs(tx, input.evidenceDocumentId, clockApplicationId(fresh)))) {
+    if (fresh.currentDue === null && input.kind !== 'waiver') return err('no_due_date')
+    if (!(await evidenceBelongs(tx, input.evidenceDocumentId, fresh))) {
       return err('consent_evidence_required')
     }
     if (fresh.status !== 'running' && fresh.status !== 'overdue') return err('clock_not_open')

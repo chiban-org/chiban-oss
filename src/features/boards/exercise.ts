@@ -10,6 +10,7 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { recordAdjustment } from '@/features/clocks/adjustClock'
 import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
+import { requireDue } from '@/features/clocks/clockDue'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { relianceFloorDue } from '@/features/clocks/relianceFloor'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
@@ -86,7 +87,7 @@ export async function recordFinalApproval(
     },
     signal,
   )
-  return ok({ dueOn: clock.currentDue as CivilDate })
+  return ok({ dueOn: requireDue(clock) })
 }
 
 export async function linkReliance(
@@ -127,7 +128,7 @@ export async function recordRelianceResolutionTx(
     rule.kind === 'clock' && adjustmentAllowed(rule, 'statutory_floor')
       ? relianceFloorDue(rule, input.resolvedOn)
       : null
-  const current = clock.currentDue as CivilDate
+  const current = requireDue(clock)
   if (floor === null || compareCivil(floor, current) <= 0) return ok({ dueOn: current })
   const floorAuthority = activePack().labels.citations.exerciseFloorAuthority
   await recordAdjustment(

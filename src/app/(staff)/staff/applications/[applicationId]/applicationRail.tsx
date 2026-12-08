@@ -7,6 +7,7 @@ import type { AmendFormData } from '@/features/applications/amendForm'
 import { isInForce } from '@/features/applications/applicationStage'
 import type { WorkPlan } from '@/features/applications/plan/planTypes'
 import type { StaffApplicationView } from '@/features/applications/staffApplicationView'
+import { NO_FIXED_DATE } from '@/features/clocks/clockDue'
 import { dueNext, otherOverdue } from '@/features/clocks/clockSummary'
 import { NOTICE_DEADLINE_LABEL } from '@/features/hearings/labels'
 import { lateNotice } from '@/features/hearings/noticeDeadlines'
@@ -50,6 +51,9 @@ type Clock = StaffApplicationView['clocks'][number]
 
 function DueNext({ clock }: { clock: Clock | null }) {
   if (clock === null) return null
+  if (clock.currentDue === null || clock.daysRemaining === null) {
+    return <span>{`${clock.ruleLabel}, ${NO_FIXED_DATE}`}</span>
+  }
   return (
     <span>
       {`${clock.ruleLabel}, ${formatCivilDate(clock.currentDue.value)}, `}

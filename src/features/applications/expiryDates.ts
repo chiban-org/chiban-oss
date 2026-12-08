@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, isNull, ne } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { clocks } from '@/db/schema'
+import { requireDue } from '@/features/clocks/clockDue'
 import { loadPack } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -34,7 +35,7 @@ export async function expiryDates(
     .orderBy(desc(clocks.createdAt), desc(clocks.id))
   const out = new Map<string, CivilDate>()
   for (const row of rows) {
-    if (!out.has(row.caseId)) out.set(row.caseId, row.due as CivilDate)
+    if (!out.has(row.caseId)) out.set(row.caseId, requireDue({ id: row.id, currentDue: row.due }))
   }
   return out
 }

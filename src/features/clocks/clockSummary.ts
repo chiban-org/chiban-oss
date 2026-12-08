@@ -16,7 +16,15 @@ export function isOpen(clock: ClockLike): boolean {
 }
 
 export function isLate(clock: ClockLike): boolean {
-  return clock.status === 'overdue' || (clock.status === 'running' && clock.daysRemaining < 0)
+  return (
+    clock.status === 'overdue' ||
+    (clock.status === 'running' && clock.daysRemaining !== null && clock.daysRemaining < 0)
+  )
+}
+
+function remainingNullsLast(a: number | null, b: number | null): number {
+  if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1
+  return a - b
 }
 
 function rank(clock: ClockLike): number {
@@ -25,7 +33,9 @@ function rank(clock: ClockLike): number {
 
 export function sortClocks<T extends ClockLike>(clocks: readonly T[]): T[] {
   return [...clocks].sort(
-    (a, b) => rank(a) - rank(b) || (isOpen(a) && isOpen(b) ? a.daysRemaining - b.daysRemaining : 0),
+    (a, b) =>
+      rank(a) - rank(b) ||
+      (isOpen(a) && isOpen(b) ? remainingNullsLast(a.daysRemaining, b.daysRemaining) : 0),
   )
 }
 
