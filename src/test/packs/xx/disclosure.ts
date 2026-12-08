@@ -49,6 +49,14 @@ export const XX_DISCLOSURE_CASE_LIFECYCLE: Lifecycle = {
   ],
   transitions: [
     {
+      key: 'log_note',
+      label: 'Log a note',
+      from: 'investigating',
+      to: 'investigating',
+      action: { type: 'staff_action' },
+      actors: ['official'],
+    },
+    {
       key: 'close_not_pursued',
       label: 'Close as not pursued',
       from: 'investigating',
@@ -86,3 +94,19 @@ export const XX_DISCLOSURE_PACK: StatePack = xxPackWith({
     disclosure: [XX_CASE_DISCLOSURE],
   },
 })
+
+export const XX_CASE_DEADLINE_DISCLOSURE: DisclosureRule = {
+  caseKind: 'enforcement_case',
+  disclosable: { fact: 'clockDeadline', clock: XX_CASE_LIMITATION_KEY, passed: false },
+  citation: XX_RECORDS_ACT_3,
+}
+
+export const XX_DEADLINE_DISCLOSURE_PACK: StatePack = {
+  ...XX_DISCLOSURE_PACK,
+  manifest: { ...XX_DISCLOSURE_PACK.manifest, disclosure: [XX_CASE_DEADLINE_DISCLOSURE] },
+}
+
+export const XX_NO_DISCLOSURE_PACK: StatePack = {
+  ...XX_DISCLOSURE_PACK,
+  manifest: { ...XX_DISCLOSURE_PACK.manifest, disclosure: [] },
+}

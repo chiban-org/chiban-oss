@@ -18,3 +18,7 @@ export function disclosureHolds(rule: DisclosureRule, ctx: CaseFactContext): boo
 export function noonOf(day: string): Date {
   return new Date(`${day}T12:00:00Z`)
 }
+
+export function dependsOnDeadline(rule: DisclosureRule): boolean {
+  return JSON.stringify(rule.disclosable).includes('"fact":"clockDeadline"')
+}

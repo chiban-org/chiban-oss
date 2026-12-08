@@ -3,6 +3,7 @@ import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { openCase } from '@/features/lifecycle/runner/openCase'
 import { runMove } from '@/features/lifecycle/runner/runMove'
 import { setActivePackForTest } from '@/features/packs/registry'
+import type { StatePack } from '@/features/packs/schema'
 import { insertFixtureCase } from '@/test/lifecycleKindFixtures'
 import {
   XX_DISCLOSURE_CASE_KEY,
@@ -15,15 +16,17 @@ import type { CivilDate } from '@/types/civilDate'
 const signal = new AbortController().signal
 const at = (day: string) => new Date(`${day}T16:00:00Z`)
 
-export async function openDisclosureCase(db: Db, openedOn: string): Promise<CaseRef> {
+export async function openDisclosureCase(
+  db: Db,
+  openedOn: string,
+  pack: StatePack = XX_DISCLOSURE_PACK,
+): Promise<CaseRef> {
   const staff = await staffActor(db, 'admin')
   setActivePackForTest({
-    ...XX_DISCLOSURE_PACK,
+    ...pack,
     manifest: {
-      ...XX_DISCLOSURE_PACK.manifest,
-      lifecycles: (XX_DISCLOSURE_PACK.manifest.lifecycles ?? []).filter(
-        (l) => l.key !== XX_DISCLOSURE_CASE_KEY,
-      ),
+      ...pack.manifest,
+      lifecycles: (pack.manifest.lifecycles ?? []).filter((l) => l.key !== XX_DISCLOSURE_CASE_KEY),
     },
   })
   const ref = await insertFixtureCase(db, XX_DISCLOSURE_CASE_LIFECYCLE)
