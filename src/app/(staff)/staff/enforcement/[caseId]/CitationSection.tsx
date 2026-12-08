@@ -7,7 +7,6 @@ import type {
 } from '@/features/citations/citationPlan'
 import {
   CITATION_SERVICE_METHOD_LABELS,
-  CITATION_STATUS_LABELS,
   FINAL_NOTICE_METHOD_LABELS,
   FINAL_ORDER_KIND_LABELS,
 } from '@/features/citations/labels'
@@ -49,10 +48,10 @@ function serviceLine(c: CitationRow): string {
   return `Served: ${method}.`
 }
 
-function CitationFacts({ c }: { c: CitationRow }) {
+function CitationFacts({ c, label }: { c: CitationRow; label: string }) {
   return (
     <>
-      <p className="font-medium">{`Citation ${c.number}. ${CITATION_STATUS_LABELS[c.status]}.`}</p>
+      <p className="font-medium">{`Citation ${c.number}. ${label}.`}</p>
       <p>{`${c.ordinanceSection}, ${c.fineLabel}.`}</p>
       {citationFineLines(c).map((line) => (
         <p key={line}>{line}</p>
@@ -147,7 +146,7 @@ function CitationBlock({
   const forms = can.manage ? citationActionsFor(view).filter((a) => !hosted.has(actionKey(a))) : []
   return (
     <article className="record-item space-y-2">
-      <CitationFacts c={view.citation} />
+      <CitationFacts c={view.citation} label={view.label} />
       {view.hearing === null ? null : <p>{hearingLine(view.hearing, plan.boardName ?? 'board')}</p>}
       {view.finalOrder === null ? null : <FinalOrderFacts o={view.finalOrder} can={can} />}
       {forms.map((action) => (
@@ -196,9 +195,7 @@ export function CitationSection({
             hosted={hosted}
           />
         ) : (
-          <p key={view.citation.id}>
-            {`Citation ${view.citation.number}: ${CITATION_STATUS_LABELS[view.citation.status]}.`}
-          </p>
+          <p key={view.citation.id}>{`Citation ${view.citation.number}: ${view.label}.`}</p>
         ),
       )}
       {issuable ? (

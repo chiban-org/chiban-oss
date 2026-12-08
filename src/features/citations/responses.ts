@@ -16,6 +16,7 @@ import { requireCapability } from '@/features/authz/capabilities'
 import { reopenCaseForResponse } from '@/features/citations/caseReopen'
 import { lockCaseOfCitation, moveCitation, responseDueOf } from '@/features/citations/citationCase'
 import { recordCitationFine } from '@/features/citations/citationFines'
+import { citationStageOf, isOpenStage } from '@/features/citations/citationStage'
 import { liveFinalOrderOf } from '@/features/citations/finalOrders'
 import { payableFineCents } from '@/features/citations/issueChecks'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -137,9 +138,10 @@ export async function recordCitationResponse(
     const kase = await lockCaseOfCitation(tx, input.citationId)
     const citation = await lockCitation(tx, input.citationId)
     if (citation === null || kase === null) return err('not_found')
-    const order = citation.status === 'final_order' ? await liveFinalOrderOf(tx, citation.id) : null
+    const stage = await citationStageOf(tx, citation)
+    const order = stage === 'final_order' ? await liveFinalOrderOf(tx, citation.id) : null
     const defaultOrder = order?.kind === 'default_no_response' ? order : null
-    if (citation.status !== 'issued' && defaultOrder === null) return err('not_open')
+    if (stage !== 'awaiting_response' && defaultOrder === null) return err('not_open')
     if (input.receivedOn < citation.issuedOn) return err('before_issue')
     if (input.receivedOn > (await townToday(tx, now, signal))) return err('future_date')
     if (input.receivedOn > (await responseDueOf(tx, citation)).due) return err('late')
@@ -188,12 +190,11 @@ export async function withdrawCitation(
     await lockClosuresShared(tx)
     const citation = await lockCitation(tx, input.citationId)
     if (citation === null) return err('not_found')
-    if (citation.status === 'final_order') return err('final_order')
-    if (citation.status !== 'issued' && citation.status !== 'hearing_requested') {
-      return err('not_open')
-    }
+    const stage = await citationStageOf(tx, citation)
+    if (stage === 'final_order') return err('final_order')
+    if (!isOpenStage(stage)) return err('not_open')
     if (
-      citation.status === 'issued' &&
+      stage === 'awaiting_response' &&
       (await responseDueOf(tx, citation)).due < (await townToday(tx, now, signal))
     ) {
       return err('final_order')

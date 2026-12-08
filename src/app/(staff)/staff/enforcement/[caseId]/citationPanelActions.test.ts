@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { CaseCitationView } from '@/features/citations/citationPlan'
+import { stagedView } from '@/test/citationViews'
 import { citationActionsFor } from './citationPanelActions'
 
 function view(hearing: Record<string, unknown> | null): CaseCitationView {
-  return {
+  return stagedView({
     citation: { id: 'ct1', status: 'hearing_requested' },
     hearing:
       hearing === null
@@ -18,7 +19,7 @@ function view(hearing: Record<string, unknown> | null): CaseCitationView {
             ...hearing,
           },
     finalOrder: null,
-  } as unknown as CaseCitationView
+  }) as unknown as CaseCitationView
 }
 
 const MOVE = { kind: 'schedule_citation_hearing', citationId: 'ct1' }

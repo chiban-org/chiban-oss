@@ -68,7 +68,6 @@ export type IssueCitationError =
   | 'cure_period_open'
 
 const CLOSED_CASE_STATUSES: readonly string[] = ['resolved', 'closed']
-export const OPEN_CITATION_STATUSES = ['issued', 'hearing_requested'] as const
 
 function dateProblem(input: IssueCitationInput, today: CivilDate): IssueCitationError | null {
   const dates = [input.issuedOn, input.offenseOn, input.deliveredToOfficial.on]
@@ -135,9 +134,7 @@ export async function issueCitation(
     const [open] = await tx
       .select({ id: citations.id })
       .from(citations)
-      .where(
-        and(eq(citations.findingId, finding.id), inArray(citations.status, OPEN_CITATION_STATUSES)),
-      )
+      .where(and(eq(citations.findingId, finding.id), eq(citations.stateCategory, 'open')))
     if (open !== undefined) return err('citation_open')
     const curing = { caseId: kase.id, findingId: finding.id, on: input.issuedOn }
     if (await curePeriodOpen(tx, curing)) return err('cure_period_open')

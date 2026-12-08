@@ -13,6 +13,7 @@ import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { moveCitation } from '@/features/citations/citationCase'
 import { citationClocks, citationRuleAt, packCitationRule } from '@/features/citations/citationRule'
+import { citationStageOf } from '@/features/citations/citationStage'
 import { activeEnforcementBoard } from '@/features/citations/enforcementBoard'
 import { lockCitationThenHearing } from '@/features/citations/hearingLock'
 import { noticeStale } from '@/features/citations/hearingMeeting'
@@ -70,7 +71,9 @@ export async function scheduleCitationHearing(
     await lockClosuresShared(tx)
     const citation = await lockCitation(tx, input.citationId)
     if (citation === null) return err('not_found')
-    if (citation.status !== 'hearing_requested') return err('no_hearing_requested')
+    if ((await citationStageOf(tx, citation)) !== 'awaiting_hearing') {
+      return err('no_hearing_requested')
+    }
     const [meeting] = await tx
       .select()
       .from(boardMeetings)
@@ -145,7 +148,9 @@ export async function recordCitationHearingNotice(
     const locked = await lockCitationThenHearing(tx, input.hearingId)
     if (locked === null) return err('not_found')
     const { hearing, citation } = locked
-    if (citation.status !== 'hearing_requested') return err('not_awaiting_hearing')
+    if ((await citationStageOf(tx, citation)) !== 'awaiting_hearing') {
+      return err('not_awaiting_hearing')
+    }
     if (hearing.status !== 'scheduled') return err('not_scheduled')
     if (input.sentOn > (await townToday(tx, now, signal))) return err('future_date')
     const [meeting] = await tx

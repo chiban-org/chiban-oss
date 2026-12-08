@@ -1,4 +1,5 @@
 import type { CaseCitationView, CasePlanHearing } from '@/features/citations/citationPlan'
+import { isOpenStage } from '@/features/citations/citationStage'
 import { formatCivilDate } from '@/lib/formatDate'
 import { type CivilDate, daysBetween } from '@/types/civilDate'
 import type { CasePlanInput } from './workPlanInput'
@@ -89,8 +90,8 @@ function finalOrderStep(input: CasePlanInput, view: CaseCitationView): Step | nu
 
 function stepFor(input: CasePlanInput, view: CaseCitationView, boardName: string): Step | null {
   const { citation } = view
-  switch (citation.status) {
-    case 'issued':
+  switch (view.stage) {
+    case 'awaiting_response':
       return {
         key: 'citation.response',
         task: 'Pay the fine or ask for a hearing',
@@ -100,7 +101,7 @@ function stepFor(input: CasePlanInput, view: CaseCitationView, boardName: string
         note: null,
         action: null,
       }
-    case 'hearing_requested':
+    case 'awaiting_hearing':
       return hearingStep(view, boardName, input.today)
     case 'final_order':
       return finalOrderStep(input, view)
@@ -112,7 +113,7 @@ function stepFor(input: CasePlanInput, view: CaseCitationView, boardName: string
 
 function dueFor(view: CaseCitationView, today: CivilDate): CaseDue | null {
   const { citation, hearing, finalOrder: order } = view
-  if (citation.status === 'issued') {
+  if (view.stage === 'awaiting_response') {
     return dueOn(
       { key: 'citation_response', label: 'Response due' },
       citation.responseDue.due,
@@ -120,7 +121,7 @@ function dueFor(view: CaseCitationView, today: CivilDate): CaseDue | null {
     )
   }
   if (
-    citation.status === 'hearing_requested' &&
+    view.stage === 'awaiting_hearing' &&
     hearingUsable(hearing) &&
     (hearing.noticeSentOn === null || hearing.noticeStale === true)
   ) {
@@ -130,8 +131,7 @@ function dueFor(view: CaseCitationView, today: CivilDate): CaseDue | null {
       today,
     )
   }
-  if (citation.status !== 'final_order' || order === null || order.noticeSentOn === null)
-    return null
+  if (view.stage !== 'final_order' || order === null || order.noticeSentOn === null) return null
   if (order.appealDue !== null && order.appealFiledOn === null && order.appealDue.due >= today) {
     return dueOn(
       { key: 'citation_appeal', label: 'Court appeal window ends' },
@@ -146,7 +146,7 @@ function dueFor(view: CaseCitationView, today: CivilDate): CaseDue | null {
 }
 
 function liveViews(input: CasePlanInput): CaseCitationView[] {
-  return (input.citation?.citations ?? []).filter((v) => v.citation.status !== 'withdrawn')
+  return (input.citation?.citations ?? []).filter((v) => v.stage !== 'withdrawn')
 }
 
 function earliest(dues: readonly (CaseDue | null)[]): CaseDue | null {
@@ -176,8 +176,6 @@ export function citationDue(input: CasePlanInput): CaseDue | null {
 export function citationRemedies(input: CasePlanInput): CaseAction[] {
   const plan = input.citation
   if (plan == null || !plan.offered) return []
-  const open = plan.citations.some(
-    (v) => v.citation.status === 'issued' || v.citation.status === 'hearing_requested',
-  )
+  const open = plan.citations.some((v) => isOpenStage(v.stage))
   return open ? [] : [{ kind: 'issue_citation' }]
 }

@@ -16,6 +16,7 @@ import { requireCapability } from '@/features/authz/capabilities'
 import { moveCitation } from '@/features/citations/citationCase'
 import { recordCitationFine } from '@/features/citations/citationFines'
 import { citationClocks, citationRuleAt } from '@/features/citations/citationRule'
+import { citationStageOf } from '@/features/citations/citationStage'
 import { storeFinalOrderDocument } from '@/features/citations/finalOrders'
 import { lockCitationThenHearing } from '@/features/citations/hearingLock'
 import { meetingStarted, noticeStale } from '@/features/citations/hearingMeeting'
@@ -229,7 +230,9 @@ export async function recordCitationHearing(
     const locked = await lockCitationThenHearing(tx, input.hearingId)
     if (locked === null) return err('not_found')
     const { hearing, citation } = locked
-    if (citation.status !== 'hearing_requested') return err('not_awaiting_hearing')
+    if ((await citationStageOf(tx, citation)) !== 'awaiting_hearing') {
+      return err('not_awaiting_hearing')
+    }
     if (hearing.status !== 'scheduled') return err('not_scheduled')
     const [meeting] = await tx
       .select()

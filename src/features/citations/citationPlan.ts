@@ -1,9 +1,10 @@
-import { and, asc, desc, eq, gte, inArray, isNull, ne, notInArray } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNull, notInArray } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import {
   boardMeetings,
   type CitationHearingRow,
   type CitationRow,
+  caseLinks,
   citationFinalOrders,
   citationHearings,
   citations,
@@ -14,6 +15,11 @@ import {
 import { withResponseDue } from '@/features/citations/citationCase'
 import { citationBoardName } from '@/features/citations/citationPdf'
 import { packCitationRule } from '@/features/citations/citationRule'
+import {
+  type CitationStage,
+  citationStageOf,
+  citationStateLabel,
+} from '@/features/citations/citationStage'
 import { activeEnforcementBoard } from '@/features/citations/enforcementBoard'
 import { entriesOfferedFor } from '@/features/citations/fineSchedule'
 import { noticeStale } from '@/features/citations/hearingMeeting'
@@ -34,6 +40,8 @@ export interface CitationOfferChoice {
 
 export interface CaseCitationView {
   citation: CitationRow
+  stage: CitationStage
+  label: string
   hearing: CasePlanHearing | null
   finalOrder: FinalOrderRow | null
 }
@@ -48,8 +56,6 @@ export interface CasePlanCitation {
   citations: readonly CaseCitationView[]
   boardName: string | null
 }
-
-const OPEN_STATUSES = ['issued', 'hearing_requested'] as const
 
 async function offeredEntries(
   db: DbOrTx,
@@ -138,6 +144,8 @@ async function citationViews(db: DbOrTx, caseId: string): Promise<CaseCitationVi
   for (const citation of rows) {
     views.push({
       citation: await withResponseDue(db, citation),
+      stage: await citationStageOf(db, citation),
+      label: citationStateLabel(citation),
       hearing: await hearingOf(db, citation.id),
       finalOrder: await liveOrderOf(db, citation.id),
     })
@@ -158,7 +166,7 @@ export async function loadCasePlanCitations(
   const meetings = await boardMeetingChoices(db, today, signal)
   for (const kase of cases) {
     const views = await citationViews(db, kase.caseId)
-    const latest = views.filter((v) => v.citation.status !== 'withdrawn').at(-1)
+    const latest = views.filter((v) => v.stage !== 'withdrawn').at(-1)
     const entries = await offeredEntries(db, kase, today, signal)
     out.set(kase.caseId, {
       offered: entries.length > 0,
@@ -178,8 +186,16 @@ export async function citationOpenOn(db: DbOrTx, caseId: string): Promise<boolea
   if (packCitationRule() === null) return false
   const [open] = await db
     .select({ id: citations.id })
-    .from(citations)
-    .where(and(eq(citations.caseId, caseId), inArray(citations.status, OPEN_STATUSES)))
+    .from(caseLinks)
+    .innerJoin(citations, eq(citations.id, caseLinks.fromId))
+    .where(
+      and(
+        eq(caseLinks.fromKind, 'citation'),
+        eq(caseLinks.toKind, 'enforcement_case'),
+        eq(caseLinks.toId, caseId),
+        eq(citations.stateCategory, 'open'),
+      ),
+    )
     .limit(1)
   if (open !== undefined) return true
   const [unnoticed] = await db

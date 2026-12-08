@@ -1,4 +1,5 @@
 import type { CaseCitationView } from '@/features/citations/citationPlan'
+import { isOpenStage } from '@/features/citations/citationStage'
 import type { CaseAction } from '@/features/enforcement/workPlanTypes'
 
 export type CitationCaseAction = Extract<
@@ -16,8 +17,7 @@ export type CitationCaseAction = Extract<
 >
 
 export function awaitingResponse(view: CaseCitationView): boolean {
-  const { status } = view.citation
-  return status === 'issued' || status === 'hearing_requested'
+  return isOpenStage(view.stage)
 }
 
 function appealOpen(view: CaseCitationView, today: string): boolean {
@@ -28,10 +28,10 @@ function appealOpen(view: CaseCitationView, today: string): boolean {
 export function citationActionsFor(view: CaseCitationView): CitationCaseAction[] {
   const { citation: c, hearing: h, finalOrder: o } = view
   const actions: CitationCaseAction[] = []
-  if (c.status === 'issued' || o?.kind === 'default_no_response') {
+  if (view.stage === 'awaiting_response' || o?.kind === 'default_no_response') {
     actions.push({ kind: 'record_citation_response', citationId: c.id })
   }
-  if (c.status === 'hearing_requested') {
+  if (view.stage === 'awaiting_hearing') {
     actions.push({ kind: 'schedule_citation_hearing', citationId: c.id })
   }
   if (h !== null && h.status === 'scheduled' && (h.noticeSentOn === null || h.noticeStale)) {
@@ -50,6 +50,6 @@ export function citationActionsFor(view: CaseCitationView): CitationCaseAction[]
 }
 
 export function hasOpenStep(view: CaseCitationView, today: string): boolean {
-  if (view.citation.status === 'withdrawn' || view.citation.status === 'paid') return false
+  if (view.stage === 'withdrawn' || view.stage === 'paid') return false
   return awaitingResponse(view) || citationActionsFor(view).length > 0 || appealOpen(view, today)
 }

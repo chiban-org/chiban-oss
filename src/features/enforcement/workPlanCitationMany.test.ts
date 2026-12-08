@@ -3,6 +3,7 @@ import type { CaseCitationView, CasePlanCitation } from '@/features/citations/ci
 import { EVERY_CASE_ABILITY } from '@/features/enforcement/caseNextStep'
 import { planCaseWork } from '@/features/enforcement/workPlan'
 import { OPEN_FINDING, planInput } from '@/test/casePlan'
+import { stagedView } from '@/test/citationViews'
 import type { CivilDate } from '@/types/civilDate'
 
 const EVERY = { abilities: EVERY_CASE_ABILITY, responsible: 'Sam Clerk' }
@@ -12,7 +13,7 @@ function view(
   status: string,
   more: { hearing?: Record<string, unknown>; finalOrder?: Record<string, unknown> } = {},
 ): CaseCitationView {
-  return {
+  return stagedView({
     citation: { id, number: `CT-${id}`, status, responseDue: { due: '2027-03-12' } },
     hearing:
       more.hearing === undefined
@@ -39,11 +40,11 @@ function view(
             appealFiledOn: null,
             ...more.finalOrder,
           },
-  } as unknown as CaseCitationView
+  }) as unknown as CaseCitationView
 }
 
 function withViews(views: CaseCitationView[], today: string) {
-  const latest = views.filter((v) => v.citation.status !== 'withdrawn').at(-1) ?? null
+  const latest = views.filter((v) => v.stage !== 'withdrawn').at(-1) ?? null
   const plan: CasePlanCitation = {
     offered: true,
     entries: [],
