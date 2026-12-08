@@ -1,6 +1,6 @@
-import { and, eq, gt, inArray, lte } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
-import { caseHolds, holdPermitActions } from '@/db/schema'
+import { caseHolds } from '@/db/schema'
 import { permitResolutionDates } from '@/features/appeals/permitAppeals'
 import type { ApplicationContext } from '@/features/applications/context'
 import { developmentHoldKind } from '@/features/enforcement/holdReads'
@@ -30,17 +30,10 @@ export async function lastReturnToIssued(
   tx: Tx,
   app: Pick<ApplicationContext, 'id' | 'issuedOn'>,
 ): Promise<string | null> {
-  const [holdRows, caseSpans, resolvedOn] = await Promise.all([
-    tx
-      .select({ start: holdPermitActions.actedOn, end: holdPermitActions.reinstatedOn })
-      .from(holdPermitActions)
-      .where(
-        and(eq(holdPermitActions.applicationId, app.id), eq(holdPermitActions.action, 'suspended')),
-      ),
+  const [spans, resolvedOn] = await Promise.all([
     caseHoldSpans(tx, app.id, suspendingHoldKinds(loadPack())),
     permitResolutionDates(tx, app.id),
   ])
-  const spans = [...holdRows, ...caseSpans]
   const heldAcross = (on: string) =>
     spans.some((h) => h.start < on && (h.end === null || h.end > on))
   const dates = [app.issuedOn, ...resolvedOn, ...spans.map((r) => r.end)]
@@ -59,18 +52,5 @@ export async function pastHoldCovered(
 ): Promise<boolean> {
   const kind = developmentHoldKind()
   const ended = kind === null ? [] : await caseHoldSpans(tx, applicationId, [kind])
-  if (ended.some((h) => h.end !== null && h.start <= on && h.end > on)) return true
-  const [row] = await tx
-    .select({ actedOn: holdPermitActions.actedOn })
-    .from(holdPermitActions)
-    .where(
-      and(
-        eq(holdPermitActions.applicationId, applicationId),
-        eq(holdPermitActions.action, 'suspended'),
-        lte(holdPermitActions.actedOn, on),
-        gt(holdPermitActions.reinstatedOn, on),
-      ),
-    )
-    .limit(1)
-  return row !== undefined
+  return ended.some((h) => h.end !== null && h.start <= on && h.end > on)
 }
