@@ -13,6 +13,11 @@ import { XX_COUNTING, xxHolidays } from '@/test/packs/xx/calendar'
 import { XX_CONTINUOUS } from '@/test/packs/xx/continuousLead'
 import { XX_MA_CLOCKS } from '@/test/packs/xx/mapAmendmentRules'
 import { XX_OPTION_CLOCK_RULE } from '@/test/packs/xx/optionClock'
+import {
+  XX_RECORDS_CALENDAR,
+  XX_RECORDS_CALENDAR_POLICY,
+  XX_RTK_RESPONSE_DAYS,
+} from '@/test/packs/xx/recordsVocabulary'
 import type { CivilDate } from '@/types/civilDate'
 import { type FieldProbe, probe } from './probe'
 
@@ -24,6 +29,14 @@ const CLOSED_ON = '2027-03-10' as CivilDate
 const closedCalendar = buildTownCalendar({ holidays: xxHolidays, counting: XX_COUNTING }, [
   { kind: 'one_off', closedOn: CLOSED_ON, reason: 'Water main', removedOn: null },
 ])
+const profiledCalendar = buildTownCalendar(
+  {
+    holidays: xxHolidays,
+    counting: XX_COUNTING,
+    countingProfiles: { [XX_RECORDS_CALENDAR]: XX_RECORDS_CALENDAR_POLICY },
+  },
+  [],
+)
 const BASE_FACTS: ProjectFacts = { classification: null, dwellingUnits: null, afterTheFact: false }
 const BASE_CONDITION: OptionFact = { fact: 'localOption', option: 'xx.code', is: 'xx.code.b' }
 const SNAPSHOTS: LocalOptionValues[] = [
@@ -93,6 +106,17 @@ export function clockShapeProbes(): Record<string, FieldProbe> {
           { unit: 'days', value: 30 },
           '2027-02-08' as CivilDate,
           closedCalendar,
+        ),
+    }),
+    'clock.countingProfile': probe<ClockRule>({
+      base: () => XX_RTK_RESPONSE_DAYS,
+      mutate: (r) => ({ ...r, countingProfile: undefined }),
+      observe: (rule) =>
+        computeRuleDue(
+          rule,
+          { unit: 'days', value: 5 },
+          '2027-01-05' as CivilDate,
+          profiledCalendar,
         ),
     }),
     'clock.allowedAdjustments': probe<ClockRule>({

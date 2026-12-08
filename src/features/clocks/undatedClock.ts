@@ -87,6 +87,7 @@ export async function createUndatedClock(
       startEvent: input.startEvent,
       startDate: input.onDate,
       lengthValue: null,
+      countingProfile: rule.countingProfile ?? null,
       ...(await dueShape(tx, input, signal)),
       rolledFrom: null,
       source: 'pack_rule',

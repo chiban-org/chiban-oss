@@ -41,6 +41,7 @@ export const clocks = pgTable(
     lengthValue: integer('length_value'),
     lengthUnit: text('length_unit', { enum: CLOCK_LENGTH_UNITS }).notNull(),
     countingMethod: text('counting_method').notNull(),
+    countingProfile: text('counting_profile'),
     computedDue: date('computed_due', { mode: 'string' }),
     currentDue: date('current_due', { mode: 'string' }),
     targetDue: date('target_due', { mode: 'string' }),

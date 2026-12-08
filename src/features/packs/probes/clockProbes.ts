@@ -52,6 +52,7 @@ function syntheticClock(rule: ClockRule): typeof clocks.$inferSelect {
     lengthValue: 30,
     lengthUnit: 'days',
     countingMethod: 'm',
+    countingProfile: null,
     computedDue: '2027-03-31',
     currentDue: '2027-03-31',
     targetDue: null,

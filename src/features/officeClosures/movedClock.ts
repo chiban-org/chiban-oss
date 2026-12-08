@@ -38,7 +38,13 @@ export function movedClock(
   if (rule.direction !== 'after') return null
   const length = movableLength(clock)
   if (length === null) return null
-  const input = dueInputFor(rule, length, clock.startDate as CivilDate, calendar)
+  const input = dueInputFor(
+    rule,
+    length,
+    clock.startDate as CivilDate,
+    calendar,
+    clock.countingProfile,
+  )
   const recomputed = computeDue(input)
   const storedComputed = clock.computedDue as CivilDate
   const baseMoved = compareCivil(recomputed.due, storedComputed) > 0
@@ -47,7 +53,7 @@ export function movedClock(
   const landingBefore = landingHolidays({ ...input, holidays: calendars.before.asOf(input.start) })
   const closedByChange =
     isNonBusinessDay(stored, landing) && !isNonBusinessDay(stored, landingBefore)
-  const rolls = closedDayMove(calendar.policy, rule) === 'next' && closedByChange
+  const rolls = closedDayMove(input.policy, rule) === 'next' && closedByChange
   const kept = rolls ? rollToOpenDay(stored, 1, landing) : stored
   const currentDue = baseMoved && compareCivil(recomputed.due, kept) > 0 ? recomputed.due : kept
   if (!baseMoved && compareCivil(currentDue, stored) === 0) return null

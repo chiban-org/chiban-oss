@@ -63,14 +63,25 @@ export const promptlyFixture: Lifecycle = {
   ],
 }
 
-export async function promptlyRequest(
+export function boundRecordsLifecycle(key: string, clockRules: readonly string[]): Lifecycle {
+  return {
+    ...promptlyFixture,
+    key,
+    clockRules: [...clockRules],
+    states: promptlyFixture.states.filter((st) => st.key !== 'denied'),
+    transitions: promptlyFixture.transitions.filter((t) => t.operationOfLaw === undefined),
+  }
+}
+
+export async function requestOn(
   db: Db,
   staff: Actor,
+  lifecycle: Lifecycle,
   receivedOn: CivilDate,
 ): Promise<CaseRef> {
   const ref: CaseRef = { kind: 'records_request', id: await loggedRequest(db, staff) }
   await db.execute(
-    sql`update ${rtkRequests} set state = ${PRE_FILING_STATE}, state_category = 'intake', lifecycle_key = ${promptlyFixture.key}, lifecycle_version = ${promptlyFixture.version}, row_version = 1 where id = ${ref.id}`,
+    sql`update ${rtkRequests} set state = ${PRE_FILING_STATE}, state_category = 'intake', lifecycle_key = ${lifecycle.key}, lifecycle_version = ${lifecycle.version}, row_version = 1 where id = ${ref.id}`,
   )
   await db.transaction((tx) =>
     openCase(
@@ -82,6 +93,14 @@ export async function promptlyRequest(
     ),
   )
   return ref
+}
+
+export async function promptlyRequest(
+  db: Db,
+  staff: Actor,
+  receivedOn: CivilDate,
+): Promise<CaseRef> {
+  return await requestOn(db, staff, promptlyFixture, receivedOn)
 }
 
 export async function statedTime(

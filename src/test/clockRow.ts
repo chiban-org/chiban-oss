@@ -49,6 +49,7 @@ export function clockRow(overrides: Partial<ClockRow>): ClockRow {
     lengthValue: 5,
     lengthUnit: 'business_days',
     countingMethod: 'stored',
+    countingProfile: null,
     computedDue: '2027-07-09',
     currentDue: '2027-07-09',
     targetDue: null,

@@ -167,6 +167,7 @@ export async function createClock(
       startDate: onDate,
       lengthValue: length.value,
       lengthUnit: length.unit,
+      countingProfile: rule.countingProfile ?? null,
       countingMethod:
         bound === null
           ? describeCounting(dueInputFor(rule, length, onDate, townCalendar), due)

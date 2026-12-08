@@ -1,7 +1,7 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DueInput } from '@/features/clocks/computeDue'
 import { computeDue, type DueResult } from '@/features/clocks/computeDue'
-import type { TownCalendar } from '@/features/clocks/townCalendar'
+import { calendarPolicy, type TownCalendar } from '@/features/clocks/townCalendar'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import {
   evaluateCondition as evaluateFact,
@@ -96,6 +96,7 @@ export function dueInputFor(
   length: { unit: 'days' | 'months' | 'business_days'; value: number },
   start: CivilDate,
   calendar: TownCalendar,
+  profile: string | null = rule.countingProfile ?? null,
 ): DueInput {
   return {
     start,
@@ -103,7 +104,7 @@ export function dueInputFor(
     direction: rule.direction,
     clockType: rule.clockType,
     holidays: calendar.asOf(start),
-    policy: calendar.policy,
+    policy: calendarPolicy(calendar, profile),
     ...(rule.continuous === true ? { continuous: true as const } : {}),
     ...(rule.closureRelief === false ? { officeClosureRelief: false as const } : {}),
   }
