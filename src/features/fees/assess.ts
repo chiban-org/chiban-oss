@@ -1,19 +1,14 @@
 import { and, asc, eq, isNull, sql } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx, Tx } from '@/db/client'
-import {
-  type AssessedPayerShares,
-  applications,
-  caseLinks,
-  feeAssessments,
-  feeOverrides,
-} from '@/db/schema'
+import { applications, caseLinks, feeAssessments, feeOverrides } from '@/db/schema'
 import { issuedRecipientCount } from '@/features/abutters/queries'
 import { type AnyActor, actorLabel, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { SettingChoice } from '@/features/config/resolveSetting'
-import type { FeeComputation, FeeContext } from '@/features/fees/computeFees'
+import type { FeeContext } from '@/features/fees/computeFees'
 import type { FeeStage } from '@/features/fees/feeSchema'
+import { payerSharesOf } from '@/features/fees/payerShares'
 import { restrictionFeeCaps } from '@/features/fees/restrictionFeeLines'
 import { feeScheduleChoice } from '@/features/fees/scheduleChoice'
 import { vestedFeesWithShares } from '@/features/fees/vestedShares'
@@ -44,7 +39,7 @@ async function scheduleVersions(
 
 type ApplicationRow = typeof applications.$inferSelect
 
-async function linkedLinesOf(
+export async function linkedLinesOf(
   db: DbOrTx,
   applicationId: string,
 ): Promise<Record<string, Record<string, number>>> {
@@ -95,13 +90,6 @@ export async function assessmentContext(
     caps: restrictionFeeCaps(activePack().restrictionFee),
     ...(Object.keys(linkedLines).length === 0 ? {} : { linkedLines }),
   }
-}
-
-function payerSharesOf(computation: FeeComputation): AssessedPayerShares | null {
-  const shared = computation.lines.flatMap((l) =>
-    l.payerShares === undefined ? [] : [[l.code, l.payerShares] as const],
-  )
-  return shared.length === 0 ? null : Object.fromEntries(shared)
 }
 
 export async function assessFees(

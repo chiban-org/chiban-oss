@@ -2,12 +2,13 @@ import { and, eq, isNull } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { feeAssessments, feeOverrides } from '@/db/schema'
 import type { ApplicationContext } from '@/features/applications/context'
+import { linkedLinesOf } from '@/features/fees/assess'
 import type { FeeComputation, FeeContext } from '@/features/fees/computeFees'
 import { restrictionFeeCaps } from '@/features/fees/restrictionFeeLines'
 import { feeScheduleChoice } from '@/features/fees/scheduleChoice'
+import { vestedFeesWithShares } from '@/features/fees/vestedShares'
 import { activePack } from '@/features/packs/registry'
 import { townToday } from '@/features/town/today'
-import { computeVestedFees } from '@/features/vesting/feeModes'
 
 export async function previewFees(
   db: DbOrTx,
@@ -40,6 +41,7 @@ export async function previewFees(
       amountCents: o.amountCents,
     })),
     caps: restrictionFeeCaps(activePack().restrictionFee),
+    linkedLines: await linkedLinesOf(db, app.id),
   }
-  return computeVestedFees(choice.versions, ctx, choice.quantity).computation
+  return vestedFeesWithShares(choice.versions, ctx, choice.quantity).computation
 }

@@ -1,4 +1,5 @@
-import type { FeeLineResult } from '@/features/fees/computeFees'
+import type { AssessedPayerShares } from '@/db/schema'
+import type { FeeComputation, FeeLineResult } from '@/features/fees/computeFees'
 import type { FeeShare } from '@/features/fees/feeSchema'
 import { formatCents } from '@/lib/money'
 
@@ -36,4 +37,11 @@ export function sharedLine(line: FeeLineResult, shares: readonly FeeShare[] | un
     ],
     payerShares,
   }
+}
+
+export function payerSharesOf(computation: FeeComputation): AssessedPayerShares | null {
+  const shared = computation.lines.flatMap((l) =>
+    l.payerShares === undefined ? [] : [[l.code, l.payerShares] as const],
+  )
+  return shared.length === 0 ? null : Object.fromEntries(shared)
 }

@@ -3,12 +3,13 @@ import type { DbOrTx } from '@/db/client'
 import { feeOverrides } from '@/db/schema'
 import { issuedRecipientCount } from '@/features/abutters/queries'
 import type { ApplicationContext } from '@/features/applications/context'
+import { linkedLinesOf } from '@/features/fees/assess'
 import type { FeeComputation, FeeContext, FeeLineResult } from '@/features/fees/computeFees'
 import { FEE_STAGES } from '@/features/fees/feeSchema'
 import { feeScheduleChoice } from '@/features/fees/scheduleChoice'
+import { vestedFeesWithShares } from '@/features/fees/vestedShares'
 import type { FieldValue } from '@/features/forms/validateSubmission'
 import { townToday } from '@/features/town/today'
-import { computeVestedFees } from '@/features/vesting/feeModes'
 
 function amountOf(line: FeeLineResult): string {
   return 'value' in line.amount ? String(line.amount.value) : 'pending'
@@ -32,7 +33,7 @@ export async function feesWouldChange(
   const choice = await feeScheduleChoice(db, app.id, app.pins.feeSchedule, today, signal)
   if (choice === null) return false
   const price = (ctx: FeeContext) =>
-    computeVestedFees(choice.versions, ctx, choice.quantity).computation
+    vestedFeesWithShares(choice.versions, ctx, choice.quantity).computation
   const overrides = await db
     .select({
       feeCode: feeOverrides.feeCode,
@@ -42,8 +43,9 @@ export async function feesWouldChange(
     .from(feeOverrides)
     .where(and(eq(feeOverrides.applicationId, app.id), isNull(feeOverrides.supersededBy)))
   const abutters = await issuedRecipientCount(db, app.id, signal)
+  const linkedLines = await linkedLinesOf(db, app.id)
   return FEE_STAGES.some((stage) => {
-    const shared = { facts: app.facts, counts: { abutters }, stage, overrides }
+    const shared = { facts: app.facts, counts: { abutters }, stage, overrides, linkedLines }
     const before = price({ ...shared, values: app.values })
     const after = price({ ...shared, values })
     return !sameFees(before, after)
