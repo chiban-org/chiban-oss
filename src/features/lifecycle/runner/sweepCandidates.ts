@@ -1,6 +1,6 @@
-import { and, eq, inArray, isNotNull, lt } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, isNull, lt } from 'drizzle-orm'
 import type { DbOrTx, Tx } from '@/db/client'
-import { applications, clocks } from '@/db/schema'
+import { applications, clockAdjustments, clocks } from '@/db/schema'
 import type { ClockRow } from '@/features/clocks/adjustClock'
 import { requireDue } from '@/features/clocks/clockDue'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
@@ -76,15 +76,38 @@ function byCreation(a: Candidate, b: Candidate): number {
   return at !== 0 ? at : a.clock.id < b.clock.id ? -1 : a.clock.id > b.clock.id ? 1 : 0
 }
 
+export async function consequenceSwitchedOff(
+  db: DbOrTx,
+  clockIds: readonly string[],
+): Promise<ReadonlySet<string>> {
+  if (clockIds.length === 0) return new Set()
+  const rows = await db
+    .selectDistinct({ clockId: clockAdjustments.clockId })
+    .from(clockAdjustments)
+    .where(
+      and(
+        inArray(clockAdjustments.clockId, [...clockIds]),
+        eq(clockAdjustments.switchesOffConsequence, true),
+        isNull(clockAdjustments.supersededBy),
+      ),
+    )
+  return new Set(rows.map((r) => r.clockId))
+}
+
 export async function lifecycleCandidates(
   tx: Tx,
   today: CivilDate,
   only?: CaseRef,
 ): Promise<Candidate[]> {
-  return [
+  const found = [
     ...(await applicationCandidates(tx, today, only)),
     ...(await otherCandidates(tx, today, only)),
-  ].sort(byCreation)
+  ]
+  const off = await consequenceSwitchedOff(
+    tx,
+    found.map((c) => c.clock.id),
+  )
+  return found.filter((c) => !off.has(c.clock.id)).sort(byCreation)
 }
 
 function requestedOnOf(row: CaseTransitionRow): CivilDate | null {

@@ -56,11 +56,35 @@ export interface RecordedAdjustment {
   applicantConsent?: boolean
   evidenceDocumentId?: string
   stopsClock?: boolean
+  extension?: ExtensionDetail
 }
+
+export interface ExtensionDetail {
+  kind: string
+  switchesOffConsequence: boolean
+  consentDocumentIds?: readonly string[]
+  groupId?: string
+  revives?: boolean
+}
+
+const REOPENED_BY_NEW_DUE: readonly ClockRow['status'][] = ['overdue']
 
 function nextStatus(clock: ClockRow, adj: RecordedAdjustment): ClockRow['status'] {
   if (adj.stopsClock === true) return 'stopped'
-  return clock.status === 'overdue' && adj.newDue !== null ? 'running' : clock.status
+  if (adj.newDue === null) return clock.status
+  const reopened =
+    REOPENED_BY_NEW_DUE.includes(clock.status) ||
+    (clock.status === 'lapsed' && adj.extension?.revives === true)
+  return reopened ? 'running' : clock.status
+}
+
+function extensionColumns(extension: ExtensionDetail | undefined) {
+  return {
+    extensionKind: extension?.kind ?? null,
+    switchesOffConsequence: extension?.switchesOffConsequence ?? false,
+    consentDocumentIds: extension?.consentDocumentIds ?? null,
+    groupId: extension?.groupId ?? null,
+  }
 }
 
 export async function recordAdjustment(
@@ -93,6 +117,7 @@ export async function recordAdjustment(
     legalAuthority: adj.legalAuthority ?? null,
     applicantConsent: adj.applicantConsent ?? false,
     evidenceDocumentId: adj.evidenceDocumentId ?? null,
+    ...extensionColumns(adj.extension),
     createdBy: actorLabel(actor),
   })
   await tx
