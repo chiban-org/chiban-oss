@@ -1,6 +1,6 @@
-import { and, desc, eq, isNotNull, isNull } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
-import { boards, clockAdjustments, clocks } from '@/db/schema'
+import { boards, clocks } from '@/db/schema'
 import { type ExtensionDetail, recordAdjustment } from '@/features/clocks/adjustClock'
 import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
 import { requireDue } from '@/features/clocks/clockDue'
@@ -14,7 +14,6 @@ import {
   extensionKindOf,
   extensionProblem,
   extensionReason,
-  type PriorExtension,
   requestedDays,
 } from '@/features/lifecycle/clocks/extensionKinds'
 import {
@@ -24,6 +23,7 @@ import {
 } from '@/features/lifecycle/clocks/extensionPools'
 import type { ClockRow, EffectContext, EffectDef } from '@/features/lifecycle/effects/types'
 import { EFFECT_PARAMS } from '@/features/lifecycle/vocabulary/clockExtensions/keys'
+import { poolProblem, priorExtensions } from '@/features/lifecycle/vocabulary/clockExtensions/usage'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
@@ -39,6 +39,7 @@ export type ExtensionError =
   | 'extension_actor_refused'
   | 'extension_cap_exceeded'
   | 'extension_pool_exhausted'
+  | 'extension_fraction_exceeded'
 
 export interface ExtensionTarget {
   clock: ClockRow
@@ -100,20 +101,6 @@ export async function actorsOf(tx: Tx, ctx: EffectContext): Promise<string[]> {
   return deciderActors(by, boardKind, roles)
 }
 
-export async function priorExtensions(tx: Tx, clockId: string): Promise<PriorExtension[]> {
-  const rows = await tx
-    .select({ kind: clockAdjustments.extensionKind, days: clockAdjustments.days })
-    .from(clockAdjustments)
-    .where(
-      and(
-        eq(clockAdjustments.clockId, clockId),
-        isNull(clockAdjustments.supersededBy),
-        isNotNull(clockAdjustments.extensionKind),
-      ),
-    )
-  return rows.map((r) => ({ kind: r.kind ?? '', days: r.days ?? 0 }))
-}
-
 export async function kindProblem(
   tx: Tx,
   ctx: EffectContext,
@@ -122,38 +109,6 @@ export async function kindProblem(
 ): Promise<ExtensionError | null> {
   const actor = actingAs(target.kind, await actorsOf(tx, ctx))
   return extensionProblem(target.kind, await priorExtensions(tx, target.clock.id), { days, actor })
-}
-
-async function poolUses(tx: Tx, ctx: EffectContext): Promise<PoolUse[]> {
-  const rows = await tx
-    .select({ ruleKey: clocks.ruleKey, days: clockAdjustments.days })
-    .from(clockAdjustments)
-    .innerJoin(clocks, eq(clocks.id, clockAdjustments.clockId))
-    .where(
-      and(
-        eq(clocks.caseKind, ctx.case.kind),
-        eq(clocks.caseId, ctx.case.id),
-        eq(clockAdjustments.kind, 'extension'),
-        isNull(clockAdjustments.supersededBy),
-      ),
-    )
-  return rows.map((r) => ({ ruleKey: r.ruleKey, days: r.days ?? 0 }))
-}
-
-export async function poolProblem(
-  tx: Tx,
-  ctx: EffectContext,
-  targets: readonly ExtensionTarget[],
-  days: number,
-): Promise<'extension_pool_exhausted' | null> {
-  const pack = loadPack()
-  const uses = await poolUses(tx, ctx)
-  for (const pool of pack.extensionPools ?? []) {
-    const members = poolMembers(pack.rules, pool.key)
-    const asked = targets.filter((t) => members.has(t.rule.key)).length * days
-    if (asked > 0 && asked > poolRemaining(pool, uses, members)) return 'extension_pool_exhausted'
-  }
-  return null
 }
 
 export async function writeExtension(
@@ -202,7 +157,7 @@ export const EXTEND_CLOCK: EffectDef = {
     if (!target.ok) return err(target.error)
     const problem =
       (await kindProblem(tx, ctx, target.value, days)) ??
-      (await poolProblem(tx, ctx, [target.value], days))
+      (await poolProblem(tx, ctx.case, { ruleKeys: [target.value.rule.key], days }))
     if (problem !== null) return err(problem)
     await writeExtension(tx, ctx, { target: target.value, days })
     return ok(undefined)

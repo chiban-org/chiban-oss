@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clockAdjustments, clocks } from '@/db/schema'
-import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { type CaseRef, caseLabel } from '@/features/lifecycle/caseRef'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
@@ -52,9 +52,9 @@ async function adjustments() {
     .where(eq(clockAdjustments.clockId, clock?.id ?? ''))
 }
 
-async function effectFailedCopy(): Promise<string> {
-  const { moveRefusal } = await import('@/features/lifecycle/panel/moveRefusals')
-  return moveRefusal('effect_failed', undefined)
+async function copyOf(code: string): Promise<string | undefined> {
+  const { vocabularyProblemCopy } = await import('@/features/lifecycle/vocabulary/index')
+  return vocabularyProblemCopy(code)
 }
 
 async function extend(moveKey: string, days: number, on: string) {
@@ -86,7 +86,7 @@ describe('extend_clock with extension kinds', () => {
     const before = await adjustments()
     expect(await extend(XX_EXTENSION_MOVES.applicant, 18, '2027-01-23')).toEqual({
       ok: false,
-      error: await effectFailedCopy(),
+      error: await copyOf('extension_cap_exceeded'),
     })
     expect(await decisionClock()).toMatchObject({ currentDue: '2027-10-15' })
     expect(await adjustments()).toEqual(before)
@@ -99,7 +99,10 @@ describe('extend_clock with extension kinds', () => {
 
   it('refuses a second extension of a kind capped at one', async () => {
     expect(await extend(XX_EXTENSION_MOVES.board, 30, '2027-01-20')).toMatchObject({ ok: true })
-    expect(await extend(XX_EXTENSION_MOVES.board, 5, '2027-01-21')).toMatchObject({ ok: false })
+    expect(await extend(XX_EXTENSION_MOVES.board, 5, '2027-01-21')).toEqual({
+      ok: false,
+      error: await copyOf('extension_cap_exceeded'),
+    })
     expect(await decisionClock()).toMatchObject({ currentDue: '2027-03-17' })
   })
 
@@ -123,7 +126,12 @@ describe('extend_clock with extension kinds', () => {
     expect(await adjustments()).toEqual([
       expect.objectContaining({ extensionKind: 'waives_silence', switchesOffConsequence: true }),
     ])
-    expect((await sweep(handle.db, '2027-02-21')).fired).toEqual([])
+    expect(await sweep(handle.db, '2027-02-21')).toEqual({
+      fired: [],
+      noOutcome: [caseLabel(ref)],
+      feesDeferred: [],
+      failures: [],
+    })
     expect((await transitionRows(handle.db, ref)).map((t) => t[0])).not.toContain(
       'grant_by_silence',
     )

@@ -71,7 +71,13 @@ describe('extension pools across chained clocks', () => {
       { [EXTENSION_DAYS]: 3 },
       '2027-01-23',
     )
-    expect(refused).toEqual(err('effect_failed'))
+    expect(refused).toEqual(err('payload_invalid'))
+    expect(await caseRows()).toEqual(before)
+    const { vocabularyProblemCopy } = await import('@/features/lifecycle/vocabulary/index')
+    expect(await extend(XX_CT_MOVES.decision, 3, '2027-01-23')).toEqual({
+      ok: false,
+      error: vocabularyProblemCopy('extension_pool_exhausted'),
+    })
     expect(await caseRows()).toEqual(before)
     expect(await extend(XX_CT_MOVES.decision, 2, '2027-01-23')).toMatchObject({ ok: true })
     expect(await dueOf(XX_CT_CLOCKS.decision)).toBe('2027-04-15')

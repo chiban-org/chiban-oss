@@ -16,6 +16,7 @@ import {
 import { setupExtensionWorld } from '@/test/packs/xx/vocabulary/clockExtensionsWorld'
 import { submitPanelForm } from '@/test/panelForm'
 
+const signal = new AbortController().signal
 let handle: TestDb
 let world: LifecycleWorld
 
@@ -85,8 +86,9 @@ describe('extend_clocks under a fractional cap', () => {
     const [substantive] = await adjustmentsOf(XX_MULTI_CLOCKS.substantive)
     expect(overall?.groupId).toEqual(expect.any(String))
     expect(substantive?.groupId).toBe(overall?.groupId)
-    expect(await record(ref, XX_MULTI_MOVES.extendBoth, '2027-02-11', days(11))).toMatchObject({
+    expect(await record(ref, XX_MULTI_MOVES.extendBoth, '2027-02-11', days(11))).toEqual({
       ok: false,
+      error: await copyOf('extension_fraction_exceeded'),
     })
     expect(await clockOf(XX_MULTI_CLOCKS.overall)).toMatchObject({ currentDue: '2027-06-21' })
     expect(await clockOf(XX_MULTI_CLOCKS.substantive)).toMatchObject({ currentDue: '2027-04-22' })
@@ -98,7 +100,29 @@ describe('extend_clocks under a fractional cap', () => {
   })
 })
 
+async function consentFieldsOf(ref: CaseRef, on: string) {
+  const { loadCasePanel } = await import('@/features/lifecycle/panel/casePanelView')
+  const panel = await loadCasePanel(handle.db, ref, world.staff, signal, at16(on))
+  const move = panel?.moves.find((m) => m.transitionKey === XX_MULTI_MOVES.withConsent)
+  return (move?.fields ?? []).filter((f) => f.key.startsWith('consent_document_'))
+}
+
 describe('consent extensions', () => {
+  it('offers each consent document as a choice among the documents of the case', async () => {
+    const ref = await openedOn('2027-02-01')
+    const other = await openSiteReview(handle.db, world, '2027-01-05')
+    const mine = await applicationDocument(handle.db, ref.id, 'Applicant consent')
+    await applicationDocument(handle.db, other.id, 'Consent on another case')
+    const fields = await consentFieldsOf(ref, '2027-02-10')
+    expect(fields.map((f) => [f.key, f.type, f.options])).toEqual(
+      ['consent_document_applicant', 'consent_document_other_local_government'].map((key) => [
+        key,
+        'select',
+        [{ value: mine, label: 'Applicant consent' }],
+      ]),
+    )
+  })
+
   it('refuses without every consent document, then stores them', async () => {
     const ref = await openedOn('2027-02-01')
     const applicant = await applicationDocument(handle.db, ref.id, 'Applicant consent')

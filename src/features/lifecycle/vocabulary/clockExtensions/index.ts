@@ -15,6 +15,7 @@ import type {
   VocabularySweep,
 } from '../types'
 import { consentMoveProblems } from './consentProblems'
+import { extensionMoveProblems } from './extensionProblems'
 import type { EffectKey, StepKey } from './keys'
 
 export const STEPS: { [K in StepKey]: StepTypeDef } = {}
@@ -48,14 +49,16 @@ export async function moveProblems(
   move: VocabularyMove,
   _signal: AbortSignal,
 ): Promise<VocabularyProblem[]> {
-  return await consentMoveProblems(tx, move)
+  const consent = await consentMoveProblems(tx, move)
+  return consent.length > 0 ? consent : await extensionMoveProblems(tx, move)
 }
 
 export const PROBLEM_COPY: ProblemCopy = {
   no_due_date: 'This clock has no fixed date, so it can only be waived.',
   extension_kind_unknown: 'This clock does not allow that kind of extension.',
   extension_actor_refused: 'The law does not let this decider grant that kind of extension.',
-  extension_cap_exceeded: 'This extension would go past the limit the law sets for its kind.',
+  extension_cap_exceeded:
+    'This extension would go past the number of extensions or days the law allows for its kind.',
   extension_pool_exhausted:
     'This extension would use more days than remain in the pool these deadlines share.',
   extension_fraction_exceeded:

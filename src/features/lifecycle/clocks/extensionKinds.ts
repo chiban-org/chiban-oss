@@ -25,14 +25,22 @@ function capExceeded(kind: ExtensionKind, same: readonly PriorExtension[], days:
   )
 }
 
+export function capProblem(
+  kind: ExtensionKind,
+  prior: readonly PriorExtension[],
+  days: number,
+): 'extension_cap_exceeded' | null {
+  const same = prior.filter((p) => p.kind === kind.key)
+  return capExceeded(kind, same, days) ? 'extension_cap_exceeded' : null
+}
+
 export function extensionProblem(
   kind: ExtensionKind,
   prior: readonly PriorExtension[],
   request: { days: number; actor: string },
 ): ExtensionKindProblem | null {
   if (!kind.actors.includes(request.actor)) return 'extension_actor_refused'
-  const same = prior.filter((p) => p.kind === kind.key)
-  return capExceeded(kind, same, request.days) ? 'extension_cap_exceeded' : null
+  return capProblem(kind, prior, request.days)
 }
 
 export function extendedDue(
