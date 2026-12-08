@@ -39,7 +39,6 @@ application_received | 2027-01-04 | reserved
 completed | 2027-01-04 | reserved
 xx.seqra_complete | 2027-02-01 | link
 xx.ny_referral_sent | 2027-02-02 | transition
-xx.county_silent | 2027-03-04 | transition
 decided | 2027-03-10 | reserved
 ## Clocks
 xx.ny.county_reply | 2027-02-02 | 2027-03-04 | none | 2027-03-04 | lapsed | none

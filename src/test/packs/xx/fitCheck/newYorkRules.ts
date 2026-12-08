@@ -17,7 +17,6 @@ export const XX_NY_SEQRA_COMPLETE = 'xx.seqra_complete'
 export const XX_NY_REFERRAL_SENT = 'xx.ny_referral_sent'
 export const XX_NY_REFERRAL_ANSWERED = 'xx.ny_referral_answered'
 export const XX_NY_COUNTY_DISAPPROVED = 'xx.county_disapproved'
-export const XX_NY_COUNTY_SILENT = 'xx.county_silent'
 
 export const XX_NY_DECISION = 'xx.ny.decision'
 export const XX_NY_COUNTY_REPLY = 'xx.ny.county_reply'
@@ -66,5 +65,4 @@ export const XX_NY_EVENTS: PackEvent[] = [
   { key: XX_NY_REFERRAL_SENT, label: 'Referred to the county' },
   { key: XX_NY_REFERRAL_ANSWERED, label: 'County replied' },
   { key: XX_NY_COUNTY_DISAPPROVED, label: 'County disapproved' },
-  { key: XX_NY_COUNTY_SILENT, label: 'No county reply in time' },
 ]

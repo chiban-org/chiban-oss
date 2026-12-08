@@ -2,7 +2,6 @@ import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema'
 import {
   XX_NY_COUNTY_DISAPPROVED,
   XX_NY_COUNTY_REPLY,
-  XX_NY_COUNTY_SILENT,
   XX_NY_LAND_USE_ACT,
   XX_NY_REFERRAL_ACT,
   XX_NY_REFERRAL_ANSWERED,
@@ -49,10 +48,7 @@ const MEMBER_TRANSITIONS: LifecycleTransition[] = [
       conditions: true,
     },
     actors: ['other_local_government'],
-    when: [
-      { fact: 'clock', clock: XX_NY_COUNTY_REPLY, status: 'running' },
-      { fact: 'event', event: XX_NY_COUNTY_SILENT, occurred: false },
-    ],
+    when: { fact: 'clock', clock: XX_NY_COUNTY_REPLY, status: 'running' },
     emits: [XX_NY_REFERRAL_ANSWERED],
     outcomeEmits: { disapprove: [XX_NY_COUNTY_DISAPPROVED] },
     citation: XX_NY_REFERRAL_ACT,
@@ -63,7 +59,6 @@ const MEMBER_TRANSITIONS: LifecycleTransition[] = [
     from: 'before_board',
     action: { type: 'staff_action', outcomes: ['no_recommendation'] },
     actors: ['operation_of_law'],
-    emits: [XX_NY_COUNTY_SILENT],
     operationOfLaw: {
       clock: XX_NY_COUNTY_REPLY,
       trigger: 'on_elapse',

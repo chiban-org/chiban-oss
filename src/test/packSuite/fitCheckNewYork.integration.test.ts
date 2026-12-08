@@ -223,4 +223,22 @@ describe('a New York project with one SEQRA review and a county referral overrid
     expect(await states([sitePlan])).toEqual(['granted'])
     expect(await counted(sitePlan)).toEqual([4, 3, 7])
   })
+
+  it('takes a reply to a second referral after the first ended in silence', async () => {
+    await reachReferral({ referredOn: '2027-02-02' })
+    await runClocksDaily(db, '2027-03-05')
+    expect((await transitionRows(db, specialUse)).at(-1)?.[0]).toBe('county_silent')
+    expect(
+      (await move(db, world, specialUse, 'county_reply', reply('disapprove'), '2027-03-06')).error,
+    ).toBe('condition_unmet')
+    expect(await move(db, world, specialUse, 'refer', referral(), '2027-03-06')).toEqual({
+      error: null,
+    })
+    expect(
+      await move(db, world, specialUse, 'county_reply', reply('disapprove'), '2027-03-08'),
+    ).toEqual({ error: null })
+    expect((await decide(specialUse, 'approved', { for: 4, against: 3 }, '2027-03-10')).error).toBe(
+      'threshold_not_met',
+    )
+  })
 })
