@@ -1,6 +1,6 @@
 import type { OnlyWhen } from '@/features/packs/schema/factConditions'
 import { bodyVoteDenominator } from './bodyVoteDenominator'
-import type { VotesRule } from './bodyVoteParams'
+import type { OutcomeRule, VotesRule } from './bodyVoteParams'
 import type { StepAction } from './params'
 
 export interface VoteKindFlags {
@@ -118,11 +118,35 @@ function thresholdProblem(
 ): string | null {
   const counted = countProblem(threshold.votes, payload, size)
   if (counted !== null) return counted
-  for (const key of threshold.requires ?? []) {
-    if (!present(payload, key))
-      return key === 'findings' ? 'findings_required' : `field_required:${key}`
-  }
+  const missing = requiresProblem(threshold.requires ?? [], payload)
+  if (missing !== null) return missing
   if ((threshold.forbidsBasis ?? []).includes(text(payload, 'basis'))) return 'basis_inconsistent'
+  return null
+}
+
+export function requiresProblem(
+  keys: readonly string[],
+  payload: Record<string, unknown>,
+): string | null {
+  const missing = keys.find((key) => !present(payload, key))
+  if (missing === undefined) return null
+  return missing === 'findings' ? 'findings_required' : `field_required:${missing}`
+}
+
+export function outcomeRuleProblem(
+  params: StepAction,
+  payload: Record<string, unknown>,
+  factsHold: (when: OnlyWhen) => boolean,
+): string | null {
+  const outcome = String(payload.outcome)
+  const rules = ((params.outcomeRules as OutcomeRule[] | undefined) ?? []).filter(
+    (rule) => rule.outcomes.includes(outcome) && factsHold(rule.when),
+  )
+  for (const rule of rules) {
+    if (rule.blocked === true) return `outcome_blocked:${outcome}`
+    const missing = requiresProblem(rule.requires ?? [], payload)
+    if (missing !== null) return missing
+  }
   return null
 }
 

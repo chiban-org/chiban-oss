@@ -2,7 +2,13 @@ import type { DecisionCondition } from '@/db/schema'
 import { parseConditions } from '@/features/decisions/formParsing'
 import type { OnlyWhen } from '@/features/packs/schema/factConditions'
 import { NO_MAJORITY_OUTCOME } from './bodyVoteParams'
-import { type CountedVote, present, thresholdCarries, thresholdOutcome } from './bodyVoteThresholds'
+import {
+  type CountedVote,
+  outcomeRuleProblem,
+  present,
+  thresholdCarries,
+  thresholdOutcome,
+} from './bodyVoteThresholds'
 import type { StepAction } from './params'
 
 export interface PriorVote {
@@ -142,6 +148,8 @@ export function votingProblem(
 ): string | null {
   const shape = shapeProblem(params, payload, disqualified)
   if (shape !== null) return shape
+  const ruled = outcomeRuleProblem(params, payload, factsHold)
+  if (ruled !== null) return ruled
   if (params.uncounted === true || defeatedMotionRecords(params, payload)) {
     return requiredFieldProblem(params, payload)
   }

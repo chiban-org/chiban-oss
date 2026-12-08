@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { FormFieldSchema } from '@/features/forms/formSchema'
-import { OnlyWhenSchema } from '@/features/packs/schema/factConditions'
+import { type OnlyWhen, OnlyWhenSchema } from '@/features/packs/schema/factConditions'
 import { OUTCOME_KEY, OutcomeList } from './outcomeList'
 import type { StepAction } from './params'
 
@@ -45,6 +45,17 @@ const ThresholdSchema = z.strictObject({
   forbidsBasis: z.array(z.string().min(1)).optional(),
 })
 
+const OutcomeRuleSchema = z
+  .strictObject({
+    outcomes: z.array(z.string().regex(OUTCOME_KEY)).min(1),
+    when: OnlyWhenSchema,
+    requires: z.array(z.string().min(1)).min(1).optional(),
+    blocked: z.literal(true).optional(),
+  })
+  .refine((rule) => (rule.requires === undefined) !== (rule.blocked === undefined), {
+    message: 'An outcome rule either requires fields or blocks the outcome.',
+  })
+
 const BasisSchema = z.strictObject({
   choices: z.array(z.strictObject({ value: z.string().min(1), label: z.string().min(1) })).min(1),
   heldHearingChoice: z.string().min(1).optional(),
@@ -76,6 +87,7 @@ export const BODY_VOTE_PARAMS = z
     overrideAgainst: z.array(z.string().min(1)).min(1).optional(),
     thresholds: z.array(ThresholdSchema).optional(),
     noMajority: z.literal(true).optional(),
+    outcomeRules: z.array(OutcomeRuleSchema).min(1).optional(),
   })
   .refine(
     (params) =>
@@ -140,6 +152,13 @@ export const BODY_VOTE_PAYLOAD_KEYS: readonly string[] = [
   'vote_tie_adoption',
   'vote_late',
 ]
+
+export interface OutcomeRule {
+  outcomes: string[]
+  when: OnlyWhen
+  requires?: string[]
+  blocked?: true
+}
 
 export function bodyVoteOutcomes(params: StepAction): readonly string[] {
   const { outcomes } = params

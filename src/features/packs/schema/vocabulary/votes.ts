@@ -65,7 +65,9 @@ function conditionsOf(when: OnlyWhen | undefined): FactCondition[] {
 
 function voteConditions(action: Action): FactCondition[] {
   const listed = (key: string) => (action[key] as { when?: OnlyWhen }[] | undefined) ?? []
-  return [...listed('thresholds')].flatMap((entry) => conditionsOf(entry.when))
+  return [...listed('thresholds'), ...listed('outcomeRules')].flatMap((entry) =>
+    conditionsOf(entry.when),
+  )
 }
 
 export function usedEvents(m: PackManifestData): string[] {

@@ -47,6 +47,8 @@ export const PROBLEM_COPY: ProblemCopy = {
     'The vote table in the law does not cover a board of this size, so the votes needed cannot be worked out.',
   votes_carry:
     'The votes carry one of the outcomes, so record that outcome instead of no majority.',
+  outcome_blocked: (outcome) =>
+    `The law does not allow this vote to record ${outcome.replaceAll('_', ' ')} now.`,
   signer_line_malformed:
     'Enter one signer per line: the parcel ID, a bar, then its share in basis points, like "P-12 | 1200".',
   duplicate_signer: (parcel) => `Parcel ${parcel} is listed more than once. List each parcel once.`,
