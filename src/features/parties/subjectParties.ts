@@ -99,3 +99,11 @@ export async function casesWithSubjectParties(
   }
   return out
 }
+
+export async function casesOfParty(db: DbOrTx, partyId: string): Promise<CaseRef[]> {
+  return await db
+    .selectDistinct({ kind: caseSubjectParties.caseKind, id: caseSubjectParties.caseId })
+    .from(caseSubjectParties)
+    .where(eq(caseSubjectParties.partyId, partyId))
+    .orderBy(caseSubjectParties.caseKind, caseSubjectParties.caseId)
+}

@@ -4,10 +4,13 @@ import { registeredParties } from '@/db/schema'
 import { toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
+import { refreshDisclosure } from '@/features/disclosure/refresh'
 import type { PartyStatus } from '@/features/lifecycle/vocabulary/otherCases/partyFact'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
+import { casesOfParty } from './subjectParties'
 
 export type { PartyStatus }
 
@@ -63,6 +66,7 @@ export async function setPartyStatus(
   signal: AbortSignal,
 ): Promise<Result<void, 'not_found'>> {
   signal.throwIfAborted()
+  await lockClosuresShared(tx)
   const [before] = await tx
     .select({ status: registeredParties.status })
     .from(registeredParties)
@@ -85,5 +89,9 @@ export async function setPartyStatus(
     },
     signal,
   )
+  const now = new Date()
+  for (const ref of await casesOfParty(tx, input.partyId)) {
+    await refreshDisclosure(tx, ref, now, signal)
+  }
   return ok(undefined)
 }
