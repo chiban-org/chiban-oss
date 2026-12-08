@@ -1,6 +1,7 @@
-import { and, count, eq, inArray, ne } from 'drizzle-orm'
+import { and, count, eq, inArray, ne, sql } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
 import { complaints, documents, enforcementCases, enforcementNotes } from '@/db/schema'
+import { disclosedSql } from '@/features/disclosure/disclosedSql'
 
 async function countsBy(
   rows: Promise<{ caseId: string | null; n: number }[]>,
@@ -21,7 +22,7 @@ export async function untouchedShells(
       and(
         inArray(enforcementCases.id, ids),
         eq(enforcementCases.status, 'intake'),
-        eq(enforcementCases.isPublic, false),
+        sql`not ${disclosedSql('enforcement_case', enforcementCases.id)}`,
       ),
     )
   const [complaintCounts, noteCounts, otherDocuments] = await Promise.all([

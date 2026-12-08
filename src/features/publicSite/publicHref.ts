@@ -6,6 +6,6 @@ export function applicationPublicHref(app: { state: string; parcelId: string }):
   return app.state === 'draft' ? null : parcelPublicHref(app.parcelId)
 }
 
-export function casePublicHref(row: { isPublic: boolean; parcelId: string | null }): string | null {
-  return row.isPublic && row.parcelId !== null ? parcelPublicHref(row.parcelId) : null
+export function casePublicHref(disclosed: boolean, parcelId: string | null): string | null {
+  return disclosed && parcelId !== null ? parcelPublicHref(parcelId) : null
 }

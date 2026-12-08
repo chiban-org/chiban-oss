@@ -103,7 +103,10 @@ export const PUBLISH_CASE_FORM = z.object({
   summary: requiredText('a public summary', { max: 1000 }),
 })
 
-export const UNPUBLISH_CASE_FORM = z.object({ caseId: recordId('a case') })
+export const UNPUBLISH_CASE_FORM = z.object({
+  caseId: recordId('a case'),
+  ground: requiredText('the reason for hiding the case', { max: 1000 }),
+})
 
 export const ATTACH_COMPLAINT_FORM = z.object({
   caseId: recordId('a case'),

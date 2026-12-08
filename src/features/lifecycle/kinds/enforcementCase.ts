@@ -4,6 +4,7 @@ import type { Tx } from '@/db/client'
 import { enforcementCases } from '@/db/schema'
 import { toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
+import { caseDisclosureReady, clearedCaseFields } from '@/features/enforcement/caseDisclosure'
 import { caseMoveBlock, caseMoveInput } from '@/features/enforcement/caseMoveChecks'
 import { stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
@@ -79,5 +80,7 @@ export const ENFORCEMENT_CASE_HOOK: CaseKindHook = {
   afterMove,
   beforeMove,
   recorderCapability,
+  beforeDisclose: (tx, ref) => caseDisclosureReady(tx, ref),
+  clearedFields: (db, ref, audience) => clearedCaseFields(db, ref, audience),
   ownedMoveCopy: ownedByPurpose(ENFORCEMENT_CASE_OWNERS),
 }

@@ -165,14 +165,11 @@ export async function setCaseStatusAction(formData: FormData): Promise<ActionRes
 }
 
 export async function closeCaseAction(formData: FormData): Promise<ActionResult> {
-  return await runStaffFormToday(
-    formData,
-    closeCaseForm,
-    async ({ db, actor, signal }, input) =>
-      settled(await closeCase(db, actor, input, signal), 'Case closed.', {
-        reason_required: 'reason',
-        invalid_transition: 'closedOn',
-        date_out_of_range: 'closedOn',
-      }),
+  return await runStaffFormToday(formData, closeCaseForm, async ({ db, actor, signal }, input) =>
+    settled(await closeCase(db, actor, input, signal), 'Case closed.', {
+      reason_required: 'reason',
+      invalid_transition: 'closedOn',
+      date_out_of_range: 'closedOn',
+    }),
   )
 }

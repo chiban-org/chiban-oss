@@ -39,6 +39,7 @@ export async function unpublishCaseAction(formData: FormData): Promise<ActionRes
     settled(
       await unpublishCase(db, actor, input, signal),
       'The case is hidden from the public site.',
+      { ground_required: 'ground' },
     ),
   )
 }

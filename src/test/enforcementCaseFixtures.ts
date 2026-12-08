@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
-import { enforcementCases, recordEvents } from '@/db/schema'
+import { caseDisclosures, enforcementCases, recordEvents } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { openCase, setCaseStatus } from '@/features/enforcement/cases'
 import { withdrawFinding } from '@/features/enforcement/findingChanges'
@@ -130,4 +130,19 @@ export async function withdrawn(db: Db, officer: Actor, findingId: string, now: 
     ),
     'withdraw',
   )
+}
+
+export async function markCaseDisclosed(db: Db, caseId: string, summary: string): Promise<void> {
+  await db
+    .update(enforcementCases)
+    .set({ isPublic: true, publicSummary: summary })
+    .where(eq(enforcementCases.id, caseId))
+  await db.insert(caseDisclosures).values({
+    caseKind: 'enforcement_case',
+    caseId,
+    source: 'override',
+    disclosed: true,
+    ground: 'Published by staff',
+    decidedOn: '2027-01-04',
+  })
 }

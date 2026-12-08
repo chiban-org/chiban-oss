@@ -2,6 +2,7 @@ import { and, inArray } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { enforcementCases } from '@/db/schema'
 import { hasFullRecordAccess } from '@/features/access/roles'
+import { disclosedSql } from '@/features/disclosure/disclosedSql'
 import {
   enforcementCaseVisibleTo,
   type PublicCaseView,
@@ -47,12 +48,16 @@ export async function summarizeCases(
 ): Promise<ParcelRecordSummary[]> {
   signal.throwIfAborted()
   const actor = viewer.kind === 'actor' ? viewer.actor : null
-  const rows = await db
-    .select()
+  const found = await db
+    .select({
+      row: enforcementCases,
+      disclosed: disclosedSql('enforcement_case', enforcementCases.id).mapWith(Boolean),
+    })
     .from(enforcementCases)
     .where(and(inArray(enforcementCases.id, ids), enforcementCaseVisibleTo(actor)))
+  const rows = found.map((f) => f.row)
   const notes = new Map<string, string>()
-  for (const row of rows.filter((r) => r.isPublic)) {
+  for (const { row } of found.filter((f) => f.disclosed)) {
     notes.set(row.id, publicNote(row, await publicExtras(db, row.id)))
   }
   return rows.map((row) => ({

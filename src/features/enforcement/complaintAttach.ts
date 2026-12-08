@@ -6,6 +6,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import { disclosureOf } from '@/features/disclosure/disclosureOf'
 import { nowAfterLastMove } from '@/features/enforcement/caseLifecycle'
 import { untouchedShells } from '@/features/enforcement/complaintShells'
 import { moveCase } from '@/features/lifecycle/kinds/moveCase'
@@ -98,7 +99,10 @@ export async function attachComplaint(
       .for('update')
     if (complaint === undefined || complaint.isProbe) return err('complaint_not_found')
     if (complaint.caseId === target.id) return err('already_on_case')
-    if (target.isPublic && complaint.descriptionPublic === null) {
+    if (
+      complaint.descriptionPublic === null &&
+      (await disclosureOf(tx, { kind: 'enforcement_case', id: target.id }, signal)).disclosable
+    ) {
       return err('public_text_required')
     }
     const shell = complaint.caseId === null ? undefined : await lockedCase(tx, complaint.caseId)

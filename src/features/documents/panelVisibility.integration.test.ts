@@ -9,6 +9,7 @@ import { openCase } from '@/features/enforcement/cases'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { uploadAs } from '@/test/documentFixtures'
+import { markCaseDisclosed } from '@/test/enforcementCaseFixtures'
 import { makeTestStore } from '@/test/objectStore'
 import { makeParcel, seedParcelWorld, staffActor } from '@/test/parcels'
 import { approvePublic } from '@/test/renditionFixtures'
@@ -81,10 +82,7 @@ describe('the document panel agrees with public visibility', () => {
     expect(publicViewHref(hidden)).toBeNull()
     expect(await publiclyVisible(documentId)).toBe(false)
 
-    await handle.db
-      .update(enforcementCases)
-      .set({ isPublic: true, publicSummary: 'Shed built without a permit.' })
-      .where(eq(enforcementCases.id, caseId))
+    await markCaseDisclosed(handle.db, caseId, 'Shed built without a permit.')
 
     const shown = await panelDoc('enforcement_case', caseId)
     expect(shown.caseIsPublic).toBe(true)

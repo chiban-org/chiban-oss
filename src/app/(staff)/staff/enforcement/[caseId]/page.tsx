@@ -141,7 +141,7 @@ export default async function CasePage({ params }: { params: Promise<{ caseId: s
         }
         lead={row.locationText}
         summary={<CaseSummary detail={detail} plan={plan} />}
-        actions={<SeePublicLink href={casePublicHref(row)} />}
+        actions={<SeePublicLink href={casePublicHref(detail.staff.disclosed, row.parcelId)} />}
       />
       <CaseBody view={view} props={{ detail, can, assignee, plan }} />
     </main>

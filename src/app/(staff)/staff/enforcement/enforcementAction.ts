@@ -57,6 +57,7 @@ const COPY: Record<string, string> = {
     'Hand delivery needs a server who is a sheriff, deputy sheriff, local police officer, or constable.',
   invalid_outcome: 'That result is not allowed for this role.',
   date_in_future: 'The date cannot be in the future.',
+  ground_required: 'Enter the reason for hiding the case.',
   date_out_of_range:
     'The date must be on or after the last step recorded on this case, and not in the future.',
   parcel_not_found: 'No parcel has that number or site address. Check it on the parcel page.',
