@@ -2,6 +2,7 @@ import type { StatePack } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 import { XX_COUNTING, xxHolidays } from './calendar'
 import { XX_PACK_MANIFEST } from './manifest'
+import { XX_ORDER_APPEAL_ROUTES } from './orderAppealLifecycle'
 
 export const XX_PACK: StatePack = {
   manifest: XX_PACK_MANIFEST,
@@ -36,7 +37,7 @@ export const XX_PACK: StatePack = {
       },
     },
   ],
-  appealRoutes: [],
+  appealRoutes: XX_ORDER_APPEAL_ROUTES,
   parcelIdFormats: [
     {
       key: 'lot8',

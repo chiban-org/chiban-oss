@@ -33,6 +33,7 @@ export const XX_PHASE_FIVE_LINK_KINDS: LinkKind[] = [
     from: 'appeal',
     to: 'enforcement_order',
     targetsMove: true,
+    mayReopen: true,
   },
   {
     key: 'xx.notice_appeal_of',
