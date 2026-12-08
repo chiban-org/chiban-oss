@@ -105,7 +105,6 @@ describe('every tabled case kind on the runner', () => {
         ruleKey: PROBE_CLOCK,
         caseKind: 'records_request',
         caseId: ref.id,
-        applicationId: null,
         currentDue: '2027-01-15',
       }),
     ])

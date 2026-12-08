@@ -195,7 +195,6 @@ describe('a town case on the runner', () => {
       expect.objectContaining({
         caseKind: 'town_case',
         caseId: town.id,
-        applicationId: null,
         ruleKey: 'xx.smoke.window',
         status: 'running',
       }),

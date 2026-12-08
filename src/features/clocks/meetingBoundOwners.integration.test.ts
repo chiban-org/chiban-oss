@@ -86,7 +86,7 @@ describe('a meeting change over a town case clock bound to the next regular meet
     expect(rows.find((r) => r.id === clockId)).toMatchObject({ status: 'superseded' })
     expect(rows.find((r) => r.id !== clockId)).toMatchObject({
       status: 'running',
-      applicationId: null,
+      caseKind: 'town_case',
       startDate: '2027-04-01',
     })
   })

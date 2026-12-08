@@ -140,9 +140,9 @@ describe('a curative amendment that holds the subdivisions it reaches', () => {
     expect(await townClocks(curative)).toEqual([
       expect.objectContaining({
         ruleKey: XX_CURATIVE_LAPSE,
+        caseKind: 'town_case',
         startDate: '2027-04-01',
         status: 'running',
-        applicationId: null,
       }),
     ])
   })
