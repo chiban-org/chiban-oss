@@ -19,6 +19,8 @@ import { settingValueForCase } from '@/features/clocks/typeScopedSetting'
 import { createUndatedClock, hasNoCountedLength } from '@/features/clocks/undatedClock'
 import type { ProjectFacts } from '@/features/forms/validateSubmission'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { payloadStart } from '@/features/lifecycle/clocks/payloadLength'
+import { hoursCounting, hoursDue } from '@/features/lifecycle/clocks/startMoment'
 import type { CaseFactContext } from '@/features/lifecycle/facts/caseFacts'
 import { factContextOf } from '@/features/lifecycle/facts/evaluate'
 import { parcelAreaFactsOf } from '@/features/lifecycle/facts/parcelAreaFact'
@@ -26,6 +28,7 @@ import type { FactContext } from '@/features/lifecycle/facts/types'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { type Pack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule, StartEvent } from '@/features/packs/schema'
+import { townTimeZone } from '@/features/town/timeZone'
 import type { CivilDate } from '@/types/civilDate'
 
 async function caseContextOf(
@@ -89,32 +92,83 @@ export interface NewClockInput {
   instanceKey?: string | null
 }
 
+async function createHoursClock(
+  tx: Tx,
+  input: NewClockInput,
+  hours: number,
+  signal: AbortSignal,
+): Promise<string> {
+  const { owner, rule } = input
+  const timeZone = await townTimeZone(tx, signal)
+  const at = { at: input.startAt ?? null, on: input.onDate }
+  const { startAt, dueAt, due } = hoursDue(at, hours, timeZone)
+  const [row] = await tx
+    .insert(clocks)
+    .values({
+      caseKind: owner.kind,
+      caseId: owner.id,
+      startedByEventSeq: input.startedByEventSeq ?? null,
+      ruleKey: rule.key,
+      ruleVersion: rule.version,
+      packVersion: input.pack.version,
+      startEvent: input.recordedEvent ?? input.event,
+      startDate: input.onDate,
+      lengthValue: hours,
+      lengthUnit: 'hours',
+      countingProfile: rule.countingProfile ?? null,
+      countingMethod: hoursCounting(startAt, hours, timeZone),
+      computedDue: due,
+      currentDue: due,
+      rolledFrom: null,
+      source: 'pack_rule',
+      replacedDue: null,
+      instanceKey: input.instanceKey ?? null,
+      startAt,
+      dueAt,
+    })
+    .returning({ id: clocks.id })
+  return row?.id ?? ''
+}
+
+type ReadyClock = NewClockInput & { townCalendar: TownCalendar }
+
+function undatedInput(input: ReadyClock) {
+  return {
+    owner: input.owner,
+    rule: input.rule,
+    startEvent: input.recordedEvent ?? input.event,
+    onDate: input.onDate,
+    pack: input.pack,
+    townCalendar: input.townCalendar,
+    startedByEventSeq: input.startedByEventSeq,
+    statedDue: input.statedDue,
+    instanceKey: input.instanceKey ?? null,
+  }
+}
+
 export async function createClock(
   tx: Tx,
   input: NewClockInput,
   signal: AbortSignal,
 ): Promise<string> {
-  const { event, onDate, pack } = input
-  const { owner } = input
-  const applicationId = owner.kind === 'application' ? owner.id : undefined
-  const rule = timedRule(input.rule, input.recordedEvent ?? event)
-  if (hasNoCountedLength(rule)) {
-    return await createUndatedClock(
-      tx,
-      {
-        owner,
-        rule,
-        startEvent: input.recordedEvent ?? event,
-        onDate,
-        pack,
-        townCalendar: input.townCalendar ?? (await loadTownCalendar(tx, signal)),
-        startedByEventSeq: input.startedByEventSeq,
-        statedDue: input.statedDue,
-        instanceKey: input.instanceKey ?? null,
-      },
-      signal,
-    )
+  const timed = timedRule(input.rule, input.recordedEvent ?? input.event)
+  const townCalendar = input.townCalendar ?? (await loadTownCalendar(tx, signal))
+  const { rule, statedDue } = await payloadStart(tx, timed, {
+    onDate: input.onDate,
+    startedByEventSeq: input.startedByEventSeq,
+    calendar: townCalendar,
+  })
+  const ready = { ...input, rule, townCalendar, statedDue: statedDue ?? input.statedDue }
+  if (rule.length.unit === 'hours') {
+    return await createHoursClock(tx, ready, rule.length.value, signal)
   }
+  if (hasNoCountedLength(rule)) return await createUndatedClock(tx, undatedInput(ready), signal)
+  return await createCountedClock(tx, ready, signal)
+}
+
+async function createCountedClock(tx: Tx, input: ReadyClock, signal: AbortSignal): Promise<string> {
+  const { event, onDate, pack, owner, rule, townCalendar } = input
+  const applicationId = owner.kind === 'application' ? owner.id : undefined
   const resolved = await resolveClockLength(
     tx,
     rule,
@@ -129,7 +183,6 @@ export async function createClock(
     input.lengthOverrideDays === undefined
       ? resolved
       : { ...resolved, value: input.lengthOverrideDays, source: 'town_setting' }
-  const townCalendar = input.townCalendar ?? (await loadTownCalendar(tx, signal))
   const bound = await meetingBoundTiming(
     {
       rule,

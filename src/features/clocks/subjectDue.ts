@@ -58,7 +58,13 @@ export function computeSubjectDue(
   opts?: { statedDue?: CivilDate; officeClosureRelief?: false },
 ): SubjectDue {
   const length = rule.length
-  if ('cases' in length || 'fromSetting' in length || length.unit === 'none') {
+  if (
+    'cases' in length ||
+    'fromSetting' in length ||
+    length.unit === 'none' ||
+    length.unit === 'hours' ||
+    length.unit === 'from_payload'
+  ) {
     throw new AppError(ErrorIds.PACK_INVALID, 'Subject due dates need a fixed-length rule', {
       key: rule.key,
     })

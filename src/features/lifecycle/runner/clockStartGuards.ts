@@ -56,6 +56,7 @@ export async function alreadyStarted(
   scope: { ref: CaseRef; pack: Pack; open: readonly ClockRow[] },
   rule: ClockRule,
   startDate: CivilDate,
+  instanceKey: string | null = null,
 ): Promise<boolean> {
   if (perSourceKeys(scope.pack).has(rule.key)) {
     return await startedBefore(tx, scope.ref, rule.key, startDate)
@@ -63,7 +64,10 @@ export async function alreadyStarted(
   if (ONCE_PER_CASE_EVENTS.includes(rule.startEvent)) {
     return await startedBefore(tx, scope.ref, rule.key, null)
   }
-  return scope.open.some((c) => c.ruleKey === rule.key && c.status === 'running')
+  return scope.open.some(
+    (c) =>
+      c.ruleKey === rule.key && c.status === 'running' && (c.instanceKey ?? null) === instanceKey,
+  )
 }
 
 export async function meetIfHeld(tx: Tx, clockId: string, hearing: HearingState): Promise<void> {

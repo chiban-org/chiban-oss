@@ -152,9 +152,10 @@ function townSettingDefault(key: string): string {
 
 function lengthText(rule: ClockRule): string {
   const length: ClockLength = rule.length
-  const vocabulary = vocabularyLengthText(length)
-  if (vocabulary !== undefined) return vocabulary
   const anchor = `${rule.direction} ${startEventText(rule.startEvent)}`
+  const vocabulary = vocabularyLengthText(length)
+  if (vocabulary !== undefined) return `${vocabulary} ${anchor}.`
+  if (length.unit === 'hours' || length.unit === 'from_payload') return `${anchor}.`
   if (length.unit === 'stated_date') return 'The date the town gave in its written statement.'
   if (length.unit === 'none') return 'No fixed date.'
   if ('fromSetting' in length) return `${townSettingDefault(length.fromSetting)}, ${anchor}.`
@@ -169,10 +170,18 @@ function lengthText(rule: ClockRule): string {
   return `${amount(length.value, length.unit)} ${anchor}.`
 }
 
+const HOURS_COUNTING =
+  'Hours, counted straight through from the moment it starts: weekends and holidays count, and the time does not move.'
+const STATED_NOT_COUNTED = 'The stated date is used as given. The limit is counted this way:'
+
 function countingText(rule: ClockRule): string {
   const { length } = rule
   const policy = activePack().counting
   if (length.unit === 'stated_date') return ''
+  if (length.unit === 'hours') return HOURS_COUNTING
+  if (length.unit === 'from_payload') {
+    return `${STATED_NOT_COUNTED} ${countingText({ ...rule, length: length.ceiling })}`
+  }
   if (rule.continuous === true) {
     return 'Calendar days, every day counted: Saturdays, Sundays and legal holidays count, and the date does not move when it falls on one.'
   }
