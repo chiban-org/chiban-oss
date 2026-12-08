@@ -693,6 +693,27 @@ File: `data/calendar_pushes.ndjson`. Ordered by id.
 References:
 - `inspection_id` refers to `inspections`
 
+### case_certificates
+
+File: `data/case_certificates.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_kind`: text
+- `case_id`: uuid
+- `certificate_kind`: text
+- `number`: text
+- `issued_on`: date
+- `issued_by_transition_id`: uuid
+- `document_id`: uuid, nullable
+- `created_at`: timestamp with time zone
+
+References:
+- `issued_by_transition_id` refers to `case_transitions`
+- `document_id` refers to `documents`
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
+
 ### case_disclosures
 
 File: `data/case_disclosures.ndjson`. Ordered by id.

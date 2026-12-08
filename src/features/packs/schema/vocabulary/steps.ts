@@ -1,6 +1,8 @@
+import { z } from 'zod'
 import type { ClockLength, FactCondition } from '../factConditions'
 import type { Lifecycle } from '../lifecycle'
 import type { PackManifestData } from '../manifest'
+import { type CertificateKind, CertificateKindSchema, certificateIssues } from './stepsCertificates'
 import {
   coverEvents,
   type ItemisedSpec,
@@ -13,8 +15,11 @@ import type { TransitionKeyRef } from './types'
 export const CLOCK_RULE_FIELDS = {}
 export const LENGTHS = [] as const
 export const LENGTH_UNITS = [] as const
-export const MANIFEST_FIELDS = {}
-export type Manifest = Record<never, never>
+export const MANIFEST_FIELDS = {
+  certificateKinds: z.array(CertificateKindSchema).optional(),
+}
+export type Manifest = { certificateKinds?: CertificateKind[] }
+export type { CertificateKind }
 export const TRANSITION_FIELDS = {
   itemised: ItemisedSpecSchema.array().min(1).optional(),
 }
@@ -28,7 +33,8 @@ export type Fact = never
 export const FACT_NAMES = [] as const
 
 export function issues(m: PackManifestData): string[] {
-  return itemisedIssues(m.lifecycles ?? [])
+  const lifecycles = m.lifecycles ?? []
+  return [...itemisedIssues(lifecycles), ...certificateIssues(m.certificateKinds ?? [], lifecycles)]
 }
 
 export function transitionKeyRefs(lifecycle: Lifecycle, _m: PackManifestData): TransitionKeyRef[] {

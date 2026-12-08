@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LifecycleTransition, PackManifest } from '@/features/packs/schema'
 import { issuesOf } from './helpers'
+import { XX_CERTIFICATES, XX_DEEMED_CERTIFICATE } from './stepsCertificate'
 import { XX_ITEMISED } from './stepsItemised'
 
 const manifest = XX_ITEMISED.manifest
@@ -48,5 +49,21 @@ describe('the steps vocabulary checks', () => {
     expect(
       issuesOf(withRespond({ effects: [], itemised: itemised('addressed', 'nowhere') })),
     ).toContain(`${where} itemises against move nowhere, which the lifecycle does not declare.`)
+  })
+
+  it('needs each certificate a move issues declared once, with its own prefix', () => {
+    const m = XX_CERTIFICATES.manifest
+    expect(issuesOf(m)).toEqual([])
+    const [kind] = m.certificateKinds ?? []
+    if (kind === undefined) throw new TypeError('the fixture declares a certificate kind')
+    expect(issuesOf({ ...m, certificateKinds: [kind, kind] })).toEqual(
+      expect.arrayContaining([
+        `Certificate kind ${XX_DEEMED_CERTIFICATE} is declared twice.`,
+        'Certificate number prefix XC is used by more than one certificate kind.',
+      ]),
+    )
+    expect(issuesOf({ ...m, certificateKinds: [] })).toContain(
+      `Lifecycle xx.review_process@1 move certify issues certificate ${XX_DEEMED_CERTIFICATE}, which the pack does not declare.`,
+    )
   })
 })

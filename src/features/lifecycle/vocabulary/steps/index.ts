@@ -1,5 +1,6 @@
 import type { DbOrTx, Tx } from '@/db/client'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { ISSUE_CERTIFICATE } from '@/features/lifecycle/effects/actors/issueCertificate'
 import { RELEASE_GUARANTEE } from '@/features/lifecycle/effects/actors/releaseGuarantee'
 import type { EffectDef } from '@/features/lifecycle/effects/types'
 import type { CaseFactContext } from '@/features/lifecycle/facts/caseFacts'
@@ -16,6 +17,7 @@ import type {
   VocabularyProblem,
   VocabularySweep,
 } from '../types'
+import { CERTIFICATE_COPY, type CertificateError, certificateProblems } from './certificates'
 import { EMIT_IF_COVERED } from './coverEffect'
 import { GUARANTEE_COPY, type GuaranteeError, guaranteeProblems } from './guarantees'
 import { ITEMISED_COPY, itemisedProblems } from './itemisedProblems'
@@ -31,8 +33,9 @@ export const STEPS: { [K in StepKey]: StepTypeDef } = {
 export const EFFECTS: { [K in EffectKey]: EffectDef } = {
   emit_if_covered: EMIT_IF_COVERED,
   release_guarantee: RELEASE_GUARANTEE,
+  issue_certificate: ISSUE_CERTIFICATE,
 }
-export type EffectErrors = GuaranteeError
+export type EffectErrors = GuaranteeError | CertificateError
 
 export function evaluateFact(_ctx: CaseFactContext, _cond: FactCondition): boolean | undefined {
   return undefined
@@ -52,14 +55,22 @@ export async function moveProblems(
   move: VocabularyMove,
   _signal: AbortSignal,
 ): Promise<VocabularyProblem[]> {
-  const released = await guaranteeProblems(tx, move.case, move.transition.effects ?? [])
+  const effects = move.transition.effects ?? []
+  const unmet = [
+    ...(await guaranteeProblems(tx, move.case, effects)),
+    ...(await certificateProblems(tx, move.case, effects)),
+  ]
   return [
     ...(await itemisedProblems(tx, move)),
-    ...released.map((code) => ({ code, as: 'condition_unmet' as const })),
+    ...unmet.map((code) => ({ code, as: 'condition_unmet' as const })),
   ]
 }
 
-export const PROBLEM_COPY: ProblemCopy = { ...ITEMISED_COPY, ...GUARANTEE_COPY }
+export const PROBLEM_COPY: ProblemCopy = {
+  ...ITEMISED_COPY,
+  ...GUARANTEE_COPY,
+  ...CERTIFICATE_COPY,
+}
 
 export function onClockChange(_tx: Tx, _change: ClockChange, _signal: AbortSignal): Promise<void> {
   return Promise.resolve()

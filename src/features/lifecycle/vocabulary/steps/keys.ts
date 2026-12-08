@@ -50,12 +50,16 @@ export const STEP_OUTCOMES: { [K in StepKey]?: (params: StepAction) => readonly 
   offer_response: () => OFFER_OUTCOMES,
 }
 
-export const EFFECT_KEYS = ['emit_if_covered', 'release_guarantee'] as const
+export const EFFECT_KEYS = ['emit_if_covered', 'release_guarantee', 'issue_certificate'] as const
 export type EffectKey = (typeof EFFECT_KEYS)[number]
 export const EFFECT_PARAMS: { [K in EffectKey]: z.ZodType } = {
   emit_if_covered: z.strictObject({ type: z.literal('emit_if_covered') }),
   release_guarantee: z.strictObject({
     type: z.literal('release_guarantee'),
     shareBps: z.number().int().min(1).max(10000).optional(),
+  }),
+  issue_certificate: z.strictObject({
+    type: z.literal('issue_certificate'),
+    certificate: z.string().min(1),
   }),
 }
