@@ -5,6 +5,8 @@ import { makeRecipient } from '@/features/abutters/recipientBasis'
 import type { Recipient } from '@/features/abutters/resolution'
 import type { IncompleteReason } from '@/features/abutters/types'
 import { formApplicantName, namedParty } from '@/features/applications/applicantName'
+import { type PartyOnRecord, substitutedPartyOf } from '@/features/parties/currentParty'
+import type { CivilDate } from '@/types/civilDate'
 
 const FORM_ADDRESS_FIELD = 'applicant_mailing_address'
 
@@ -44,30 +46,50 @@ export async function applicantName(
   return fromForm ?? namedParty(row.name) ?? row.displayName ?? null
 }
 
+export async function substitutedApplicant(
+  db: DbOrTx,
+  applicationId: string,
+  on: CivilDate,
+  signal: AbortSignal,
+): Promise<PartyOnRecord | null> {
+  const ref = { kind: 'application', id: applicationId } as const
+  return await substitutedPartyOf(db, ref, { role: 'applicant', on }, signal)
+}
+
+async function applicantOnRecord(
+  db: DbOrTx,
+  applicationId: string,
+  substituted: PartyOnRecord | null,
+): Promise<PartyOnRecord> {
+  if (substituted !== null) return substituted
+  const values = await applicationValues(db, applicationId)
+  const address = new Map(Object.entries(values)).get(FORM_ADDRESS_FIELD)
+  return {
+    name: (await applicantName(db, applicationId, values)) ?? '',
+    address: typeof address === 'string' ? address : null,
+  }
+}
+
 export async function applicantRecipient(
   db: DbOrTx,
   applicationId: string,
   incomplete: IncompleteReason[],
+  substituted: PartyOnRecord | null = null,
 ): Promise<Recipient> {
-  const values = await applicationValues(db, applicationId)
-  const address = new Map(Object.entries(values)).get(FORM_ADDRESS_FIELD)
-  const entry = makeRecipient(
-    await applicantName(db, applicationId, values),
-    typeof address === 'string' ? address : null,
-    {
-      roles: ['applicant'],
-      parcelIds: [],
-      provenance: [
-        {
-          source: 'application_form',
-          ref: applicationId,
-          asOf: null,
-          ageDays: null,
-          state: 'entered',
-        },
-      ],
-    },
-  )
+  const party = await applicantOnRecord(db, applicationId, substituted)
+  const entry = makeRecipient(party.name === '' ? null : party.name, party.address, {
+    roles: ['applicant'],
+    parcelIds: [],
+    provenance: [
+      {
+        source: 'application_form',
+        ref: applicationId,
+        asOf: null,
+        ageDays: null,
+        state: 'entered',
+      },
+    ],
+  })
   if (entry.status === 'incomplete_data') {
     incomplete.push({
       role: 'applicant',

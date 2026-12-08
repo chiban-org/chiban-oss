@@ -1,10 +1,11 @@
 import { inArray } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { parcels } from '@/db/schema'
-import { applicantRecipient } from '@/features/abutters/applicantRecipient'
+import { applicantRecipient, substitutedApplicant } from '@/features/abutters/applicantRecipient'
 import { loadRecipientBasis, makeRecipient } from '@/features/abutters/recipientBasis'
 import type { Recipient, ResolverInput } from '@/features/abutters/resolution'
 import type { IncompleteReason } from '@/features/abutters/types'
+import { townToday } from '@/features/town/today'
 
 function blank(text: string | null): boolean {
   return text === null || text.trim() === ''
@@ -58,5 +59,7 @@ export async function resolveApplicant(
   signal: AbortSignal,
 ): Promise<Recipient[]> {
   signal.throwIfAborted()
-  return [await applicantRecipient(tx, input.applicationId, incomplete)]
+  const on = await townToday(tx, input.now, signal)
+  const substituted = await substitutedApplicant(tx, input.applicationId, on, signal)
+  return [await applicantRecipient(tx, input.applicationId, incomplete, substituted)]
 }

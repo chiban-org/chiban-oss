@@ -8,7 +8,11 @@ import {
   projectParties,
 } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
-import { applicantName, applicationValues } from '@/features/abutters/applicantRecipient'
+import {
+  applicantName,
+  applicationValues,
+  substitutedApplicant,
+} from '@/features/abutters/applicantRecipient'
 import { capitalised } from '@/features/abutters/recipientRoleLabels'
 import { namedParty } from '@/features/applications/applicantName'
 import { loadApplicationContext } from '@/features/applications/context'
@@ -160,14 +164,24 @@ export async function planDeliveries(
       ),
     )
     .orderBy(asc(projectParties.role), asc(projectParties.name))
-  const applicant = await applicantName(
+  const substituted = await substitutedApplicant(
     tx,
     resolved.applicationId,
-    await applicationValues(tx, resolved.applicationId),
+    resolved.happenedOn,
+    signal,
   )
-  const named = parties.map((p) =>
-    p.role === 'applicant' ? { ...p, name: namedParty(p.name) ?? applicant ?? p.name } : p,
-  )
+  const applicant =
+    substituted?.name ??
+    (await applicantName(
+      tx,
+      resolved.applicationId,
+      await applicationValues(tx, resolved.applicationId),
+    ))
+  const named = parties.map((p) => {
+    if (p.role !== 'applicant') return p
+    const name = substituted?.name ?? namedParty(p.name) ?? applicant ?? p.name
+    return { ...p, name }
+  })
   const planned = plannedRecipients(rule, named, {
     planningBody: functionBoardLabel('planning'),
     governingBody: capitalised(governingBody()),

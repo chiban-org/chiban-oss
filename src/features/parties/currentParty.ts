@@ -94,6 +94,16 @@ async function storedParty(
   return null
 }
 
+export async function substitutedPartyOf(
+  db: DbOrTx,
+  ref: CaseRef,
+  asked: PartyAsked,
+  signal: AbortSignal,
+): Promise<PartyOnRecord | null> {
+  signal.throwIfAborted()
+  return await substitutedParty(db, ref, asked)
+}
+
 export async function currentPartyOf(
   db: DbOrTx,
   ref: CaseRef,
