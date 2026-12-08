@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { clocks, inspections } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
@@ -57,9 +58,7 @@ describe('recording an inspection result takes the application lock first', () =
         tx
           .select({ id: clocks.id })
           .from(clocks)
-          .where(
-            and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, XX_COMMENCEMENT_KEY)),
-          )
+          .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, XX_COMMENCEMENT_KEY)))
           .for('update', { skipLocked: true }),
     )
     expect(outcome).toMatchObject({ finishedWhileLocked: false, rowFreeToHolder: true })

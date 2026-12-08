@@ -1,5 +1,5 @@
 import { CasePanel } from '@/components/lifecycle/CasePanel'
-import type { CitationRow, FinalOrderRow } from '@/db/schema'
+import type { CitationRow, CitationWithDue, FinalOrderRow } from '@/db/schema'
 import { citationFineLines } from '@/features/citations/citationPdf'
 import type {
   CaseCitationView,
@@ -50,7 +50,7 @@ function serviceLine(c: CitationRow): string {
   return `Served: ${method}.`
 }
 
-function CitationFacts({ c, label }: { c: CitationRow; label: string }) {
+function CitationFacts({ c, label }: { c: CitationWithDue; label: string }) {
   return (
     <>
       <p className="font-medium">{`Citation ${c.number}. ${label}.`}</p>

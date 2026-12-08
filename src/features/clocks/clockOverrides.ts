@@ -1,7 +1,6 @@
 import { and, desc, eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, clockAdjustments, clocks } from '@/db/schema'
-import { clockApplicationId } from '@/features/clocks/clockOwner'
 import type { OverrideStatus } from '@/features/parcels/aliasOverrides'
 
 export type ClockAdjustmentRow = typeof clockAdjustments.$inferSelect & {
@@ -41,7 +40,7 @@ export async function listClockAdjustments(
   return rows.map(({ a, ruleKey, applicationId, applicationNumber, clockStatus }) => ({
     ...a,
     ruleKey,
-    applicationId: clockApplicationId({ id: a.clockId, applicationId }),
+    applicationId,
     applicationNumber,
     status: statusOf(a.supersededBy !== null, clockStatus),
   }))

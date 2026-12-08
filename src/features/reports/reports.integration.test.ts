@@ -77,7 +77,6 @@ describe('processing time', () => {
       [late, '2027-10-03'],
     ] as const) {
       await handle.db.insert(clocks).values({
-        applicationId: app.applicationId,
         caseKind: 'application',
         caseId: app.applicationId,
         ruleKey: 'nh.bp.decision',

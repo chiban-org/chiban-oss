@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, clocks } from '@/db/schema'
 import { recordAppeal, resolveAppeal } from '@/features/appeals/appeals'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { getPublished } from '@/features/config/store'
 import { appealOrHoldStops } from '@/features/inspections/permitSuspension'
 import { blockedMoves } from '@/features/lifecycle/blockedMoves'
@@ -80,7 +81,7 @@ async function appRow(applicationId: string) {
 }
 
 async function expirationClock(applicationId: string) {
-  const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  const rows = await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
   return rows.find((c) => c.ruleKey === 'town.bp.expiration')
 }
 

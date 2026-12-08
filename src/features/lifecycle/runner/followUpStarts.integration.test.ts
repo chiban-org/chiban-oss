@@ -1,6 +1,7 @@
 import { and, asc, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { StartEvent } from '@/features/packs/schema'
@@ -84,7 +85,7 @@ async function meetAll(applicationId: string, on: string): Promise<void> {
   await handle.db
     .update(clocks)
     .set({ status: 'met', metOn: on })
-    .where(eq(clocks.applicationId, applicationId))
+    .where(clocksOfApplication(applicationId))
 }
 
 const XX_BP_DECISION_KEY = 'xx.bp.decision'
@@ -97,14 +98,14 @@ async function markOverdue(applicationId: string): Promise<void> {
   await handle.db
     .update(clocks)
     .set({ status: 'overdue' })
-    .where(eq(clocks.applicationId, applicationId))
+    .where(clocksOfApplication(applicationId))
 }
 
 async function clocksOf(applicationId: string, ruleKey: string) {
   return await handle.db
     .select({ startDate: clocks.startDate, status: clocks.status })
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, ruleKey)))
+    .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, ruleKey)))
     .orderBy(asc(clocks.startDate))
 }
 

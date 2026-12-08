@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { CitationRow, FinalOrderRow } from '@/db/schema'
+import type { CitationWithDue, FinalOrderRow } from '@/db/schema'
 import { finalOrderDocumentInput } from '@/features/citations/citationPdf'
 import type { DocumentFrame } from '@/features/pdf/frame'
 import { XX_CITATION_RULE } from '@/test/packs/xx/citation'
@@ -14,7 +14,7 @@ const citation = {
   issuedAtMinute: 840,
   offenseOn: '2027-03-04',
   offenseAtMinute: 570,
-} as unknown as CitationRow
+} as unknown as CitationWithDue
 
 function remedyText(order: Partial<FinalOrderRow>): string | null | undefined {
   const input = finalOrderDocumentInput({

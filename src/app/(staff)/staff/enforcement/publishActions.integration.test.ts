@@ -7,6 +7,7 @@ import { CHECK_PASSED, refuseField } from '@/server/formInput'
 import { idMessage, textMessage } from '@/test/boardCases'
 import { lazy } from '@/test/boardPanelFixtures'
 import { intakeCase } from '@/test/enforcementActionFixtures'
+import { caseDisclosed } from '@/test/enforcementCaseFixtures'
 import { useEnforcementClock } from '@/test/enforcementCases'
 import {
   type EnforcementWorld,
@@ -156,6 +157,6 @@ describeActionCases(h, 'unpublishCaseAction', {
   },
   accepted: async (result) => {
     expect(result).toEqual({ ok: true, message: 'The case is hidden from the public site.' })
-    expect((await caseRow(await forUnpublish()))?.isPublic).toBe(false)
+    expect(await caseDisclosed(h.db, await forUnpublish())).toBe(false)
   },
 })

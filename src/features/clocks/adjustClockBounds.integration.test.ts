@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { clockAdjustments, clocks } from '@/db/schema'
 import { adjustClock } from '@/features/clocks/adjustClock'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -35,7 +36,7 @@ async function decisionClock() {
   const [clock] = await handle.db
     .select()
     .from(clocks)
-    .where(and(eq(clocks.applicationId, app.applicationId), eq(clocks.ruleKey, 'nh.bp.decision')))
+    .where(and(clocksOfApplication(app.applicationId), eq(clocks.ruleKey, 'nh.bp.decision')))
   if (clock === undefined) throw new Error('no decision clock')
   return clock
 }

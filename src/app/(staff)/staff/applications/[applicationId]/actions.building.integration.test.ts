@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -86,7 +87,7 @@ describe('application building actions', () => {
     const [clock] = await handle.db
       .select()
       .from(clocks)
-      .where(eq(clocks.applicationId, app.applicationId))
+      .where(clocksOfApplication(app.applicationId))
     const input = {
       clockId: clock?.id ?? '',
       kind: 'extension',

@@ -1,6 +1,7 @@
 import { and, eq, ne } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { scheduleReviewHearing } from '@/features/permitReview/hearing'
 import type { BoardWorld } from '@/test/boardFixtures'
@@ -54,7 +55,7 @@ describe('rescheduling a review hearing takes the application lock first', () =>
           .from(clocks)
           .where(
             and(
-              eq(clocks.applicationId, applicationId),
+              clocksOfApplication(applicationId),
               eq(clocks.ruleKey, XX_REVIEW_NOTICE_KEY),
               ne(clocks.status, 'superseded'),
             ),

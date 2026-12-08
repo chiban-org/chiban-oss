@@ -41,20 +41,13 @@ export const enforcementCases = pgTable(
     closedOn: date('closed_on', { mode: 'string' }),
     closureReason: text('closure_reason'),
     assignedTo: uuid('assigned_to'),
-    isPublic: boolean('is_public').notNull().default(false),
     publicSummary: text('public_summary'),
     cureRuleKey: text('cure_rule_key'),
     rowVersion: integer('row_version').notNull().default(1),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [
-    index('enforcement_cases_parcel_idx').on(t.parcelId),
-    check(
-      'enforcement_cases_public_summary_check',
-      sql`${t.isPublic} = false or ${t.publicSummary} is not null`,
-    ),
-  ],
+  (t) => [index('enforcement_cases_parcel_idx').on(t.parcelId)],
 )
 
 export const complaints = pgTable(

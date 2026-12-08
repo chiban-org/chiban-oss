@@ -4,6 +4,7 @@ import { clocks, regionalImpactParties } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { recordCompletenessVote, setAcceptanceMeeting } from '@/features/boards/acceptance'
 import { recordBoardRegionalImpact } from '@/features/boards/regionalImpact'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { answerFor } from '@/features/determinations/answers'
 import { evaluateGates } from '@/features/gates/evaluateGates'
 import {
@@ -62,7 +63,7 @@ describe('recordBoardRegionalImpact', () => {
       NOW,
     )
     expect(result).toEqual({ ok: true, value: undefined })
-    const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, id))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(id))
     const decisions = rows.filter((c) => c.ruleKey === 'nh.pb.decision')
     const old = decisions.find((c) => c.status === 'superseded')
     const fresh = decisions.find((c) => c.status === 'running')
@@ -121,7 +122,7 @@ describe('recordBoardRegionalImpact', () => {
       signal,
       NOW,
     )
-    const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, id))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(id))
     expect(
       rows.find((c) => c.ruleKey === 'nh.pb.decision' && c.status === 'running')?.currentDue,
     ).toBe('2027-06-18')
@@ -139,7 +140,7 @@ describe('recordBoardRegionalImpact', () => {
         NOW,
       )
     }
-    const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, id))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(id))
     expect(
       rows.filter((c) => c.ruleKey === 'nh.pb.decision' && c.status === 'running'),
     ).toHaveLength(1)

@@ -3,6 +3,7 @@ import { ME_CLASSIFICATIONS } from '@packs/me/classifications'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { type ClockRule, PackManifestSchema, type StatePack } from '@/features/packs/schema'
@@ -106,7 +107,7 @@ async function decide(applicationId: string) {
 }
 
 async function decisionClock(applicationId: string) {
-  const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  const rows = await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
   const found = rows.find((c) => c.ruleKey === KEY)
   return { version: found?.ruleVersion, status: found?.status }
 }

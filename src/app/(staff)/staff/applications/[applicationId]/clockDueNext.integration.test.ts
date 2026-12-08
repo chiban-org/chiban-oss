@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { clocks } from '@/db/schema'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
 import { adjustClock } from '@/features/clocks/adjustClock'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { dueNext, expandedClocks } from '@/features/clocks/clockSummary'
 import { setupBoardWorld, submitBoardApplication } from '@/test/boardFixtures'
 import { makeTestDb } from '@/test/db'
@@ -19,7 +20,7 @@ describe('the application rail after a ZBA decision clock is extended', () => {
       const [decision] = await db
         .select()
         .from(clocks)
-        .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, 'nh.zba.decision')))
+        .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, 'nh.zba.decision')))
       const adjusted = await adjustClock(
         db,
         world.staff,

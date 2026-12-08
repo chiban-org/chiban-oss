@@ -101,7 +101,6 @@ export const citations = pgTable(
     postingAttempts: text('posting_attempts'),
     deliveredToOfficialName: text('delivered_to_official_name').notNull(),
     deliveredToOfficialOn: date('delivered_to_official_on', { mode: 'string' }).notNull(),
-    responseDue: jsonb('response_due').$type<SubjectDue>().notNull(),
     responseKind: text('response_kind', { enum: CITATION_RESPONSE_KINDS }),
     responseReceivedOn: date('response_received_on', { mode: 'string' }),
     withdrawnReason: text('withdrawn_reason'),
@@ -127,6 +126,7 @@ export const citations = pgTable(
 )
 
 export type CitationRow = typeof citations.$inferSelect
+export type CitationWithDue = CitationRow & { responseDue: SubjectDue }
 
 export const FINAL_ORDER_KINDS = [
   'default_no_response',

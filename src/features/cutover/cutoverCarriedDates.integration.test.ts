@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { applications, clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { importCutoverCsv } from '@/features/cutover/importCutover'
 import { type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { buildingRow, type CutoverTestRow, cutoverCsv, electricalRow } from '@/test/cutoverRows'
@@ -52,7 +53,7 @@ describe('the dates a cutover row carries onto a pinned New Hampshire permit', (
     const decision = await handle.db
       .select()
       .from(clocks)
-      .where(eq(clocks.applicationId, app?.id ?? ''))
+      .where(clocksOfApplication(app?.id ?? ''))
     expect(decision.find((c) => c.ruleKey === 'nh.bp.decision')?.startDate).toBe('2027-03-05')
   })
 })

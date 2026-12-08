@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { abutterLists, acceptanceSchedules, applications, boardMeetings, clocks } from '@/db/schema'
 import { type Actor, loadActor } from '@/features/auth/actor'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { seedDemo } from '@/features/demo/seedDemo'
 import { formatCivilDate } from '@/lib/formatDate'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -59,7 +60,7 @@ async function nextDue(number: string): Promise<string> {
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, ids.get(number) ?? ''),
+        clocksOfApplication(ids.get(number) ?? ''),
         inArray(clocks.status, ['running', 'overdue']),
       ),
     )

@@ -40,7 +40,6 @@ const EVENTS = Object.keys(START_EVENT_LABELS)
 function syntheticClock(rule: ClockRule): typeof clocks.$inferSelect {
   return {
     id: 'c1',
-    applicationId: 'a1',
     caseKind: 'application',
     caseId: 'a1',
     startedByEventSeq: null,

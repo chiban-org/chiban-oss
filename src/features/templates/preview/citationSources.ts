@@ -65,7 +65,7 @@ export const CITATION_FINAL_ORDER_SOURCE: PreviewSource = {
       .where(eq(citationFinalOrders.id, id))
     if (row === undefined) return null
     return finalOrderDocumentInput({
-      citation: row.citation,
+      citation: await withResponseDue(db, row.citation),
       order: row.order,
       rule: citationRuleAt(row.citation.ruleKey, row.citation.ruleVersion),
       boardName: await citationBoardName(db, signal),

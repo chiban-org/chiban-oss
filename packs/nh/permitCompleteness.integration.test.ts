@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { applications, clocks } from '@/db/schema'
 import { markComplete } from '@/features/building/completeness'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { AppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
@@ -49,7 +50,7 @@ async function decisionClockOf(ref: CaseRef) {
   return await handle.db
     .select({ status: clocks.status, startDate: clocks.startDate })
     .from(clocks)
-    .where(and(eq(clocks.applicationId, ref.id), eq(clocks.ruleKey, 'nh.bp.decision')))
+    .where(and(clocksOfApplication(ref.id), eq(clocks.ruleKey, 'nh.bp.decision')))
 }
 
 function markedComplete(ref: CaseRef) {

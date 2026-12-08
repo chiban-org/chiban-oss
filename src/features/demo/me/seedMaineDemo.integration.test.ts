@@ -23,6 +23,7 @@ import {
   userRoles,
   users,
 } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { getPublished } from '@/features/config/store'
 import { varianceValidity } from '@/features/decisions/recording'
 import { demoUsers } from '@/features/demo/demoUsers'
@@ -71,7 +72,7 @@ async function clockOf(applicationId: string, ruleKey: string) {
   const [row] = await handle.db
     .select()
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, ruleKey)))
+    .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, ruleKey)))
   return row
 }
 

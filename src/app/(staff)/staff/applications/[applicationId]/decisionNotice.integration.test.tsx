@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applications, clocks, documents } from '@/db/schema'
 import { recordDecisionNotice } from '@/features/applications/decisionNotice'
 import { STAFF_DECISION_LETTER_TITLE } from '@/features/applications/staffDecision'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { sweepLifecycleOutcomes } from '@/features/lifecycle/runner/sweep'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -175,7 +176,7 @@ describe('the written decision notice section', () => {
     await handle.db
       .update(clocks)
       .set({ currentDue: '2020-01-10' })
-      .where(eq(clocks.applicationId, applicationId))
+      .where(clocksOfApplication(applicationId))
     const section = sectionOf(await page(), LABEL)
     expect(section).toContain(`${LABEL} was due January 10, 2020 and is not recorded.`)
     expect(section).not.toContain('(Vellmora Permit Act 4)')

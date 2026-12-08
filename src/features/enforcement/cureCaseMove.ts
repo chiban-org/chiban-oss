@@ -47,7 +47,7 @@ export async function cureMoveBlock(
 export async function recordCureMove(
   tx: Tx,
   actor: Actor,
-  move: CureMove & { caseId: string; payload: Record<string, unknown> },
+  move: CureMove & { caseId: string; payload: Record<string, unknown>; outcome?: string },
   run: { now: Date; signal: AbortSignal },
 ): Promise<Result<string, CureMoveError>> {
   const moved = await moveCase(
@@ -58,6 +58,7 @@ export async function recordCureMove(
       purpose: move.purpose,
       effectiveOn: move.on,
       payload: move.payload,
+      ...(move.outcome === undefined ? {} : { outcome: move.outcome }),
     },
     run.signal,
     run.now,

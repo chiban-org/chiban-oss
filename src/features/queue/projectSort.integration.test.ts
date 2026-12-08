@@ -41,7 +41,6 @@ beforeAll(async () => {
   await make('draft', world, { state: 'draft' })
   const garage = [...names].find(([, name]) => name === 'garage')?.[0] ?? ''
   await handle.db.insert(clocks).values({
-    applicationId: garage,
     caseKind: 'application',
     caseId: garage,
     ruleKey: 'nh.bp.decision',

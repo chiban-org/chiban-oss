@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import type { Db } from '@/db/client'
-import { applicationConditions, applications, holdPermitActions } from '@/db/schema'
+import { applicationConditions, applications } from '@/db/schema'
 import type { AnyActor } from '@/features/audit/actorRef'
 import type { Actor } from '@/features/auth/actor'
 import {

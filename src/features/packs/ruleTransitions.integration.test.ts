@@ -8,6 +8,7 @@ import {
   ruleTransitionsApplied,
 } from '@/db/schema'
 import { listClockAdjustments } from '@/features/clocks/clockOverrides'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import {
   applyRuleTransition,
@@ -58,7 +59,6 @@ async function runningV1(startDate = '2027-03-01') {
   const [clock] = await handle.db
     .insert(clocks)
     .values({
-      applicationId: app.applicationId,
       caseKind: 'application',
       caseId: app.applicationId,
       ruleKey: 'test.decision',
@@ -79,7 +79,7 @@ async function runningV1(startDate = '2027-03-01') {
 }
 
 async function clocksOf(applicationId: string) {
-  return await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  return await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
 }
 
 describe('rule transitions', () => {

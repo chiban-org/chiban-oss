@@ -8,6 +8,7 @@ import {
   recordRelianceResolutionTx,
 } from '@/features/boards/exercise'
 import { adjustClock } from '@/features/clocks/adjustClock'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { clocksDailyJob } from '@/jobs/clocksDaily'
 import { runJob } from '@/jobs/defineJob'
 import {
@@ -53,7 +54,7 @@ async function decidedVariance(
 }
 
 async function exerciseClock(applicationId: string) {
-  const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  const rows = await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
   return rows.find((c) => c.ruleKey === 'nh.zba.exercise' && c.status !== 'superseded')
 }
 
@@ -177,7 +178,7 @@ describe('recordFinalApproval', () => {
     await blockedOrSettled(handle.db, second)
     await first.commit()
     await second
-    const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, id))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(id))
     expect(
       rows.filter((c) => c.ruleKey === 'nh.zba.exercise' && c.status === 'running'),
     ).toHaveLength(1)

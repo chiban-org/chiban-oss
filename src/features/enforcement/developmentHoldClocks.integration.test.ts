@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clocks } from '@/db/schema'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import {
   releaseDevelopmentHold,
@@ -62,7 +63,7 @@ async function clockedPermit(): Promise<string> {
 }
 
 async function exerciseClock(applicationId: string) {
-  const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  const rows = await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
   const clock = rows.find((c) => c.ruleKey === EXERCISE_KEY)
   return { status: clock?.status, currentDue: clock?.currentDue }
 }

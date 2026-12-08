@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clocks } from '@/db/schema'
 import { summarizeApplications } from '@/features/applications/recordSource'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { blockedMoves } from '@/features/lifecycle/blockedMoves'
 import {
   latestBodyOutcomes,
@@ -59,7 +60,7 @@ async function meetFollowUp() {
   await handle.db
     .update(clocks)
     .set({ status: 'met', metOn: '2027-06-01' })
-    .where(and(eq(clocks.applicationId, app), eq(clocks.ruleKey, 'xx.final.probe')))
+    .where(and(clocksOfApplication(app), eq(clocks.ruleKey, 'xx.final.probe')))
 }
 
 beforeEach(async () => {
@@ -103,7 +104,7 @@ describe('closing an adopted map amendment on the runner', () => {
     const court = await handle.db
       .select({ status: clocks.status })
       .from(clocks)
-      .where(and(eq(clocks.applicationId, app), eq(clocks.ruleKey, 'xx.appeal.map_court')))
+      .where(and(clocksOfApplication(app), eq(clocks.ruleKey, 'xx.appeal.map_court')))
     expect(court.map((c) => c.status)).toEqual(['lapsed'])
   })
 

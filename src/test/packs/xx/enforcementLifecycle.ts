@@ -109,7 +109,8 @@ const TRANSITIONS: LifecycleTransition[] = [
     label: 'Record a civil action',
     from: ['violation_found', 'order_issued', 'in_court'],
     purpose: 'file_civil_action',
-    ...STAFF,
+    action: { type: 'court_ruling', outcomes: ['filed'] },
+    actors: ['official'],
   },
 ]
 

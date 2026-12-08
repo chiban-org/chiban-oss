@@ -1,6 +1,7 @@
 import { eq, sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, auditLog, caseLinks, clocks, jobEffects, jobRuns } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { addOneOffClosure } from '@/features/officeClosures/changeClosures'
 import { clocksDailyJob } from '@/jobs/clocksDaily'
@@ -29,7 +30,7 @@ afterEach(async () => {
 const run = (today: string) => runJob(handle.db, clocksDailyJob, { today: d(today) }, signal)
 
 async function clockOf(applicationId: string, ruleKey: string) {
-  const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  const rows = await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
   return rows.find((c) => c.ruleKey === ruleKey)
 }
 

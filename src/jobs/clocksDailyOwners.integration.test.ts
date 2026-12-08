@@ -28,7 +28,6 @@ async function pastDueClock(owner: CaseRef, ruleKey: string, due = DUE): Promise
   const [row] = await db()
     .insert(clocks)
     .values({
-      applicationId: owner.kind === 'application' ? owner.id : null,
       caseKind: owner.kind,
       caseId: owner.id,
       ruleKey,

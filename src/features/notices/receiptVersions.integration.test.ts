@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { clocks, noticeItems } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { prepareReceiptNotices } from '@/features/notices/receiptNotices'
 import { addOneOffClosure } from '@/features/officeClosures/changeClosures'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -63,7 +64,7 @@ async function leadStatuses(applicationId: string) {
   const rows = await handle.db
     .select({ ruleKey: clocks.ruleKey, status: clocks.status, currentDue: clocks.currentDue })
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId)))
+    .where(and(clocksOfApplication(applicationId)))
   return Object.fromEntries(
     rows
       .filter((r) => r.ruleKey === XX_RECEIPT_LEAD_KEY || r.ruleKey === XX_SECOND_RECEIPT_LEAD_KEY)

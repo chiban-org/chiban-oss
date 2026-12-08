@@ -7,6 +7,7 @@ import {
   regionalImpactParties,
   trcRoutings,
 } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { answerFor } from '@/features/determinations/answers'
 import type { ReviewRoutesBody } from '@/features/reviews/routesSchema'
 import { CHECK_PASSED, refuseField } from '@/server/formInput'
@@ -159,7 +160,7 @@ describeActionCases(h, 'finalApprovalAction', {
     const rows = await db
       .select({ ruleKey: clocks.ruleKey, currentDue: clocks.currentDue })
       .from(clocks)
-      .where(eq(clocks.applicationId, String(input.applicationId)))
+      .where(clocksOfApplication(String(input.applicationId)))
     expect(rows).toContainEqual({ ruleKey: 'nh.zba.exercise', currentDue: '2029-05-12' })
   },
 })

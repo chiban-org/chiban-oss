@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { clocks, noticeItems, remediationTasks } from '@/db/schema'
 import { STALE_LIST_TASK_KIND } from '@/features/abutters/staleList'
 import { setApplicationMunicipalities } from '@/features/boards/applicationMunicipalities'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { recordProof } from '@/features/notices/proofs'
 import { prepareReceiptNotices } from '@/features/notices/receiptNotices'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -88,7 +89,7 @@ async function leadClock(applicationId: string) {
   const [clock] = await handle.db
     .select()
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, XX_RECEIPT_LEAD_KEY)))
+    .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, XX_RECEIPT_LEAD_KEY)))
   return clock
 }
 

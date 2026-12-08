@@ -18,6 +18,7 @@ import {
   rtkRequests,
   townSettings,
 } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { getPublished } from '@/features/config/store'
 import { LARKHAVEN_STORIES } from '@/features/demo/ky/larkhavenStories'
 import { LARKHAVEN } from '@/features/demo/ky/larkhavenTown'
@@ -27,6 +28,7 @@ import { loadCasePanel } from '@/features/lifecycle/panel/casePanelView'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { syncPackParcelIdFormats } from '@/features/parcels/syncPackFormats'
 import { buildPermitPdf } from '@/features/permits/permitDocuments'
+import { requestDues } from '@/features/rtk/requestDues'
 import { getTownSettings } from '@/features/town/settings'
 import { makeEmptyDb, type TestDb } from '@/test/db'
 import { demoSeedDeps, useDemoStoryClock } from '@/test/demoSeedDeps'
@@ -66,7 +68,7 @@ async function clockOf(applicationId: string, ruleKey: string) {
   const [row] = await handle.db
     .select()
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, ruleKey)))
+    .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, ruleKey)))
   return row
 }
 
@@ -240,11 +242,10 @@ describe('the Larkhaven stories', () => {
     expect(request?.residencyCategory).toBe('individual')
     expect(request?.number.startsWith('ORR-')).toBe(true)
     expect(request?.state).toBe('open')
-    expect(request?.responseDue.startDate).toBe(request?.receivedOn)
-    expect(
-      daysBetween(request?.receivedOn as CivilDate, request?.responseDue.due as CivilDate),
-    ).toBeGreaterThan(0)
-    expect(daysBetween(SEED_TODAY, request?.responseDue.due as CivilDate)).toBeGreaterThanOrEqual(0)
+    const due = (await requestDues(handle.db, request?.id ?? '')).responseDue
+    expect(due.startDate).toBe(request?.receivedOn)
+    expect(daysBetween(request?.receivedOn as CivilDate, due.due)).toBeGreaterThan(0)
+    expect(daysBetween(SEED_TODAY, due.due)).toBeGreaterThanOrEqual(0)
   })
 
   it('has a tall grass citation with a final order by default and no appeal window', async () => {

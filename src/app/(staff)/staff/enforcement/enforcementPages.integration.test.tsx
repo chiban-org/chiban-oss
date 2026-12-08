@@ -18,6 +18,7 @@ import { resolveParcelId } from '@/features/parcels/resolveParcelId'
 import { formatCivilDate } from '@/lib/formatDate'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { useDemoStoryClock } from '@/test/demoSeedDeps'
+import { casesWithDisclosure } from '@/test/enforcementCaseFixtures'
 import {
   ENFORCEMENT_ENUM_KEYS,
   findIsoDates,
@@ -231,7 +232,7 @@ describe('enforcement queue and case pages', () => {
       new Date(),
       signal,
     )
-    const publicCase = (await handle.db.select().from(enforcementCases)).find((c) => c.isPublic)
+    const publicCase = (await casesWithDisclosure(handle.db)).find((c) => c.disclosed)
     if (publicCase === undefined) throw new Error('no public case')
     const text = JSON.stringify(publicView)
     expect(text).toContain(`Opened ${formatCivilDate(publicCase.openedOn)}`)
@@ -257,9 +258,9 @@ describe('enforcement queue and case pages', () => {
       signal,
     )
     const text = JSON.stringify(publicView)
-    const publicCase = (await handle.db.select().from(enforcementCases)).find((c) => c.isPublic)
-    expect(text).toContain(publicCase?.number ?? 'missing')
-    for (const c of (await handle.db.select().from(enforcementCases)).filter((x) => !x.isPublic)) {
+    const cases = await casesWithDisclosure(handle.db)
+    expect(text).toContain(cases.find((c) => c.disclosed)?.number ?? 'missing')
+    for (const c of cases.filter((x) => !x.disclosed)) {
       expect(text).not.toContain(c.number)
     }
   })

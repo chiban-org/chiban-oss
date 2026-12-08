@@ -16,6 +16,7 @@ import {
   projectParties,
   roleCapabilities,
 } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { attachCutoverFolder } from '@/features/cutover/attachFolder'
 import { CUTOVER_REQUIRED_COLUMNS } from '@/features/cutover/columns'
 import { cutoverErrorSentence } from '@/features/cutover/errorSentences'
@@ -191,7 +192,7 @@ describe('cutover import', () => {
     const issued = await handle.db
       .select()
       .from(clocks)
-      .where(eq(clocks.applicationId, app?.id ?? ''))
+      .where(clocksOfApplication(app?.id ?? ''))
     expect(
       issued.some((c) => c.startEvent === 'permit_issued' && c.startDate === '2027-03-25'),
     ).toBe(true)
@@ -209,7 +210,7 @@ describe('cutover import', () => {
     const decision = await handle.db
       .select()
       .from(clocks)
-      .where(eq(clocks.applicationId, app?.id ?? ''))
+      .where(clocksOfApplication(app?.id ?? ''))
     expect(decision.find((c) => c.ruleKey === 'nh.bp.decision')?.startDate).toBe('2027-03-05')
   })
 

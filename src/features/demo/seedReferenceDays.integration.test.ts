@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { appeals, applications, caseHolds, clocks } from '@/db/schema'
 import { type Actor, loadActor } from '@/features/auth/actor'
 import { isPastDue } from '@/features/clocks/clockDue'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { seedDemo } from '@/features/demo/seedDemo'
 import { findApplication } from '@/features/demo/seedPermitSupport'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
@@ -110,7 +111,7 @@ describe.each([
     const exercise = await handle.db
       .select({ status: clocks.status })
       .from(clocks)
-      .where(and(eq(clocks.applicationId, id), eq(clocks.ruleKey, 'town.bp.expiration')))
+      .where(and(clocksOfApplication(id), eq(clocks.ruleKey, 'town.bp.expiration')))
     expect(exercise).toEqual([{ status: 'running' }])
   })
 })

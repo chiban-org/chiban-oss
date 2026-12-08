@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { type AppLifecycleWorld, setupAppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { makeApplication } from '@/test/applicationFixtures'
@@ -90,7 +91,7 @@ describe('a switch the case type turns on', () => {
     const started = await handle.db
       .select({ status: clocks.status })
       .from(clocks)
-      .where(and(eq(clocks.applicationId, id), eq(clocks.ruleKey, XX_SWITCHED_CLOCK)))
+      .where(and(clocksOfApplication(id), eq(clocks.ruleKey, XX_SWITCHED_CLOCK)))
     expect(started).toEqual([{ status: 'running' }])
   })
 })

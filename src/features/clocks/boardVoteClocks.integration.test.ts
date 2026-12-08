@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { makeApplication } from '@/test/applicationFixtures'
 import { type BoardWorld, recordNoRegionalImpact, setupBoardWorld } from '@/test/boardFixtures'
@@ -21,7 +22,7 @@ afterEach(async () => {
 })
 
 async function dueByRule(applicationId: string) {
-  const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  const rows = await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
   return Object.fromEntries(rows.map((c) => [c.ruleKey, c]))
 }
 

@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, clocks, notificationOutbox, users } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
 import { sendQueuedNotifications } from '@/features/notifications/send'
@@ -50,7 +51,7 @@ async function decisionClock(applicationId: string) {
   const [clock] = await handle.db
     .select()
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, RULE)))
+    .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, RULE)))
   return clock
 }
 
@@ -145,11 +146,11 @@ describe('clock deadline notices', () => {
     await handle.db
       .update(clocks)
       .set({ status: 'stopped' })
-      .where(eq(clocks.applicationId, paused.applicationId))
+      .where(clocksOfApplication(paused.applicationId))
     await handle.db
       .update(clocks)
       .set({ status: 'met', metOn: '2027-03-20' })
-      .where(eq(clocks.applicationId, met.applicationId))
+      .where(clocksOfApplication(met.applicationId))
     await handle.db
       .update(applications)
       .set({

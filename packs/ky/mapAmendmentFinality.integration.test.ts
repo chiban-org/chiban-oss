@@ -56,7 +56,7 @@ describe('Kentucky map amendments on a rolled Sunday deadline', () => {
     const app = await recommendedOnMonday()
     await runDaily(handle.db, d('2027-06-18'))
     const court = (await handle.db.query.clocks.findMany()).filter(
-      (c) => c.applicationId === app && c.ruleKey === 'ky.appeal.court',
+      (c) => c.caseKind === 'application' && c.caseId === app && c.ruleKey === 'ky.appeal.court',
     )
     expect(court.map((c) => ({ startDate: c.startDate, currentDue: c.currentDue }))).toEqual([
       { startDate: '2027-06-13', currentDue: '2027-07-13' },

@@ -8,6 +8,7 @@ import {
   decisionRecordings,
   documents,
 } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import {
   recordDecisionRecording,
   recordFinalWrittenApproval,
@@ -99,7 +100,7 @@ async function record(
 }
 
 async function voidClock(applicationId: string) {
-  const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  const rows = await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
   return rows.find((c) => c.ruleKey === XX_VOID_KEY)
 }
 
@@ -214,7 +215,7 @@ describe('registry recording', () => {
     await handle.db
       .update(clocks)
       .set({ status: 'stopped' })
-      .where(and(eq(clocks.applicationId, made.applicationId), eq(clocks.ruleKey, XX_VOID_KEY)))
+      .where(and(clocksOfApplication(made.applicationId), eq(clocks.ruleKey, XX_VOID_KEY)))
     expect(await record(made, addDays(DUE, 1))).toEqual({ ok: false, error: 'after_period' })
     expect(await handle.db.select().from(decisionRecordings)).toHaveLength(0)
     expect(await varianceValidity(handle.db, made.applicationId, signal)).toBe('pending_recording')
@@ -250,7 +251,7 @@ describe('the daily void step', () => {
     await handle.db
       .update(clocks)
       .set({ status: 'overdue' })
-      .where(and(eq(clocks.applicationId, made.applicationId), eq(clocks.ruleKey, XX_VOID_KEY)))
+      .where(and(clocksOfApplication(made.applicationId), eq(clocks.ruleKey, XX_VOID_KEY)))
     expect((await lapse(addDays(DUE, 1))).voided).toEqual([made.applicationId])
   })
 

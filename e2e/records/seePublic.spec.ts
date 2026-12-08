@@ -32,7 +32,7 @@ test.describe('See what the public sees', () => {
     db,
   }) => {
     const shown = await db.one<{ id: string; parcel_id: string }>(
-      'select id, parcel_id from enforcement_cases where is_public and parcel_id is not null limit 1',
+      `select id, parcel_id from enforcement_cases where exists (select 1 from case_disclosures d where d.case_kind = 'enforcement_case' and d.case_id = enforcement_cases.id and d.disclosed and d.superseded_at is null) and parcel_id is not null limit 1`,
     )
     await page.goto(`/staff/enforcement/${shown.id}`)
     await expect(page.locator('header').getByRole('link', { name: LINK })).toHaveAttribute(
@@ -41,7 +41,7 @@ test.describe('See what the public sees', () => {
     )
 
     const hidden = await db.one<{ id: string }>(
-      'select id from enforcement_cases where not is_public and parcel_id is not null limit 1',
+      `select id from enforcement_cases where not exists (select 1 from case_disclosures d where d.case_kind = 'enforcement_case' and d.case_id = enforcement_cases.id and d.disclosed and d.superseded_at is null) and parcel_id is not null limit 1`,
     )
     await page.goto(`/staff/enforcement/${hidden.id}`)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

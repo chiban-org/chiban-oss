@@ -156,7 +156,6 @@ export async function createClock(
   const [row] = await tx
     .insert(clocks)
     .values({
-      applicationId: applicationId ?? null,
       caseKind: owner.kind,
       caseId: owner.id,
       startedByEventSeq: input.startedByEventSeq ?? null,

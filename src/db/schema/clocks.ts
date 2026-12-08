@@ -29,7 +29,6 @@ export const clocks = pgTable(
   'clocks',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    applicationId: uuid('application_id').references(() => applications.id),
     caseKind: text('case_kind', { enum: CASE_KINDS }).notNull(),
     caseId: uuid('case_id').notNull(),
     startedByEventSeq: bigint('started_by_event_seq', { mode: 'number' }),
@@ -59,13 +58,8 @@ export const clocks = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    index('clocks_application_idx').on(t.applicationId),
     index('clocks_case_idx').on(t.caseKind, t.caseId),
     index('clocks_status_idx').on(t.status),
-    check(
-      'clocks_application_owner_check',
-      sql`${t.caseKind} <> 'application' or (${t.applicationId} is not null and ${t.applicationId} = ${t.caseId})`,
-    ),
     check(
       'clocks_due_shape_check',
       sql`(${t.computedDue} is null) = (${t.currentDue} is null) and ((${t.lengthUnit} = 'none') = (${t.currentDue} is null)) and (${t.lengthValue} is null) = (${t.lengthUnit} in ('none', 'stated_date'))`,

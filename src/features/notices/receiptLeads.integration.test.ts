@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { noticeStatus } from '@/features/notices/noticeStatus'
 import { recordProof } from '@/features/notices/proofs'
 import { prepareReceiptNotices } from '@/features/notices/receiptNotices'
@@ -43,7 +44,7 @@ async function clockOf(applicationId: string, ruleKey: string) {
   const [clock] = await handle.db
     .select()
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, ruleKey)))
+    .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, ruleKey)))
   return clock
 }
 

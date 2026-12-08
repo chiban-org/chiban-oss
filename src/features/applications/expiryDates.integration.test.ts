@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clocks } from '@/db/schema'
 import { expiryDates } from '@/features/applications/expiryDates'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -32,9 +33,7 @@ describe('expiry dates', () => {
     await handle.db
       .update(clocks)
       .set({ status: 'met', metOn: d('2027-06-01') })
-      .where(
-        and(eq(clocks.applicationId, app.applicationId), eq(clocks.ruleKey, 'town.bp.expiration')),
-      )
+      .where(and(clocksOfApplication(app.applicationId), eq(clocks.ruleKey, 'town.bp.expiration')))
     expect((await expiryDates(handle.db, [app.applicationId])).has(app.applicationId)).toBe(false)
   })
 })

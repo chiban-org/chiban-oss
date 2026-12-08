@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { CHECK_PASSED, refuseField } from '@/server/formInput'
 import { type BoardWorld, setupBoardWorld, submitBoardApplication } from '@/test/boardFixtures'
 import {
@@ -33,7 +34,7 @@ async function zbaDecisionClock(): Promise<string> {
   const [clock] = await h.db
     .select({ id: clocks.id })
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, 'nh.zba.decision')))
+    .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, 'nh.zba.decision')))
   return clock?.id ?? ''
 }
 

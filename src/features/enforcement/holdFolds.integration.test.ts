@@ -16,7 +16,7 @@ import { setActivePackForTest } from '@/features/packs/registry'
 import type { AppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { at } from '@/test/applicationMoveWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { holdPermitActionRows, lastMoveOf } from '@/test/developmentHoldFolds'
+import { lastMoveOf } from '@/test/developmentHoldFolds'
 import { holdHelpers, setupHoldWorld } from '@/test/holdFixtures'
 import {
   activeHoldKinds,
@@ -73,7 +73,6 @@ async function correctFinding() {
 describe('hold permit actions folded into case holds and permit moves', () => {
   it('suspends a permit under a hold without a hold_permit_actions row, through the hold form', async () => {
     expect(await suspendUnderHold('2027-04-01')).toMatchObject({ ok: true })
-    expect(await holdPermitActionRows(handle.db)).toEqual([])
     expect(await activeHoldKinds(handle.db, permit)).toEqual([XX_DEVELOPMENT_HOLD])
   })
 
@@ -93,7 +92,6 @@ describe('hold permit actions folded into case holds and permit moves', () => {
     await suspendUnderHold('2027-04-01')
     expect(await revokeUnderHold('2027-04-20')).toEqual({ ok: true, value: undefined })
     expect(await lastMoveOf(handle.db, permit)).toMatchObject({ transitionKey: 'revoke' })
-    expect(await holdPermitActionRows(handle.db)).toEqual([])
   })
 
   it('releases through the form without a hold_permit_actions row', async () => {
@@ -110,7 +108,6 @@ describe('hold permit actions folded into case holds and permit moves', () => {
       ),
     ).toMatchObject({ ok: true })
     expect(await activeHoldKinds(handle.db, permit)).toEqual([])
-    expect(await holdPermitActionRows(handle.db)).toEqual([])
   })
 
   it('waits for an office closure edit before it locks the permit when revoking under a hold', async () => {

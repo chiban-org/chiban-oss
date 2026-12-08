@@ -5,7 +5,7 @@ import type { Actor } from '@/features/auth/actor'
 import { unprovedHearingNotice } from '@/features/hearings/noticeDeadlines'
 import { packRoles } from '@/features/packs/roles'
 
-const OPEN_CLOCK = sql`c.application_id = ${applications.id} and c.status in ('running', 'overdue')`
+const OPEN_CLOCK = sql`c.case_kind = 'application' and c.case_id = ${applications.id} and c.status in ('running', 'overdue')`
 
 export const NEXT_DUE = sql<string | null>`(
   select min(c.current_due) from clocks c where ${OPEN_CLOCK})`

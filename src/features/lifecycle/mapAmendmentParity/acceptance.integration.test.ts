@@ -5,6 +5,7 @@ import { getStaffApplicationView } from '@/features/applications/staffApplicatio
 import type { Actor } from '@/features/auth/actor'
 import { recordCompletenessVote } from '@/features/boards/acceptance'
 import { markComplete } from '@/features/building/completeness'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { loadApplicationHearingsPanel } from '@/features/hearings/applicationPanel'
 import { scheduleHearing } from '@/features/hearings/hearings'
 import { recordPropertyLocation } from '@/features/notices/propertyLocation'
@@ -99,9 +100,7 @@ describe('staff acceptance of a map amendment on the runner', () => {
       completedDate: null,
     })
     expect(await clockRows(handle.db, unlisted, 'xx.ma.commission')).toEqual([])
-    expect(await handle.db.select().from(clocks).where(eq(clocks.applicationId, unlisted))).toEqual(
-      [],
-    )
+    expect(await handle.db.select().from(clocks).where(clocksOfApplication(unlisted))).toEqual([])
   })
 
   it('refuses a completeness vote on it', async () => {

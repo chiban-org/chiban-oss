@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { boardDecisions, clocks, documents, regionalImpactParties } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { fileDecision } from '@/features/decisions/fileDecision'
 import { recordRegionalTransmittal } from '@/features/decisions/regionalTransmittal'
 import { listDocuments } from '@/features/documents/listDocuments'
@@ -61,7 +62,7 @@ async function file(
 }
 
 async function clockRows(applicationId: string) {
-  return await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  return await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
 }
 
 async function proveCertified(applicationId: string, ids: string[], effectiveOn: string) {
@@ -95,7 +96,7 @@ describe('fileDecision', () => {
     ['2027-07-12', true],
   ])('with no filing clock row, filing on %s after a 2027-07-01 vote has late %s', async (filedOn, late) => {
     const made = await decided()
-    await handle.db.delete(clocks).where(eq(clocks.applicationId, made.applicationId))
+    await handle.db.delete(clocks).where(clocksOfApplication(made.applicationId))
     expect(await file(made, filedOn)).toEqual({ ok: true, value: { late } })
   })
 

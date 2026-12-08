@@ -4,6 +4,7 @@ import { clocks } from '@/db/schema'
 import { boardSettingsDefault } from '@/features/boards/boardSettings'
 import { cancelMeeting, nextRegularMeeting, scheduleMeeting } from '@/features/boards/meetings'
 import { activeBoards } from '@/features/boards/townBoards'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { publishConfig } from '@/features/config/publish'
 import { fieldErrorsFor } from '@/features/config/publishErrors'
@@ -32,10 +33,7 @@ async function completenessFor(received: string) {
   await handle.db.transaction((tx) =>
     startClocksFor(tx, app.applicationId, 'application_received', d(received), signal),
   )
-  const rows = await handle.db
-    .select()
-    .from(clocks)
-    .where(eq(clocks.applicationId, app.applicationId))
+  const rows = await handle.db.select().from(clocks).where(clocksOfApplication(app.applicationId))
   const clock = rows.find((c) => c.ruleKey === 'nh.pb.completeness' && c.status === 'running')
   if (clock === undefined) throw new Error('no completeness clock')
   return { app, clock }
@@ -85,10 +83,7 @@ describe('meeting-bound completeness clock', () => {
     await handle.db.transaction((tx) =>
       startClocksFor(tx, app.applicationId, 'application_received', d('2027-03-02'), signal),
     )
-    const rows = await handle.db
-      .select()
-      .from(clocks)
-      .where(eq(clocks.applicationId, app.applicationId))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(app.applicationId))
     expect(rows.map((c) => c.ruleKey).sort()).toEqual(['nh.zba.decision', 'nh.zba.hearing'])
   })
 
@@ -104,10 +99,7 @@ describe('meeting-bound completeness clock', () => {
       signal,
     )
     expect(cancelled.ok).toBe(true)
-    const rows = await handle.db
-      .select()
-      .from(clocks)
-      .where(eq(clocks.applicationId, app.applicationId))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(app.applicationId))
     const old = rows.find((c) => c.id === clock.id)
     const fresh = rows.find((c) => c.ruleKey === 'nh.pb.completeness' && c.status === 'running')
     expect(old?.status).toBe('superseded')
@@ -129,10 +121,7 @@ describe('meeting-bound completeness clock', () => {
       signal,
     )
     expect(made.ok).toBe(true)
-    const rows = await handle.db
-      .select()
-      .from(clocks)
-      .where(eq(clocks.applicationId, app.applicationId))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(app.applicationId))
     const fresh = rows.find((c) => c.ruleKey === 'nh.pb.completeness' && c.status === 'running')
     expect(fresh?.currentDue).toBe('2027-06-16')
   })
@@ -152,10 +141,7 @@ describe('meeting-bound completeness clock', () => {
       { meetingId: meeting?.id ?? '', reason: 'Snow' },
       signal,
     )
-    const rows = await handle.db
-      .select()
-      .from(clocks)
-      .where(eq(clocks.applicationId, app.applicationId))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(app.applicationId))
     expect(rows.filter((c) => c.ruleKey === 'nh.pb.completeness')).toHaveLength(1)
   })
 })

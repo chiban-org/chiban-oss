@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { fileDecision } from '@/features/decisions/fileDecision'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
@@ -57,7 +58,7 @@ describe('filing a decision whose pack gives the filing clock its own length', (
   ])('with no clock row, takes the length from the rule and files %s', async (_, filedOn, late) => {
     const made = await decideUnderXx(handle.db, world)
     const { minutesId } = await readyToFile(handle.db, made)
-    await handle.db.delete(clocks).where(eq(clocks.applicationId, made.applicationId))
+    await handle.db.delete(clocks).where(clocksOfApplication(made.applicationId))
     expect(await file(made, minutesId, filedOn)).toEqual({ ok: true, value: { late } })
   })
 })

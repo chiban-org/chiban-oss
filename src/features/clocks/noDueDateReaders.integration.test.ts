@@ -49,7 +49,7 @@ async function clockOn(
 ) {
   await handle.db
     .insert(clocks)
-    .values({ ...shape, applicationId, caseKind: 'application', caseId: applicationId, ...extra })
+    .values({ ...shape, caseKind: 'application', caseId: applicationId, ...extra })
 }
 
 describe('readers of a due with an undated clock among dated ones', () => {

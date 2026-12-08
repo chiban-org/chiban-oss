@@ -143,7 +143,10 @@ export async function responseDueOf(
   return subjectDueOfClock(clock, rule)
 }
 
-export async function withResponseDue<T extends CitationRow>(db: DbOrTx, citation: T): Promise<T> {
+export async function withResponseDue<T extends CitationRow>(
+  db: DbOrTx,
+  citation: T,
+): Promise<T & { responseDue: SubjectDue }> {
   return { ...citation, responseDue: await responseDueOf(db, citation) }
 }
 

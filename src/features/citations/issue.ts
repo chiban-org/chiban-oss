@@ -2,6 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
 import {
   type CitationRow,
+  type CitationWithDue,
   citations,
   enforcementCases,
   users,
@@ -180,7 +181,6 @@ export async function issueCitation(
         ...serviceColumns(input.service),
         deliveredToOfficialName: input.deliveredToOfficial.name.trim(),
         deliveredToOfficialOn: input.deliveredToOfficial.on,
-        responseDue: response.due,
         state: PRE_FILING_STATE,
         stateCategory: 'intake',
         lifecycleKey: lifecycle.key,
@@ -224,7 +224,7 @@ async function attachCitationDocument(
   tx: Tx,
   store: ObjectStore,
   actor: Actor,
-  input: { row: CitationRow; rule: CitationRule; property: string; officerTitle: string },
+  input: { row: CitationWithDue; rule: CitationRule; property: string; officerTitle: string },
   signal: AbortSignal,
 ): Promise<void> {
   const documentId = await storeCitationDocument(

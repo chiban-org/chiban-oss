@@ -4,6 +4,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import { citationHearings, citations } from '@/db/schema'
 import { createBoard } from '@/features/boards/boardAdmin'
 import { scheduleMeeting } from '@/features/boards/meetings'
+import { withResponseDue } from '@/features/citations/citationCase'
 import { liveFinalOrderOf } from '@/features/citations/finalOrders'
 import { addFineEntry } from '@/features/citations/fineSchedule'
 import { recordCitationHearing } from '@/features/citations/hearingOutcome'
@@ -97,7 +98,7 @@ async function issued(): Promise<string> {
 
 async function responseDueOf(citationId: string): Promise<string | undefined> {
   const [row] = await handle.db.select().from(citations).where(eq(citations.id, citationId))
-  return row?.responseDue.due
+  return row === undefined ? undefined : (await withResponseDue(handle.db, row)).responseDue.due
 }
 
 async function boardMeeting(meetingDate: string): Promise<string> {

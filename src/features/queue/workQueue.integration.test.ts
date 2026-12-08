@@ -22,7 +22,6 @@ afterEach(async () => {
 
 async function addClock(applicationId: string, due: string, status: 'running' | 'met' = 'running') {
   await handle.db.insert(clocks).values({
-    applicationId,
     caseKind: 'application',
     caseId: applicationId,
     ruleKey: 'nh.bp.decision',

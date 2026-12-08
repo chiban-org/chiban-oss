@@ -127,7 +127,6 @@ describe('the administrative appeals views', () => {
     const permit = await makeApplication(handle.db, world, { state: 'issued' })
     await decided(permit.number)
     await handle.db.insert(clocks).values({
-      applicationId: permit.applicationId,
       caseKind: 'application',
       caseId: permit.applicationId,
       ruleKey: 'nh.appeal.admin_to_zba',

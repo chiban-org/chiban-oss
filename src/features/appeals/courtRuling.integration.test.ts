@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { appealNodes, caseLinks, clocks } from '@/db/schema'
 import { recordCourtRuling } from '@/features/appeals/courtRuling'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { blockedMoves } from '@/features/lifecycle/blockedMoves'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { closeAppealPeriods } from '@/jobs/appealsDaily'
@@ -44,7 +45,7 @@ async function meetFollowUp() {
   await handle.db
     .update(clocks)
     .set({ status: 'met', metOn: '2027-06-01' })
-    .where(and(eq(clocks.applicationId, app), eq(clocks.ruleKey, 'xx.final.probe')))
+    .where(and(clocksOfApplication(app), eq(clocks.ruleKey, 'xx.final.probe')))
 }
 
 async function petitioned(): Promise<string> {

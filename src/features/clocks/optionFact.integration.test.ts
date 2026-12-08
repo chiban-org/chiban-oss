@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { applications, clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { LocalOptionValues } from '@/features/packs/schema'
@@ -36,7 +37,7 @@ async function clockKeysFiledUnder(applicability: LocalOptionValues | null): Pro
   await handle.db.transaction((tx) =>
     startClocksFor(tx, id, 'application_accepted', '2027-03-02' as CivilDate, signal),
   )
-  const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, id))
+  const rows = await handle.db.select().from(clocks).where(clocksOfApplication(id))
   return rows.map((c) => c.ruleKey)
 }
 

@@ -4,6 +4,7 @@ import { caseTransitions, clocks } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { loadDecisionNotice } from '@/features/applications/decisionNoticeView'
 import { summarizeApplications } from '@/features/applications/recordSource'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { conditionsInForce, latestBodyOutcomes } from '@/features/lifecycle/readers/outcomeMoves'
 import { loadPublicBodyOutcomes } from '@/features/lifecycle/readers/publicOutcomes'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -184,7 +185,7 @@ describe('outcome visibility from the operative decision move', () => {
       .set({ status: 'met', metOn: '2027-06-01' })
       .where(
         and(
-          eq(clocks.applicationId, adopted),
+          clocksOfApplication(adopted),
           inArray(clocks.ruleKey, ['xx.final.probe', 'xx.ma.certificate']),
         ),
       )

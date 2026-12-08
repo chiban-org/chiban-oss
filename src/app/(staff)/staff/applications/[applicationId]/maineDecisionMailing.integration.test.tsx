@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { applications, clocks, documents } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { adoptStarter } from '@/features/config/adoptStarter'
 import { getPublished } from '@/features/config/store'
@@ -140,7 +141,7 @@ async function decisionClock(applicationId: string) {
   const [clock] = await handle.db
     .select({ status: clocks.status })
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, DECISION_CLOCK)))
+    .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, DECISION_CLOCK)))
   return clock?.status
 }
 

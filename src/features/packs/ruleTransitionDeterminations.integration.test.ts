@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { saveAnswer } from '@/features/determinations/answers'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import {
@@ -68,7 +69,6 @@ async function regionalDecisionClock() {
   const [clock] = await handle.db
     .insert(clocks)
     .values({
-      applicationId: app.applicationId,
       caseKind: 'application',
       caseId: app.applicationId,
       ruleKey: DECISION_KEY,
@@ -104,10 +104,7 @@ describe('a rule switch on a clock whose length depends on a recorded determinat
   it('starts the replacement clock with the length the recorded finding selects', async () => {
     const { applicationId, clock } = await regionalDecisionClock()
     expect((await applyRuleTransition(handle.db, SYSTEM, TRANSITION, signal, PACK)).ok).toBe(true)
-    const rows = await handle.db
-      .select()
-      .from(clocks)
-      .where(eq(clocks.applicationId, applicationId))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
     const fresh = rows.find((c) => c.id !== clock.id)
     expect(fresh).toMatchObject({ ruleVersion: 2, lengthValue: 90, computedDue: '2027-05-30' })
   })

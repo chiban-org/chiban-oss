@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { abutterLists, applications, clocks, noticeItems, noticeSets } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { loadBoardPanel } from '@/features/boards/panelData'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { recordDecision } from '@/features/decisions/recordDecision'
 import { continueHearing } from '@/features/hearings/continuations'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
@@ -77,7 +78,7 @@ async function leadClock(applicationId: string) {
   const [clock] = await handle.db
     .select()
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, XX_RECEIPT_LEAD_KEY)))
+    .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, XX_RECEIPT_LEAD_KEY)))
   return clock
 }
 

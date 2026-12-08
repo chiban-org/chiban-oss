@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { appealNodes, clocks } from '@/db/schema'
 import { addAppealNode } from '@/features/appeals/graph'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { planDeliveries } from '@/features/decisions/delivery'
 import { loadDeliveryGroups } from '@/features/decisions/deliveryView'
@@ -84,7 +85,7 @@ describe('two decisions on one application', () => {
       expect((await deliver(handle.db, world.staff, row.id, '2027-04-17')).ok).toBe(true)
     }
     const afterFirst = (
-      await handle.db.select().from(clocks).where(eq(clocks.applicationId, made.applicationId))
+      await handle.db.select().from(clocks).where(clocksOfApplication(made.applicationId))
     ).filter((c) => c.ruleKey === base.ruleKey)
     expect(afterFirst.find((c) => c.startDate === HEARING_DATE)?.status).toBe('met')
     expect(afterFirst.find((c) => c.startDate === '2027-04-25')?.status).toBe('running')
@@ -92,7 +93,7 @@ describe('two decisions on one application', () => {
       expect((await deliver(handle.db, world.staff, row.id, '2027-04-27')).ok).toBe(true)
     }
     const afterSecond = (
-      await handle.db.select().from(clocks).where(eq(clocks.applicationId, made.applicationId))
+      await handle.db.select().from(clocks).where(clocksOfApplication(made.applicationId))
     ).find((c) => c.startDate === '2027-04-25' && c.ruleKey === base.ruleKey)
     expect(afterSecond).toMatchObject({ status: 'met', metOn: '2027-04-27' })
   })
@@ -121,7 +122,7 @@ describe('an appeal decision during the original delivery period', () => {
     )
     if (!added.ok) throw new Error(`not added: ${added.error}`)
     const dueClocks = async () =>
-      (await handle.db.select().from(clocks).where(eq(clocks.applicationId, made.applicationId)))
+      (await handle.db.select().from(clocks).where(clocksOfApplication(made.applicationId)))
         .filter((c) => c.ruleKey === DUE_KEY)
         .map((c) => ({ startDate: c.startDate, status: c.status, currentDue: c.currentDue }))
         .sort((a, b) => a.startDate.localeCompare(b.startDate))
@@ -156,7 +157,7 @@ describe('a second board vote during the original delivery period', () => {
       )
     }
     const starts = (
-      await handle.db.select().from(clocks).where(eq(clocks.applicationId, made.applicationId))
+      await handle.db.select().from(clocks).where(clocksOfApplication(made.applicationId))
     )
       .filter((c) => c.ruleKey === DUE_KEY)
       .map((c) => [c.startDate, c.status])

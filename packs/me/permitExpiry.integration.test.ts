@@ -5,6 +5,7 @@ import { clocks, codeEditionRecords, inspections } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import type { Actor } from '@/features/auth/actor'
 import { requireDue } from '@/features/clocks/clockDue'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { getPublished } from '@/features/config/store'
 import { recordInspectionResult } from '@/features/inspections/recordResult'
@@ -116,7 +117,7 @@ async function dueOf(applicationId: string, ruleKey: string): Promise<string> {
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         eq(clocks.ruleKey, ruleKey),
         isNull(clocks.supersededBy),
       ),

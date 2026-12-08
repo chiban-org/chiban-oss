@@ -39,7 +39,6 @@ async function addClock(
   ruleKey = 'nh.bp.decision',
 ) {
   await handle.db.insert(clocks).values({
-    applicationId,
     caseKind: 'application',
     caseId: applicationId,
     ruleKey,

@@ -50,7 +50,7 @@ test.describe
         ),
       ).toBeVisible()
       const row = await db.one<{ is_public: boolean }>(
-        'select is_public from enforcement_cases where id = $1',
+        `select coalesce((select disclosed from case_disclosures where case_kind = 'enforcement_case' and case_id = enforcement_cases.id and source = 'override' and superseded_at is null), false) as is_public from enforcement_cases where id = $1`,
         [caseId],
       )
       expect(row.is_public).toBe(false)
@@ -99,7 +99,7 @@ test.describe
         ),
       ).toBeVisible()
       const row = await db.one<{ is_public: boolean; public_summary: string }>(
-        'select is_public, public_summary from enforcement_cases where id = $1',
+        `select coalesce((select disclosed from case_disclosures where case_kind = 'enforcement_case' and case_id = enforcement_cases.id and source = 'override' and superseded_at is null), false) as is_public, public_summary from enforcement_cases where id = $1`,
         [caseId],
       )
       expect(row).toEqual({ is_public: true, public_summary: summary(suffix) })
@@ -114,7 +114,7 @@ test.describe
       await dialog.getByRole('button', { name: 'Cancel' }).click()
       await expect(dialog).toHaveCount(0)
       const still = await db.one<{ is_public: boolean }>(
-        'select is_public from enforcement_cases where id = $1',
+        `select coalesce((select disclosed from case_disclosures where case_kind = 'enforcement_case' and case_id = enforcement_cases.id and source = 'override' and superseded_at is null), false) as is_public from enforcement_cases where id = $1`,
         [caseId],
       )
       expect(still.is_public).toBe(true)
@@ -123,7 +123,7 @@ test.describe
       await dialog.getByRole('button', { name: 'Hide it' }).click()
       await expectConfirmation(page, 'The case is hidden from the public site.')
       const row = await db.one<{ is_public: boolean }>(
-        'select is_public from enforcement_cases where id = $1',
+        `select coalesce((select disclosed from case_disclosures where case_kind = 'enforcement_case' and case_id = enforcement_cases.id and source = 'override' and superseded_at is null), false) as is_public from enforcement_cases where id = $1`,
         [caseId],
       )
       expect(row.is_public).toBe(false)

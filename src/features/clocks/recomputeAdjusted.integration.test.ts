@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clockAdjustments, clocks } from '@/db/schema'
 import { cancelMeeting, scheduleMeeting } from '@/features/boards/meetings'
 import { adjustClock } from '@/features/clocks/adjustClock'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { makeApplication } from '@/test/applicationFixtures'
 import { type BoardWorld, boardIdOf, setupBoardWorld } from '@/test/boardFixtures'
@@ -30,7 +31,7 @@ async function adjustedCompleteness(): Promise<string> {
   const [clock] = await handle.db
     .select()
     .from(clocks)
-    .where(eq(clocks.applicationId, app.applicationId))
+    .where(clocksOfApplication(app.applicationId))
     .then((rows) => rows.filter((c) => c.ruleKey === 'nh.pb.completeness'))
   const adjusted = await adjustClock(
     handle.db,
@@ -49,7 +50,7 @@ async function adjustedCompleteness(): Promise<string> {
 }
 
 async function runningCompleteness(applicationId: string) {
-  const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  const rows = await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
   return rows.filter((c) => c.ruleKey === 'nh.pb.completeness' && c.status === 'running')
 }
 

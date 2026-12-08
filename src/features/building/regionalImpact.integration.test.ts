@@ -6,6 +6,7 @@ import {
   recordRegionalImpactDetermination,
   recordRegionalImpactNotice,
 } from '@/features/building/regionalImpact'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { evaluateGates } from '@/features/gates/evaluateGates'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -75,7 +76,7 @@ async function notify(
 }
 
 async function commentClocks(applicationId: string) {
-  const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  const rows = await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
   return rows.filter((c) => c.ruleKey === 'nh.bp.regional_impact_comment')
 }
 

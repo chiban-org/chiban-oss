@@ -25,7 +25,7 @@ function longDate(isoDate: string): string {
 
 async function exerciseDue(db: E2eDb, applicationId: string): Promise<string> {
   const row = await db.one<{ due: string }>(
-    'select current_due::text as due from clocks where application_id = $1 and rule_key = $2',
+    "select current_due::text as due from clocks where case_kind = 'application' and case_id = $1 and rule_key = $2",
     [applicationId, EXERCISE_RULE],
   )
   return row.due

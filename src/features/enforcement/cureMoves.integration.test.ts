@@ -1,7 +1,7 @@
 import { ME_PACK } from '@packs/me'
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { caseEvents, cureNotices, enforcementCivilActions } from '@/db/schema'
+import { caseEvents, cureNotices } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { moveEnforcementCase } from '@/features/enforcement/cases'
 import { civilActionsOf, recordCivilAction } from '@/features/enforcement/civilActions'
@@ -156,12 +156,23 @@ describe('the civil action as a case move', () => {
       transitionKey: 'file_civil_action',
       toState: null,
       effectiveOn: '2027-04-01',
-      payload: { acted_on: '2027-04-01', note: `${COURT}, docket CV-27-014` },
+      payload: { ruled_on: '2027-04-01', outcome: 'filed', court: COURT, docket: 'CV-27-014' },
     })
     expect(await civilActionsOf(handle.db, ref.id)).toEqual([
       expect.objectContaining({ filedOn: '2027-04-01', court: COURT, docket: 'CV-27-014' }),
     ])
-    expect(await handle.db.select().from(enforcementCivilActions)).toEqual([])
+  })
+
+  it('keeps a court name that reads like a docket whole, with no docket', async () => {
+    const ref = await noticedCase()
+    const court = `${COURT}, docket pending`
+    const form = { caseId: ref.id, filedOn: '2027-04-01', court, docket: '' }
+    expect(
+      await postAction(handle.db, officer, recordCivilActionAction, form, at('2027-04-01')),
+    ).toMatchObject({ ok: true })
+    expect(await civilActionsOf(handle.db, ref.id)).toEqual([
+      expect.objectContaining({ court, docket: null }),
+    ])
   })
 
   it('waits for an office closure edit before it records the civil action', async () => {

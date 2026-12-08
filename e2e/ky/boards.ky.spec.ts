@@ -36,7 +36,7 @@ test('the boards page lists the commission, the board of adjustment and the code
 test('the conditional use shows its annual review clock', async ({ page, db }) => {
   const id = await storyApplicationId(db, CONDITIONAL_USE)
   const review = await db.one<{ due: string; status: string }>(
-    "select current_due::text as due, status from clocks where application_id = $1 and rule_key = 'ky.cup.annual_review'",
+    "select current_due::text as due, status from clocks where case_kind = 'application' and case_id = $1 and rule_key = 'ky.cup.annual_review'",
     [id],
   )
   expect(review.status).toBe('running')

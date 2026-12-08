@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clockAdjustments, clocks } from '@/db/schema'
 import { renewPermit } from '@/features/building/renewal'
 import { ADJUSTMENT_KINDS } from '@/features/clocks/adjustmentKinds'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { packById, setActivePackForTest } from '@/features/packs/registry'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
@@ -48,10 +49,7 @@ describe('renewPermit under a rule that allows no renewal', () => {
       signal,
     )
     expect(result).toEqual({ ok: false, error: 'not_renewable' })
-    const rows = await handle.db
-      .select()
-      .from(clocks)
-      .where(eq(clocks.applicationId, app.applicationId))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(app.applicationId))
     expect(rows.find((c) => c.ruleKey === 'town.bp.expiration')?.currentDue).toBe('2028-03-15')
     expect(await handle.db.select().from(clockAdjustments)).toHaveLength(0)
   })

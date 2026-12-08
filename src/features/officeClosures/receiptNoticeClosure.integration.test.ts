@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { auditLog, clocks, noticeItems } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { noticeStatus } from '@/features/notices/noticeStatus'
 import { prepareReceiptNotices } from '@/features/notices/receiptNotices'
 import { addOneOffClosure } from '@/features/officeClosures/changeClosures'
@@ -91,7 +92,7 @@ describe('a closure on the due day of a receipt notice lead clock', () => {
     const [lead] = await handle.db
       .select()
       .from(clocks)
-      .where(and(eq(clocks.applicationId, id), eq(clocks.ruleKey, XX_RECEIPT_LEAD_KEY)))
+      .where(and(clocksOfApplication(id), eq(clocks.ruleKey, XX_RECEIPT_LEAD_KEY)))
     expect(lead).toMatchObject({ status: 'met', metOn: '2027-03-10' })
   })
 })
@@ -115,10 +116,7 @@ describe('a retroactive closure that makes every late receipt proof on time', ()
           .select()
           .from(clocks)
           .where(
-            and(
-              eq(clocks.applicationId, app.applicationId),
-              eq(clocks.ruleKey, XX_RECEIPT_LEAD_KEY),
-            ),
+            and(clocksOfApplication(app.applicationId), eq(clocks.ruleKey, XX_RECEIPT_LEAD_KEY)),
           )
       )[0]
     expect((await lead())?.status).not.toBe('met')

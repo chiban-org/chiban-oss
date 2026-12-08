@@ -5,6 +5,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
+import { withResponseDue } from '@/features/citations/citationCase'
 import { recordCitationFine } from '@/features/citations/citationFines'
 import { citationBoardName, finalOrderDocumentInput } from '@/features/citations/citationPdf'
 import { citationRuleAt } from '@/features/citations/citationRule'
@@ -46,6 +47,7 @@ export async function storeFinalOrderDocument(
     template,
     finalOrderDocumentInput({
       ...input,
+      citation: await withResponseDue(tx, input.citation),
       rule: citationRuleAt(input.citation.ruleKey, input.citation.ruleVersion),
       boardName: await citationBoardName(tx, signal),
       frame: await documentFrame(tx, {}, signal, store),

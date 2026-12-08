@@ -5,7 +5,7 @@ export const FOLLOW_UP_TOP_UPS: { table: string; statement: ReturnType<typeof sq
     table: 'follow_up_filings',
     statement: sql`insert into follow_up_filings (application_id, clock_id, kind, filed_on, reference, document_id, recorded_by)
       select c.application_id, c.id, 'map_update', '2027-06-01', 'Map revision 2027-01', gen_random_uuid(), a.created_by
-      from clocks c join applications a on a.id = c.application_id limit 1`,
+      from clocks c join applications a on a.id = c.case_id limit 1`,
   },
   {
     table: 'follow_up_releases',
@@ -17,7 +17,7 @@ export const FOLLOW_UP_TOP_UPS: { table: string; statement: ReturnType<typeof sq
     table: 'permit_reviews',
     statement: sql`insert into permit_reviews (application_id, clock_id, result, reviewed_on, recorded_by)
       select c.application_id, c.id, 'compliant', '2027-06-01', a.created_by
-      from clocks c join applications a on a.id = c.application_id limit 1`,
+      from clocks c join applications a on a.id = c.case_id limit 1`,
   },
   {
     table: 'permit_review_hearings',

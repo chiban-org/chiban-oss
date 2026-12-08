@@ -1,5 +1,5 @@
 import type { DbOrTx, Tx } from '@/db/client'
-import type { CitationRow, FinalOrderKind, FinalOrderRow } from '@/db/schema'
+import type { CitationRow, CitationWithDue, FinalOrderKind, FinalOrderRow } from '@/db/schema'
 import { activeEnforcementBoard } from '@/features/citations/enforcementBoard'
 import { maximumFineCents, payableFineCents } from '@/features/citations/issueChecks'
 import { attachDocument } from '@/features/documents/attach'
@@ -19,7 +19,7 @@ import { formatCivilDate } from '@/lib/formatDate'
 import { formatCents } from '@/lib/money'
 
 export interface CitationPdfInput {
-  citation: CitationRow
+  citation: CitationWithDue
   rule: CitationRule
   property: string
   officerTitle: string
@@ -149,7 +149,7 @@ function remedyLine(order: FinalOrderRow): string {
 }
 
 export function finalOrderDocumentInput(input: {
-  citation: CitationRow
+  citation: CitationWithDue
   order: FinalOrderRow
   rule: CitationRule
   boardName: string | null

@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clockAdjustments, clocks, recordEvents } from '@/db/schema'
 import { shownOutcomeOf } from '@/features/applications/firedOutcomes'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { firedMoveOf } from '@/features/lifecycle/readers/outcomeMoves'
 import { availableMoves } from '@/features/lifecycle/runner/availableMoves'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -116,7 +117,7 @@ describe('a council vote entered after the outcome fired', () => {
     const stopped = await handle.db
       .select({ id: clocks.id })
       .from(clocks)
-      .where(and(eq(clocks.applicationId, app), eq(clocks.status, 'stopped')))
+      .where(and(clocksOfApplication(app), eq(clocks.status, 'stopped')))
     const waived = await handle.db
       .select({ clockId: clockAdjustments.clockId })
       .from(clockAdjustments)

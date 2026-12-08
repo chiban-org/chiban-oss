@@ -25,7 +25,5 @@ export const ENFORCEMENT_SPECS: Spec[] = [
   { table: t.citationFinalOrders },
   { table: t.enforcementFines },
   { table: t.developmentHolds },
-  { table: t.holdPermitActions },
-  { table: t.enforcementCivilActions },
   { table: t.anonymousIntakeVerifications },
 ]

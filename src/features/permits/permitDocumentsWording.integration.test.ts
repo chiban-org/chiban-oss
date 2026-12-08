@@ -2,6 +2,7 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applicationConditions, clocks } from '@/db/schema'
 import { requireDue } from '@/features/clocks/clockDue'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { adoptStarter } from '@/features/config/adoptStarter'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
@@ -205,7 +206,7 @@ async function clockDue(applicationId: string, ruleKey: string): Promise<string>
     .from(clocks)
     .where(
       and(
-        eq(clocks.applicationId, applicationId),
+        clocksOfApplication(applicationId),
         eq(clocks.ruleKey, ruleKey),
         isNull(clocks.supersededBy),
       ),

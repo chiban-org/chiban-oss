@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { applications, clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import type { AppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { at } from '@/test/applicationMoveWorld'
@@ -53,9 +54,7 @@ describe('the completeness finding on a New Hampshire building permit bound to t
     const decision = await handle.db
       .select({ status: clocks.status, startDate: clocks.startDate })
       .from(clocks)
-      .where(
-        and(eq(clocks.applicationId, made.applicationId), eq(clocks.ruleKey, 'nh.bp.decision')),
-      )
+      .where(and(clocksOfApplication(made.applicationId), eq(clocks.ruleKey, 'nh.bp.decision')))
     expect(decision).toEqual([{ status: 'running', startDate: COMPLETED }])
   })
 })

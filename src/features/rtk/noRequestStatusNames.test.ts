@@ -15,7 +15,6 @@ const E5_SINGLE_FILES = [
 ]
 const DUE_COLUMNS =
   /rtkRequests\.(?:responseDue|statedDue|openDueOn)\b|\b(?:response_due|open_due_on|openDueOn)\b|['"]stated_due['"]|\.(?:set|values)\(\{[^}]*\b(?:responseDue|statedDue)\b/
-const INTAKE_RESPONSE_DUE = 'responseDue: intakeDue,'
 
 async function e5Files(pattern: RegExp): Promise<string[]> {
   const singles: string[] = []
@@ -36,13 +35,8 @@ describe('records request readers name no status and read no due column', () => 
   it('names no request status', async () =>
     expect(await e5Files(statusAccess(RTK_STATUSES))).toEqual([]))
 
-  it('reads and writes the due columns nowhere but the schema and the intake copy', async () => {
-    expect(await e5Files(DUE_COLUMNS)).toEqual([
-      'src/db/schema/rightToKnow.ts',
-      'src/features/rtk/requests.ts',
-    ])
-    expect(await matchingLines('src/features/rtk/requests.ts', /\bresponseDue:/)).toEqual([
-      INTAKE_RESPONSE_DUE,
-    ])
+  it('reads and writes the dropped due columns nowhere', async () => {
+    expect(await e5Files(DUE_COLUMNS)).toEqual([])
+    expect(await matchingLines('src/features/rtk/requests.ts', /\bresponseDue:/)).toEqual([])
   })
 })

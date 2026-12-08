@@ -123,7 +123,7 @@ export async function publishCase(
     if (!(await lockedCaseExists(tx, value.caseId))) return err('not_found')
     await tx
       .update(enforcementCases)
-      .set({ isPublic: true, publicSummary: value.summary, updatedAt: new Date() })
+      .set({ publicSummary: value.summary, updatedAt: new Date() })
       .where(eq(enforcementCases.id, value.caseId))
     const disclosed = await disclose(
       tx,
@@ -162,7 +162,7 @@ export async function unpublishCase(
     if (!(await lockedCaseExists(tx, input.caseId))) return err('not_found')
     await tx
       .update(enforcementCases)
-      .set({ isPublic: false, updatedAt: new Date() })
+      .set({ updatedAt: new Date() })
       .where(eq(enforcementCases.id, input.caseId))
     const withheld = await disclose(
       tx,

@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { applications, clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { recordDecision } from '@/features/decisions/recordDecision'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
@@ -33,7 +34,7 @@ afterEach(async () => {
 })
 
 async function clockRows(applicationId: string) {
-  return await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  return await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
 }
 
 async function meetingId(): Promise<string> {

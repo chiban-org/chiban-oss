@@ -7,6 +7,7 @@ import { ACTION_FILES_LIMIT_MB } from '@/lib/uploadLimits'
 import { refuseField } from '@/server/formInput'
 import { databaseContains } from '@/test/databaseSearch'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { casesWithDisclosure } from '@/test/enforcementCaseFixtures'
 import { makeParcel, seedParcelWorld } from '@/test/parcels'
 import { settle } from '@/test/testHarness/actions/outcome'
 
@@ -98,8 +99,8 @@ describe('submitComplaintAction', () => {
       complainantEmail: 'pat@example.test',
       createdBy: null,
     })
-    const [kase] = await handle.db.select().from(enforcementCases)
-    expect(kase?.isPublic).toBe(false)
+    const [kase] = await casesWithDisclosure(handle.db)
+    expect(kase?.disclosed).toBe(false)
     const [doc] = await handle.db.select().from(documents)
     expect(doc).toMatchObject({ docKind: 'enforcement_photo', isPublic: false })
     expect(await databaseContains(handle.db, 'IMG_1')).toEqual([])

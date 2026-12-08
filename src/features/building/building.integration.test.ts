@@ -4,6 +4,7 @@ import { applications, clocks, codeEditionRecords } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { recordCodeEdition } from '@/features/building/codeEdition'
 import { markComplete } from '@/features/building/completeness'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { evaluateGates } from '@/features/gates/evaluateGates'
 import { makeApplication, type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
@@ -34,7 +35,7 @@ async function complete(applicationId: string, on: string, actor = world.staff) 
 }
 
 async function decisionDue(applicationId: string) {
-  const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  const rows = await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
   return rows.find((c) => c.ruleKey === 'nh.bp.decision')?.currentDue
 }
 

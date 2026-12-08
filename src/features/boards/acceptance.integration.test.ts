@@ -8,6 +8,7 @@ import { recordSelectmenCertification } from '@/features/boards/certification'
 import { scheduleMeeting } from '@/features/boards/meetings'
 import { activeBoards } from '@/features/boards/townBoards'
 import { adjustClock } from '@/features/clocks/adjustClock'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import {
   type BoardWorld,
   boardIdOf,
@@ -62,7 +63,7 @@ async function setMeeting(
 }
 
 async function clockOf(applicationId: string, ruleKey: string) {
-  const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  const rows = await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
   return rows.find((c) => c.ruleKey === ruleKey && c.status !== 'superseded')
 }
 
@@ -147,7 +148,7 @@ describe('setAcceptanceMeeting', () => {
     const id = await filed('2027-03-24')
     await setMeeting(id, '2027-04-14')
     await setMeeting(id, '2027-04-28')
-    const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, id))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(id))
     const leads = rows.filter((c) => c.ruleKey === 'nh.pb.filing_lead')
     expect(leads.map((c) => c.status).sort()).toEqual(['met', 'superseded'])
   })

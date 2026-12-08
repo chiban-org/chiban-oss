@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { auditLog, clocks, noticeItems } from '@/db/schema'
 import { boardSettingsDefault } from '@/features/boards/boardSettingsSchema'
 import { activeBoards } from '@/features/boards/townBoards'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { recordDetermination } from '@/features/determinations/record'
 import { type NoticeStatusItem, noticeStatus } from '@/features/notices/noticeStatus'
 import { recordProof } from '@/features/notices/proofs'
@@ -95,7 +96,7 @@ async function leadClocks(applicationId: string) {
   const rows = await handle.db
     .select({ status: clocks.status, currentDue: clocks.currentDue, metOn: clocks.metOn })
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, XX_RECEIPT_LEAD_KEY)))
+    .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, XX_RECEIPT_LEAD_KEY)))
   return rows.map((r) => [r.status, r.currentDue, r.metOn ?? 'none']).sort()
 }
 

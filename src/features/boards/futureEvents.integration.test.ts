@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { appealNodes, boardDecisions, clocks, hearings } from '@/db/schema'
 import { addAppealNode } from '@/features/appeals/graph'
 import { recordCompletenessVote, setAcceptanceMeeting } from '@/features/boards/acceptance'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { recordDecision } from '@/features/decisions/recordDecision'
 import { markHearingHeld, markProperlyNoticed, scheduleHearing } from '@/features/hearings/hearings'
 import type { ObjectStore } from '@/features/storage/objectStore'
@@ -84,7 +85,7 @@ describe('events that have not happened yet cannot be recorded', () => {
       eveningBefore('2027-04-14'),
     )
     expect(result).toEqual({ ok: false, error: 'future_date' })
-    const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, id))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(id))
     expect(rows.find((c) => c.ruleKey === 'nh.pb.completeness')?.status).toBe('running')
   })
 

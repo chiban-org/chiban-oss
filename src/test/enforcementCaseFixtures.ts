@@ -1,8 +1,9 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, getTableColumns, sql } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { caseDisclosures, enforcementCases, recordEvents } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
+import { disclosedSql } from '@/features/disclosure/disclosedSql'
 import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import { withdrawFinding } from '@/features/enforcement/findingChanges'
 import { type FindingInput, recordFinding } from '@/features/enforcement/findings'
@@ -135,7 +136,7 @@ export async function withdrawn(db: Db, officer: Actor, findingId: string, now: 
 export async function markCaseDisclosed(db: Db, caseId: string, summary: string): Promise<void> {
   await db
     .update(enforcementCases)
-    .set({ isPublic: true, publicSummary: summary })
+    .set({ publicSummary: summary })
     .where(eq(enforcementCases.id, caseId))
   await db.insert(caseDisclosures).values({
     caseKind: 'enforcement_case',
@@ -145,4 +146,17 @@ export async function markCaseDisclosed(db: Db, caseId: string, summary: string)
     ground: 'Published by staff',
     decidedOn: '2027-01-04',
   })
+}
+
+export async function casesWithDisclosure(db: Db) {
+  return await db
+    .select({
+      ...getTableColumns(enforcementCases),
+      disclosed: sql<boolean>`${disclosedSql('enforcement_case', enforcementCases.id)}`,
+    })
+    .from(enforcementCases)
+}
+
+export async function caseDisclosed(db: Db, caseId: string): Promise<boolean | undefined> {
+  return (await casesWithDisclosure(db)).find((c) => c.id === caseId)?.disclosed
 }

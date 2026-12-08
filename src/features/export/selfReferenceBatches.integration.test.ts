@@ -27,10 +27,8 @@ function requestLine(): string {
     received_via: 'in_person',
     residency_statement_required: false,
     description: 'Minutes of the March meeting',
-    status: 'open',
     state: 'open',
     state_category: 'open',
-    response_due: { due: '2027-04-08', ruleKey: 'xx.rtk.response' },
     created_at: '2027-04-01T16:00:00Z',
     row_version: 1,
   })

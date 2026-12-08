@@ -1,11 +1,7 @@
 import { and, asc, eq } from 'drizzle-orm'
 import type { Db } from '@/db/client'
-import { auditLog, caseHolds, holdPermitActions } from '@/db/schema'
+import { auditLog, caseHolds } from '@/db/schema'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
-
-export async function holdPermitActionRows(db: Db) {
-  return await db.select().from(holdPermitActions)
-}
 
 export async function developmentCaseHoldsOf(db: Db, permit: string) {
   return await db

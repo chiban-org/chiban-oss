@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clockAdjustments, clocks } from '@/db/schema'
 import { adjustClock } from '@/features/clocks/adjustClock'
-import { clockApplicationId } from '@/features/clocks/clockOwner'
+import { clockApplicationId, clocksOfApplication } from '@/features/clocks/clockOwner'
 import { explainClock } from '@/features/clocks/explainClock'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
@@ -34,7 +34,7 @@ async function start(
 }
 
 async function clockOf(applicationId: string, ruleKey: string) {
-  const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  const rows = await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
   const row = rows.find((c) => c.ruleKey === ruleKey)
   if (row === undefined) throw new Error(`no clock ${ruleKey}`)
   return row

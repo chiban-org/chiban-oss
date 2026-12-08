@@ -8,6 +8,7 @@ import {
   recordRelianceResolution,
 } from '@/features/boards/exercise'
 import { adjustClock, recordAdjustment } from '@/features/clocks/adjustClock'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { type BoardWorld, setupBoardWorld, submitBoardApplication } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -52,7 +53,7 @@ async function decidedVariance(): Promise<string> {
 }
 
 async function fixedClockOf(applicationId: string) {
-  const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  const rows = await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
   const clock = rows.find((c) => c.ruleKey === XX_FIXED_CLOCK_KEY && c.status !== 'superseded')
   if (clock === undefined) throw new Error('no fixed clock')
   return clock

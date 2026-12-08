@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { acceptanceSchedules, applications, boardMeetings, clocks } from '@/db/schema'
 import { type Actor, loadActor } from '@/features/auth/actor'
 import { setAcceptanceMeeting } from '@/features/boards/acceptance'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { seedDemo } from '@/features/demo/seedDemo'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -60,7 +61,7 @@ async function clockDue(number: string, ruleKey: string): Promise<string> {
   const [row] = await handle.db
     .select({ due: clocks.currentDue })
     .from(clocks)
-    .where(and(eq(clocks.applicationId, ids.get(number) ?? ''), eq(clocks.ruleKey, ruleKey)))
+    .where(and(clocksOfApplication(ids.get(number) ?? ''), eq(clocks.ruleKey, ruleKey)))
   return row?.due ?? ''
 }
 

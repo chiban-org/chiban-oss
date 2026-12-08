@@ -125,7 +125,6 @@ async function openClock(startDate: string, due: string): Promise<string> {
   const [row] = await handle.db
     .insert(clocks)
     .values({
-      applicationId,
       caseKind: 'application',
       caseId: applicationId,
       ruleKey: 'ky.records.response',

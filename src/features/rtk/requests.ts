@@ -9,7 +9,7 @@ import type { SystemActor } from '@/features/audit/actorRef'
 import { type AuditActor, writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
-import { computeSubjectDue, type SubjectDue } from '@/features/clocks/subjectDue'
+import type { SubjectDue } from '@/features/clocks/subjectDue'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { openCase } from '@/features/lifecycle/runner/openCase'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
@@ -17,14 +17,7 @@ import { activePack } from '@/features/packs/registry'
 import { civilDateSchema } from '@/features/packs/schema'
 import { recordSystemEvent } from '@/features/records/recordEvents'
 import { rtkRequestVisibleTo } from '@/features/rtk/access'
-import { rtkDueContext } from '@/features/rtk/dueContext'
-import {
-  intakeResponseRule,
-  moveRequest,
-  offersMove,
-  recordsLifecycleOf,
-  requestRef,
-} from '@/features/rtk/recordsMove'
+import { moveRequest, offersMove, recordsLifecycleOf, requestRef } from '@/features/rtk/recordsMove'
 import { requestCompletedOn } from '@/features/rtk/requestCompletion'
 import { requestDues } from '@/features/rtk/requestDues'
 import {
@@ -109,11 +102,6 @@ export async function insertRequest(
   now: Date = new Date(),
 ): Promise<{ requestId: string; number: string; due: CivilDate }> {
   const lifecycle = recordsLifecycleOf()
-  const intakeDue = computeSubjectDue(
-    intakeResponseRule(lifecycle),
-    value.receivedOn,
-    await rtkDueContext(tx, signal),
-  )
   const number = await nextNumber(
     tx,
     activePack().labels.recordsRequestPrefix,
@@ -130,7 +118,6 @@ export async function insertRequest(
       description: value.description,
       residencyCategory: residencyToStore(value.residencyCategory),
       residencyStatementRequired: value.residencyStatementRequired,
-      responseDue: intakeDue,
       createdBy: value.createdBy,
       lifecycleKey: lifecycle.key,
       lifecycleVersion: lifecycle.version,

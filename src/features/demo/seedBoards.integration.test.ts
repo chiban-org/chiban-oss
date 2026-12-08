@@ -199,7 +199,7 @@ describe('states the screens tell apart', () => {
     const rows = await handle.db
       .select({ type: applications.applicationTypeKey })
       .from(clocks)
-      .innerJoin(applications, eq(applications.id, clocks.applicationId))
+      .innerJoin(applications, eq(applications.id, clocks.caseId))
       .where(
         and(
           eq(clocks.status, 'running'),

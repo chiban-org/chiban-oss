@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clocks } from '@/db/schema'
 import { recordAppeal, resolveAppeal } from '@/features/appeals/appeals'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -45,7 +46,7 @@ async function expirationDue(applicationId: string): Promise<string | null | und
   const [row] = await handle.db
     .select({ due: clocks.currentDue })
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, 'town.bp.expiration')))
+    .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, 'town.bp.expiration')))
   return row?.due
 }
 

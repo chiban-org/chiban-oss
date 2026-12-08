@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { auditLog, clocks, noticeItems } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { recordDetermination } from '@/features/determinations/record'
 import { prepareReceiptNotices } from '@/features/notices/receiptNotices'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -39,7 +40,7 @@ async function leadClocks(applicationId: string) {
   const rows = await handle.db
     .select()
     .from(clocks)
-    .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, XX_RECEIPT_LEAD_KEY)))
+    .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, XX_RECEIPT_LEAD_KEY)))
   return rows.map((c) => [c.status, c.lengthValue, c.currentDue])
 }
 

@@ -2,6 +2,7 @@ import { NH_STARTERS } from '@packs/nh/starters'
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, clocks, configVersions, recordEvents } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { adoptStarter } from '@/features/config/adoptStarter'
 import { pinCurrent } from '@/features/config/bindings'
@@ -133,7 +134,7 @@ describe('registration and temporary clocks', () => {
     const [clock] = await handle.db
       .select()
       .from(clocks)
-      .where(eq(clocks.applicationId, app.applicationId))
+      .where(clocksOfApplication(app.applicationId))
     expect(clock?.ruleKey).toBe('town.registration.expiration')
     expect(clock?.currentDue).toBe('2028-05-01')
     await handle.db.transaction((tx) => expireLapsedPermits(tx, '2028-05-02' as CivilDate, signal))
@@ -156,7 +157,7 @@ describe('registration and temporary clocks', () => {
     const [clock] = await handle.db
       .select()
       .from(clocks)
-      .where(eq(clocks.applicationId, app.applicationId))
+      .where(clocksOfApplication(app.applicationId))
     expect(clock?.ruleKey).toBe('town.temporary.expiration')
     expect(clock).toMatchObject({ lengthValue: 180, lengthUnit: 'days', currentDue: '2027-10-28' })
   })

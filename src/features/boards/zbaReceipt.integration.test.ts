@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, clocks } from '@/db/schema'
 import { recordCompletenessVote, setAcceptanceMeeting } from '@/features/boards/acceptance'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { scheduleHearing } from '@/features/hearings/hearings'
 import {
   BOARD_FIXTURE_NOW,
@@ -32,7 +33,7 @@ afterEach(async () => {
 describe('zba submission', () => {
   it('zba submission received 2027-03-02 starts hearing due 2027-04-16 and decision due 2027-05-31', async () => {
     const id = await submitBoardApplication(handle.db, world, world.zbaTypeKey, '2027-03-02')
-    const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, id))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(id))
     const due = Object.fromEntries(rows.map((c) => [c.ruleKey, c.currentDue]))
     expect(due['nh.zba.hearing']).toBe('2027-04-16')
     expect(due['nh.zba.decision']).toBe('2027-05-31')
@@ -41,7 +42,7 @@ describe('zba submission', () => {
 
   it('a planning board submission starts the completeness clock and no zba clock', async () => {
     const id = await submitBoardApplication(handle.db, world, world.pbTypeKey, '2027-03-24')
-    const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, id))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(id))
     expect(rows.map((c) => c.ruleKey)).toEqual(['nh.pb.completeness'])
   })
 })
@@ -70,7 +71,7 @@ describe('zba acceptance', () => {
     expect(vote.ok).toBe(true)
     const [app] = await handle.db.select().from(applications).where(eq(applications.id, id))
     expect(app?.state).toBe('under_review')
-    const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, id))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(id))
     expect(rows.find((c) => c.ruleKey === 'nh.zba.hearing')).toMatchObject({
       status: 'met',
       metOn: '2027-04-07',
@@ -100,7 +101,7 @@ describe('zba acceptance', () => {
     expect(sent).toMatchObject({ ok: true })
     const [app] = await handle.db.select().from(applications).where(eq(applications.id, id))
     expect(app?.state).toBe('under_review')
-    const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, id))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(id))
     expect(rows.find((c) => c.ruleKey === 'nh.zba.hearing')?.status).toBe('met')
   })
 
@@ -114,7 +115,7 @@ describe('zba acceptance', () => {
       new Date('2027-04-07T16:00:00Z'),
     )
     expect(opened.ok).toBe(true)
-    const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, id))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(id))
     expect(rows.find((c) => c.ruleKey === 'nh.zba.hearing')?.status).toBe('running')
     expect(rows.find((c) => c.ruleKey === 'nh.zba.decision')?.status).toBe('running')
   })

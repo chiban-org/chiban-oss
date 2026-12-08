@@ -28,7 +28,6 @@ async function openRecordsClock(): Promise<string> {
   const [inserted] = await handle.db
     .insert(clocks)
     .values({
-      applicationId,
       caseKind: 'application',
       caseId: applicationId,
       ruleKey: 'nh.rtk.response',
@@ -91,7 +90,7 @@ describe('a clock met between the adjustment check and its transaction', () => {
         await handle.db.transaction((tx) =>
           markClockMet(
             tx,
-            opened?.applicationId ?? '',
+            opened?.caseId ?? '',
             'nh.rtk.response',
             '2027-07-02' as CivilDate,
             signal,

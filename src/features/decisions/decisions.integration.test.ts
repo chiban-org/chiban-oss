@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applicationConditions, applications, boardDecisions, clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { generateDecisionDocuments } from '@/features/decisions/decisionDocuments'
 import { type RecordDecisionInput, recordDecision } from '@/features/decisions/recordDecision'
 import type { ObjectStore } from '@/features/storage/objectStore'
@@ -75,7 +76,7 @@ async function record(held: HeldHearing, overrides: Partial<RecordDecisionInput>
 }
 
 async function clockRows(applicationId: string) {
-  return await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  return await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
 }
 
 describe('recordDecision required fields', () => {

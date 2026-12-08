@@ -19,6 +19,7 @@ import type { ObjectStore } from '@/features/storage/objectStore'
 import { createRateLimiter } from '@/server/rateLimiter'
 import { openAnonymousIntake } from '@/test/anonymousFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { caseDisclosed } from '@/test/enforcementCaseFixtures'
 import { makeTestStore } from '@/test/objectStore'
 import { makeParcel, seedParcelWorld, staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
@@ -86,11 +87,7 @@ describe('complaint redaction and the public case record', () => {
       ok: false,
       error: 'complaint_text_unreviewed',
     })
-    const [row] = await handle.db
-      .select()
-      .from(enforcementCases)
-      .where(eq(enforcementCases.id, caseId))
-    expect(row?.isPublic).toBe(false)
+    expect(await caseDisclosed(handle.db, caseId)).toBe(false)
   })
 
   it('public view shows description_public and never description_original', async () => {

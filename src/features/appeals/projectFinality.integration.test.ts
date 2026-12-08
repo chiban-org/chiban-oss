@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { clocks } from '@/db/schema'
 import { projectFinality } from '@/features/appeals/projectFinality'
 import { adjustClock } from '@/features/clocks/adjustClock'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { START_EVENT_LABELS } from '@/features/clocks/explainClock'
 import { recordDecision } from '@/features/decisions/recordDecision'
 import { loadApplicationHearingsPanel } from '@/features/hearings/applicationPanel'
@@ -136,10 +137,7 @@ describe('the NH pack', () => {
       fw.world.pbTypeKey,
       '2027-03-02',
     )
-    const otherBefore = await fw.handle.db
-      .select()
-      .from(clocks)
-      .where(eq(clocks.applicationId, other))
+    const otherBefore = await fw.handle.db.select().from(clocks).where(clocksOfApplication(other))
     const recorded = await recordDecision(
       fw.handle.db,
       fw.world.staff,
@@ -157,10 +155,7 @@ describe('the NH pack', () => {
       BOARD_FIXTURE_NOW,
     )
     expect(recorded.ok).toBe(true)
-    const otherAfter = await fw.handle.db
-      .select()
-      .from(clocks)
-      .where(eq(clocks.applicationId, other))
+    const otherAfter = await fw.handle.db.select().from(clocks).where(clocksOfApplication(other))
     expect(otherAfter).toEqual(otherBefore)
     const started = await fw.handle.db.select().from(clocks)
     expect(started.filter((c) => c.startEvent === 'project_final_approval')).toEqual([])

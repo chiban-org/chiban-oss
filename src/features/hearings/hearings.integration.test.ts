@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { acceptanceSchedules, applications, clocks, hearings, noticeItems } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { publishConfig } from '@/features/config/publish'
 import { saveDraft } from '@/features/config/store'
 import { continueHearing } from '@/features/hearings/continuations'
@@ -236,7 +237,7 @@ describe('proper notice and holding', () => {
     const [clock] = await handle.db
       .select()
       .from(clocks)
-      .where(eq(clocks.applicationId, id))
+      .where(clocksOfApplication(id))
       .then((rows) => rows.filter((c) => c.ruleKey === 'nh.zba.hearing'))
     expect(clock).toMatchObject({ status: 'met', metOn: '2027-04-15', currentDue: '2027-04-16' })
   })

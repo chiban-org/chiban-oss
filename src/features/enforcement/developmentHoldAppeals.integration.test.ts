@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Db } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
 import { attestationHash, submitApplication } from '@/features/applications/submitApplication'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import {
   revokePermitUnderHold,
@@ -74,7 +75,7 @@ async function permitState(applicationId: string) {
     .select({ state: applications.state })
     .from(applications)
     .where(eq(applications.id, applicationId))
-  const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  const rows = await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
   const clock = rows.find((c) => c.ruleKey === HOLD_EXERCISE_KEY)
   return { state: app?.state, clock: clock?.status, due: clock?.currentDue }
 }

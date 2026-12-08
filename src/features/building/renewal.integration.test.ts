@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, clocks, feeAssessments } from '@/db/schema'
 import { renewPermit } from '@/features/building/renewal'
 import { listClockAdjustments } from '@/features/clocks/clockOverrides'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { recordApplicationPayment } from '@/features/counter/applicationPayment'
 import { feeBalance } from '@/features/ledger/feeBalance'
@@ -42,10 +43,7 @@ describe('renewPermit', () => {
       ok: true,
       value: { newDue: '2029-03-01' },
     })
-    const rows = await handle.db
-      .select()
-      .from(clocks)
-      .where(eq(clocks.applicationId, app.applicationId))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(app.applicationId))
     expect(rows.find((c) => c.ruleKey === 'town.bp.expiration')?.currentDue).toBe('2029-03-01')
     const fees = await handle.db
       .select()
@@ -141,10 +139,7 @@ describe('renewPermit', () => {
       ok: false,
       error: 'fees_incomplete',
     })
-    const rows = await handle.db
-      .select()
-      .from(clocks)
-      .where(eq(clocks.applicationId, app.applicationId))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(app.applicationId))
     expect(rows.find((c) => c.ruleKey === 'town.bp.expiration')?.currentDue).toBe('2028-03-15')
     expect(await listClockAdjustments(handle.db, signal)).toEqual([])
   })
@@ -183,10 +178,7 @@ describe('renewPermit', () => {
       ok: false,
       error: 'renewal_fee_due',
     })
-    const rows = await handle.db
-      .select()
-      .from(clocks)
-      .where(eq(clocks.applicationId, app.applicationId))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(app.applicationId))
     expect(rows.find((c) => c.ruleKey === 'town.bp.expiration')?.currentDue).toBe('2029-03-01')
     expect((await feeBalance(handle.db, app.applicationId, signal)).dueCents).toBe(4500)
   })

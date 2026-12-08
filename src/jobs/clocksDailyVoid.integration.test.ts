@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { clocks, notificationOutbox } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { recordFinalWrittenApproval } from '@/features/decisions/recording'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { clocksDailyJob } from '@/jobs/clocksDaily'
@@ -57,7 +58,7 @@ describe('the daily job and an unrecorded variance past its recording deadline',
     const [voidClock] = await handle.db
       .select({ status: clocks.status })
       .from(clocks)
-      .where(and(eq(clocks.applicationId, applicationId), eq(clocks.ruleKey, XX_VOID_KEY)))
+      .where(and(clocksOfApplication(applicationId), eq(clocks.ruleKey, XX_VOID_KEY)))
     expect(voidClock?.status).toBe('lapsed')
     const overdue = await handle.db
       .select({ payload: notificationOutbox.payload })

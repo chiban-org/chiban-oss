@@ -42,7 +42,6 @@ async function insertRunningClock(
   due: CivilDate,
 ): Promise<void> {
   await db.insert(clocks).values({
-    applicationId,
     caseKind: 'application',
     caseId: applicationId,
     ruleKey,

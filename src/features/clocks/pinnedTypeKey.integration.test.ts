@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { type AppLifecycleWorld, setupAppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { makeApplication } from '@/test/applicationFixtures'
@@ -58,9 +59,7 @@ describe('a scoped clock setting on a type whose body names another key', () => 
     const [row] = await handle.db
       .select({ lengthValue: clocks.lengthValue })
       .from(clocks)
-      .where(
-        and(eq(clocks.applicationId, made.applicationId), eq(clocks.ruleKey, XX_BP_REVIEW_KEY)),
-      )
+      .where(and(clocksOfApplication(made.applicationId), eq(clocks.ruleKey, XX_BP_REVIEW_KEY)))
     expect(row?.lengthValue).toBe(45)
   })
 })

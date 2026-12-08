@@ -4,6 +4,7 @@ import {
   boardMeetings,
   type CitationHearingRow,
   type CitationRow,
+  type CitationWithDue,
   caseLinks,
   citationFinalOrders,
   citationHearings,
@@ -42,7 +43,7 @@ export interface CitationOfferChoice {
 }
 
 export interface CaseCitationView {
-  citation: CitationRow
+  citation: CitationWithDue
   stage: CitationStage
   label: string
   panel: CasePanelView | null
@@ -54,7 +55,7 @@ export interface CasePlanCitation {
   offered: boolean
   entries: readonly CitationOfferChoice[]
   meetings: readonly { id: string; label: string }[]
-  citation: CitationRow | null
+  citation: CitationWithDue | null
   hearing: CasePlanHearing | null
   finalOrder: FinalOrderRow | null
   citations: readonly CaseCitationView[]

@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clocks } from '@/db/schema'
 import { setAcceptanceMeeting } from '@/features/boards/acceptance'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { addOneOffClosure } from '@/features/officeClosures/changeClosures'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { PackManifestSchema, type StatePack } from '@/features/packs/schema'
@@ -75,7 +76,7 @@ describe('a filing lead declared in business days', () => {
   it('counts back 15 business days past the town closure', async () => {
     const id = await filed('2027-03-23')
     expect(await setMeeting(id, '2027-04-14')).toEqual(ok({ lastFilingDay: '2027-03-23' }))
-    const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, id))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(id))
     expect(rows.find((c) => c.ruleKey === LEAD_KEY)).toMatchObject({
       status: 'met',
       lengthUnit: 'business_days',

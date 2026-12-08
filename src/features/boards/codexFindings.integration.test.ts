@@ -8,6 +8,7 @@ import { recordCompletenessVote, setAcceptanceMeeting } from '@/features/boards/
 import { linkReliance, recordFinalApproval } from '@/features/boards/exercise'
 import { recordBoardRegionalImpact } from '@/features/boards/regionalImpact'
 import { adjustClock } from '@/features/clocks/adjustClock'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { clocksDailyJob } from '@/jobs/clocksDaily'
 import { runJob } from '@/jobs/defineJob'
 import {
@@ -135,9 +136,9 @@ describe('review: regional impact recalculation keeps an extension', () => {
       signal,
       BOARD_FIXTURE_NOW,
     )
-    const decision = (
-      await handle.db.select().from(clocks).where(eq(clocks.applicationId, id))
-    ).find((c) => c.ruleKey === 'nh.pb.decision')
+    const decision = (await handle.db.select().from(clocks).where(clocksOfApplication(id))).find(
+      (c) => c.ruleKey === 'nh.pb.decision',
+    )
     await adjustClock(
       handle.db,
       world.staff,
@@ -157,7 +158,7 @@ describe('review: regional impact recalculation keeps an extension', () => {
       signal,
       LIST_NOW,
     )
-    const live = (await handle.db.select().from(clocks).where(eq(clocks.applicationId, id))).find(
+    const live = (await handle.db.select().from(clocks).where(clocksOfApplication(id))).find(
       (c) => c.ruleKey === 'nh.pb.decision' && c.status === 'running',
     )
     expect(live?.currentDue).toBe('2027-08-17')

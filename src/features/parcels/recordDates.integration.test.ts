@@ -33,7 +33,6 @@ async function addClock(
   const [row] = await handle.db
     .insert(clocks)
     .values({
-      applicationId,
       caseKind: 'application',
       caseId: applicationId,
       ruleKey,

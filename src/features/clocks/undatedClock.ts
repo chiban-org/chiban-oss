@@ -78,7 +78,6 @@ export async function createUndatedClock(
   const [row] = await tx
     .insert(clocks)
     .values({
-      applicationId: owner.kind === 'application' ? owner.id : null,
       caseKind: owner.kind,
       caseId: owner.id,
       startedByEventSeq: input.startedByEventSeq ?? null,

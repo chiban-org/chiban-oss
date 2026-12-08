@@ -12,21 +12,19 @@ export interface CivilActionFiling {
   docket: string | null
 }
 
-const DOCKET_MARK = ', docket '
+export const CIVIL_ACTION_FILED = 'filed'
 
-export function civilActionNote(court: string, docket: string | null): string {
-  return docket === null ? court : `${court}${DOCKET_MARK}${docket}`
+export function civilActionPayload(court: string, docket: string | null): Record<string, string> {
+  return docket === null ? { court } : { court, docket }
 }
 
 function filingOf(row: typeof caseTransitions.$inferSelect): CivilActionFiling {
-  const payload = row.payload as { note?: unknown }
-  const note = typeof payload.note === 'string' ? payload.note : ''
-  const mark = note.lastIndexOf(DOCKET_MARK)
+  const payload = row.payload as { court?: unknown; docket?: unknown }
   return {
     id: row.id,
     filedOn: row.effectiveOn as CivilDate,
-    court: mark === -1 ? note : note.slice(0, mark),
-    docket: mark === -1 ? null : note.slice(mark + DOCKET_MARK.length),
+    court: typeof payload.court === 'string' ? payload.court : '',
+    docket: typeof payload.docket === 'string' ? payload.docket : null,
   }
 }
 

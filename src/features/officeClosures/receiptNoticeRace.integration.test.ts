@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clocks, noticeItems, officeClosures } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { addOneOffClosure, type ClosureMoves } from '@/features/officeClosures/changeClosures'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -92,9 +93,7 @@ describe('the last on-time receipt proof recorded while a closure is being added
     const [lead] = await handle.db
       .select()
       .from(clocks)
-      .where(
-        and(eq(clocks.applicationId, app.applicationId), eq(clocks.ruleKey, XX_RECEIPT_LEAD_KEY)),
-      )
+      .where(and(clocksOfApplication(app.applicationId), eq(clocks.ruleKey, XX_RECEIPT_LEAD_KEY)))
     expect(lead).toMatchObject({ status: 'met', metOn: '2027-03-09', currentDue: '2027-03-09' })
   })
 })

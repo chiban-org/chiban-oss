@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clockAdjustments, clocks } from '@/db/schema'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { createClock } from '@/features/clocks/createClock'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -54,7 +55,7 @@ afterEach(async () => {
 })
 
 async function clockOf(ruleKey: string) {
-  const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  const rows = await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
   const row = rows.find((c) => c.ruleKey === ruleKey)
   if (row === undefined) throw new Error(`no clock ${ruleKey}`)
   return row

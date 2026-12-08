@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applications, clocks } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { setActivePackForTest } from '@/features/packs/registry'
 import {
@@ -248,7 +249,7 @@ describe('recording a move through the generic action', () => {
       ok: false,
     })
     expect(await stateOf(handle.db, noList)).toMatchObject({ state: 'filed', completedDate: null })
-    const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, noList))
+    const rows = await handle.db.select().from(clocks).where(clocksOfApplication(noList))
     expect(rows).toEqual([])
   })
 

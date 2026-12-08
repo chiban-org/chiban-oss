@@ -73,7 +73,7 @@ async function openRenewal(page: Page) {
 
 async function renewals(db: E2eDb, id: string): Promise<number> {
   const row = await db.one<{ count: string }>(
-    "select count(*) from clock_adjustments ca join clocks c on c.id = ca.clock_id where c.application_id = $1 and ca.kind = 'renewal'",
+    "select count(*) from clock_adjustments ca join clocks c on c.id = ca.clock_id where c.case_kind = 'application' and c.case_id = $1 and ca.kind = 'renewal'",
     [id],
   )
   return Number(row.count)

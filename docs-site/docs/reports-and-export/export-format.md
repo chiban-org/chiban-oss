@@ -947,7 +947,6 @@ File: `data/citations.ndjson`. Ordered by id.
 - `number`: text
 - `rule_key`: text
 - `rule_version`: integer
-- `status`: text
 - `state`: text
 - `state_category`: text
 - `lifecycle_key`: text, nullable
@@ -971,7 +970,6 @@ File: `data/citations.ndjson`. Ordered by id.
 - `posting_attempts`: text, nullable
 - `delivered_to_official_name`: text
 - `delivered_to_official_on`: date
-- `response_due`: jsonb
 - `response_kind`: text, nullable
 - `response_received_on`: date, nullable
 - `withdrawn_reason`: text, nullable
@@ -1026,7 +1024,6 @@ References:
 File: `data/clocks.ndjson`. Ordered by id.
 
 - `id`: uuid
-- `application_id`: uuid, nullable
 - `case_kind`: text
 - `case_id`: uuid
 - `started_by_event_seq`: bigint, nullable
@@ -1050,9 +1047,6 @@ File: `data/clocks.ndjson`. Ordered by id.
 - `superseded_by`: uuid, nullable
 - `superseded_reason`: text, nullable
 - `created_at`: timestamp with time zone
-
-References:
-- `application_id` refers to `applications`
 
 Typed references:
 - `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`
@@ -1504,7 +1498,6 @@ File: `data/enforcement_cases.ndjson`. Ordered by id.
 - `number`: text
 - `parcel_id`: uuid, nullable
 - `location_text`: text
-- `status`: text
 - `state`: text
 - `state_category`: text
 - `lifecycle_key`: text, nullable
@@ -1513,7 +1506,6 @@ File: `data/enforcement_cases.ndjson`. Ordered by id.
 - `closed_on`: date, nullable
 - `closure_reason`: text, nullable
 - `assigned_to`: uuid, nullable
-- `is_public`: boolean
 - `public_summary`: text, nullable
 - `cure_rule_key`: text, nullable
 - `row_version`: integer
@@ -1522,21 +1514,6 @@ File: `data/enforcement_cases.ndjson`. Ordered by id.
 
 References:
 - `parcel_id` refers to `parcels`
-
-### enforcement_civil_actions
-
-File: `data/enforcement_civil_actions.ndjson`. Ordered by id.
-
-- `id`: uuid
-- `case_id`: uuid
-- `filed_on`: date
-- `court`: text
-- `docket`: text, nullable
-- `recorded_by`: uuid
-- `created_at`: timestamp with time zone
-
-References:
-- `case_id` refers to `enforcement_cases`
 
 ### enforcement_designations
 
@@ -1602,7 +1579,6 @@ File: `data/enforcement_orders.ndjson`. Ordered by id.
 - `corrective_action`: text
 - `corrective_deadline`: date, nullable
 - `cease_immediately`: boolean
-- `status`: text
 - `state`: text
 - `state_category`: text
 - `lifecycle_key`: text, nullable
@@ -1816,21 +1792,6 @@ File: `data/historical_records.ndjson`. Ordered by id.
 - `imported_by`: uuid
 - `imported_at`: timestamp with time zone
 
-### hold_permit_actions
-
-File: `data/hold_permit_actions.ndjson`. Ordered by hold_id, application_id.
-
-- `hold_id`: uuid
-- `application_id`: uuid
-- `action`: text
-- `acted_on`: date
-- `acted_by`: uuid
-- `reinstated_on`: date, nullable
-
-References:
-- `hold_id` refers to `development_holds`
-- `application_id` refers to `applications`
-
 ### import_exceptions
 
 File: `data/import_exceptions.ndjson`. Ordered by id.
@@ -1908,7 +1869,6 @@ File: `data/inspections.ndjson`. Ordered by id.
 - `checklist_version_id`: uuid
 - `inspection_type`: text
 - `is_final`: boolean
-- `status`: text
 - `state`: text
 - `state_category`: text
 - `lifecycle_key`: text, nullable
@@ -3089,14 +3049,10 @@ File: `data/rtk_requests.ndjson`. Ordered by id.
 - `residency_category`: text, nullable
 - `residency_statement_required`: boolean
 - `description`: text
-- `status`: text
 - `state`: text
 - `state_category`: text
 - `lifecycle_key`: text, nullable
 - `lifecycle_version`: integer, nullable
-- `response_due`: jsonb
-- `stated_due`: jsonb, nullable
-- `open_due_on`: date, nullable
 - `first_response_on`: date, nullable
 - `first_response_kind`: text, nullable
 - `first_response_url`: text, nullable

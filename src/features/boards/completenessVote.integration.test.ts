@@ -7,6 +7,7 @@ import { BOARD_SETTINGS_DEFAULT } from '@/features/boards/boardSettings'
 import { recordSelectmenCertification } from '@/features/boards/certification'
 import { cancelMeeting, scheduleMeeting } from '@/features/boards/meetings'
 import { adjustClock } from '@/features/clocks/adjustClock'
+import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import {
   BOARD_FIXTURE_NOW,
   type BoardWorld,
@@ -78,7 +79,7 @@ async function accept(applicationId: string, meeting: string, votedOn = meeting)
 }
 
 async function clockOf(applicationId: string, ruleKey: string) {
-  const rows = await handle.db.select().from(clocks).where(eq(clocks.applicationId, applicationId))
+  const rows = await handle.db.select().from(clocks).where(clocksOfApplication(applicationId))
   return rows.find((c) => c.ruleKey === ruleKey && c.status !== 'superseded')
 }
 

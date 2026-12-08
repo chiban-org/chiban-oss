@@ -7,7 +7,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { lockCase } from '@/features/enforcement/cases'
-import { civilActionNote } from '@/features/enforcement/civilActionMoves'
+import { CIVIL_ACTION_FILED, civilActionPayload } from '@/features/enforcement/civilActionMoves'
 import { type CureMoveError, recordCureMove } from '@/features/enforcement/cureCaseMove'
 import { cureStatus } from '@/features/enforcement/cureNotices'
 import { cureRuleByKey } from '@/features/enforcement/cureRules'
@@ -81,7 +81,8 @@ export async function recordCivilAction(
         caseId: value.caseId,
         purpose: 'file_civil_action',
         on: value.filedOn,
-        payload: { note: civilActionNote(value.court, value.docket) },
+        outcome: CIVIL_ACTION_FILED,
+        payload: civilActionPayload(value.court, value.docket),
       },
       { now, signal },
     )
