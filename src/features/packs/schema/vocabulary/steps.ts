@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ENGINE_EVENTS } from '@/features/lifecycle/events/engineEvents'
 import {
   type NoticeVocabulary,
   noticeEvents,
@@ -6,6 +7,7 @@ import {
 import type { ClockLength, FactCondition } from '../factConditions'
 import type { Lifecycle } from '../lifecycle'
 import type { PackManifestData } from '../manifest'
+import { RESERVED_EVENTS } from '../reservedEvents'
 import { type CertificateKind, CertificateKindSchema, certificateIssues } from './stepsCertificates'
 import {
   coverEvents,
@@ -36,9 +38,33 @@ export const FACTS = [] as const
 export type Fact = never
 export const FACT_NAMES = [] as const
 
+function noticeEventIssues(m: PackManifestData): string[] {
+  const known = new Set<string>([
+    ...RESERVED_EVENTS,
+    ...Object.values(ENGINE_EVENTS).flat(),
+    ...(m.events ?? []).map((e) => e.key),
+  ])
+  return (m.lifecycles ?? []).flatMap((l) =>
+    l.transitions.flatMap((t) =>
+      t.action.type === 'notice'
+        ? noticeEvents(t.action as NoticeVocabulary)
+            .filter((event) => !known.has(event))
+            .map(
+              (event) =>
+                `Lifecycle ${l.key}@${String(l.version)} move ${t.key} times its notice by event ${event}, which the pack does not declare.`,
+            )
+        : [],
+    ),
+  )
+}
+
 export function issues(m: PackManifestData): string[] {
   const lifecycles = m.lifecycles ?? []
-  return [...itemisedIssues(lifecycles), ...certificateIssues(m.certificateKinds ?? [], lifecycles)]
+  return [
+    ...itemisedIssues(lifecycles),
+    ...certificateIssues(m.certificateKinds ?? [], lifecycles),
+    ...noticeEventIssues(m),
+  ]
 }
 
 export function transitionKeyRefs(lifecycle: Lifecycle, _m: PackManifestData): TransitionKeyRef[] {

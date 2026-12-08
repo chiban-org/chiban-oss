@@ -3,6 +3,7 @@ import type { LifecycleTransition, PackManifest } from '@/features/packs/schema'
 import { issuesOf } from './helpers'
 import { XX_CERTIFICATES, XX_DEEMED_CERTIFICATE } from './stepsCertificate'
 import { XX_ITEMISED } from './stepsItemised'
+import { XX_NOTICES } from './stepsNotice'
 
 const manifest = XX_ITEMISED.manifest
 const where = 'Lifecycle xx.review_process@1 move respond'
@@ -65,5 +66,42 @@ describe('the steps vocabulary checks', () => {
     expect(issuesOf({ ...m, certificateKinds: [] })).toContain(
       `Lifecycle xx.review_process@1 move certify issues certificate ${XX_DEEMED_CERTIFICATE}, which the pack does not declare.`,
     )
+  })
+
+  it('keeps the earlier move an itemised list names in a newer version', () => {
+    const lifecycles = manifest.lifecycles ?? []
+    const review = lifecycles.find((l) => l.key === 'xx.review_process')
+    if (review === undefined) throw new TypeError('the fixture has the review lifecycle')
+    const newer = {
+      ...review,
+      version: 2,
+      transitions: review.transitions.filter((t) => !['disapprove', 'respond'].includes(t.key)),
+    }
+    expect(issuesOf({ ...manifest, lifecycles: [...lifecycles, newer] })).toContain(
+      'lifecycle xx.review_process@2: drops transition disapprove, which version 1 names in the itemised addressed of respond',
+    )
+  })
+
+  it('refuses a notice that reads an event nothing emits', () => {
+    const m = XX_NOTICES.manifest
+    const misspelt = {
+      ...m,
+      lifecycles: (m.lifecycles ?? []).map((l) => ({
+        ...l,
+        transitions: l.transitions.map((t) =>
+          t.key === 'post_site_notice'
+            ? {
+                ...t,
+                action: {
+                  type: 'notice' as const,
+                  postIssuance: { after: 'xx.misspelt', withinDays: 20 },
+                },
+              }
+            : t,
+        ),
+      })),
+    }
+    expect(issuesOf(m)).toEqual([])
+    expect(issuesOf(misspelt).join('\n')).toContain('xx.misspelt')
   })
 })

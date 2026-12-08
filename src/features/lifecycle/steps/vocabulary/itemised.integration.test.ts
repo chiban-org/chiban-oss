@@ -75,7 +75,7 @@ describe('itemised reasons and a response limited to them (Vellmora Permit Act 5
     expect(await record('take_up', {}, '2027-02-01')).toMatchObject({ ok: true })
     expect(await record('disapprove', { reasons: 'drainage | Runoff' }, '2027-02-02')).toEqual({
       ok: false,
-      error: moveProblemCopy('citation_required:drainage'),
+      error: 'Give the citation for the item drainage.',
     })
     expect(await record('disapprove', { reasons: REASONS }, '2027-02-02')).toMatchObject({
       ok: true,

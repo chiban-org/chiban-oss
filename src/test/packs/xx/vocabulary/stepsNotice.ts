@@ -33,7 +33,16 @@ const PUBLISH: LifecycleTransition = {
   citation: XX_NOTICE_ACT_3,
 }
 
+const POST: LifecycleTransition = {
+  key: 'post_site_notice',
+  label: 'Post the notice on the site',
+  from: 'before_land_board',
+  action: { type: 'notice', postIssuance: { after: 'xx.review_opened', withinDays: 20 } },
+  actors: ['official'],
+  citation: XX_NOTICE_ACT_3,
+}
+
 export const XX_NOTICES: StatePack = xxReviewWith({
-  transitions: [SCHEDULE, PUBLISH],
+  transitions: [SCHEDULE, PUBLISH, POST],
   events: [{ key: XX_HEARING_SCHEDULED, label: 'Hearing scheduled' }],
 })

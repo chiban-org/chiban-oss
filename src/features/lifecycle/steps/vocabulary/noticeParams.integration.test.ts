@@ -56,3 +56,20 @@ describe('a newspaper notice published twice (Vellmora Notice Act 3)', () => {
       error: moveProblemCopy('publications_too_close'),
     }))
 })
+
+describe('a site posting after the review opened (Vellmora Notice Act 3)', () => {
+  it('records a posting within the window, with no mailing set', async () => {
+    expect(
+      await record('post_site_notice', { given_on: '2027-03-16' }, '2027-03-16'),
+    ).toMatchObject({ ok: true })
+    expect((await caseTransitionsFor(handle.db, ref)).at(-1)?.payload).toEqual({
+      given_on: '2027-03-16',
+    })
+  })
+
+  it('refuses a posting after the window', async () =>
+    expect(await record('post_site_notice', { given_on: '2027-03-22' }, '2027-03-22')).toEqual({
+      ok: false,
+      error: 'The notice was not posted within the time allowed after issuance.',
+    }))
+})
