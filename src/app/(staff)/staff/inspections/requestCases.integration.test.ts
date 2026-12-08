@@ -102,7 +102,13 @@ describeActionCases(h, 'requestInspectionAction', {
       message: 'Request taken.',
       createdId: expect.any(String),
     })
-    expect(written).toEqual(['audit_log', 'inspections', 'parcel_record_links'])
+    expect(written).toEqual([
+      'audit_log',
+      'case_events',
+      'case_links',
+      'inspections',
+      'parcel_record_links',
+    ])
   },
 })
 

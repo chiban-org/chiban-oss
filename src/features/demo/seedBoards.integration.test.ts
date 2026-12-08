@@ -242,7 +242,7 @@ describe('states the screens tell apart', () => {
       { inspectorUserId: inspector.userId, date: day },
       signal,
     )
-    expect(list.ok && list.value.filter((s) => s.status === 'scheduled').length).toBeGreaterThan(1)
+    expect(list.ok && list.value.filter((s) => s.standing === 'booked').length).toBeGreaterThan(1)
   })
 
   it('shows notice contacts with one due for a check, one gap and one used on a list', async () => {

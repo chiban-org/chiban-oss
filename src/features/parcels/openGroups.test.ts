@@ -86,11 +86,11 @@ describe('what counts as open on a lot', () => {
     }
   })
 
-  it('keeps requested and scheduled inspections open', () => {
-    expect(inspectionOpenGroup('requested')).toBe('inspection_requested')
-    expect(inspectionOpenGroup('scheduled')).toBe('inspection_scheduled')
-    for (const status of ['passed', 'failed', 'cancelled'] as const) {
-      expect(inspectionOpenGroup(status)).toBeNull()
+  it('keeps inspections awaiting a booking and booked ones open', () => {
+    expect(inspectionOpenGroup('awaiting_booking')).toBe('inspection_requested')
+    expect(inspectionOpenGroup('booked')).toBe('inspection_scheduled')
+    for (const standing of ['passed', 'failed', 'cancelled'] as const) {
+      expect(inspectionOpenGroup(standing)).toBeNull()
     }
   })
 })

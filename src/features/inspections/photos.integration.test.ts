@@ -5,6 +5,7 @@ import { downloadDocument } from '@/features/documents/download'
 import { listDocuments } from '@/features/documents/listDocuments'
 import { searchDocuments, searchPublicDocuments } from '@/features/documents/search'
 import { createUploadIntent } from '@/features/documents/uploads'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { uploadAs } from '@/test/documentFixtures'
@@ -88,7 +89,11 @@ describe('inspection photos', () => {
     const id = await scheduledInspection(handle.db, w.inspector, permit.applicationId, 'rough')
     await handle.db
       .update(inspections)
-      .set({ status: 'passed', resultRecordedAt: RESULT_NOW })
+      .set({
+        ...withStatus('inspection', 'passed'),
+        bookingStatus: 'none',
+        resultRecordedAt: RESULT_NOW,
+      })
       .where(eq(inspections.id, id))
     const day = 24 * 60 * 60 * 1000
     const inside = await intentFor(id, w.inspector, new Date(RESULT_NOW.getTime() + 6 * day))
@@ -119,7 +124,14 @@ describe('inspection photos', () => {
       ok: false,
       error: 'forbidden',
     })
-    await handle.db.update(inspections).set({ status: 'cancelled' }).where(eq(inspections.id, id))
+    await handle.db
+      .update(inspections)
+      .set({
+        ...withStatus('inspection', 'cancelled'),
+        bookingStatus: 'none',
+        cancelReason: 'staff',
+      })
+      .where(eq(inspections.id, id))
     expect(await intentFor(id, w.inspector, RESULT_NOW)).toEqual({ ok: false, error: 'forbidden' })
   })
 

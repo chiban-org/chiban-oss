@@ -20,7 +20,11 @@ afterEach(cleanup)
 function scheduled(id: string, startMinute: number): InspectionHistoryRow {
   return {
     id,
-    status: 'scheduled',
+    state: 'scheduled',
+    stateCategory: 'open',
+    cancelReason: null,
+    lifecycleKey: null,
+    lifecycleVersion: null,
     inspectionType: 'framing',
     reinspectionOf: null,
     inspectorUserId: 'me',

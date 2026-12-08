@@ -4,6 +4,7 @@ import { inspections, userRoles, users } from '@/db/schema'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { getInspectionSettings } from '@/features/inspections/inspectionSettings'
 import { schedulingDates, slotStarts } from '@/features/inspections/slots'
+import { standingIn } from '@/features/inspections/standing'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -57,7 +58,7 @@ export async function availability(
     .from(inspections)
     .where(
       and(
-        eq(inspections.status, 'scheduled'),
+        standingIn('booked'),
         inArray(inspections.inspectorUserId, inspectors),
         inArray(inspections.scheduledDate, dates),
       ),

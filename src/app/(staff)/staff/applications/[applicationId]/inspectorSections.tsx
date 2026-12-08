@@ -3,6 +3,7 @@ import { NEW_TAB } from '@/components/newTab'
 import { Button } from '@/components/ui/button'
 import type { InspectionView } from '@/features/inspections/inspectionView'
 import { inspectionName, slotText } from '@/features/inspections/inspectorFocus'
+import { hasResult, isOpenStanding, standingOf } from '@/features/inspections/standing'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { DueInspection } from './dueInspection'
 import { InspectionRow, type InspectionsPanelData, RowActions } from './inspectionsPanel'
@@ -23,8 +24,9 @@ export function PreviousResult({
 }) {
   const previous = data.history.find((r) => r.id === next.inspection.reinspectionOf)
   if (previous?.scheduledDate == null) return null
-  if (previous.status !== 'failed' && previous.status !== 'passed') return null
-  return <p>{`Last time: ${previous.status} on ${formatCivilDate(previous.scheduledDate)}.`}</p>
+  const standing = standingOf(previous)
+  if (!hasResult(standing)) return null
+  return <p>{`Last time: ${standing} on ${formatCivilDate(previous.scheduledDate)}.`}</p>
 }
 
 function RecordButton({ inspectionId }: { inspectionId: string }) {
@@ -112,7 +114,7 @@ export function LastResult({ work, data, number }: SectionProps) {
 function splitHistory({ work, data }: Omit<SectionProps, 'number'>) {
   const apart = new Set([work.next?.inspection.id, work.last?.inspection.id])
   const rest = data.history.filter((r) => !apart.has(r.id))
-  const isOpen = (r: (typeof rest)[number]) => r.status === 'requested' || r.status === 'scheduled'
+  const isOpen = (r: (typeof rest)[number]) => isOpenStanding(standingOf(r))
   return { open: rest.filter(isOpen), earlier: rest.filter((r) => !isOpen(r)) }
 }
 

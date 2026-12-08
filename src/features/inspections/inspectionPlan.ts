@@ -1,8 +1,9 @@
 import type { Stage } from '@/components/layout/StageStrip'
-import type { InspectionCancelReason, InspectionStatus } from '@/db/schema'
+import type { InspectionCancelReason } from '@/db/schema'
 import { formatCivilDate } from '@/lib/formatDate'
 import { type CivilDate, daysBetween } from '@/types/civilDate'
 import { type FocusRow, inspectionName, inspectorSentence, slotText } from './inspectorFocus'
+import { type InspectionStanding, standingOf } from './standing'
 
 export interface CancelFacts {
   reason: InspectionCancelReason | null
@@ -23,7 +24,7 @@ export interface InspectionPlanInput {
   maySchedule: boolean
   suspended: boolean
   cancel: CancelFacts | null
-  followUp: { id: string; status: InspectionStatus } | null
+  followUp: { id: string; standing: InspectionStanding } | null
   mayRequestReinspection: boolean
 }
 
@@ -54,16 +55,18 @@ export interface InspectionPlan {
 
 export const PAUSED_SENTENCE = 'Inspections are paused while this permit is under appeal.'
 
-const FOLLOW_UP_WORD: Record<InspectionStatus, string> = {
-  requested: 'requested',
-  scheduled: 'scheduled',
+const FOLLOW_UP_WORD: Record<InspectionStanding, string> = {
+  awaiting_booking: 'requested',
+  booked: 'scheduled',
   passed: 'passed',
   failed: 'failed',
   cancelled: 'cancelled',
 }
 
-function stage(key: string, label: string, status: Stage['status'], overdue = false): Stage {
-  return { key, label, status, overdue }
+type Progress = Stage['status']
+
+function stage(key: string, label: string, progress: Progress, overdue = false): Stage {
+  return { key, label, status: progress, overdue }
 }
 
 function dateReached(input: InspectionPlanInput): boolean {
@@ -73,7 +76,7 @@ function dateReached(input: InspectionPlanInput): boolean {
 
 function daysLate(input: InspectionPlanInput): number {
   const date = input.row.scheduledDate
-  if (input.row.status !== 'scheduled' || date === null) return 0
+  if (standingOf(input.row) !== 'booked' || date === null) return 0
   return Math.max(0, daysBetween(date as CivilDate, input.today))
 }
 
@@ -87,15 +90,16 @@ function owedLine(input: InspectionPlanInput): string | null {
 function stagesOf(input: InspectionPlanInput): Stage[] {
   const { row } = input
   const first = row.reinspectionOf === null ? 'Requested' : 'Reinspection requested'
-  const requested = (status: Stage['status']) => stage('requested', first, status)
-  switch (row.status) {
-    case 'requested':
+  const requested = (progress: Progress) => stage('requested', first, progress)
+  const standing = standingOf(row)
+  switch (standing) {
+    case 'awaiting_booking':
       return [
         requested('current'),
         stage('scheduled', 'Scheduled', 'upcoming'),
         stage('result', 'Result', 'upcoming'),
       ]
-    case 'scheduled':
+    case 'booked':
       return dateReached(input)
         ? [
             requested('done'),
@@ -112,7 +116,7 @@ function stagesOf(input: InspectionPlanInput): Stage[] {
       return [
         requested('done'),
         stage('scheduled', 'Scheduled', 'done'),
-        stage('result', row.status === 'passed' ? 'Passed' : 'Failed', 'done'),
+        stage('result', standing === 'passed' ? 'Passed' : 'Failed', 'done'),
       ]
     case 'cancelled':
       return [
@@ -164,7 +168,7 @@ function scheduledNow(input: InspectionPlanInput): InspectionNow {
 function failedNow(input: InspectionPlanInput): InspectionNow {
   const note = recordedNote(input)
   if (input.followUp !== null) {
-    const word = FOLLOW_UP_WORD[input.followUp.status]
+    const word = FOLLOW_UP_WORD[input.followUp.standing]
     return { kind: 'reinspection_on_file', task: `Reinspection ${word}`, note }
   }
   if (input.maySchedule && input.mayRequestReinspection) {
@@ -184,8 +188,8 @@ function passedNow(input: InspectionPlanInput): InspectionNow {
 }
 
 function nowOf(input: InspectionPlanInput): InspectionNow {
-  switch (input.row.status) {
-    case 'requested':
+  switch (standingOf(input.row)) {
+    case 'awaiting_booking':
       return input.maySchedule
         ? {
             kind: 'schedule',
@@ -197,7 +201,7 @@ function nowOf(input: InspectionPlanInput): InspectionNow {
             task: 'Waiting on the town to schedule it',
             note: preferenceNote(input),
           }
-    case 'scheduled':
+    case 'booked':
       return scheduledNow(input)
     case 'passed':
       return passedNow(input)
@@ -219,21 +223,21 @@ function visitDate(input: InspectionPlanInput): CivilDate | null {
 function failedSentence(input: InspectionPlanInput): string {
   const outcome = outcomeOn('Failed', visitDate(input))
   if (input.followUp !== null) {
-    return `${outcome} The reinspection is ${FOLLOW_UP_WORD[input.followUp.status]}.`
+    return `${outcome} The reinspection is ${FOLLOW_UP_WORD[input.followUp.standing]}.`
   }
   return input.mayRequestReinspection ? `${outcome} No reinspection is requested yet.` : outcome
 }
 
 function sentenceOf(input: InspectionPlanInput): string {
-  switch (input.row.status) {
-    case 'requested':
+  switch (standingOf(input.row)) {
+    case 'awaiting_booking':
       return inspectorSentence({
         rows: [input.row],
         today: input.today,
         viewerId: input.viewerId,
         inspectorName: input.inspectorName,
       })
-    case 'scheduled':
+    case 'booked':
       return input.suspended
         ? PAUSED_SENTENCE
         : inspectorSentence({

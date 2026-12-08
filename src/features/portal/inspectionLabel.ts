@@ -1,28 +1,20 @@
 import type { Status } from '@/features/design/tokens'
-
-type InspectionStatus = 'requested' | 'scheduled' | 'passed' | 'failed' | 'cancelled'
-
-const CHIP: Record<InspectionStatus, Status> = {
-  requested: 'neutral',
-  scheduled: 'neutral',
-  passed: 'passed',
-  failed: 'failed',
-  cancelled: 'neutral',
-}
-
-const LABEL: Record<InspectionStatus, string> = {
-  requested: 'Requested',
-  scheduled: 'Scheduled',
-  passed: 'Passed',
-  failed: 'Failed',
-  cancelled: 'Cancelled',
-}
+import {
+  inspectionStateLabel,
+  type LabelColumns,
+  type StandingColumns,
+  standingChip,
+  standingOf,
+} from '@/features/inspections/standing'
 
 export function portalInspectionLabel(
-  row: { status: InspectionStatus; scheduledDate: string | null },
+  row: StandingColumns & LabelColumns & { scheduledDate: string | null },
   today: string,
 ): { chip: Status; label: string } {
-  const pending =
-    row.status === 'scheduled' && row.scheduledDate !== null && row.scheduledDate < today
-  return { chip: CHIP[row.status], label: pending ? 'Result pending' : LABEL[row.status] }
+  const standing = standingOf(row)
+  const pending = standing === 'booked' && row.scheduledDate !== null && row.scheduledDate < today
+  return {
+    chip: standingChip(standing),
+    label: pending ? 'Result pending' : inspectionStateLabel(row),
+  }
 }

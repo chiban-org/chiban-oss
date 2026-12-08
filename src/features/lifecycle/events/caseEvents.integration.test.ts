@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, documents } from '@/db/schema'
 import { recordDecisionNotice } from '@/features/applications/decisionNotice'
 import { startClocksWhenPackUses } from '@/features/clocks/startClocks'
-import { markInspectionClocksMet } from '@/features/clocks/triggeredClocks'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { emitCaseEvent } from '@/features/lifecycle/events/caseEvents'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
 import { caseEventsFor } from '@/features/lifecycle/store/events'
@@ -104,9 +104,11 @@ async function issueOn(target: CaseRef, day: string) {
 }
 
 const passFinalInspection = (target: CaseRef, day: string) =>
-  handle.db.transaction((tx) =>
-    markInspectionClocksMet(tx, target.id, day as CivilDate, 'passed', signal),
-  )
+  handle.db.transaction(async (tx) => {
+    for (const event of ['inspection_recorded', 'inspection_passed']) {
+      await emitCaseEvent(tx, target, event, day as CivilDate, signal)
+    }
+  })
 
 const emitInOwnTransaction = (target: CaseRef, event: string, day: CivilDate) =>
   handle.db.transaction((tx) => startClocksWhenPackUses(tx, target.id, event, day, signal))

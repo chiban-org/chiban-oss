@@ -39,7 +39,12 @@ export async function recordOutcome(
     await applyOutcomeSeries(tx, id, 'expired', move.effectiveOn, signal)
   }
   const reason = inspectionCancelReason(move)
-  if (reason !== undefined) await cancelOpenInspections(tx, id, reason, signal)
+  if (reason !== undefined) {
+    await cancelOpenInspections(tx, id, reason, signal, {
+      effectiveOn: move.effectiveOn,
+      now: move.recordedAt,
+    })
+  }
 }
 
 export async function enteredOn(tx: Tx, move: RecordedMove): Promise<CivilDate | null> {

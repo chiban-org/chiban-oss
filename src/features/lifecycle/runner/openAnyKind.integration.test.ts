@@ -70,7 +70,9 @@ describe('every tabled case kind on the runner', () => {
         ? 'staff'
         : kind === 'records_request'
           ? 'records_custodian'
-          : 'admin'
+          : kind === 'inspection'
+            ? 'inspector'
+            : 'admin'
     const staff = await staffActor(handle.db, actorRole)
     const moved = await handle.db.transaction((tx) =>
       runMove(

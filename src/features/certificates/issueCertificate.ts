@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import type { Db, Tx } from '@/db/client'
 import { applications, certificatesOfOccupancy, inspections, users } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
@@ -12,6 +12,7 @@ import { attachDocument } from '@/features/documents/attach'
 import { storeGeneratedBytes } from '@/features/files/ingest'
 import type { GateResult } from '@/features/gates/evaluateGates'
 import { permitIsSuspended } from '@/features/inspections/permitSuspension'
+import { standingIn, standingOf } from '@/features/inspections/standing'
 import { isIssuedApplication } from '@/features/lifecycle/applicationStanding'
 import { transitionErrorOf } from '@/features/lifecycle/kinds/applicationErrors'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
@@ -55,7 +56,7 @@ async function latestDecidedFinal(tx: Tx, applicationId: string) {
       and(
         eq(inspections.applicationId, applicationId),
         eq(inspections.isFinal, true),
-        inArray(inspections.status, ['passed', 'failed']),
+        standingIn('passed', 'failed'),
       ),
     )
     .orderBy(desc(inspections.resultRecordedAt), desc(inspections.updatedAt))
@@ -83,7 +84,7 @@ async function check(
   if (!(await isIssuedApplication(tx, app.id, app.stateCategory))) return err('not_issued')
   if (app.rowVersion !== input.expectedRowVersion) return err('stale_version')
   const final = await latestDecidedFinal(tx, app.id)
-  if (final?.status !== 'passed') return err('final_not_passed')
+  if (final === null || standingOf(final) !== 'passed') return err('final_not_passed')
   if (input.issuedOn > today) return err('future_date')
   const finalOn = (final.scheduledDate ?? input.issuedOn) as CivilDate
   return ok({ finalInspectionId: final.id, finalOn, inspectorId: final.resultRecordedBy })

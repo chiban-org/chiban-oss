@@ -4,6 +4,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { queueCalendarPush } from '@/features/calendar/queuePush'
 import { inspectionTypeLabel } from '@/features/inspections/siteInfo'
+import { standingOf } from '@/features/inspections/standing'
 import { minutesToClock } from '@/features/inspections/zonedTime'
 import { INSPECTION_PARTY_ROLES, queueForParties } from '@/features/notifications/queue'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -29,7 +30,7 @@ async function queueBookingPushes(
   const pushIds: string[] = []
   const previousInspector = locked.inspectorUserId
   const handedOver =
-    locked.status === 'scheduled' &&
+    standingOf(locked) === 'booked' &&
     previousInspector !== null &&
     previousInspector !== booking.inspectorUserId
   if (handedOver) {
@@ -67,7 +68,7 @@ async function queueBookingPushes(
 function previousSlot(
   locked: InspectionRow,
 ): { previousDate: string; previousTime: string } | null {
-  if (locked.status !== 'scheduled') return null
+  if (standingOf(locked) !== 'booked') return null
   if (locked.scheduledDate === null || locked.startMinute === null) return null
   return {
     previousDate: formatCivilDate(locked.scheduledDate),
@@ -77,7 +78,7 @@ function previousSlot(
 
 function sameSlot(locked: InspectionRow, booking: Booking): boolean {
   return (
-    locked.status === 'scheduled' &&
+    standingOf(locked) === 'booked' &&
     locked.scheduledDate === booking.date &&
     locked.startMinute === booking.startMinute
   )
@@ -123,12 +124,12 @@ export async function queueBookingNotices(
 export async function announceCancel(
   tx: Tx,
   actor: Actor,
-  cancelled: { locked: InspectionRow; reason: string },
+  cancelled: { locked: InspectionRow; reason: string; state: string },
   signal: AbortSignal,
 ): Promise<string[]> {
-  const { locked, reason } = cancelled
+  const { locked, reason, state } = cancelled
   const pushIds: string[] = []
-  if (locked.status === 'scheduled' && locked.inspectorUserId !== null) {
+  if (standingOf(locked) === 'booked' && locked.inspectorUserId !== null) {
     const pushId = await queueCalendarPush(
       tx,
       {
@@ -159,8 +160,8 @@ export async function announceCancel(
       action: 'inspection.cancel',
       entityType: 'inspection',
       entityId: locked.id,
-      before: { status: locked.status },
-      after: { status: 'cancelled', reason },
+      before: { status: locked.state },
+      after: { status: state, reason },
     },
     signal,
   )

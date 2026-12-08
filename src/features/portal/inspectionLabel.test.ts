@@ -4,16 +4,47 @@ import { portalInspectionLabel } from '@/features/portal/inspectionLabel'
 describe('portalInspectionLabel', () => {
   it('reads a scheduled inspection whose day has passed as result pending', () => {
     expect(
-      portalInspectionLabel({ status: 'scheduled', scheduledDate: '2027-07-01' }, '2027-07-02'),
+      portalInspectionLabel(
+        {
+          stateCategory: 'open',
+          cancelReason: null,
+          state: 'scheduled',
+          lifecycleKey: null,
+          lifecycleVersion: null,
+          scheduledDate: '2027-07-01',
+        },
+        '2027-07-02',
+      ),
     ).toEqual({
       chip: 'neutral',
       label: 'Result pending',
     })
     expect(
-      portalInspectionLabel({ status: 'scheduled', scheduledDate: '2027-07-02' }, '2027-07-02')
-        .label,
+      portalInspectionLabel(
+        {
+          stateCategory: 'open',
+          cancelReason: null,
+          state: 'scheduled',
+          lifecycleKey: null,
+          lifecycleVersion: null,
+          scheduledDate: '2027-07-02',
+        },
+        '2027-07-02',
+      ).label,
     ).toBe('Scheduled')
-    expect(portalInspectionLabel({ status: 'failed', scheduledDate: null }, '2027-07-02')).toEqual({
+    expect(
+      portalInspectionLabel(
+        {
+          stateCategory: 'closed_other',
+          cancelReason: null,
+          state: 'failed',
+          lifecycleKey: null,
+          lifecycleVersion: null,
+          scheduledDate: null,
+        },
+        '2027-07-02',
+      ),
+    ).toEqual({
       chip: 'failed',
       label: 'Failed',
     })

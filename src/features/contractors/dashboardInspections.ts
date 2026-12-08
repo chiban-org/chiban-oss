@@ -1,7 +1,8 @@
-import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm'
+import { and, asc, inArray, isNotNull } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { inspections } from '@/db/schema'
 import { inspectionTypeLabel } from '@/features/inspections/siteInfo'
+import { standingIn } from '@/features/inspections/standing'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 
 export interface ScheduledInspection {
@@ -33,7 +34,7 @@ export async function inspectionsFor(
     .where(
       and(
         inArray(inspections.applicationId, [...applicationIds]),
-        eq(inspections.status, 'scheduled'),
+        standingIn('booked'),
         isNotNull(inspections.scheduledDate),
       ),
     )

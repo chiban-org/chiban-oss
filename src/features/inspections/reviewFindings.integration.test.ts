@@ -10,6 +10,7 @@ import { queueCalendarPush } from '@/features/calendar/queuePush'
 import { availability } from '@/features/inspections/availability'
 import { loadInspectionView } from '@/features/inspections/inspectionView'
 import { cancelInspection, scheduleInspection } from '@/features/inspections/schedule'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
@@ -183,7 +184,8 @@ describe('review finding: photos after a result and certificate readiness', () =
     await handle.db
       .update(inspections)
       .set({
-        status: 'failed',
+        ...withStatus('inspection', 'failed'),
+        bookingStatus: 'none',
         resultRecordedAt: new Date(RESULT_NOW.getTime() - 86_400_000),
         resultNotes: 'Needs work here',
       })

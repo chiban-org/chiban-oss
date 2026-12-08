@@ -91,7 +91,14 @@ describeActionCases(h, 'scheduleInspectionAction', {
       ok: true,
       message: 'Scheduled. The inspector gets a calendar invite.',
     })
-    expect(written).toEqual(['audit_log', 'calendar_pushes', 'inspections', 'notification_outbox'])
+    expect(written).toEqual([
+      'audit_log',
+      'calendar_pushes',
+      'case_events',
+      'case_transitions',
+      'inspections',
+      'notification_outbox',
+    ])
   },
 })
 
@@ -118,6 +125,12 @@ describeActionCases(h, 'cancelInspectionAction', {
   },
   accepted: (result, { written }) => {
     expect(result).toEqual({ ok: true, message: 'Cancelled.' })
-    expect(written).toEqual(['audit_log', 'calendar_pushes', 'inspections', 'notification_outbox'])
+    expect(written).toEqual([
+      'audit_log',
+      'calendar_pushes',
+      'case_transitions',
+      'inspections',
+      'notification_outbox',
+    ])
   },
 })

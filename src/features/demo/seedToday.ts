@@ -154,7 +154,7 @@ async function inspectionsAhead(ctx: CoverageContext): Promise<boolean> {
       and(
         eq(inspections.inspectorUserId, inspector.userId),
         eq(inspections.scheduledDate, day),
-        eq(inspections.status, 'scheduled'),
+        eq(inspections.stateCategory, 'open'),
       ),
     )
   if (booked.length >= STOPS_PER_DAY) return false

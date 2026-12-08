@@ -1,9 +1,10 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, inspections } from '@/db/schema'
 import type { ConfigPins } from '@/features/config/bindings'
 import { getVersion } from '@/features/config/store'
 import { type ChecklistBody, isFinalChecklist } from '@/features/inspections/checklistSchema'
+import { standingIn, standingOf } from '@/features/inspections/standing'
 import type { InspectableType } from '@/features/inspections/types'
 
 export async function inspectableTypes(
@@ -36,17 +37,21 @@ export type TypeTaken = 'inspection_already_open' | 'inspection_already_passed'
 
 async function takenTypes(db: DbOrTx, applicationId: string): Promise<Map<string, TypeTaken>> {
   const rows = await db
-    .select({ inspectionType: inspections.inspectionType, status: inspections.status })
+    .select({
+      inspectionType: inspections.inspectionType,
+      stateCategory: inspections.stateCategory,
+      cancelReason: inspections.cancelReason,
+    })
     .from(inspections)
     .where(
       and(
         eq(inspections.applicationId, applicationId),
-        inArray(inspections.status, ['requested', 'scheduled', 'passed']),
+        standingIn('awaiting_booking', 'booked', 'passed'),
       ),
     )
   const taken = new Map<string, TypeTaken>()
   for (const row of rows) {
-    if (row.status === 'passed') taken.set(row.inspectionType, 'inspection_already_passed')
+    if (standingOf(row) === 'passed') taken.set(row.inspectionType, 'inspection_already_passed')
     else if (!taken.has(row.inspectionType)) {
       taken.set(row.inspectionType, 'inspection_already_open')
     }

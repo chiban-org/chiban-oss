@@ -92,6 +92,7 @@ describeActionCases(h, 'recordResultAction', {
     expect(written).toEqual([
       'audit_log',
       'case_events',
+      'case_transitions',
       'inspection_item_results',
       'inspections',
       'notification_outbox',

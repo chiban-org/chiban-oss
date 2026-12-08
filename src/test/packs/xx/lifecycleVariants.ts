@@ -9,6 +9,7 @@ import type {
 import { XX_BOARD_HEARING_KEY } from './hearingLifecycle'
 import { XX_LIFECYCLE } from './lifecycle'
 import { XX_BOARD_KEY, XX_PERMIT_KEY } from './permitLifecycle'
+import { withPhaseFiveLinks } from './phaseFive'
 
 const XX_BASE_LIFECYCLE_KEYS = [XX_PERMIT_KEY, XX_BOARD_KEY, XX_BOARD_HEARING_KEY]
 const PHASE_FIVE_KINDS: readonly CaseKind[] = [
@@ -31,7 +32,7 @@ export function xxLifecycleWith(
 ): StatePack {
   const merged = { ...XX_LIFECYCLE.manifest, ...manifest }
   const lifecycles = (merged.lifecycles ?? []).map((l) => (keptAsIs(l) ? l : change(l)))
-  const next = { ...merged, lifecycles }
+  const next = { ...merged, lifecycles, linkKinds: withPhaseFiveLinks(merged.linkKinds ?? []) }
   return {
     ...XX_LIFECYCLE,
     manifest: next,

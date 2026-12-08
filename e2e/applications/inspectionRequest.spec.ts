@@ -74,7 +74,7 @@ test.describe('taking an inspection request at the counter', () => {
         `Pick a time for ${deckNumber}, Footing.`,
       )
       const row = await db.one<{ status: string; channel: string; contact_phone: string }>(
-        `select i.status, i.channel, i.contact_phone from inspections i
+        `select i.state as status, i.channel, i.contact_phone from inspections i
            join applications a on a.id = i.application_id
           where a.number = $1 and i.contact_name = $2`,
         [deckNumber, contact],

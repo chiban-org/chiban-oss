@@ -14,6 +14,7 @@ import { listOwedResults } from '@/features/inspections/owedResults'
 import type { InspectionSettingsBody } from '@/features/inspections/settingsSchema'
 import { inspectionTypeLabel, loadSiteInfo } from '@/features/inspections/siteInfo'
 import { isPhoneRequestTime, schedulingDates } from '@/features/inspections/slots'
+import { standingIn, standingOf } from '@/features/inspections/standing'
 import { inspectionVisibleTo } from '@/features/inspections/visibility'
 import { utcToLocal } from '@/features/inspections/zonedTime'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
@@ -113,14 +114,15 @@ async function loadEntries(
   const rows = await db
     .select()
     .from(inspections)
-    .where(and(inArray(inspections.status, ['requested', 'scheduled']), inspectionVisibleTo(actor)))
+    .where(and(standingIn('awaiting_booking', 'booked'), inspectionVisibleTo(actor)))
     .orderBy(asc(inspections.requestedAt))
   const names = await inspectorNames(db, context.inspectorRows, rows)
   const requests: BoardRequestRow[] = []
   const bookings: BoardBookingRow[] = []
   for (const row of rows) {
-    const slot = row.status === 'requested' ? null : bookingSlot(row, context)
-    if (row.status !== 'requested' && slot === null) continue
+    const awaiting = standingOf(row) === 'awaiting_booking'
+    const slot = awaiting ? null : bookingSlot(row, context)
+    if (!awaiting && slot === null) continue
     const site = await loadSiteInfo(db, row.applicationId, context.now, signal)
     if (site === null) continue
     const entry = {

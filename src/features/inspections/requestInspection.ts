@@ -9,17 +9,19 @@ import type { Actor } from '@/features/auth/actor'
 import { mayActOnApplication } from '@/features/authz/classificationScope'
 import { bookingFor } from '@/features/inspections/booking'
 import { inspectableTypes, typeTaken } from '@/features/inspections/eligibility'
+import { openInspectionCase, pinnedInspectionColumns } from '@/features/inspections/inspectionCase'
 import { getInspectionSettings } from '@/features/inspections/inspectionSettings'
 import { reinspectableFailureIds } from '@/features/inspections/lookup'
 import { permitIsSuspended } from '@/features/inspections/permitSuspension'
 import { schedulingDates } from '@/features/inspections/slots'
+import { isOpenStanding, standingOf } from '@/features/inspections/standing'
 import {
   PORTAL_PARTY_ROLES,
   type RequestInspectionError,
   type RequestInspectionInput,
 } from '@/features/inspections/types'
 import { isIssuedApplication } from '@/features/lifecycle/applicationStanding'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { linkRecordToParcel } from '@/features/parcels/recordLinks'
 import { townToday } from '@/features/town/today'
@@ -43,15 +45,15 @@ async function checkReinspection(
     .where(eq(inspections.id, input.reinspectionOf))
   const sameRecord =
     previous?.applicationId === input.applicationId && previous.inspectionType === inspectionType
-  if (!sameRecord || previous.status !== 'failed') return 'reinspection_not_failed'
+  if (!sameRecord || standingOf(previous) !== 'failed') return 'reinspection_not_failed'
   const followUps = await tx
-    .select({ status: inspections.status })
+    .select({ stateCategory: inspections.stateCategory, cancelReason: inspections.cancelReason })
     .from(inspections)
     .where(eq(inspections.reinspectionOf, previous.id))
-  if (followUps.some((r) => r.status === 'requested' || r.status === 'scheduled')) {
+  if (followUps.some((r) => isOpenStanding(standingOf(r)))) {
     return 'reinspection_open'
   }
-  if (followUps.some((r) => r.status !== 'cancelled')) return 'reinspection_exists'
+  if (followUps.some((r) => standingOf(r) !== 'cancelled')) return 'reinspection_exists'
   const latest = await reinspectableFailureIds(tx, input.applicationId)
   return latest.has(previous.id) ? null : 'reinspection_superseded'
 }
@@ -108,6 +110,7 @@ export async function requestInspection(
   return await transactionResult<{ inspectionId: string }, RequestInspectionError>(
     db,
     async (tx) => {
+      await lockClosuresShared(tx)
       const [live] = await tx
         .select({ stateCategory: applications.stateCategory })
         .from(applications)
@@ -124,7 +127,8 @@ export async function requestInspection(
         .insert(inspections)
         .values({
           applicationId: app.id,
-          bookingStatus: bookingFor('requested'),
+          ...pinnedInspectionColumns(),
+          bookingStatus: bookingFor('intake'),
           checklistVersionId: type.checklistVersionId,
           inspectionType: type.inspectionType,
           isFinal: type.final,
@@ -135,10 +139,15 @@ export async function requestInspection(
           contactPhone: input.contactPhone ?? null,
           accessNotes: input.accessNotes ?? null,
           reinspectionOf: input.reinspectionOf ?? null,
-          ...withStatus('inspection', 'requested'),
         })
         .returning({ id: inspections.id })
       const inspectionId = row?.id ?? ''
+      await openInspectionCase(
+        tx,
+        actor,
+        { inspectionId, applicationId: app.id, onDate: await townToday(tx, now, signal), now },
+        signal,
+      )
       const [site] = await tx
         .select({ parcelId: projects.parcelId })
         .from(applications)

@@ -1,12 +1,14 @@
 import type { InspectionRow } from '@/db/schema'
 import { formatCivilDate } from '@/lib/formatDate'
 import { inspectionTypeLabel } from './siteInfo'
+import { hasResult, standingOf } from './standing'
 import { minutesToClock } from './zonedTime'
 
 export type FocusRow = Pick<
   InspectionRow,
   | 'id'
-  | 'status'
+  | 'stateCategory'
+  | 'cancelReason'
   | 'inspectionType'
   | 'reinspectionOf'
   | 'inspectorUserId'
@@ -20,7 +22,7 @@ function slotKey(row: FocusRow): string {
 }
 
 export function nextScheduled<T extends FocusRow>(rows: readonly T[]): T | null {
-  const scheduled = rows.filter((r) => r.status === 'scheduled')
+  const scheduled = rows.filter((r) => standingOf(r) === 'booked')
   return [...scheduled].sort((a, b) => slotKey(a).localeCompare(slotKey(b)))[0] ?? null
 }
 
@@ -37,7 +39,7 @@ export function dueFor<T extends FocusRow>(
 }
 
 export function lastResult<T extends FocusRow>(rows: readonly T[]): T | null {
-  const recorded = rows.filter((r) => r.status === 'passed' || r.status === 'failed')
+  const recorded = rows.filter((r) => hasResult(standingOf(r)))
   return (
     [...recorded].sort(
       (a, b) => (b.resultRecordedAt?.getTime() ?? 0) - (a.resultRecordedAt?.getTime() ?? 0),
@@ -84,7 +86,7 @@ export function inspectorSentence(input: {
     const waiting = who(next, input.viewerId, input.inspectorName)
     return `Waiting on: ${waiting}. ${inspectionName(next)} ${whenPhrase(next, input.today)}.`
   }
-  const requested = input.rows.find((r) => r.status === 'requested')
+  const requested = input.rows.find((r) => standingOf(r) === 'awaiting_booking')
   if (requested !== undefined) return `Waiting on: Town. Schedule the ${inspectionName(requested)}.`
   return 'No inspection is scheduled or requested.'
 }
