@@ -5,6 +5,7 @@ import { clocks } from '@/db/schema'
 import { type AnyActor, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import { meetingBoundSpec } from '@/features/clocks/meetingBound'
+import { capAtStated, statedCap } from '@/features/lifecycle/clocks/payloadLength'
 import { type ClosureCalendars, movedClock } from '@/features/officeClosures/movedClock'
 import { moveReceiptNoticeItems } from '@/features/officeClosures/moveNoticeItems'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
@@ -38,8 +39,13 @@ export async function moveOpenClocks(
       )
     }
     if (clock.currentDue === null || meetingBoundSpec(rule, pack) !== null) continue
-    const move = movedClock(clock, rule, calendars, today)
-    if (move === null) continue
+    const moved = movedClock(clock, rule, calendars, today)
+    if (moved === null) continue
+    const move = capAtStated(moved, await statedCap(tx, rule, clock), {
+      currentDue: clock.currentDue as CivilDate,
+      overdue: clock.status === 'overdue',
+      today,
+    })
     await tx.update(clocks).set(move).where(eq(clocks.id, clock.id))
     await writeAudit(
       tx,

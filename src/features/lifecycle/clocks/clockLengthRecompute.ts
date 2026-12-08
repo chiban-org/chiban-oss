@@ -4,6 +4,7 @@ import { clocks } from '@/db/schema'
 import type { AnyActor } from '@/features/audit/actorRef'
 import { type ClockRow, recordAdjustment } from '@/features/clocks/adjustClock'
 import { computeDue } from '@/features/clocks/computeDue'
+import { describeCounting } from '@/features/clocks/describeCounting'
 import { dueInputFor, settingDefault } from '@/features/clocks/ruleEngine'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import { settingValueForCase } from '@/features/clocks/typeScopedSetting'
@@ -17,11 +18,11 @@ export const RECOMPUTE_REASON = 'Recomputed from its start with the length of th
 
 type SettingLength = Extract<ClockRule['length'], { fromSetting: string }>
 
-export function recomputedDue(
+export function recomputedBase(
   clock: { startDate: CivilDate; countingProfile: string | null; rule: ClockRule },
   value: number,
   calendar: TownCalendar,
-): CivilDate {
+): { computedDue: CivilDate; rolledFrom: CivilDate | null; countingMethod: string } {
   const unit = (clock.rule.length as SettingLength).unit
   const input = dueInputFor(
     clock.rule,
@@ -30,7 +31,12 @@ export function recomputedDue(
     calendar,
     clock.countingProfile,
   )
-  return computeDue(input).due
+  const result = computeDue(input)
+  return {
+    computedDue: result.due,
+    rolledFrom: result.rolledFrom,
+    countingMethod: describeCounting(input, result),
+  }
 }
 
 export interface RecomputeScope {
@@ -83,9 +89,13 @@ async function recomputeOne(
   if (value === clock.lengthValue) return
   const calendar = await loadTownCalendar(tx, signal)
   const start = clock.startDate as CivilDate
-  const recomputed = recomputedDue({ ...clock, startDate: start, rule }, value, calendar)
+  const base = recomputedBase({ ...clock, startDate: start, rule }, value, calendar)
   const current = clock.currentDue as CivilDate
-  const newDue = addDays(recomputed, daysBetween(clock.computedDue as CivilDate, current))
+  const newDue = addDays(base.computedDue, daysBetween(clock.computedDue as CivilDate, current))
+  await tx
+    .update(clocks)
+    .set({ ...base, lengthValue: value })
+    .where(eq(clocks.id, clock.id))
   if (newDue === current) return
   await recordAdjustment(
     tx,

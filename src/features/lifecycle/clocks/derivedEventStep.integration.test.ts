@@ -21,6 +21,7 @@ import {
   XX_DERIVED_RECEIPT,
   XX_RECEIVED_BY_BOARD,
 } from '@/test/packs/xx/vocabulary/clockEventsDerived'
+import { XX_DERIVED_RECEIPT_COMPLETION } from '@/test/packs/xx/vocabulary/clockEventsDerivedCompletion'
 
 let handle: TestDb
 let world: LifecycleWorld
@@ -42,7 +43,7 @@ async function receipts() {
 
 beforeEach(async () => {
   handle = await makeTestDb()
-  world = await setupLifecycleWorld(handle.db, XX_DERIVED_RECEIPT)
+  world = await setupLifecycleWorld(handle.db, XX_DERIVED_RECEIPT_COMPLETION)
   ref = await openSiteReview(handle.db, world, '2027-01-04')
   await meeting('2027-01-12', 'cancelled')
   await meeting('2027-01-26', 'scheduled')
@@ -75,6 +76,22 @@ describe('a derived receipt (Vellmora Permit Act 14)', () => {
       ok: true,
     })
     expect(await receipts()).toEqual([[XX_RECEIVED_BY_BOARD, '2027-01-26', 'derived']])
+  })
+
+  it('meets the clock a late receipt starts when the move that catches it up completes the work', async () => {
+    expect(await move(handle.db, world, ref, 'take_up', {}, '2027-01-05')).toMatchObject({
+      ok: true,
+    })
+    expect(await move(handle.db, world, ref, 'complete_review', {}, '2027-01-28')).toMatchObject({
+      ok: true,
+    })
+    expect(await receipts()).toEqual([[XX_RECEIVED_BY_BOARD, '2027-01-26', 'derived']])
+    const decision = (await clocksForCase(handle.db, ref)).filter(
+      (c) => c.ruleKey === XX_SR_DECISION_KEY,
+    )
+    expect(decision.map((c) => [c.startDate, c.status, c.metOn])).toEqual([
+      ['2027-01-26', 'met', '2027-01-28'],
+    ])
   })
 
   it('releases a hold that ends on the derived event', async () => {

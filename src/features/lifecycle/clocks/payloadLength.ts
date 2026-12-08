@@ -6,7 +6,13 @@ import type { HolidayCalendar } from '@/features/clocks/holidayCalendar'
 import { computeRuleDue } from '@/features/clocks/ruleEngine'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import type { ClockRule, CountingPolicy } from '@/features/packs/schema'
-import { type CivilDate, compareCivil, parseCivilDate } from '@/types/civilDate'
+import {
+  addDays,
+  type CivilDate,
+  compareCivil,
+  daysBetween,
+  parseCivilDate,
+} from '@/types/civilDate'
 
 export interface PayloadCeiling {
   unit: 'days' | 'business_days' | 'months'
@@ -97,4 +103,37 @@ export async function payloadStart(
   const cap = computeRuleDue(capped, length.ceiling, start.onDate, start.calendar).due
   if (compareCivil(stated, cap) === 1) return { rule: capped }
   return { rule: { ...rule, length: { unit: 'stated_date' } }, statedDue: stated }
+}
+
+export interface CappedMove {
+  computedDue: CivilDate
+  currentDue: CivilDate
+  status: 'running' | 'overdue'
+}
+
+export async function statedCap(
+  tx: DbOrTx,
+  rule: ClockRule,
+  clock: {
+    startedByEventSeq: number | null
+    computedDue: string | null
+    currentDue: string | null
+  },
+): Promise<CivilDate | null> {
+  if (rule.length.unit !== 'from_payload' || clock.computedDue === null) return null
+  const payload = await payloadOfSeq(tx, clock.startedByEventSeq ?? undefined)
+  const stated = statedFromPayload(rule.length, payload)
+  if (stated === null || clock.currentDue === null) return null
+  return addDays(stated, daysBetween(clock.computedDue as CivilDate, clock.currentDue as CivilDate))
+}
+
+export function capAtStated<T extends CappedMove>(
+  move: T,
+  cap: CivilDate | null,
+  stored: { currentDue: CivilDate; overdue: boolean; today: CivilDate },
+): T {
+  if (cap === null || compareCivil(move.currentDue, cap) <= 0) return move
+  const capped = compareCivil(cap, stored.currentDue) < 0 ? stored.currentDue : cap
+  const overdue = stored.overdue && compareCivil(capped, stored.today) < 0
+  return { ...move, currentDue: capped, status: overdue ? 'overdue' : 'running' }
 }

@@ -124,12 +124,14 @@ async function boundOne(
   bounded: { clockId: string; rule: ClockRule; count: Count },
   linked: readonly LinkedCaseFacts[],
   signal: AbortSignal,
-): Promise<void> {
+): Promise<boolean> {
   const row = await lockedClock(tx, bounded.clockId)
-  if (row?.currentDue == null || (row.status !== 'running' && row.status !== 'overdue')) return
+  if (row?.currentDue == null || (row.status !== 'running' && row.status !== 'overdue')) {
+    return false
+  }
   const current = row.currentDue as CivilDate
   const next = nextDue(bounded.rule, current, linked, bounded.count)
-  if (next.kind === null) return
+  if (next.kind === null) return false
   await recordAdjustment(
     tx,
     BOUND_ACTOR,
@@ -145,13 +147,14 @@ async function boundOne(
   if (row.status === 'overdue' && next.kind === 'statutory_exception') {
     await tx.update(clocks).set({ status: 'overdue' }).where(eq(clocks.id, row.id))
   }
+  return true
 }
 
 async function boundClocksOf(
   tx: Tx,
   scope: { ref: CaseRef; pack: Pack; links: readonly string[]; calendar: TownCalendar },
   signal: AbortSignal,
-): Promise<void> {
+): Promise<boolean> {
   const bounded = (await openClocks(tx, scope.ref)).flatMap((clock) => {
     const rule = clockRuleOf(scope.pack, clock)
     if (rule?.bounds === undefined) return []
@@ -159,10 +162,16 @@ async function boundClocksOf(
       { clockId: clock.id, rule, count: counter(rule, clock.countingProfile, scope.calendar) },
     ]
   })
-  if (bounded.length === 0) return
+  if (bounded.length === 0) return false
   const linked = await linkedFactsOf(tx, scope.ref, scope.links)
-  for (const one of bounded) await boundOne(tx, one, linked, signal)
+  let moved = false
+  for (const one of bounded) moved = (await boundOne(tx, one, linked, signal)) || moved
+  return moved
 }
+
+const MAX_BOUND_VISITS_PER_CASE = 8
+
+const keyOf = (ref: CaseRef) => `${ref.kind}:${ref.id}`
 
 export async function applyLinkedBounds(
   tx: Tx,
@@ -173,12 +182,18 @@ export async function applyLinkedBounds(
   const links = [...new Set(boundLinks(pack))]
   if (links.length === 0) return
   const calendar = await loadTownCalendar(tx, signal)
-  const others = (await linkedCases(tx, ref, links)).map((l) => l.ref)
-  const seen = new Set<string>()
-  for (const target of [ref, ...others]) {
-    const key = `${target.kind}:${target.id}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    await boundClocksOf(tx, { ref: target, pack, links, calendar }, signal)
+  const queue: CaseRef[] = []
+  const enqueue = (targets: readonly CaseRef[]) => {
+    for (const t of targets) if (!queue.some((q) => keyOf(q) === keyOf(t))) queue.push(t)
+  }
+  enqueue([ref, ...(await linkedCases(tx, ref, links)).map((l) => l.ref)])
+  const visits = new Map<string, number>()
+  for (let target = queue.shift(); target !== undefined; target = queue.shift()) {
+    const visited = visits.get(keyOf(target)) ?? 0
+    if (visited >= MAX_BOUND_VISITS_PER_CASE) continue
+    visits.set(keyOf(target), visited + 1)
+    if (await boundClocksOf(tx, { ref: target, pack, links, calendar }, signal)) {
+      enqueue((await linkedCases(tx, target, links)).map((l) => l.ref))
+    }
   }
 }

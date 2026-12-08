@@ -26,8 +26,8 @@ export interface HoldEffectRun {
   transitionId: string | null
 }
 
-async function openClockOf(tx: Tx, ref: CaseRef, ruleKey: string) {
-  const open = await tx
+async function openClocksOf(tx: Tx, ref: CaseRef, ruleKey: string) {
+  return await tx
     .select()
     .from(clocks)
     .where(
@@ -40,7 +40,26 @@ async function openClockOf(tx: Tx, ref: CaseRef, ruleKey: string) {
     )
     .orderBy(asc(clocks.createdAt), asc(clocks.id))
     .for('update')
-  return open.at(-1) ?? null
+}
+
+async function openClockOf(tx: Tx, ref: CaseRef, ruleKey: string) {
+  return (await openClocksOf(tx, ref, ruleKey)).at(-1) ?? null
+}
+
+async function applyHoldEffect(
+  tx: Tx,
+  ctx: EffectContext,
+  spec: EffectSpec,
+  def: EffectDef,
+): Promise<boolean> {
+  const each =
+    spec.type === 'adjust_clock' ? await openClocksOf(tx, ctx.case, spec.clock as string) : []
+  if (each.length === 0) return (await def.apply(tx, ctx, spec)).ok
+  for (const clock of each) {
+    const one = { ...ctx, openClock: () => Promise.resolve(clock) }
+    if (!(await def.apply(tx, one, spec)).ok) return false
+  }
+  return true
 }
 
 async function contextFor(tx: Tx, run: HoldEffectRun, signal: AbortSignal): Promise<EffectContext> {
@@ -78,7 +97,7 @@ export async function runHoldEffects(
   for (const spec of run.specs) {
     const def = HOLD_EFFECT_DEFS[spec.type]
     if (def === undefined) return false
-    if (!(await def.apply(tx, ctx, spec)).ok) return false
+    if (!(await applyHoldEffect(tx, ctx, spec, def))) return false
   }
   return true
 }
