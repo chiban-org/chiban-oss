@@ -32,6 +32,7 @@ export interface DecideVoteInput {
 
 export interface DecideVote {
   payload: Record<string, unknown>
+  refusal: DecisionError | null
   decisionError(error: ApplicationMoveError): Promise<DecisionError>
 }
 
@@ -105,18 +106,33 @@ function memberVotesOf(roster: readonly SeatedMember[], members: DecideVoteInput
   )
 }
 
+function sharedName(roster: readonly SeatedMember[]): string | null {
+  const seen = new Map<string, string>()
+  for (const m of roster) {
+    const key = nameKey(m.name)
+    const other = seen.get(key)
+    if (other !== undefined && other !== m.userId) return m.name.trim()
+    seen.set(key, m.userId)
+  }
+  return null
+}
+
 async function rosterFields(
   tx: Tx,
   params: StepAction,
   input: DecideVoteInput,
-): Promise<Record<string, unknown>> {
-  if (input.boardId === null) return {}
+): Promise<{ fields: Record<string, unknown> } | { refusal: DecisionError }> {
+  if (input.boardId === null) return { fields: {} }
   const memberVotes = takesMemberVotes(params)
-  if (params.bodySize !== true && !memberVotes) return {}
+  if (params.bodySize !== true && !memberVotes) return { fields: {} }
   const roster = await seatedRoster(tx, input.boardId, input.votedOn)
+  const shared = memberVotes ? sharedName(roster) : null
+  if (shared !== null) return { refusal: { voteProblem: `member_name_shared:${shared}` } }
   return {
-    ...(params.bodySize === true ? { body_size: seatCount(roster) } : {}),
-    ...(memberVotes ? { member_votes: memberVotesOf(roster, input.members) } : {}),
+    fields: {
+      ...(params.bodySize === true ? { body_size: seatCount(roster) } : {}),
+      ...(memberVotes ? { member_votes: memberVotesOf(roster, input.members) } : {}),
+    },
   }
 }
 
@@ -162,12 +178,18 @@ export async function decideVote(
 ): Promise<DecideVote> {
   const transition = await decideTransitionOf(tx, input, signal)
   if (transition === null || transition.action.type !== 'body_vote') {
-    return { payload: input.payload, decisionError: (error) => Promise.resolve(plainError(error)) }
+    return {
+      payload: input.payload,
+      refusal: null,
+      decisionError: (error) => Promise.resolve(plainError(error)),
+    }
   }
   const params = transition.action as StepAction
-  const payload = { ...input.payload, ...(await rosterFields(tx, params, input)) }
+  const roster = await rosterFields(tx, params, input)
+  const payload = { ...input.payload, ...('fields' in roster ? roster.fields : {}) }
   return {
     payload,
+    refusal: 'refusal' in roster ? roster.refusal : null,
     decisionError: async (error) => {
       if (error !== 'payload_invalid') return plainError(error)
       const code = await problemOf(tx, transition, { ...input, payload }, signal)
